@@ -495,7 +495,7 @@ export class LevelFiveAftermath {
     }
   }
   /** Cheat/test completion of the search: everyone steps out at once. */
-  private findAll(): void {
+  findAll(): void {
     for (const r of this.s.survivors) if (r.status === 'hidden') this.find(r);
     this.checkAccounted();
   }

@@ -8,8 +8,18 @@
 export const armyLineMin = 2;
 export const armyLineSeeds = [1, 2, 3] as const;
 /** attacksPerMinute counts infected windups targeting the courier, not her shots. */
-export interface ArmySeed { seed: number; valid: boolean; army: number | null; attacksPerMinute?: number | null }
-export interface ArmyLineVerdict { seeds: ArmySeed[]; measured: number; within: number; pass: boolean | undefined }
+export interface ArmySeed {
+  seed: number;
+  valid: boolean;
+  army: number | null;
+  attacksPerMinute?: number | null;
+}
+export interface ArmyLineVerdict {
+  seeds: ArmySeed[];
+  measured: number;
+  within: number;
+  pass: boolean | undefined;
+}
 
 export function armyLineVerdict(seeds: ArmySeed[]): ArmyLineVerdict {
   const valid = seeds.filter(s => s.valid && s.army !== null && s.army >= 0);

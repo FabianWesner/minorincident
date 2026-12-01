@@ -35,8 +35,8 @@ export class Mission {
     { actor?: string; anchor: string; index: number; inside: boolean; entered: boolean; exited: boolean }
   >();
   private readonly gateHandles = new Map<string, number>();
-  private markerObjective: string | null = null;
-  private pendingMarker: string | null = null;
+  markerObjective: string | null = null;
+  pendingMarker: string | null = null;
   private readonly pendingCheckpoints: { id: string; anchor?: { x: number; z: number } }[] = [];
   private finishApplied = false;
   /** Last tick with a swing, shot or explosion (run-out rule). */
@@ -182,7 +182,7 @@ export class Mission {
   interactionAvailable(): boolean {
     return this.interactStepInRange() !== null;
   }
-  private satisfied(t: Trigger, step?: StepState): boolean {
+  satisfied(t: Trigger, step?: StepState): boolean {
     switch (t.kind) {
       case 'start':
         return true;
@@ -308,7 +308,7 @@ export class Mission {
     this.finish();
     this.flushCheckpoint();
   }
-  private activate(): void {
+  activate(): void {
     if (this.state.phase !== 'playing') return;
     for (const def of this.def.steps) {
       const step = this.state.steps[def.id];

@@ -80,14 +80,7 @@ for (const tier of ['high', 'low'] as const)
         try {
           const m = w.missions!,
             s = m.state.l4!;
-          const c = l4Of(m)! as unknown as {
-            arrive(): void;
-            turn(): void;
-            waves(): void;
-            checkLineBreak(): void;
-            lineBreak(): void;
-            openGate(): void;
-          };
+          const c = l4Of(m)!;
           const route = l4Route(),
             stations = l4ConvoyStations(route.length);
           for (const [i, id] of s.convoyIds.entries()) Object.assign(w.entities.get(id)!.transform, l4RoutePose(route, stations.end[i]));

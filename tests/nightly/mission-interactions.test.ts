@@ -293,7 +293,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
           corpseDetour(levelWorld, dog, { x: 96, y: 0, z: 70.65 } as never),
           'queue head beside the elephant finds a way out',
         ).toBeDefined();
-        const jam = l8Of(mission)! as unknown as { unjamBoarding(e: EntitySnapshot, target: { x: number; z: number }): void },
+        const jam = l8Of(mission)!,
           before = { ...dog.transform },
           away = { x: before.x - 6, z: before.z + 6 };
         for (let frame = 0; frame < 100; frame++) {

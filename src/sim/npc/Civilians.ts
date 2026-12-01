@@ -135,6 +135,7 @@ export class Civilians {
         statuses: [],
       },
     });
+    this.world.entities.agentKeys.assign(e, animal || options.pet ? 'animal' : 'civilian', this.world.seed);
     if (animal) civilian.panic = { walkSpeed: 1, fleeSpeed: 2, startleTicks: 30, refuge: null, target: null, repickAt: 0, noticed: -1 };
     if (options.pet === 'dog') {
       civilian.model = dogModel(this.world.seed, e.id, false);

@@ -36,7 +36,7 @@ for (const tier of ['low', 'high'] as const)
       for (const e of [...metro.infected!.active]) metro.infected!.release(e);
       metro.combat!.damage.god = true;
       // The production search completion reveals the hidden lookout; the initial-cast sweep cannot reach this beat.
-      (l5Of(m)! as unknown as { findAll(): void }).findAll();
+      l5Of(m)!.findAll();
       const id = s.lookoutId;
       expect(id).toBeGreaterThan(0);
       for (let i = 0; i < 20 * 60; i++) {

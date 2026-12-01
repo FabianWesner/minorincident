@@ -181,3 +181,17 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   `'l1/flowers'` (sim/outbreak; stored in civilian schedules, so a rename moves the digest), the `l1` test API
   (`l1Outbreak`, `l1Stats`, `l1Bot`) and Scene Lab `l1Placement` (debug), CrowdView local `l1Roles` and ViewQa
   `l10Camera` (render, I3), `mission.state.l1` (the L1 package's own state slot).
+## Lane A2 outcome (review round 2 N12 + test hygiene, 2026-12-01)
+- One sim observer: `SimObserver` (tools/qa/accept/observer.ts) produces the acceptance and the threat observation from
+  one hook set (`finishAcceptance`, `finishThreat`; options `acceptance`, `threat`, `paths`, `followersOnly`). Level code
+  lives in probes `tools/qa/acceptance/levels/LN.ts` (contract `probe.ts`, registry `registry.ts`, which also owns
+  `followerPaceChecks`/`followerCoverageFlags`); generic census helpers in tools/qa/accept/census.ts. Not moved:
+  `WaveObserver` (tools/qa/threat/waves.ts) still holds per-level wave sources.
+- 81 unreferenced one-off scripts deleted (tools/qa, perf, playtest, scenelab, sim-runner). Kept because a doc names them as a
+  procedure: release-ab-handover/mouse/effects and visual-p1-bounds/captures (acceptance-status NEXT steps), r6-l3-kite
+  (L3-11 method), lod-pop-probe, lod-standins-negative, l10-q2-negative, probe-baseline, cold-load-time, l8-apc,
+  trapped-glass, make-checkpoint/r28-* (save fixtures README), fix55-l2-visibility (hashed by the fixtures).
+- Tests call 49 former private members (20 src files) directly (private modifier dropped, no runtime change); 52 -> 16
+  `as unknown as {` casts in tests (left: browser globals, data shapes, GameView view internals).
+- Prettier now covers tools/qa/accept, tools/qa/threat and tools/sim-runner. Still over 100 lines after the expansion:
+  checkpointProbe and runL3 (ratchet 333 -> 330 overall).

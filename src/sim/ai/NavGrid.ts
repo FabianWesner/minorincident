@@ -2,17 +2,19 @@ import type { ScenarioDefinition } from '../district/loader';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { steerRoute } from '../steering/steer';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
-type PathSearch = {
-  from: number;
-  to: number;
-  revision: number;
-  size: number;
-  heap: number[];
-  cells: number[];
-  parents: number[];
-  costs: number[];
-  states: number[];
-};
+/** A parked budgeted A* frontier: the open heap plus parent/cost/state of every cell it touched, valid for one grid
+ * revision. `path` keeps one per reused output array; `search` lets a caller own it (the PathQueue request). */
+export class PathSearch {
+  from = -1;
+  to = -1;
+  revision = -1;
+  size = 0;
+  readonly heap: number[] = [];
+  readonly cells: number[] = [];
+  readonly parents: number[] = [];
+  readonly costs: number[] = [];
+  readonly states: number[] = [];
+}
 type ReachMemo = { from: number; x: number; z: number; path: number[] };
 /** Radius cuts (m) `move` tries, smallest first, for a body that already stands inside the baked wall margin. */
 const marginSteps = [0.002, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1];
@@ -126,7 +128,7 @@ export class NavGrid {
   private searching = false;
   private head = 0;
   private tail = 0;
-  private readonly blockers = new Map<number, Wall>();
+  readonly blockers = new Map<number, Wall>();
   private readonly blockerBuckets = new Map<number, Map<number, Map<number, Wall>>>();
   /** Optional active-district footprint, supplied by campaign assembly without importing render data. */
   mask: ((x: number, z: number) => boolean) | null = null;
@@ -1194,52 +1196,14 @@ export class NavGrid {
         // Multiple infected can switch this shared A* workspace every tick.
         // Reuse each route's snapshot buffers instead of allocating five arrays
         // for every switch during the roadblock cohort.
-        let saved = this.interruptedPaths.get(this.searchResult) ?? this.interruptedPathPool.pop();
-        if (!saved) saved = { from: -1, to: -1, revision: -1, size: 0, heap: [], cells: [], parents: [], costs: [], states: [] };
+        const saved = this.interruptedPaths.get(this.searchResult) ?? this.interruptedPathPool.pop() ?? new PathSearch();
         this.interruptedPaths.set(this.searchResult, saved);
-        saved.from = this.searchFrom;
-        saved.to = this.searchTo;
-        saved.revision = this.searchRevision;
-        saved.size = this.searchSize;
-        saved.heap.length = 0;
-        for (const value of this.heap) saved.heap.push(value);
-        saved.cells.length = 0;
-        saved.parents.length = 0;
-        saved.costs.length = 0;
-        saved.states.length = 0;
-        for (const cell of this.searchCells) {
-          saved.cells.push(cell);
-          saved.parents.push(this.parent[cell]);
-          saved.costs.push(this.cost[cell]);
-          saved.states.push(this.open[cell]);
-        }
+        this.park(saved);
       }
       this.searching = false;
       const saved = this.interruptedPaths.get(result);
       this.interruptedPaths.delete(result);
-      if (saved && saved.from === from && saved.to === to && saved.revision === this.revision) {
-        this.searchFrom = from;
-        this.searchTo = to;
-        this.searchRevision = saved.revision;
-        this.searchSize = saved.size;
-        this.pathStamp = (this.pathStamp + 1) >>> 0;
-        if (!this.pathStamp) {
-          this.pathSeen.fill(0);
-          this.pathStamp = 1;
-        }
-        this.heap.length = 0;
-        for (const value of saved.heap) this.heap.push(value);
-        this.searchCells.length = 0;
-        for (let i = 0; i < saved.cells.length; i++) {
-          const cell = saved.cells[i];
-          this.searchCells.push(cell);
-          this.pathSeen[cell] = this.pathStamp;
-          this.parent[cell] = saved.parents[i];
-          this.cost[cell] = saved.costs[i];
-          this.open[cell] = saved.states[i];
-        }
-        this.searching = true;
-      }
+      if (saved && saved.from === from && saved.to === to && saved.revision === this.revision) this.rehydrate(saved);
       if (saved) this.interruptedPathPool.push(saved);
       this.searchResult = result;
     }
@@ -1265,27 +1229,79 @@ export class NavGrid {
       this.searchSize = this.expansions = this.failSize;
       return false;
     }
-    if (!resuming) {
-      this.searchFrom = from;
-      this.searchTo = to;
-      this.searching = true;
-      this.searchSize = 0;
-      this.searchRevision = this.revision;
-      this.searchCells.length = 0;
-      this.searchCells.push(from);
-      this.heap.length = 0;
-      this.push(from, 0);
-      // As with reachPath, stamp visited cells instead of clearing the entire district for each agent.
-      this.pathStamp = (this.pathStamp + 1) >>> 0;
-      if (!this.pathStamp) {
-        this.pathSeen.fill(0);
-        this.pathStamp = 1;
-      }
-      this.pathSeen[from] = this.pathStamp;
-      this.cost[from] = 0;
-      this.parent[from] = -1;
-      this.open[from] = 1;
+    if (!resuming) this.begin(from, to);
+    const state = this.expand(from, to, result, budget);
+    if (state === 'failed') this.rememberPocket();
+    return state === 'found';
+  }
+
+  /** Start a fresh workspace search at `from`. */
+  private begin(from: number, to: number): void {
+    this.searchFrom = from;
+    this.searchTo = to;
+    this.searching = true;
+    this.searchSize = 0;
+    this.searchRevision = this.revision;
+    this.searchCells.length = 0;
+    this.searchCells.push(from);
+    this.heap.length = 0;
+    this.push(from, 0);
+    // As with reachPath, stamp visited cells instead of clearing the entire district for each agent.
+    this.pathStamp = (this.pathStamp + 1) >>> 0;
+    if (!this.pathStamp) {
+      this.pathSeen.fill(0);
+      this.pathStamp = 1;
     }
+    this.pathSeen[from] = this.pathStamp;
+    this.cost[from] = 0;
+    this.parent[from] = -1;
+    this.open[from] = 1;
+  }
+  /** Copy the live workspace frontier into `saved`. */
+  private park(saved: PathSearch): void {
+    saved.from = this.searchFrom;
+    saved.to = this.searchTo;
+    saved.revision = this.searchRevision;
+    saved.size = this.searchSize;
+    saved.heap.length = 0;
+    for (const value of this.heap) saved.heap.push(value);
+    saved.cells.length = 0;
+    saved.parents.length = 0;
+    saved.costs.length = 0;
+    saved.states.length = 0;
+    for (const cell of this.searchCells) {
+      saved.cells.push(cell);
+      saved.parents.push(this.parent[cell]);
+      saved.costs.push(this.cost[cell]);
+      saved.states.push(this.open[cell]);
+    }
+  }
+  /** Load a parked frontier back into the workspace under a fresh visit stamp. */
+  private rehydrate(saved: PathSearch): void {
+    this.searchFrom = saved.from;
+    this.searchTo = saved.to;
+    this.searchRevision = saved.revision;
+    this.searchSize = saved.size;
+    this.pathStamp = (this.pathStamp + 1) >>> 0;
+    if (!this.pathStamp) {
+      this.pathSeen.fill(0);
+      this.pathStamp = 1;
+    }
+    this.heap.length = 0;
+    for (const value of saved.heap) this.heap.push(value);
+    this.searchCells.length = 0;
+    for (let i = 0; i < saved.cells.length; i++) {
+      const cell = saved.cells[i];
+      this.searchCells.push(cell);
+      this.pathSeen[cell] = this.pathStamp;
+      this.parent[cell] = saved.parents[i];
+      this.cost[cell] = saved.costs[i];
+      this.open[cell] = saved.states[i];
+    }
+    this.searching = true;
+  }
+  /** Run the started workspace A* for up to `budget` expansions (`expansions` counts this call). */
+  private expand(from: number, to: number, result: number[], budget: number): 'found' | 'failed' | 'partial' {
     const tx = to % this.width,
       tz = Math.floor(to / this.width);
     while (this.expansions < budget) {
@@ -1299,8 +1315,7 @@ export class NavGrid {
       }
       if (best < 0) {
         this.searching = false;
-        this.rememberPocket();
-        return false;
+        return 'failed';
       }
       this.expansions++;
       this.searchSize++;
@@ -1309,7 +1324,7 @@ export class NavGrid {
         this.searching = false;
         for (let cell = to; cell !== from; cell = this.parent[cell]) result.push(cell);
         result.reverse();
-        return true;
+        return 'found';
       }
       // Decode the expanded cell once; all four neighbors and their heuristic
       // coordinates differ by one integer. Preserve the original L/R/U/D order.
@@ -1332,6 +1347,34 @@ export class NavGrid {
         }
       }
     }
-    return false;
+    return 'partial';
+  }
+  /**
+   * Budgeted A* whose frontier is owned by the caller (one `PathSearch` per path request): resumes `s` when it holds
+   * an unfinished search for the same (from, to) on this grid revision, else starts fresh; parks the frontier again
+   * when the budget runs out. Shares the workspace with `path` without disturbing a parked `path` request. Not used by
+   * the simulation yet (PathQueue scaffold, wave 3 K).
+   */
+  search(s: PathSearch, from: number, to: number, budget: number, out: number[]): 'found' | 'failed' | 'partial' {
+    out.length = 0;
+    this.expansions = 0;
+    if (from < 0 || to < 0 || this.blocked[from] || this.blocked[to]) return 'failed';
+    if (this.searchResult && this.searching && this.searchRevision === this.revision) {
+      const saved = this.interruptedPaths.get(this.searchResult) ?? this.interruptedPathPool.pop() ?? new PathSearch();
+      this.interruptedPaths.set(this.searchResult, saved);
+      this.park(saved);
+    }
+    this.searchResult = null;
+    this.searching = false;
+    if (s.from === from && s.to === to && s.revision === this.revision && s.heap.length) this.rehydrate(s);
+    else this.begin(from, to);
+    const state = this.expand(from, to, out, budget);
+    if (state === 'partial') this.park(s);
+    else {
+      s.from = s.to = s.revision = -1;
+      s.heap.length = 0;
+    }
+    this.searching = false;
+    return state;
   }
 }

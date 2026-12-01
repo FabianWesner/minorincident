@@ -276,7 +276,7 @@ test('1 accessories: actual head-local bounds and scale for every crowd model ×
               );
           }
         }
-        (renderer as unknown as { fits: Map<string, Matrix4> }).fits.delete(model);
+        renderer.fits.delete(model);
         renderer.registerSkull(model, geometry);
         for (const tier of ['frail', 'average', 'athletic'] as const)
           for (const id of ids) {

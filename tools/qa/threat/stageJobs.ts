@@ -3,15 +3,13 @@ import { fileURLToPath } from 'node:url';
 import { LevelRunStopped, runLevel, type LevelReport, type RunnerLevel } from '../../sim-runner/levels';
 import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
-import { ThreatObserver } from './observer';
 import { L4HoldCensus } from './l4-hold';
 import { l3SharedSeeds, type L3SharedSeed } from './l3SharedSeeds';
 import { runSeed } from './followerPaceSeeds';
 import type { FollowerPaceSeed } from './followerPace';
 import { installKitingPolicy, finishKitingReceipt, type KitingReceipt, type KitingStyle } from './kiting';
 import { probeRun, provenance, type NativeReceipt } from '../accept/probe';
-import { AcceptanceObserver, type AcceptanceObservation } from '../accept/observer';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import { SimObserver, type ThreatObservation } from '../accept/observer';
 
 export interface StageJob {
   id: string;
@@ -22,8 +20,8 @@ export interface StageJob {
 }
 export interface NativeStage {
   run: LevelReport | null;
-  observation: ReturnType<ThreatObserver['finish']> | null;
-  definitions: ThreatObserver['definitions'];
+  observation: ThreatObservation | null;
+  definitions: SimObserver['definitions'];
   quality: string;
   nativeStateHash: string | null;
   kiting?: KitingReceipt;
@@ -61,22 +59,10 @@ const campaignFor = (level: RunnerLevel, seed: number) => {
 /** L3 skilled seed: the shared runL3 route; seed 1 also carries the acceptance observer (same native state as runLevel). */
 async function runL3Stage(job: StageJob, result: StageResult): Promise<void> {
   // Seed 1 is also the acceptance L3 low/complete run (runL3 and runLevel end in the same native state).
-  let acceptance: AcceptanceObserver | undefined,
-    observed: AcceptanceObservation | null = null;
-  const hooks =
-    job.seed === 1
-      ? {
-          begin: (world: SimWorld) => {
-            acceptance = new AcceptanceObserver(world);
-          },
-          end: () => {
-            observed = acceptance?.finish() ?? null;
-          },
-        }
-      : undefined;
-  const shared = (await l3SharedSeeds('low', campaignFor('L3', job.seed), [job.seed], hooks))[0];
+  const withAcceptance = job.seed === 1;
+  const shared = (await l3SharedSeeds('low', campaignFor('L3', job.seed), [job.seed], withAcceptance))[0];
   result.l3 = shared;
-  if (hooks)
+  if (withAcceptance)
     result.acceptance = {
       version: 2,
       level: 'L3',
@@ -86,7 +72,7 @@ async function runL3Stage(job: StageJob, result: StageResult): Promise<void> {
       ...provenance(undefined, 'L3'),
       generatedAt: new Date().toISOString(),
       run: shared.run,
-      observation: observed,
+      observation: shared.acceptance ?? null,
       threat: shared.observation,
       nativeStateHash: shared.nativeStateHash,
       error: null,
@@ -136,7 +122,7 @@ async function execute(job: StageJob): Promise<StageResult> {
     else if (job.kind === 'high-hold' || job.kind === 'low-hold' || job.kind === 'high-stationary' || job.kind === 'low-stationary')
       await runL4Census(job, result);
     else {
-      let observer: ThreatObserver | undefined;
+      let observer: SimObserver | undefined;
       const native: NativeStage = { run: null, observation: null, definitions: [], quality: 'missing', nativeStateHash: null };
       const kiting: KitingReceipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
       result.native = native;
@@ -171,12 +157,12 @@ async function execute(job: StageJob): Promise<StageResult> {
             passive: job.passive,
             ...(job.kind === 'early-close' ? { l6Profile: 'early-close' as const } : {}),
             beforeBegin: world => {
-              observer = new ThreatObserver(world, job.level);
+              observer = new SimObserver(world, job.level, { acceptance: false });
               native.definitions = observer.definitions;
               native.quality = observer.quality;
             },
             beforeDispose: world => {
-              native.observation = observer?.finish() ?? null;
+              native.observation = observer?.finishThreat() ?? null;
               if (!job.passive) native.nativeStateHash = stateHash(world.getState());
             },
           },

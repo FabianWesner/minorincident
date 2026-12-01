@@ -126,7 +126,7 @@ export function nearestHealthyAttackers(
 /** Six pooled billboard meshes, independent of population and quality tier.
  * HP is read every presentation frame; nothing here writes simulation state. */
 export class HealthBars extends Group {
-  private readonly enemyMeshes: InstancedMesh[];
+  readonly enemyMeshes: InstancedMesh[];
   private readonly followerMeshes: InstancedMesh[];
   private readonly unoccluded = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat);
   private readonly courierMask = texture(this.unoccluded);
@@ -158,7 +158,7 @@ export class HealthBars extends Group {
     anchor: number[];
   }[] = [];
   /** Owner key: archetype, so a reused id with another infected starts a fresh chip. */
-  private readonly chips = new EntityCache<{ last: number; from: number; at: number }>(() => this.world.entities.restoreEpoch);
+  readonly chips = new EntityCache<{ last: number; from: number; at: number }>(() => this.world.entities.restoreEpoch);
   private readonly stopHit: () => void;
   private readonly megaWeakSpot = new Mesh(
     new SphereGeometry(0.42, 12, 8),

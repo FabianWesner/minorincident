@@ -9,7 +9,7 @@ import { SimWorld } from '../../src/sim/world/SimWorld';
 import { loadL4 } from '../../tools/sim-runner/l4Bots';
 import { survivor } from '../../src/data/survivor';
 import { checkL7Navigation } from '../helpers/l7Uat';
-import { PathProbe } from '../../tools/qa/threat/observer';
+import { PathProbe } from '../../tools/qa/accept/census';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { l4Of } from '../../src/levels/L4/access';
 import { steerRoute } from '../../src/sim/steering/steer';
@@ -439,10 +439,7 @@ test('dynamic blockers: a rebake after doors and carts open and close matches a 
       if (world.megaPursuit) grids.mega = world.megaPursuit.grid;
       states.push(
         Object.fromEntries(
-          Object.entries(grids).map(([k, g]) => [
-            k,
-            { cells: [...g.blocked], ids: [...(g as unknown as { blockers: Map<number, unknown> }).blockers.keys()].sort((x, y) => x - y) },
-          ]),
+          Object.entries(grids).map(([k, g]) => [k, { cells: [...g.blocked], ids: [...g.blockers.keys()].sort((x, y) => x - y) }]),
         ),
       );
     }

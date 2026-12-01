@@ -9,7 +9,7 @@ for (const tier of ['high', 'low'] as const)
     const w = await loadLevel('L2', 1, tier);
     try {
       const s = w.missions!.state.l2!,
-        c = l2Of(w.missions!)! as unknown as { spawnEscape(): void; emergePending(all?: boolean): void };
+        c = l2Of(w.missions!)!;
       w.combat!.damage.god = true;
       w.update();
       s.pending.length = 0;

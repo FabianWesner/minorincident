@@ -202,6 +202,7 @@ export function spawn(
   resetInfectedState(entity);
   initRecord(sys, entity, id, position, perch, opts);
   sys.world.entities.adopt(entity);
+  sys.world.entities.agentKeys.assign(entity, 'infected', sys.world.seed);
   assignLook(sys, entity, id, position, opts);
   sys.active.push(entity);
   sys.world.spatial.set(entity.id, position.x, position.z);

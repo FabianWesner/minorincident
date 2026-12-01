@@ -16,7 +16,9 @@ export class L3ArmyObservation {
     world.events.on('objective.started', event => {
       if (event.type === 'objective.started' && event.id === 'checkpoint') this.checkpoint = true;
     });
-    observeAttackStarts(world, (_source, target) => { if (target === 1 && this.active) this.attacks++; });
+    observeAttackStarts(world, (_source, target) => {
+      if (target === 1 && this.active) this.attacks++;
+    });
     const update = world.update.bind(world);
     world.update = () => {
       const before = world.tick;
@@ -30,6 +32,6 @@ export class L3ArmyObservation {
     };
   }
   finish(): { army: number | null; attacksPerMinute: number | null } {
-    return { army: this.army, attacksPerMinute: this.checkpoint ? this.ticks ? this.attacks * 3600 / this.ticks : 0 : null };
+    return { army: this.army, attacksPerMinute: this.checkpoint ? (this.ticks ? (this.attacks * 3600) / this.ticks : 0) : null };
   }
 }
