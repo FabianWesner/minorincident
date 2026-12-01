@@ -199,6 +199,21 @@ const determinism = {
   },
 };
 
+// Modules may export `testInternals(x)`: the same object typed with its private members exposed. It is a test-only
+// seam, so only tests/ may import it; production code and tools use the public API.
+const testSeams = {
+  rules: {
+    'no-test-internals': {
+      meta: { type: 'problem', schema: [] },
+      create: context => ({
+        ImportSpecifier: node =>
+          node.imported.name === 'testInternals' &&
+          context.report({ node, message: '`testInternals` is a test-only seam: only tests/ may import it.' }),
+      }),
+    },
+  },
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -333,6 +348,11 @@ export default tseslint.config(
     ignores: ['src/levels/*/views/**', 'src/levels/views.ts', 'src/core/deterministicMath.ts'],
     plugins: { determinism },
     rules: { 'determinism/no-host-math': 'error' },
+  },
+  {
+    files: ['src/**/*.ts', 'tools/**/*.ts'],
+    plugins: { testSeams },
+    rules: { 'testSeams/no-test-internals': 'error' },
   },
   {
     // The infected package holds the 80-line target (no function over 80 lines).

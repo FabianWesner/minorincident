@@ -13,6 +13,7 @@ import { PathProbe } from '../../tools/qa/accept/census';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { l4Of } from '../../src/levels/L4/access';
 import { steerRoute } from '../../src/sim/steering/steer';
+import { testInternals as navInternals } from '../../src/sim/ai/NavGrid';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -440,7 +441,10 @@ test('dynamic blockers: a rebake after doors and carts open and close matches a 
       if (world.megaPursuit) grids.mega = world.megaPursuit.grid;
       states.push(
         Object.fromEntries(
-          Object.entries(grids).map(([k, g]) => [k, { cells: [...g.blocked], ids: [...g.blockers.keys()].sort((x, y) => x - y) }]),
+          Object.entries(grids).map(([k, g]) => [
+            k,
+            { cells: [...g.blocked], ids: [...navInternals(g).blockers.keys()].sort((x, y) => x - y) },
+          ]),
         ),
       );
     }

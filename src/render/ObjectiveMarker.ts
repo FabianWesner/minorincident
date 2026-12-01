@@ -26,7 +26,7 @@ export class ObjectiveMarker extends Group {
     toneMapped: false,
     fog: false,
   });
-  readonly ring = new Mesh(new TorusGeometry(objectiveRingRadius - 0.05, 0.05, 6, 24), this.ringMaterial);
+  private readonly ring = new Mesh(new TorusGeometry(objectiveRingRadius - 0.05, 0.05, 6, 24), this.ringMaterial);
   private ringRadius = objectiveRingRadius;
   private readonly arrow = new Mesh(new ConeGeometry(0.25, 0.5, 4), this.material);
   constructor(private readonly world: SimWorld) {
@@ -73,3 +73,7 @@ export class ObjectiveMarker extends Group {
     this.clear();
   }
 }
+
+/** Test-only seam: the same ObjectiveMarker typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: ObjectiveMarker) => target as unknown as { ring: ObjectiveMarker['ring'] };

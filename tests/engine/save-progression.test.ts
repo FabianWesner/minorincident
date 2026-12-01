@@ -45,6 +45,7 @@ import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
 import { l10EncountersOf } from '../../src/levels/L10/services';
 import { l10Of } from '../../src/levels/L10/access';
+import { testInternals as l10Internals } from '../../src/levels/L10/LevelTenEncounters';
 
 const result = { time: 1, kills: 0, knockdowns: 0, damage: 0, deaths: 0, rescued: 0, optionalObjectives: [] };
 function legacyL10PaceCheckpointsMigrate(): void {
@@ -1187,7 +1188,7 @@ async function l10CarriedRetry(): Promise<void> {
     const anchor = { x: slot.x - 80, z: slot.z };
     Object.assign(player.transform, anchor);
     encounters.holdCarried(anchor, 160, 900);
-    const admit = () => encounters.admitCarried(1);
+    const admit = () => l10Internals(encounters).admitCarried(1);
     const admitted = (key: string) => {
       const id = encounters.state.spawned[key];
       return id !== killer && id !== bystander && id >= 0 ? world.entities.get(id) : undefined;

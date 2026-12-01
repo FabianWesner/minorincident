@@ -490,7 +490,7 @@ export class LevelSixSubway {
       this.s.distantRecycled = (this.s.distantRecycled ?? 0) + 1;
     }
   }
-  spawn(n: number, doors: number[], wave: number): number {
+  private spawn(n: number, doors: number[], wave: number): number {
     const w = this.w,
       ai = w.infected!,
       o = w.npcs!.civilians.outbreak!;
@@ -1417,3 +1417,7 @@ export class LevelSixSubway {
     this.power();
   }
 }
+
+/** Test-only seam: the same LevelSixSubway typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: LevelSixSubway) => target as unknown as { spawn: LevelSixSubway['spawn'] };

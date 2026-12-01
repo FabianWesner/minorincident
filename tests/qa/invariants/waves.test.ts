@@ -18,6 +18,11 @@ import { l7EncountersOf } from '../../../src/levels/L7/services';
 import { l8Of } from '../../../src/levels/L8/access';
 import { l10EncountersOf } from '../../../src/levels/L10/services';
 import { l4Of } from '../../../src/levels/L4/access';
+import { testInternals as l2Internals } from '../../../src/levels/L2/LevelTwoRescue';
+import { testInternals as l3Internals } from '../../../src/levels/L3/LevelThreeCollapse';
+import { testInternals as l4Internals } from '../../../src/levels/L4/LevelFourWar';
+import { testInternals as l6Internals } from '../../../src/levels/L6/LevelSixSubway';
+import { testInternals as l7Internals } from '../../../src/levels/L7/LevelSevenEncounters';
 
 const failure = (authored: number, ids: number[]) => ids.length !== authored || ids.some(id => id <= 0);
 function observed(world: SimWorld, ids: number[]) {
@@ -122,7 +127,7 @@ for (const tier of ['high', 'low'] as const)
       );
     });
     await withWorld('L2', tier, w => {
-      const c = l2Of(w.missions!)!;
+      const c = l2Internals(l2Of(w.missions!)!);
       w.update();
       const s = w.missions!.state.l2!;
       // Open the market after the real arrival/disembark lifecycle, rather than with the whole crew still at the fire station.
@@ -170,7 +175,7 @@ for (const tier of ['high', 'low'] as const)
       );
     });
     await withWorld('L3', tier, w => {
-      const c = l3Of(w.missions!)!;
+      const c = l3Internals(l3Of(w.missions!)!);
       c.startAttack();
       const s = w.missions!.state.l3!,
         all = s.waves.slice();
@@ -223,7 +228,7 @@ for (const tier of ['high', 'low'] as const)
       }
     });
     await withWorld('L6', tier, w => {
-      const c = l6Of(w.missions!)!;
+      const c = l6Internals(l6Of(w.missions!)!);
       const state = w.missions!.state.l6!;
       const humanNav = w.infected!.nav,
         infectedNav = w.infected!.infectedNav;
@@ -409,7 +414,7 @@ for (const tier of ['high', 'low'] as const)
     });
     const poses = new Map<number, { x: number; z: number }[]>();
     let authoringPack = 0;
-    const placement = LevelSevenEncounters.prototype;
+    const placement = l7Internals(LevelSevenEncounters.prototype);
     const clearPoint = placement.clearPoint;
     vi.spyOn(placement, 'clearPoint').mockImplementation(function (this: LevelSevenEncounters, at, radius) {
       const point = clearPoint.call(this, at, radius);
@@ -417,7 +422,7 @@ for (const tier of ['high', 'low'] as const)
       return point;
     });
     const authored = new Map<number, { runners: number; alphas: number }>();
-    const prototype = LevelSevenEncounters.prototype;
+    const prototype = l7Internals(LevelSevenEncounters.prototype);
     const group = prototype.group;
     vi.spyOn(prototype, 'group').mockImplementation(function (this: LevelSevenEncounters, pack, centre, count, alphas, resident) {
       authored.set(pack, { runners: count, alphas });
@@ -582,7 +587,7 @@ for (const tier of ['high', 'low'] as const)
     try {
       const m = w.missions!,
         s = m.state.l4!;
-      const c = l4Of(m)!;
+      const c = l4Internals(l4Of(m)!);
       const route = l4Route(),
         stations = l4ConvoyStations(route.length);
       for (const [i, id] of s.convoyIds.entries()) Object.assign(w.entities.get(id)!.transform, l4RoutePose(route, stations.end[i]));

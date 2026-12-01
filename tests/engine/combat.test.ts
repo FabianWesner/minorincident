@@ -22,6 +22,7 @@ import { checkRocketCadence, checkRocketEndpoints } from '../helpers/l7Uat';
 import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
 import { weaponRoles } from '../../src/data/weaponRoles';
 import { weaponName } from '../../src/data/weaponNames';
+import { testInternals as combatInternals } from '../../src/sim/combat/Combat';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -407,7 +408,7 @@ async function checkBlastClusters(): Promise<void> {
       walls(w).length = 0;
       const target = dummy(w, 10 + distance, 0, 1000);
       const tick = w.tick;
-      w.combat!.splash(
+      combatInternals(w.combat!).splash(
         {
           id: 1,
           sourceId: 1,

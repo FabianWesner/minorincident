@@ -220,5 +220,8 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   trapped-glass, make-checkpoint/r28-* (save fixtures README), fix55-l2-visibility (hashed by the fixtures).
 - Tests call 49 former private members (20 src files) directly (private modifier dropped, no runtime change); 52 -> 16
   `as unknown as {` casts in tests (left: browser globals, data shapes, GameView view internals).
+  Lane S4 restored `private` on all 49 (none is used by production code or tools); tests reach them through one
+  test-only seam per module, `testInternals(x)` (the same object typed with the private members it lists), and the
+  eslint rule `testSeams/no-test-internals` rejects importing it anywhere but tests/.
 - Prettier now covers tools/qa/accept, tools/qa/threat and tools/sim-runner. Still over 100 lines after the expansion:
   checkpointProbe and runL3 (ratchet 333 -> 330 overall).

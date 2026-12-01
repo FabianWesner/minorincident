@@ -107,7 +107,7 @@ export class CrowdAccessories extends Group {
     return look;
   }
   private readonly corpseSources = new Map<string, BufferGeometry>();
-  readonly fits = new Map<string, Matrix4>();
+  private readonly fits = new Map<string, Matrix4>();
   private readonly accessoryFits = new Map<string, Matrix4>();
   /** Models with a measured bare skull; covered faces retain their authored fit. */
   private readonly measuredModels = new Set<string>();
@@ -573,3 +573,7 @@ export class CrowdAccessories extends Group {
     this.clear();
   }
 }
+
+/** Test-only seam: the same CrowdAccessories typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: CrowdAccessories) => target as unknown as { fits: CrowdAccessories['fits'] };

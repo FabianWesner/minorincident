@@ -346,7 +346,7 @@ export class L4Collapse {
    * of the line that holds now, charge, slam, again. `armor`: the same at the armour beat, against the convoy line. Plain sim moves:
    * telegraphs, cooldowns and soldier fire apply.
    */
-  alphaJobs(): void {
+  private alphaJobs(): void {
     const { world } = this,
       s = this.s,
       d = this.d,
@@ -667,3 +667,7 @@ export class L4Collapse {
     return a ? { x: a.x, z: a.z } : null;
   }
 }
+
+/** Test-only seam: the same L4Collapse typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: L4Collapse) => target as unknown as { alphaJobs: L4Collapse['alphaJobs'] };

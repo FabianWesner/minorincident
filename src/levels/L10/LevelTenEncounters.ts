@@ -248,7 +248,7 @@ export class LevelTenEncounters {
    * stays consumed, so a cohort never re-spawns a member (a lost roadblock member counts as cleared: high/complete held the
    * quarantine gate shut with one runner searching 190 m back at the hangar while the Mega killed her 27 times at the barrier).
    * The Mega, emerging figures and the finale stay. */
-  releaseLostStragglers(): void {
+  private releaseLostStragglers(): void {
     const w = this.world,
       ai = w.infected!,
       player = w.entities.get(1)!.transform;
@@ -1100,7 +1100,7 @@ export class LevelTenEncounters {
    * admitted inside the respawn's cleared ring before its pursuit delay ends (low: dog/armored/sprinter re-admitted 24-40 m from
    * the l10-quarantine-gate anchor 0.1 s after the 150 m mercy clear).
    */
-  admitCarried(scareReserve: number): void {
+  private admitCarried(scareReserve: number): void {
     if (!this.carried.size) return;
     const w = this.world,
       ai = w.infected!,
@@ -1141,3 +1141,11 @@ export class LevelTenEncounters {
     }
   }
 }
+
+/** Test-only seam: the same LevelTenEncounters typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: LevelTenEncounters) =>
+  target as unknown as {
+    releaseLostStragglers: LevelTenEncounters['releaseLostStragglers'];
+    admitCarried: LevelTenEncounters['admitCarried'];
+  };

@@ -90,14 +90,14 @@ export class VehicleView extends Group {
   private readonly registry: AssetRegistry;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   /** The active record per car id (always one of the car's `variants`; the car state releases it). */
-  readonly records = new EntityCache<Record>(this.epoch);
+  private readonly records = new EntityCache<Record>(this.epoch);
   /** Everything else a car id holds; a restore epoch releases every car's state, `dropCar` one car's. */
-  readonly cars = new EntityCache<CarState>(this.epoch, state => this.releaseCar(state));
+  private readonly cars = new EntityCache<CarState>(this.epoch, state => this.releaseCar(state));
   /** Immutable wheel-local samples are identical for copies of the same shell. */
   private readonly tyreContacts = new Map<string, Vector3[]>();
   /** Seated copies of the courier, crews and passengers. They live as long as this view (it is rebuilt per level), so
    * their epoch is constant: a checkpoint restore keeps them, and a changed look reloads by asset. */
-  readonly occupants = new OccupantStore(
+  private readonly occupants = new OccupantStore(
     () => 0,
     (actorId, asset) => VehicleOccupant.load(this.registry, actorId, asset, this.materials, this.low),
   );
@@ -1108,3 +1108,8 @@ export class VehicleView extends Group {
     this.clear();
   }
 }
+
+/** Test-only seam: the same VehicleView typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: VehicleView) =>
+  target as unknown as { records: VehicleView['records']; cars: VehicleView['cars']; occupants: VehicleView['occupants'] };

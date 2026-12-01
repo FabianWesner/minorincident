@@ -13,6 +13,7 @@ import { rotate } from '../../src/sim/destruction/Destruction';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { verifyDestructionRollout } from './destruction-rollout.fixture';
 import { weaponKey } from '../../src/data/weaponKeys';
+import { testInternals as l10Internals } from '../../src/levels/L10/LevelTenEncounters';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -678,7 +679,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   } as unknown as import('../../src/sim/world/SimWorld').SimWorld;
   const strayEncounters = new LevelTenEncounters(strayWorld);
   strayEncounters.state.spawned = { 'farmhouse-defense:3:0': 7, 'farmhouse-defense:4:0': 8 };
-  strayEncounters.releaseLostStragglers();
+  l10Internals(strayEncounters).releaseLostStragglers();
   expect(released, 'only the hunter 140 m behind her is lost').toEqual([7]);
   expect(strayEncounters.state.spawned['farmhouse-defense:3:0']).toBe(-1);
   expect(dispersalBeats.map(g => g.setPiece)).toEqual([
