@@ -358,6 +358,38 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   identical to the old base, only the last row (tick 12000) of L6 high/low complete differs.
 - Left (not counted by the rule): AudioService loads the `'music-L6'` bank by name for a Mega-pursuit sandbox; `defaultScoreLevel = 'L1'`.
 
+## Wave 3 F5b outcome (one follower controller, 2026-12-02)
+- `LevelFollowerHooks.plan(world, e)` returns a `FollowPlan` (data); `followers.step` and `columnStep` are deleted. The
+  controller (src/sim/followers/controller.ts, `Followers.follow`) computes slot, pace and target: formation slots on the
+  courier's walked trail (`Followers.trail`, CourierTrail) or rows (natural/compressed, walked heading, forward shift,
+  regroup slot beyond a distance, blocked fallback), authored slots, one `PaceRule` (`planPace`: base + catch-up ramp +
+  cap, courier band), and the reactions a level enables: courier yield, biter flight, stepping round a stationary
+  courier, far flow route + probe + pocket walk (followers/farRoute.ts), corpse-closed and body route grids
+  (followers/navs.ts), stall nudge and the armed-follower hold. Allies `regroup`/`rampPullback` moved to
+  followers/squad.ts. No level identity in src/sim/followers.
+- Moved out of levels: L6 lane ramp (2.2 m/s + 0.4/m beyond 1 m, cap 5.2), around-courier step, track fallback (L6 keeps
+  its lane geometry via `columnSlot` and the escalator lanes as authored slot data); L7 formationGoal trail,
+  yieldToCourier, stepAwayFromBiter, followerNavigation, far 8 m probe / 7-cell flowNext / escapePocket / pocket walk
+  (moved as is: tests/helpers/l7Uat.ts checkCorpseCatchup passes unchanged); L8 trail, compressed rows, 0.9 m forward,
+  regroup slot, escort unjam, body nav and pace (4.8 + 0.6/m beyond 2 m, cap 6.4; near a moving courier 1.12x/1.2x).
+  L8 keeps authored stops (plaza ring, cage wait spots) and the APC boarding (mode 'boarding', lane N).
+- Behaviour: L1-L7, L9, L10 sim identical to main (56/60 fingerprint cases). L8 diverges from tick 4800: the separated
+  catch-up no longer runs the boarding corpse detour (the shared corpse approach in `followerGoal` covers it), the
+  plaza ring and wait spots carry their own blocked fallback. L8 complete bot seeds 1/2/3: 384/382/387 s, 0 deaths
+  (main F5: 385 s / 0). qa:accept HIGH --skip-browser L8: 0 fresh failing rows.
+- Found while verifying: with fewer than two trail points the rows heading must fall back to the courier's velocity
+  (L7's rule); a facing fallback made L7 seed 1 112 s / 0 deaths but seed 3 584 s / 9 deaths (seed chaos, not a fix).
+- F5 regressions checked: L7 retry tick-budget at 240 s is seed variance of an unchanged sim (L7 complete seeds 1/2/3:
+  222/145/134 s; seed 1 is the slow one), not a follower defect. L2-13 is not a follower issue: in the controlled
+  fixture runners 25/27 expose neighbours who react 11 and 23 ticks after first sight (the neighbour turns its head out
+  of the cone between polls while the runner accelerates through 2 m/s on the walkNpc motion response); runners 26/28
+  stall after 5.8/12.3 m and expose nobody. L5 G-13 unchanged (L5 sim identical to main).
+- S6: followers/**, Npcs.ts and LevelSevenEncounters.ts leave the max-lines exception list (updateSurvivor and
+  Encounters.update split); lint ratchet 153 -> 151.
+- Open: the companion follow band/lead/shoulder (npc/Companion.ts), Escorts and defence follow moves, and the shared
+  survivor formation (survivor.ts for levels without a plan) are not yet plans; scripted level walks (L1/L2/L9 beats,
+  L7 departure, L8 guards/keeper/boarding) stay with their owners.
+
 ## P3 re-measure list (collected 2026-12-02)
 - Complete bot: L3 4 deaths / tick-budget (since F4b), L7 retry tick-budget at 240 s (since F5).
 - L5 G-13 follower pace (survivor 12 seeds 2/3: 0.94/0.905; survivor 28 already failed) and L5-05 bounded reach 1/3 seeds.
