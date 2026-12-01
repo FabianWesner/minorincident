@@ -28,6 +28,9 @@ const noLevelLogic = [
 // Level-prefixed ids ('l6.service-gate', 'L10-night', `l4.klaxon`) in shared code are level identity the selectors above
 // cannot see. Its own rule id gives it its own ratchet count (tools/qa/lint-baseline.json).
 const LEVEL_ID = /^l(?:[1-9]|10)[.-]/i;
+const DISTRICT_ID = /^D-[A-Z]+$/;
+const LEVEL_KEY = /^L\d+$/;
+const LEVEL_MEMBER = /^l\d+[A-Z_]?/;
 const levelIds = {
   rules: {
     'no-level-id-literal': {
@@ -39,6 +42,34 @@ const levelIds = {
         return {
           Literal: node => typeof node.value === 'string' && report(node, node.value),
           TemplateElement: node => report(node, node.value.cooked ?? ''),
+        };
+      },
+    },
+    // Level identity the id rules above cannot see: district ids ('D-GROVE'), objects keyed by level (`{ L1: … }`) and
+    // members named after a level (`state.l1`, `l7Reservations`). Its own rule id gives it its own ratchet count.
+    'no-level-identity': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const report = (node, what) =>
+          context.report({ node, message: `${what} in shared code: move it into the level package (data, rules or a hook).` });
+        const memberName = node => node && !node.computed && node.key?.type === 'Identifier' && LEVEL_MEMBER.test(node.key.name);
+        const levelKey = key =>
+          (key.type === 'Identifier' && LEVEL_KEY.test(key.name)) || (key.type === 'Literal' && LEVEL_KEY.test(String(key.value)));
+        return {
+          Literal: node => typeof node.value === 'string' && DISTRICT_ID.test(node.value) && report(node, `District id '${node.value}'`),
+          Property: node => {
+            if (node.parent.type !== 'ObjectExpression' || node.computed) return;
+            if (levelKey(node.key)) report(node, `Object keyed by level '${node.key.name ?? node.key.value}'`);
+            else if (memberName(node)) report(node, `Member named after a level '${node.key.name}'`);
+          },
+          MemberExpression: node =>
+            !node.computed &&
+            node.property.type === 'Identifier' &&
+            LEVEL_MEMBER.test(node.property.name) &&
+            report(node, `Member named after a level '${node.property.name}'`),
+          TSPropertySignature: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
+          PropertyDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
+          MethodDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
         };
       },
     },
@@ -175,7 +206,7 @@ export default tseslint.config(
     ],
     ignores: ['src/sim/missions/level.ts'],
     plugins: { level: levelIds },
-    rules: { 'level/no-level-id-literal': 'warn' },
+    rules: { 'level/no-level-id-literal': 'warn', 'level/no-level-identity': 'warn' },
   },
   {
     // Ratchet (tools/qa/lint-baseline.json): package-to-package imports.
