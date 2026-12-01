@@ -32,6 +32,8 @@ function insideXZ(px: number, pz: number, polygon: readonly (readonly [number, n
   return result;
 }
 const none: readonly never[] = [];
+/** Wreck dressing counted in the district state (exactly the generic wreck, not its variants). */
+const wreckAssets: ReadonlySet<string> = new Set(['veh.wreck']);
 export class DistrictWorld {
   readonly districts;
   readonly nav;
@@ -388,7 +390,7 @@ export class DistrictWorld {
         id: d.id,
         origin: d.origin,
         propCount: d.decay.placements.length,
-        wreckCount: d.decay.placements.filter(p => p.assetId === 'veh.wreck').length,
+        wreckCount: d.decay.placements.filter(p => wreckAssets.has(p.assetId)).length,
         lightsOn: d.decay.lights,
         removed: d.decay.removed,
         minimap: minimapData(d.layout),

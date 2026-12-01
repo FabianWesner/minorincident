@@ -20,7 +20,8 @@ export interface Footprint {
 const WALKABLE_TOP = 0.45;
 
 /** Placements whose collision boxes are ground-level or purely cosmetic never block anything. */
-const exempt = (assetId: string) => assetId.startsWith('decal.') || assetId.startsWith('npc.') || assetId === 'prop.flower';
+const cosmeticAssets: ReadonlySet<string> = new Set(['prop.flower']);
+const exempt = (assetId: string) => assetId.startsWith('decal.') || assetId.startsWith('npc.') || cosmeticAssets.has(assetId);
 
 /** Bounding sizes (manifest dimensions) of dressing assets that bake no collision box. */
 const dimensions = new Map<string, { x: number; y: number; z: number }>([

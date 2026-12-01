@@ -569,7 +569,7 @@ export class Vehicles {
       const halfX = Math.abs(c) * obstacle.halfX + Math.abs(s) * obstacle.halfZ;
       const halfZ = Math.abs(s) * obstacle.halfX + Math.abs(c) * obstacle.halfZ;
       if (Math.abs(localX) > extent + halfX || Math.abs(localZ) > car.physics.def.width / 2 + halfZ) continue;
-      if ((obstacle.light || obstacle.entity.archetype === 'obstacle.jersey-barrier') && speed >= 5) {
+      if ((obstacle.light || obstacle.rammable) && speed >= 5) {
         this.obstacles.ram(obstacle, velocity, this.world.tick);
         this.clearArmoredObstacle(car, obstacle);
         this.crash(car, speed);

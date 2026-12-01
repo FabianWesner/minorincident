@@ -65,10 +65,9 @@ export class Pickups {
         !this.world.infected!.nav.visible(e.transform, item.transform, 0.2)
       )
         continue;
-      const pistol = /handgun|pistol/.test(p.actionId),
-        hunting = /hunting-rifle|shotgun/.test(p.actionId);
-      const weapon = pistol ? 'pistol' : p.actionId === 'weapon.shotgun' ? 'shotgun' : hunting ? 'hunting-rifle' : 'rifle';
-      const gun = pistol ? armedCivilians.pistol : hunting ? armedCivilians.rifle : armyAllies.rifle;
+      const arms = action(p.actionId).armedCivilian;
+      const weapon = arms?.handProp ?? 'rifle';
+      const gun = arms ? armedCivilians[arms.gun] : armyAllies.rifle;
       c.ally = { ...allyState('civilian'), actionId: p.actionId, weapon, gun: { ...gun, rangeM: action(p.actionId).range }, engaged: true };
       if (e.appearance) e.appearance.handProp = weapon;
       c.story = null;

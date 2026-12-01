@@ -4,6 +4,8 @@ import type { EntitySnapshot } from '../world/types';
 import { dSin, dCos, dHypot, dAtan2, dHypot3 } from '../../core/deterministicMath';
 const lightObstacles = ['fence', 'crate', 'cone', 'barricade', 'trash-can', 'mailbox'] as const;
 const heavyObstacles = ['jersey-barrier', 'wall', 'truck'] as const;
+/** Heavy obstacles a vehicle still rams through at speed, like light ones. */
+const rammableObstacles: readonly string[] = ['jersey-barrier'];
 type ObstacleKind = (typeof lightObstacles)[number] | (typeof heavyObstacles)[number];
 interface Obstacle {
   entity: EntitySnapshot;
@@ -13,6 +15,8 @@ interface Obstacle {
   halfX: number;
   halfZ: number;
   light: boolean;
+  /** Rammed at speed although heavy (rammableObstacles). */
+  rammable: boolean;
   broken: boolean;
   /** Thrown by a Thrower, no contact until it lands. */ airborne?: boolean;
 }
@@ -31,7 +35,7 @@ export class Obstacles {
     );
     const broken = entity.health.current <= 0;
     collider.setEnabled(!broken);
-    this.items.push({ entity, collider, halfX, halfZ, light, broken });
+    this.items.push({ entity, collider, halfX, halfZ, light, rammable: rammableObstacles.includes(kind), broken });
   }
   spawn(kind: ObstacleKind, pos: { x: number; z: number }): number {
     if (![...lightObstacles, ...heavyObstacles].includes(kind) || ![pos.x, pos.z].every(Number.isFinite))
@@ -97,7 +101,7 @@ export class Obstacles {
     const collider = this.world.physics.world!.createCollider(
       RAPIER.ColliderDesc.cuboid(halfX, 0.5, halfZ).setTranslation(entity.transform.x, 0.5, entity.transform.z),
     );
-    const item: Obstacle = { entity, collider, halfX, halfZ, light: true, broken: false };
+    const item: Obstacle = { entity, collider, halfX, halfZ, light: true, rammable: false, broken: false };
     this.items.push(item);
     this.ram(item, velocity, tick);
     if (restoring) {

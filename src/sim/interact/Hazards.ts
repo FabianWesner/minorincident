@@ -11,7 +11,7 @@ import { Explosions } from '../combat/Explosions';
 import type { DamageEvent } from '../combat/Damage';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import { FieldFire } from './FieldFire';
+import { FieldFire, fieldCropAssetId } from './FieldFire';
 import { VegetationFire } from './VegetationFire';
 import { groundBurn } from '../combat/Status';
 import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../content/districts/validate';
@@ -145,7 +145,7 @@ export class Hazards {
           districts.districts.flatMap((d, index) =>
             d.decay.placements
               .filter(p => {
-                if (p.assetId !== 'veg.corn-block') return true;
+                if (p.assetId !== fieldCropAssetId) return true;
                 const footprint = {
                   min: [p.position[0] - 5, 0, p.position[2] - 5] as [number, number, number],
                   max: [p.position[0] + 5, 0, p.position[2] + 5] as [number, number, number],

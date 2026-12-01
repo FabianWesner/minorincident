@@ -46,6 +46,8 @@ const tolerance = 0.02,
 /** The Mega's static repair is spread over ticks at this rate: its coarse off-grid travel can end ~1 m deep in a blocker,
  * and one full projection moved it 1.05 m in a single tick (low/complete s 706.78 at 3200,86; the bound is 1 m/tick). */
 const pursuitRepairStep = 0.3;
+/** Non-vehicle hulls (the tank prop) that join the grid routes as parked hulls once they rest. */
+const parkedHullArchetypes: ReadonlySet<string> = new Set(['veh.tank']);
 /** One physical footprint. Reach, crowd spacing and animation envelopes are owned by combat/presentation. */
 export function actorRadius(e: EntitySnapshot): number {
   // Corgi uses a 0.88 m wide capsule, with fore/aft probes for its longer body.
@@ -405,7 +407,7 @@ export class SolidRegistry {
       else if (h.quietTick !== this.world.tick) h.quiet++;
       h.quietTick = this.world.tick;
       // Parked hulls participate in ordinary grid routes. Moving convoy/traffic still use their existing yielding/sweeps.
-      if (e.vehicle || e.traffic || e.archetype === 'veh.tank')
+      if (e.vehicle || e.traffic || parkedHullArchetypes.has(e.archetype))
         this.parkedHull(h, h.quiet >= 15 && (e.vehicle?.speed ?? e.traffic?.speed ?? 0) < 0.2);
       if (h.dirty || h.pose.x !== p.x || h.pose.z !== p.z || h.pose.y !== p.y || h.pose.yaw !== p.yaw) {
         this.hullIndex.set(id, p.x, p.z);

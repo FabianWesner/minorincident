@@ -216,6 +216,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         stagger: 0.65,
         vsAlpha: 0.8,
         bottomless: true,
+        armedCivilian: { handProp: 'shotgun', gun: 'rifle' },
         heavyFirearm: true,
         knockbackTicks: 8,
         pointBlank: { distanceM: 3, knockdownTicks: 90 },
@@ -229,7 +230,13 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       },
       gun('smg', 18, 20, 8, 30, 1.5, 2),
       // Deliberate precision rifle: one ordinary infected; two landed shots remove a 300 HP Alpha.
-      { ...gun('hunting-rifle', 300, 40, 1, 5, 2.4, 0), tier: 1, projectile: { speed: 110, gravity: 0, pierce: 2 }, maxTargets: 3 },
+      {
+        ...gun('hunting-rifle', 300, 40, 1, 5, 2.4, 0),
+        tier: 1,
+        projectile: { speed: 110, gravity: 0, pierce: 2 },
+        maxTargets: 3,
+        armedCivilian: { handProp: 'hunting-rifle', gun: 'rifle' },
+      },
       gun('assault-rifle', 26, 28, 7.5, 30, 2, 1, 2),
       // L10 signature issue from the safe hangar: a short-range, five-ray fire cone.
       {

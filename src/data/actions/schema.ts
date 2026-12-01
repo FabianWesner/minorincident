@@ -75,6 +75,8 @@ export interface ActionDef {
   fallbackRank?: number;
   /** Sets burnable world objects alight; its hits scorch (wood takes full damage, explosive metal 30 %, the rest none). */
   ignitesProps?: boolean;
+  /** An armed civilian who picks it up carries it as `handProp` with the armedCivilians `gun` stats (others: an army rifle). */
+  armedCivilian?: { handProp: 'pistol' | 'shotgun' | 'hunting-rifle'; gun: 'pistol' | 'rifle' };
   /** Campaign: melee damage factor gained per owned perk upgrade (`upgrade.perk.*`). */
   perkDamage?: number;
   /** Campaign: owning `upgrade` gives its hits this status. */
