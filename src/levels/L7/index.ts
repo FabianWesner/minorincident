@@ -84,6 +84,8 @@ export const levelSeven: LevelPackage = {
   installWorld: (world, carry) => installWorld(world, carry.carriedSurvivors),
   createController: (mission: Mission) => new L7Controller(mission),
   shell: {
+    /** The departure shot fades to black before the hand-over. */
+    fade: world => ({ dark: l7DepartureOf(world)?.fading ?? false }),
     /** The bus departure shot ends the level: once it is done (and the mission shows its result), the game hands over. */
     takeHandOver(world) {
       const departure = l7DepartureOf(world);
