@@ -1,14 +1,14 @@
-import { actorRadius } from '../world/SolidRegistry';
-import { corpseDetour } from './missionHelpers';
-import type { SimWorld } from '../world/SimWorld';
-import type { EntitySnapshot } from '../world/types';
-import type { CoverWall } from '../combat/HitQuery';
-import type { MissionResult } from './types';
-import { survivorName } from './survivorName';
-import { l7Departure as cfg } from '../../data/l7';
-import { l7Bus, l7CorridorAnchors } from '../../levels/L7/corridor';
-import { spawnSetPiece } from './kit/setPiece';
-import { emitEngine, stopEngine } from '../vehicles/ConvoySound';
+import { actorRadius } from '../../sim/world/SolidRegistry';
+import { corpseDetour } from '../../sim/missions/missionHelpers';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { CoverWall } from '../../sim/combat/HitQuery';
+import type { MissionResult } from '../../sim/missions/types';
+import { survivorName } from '../../sim/missions/survivorName';
+import { l7Departure as cfg } from './data';
+import { l7Bus, l7CorridorAnchors } from './corridor';
+import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
+import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
 import { TickSlot } from '../../core/SimPhase';
 import { dist as distance } from '../../core/maths';
 

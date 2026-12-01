@@ -2,7 +2,7 @@
 import {writeFileSync}from'node:fs';
 import{runLevel,loadLevel}from'../sim-runner/levels';
 import{preset}from'../../src/sim/progression/Campaign';
-import{l7Encounters}from'../../src/data/l7';
+import{l7Encounters}from'../../src/levels/L7/data';
 import{ThreatObserver}from'./threat/observer';
 const at=l7Encounters.streets[0]as{x:number;z:number},old={...at},rows=[];
 try{for(const x of[233,239,245,259]){

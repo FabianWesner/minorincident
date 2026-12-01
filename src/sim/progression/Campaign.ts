@@ -3,7 +3,7 @@ import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import type { L1Aftermath } from '../../levels/continuity';
-import { l7DefaultArsenal } from '../../data/l7';
+import { l7DefaultArsenal } from '../../levels/L7/data';
 import { cureRackCapacity } from '../../data/l10Story';
 import { isSanctuaryHeavy } from '../../data/l8Gate';
 /** Campaign through L10 The Cure (specs/po-levels-9-10-2026-10-13.md). */

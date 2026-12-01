@@ -1,6 +1,6 @@
 import type { Level } from '../sim/progression/Campaign';
 import { levelStartWeapons } from './levelStartWeapons';
-import { l7DefaultArsenal, l7Rocket } from './l7';
+import { l7DefaultArsenal, l7Rocket } from '../levels/L7/data';
 
 /** Fixed campaign weapon positions. Sets include the level's starts and authored weapon pickups. */
 export const weaponKeyOrder = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;

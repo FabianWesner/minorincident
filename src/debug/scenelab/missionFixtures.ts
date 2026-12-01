@@ -9,8 +9,8 @@ import { resolveCampaignMission } from '../../levels/missions';
 import { l3, l3Anchors } from '../../levels/L3/data';
 import { l3BaseCollision } from '../../levels/L3/collision';
 import { missionControls } from '../../sim/missions/controls';
-import { LevelSevenEncounters } from '../../sim/missions/LevelSevenEncounters';
-import { LevelSevenDeparture } from '../../sim/missions/LevelSevenDeparture';
+import { LevelSevenEncounters } from '../../levels/L7/LevelSevenEncounters';
+import { LevelSevenDeparture } from '../../levels/L7/LevelSevenDeparture';
 
 interface FixtureHost {
   tier: 'high' | 'low';

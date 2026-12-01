@@ -1,4 +1,4 @@
-import { l7DepartureLane } from '../levels/L7/corridor';
+import { l7DepartureLane } from './corridor';
 
 /** L7-S2 hook: the district lane resolves its shared Northgate exit, then applies this offset. */
 export const l7Rocket = {

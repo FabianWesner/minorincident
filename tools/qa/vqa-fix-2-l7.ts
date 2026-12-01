@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { loadLevel } from '../sim-runner/levels';
 import { preset } from '../../src/sim/progression/Campaign';
-import { l7Encounters } from '../../src/data/l7';
+import { l7Encounters } from '../../src/levels/L7/data';
 import { provenance } from './accept/probe';
 const rows=[];
 const first=l7Encounters.streets[0] as {x:number;z:number},retained=first.x;

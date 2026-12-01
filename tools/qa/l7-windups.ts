@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { runLevel } from '../sim-runner/levels';
 import { preset } from '../../src/sim/progression/Campaign';
-import { l7Encounters } from '../../src/data/l7';
+import { l7Encounters } from '../../src/levels/L7/data';
 import { provenance } from './accept/probe';
 
 type Hit = { tick: number; street: number; sector: string; source: number; target: number; pack: number; roadReachable: boolean; sourcePosition: { x: number; z: number }; targetPosition: { x: number; z: number }; playerPosition: { x: number; z: number } };

@@ -1,7 +1,7 @@
 /** Diagnostic: observe living visible infected within 12 m of the courier at 2 Hz near each L7 street anchor. */
 import { runLevel } from '../sim-runner/levels';
 import { preset } from '../../src/sim/progression/Campaign';
-import { l7Encounters } from '../../src/data/l7';
+import { l7Encounters } from '../../src/levels/L7/data';
 for (const tier of ['low','high'] as const) {
  const campaign=preset('L7-default'); campaign.settings.quality=tier;
  const rows: {tick:number,street:number,sectors:string[]}[]=[];

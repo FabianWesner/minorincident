@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { emptyInput } from '../../src/input/InputFrame';
-import { l7Departure } from '../../src/data/l7';
+import { l7Departure } from '../../src/levels/L7/data';
 import { l7CorridorAnchors } from '../../src/levels/L7/corridor';
 import { preset } from '../../src/sim/progression/Campaign';
 import { loadLevel } from '../sim-runner/levels';

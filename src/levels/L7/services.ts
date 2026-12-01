@@ -1,7 +1,7 @@
 /** The L7 world services (encounters, departure) that exist before the Mission; a fixture may attach either by hand. */
 import type { LevelWorldServices, SnapshotSeam } from '../../sim/missions/level';
-import type { LevelSevenEncounters } from '../../sim/missions/LevelSevenEncounters';
-import type { LevelSevenDeparture } from '../../sim/missions/LevelSevenDeparture';
+import type { LevelSevenEncounters } from './LevelSevenEncounters';
+import type { LevelSevenDeparture } from './LevelSevenDeparture';
 import type { SimWorld } from '../../sim/world/SimWorld';
 
 export class L7Services implements LevelWorldServices {

@@ -1,15 +1,15 @@
-import { allyState, readyCarriedAlly } from '../outbreak/Allies';
-import { Outbreak, ownsTurnSlot } from '../outbreak/Outbreak';
-import type { SimWorld } from '../world/SimWorld';
-import type { EntitySnapshot } from '../world/types';
-import type { Point } from '../npc/types';
-import { l7Encounters, l7Rocket } from '../../data/l7';
+import { allyState, readyCarriedAlly } from '../../sim/outbreak/Allies';
+import { Outbreak, ownsTurnSlot } from '../../sim/outbreak/Outbreak';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { Point } from '../../sim/npc/types';
+import { l7Encounters, l7Rocket } from './data';
 import { policeAllies } from '../../data/allyRoster';
 import { alphaMixFor } from '../../data/alphaTypes';
 import { infectedHumanBite } from '../../data/infected';
-import { corpseDetour, formationSlot, leaderHeading, requireClearPoint, snapToClear } from './missionHelpers';
-import { NavGrid } from '../ai/NavGrid';
-import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
+import { corpseDetour, formationSlot, leaderHeading, requireClearPoint, snapToClear } from '../../sim/missions/missionHelpers';
+import { NavGrid } from '../../sim/ai/NavGrid';
+import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
 import { dist as distance } from '../../core/maths';
 
 export interface L7EncounterState {

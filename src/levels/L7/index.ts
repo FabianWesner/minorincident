@@ -5,8 +5,8 @@
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { levelRules } from '../../sim/missions/levelRules';
-import { LevelSevenEncounters } from '../../sim/missions/LevelSevenEncounters';
-import { LevelSevenDeparture } from '../../sim/missions/LevelSevenDeparture';
+import { LevelSevenEncounters } from './LevelSevenEncounters';
+import { LevelSevenDeparture } from './LevelSevenDeparture';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { SimPhase, TickSlot } from '../../core/SimPhase';

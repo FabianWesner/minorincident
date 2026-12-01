@@ -10,7 +10,7 @@ import { crossing } from '../../src/levels/L9/district';
 import { followFrustum } from '../sim-runner/l3Bots';
 import { l4CollapseGroups } from '../../src/levels/L4/data';
 import { l4AlphaEmergence } from '../../src/levels/L4/layout';
-import { l7Encounters } from '../../src/data/l7';
+import { l7Encounters } from '../../src/levels/L7/data';
 import { l5Wanderers } from '../../src/levels/L5/data';
 import { l6Entries, l6Doors } from '../../src/levels/L6/data';
 import { l3 } from '../../src/levels/L3/data';

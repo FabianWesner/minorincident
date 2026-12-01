@@ -1,7 +1,7 @@
 /** Compatibility accessors `world.l7Encounters` and `world.l7Departure` over the L7 world services (see ../missionCompat.ts). */
 import { SimWorld } from '../../sim/world/SimWorld';
-import type { LevelSevenEncounters } from '../../sim/missions/LevelSevenEncounters';
-import type { LevelSevenDeparture } from '../../sim/missions/LevelSevenDeparture';
+import type { LevelSevenEncounters } from './LevelSevenEncounters';
+import type { LevelSevenDeparture } from './LevelSevenDeparture';
 import { L7Services, l7Services } from './services';
 
 declare module '../../sim/world/SimWorld' {
