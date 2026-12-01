@@ -1,8 +1,8 @@
 /**
- * The L1 aftermath record of the campaign save (`CampaignSave.world.L1`, src/levels/continuity.ts): captured when L1
+ * The L1 aftermath record of the campaign save (`CampaignSave.world.L1`, src/sim/district/continuity.ts): captured when L1
  * completes (the package's `campaign.recordCompletion`) and validated with the save (`campaign.saveRecord`).
  */
-import { clearOfL2Script, MAX_BODIES, type L1Aftermath } from '../continuity';
+import { clearOfL2Script, MAX_BODIES, type L1Aftermath } from '../../sim/district/continuity';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import type { SimWorld } from '../../sim/world/SimWorld';
 
@@ -17,7 +17,7 @@ declare module '../../sim/progression/Campaign' {
 const r2 = (v: number) => Math.round(v * 100) / 100 + 0,
   r4 = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 /**
- * The player-caused part of the L1 world at the moment L1 completes (src/levels/continuity.ts). Sim state only, in a
+ * The player-caused part of the L1 world at the moment L1 completes (src/sim/district/continuity.ts). Sim state only, in a
  * stable order and rounded, so the same run always stores the same record. Scripted canon is never stored: L2 always
  * applies it.
  */

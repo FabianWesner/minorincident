@@ -1,29 +1,49 @@
 # Level packages
 
-Everything level-specific lives in `src/levels/LN/`: the package (`index.ts`: mission graph, layout preparation, world
-installation, campaign policy and the `LevelController` adapter that `Mission` calls), the controller classes, the level's
-data (`data.ts` or `data/`), its mission state type (`state.ts`, augmenting `MissionState` through `LevelStates`) and
-temporary compatibility accessors (`compat.ts`: `missions.lN`, `world.l7Encounters`, ...). Shared systems read a level's values from
-`rules.ts` (`LevelRules`, only the fields that differ from `defaultLevelRules` in `src/sim/missions/levelRules.ts`) and
-call its behaviour through `hooks.ts` (`LevelSimHooks` in `src/sim/missions/level.ts`, the scenario-bound decisions) or the
-level's `LevelController` (the mission-bound decisions: `drivesActor`, `civilianStep`, the `vehicles` policy, ...); campaign
-policy is the package's `campaign` (`LevelCampaign`: reserved ids, save normalization, what a completion records, how the racks
-are handed over (`directHandover`, `exactRacks`, `handedOver`), the level's own save records (`saveRecord`: the L1 aftermath,
-the L9 crash) and the resume codec); src/sim/progression never imports a level (lint). They
-never branch on a level id.
-ESLint (`no-restricted-syntax`, counted by the lint ratchet) flags level ids, `missions.lN`/`state.lN` reads and level
-imports in src/sim, src/core, src/physics, src/render, src/ui and src/audio. The contract is
-`src/sim/missions/level.ts`; shared code finds a package only through `levelPackage(id)` (`levelRegistry.ts`), which the
-composition roots fill by importing `src/levels/install.ts`. Campaign-wide data that several levels share lives in
-`src/data` (`campaignTuning.ts`, `survivorRoster.ts`, `allyRoster.ts`).
+`src/levels` holds only the level packages (`L1` … `L10`) and their registries: `registry.ts` (every package by id),
+`install.ts` (registers them with the mission engine; imported by the composition roots) and `views.ts` (every package's
+views and district art; imported by Game.ts). Shared infrastructure lives elsewhere: district content in
+`src/content/districts` and `src/content/compositions.ts`, district mechanics (loader, continuity, lawn fire, barrier joints,
+ground cover, placement clearance, destructible stock) in `src/sim/district`, the campaign graph helper in
+`src/sim/missions/campaignMission.ts`. Campaign-wide data several levels share lives in `src/data`.
 
-Shared views (src/render, src/ui, src/audio) ask a level only through `presentation.ts` (`LevelPresentation` in
-`src/sim/missions/levelPresentation.ts`: headless questions such as `say`, `alarm`, `cameraPose`, `occlusion`,
-`objectiveText`, `markerAnchor`, `survivorPanel`, plus the static `view` switches of `LevelViewConfig`), looked up for the
-loaded scenario and mission by `presented()`/`levelViewConfig()`. The HUD, mission tracker and objective ring share one
-`objectiveView(mission, player)`. Render pieces of one level (set-piece props, perimeters, the level's camera behaviour,
-the L10 ending and overview, the L1 sound arc) live in `views/` (`LevelViews` in `src/render/levelView.ts`); the
-composition root hands the `src/levels/views.ts` registry to GameView, DistrictView and AudioService.
+## Where does a level change X?
+
+| What | Where (in `src/levels/LN/`) | Contract |
+|---|---|---|
+| A number or switch of a shared system | `rules.ts` | `LevelRules` (`src/sim/missions/levelRules.ts`), read as `world.rules` |
+| A decision inside a shared system | `hooks.ts` | `LevelSimHooks` (`src/sim/missions/level.ts`), read as `world.hooks` |
+| The mission lifecycle, checkpoints, its own vehicles and interactions | `index.ts` (`LNController`) | `LevelController` |
+| Campaign policy (carry-in, reserved ids, save normalization, what a completion records, rack hand-over, the level's own save records, resume codec) | `index.ts` (`campaign`) | `LevelCampaign` (src/sim/progression never imports a level) |
+| What a shared view may ask (captions, camera, markers, view switches) | `presentation.ts` | `LevelPresentation` (`src/sim/missions/levelPresentation.ts`) |
+| Level render pieces, night accents, aprons, decals | `views/` | `LevelViews` (`src/render/levelView.ts`), `DistrictArt` (`src/render/districtArt.ts`) |
+
+Shared code finds a level only through the world's one binding, `world.level` (`SimWorld`; it follows `world.scenario`,
+and a sandbox world takes the package of the level mission loaded into it). While the world assembles, `DistrictWorld.level`
+is the composition's package. Shared code never branches on a level id and never imports anything under `src/levels`
+(ESLint `no-restricted-syntax`, counted by the lint ratchet). A package reaches its own state through typed accessors:
+`lNOf(world.missions)` (`LN/access.ts`, the story object its controller wraps) and the world services of L7/L10
+(`l7EncountersOf(world)`, `l7DepartureOf(world)`, `l10EncountersOf(world)` in `LN/services.ts`).
+
+## The decision concepts (`LevelSimHooks`)
+
+| Concept | Members | Asked by |
+|---|---|---|
+| `layout` | `prepare` (geometry, destructible stock, carried-in aftermath), `district`, `replacedPlacements`, `contains`, `fireSurfaces`, `fireBreak`, `pickupBlocked` | SimWorld.loadComposition, DistrictWorld, npc/install, Hazards, PickupPlacement |
+| `sight` | `concealedAt`, `blocked` | Perception, infected perception, InfectedSystem path cost, Companion, SimWorld noise |
+| `admitSpawn(stage)` | `'request'` validate, `'queue'` defer, `'make'` validate an Alpha | SpawnDirector, infected pool |
+| `drivesActor(point)` | `'infected'`, `'human-brain'`, `'follower'`, `'companion-boarding'`, `'companion'`, `'pose'`, `'respawn'` | InfectedSystem, humanBrain, Survivors, Companion, AgentMotion, Respawn |
+| `protects(how)` | `'untargeted'` (infected ignore the actor), `'stays-human'` (story protection) | Perception, outbreak/humans, npc/storyProtection |
+| `infected` | `beforeTick`, `scriptedLeg`, `scriptArrivalM`, `retreatLunge`, `swingsHeld`, `authoredSpecial`, `squadMember`, `woundsFollower`, `turnReserve`, `armyRetreating`, `pressAtChasePace`, `crowdSlotsSuspended`, `alphaWave` | src/sim/ai, Outbreak |
+| `companion` | `goal(kind: lookout/threshold/shoulder)`, `lookoutNav`, `phase`, `flowCatchup` | Companion, Npcs |
+| `followers` | `defence`, `ingress`, `navigation`, `crossesNavOnly`, `columnStep` | npc/defence, Survivors, Npcs, SolidRegistry, Allies |
+| `civilians` | `step(point)`, `strugglesFree`, `enclosuresOpen`, `turnsInPlace`, `shelterResident` | Outbreak, Allies |
+| `allies` | `rescueFirst`, `officersHoldSteps`, `holdsFireAt`, `coversRetreat`, `stagger` | Allies |
+| `contact` | `queueing`, `courierYields`, `separationExempt`, `singleSeparationPass`, `courierRingDetour`, `passengerHull`, `clearOfConvoy` | CharacterSeparation, AgentMotion, SolidRegistry, infected routing |
+| `courierMode(mode)` | `'hatch'`, `'held'`, `'swap-locked'` | Combat, SimWorld input |
+| `residency` | `support`, `holds`, `pinned` | ChunkResidency |
+| `damage` | `immune`, `megaVulnerable` | Damage |
+| `respawn` | `push`, `afterClear`, `rescueSquad` | Respawn, TrapRescue |
 
 # Level 1 v2: Special Delivery
 

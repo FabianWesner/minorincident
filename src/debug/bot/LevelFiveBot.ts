@@ -5,6 +5,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { dist, heldKit, jammed, nearestKit, newStuck, strikeAt, visibleThreats, walkTo, type P } from './helpers';
 import { Walker } from './Walker';
+import { l5Of } from '../../levels/L5/access';
 
 /**
  * E23 section 8 bot profiles. `complete` walks the cheapest tour of the five hiding places, escorts (waits for the group, defends it with
@@ -219,7 +220,7 @@ export class LevelFiveBot {
     // The group lags: wait for it (the complete bot) rather than walking off.
     const far = friends.filter(f => dist(f.transform, p) > 6);
     // Regroup on the metro approach; after entry the station's ingress guides the followers.
-    if (fights && far.length && this.lag < (newbie ? 240 : 300) && (s.phase !== 'metro' || !m.l5?.insideStation(p))) {
+    if (fights && far.length && this.lag < (newbie ? 240 : 300) && (s.phase !== 'metro' || !l5Of(m)?.insideStation(p))) {
       this.lag++;
       return frame;
     }

@@ -1,7 +1,6 @@
 import { megaCueInterval } from '../../data/megaPresentation';
 import { TickSlot } from '../../core/SimPhase';
 import { megaAlpha } from '../../data/megaAlpha';
-import { missionRules, worldRules } from '../missions/levelRules';
 import { Status } from '../combat/Status';
 import { motionResponse } from '../locomotion/MotionResponse';
 import { moveAgent } from '../locomotion/AgentMotion';
@@ -102,7 +101,7 @@ export class MegaPursuit {
   }
   /** Fleet-feet upgrades must not turn the terrain-escape stalker into a slower pursuer. */
   private get cruiseSpeed(): number {
-    const l10 = worldRules(this.world).mega.finalePursuit;
+    const l10 = this.world.rules.mega.finalePursuit;
     const surge = l10 && this.state.id && !this.state.sighted ? megaAlpha.firstSightingSurge : 1;
     return megaAlpha.cruiseMs * surge * (l10 ? Math.max(1, this.world.player?.progressionSpeed ?? 1) : 1);
   }
@@ -216,7 +215,7 @@ export class MegaPursuit {
     if (this.state.id) return this.state.id;
     const ai = this.world.infected!;
     let spot = at ?? this.options.spawn ?? this.behind();
-    if (worldRules(this.world).mega.finalePursuit && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
+    if (this.world.rules.mega.finalePursuit && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
       const player = this.world.entities.get(1)!.transform;
       // An idle courier may still be at the trail origin. Enter from clear offscreen ground, never materialize beside her.
       for (let i = 0; i < 16; i++) {
@@ -363,7 +362,7 @@ export class MegaPursuit {
     }
     const mission = this.world.missions,
       arena = mission?.def.anchors['cure-console'],
-      leash = missionRules(this.world).mega.arenaLeashM;
+      leash = this.world.rules.mega.arenaLeashM;
     if (
       b.megaPhase === 3 &&
       arena &&
@@ -1002,7 +1001,7 @@ export class MegaPursuit {
   /** Introduction point: the route node closest to `startBehindM` route-metres from the player's node; else straight behind her. */
   private behind(): { x: number; z: number } {
     const player = this.world.entities.get(1)!.transform,
-      finalePursuit = worldRules(this.world).mega.finalePursuit,
+      finalePursuit = this.world.rules.mega.finalePursuit,
       want = finalePursuit ? megaAlpha.walkStartBehindM : megaAlpha.startBehindM;
     if (this.nodes.size) {
       if (finalePursuit) {
@@ -1061,7 +1060,7 @@ export class MegaPursuit {
     const e = this.entity();
     if (!e || !this.alive()) return;
     const player = this.world.entities.get(1)!.transform;
-    const l10 = worldRules(this.world).mega.finalePursuit;
+    const l10 = this.world.rules.mega.finalePursuit;
     // L10 keeps the 500 m fairness gap on the road. A retry at the console checkpoint (cure installed) is
     // the original install arrival distance instead (~285 m), so a death does not add two minutes of empty waiting.
     const installed = !!this.world.missions?.state.states['cure-installed'];

@@ -3,6 +3,7 @@
  * ranged loop. Reports deaths, damage per gorilla move and how long each attempt lasted. DODGE=1 sidesteps telegraphs. */
 import { runLevel } from '../sim-runner/levels';
 import { emptyInput } from '../../src/input/InputFrame';
+import { l8Of } from '../../src/levels/L8/access';
 const seed = Number(process.argv[2] ?? 1808),
   tier = (process.env.TIER ?? 'low') as 'low' | 'high';
 const weapon = process.env.WEAPON ?? 'weapon.army-mg',
@@ -22,7 +23,7 @@ try {
     beforeBegin: w => {
       const apply = w.applyInput.bind(w);
       w.applyInput = (frame, scheme) => {
-        const zoo = w.missions!.l8!,
+        const zoo = l8Of(w.missions!)!,
           arena = zoo.state.arenas.find(a => a.id === 'gorilla')!;
         if (!engagedAt || arena.phase === 3) {
           apply(frame, scheme);
@@ -73,7 +74,7 @@ try {
         }
       });
       w.events.on('player.died', e => {
-        const zoo = w.missions!.l8!,
+        const zoo = l8Of(w.missions!)!,
           arena = zoo.state.arenas.find(a => a.id === 'gorilla')!,
           g = w.entities.get(arena.ids[0])!;
         deaths.push(

@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 // only through LevelRules / LevelSimHooks / LevelController / LevelPresentation (src/sim/missions/level.ts).
 const LEVEL = '^L([1-9]|10)$';
 const noLevelLogic = [
-  { selector: `Literal[value=/${LEVEL}/]`, message: 'Level id in shared code: use worldRules()/missionRules() or a level hook.' },
+  { selector: `Literal[value=/${LEVEL}/]`, message: 'Level id in shared code: use world.rules or a level hook.' },
   {
     selector: `MemberExpression[property.name=/^l([1-9]|10)$/]:matches([object.property.name=/^(missions|mission|state|def)$/], [object.name=/^(mission|missions|state|def|s)$/])`,
     message: 'Per-level mission state/controller read in shared code: use a LevelSimHooks member or LevelPresentation.',
@@ -14,11 +14,12 @@ const noLevelLogic = [
     message: 'Level world service read in shared code: use a level hook.',
   },
   {
-    selector: 'ImportDeclaration[source.value=/(levels\\/(L([1-9]|10)|registry|install|views)(\\/|$))|((^|\\/)data\\/l\\d)/]',
-    message: 'Shared code never imports a level package or level data (src/levels/LN, src/data/lN).',
+    selector: 'ImportDeclaration[source.value=/((^|\\/)levels\\/)|((^|\\/)data\\/l\\d)/]',
+    message:
+      'Shared code never imports anything under src/levels (packages are installed by the composition roots) or level data (src/data/lN).',
   },
   {
-    selector: 'TSImportType[argument.literal.value=/levels\\/L([1-9]|10)\\//]',
+    selector: 'TSImportType[argument.literal.value=/(^|\\/)levels\\//]',
     message: 'Type import of a level module in shared code: move the type into the shared contract.',
   },
 ];
@@ -90,24 +91,6 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'warn',
         ...noLevelLogic.filter(r => r.selector.startsWith('ImportDeclaration') || r.selector.startsWith('TSImportType')),
-      ],
-    },
-  },
-  {
-    // Campaign progression reaches level policy only through LevelCampaign: no import from src/levels at all.
-    files: ['src/sim/progression/**/*.ts'],
-    rules: {
-      'no-restricted-syntax': [
-        'warn',
-        ...noLevelLogic,
-        {
-          selector: 'ImportDeclaration[source.value=/(^|\\/)levels\\//]',
-          message: 'Progression never imports from src/levels: use LevelCampaign.',
-        },
-        {
-          selector: 'TSImportType[argument.literal.value=/(^|\\/)levels\\//]',
-          message: 'Progression never imports from src/levels: use LevelCampaign.',
-        },
       ],
     },
   },

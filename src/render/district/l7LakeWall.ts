@@ -1,5 +1,5 @@
 import { Mesh, Vector3, type Object3D, type BufferGeometry } from 'three/webgpu';
-import type { DistrictLayout } from '../../levels/districts/types';
+import type { DistrictLayout } from '../../content/districts/types';
 
 /** The inherited lake wall was merged into a palette mesh by the W0 bake, so
  * hiding a node by its collider id cannot remove its triangles. Cut only that

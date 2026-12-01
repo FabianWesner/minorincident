@@ -1,5 +1,5 @@
 import type { CampaignSave } from '../sim/progression/Campaign';
-import type { Tier } from '../levels/districts/types';
+import type { Tier } from '../content/districts/types';
 
 /** What Game and the UI call; the implementation (Telemetry) is loaded lazily and may be absent. */
 export interface LevelStartInfo {

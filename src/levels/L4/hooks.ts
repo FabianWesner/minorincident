@@ -1,9 +1,12 @@
-/** Level 4 behaviour at the shared systems' hook points (LevelSimHooks in src/sim/missions/level.ts). */
+/** Level 4 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
 import type { LevelSimHooks } from '../../sim/missions/level';
-import { l4BreakableLine } from './layout';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import { l4BreakableLine, levelFourLayouts } from './layout';
 import { worldAssets } from '../../assets/worldDefinitions';
 import { overlaps, type Hull } from '../../sim/interact/PickupPlacement';
+import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l4, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyPose } from './data';
+import { l4Of } from './access';
 
 const route = l4Route(),
   stations = l4ConvoyStations(route.length);
@@ -21,24 +24,58 @@ const convoyLane: Hull[] = Array.from({ length: Math.ceil(route.length / 2) + 1 
 
 const breakableLine = new Set(l4BreakableLine.map(line => line.placementId));
 
+/** The L4 mission state while the L4 story runs. */
+const story = (world: SimWorld) => (l4Of(world.missions) ? world.missions!.state.l4 : undefined);
+
 export const level4Hooks: LevelSimHooks = {
-  /** The fairground's breakable perimeter line replaces the authored fence placements. */
-  passengerHull: (world, e) => world.missions?.l4?.passengerHull(e),
-  clearOfConvoy: (world, at, e, radius) => world.missions?.l4?.clearOfConvoy(at, e, radius),
-  pickupBlocked(at, radius) {
-    if ([...convoyStops, ...convoyLane].some(h => overlaps(at, h, radius + 0.5))) return true;
-    const fuel = worldAssets['veh.fuel-truck'].dimensions,
-      tank = worldAssets['veh.tank'].dimensions,
-      end = l4.tank.path.at(-1)!;
-    return (
-      overlaps(at, { ...l4.fuelTruck, length: fuel.x, width: fuel.z }, radius + 0.3) ||
-      overlaps(at, { x: end[0], z: end[1], yaw: Math.PI / 2, length: tank.x, width: tank.z }, radius + 0.3)
-    );
+  layout: {
+    /** The neighbourhood stock is destructible; the war's own combat dressing ('l4-*') stays intact. */
+    prepare: layouts => markDestructible(levelFourLayouts(layouts), neighbourhoodStock('l4-')),
+    pickupBlocked(at, radius) {
+      if ([...convoyStops, ...convoyLane].some(h => overlaps(at, h, radius + 0.5))) return true;
+      const fuel = worldAssets['veh.fuel-truck'].dimensions,
+        tank = worldAssets['veh.tank'].dimensions,
+        end = l4.tank.path.at(-1)!;
+      return (
+        overlaps(at, { ...l4.fuelTruck, length: fuel.x, width: fuel.z }, radius + 0.3) ||
+        overlaps(at, { x: end[0], z: end[1], yaw: Math.PI / 2, length: tank.x, width: tank.z }, radius + 0.3)
+      );
+    },
+    /** The fairground's breakable perimeter line replaces the authored fence placements. */
+    replacedPlacements: districtId => (districtId === 'D-FAIR' ? breakableLine : undefined),
   },
-  replacedPlacements: districtId => (districtId === 'D-FAIR' ? breakableLine : undefined),
+  contact: {
+    passengerHull: (world, e) => l4Of(world.missions)?.passengerHull(e),
+    clearOfConvoy: (world, at, e, radius) => l4Of(world.missions)?.clearOfConvoy(at, e, radius),
+    /** Traffic detours round the standing courier's combat rings during the war and the collapse. */
+    courierRingDetour(world) {
+      const phase = story(world)?.phase;
+      return phase === 'war' || phase === 'collapse';
+    },
+  },
   /** The quartermaster until he hands over the gun. */
-  storyProtected(world, e, playing) {
-    const l4 = world.missions?.state.l4;
-    return playing && !!l4 && !l4.gunAt && e.id === l4.qmId;
+  protects(world, e, how, playing) {
+    const l4s = world.missions?.state.l4;
+    return how === 'stays-human' && playing && !!l4s && !l4s.gunAt && e.id === l4s.qmId;
+  },
+  infected: {
+    /** A breach Alpha stops right at a rail that is not open yet (the generic arrival band can stop just beyond its reach). */
+    scriptArrivalM(world, e) {
+      if (!l4Of(world.missions) || !e.infected?.alphaType) return undefined;
+      const line = world.missions!.state.l4;
+      const breach = line?.director.alphaJobs.find(job => job.alphaId === e.id)?.breach;
+      return breach && !line?.breaches?.[breach]?.openAt ? 0.1 : undefined;
+    },
+    armyRetreating: world => story(world)?.phase === 'collapse',
+    /** Once the third line broke, directed pursuits close on retreating soldiers at chase pace (the army kited the walk). */
+    pressAtChasePace: world => !!story(world)?.director.lines[2].brokeAt,
+  },
+  allies: {
+    /** Arrivals pressing the courier (the plaza cohort) shrug off allied rifle stagger. */
+    stagger(world, victim) {
+      if (!l4Of(world.missions)) return undefined;
+      const pressure = victim.infected?.pressureTarget;
+      return pressure?.id === 1 && world.tick < pressure.until ? 0 : undefined;
+    },
   },
 };

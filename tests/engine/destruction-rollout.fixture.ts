@@ -1,14 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect } from 'vitest';
-import type { DistrictLayout } from '../../src/levels/districts/types';
-import { compositions } from '../../src/levels/compositions';
-import { destructionRollout } from '../../src/levels/destructionRollout';
-import { levelTwoLayouts } from '../../src/levels/L2/layout';
-import { levelOneLayouts } from '../../src/levels/L1/layout';
-import { levelThreeLayouts } from '../../src/levels/L3/layout';
-import { levelFourLayouts } from '../../src/levels/L4/layout';
-import { levelFiveLayouts } from '../../src/levels/L5/layout';
-import { levelTenLayouts } from '../../src/levels/L10/layout';
+import type { DistrictLayout } from '../../src/content/districts/types';
+import { compositions } from '../../src/content/compositions';
+import { levelPackage } from '../../src/sim/missions/levelRegistry';
 import { Destruction } from '../../src/sim/destruction/Destruction';
 
 const sourceLayouts = (level: string): DistrictLayout[] =>
@@ -16,23 +10,10 @@ const sourceLayouts = (level: string): DistrictLayout[] =>
     ({ id }) => JSON.parse(readFileSync(`public/assets/layouts/${id}.layout.json`, 'utf8')) as DistrictLayout,
   );
 
+/** The level's own layout preparation (its `layout.prepare` hook: geometry plus the destructible stock). */
 function layoutsFor(level: string): DistrictLayout[] {
-  const layouts = sourceLayouts(level);
-  const prepared =
-    level === 'L1'
-      ? levelOneLayouts(layouts)
-      : level === 'L2'
-        ? levelTwoLayouts(layouts)
-        : level === 'L3'
-          ? levelThreeLayouts(layouts)
-          : level === 'L4'
-            ? levelFourLayouts(layouts)
-            : level === 'L5'
-              ? levelFiveLayouts(layouts)
-              : level === 'L10'
-                ? levelTenLayouts(layouts)
-                : layouts;
-  return destructionRollout(prepared, level);
+  const prepare = levelPackage(level)?.hooks?.layout?.prepare;
+  return prepare ? prepare(sourceLayouts(level), null) : sourceLayouts(level);
 }
 
 const classes = (layouts: DistrictLayout[]) =>

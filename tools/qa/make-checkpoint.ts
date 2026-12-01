@@ -26,6 +26,7 @@ const runLevel = async (...a: Parameters<typeof runner.runLevel>) => {
 import { preset, type CampaignSave, type ProgressionPreset } from '../../src/sim/progression/Campaign';
 import { SaveStore } from '../../src/sim/progression/Save';
 import { writeFixture, type QaFixture } from './fixture-io';
+import { l9Of } from '../../src/levels/L9/access';
 
 const { values } = parseArgs({
   options: {
@@ -93,7 +94,7 @@ if (what.has('l9')) {
       const update = world.update.bind(world);
       world.update = () => {
         update();
-        const l9 = world.missions?.l9,
+        const l9 = l9Of(world.missions),
           live = world.progression?.campaign;
         if (!l9 || !live || live.crossingHandover) return;
         const phase = (l9 as unknown as { state?: { phase?: string } }).state?.phase ?? 'driving';
@@ -228,7 +229,7 @@ if (what.has('qa')) {
         const update = world.update.bind(world);
         world.update = () => {
           update();
-          const l9 = world.missions?.l9,
+          const l9 = l9Of(world.missions),
             live = world.progression?.campaign,
             drv = l9?.state.driving;
           if (!l9 || !live || !drv || live.crossingHandover || l9.state.phase !== 'driving') return;

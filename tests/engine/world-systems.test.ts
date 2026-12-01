@@ -610,7 +610,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   depth.dispose();
 
   const { DistrictWorld } = await import('../../src/sim/world/DistrictWorld');
-  const { compositions } = await import('../../src/levels/compositions');
+  const { compositions } = await import('../../src/content/compositions');
   const { districtDecor } = await import('../../src/levels/decor');
   const layout = (await import('../../public/assets/layouts/D-SUBWAY.layout.json')).default;
   const build = (skip: boolean) => {
@@ -712,10 +712,10 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
       tier === 'high' ? 46 : 32,
     );
   }
-  const { placementColliders } = await import('../../src/levels/districts/staticCollision');
+  const { placementColliders } = await import('../../src/content/districts/staticCollision');
   type P = [number, number];
   const cureLayout = (await import('../../public/assets/layouts/D-CURE.layout.json'))
-    .default as unknown as import('../../src/levels/districts/types').DistrictLayout;
+    .default as unknown as import('../../src/content/districts/types').DistrictLayout;
   const { levelTenLayouts } = await import('../../src/levels/L10/layout');
   const assembled = new DistrictWorld(compositions.L10, levelTenLayouts([cureLayout]), 42);
   const heights = assembled.groundHeights(),

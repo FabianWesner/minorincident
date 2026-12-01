@@ -2,25 +2,14 @@
  * Level 8 zoo package: mission graph, layout preparation, campaign policy and the Mission adapter around the L8
  * controller (LevelEightZoo: sanctuary, boss arenas, internal outbreak, armored escape).
  */
-import type {
-  ActorPoint,
-  CivilianPoint,
-  CivilianTakeover,
-  LevelController,
-  LevelPackage,
-  LevelVehiclePolicy,
-  SnapshotSeam,
-} from '../../sim/missions/level';
-import { inRect, l8Route } from './data/bosses';
+import type { LevelController, LevelPackage, LevelVehiclePolicy, SnapshotSeam } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import type { FailReason } from '../../sim/missions/types';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { level8Rules } from './rules';
 import { level8Hooks } from './hooks';
 import { LevelEightZoo } from './LevelEightZoo';
-import { levelEightLayouts } from './layout';
 import { levelEightMission } from './mission';
-import './compat';
 import { levelEightPresentation } from './presentation';
 import { dropSanctuaryHeavy } from '../../sim/progression/Campaign';
 
@@ -39,32 +28,6 @@ export class L8Controller implements LevelController {
     blocksDriver: id => id === this.level.state.carId && !this.level.canBoardDriver(),
     parked: id => (id === this.level.state.carId ? !this.level.canDrive() : undefined),
   };
-  /** After the breach the boarding column owns the following survivors. */
-  civilianStep(_e: EntitySnapshot, point: CivilianPoint): CivilianTakeover | undefined {
-    return point === 'column' && this.level.breached ? 'survivor' : undefined;
-  }
-  enclosuresOpen(): boolean {
-    return !!this.level.breached;
-  }
-  /** Once the flamingo fight is active, a remaining authored bird turns in place (no collapse/rise that reads like a killed bird returning). */
-  turnsInPlace(e: EntitySnapshot): boolean {
-    return (
-      e.civilian?.zooAnimal === 'flamingo' &&
-      this.level.bosses.state.some(arena => arena.id === 'flamingo' && arena.phase > 0 && arena.phase < 3)
-    );
-  }
-  /** Allies waiting outside never shoot into the active arena's fight zone. */
-  holdsFireAt(at: { x: number; z: number }): boolean {
-    const arena = this.level.state.arenas.find(v => v.phase === 1 || v.phase === 2);
-    const zone = arena && l8Route.find(v => v.id === arena.id)?.zone;
-    return !!zone && inRect(at, zone);
-  }
-  /** The boss arenas drive their bosses and carriers. */
-  drivesActor(e: EntitySnapshot, point: ActorPoint): boolean {
-    const b = e.infected;
-    if (point !== 'infected' || !b) return false;
-    return !!(b.arenaCarrier && this.level.bosses.controlCarrier(e)) || !!(b.arenaBoss && this.level.bosses.control(e));
-  }
   prepare(): void {
     this.level.prepare();
   }
@@ -125,7 +88,6 @@ export const levelEight: LevelPackage = {
   rules: level8Rules,
   hooks: level8Hooks,
   mission: resolve => levelEightMission(resolve),
-  prepareLayouts: layouts => levelEightLayouts(layouts),
   createController: (mission: Mission) => (mission.def.l8 ? new L8Controller(new LevelEightZoo(mission), mission) : null),
   campaign: {
     carryIn: campaign => ({

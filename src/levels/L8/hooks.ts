@@ -1,10 +1,12 @@
-/** Level 8 behaviour at the shared systems' hook points (LevelSimHooks in src/sim/missions/level.ts). */
+/** Level 8 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
 import type { LevelSimHooks } from '../../sim/missions/level';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { inRect, l8EncounterGates, l8Route } from './data/bosses';
 import { pursueTarget } from '../../sim/ai/infected/perception';
+import { l8Of } from './access';
+import { levelEightLayouts } from './layout';
 
 /**
  * The old elephant is protected during the calm tour. The breach starts the same transformation as the other zoo
@@ -23,7 +25,7 @@ const lookoutCache = new WeakMap<object, { id: string; x: number; z: number; at:
 
 /** Match the survivor group's authored outside-cage slot while the zoo seals each animal arena (the companion's lookout). */
 function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapshot): { x: number; z: number } | null {
-  const zoo = world.missions?.l8;
+  const zoo = l8Of(world.missions);
   if (!zoo) return null;
   const state = zoo.state,
     active = state.arenas.find(arena => arena.phase === 1 || arena.phase === 2);
@@ -117,21 +119,55 @@ function gateLeg(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean 
 }
 
 export const level8Hooks: LevelSimHooks = {
-  scriptedLeg: gateLeg,
-  /** After the breach a separated dog follows the flow field from 6 m. */
-  companionFlowCatchup: world => !!world.missions?.l8?.breached,
-  ignoredByInfected: elephantDormant,
-  followerOverride: (world, e) => !!world.missions?.l8?.follower(e),
-  weaponSwapBlocked: world => !!world.missions?.l8?.bosses.swapBlocked(),
-  companionLookout: arenaLookout,
-  companionLookoutNav: world => world.missions?.l8?.followerNav(),
-  companionOverride: (world, e) => !!world.missions?.l8?.companion(e),
-  companionShoulder: world => world.missions?.l8?.escortShoulder(),
-  /** The dormant elephant (also after the result), Private Reyes, and Major Hale until he falls. */
-  storyProtected(world, e, playing) {
+  layout: { prepare: layouts => levelEightLayouts(layouts) },
+  infected: { scriptedLeg: gateLeg },
+  companion: {
+    /** After the breach a separated dog follows the flow field from 6 m. */
+    flowCatchup: world => !!l8Of(world.missions)?.breached,
+    goal: (world, kind, player, dog) =>
+      kind === 'lookout' ? arenaLookout(world, player, dog) : kind === 'shoulder' ? l8Of(world.missions)?.escortShoulder() : null,
+    lookoutNav: world => l8Of(world.missions)?.followerNav(),
+  },
+  /** The boss arenas drive their bosses and carriers; the zoo story drives its followers and the escort dog. */
+  drivesActor(world, e, point) {
+    const zoo = l8Of(world.missions);
+    if (!zoo) return false;
+    if (point === 'follower') return !!zoo.follower(e);
+    if (point === 'companion') return !!zoo.companion(e);
+    const b = e.infected;
+    if (point !== 'infected' || !b) return false;
+    return !!(b.arenaCarrier && zoo.bosses.controlCarrier(e)) || !!(b.arenaBoss && zoo.bosses.control(e));
+  },
+  courierMode: (world, mode) => mode === 'swap-locked' && !!l8Of(world.missions)?.bosses.swapBlocked(),
+  /** The dormant elephant (untargeted; it stays human also after the result), Private Reyes, and Major Hale until he falls. */
+  protects(world, e, how, playing) {
     if (elephantDormant(world, e)) return true;
+    if (how !== 'stays-human') return false;
     const s = world.missions?.state;
     if (!playing || s?.id !== 'L8') return false;
     return e.id === s.actors.privateReyes || (e.id === s.actors.majorHale && !s.states['hale-fallen']);
+  },
+  civilians: {
+    /** After the breach the boarding column owns the following survivors. */
+    step: (world, _e, point) => (point === 'column' && l8Of(world.missions)?.breached ? 'survivor' : undefined),
+    enclosuresOpen: world => !!l8Of(world.missions)?.breached,
+    /** Once the flamingo fight is active, a remaining authored bird turns in place (no collapse/rise that reads like a killed bird returning). */
+    turnsInPlace(world, e) {
+      const zoo = l8Of(world.missions);
+      return (
+        !!zoo &&
+        e.civilian?.zooAnimal === 'flamingo' &&
+        zoo.bosses.state.some(arena => arena.id === 'flamingo' && arena.phase > 0 && arena.phase < 3)
+      );
+    },
+  },
+  allies: {
+    /** Allies waiting outside never shoot into the active arena's fight zone. */
+    holdsFireAt(world, at) {
+      const zoo = l8Of(world.missions);
+      const arena = zoo?.state.arenas.find(v => v.phase === 1 || v.phase === 2);
+      const zone = arena && l8Route.find(v => v.id === arena.id)?.zone;
+      return !!zone && inRect(at, zone);
+    },
   },
 };

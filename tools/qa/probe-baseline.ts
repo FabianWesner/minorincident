@@ -4,7 +4,7 @@ import { l4 } from '../../src/levels/L4/data';
 import { l4PerimeterWalls } from '../../src/levels/L4/perimeter';
 import physicsAssets from '../../src/data/physicsAssets';
 import { obbHitsAabb } from '../../tests/qa/invariants/oracles';
-import type { DistrictLayout } from '../../src/levels/districts/types';
+import type { DistrictLayout } from '../../src/content/districts/types';
 
 // Cheap historical component probe, with no checkout or second build. Imported data must be byte-identical to the ref.
 const ref = process.argv[2] ?? 'lane/batch13g';

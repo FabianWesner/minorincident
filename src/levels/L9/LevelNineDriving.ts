@@ -13,6 +13,7 @@ import { clearThreat } from '../../sim/missions/Respawn';
 import { LevelNineSetPieces, emptySetPieces, type L9SetPieceState } from './LevelNineSetPieces';
 import { crossing } from './district';
 import { dist } from '../../core/maths';
+import { l9Of } from './access';
 
 export interface L9DrivingState {
   prepared: boolean;
@@ -159,7 +160,7 @@ export class LevelNineDriving {
   constructor(private readonly mission: Mission) {
     this.setPieces = new LevelNineSetPieces(
       mission.world,
-      () => this.mission.l9!.state.carId,
+      () => l9Of(this.mission)!.state.carId,
       () => this.state.route,
       (name, actorId) => this.signal(name, actorId),
     );
@@ -168,10 +169,10 @@ export class LevelNineDriving {
     return this.mission.world;
   }
   get state(): L9DrivingState {
-    return (this.mission.l9!.state.driving ??= emptyDriving());
+    return (l9Of(this.mission)!.state.driving ??= emptyDriving());
   }
   private get car() {
-    return this.w.vehicles!.cars.get(this.mission.l9!.state.carId)!;
+    return this.w.vehicles!.cars.get(l9Of(this.mission)!.state.carId)!;
   }
   private signal(name: string, actorId?: number) {
     this.w.events.emit({ type: 'mission.signal', tick: this.w.tick, name: `l9.${name}`, ...(actorId === undefined ? {} : { actorId }) });
@@ -182,7 +183,7 @@ export class LevelNineDriving {
   private checkpoint(id: string, anchor?: { x: number; z: number }): void {
     if (
       this.w.entities.get(1)!.health.current > 0 &&
-      this.w.vehicles!.active === this.mission.l9!.state.carId &&
+      this.w.vehicles!.active === l9Of(this.mission)!.state.carId &&
       !this.state.checkpoints.includes(id)
     ) {
       this.state.checkpoints.push(id);
@@ -423,7 +424,7 @@ export class LevelNineDriving {
   safeBridgeStart(always: boolean): void {
     const s = this.state,
       w = this.w;
-    if (!s.evacuationDone || this.mission.l9!.state.phase !== 'driving') return;
+    if (!s.evacuationDone || l9Of(this.mission)!.state.phase !== 'driving') return;
     const car = this.car,
       p = car.entity.transform,
       a = cfg.bridgeStart;
@@ -571,7 +572,7 @@ export class LevelNineDriving {
       this.lastRecovery = state.recoveringUntil;
       if (state.recoveringUntil > tick) this.recoveryAt = [...this.recoveryAt.filter(t => tick - t < 1200), tick];
     }
-    const driving = w.vehicles!.active === car.entity.id && !this.holding(car.entity.id) && this.mission.l9!.state.phase === 'driving';
+    const driving = w.vehicles!.active === car.entity.id && !this.holding(car.entity.id) && l9Of(this.mission)!.state.phase === 'driving';
     // r42-l9pin (r41-vqa P1-1: APC frozen 330 s at the bay with the gas held, no recovery ever counted). The recovery count depends on
     // the stuck window, which a held brake, an impact stall or the handbrake keep clearing or pausing. Watch the driver's own input
     // instead: gas held (W, stick, or LMB in mouse-only) and the hull not `pin.moveM` from where it stood `pin.ticks` ago = pinned.
@@ -660,14 +661,14 @@ export class LevelNineDriving {
   }
   /** The APC is on a boost strip's 4 s engine boost. */
   boosting(id: number): boolean {
-    return id === this.mission.l9?.state.carId && this.w.tick < (this.state.boostUntil ?? -1) && !this.holding(id);
+    return id === l9Of(this.mission)?.state.carId && this.w.tick < (this.state.boostUntil ?? -1) && !this.holding(id);
   }
   /** The run from the bay to the bridge head (evacuation done): heavy contacts no longer stop the hull. */
   bridgeRun(id: number): boolean {
-    return id === this.mission.l9?.state.carId && this.state.evacuationDone && this.mission.l9.state.phase === 'driving';
+    return id === l9Of(this.mission)?.state.carId && this.state.evacuationDone && l9Of(this.mission)!.state.phase === 'driving';
   }
   holding(id: number): boolean {
-    if (id !== this.mission.l9?.state.carId) return false;
+    if (id !== l9Of(this.mission)?.state.carId) return false;
     const s = this.state;
     return (s.stallAt !== null && !s.restarted) || s.repairActive || (s.evacuationAt !== null && !s.evacuationDone);
   }
@@ -676,7 +677,7 @@ export class LevelNineDriving {
   }
   protectsCrew(e: EntitySnapshot): boolean {
     if (e.id === 1) return false; // The courier is exposed when she opens the hatch.
-    const l9 = this.mission.l9!,
+    const l9 = l9Of(this.mission)!,
       s = this.state;
     return (
       (e.id === s.samId && l9.state.phase !== 'driving') ||
@@ -687,13 +688,13 @@ export class LevelNineDriving {
     return (
       e.passengerOf !== undefined ||
       (!!e.companion && e.contactExempt !== undefined) ||
-      (e.id === this.state.samId && this.mission.l9!.state.phase !== 'driving')
+      (e.id === this.state.samId && l9Of(this.mission)!.state.phase !== 'driving')
     );
   }
   /** The cab stays occupied; only the stopped, open hatch exposes the courier and her carried arsenal. */
   get hatch(): boolean {
     return (
-      this.mission.l9?.state.phase === 'driving' &&
+      l9Of(this.mission)?.state.phase === 'driving' &&
       this.w.vehicles!.active === this.car.entity.id &&
       this.holding(this.car.entity.id) &&
       !!this.state.hatchOpen
@@ -1010,7 +1011,7 @@ export class LevelNineDriving {
   }
   /** Collision residency follows the bus independently of the APC's chosen terrain. */
   busSupport(): { x: number; z: number } | null {
-    const car = this.w.vehicles?.cars.get(this.mission.l9!.state.carId);
+    const car = this.w.vehicles?.cars.get(l9Of(this.mission)!.state.carId);
     if (!car) return null;
     const s = this.state,
       p = car.entity.transform;
@@ -1739,7 +1740,7 @@ export class LevelNineDriving {
     if (
       s.evacuationDone &&
       p.x < cfg.bridge.x &&
-      this.mission.l9?.state.phase === 'driving' &&
+      l9Of(this.mission)?.state.phase === 'driving' &&
       this.w.vehicles!.active !== this.car.entity.id
     )
       return 'Gate open · get back in the APC (E next to it)';

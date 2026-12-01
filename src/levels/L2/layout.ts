@@ -1,5 +1,5 @@
-import { applyL1Aftermath, type L1Aftermath } from '../continuity';
-import { overlapsRoad, inside } from '../districts/validate';
+import { applyL1Aftermath, type L1Aftermath } from '../../sim/district/continuity';
+import { overlapsRoad, inside } from '../../content/districts/validate';
 import { pushableProps } from '../../data/pushableProps';
 import { truckWallOverlap } from './L2TruckDrive';
 import { l2, l2Anchors, l2Station, l2TruckPath, stationPoint } from './data';
@@ -12,8 +12,8 @@ import {
   footprints,
   obstaclesOf,
   type Footprint,
-} from '../placementClearance';
-import type { DistrictLayout, Placement, Tier } from '../districts/types';
+} from '../../sim/district/placementClearance';
+import type { DistrictLayout, Placement, Tier } from '../../content/districts/types';
 
 /** The L2 composition tier (static test asserts it): placements outside it are not part of the town the player sees. */
 const L2_TIER: Tier = 1;

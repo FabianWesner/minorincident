@@ -1,4 +1,4 @@
-import type { Tier } from '../../levels/districts/types';
+import type { Tier } from '../../content/districts/types';
 import type { DeviceOptions } from '../interact/Interactables';
 import type { TimeOfDay } from '../../data/timeOfDay';
 import type { EntitySnapshot } from '../world/types';

@@ -1,7 +1,7 @@
 import { levelViewConfig } from '../../sim/missions/levelPresentation';
 import { groundDepth, groundLayers } from '../GroundLayers';
 import { texture as sampleTexture } from 'three/tsl';
-import { worldTiers } from '../../levels/districts/types';
+import { worldTiers } from '../../content/districts/types';
 // Assembly/reference pattern adapted from folio-2025 World.js / References.js (Bruno Simon, MIT).
 import {
   BoxGeometry,
@@ -41,7 +41,7 @@ import type { AssetDef } from '../../assets/types';
 import type { PaletteToken } from '../../data/palette';
 import { InstancedGroup } from '../InstancedGroup';
 import { Grass } from '../Grass';
-import { resolvePosition } from '../../levels/districts/validate';
+import { resolvePosition } from '../../content/districts/validate';
 import type { CameraPose } from '../View';
 import { AmbientLife } from '../AmbientLife';
 import { timeOfDay } from '../../data/timeOfDay';
@@ -59,9 +59,8 @@ import { fairhavenDressing } from './FairhavenDressing';
 import { interiorLiner, linedBuildings } from './InteriorLiner';
 import { zooExitGate } from './zooExitGate';
 import { removeL7LakeWall } from './l7LakeWall';
-import { cureAprons } from '../../levels/L10/forecourts';
-import { cureEvacuationLane, cureVignetteDecals } from '../../levels/L10/vignettes';
 import { CureVignetteDecals } from './CureVignetteDecals';
+import { districtArt, districtArts } from '../districtArt';
 
 const crownTokens = new Map<string, [PaletteToken, PaletteToken]>(
   Object.values(worldAssets).flatMap(asset =>
@@ -186,11 +185,16 @@ export async function buildDistrict(
   focus?: { x: number; z: number },
   heroAtSpawn = false,
 ): Promise<void> {
-  const cureDistrict = deps.world.districts.find(d => d.id === 'D-CURE');
-  if (cureDistrict) {
-    const rows = cureVignetteDecals(cureDistrict.decay.placements).map(d => ({
+  for (const [id, art] of districtArts()) {
+    const decalDistrict = art.decals && deps.world.districts.find(d => d.id === id);
+    if (!decalDistrict) continue;
+    const rows = art.decals!(decalDistrict.decay.placements).map(d => ({
       ...d,
-      position: [d.position[0] + cureDistrict.origin[0], d.position[1], d.position[2] + cureDistrict.origin[1]] as [number, number, number],
+      position: [d.position[0] + decalDistrict.origin[0], d.position[1], d.position[2] + decalDistrict.origin[1]] as [
+        number,
+        number,
+        number,
+      ],
     }));
     if (rows.length) {
       parts.cureDecals = await CureVignetteDecals.load(rows);
@@ -307,11 +311,13 @@ export async function buildDistrict(
         depth > width ? fence.min[2] + (length * i) / count : z,
       ]);
   }
-  for (const district of deps.world.districts.filter(d => d.id === 'D-CURE')) {
+  for (const district of deps.world.districts) {
+    const art = districtArt(district.id),
+      aprons = art?.aprons;
+    if (!aprons) continue;
     const [ox, oz] = district.origin;
-    for (const [x, y, z, size] of [...cureAprons.paving, ...cureAprons.kerbs])
-      rail('sidewalk', size, [x + ox, y, z + oz], groundLayers.paving);
-    for (const surface of cureEvacuationLane(district.decay.placements)) {
+    for (const [x, y, z, size] of [...aprons.paving, ...aprons.kerbs]) rail('sidewalk', size, [x + ox, y, z + oz], groundLayers.paving);
+    for (const surface of art.surfaces?.(district.decay.placements) ?? []) {
       const xs = surface.polygon.map(p => p[0]),
         zs = surface.polygon.map(p => p[1]),
         minX = Math.min(...xs),
@@ -326,7 +332,7 @@ export async function buildDistrict(
     const puddleMaterial = groundDepth(deps.materials.world('tealDark', 0, false, FrontSide, 1).frozenCopy(), groundLayers.puddle);
     parts.ownedMaterials.push(puddleMaterial);
     const puddles = batchPerimeterPosts(
-      cureAprons.puddles.map(([x, y, z, size]) => [x + ox, y, z + oz, size]),
+      aprons.puddles.map(([x, y, z, size]) => [x + ox, y, z + oz, size]),
       geometry,
       puddleMaterial,
     );
@@ -460,7 +466,13 @@ export async function buildDistrict(
       }
       if (d.id === 'D-FAIR')
         parts.ownedGeometry.push(
-          ...fairhavenDressing(root, d.layout, deps.world.composition.timeOfDay, deps.materials, parts.ownedMaterials),
+          ...fairhavenDressing(
+            root,
+            d.layout,
+            levelViewConfig(deps.world.composition.timeOfDay).stageDressing,
+            deps.materials,
+            parts.ownedMaterials,
+          ),
         );
       if (d.layout.terrainChunks?.length && scenes.length) {
         parts.terrain = new TerrainView(
@@ -734,8 +746,10 @@ export async function buildDistrict(
           p = blocker.min.map((v, i) => (v + blocker.max[i]) / 2);
         box(parts, deps.materials, root, 'woodWarm', s as [number, number, number], p as [number, number, number]);
       }
-      const grassLayout =
-        d.id === 'D-CURE' ? { ...d.layout, surfaces: [...d.layout.surfaces, ...cureEvacuationLane(d.decay.placements)] } : d.layout;
+      const extraSurfaces = districtArt(d.id)?.surfaces;
+      const grassLayout = extraSurfaces
+        ? { ...d.layout, surfaces: [...d.layout.surfaces, ...extraSurfaces(d.decay.placements)] }
+        : d.layout;
       for (const grass of Grass.tiles(grassLayout, deps.grassMaterial, seed)) {
         parts.grass.push(grass);
         root.add(grass);

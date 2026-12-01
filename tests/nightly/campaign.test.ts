@@ -5,6 +5,9 @@ import { newCampaign, nextLevelAfter, type Level } from '../../src/sim/progressi
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { validateSave } from '../../src/sim/progression/Save';
 import { runLevel, type LevelReport, type RunnerLevel } from '../../tools/sim-runner/levels';
+import { l7EncountersOf } from '../../src/levels/L7/services';
+import { l8Of } from '../../src/levels/L8/access';
+import { l9Of } from '../../src/levels/L9/access';
 
 test('nightly campaign: one continuous seed-1 bot run L1 → credits with the real campaign handovers', async () => {
   await megaBuildingOverlap();
@@ -30,15 +33,15 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           expect(roster.slice(0, save.stationOccupants!.length).map(e => e.id)).toEqual(save.stationOccupants!.map(e => e.id));
           expect(roster.slice(save.stationOccupants!.length).map(e => e.key)).toEqual(survivors);
         }
-        if (n === 7) expect(world.l7Encounters!.state.roster.map(r => r.id)).toEqual(save.results!.L6.escapedSurvivors!.map(e => e.id));
+        if (n === 7) expect(l7EncountersOf(world)!.state.roster.map(r => r.id)).toEqual(save.results!.L6.escapedSurvivors!.map(e => e.id));
         if (n === 8) {
-          expect(world.missions!.l8!.state.roster).toEqual(save.results!.L7.escapedSurvivors!.map(e => e.id));
-          save.transport = world.missions!.l8!.transferOrNull() ?? undefined;
+          expect(l8Of(world.missions!)!.state.roster).toEqual(save.results!.L7.escapedSurvivors!.map(e => e.id));
+          save.transport = l8Of(world.missions!)!.transferOrNull() ?? undefined;
         }
         if (n === 9) {
-          expect(world.missions!.l9!.state.carId).toBe(transport!.vehicle.id);
-          expect(world.missions!.l9!.state.preCrashDurability).toBeLessThanOrEqual(transport!.vehicle.health.current);
-          const driving = world.missions!.l9!.driving.state;
+          expect(l9Of(world.missions!)!.state.carId).toBe(transport!.vehicle.id);
+          expect(l9Of(world.missions!)!.state.preCrashDurability).toBeLessThanOrEqual(transport!.vehicle.health.current);
+          const driving = l9Of(world.missions!)!.driving.state;
           // PO's bridgehead evacuation permits visible casualties; Sam stays aboard for the crash and L10.
           shelteredPassengers = transport!.occupants
             .map(e => world.getEntity(e.id))

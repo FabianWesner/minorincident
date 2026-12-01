@@ -12,9 +12,9 @@ import { oracle, obbHitsAabb } from './oracles';
 import { markerAnchor } from '../../../src/sim/missions/markerAnchor';
 import { loadLevel } from './world';
 import { morningSweep } from './morning';
-import type { DistrictLayout } from '../../../src/levels/districts/types';
+import type { DistrictLayout } from '../../../src/content/districts/types';
 import { highwayPoint } from '../../../src/levels/L3/highway';
-import { inside } from '../../../src/levels/districts/validate';
+import { inside } from '../../../src/content/districts/validate';
 import { ObjectiveMarker } from '../../../src/render/ObjectiveMarker';
 import { objectiveText } from '../../../src/sim/missions/objectiveText';
 import { l2TruckPath } from '../../../src/levels/L2/data';
@@ -92,7 +92,7 @@ describe('automatic regression invariants', () => {
     const world = await loadLevel('L1', 1),
       mission = world.missions!;
     // Run the same L1 story controller used by the depot trigger; it stays private in production.
-    (mission as unknown as { l1: { story: { pickup(): void } } }).l1.story.pickup();
+    (mission.controller as unknown as { level: { story: { pickup(): void } } }).level.story.pickup();
     const clerkId = mission.state.l1!.clerkId!,
       clerkHome = { ...mission.state.l1!.clerkRoute![0] };
     const missing = new Set<string>();

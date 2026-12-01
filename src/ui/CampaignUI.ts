@@ -14,7 +14,7 @@ import {
 import { SAVE_ERROR, type SaveResult } from '../sim/progression/Save';
 import { upgrades } from '../data/upgrades';
 import { audioCredits, codeCredits, technologyCredits, toolchainCredits, originalCredit } from '../data/credits';
-import { creditsTicks } from '../levels/L10/LevelTenEpilogue';
+import { campaignTuning } from '../data/campaignTuning';
 import { madeBy } from '../data/madeBy';
 import { epilogueSurvivorLines } from '../data/epilogueSurvivors';
 import './campaign.css';
@@ -199,7 +199,7 @@ export class CampaignUI {
       const start = Math.round(viewport.clientHeight * 0.2);
       credits.style.setProperty('--credits-start', `${start}px`);
       credits.style.setProperty('--credits-travel', `${credits.scrollHeight + start}px`);
-      credits.style.animationDuration = `${creditsTicks / 60}s`;
+      credits.style.animationDuration = `${campaignTuning.endingCredits.rollS}s`;
       credits.style.animationPlayState = 'paused';
       credits.style.animationDelay = `-${(this.game.world.missions?.state.epilogue?.phaseTicks ?? 0) / 60}s`;
     } else

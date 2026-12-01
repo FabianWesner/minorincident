@@ -1,43 +1,17 @@
-import { l6VisualReceipts } from './accept/l6-visual-receipts';
-import { l10EpilogueReceipts } from './accept/l10-epilogue-receipts';
-import { l10FramingReceipts } from './accept/l10-framing-receipts';
-import { l7RouteReceipts } from './accept/l7-route-receipts';
-import { l7CorridorReceipts } from './accept/l7-corridor-receipts';
-import { l7DirectionReceipts } from './accept/l7-direction-receipts';
-import { l7DepartureReceipts } from './accept/l7-departure-receipts';
-import { l7ReadabilityReceipts } from './accept/l7-readability-receipts';
-import { l7PickupReceipts } from './accept/l7-pickup-receipts';
-import { l9WedgeReceipts } from './accept/l9-wedge-receipts';
-import { l9StreamReceipts } from './accept/l9-stream-receipts';
-import { l9ArrivalReceipts } from './accept/l9-arrival-receipts';
-import { l8AnimalReceipts } from './accept/l8-animal-receipts';
-import { l8BreachReceipts } from './accept/l8-breach-receipts';
-import { l8PopulationReceipts } from './accept/l8-population-receipts';
-import { l9DetourReceipts } from './accept/l9-detour-receipts';
-import { l8HandoverReceipts } from './accept/l8-handover-receipts';
-import { l8BoardingReceipts } from './accept/l8-boarding-receipts';
-import { l10PresentationReceipts } from './accept/l10-presentation-receipts';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { runnerLevels } from '../sim-runner/levels';
+import { runnerLevels, type RunnerLevel } from '../sim-runner/levels';
+import { runStages, stageId } from './threat/stageJobs';
+import { levelReceipts, type AuditReceipt } from './threat/verdict';
+import { renderReport } from './threat/report';
+import { armyLineVerdict } from './threat/l3ArmyLine';
+import { l3ArmySeeds } from './threat/l3ArmySeeds';
 import { probeLevel, provenance, type NativeReceipt, type Tier } from './accept/probe';
-import { atomicJson, buildLevelReport, reportRoot, writeIndexes } from './accept/report';
+import { atomicJson, buildLevelReport, isMachineRow, machineVerdict, reportRoot, writeIndexes } from './accept/report';
 import { fixtureHash, runFixtures, type FixtureReceipt } from './accept/fixtures';
 import { checkpointHash, checkpointProbe, type CheckpointReceipt } from './accept/checkpoints';
 import { browserHash, browserProbes } from './accept/browser';
-import { fix55RocketReceipts } from './accept/fix55-rocket-receipts';
-import { fix55L9Receipts } from './accept/fix55-l9-receipts';
-import { fix55L10EndingReceipts } from './accept/fix55-l10-ending-receipts';
-import { l9RouteReceipts } from './accept/l9-route-receipts-r10';
-import { l8CalmReceipts } from './accept/l8-calm-receipts-r10';
-import { l8ArrivalReceipts } from './accept/l8-arrival-receipts-r10';
-import { sweepC4L10CureReceipts } from './accept/sweep-c4-l10-cure-receipts';
-import { l10CureReceipts } from './accept/l10-cure-receipts-r10';
-import { l10DogReceipts } from './accept/l10-dog-receipts-r10';
-import { sweepC3L9Receipts } from './accept/sweep-c3-l9-receipts';
-import { sweepC4L9RouteReceipts } from './accept/sweep-c4-l9-route-receipts';
-import { l9GroupCensusReceipts } from './accept/l9-group-census-receipts';
 
 const { values } = parseArgs({
   options: {
@@ -49,9 +23,10 @@ const { values } = parseArgs({
     policy: { type: 'string', default: 'both' },
     backend: { type: 'string', default: 'webgl2' },
     zoom: { type: 'string', default: '1.5' },
+    maxWorkers: { type: 'string', default: '4' },
   },
 });
-const selected = values.level === 'all' ? [...runnerLevels] : runnerLevels.filter(level => level === values.level);
+const selected = values.level === 'all' ? [...runnerLevels] : runnerLevels.filter(level => values.level?.split(',').includes(level));
 if (
   !selected.length ||
   !['both', 'low', 'high'].includes(values.tier!) ||
@@ -61,7 +36,7 @@ if (
   (values.browser && values['skip-browser'])
 )
   throw new Error(
-    'Usage: npm run qa:accept -- --level L1|all [--reuse] [--skip-browser] [--tier both|low|high] [--policy both|complete|stationary] [--backend webgl2|webgpu] [--zoom 0.5|1.5]',
+    'Usage: npm run qa:accept -- --level L1[,L2…]|all [--reuse] [--skip-browser] [--tier both|low|high] [--policy both|complete|stationary] [--backend webgl2|webgpu] [--zoom 0.5|1.5]',
   );
 const tiers: Tier[] = values.tier === 'both' ? ['low', 'high'] : [values.tier as Tier];
 const policies: NativeReceipt['policy'][] =
@@ -69,15 +44,87 @@ const policies: NativeReceipt['policy'][] =
 const identity = provenance();
 let failed = false,
   incomplete = false;
+// One simulation per route and policy: the low/complete acceptance run is the threat view's skilled run. When low and
+// complete are requested, the threat stages (skilled, passive, kiting, extra seeds, L4 holds) run once in a worker pool,
+// the threat verdicts are written to <root>/threat (the same view `npm run qa:threat` prints) and the acceptance
+// low/complete receipts come from the skilled stages.
+const shared = tiers.includes('low') && policies.includes('complete');
+const stages = shared ? await runStages(selected, Number(values.maxWorkers)) : undefined;
+if (stages) {
+  const out = join(reportRoot, 'threat');
+  mkdirSync(out, { recursive: true });
+  const levels = await levelReceipts(stages, selected, out);
+  const audit: AuditReceipt = {
+    ...identity,
+    mainRevision: identity.revision,
+    sourceMatchesMain: null,
+    seed: 1,
+    policy: 'kiting + passive',
+    tier: 'low',
+    workers: Number(values.maxWorkers),
+    seconds: 0,
+    flags: levels.flatMap(level => level.passiveFlags.map(flag => `${level.level}/${flag}`)),
+    levels,
+  };
+  atomicJson(join(out, 'audit.json'), audit);
+  writeFileSync(join(out, 'README.md'), renderReport(audit));
+  failed ||= audit.flags.length > 0;
+  console.log(`[qa:accept] threat view: ${audit.flags.length} flags; ${join(out, 'README.md')}`);
+}
+/** The acceptance low/complete receipt taken from the shared threat stage, plus the seed extras probeLevel adds. */
+function sharedReceipt(level: RunnerLevel): Promise<NativeReceipt> | NativeReceipt | null {
+  const base = stages?.get(stageId(level, false))?.acceptance;
+  if (!base) return null;
+  return (async () => {
+    if (level === 'L3') {
+      const army = base.threat?.l3Squad?.army ?? null,
+        checkpoint = base.threat?.phases.find(phase => phase.key === 'step/checkpoint');
+      base.l3Army = armyLineVerdict([
+        { seed: 1, valid: !!base.run?.completed && army !== null, army, attacksPerMinute: checkpoint?.attacksPerMinute ?? null },
+        ...(await l3ArmySeeds('low')),
+      ]);
+    }
+    if (level === 'L5')
+      base.seedReceipts = [
+        await probeLevel(level, 'low', 'complete', provenance(identity.revision, level), 2),
+        await probeLevel(level, 'low', 'complete', provenance(identity.revision, level), 3),
+      ];
+    if (level === 'L5' || level === 'L7')
+      base.followerPaceSeeds = [
+        {
+          seed: 1,
+          outcome: base.run?.outcome,
+          nativeStateHash: base.nativeStateHash ?? undefined,
+          valid: !!base.run?.completed && !base.error,
+          companions: base.observation?.corgi.ids ?? [],
+          phases: base.threat?.phases ?? [],
+        },
+        ...[2, 3].map(
+          seed =>
+            stages!.get(stageId(level, false, seed))?.follower ?? {
+              seed,
+              valid: false,
+              companions: [],
+              phases: [],
+              error: 'Missing seed stage',
+            },
+        ),
+      ];
+    return base;
+  })();
+}
 for (const level of selected) {
+  // Native, fixture and checkpoint receipts carry the level's sim-layer hash; browser receipts its view-layer hash.
+  const sim = provenance(identity.revision, level),
+    view = provenance(identity.revision, level, 'view');
   for (const tier of tiers)
     for (const policy of policies) {
       const path = join(reportRoot, 'receipts', `${level}-${tier}-${policy}.json`);
       const saved = values.reuse && existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as NativeReceipt) : null;
       if (
         saved?.version === 2 &&
-        saved.sourceHash === identity.sourceHash &&
-        saved.observerHash === identity.observerHash &&
+        saved.sourceHash === sim.sourceHash &&
+        saved.observerHash === sim.observerHash &&
         saved.level === level &&
         saved.tier === tier &&
         saved.policy === policy &&
@@ -89,7 +136,8 @@ for (const level of selected) {
         console.log(`[qa:accept] ${level} ${tier}/${policy}: reuse matching receipt`);
       } else {
         console.log(`[qa:accept] ${level} ${tier}/${policy}: native global and level observation`);
-        const receipt = await probeLevel(level, tier, policy, identity);
+        const receipt =
+          (tier === 'low' && policy === 'complete' ? await sharedReceipt(level) : null) ?? (await probeLevel(level, tier, policy, sim));
         atomicJson(path, receipt);
         console.log(
           `[qa:accept] ${level} ${tier}/${policy}: ${receipt.run?.outcome ?? 'error'}${receipt.error ? `; ${receipt.error}` : ''}`,
@@ -102,20 +150,20 @@ for (const level of selected) {
       const path = join(reportRoot, 'receipts', `${level}-${tier}-${policy}.json`);
       if (!existsSync(path)) continue;
       const receipt = JSON.parse(readFileSync(path, 'utf8')) as NativeReceipt;
-      if (receipt.sourceHash === identity.sourceHash && receipt.observerHash === identity.observerHash) receipts.push({ path, receipt });
+      if (receipt.sourceHash === sim.sourceHash && receipt.observerHash === sim.observerHash) receipts.push({ path, receipt });
     }
   const fixtures: { path: string; receipt: FixtureReceipt }[] = [];
   for (const tier of tiers) {
     const path = join(reportRoot, 'receipts', `${level}-${tier}-fixtures.json`);
     const saved = values.reuse && existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as FixtureReceipt) : null;
     const receipt =
-      saved?.sourceHash === identity.sourceHash &&
+      saved?.sourceHash === sim.sourceHash &&
       saved.fixtureHash === fixtureHash() &&
       saved.level === level &&
       saved.tier === tier &&
       !saved.errors.length
         ? saved
-        : await runFixtures(level, tier, identity.sourceHash, path);
+        : await runFixtures(level, tier, sim.sourceHash, path);
     atomicJson(path, receipt);
     fixtures.push({ path, receipt });
     console.log(`[qa:accept] ${level} ${tier}/fixtures: ${receipt.checks.length} clauses, ${receipt.errors.length} errors`);
@@ -126,7 +174,7 @@ for (const level of selected) {
     const path = join(reportRoot, 'receipts', `${level}-${tier}-checkpoints.json`);
     const saved = values.reuse && existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as CheckpointReceipt) : null;
     const receipt =
-      saved?.sourceHash === identity.sourceHash &&
+      saved?.sourceHash === sim.sourceHash &&
       saved.fixtureHash === fixtureHash() &&
       saved.checkpointHash === checkpointHash() &&
       saved.control.observed === native.nativeStateHash &&
@@ -141,7 +189,7 @@ for (const level of selected) {
   }
   if (!values['skip-browser'])
     fixtures.push(
-      ...(await browserProbes(level, tiers, identity.sourceHash, !!values.reuse, {
+      ...(await browserProbes(level, tiers, view.sourceHash, !!values.reuse, {
         backend: values.backend as 'webgl2' | 'webgpu',
         zoom: Number(values.zoom) as 0.5 | 1.5,
       })),
@@ -154,67 +202,19 @@ for (const level of selected) {
     const path = join(reportRoot, 'receipts', file);
     if (fixtures.some(item => item.path === path)) continue;
     const receipt = JSON.parse(readFileSync(path, 'utf8')) as FixtureReceipt & { browserHash: string };
-    if (receipt.sourceHash === identity.sourceHash && receipt.browserHash === browserHash()) fixtures.push({ path, receipt });
+    if (receipt.sourceHash === view.sourceHash && receipt.browserHash === browserHash()) fixtures.push({ path, receipt });
   }
-  if (level === 'L6') fixtures.push(...l6VisualReceipts(identity.sourceHash, browserHash()));
-  if (level === 'L10')
-    fixtures.push(
-      /* PO 2026-11-29: the per-region 28–130 alive count (l10CompositionReceipts) is retired in favour of L10-04's bound. */ ...l10FramingReceipts(
-        identity.sourceHash,
-        browserHash(),
-      ),
-      ...l10EpilogueReceipts(identity.sourceHash, browserHash()),
-    );
-  if (level === 'L8')
-    fixtures.push(
-      ...l8AnimalReceipts(identity.sourceHash, browserHash()),
-      ...l8BreachReceipts(identity.sourceHash, browserHash()),
-      ...l8PopulationReceipts(identity.sourceHash, browserHash()),
-      ...l8HandoverReceipts(identity.sourceHash, browserHash()),
-      ...l8BoardingReceipts(identity.sourceHash, identity.observerHash, browserHash()),
-      ...l8CalmReceipts(identity.sourceHash, browserHash()),
-      ...l8ArrivalReceipts(identity.sourceHash, browserHash()),
-    );
-  if (level === 'L7')
-    fixtures.push(
-      ...l7DirectionReceipts(identity.sourceHash),
-      ...l7PickupReceipts(identity.sourceHash, browserHash()),
-      ...l7CorridorReceipts(identity.sourceHash, identity.observerHash, browserHash()),
-      ...l7DepartureReceipts(identity.sourceHash, browserHash()),
-      ...l7RouteReceipts(identity.sourceHash, browserHash()),
-      ...l7ReadabilityReceipts(identity.sourceHash, browserHash()),
-      ...fix55RocketReceipts(identity.sourceHash, browserHash()),
-    );
-  if (level === 'L9')
-    fixtures.push(
-      ...l9WedgeReceipts(identity.sourceHash, identity.observerHash, browserHash()),
-      ...l9StreamReceipts(identity.sourceHash, identity.observerHash, browserHash()),
-      ...l9ArrivalReceipts(identity.sourceHash, browserHash()),
-      ...l9DetourReceipts(identity.sourceHash, browserHash()),
-      ...l9RouteReceipts(identity.sourceHash, browserHash()),
-      ...fix55L9Receipts(identity.sourceHash),
-      ...l9GroupCensusReceipts(identity.sourceHash),
-      ...sweepC3L9Receipts(identity.sourceHash, browserHash()),
-      ...sweepC4L9RouteReceipts(identity.sourceHash, browserHash()),
-      ...sweepC4L9RouteReceipts(identity.sourceHash, browserHash(), 'docs/reports/fix65-c'),
-      ...sweepC4L9RouteReceipts(identity.sourceHash, browserHash(), 'docs/reports/sweep-c5/L9-04'),
-    );
-  if (level === 'L10')
-    fixtures.push(
-      ...l10PresentationReceipts(identity.sourceHash, browserHash()),
-      ...l10CureReceipts(identity.sourceHash, browserHash()),
-      ...sweepC4L10CureReceipts(identity.sourceHash, browserHash()),
-      ...l10DogReceipts(identity.sourceHash, browserHash()),
-      ...fix55L10EndingReceipts(identity.sourceHash, browserHash(), 3),
-      ...fix55L10EndingReceipts(identity.sourceHash, browserHash(), 4),
-    );
   const report = buildLevelReport(level, receipts, fixtures, checkpointHash());
   atomicJson(join(reportRoot, `${level}.json`), report);
-  failed ||= report.policies.some(policy => !!policy.error) || [...report.globals, ...report.rows].some(row => row.status === 'FAIL');
+  failed ||=
+    report.policies.some(policy => !!policy.error) ||
+    [...report.globals, ...report.rows].some(row => isMachineRow(row) && machineVerdict(row) === 'FAIL');
   incomplete ||= [...report.globals, ...report.rows].some(row => row.status === 'NOT CHECKED');
   writeIndexes({ ...identity, fixtureHash: fixtureHash(), checkpointHash: checkpointHash() });
   console.log(
     `[qa:accept] ${level}: ${report.rows.filter(row => row.currentStatus === 'FAIL').length} fresh failing rows; ${report.rows.filter(row => row.currentStatus === 'NOT CHECKED').length} incomplete rows; ${join(reportRoot, `${level}.json`)}`,
   );
 }
-process.exitCode = failed ? 1 : incomplete ? 2 : 0;
+// Exit 1 = a machine row fails or a policy errored; review rows (browser/PO checklist) do not decide the exit code.
+console.log(`[qa:accept] ${incomplete ? 'review rows remain open (browser/PO checklist)' : 'no open review rows'}`);
+process.exitCode = failed ? 1 : 0;

@@ -4,7 +4,6 @@ import { combatHeightReachable } from '../combat/height';
 import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { npcs } from '../../data/npcs';
-import { missionHooks, worldHooks, worldRules } from '../missions/levelRules';
 import { angleDelta, motionLimits } from '../locomotion/MotionResponse';
 import { companionYieldTicks } from '../locomotion/AgentMotion';
 import type { SimWorld } from '../world/SimWorld';
@@ -215,7 +214,7 @@ export class Companion {
   private clearRestingSpot(e: EntitySnapshot, player: EntitySnapshot): boolean {
     const w = this.world;
     // The arrival formations in L7/L8 need this clearance; other levels retain their established idle following.
-    if (!worldRules(w).companion.clearRestingSpot) return false;
+    if (!w.rules.companion.clearRestingSpot) return false;
     const p = player.transform,
       radius = actorRadius(e);
     const kits = w.spatial
@@ -289,7 +288,7 @@ export class Companion {
     for (const e of this.world.entities.iterate()) {
       const c = e.companion;
       if (!c) continue;
-      if (missionHooks(this.world).companionBoarding?.(this.world, e)) continue;
+      if (this.world.hooks.drivesActor?.(this.world, e, 'companion-boarding')) continue;
       if (e.passengerOf !== undefined) continue;
       if (c.transitionUntil !== undefined) {
         if (this.world.tick < c.transitionUntil) continue;
@@ -297,10 +296,10 @@ export class Companion {
         e.hidden = false;
         this.world.solids.admit(e, 'companion.door-arrival', 1, false);
       }
-      if (missionHooks(this.world).companionOverride?.(this.world, e)) continue;
+      if (this.world.hooks.drivesActor?.(this.world, e, 'companion')) continue;
       const arenaWait = this.world.vehicles?.bicycle.riding
         ? null
-        : (worldHooks(this.world).companionLookout?.(this.world, player, e) ?? null);
+        : (this.world.hooks.companion?.goal?.(this.world, 'lookout', player, e) ?? null);
       if (arenaWait) {
         this.rejoinProgress.delete(e);
         delete c.rejoining;
@@ -321,7 +320,7 @@ export class Companion {
             c,
             0.3,
             16000,
-            away > 10 ? missionHooks(this.world).companionLookoutNav?.(this.world) : undefined,
+            away > 10 ? this.world.hooks.companion?.lookoutNav?.(this.world) : undefined,
           );
         } else {
           if (c.velocity) c.velocity.x = c.velocity.z = 0;
@@ -372,7 +371,7 @@ export class Companion {
       }
       // A stopped companion must yield too when a follower's (or the courier's)
       // rejected route crosses its body; ordinary follow hysteresis may supply no move at all.
-      const rules = worldRules(this.world).companion;
+      const rules = this.world.rules.companion;
       if (rules.contactYield && ((c.contactRejected ?? 0) >= companionYieldTicks(this.world) || c.contactYield)) {
         this.world.npcs!.move(e, player.transform, 4.5, c, 2);
         if (c.contactYield) {
@@ -415,7 +414,7 @@ export class Companion {
         // The normal follow band can stop the corgi across the hangar
         // threshold when the courier pauses just inside. Continue until the
         // dog's full elongated footprint clears the boundary.
-        const threshold = worldHooks(this.world).companionThreshold?.(this.world, player, e) ?? null;
+        const threshold = this.world.hooks.companion?.goal?.(this.world, 'threshold', player, e) ?? null;
         const velocity = player.survivor?.velocity,
           playerSpeed = Math.hypot(velocity?.x ?? 0, velocity?.z ?? 0);
         // Park beside an L5 escort, including at stops. Following the courier's
@@ -478,7 +477,7 @@ export class Companion {
           // Change the normal following route only after actual courier progress stalls.
           if (ahead && this.world.tick - progress.tick >= 6) this.yieldUntil = this.world.tick + 30;
           const yielding = ahead && this.world.tick < this.yieldUntil;
-          const phase = worldHooks(this.world).companionPhase?.(this.world);
+          const phase = this.world.hooks.companion?.phase?.(this.world);
           const lead = yielding
             ? (distance + 1.5) / playerSpeed
             : rules.leadUnderThreatS !== null &&
@@ -511,8 +510,9 @@ export class Companion {
           // On the breached zoo escort the dog trots the courier's trail at her shoulder in short bursts: it
           // stops to sniff for 2/3 s every 3 1/3 s while nothing infected is near, then catches up at the survivors' 1.2x
           // catch-up pace. Gliding at exactly her pace it read as the one slow member of the group.
-          const shoulder = worldHooks(this.world).companionShoulder;
-          const escort = shoulder && !riding && !yielding && !beside && playerSpeed > 0.8 && distance <= 10 ? shoulder(this.world) : null;
+          const goal = this.world.hooks.companion?.goal;
+          const escort =
+            goal && !riding && !yielding && !beside && playerSpeed > 0.8 && distance <= 10 ? goal(this.world, 'shoulder', player, e) : null;
           if (escort && ai.nav.clear(escort.x, escort.z, actorRadius(e))) {
             const calm = !ai.active.some(
               en => en.health.current > 0 && !en.hidden && Math.hypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 12,
@@ -620,7 +620,7 @@ export class Companion {
         // In L10 the visible railings are also hard scene boundaries. Catch-up may walk a route around one,
         // but an unseen relocation must not place the corgi on the other side of the barrier.
         if (
-          worldRules(w).companion.rejoinNeedsSight
+          w.rules.companion.rejoinNeedsSight
             ? !ai.nav.visible(at, player.transform, radius)
             : !ai.nav.visible(at, player.transform, radius) && !ai.nav.path(from, goal, path, 16000)
         )
@@ -680,7 +680,7 @@ export class Companion {
     for (const enemy of ai.active) {
       if (enemy.health.current <= 0 || enemy.infected?.hidden) continue;
       const d = Math.hypot(enemy.transform.x - player.x, enemy.transform.z - player.z);
-      const concealed = d > 3 && !!worldHooks(this.world).concealedAt?.(this.world, enemy.transform.x, enemy.transform.z);
+      const concealed = d > 3 && !!this.world.hooks.sight?.concealedAt?.(this.world, enemy.transform.x, enemy.transform.z);
       if (ai.director.visible(enemy.transform) && !concealed) continue;
       if (d <= best) {
         best = d;

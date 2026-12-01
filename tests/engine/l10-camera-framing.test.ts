@@ -11,6 +11,7 @@ import { cure } from '../../src/levels/L10/district';
 import { View } from '../../src/render/View';
 import { l2RescueView, l2RescueZoom } from '../../src/levels/L2/data';
 import { preset } from '../../src/sim/progression/Campaign';
+import { l10Of } from '../../src/levels/L10/access';
 
 describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
   async function megaRevealRestoresOnce(): Promise<void> {
@@ -27,17 +28,17 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
       if (event.type === 'mega.cue' && event.kind === 'roar') roars++;
     });
 
-    mission.l10!.story.update();
+    l10Of(mission)!.story.update();
     expect(mission.state.states['mega-reveal-seen']).toBe(true);
     expect(mission.state.states['mega-reveal-active']).toBe(true);
     expect(mission.state.counters['mega-reveal-ticks']).toBe(1);
     expect(roars).toBe(1);
     mission.state.counters['mega-reveal-ticks'] = 300;
-    mission.l10!.story.update();
+    l10Of(mission)!.story.update();
     expect(mission.state.states['mega-reveal-active']).toBe(false);
     mission.checkpoint('cure-residential');
     mission.restore('cure-residential');
-    mission.l10!.story.update();
+    l10Of(mission)!.story.update();
     expect(mission.state.states['mega-reveal-seen']).toBe(true);
     expect(mission.state.states['mega-reveal-active']).toBe(false);
     expect(roars).toBe(1);
@@ -47,7 +48,7 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
   async function finaleBeatsKeepControl(): Promise<void> {
     const world = await loadLevel('L10', 1, preset('L10-default'), 0, { quality: 'high' });
     const mission = world.missions!,
-      story = mission.l10!.story,
+      story = l10Of(mission)!.story,
       player = world.entities.get(1)!;
     const motorbike = world.vehicles!.bicycle.entity;
     expect(motorbike?.archetype).toBe('veh.courier-motorbike');
@@ -251,7 +252,7 @@ async function releaseStaging(): Promise<void> {
       expect(Math.hypot(person.transform.x - body.transform.x, person.transform.z - body.transform.z)).toBeGreaterThan(1.5);
   // Deterministic: a second release is a no-op (no second crowd).
   const count = m.state.cureFront!.affectedIds.length;
-  m.l10!.epilogue.gatherCured();
+  l10Of(m)!.epilogue.gatherCured();
   expect(m.state.cureFront!.affectedIds.length).toBe(count);
 
   // Closing shot: everyone in the group stands clear of the Mega's body, facing her seat.

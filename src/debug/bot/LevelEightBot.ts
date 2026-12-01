@@ -5,6 +5,7 @@ import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';
 import { corpseDetour } from '../../sim/missions/missionHelpers';
+import { l8Of } from '../../levels/L8/access';
 /** Shared seeded policy: explore, hold the group together, fight only threats on the route, board the APC. */
 export class LevelEightBot {
   finished = false;
@@ -22,7 +23,7 @@ export class LevelEightBot {
   sample(): InputFrame {
     const w = this.w,
       m = w.missions!,
-      zoo = m.l8!,
+      zoo = l8Of(m)!,
       f = emptyInput(),
       player = w.entities.get(1)!;
     this.finished = m.state.phase === 'result' || m.state.phase === 'progression';

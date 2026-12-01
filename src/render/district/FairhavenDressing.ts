@@ -1,6 +1,6 @@
 import { BoxGeometry, Group, Mesh, type BufferGeometry, type Material } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { DistrictLayout } from '../../levels/districts/types';
+import type { DistrictLayout } from '../../content/districts/types';
 import type { PaletteToken } from '../../data/palette';
 import type { Materials } from '../Materials';
 
@@ -8,11 +8,11 @@ import type { Materials } from '../Materials';
 export function fairhavenDressing(
   root: Group,
   layout: DistrictLayout,
-  level: string,
+  dressing: { readonly cellarYard: boolean; readonly metroStairwell: boolean },
   materials: Materials,
   ownedMaterials: Material[],
 ): BufferGeometry[] {
-  if (level !== 'L4' && level !== 'L5') return [];
+  if (!dressing.cellarYard && !dressing.metroStairwell) return [];
   const batches = new Map<string, { token: PaletteToken; uncut: boolean; pieces: BufferGeometry[] }>();
   const box = (token: PaletteToken, x: number, y: number, z: number, w: number, h: number, d: number, uncut = false) => {
     const geometry = new BoxGeometry(w, h, d);
@@ -22,7 +22,7 @@ export function fairhavenDressing(
     batches.get(key)!.pieces.push(geometry);
   };
   const cellar = layout.anchors['cellar-interior'];
-  if (cellar) {
+  if (cellar && dressing.cellarYard) {
     const [x, , z] = cellar.position;
     // A continuous paved service yard carries the cutaway slab into the surrounding
     // ground. Its low retaining edge and loose masonry break the former bare seam.
@@ -50,7 +50,7 @@ export function fairhavenDressing(
       );
     }
   }
-  if (level === 'L5') {
+  if (dressing.metroStairwell) {
     const metro = layout.placements.find(p => p.assetId === 'bld.metro-entrance');
     if (metro) {
       const [x, , z] = metro.position;

@@ -1,5 +1,5 @@
 import authored from '../../../layouts/D-CROSSING/routes.json' with { type: 'json' };
-import type { Point } from '../districts/types';
+import type { Point } from '../../content/districts/types';
 
 /** Greybox route contract shared with Blender and the upcoming streaming/encounter lanes.
  * Risk anchors are encounter opportunities, not mandatory impacts; detours remain open.

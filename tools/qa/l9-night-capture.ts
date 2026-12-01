@@ -1,6 +1,7 @@
 import { launchBrowser } from '../browser-pool/client';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Game } from '../../src/Game';
+import { l9Of } from '../../src/levels/L9/access';
 
 /** l9-night-look: real-game L9 captures along the drive (start, mid-route, crash, arrival) x zooms, one browser per call.
  * The healthy APC is moved onto each station and driven ~2 s with W, so headlights, dust and residency are live.
@@ -50,7 +51,7 @@ const drive = async (x: number, z: number, ticks: number) => {
   await page.evaluate(
     ({ x, z }) => {
       const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
-      const car = w.vehicles!.cars.get(w.missions!.l9!.state.carId)!;
+      const car = w.vehicles!.cars.get(l9Of(w.missions!)!.state.carId)!;
       car.physics.body.setTranslation({ x, y: 1, z }, true);
       car.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       car.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);

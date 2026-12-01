@@ -26,6 +26,9 @@ import {
 } from '../../src/sim/outbreak/HouseEmergence';
 import { validateSave } from '../../src/sim/progression/Save';
 import { corpseDetour } from '../../src/sim/missions/missionHelpers';
+import { l7EncountersOf } from '../../src/levels/L7/services';
+import { l9Of } from '../../src/levels/L9/access';
+import { l8Of } from '../../src/levels/L8/access';
 
 // P09: the ground ring (render), the `E` press (input) and the view read one mission interaction descriptor in every level.
 test('interactions: ring, input and view predicates agree for every interact step of every level', async () => {
@@ -35,7 +38,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
       const mission = levelWorld.missions!,
         player = levelWorld.entities.get(1)!;
       if (level === 'L7') {
-        levelWorld.l7Encounters!.prepare();
+        l7EncountersOf(levelWorld)!.prepare();
         const terrace = levelWorld.infected!.active.filter(e => e.transform.x > 200);
         expect(terrace.length, 'Northgate street residents are present on their authored terrace').toBeGreaterThan(0);
         for (const e of terrace) {
@@ -94,7 +97,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
         expect(mission.state.l1!.delivered).toBe(true);
       }
       if (level === 'L9') {
-        const crash = mission.l9!,
+        const crash = l9Of(mission)!,
           car = levelWorld.vehicles!.cars.get(crash.state.carId)!;
         const corgi = [...levelWorld.entities.iterate()].find(e => e.companion)!;
         const entry = levelWorld.vehicles!.passengerDoor(crash.state.carId);
@@ -175,7 +178,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
         // without adding another registered case or relaxing the scene gate.
         expect(mission.state.marker).toBe('l8-route');
         expect(objectiveText(mission, mission.def.steps[0].text)).toBe('Clear the zoo');
-        const flock = mission.l8!.bosses.state.find(arena => arena.id === 'flamingo')!;
+        const flock = l8Of(mission)!.bosses.state.find(arena => arena.id === 'flamingo')!;
         const savedPhase = flock.phase,
           savedPlayer = { ...player.transform };
         const flockCentre = l8BossArenas.find(d => d.id === 'flamingo')!.centre;
@@ -275,9 +278,9 @@ test('interactions: ring, input and view predicates agree for every interact ste
         // r27-l8board: the corgi pressed into a fallen elephant's footprint (queue head, seed 1) got no corpse detour,
         // and a boarding member that cannot move for 1.5 s is moved along its route instead of idling for 30 s.
         // Boarding happens after the elephant pen exit opens.
-        const boardingPhases = mission.l8!.state.arenas.map(arena => arena.phase);
-        for (const arena of mission.l8!.state.arenas) arena.phase = 3;
-        mission.l8!.bosses.updateGates();
+        const boardingPhases = l8Of(mission)!.state.arenas.map(arena => arena.phase);
+        for (const arena of l8Of(mission)!.state.arenas) arena.phase = 3;
+        l8Of(mission)!.bosses.updateGates();
         const elephant = levelWorld.infected!.spawn('infected.elephant', { x: 103.6, z: 57.7 }, { state: 'idle' }),
           body = levelWorld.entities.get(elephant)!;
         body.health.current = 0;
@@ -290,7 +293,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
           corpseDetour(levelWorld, dog, { x: 96, y: 0, z: 70.65 } as never),
           'queue head beside the elephant finds a way out',
         ).toBeDefined();
-        const jam = mission.l8! as unknown as { unjamBoarding(e: EntitySnapshot, target: { x: number; z: number }): void },
+        const jam = l8Of(mission)! as unknown as { unjamBoarding(e: EntitySnapshot, target: { x: number; z: number }): void },
           before = { ...dog.transform },
           away = { x: before.x - 6, z: before.z + 6 };
         for (let frame = 0; frame < 100; frame++) {
@@ -303,13 +306,13 @@ test('interactions: ring, input and view predicates agree for every interact ste
         ).toBeGreaterThan(0.5);
         levelWorld.entities.delete(elephant);
         levelWorld.entities.delete(dog.id);
-        mission.l8!.state.arenas.forEach((arena, i) => {
+        l8Of(mission)!.state.arenas.forEach((arena, i) => {
           arena.phase = boardingPhases[i];
         });
-        mission.l8!.bosses.updateGates();
+        l8Of(mission)!.bosses.updateGates();
         // Settling before the alarm chooses the real boarding destination;
         // later hull nudges must not drag a fixed objective around the map.
-        const zoo = mission.l8!,
+        const zoo = l8Of(mission)!,
           car = levelWorld.entities.get(zoo.state.carId)!;
         const parked = { ...car.transform };
         car.transform.x += 2;
@@ -326,7 +329,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
         // The handover event is emitted after the result delay. A held E during
         // that delay must not eject the driver and invalidate the transport.
         const vehicle = levelWorld.vehicles!,
-          carId = mission.l8!.state.carId;
+          carId = l8Of(mission)!.state.carId;
         vehicle.active = carId;
         vehicle.cars.get(carId)!.entity.vehicle!.driver = 1;
         player.hidden = true;

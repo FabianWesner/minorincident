@@ -1,5 +1,5 @@
-import { resolveCampaignMission } from '../missions';
-import type { DistrictLayout, LevelComposition } from '../districts/types';
+import { resolveCampaignMission } from '../../sim/missions/campaignMission';
+import type { DistrictLayout, LevelComposition } from '../../content/districts/types';
 import { preset } from '../../sim/progression/Campaign';
 import { applyCampaign } from '../../sim/progression/apply';
 import { SimWorld } from '../../sim/world/SimWorld';

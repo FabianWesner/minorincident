@@ -6,6 +6,7 @@ import type { Game } from '../../src/Game';
 import { preset } from '../../src/sim/progression/Campaign';
 import { SceneSession, stopServer } from '../scenelab/session';
 import { provenance } from './accept/probe';
+import { l6Of } from '../../src/levels/L6/access';
 const out = 'test-results/l6-visual/gates';
 mkdirSync(out, { recursive: true });
 const rows = [];
@@ -71,7 +72,7 @@ try {
                 gate: { ...gate },
                 anchor: m.def.anchors['l6-next'],
                 marker: m.state.marker,
-                prompt: m.l6!.gateStatus(gate.id),
+                prompt: l6Of(m)!.gateStatus(gate.id),
                 through: s.survivors.filter(r => r.status === 'following' && w.entities.get(r.id)!.transform.x > x + 2).length,
                 roster: s.survivors.length,
                 player: { ...w.entities.get(1)!.transform },

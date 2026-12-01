@@ -5,10 +5,16 @@
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l10Framing, l10RoadFraming } from './cameraFraming';
 import { cureFinaleText } from './LevelTenFinale';
-import { cureWeaponPickups } from './encounters';
+import { cureWeaponPickups, cureEncounters, cureEncounterSlots } from './encounters';
 import { checkpointName } from '../../data/checkpointNames';
-import { cureHangar } from './data/story';
+import { cureHangar, insideCureHangar } from './data/story';
+import { regularInfectedModels } from '../../data/crowdAppearance';
+import { alphaLooks } from '../../data/alphaLooks';
+import { cureReached } from './CureFront';
+import { epiloguePull } from './LevelTenEpilogue';
 import { l10Closing, l10ClosingPose } from './closing';
+import { l10EncountersOf } from './services';
+import { l10Of } from './access';
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
@@ -41,6 +47,61 @@ export const levelTenPresentation: LevelPresentation = {
     revealRadiusM: 18,
     compileLanes: { webgpu: 24, webgl: 12 },
     cureCourier: true,
+    // Cool, low fog sources on the farm road until the cure is released.
+    groundFog: [
+      [600, -18],
+      [702, 48],
+      [875, -28],
+      [1032, 42],
+      [1164, -40],
+    ],
+    crowd: {
+      castOnly: true,
+      regularInfectedCast: true,
+      infectedOnlyCast: true,
+      futureAlphas: true,
+      // Every future region/console encounter, not only the spawn chunk.
+      castRoles: tier => [
+        ...cureEncounters.flatMap(group => cureEncounterSlots(group, tier).map(slot => slot.archetype)),
+        ...alphaLooks['inf.mega-alpha'],
+        'inf.dog',
+      ],
+      // The crash encounter appears right after Begin, before its entities exist.
+      openingModels: [...regularInfectedModels, 'infected.crawler'],
+      fullLoadingTiers: true,
+      warmBeforeStreaming: true,
+      warmCorpsePages: true,
+      sharedHumanSurface: true,
+      sharedAlphaSurface: 'every-lod',
+      nightFillKey: true,
+      runnerGait: { lurchScale: 0.35, maxLeanDeg: 38 },
+    },
+    audio: {
+      levelBanks: ['telegraph', 'music-L10-fx'],
+      pursuitScore: true,
+      cureHymn: true,
+      // The dispersal road; the underpass itself stays quiet.
+      sirenRoad: { fromX: 2960, toX: 3565, quiet: [3340, 3425], everyTicks: 2700 },
+    },
+  },
+  musicSanctuary: world => insideCureHangar(world.entities.get(1)!.transform),
+  drawsAsCrates: (world, id) => !!l10EncountersOf(world)?.state.convoyCrates?.includes(id),
+  cureReached: (world, at) => {
+    const front = world.missions?.state.cureFront;
+    return !!front && cureReached(front, at);
+  },
+  epiloguePull: world => epiloguePull(world.missions?.state.counters['epilogue-ticks'] ?? 0),
+  // Voss keeps the handoff props from masking her when the courier stands beside the canister.
+  speakerClearOf: (world, id) =>
+    world.scenario === 'L10' && world.missions?.state.actors['hangar-voss'] === id ? [cureHangar.canister, cureHangar.terminal] : undefined,
+  // The researcher and guards occasionally take a short, clear step to a nearby work spot and back.
+  workSpotActor: (world, id) => {
+    const actors = world.missions?.state.actors;
+    return (
+      world.scenario === 'L10' &&
+      !!actors &&
+      [actors['hangar-researcher'], actors['hangar-guard-west'], actors['hangar-guard-east']].includes(id)
+    );
   },
   // Wider road camera; QA builds pass `l10cam=<scale>,<fovDeg>` to compare framings.
   cameraFraming: (world, override) => {
@@ -56,9 +117,9 @@ export const levelTenPresentation: LevelPresentation = {
   cureCanisterCarried: world => world.missions?.state?.id === 'L10' && world.missions.state.items.includes('cure-canister'),
   cureDispersal: world => (world.missions?.state.id === 'L10' ? !!world.missions.state.states['cure-released'] : undefined),
   cureSetPieces: world => {
-    if (world.scenario !== 'L10' || !world.l10Encounters) return undefined;
-    const start = world.l10Encounters.state.billboardFallAt,
-      hospital = world.l10Encounters.state.hospitalOpenAt;
+    if (world.scenario !== 'L10' || !l10EncountersOf(world)) return undefined;
+    const start = l10EncountersOf(world)!.state.billboardFallAt,
+      hospital = l10EncountersOf(world)!.state.hospitalOpenAt;
     return {
       billboard: start === undefined ? 0 : clamp01((world.tick - start) / 60),
       hospital: hospital === undefined ? 0 : clamp01((world.tick - hospital) / 30),
@@ -103,7 +164,7 @@ export const levelTenPresentation: LevelPresentation = {
       ? world.megaPursuit?.entity()
       : null,
   survivorPanel: world => (world.missions?.def.id === 'L10' ? { kind: 'none' } : undefined),
-  roadblockGates: world => Object.values(world.l10Encounters?.state.roadblockGates ?? {}),
+  roadblockGates: world => Object.values(l10EncountersOf(world)?.state.roadblockGates ?? {}),
   checkpointToast: (world, id) => (world.scenario === 'L10' ? `Checkpoint — ${checkpointName('L10', id)}` : undefined),
   speakingNpc: (world, id) => {
     const subtitle = world.missions?.state.subtitle;
@@ -146,5 +207,5 @@ export const levelTenPresentation: LevelPresentation = {
   },
   closingPose: (world, e) => l10ClosingPose(world, e),
   cureSpreading: world => world.missions?.def.id === 'L10' && !!world.missions.state.cureFront,
-  skipCredits: world => world.missions?.l10?.epilogue.skip(),
+  skipCredits: world => l10Of(world.missions)?.epilogue.skip(),
 };

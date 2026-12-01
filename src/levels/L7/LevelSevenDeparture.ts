@@ -11,6 +11,7 @@ import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
 import { TickSlot } from '../../core/SimPhase';
 import { dist as distance } from '../../core/maths';
+import { l7EncountersOf } from './services';
 
 export interface L7DepartureState {
   phase: 'waiting' | 'boarding' | 'departing' | 'done';
@@ -188,7 +189,7 @@ export class LevelSevenDeparture {
     if (s.phase === 'waiting') return false;
     if (s.boarded.includes(e.id) || e.id in s.entering) return true;
     if (s.phase !== 'boarding') return false;
-    const r = w.l7Encounters!.state.roster.find(r => r.id === e.id);
+    const r = l7EncountersOf(w)!.state.roster.find(r => r.id === e.id);
     if (!r || r.status !== 'following') return false;
     const c = e.civilian!,
       slot = c.survivor!.slot;
@@ -343,7 +344,7 @@ export class LevelSevenDeparture {
       }
     }
     if (s.phase !== 'boarding') return;
-    const living = w.l7Encounters!.state.roster.filter(r => r.status === 'following');
+    const living = l7EncountersOf(w)!.state.roster.filter(r => r.status === 'following');
     for (const r of living) {
       if (s.boarded.includes(r.id) || r.id in s.entering || s.assisting?.includes(r.id)) {
         this.progress.delete(r.id);
@@ -414,7 +415,7 @@ export class LevelSevenDeparture {
   boardingStatus(): { count: string; waiting: string; target?: { x: number; z: number; id: number; name: string } } {
     const w = this.world,
       s = this.state;
-    const living = w.l7Encounters!.state.roster.filter(r => r.status === 'following');
+    const living = l7EncountersOf(w)!.state.roster.filter(r => r.status === 'following');
     const waiting = living.filter(r => !s.boarded.includes(r.id));
     const missing = waiting
       .map(r => ({ r, distance: distance(w.entities.get(r.id)!.transform, this.door) }))

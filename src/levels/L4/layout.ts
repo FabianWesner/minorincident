@@ -1,8 +1,8 @@
-import { moveFairhavenCellar } from '../fairhavenCellar';
-import { freestanding, moveOffSolids } from '../placementClearance';
+import { moveFairhavenCellar } from '../../content/fairhavenCellar';
+import { freestanding, moveOffSolids } from '../../sim/district/placementClearance';
 import { l4, l4Anchors, l4CollapseGroups, l4Edges, l4Line } from './data';
 import { l4BreachSides, l4BreachSite, l4Breaches } from './perimeter';
-import type { DistrictLayout, Placement } from '../districts/types';
+import type { DistrictLayout, Placement } from '../../content/districts/types';
 
 /** Kinds of the W0 "clean, intact, alive" dressing and the army's orderly reception (E22 section 5.2); counted by the static AC05 test. */
 export type L4DressingKind = 'reception' | 'sandbag' | 'nest' | 'light' | 'barrier' | 'parked' | 'water';

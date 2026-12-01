@@ -11,7 +11,7 @@ import { cureRoadsideBelt } from './L10/roadsideBelt';
 import { cureCrossingStories } from './L10/crossingStories';
 import { cureForecourtDecor } from './L10/forecourts';
 import { cureEvacuationLane, cureVignettes } from './L10/vignettes';
-import type { DistrictId, Placement } from './districts/types';
+import type { DistrictId, Placement } from '../content/districts/types';
 
 type Spot = { id?: string; asset: string; x: number; z: number; y?: number; yaw?: number; scale?: number };
 

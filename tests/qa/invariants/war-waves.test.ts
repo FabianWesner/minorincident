@@ -4,6 +4,7 @@ import { l4, l4Edges, l4Emergence, l4Route, l4RoutePose, l4ConvoyStations } from
 import { followFrustum } from '../../../tools/sim-runner/l3Bots';
 import { loadLevel as loadTieredLevel } from './world';
 import { l5, l5Wanderers } from '../../../src/levels/L5/data';
+import { l4Of } from '../../../src/levels/L4/access';
 
 // The 793be6bd3 AI monkeypatch predates the PO's L6 pressure and L9 redesigns; it is no longer a production baseline.
 // Exact authored wave counts remain below and in waves.test.ts. Keep the accepted L5 population contract here.
@@ -79,7 +80,7 @@ for (const tier of ['high', 'low'] as const)
         try {
           const m = w.missions!,
             s = m.state.l4!;
-          const c = m.l4! as unknown as {
+          const c = l4Of(m)! as unknown as {
             arrive(): void;
             turn(): void;
             waves(): void;

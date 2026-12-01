@@ -3,8 +3,8 @@ import { l1Frames, type L1Report } from '../../src/debug/bot/LevelOneBot';
 export type { L1Profile, L1Report } from '../../src/debug/bot/LevelOneBot';
 export { Walker } from '../../src/debug/bot/Walker';
 import { readFileSync } from 'node:fs';
-import { compositions } from '../../src/levels/compositions';
-import { resolveCampaignMission } from '../../src/levels/missions';
+import { compositions } from '../../src/content/compositions';
+import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
 import type { Mission } from '../../src/sim/missions/Mission';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 

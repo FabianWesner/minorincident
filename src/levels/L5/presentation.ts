@@ -4,6 +4,8 @@
  */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l5 as l5Rescue, l5Survivors } from './data';
+import { l5Of } from './access';
+import { l5MusicReady } from '../../data/musicBeats';
 
 export const levelFivePresentation: LevelPresentation = {
   view: {
@@ -14,7 +16,21 @@ export const levelFivePresentation: LevelPresentation = {
     cellarGrade: true,
     prewarmMedkits: true,
     pacedLoadHigh: true,
+    stageDressing: { cellarYard: true, metroStairwell: true },
+    // The small fixed cast (hidden survivors, lookout, wanderers) bakes its close models before the shader warm-up;
+    // the shielded subway responder joins the streamed cast plan.
+    crowd: {
+      castOnly: true,
+      heroTiers: true,
+      futureAlphas: true,
+      castRoles: () => ['infected.butcher'],
+      heroWholeCast: true,
+      waitingIdles: true,
+    },
+    // The silent city: ambience until the first find, then the calm recording; no stems.
+    audio: { storyGatedScore: true, quietDb: l5Rescue.audio.quietDb, signOfLifeRangeM: l5Rescue.survivors.cueMaxM },
   },
+  musicReady: world => l5MusicReady(world.missions?.state),
   cellar: world => world.scenario === 'L5' && world.missions?.state.l5?.phase === 'cellar',
   gloom: world => world.missions?.state.l5?.gloom,
   occlusion: (world, at) => {
@@ -76,7 +92,7 @@ export const levelFivePresentation: LevelPresentation = {
     return undefined;
   },
   objectiveText: (mission, fallback) => {
-    const metro = mission.l5?.metroStatus();
+    const metro = l5Of(mission)?.metroStatus();
     return metro ? `${fallback} · ${metro}` : undefined;
   },
   markerDone: mission => !!mission.state.l5?.shutterAt,
@@ -108,7 +124,7 @@ export const levelFivePresentation: LevelPresentation = {
     return {
       kind: 'search',
       visible: true,
-      countHidden: !!mission.l5?.metroStatus(),
+      countHidden: !!l5Of(mission)?.metroStatus(),
       count: ` · Survivors found ${l5.found}/5`,
       cue: l5.cue ?? undefined,
       prompt,

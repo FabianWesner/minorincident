@@ -1,6 +1,6 @@
 import { cure } from './district';
 import type { CureRegion } from './alphaContracts';
-import type { Point } from '../districts/types';
+import type { Point } from '../../content/districts/types';
 import type { NavGrid } from '../../sim/ai/NavGrid';
 import { infectedDef } from '../../data/infected';
 import { finale } from './data/finale';

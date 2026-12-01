@@ -1,6 +1,6 @@
 import { dialogue } from '../../data/dialogue';
 import type { Anchor, MissionDef } from '../../sim/missions/types';
-import type { DistrictId } from '../districts/types';
+import type { DistrictId } from '../../content/districts/types';
 
 export function levelNineMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
   const names = [

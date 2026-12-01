@@ -1,6 +1,6 @@
 import { deterministicAtan2 } from '../../core/deterministicMath';
 import type { SimWorld } from '../world/SimWorld';
-import type { DistrictLayout } from '../../levels/districts/types';
+import type { DistrictLayout } from '../../content/districts/types';
 import { buildingDoors, doorwayOf } from '../../data/buildingDoors';
 import type { PedestrianOptions } from './Outbreak';
 import { actorRadius } from '../world/SolidRegistry';

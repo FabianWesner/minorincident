@@ -1,7 +1,7 @@
 import { oracle } from './oracles';
 import { loadLevel } from './world';
 import { seatAnchor, seatSpecs, sitHipHeight } from '../../../src/sim/npc/seats';
-import type { DistrictLayout } from '../../../src/levels/districts/types';
+import type { DistrictLayout } from '../../../src/content/districts/types';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 const sceneActor = (e: EntitySnapshot) =>
   !!(e.civilian?.story || e.civilian?.ally || e.civilian?.survivor || e.civilian?.routine === 'staff');

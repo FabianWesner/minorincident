@@ -1,4 +1,5 @@
 import type { Game } from '../../src/Game';
+import { l8Of } from '../../src/levels/L8/access';
 
 /** Optional read-only telemetry for the unchanged real-input playtest policy. */
 export function installSoftlockAudit(): void {
@@ -53,8 +54,8 @@ export function installSoftlockAudit(): void {
             : undefined,
       };
     }
-    if (m.l8) {
-      const zoo = m.l8,
+    if (l8Of(m)) {
+      const zoo = l8Of(m)!,
         car = w.vehicles!.cars.get(zoo.state.carId)!,
         door = zoo.door();
       row.l8 = {

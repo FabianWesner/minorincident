@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import manifest from '../../src/assets/manifest.json';
 import type { AssetDef } from '../../src/assets/types';
-import type { Placement } from '../../src/levels/districts/types';
+import type { Placement } from '../../src/content/districts/types';
 import { cureFarmDecor } from '../../src/levels/L10/farmLayout';
 import { loadLevel } from '../sim-runner/levels';
 import { assetIO } from '../assets/io';

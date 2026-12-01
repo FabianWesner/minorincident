@@ -10,6 +10,14 @@ import { cureEncounters, cureEncounterSlots } from '../../../src/levels/L10/enco
 import { followFrustum } from '../../../tools/sim-runner/l3Bots';
 import { l4, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/levels/L4/data';
 import { l4BreachSite } from '../../../src/levels/L4/perimeter';
+import { l1Of } from '../../../src/levels/L1/access';
+import { l2Of } from '../../../src/levels/L2/access';
+import { l3Of } from '../../../src/levels/L3/access';
+import { l6Of } from '../../../src/levels/L6/access';
+import { l7EncountersOf } from '../../../src/levels/L7/services';
+import { l8Of } from '../../../src/levels/L8/access';
+import { l10EncountersOf } from '../../../src/levels/L10/services';
+import { l4Of } from '../../../src/levels/L4/access';
 
 const failure = (authored: number, ids: number[]) => ids.length !== authored || ids.some(id => id <= 0);
 function observed(world: SimWorld, ids: number[]) {
@@ -102,8 +110,7 @@ for (const tier of ['high', 'low'] as const)
     };
     await withWorld('L1', tier, w => {
       w.update();
-      const c = w.missions! as unknown as { l1: { advance(): boolean } };
-      c.l1.advance();
+      l1Of(w.missions)!.advance();
       for (let i = 0; i < 600; i++) w.update();
       const ids = w.missions!.state.l1!.exitIds;
       record(
@@ -115,7 +122,7 @@ for (const tier of ['high', 'low'] as const)
       );
     });
     await withWorld('L2', tier, w => {
-      const c = w.missions!.l2! as unknown as { arrive(): void; crewExit(): void; openDoors(): void; emergeAmbush(tick: number): void };
+      const c = l2Of(w.missions!)! as unknown as { arrive(): void; crewExit(): void; openDoors(): void; emergeAmbush(tick: number): void };
       w.update();
       const s = w.missions!.state.l2!;
       // Open the market after the real arrival/disembark lifecycle, rather than with the whole crew still at the fire station.
@@ -163,7 +170,7 @@ for (const tier of ['high', 'low'] as const)
       );
     });
     await withWorld('L3', tier, w => {
-      const c = w.missions!.l3! as unknown as { startAttack(): void; emergeWaves(): void; checkFallback(): void };
+      const c = l3Of(w.missions!)! as unknown as { startAttack(): void; emergeWaves(): void; checkFallback(): void };
       c.startAttack();
       const s = w.missions!.state.l3!,
         all = s.waves.slice();
@@ -216,7 +223,7 @@ for (const tier of ['high', 'low'] as const)
       }
     });
     await withWorld('L6', tier, w => {
-      const c = w.missions!.l6! as unknown as { spawn(n: number, doors: number[], wave: number): number };
+      const c = l6Of(w.missions!)! as unknown as { spawn(n: number, doors: number[], wave: number): number };
       const state = w.missions!.state.l6!;
       const humanNav = w.infected!.nav,
         infectedNav = w.infected!.infectedNav;
@@ -427,7 +434,7 @@ for (const tier of ['high', 'low'] as const)
       }
     });
     await withWorld('L7', tier, w => {
-      const c = w.l7Encounters!,
+      const c = l7EncountersOf(w)!,
         ai = w.infected!,
         low = tier === 'low';
       c.start();
@@ -490,7 +497,7 @@ for (const tier of ['high', 'low'] as const)
       ).toBe(14);
     });
     await withWorld('L8', tier, w => {
-      const c = w.missions!.l8!;
+      const c = l8Of(w.missions!)!;
       // This fixture represents the guide-aborted branch: the production calm gate is 60 s there, but waits 120 s
       // while the guide is still unresolved. Keep the breach gate and real outlet admission in the census path.
       c.state.guideDone = 1;
@@ -558,11 +565,11 @@ for (const tier of ['high', 'low'] as const)
       w.chunks!.update();
       m.setState('charge-active', true);
       w.tick += 10 - (w.tick % 10);
-      w.l10Encounters!.update();
+      l10EncountersOf(w)!.update();
       const def = cureEncounters.find(g => g.id === 'dispersal-assault')!;
       // Finale setup is now staggered to one actor per director tick; observe the full first cohort.
       const ids = () =>
-        Object.entries(w.l10Encounters!.state.spawned)
+        Object.entries(l10EncountersOf(w)!.state.spawned)
           .filter(([key]) => key.startsWith('dispersal-assault:') && key.endsWith(':0'))
           .map(([, id]) => id);
       const movement = reach(w, ids, (_id, x, z) => Math.hypot(x - def.at[0], z - def.at[1]) < 18, 3600);
@@ -579,7 +586,7 @@ for (const tier of ['high', 'low'] as const)
     try {
       const m = w.missions!,
         s = m.state.l4!;
-      const c = m.l4! as unknown as { arrive(): void; turn(): void };
+      const c = l4Of(m)! as unknown as { arrive(): void; turn(): void };
       const route = l4Route(),
         stations = l4ConvoyStations(route.length);
       for (const [i, id] of s.convoyIds.entries()) Object.assign(w.entities.get(id)!.transform, l4RoutePose(route, stations.end[i]));

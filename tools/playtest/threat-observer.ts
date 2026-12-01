@@ -1,4 +1,6 @@
 import type { Game } from '../../src/Game';
+import { l9Of } from '../../src/levels/L9/access';
+import { l7EncountersOf } from '../../src/levels/L7/services';
 
 /** Read-only receipts for real-input threat acceptance. Serialized into the page;
  * it never supplies inputs or changes actors, clocks, health or mission state. */
@@ -133,7 +135,7 @@ export function installThreatObserver(frameTiming = true): void {
         simMs: perf.simMs,
         heapMB: perf.heapBytes === null ? null : perf.heapBytes / 1048576,
         liveCount: perf.infected?.liveCount ?? 0,
-        patrols: Object.keys(m.l9?.state.encounters?.ids ?? {}).filter(k => k.startsWith('crossing-patrol-')).length,
+        patrols: Object.keys(l9Of(m)?.state.encounters?.ids ?? {}).filter(k => k.startsWith('crossing-patrol-')).length,
       };
     }
     samples.push({
@@ -144,8 +146,8 @@ export function installThreatObserver(frameTiming = true): void {
       crossingContent,
       player: { ...p.transform },
       mega: w.megaPursuit ? structuredClone({ ...w.megaPursuit.state, entity: w.megaPursuit.entity()?.transform }) : null,
-      followerAlarm: w.l7Encounters?.state.alarm && { ...w.l7Encounters.state.alarm },
-      group: w.l7Encounters?.corridorGroup(),
+      followerAlarm: l7EncountersOf(w)?.state.alarm && { ...l7EncountersOf(w)!.state.alarm },
+      group: l7EncountersOf(w)?.corridorGroup(),
       followerAlarmVisible: visible('survivor-world-cue'),
       followerAlarmArrowVisible: visible('survivor-cue-arrow'),
       hp: p.health.current,

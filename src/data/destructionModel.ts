@@ -1,7 +1,7 @@
 import semantic from './destructionParts.json';
 import { worldAssets } from '../assets/worldDefinitions';
 import { staticCollision } from '../assets/staticCollision';
-import type { Aabb, Placement } from '../levels/districts/types';
+import type { Aabb, Placement } from '../content/districts/types';
 import type { DestructionMaterial } from './destruction';
 export type DestructionClass =
   | 'timber'

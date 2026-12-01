@@ -3,6 +3,7 @@
 import { loadLevel } from '../sim-runner/levels';
 import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
 import { preset } from '../../src/sim/progression/Campaign';
+import { l9Of } from '../../src/levels/L9/access';
 
 const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(name);
@@ -16,7 +17,7 @@ const save = preset('L9-default');
 save.settings.quality = 'low';
 const world = await loadLevel('L9', 1, save, 0, { quality: 'low' });
 try {
-  const l9 = world.missions!.l9!,
+  const l9 = l9Of(world.missions!)!,
     bot = new LevelNineBot(world, route, true),
     car = world.vehicles!.cars.get(l9.state.carId)!;
   if (!process.argv.includes('--healthy')) world.vehicles!.damage(car.entity.id, car.entity.health.max);

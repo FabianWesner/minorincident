@@ -1,8 +1,9 @@
 import { emptyInput } from '../../src/input/InputFrame';
 import type { SimWorld } from '../../src/sim/world/SimWorld';
+import { l8Of } from '../../src/levels/L8/access';
 /** Controller fixture only: real conversion and charge, with the other arenas already clear. */
 export function playHaleCharge(world: SimWorld): { distance: number; move: string | undefined } {
-  const zoo = world.missions!.l8!,
+  const zoo = l8Of(world.missions!)!,
     arena = zoo.state.arenas.find(a => a.id === 'elephant')!;
   const elephant = world.entities.get(arena.ids[0])!,
     player = world.entities.get(1)!,

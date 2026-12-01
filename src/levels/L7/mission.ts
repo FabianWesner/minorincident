@@ -1,6 +1,6 @@
 import { dialogue } from '../../data/dialogue';
 import type { Anchor, MissionDef } from '../../sim/missions/types';
-import type { DistrictId } from '../districts/types';
+import type { DistrictId } from '../../content/districts/types';
 
 /** Checkpoints use the ordinary mission capture/retry path; encounters and the bus keep owning gameplay. */
 export function levelSevenMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {

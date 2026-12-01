@@ -5,6 +5,8 @@ import physicsAssets from '../../../src/data/physicsAssets';
 import { vehicleDef } from '../../../src/data/vehicles';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import { l8Of } from '../../../src/levels/L8/access';
+import { l9Of } from '../../../src/levels/L9/access';
 
 function structuralSolids(w: SimWorld) {
   return w.districts!.districts.flatMap(d =>
@@ -69,13 +71,13 @@ test('4 vehicles: all level start poses, L8 evacuation vehicles and L9 scripted 
       for (const e of w.entities.iterate())
         if (e.vehicle || e.archetype.startsWith('veh.') || e.appearance?.asset?.startsWith('veh.')) check(e, `start-${e.id}`);
       if (level === 'L8') {
-        const s = w.missions!.l8!.state;
+        const s = l8Of(w.missions!)!.state;
         check(w.entities.get(s.busId)!, 'parked-bus');
         check(w.entities.get(s.carId)!, 'parked-apc');
       }
       if (level === 'L9') {
         const m = w.missions!,
-          c = m.l9!,
+          c = l9Of(m)!,
           car = w.entities.get(c.state.carId)!,
           start = m.def.anchors['crash-approach'];
         Object.assign(car.transform, start);

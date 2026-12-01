@@ -8,11 +8,12 @@ import { HealthBars } from '../../src/render/HealthBars';
 import { pickBodies } from '../../src/render/characters/PickBodies';
 import { removeL7LakeWall } from '../../src/render/district/l7LakeWall';
 import fair from '../../public/assets/layouts/D-FAIR.layout.json';
-import type { DistrictLayout } from '../../src/levels/districts/types';
+import type { DistrictLayout } from '../../src/content/districts/types';
 import { goalReach } from '../../src/sim/world/TrapRescue';
 import { emptyInput } from '../../src/input/InputFrame';
 import { actorRadius } from '../../src/sim/world/SolidRegistry';
 import pharmacyColumn from '../fixtures/l7-pharmacy-column.json';
+import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
 
 function checkWallGeometry() {
   const geometry = new BoxGeometry(170, 0.9, 0.5),
@@ -55,7 +56,7 @@ export async function checkL7Navigation() {
         w.applyInput(emptyInput(), 'keyboard');
         w.update();
         expect(w.missions!.state.steps.rocket.status, 'the uncollected launcher stays active').toBe('active');
-        for (const row of w.l7Encounters!.state.roster) {
+        for (const row of l7EncountersOf(w)!.state.roster) {
           if (row.status !== 'following') continue;
           const e = w.entities.get(row.id)!;
           expect(
@@ -84,9 +85,9 @@ export async function checkL7Navigation() {
       w.infected!.active.some(e => e.infected?.pack === 700),
       'the final horde does not occupy opening slots',
     ).toBe(false);
-    w.l7Encounters!.start();
+    l7EncountersOf(w)!.start();
     Object.assign(w.entities.get(1)!.transform, { x: 20, z: 46 });
-    w.l7Encounters!.update();
+    l7EncountersOf(w)!.update();
     expect(
       w.infected!.active.filter(e => e.archetype === 'infected.alpha').length +
         w.infected!.director.queue.filter(entry => entry.archetype === 'infected.alpha').length,
@@ -198,7 +199,7 @@ export async function checkL7Navigation() {
 
 /** Opening a rocket gap must not fling the escorted humans into that gap. */
 function checkFriendlyRocketReaction(w: SimWorld) {
-  const follower = w.entities.get(w.l7Encounters!.state.roster[0].id)!,
+  const follower = w.entities.get(l7EncountersOf(w)!.state.roster[0].id)!,
     before = { ...follower.transform },
     health = follower.health.current;
   const enemy = w.infected!.active.find(e => e.archetype === 'infected.runner')!;
@@ -217,7 +218,7 @@ function checkFriendlyRocketReaction(w: SimWorld) {
  * that reveal their bodies; enemy visibility remains covered by its own test. */
 function checkL7FollowerBars(w: SimWorld) {
   const boxes = new Map(
-    w.l7Encounters!.state.roster.map((r, i) => {
+    l7EncountersOf(w)!.state.roster.map((r, i) => {
       const x = ((i % 6) - 2.5) * 1.2,
         z = (Math.floor(i / 6) - 1.5) * 1.2;
       return [r.id, new Box3(new Vector3(x - 0.3, 0, z - 0.3), new Vector3(x + 0.3, 1.5, z + 0.3))] as const;
@@ -246,10 +247,10 @@ function checkL7FollowerBars(w: SimWorld) {
       .value!.set(new Vector3(-0.3, -3.3, -0.3), new Vector3(0.3, -1.8, 0.3));
     bars.update(camera, 1280, 720, () => true);
     expect(bars.count, 'partially visible edge-of-frame evacuees retain their bars').toBe(boxes.size);
-    w.l7Departure!.state.phase = 'departing';
+    l7DepartureOf(w)!.state.phase = 'departing';
     bars.update(camera, 1280, 720, () => true);
     expect(bars.count, 'the HUD-free bus cinematic clears world health bars').toBe(0);
-    w.l7Departure!.state.phase = 'waiting';
+    l7DepartureOf(w)!.state.phase = 'waiting';
   } finally {
     bars.dispose();
     bounds.mockRestore();
@@ -263,7 +264,7 @@ async function checkL7CourierYield() {
   const w = await loadLevel('L7', 1, undefined, 0, { quality: 'low' });
   try {
     const player = w.entities.get(1)!,
-      roster = w.l7Encounters!.state.roster;
+      roster = l7EncountersOf(w)!.state.roster;
     for (const e of w.entities.iterate()) if (e.id !== 1 && !roster.some(r => r.id === e.id)) e.hidden = true;
     Object.assign(player.transform, { x: -30, z: 50, y: 0.7 });
     w.physics.playerBody!.setTranslation(player.transform, true);
@@ -385,7 +386,7 @@ async function checkPharmacyCourier() {
     const p = w.entities.get(1)!,
       live = new Set(pharmacyColumn.followers.map(e => e.id));
     for (const e of w.entities.iterate()) if (e.id !== 1 && !live.has(e.id)) e.hidden = true;
-    for (const row of w.l7Encounters!.state.roster) if (!live.has(row.id)) row.status = 'dead';
+    for (const row of l7EncountersOf(w)!.state.roster) if (!live.has(row.id)) row.status = 'dead';
     Object.assign(p.transform, pharmacyColumn.player);
     w.physics.playerBody!.setTranslation(p.transform, true);
     w.physics.playerBody!.setNextKinematicTranslation(p.transform);
@@ -404,7 +405,7 @@ async function checkPharmacyCourier() {
     }
     w.missions!.state.steps.rocket.status = 'completed';
     w.missions!.state.steps.corridor.status = 'active';
-    w.l7Encounters!.state.started = true;
+    l7EncountersOf(w)!.state.started = true;
     // Recorded east input hits the pharmacy face even without followers.
     // North is the physical exit that the surrounding friendly column sealed.
     for (let tick = 0; tick < 300; tick++) {
@@ -438,7 +439,7 @@ async function checkFollowerBites() {
       w.solids.forget(e);
       w.infected!.release(e);
     }
-    const roster = w.l7Encounters!.state.roster,
+    const roster = l7EncountersOf(w)!.state.roster,
       follower = w.entities.get(roster[0].id)!;
     for (const row of roster.slice(1)) {
       const e = w.entities.get(row.id)!;
@@ -509,7 +510,7 @@ async function checkCorpseCatchup() {
   const w = await loadLevel('L7', 1, undefined, 0, { quality: 'low' });
   try {
     const player = w.entities.get(1)!,
-      follower = w.entities.get(w.l7Encounters!.state.roster[0].id)!;
+      follower = w.entities.get(l7EncountersOf(w)!.state.roster[0].id)!;
     for (const other of w.entities.iterate()) if (other.id !== 1 && other.id !== follower.id) other.hidden = true;
     Object.assign(player.transform, { x: -30, z: 50, y: 0.7 });
     w.physics.playerBody!.setTranslation(player.transform, true);
@@ -541,7 +542,7 @@ async function checkCorpseCatchup() {
       const before = { ...follower.transform };
       w.tick++;
       w.infected!.nav.flow(player.transform.x, player.transform.z, 1500);
-      w.l7Encounters!.follower(follower);
+      l7EncountersOf(w)!.follower(follower);
       w.solids.commit();
       expect(Math.hypot(follower.transform.x - before.x, follower.transform.z - before.z), 'catch-up is continuous walking').toBeLessThan(
         0.5,
@@ -614,7 +615,7 @@ async function checkCorpseCatchup() {
       for (const [id] of packed) {
         const e = w.entities.get(id)!,
           before = { ...e.transform };
-        w.l7Encounters!.follower(e);
+        l7EncountersOf(w)!.follower(e);
         const speed = 6.5;
         expect(Math.hypot(e.transform.x - before.x, e.transform.z - before.z)).toBeLessThanOrEqual(speed / 60 + 0.001);
         expect(Math.hypot(e.transform.x - corpse.transform.x, e.transform.z - corpse.transform.z)).toBeGreaterThanOrEqual(1.35 - 0.021);
@@ -640,7 +641,7 @@ async function checkPharmacyCatchup() {
     const w = await loadLevel('L7', 1, undefined, 0, { quality });
     try {
       const player = w.entities.get(1)!,
-        follower = w.entities.get(w.l7Encounters!.state.roster[0].id)!;
+        follower = w.entities.get(l7EncountersOf(w)!.state.roster[0].id)!;
       for (const other of w.entities.iterate()) if (other.id !== 1 && other.id !== follower.id) other.hidden = true;
       Object.assign(player.transform, { x: -30, z: 50, y: 0.7 });
       w.physics.playerBody!.setTranslation(player.transform, true);
@@ -673,7 +674,7 @@ async function checkPharmacyCatchup() {
           const before = { ...follower.transform };
           w.tick++;
           w.infected!.nav.flow(player.transform.x, player.transform.z, 1500);
-          w.l7Encounters!.follower(follower);
+          l7EncountersOf(w)!.follower(follower);
           w.solids.commit();
           const speed = 6.5;
           expect(Math.hypot(follower.transform.x - before.x, follower.transform.z - before.z)).toBeLessThanOrEqual(speed / 60 + 1e-6);
@@ -687,9 +688,9 @@ async function checkPharmacyCatchup() {
       if (quality === 'high') checkNearRangeCatchup(w);
       else {
         checkLowBoardingCorner(w);
-        w.l7Encounters!.start();
+        l7EncountersOf(w)!.start();
         w.entities.get(1)!.transform.x = 85;
-        w.l7Encounters!.update();
+        l7EncountersOf(w)!.update();
         expect(
           w.infected!.active.filter(e => e.archetype === 'infected.alpha').length +
             w.infected!.director.queue.filter(entry => entry.archetype === 'infected.alpha').length,
@@ -705,7 +706,7 @@ async function checkPharmacyCatchup() {
 /** Low quality must use the same walked boarding corner as high quality. */
 function checkLowBoardingCorner(w: SimWorld) {
   const player = w.entities.get(1)!,
-    follower = w.entities.get(w.l7Encounters!.state.roster[1].id)!;
+    follower = w.entities.get(l7EncountersOf(w)!.state.roster[1].id)!;
   follower.hidden = false;
   follower.civilian!.survivor!.slot = 0;
   Object.assign(follower.transform, { x: -35, z: 50, y: 0.7 });
@@ -713,7 +714,7 @@ function checkLowBoardingCorner(w: SimWorld) {
   w.missions!.state.steps.departure.status = 'active';
   // r26-vqa: before the courier reaches the bus ring nobody boards, so the HUD must say that and point at the bus,
   // not read "Waiting for <survivor> · 3 m" while the queue stands beside the courier.
-  const departure = w.l7Departure!;
+  const departure = l7DepartureOf(w)!;
   if (departure.state.phase === 'waiting') {
     const status = departure.boardingStatus();
     expect(status.waiting).toMatch(/^Go to the bus to start boarding · \d+ m$/);
@@ -737,7 +738,7 @@ function checkLowBoardingCorner(w: SimWorld) {
       [-30, 49],
     ]) {
       Object.assign(player.transform, { x, z });
-      w.l7Encounters!.follower(follower);
+      l7EncountersOf(w)!.follower(follower);
     }
     // Compact lead slot still follows the walked corner instead of cutting it.
     expect(target.x).toBeCloseTo(-30.4);
@@ -800,7 +801,7 @@ function checkNearRangeCatchup(w: SimWorld) {
   for (let tick = 0; tick < 900 && !arrived; tick++) {
     w.tick++;
     w.infected!.nav.flow(p.transform.x, p.transform.z, 1500);
-    for (const [id] of positions) w.l7Encounters!.follower(w.entities.get(id)!);
+    for (const [id] of positions) l7EncountersOf(w)!.follower(w.entities.get(id)!);
     w.solids.commit();
     arrived = Math.hypot(follower.transform.x - p.transform.x, follower.transform.z - p.transform.z) < 18;
   }

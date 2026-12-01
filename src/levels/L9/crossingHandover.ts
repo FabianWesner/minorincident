@@ -4,6 +4,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import { logSelectionFallback } from '../../sim/progression/selection';
 import type { LevelNineCrash } from './LevelNineCrash';
+import { l9Of } from './access';
 
 declare module '../../sim/progression/Campaign' {
   interface CampaignLevelRecords {
@@ -15,7 +16,7 @@ declare module '../../sim/progression/Campaign' {
 /** S7: commit once after the completed crawl, before saving or requesting navigation. */
 export function commitCrossingHandover(save: CampaignSave, world: SimWorld): void {
   if (save.crossingHandover) return;
-  const crash = world.missions?.l9;
+  const crash = l9Of(world.missions);
   if (!crash?.state.finished) throw new Error('Crossing handover requires completed crawl');
   const player = world.entities.get(1)!;
   // PO 2026-11-19: the crash takes the axe too. L10 starts on foot with no weapon (fists);

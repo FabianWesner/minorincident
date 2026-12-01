@@ -7,6 +7,7 @@ import type { SceneSpec } from '../../src/debug/scenelab/spec';
 import { execFileSync } from 'node:child_process';
 import type { Game } from '../../src/Game';
 import { writeFileSync } from 'node:fs';
+import { l9Of } from '../../src/levels/L9/access';
 
 const output = process.env.L9_OUTPUT ?? 'test-results/epics/E31/l9-stream';
 const requestedBackend = process.env.L9_BACKEND === 'webgpu' ? 'webgpu' : 'webgl2';
@@ -219,7 +220,7 @@ try {
                 samples.push({ distance, position: e.transform, ...p.terrain, geometries: p.geometries });
                 relocated = now;
               }
-              if (world.missions?.l9?.state.finished) break;
+              if (l9Of(world.missions)?.state.finished) break;
             }
             api.pause();
             api.setTimeScale(1);
@@ -228,8 +229,8 @@ try {
             const final = api.getEntity(car.id) ?? last,
               p95 = (v: number[]) => v.sort((a, b) => a - b)[Math.ceil(v.length * 0.95) - 1];
             return {
-              completed: !!world.missions?.l9?.state.finished,
-              crash: world.missions?.l9?.snapshot(),
+              completed: !!l9Of(world.missions)?.state.finished,
+              crash: l9Of(world.missions)?.snapshot(),
               seconds: (performance.now() - start) / 1000,
               distance,
               frameP50: [...frames].sort((a, b) => a - b)[Math.ceil(frames.length * 0.5) - 1],

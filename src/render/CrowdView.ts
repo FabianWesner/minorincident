@@ -8,7 +8,7 @@ import { shareDogCoatPalette } from './characters/shareDogCoatPalette';
 import { dogCoats, dogCoat } from '../data/dogAppearance';
 import { isMega } from '../data/megaPresentation';
 import { regularInfectedModels } from '../data/crowdAppearance';
-import { l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks } from '../levels/L4/data';
+import { levelViewConfig, presented as levelPresented, type CrowdViewConfig } from '../sim/missions/levelPresentation';
 import {
   resolveCrowdAppearance,
   crowdAppearanceColor,
@@ -88,7 +88,7 @@ import manifest from '../assets/manifest.json' with { type: 'json' };
 import { civilianRoles } from '../data/npcs';
 import { humanInfected, infectedDefinitions } from '../data/infected';
 import type { EntitySnapshot } from '../sim/world/types';
-import { isOutbreakDistrict } from '../levels/districts/types';
+import { isOutbreakDistrict } from '../content/districts/types';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { View } from './View';
 import { bakeInfected, bakeInfectedAsync, framesPerClip, infectedClips } from './characters/bakeInfected';
@@ -103,7 +103,6 @@ import { MotionPhase } from './characters/MotionPhase';
 import { loadMeasure } from '../assets/loadTiming';
 import { keepsLook } from '../sim/outbreak/appearance';
 import { alphaLook, alphaLooks, alphaLookAssets } from '../data/alphaLooks';
-import { cureEncounters, cureEncounterSlots } from '../levels/L10/encounters';
 import { mergeCrowdVertices } from './characters/mergeCrowdVertices';
 import { skinnedCrowdMatrix, skinnedWoundNormal } from './characters/skinnedCrowd';
 import { loadSkinnedCrowdBake } from '../assets/civilianBake';
@@ -220,7 +219,7 @@ export class CrowdView extends Group {
   private readonly moves = new InfectedMoves(this.epoch);
   private readonly alphaMoves = new AlphaMoves(this.epoch);
   private readonly silhouette = new Vector3();
-  private readonly animalMoves = new AnimalMoves(this.epoch);
+  private readonly animalMoves = new AnimalMoves(this.epoch, slot => levelPresented(this.world, p => p.view?.flockLanding?.(slot)));
   /** Corpses persist until a level/checkpoint resets their sim IDs. */
   private get corpseTicks(): number {
     return Infinity;
@@ -272,9 +271,9 @@ export class CrowdView extends Group {
     super();
     this.name = 'infected-crowd';
     this.add(this.staticCorpses);
-    // L4 figures carry world-space instance matrices. These identity roots
+    // Figures carry world-space instance matrices. These identity roots
     // must not force every permanent corpse page's world matrix each frame.
-    if (world.scenario === 'L4') {
+    if (levelViewConfig(world.scenario).staticNpcMatrices) {
       this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
       this.staticCorpses.matrixAutoUpdate = this.staticCorpses.matrixWorldAutoUpdate = false;
     }
@@ -300,8 +299,12 @@ export class CrowdView extends Group {
     this.shadows.count = 0;
     this.add(this.shadows);
   }
+  private get crowd(): CrowdViewConfig {
+    return levelViewConfig(this.world.scenario).crowd;
+  }
   async init(view?: View): Promise<void> {
-    const started = performance.now();
+    const started = performance.now(),
+      crowd = this.crowd;
     const nativeAssets = new Set(infectedDefinitions.map(d => d.asset));
     const variants = manifest.filter(a => isCrowdVariant(a, nativeAssets));
     const models = new Set(
@@ -309,8 +312,7 @@ export class CrowdView extends Group {
         e.civilian?.schedule && !e.civilian.pet && e.civilian.model ? [e.civilian.model] : [],
       ),
     );
-    if (this.world.scenario === 'L4')
-      for (const model of [...l4InfectedLooks, ...l4FirefighterLooks]) if (model.startsWith('npc.')) models.add(model);
+    for (const model of crowd.castLooks) if (model.startsWith('npc.')) models.add(model);
     const animals = [...new Set([...this.world.entities.iterate()].flatMap(e => (e.civilian?.zooAnimal ? [e.civilian.zooAnimal] : [])))];
     const healthyDefinitions = animals.map(species => ({
       ...infectedDefinitions.find(d => d.id === `infected.${species}`)!,
@@ -331,36 +333,22 @@ export class CrowdView extends Group {
     ].filter(def => manifest.find(asset => asset.id === def.asset)?.crowdSkin);
     // L1 v2: every infected is a pedestrian that keeps its look and is drawn by the civilian crowd (lane D); this view
     // only needs the plain runner fallback plus scripted infected actors. Without the outbreak layer keep the old set.
-    const regularCrowd = this.world.scenario === 'L7' || this.world.scenario === 'L10' || this.world.scenario?.startsWith('perf-horde-');
-    // L9 registers its future runner/Alpha encounters and scripted dog packs,
-    // without loading the unrelated zoo/finale cast. Keep resident overrides too.
-    const crossingCrowd = this.world.scenario === 'L9';
+    const perfHorde = !!this.world.scenario?.startsWith('perf-horde-'),
+      regularCrowd = crowd.regularInfectedCast || perfHorde;
     const actors = Object.values(this.world.missions?.def.actors ?? {}).map(actor => actor.archetype);
     const l1Roles = new Set<string>(
       regularCrowd ||
-      crossingCrowd ||
-      this.world.scenario === 'L6' ||
+      crowd.infectedOnlyCast ||
       this.world.npcs?.civilians.outbreak ||
       this.world.districts?.districts.some(d => isOutbreakDistrict(d.id))
         ? ['infected.runner', ...actors]
         : ['infected.runner', ...actors, ...civilianRoles.map(role => role.variant), ...models],
     );
-    // Crossing set pieces spawn dog packs after this render cast is assembled.
-    // Register their existing rig/coats now, rather than galloping a runner fallback.
-    if (crossingCrowd) {
-      l1Roles.add('infected.dog');
-      l1Roles.add('inf.dog');
-      l1Roles.add('infected.zebra');
-    }
     if (regularCrowd) for (const model of regularInfectedModels) l1Roles.add(model);
-    // L4 sprinters always wear a shared soldier/civilian/suit skin.
-    // Their unused default batch need not delay the level's loading card.
-    if (this.world.scenario === 'L4')
-      for (const model of [...l4InfectedArchetypes.filter(id => id !== 'infected.sprinter'), ...l4InfectedLooks, ...l4FirefighterLooks])
-        l1Roles.add(model);
-    // Register the later shielded subway responder in the streamed cast plan.
-    if (this.world.scenario === 'L5') l1Roles.add('infected.butcher');
-    if (this.world.scenario === 'L6') for (const role of ['infected.riot', 'infected.armored']) l1Roles.add(role);
+    // Roles that enter after loading (waves, scripted packs, encounters) and the level's looks register now,
+    // rather than galloping a runner fallback.
+    for (const role of crowd.castRoles?.(this.low ? 'low' : 'high') ?? []) l1Roles.add(role);
+    for (const look of crowd.castLooks) l1Roles.add(look);
     // Ordinary and turned pedestrians keep their CivilianCrowd batches (keepsLook
     // below). Only explicit infected model overrides need this view's NPC assets.
     for (const species of animals) {
@@ -376,33 +364,11 @@ export class CrowdView extends Group {
       if (model) l1Roles.add(model);
     }
     // Register future Alpha looks before their encounters become resident.
-    const alphaLevel = ['L4', 'L5', 'L7', 'L8', 'L9', 'L10'].includes(this.world.scenario ?? '');
-    if (this.world.scenario === 'L10') {
-      // Include every future region/console encounter, not only the spawn chunk.
-      for (const group of cureEncounters)
-        for (const slot of cureEncounterSlots(group, this.low ? 'low' : 'high')) l1Roles.add(slot.archetype);
-      for (const asset of alphaLooks['inf.mega-alpha']) l1Roles.add(asset);
-      l1Roles.add('inf.dog');
-    }
-    if (this.world.scenario === 'L8') {
-      // These story actors enter after Begin; register their actual models
-      // behind the loading card along with the healthy sanctuary animals.
-      l1Roles.add('infected.dog');
-      l1Roles.add('inf.dog-k9');
-      l1Roles.add('inf.mega-alpha');
-    }
+    const alphaLevel = crowd.futureAlphas;
     if (alphaLevel) for (const def of allDefinitions) if (alphaLooks['inf.alpha'].includes(def.asset)) l1Roles.add(def.id);
-    const grove =
-      this.world.scenario === 'L1' ||
-      this.world.scenario === 'L2' ||
-      this.world.scenario === 'L3' ||
-      this.world.scenario === 'L4' ||
-      this.world.scenario === 'L5' ||
-      this.world.scenario === 'L6';
+    const grove = crowd.heroTiers;
     const definitions =
-      grove || regularCrowd || crossingCrowd || this.world.scenario === 'L8'
-        ? allDefinitions.filter(def => l1Roles.has(def.id) || l1Roles.has(def.asset))
-        : allDefinitions;
+      crowd.castOnly || regularCrowd ? allDefinitions.filter(def => l1Roles.has(def.id) || l1Roles.has(def.asset)) : allDefinitions;
     for (const def of definitions) {
       // Registrations must not remove the asset spelling used by model overrides.
       const independent = def.id.startsWith('healthy.') || dogCoat(def.id);
@@ -417,7 +383,7 @@ export class CrowdView extends Group {
         this.add(mesh);
       }
     }
-    if (this.world.scenario === 'L8') {
+    if (crowd.k9Vest) {
       this.modelAliases.set('inf.dog-k9', this.modelAliases.get('infected.dog')!);
       this.k9Vest = new K9Vest();
       this.add(this.k9Vest);
@@ -440,9 +406,7 @@ export class CrowdView extends Group {
         // A zoo turn can put the infected body in the close band immediately.
         // Prepare both forms behind the loading card, including their LOD0 material.
         const zooHero =
-          !this.low &&
-          this.world.scenario === 'L8' &&
-          /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
+          !this.low && crowd.zooAnimals && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
         // perf-w6: Alpha bodies draw LOD0 (heroes, and their corpses on both tiers). In L4/L5/L7 the Alphas arrive during play
         // (the L4 waves); the first death baked that batch synchronously (~200 ms at low/4x CPU). Bake it while loading there too.
         const alpha =
@@ -454,14 +418,9 @@ export class CrowdView extends Group {
         return this.staged ? [] : planned.map(lod => this.requestBatch(def, lod));
       }),
     );
-    if (this.world.scenario === 'L8') {
-      // The brief wall shot cannot wait for first-visibility streaming.
-      await Promise.all(
-        [
-          ['inf.mega-alpha', 'lod0'],
-          ['infected.dog', 'lod1'],
-        ].map(([id, lod]) => this.requestBatch(this.definitions.get(this.modelAliases.get(id)!)!, lod as CrowdLod)),
-      );
+    if (crowd.loadingBatches.length) {
+      // An opening shot cannot wait for first-visibility streaming.
+      await Promise.all(crowd.loadingBatches.map(([id, lod]) => this.requestBatch(this.definitions.get(this.modelAliases.get(id)!)!, lod)));
     }
     const dog = this.batches.get('inf.dog:lod1'),
       cream = this.batches.get('inf.dog.cream:lod1');
@@ -476,20 +435,18 @@ export class CrowdView extends Group {
       // The crash encounter appears immediately after Begin, before its entities
       // exist during loading. Prepare its regular looks and crawler as well as
       // the runner fallback so their living draws join the loading warm-up.
-      if (this.world.scenario === 'L10')
-        for (const id of [...regularInfectedModels, 'infected.crawler']) {
-          const key = this.modelAliases.get(id);
-          if (key) needed.add(key);
-        }
+      for (const id of crowd.openingModels) {
+        const key = this.modelAliases.get(id);
+        if (key) needed.add(key);
+      }
       await Promise.all(
         [...needed].map(key => {
           const def = this.definitions.get(key)!;
           // L7 starts in a fight. All nearby living/death tiers belong to the
           // loading draw, rather than the first pickup/shot's background queue.
-          const lods: CrowdLod[] =
-            this.world.scenario === 'L7' || this.world.scenario === 'L10'
-              ? this.plannedLods.get(key)!
-              : [alphaLookAssets.includes(def.asset) ? 'lod0' : 'lod2'];
+          const lods: CrowdLod[] = crowd.fullLoadingTiers
+            ? this.plannedLods.get(key)!
+            : [alphaLookAssets.includes(def.asset) ? 'lod0' : 'lod2'];
           return Promise.all(lods.map(lod => this.requestBatch(def, lod)));
         }),
       );
@@ -507,7 +464,7 @@ export class CrowdView extends Group {
     this.streaming = true;
     // update() already requests every tier as actors approach. Do not bake
     // the whole city's future Alpha wardrobe during L7's opening combat.
-    if (this.world.scenario === 'L7') return;
+    if (this.crowd.streamOnApproach) return;
     this.streamingReady = (async () => {
       for (const [key, lods] of this.plannedLods) {
         if (this.disposed) return;
@@ -557,7 +514,8 @@ export class CrowdView extends Group {
     def: { id: string; asset: string; windup: number; decay?: string },
     lod: 'lod0' | 'lod1' | 'lod2',
   ): Promise<void> {
-    const key = crowdModelKey(def);
+    const key = crowdModelKey(def),
+      crowd = this.crowd;
     const role = dogCoat(def.id) ? 'dog' : def.id.startsWith('infected.') ? def.id.slice(9) : 'runner',
       asset = def.asset;
     const cpuKey = `${def.id}|${asset}|${def.decay ?? ''}|${lod}|${this.low ? 'low' : 'high'}`;
@@ -571,7 +529,7 @@ export class CrowdView extends Group {
     const prebuilt = !prepared ? loadSkinnedCrowdBake(asset, lod) : undefined;
     const [loaded, delivered] = await Promise.all([
       this.registry.loadAsset(asset, lod, def.decay) as Promise<Group>,
-      this.world.scenario === 'L4' ? prebuilt : undefined,
+      crowd.bakedDelivery ? prebuilt : undefined,
     ]);
     await loadGate.foreground();
     // Delivered skin batches are already baked. They need foreground admission,
@@ -590,7 +548,7 @@ export class CrowdView extends Group {
     const zooBoss = /^infected\.(lion|lioness|gorilla|elephant|zebra|flamingo|monkey)$/.test(def.id);
     // The retained Alpha corpse is LOD0. Establish its own atlas binding before
     // a far batch prepares pages from that source, regardless of arrival order.
-    if (this.world.scenario === 'L10' && alpha && lod === 'lod2') {
+    if (crowd.sharedAlphaSurface === 'every-lod' && alpha && lod === 'lod2') {
       await this.requestBatch(def, 'lod0');
       if (this.disposed) return;
     }
@@ -640,7 +598,7 @@ export class CrowdView extends Group {
       const shipped = delivered ?? (await prebuilt);
       baked = shipped
         ? { ...shipped, texture: atlas }
-        : this.world.scenario === 'L8'
+        : crowd.yieldingBakes
           ? await bakeInfectedAsync(() => loadGate.wait(), ...args)
           : bakeInfected(...args);
       for (const name of baked.clip.parts)
@@ -657,7 +615,7 @@ export class CrowdView extends Group {
       }
       // Alphas fall onto their faces (live and frozen share the clip).
       repairDeathPoses(baked.clip, baked.geometry, { prone: alpha });
-      if (this.world.scenario === 'L8') {
+      if (crowd.yieldingBakes) {
         await loadGate.wait();
         if (this.disposed) {
           baked.geometry.dispose();
@@ -672,7 +630,7 @@ export class CrowdView extends Group {
         baked.geometry.dispose();
         baked.geometry = indexed;
       }
-      if (this.world.scenario === 'L8') {
+      if (crowd.yieldingBakes) {
         await loadGate.wait();
         if (this.disposed) {
           baked.geometry.dispose();
@@ -758,7 +716,7 @@ export class CrowdView extends Group {
         createdCorpse = this.corpseGeometry.get(key)!;
         corpseClip = this.corpseClips.get(key);
       }
-      if (this.world.scenario === 'L8') {
+      if (crowd.yieldingBakes) {
         await loadGate.wait();
         if (this.disposed) {
           baked.geometry.dispose();
@@ -803,8 +761,7 @@ export class CrowdView extends Group {
     this.accessories?.registerSkull(asset, baked.geometry);
     const poses = new CrowdPosePalette(baked.clip, capacity, undefined, this.epoch),
       texture = poses.texture;
-    const zooSurface =
-      this.world.scenario === 'L8' && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
+    const zooSurface = crowd.zooAnimals && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
     const sharedPose = baked.texture ? (zooSurface ? crowdTextureForDraw(poseTexture(texture), true) : poseTexture(texture)) : undefined;
     const instanceData = new InstancedInterleavedBuffer(new Float32Array(capacity * 8), 8, 1).setUsage(StreamDrawUsage);
     const tint = new InterleavedBufferAttribute(instanceData, 4, 4);
@@ -831,11 +788,10 @@ export class CrowdView extends Group {
     // per draw. A new hero look must not build this graph during the charge.
     // L8 keeps its existing intermediate-band sharing policy.
     const ordinarySurface = regularInfectedModels.some(model => model === asset);
-    const sharedAlpha = (this.world.scenario === 'L8' || this.world.scenario === 'L10') && alpha;
+    const sharedAlpha = !!crowd.sharedAlphaSurface && alpha,
+      everyLodAlpha = crowd.sharedAlphaSurface === 'every-lod';
     const sharedSurface =
-      ((this.world.scenario === 'L4' || this.world.scenario === 'L10' || ordinarySurface) && infectedAtlas) ||
-      zooSurface ||
-      (sharedAlpha && (this.world.scenario === 'L10' || lod === 'lod1'));
+      ((crowd.sharedHumanSurface || ordinarySurface) && infectedAtlas) || zooSurface || (sharedAlpha && (everyLodAlpha || lod === 'lod1'));
     // Zoo joint names and atlas widths are data addressed through integer
     // texels. They do not change the skinning graph; each draw binds its rig.
     const rigKey = zooSurface ? 'zoo' : baked.clip.parts.join('|');
@@ -848,7 +804,7 @@ export class CrowdView extends Group {
           : 'plain';
     const materialKey =
       sharedSurface && baked.texture
-        ? `${rigKey}:${zooSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${asset.startsWith('npc.')}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}${this.world.scenario === 'L10' ? `:${nightFill}` : ''}`
+        ? `${rigKey}:${zooSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${asset.startsWith('npc.')}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}${crowd.nightFillKey ? `:${nightFill}` : ''}`
         : undefined;
     let sharedSkin = materialKey ? this.sharedSkinMaterials.get(materialKey) : undefined;
     let material = sharedSkin?.material,
@@ -1160,7 +1116,7 @@ export class CrowdView extends Group {
       const body = this.corpseGeometry.get(key);
       if (
         body &&
-        (!sharedAlpha || (this.world.scenario === 'L10' && lod === 'lod0')) &&
+        (!sharedAlpha || (everyLodAlpha && lod === 'lod0')) &&
         (lod === corpseLod || human || alpha || role === 'dog' || role === 'firefighter')
       )
         crowdSurfaceBindings.set(body, surface);
@@ -1189,9 +1145,9 @@ export class CrowdView extends Group {
       texture,
       count: 0,
     });
-    // L10 can demand encounter models before its background stream starts.
+    // Encounter models can be demanded before the background stream starts.
     // The owner skips these calls until the initial scene is prepared.
-    if (this.streaming || this.world.scenario === 'L10') await this.warmBatch?.(mesh);
+    if (this.streaming || crowd.warmBeforeStreaming) await this.warmBatch?.(mesh);
     if (this.disposed) return;
     this.add(mesh);
     const corpsePages = new Set<InstancedMesh>();
@@ -1210,7 +1166,7 @@ export class CrowdView extends Group {
         corpsePages.add(this.staticCorpses.prepare(`${key}:${death}:0`, source, material, corpseClip, frame));
       }
     }
-    if (lod === 'lod1' && (regularInfectedModels.some(id => id === asset) || (this.world.scenario === 'L4' && human && !alpha)))
+    if (lod === 'lod1' && (regularInfectedModels.some(id => id === asset) || (crowd.humanCorpseDetail && human && !alpha)))
       for (const death of corpsePoses) {
         const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;
         corpsePages.add(this.staticCorpses.prepare(`${key}:${death}:0:near`, mesh.geometry, material, baked.clip, frame, true));
@@ -1218,8 +1174,8 @@ export class CrowdView extends Group {
     // A streamed actor's static corpse pages are siblings of its living batch.
     // Warm them after preparation; warming only `mesh` leaves the first settled
     // body to compile its corpse_* palette graph during gameplay.
-    // L8's first dead animal/Alpha linked its corpse_* graph mid-fight (a 130-230 ms frame at the first kill).
-    if (this.world.scenario === 'L10' || this.world.scenario === 'L7' || this.world.scenario === 'L8') {
+    // A first dead animal/Alpha linked its corpse_* graph mid-fight (a 130-230 ms frame at the first kill).
+    if (crowd.warmCorpsePages) {
       for (const page of corpsePages) {
         if (this.disposed) return;
         await this.warmBatch?.(page);
@@ -1519,7 +1475,7 @@ export class CrowdView extends Group {
       // Recoverable downed bodies are still animated, rather than frozen pages.
       // Keep their close surface as detailed as the living figure beside them.
       if (
-        this.world.scenario === 'L4' &&
+        this.crowd.humanCorpseDetail &&
         e.health.current <= 0 &&
         !e.corpse &&
         crowdLod(
@@ -1872,7 +1828,7 @@ export class CrowdView extends Group {
             : source;
           const nearBatch =
             regularInfectedModels.some(id => id === def.asset) ||
-            (this.world.scenario === 'L4' && !batch.animal && !alphaLookAssets.includes(def.asset))
+            (this.crowd.humanCorpseDetail && !batch.animal && !alphaLookAssets.includes(def.asset))
               ? this.batches.get(`${key}:lod1`)
               : undefined;
           const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;
@@ -1917,7 +1873,8 @@ export class CrowdView extends Group {
         this.footBands.set(e.id, band);
         const crawling = b.legLost || e.archetype === 'infected.crawler' || clip === 'crawl',
           moving = !!strides[clip] && motion.speed > 0.06;
-        const lurchScale = this.world.scenario === 'L10' && e.archetype === 'infected.runner' ? 0.35 : 1;
+        const gait = e.archetype === 'infected.runner' ? this.crowd.runnerGait : undefined,
+          lurchScale = gait ? gait.lurchScale : 1;
         const { layers, style } = this.moves.sample(
           e,
           b.state,
@@ -1955,8 +1912,7 @@ export class CrowdView extends Group {
           style.pelvisHeight = 1.15;
           style.footRoll = 0;
         }
-        if (this.world.scenario === 'L10' && e.archetype === 'infected.runner' && moving && !heavy)
-          layers.maxBodyLean = (38 * Math.PI) / 180;
+        if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
         // G-17: standing and walking infected never lean past the 42 degree acceptance limit (idle hunch read 45-52 degrees on the womanB/manB rigs); attacks and crawlers keep their authored reach.
         if (!species && !heavy && !specialAttack && !alphaMove && !crawling && b.state !== 'dead' && b.state !== 'attack')
           layers.maxBodyLean = Math.min(layers.maxBodyLean ?? Infinity, (40 * Math.PI) / 180);
@@ -2014,12 +1970,12 @@ export class CrowdView extends Group {
         // Contact-range actors and action poses keep the full leg solve; other
         // moving runners retain the existing procedural ground-contact solver.
         const detailedFeet =
-          this.low && this.world.scenario === 'L4' && moving && distance > 3 && canHoldCrowdPose(e, this.world.tick)
+          this.low && this.crowd.lowCrowdBudget && moving && distance > 3 && canHoldCrowdPose(e, this.world.tick)
             ? this.nearIds.has(e.id)
             : band === 'lod1' || distance <= 12 || !moving || !!specialAttack || !!e.infected?.roar;
         const distantHold =
           this.low &&
-          this.world.scenario === 'L4' &&
+          this.crowd.lowCrowdBudget &&
           moving &&
           distance > 3 &&
           !this.nearIds.has(e.id) &&
@@ -2122,7 +2078,7 @@ export class CrowdView extends Group {
       }
       // Attack ground warnings belong to Vfx: one pooled decal per attack.
     }
-    this.staticCorpses.updateDetail(player.transform, !this.low || this.world.scenario === 'L4');
+    this.staticCorpses.updateDetail(player.transform, !this.low || this.crowd.humanCorpseDetail);
     if (view) this.staticCorpses.cull(this.frustum);
     for (const batch of this.batches.values()) {
       batch.mesh.count = batch.count;

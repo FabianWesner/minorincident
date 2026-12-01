@@ -1,4 +1,4 @@
-import type { ScenarioDefinition } from '../../levels/loader';
+import type { ScenarioDefinition } from '../district/loader';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 type PathSearch = {
   from: number;

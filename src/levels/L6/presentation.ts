@@ -3,8 +3,11 @@
  * the entry-door warning lights underground and the closing night cinematic that frames the courier where she stopped.
  */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
-import { l6Doors, l6Entries } from './data';
+import { l6Doors, l6Entries, l6CastModels } from './data';
+import { l1Pedestrians } from '../../data/npcs';
+import { l6GateIsCurrent } from '../../sim/missions/interaction';
 import { LevelSixSubway } from './LevelSixSubway';
+import { l6Of } from './access';
 
 const clock = (ticks: number) => {
   const seconds = Math.max(0, Math.ceil(ticks / 60));
@@ -24,6 +27,30 @@ export const levelSixPresentation: LevelPresentation = {
     routeLodPrepare: true,
     soloPreRender: true,
     metroSeeThrough: true,
+    crowd: {
+      castOnly: true,
+      heroTiers: true,
+      infectedOnlyCast: true,
+      castRoles: () => ['infected.riot', 'infected.armored'],
+      civilianModels: [...new Set([...l6CastModels, ...l1Pedestrians.models])],
+      alliesShowGuns: true,
+    },
+    audio: { beds: ['hum'], extractionStinger: 'stinger.dawn', warpedDiegetics: ['jukebox', 'ice-cream'] },
+  },
+  undergroundAudio: world => {
+    const metro = world.missions?.state.l6;
+    return metro ? { shelterRadio: metro.phase === 'shelter' } : undefined;
+  },
+  serviceGate: (world, id) => {
+    const gate = world.missions?.state.l6?.gates.find(g => g.id === id);
+    return gate
+      ? {
+          closed: !!gate.closedAt,
+          stand: LevelSixSubway.gateWait(gate.x),
+          progress: gate.hold / 60,
+          status: () => (l6GateIsCurrent(world.missions, id) ? l6Of(world.missions)?.gateStatus(id) : undefined),
+        }
+      : undefined;
   },
   metroPower: world => {
     const metro = world.missions?.state.l6;
@@ -64,7 +91,7 @@ export const levelSixPresentation: LevelPresentation = {
       const gate = l6.gates.find(
         g => !g.closedAt && Math.hypot(p.x - LevelSixSubway.gateWait(g.x).x, p.z - LevelSixSubway.gateWait(g.x).z) < 5,
       );
-      if (gate) return `${fallback} · ${mission.l6!.gateStatus(gate.id)}`;
+      if (gate) return `${fallback} · ${l6Of(mission)!.gateStatus(gate.id)}`;
     }
     if (l6.phase === 'exit') {
       const total = l6.survivors.filter(r => r.status === 'out' || r.status === 'following').length;

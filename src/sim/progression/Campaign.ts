@@ -77,7 +77,7 @@ export interface CampaignSave extends CampaignLevelRecords {
   rescuedSurvivors?: import('../world/types').EntitySnapshot[];
   results?: Record<string, import('../missions/types').MissionResult>;
   pending?: { level: Level; cards: string[]; phase: 'unlock' | 'cards' | 'racks' };
-  /** Campaign world-state continuity: what this run's L1 left behind in the town (src/levels/continuity.ts). */
+  /** Campaign world-state continuity: what this run's L1 left behind in the town (src/sim/district/continuity.ts). */
   world?: CampaignWorldRecords & { infectionCleared?: { level: 10; releasedAt: number; epilogueSeen?: boolean } };
 }
 const fixedUnlocks: Readonly<Record<Level, readonly string[]>> = {

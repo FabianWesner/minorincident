@@ -1,5 +1,4 @@
 import { cameraFraming, rocketZoomLimit } from '../../data/cameraFraming';
-import { worldHooks, worldRules } from '../missions/levelRules';
 import { infectedDef } from '../../data/infected';
 import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { CoverWall } from '../combat/HitQuery';
@@ -42,7 +41,7 @@ export class SpawnDirector {
     this.tier = tier;
   }
   get cap(): number {
-    return this.tier === 'low' ? (worldRules(this.ai.world).director.lowTierCap ?? Math.floor(this.levelCap / 2)) : this.levelCap;
+    return this.tier === 'low' ? (this.ai.world.rules.director.lowTierCap ?? Math.floor(this.levelCap / 2)) : this.levelCap;
   }
   /** Strict levels reserve a downed actor's slot until it rises; ordinary
    * admission cannot crowd a recoverable body out of its scheduled get-up. */
@@ -68,7 +67,7 @@ export class SpawnDirector {
     if (this.count + this.pendingTurns >= this.cap) return false;
     // Leave one low-tier character slot uncommitted so another same-tick
     // admission cannot overlap a rising body at the ceiling.
-    const caps = worldRules(this.ai.world).director.characterCaps;
+    const caps = this.ai.world.rules.director.characterCaps;
     const cap = (caps ? caps[this.tier === 'low' ? 'low' : 'high'] : Infinity) - (this.downedExcluded ? 1 : 0);
     let characters = 0;
     for (const e of this.ai.world.entities.iterate())
@@ -115,7 +114,7 @@ export class SpawnDirector {
       // Keep the whole spawn silhouette outside a six metre camera-space
       // guard band. Multiplying by the projection scale turns metres at the
       // spawn's depth into clip-space units, so the rule holds at every zoom.
-      const marginM = worldRules(this.ai.world).director.frameMarginM;
+      const marginM = this.ai.world.rules.director.frameMarginM;
       const marginX = marginM * Math.hypot(m[0], m[4], m[8]);
       const marginY = marginM * Math.hypot(m[1], m[5], m[9]);
       return w > 0 && Math.abs(cx) <= w * 1.1 + marginX && Math.abs(cy) <= w * 1.1 + marginY && Math.abs(cz) <= w;
@@ -123,14 +122,14 @@ export class SpawnDirector {
     const c = this.camera,
       dx = x - c.x,
       dz = z - c.z;
-    const marginM = worldRules(this.ai.world).director.frameMarginM;
+    const marginM = this.ai.world.rules.director.frameMarginM;
     return (
       Math.abs(dx * Math.cos(c.yaw) + dz * Math.sin(c.yaw)) <= c.halfWidth * 1.1 + marginM &&
       Math.abs(-dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw)) <= c.halfDepth * 1.1 + marginM
     );
   }
   private widestScale(): number {
-    if (!worldRules(this.ai.world).director.rocketZoomFrame) return 1;
+    if (!this.ai.world.rules.director.rocketZoomFrame) return 1;
     const p = this.ai.world.entities.get(1)?.transform,
       c = this.cameraPosition;
     return p && c ? Math.max(1, (cameraFraming.radiusM * rocketZoomLimit) / Math.hypot(c.x - p.x, c.y - p.y + 0.72, c.z - p.z)) : 3;
@@ -262,7 +261,7 @@ export class SpawnDirector {
   }
   request(archetype: string, position: { x: number; y?: number; z: number }, options: InfectedSpawn = {}): void {
     infectedDef(archetype);
-    worldHooks(this.ai.world).spawnRequested?.(this.ai.world, archetype, options, this.tier);
+    this.ai.world.hooks.admitSpawn?.(this.ai.world, archetype, options, this.tier, 'request');
     if (!Number.isFinite(position.x) || !Number.isFinite(position.z)) throw new RangeError('Spawn position must be finite');
     this.queue.push({ archetype, position: { ...position }, options: { ...options } });
   }
@@ -293,7 +292,7 @@ export class SpawnDirector {
         i++;
         continue;
       }
-      if (worldHooks(this.ai.world).spawnAdmitted?.(this.ai.world, request.archetype, request.options, this.tier) === false) {
+      if (this.ai.world.hooks.admitSpawn?.(this.ai.world, request.archetype, request.options, this.tier, 'queue') === 'defer') {
         i++;
         continue;
       }

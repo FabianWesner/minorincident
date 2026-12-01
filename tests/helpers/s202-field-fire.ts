@@ -2,9 +2,9 @@ import { expect } from 'vitest';
 import { FieldFire } from '../../src/sim/interact/FieldFire';
 import { VegetationFire } from '../../src/sim/interact/VegetationFire';
 import { avoidFieldFire } from '../../src/sim/npc/avoidFieldFire';
-import type { Placement } from '../../src/levels/districts/types';
-import { overlapsPaving } from '../../src/levels/districts/validate';
-import { lawnFireCells } from '../../src/levels/lawnFire';
+import type { Placement } from '../../src/content/districts/types';
+import { overlapsPaving } from '../../src/content/districts/validate';
+import { lawnFireCells } from '../../src/sim/district/lawnFire';
 
 const crop = (id: string, x: number, assetId = 'veg.corn-block') =>
   ({

@@ -18,10 +18,8 @@ import { finaleGunPlacement } from './data/finale';
 import { dialogue } from '../../data/dialogue';
 import { TickSlot } from '../../core/SimPhase';
 import { curePursuitRoute } from './district';
-import { levelTenLayouts } from './layout';
 import { levelTenMission } from './mission';
 import { l10Services } from './services';
-import './compat';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
 
@@ -174,7 +172,6 @@ export const levelTen: LevelPackage = {
     levelTenMission(
       districts ? districtAnchors(districts) : name => (name === 'cure-crash' ? resolve('D-CROSSING', 'crawl-end') : undefined),
     ),
-  prepareLayouts: layouts => levelTenLayouts(layouts),
   installWorld: world => installWorld(world),
   createController: (mission: Mission) => new L10Controller(new LevelTenFinale(mission), mission),
   campaign: {

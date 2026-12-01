@@ -19,7 +19,6 @@ import { windup, lungeStartRange, lungeRangeM, resolve } from './melee';
 import { place } from './bodies';
 import { startSearch, attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';
 import { startBite, updateBite, endBite } from './bites';
-import { missionRules } from '../../missions/levelRules';
 import { steerHuman, seek } from './routing';
 import { hearingReactionTicks } from './constants';
 import { ticks } from '../../../core/maths';
@@ -186,7 +185,7 @@ function updateHumanAttack(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
  */
 function attackMetroGate(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): boolean {
   const metroApproach = brain.mode === 'attracted' && brain.hasGoal,
-    gate = missionRules(sys.world).infected.gateBreaker;
+    gate = sys.world.rules.infected.gateBreaker;
   if (!(gate && (brain.seenTick > 0 || metroApproach) && (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')))
     return false;
   const obstacle = sys.world.barricades!.attackTarget(
@@ -355,7 +354,7 @@ export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
     sys.humanPerception!.lineOfSight(e.transform, target.position)
   ) {
     // On a following squad member the infected also land their normal melee hit, not only bites.
-    if (sys.hooks.squadMember?.(sys.world, target.id) && ((e.id + ((sys.world.tick / 120) | 0)) & 1) === 0) {
+    if (sys.hooks.infected?.squadMember?.(sys.world, target.id) && ((e.id + ((sys.world.tick / 120) | 0)) & 1) === 0) {
       e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
       if (sys.world.tick >= b.cooldown) {
         b.combo = 0;
@@ -407,7 +406,7 @@ function chaseCourier(
   if (
     distance > 1.7 &&
     distance < 7 &&
-    missionRules(sys.world).infected.courierRingSlots &&
+    sys.world.rules.infected.courierRingSlots &&
     courierStill(sys) &&
     takeRingSlot(sys, e, brain, target, distance)
   )
@@ -416,7 +415,7 @@ function chaseCourier(
   // A level may have a short retreat lunge. Resolve reaching it during this
   // move before crowd separation can push the runner outside it again.
   if (
-    sys.hooks.retreatLunge?.(sys.world, sys.director.tier) &&
+    sys.hooks.infected?.retreatLunge?.(sys.world, sys.director.tier) &&
     sys.world.tick >= b.cooldown &&
     Math.hypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= lunge &&
     (sys.humanPerception!.lineOfSight(e.transform, target.position) ||

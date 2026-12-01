@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { compositions } from '../../../src/levels/compositions';
-import { resolveCampaignMission } from '../../../src/levels/missions';
+import { compositions } from '../../../src/content/compositions';
+import { resolveCampaignMission } from '../../../src/sim/missions/campaignMission';
 import { type LevelId } from '../../../src/sim/missions/level';
 import { newCampaign, preset, reservedCampaignIds, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { applyCampaign } from '../../../src/sim/progression/apply';
 import { SimWorld } from '../../../src/sim/world/SimWorld';
+import { l7EncountersOf } from '../../../src/levels/L7/services';
 
 /** Same production load/preset path as the sim runner, with quality selected before mission population. */
 export async function loadLevel(id: LevelId, seed: number, tier: 'high' | 'low' = 'high'): Promise<SimWorld> {
@@ -28,7 +29,7 @@ export async function loadLevel(id: LevelId, seed: number, tier: 'high' | 'low' 
     world.npcs!.setQuality(tier);
     world.chunks?.setQuality(tier);
     applyCampaign(world, campaign);
-    if (id === 'L7') world.l7Encounters!.prepare();
+    if (id === 'L7') l7EncountersOf(world)!.prepare();
     world.loadMission(resolveCampaignMission(id, world.districts!)).begin();
     return world;
   } catch (error) {

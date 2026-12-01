@@ -1,6 +1,5 @@
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import { missionHooks } from '../missions/levelRules';
 
 /**
  * Required story actors stay human and standing until their beat completes (the level's `storyProtected` hook reads the
@@ -11,7 +10,7 @@ export function storyProtected(world: SimWorld, entity: EntitySnapshot): boolean
   if (!entity.civilian && !entity.escort) return false;
   const s = world.missions?.state;
   const playing = !!s && s.phase !== 'result' && s.phase !== 'progression';
-  return !!missionHooks(world).storyProtected?.(world, entity, playing);
+  return !!world.hooks.protects?.(world, entity, 'stays-human', playing);
 }
 
 /**

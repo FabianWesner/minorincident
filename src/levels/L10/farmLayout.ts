@@ -1,4 +1,4 @@
-import type { DistrictLayout, Placement, Point } from '../districts/types';
+import type { DistrictLayout, Placement, Point } from '../../content/districts/types';
 import { worldAssets } from '../../assets/worldDefinitions';
 import destructionParts from '../../data/destructionParts.json' with { type: 'json' };
 import { Rng } from '../../core/Rng';

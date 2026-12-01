@@ -7,9 +7,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import { level1Rules } from './rules';
 import { level1Hooks } from './hooks';
 import { LevelOneOutbreak } from './LevelOneOutbreak';
-import { levelOneLayouts } from './layout';
 import { levelOneMission } from './mission';
-import './compat';
 import { levelOnePresentation } from './presentation';
 import { captureL1Aftermath, l1AftermathRecord } from './aftermath';
 
@@ -57,7 +55,6 @@ export const levelOne: LevelPackage = {
   rules: level1Rules,
   hooks: level1Hooks,
   mission: resolve => levelOneMission(resolve),
-  prepareLayouts: layouts => levelOneLayouts(layouts),
   createController: (mission: Mission) => (mission.def.l1 ? new L1Controller(new LevelOneOutbreak(mission)) : null),
   campaign: {
     startsUnarmed: true,

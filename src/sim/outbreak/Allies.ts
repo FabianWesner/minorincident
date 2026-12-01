@@ -1,7 +1,6 @@
 import { Rng } from '../../core/Rng';
 import { civicAllies } from '../../data/allyRoster';
 import { armedCivilians } from '../../data/allyRoster';
-import { missionRules, worldHooks, worldRules } from '../missions/levelRules';
 import { policeTargetInView, policeShotRangeM } from '../../data/cameraFraming';
 import {
   allyCadence,
@@ -106,8 +105,8 @@ export function updateAlly(
     return true;
   }
   const shooter = a.role !== 'firefighter' && !(a.role === 'civilian' && !a.gun);
-  const squadRules = missionRules(world).allies,
-    level = world.missions?.controller;
+  const squadRules = world.rules.allies,
+    level = world.hooks.allies;
   const travelFacing =
     shooter &&
     !(squadRules.escortSquad && a.follow) &&
@@ -122,7 +121,7 @@ export function updateAlly(
   // intent, including its mouth/side-floor recovery. Pending shots and contact
   // shoves keep their timing without repeatedly planting it behind the column.
   const subwayRun = !!a.run && c.survivor?.mode === 'follow' && squadRules.column;
-  if (subwayRun && c.state !== 'grabbed') level?.columnStep?.(e);
+  if (subwayRun && c.state !== 'grabbed') world.hooks.followers?.columnStep?.(world, e);
   // Hit flinch: any health lost since the last tick plays the hurt clip and holds fire for a quarter second.
   if (a.lastHp !== undefined && e.health.current < a.lastHp - 0.5 && c.state !== 'grabbed') {
     a.flinchUntil = tick + 16;
@@ -135,7 +134,7 @@ export function updateAlly(
   if (c.story?.clip === 'hurt' && tick >= (a.flinchUntil ?? 0)) c.story = null;
   if (tick < (a.flinchUntil ?? 0)) return true;
   const visible = (from: EntitySnapshot['transform'], to: EntitySnapshot['transform'], id: number) => {
-    if (a.arenaWait && level?.holdsFireAt?.(to)) return false;
+    if (a.arenaWait && level?.holdsFireAt?.(world, to)) return false;
     return shooter ? (from.y > 2.5 || sees(from, to, id)) && world.combat!.query.shotVisible(from, to, id) : sees(from, to, id);
   };
   const player = world.entities.get(1);
@@ -164,7 +163,7 @@ export function updateAlly(
     );
   };
   // The army covers the retreat. Continue the ordinary self-defence shot while moving through the open checkpoint.
-  if (a.follow && a.run && player && level?.coversRetreat?.(e, player) && c.state !== 'grabbed') {
+  if (a.follow && a.run && player && level?.coversRetreat?.(world, e, player) && c.state !== 'grabbed') {
     npcs.move(e, a.run, a.follow.moveMs, c, 0.5);
   }
   const heard = (target: EntitySnapshot) => ai.hearing.hears(e, target.transform);
@@ -197,10 +196,10 @@ export function updateAlly(
   // Shelter residents cover people caught by infected; they leave the approaching
   // breach to the courier, while retaining the ordinary Marcus guard behavior.
   const subwayRescue = (target: EntitySnapshot) => {
-    const resident = level?.shelterResident;
-    if (!resident || a.role !== 'civilian' || !resident.call(level, e.id)) return true;
+    const resident = world.hooks.civilians?.shelterResident;
+    if (!resident || a.role !== 'civilian' || !resident(world, e.id)) return true;
     const victim = target.infected?.human?.biteTargetId;
-    return target.infected?.human?.mode === 'bite' && victim !== undefined && resident.call(level, victim);
+    return target.infected?.human?.mode === 'bite' && victim !== undefined && resident(world, victim);
   };
   const policeCanEngage = (target: EntitySnapshot) =>
     !target.emerging &&
@@ -268,7 +267,7 @@ export function updateAlly(
   const leader = a.follow ? world.entities.get(a.follow.targetId) : undefined,
     follower = !!a.follow && !!leader && leader.health.current > 0;
   const leaderMoving = follower && Math.hypot(leader!.survivor?.velocity.x ?? 0, leader!.survivor?.velocity.z ?? 0) > 0.5;
-  const squadRun = follower && (squadRules.escortSquad || worldRules(world).allies.runsWithLeader) && leaderMoving;
+  const squadRun = follower && (squadRules.escortSquad || world.rules.allies.runsWithLeader) && leaderMoving;
   // Visible threats within the escort's engagement range interrupt regrouping.
   let forced: EntitySnapshot | undefined;
   // Breakout (the first seconds after the fallback call): the squad gets out with the player instead of holding the yard.
@@ -384,10 +383,10 @@ export function updateAlly(
           return 4;
         if (a.role !== 'soldier') return 0;
         // The evacuation detail rescues an active grab before returning to its Alpha target.
-        if (candidate?.infected?.human?.mode === 'bite' && worldHooks(world).rescueFirst?.(world, candidate.infected.human.biteTargetId))
+        if (candidate?.infected?.human?.mode === 'bite' && world.hooks.allies?.rescueFirst?.(world, candidate.infected.human.biteTargetId))
           return 4;
         if (
-          worldRules(world).allies.closeThreatPriority &&
+          world.rules.allies.closeThreatPriority &&
           candidate &&
           candidate.health.current > 0 &&
           (dist(candidate.transform, e.transform) <= 2.5 || (player && dist(candidate.transform, player.transform) <= 4))
@@ -528,7 +527,7 @@ export function updateAlly(
               type: 'bullet',
               permanent: finishable(victim),
               knockback: 0,
-              stagger: victim.archetype === 'infected.alpha' ? 0 : (level?.allyStagger?.(victim) ?? 0.25),
+              stagger: victim.archetype === 'infected.alpha' ? 0 : (level?.stagger?.(world, victim) ?? 0.25),
             });
         } else {
           const def = shooter ? civicAllies.officer : ff,
@@ -652,7 +651,7 @@ export function updateAlly(
       dist(e.transform, leader!.transform) <= a.follow!.maxM);
   // Once the retreat reaches the streets, targetless officers regroup rather
   // than finishing the station's old firing position. Other levels keep their orders.
-  const stationFight = !world.missions || !!level?.officersHoldSteps?.();
+  const stationFight = !world.missions || !!level?.officersHoldSteps?.(world);
   if (shooter && (a.role !== 'officer' || stationFight) && a.step && !a.run && inFormation && c.state !== 'grabbed') {
     if (tick >= a.step.until || dist(e.transform, a.step) <= 0.15) a.step = undefined;
     else {
@@ -679,7 +678,7 @@ export function updateAlly(
 /** Squad: stay 3-8 m from the player on an own slot around it; regroup when the player moves on (E21 §5.4). Never teleports. */
 function rampPullback(world: SimWorld, leader: EntitySnapshot): boolean {
   // The level's narrow resting deck; ordinary street pursuit keeps its existing band.
-  const deck = worldRules(world).allies.restingDeck;
+  const deck = world.rules.allies.restingDeck;
   return (
     !!deck &&
     leader.transform.x >= deck.x0 &&
@@ -696,7 +695,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
   // Intent remains nonzero against a wall; the swept step is the pace the
   // formation can actually follow this tick, including sliding and stopping.
   const tracking =
-    worldRules(world).allies.tracksCourierStep &&
+    world.rules.allies.tracksCourierStep &&
     unthreatened &&
     calm &&
     f.targetId === 1 &&
@@ -742,7 +741,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
       if (!nav.clear(goal.x, goal.z, 0.4) || !nav.visible(e.transform, goal, 0.4)) continue;
       // A moving escort squad clears the courier's lane at its normal pace;
       // a 60% sidestep stranded whichever officer began inside the band.
-      world.npcs!.move(e, goal, moving && missionRules(world).allies.escortSquad ? f.moveMs : f.moveMs * 0.6, e.civilian!, 0.15);
+      world.npcs!.move(e, goal, moving && world.rules.allies.escortSquad ? f.moveMs : f.moveMs * 0.6, e.civilian!, 0.15);
       break;
     }
     return true;
@@ -755,7 +754,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
     // formation behind the travel direction instead of swinging every slot
     // across the courier whenever she switches targets.
     const forward =
-      moving && (missionRules(world).allies.escortSquad || worldRules(world).allies.runsWithLeader) && velocity
+      moving && (world.rules.allies.escortSquad || world.rules.allies.runsWithLeader) && velocity
         ? -Math.atan2(velocity.z, velocity.x)
         : leader.transform.yaw;
     // The closer rest slots fix the 3–6 m calm-follow band. During a fight
@@ -777,7 +776,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
     // A calm officer walking to a moving slot settles where the arrival ramp ((distance - stop) * 4) matches
     // her pace, i.e. stop + pace / 4 behind it (1.2 m at the street pace). Aim that far ahead of the slot so the officer
     // stands on it; Npcs.move grants the matching catch-up headroom. Fights keep the old movement.
-    if (calm && moving && missionRules(world).allies.escortSquad && velocity && goal !== p) {
+    if (calm && moving && world.rules.allies.escortSquad && velocity && goal !== p) {
       // A large lead shortens the actual courier-to-officer distance to about
       // 2.8 m at walking pace, crossing the squad's 3 m minimum while the
       // follower closes the old slot. Preserve room for the moving formation.
@@ -790,7 +789,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
       // The van divides the deck: a clear resting spot need not have a
       // straight sight line to the courier. Shared navigation routes around it;
       // destinations stay on the level deck and clear of the van and rails.
-      const spots = worldRules(world).allies.restingDeck!.spots.filter(
+      const spots = world.rules.allies.restingDeck!.spots.filter(
         ({ x, z }) => nav.clear(x, z, 0.4) && world.solids.clear({ x, z, y: e.transform.y }, 0.4, e.id, false),
       );
       const squad = [...world.entities.iterate()]
@@ -803,7 +802,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
       !world.npcs!.move(
         e,
         goal,
-        d > f.maxM + 2 || (moving && missionRules(world).allies.escortSquad) ? f.moveMs : f.moveMs * 0.9,
+        d > f.maxM + 2 || (moving && world.rules.allies.escortSquad) ? f.moveMs : f.moveMs * 0.9,
         e.civilian!,
         goal === p ? f.minM : spread ? 0.15 : 0.5,
       ) &&

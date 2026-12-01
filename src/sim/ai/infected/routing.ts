@@ -243,7 +243,7 @@ function courierDetour(
   x: number,
   z: number,
 ): boolean {
-  if (!(sys.controller?.courierRingDetour?.() && courierStill(sys))) return false;
+  if (!(sys.hooks.contact?.courierRingDetour?.(sys.world) && courierStill(sys))) return false;
   const radius = e.combat!.radius,
     p = sys.world.entities.get(1)!.transform,
     dx = x - e.transform.x,

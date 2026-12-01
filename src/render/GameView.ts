@@ -60,6 +60,7 @@ import { Occlusion } from './Occlusion';
 import { projectHullReveal, projectReveal, seeThrough } from './SeeThrough';
 import { PostFx } from './PostFx';
 import type { TimeOfDay } from '../data/timeOfDay';
+import { vfxPhotoSpots, vfxLitSpots } from '../data/vfxPhotoSpots';
 import { Vector2, Vector3, Vector4 } from 'three';
 import { VehicleFeedback } from './vfx/VehicleFeedback';
 import { Vfx, type VfxSettings } from './vfx/Vfx';
@@ -851,14 +852,15 @@ export class GameView implements Lifecycle {
     });
     this.vfx.set({ ...this.vfxSettings, quality: this.quality });
     this.scene.add(this.vfx);
-    if (this.config().labAccident) {
+    const labTiming = this.config().labAccident;
+    if (labTiming) {
       const targets = labAccidentTargets(
         this.scene,
         s => this.view.shake(s),
         (x, z, w) => this.view.pull(x, z, w),
       );
       this.labWindows = targets;
-      this.labAccident = new LabAccidentFx(this.world, this.vfx, targets, anchorLookup(this.world));
+      this.labAccident = new LabAccidentFx(this.world, this.vfx, targets, anchorLookup(this.world), labTiming);
       this.labAccident.flashReduction = !!this.vfxSettings.flashReduction;
       this.labAccident.facing = this.camera.quaternion;
       this.labAccident.column.camera = this.camera;
@@ -1381,9 +1383,9 @@ export class GameView implements Lifecycle {
       return;
     }
     if (this.world.scenario?.startsWith('vfx') || this.world.scenario === 'blood-probe' || this.world.scenario === 'gore-probe') {
-      if (!['blood-probe', 'gore-probe', 'vfx-stress', 'vfx-showcase', 'L4', 'L6', 'lunge', 'charge', 'splash', 'bloated'].includes(name))
-        throw new Error(`Unknown VFX photo spot: ${name}`);
-      if (name === 'L4' || name === 'L6') this.lighting?.set(name);
+      const lit = vfxLitSpots.find(spot => spot === name);
+      if (!lit && !vfxPhotoSpots.includes(name)) throw new Error(`Unknown VFX photo spot: ${name}`);
+      if (lit) this.lighting?.set(lit);
       this.view.preset(name, { position: [15, 18, 15], target: [0, 0, 0] });
       this.update(1);
       return;

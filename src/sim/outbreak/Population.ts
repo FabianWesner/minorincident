@@ -1,5 +1,5 @@
 import { l1Pedestrians } from '../../data/npcs';
-import { soilDecorations } from '../../levels/districts/decorationSurface';
+import { soilDecorations } from '../../content/districts/decorationSurface';
 import { flowerClusterBoxes, standNear } from '../npc/gardening';
 import { seatAnchor } from '../npc/seats';
 import type { CivilianActivity, CivilianProp, Point } from '../npc/types';

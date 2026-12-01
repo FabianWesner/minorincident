@@ -1,7 +1,7 @@
 import { dialogue } from '../../data/dialogue';
 import { l2 } from './data';
 import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missions/types';
-import type { DistrictId } from '../districts/types';
+import type { DistrictId } from '../../content/districts/types';
 
 /**
  * L2 "The Failed Rescue" objective graph (E20 section 4): axe -> alarm -> board -> ride -> doors -> bridge checkpoint.

@@ -3,7 +3,7 @@
 import { pathToFileURL } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Matrix4, Vector3, Triangle, Box3, Quaternion } from 'three';
-import { compositions } from '../../src/levels/compositions';
+import { compositions } from '../../src/content/compositions';
 import { levelTwoLayouts } from '../../src/levels/L2/layout';
 import { levelThreeLayouts } from '../../src/levels/L3/layout';
 import { levelFourLayouts } from '../../src/levels/L4/layout';
@@ -11,7 +11,7 @@ import { levelFiveLayouts } from '../../src/levels/L5/layout';
 import { levelSevenLayouts } from '../../src/levels/L7/layout';
 import { DistrictWorld } from '../../src/sim/world/DistrictWorld';
 import { heightSteps, type HeightStep } from '../../src/sim/world/HeightSteps';
-import type { DistrictLayout } from '../../src/levels/districts/types';
+import type { DistrictLayout } from '../../src/content/districts/types';
 import { assetIO } from '../assets/io';
 import { heightStepVertices } from '../../src/render/HeightStepEdges';
 import { worldAssets } from '../../src/assets/worldDefinitions';

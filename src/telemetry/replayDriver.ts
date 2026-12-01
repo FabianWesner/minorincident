@@ -1,7 +1,7 @@
 import type { Game } from '../Game';
 import type { InputFrame } from '../input/InputFrame';
 import type { CampaignSave } from '../sim/progression/Campaign';
-import type { Tier } from '../levels/districts/types';
+import type { Tier } from '../content/districts/types';
 import { stateHash, canonicalJson } from '../sim/world/stateHash';
 import { fnv1a } from '../core/Rng';
 import { decodeLog, phaseCommands, schemes, tierNames, type DecodedLog } from './codec';

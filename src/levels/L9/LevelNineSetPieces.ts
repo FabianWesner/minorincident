@@ -1,6 +1,6 @@
 import { crossing } from './district';
 import { l9Course, l9SetPieces, l9SetPieceTuning as tune } from './data';
-import type { Point } from '../districts/types';
+import type { Point } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { pursueCrossingVehicle } from './LevelNineEncounters';

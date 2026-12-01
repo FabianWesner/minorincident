@@ -1,7 +1,7 @@
 import { highwayPoint } from './highway';
 import { l3Anchors, l3ArmyOffset, l3Street } from './data';
-import { FootprintIndex, findClearSpot, firstOverlap, footprints, obstaclesOf } from '../placementClearance';
-import type { DistrictLayout, Placement } from '../districts/types';
+import { FootprintIndex, findClearSpot, firstOverlap, footprints, obstaclesOf } from '../../sim/district/placementClearance';
+import type { DistrictLayout, Placement } from '../../content/districts/types';
 
 /** Kinds of the W2 -> W3 "recently collapsed, still recognizable" dressing (E21 section 5.8); counted by the static AC15 test. */
 export type L3DressingKind =

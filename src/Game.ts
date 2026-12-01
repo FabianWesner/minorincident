@@ -45,7 +45,7 @@ import { AudioService } from './audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
 import { missionSandbox } from '../tests/fixtures/scenarios/mission-sandbox';
-import { resolveCampaignMission } from './levels/missions';
+import { resolveCampaignMission } from './sim/missions/campaignMission';
 import { levelIds, type LevelId } from './sim/missions/level';
 import { levelPackage } from './sim/missions/levelRegistry';
 import { Combat } from './sim/combat/Combat';
@@ -57,17 +57,21 @@ import { Ticker } from './core/Ticker';
 import { GameView } from './render/GameView';
 import { levelViews } from './levels/views';
 import { gpuDeviceLostEvent, gpuErrorEvent } from './render/Renderer';
-import { loadLayouts } from './levels/layouts';
-import type { DistrictLayout, LevelComposition, Tier } from './levels/districts/types';
+import { loadLayouts } from './sim/district/layouts';
+import type { DistrictLayout, LevelComposition, Tier } from './content/districts/types';
 import { SimWorld } from './sim/world/SimWorld';
 import { warmL4Alarm } from './levels/L4/l4AlarmWarmup';
 import { DistrictWorld } from './sim/world/DistrictWorld';
 import { loadMeasure } from './assets/loadTiming';
 import { assetUrl } from './assets/assetUrl';
 import { prefetchLevel } from './assets/prefetch';
-import { compositions } from './levels/compositions';
+import { compositions } from './content/compositions';
 import { civilianBakeStats } from './assets/civilianBake';
 import { loadGate } from './assets/loadGate';
+import { l5Of } from './levels/L5/access';
+import { l7DepartureOf } from './levels/L7/services';
+import { l9Of } from './levels/L9/access';
+import { l8Of } from './levels/L8/access';
 
 /** Injected composition root, with staged initialization adapted from Bruno Game.js. */
 export class Game {
@@ -263,9 +267,9 @@ export class Game {
         this.simMs = performance.now() - start;
         this.simTicks = this.world.tick - tickBefore;
         this.inspect?.update(seconds);
-        const l5Exit = this.world.missions?.l5?.fading ?? false;
+        const l5Exit = l5Of(this.world.missions)?.fading ?? false;
         this.rescueFade.set(
-          l5Exit || (this.world.trapRescue?.fading ?? this.world.l7Departure?.fading ?? false),
+          l5Exit || (this.world.trapRescue?.fading ?? l7DepartureOf(this.world)?.fading ?? false),
           l5Exit ? l5.emerge.fadeOutS : undefined,
           this.world.scenario === 'L5' ? l5.emerge.fadeInS : undefined,
         );
@@ -274,7 +278,7 @@ export class Game {
       }
       if (this.loading) this.view.presentLoading();
       if (!this.loading) {
-        const departure = this.world.l7Departure;
+        const departure = l7DepartureOf(this.world);
         if (
           departure?.state.phase === 'done' &&
           (!this.world.missions || this.world.missions.state.phase === 'result') &&
@@ -586,7 +590,7 @@ export class Game {
         this.alarmWarmup = id === 'L4' && !this.alarmWarmed ? { composition, layouts, seed: opts?.seed ?? 1 } : null;
         const alarm = speculative ? undefined : this.warmAlarm();
         const l8 = id === 'L7' && !opts?.source ? this.prefetchL8() : undefined;
-        if (id === 'L7' && !speculative) this.audio.prefetchL7();
+        if (!speculative) this.audio.prefetchLevelBanks();
         if (id === 'L8') await transitionPaint();
         await this.view.load();
         await alarm;
@@ -755,10 +759,10 @@ export class Game {
         liveCampaign &&
         (this.world.entities.get(1)?.health.current ?? 0) > 0 &&
         this.world.scenario === 'L9' &&
-        this.world.missions?.l9 &&
+        l9Of(this.world.missions) &&
         !this.campaign.crossingHandover
       )
-        this.campaign.l9Crash = this.world.missions.l9.save();
+        this.campaign.l9Crash = l9Of(this.world.missions)!.save();
       // PO 2026-11-19 ("It still shows "resume", although I finished the game"): a finished L10 keeps no resume point.
       if (
         liveCampaign &&
@@ -805,8 +809,8 @@ export class Game {
     const save = this.campaign!;
     this.world.events.on('level.completed', event => {
       if (event.type !== 'level.completed' || !/^L(?:[1-9]|10)$/.test(event.id)) return;
-      if (event.id === 'L8' && this.world.missions?.l8) {
-        const transport = this.world.missions.l8.transferOrNull();
+      if (event.id === 'L8' && l8Of(this.world.missions)) {
+        const transport = l8Of(this.world.missions)!.transferOrNull();
         if (transport) recordL8Transport(save, transport);
       }
       completeCampaignLevel(save, Number(event.id.slice(1)) as Level, event.result, this.world);
@@ -875,7 +879,7 @@ export class Game {
   }
   private wasDead = false;
   private simTick(): void {
-    this.input.setDriving(this.world.vehicles?.active != null && !this.world.missions?.l9?.driving.hatch);
+    this.input.setDriving(this.world.vehicles?.active != null && !l9Of(this.world.missions)?.driving.hatch);
     this.input.setMountedGun(this.world.mountedGun?.mounted === true);
     const mission = this.world.missions,
       at = this.world.entities.get(1)?.transform;
@@ -910,7 +914,7 @@ export class Game {
       }
     this.input.touch.setInteractable(
       this.world.vehicles?.canInteract() === true ||
-        this.world.missions?.l9?.driving.canRepair() === true ||
+        l9Of(this.world.missions)?.driving.canRepair() === true ||
         this.world.interactables?.activeId != null ||
         missionInteract ||
         gunInteract ||

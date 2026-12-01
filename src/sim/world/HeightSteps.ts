@@ -1,6 +1,6 @@
 import type { DistrictWorld } from './DistrictWorld';
-import type { Point } from '../../levels/districts/types';
-import { inside } from '../../levels/districts/validate';
+import type { Point } from '../../content/districts/types';
+import { inside } from '../../content/districts/validate';
 
 export interface HeightStep {
   a: Point;

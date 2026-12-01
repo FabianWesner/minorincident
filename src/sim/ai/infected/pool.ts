@@ -9,27 +9,14 @@ import { megaAlpha } from '../../../data/megaAlpha';
 import { leastCrowdedModel, regularInfectedModels } from '../../../data/crowdAppearance';
 import { isCorgiModel } from '../../npc/storyProtection';
 import { motionResponse } from '../../locomotion/MotionResponse';
-import { INFECTED_TOUGHNESS, infectedDef, l1SpeedTier, type InfectedSpeedTier } from '../../../data/infected';
+import { INFECTED_TOUGHNESS, infectedDef, l1SpeedTier } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';
-import { alphaTypeFor, alphaTypes, hasAlphaMix, type AlphaType } from '../../../data/alphaTypes';
-import type { InfectedState } from '../types';
+import { alphaTypeFor, alphaTypes, hasAlphaMix } from '../../../data/alphaTypes';
+import type { InfectedSpawn, InfectedState } from '../types';
+export type { InfectedSpawn } from '../types';
 import { initHumanBrain, perceive } from './humanBrain';
 import type { InfectedSystem } from './InfectedSystem';
 
-export interface InfectedSpawn {
-  /** Authored region an Alpha belongs to (its level's quota, `spawnChecked`). */
-  cureRegion?: string;
-  state?: InfectedState['state'];
-  yaw?: number;
-  variant?: string;
-  alphaType?: AlphaType;
-  pack?: number;
-  packIndex?: number;
-  perched?: boolean;
-  birds?: number;
-  /** L1 v2 speed tier; derived from the variant when omitted. */ tier?: InfectedSpeedTier;
-  /** E32 Mega Alpha introduced in a non-resident region (no loaded nav to validate against). */ offNav?: boolean;
-}
 const transientEntityKeys = [
   'motion',
   'ashDeath',
@@ -179,7 +166,7 @@ export function spawn(
   // No spawn may stand in for, or be drawn as, the player's corgi.
   if (isCorgiModel(id) || isCorgiModel(opts.variant)) throw new RangeError('The corgi is never an infected spawn');
   infectedDef(id); // throws on an unknown archetype before any other check
-  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset) sys.hooks.spawnChecked?.(sys.world, id, opts, sys.director.tier);
+  if (id === 'infected.alpha' && opts.variant !== megaAlpha.asset) sys.hooks.admitSpawn?.(sys.world, id, opts, sys.director.tier, 'make');
   const perch = perchFor(sys, id, position, opts.perched);
   if (perch) position = perch;
   checkSpawnSlot(sys, id, position, opts);
