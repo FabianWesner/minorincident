@@ -12,7 +12,7 @@ import { survivor } from '../../../src/data/survivor';
 import { loadLevel, type RunnerLevel } from '../../sim-runner/levels';
 import { runL1 } from '../../sim-runner/l1Bots';
 import { loadL2 } from '../../sim-runner/l2Bots';
-import { l1v2 } from '../../../src/data/l1v2';
+import { campaignTuning } from '../../../src/data/campaignTuning';
 import type { Clause } from './evaluate';
 import type { Tier } from './probe';
 import { finaleFixtures } from './finale-fixtures';
@@ -62,7 +62,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
             if (id === runner.id || exposed.has(id) || e.civilian?.state !== 'calm' || e.civilian.story || !runner.motion || runner.motion.speed < 2) continue;
             const dx = p.x - e.transform.x, dz = p.z - e.transform.z, distance = Math.hypot(dx, dz);
             const facing = (dx * Math.cos(e.transform.yaw) - dz * Math.sin(e.transform.yaw)) / (distance || 1);
-            if (distance <= l1v2.civilians.noticeRangeM && facing >= Math.cos(l1v2.civilians.noticeConeDeg * Math.PI / 360) &&
+            if (distance <= campaignTuning.civilians.noticeRangeM && facing >= Math.cos(campaignTuning.civilians.noticeConeDeg * Math.PI / 360) &&
               world.combat!.query.visible(e.transform, p, runner.id) && (!outbreak.blockers || outbreak.blockers.clear(e.transform, p))) {
               exposed.set(id, { firstSeen: world.tick, reacted: null });
             }

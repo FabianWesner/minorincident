@@ -1,5 +1,5 @@
 import { cornBlocksSight, inCorn } from '../../levels/L10/farm';
-import { l1v2 } from '../../data/l1v2';
+import { campaignTuning } from '../../data/campaignTuning';
 import type { HumanTarget, HumanTargetQuery, LosBlocker, LosBlockerRegistry, Vec2 } from '../outbreak/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
@@ -180,7 +180,7 @@ const focusBiasM = 10;
 export class Perception {
   humans: HumanTargetQuery;
   readonly los = new LosRegistry();
-  readonly rangeM = l1v2.infected.visionRangeM;
+  readonly rangeM = campaignTuning.infected.visionRangeM;
   /** PO 10-16: "Alpha awareness: needs to be level independent". Ordinary infected retain their level rules. */
   private closeAwareness(e: EntitySnapshot): boolean {
     return this.world.scenario === 'L5' || e.archetype === 'infected.alpha';
@@ -192,7 +192,7 @@ export class Perception {
   /** Level pressure routing (L3 corridor): the courier counts this many metres farther than she is when choosing a new
    * target, so a nearby police line draws the crowd first. 0 everywhere else. */
   playerBiasM = 0;
-  private readonly cosHalf = Math.cos(((l1v2.infected.visionConeDeg / 2) * Math.PI) / 180);
+  private readonly cosHalf = Math.cos(((campaignTuning.infected.visionConeDeg / 2) * Math.PI) / 180);
   constructor(private readonly world: SimWorld) {
     this.humans = new WorldHumans(world);
   }
@@ -347,7 +347,7 @@ export class Perception {
         bestDistance = distance;
       }
     }
-    if (current && best !== current && currentDistance - bestDistance < l1v2.infected.switchHysteresisM) return current;
+    if (current && best !== current && currentDistance - bestDistance < campaignTuning.infected.switchHysteresisM) return current;
     return best;
   }
 }

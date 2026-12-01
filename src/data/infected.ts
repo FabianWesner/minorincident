@@ -1,4 +1,4 @@
-import { l1v2 } from './l1v2';
+import { campaignTuning } from './campaignTuning';
 /** PO 10-10: every infected spawns with 50% more HP. */
 export const INFECTED_TOUGHNESS = 1.5;
 /** PROD completed escort bite: shown health loss, then the victim tears free. */
@@ -68,7 +68,7 @@ export const humanInfected: readonly InfectedDef[] = [
 export const dogTuning = { runFactor: 1.65, windupS: 0.65, cooldownS: 2, damage: 10, reachM: 1.1 } as const;
 function dogDef(): InfectedDef {
   return {
-    ...role('dog', 30, l1v2.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS),
+    ...role('dog', 30, campaignTuning.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS),
     damage: dogTuning.damage,
     range: dogTuning.reachM,
     attackInterval: dogTuning.windupS + dogTuning.cooldownS,
@@ -125,14 +125,14 @@ export function l1SpeedTier(asset: string): InfectedSpeedTier {
  * maximum, so a crowd strings out; since PO 2026-10-09 the floor (4.4 m/s) keeps nearly every chaser a bit faster than the running courier.
  */
 export function l1TierSpeed(tier: InfectedSpeedTier, u: number): number {
-  const f = l1v2.speedTiers.factor,
-    base = l1v2.speedTiers[tier].baseMs,
+  const f = campaignTuning.speedTiers.factor,
+    base = campaignTuning.speedTiers[tier].baseMs,
     low = Math.max(f.max - f.spread, f.minMs / base);
   return base * (f.max - (f.max - low) * u ** f.skew);
 }
 /** Per-entity reaction delay (seconds) on a fresh sighting, derived from the same per-spawn sample (no extra RNG draw). */
 export function l1ReactionS(u: number): number {
-  const [low, high] = l1v2.speedTiers.factor.reactionS;
+  const [low, high] = campaignTuning.speedTiers.factor.reactionS;
   return low + (high - low) * ((u * 7.31) % 1);
 }
 /**

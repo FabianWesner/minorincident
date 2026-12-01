@@ -3,7 +3,7 @@ import { inCorn } from '../../levels/L10/farm';
 import { actorRadius } from '../world/SolidRegistry';
 import { combatHeightReachable } from '../combat/height';
 import { infectedDef } from '../../data/infected';
-import { l1v2 } from '../../data/l1v2';
+import { campaignTuning } from '../../data/campaignTuning';
 import { npcs } from '../../data/npcs';
 import { cureHangar, insideCureHangar } from '../../data/l10Story';
 import { inRect, l8EncounterGates, l8Route } from '../../data/l8Bosses';
@@ -591,8 +591,8 @@ export class Companion {
               riding ? this.riderSide(player.transform) : this.target,
               riding
                 ? Math.min(
-                    l1v2.corgi.riderSpeedCapMs * (distance > 4 ? 1.15 : 1),
-                    l1v2.corgi.riderSpeedCapMs * 0.9 + Math.max(0, distance - 3) * 2,
+                    campaignTuning.corgi.riderSpeedCapMs * (distance > 4 ? 1.15 : 1),
+                    campaignTuning.corgi.riderSpeedCapMs * 0.9 + Math.max(0, distance - 3) * 2,
                   )
                 : Math.min(8, followPace),
               c,
@@ -737,7 +737,7 @@ export class Companion {
    * growl within 14 m, bark within 9 m (1 per 2 s), then 6 s of nervous idle. Returns true while the corgi must hold still.
    */
   private warn(e: EntitySnapshot, c: NonNullable<EntitySnapshot['companion']>, player: { x: number; z: number }): boolean {
-    const tuning = l1v2.corgi,
+    const tuning = campaignTuning.corgi,
       ai = this.world.infected!,
       w = (c.warn ??= { stage: 'none', threat: -1, nervousUntil: 0 });
     let threat: EntitySnapshot | null = null,

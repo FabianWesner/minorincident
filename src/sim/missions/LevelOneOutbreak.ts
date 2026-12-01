@@ -1,5 +1,6 @@
 import { Rng } from '../../core/Rng';
 import { l1v2 } from '../../data/l1v2';
+import { campaignTuning } from '../../data/campaignTuning';
 import { type L1AccidentEventName } from '../outbreak/types';
 import { installL1Outbreak } from '../outbreak/install';
 import type { Mission } from './Mission';
@@ -101,7 +102,7 @@ export class LevelOneOutbreak {
     world.combat?.clearLoadout();
     // Caps 60 (high) / 30 (low): the director halves levelCap on the low tier.
     if (ai) {
-      ai.director.levelCap = l1v2.director.capHigh;
+      ai.director.levelCap = campaignTuning.director.capHigh;
       ai.director.reserved = 0;
       ai.director.strict = false;
     }
@@ -427,7 +428,7 @@ export class LevelOneOutbreak {
       for (const [i, [exit, heading]] of story.exits.entries()) {
         const at = this.anchor(exit),
           rad = (heading * Math.PI) / 180;
-        const speed = l1v2.speedTiers.average.baseMs * (1 + (rng.next() * 2 - 1) * l1v2.speedTiers.jitter);
+        const speed = campaignTuning.speedTiers.average.baseMs * (1 + (rng.next() * 2 - 1) * campaignTuning.speedTiers.jitter);
         // PO P1 10-08 ("they all come from the place where the package was delivered"): the staff come out of the annex
         // front door after the technician, two abreast in a column (HouseEmergence), never appear at the exits.
         const from = i === 0 || !l1.labExit ? at : { x: l1.labExit.ox, z: l1.labExit.oz };
@@ -489,7 +490,7 @@ export class LevelOneOutbreak {
           ...exit,
           next: 0,
           ids: [],
-          speedMs: l1v2.speedTiers.average.baseMs,
+          speedMs: campaignTuning.speedTiers.average.baseMs,
         }
       : null;
   }
@@ -652,7 +653,10 @@ export class LevelOneOutbreak {
     if (!l1.house) {
       const bat = this.anchor('garage-bat');
       // "On leaving the garage": the courier steps out with the bat (or has been inside for 4 s).
-      if (Math.hypot(p.x - bat.x, p.z - bat.z) < l1v2.director.hordeLeaveGarageM && tick - state.steps.firestation.started < 4 * TICKS)
+      if (
+        Math.hypot(p.x - bat.x, p.z - bat.z) < campaignTuning.director.hordeLeaveGarageM &&
+        tick - state.steps.firestation.started < 4 * TICKS
+      )
         return;
       l1.house = this.houseDoor() ?? {
         door: 0,

@@ -3,7 +3,7 @@
  */
 import { isCorgi, storyProtected } from '../../npc/storyProtection';
 import { infectedHumanBite } from '../../../data/infected';
-import { l1v2 } from '../../../data/l1v2';
+import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget } from '../../outbreak/types';
 import { WorldHumans } from '../Perception';
 import type { L1Brain } from '../Search';
@@ -21,7 +21,7 @@ export function startBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSta
   b.state = 'bite';
   brain.biteTargetId = target.id;
   b.grabHits = 0;
-  b.grabUntil = tick + l1Ticks(l1v2.civilians.grabS);
+  b.grabUntil = tick + l1Ticks(campaignTuning.civilians.grabS);
   e.combat!.attacking = true;
   e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
   sys.world.events.emit({

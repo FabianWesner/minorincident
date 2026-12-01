@@ -5,7 +5,7 @@ import { isCorgi, storyProtected } from '../npc/storyProtection';
 import { SimPhase } from '../../core/EventBus';
 import { Rng } from '../../core/Rng';
 import { l9Course } from '../../data/l9';
-import { l1v2 } from '../../data/l1v2';
+import { campaignTuning } from '../../data/campaignTuning';
 import { civilianRoles, l1Pedestrians } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
@@ -20,7 +20,7 @@ import { updateSurvivor } from './Survivors';
 import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier, Vec2 } from './types';
 import { ticks } from '../../core/maths';
 
-const civ = l1v2.civilians;
+const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
 const cowerThreatM = 15;
 /** Seconds of each transformation phase except collapse, which takes the rest of the 3.0 +/- 0.5 s (section 5.7). */
@@ -102,7 +102,7 @@ export class Outbreak {
     this.rng = new Rng(world.seed, 'outbreak');
     this.humans = new HumanTargets(world);
     const ai = world.infected!;
-    ai.director.levelCap = l1v2.director.capHigh;
+    ai.director.levelCap = campaignTuning.director.capHigh;
     ai.director.tier = options.tier ?? 'high';
     this.refuges = options.refuges.map(r => ({ id: r.id, ...this.snap(r) }));
     const hear = (event: { type: string; position?: Vec2; anchor?: string }) => {
@@ -1369,7 +1369,7 @@ export class Outbreak {
     Object.assign(e.transform, at);
     // Lane C's L1 brain already gave it the tier run speed; without it (tests, old levels) use the tier base +/- jitter.
     if (!c.zooAnimal && !e.infected!.l1)
-      e.infected!.speed = l1v2.speedTiers[inf.tier].baseMs * (1 + (this.rng.next() * 2 - 1) * l1v2.speedTiers.jitter);
+      e.infected!.speed = campaignTuning.speedTiers[inf.tier].baseMs * (1 + (this.rng.next() * 2 - 1) * campaignTuning.speedTiers.jitter);
     delete e.civilian;
     delete e.infection;
     delete e.motion;

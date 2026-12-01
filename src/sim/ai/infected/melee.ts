@@ -7,7 +7,7 @@ import { moveAgent } from '../../locomotion/AgentMotion';
 import { animalSpine } from '../CharacterSeparation';
 import { noise } from '../../../data/noise';
 import { infectedDef } from '../../../data/infected';
-import { l1v2 } from '../../../data/l1v2';
+import { campaignTuning } from '../../../data/campaignTuning';
 import { l4InfectedArchetypes } from '../../../data/l4';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
@@ -32,7 +32,7 @@ export function windup(sys: InfectedSystem, e: EntitySnapshot, target = victimOf
   b.attackId = sys.nextAttackId();
   // Starting an ordinary attack consumes its cycle even if a hit interrupts
   // the windup. Otherwise a short flinch grants another immediate attempt.
-  if (b.l1) b.cooldown = sys.world.tick + l1Ticks(l1v2.infected.attackCycleS);
+  if (b.l1) b.cooldown = sys.world.tick + l1Ticks(campaignTuning.infected.attackCycleS);
   b.until = sys.world.tick + Math.ceil(def.windup * 60);
   e.combat!.attacking = true;
   // A runner's lunge is a short homing burst; charges, pounces and leaps keep
@@ -113,7 +113,7 @@ export function lungeStartRange(sys: InfectedSystem, e: EntitySnapshot, target: 
 }
 /** Shared ordinary lunge acquisition distance; prediction remains physically bounded. */
 export function lungeRangeM(): number {
-  return l1v2.infected.lungeRangeM;
+  return campaignTuning.infected.lungeRangeM;
 }
 export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
   const b = e.infected!,

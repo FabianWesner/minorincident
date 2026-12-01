@@ -16,7 +16,7 @@ import type { DamageEvent } from '../../src/sim/combat/Damage';
 import type { CoverWall } from '../../src/sim/combat/HitQuery';
 import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
 import { clickable } from '../../src/input/ClickPick';
-import { l1v2 } from '../../src/data/l1v2';
+import { campaignTuning } from '../../src/data/campaignTuning';
 import { megaAlpha } from '../../src/data/megaAlpha';
 import { installMegaPursuit } from '../../src/sim/ai/MegaPursuit';
 import { alphaMixFor, alphaTypeFor, alphaTypes } from '../../src/data/alphaTypes';
@@ -685,7 +685,7 @@ test('every human and animal role validates and spawns with its catalog health a
       knockback: 0,
       stagger: 0.25,
     });
-    step(w, Math.round(l1v2.infected.attackCycleS * 60) - 1);
+    step(w, Math.round(campaignTuning.infected.attackCycleS * 60) - 1);
     expect(w.events.events().filter(event => event.type === 'telegraph' && event.sourceId === e.id)).toHaveLength(1);
     step(w, 1);
     expect(w.events.events().filter(event => event.type === 'telegraph' && event.sourceId === e.id)).toHaveLength(2);
@@ -702,7 +702,7 @@ test('every human and animal role validates and spawns with its catalog health a
     for (let i = 0; i < 180 && e.infected!.state !== 'attack'; i++) step(w, 1);
     const start = e.transform.x;
     expect(start).toBeGreaterThan(2);
-    expect(start).toBeLessThanOrEqual(l1v2.infected.lungeRangeM);
+    expect(start).toBeLessThanOrEqual(campaignTuning.infected.lungeRangeM);
     const warning = w.events.events().find(event => event.type === 'telegraph' && event.sourceId === e.id);
     expect(warning).toMatchObject({ target: { id: 1 }, duration: 0.35 });
     step(w, 19);
@@ -808,7 +808,7 @@ test('every human and animal role validates and spawns with its catalog health a
       closing.update();
     }
     expect(warningDistance, 'a closing pursuer must warn before entering the old contact-only start ring').toBeGreaterThan(
-      l1v2.infected.lungeRangeM,
+      campaignTuning.infected.lungeRangeM,
     );
   }
 

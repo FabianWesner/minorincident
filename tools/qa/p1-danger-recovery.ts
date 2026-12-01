@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { loadLevel, runnerLevels } from '../sim-runner/levels';
 import { infectedDef, infectedRecovery, INFECTED_TOUGHNESS } from '../../src/data/infected';
-import { l1v2 } from '../../src/data/l1v2';
+import { campaignTuning } from '../../src/data/campaignTuning';
 import { provenance } from './accept/probe';
 
 const rows = [];
@@ -27,7 +27,7 @@ for (const level of runnerLevels) {
     const downAt = world.tick, scheduled = runner.infected!.recoverAt;
     for (let tick = 0; tick <= infectedRecovery.downS[1] * 60 + 2 && roseAt === null; tick++) world.update();
     const passed = !!brain && hp === infectedDef('infected.runner').hp * INFECTED_TOUGHNESS && multiplier === 1 &&
-      speed >= l1v2.speedTiers.factor.minMs && speed <= l1v2.speedTiers.average.baseMs * l1v2.speedTiers.factor.max &&
+      speed >= campaignTuning.speedTiers.factor.minMs && speed <= campaignTuning.speedTiers.average.baseMs * campaignTuning.speedTiers.factor.max &&
       scheduled - downAt >= infectedRecovery.downS[0] * 60 && scheduled - downAt <= infectedRecovery.downS[1] * 60 &&
       roseAt !== null && fullHealthAtRise && world.entities.get(id) === runner && !runner.corpse;
     const row = { level, hp, speed, multiplier, sharedBrain: !!brain, downAt, scheduled, roseAt, fullHealthAtRise, sameIdentity: world.entities.get(id) === runner, passed };

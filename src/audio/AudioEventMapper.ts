@@ -8,7 +8,7 @@ import { audioCues, noiseCues, eventCues, telegraphCues, megaCueRates } from '..
 import type { AudioGraph, GraphVoice, PlayOptions } from './AudioGraph';
 import { surfaceAt, zoneAt, dbGain } from './acoustics';
 import type { MusicIntensity } from './MusicDirector';
-import { l1v2 } from '../data/l1v2';
+import { campaignTuning } from '../data/campaignTuning';
 import { l5 } from '../data/l5';
 import { humanInfected } from '../data/infected';
 import type { L1ArcDirector } from './L1Arc';
@@ -509,9 +509,9 @@ export class AudioEventMapper {
       return;
     }
     if (event.type === 'corgi.warn') {
-      // Stages come rate-limited from the sim (bark every l1v2.corgi.barkIntervalS); keep a matching audio-side floor.
+      // Stages come rate-limited from the sim (bark every campaignTuning.corgi.barkIntervalS); keep a matching audio-side floor.
       const stage = event.stage,
-        gap = stage === 'bark' ? l1v2.corgi.barkIntervalS - 0.2 : 1,
+        gap = stage === 'bark' ? campaignTuning.corgi.barkIntervalS - 0.2 : 1,
         last = this.corgiWarnAt.get(stage) ?? -Infinity;
       if (t - last < gap) return;
       this.corgiWarnAt.set(stage, t);

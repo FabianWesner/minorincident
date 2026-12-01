@@ -3,7 +3,7 @@
  * the approach-party notice and the archetype target pick. The vision/hearing model itself lives in ../Perception.ts.
  */
 import { isCorgi } from '../../npc/storyProtection';
-import { l1v2 } from '../../../data/l1v2';
+import { campaignTuning } from '../../../data/campaignTuning';
 import type { L1Brain } from '../Search';
 import { Status } from '../../combat/Status';
 import { SCRIPTED_WALKER_NOTICE_M } from '../../outbreak/HouseEmergence';
@@ -115,7 +115,7 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
       alerted(sys, e, source.id, 'noise');
     }
   // L1, L3 and L5 ignore distant shots; elsewhere infected investigate the heard point (a chase/bite keeps its target).
-  if (sys.l1 && !l1v2.infected.hearsPlayer && ['L1', 'L3', 'L5'].includes(sys.world.scenario ?? '')) return;
+  if (sys.l1 && !campaignTuning.infected.hearsPlayer && ['L1', 'L3', 'L5'].includes(sys.world.scenario ?? '')) return;
   // L7 packs answer reports only within 35 m and otherwise hold their authored road lanes.
   const heard = sys.world.scenario === 'L7' ? Math.min(radius, 35) : radius;
   for (const e of sys.active)

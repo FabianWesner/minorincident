@@ -1,4 +1,4 @@
-import { l1v2 } from '../../data/l1v2';
+import { campaignTuning } from '../../data/campaignTuning';
 import { inside } from '../../levels/districts/validate';
 import type { LosBlocker, LosBlockerRegistry, LosShape, Vec2 } from '../outbreak/types';
 import type { SimWorld } from '../world/SimWorld';
@@ -144,7 +144,7 @@ export class Toys {
         const spot = w.vehicles.bicycle.clearSpot(depot.x, depot.z + 1, Math.PI / 2);
         w.vehicles.bicycle.parkPoints.push({ x: depot.x, z: depot.z, radius: 5, ...(spot ? { spot } : {}) });
       }
-      for (let i = 1; i <= l1v2.toys.yardGates; i++) {
+      for (let i = 1; i <= campaignTuning.toys.yardGates; i++) {
         const a = at(`gate-${i}`);
         if (a) this.anchorOf.set(this.gate(`gate-${i}`, a), `gate-${i}`);
       }
@@ -277,19 +277,19 @@ export class Toys {
       t.pushing = true;
       this.placeDumpster(e);
     } else if (t.kind === 'car-alarm') {
-      t.until = tick + l1v2.toys.carAlarm.durationS * 60;
-      t.rearmAt = tick + l1v2.toys.carAlarm.rearmS * 60;
+      t.until = tick + campaignTuning.toys.carAlarm.durationS * 60;
+      t.rearmAt = tick + campaignTuning.toys.carAlarm.rearmS * 60;
       this.world.events.emit({
         type: 'outbreak.distraction',
         tick,
         id,
         kind: 'car-alarm',
         position: { x: e.transform.x, z: e.transform.z },
-        radius: l1v2.infected.attracted.radiusM,
+        radius: campaignTuning.infected.attracted.radiusM,
         until: t.until,
       });
     } else {
-      t.until = tick + l1v2.toys.carWash.durationS * 60;
+      t.until = tick + campaignTuning.toys.carWash.durationS * 60;
       t.rearmAt = t.until + 300;
     }
     c.completed = false;
@@ -309,7 +309,7 @@ export class Toys {
   /** Speed multiplier for anything standing at (x, z); 0.5 inside the running car wash. Consumed by the infected movement. */
   speedFactorAt(x: number, z: number): number {
     const wash = this.world.entities.get(this.carwashId)?.toy;
-    return wash && this.world.tick < wash.until && insidePolygon({ x, z }, this.bay) ? l1v2.toys.carWash.infectedSpeedFactor : 1;
+    return wash && this.world.tick < wash.until && insidePolygon({ x, z }, this.bay) ? campaignTuning.toys.carWash.infectedSpeedFactor : 1;
   }
   /** Active alarm test for views and tests. */
   alarmActive(id: number): boolean {

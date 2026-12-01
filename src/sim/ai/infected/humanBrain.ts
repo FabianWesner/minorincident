@@ -6,6 +6,7 @@
 import { infectedContactDistance } from '../CharacterSeparation';
 import { infectedDef, l1ReactionS, l1TierSpeed, type InfectedSpeedTier } from '../../../data/infected';
 import { l1v2 } from '../../../data/l1v2';
+import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget, HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';
 import { searchPlan, type L1Brain } from '../Search';
@@ -75,7 +76,7 @@ export function initHumanBrain(sys: InfectedSystem, e: EntitySnapshot, tier: Inf
     ignoreId: 0,
     ignoreUntil: 0,
   };
-  const [low, high] = l1v2.infected.wanderSpeed;
+  const [low, high] = campaignTuning.infected.wanderSpeed;
   Object.assign(brain, {
     mode: 'wander',
     hearingUntil: 0,
@@ -150,7 +151,8 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
       b.state = 'chase';
       b.cooldown = Math.max(
         b.cooldown,
-        tick + (serviceGate ? 60 : Math.max(0, l1Ticks(l1v2.infected.attackCycleS) - Math.ceil(infectedDef(e.archetype).windup * 60))),
+        tick +
+          (serviceGate ? 60 : Math.max(0, l1Ticks(campaignTuning.infected.attackCycleS) - Math.ceil(infectedDef(e.archetype).windup * 60))),
       );
       e.combat!.attacking = false;
       // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.
@@ -196,7 +198,7 @@ export function updateHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedS
     place(sys, e);
     return;
   }
-  if ((tick + e.id) % l1Ticks(l1v2.infected.targetReevalS) === 0) perceive(sys, e, b, brain);
+  if ((tick + e.id) % l1Ticks(campaignTuning.infected.targetReevalS) === 0) perceive(sys, e, b, brain);
   if (brain.mode === 'chase') chaseHuman(sys, e, b, brain);
   else if (brain.mode === 'attracted') attractedHuman(sys, e, b, brain);
   else if (brain.mode === 'search') searchHuman(sys, e, b, brain);
