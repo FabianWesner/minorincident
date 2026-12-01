@@ -100,25 +100,7 @@ export class Escorts {
         }
       if (threat) {
         // Cover is the nearest collision-safe point on a wall's far side, reachable by the shared grid.
-        if (!c.cover) {
-          let best = Infinity;
-          for (const wall of ai.nav.walls) {
-            const dx = wall.x - threat.transform.x,
-              dz = wall.z - threat.transform.z,
-              d = dHypot(dx, dz) || 1;
-            this.target.x = wall.x + (dx / d) * (wall.halfX + 0.9);
-            this.target.z = wall.z + (dz / d) * (wall.halfZ + 0.9);
-            const distance = dHypot(this.target.x - e.transform.x, this.target.z - e.transform.z);
-            if (
-              distance < best &&
-              ai.nav.clear(this.target.x, this.target.z, 0.65) &&
-              !ai.nav.visible(threat.transform, this.target, 0.1)
-            ) {
-              best = distance;
-              c.cover = { ...this.target };
-            }
-          }
-        }
+        if (!c.cover) this.findCover(e, c, threat);
         c.state = 'cover';
         if (c.cover) this.world.followers.move(e, c.cover, 5, c, 0.2);
         else {
@@ -156,6 +138,23 @@ export class Escorts {
         if (c.order === 'follow' && (!stopped || distance > 5)) this.world.followers.move(e, player.transform, 5.5, c, 2.5);
       }
       this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+    }
+  }
+  /** Cover: the nearest collision-safe point on a wall's far side from the threat, reachable by the shared grid. */
+  private findCover(e: EntitySnapshot, c: NonNullable<EntitySnapshot['escort']>, threat: EntitySnapshot): void {
+    const ai = this.world.infected!;
+    let best = Infinity;
+    for (const wall of ai.nav.walls) {
+      const dx = wall.x - threat.transform.x,
+        dz = wall.z - threat.transform.z,
+        d = dHypot(dx, dz) || 1;
+      this.target.x = wall.x + (dx / d) * (wall.halfX + 0.9);
+      this.target.z = wall.z + (dz / d) * (wall.halfZ + 0.9);
+      const distance = dHypot(this.target.x - e.transform.x, this.target.z - e.transform.z);
+      if (distance < best && ai.nav.clear(this.target.x, this.target.z, 0.65) && !ai.nav.visible(threat.transform, this.target, 0.1)) {
+        best = distance;
+        c.cover = { ...this.target };
+      }
     }
   }
 }

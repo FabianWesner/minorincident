@@ -87,6 +87,48 @@ export class LevelTenStory {
         this.mission.requestCheckpoint(cure.regions[i].checkpoint);
       }
     this.previous = { x: p.transform.x, z: p.transform.z };
+    this.setPieceCheckpoints(p);
+    if (!state.states['hangar-radio'] && p.transform.x >= 2300) {
+      state.states['hangar-radio'] = true;
+      this.say('L10.armory');
+    }
+    if (!state.states['gap-hint'] && cureEscapeGaps.some(gap => dHypot(p.transform.x - gap.x, p.transform.z - gap.z) < 5)) {
+      state.states['gap-hint'] = true;
+      this.say('L10.hide-gap');
+    }
+    this.finaleRadio(p, sameTick);
+    // Older saves infer this one-shot in the save migration. During live play,
+    // keep retrying until the authored throw starts; passing the underpass must
+    // never silently count as a successful spectacle.
+    if (state.states['l10-finale-beat-6'] && !state.states['l10-overpass-mega'] && p.transform.x >= 3340 && p.transform.x < 3380)
+      if (this.overpassThrow(p)) return;
+    if (!state.states['l10-final-call'] && p.transform.x >= 3650) {
+      state.states['l10-final-call'] = true;
+      l10EncountersOf(world)?.callWave();
+    }
+    if (
+      !state.states['hangar-cast'] &&
+      Math.abs(p.transform.x - cureHangar.centre.x) < 120 &&
+      world.chunks?.resident(cureHangar.centre.x, cureHangar.centre.z)
+    )
+      this.spawnCast();
+    if (state.steps.research?.status !== 'active' || !insideCureHangar(p.transform)) return;
+    const index = state.counters['hangar-line'],
+      line = cureHangarConversation[index];
+    if (!line) {
+      state.states['hangar-dialogue-done'] = true;
+      return;
+    }
+    if (!state.counters['hangar-line-ticks'] || !state.subtitle || state.subtitle.until <= world.tick)
+      this.say(line[0], line[1] - state.counters['hangar-line-ticks']);
+    if (++state.counters['hangar-line-ticks'] >= line[1]) {
+      state.counters['hangar-line']++;
+      state.counters['hangar-line-ticks'] = 0;
+    }
+  }
+  /** The four authored recovery points of the finale road, each committed once its set-piece cohort is admitted and cleared. */
+  private setPieceCheckpoints(p: EntitySnapshot): void {
+    const { state, world } = this.mission;
     // The finale road uses four authored recovery points. A named point is
     // committed only after its set-piece cohort has been admitted and cleared.
     const setPieces = [
@@ -124,14 +166,10 @@ export class LevelTenStory {
       state.states[beat.flag] = true;
       this.mission.requestCheckpoint(beat.id);
     }
-    if (!state.states['hangar-radio'] && p.transform.x >= 2300) {
-      state.states['hangar-radio'] = true;
-      this.say('L10.armory');
-    }
-    if (!state.states['gap-hint'] && cureEscapeGaps.some(gap => dHypot(p.transform.x - gap.x, p.transform.z - gap.z) < 5)) {
-      state.states['gap-hint'] = true;
-      this.say('L10.hide-gap');
-    }
+  }
+  /** The finale radio beats at their authored set pieces, metered so a fast ride cannot bunch them; Reyes's handset repeats in range. */
+  private finaleRadio(p: EntitySnapshot, sameTick: boolean): void {
+    const { state, world } = this.mission;
     const finaleLines: readonly [number, string][] = [
       [2750, 'L10.finale-0'],
       [2800, 'L10.finale-1'],
@@ -179,119 +217,96 @@ export class LevelTenStory {
       state.counters['l10-reyes-loop-ticks'] = world.tick + 360;
       this.say('L10.finale-2', 240);
     }
-    // Older saves infer this one-shot in the save migration. During live play,
-    // keep retrying until the authored throw starts; passing the underpass must
-    // never silently count as a successful spectacle.
-    if (state.states['l10-finale-beat-6'] && !state.states['l10-overpass-mega'] && p.transform.x >= 3340 && p.transform.x < 3380) {
-      const pursuit = world.megaPursuit;
-      const id = pursuit?.state.id ? pursuit.state.id : pursuit?.introduce({ x: 3330, z: 111 });
-      const pursuer = id ? world.entities.get(id) : undefined;
-      let alpha = pursuer;
-      let staged = false;
-      if (pursuer?.infected?.pursuit) {
-        const separation = dHypot(p.transform.x - pursuer.transform.x, p.transform.z - pursuer.transform.z);
-        // Hand off this one camera-side stunt only while the actual Mega is
-        // far away and offscreen. MegaPursuit retains the persistent actor.
-        if (separation > 35 && world.infected!.director.offscreen(pursuer.transform, pursuer.transform.y - 0.7)) {
-          const existing = state.actors['l10-overpass-stunt'];
-          alpha = existing ? world.entities.get(existing) : undefined;
-          if (!alpha?.infected) {
-            const crate = { x: 3336, z: 93 };
-            const offsets = [
-              [0, -1],
-              [-1, 0],
-              [1, 0],
-              [0, 1],
-              [-1.5, -1],
-              [1.5, -1],
-              [-1.5, 1],
-              [1.5, 1],
-            ] as const;
-            const spawn = offsets
-              .map(([x, z]) => ({ x: crate.x + x, z: crate.z + z }))
-              .find(at => dHypot(at.x - crate.x, at.z - crate.z) <= 2.8 && world.infected!.nav.clear(at.x, at.z, 0.35));
-            if (!spawn) return;
-            const stuntId = world.infected!.spawn('infected.alpha', spawn, {
-              state: 'chase',
-              variant: megaAlpha.asset,
-              alphaType: 'thrower',
-            });
-            alpha = world.entities.get(stuntId)!;
-            alpha.infected!.pursuit = true;
-            state.actors['l10-overpass-stunt'] = stuntId;
-            state.counters['l10-overpass-stunt-cleanup'] = world.tick + 2400;
-          }
-          staged = true;
+  }
+  /** The overpass spectacle: the Mega is introduced and throws from the underpass until the authored throw starts (true ends the tick). */
+  private overpassThrow(p: EntitySnapshot): boolean {
+    const { state, world } = this.mission;
+    const pursuit = world.megaPursuit;
+    const id = pursuit?.state.id ? pursuit.state.id : pursuit?.introduce({ x: 3330, z: 111 });
+    const pursuer = id ? world.entities.get(id) : undefined;
+    let alpha = pursuer;
+    let staged = false;
+    if (pursuer?.infected?.pursuit) {
+      const separation = dHypot(p.transform.x - pursuer.transform.x, p.transform.z - pursuer.transform.z);
+      // Hand off this one camera-side stunt only while the actual Mega is
+      // far away and offscreen. MegaPursuit retains the persistent actor.
+      if (separation > 35 && world.infected!.director.offscreen(pursuer.transform, pursuer.transform.y - 0.7)) {
+        const existing = state.actors['l10-overpass-stunt'];
+        alpha = existing ? world.entities.get(existing) : undefined;
+        if (!alpha?.infected) {
+          const crate = { x: 3336, z: 93 };
+          const offsets = [
+            [0, -1],
+            [-1, 0],
+            [1, 0],
+            [0, 1],
+            [-1.5, -1],
+            [1.5, -1],
+            [-1.5, 1],
+            [1.5, 1],
+          ] as const;
+          const spawn = offsets
+            .map(([x, z]) => ({ x: crate.x + x, z: crate.z + z }))
+            .find(at => dHypot(at.x - crate.x, at.z - crate.z) <= 2.8 && world.infected!.nav.clear(at.x, at.z, 0.35));
+          if (!spawn) return true;
+          const stuntId = world.infected!.spawn('infected.alpha', spawn, {
+            state: 'chase',
+            variant: megaAlpha.asset,
+            alphaType: 'thrower',
+          });
+          alpha = world.entities.get(stuntId)!;
+          alpha.infected!.pursuit = true;
+          state.actors['l10-overpass-stunt'] = stuntId;
+          state.counters['l10-overpass-stunt-cleanup'] = world.tick + 2400;
         }
-      }
-      if (alpha?.infected) {
-        // The persistent pursuer must walk into range unless the offscreen
-        // handoff above is safe; never assign a live pursuer's position.
-        const dx = p.transform.x - alpha.transform.x,
-          dz = p.transform.z - alpha.transform.z;
-        if (!staged && dHypot(dx, dz) > 4) return;
-        if (!state.states['l10-overpass-mega-staged']) {
-          alpha.infected.hidden = false;
-          alpha.infected.megaPhase = 2;
-          alpha.infected.specialAttack = undefined;
-          alpha.infected.state = 'chase';
-          alpha.infected.until = 0;
-          if (alpha.combat) alpha.combat.attacking = false;
-          alpha.infected.specialCooldowns ??= {};
-          alpha.infected.specialCooldowns['alpha.grab-throw'] = world.tick;
-          alpha.infected.specialRecoveryUntil = 0;
-          alpha.infected.cooldown = world.tick;
-          alpha.infected.alphaSpecialStarted = world.tick - 180;
-          if (alpha.combat) {
-            alpha.combat.attacking = false;
-            alpha.combat.staggerUntil = world.tick;
-            alpha.combat.statuses.length = 0;
-          }
-        }
-        const distance = dHypot(dx, dz) || 1;
-        const thrown = world.infected!.startSpecial(
-          alpha.id,
-          'alpha.grab-throw',
-          { id: p.id, x: p.transform.x, z: p.transform.z },
-          {
-            x: alpha.transform.x,
-            z: alpha.transform.z,
-            radius: 4,
-            dx: dx / distance,
-            dz: dz / distance,
-          },
-        );
-        if (!thrown) return;
-        state.states['l10-overpass-mega-staged'] = true;
-        state.counters['l10-overpass-mega-attack'] = alpha.infected.specialAttack?.attackId ?? -1;
-        if (staged) state.counters['l10-overpass-stunt-cleanup'] = world.tick + 240;
-        state.states['l10-overpass-mega'] = true;
-        l10EncountersOf(world)?.callWave();
+        staged = true;
       }
     }
-    if (!state.states['l10-final-call'] && p.transform.x >= 3650) {
-      state.states['l10-final-call'] = true;
+    if (alpha?.infected) {
+      // The persistent pursuer must walk into range unless the offscreen
+      // handoff above is safe; never assign a live pursuer's position.
+      const dx = p.transform.x - alpha.transform.x,
+        dz = p.transform.z - alpha.transform.z;
+      if (!staged && dHypot(dx, dz) > 4) return true;
+      if (!state.states['l10-overpass-mega-staged']) {
+        alpha.infected.hidden = false;
+        alpha.infected.megaPhase = 2;
+        alpha.infected.specialAttack = undefined;
+        alpha.infected.state = 'chase';
+        alpha.infected.until = 0;
+        if (alpha.combat) alpha.combat.attacking = false;
+        alpha.infected.specialCooldowns ??= {};
+        alpha.infected.specialCooldowns['alpha.grab-throw'] = world.tick;
+        alpha.infected.specialRecoveryUntil = 0;
+        alpha.infected.cooldown = world.tick;
+        alpha.infected.alphaSpecialStarted = world.tick - 180;
+        if (alpha.combat) {
+          alpha.combat.attacking = false;
+          alpha.combat.staggerUntil = world.tick;
+          alpha.combat.statuses.length = 0;
+        }
+      }
+      const distance = dHypot(dx, dz) || 1;
+      const thrown = world.infected!.startSpecial(
+        alpha.id,
+        'alpha.grab-throw',
+        { id: p.id, x: p.transform.x, z: p.transform.z },
+        {
+          x: alpha.transform.x,
+          z: alpha.transform.z,
+          radius: 4,
+          dx: dx / distance,
+          dz: dz / distance,
+        },
+      );
+      if (!thrown) return true;
+      state.states['l10-overpass-mega-staged'] = true;
+      state.counters['l10-overpass-mega-attack'] = alpha.infected.specialAttack?.attackId ?? -1;
+      if (staged) state.counters['l10-overpass-stunt-cleanup'] = world.tick + 240;
+      state.states['l10-overpass-mega'] = true;
       l10EncountersOf(world)?.callWave();
     }
-    if (
-      !state.states['hangar-cast'] &&
-      Math.abs(p.transform.x - cureHangar.centre.x) < 120 &&
-      world.chunks?.resident(cureHangar.centre.x, cureHangar.centre.z)
-    )
-      this.spawnCast();
-    if (state.steps.research?.status !== 'active' || !insideCureHangar(p.transform)) return;
-    const index = state.counters['hangar-line'],
-      line = cureHangarConversation[index];
-    if (!line) {
-      state.states['hangar-dialogue-done'] = true;
-      return;
-    }
-    if (!state.counters['hangar-line-ticks'] || !state.subtitle || state.subtitle.until <= world.tick)
-      this.say(line[0], line[1] - state.counters['hangar-line-ticks']);
-    if (++state.counters['hangar-line-ticks'] >= line[1]) {
-      state.counters['hangar-line']++;
-      state.counters['hangar-line-ticks'] = 0;
-    }
+    return false;
   }
   private spawnCast(): void {
     const { world, state } = this.mission;

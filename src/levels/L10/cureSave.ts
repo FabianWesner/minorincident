@@ -12,6 +12,71 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string') && new Set(v).size === v.length;
 const definition = levelTenMission(() => ({ x: 0, z: 0, radius: 2 }));
+/** Every entity has a unique positive id, a finite pose and finite health. */
+function uniqueValidEntities(entities: unknown[]): boolean {
+  const ids = new Set<number>();
+  for (const e of entities) {
+    if (
+      !record(e) ||
+      !Number.isSafeInteger(e.id) ||
+      Number(e.id) < 1 ||
+      ids.has(Number(e.id)) ||
+      !record(e.transform) ||
+      !['x', 'y', 'z', 'yaw'].every(key => Number.isFinite((e.transform as Record<string, unknown>)[key])) ||
+      !record(e.health) ||
+      !Number.isFinite(e.health.current) ||
+      !Number.isFinite(e.health.max)
+    )
+      return false;
+    ids.add(Number(e.id));
+  }
+  return true;
+}
+
+/** The optional cure-front and epilogue records of a resume state. */
+function validCureState(s: Record<string, unknown>): boolean {
+  if (s.cureFront !== undefined) {
+    const f = s.cureFront;
+    if (
+      !record(f) ||
+      !Number.isSafeInteger(f.releasedAt) ||
+      Number(f.releasedAt) < 0 ||
+      !Number.isSafeInteger(f.elapsed) ||
+      Number(f.elapsed) < 0 ||
+      f.radius !== cureRadius(Number(f.elapsed)) ||
+      !Array.isArray(f.fronts) ||
+      !f.fronts.length ||
+      f.fronts.some(x => !record(x) || !['x', 'z', 'distance'].every(k => Number.isFinite(x[k])) || Number(x.distance) < 0) ||
+      !Array.isArray(f.affectedIds) ||
+      f.affectedIds.some(id => !Number.isSafeInteger(id) || Number(id) < 2) ||
+      new Set(f.affectedIds).size !== f.affectedIds.length ||
+      !(s.states as Record<string, unknown>)['cure-released']
+    )
+      return false;
+  }
+  if (s.epilogue !== undefined) {
+    const e = s.epilogue;
+    if (
+      !record(e) ||
+      !['playable', 'title', 'credits', 'thanks', 'done'].includes(String(e.phase)) ||
+      !Number.isSafeInteger(e.phaseTicks) ||
+      Number(e.phaseTicks) < 0 ||
+      typeof e.groupsAuthored !== 'boolean' ||
+      !s.cureFront
+    )
+      return false;
+    for (const key of ['survivors', 'approaching'])
+      if (
+        !Array.isArray(e[key]) ||
+        e[key].length > 6 ||
+        e[key].some(id => !Number.isSafeInteger(id) || id < 2) ||
+        new Set(e[key]).size !== e[key].length
+      )
+        return false;
+  }
+  return true;
+}
+
 /** Validate resume records before rebuilding entities, chunks and combat. Optional seams retain their owners' schemas. */
 export function validCureCheckpoint(v: unknown): v is MissionCheckpoint {
   if (
@@ -49,45 +114,7 @@ export function validCureCheckpoint(v: unknown): v is MissionCheckpoint {
     s.volumes.some(x => typeof x !== 'boolean')
   )
     return false;
-  if (s.cureFront !== undefined) {
-    const f = s.cureFront;
-    if (
-      !record(f) ||
-      !Number.isSafeInteger(f.releasedAt) ||
-      Number(f.releasedAt) < 0 ||
-      !Number.isSafeInteger(f.elapsed) ||
-      Number(f.elapsed) < 0 ||
-      f.radius !== cureRadius(Number(f.elapsed)) ||
-      !Array.isArray(f.fronts) ||
-      !f.fronts.length ||
-      f.fronts.some(x => !record(x) || !['x', 'z', 'distance'].every(k => Number.isFinite(x[k])) || Number(x.distance) < 0) ||
-      !Array.isArray(f.affectedIds) ||
-      f.affectedIds.some(id => !Number.isSafeInteger(id) || Number(id) < 2) ||
-      new Set(f.affectedIds).size !== f.affectedIds.length ||
-      !s.states['cure-released']
-    )
-      return false;
-  }
-  if (s.epilogue !== undefined) {
-    const e = s.epilogue;
-    if (
-      !record(e) ||
-      !['playable', 'title', 'credits', 'thanks', 'done'].includes(String(e.phase)) ||
-      !Number.isSafeInteger(e.phaseTicks) ||
-      Number(e.phaseTicks) < 0 ||
-      typeof e.groupsAuthored !== 'boolean' ||
-      !s.cureFront
-    )
-      return false;
-    for (const key of ['survivors', 'approaching'])
-      if (
-        !Array.isArray(e[key]) ||
-        e[key].length > 6 ||
-        e[key].some(id => !Number.isSafeInteger(id) || id < 2) ||
-        new Set(e[key]).size !== e[key].length
-      )
-        return false;
-  }
+  if (!validCureState(s)) return false;
   if (
     !definition.states.every(key => typeof (s.states as Record<string, unknown>)[key] === 'boolean') ||
     !['time', 'kills', 'knockdowns', 'damage', 'deaths', 'rescued'].every(key => Number.isFinite((s.stats as Record<string, unknown>)[key]))
@@ -121,22 +148,7 @@ export function validCureCheckpoint(v: unknown): v is MissionCheckpoint {
     })
   )
     return false;
-  const ids = new Set<number>();
-  for (const e of v.entities) {
-    if (
-      !record(e) ||
-      !Number.isSafeInteger(e.id) ||
-      Number(e.id) < 1 ||
-      ids.has(Number(e.id)) ||
-      !record(e.transform) ||
-      !['x', 'y', 'z', 'yaw'].every(key => Number.isFinite((e.transform as Record<string, unknown>)[key])) ||
-      !record(e.health) ||
-      !Number.isFinite(e.health.current) ||
-      !Number.isFinite(e.health.max)
-    )
-      return false;
-    ids.add(Number(e.id));
-  }
+  if (!uniqueValidEntities(v.entities)) return false;
   if (
     !definition.counters.every(
       key =>

@@ -85,6 +85,29 @@ export const cureHangarWeapons = [
 ];
 /** Optional anchors let region lanes land independently. Missing anchors cannot complete spatial objectives. */
 export function levelTenMission(resolve: (name: string) => Anchor | undefined): MissionDef {
+  const anchors = cureMissionAnchors(resolve);
+  const def: MissionDef = {
+    id: 'L10',
+    briefing: dialogue['L10.briefing'],
+    anchors,
+    gates: {},
+    items: ['cure-canister', 'corgi-toy'],
+    states: [...cureStates, 'anchor-unavailable'],
+    counters: [...cureCounters],
+    checkpoints: [...cureCheckpoints],
+    steps: [],
+    finish: ['credits'],
+    onStart: [{ kind: 'checkpoint', id: 'cure-crash' }],
+    onComplete: [],
+  };
+  const kit = cureStepKit(def, anchors);
+  cureDeliverySteps(kit);
+  cureFinaleSteps(def, kit);
+  return def;
+}
+
+/** The crash anchor (required) and every optional region anchor that resolves. */
+function cureMissionAnchors(resolve: (name: string) => Anchor | undefined): Record<string, Anchor> {
   const crash = resolve('cure-crash');
   if (!crash) throw new Error('Missing mission anchor: cure-crash');
   const anchors: Record<string, Anchor> = { 'cure-crash': crash };
@@ -100,20 +123,11 @@ export function levelTenMission(resolve: (name: string) => Anchor | undefined): 
   // The final existing approach lane is a bounded collapse tableau, outside the release disc.
   const arrival = resolve('dispersal-horizon');
   if (arrival) anchors['epilogue-approach'] = arrival;
-  const def: MissionDef = {
-    id: 'L10',
-    briefing: dialogue['L10.briefing'],
-    anchors,
-    gates: {},
-    items: ['cure-canister', 'corgi-toy'],
-    states: [...cureStates, 'anchor-unavailable'],
-    counters: [...cureCounters],
-    checkpoints: [...cureCheckpoints],
-    steps: [],
-    finish: ['credits'],
-    onStart: [{ kind: 'checkpoint', id: 'cure-crash' }],
-    onComplete: [],
-  };
+  return anchors;
+}
+
+/** Step builders: `step` chains each objective after the previous one; `spatial` falls back to an unreachable state without its anchor. */
+function cureStepKit(def: MissionDef, anchors: Record<string, Anchor>) {
   const step = (
     id: string,
     text: string,
@@ -142,6 +156,11 @@ export function levelTenMission(resolve: (name: string) => Anchor | undefined): 
         : { kind: 'volume', anchor: name, edge: 'inside' }
       : { kind: 'state', key: 'anchor-unavailable', equals: true };
   const flag = (key: string): Trigger => ({ kind: 'state', key, equals: true });
+  return { step, spatial, flag };
+}
+
+/** From the river crash through the farms, the restricted zone and the research hangar to the dispersal complex. */
+function cureDeliverySteps({ step, spatial, flag }: ReturnType<typeof cureStepKit>): void {
   // Arrival is explicit; grants and checkpoint capture share one tick-end transaction.
   step('crash', 'Get away from the river', 'river-exit', spatial('river-exit'));
   step('farmstead', 'Find a way through the farms', 'cure-military', spatial('cure-military'), [], 'reach');
@@ -194,6 +213,10 @@ export function levelTenMission(resolve: (name: string) => Anchor | undefined): 
     [{ kind: 'checkpoint', id: 'cure-complex' }],
     'reach',
   );
+}
+
+/** Install, hold the console, kill the Mega Alpha, release, epilogue and credits. */
+function cureFinaleSteps(def: MissionDef, { step, spatial, flag }: ReturnType<typeof cureStepKit>): void {
   step(
     'install',
     'Install the cure',
@@ -219,5 +242,4 @@ export function levelTenMission(resolve: (name: string) => Anchor | undefined): 
   def.steps.slice(-2).forEach(s => {
     s.waypoint = false;
   });
-  return def;
 }

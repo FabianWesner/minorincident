@@ -6,13 +6,73 @@ import { objectiveTypes, type MissionDef, type ScriptAction, type Trigger } from
 export function validateMission(def: MissionDef): string[] {
   const errors: string[] = [],
     ids = new Set<string>();
-  const ref = (id: string, collection: object | string[], label: string): void => {
-    if (Array.isArray(collection) ? !collection.includes(id) : !Object.hasOwn(collection, id)) errors.push(`Unknown ${label}: ${id}`);
-  };
   for (const step of def.steps) {
     if (!step.id || ids.has(step.id)) errors.push(`Duplicate/empty objective ID: ${step.id}`);
     ids.add(step.id);
   }
+  const { ref, positive, trigger, actions } = missionChecks(def, errors, ids);
+  for (const [id, a] of Object.entries(def.anchors))
+    if (![a.x, a.z, a.radius].every(Number.isFinite) || a.radius <= 0) errors.push(`Invalid anchor: ${id}`);
+  for (const gate of Object.values(def.gates)) ref(gate.anchor, def.anchors, 'anchor');
+  for (const c of Object.values(def.cinematics ?? {})) {
+    positive(c.seconds, 'cinematic duration');
+    if (![...c.position, ...c.target].every(Number.isFinite)) errors.push('Invalid camera pose');
+    actions(c.actions);
+  }
+  for (const s of def.steps) {
+    if (!objectiveTypes.includes(s.type)) errors.push(`Unknown objective type: ${s.type}`);
+    if (!s.text) errors.push('Missing objective text');
+    ref(s.anchor, def.anchors, 'anchor');
+    trigger(s.start);
+    trigger(s.complete);
+    if (!s.fail) errors.push('Missing fail triggers');
+    else
+      s.fail.forEach(f => {
+        trigger(f.trigger);
+        if (!['timeout', 'escort-died', 'target-destroyed', 'player-died'].includes(f.reason)) errors.push('Unknown fail reason');
+      });
+    if (s.timer !== undefined) positive(s.timer, 'objective timer');
+    actions(s.onStart ?? []);
+    actions(s.onComplete ?? []);
+    actions(s.onFail ?? []);
+  }
+  if (!def.finish.length) errors.push('Missing finish objectives');
+  def.finish.forEach(id => ref(id, [...ids], 'objective'));
+  actions(def.onStart);
+  actions(def.onComplete);
+  const requireCompatibleChoices = (required: string[]): void => {
+    const choices = new Set<string>();
+    for (const id of required) {
+      const choice = def.steps.find(s => s.id === id)?.choice;
+      if (choice) {
+        if (choices.has(choice)) errors.push(`Unreachable choice conjunction: ${choice}`);
+        choices.add(choice);
+      }
+    }
+  };
+  requireCompatibleChoices(def.finish);
+  for (const s of def.steps) if (s.start?.kind === 'objectives' && s.start.mode === 'all') requireCompatibleChoices(s.start.ids);
+  const reachable = new Set<string>();
+  for (let pass = 0; pass < def.steps.length; pass++)
+    for (const s of def.steps) {
+      if (
+        s.start?.kind === 'start' ||
+        s.start?.kind === 'state' ||
+        (s.start?.kind === 'objectives' &&
+          s.start.ids.length &&
+          (s.start.mode === 'all' ? s.start.ids.every(id => reachable.has(id)) : s.start.ids.some(id => reachable.has(id))))
+      )
+        reachable.add(s.id);
+    }
+  for (const s of def.steps) if (!reachable.has(s.id)) errors.push(`Unreachable objective: ${s.id}`);
+  return errors;
+}
+
+/** The reference, duration, trigger and script-action checks of `validateMission`; each records into `errors`. */
+function missionChecks(def: MissionDef, errors: string[], ids: Set<string>) {
+  const ref = (id: string, collection: object | string[], label: string): void => {
+    if (Array.isArray(collection) ? !collection.includes(id) : !Object.hasOwn(collection, id)) errors.push(`Unknown ${label}: ${id}`);
+  };
   const positive = (value: number, label: string): void => {
     if (!Number.isFinite(value) || value <= 0) errors.push(`Invalid ${label}`);
   };
@@ -87,59 +147,5 @@ export function validateMission(def: MissionDef): string[] {
           errors.push('Unknown action kind');
       }
   };
-  for (const [id, a] of Object.entries(def.anchors))
-    if (![a.x, a.z, a.radius].every(Number.isFinite) || a.radius <= 0) errors.push(`Invalid anchor: ${id}`);
-  for (const gate of Object.values(def.gates)) ref(gate.anchor, def.anchors, 'anchor');
-  for (const c of Object.values(def.cinematics ?? {})) {
-    positive(c.seconds, 'cinematic duration');
-    if (![...c.position, ...c.target].every(Number.isFinite)) errors.push('Invalid camera pose');
-    actions(c.actions);
-  }
-  for (const s of def.steps) {
-    if (!objectiveTypes.includes(s.type)) errors.push(`Unknown objective type: ${s.type}`);
-    if (!s.text) errors.push('Missing objective text');
-    ref(s.anchor, def.anchors, 'anchor');
-    trigger(s.start);
-    trigger(s.complete);
-    if (!s.fail) errors.push('Missing fail triggers');
-    else
-      s.fail.forEach(f => {
-        trigger(f.trigger);
-        if (!['timeout', 'escort-died', 'target-destroyed', 'player-died'].includes(f.reason)) errors.push('Unknown fail reason');
-      });
-    if (s.timer !== undefined) positive(s.timer, 'objective timer');
-    actions(s.onStart ?? []);
-    actions(s.onComplete ?? []);
-    actions(s.onFail ?? []);
-  }
-  if (!def.finish.length) errors.push('Missing finish objectives');
-  def.finish.forEach(id => ref(id, [...ids], 'objective'));
-  actions(def.onStart);
-  actions(def.onComplete);
-  const requireCompatibleChoices = (required: string[]): void => {
-    const choices = new Set<string>();
-    for (const id of required) {
-      const choice = def.steps.find(s => s.id === id)?.choice;
-      if (choice) {
-        if (choices.has(choice)) errors.push(`Unreachable choice conjunction: ${choice}`);
-        choices.add(choice);
-      }
-    }
-  };
-  requireCompatibleChoices(def.finish);
-  for (const s of def.steps) if (s.start?.kind === 'objectives' && s.start.mode === 'all') requireCompatibleChoices(s.start.ids);
-  const reachable = new Set<string>();
-  for (let pass = 0; pass < def.steps.length; pass++)
-    for (const s of def.steps) {
-      if (
-        s.start?.kind === 'start' ||
-        s.start?.kind === 'state' ||
-        (s.start?.kind === 'objectives' &&
-          s.start.ids.length &&
-          (s.start.mode === 'all' ? s.start.ids.every(id => reachable.has(id)) : s.start.ids.some(id => reachable.has(id))))
-      )
-        reachable.add(s.id);
-    }
-  for (const s of def.steps) if (!reachable.has(s.id)) errors.push(`Unreachable objective: ${s.id}`);
-  return errors;
+  return { ref, positive, trigger, actions };
 }

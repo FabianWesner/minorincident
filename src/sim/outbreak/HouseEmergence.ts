@@ -322,37 +322,7 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
       if (w.branchAt !== undefined && s >= w.branchAt) w.leg = 0;
       else if (s >= end - 1e-6) w.leg = 0;
     } else if (w.leg < route.length) {
-      // A scripted service route is baked on the bare layout. A body that props, fallen fence panels or another walker pin
-      // for 1.5 s hands over to the AI, whose nav routes around the obstacle (a flamingo-pen panel knocked onto the north
-      // service route held the zebra carrier at (-11, -27) for the whole fight).
-      const [tx, tz] = route[w.leg];
-      if (house.finishRoute) {
-        // Crowd separation can move a walker sideways without advancing the
-        // route. Measure progress toward this waypoint, not total movement.
-        if (w.lastX !== undefined && dHypot(tx - w.lastX, tz - w.lastZ!) - dHypot(tx - p.x, tz - p.z) < step * 0.25)
-          w.stall = (w.stall ?? 0) + 1;
-        else w.stall = 0;
-        w.lastX = p.x;
-        w.lastZ = p.z;
-        if (w.stall >= 90) {
-          w.leg = route.length;
-          w.until++;
-          continue;
-        }
-      }
-      const dx = tx - p.x,
-        dz = tz - p.z,
-        d = dHypot(dx, dz),
-        m = Math.min(step, d);
-      if (d > 1e-6) {
-        p.x += (dx / d) * m;
-        p.z += (dz / d) * m;
-        p.yaw = -dAtan2(dz, dx);
-      }
-      p.y = 0.7 + (world.districts?.groundHeight(p.x, p.z) ?? 0);
-      world.spatial.set(e.id, p.x, p.z);
-      // A shared service turn must accept a body-sized arrival: separation can keep two walkers circling its exact centre.
-      if (d <= step || (house.finishRoute && d <= actorRadius(e) + 0.2)) w.leg++;
+      if (walkRouteLeg(world, house, e, w, route, step)) continue;
     } else if (e.pendingAdmission && !world.solids.clear(p, actorRadius(e), e.id, false)) {
       // The authored route was baked for a pedestrian. A wider resident keeps
       // walking along its final leg until its whole footprint clears the gate.
@@ -399,6 +369,50 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
     }
   }
   return done;
+}
+
+/** One step along the authored service route; a walker pinned for 1.5 s (finishRoute) hands over to the AI (true). */
+function walkRouteLeg(
+  world: SimWorld,
+  house: HouseEmergence,
+  e: EntitySnapshot,
+  w: NonNullable<HouseEmergence['walking']>[number],
+  route: HouseEmergence['route'],
+  step: number,
+): boolean {
+  const p = e.transform;
+  // A scripted service route is baked on the bare layout. A body that props, fallen fence panels or another walker pin
+  // for 1.5 s hands over to the AI, whose nav routes around the obstacle (a flamingo-pen panel knocked onto the north
+  // service route held the zebra carrier at (-11, -27) for the whole fight).
+  const [tx, tz] = route[w.leg];
+  if (house.finishRoute) {
+    // Crowd separation can move a walker sideways without advancing the
+    // route. Measure progress toward this waypoint, not total movement.
+    if (w.lastX !== undefined && dHypot(tx - w.lastX, tz - w.lastZ!) - dHypot(tx - p.x, tz - p.z) < step * 0.25)
+      w.stall = (w.stall ?? 0) + 1;
+    else w.stall = 0;
+    w.lastX = p.x;
+    w.lastZ = p.z;
+    if (w.stall >= 90) {
+      w.leg = route.length;
+      w.until++;
+      return true;
+    }
+  }
+  const dx = tx - p.x,
+    dz = tz - p.z,
+    d = dHypot(dx, dz),
+    m = Math.min(step, d);
+  if (d > 1e-6) {
+    p.x += (dx / d) * m;
+    p.z += (dz / d) * m;
+    p.yaw = -dAtan2(dz, dx);
+  }
+  p.y = 0.7 + (world.districts?.groundHeight(p.x, p.z) ?? 0);
+  world.spatial.set(e.id, p.x, p.z);
+  // A shared service turn must accept a body-sized arrival: separation can keep two walkers circling its exact centre.
+  if (d <= step || (house.finishRoute && d <= actorRadius(e) + 0.2)) w.leg++;
+  return false;
 }
 
 /**

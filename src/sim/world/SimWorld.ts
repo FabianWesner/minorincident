@@ -246,6 +246,47 @@ export class SimWorld implements Lifecycle {
       this.lightPower = new LightPower(this);
       this.events.on('sim.tick', () => this.lightPower?.update(), SimPhase.input);
     }
+    this.registerInputHandlers();
+    this.events.on('sim.tick', () => this.combat?.effects.moveListeners(), SimPhase.ai);
+    if (definition.infected) {
+      this.infected = new InfectedSystem(this, definition);
+      this.events.on('sim.tick', () => this.infected!.update(), SimPhase.ai);
+    }
+    if (definition.infected) {
+      this.npcs = new Npcs(this);
+      this.events.on('sim.tick', () => this.npcs?.update(), SimPhase.ai);
+      if (definition.npcs) {
+        this.npcs.configure(npcTable(definition.npcs.level ?? 1), definition.npcs.ambient);
+        if (definition.npcs.companion) this.npcs.companion.spawn();
+      }
+    }
+    this.placeInteractions(definition);
+    if (definition.physicsProps) {
+      this.props = new PropSystem(this);
+      for (const [i, p] of definition.physicsProps.entries())
+        this.props.spawn({
+          id: `fixture-${i}`,
+          assetId: p.assetId,
+          position: [p.x, 0, p.z],
+          yaw: p.yaw ?? 0,
+          scale: [1, 1, 1],
+          minTier: 0,
+          maxTier: 5,
+          allowRoad: true,
+          lightGroup: '',
+          visualAabb: { min: [0, 0, 0], max: [1, 1, 1] },
+        });
+      this.props.settle();
+      this.events.on('sim.tick', () => this.props?.prePhysics(), SimPhase.ai);
+      this.events.on('sim.tick', () => this.props?.postPhysics(), SimPhase.physics);
+    }
+    for (const slot of definition.barricadeSlots ?? []) this.barricades!.spawn(slot);
+    this.registerPhysicsHandlers();
+    runScenarioSetup(this, name);
+    this.events.emit({ tick: 0, type: 'scenario.loaded', name, seed });
+  }
+  /** Scenario tick handlers of the input and intent phases: story-lock input, vehicles, combat intent and the courier's pre-physics step. */
+  private registerInputHandlers(): void {
     this.events.on(
       'sim.tick',
       () => {
@@ -321,40 +362,9 @@ export class SimWorld implements Lifecycle {
       },
       SimPhase.intent,
     );
-    this.events.on('sim.tick', () => this.combat?.effects.moveListeners(), SimPhase.ai);
-    if (definition.infected) {
-      this.infected = new InfectedSystem(this, definition);
-      this.events.on('sim.tick', () => this.infected!.update(), SimPhase.ai);
-    }
-    if (definition.infected) {
-      this.npcs = new Npcs(this);
-      this.events.on('sim.tick', () => this.npcs?.update(), SimPhase.ai);
-      if (definition.npcs) {
-        this.npcs.configure(npcTable(definition.npcs.level ?? 1), definition.npcs.ambient);
-        if (definition.npcs.companion) this.npcs.companion.spawn();
-      }
-    }
-    this.placeInteractions(definition);
-    if (definition.physicsProps) {
-      this.props = new PropSystem(this);
-      for (const [i, p] of definition.physicsProps.entries())
-        this.props.spawn({
-          id: `fixture-${i}`,
-          assetId: p.assetId,
-          position: [p.x, 0, p.z],
-          yaw: p.yaw ?? 0,
-          scale: [1, 1, 1],
-          minTier: 0,
-          maxTier: 5,
-          allowRoad: true,
-          lightGroup: '',
-          visualAabb: { min: [0, 0, 0], max: [1, 1, 1] },
-        });
-      this.props.settle();
-      this.events.on('sim.tick', () => this.props?.prePhysics(), SimPhase.ai);
-      this.events.on('sim.tick', () => this.props?.postPhysics(), SimPhase.physics);
-    }
-    for (const slot of definition.barricadeSlots ?? []) this.barricades!.spawn(slot);
+  }
+  /** Scenario tick handlers from physics to the solids commit: knockback slides, combat, missions-phase systems and the courier's post-physics step. */
+  private registerPhysicsHandlers(): void {
     this.events.on('sim.tick', () => this.physics.update(), SimPhase.physics);
     this.events.on(
       'sim.tick',
@@ -419,8 +429,6 @@ export class SimWorld implements Lifecycle {
       SimPhase.cleanup,
     );
     this.events.on('sim.tick', () => this.solids.commit(), TickSlot.solidsCommit);
-    runScenarioSetup(this, name);
-    this.events.emit({ tick: 0, type: 'scenario.loaded', name, seed });
   }
   /** E10 composition hook; missions/controllers continue to use their existing scenario lifecycle. */
   loadComposition(

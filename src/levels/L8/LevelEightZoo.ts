@@ -266,100 +266,10 @@ export class LevelEightZoo {
     ai.configureHumanBrain(outbreak.humans);
     derivePopulationPolicy(w);
     ai.population.reserve('L8.spare', 1);
-    const carried = w.carriedSurvivors ?? w.progression?.campaign?.results?.L7?.escapedSurvivors;
     const start = this.mission.def.anchors.arrival;
-    for (let i = 0; i < (carried?.length ?? 12); i++) {
-      const source = carried?.[i];
-      if (source && (source.health.current <= 0 || source.infected || source.infection)) continue;
-      const at = this.point({ x: start.x + ((i % 3) - 1) * 1.2, z: start.z - 3 - Math.floor(i / 3) * 1.2 });
-      const e = source ? structuredClone(source) : w.entities.get(outbreak.spawnPedestrian(at, { role: 'cashier' }))!;
-      if (source) {
-        if (w.entities.get(e.id)) throw new Error(`L8 incoming survivor collision: ${e.id}`);
-        w.entities.replace(e);
-      }
-      Object.assign(e.transform, { ...at, y: 0.7 });
-      e.hidden = false;
-      delete e.passengerOf;
-      const c = e.civilian!;
-      c.path = [];
-      c.goal = -1;
-      c.pauseUntil = 0;
-      c.story = null;
-      delete c.floorY;
-      // Hours pass between levels: recover health and unload into the new level's clock.
-      e.health.current = e.health.max;
-      c.state = 'calm';
-      c.entered = w.tick;
-      c.until = 0;
-      c.knockedUntil = 0;
-      if (c.panic) c.panic.target = null;
-      // Recovery also expires effects whose timestamps belong to L7's clock.
-      if (e.combat) {
-        e.combat.staggerUntil = 0;
-        e.combat.attacking = false;
-        e.combat.statuses.length = 0;
-        delete e.combat.reaction;
-      }
-      readyCarriedAlly(e, w.tick);
-      c.survivor = {
-        key: c.survivor?.key ?? `zoo-carried-${i}`,
-        slot: i,
-        leader: 1,
-        mode: 'follow',
-        cover: false,
-        injured: c.survivor?.injured ?? c.panic?.walkSpeed === 1.4,
-        waitAt: 0,
-        foundAt: w.tick,
-      };
-      s.roster.push(e.id);
-      w.solids.admit(e, 'l8.roster.arrival');
-    }
-    const centres: Point[] = [
-      { x: -60, z: 0 },
-      { x: 60, z: 0 },
-      { x: -30, z: -64 },
-      { x: -45, z: 64 },
-      { x: 24, z: 64 },
-    ];
-    for (let i = 0; i < 30; i++) {
-      const at = this.point({ x: centres[i % 5].x + (Math.floor(i / 5) - 2) * 1.3, z: centres[i % 5].z });
-      const target = this.point({ x: at.x + 2, z: at.z + 2 });
-      const soldier = i >= 20 && i < 26,
-        staff = i >= 26;
-      const id = outbreak.spawnPedestrian(at, {
-        ...(staff ? zooStaffLook(i - 26) : {}),
-        role: soldier ? 'soldier' : staff ? zooStaffLook(i - 26).role : 'cashier',
-        model: soldier ? 'npc.national-guard' : staff ? zooStaffLook(i - 26).model : undefined,
-        child: i === 18 || i === 19,
-        handProp: soldier ? 'rifle' : staff ? zooStaffLook(i - 26).handProp : null,
-        waypoints: [at, target],
-        faces: [target, at],
-      });
-      if (soldier) {
-        w.entities.get(id)!.civilian!.ally = { ...allyState('soldier', at), gun: { ...policeAllies.gun }, weapon: 'rifle' };
-        s.guards.push(id);
-      }
-    }
-    const species: ZooSpecies[] = ['lion', 'gorilla', 'elephant', 'zebra', 'zebra', 'flamingo', 'flamingo', 'flamingo'];
-    const offsets = new Map<ZooSpecies, number>();
-    for (const speciesId of species) {
-      const anchor = this.mission.def.anchors[`animal-${speciesId}`],
-        offset = offsets.get(speciesId) ?? 0;
-      offsets.set(speciesId, offset + 1);
-      const radius = speciesId === 'elephant' ? 1.3 : 0.9;
-      // Keep the calm animals at their public-facing enclosure fences so the keeper's boulevard route passes them.
-      const compact = speciesId === 'lion' || speciesId === 'gorilla' || speciesId === 'zebra';
-      const gateSideZ = speciesId === 'flamingo' ? 12.5 : compact ? (anchor.z < 0 ? 8 : -8) : anchor.z < 0 ? 18 : -18;
-      const gateX = speciesId === 'flamingo' ? 0 : Math.sign(anchor.x) * (compact ? 60 : 45);
-      const at = this.point({ x: gateX + offset * 2, z: anchor.z + gateSideZ }, radius);
-      const phase = offset + species.indexOf(speciesId);
-      const routineRadius = speciesId === 'flamingo' ? 0.4 : 1.4;
-      const waypoints = Array.from({ length: 4 }, (_, n) => ({
-        x: at.x + dCos(((phase + n) * Math.PI) / 2) * routineRadius,
-        z: at.z + dSin(((phase + n) * Math.PI) / 2) * routineRadius,
-      }));
-      s.animals.push(civilians.spawn('cashier', at, { zooAnimal: speciesId, waypoints }));
-    }
+    this.prepareGroup(outbreak);
+    this.prepareVisitors(outbreak);
+    this.prepareAnimals();
     this.bosses.prepare();
     const tour = [
       { x: 24, z: 64 },
@@ -423,6 +333,116 @@ export class LevelEightZoo {
     s.carId = w.vehicles!.spawn('vehicle.military-apc', this.point({ x: 96, z: 74 }, 3.5), -Math.PI / 2);
     Object.assign(this.mission.def.anchors.exit, this.boardingRing(), { radius: 2 });
     this.mission.state.actors.apc = s.carId;
+  }
+  /** The carried L7 group (or twelve standalone survivors) unloads at the arrival plaza. */
+  private prepareGroup(outbreak: Outbreak): void {
+    const w = this.w,
+      s = this.state;
+    const carried = w.carriedSurvivors ?? w.progression?.campaign?.results?.L7?.escapedSurvivors;
+    const start = this.mission.def.anchors.arrival;
+    for (let i = 0; i < (carried?.length ?? 12); i++) {
+      const source = carried?.[i];
+      if (source && (source.health.current <= 0 || source.infected || source.infection)) continue;
+      const at = this.point({ x: start.x + ((i % 3) - 1) * 1.2, z: start.z - 3 - Math.floor(i / 3) * 1.2 });
+      const e = source ? structuredClone(source) : w.entities.get(outbreak.spawnPedestrian(at, { role: 'cashier' }))!;
+      if (source) {
+        if (w.entities.get(e.id)) throw new Error(`L8 incoming survivor collision: ${e.id}`);
+        w.entities.replace(e);
+      }
+      Object.assign(e.transform, { ...at, y: 0.7 });
+      e.hidden = false;
+      delete e.passengerOf;
+      const c = e.civilian!;
+      c.path = [];
+      c.goal = -1;
+      c.pauseUntil = 0;
+      c.story = null;
+      delete c.floorY;
+      // Hours pass between levels: recover health and unload into the new level's clock.
+      e.health.current = e.health.max;
+      c.state = 'calm';
+      c.entered = w.tick;
+      c.until = 0;
+      c.knockedUntil = 0;
+      if (c.panic) c.panic.target = null;
+      // Recovery also expires effects whose timestamps belong to L7's clock.
+      if (e.combat) {
+        e.combat.staggerUntil = 0;
+        e.combat.attacking = false;
+        e.combat.statuses.length = 0;
+        delete e.combat.reaction;
+      }
+      readyCarriedAlly(e, w.tick);
+      c.survivor = {
+        key: c.survivor?.key ?? `zoo-carried-${i}`,
+        slot: i,
+        leader: 1,
+        mode: 'follow',
+        cover: false,
+        injured: c.survivor?.injured ?? c.panic?.walkSpeed === 1.4,
+        waitAt: 0,
+        foundAt: w.tick,
+      };
+      s.roster.push(e.id);
+      w.solids.admit(e, 'l8.roster.arrival');
+    }
+  }
+  /** Zoo visitors around the plaza centres. */
+  private prepareVisitors(outbreak: Outbreak): void {
+    const w = this.w,
+      s = this.state;
+    const centres: Point[] = [
+      { x: -60, z: 0 },
+      { x: 60, z: 0 },
+      { x: -30, z: -64 },
+      { x: -45, z: 64 },
+      { x: 24, z: 64 },
+    ];
+    for (let i = 0; i < 30; i++) {
+      const at = this.point({ x: centres[i % 5].x + (Math.floor(i / 5) - 2) * 1.3, z: centres[i % 5].z });
+      const target = this.point({ x: at.x + 2, z: at.z + 2 });
+      const soldier = i >= 20 && i < 26,
+        staff = i >= 26;
+      const id = outbreak.spawnPedestrian(at, {
+        ...(staff ? zooStaffLook(i - 26) : {}),
+        role: soldier ? 'soldier' : staff ? zooStaffLook(i - 26).role : 'cashier',
+        model: soldier ? 'npc.national-guard' : staff ? zooStaffLook(i - 26).model : undefined,
+        child: i === 18 || i === 19,
+        handProp: soldier ? 'rifle' : staff ? zooStaffLook(i - 26).handProp : null,
+        waypoints: [at, target],
+        faces: [target, at],
+      });
+      if (soldier) {
+        w.entities.get(id)!.civilian!.ally = { ...allyState('soldier', at), gun: { ...policeAllies.gun }, weapon: 'rifle' };
+        s.guards.push(id);
+      }
+    }
+  }
+  /** The arena animals and the flamingo flock in their enclosures. */
+  private prepareAnimals(): void {
+    const w = this.w,
+      s = this.state,
+      civilians = w.npcs!.civilians;
+    const species: ZooSpecies[] = ['lion', 'gorilla', 'elephant', 'zebra', 'zebra', 'flamingo', 'flamingo', 'flamingo'];
+    const offsets = new Map<ZooSpecies, number>();
+    for (const speciesId of species) {
+      const anchor = this.mission.def.anchors[`animal-${speciesId}`],
+        offset = offsets.get(speciesId) ?? 0;
+      offsets.set(speciesId, offset + 1);
+      const radius = speciesId === 'elephant' ? 1.3 : 0.9;
+      // Keep the calm animals at their public-facing enclosure fences so the keeper's boulevard route passes them.
+      const compact = speciesId === 'lion' || speciesId === 'gorilla' || speciesId === 'zebra';
+      const gateSideZ = speciesId === 'flamingo' ? 12.5 : compact ? (anchor.z < 0 ? 8 : -8) : anchor.z < 0 ? 18 : -18;
+      const gateX = speciesId === 'flamingo' ? 0 : Math.sign(anchor.x) * (compact ? 60 : 45);
+      const at = this.point({ x: gateX + offset * 2, z: anchor.z + gateSideZ }, radius);
+      const phase = offset + species.indexOf(speciesId);
+      const routineRadius = speciesId === 'flamingo' ? 0.4 : 1.4;
+      const waypoints = Array.from({ length: 4 }, (_, n) => ({
+        x: at.x + dCos(((phase + n) * Math.PI) / 2) * routineRadius,
+        z: at.z + dSin(((phase + n) * Math.PI) / 2) * routineRadius,
+      }));
+      s.animals.push(civilians.spawn('cashier', at, { zooAnimal: speciesId, waypoints }));
+    }
   }
   begin(): void {
     const s = this.state,
@@ -733,6 +753,21 @@ export class LevelEightZoo {
       player = w.entities.get(1)!;
     const keeper = w.entities.get(s.keeperId),
       hale = w.entities.get(s.haleId);
+    const c = { s, w, t, player, keeper, hale };
+    this.storyTour(c);
+    const { elephantArena, elephantDefeated } = this.storyAnimals(c);
+    this.storyEnding(c, elephantArena, elephantDefeated);
+  }
+  /** Tour beats: the zebra story attackers, the infection setup lines and plume, arena stories, toasts, greeting and broadcast. */
+  private storyTour(c: {
+    s: LevelEightZoo['state'];
+    w: LevelEightZoo['w'];
+    t: number;
+    player: EntitySnapshot;
+    keeper: EntitySnapshot | undefined;
+    hale: EntitySnapshot | undefined;
+  }): void {
+    const { s, w, t, player } = c;
     if (this.breached && (s.zebraStoryAttackers?.length ?? 0) < 2) {
       const arena = s.arenas.find(a => a.id === 'zebra');
       const target = arena?.ids.map(id => w.entities.get(id)).find(e => e?.civilian && !e.infection && e.health.current > 0);
@@ -798,6 +833,17 @@ export class LevelEightZoo {
       s.haleGreetingAt = 0;
       this.mission.radio('L8.hale-greeting');
     }
+  }
+  /** Animal beats: the elephant arena, the K9 keeper takedown and Hale at the yard entry. */
+  private storyAnimals(c: {
+    s: LevelEightZoo['state'];
+    w: LevelEightZoo['w'];
+    t: number;
+    player: EntitySnapshot;
+    keeper: EntitySnapshot | undefined;
+    hale: EntitySnapshot | undefined;
+  }) {
+    const { s, w, t, player, keeper, hale } = c;
     const elephant = w.entities.get(s.animals[2]);
     if (elephant?.infected && s.arenas.some(a => a.id === 'elephant' && a.phase > 0) && !this.mission.state.states['elephant-turning']) {
       this.mission.setState('elephant-turning', true);
@@ -872,6 +918,22 @@ export class LevelEightZoo {
       this.mission.setState('hale-fallen', true);
       s.haleFallAt = 0;
     }
+    return { elephantArena, elephantDefeated };
+  }
+  /** Ending beats: the elephant falls, the departure radio and the drive-off. */
+  private storyEnding(
+    c: {
+      s: LevelEightZoo['state'];
+      w: LevelEightZoo['w'];
+      t: number;
+      player: EntitySnapshot;
+      keeper: EntitySnapshot | undefined;
+      hale: EntitySnapshot | undefined;
+    },
+    elephantArena: LevelEightZoo['state']['arenas'][number] | undefined,
+    elephantDefeated: boolean,
+  ): void {
+    const { s, w, t } = c;
     if (!this.mission.state.states['elephant-fallen'] && elephantDefeated) {
       this.mission.setState('elephant-fallen', true);
       this.mission.radio('L8.courier-elephant');
@@ -948,6 +1010,129 @@ export class LevelEightZoo {
     else this.trySeal();
     this.story();
     ai.population.syncTurning();
+    this.breachWhenDue();
+    if (s.gateBreachLineAt && t >= s.gateBreachLineAt) {
+      s.gateBreachLineAt = 0;
+      this.mission.radio('L8.hale-enclosures');
+    }
+    if (this.breached)
+      for (let i = 0; i < perimeterGates.length; i++) {
+        if (sIsClosed(s.perimeterGateBreaks?.[i], t)) continue;
+        if (!s.perimeterGateSounded![i]) {
+          const gate = perimeterGates[i],
+            id = 8200 + i,
+            position = { x: gate.x, y: 1.5, z: gate.z };
+          w.events.emit({ type: 'barricade.sound', tick: t, sourceId: id, position, phase: 'break', hp: 0, maxHp: 100 });
+          w.events.emit({ type: 'vfx.effect', tick: t, kind: 'objective', position, radius: 2 });
+          s.perimeterGateSounded![i] = true;
+        }
+        const arrivals = s.perimeterGateReleased?.[i] ? [] : this.releaseGate(i, 6);
+        if (arrivals.length) {
+          s.perimeterGateReleased![i] = true;
+          if (i === 0 && !s.animalInterceptionId && s.animals[5]) {
+            s.animalInterceptionId = arrivals[0];
+            w.entities.get(arrivals[0])!.infected!.arenaCarrier = s.animals[5];
+            ai.pursueTarget(arrivals[0], s.animals[5]);
+          }
+        }
+        if (i === 0 && !s.dogId) {
+          const id = this.releaseGate(i, 1, s.pondKeeperId, 'infected.dog')[0];
+          if (id) {
+            w.entities.get(id)!.infected!.variant = 'inf.dog-k9';
+            s.dogId = id;
+          }
+        }
+      }
+    if (this.breached) this.reyesFallback();
+    this.mission.setState('apc-destroyed', w.entities.get(s.carId)!.health.current <= 0);
+    const seated = this.w.vehicles!.active === s.carId;
+    this.mission.setState('player-boarded', seated);
+    // While the group is under the opening shock the marker rings the plaza where they stand (it was blank for the first 30 s).
+    this.updateMarker(seated);
+    if (!this.breached) return;
+    this.escortGuards();
+    if (s.sealedAt && t % 30 === 0) this.recycleStranded();
+    if (t >= s.nextWave) {
+      // The animal arenas carry the outbreak after the first tunnel surge (PO 11-08).
+      // Four ordinary arrivals sustain the opening, without turning the zoo into another horde slaughter.
+      s.nextWave = t + 36_000;
+      for (let i = 0; i < perimeterGates.length; i++) this.releaseGate(i, 1);
+    }
+    this.tunnelPressure();
+    // Use the real grab window and same-ID infection timer at the public flamingo gate.
+    if (!s.animalBiteStarted && s.animalInterceptionId) {
+      const attacker = w.entities.get(s.animalInterceptionId),
+        animal = w.entities.get(s.animals[5]);
+      if (
+        attacker?.infected &&
+        !attacker.emerging &&
+        attacker.health.current > 0 &&
+        animal?.civilian &&
+        !animal.infection &&
+        distance(attacker.transform, animal.transform) <= 2.4
+      ) {
+        w.npcs!.civilians.outbreak!.grab(animal, attacker);
+        s.animalBiteStarted = true;
+      }
+    }
+    const player = w.entities.get(1)!;
+    if (!s.escapeCheckpoint && this.mission.state.steps.escape.status === 'active' && distance(player.transform, this.door()) < 12) {
+      s.escapeCheckpoint = true;
+      this.mission.checkpoint('escape-route');
+    }
+    this.departure();
+    if (w.vehicles!.groupBoarded(s.carId, this.passengers()) && !s.departureAt) this.mission.setState('aboard', true);
+  }
+  /** Departure: the group climbs in after 10 s in the driver's seat, and a stalled boarding helps the nearest member through the door. */
+  private departure(): void {
+    const w = this.w,
+      s = this.state,
+      t = w.tick;
+    // PO 2026-11-21: "The level is not ending. I'm standing in the final yellow circle and nothing happens." A follower that
+    // never reaches the door (guards on their own escort AI, a jammed queue) held the departure forever. Once the courier
+    // has sat in the driver's seat for 10 s, every living group member still outside climbs in.
+    if (w.vehicles!.active === s.carId && s.arenas.every(arena => arena.phase === 3) && !s.departureAt) {
+      s.driverAt ||= t;
+      if (t - s.driverAt >= 600) {
+        const seats = w.entities.get(s.carId)!.vehicle!.passengers ?? [],
+          door = w.vehicles!.passengerDoor(s.carId);
+        for (const id of this.passengers()) {
+          const e = w.entities.get(id);
+          if (!e || e.health.current <= 0 || e.infected || e.passengerOf !== undefined || seats.some(seat => seat.id === id)) continue;
+          e.transform.x = door.x;
+          e.transform.z = door.z;
+          w.vehicles!.boardPassenger(s.carId, id, 99);
+        }
+      }
+    } else if (!s.departureAt) s.driverAt = 0;
+    // PO 2026-11-30 P1 guard: boarding never stalls. When nobody has climbed in for 5 s while members are still outside, the
+    // nearest one is helped through the door (the same placement as the driver-seat fallback above), then one every 1/3 s
+    // until the group moves again on its own.
+    if (this.boarding() && !s.departureAt) {
+      s.boardingAt ??= t;
+      const since = Math.max(s.lastBoardAt ?? 0, s.boardingAt);
+      if (t - since >= 300 && t - (s.boardForcedAt ?? -1e9) >= 20) {
+        const door = w.vehicles!.passengerDoor(s.carId);
+        const outside = this.passengers()
+          .map(id => w.entities.get(id))
+          .filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && e.passengerOf === undefined)
+          .sort((a, b) => distance(a.transform, door) - distance(b.transform, door) || a.id - b.id);
+        const next = outside[0];
+        if (next) {
+          next.transform.x = door.x;
+          next.transform.z = door.z;
+          w.spatial.set(next.id, door.x, door.z);
+          if (w.vehicles!.boardPassenger(s.carId, next.id, 99)) s.boardForcedAt = t;
+        }
+      }
+    }
+  }
+  /** The calm ends: the breach starts once the calm time has run out. */
+  private breachWhenDue(): void {
+    const w = this.w,
+      s = this.state,
+      ai = w.infected!,
+      t = w.tick;
     if (!this.breached && t - s.startedAt >= this.calmTicks()) {
       s.breachedAt = t;
       s.nextWave = t + 600;
@@ -996,43 +1181,9 @@ export class LevelEightZoo {
         }
       }
     }
-    if (s.gateBreachLineAt && t >= s.gateBreachLineAt) {
-      s.gateBreachLineAt = 0;
-      this.mission.radio('L8.hale-enclosures');
-    }
-    if (this.breached)
-      for (let i = 0; i < perimeterGates.length; i++) {
-        if (sIsClosed(s.perimeterGateBreaks?.[i], t)) continue;
-        if (!s.perimeterGateSounded![i]) {
-          const gate = perimeterGates[i],
-            id = 8200 + i,
-            position = { x: gate.x, y: 1.5, z: gate.z };
-          w.events.emit({ type: 'barricade.sound', tick: t, sourceId: id, position, phase: 'break', hp: 0, maxHp: 100 });
-          w.events.emit({ type: 'vfx.effect', tick: t, kind: 'objective', position, radius: 2 });
-          s.perimeterGateSounded![i] = true;
-        }
-        const arrivals = s.perimeterGateReleased?.[i] ? [] : this.releaseGate(i, 6);
-        if (arrivals.length) {
-          s.perimeterGateReleased![i] = true;
-          if (i === 0 && !s.animalInterceptionId && s.animals[5]) {
-            s.animalInterceptionId = arrivals[0];
-            w.entities.get(arrivals[0])!.infected!.arenaCarrier = s.animals[5];
-            ai.pursueTarget(arrivals[0], s.animals[5]);
-          }
-        }
-        if (i === 0 && !s.dogId) {
-          const id = this.releaseGate(i, 1, s.pondKeeperId, 'infected.dog')[0];
-          if (id) {
-            w.entities.get(id)!.infected!.variant = 'inf.dog-k9';
-            s.dogId = id;
-          }
-        }
-      }
-    if (this.breached) this.reyesFallback();
-    this.mission.setState('apc-destroyed', w.entities.get(s.carId)!.health.current <= 0);
-    const seated = this.w.vehicles!.active === s.carId;
-    this.mission.setState('player-boarded', seated);
-    // While the group is under the opening shock the marker rings the plaza where they stand (it was blank for the first 30 s).
+  }
+  /** The route marker: the plaza ring during the opening shock, none while seated or holding the group's spot, else the escape route. */
+  private updateMarker(seated: boolean): void {
     if (!this.breached) {
       Object.assign(this.mission.def.anchors['l8-route'], this.mission.def.anchors['zoo-gate']);
       const step = this.mission.def.steps.find(value => value.id === 'sanctuary');
@@ -1052,111 +1203,115 @@ export class LevelEightZoo {
       Object.assign(this.mission.def.anchors['l8-route'], { x: arrival.x, z: arrival.z });
       this.mission.state.marker = dHypot(at.x - arrival.x, at.z - arrival.z) <= 12 ? null : 'l8-route';
     } else if (this.mission.state.steps.escape.status === 'active' || this.mission.state.steps.depart.status === 'active') {
-      const next = s.arenas.find(a => a.phase !== 3);
-      const step = this.mission.def.steps.find(value => value.id === 'escape');
-      if (next) {
-        const stage = l8Route.find(value => value.id === next.id)!,
-          p = w.entities.get(1)!.transform;
-        let text: string, at: Point;
-        if (!s.sealedAt) {
-          text = 'Return to the plaza';
-          at = this.mission.def.anchors['central-plaza'];
-        } else if (next.phase > 0) {
-          const alive = next.ids.filter(id => (w.entities.get(id)?.health.current ?? 0) > 0).length;
-          const label =
-            next.id === 'flamingo'
-              ? 'flamingos'
-              : next.id === 'monkey'
-                ? 'monkeys'
-                : next.id === 'zebra'
-                  ? 'zebras'
-                  : next.id === 'lion'
-                    ? 'lions'
-                    : next.id;
-          text = `Kill ${label} ${next.ids.length - alive}/${next.ids.length}`;
-          // The bounded-arena objective stays on safe ground rather than following airborne animals.
-          at = { x: (stage.zone.x0 + stage.zone.x1) / 2, z: (stage.zone.z0 + stage.zone.z1) / 2 };
-          // s78 QA: with the last one or two flamingos idling at the far rim, a centre marker
-          // reads as "done here". Point at the nearest survivor, clamped 2 m inside the pen.
-          if (next.id === 'flamingo' && alive > 0 && alive <= 2) {
-            let best: Point | null = null,
-              bestD = Infinity;
-            for (const id of next.ids) {
-              const e = w.entities.get(id);
-              if (!e || e.health.current <= 0) continue;
-              const d = distance(p, e.transform);
-              if (d < bestD) {
-                bestD = d;
-                best = e.transform;
-              }
+      this.escapeMarker();
+    }
+  }
+  /** The escape/depart marker: the next unfinished arena on the route, then the departure point. */
+  private escapeMarker(): void {
+    const w = this.w,
+      s = this.state;
+    const next = s.arenas.find(a => a.phase !== 3);
+    const step = this.mission.def.steps.find(value => value.id === 'escape');
+    if (next) {
+      const stage = l8Route.find(value => value.id === next.id)!,
+        p = w.entities.get(1)!.transform;
+      let text: string, at: Point;
+      if (!s.sealedAt) {
+        text = 'Return to the plaza';
+        at = this.mission.def.anchors['central-plaza'];
+      } else if (next.phase > 0) {
+        const alive = next.ids.filter(id => (w.entities.get(id)?.health.current ?? 0) > 0).length;
+        const label =
+          next.id === 'flamingo'
+            ? 'flamingos'
+            : next.id === 'monkey'
+              ? 'monkeys'
+              : next.id === 'zebra'
+                ? 'zebras'
+                : next.id === 'lion'
+                  ? 'lions'
+                  : next.id;
+        text = `Kill ${label} ${next.ids.length - alive}/${next.ids.length}`;
+        // The bounded-arena objective stays on safe ground rather than following airborne animals.
+        at = { x: (stage.zone.x0 + stage.zone.x1) / 2, z: (stage.zone.z0 + stage.zone.z1) / 2 };
+        // s78 QA: with the last one or two flamingos idling at the far rim, a centre marker
+        // reads as "done here". Point at the nearest survivor, clamped 2 m inside the pen.
+        if (next.id === 'flamingo' && alive > 0 && alive <= 2) {
+          let best: Point | null = null,
+            bestD = Infinity;
+          for (const id of next.ids) {
+            const e = w.entities.get(id);
+            if (!e || e.health.current <= 0) continue;
+            const d = distance(p, e.transform);
+            if (d < bestD) {
+              bestD = d;
+              best = e.transform;
             }
-            if (best)
-              at = {
-                x: Math.min(stage.zone.x1 - 2, Math.max(stage.zone.x0 + 2, best.x)),
-                z: Math.min(stage.zone.z1 - 2, Math.max(stage.zone.z0 + 2, best.z)),
-              };
           }
-        } else {
-          const index = l8Route.indexOf(stage);
-          if (inRect(p, stage.zone)) {
-            at = { x: (stage.zone.x0 + stage.zone.x1) / 2, z: (stage.zone.z0 + stage.zone.z1) / 2 };
-            text = stage.text;
-          } else {
-            if (s.routeStage !== index) {
-              s.routeStage = index;
-              s.routeNode = 0;
-              for (let node = 1; node < stage.nodes.length; node++)
-                if (distance(p, stage.nodes[node]) < distance(p, stage.nodes[s.routeNode])) s.routeNode = node;
-            }
-            // Keep the world ring on the next real destination (the pen entry).
-            // Route-node progress is navigation state; it must not drag the checkpoint ahead of the courier.
-            at = stage.nodes.at(-1)!;
-            text = stage.text;
-          }
+          if (best)
+            at = {
+              x: Math.min(stage.zone.x1 - 2, Math.max(stage.zone.x0 + 2, best.x)),
+              z: Math.min(stage.zone.z1 - 2, Math.max(stage.zone.z0 + 2, best.z)),
+            };
         }
-        Object.assign(this.mission.def.anchors['l8-route'], { x: at.x, z: at.z });
-        if (step) {
-          step.text = text;
-          step.anchor = 'l8-route';
-          step.waypoint = true;
-        }
-        this.mission.state.marker = 'l8-route';
       } else {
-        if (step) {
-          const ids = this.passengers(),
-            seats = w.entities.get(s.carId)!.vehicle!.passengers ?? [];
-          const count = ids.filter(id => seats.some(seat => seat.id === id && seat.phase === 'seated')).length;
-          const boarding = this.boarding();
-          const allAboard = count === ids.length;
-          // PO 2026-11-30: name the farthest member still away from the APC (like L3's 'Waiting for your squad').
-          const door = w.vehicles!.passengerDoor(s.carId);
-          const away = boarding
-            ? ids
-                .map(id => w.entities.get(id))
-                .filter((e): e is EntitySnapshot => !!e && e.passengerOf === undefined && distance(e.transform, door) > 12)
-                .sort((a, b) => distance(b.transform, door) - distance(a.transform, door))
-            : [];
-          const lag = away.length ? ` · ${away.length} still coming, farthest ${Math.round(distance(away[0].transform, door))} m away` : '';
-          step.text = allAboard
-            ? `Board the armored vehicle · ${count}/${ids.length} aboard`
-            : boarding
-              ? `Cover the survivors while they board · ${count}/${ids.length} aboard${lag}`
-              : 'Lead the group to the armored vehicle';
-          step.anchor = 'exit';
-          step.waypoint = !boarding || allAboard;
+        const index = l8Route.indexOf(stage);
+        if (inRect(p, stage.zone)) {
+          at = { x: (stage.zone.x0 + stage.zone.x1) / 2, z: (stage.zone.z0 + stage.zone.z1) / 2 };
+          text = stage.text;
+        } else {
+          if (s.routeStage !== index) {
+            s.routeStage = index;
+            s.routeNode = 0;
+            for (let node = 1; node < stage.nodes.length; node++)
+              if (distance(p, stage.nodes[node]) < distance(p, stage.nodes[s.routeNode])) s.routeNode = node;
+          }
+          // Keep the world ring on the next real destination (the pen entry).
+          // Route-node progress is navigation state; it must not drag the checkpoint ahead of the courier.
+          at = stage.nodes.at(-1)!;
+          text = stage.text;
         }
-        this.mission.state.marker = 'exit';
       }
+      Object.assign(this.mission.def.anchors['l8-route'], { x: at.x, z: at.z });
+      if (step) {
+        step.text = text;
+        step.anchor = 'l8-route';
+        step.waypoint = true;
+      }
+      this.mission.state.marker = 'l8-route';
+    } else {
+      if (step) {
+        const ids = this.passengers(),
+          seats = w.entities.get(s.carId)!.vehicle!.passengers ?? [];
+        const count = ids.filter(id => seats.some(seat => seat.id === id && seat.phase === 'seated')).length;
+        const boarding = this.boarding();
+        const allAboard = count === ids.length;
+        // PO 2026-11-30: name the farthest member still away from the APC (like L3's 'Waiting for your squad').
+        const door = w.vehicles!.passengerDoor(s.carId);
+        const away = boarding
+          ? ids
+              .map(id => w.entities.get(id))
+              .filter((e): e is EntitySnapshot => !!e && e.passengerOf === undefined && distance(e.transform, door) > 12)
+              .sort((a, b) => distance(b.transform, door) - distance(a.transform, door))
+          : [];
+        const lag = away.length ? ` · ${away.length} still coming, farthest ${Math.round(distance(away[0].transform, door))} m away` : '';
+        step.text = allAboard
+          ? `Board the armored vehicle · ${count}/${ids.length} aboard`
+          : boarding
+            ? `Cover the survivors while they board · ${count}/${ids.length} aboard${lag}`
+            : 'Lead the group to the armored vehicle';
+        step.anchor = 'exit';
+        step.waypoint = !boarding || allAboard;
+      }
+      this.mission.state.marker = 'exit';
     }
-    if (!this.breached) return;
-    this.escortGuards();
-    if (s.sealedAt && t % 30 === 0) this.recycleStranded();
-    if (t >= s.nextWave) {
-      // The animal arenas carry the outbreak after the first tunnel surge (PO 11-08).
-      // Four ordinary arrivals sustain the opening, without turning the zoo into another horde slaughter.
-      s.nextWave = t + 36_000;
-      for (let i = 0; i < perimeterGates.length; i++) this.releaseGate(i, 1);
-    }
+  }
+  /** Tunnel and plaza pressure: hatch bursts while protecting the group, a camping courier hunted, first-crossing cohorts and arrivals. */
+  private tunnelPressure(): void {
+    const w = this.w,
+      s = this.state,
+      ai = w.infected!,
+      t = w.tick;
     // The first time the courier crosses a region with tunnels (after the seal), a small cohort walks in from its outlets.
     const here = s.sealedAt ? this.region(w.entities.get(1)!.transform) : 0;
     // "Protect the group!" is a sustained fight: two more bursts come out of the plaza hatches at 12 s and 24 s of the 30 s hold.
@@ -1199,66 +1354,6 @@ export class LevelEightZoo {
         }
       }
     }
-    // Use the real grab window and same-ID infection timer at the public flamingo gate.
-    if (!s.animalBiteStarted && s.animalInterceptionId) {
-      const attacker = w.entities.get(s.animalInterceptionId),
-        animal = w.entities.get(s.animals[5]);
-      if (
-        attacker?.infected &&
-        !attacker.emerging &&
-        attacker.health.current > 0 &&
-        animal?.civilian &&
-        !animal.infection &&
-        distance(attacker.transform, animal.transform) <= 2.4
-      ) {
-        w.npcs!.civilians.outbreak!.grab(animal, attacker);
-        s.animalBiteStarted = true;
-      }
-    }
-    const player = w.entities.get(1)!;
-    if (!s.escapeCheckpoint && this.mission.state.steps.escape.status === 'active' && distance(player.transform, this.door()) < 12) {
-      s.escapeCheckpoint = true;
-      this.mission.checkpoint('escape-route');
-    }
-    // PO 2026-11-21: "The level is not ending. I'm standing in the final yellow circle and nothing happens." A follower that
-    // never reaches the door (guards on their own escort AI, a jammed queue) held the departure forever. Once the courier
-    // has sat in the driver's seat for 10 s, every living group member still outside climbs in.
-    if (w.vehicles!.active === s.carId && s.arenas.every(arena => arena.phase === 3) && !s.departureAt) {
-      s.driverAt ||= t;
-      if (t - s.driverAt >= 600) {
-        const seats = w.entities.get(s.carId)!.vehicle!.passengers ?? [],
-          door = w.vehicles!.passengerDoor(s.carId);
-        for (const id of this.passengers()) {
-          const e = w.entities.get(id);
-          if (!e || e.health.current <= 0 || e.infected || e.passengerOf !== undefined || seats.some(seat => seat.id === id)) continue;
-          e.transform.x = door.x;
-          e.transform.z = door.z;
-          w.vehicles!.boardPassenger(s.carId, id, 99);
-        }
-      }
-    } else if (!s.departureAt) s.driverAt = 0;
-    // PO 2026-11-30 P1 guard: boarding never stalls. When nobody has climbed in for 5 s while members are still outside, the
-    // nearest one is helped through the door (the same placement as the driver-seat fallback above), then one every 1/3 s
-    // until the group moves again on its own.
-    if (this.boarding() && !s.departureAt) {
-      s.boardingAt ??= t;
-      const since = Math.max(s.lastBoardAt ?? 0, s.boardingAt);
-      if (t - since >= 300 && t - (s.boardForcedAt ?? -1e9) >= 20) {
-        const door = w.vehicles!.passengerDoor(s.carId);
-        const outside = this.passengers()
-          .map(id => w.entities.get(id))
-          .filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && e.passengerOf === undefined)
-          .sort((a, b) => distance(a.transform, door) - distance(b.transform, door) || a.id - b.id);
-        const next = outside[0];
-        if (next) {
-          next.transform.x = door.x;
-          next.transform.z = door.z;
-          w.spatial.set(next.id, door.x, door.z);
-          if (w.vehicles!.boardPassenger(s.carId, next.id, 99)) s.boardForcedAt = t;
-        }
-      }
-    }
-    if (w.vehicles!.groupBoarded(s.carId, this.passengers()) && !s.departureAt) this.mission.setState('aboard', true);
   }
   /** Nearby civilians and guards join without a prompt; their existing ally component (and weapon) is retained. */
   private pickupNearbyResidents(): void {
@@ -1674,15 +1769,7 @@ export class LevelEightZoo {
     const waiting = routeOpen && !!stage && !!gate && (!!active || inRect(p.transform, stage.zone) || distance(p.transform, gate) <= 12);
     const ally = c.ally;
     if (!waiting || !stage || !gate) {
-      if (c.survivor!.arenaWait || ally?.arenaWait) {
-        delete c.survivor!.arenaWait;
-        if (ally?.arenaWait) {
-          delete ally.arenaWait;
-          ally.post = null;
-          ally.run = null;
-          ally.hold = false;
-        }
-      }
+      if (c.survivor!.arenaWait || ally?.arenaWait) releaseArenaWait(c);
       return null;
     }
     const outwardX = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
@@ -1915,3 +2002,15 @@ declare module '../../sim/world/types' {
 /** Test-only seam: the same LevelEightZoo typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
 export const testInternals = (target: LevelEightZoo) => target as unknown as { unjamBoarding: LevelEightZoo['unjamBoarding'] };
+
+/** A follower leaves its arena wait: the survivor and ally hold, post and run orders are released. */
+function releaseArenaWait(c: NonNullable<EntitySnapshot['civilian']>): void {
+  const ally = c.ally;
+  delete c.survivor!.arenaWait;
+  if (ally?.arenaWait) {
+    delete ally.arenaWait;
+    ally.post = null;
+    ally.run = null;
+    ally.hold = false;
+  }
+}

@@ -1,6 +1,7 @@
 import { frailLook, pedestrianLooks } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import type { CivilianActivity } from './types';
 import { sitHipHeight } from './seats';
 import { dHypot, dAtan2, dSin, dCos, dAcos, dHypot3 } from '../../core/deterministicMath';
 import { walkNpc } from './walk';
@@ -57,27 +58,7 @@ export function followSeat(world: SimWorld, e: EntitySnapshot): boolean {
     step = c.scheduleStep ?? 0,
     activity = c.schedule?.[step];
   if (!props || !activity?.seat) return false;
-  if (activity.seatProp === undefined) {
-    // Bind once to the nearest movable prop whose home pose is under the authored seat.
-    let best: (typeof props.items)[number] | undefined,
-      distance = 1.1;
-    for (const item of props.items) {
-      const d = dHypot(item.home.p[0] - activity.seat.x, item.home.p[2] - activity.seat.z);
-      if (d < distance) {
-        best = item;
-        distance = d;
-      }
-    }
-    activity.seatProp = best?.id ?? '';
-    if (best) {
-      activity.seatRel = [
-        activity.seat.x - best.home.p[0],
-        activity.seatLift === undefined ? 0 : activity.seatLift + sitHipHeight,
-        activity.seat.z - best.home.p[2],
-      ];
-      activity.seatRef = { p: [...best.home.p], q: [...best.home.q] };
-    }
-  }
+  if (activity.seatProp === undefined) bindSeatProp(props, activity);
   if (!activity.seatProp || !activity.seatRel || !activity.seatRef) return false;
   const ref = activity.seatRef;
   const item = props.items.find(i => i.id === activity.seatProp),
@@ -171,6 +152,30 @@ export function followSeat(world: SimWorld, e: EntitySnapshot): boolean {
   c.activityStarted = 0;
   c.lastTravelProgress = undefined;
   return true;
+}
+
+/** Binds a seat activity once to the nearest movable prop whose home pose is under the authored seat. */
+function bindSeatProp(props: NonNullable<SimWorld['props']>, activity: CivilianActivity): void {
+  const seat = activity.seat!;
+  // Bind once to the nearest movable prop whose home pose is under the authored seat.
+  let best: (typeof props.items)[number] | undefined,
+    distance = 1.1;
+  for (const item of props.items) {
+    const d = dHypot(item.home.p[0] - seat.x, item.home.p[2] - seat.z);
+    if (d < distance) {
+      best = item;
+      distance = d;
+    }
+  }
+  activity.seatProp = best?.id ?? '';
+  if (best) {
+    activity.seatRel = [
+      seat.x - best.home.p[0],
+      activity.seatLift === undefined ? 0 : activity.seatLift + sitHipHeight,
+      seat.z - best.home.p[2],
+    ];
+    activity.seatRef = { p: [...best.home.p], q: [...best.home.q] };
+  }
 }
 
 /** Only calm civilians own their schedule. Notice/grab/flight always take priority. */

@@ -130,36 +130,12 @@ export class LevelTwoBot {
       frame.move = { x: 0, z: 0 };
     };
     // Calm and alarm: the no-axe route leaves the optional rack untouched and boards on the dispatch call.
-    if (s.phase === 'calm') {
-      if (this.profile === 'no-axe') return frame;
-      if (w.tick < this.axeApproachAt) return frame;
-      if (!s.axe && go(a['l2-axe-rack'], 0.5, 'axe-wait')) frame.interact = true;
-      return frame;
-    }
-    if (s.phase === 'alarm') {
-      if (this.profile !== 'no-axe' && m.state.steps.axe.status === 'active') {
-        if (go(a['l2-axe-rack'], 0.5, 'axe')) frame.interact = !newbie || this.rng.next() < 0.5;
-        return frame;
-      }
-      if (go(a['l2-board'], 0.5, 'board')) frame.interact = !newbie || this.rng.next() < 0.5;
-      return frame;
-    }
+    if (s.phase === 'calm' || s.phase === 'alarm') return this.boardTruck(frame, go, newbie);
     if (s.phase === 'ride') return frame;
     const near = this.threats(p, 2.6),
       skip = newbie && this.rng.next() < 0.15;
     if (this.profile === 'idle') return frame;
-    if (this.profile === 'aggressive') {
-      // Stays within 15 m of the doors and fights everything that comes at it (and whatever it sees close by).
-      const door = a['l2-door-front'];
-      if (near[0]) {
-        strike(near[0]);
-        return frame;
-      }
-      const prey = this.threats(p, 8).find(e => dist(e.transform, door) <= 15);
-      if (prey) go(prey.transform, 1.6, `prey-${prey.id}`);
-      else go(a['l2-forecourt'], 2, 'hold');
-      return frame;
-    }
+    if (this.profile === 'aggressive') return this.holdDoors(frame, p, near, go, strike);
     // Before the doors open: stand by the forecourt, out of the crew's way.
     if (!s.doorsOpenAt) {
       go(a['l2-forecourt'], 1.5, 'forecourt');
@@ -176,17 +152,7 @@ export class LevelTwoBot {
     }
     // Use a nearby health pickup while disengaging, before the next fight.
     if (this.profile === 'complete' && player.health.current < 70) {
-      const kit = [...w.entities.iterate()]
-        .filter(
-          e =>
-            !e.hidden &&
-            e.pickup &&
-            'kind' in e.pickup &&
-            !e.pickup.collected &&
-            (e.pickup.kind === 'medkit' || e.pickup.kind === 'soda') &&
-            dist(p, e.transform) <= 16,
-        )
-        .sort((a, b) => dist(p, a.transform) - dist(p, b.transform))[0];
+      const kit = this.healingPickup(p);
       if (kit) {
         go(kit.transform, 0.1, `heal-${kit.id}`);
         return frame;
@@ -214,38 +180,9 @@ export class LevelTwoBot {
         return frame;
       }
     }
-    if (this.opening === 'alarm' && !this.alarmed && this.waypoint >= ALARM_AT) {
-      // Set the car alarm off (interact at the car), then double back while the cluster runs to it.
-      const car = a['l2-cluster-alarm'];
-      if (dist(p, car) > 2.6) {
-        this.waypoint = ALARM_AT;
-        go(car, 2.2, 'car');
-        return frame;
-      }
-      frame.interact = true;
-      this.alarmed = true;
-      this.waypoint = ALARM_AT + 1;
-      return frame;
-    }
+    if (this.opening === 'alarm' && !this.alarmed && this.waypoint >= ALARM_AT) return this.setOffAlarm(frame, p, go);
     // A jammed walker (crowd or corner) steps aside along a connected route.
-    if (jammed(this.stuck, w.tick, p, near.length > 0)) {
-      const at = this.walker.detour(w, route[this.waypoint]);
-      this.detour = at ? { ...at, until: w.tick + 180 } : null;
-    }
-    if (this.detour && (w.tick > this.detour.until || dist(p, this.detour) < 1)) {
-      this.detour = null;
-      this.walker.reset();
-    }
-    const crowd = this.threats(p, 4);
-    // Losing a fight against three or more: break away along a connected route instead of standing.
-    if (!this.detour && crowd.length >= 3 && player.health.current < 45) {
-      const at = this.walker.detour(w, route[this.waypoint], crowd[0].transform);
-      if (at) this.detour = { ...at, until: w.tick + 150 };
-    }
-    if (newbie && !crowd.length && !this.detour && this.rng.next() < 0.0015) {
-      const at = this.walker.detour(w, route[this.waypoint]);
-      if (at) this.detour = { ...at, until: w.tick + 240 };
-    }
+    this.updateDetour(p, route, near.length > 0, player.health.current, newbie);
     if (this.detour) {
       go(this.detour, 0.8, `detour-${this.detour.until}`);
       return frame;
@@ -261,6 +198,105 @@ export class LevelTwoBot {
     )
       aimStrike(target);
     go(route[this.waypoint], 0.6, `route-${this.waypoint}`);
+    return frame;
+  }
+  /** Detours: a jammed walker steps aside, a losing fight breaks away, a newbie wanders now and then; stale detours end. */
+  private updateDetour(
+    p: EntitySnapshot['transform'],
+    route: readonly { x: number; z: number }[],
+    engaged: boolean,
+    health: number,
+    newbie: boolean,
+  ): void {
+    const w = this.world;
+    if (jammed(this.stuck, w.tick, p, engaged)) {
+      const at = this.walker.detour(w, route[this.waypoint]);
+      this.detour = at ? { ...at, until: w.tick + 180 } : null;
+    }
+    if (this.detour && (w.tick > this.detour.until || dist(p, this.detour) < 1)) {
+      this.detour = null;
+      this.walker.reset();
+    }
+    const crowd = this.threats(p, 4);
+    // Losing a fight against three or more: break away along a connected route instead of standing.
+    if (!this.detour && crowd.length >= 3 && health < 45) {
+      const at = this.walker.detour(w, route[this.waypoint], crowd[0].transform);
+      if (at) this.detour = { ...at, until: w.tick + 150 };
+    }
+    if (newbie && !crowd.length && !this.detour && this.rng.next() < 0.0015) {
+      const at = this.walker.detour(w, route[this.waypoint]);
+      if (at) this.detour = { ...at, until: w.tick + 240 };
+    }
+  }
+  /** The aggressive profile stays within 15 m of the doors and fights everything that comes at it (and whatever it sees close by). */
+  private holdDoors(
+    frame: InputFrame,
+    p: EntitySnapshot['transform'],
+    near: EntitySnapshot[],
+    go: ReturnType<typeof walkTo>,
+    strike: (target: EntitySnapshot) => void,
+  ): InputFrame {
+    const a = this.world.missions!.def.anchors;
+    // Stays within 15 m of the doors and fights everything that comes at it (and whatever it sees close by).
+    const door = a['l2-door-front'];
+    if (near[0]) {
+      strike(near[0]);
+      return frame;
+    }
+    const prey = this.threats(p, 8).find(e => dist(e.transform, door) <= 15);
+    if (prey) go(prey.transform, 1.6, `prey-${prey.id}`);
+    else go(a['l2-forecourt'], 2, 'hold');
+    return frame;
+  }
+  /** Calm and alarm: the no-axe route leaves the optional rack untouched and boards on the dispatch call. */
+  private boardTruck(frame: InputFrame, go: ReturnType<typeof walkTo>, newbie: boolean): InputFrame {
+    const w = this.world,
+      m = w.missions!,
+      s = m.state.l2!,
+      a = m.def.anchors;
+    if (s.phase === 'calm') {
+      if (this.profile === 'no-axe') return frame;
+      if (w.tick < this.axeApproachAt) return frame;
+      if (!s.axe && go(a['l2-axe-rack'], 0.5, 'axe-wait')) frame.interact = true;
+      return frame;
+    }
+    {
+      if (this.profile !== 'no-axe' && m.state.steps.axe.status === 'active') {
+        if (go(a['l2-axe-rack'], 0.5, 'axe')) frame.interact = !newbie || this.rng.next() < 0.5;
+        return frame;
+      }
+      if (go(a['l2-board'], 0.5, 'board')) frame.interact = !newbie || this.rng.next() < 0.5;
+      return frame;
+    }
+  }
+  /** The nearest uncollected medkit or soda within 16 m. */
+  private healingPickup(p: EntitySnapshot['transform']) {
+    const w = this.world;
+    return [...w.entities.iterate()]
+      .filter(
+        e =>
+          !e.hidden &&
+          e.pickup &&
+          'kind' in e.pickup &&
+          !e.pickup.collected &&
+          (e.pickup.kind === 'medkit' || e.pickup.kind === 'soda') &&
+          dist(p, e.transform) <= 16,
+      )
+      .sort((a, b) => dist(p, a.transform) - dist(p, b.transform))[0];
+  }
+  /** Set the car alarm off (interact at the car), then double back while the cluster runs to it. */
+  private setOffAlarm(frame: InputFrame, p: EntitySnapshot['transform'], go: ReturnType<typeof walkTo>): InputFrame {
+    const a = this.world.missions!.def.anchors;
+    // Set the car alarm off (interact at the car), then double back while the cluster runs to it.
+    const car = a['l2-cluster-alarm'];
+    if (dist(p, car) > 2.6) {
+      this.waypoint = ALARM_AT;
+      go(car, 2.2, 'car');
+      return frame;
+    }
+    frame.interact = true;
+    this.alarmed = true;
+    this.waypoint = ALARM_AT + 1;
     return frame;
   }
 }

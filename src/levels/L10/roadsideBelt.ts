@@ -7,82 +7,101 @@ import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 /** Ground lantern in the narrow gap between R3's existing container and drum stacks. */
 export const cureBeltGroundLantern = [1740, 0.235, 62.45] as const;
 
+/** Distance from `p` to the segment a-b. */
+function segmentDistance(p: Point, a: Point, b: Point): number {
+  const dx = b[0] - a[0],
+    dz = b[1] - a[1],
+    d = dx * dx + dz * dz;
+  const t = d ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / d)) : 0;
+  return dHypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
+}
+
+/** Distance from a point to the nearest cure route lane. */
+function beltLaneDistance(roads: readonly (readonly Point[])[], x: number, z: number): number {
+  let nearest = Infinity;
+  const point: Point = [x, z];
+  for (const road of roads) for (let i = 1; i < road.length; i++) nearest = Math.min(nearest, segmentDistance(point, road[i - 1], road[i]));
+  return nearest;
+}
+
+/** A decor placement of the roadside belt with its rotated visual bounds. */
+function beltPlacement(assetId: string, x: number, z: number, yaw: number, index: number): Placement {
+  const { dimensions: d } = worldAssets[assetId],
+    c = Math.abs(dCos(yaw)),
+    s = Math.abs(dSin(yaw));
+  const hx = (d.x * c + d.z * s) / 2,
+    hz = (d.x * s + d.z * c) / 2;
+  return {
+    id: `decor-cure-belt-${index}`,
+    assetId,
+    position: [x, 0, z],
+    yaw,
+    scale: [1, 1, 1],
+    minTier: 0,
+    maxTier: 6,
+    decor: true,
+    allowRoad: false,
+    lightGroup: 'decor',
+    visualAabb: { min: [x - hx, 0, z - hz], max: [x + hx, d.y, z + hz] },
+  };
+}
+
+/** A belt piece sits on the verge band beside the lanes (closer on R6/R7), short of the arena, and clear of every placement. */
+function beltClear(
+  p: Placement,
+  roads: readonly (readonly Point[])[],
+  placements: readonly Placement[],
+  out: readonly Placement[],
+): boolean {
+  const { min: a, max: b } = p.visualAabb;
+  // The wide R1–R5 camera uses the outer verge. R6/R7 retain the normal
+  // camera: their low supplies sit closer, with every corner > 1.2 m beyond
+  // the six-metre road. The final 100 m into the arena stays clear.
+  const corridor = p.position[0] >= 2910;
+  if (
+    [
+      [a[0], a[2]],
+      [a[0], b[2]],
+      [b[0], a[2]],
+      [b[0], b[2]],
+    ].some(([x, z]) => {
+      const nearest = beltLaneDistance(roads, x, z);
+      return nearest < (corridor ? 4.2 : 6) || nearest > (corridor ? 9 : 13);
+    })
+  )
+    return false;
+  if (p.position[0] > 3900) return false;
+  return [...placements, ...out].every(q => {
+    let { min: c, max: d } = q.visualAabb;
+    // These low supplies fit below tree crowns; the authored solid is the 0.6 m trunk box.
+    if (q.assetId === 'prop.tree' || q.assetId === 'prop.street-tree') {
+      c = [q.position[0] - 0.3, 0, q.position[2] - 0.3];
+      d = [q.position[0] + 0.3, 2.2, q.position[2] + 0.3];
+    }
+    return a[0] >= d[0] + 0.3 || b[0] <= c[0] - 0.3 || a[2] >= d[2] + 0.3 || b[2] <= c[2] - 0.3;
+  });
+}
+
+/** The supply themes along the belt. */
+const beltThemes = [
+  ['prop.crates', 'decay.dropped-belongings', 'prop.traffic-cone'],
+  ['prop.crates', 'prop.folding-chair', 'decay.dropped-belongings'],
+  ['prop.crates', 'prop.pallet', 'prop.trash-bags'],
+  ['prop.crates', 'prop.sandbag-pallet', 'decay.dropped-belongings'],
+  ['prop.medical-cooler', 'prop.crates', 'decay.dropped-belongings'],
+  ['prop.folding-chair', 'prop.traffic-cone', 'prop.trash-bags'],
+  ['prop.sandbag-pallet', 'prop.medical-cooler', 'prop.traffic-cone'],
+  ['prop.pallet', 'prop.folding-chair', 'decay.dropped-belongings'],
+];
+
 /** Low, render-only evacuation supplies. The existing decor path keeps bodies/nav/encounters unchanged. */
 export function cureRoadsideBelt(placements: readonly Placement[]): Placement[] {
   const out: Placement[] = [];
   const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route)];
-  const distance = (p: Point, a: Point, b: Point) => {
-    const dx = b[0] - a[0],
-      dz = b[1] - a[1],
-      d = dx * dx + dz * dz;
-    const t = d ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / d)) : 0;
-    return dHypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
-  };
-  const laneDistance = (x: number, z: number) => {
-    let nearest = Infinity;
-    const point: Point = [x, z];
-    for (const road of roads) for (let i = 1; i < road.length; i++) nearest = Math.min(nearest, distance(point, road[i - 1], road[i]));
-    return nearest;
-  };
-  const make = (assetId: string, x: number, z: number, yaw: number, index: number): Placement => {
-    const { dimensions: d } = worldAssets[assetId],
-      c = Math.abs(dCos(yaw)),
-      s = Math.abs(dSin(yaw));
-    const hx = (d.x * c + d.z * s) / 2,
-      hz = (d.x * s + d.z * c) / 2;
-    return {
-      id: `decor-cure-belt-${index}`,
-      assetId,
-      position: [x, 0, z],
-      yaw,
-      scale: [1, 1, 1],
-      minTier: 0,
-      maxTier: 6,
-      decor: true,
-      allowRoad: false,
-      lightGroup: 'decor',
-      visualAabb: { min: [x - hx, 0, z - hz], max: [x + hx, d.y, z + hz] },
-    };
-  };
-  const clear = (p: Placement) => {
-    const { min: a, max: b } = p.visualAabb;
-    // The wide R1–R5 camera uses the outer verge. R6/R7 retain the normal
-    // camera: their low supplies sit closer, with every corner > 1.2 m beyond
-    // the six-metre road. The final 100 m into the arena stays clear.
-    const corridor = p.position[0] >= 2910;
-    if (
-      [
-        [a[0], a[2]],
-        [a[0], b[2]],
-        [b[0], a[2]],
-        [b[0], b[2]],
-      ].some(([x, z]) => {
-        const nearest = laneDistance(x, z);
-        return nearest < (corridor ? 4.2 : 6) || nearest > (corridor ? 9 : 13);
-      })
-    )
-      return false;
-    if (p.position[0] > 3900) return false;
-    return [...placements, ...out].every(q => {
-      let { min: c, max: d } = q.visualAabb;
-      // These low supplies fit below tree crowns; the authored solid is the 0.6 m trunk box.
-      if (q.assetId === 'prop.tree' || q.assetId === 'prop.street-tree') {
-        c = [q.position[0] - 0.3, 0, q.position[2] - 0.3];
-        d = [q.position[0] + 0.3, 2.2, q.position[2] + 0.3];
-      }
-      return a[0] >= d[0] + 0.3 || b[0] <= c[0] - 0.3 || a[2] >= d[2] + 0.3 || b[2] <= c[2] - 0.3;
-    });
-  };
-  const themes = [
-    ['prop.crates', 'decay.dropped-belongings', 'prop.traffic-cone'],
-    ['prop.crates', 'prop.folding-chair', 'decay.dropped-belongings'],
-    ['prop.crates', 'prop.pallet', 'prop.trash-bags'],
-    ['prop.crates', 'prop.sandbag-pallet', 'decay.dropped-belongings'],
-    ['prop.medical-cooler', 'prop.crates', 'decay.dropped-belongings'],
-    ['prop.folding-chair', 'prop.traffic-cone', 'prop.trash-bags'],
-    ['prop.sandbag-pallet', 'prop.medical-cooler', 'prop.traffic-cone'],
-    ['prop.pallet', 'prop.folding-chair', 'decay.dropped-belongings'],
-  ];
+  const laneDistance = (x: number, z: number) => beltLaneDistance(roads, x, z);
+  const make = beltPlacement;
+  const clear = (p: Placement) => beltClear(p, roads, placements, out);
+  const themes = beltThemes;
   let carry = 14,
     routeOffset = 0,
     previous = -Infinity,

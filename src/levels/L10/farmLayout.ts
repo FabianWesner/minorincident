@@ -61,6 +61,16 @@ const overlaps = (a: Placement, b: Placement, pad: number) =>
   a.visualAabb.min[2] < b.visualAabb.max[2] + pad &&
   a.visualAabb.max[2] > b.visualAabb.min[2] - pad;
 
+// No identical procession: one ruined farm, a broken paddock, a workshop, and scattered carcasses.
+const farmScenes: [number, number, string[]][] = [
+  [578, -24, ['bld.farm-barn-ruin', 'prop.farm-scarecrow', 'prop.farm-carcass']],
+  [681, 48, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.picket-fence']],
+  [789, -37, ['bld.farm-barn-ruin', 'prop.crates', 'prop.farm-scarecrow']],
+  [924, 47, ['prop.farm-carcass', 'prop.picket-fence', 'prop.farm-scarecrow']],
+  [1092, -39, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.crates']],
+  [1195, 55, ['bld.farm-barn-ruin', 'prop.picket-fence', 'prop.farm-carcass']],
+];
+
 /** Deterministic crop blocks and varied farm remnants. Every story composition survives low quality. */
 export function cureFarmDecor(placements: readonly Placement[]): Placement[] {
   const out: Placement[] = [],
@@ -91,16 +101,7 @@ export function cureFarmDecor(placements: readonly Placement[]): Placement[] {
       if (Object.values(cure.anchors).some(a => dHypot(x - a[0], z - a[1]) < 12)) continue;
       out.push(p);
     }
-  // No identical procession: one ruined farm, a broken paddock, a workshop, and scattered carcasses.
-  const scenes: [number, number, string[]][] = [
-    [578, -24, ['bld.farm-barn-ruin', 'prop.farm-scarecrow', 'prop.farm-carcass']],
-    [681, 48, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.picket-fence']],
-    [789, -37, ['bld.farm-barn-ruin', 'prop.crates', 'prop.farm-scarecrow']],
-    [924, 47, ['prop.farm-carcass', 'prop.picket-fence', 'prop.farm-scarecrow']],
-    [1092, -39, ['bld.farm-house-ruin', 'prop.farm-carcass', 'prop.crates']],
-    [1195, 55, ['bld.farm-barn-ruin', 'prop.picket-fence', 'prop.farm-carcass']],
-  ];
-  for (const [i, [x, z, assets]] of scenes.entries())
+  for (const [i, [x, z, assets]] of farmScenes.entries())
     for (const [j, asset] of assets.entries()) {
       let p = piece(
         `decor-cure-farm-${i}-${j}`,

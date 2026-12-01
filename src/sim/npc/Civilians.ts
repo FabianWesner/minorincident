@@ -50,22 +50,7 @@ export class Civilians {
     return range[0] + Math.floor(draw(agentOf(e)) * (range[1] - range[0] + 1));
   }
   /** Scripted alarm initialization can hand admission to its synchronous final-placement owner. */
-  spawn(
-    role: string,
-    position: Point,
-    options: {
-      ambient?: boolean;
-      child?: boolean;
-      pet?: 'dog' | 'cat';
-      zooAnimal?: ZooSpecies;
-      owner?: number;
-      waypoints?: Point[];
-      model?: string;
-      schedule?: CivilianActivity[];
-      panicReaction?: 'flee' | 'freeze';
-    } = {},
-    admit = true,
-  ): number {
+  spawn(role: string, position: Point, options: CivilianSpawnOptions = {}, admit = true): number {
     const def = civilianRoles.find(d => d.role === role) ?? civilianRoles[0];
     const nav = this.world.infected!.nav;
     const animal = options.zooAnimal ? infectedDef(`infected.${options.zooAnimal}`) : undefined;
@@ -80,7 +65,51 @@ export class Civilians {
     ];
     if (!waypoints.length || !waypoints.every(p => Number.isFinite(p.x) && Number.isFinite(p.z) && nav.cell(p.x, p.z) >= 0))
       throw new RangeError('Invalid civilian routine');
-    const civilian: Civilian = {
+    const civilian = this.civilianRecord(def, position, options, waypoints, animal);
+    const e = this.world.entities.create({
+      kind: animal || options.pet ? 'pet' : 'civilian',
+      archetype: animal ? `animal.${options.zooAnimal}` : options.child ? 'npc.child' : `npc.${role}`,
+      faction: 'civilian',
+      transform: { ...position, y: 0.7, yaw: 0 },
+      health: { current: 100, max: 100 },
+      civilian,
+      combat: {
+        radius: animal?.radius ?? 0.35,
+        armor: 0,
+        shield: false,
+        staggerUntil: 0,
+        attacking: false,
+        damageMultiplier: 1,
+        statuses: [],
+      },
+    });
+    this.world.entities.agentKeys.assign(e, animal || options.pet ? 'animal' : 'civilian', this.world.seed);
+    if (animal) civilian.panic = { walkSpeed: 1, fleeSpeed: 2, startleTicks: 30, refuge: null, target: null, repickAt: 0, noticed: -1 };
+    if (options.pet === 'dog') {
+      civilian.model = dogModel(this.world.seed, lookOf(e), false);
+      civilian.variant = civilian.model.replace(/^amb\./, 'inf.');
+    }
+    this.world.spatial.set(e.id, position.x, position.z);
+    if (admit) this.world.solids.admit(e, 'civilian.spawn');
+    // A morning sitter is already at its clear approach when the level opens.
+    // Begin in the settled seat pose instead of standing through the initial
+    // routine pause (including the mission's paused introductory frame).
+    const first = civilian.schedule?.[0];
+    if (first?.activity === 'sit' && first.seat && dHypot(e.transform.x - first.target.x, e.transform.z - first.target.z) < 0.75) {
+      civilian.activityStarted = this.world.tick - 36;
+      civilian.activityUntil = this.world.tick + Math.max(1, first.ticks);
+    }
+    return e.id;
+  }
+  /** The fresh civilian component of `spawn`: model and variant by role, pet or zoo animal, routine and schedule. */
+  private civilianRecord(
+    def: (typeof civilianRoles)[number],
+    position: Point,
+    options: CivilianSpawnOptions,
+    waypoints: Point[],
+    animal: ReturnType<typeof infectedDef> | undefined,
+  ): Civilian {
+    return {
       zooAnimal: options.zooAnimal,
       state: 'calm',
       ambient: options.ambient ?? false,
@@ -119,40 +148,6 @@ export class Civilians {
       gore: false,
       knockedUntil: 0,
     };
-    const e = this.world.entities.create({
-      kind: animal || options.pet ? 'pet' : 'civilian',
-      archetype: animal ? `animal.${options.zooAnimal}` : options.child ? 'npc.child' : `npc.${role}`,
-      faction: 'civilian',
-      transform: { ...position, y: 0.7, yaw: 0 },
-      health: { current: 100, max: 100 },
-      civilian,
-      combat: {
-        radius: animal?.radius ?? 0.35,
-        armor: 0,
-        shield: false,
-        staggerUntil: 0,
-        attacking: false,
-        damageMultiplier: 1,
-        statuses: [],
-      },
-    });
-    this.world.entities.agentKeys.assign(e, animal || options.pet ? 'animal' : 'civilian', this.world.seed);
-    if (animal) civilian.panic = { walkSpeed: 1, fleeSpeed: 2, startleTicks: 30, refuge: null, target: null, repickAt: 0, noticed: -1 };
-    if (options.pet === 'dog') {
-      civilian.model = dogModel(this.world.seed, lookOf(e), false);
-      civilian.variant = civilian.model.replace(/^amb\./, 'inf.');
-    }
-    this.world.spatial.set(e.id, position.x, position.z);
-    if (admit) this.world.solids.admit(e, 'civilian.spawn');
-    // A morning sitter is already at its clear approach when the level opens.
-    // Begin in the settled seat pose instead of standing through the initial
-    // routine pause (including the mission's paused introductory frame).
-    const first = civilian.schedule?.[0];
-    if (first?.activity === 'sit' && first.seat && dHypot(e.transform.x - first.target.x, e.transform.z - first.target.z) < 0.75) {
-      civilian.activityStarted = this.world.tick - 36;
-      civilian.activityUntil = this.world.tick + Math.max(1, first.ticks);
-    }
-    return e.id;
   }
   state(e: EntitySnapshot, state: CivilianState, duration = 0): void {
     const c = e.civilian!;
@@ -319,77 +314,7 @@ export class Civilians {
         this.state(e, c.annoyedFrom ?? 'calm');
         delete c.annoyedFrom;
       }
-      if (c.state === 'grabbed') {
-        const attacker = this.world.entities.get(c.attacker);
-        if (
-          worldFlag(this.world, 'hostilesCalmed') ||
-          !attacker ||
-          attacker.health.current <= 0 ||
-          !combatHeightReachable(attacker, e) ||
-          attacker.combat!.staggerUntil > tick ||
-          dHypot(attacker.transform.x - e.transform.x, attacker.transform.z - e.transform.z) > 1.8
-        ) {
-          this.state(e, 'flee');
-          c.dangerUntil = tick + 120;
-          this.world.events.emit({ type: 'civilian.saved', tick, id: e.id });
-          this.world.missions?.civilianSaved(e.id);
-        } else if (tick >= c.until) this.state(e, 'bitten', this.duration(e, c.outbreak ? [30, 42] : npcs.staggerTicks));
-      } else if (c.state === 'bitten') {
-        if (tick >= c.until) this.down(e);
-      } else if (c.state === 'down') {
-        const glowing = tick >= c.until - Math.min(npcs.eyesTicks, c.downTicks);
-        if (glowing && !c.eyesGlow) this.world.events.emit({ type: 'civilian.eyes', tick, id: e.id });
-        c.eyesGlow = glowing;
-        c.veins = Math.min(1, (tick - c.entered) / c.downTicks);
-        if (
-          tick >= c.until &&
-          ai.pool.length > 0 &&
-          ai.population.living + this.risingCount() < ai.population.cap &&
-          this.turns + this.risingCount(true) < this.table.turnChainLimit
-        ) {
-          this.state(e, 'rising', npcs.risingTicks);
-          if (c.outbreak) {
-            // Handoff while both authored silhouettes lie low; the newborn owns the rise.
-            c.risingInfectedId = ai.spawn('infected.runner', e.transform, {
-              variant: c.variant,
-              yaw: e.transform.yaw,
-              state: 'migration',
-              perched: false,
-            });
-            const newborn = this.world.entities.get(c.risingInfectedId)!;
-            if (c.schedule && c.pet !== 'dog') newborn.infected!.model = c.model;
-            newborn.infectionRise = { started: tick, until: c.until };
-            newborn.combat!.damageMultiplier = 0.2;
-            e.hidden = true;
-            this.world.spatial.delete(e.id);
-          }
-        }
-      } else if (c.state === 'rising' && tick >= c.until) {
-        if (c.risingInfectedId || (ai.pool.length > 0 && ai.population.living < ai.population.cap)) {
-          const infectedId =
-            c.risingInfectedId ??
-            ai.spawn(c.pet ? `infected.${c.pet}` : 'infected.runner', e.transform, { variant: c.variant, state: 'chase', perched: false });
-          const newborn = this.world.entities.get(infectedId)!;
-          if (c.schedule && c.pet !== 'dog') newborn.infected!.model = c.model;
-          delete newborn.infectionRise;
-          newborn.infected!.state = 'chase';
-          delete c.risingInfectedId;
-          this.turns++;
-          this.state(e, 'infected');
-          e.hidden = true;
-          this.world.spatial.delete(e.id);
-          this.world.events.emit({
-            type: 'civilian.turned',
-            tick,
-            id: e.id,
-            infectedId,
-            variant: c.variant,
-            position: { x: e.transform.x, z: e.transform.z },
-          });
-        } else {
-          this.state(e, 'down', 1);
-        }
-      }
+      this.advanceInfection(e, c, tick);
       if (defendHuman(this.world, e)) continue;
       if (c.state === 'alarmed') {
         const yaw = -dAtan2(c.threat.z - e.transform.z, c.threat.x - e.transform.x);
@@ -408,42 +333,7 @@ export class Civilians {
         } else this.state(e, 'flee');
       }
       if (tick < c.knockedUntil || immobileStates.has(c.state)) continue;
-      if (c.state === 'flee' || c.state === 'bitten') {
-        let dx = e.transform.x - c.threat.x,
-          dz = e.transform.z - c.threat.z,
-          distance = dHypot(dx, dz);
-        if (!distance) {
-          dx = sideOf(keyed(e));
-          dz = 0.3;
-          distance = dHypot(dx, dz);
-        }
-        const speed = c.state === 'bitten' ? 0.6 : c.outbreak ? 2.8 : npcs.fleeSpeed;
-        const targetCell = ai.nav.nearestCell(e.transform.x + (dx / distance) * 5, e.transform.z + (dz / distance) * 5);
-        const moved =
-          targetCell >= 0 && walkNpc(this.world, e, { x: ai.nav.x(targetCell), z: ai.nav.z(targetCell) }, speed, c, 0.2) !== 'no-route';
-        // Ambient people cornered against a fence (flee cell beyond it, no route) hide instead of re-planning every tick.
-        if (c.state === 'flee' && (distance > 25 || (!moved && !c.outbreak))) this.state(e, 'hide');
-      } else if (c.state === 'calm' && c.schedule) {
-        followSeat(this.world, e);
-        updateRoutine(this.world, e);
-      } else if (c.state === 'calm' && tick >= c.pauseUntil) {
-        const owner = c.owner ? this.world.entities.get(c.owner) : undefined;
-        let target: Point | undefined = c.owner ? owner?.transform : c.waypoints[c.waypoint];
-        const dogWalker = c.pet && owner?.civilian?.panic;
-        if (dogWalker) {
-          // Following the owner's centre can leave a dog stopped ahead, body-blocking the walker forever.
-          // Stay beside and behind the owner; the lateral gap clears their existing body circles.
-          const p = owner!.transform,
-            cell = ai.nav.nearestCell(p.x - dCos(p.yaw) * 1.4 + dSin(p.yaw) * 0.95, p.z + dSin(p.yaw) * 1.4 + dCos(p.yaw) * 0.95, 0.35);
-          if (cell >= 0) target = { x: ai.nav.x(cell), z: ai.nav.z(cell) };
-        }
-        const speed = dogWalker ? Math.max(npcs.routineSpeed, dogWalker.walkSpeed + 0.4) : c.routine === 'jog' ? 2.5 : npcs.routineSpeed;
-        if (target) walkNpc(this.world, e, target, speed, c, dogWalker ? 0.25 : c.owner ? 1 : 0.15);
-        if (!c.owner && target && dHypot(e.transform.x - target.x, e.transform.z - target.z) < 0.2) {
-          c.waypoint = (c.waypoint + 1) % c.waypoints.length;
-          c.pauseUntil = tick + this.duration(e, c.routine === 'chat' || c.routine === 'bus-stop' ? [120, 240] : [45, 120]);
-        }
-      }
+      this.moveCivilian(e, c, tick);
       if (!e.hidden) this.world.spatial.set(e.id, e.transform.x, e.transform.z);
       // Systemic grabs share E07's archetype chance; retry at 2 Hz, not every tick.
       if (!e.hidden && (!c.pet || !c.owner) && onBeat(keyed(e), tick, 30) && grabStates.has(c.state)) {
@@ -459,6 +349,121 @@ export class Civilians {
       }
     }
   }
+  /** The infection chain of a held or bitten civilian: saved or bitten, down (eyes glow), rising, turned. */
+  private advanceInfection(e: EntitySnapshot, c: Civilian, tick: number): void {
+    const ai = this.world.infected!;
+    if (c.state === 'grabbed') {
+      const attacker = this.world.entities.get(c.attacker);
+      if (
+        worldFlag(this.world, 'hostilesCalmed') ||
+        !attacker ||
+        attacker.health.current <= 0 ||
+        !combatHeightReachable(attacker, e) ||
+        attacker.combat!.staggerUntil > tick ||
+        dHypot(attacker.transform.x - e.transform.x, attacker.transform.z - e.transform.z) > 1.8
+      ) {
+        this.state(e, 'flee');
+        c.dangerUntil = tick + 120;
+        this.world.events.emit({ type: 'civilian.saved', tick, id: e.id });
+        this.world.missions?.civilianSaved(e.id);
+      } else if (tick >= c.until) this.state(e, 'bitten', this.duration(e, c.outbreak ? [30, 42] : npcs.staggerTicks));
+    } else if (c.state === 'bitten') {
+      if (tick >= c.until) this.down(e);
+    } else if (c.state === 'down') {
+      const glowing = tick >= c.until - Math.min(npcs.eyesTicks, c.downTicks);
+      if (glowing && !c.eyesGlow) this.world.events.emit({ type: 'civilian.eyes', tick, id: e.id });
+      c.eyesGlow = glowing;
+      c.veins = Math.min(1, (tick - c.entered) / c.downTicks);
+      if (
+        tick >= c.until &&
+        ai.pool.length > 0 &&
+        ai.population.living + this.risingCount() < ai.population.cap &&
+        this.turns + this.risingCount(true) < this.table.turnChainLimit
+      ) {
+        this.state(e, 'rising', npcs.risingTicks);
+        if (c.outbreak) {
+          // Handoff while both authored silhouettes lie low; the newborn owns the rise.
+          c.risingInfectedId = ai.spawn('infected.runner', e.transform, {
+            variant: c.variant,
+            yaw: e.transform.yaw,
+            state: 'migration',
+            perched: false,
+          });
+          const newborn = this.world.entities.get(c.risingInfectedId)!;
+          if (c.schedule && c.pet !== 'dog') newborn.infected!.model = c.model;
+          newborn.infectionRise = { started: tick, until: c.until };
+          newborn.combat!.damageMultiplier = 0.2;
+          e.hidden = true;
+          this.world.spatial.delete(e.id);
+        }
+      }
+    } else if (c.state === 'rising' && tick >= c.until) {
+      if (c.risingInfectedId || (ai.pool.length > 0 && ai.population.living < ai.population.cap)) {
+        const infectedId =
+          c.risingInfectedId ??
+          ai.spawn(c.pet ? `infected.${c.pet}` : 'infected.runner', e.transform, { variant: c.variant, state: 'chase', perched: false });
+        const newborn = this.world.entities.get(infectedId)!;
+        if (c.schedule && c.pet !== 'dog') newborn.infected!.model = c.model;
+        delete newborn.infectionRise;
+        newborn.infected!.state = 'chase';
+        delete c.risingInfectedId;
+        this.turns++;
+        this.state(e, 'infected');
+        e.hidden = true;
+        this.world.spatial.delete(e.id);
+        this.world.events.emit({
+          type: 'civilian.turned',
+          tick,
+          id: e.id,
+          infectedId,
+          variant: c.variant,
+          position: { x: e.transform.x, z: e.transform.z },
+        });
+      } else {
+        this.state(e, 'down', 1);
+      }
+    }
+  }
+  /** Fleeing away from the threat (hiding when cornered), the morning routine, or the calm waypoint/dog-walk routine. */
+  private moveCivilian(e: EntitySnapshot, c: Civilian, tick: number): void {
+    const ai = this.world.infected!;
+    if (c.state === 'flee' || c.state === 'bitten') {
+      let dx = e.transform.x - c.threat.x,
+        dz = e.transform.z - c.threat.z,
+        distance = dHypot(dx, dz);
+      if (!distance) {
+        dx = sideOf(keyed(e));
+        dz = 0.3;
+        distance = dHypot(dx, dz);
+      }
+      const speed = c.state === 'bitten' ? 0.6 : c.outbreak ? 2.8 : npcs.fleeSpeed;
+      const targetCell = ai.nav.nearestCell(e.transform.x + (dx / distance) * 5, e.transform.z + (dz / distance) * 5);
+      const moved =
+        targetCell >= 0 && walkNpc(this.world, e, { x: ai.nav.x(targetCell), z: ai.nav.z(targetCell) }, speed, c, 0.2) !== 'no-route';
+      // Ambient people cornered against a fence (flee cell beyond it, no route) hide instead of re-planning every tick.
+      if (c.state === 'flee' && (distance > 25 || (!moved && !c.outbreak))) this.state(e, 'hide');
+    } else if (c.state === 'calm' && c.schedule) {
+      followSeat(this.world, e);
+      updateRoutine(this.world, e);
+    } else if (c.state === 'calm' && tick >= c.pauseUntil) {
+      const owner = c.owner ? this.world.entities.get(c.owner) : undefined;
+      let target: Point | undefined = c.owner ? owner?.transform : c.waypoints[c.waypoint];
+      const dogWalker = c.pet && owner?.civilian?.panic;
+      if (dogWalker) {
+        // Following the owner's centre can leave a dog stopped ahead, body-blocking the walker forever.
+        // Stay beside and behind the owner; the lateral gap clears their existing body circles.
+        const p = owner!.transform,
+          cell = ai.nav.nearestCell(p.x - dCos(p.yaw) * 1.4 + dSin(p.yaw) * 0.95, p.z + dSin(p.yaw) * 1.4 + dCos(p.yaw) * 0.95, 0.35);
+        if (cell >= 0) target = { x: ai.nav.x(cell), z: ai.nav.z(cell) };
+      }
+      const speed = dogWalker ? Math.max(npcs.routineSpeed, dogWalker.walkSpeed + 0.4) : c.routine === 'jog' ? 2.5 : npcs.routineSpeed;
+      if (target) walkNpc(this.world, e, target, speed, c, dogWalker ? 0.25 : c.owner ? 1 : 0.15);
+      if (!c.owner && target && dHypot(e.transform.x - target.x, e.transform.z - target.z) < 0.2) {
+        c.waypoint = (c.waypoint + 1) % c.waypoints.length;
+        c.pauseUntil = tick + this.duration(e, c.routine === 'chat' || c.routine === 'bus-stop' ? [120, 240] : [45, 120]);
+      }
+    }
+  }
   private risingCount(includeSpawned = false): number {
     let count = 0;
     for (const e of this.world.entities.iterate())
@@ -466,3 +471,16 @@ export class Civilians {
     return count;
   }
 }
+
+/** Options of `Civilians.spawn`. */
+type CivilianSpawnOptions = {
+  ambient?: boolean;
+  child?: boolean;
+  pet?: 'dog' | 'cat';
+  zooAnimal?: ZooSpecies;
+  owner?: number;
+  waypoints?: Point[];
+  model?: string;
+  schedule?: CivilianActivity[];
+  panicReaction?: 'flee' | 'freeze';
+};

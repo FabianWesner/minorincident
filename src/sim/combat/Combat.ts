@@ -431,78 +431,14 @@ export class Combat {
   private readonly resolve = (attack: Attack): void => {
     const source = this.world.entities.get(attack.sourceId)!,
       def = attack.def;
-    if (def.category === 'ranged' && source.id === 1 && this.world.hooks.courierMode?.(this.world, 'hatch')) {
-      // Like the deck gun, an elevated hatch aims down at the first visible
-      // body on its bearing. A horizontal round passes over ground enemies.
-      const muzzle = { ...source.transform, y: source.transform.y + 0.45 };
-      let nearest = def.range + 1;
-      attack.aim.y = 0;
-      for (const id of this.query.nearby(muzzle, def.range)) {
-        const candidate = this.world.entities.get(id);
-        if (!candidate?.infected || candidate.health.current <= 0 || candidate.hidden || candidate.infected.hidden) continue;
-        const dx = candidate.transform.x - muzzle.x,
-          dz = candidate.transform.z - muzzle.z;
-        const along = dx * attack.aim.x + dz * attack.aim.z,
-          cross = Math.abs(dx * attack.aim.z - dz * attack.aim.x);
-        if (along <= 0 || along >= nearest || cross > (candidate.combat?.radius ?? 0.4) + 0.15) continue;
-        const centre = { ...candidate.transform, y: candidate.transform.y + 0.45 };
-        if (!this.query.visible(muzzle, centre, id)) continue;
-        nearest = along;
-        attack.aim.y = (centre.y - muzzle.y) / Math.max(0.1, along);
-      }
-    }
+    if (def.category === 'ranged' && source.id === 1 && this.world.hooks.courierMode?.(this.world, 'hatch')) this.hatchAim(attack, def);
     if (def.category === 'ranged') this.attackEvent(attack);
     if (def.effect && def.category === 'ability') {
       this.effects.create(attack, source.transform);
       return;
     }
-    if (def.category === 'throwable' || def.projectile) {
-      if (def.rocket) {
-        // Pointer aim supplies a world point; direction-only devices keep the
-        // catalog range. Never turn a ground click into a flat max-range ray.
-        const target = attack.target === undefined ? undefined : this.world.entities.get(attack.target);
-        const point = target?.health.current ? target.transform : attack.aimPoint;
-        const dx = point ? point.x - source.transform.x : attack.aim.x * def.range;
-        const dz = point ? point.z - source.transform.z : attack.aim.z * def.range;
-        const x = source.transform.x + dx,
-          z = source.transform.z + dz;
-        const y = target?.health.current ? target.transform.y : (this.world.districts?.pavingHeight(x, z) ?? 0);
-        this.projectiles.push({
-          attack,
-          x: source.transform.x,
-          y: source.transform.y + 0.45,
-          z: source.transform.z,
-          from: { x: source.transform.x, z: source.transform.z },
-          destination: { x, y, z },
-          landing: null,
-          flightTicks: 0,
-          travelled: 0,
-          landed: false,
-        });
-        return;
-      }
-      let landing: Vec2 | null = null;
-      if (def.category === 'throwable') {
-        const dx = attack.aimPoint ? attack.aimPoint.x - source.transform.x : attack.aim.x * def.range;
-        const dz = attack.aimPoint ? attack.aimPoint.z - source.transform.z : attack.aim.z * def.range;
-        const distance = dHypot(dx, dz),
-          scale = distance > def.range ? def.range / distance : 1;
-        landing = { x: source.transform.x + dx * scale, z: source.transform.z + dz * scale };
-      }
-      this.projectiles.push({
-        attack,
-        x: source.transform.x,
-        y: def.category === 'ranged' ? source.transform.y + 0.45 : 0.7,
-        z: source.transform.z,
-        from: { x: source.transform.x, z: source.transform.z },
-        landing,
-        flightTicks: landing
-          ? Math.max(1, actionTicks(dHypot(landing.x - source.transform.x, landing.z - source.transform.z) / (def.projectile?.speed ?? 12)))
-          : 0,
-        travelled: 0,
-        landed: false,
-      });
-    } else if (def.splash) this.splash(attack, source.transform);
+    if (def.category === 'throwable' || def.projectile) this.launch(attack, source, def);
+    else if (def.splash) this.splash(attack, source.transform);
     else if (attack.style === 'roundhouse') this.sweep(attack, source);
     else if (def.category === 'melee' || def.category === 'ability') {
       this.environment(attack, { ...source.transform, y: source.transform.y + 0.3 }, attack.aim, def.range);
@@ -517,66 +453,142 @@ export class Combat {
         attack.target,
       ))
         this.hit(attack, target, source.transform, 'melee');
-    } else if (def.stream) {
-      const origin = { ...source.transform, y: source.transform.y + 0.45 };
-      const streamRange = attack.aimPoint
-        ? Math.max(2, Math.min(def.range, dHypot(attack.aimPoint.x - source.transform.x, attack.aimPoint.z - source.transform.z)))
-        : def.range;
-      const halfCone = dCos((def.spread * Math.PI) / 360);
-      // Heat fills the cone: each exposed infected receives the full stream tick,
-      // independently of other bodies. Walls and destructibles still stop it.
-      for (const id of [...this.query.nearby(origin, streamRange)]) {
-        const target = this.world.entities.get(id);
-        if (!target || target.faction !== 'infected' || target.health.current <= 0 || target.hidden) continue;
-        const dx = target.transform.x - origin.x,
-          dz = target.transform.z - origin.z,
-          distance = dHypot(dx, dz);
-        if (distance > streamRange || (distance > 1e-6 && (dx * attack.aim.x + dz * attack.aim.z) / distance < halfCone)) continue;
-        const direction = { x: dx / distance, y: 0, z: dz / distance };
-        if (
-          !this.query.visible(origin, target.transform, target.id) ||
-          (this.world.destruction?.trace(origin, direction, distance)?.distance ?? distance) < distance - 0.05
-        )
-          continue;
-        this.hit(attack, target, source.transform, 'bullet');
-      }
-      const cover = this.world.destruction?.trace(origin, { ...attack.aim, y: 0 }, streamRange)?.distance ?? streamRange;
-      const distance = Math.max(0, Math.min(cover, this.query.clearDistance(origin, attack.aim, streamRange)) - 0.08);
-      // Heat touches ground along the clipped stream, not just its endpoint.
-      this.world.hazards?.ignitePatch({ x: origin.x + attack.aim.x * distance, z: origin.z + attack.aim.z * distance }, 0.65, 5);
-      for (let along = 1; along < distance; along += 2)
-        this.world.hazards?.ignitePatch({ x: origin.x + attack.aim.x * along, z: origin.z + attack.aim.z * along }, 0.65, 5);
-    } else if ((def.pellets ?? 1) > 1) {
-      this.pelletHits.clear();
-      const count = def.pellets!,
-        angle = dAtan2(attack.aim.z, attack.aim.x);
-      for (let i = 0; i < count; i++) {
-        const direction = angle + ((i / (count - 1) - 0.5) * def.spread * Math.PI) / 180;
-        this.pelletDirection.x = dCos(direction);
-        this.pelletDirection.y = attack.aim.y ?? 0;
-        this.pelletDirection.z = dSin(direction);
-        const target = this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, this.pelletDirection, def.range);
-        const blocked = this.environment(
-          attack,
-          { ...source.transform, y: source.transform.y + 0.45 },
-          this.pelletDirection,
-          def.range,
-          target,
-          1 / count,
-        );
-        if (target && !blocked) this.pelletHits.set(target, (this.pelletHits.get(target) ?? 0) + 1);
-      }
-      const centreTarget = def.pointBlank
-        ? this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, attack.aim, def.range)
-        : undefined;
-      for (const [target, hits] of this.pelletHits)
-        this.hit(attack, target, source.transform, 'bullet', hits / count, undefined, target === centreTarget);
-    } else {
+    } else if (def.stream) this.stream(attack, source, def);
+    else if ((def.pellets ?? 1) > 1) this.pellets(attack, source, def);
+    else {
       const target = this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, attack.aim, def.range);
       const blocked = this.environment(attack, { ...source.transform, y: source.transform.y + 0.45 }, attack.aim, def.range, target);
       if (target && !blocked) this.hit(attack, target, source.transform, 'bullet');
     }
   };
+  /** An elevated hatch aims down at the first visible body on its bearing (like the deck gun). */
+  private hatchAim(attack: Attack, def: Attack['def']): void {
+    const source = this.world.entities.get(attack.sourceId)!;
+    // Like the deck gun, an elevated hatch aims down at the first visible
+    // body on its bearing. A horizontal round passes over ground enemies.
+    const muzzle = { ...source.transform, y: source.transform.y + 0.45 };
+    let nearest = def.range + 1;
+    attack.aim.y = 0;
+    for (const id of this.query.nearby(muzzle, def.range)) {
+      const candidate = this.world.entities.get(id);
+      if (!candidate?.infected || candidate.health.current <= 0 || candidate.hidden || candidate.infected.hidden) continue;
+      const dx = candidate.transform.x - muzzle.x,
+        dz = candidate.transform.z - muzzle.z;
+      const along = dx * attack.aim.x + dz * attack.aim.z,
+        cross = Math.abs(dx * attack.aim.z - dz * attack.aim.x);
+      if (along <= 0 || along >= nearest || cross > (candidate.combat?.radius ?? 0.4) + 0.15) continue;
+      const centre = { ...candidate.transform, y: candidate.transform.y + 0.45 };
+      if (!this.query.visible(muzzle, centre, id)) continue;
+      nearest = along;
+      attack.aim.y = (centre.y - muzzle.y) / Math.max(0.1, along);
+    }
+  }
+  /** Launches a rocket (toward its target or aim point) or a projectile/throwable (with its landing point). */
+  private launch(attack: Attack, source: EntitySnapshot, def: Attack['def']): void {
+    if (def.rocket) {
+      // Pointer aim supplies a world point; direction-only devices keep the
+      // catalog range. Never turn a ground click into a flat max-range ray.
+      const target = attack.target === undefined ? undefined : this.world.entities.get(attack.target);
+      const point = target?.health.current ? target.transform : attack.aimPoint;
+      const dx = point ? point.x - source.transform.x : attack.aim.x * def.range;
+      const dz = point ? point.z - source.transform.z : attack.aim.z * def.range;
+      const x = source.transform.x + dx,
+        z = source.transform.z + dz;
+      const y = target?.health.current ? target.transform.y : (this.world.districts?.pavingHeight(x, z) ?? 0);
+      this.projectiles.push({
+        attack,
+        x: source.transform.x,
+        y: source.transform.y + 0.45,
+        z: source.transform.z,
+        from: { x: source.transform.x, z: source.transform.z },
+        destination: { x, y, z },
+        landing: null,
+        flightTicks: 0,
+        travelled: 0,
+        landed: false,
+      });
+      return;
+    }
+    let landing: Vec2 | null = null;
+    if (def.category === 'throwable') {
+      const dx = attack.aimPoint ? attack.aimPoint.x - source.transform.x : attack.aim.x * def.range;
+      const dz = attack.aimPoint ? attack.aimPoint.z - source.transform.z : attack.aim.z * def.range;
+      const distance = dHypot(dx, dz),
+        scale = distance > def.range ? def.range / distance : 1;
+      landing = { x: source.transform.x + dx * scale, z: source.transform.z + dz * scale };
+    }
+    this.projectiles.push({
+      attack,
+      x: source.transform.x,
+      y: def.category === 'ranged' ? source.transform.y + 0.45 : 0.7,
+      z: source.transform.z,
+      from: { x: source.transform.x, z: source.transform.z },
+      landing,
+      flightTicks: landing
+        ? Math.max(1, actionTicks(dHypot(landing.x - source.transform.x, landing.z - source.transform.z) / (def.projectile?.speed ?? 12)))
+        : 0,
+      travelled: 0,
+      landed: false,
+    });
+  }
+  /** A stream (flamethrower) heats every exposed infected in its cone and ignites the ground along it. */
+  private stream(attack: Attack, source: EntitySnapshot, def: Attack['def']): void {
+    const origin = { ...source.transform, y: source.transform.y + 0.45 };
+    const streamRange = attack.aimPoint
+      ? Math.max(2, Math.min(def.range, dHypot(attack.aimPoint.x - source.transform.x, attack.aimPoint.z - source.transform.z)))
+      : def.range;
+    const halfCone = dCos((def.spread * Math.PI) / 360);
+    // Heat fills the cone: each exposed infected receives the full stream tick,
+    // independently of other bodies. Walls and destructibles still stop it.
+    for (const id of [...this.query.nearby(origin, streamRange)]) {
+      const target = this.world.entities.get(id);
+      if (!target || target.faction !== 'infected' || target.health.current <= 0 || target.hidden) continue;
+      const dx = target.transform.x - origin.x,
+        dz = target.transform.z - origin.z,
+        distance = dHypot(dx, dz);
+      if (distance > streamRange || (distance > 1e-6 && (dx * attack.aim.x + dz * attack.aim.z) / distance < halfCone)) continue;
+      const direction = { x: dx / distance, y: 0, z: dz / distance };
+      if (
+        !this.query.visible(origin, target.transform, target.id) ||
+        (this.world.destruction?.trace(origin, direction, distance)?.distance ?? distance) < distance - 0.05
+      )
+        continue;
+      this.hit(attack, target, source.transform, 'bullet');
+    }
+    const cover = this.world.destruction?.trace(origin, { ...attack.aim, y: 0 }, streamRange)?.distance ?? streamRange;
+    const distance = Math.max(0, Math.min(cover, this.query.clearDistance(origin, attack.aim, streamRange)) - 0.08);
+    // Heat touches ground along the clipped stream, not just its endpoint.
+    this.world.hazards?.ignitePatch({ x: origin.x + attack.aim.x * distance, z: origin.z + attack.aim.z * distance }, 0.65, 5);
+    for (let along = 1; along < distance; along += 2)
+      this.world.hazards?.ignitePatch({ x: origin.x + attack.aim.x * along, z: origin.z + attack.aim.z * along }, 0.65, 5);
+  }
+  /** Pellet spread: each target is hit once with its share of the pellets that reached it. */
+  private pellets(attack: Attack, source: EntitySnapshot, def: Attack['def']): void {
+    this.pelletHits.clear();
+    const count = def.pellets!,
+      angle = dAtan2(attack.aim.z, attack.aim.x);
+    for (let i = 0; i < count; i++) {
+      const direction = angle + ((i / (count - 1) - 0.5) * def.spread * Math.PI) / 180;
+      this.pelletDirection.x = dCos(direction);
+      this.pelletDirection.y = attack.aim.y ?? 0;
+      this.pelletDirection.z = dSin(direction);
+      const target = this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, this.pelletDirection, def.range);
+      const blocked = this.environment(
+        attack,
+        { ...source.transform, y: source.transform.y + 0.45 },
+        this.pelletDirection,
+        def.range,
+        target,
+        1 / count,
+      );
+      if (target && !blocked) this.pelletHits.set(target, (this.pelletHits.get(target) ?? 0) + 1);
+    }
+    const centreTarget = def.pointBlank
+      ? this.query.ray(source.id, { ...source.transform, y: source.transform.y + 0.45 }, attack.aim, def.range)
+      : undefined;
+    for (const [target, hits] of this.pelletHits)
+      this.hit(attack, target, source.transform, 'bullet', hits / count, undefined, target === centreTarget);
+  }
   /** Roundhouse: the bat turns a full circle over the active window (the facing yaw grows from the aim, so the
    * sim angle atan2(z, x) falls); each infected in the radius is struck on the tick the sweep passes it. */
   private sweep(attack: Attack, source: EntitySnapshot): void {
@@ -608,140 +620,150 @@ export class Combat {
       const p = this.projectiles[i],
         def = p.attack.def,
         age = this.world.tick - p.attack.activeAt;
-      if (p.destination && age > 0) {
-        const dx = p.destination.x - p.x,
-          dy = p.destination.y - p.y,
-          dz = p.destination.z - p.z;
-        const horizontal = dHypot(dx, dz),
-          distance = dHypot(horizontal, dy);
-        const arrived = distance <= def.projectile!.speed / 60;
-        const step = arrived ? horizontal : ((def.projectile!.speed / 60) * horizontal) / distance;
-        const direction = { x: horizontal ? dx / horizontal : 0, y: horizontal ? dy / horizontal : 0, z: horizontal ? dz / horizontal : 0 };
-        const wall = Math.min(
-          this.query.clearDistance(p, direction, step),
-          this.world.destruction?.trace(p, direction, step)?.distance ?? step,
-        );
-        const target = this.query.ray(p.attack.sourceId, p, direction, wall, p.attack.hit);
-        let travel = wall;
-        if (target) {
-          const tx = target.transform.x - p.x,
-            tz = target.transform.z - p.z;
-          const along = tx * direction.x + tz * direction.z,
-            radius = target.combat?.radius ?? 0.4;
-          travel = Math.max(0, along - Math.sqrt(Math.max(0, radius * radius - (tx * tx + tz * tz - along * along))));
-        }
-        const impact = !!target || wall < step || arrived;
-        // An impact before arming is a harmless dud, including cover impacts.
-        if (impact && p.travelled + travel < 5) {
-          this.projectiles.splice(i, 1);
-          continue;
-        }
-        p.x += direction.x * travel;
-        p.y += direction.y * travel;
-        p.z += direction.z * travel;
-        p.travelled += travel;
-        if (impact) {
-          if (!target && wall === step) Object.assign(p, p.destination);
-          this.splash(p.attack, p, target?.id);
-          this.blast(p.attack, p);
-          // Impact alerts use an explosion cue, rather than replaying the launch
-          // sprite and competing with the next rocket's discharge voice.
-          this.effects.noise(p, def.noiseRadius, 'explosion.rocket', p.attack.sourceId, 'explosionLarge');
-          this.world.events.emit({
-            type: 'combat.exploded',
-            tick: this.world.tick,
-            sourceId: p.attack.sourceId,
-            attackId: p.attack.id,
-            radius: def.splash?.radius ?? 0,
-            position: { x: p.x, y: p.y, z: p.z },
-          });
-          this.projectiles.splice(i, 1);
-        }
-      } else if (p.landing) {
-        const progress = Math.min(1, age / p.flightTicks),
-          time = p.flightTicks / 60;
-        p.x = p.from.x + (p.landing.x - p.from.x) * progress;
-        p.z = p.from.z + (p.landing.z - p.from.z) * progress;
-        p.y = 0.7 * (1 - progress) + 0.5 * (def.projectile?.gravity ?? 9.81) * time * time * progress * (1 - progress);
-        if (progress === 1 && !p.landed) {
-          p.landed = true;
-          this.world.events.emit({
-            type: 'combat.landed',
-            tick: this.world.tick,
-            sourceId: p.attack.sourceId,
-            attackId: p.attack.id,
-            position: { x: p.x, y: p.y, z: p.z },
-          });
-        }
-        if (p.landed && age >= actionTicks(def.fuse)) {
-          if (def.splash) {
-            this.splash(p.attack, p);
-            this.blast(p.attack, p);
-          }
-          this.effects.create(p.attack, p);
-          if (def.category === 'throwable' && def.damage) this.effects.noise(p, def.noiseRadius, def.id);
-          this.world.events.emit({
-            type: 'combat.exploded',
-            tick: this.world.tick,
-            sourceId: p.attack.sourceId,
-            attackId: p.attack.id,
-            radius: def.splash?.radius ?? 0,
-            position: { x: p.x, y: p.y, z: p.z },
-          });
-          this.projectiles.splice(i, 1);
-        }
-      } else if (age > 0) {
-        const step = Math.min(def.range - p.travelled, def.projectile!.speed / 60);
-        this.origin.x = p.x;
-        this.origin.y = p.y;
-        this.origin.z = p.z;
-        let target = this.query.ray(p.attack.sourceId, this.origin, p.attack.aim, step, p.attack.hit);
-        const wall = this.query.clearDistance(this.origin, p.attack.aim, step);
-        if (!def.splash && this.environment(p.attack, this.origin, p.attack.aim, step, target)) {
-          this.projectiles.splice(i, 1);
-          continue;
-        }
-        if (def.splash && (target || wall < step || p.travelled + wall >= def.range)) {
-          if (target) {
-            p.x = target.transform.x;
-            p.z = target.transform.z;
-          } else {
-            p.x += p.attack.aim.x * wall;
-            p.z += p.attack.aim.z * wall;
-          }
-          this.splash(p.attack, p, target?.id);
-          this.blast(p.attack, p);
-          this.effects.noise(p, def.noiseRadius, def.id);
-          this.world.events.emit({
-            type: 'combat.exploded',
-            tick: this.world.tick,
-            sourceId: p.attack.sourceId,
-            attackId: p.attack.id,
-            radius: def.splash?.radius ?? 0,
-            position: { x: p.x, y: p.y, z: p.z },
-          });
-          this.projectiles.splice(i, 1);
-          continue;
-        }
-        while (target && p.attack.hit.size < def.maxTargets) {
-          this.hit(p.attack, target, this.origin, 'bullet', 1, p.from);
-          if (p.attack.hit.size > def.projectile!.pierce) break;
-          target = this.query.ray(p.attack.sourceId, this.origin, p.attack.aim, step, p.attack.hit);
-        }
+      if (p.destination && age > 0) this.rocketStep(p, i, def);
+      else if (p.landing) this.throwStep(p, i, def, age);
+      else if (age > 0) this.bulletStep(p, i, def, age);
+    }
+  }
+  /** A rocket flies toward its destination; it explodes on a body, cover or arrival (a dud before 5 m of flight). */
+  private rocketStep(p: Projectile, i: number, def: Attack['def']): void {
+    const destination = p.destination!;
+    const dx = destination.x - p.x,
+      dy = destination.y - p.y,
+      dz = destination.z - p.z;
+    const horizontal = dHypot(dx, dz),
+      distance = dHypot(horizontal, dy);
+    const arrived = distance <= def.projectile!.speed / 60;
+    const step = arrived ? horizontal : ((def.projectile!.speed / 60) * horizontal) / distance;
+    const direction = { x: horizontal ? dx / horizontal : 0, y: horizontal ? dy / horizontal : 0, z: horizontal ? dz / horizontal : 0 };
+    const wall = Math.min(
+      this.query.clearDistance(p, direction, step),
+      this.world.destruction?.trace(p, direction, step)?.distance ?? step,
+    );
+    const target = this.query.ray(p.attack.sourceId, p, direction, wall, p.attack.hit);
+    let travel = wall;
+    if (target) {
+      const tx = target.transform.x - p.x,
+        tz = target.transform.z - p.z;
+      const along = tx * direction.x + tz * direction.z,
+        radius = target.combat?.radius ?? 0.4;
+      travel = Math.max(0, along - Math.sqrt(Math.max(0, radius * radius - (tx * tx + tz * tz - along * along))));
+    }
+    const impact = !!target || wall < step || arrived;
+    // An impact before arming is a harmless dud, including cover impacts.
+    if (impact && p.travelled + travel < 5) {
+      this.projectiles.splice(i, 1);
+      return;
+    }
+    p.x += direction.x * travel;
+    p.y += direction.y * travel;
+    p.z += direction.z * travel;
+    p.travelled += travel;
+    if (impact) {
+      if (!target && wall === step) Object.assign(p, destination);
+      this.splash(p.attack, p, target?.id);
+      this.blast(p.attack, p);
+      // Impact alerts use an explosion cue, rather than replaying the launch
+      // sprite and competing with the next rocket's discharge voice.
+      this.effects.noise(p, def.noiseRadius, 'explosion.rocket', p.attack.sourceId, 'explosionLarge');
+      this.world.events.emit({
+        type: 'combat.exploded',
+        tick: this.world.tick,
+        sourceId: p.attack.sourceId,
+        attackId: p.attack.id,
+        radius: def.splash?.radius ?? 0,
+        position: { x: p.x, y: p.y, z: p.z },
+      });
+      this.projectiles.splice(i, 1);
+    }
+  }
+  /** A thrown item arcs to its landing point and goes off after its fuse. */
+  private throwStep(p: Projectile, i: number, def: Attack['def'], age: number): void {
+    const landing = p.landing!;
+    const progress = Math.min(1, age / p.flightTicks),
+      time = p.flightTicks / 60;
+    p.x = p.from.x + (landing.x - p.from.x) * progress;
+    p.z = p.from.z + (landing.z - p.from.z) * progress;
+    p.y = 0.7 * (1 - progress) + 0.5 * (def.projectile?.gravity ?? 9.81) * time * time * progress * (1 - progress);
+    if (progress === 1 && !p.landed) {
+      p.landed = true;
+      this.world.events.emit({
+        type: 'combat.landed',
+        tick: this.world.tick,
+        sourceId: p.attack.sourceId,
+        attackId: p.attack.id,
+        position: { x: p.x, y: p.y, z: p.z },
+      });
+    }
+    if (p.landed && age >= actionTicks(def.fuse)) {
+      if (def.splash) {
+        this.splash(p.attack, p);
+        this.blast(p.attack, p);
+      }
+      this.effects.create(p.attack, p);
+      if (def.category === 'throwable' && def.damage) this.effects.noise(p, def.noiseRadius, def.id);
+      this.world.events.emit({
+        type: 'combat.exploded',
+        tick: this.world.tick,
+        sourceId: p.attack.sourceId,
+        attackId: p.attack.id,
+        radius: def.splash?.radius ?? 0,
+        position: { x: p.x, y: p.y, z: p.z },
+      });
+      this.projectiles.splice(i, 1);
+    }
+  }
+  /** A bullet or projectile step: environment, splash on contact, piercing hits, travel and expiry. */
+  private bulletStep(p: Projectile, i: number, def: Attack['def'], age: number): void {
+    const step = Math.min(def.range - p.travelled, def.projectile!.speed / 60);
+    this.origin.x = p.x;
+    this.origin.y = p.y;
+    this.origin.z = p.z;
+    let target = this.query.ray(p.attack.sourceId, this.origin, p.attack.aim, step, p.attack.hit);
+    const wall = this.query.clearDistance(this.origin, p.attack.aim, step);
+    if (!def.splash && this.environment(p.attack, this.origin, p.attack.aim, step, target)) {
+      this.projectiles.splice(i, 1);
+      return;
+    }
+    if (def.splash && (target || wall < step || p.travelled + wall >= def.range)) {
+      if (target) {
+        p.x = target.transform.x;
+        p.z = target.transform.z;
+      } else {
         p.x += p.attack.aim.x * wall;
         p.z += p.attack.aim.z * wall;
-        p.travelled += wall;
-        p.y += (p.attack.aim.y ?? 0) * wall - (def.projectile!.gravity * (age - 0.5)) / 3600;
-        if (
-          wall < step ||
-          p.travelled >= def.range ||
-          p.y < 0 ||
-          p.attack.hit.size > def.projectile!.pierce ||
-          p.attack.hit.size >= def.maxTargets
-        )
-          this.projectiles.splice(i, 1);
       }
+      this.splash(p.attack, p, target?.id);
+      this.blast(p.attack, p);
+      this.effects.noise(p, def.noiseRadius, def.id);
+      this.world.events.emit({
+        type: 'combat.exploded',
+        tick: this.world.tick,
+        sourceId: p.attack.sourceId,
+        attackId: p.attack.id,
+        radius: def.splash?.radius ?? 0,
+        position: { x: p.x, y: p.y, z: p.z },
+      });
+      this.projectiles.splice(i, 1);
+      return;
     }
+    while (target && p.attack.hit.size < def.maxTargets) {
+      this.hit(p.attack, target, this.origin, 'bullet', 1, p.from);
+      if (p.attack.hit.size > def.projectile!.pierce) break;
+      target = this.query.ray(p.attack.sourceId, this.origin, p.attack.aim, step, p.attack.hit);
+    }
+    p.x += p.attack.aim.x * wall;
+    p.z += p.attack.aim.z * wall;
+    p.travelled += wall;
+    p.y += (p.attack.aim.y ?? 0) * wall - (def.projectile!.gravity * (age - 0.5)) / 3600;
+    if (
+      wall < step ||
+      p.travelled >= def.range ||
+      p.y < 0 ||
+      p.attack.hit.size > def.projectile!.pierce ||
+      p.attack.hit.size >= def.maxTargets
+    )
+      this.projectiles.splice(i, 1);
   }
   snapshot() {
     const attack = (a: Attack) => ({

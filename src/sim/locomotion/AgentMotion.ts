@@ -125,212 +125,203 @@ function forced(e: EntitySnapshot, tick: number, world: SimWorld): boolean {
 export function installAgentMotion(world: SimWorld): void {
   const previous = new Map<number, { x: number; z: number; following: boolean; hidden: boolean }>();
   const rejectedCompanions = new Map<EntitySnapshot, EntitySnapshot>();
-  world.events.on(
-    'sim.tick',
-    () => {
-      for (const [id] of previous) if (!world.entities.get(id) || world.entities.get(id)!.corpse) previous.delete(id);
-      for (const e of world.entities.iterate())
-        if (actor(e)) {
-          const p = previous.get(e.id) ?? { x: e.transform.x, z: e.transform.z, following: false, hidden: false };
-          p.x = e.transform.x;
-          p.z = e.transform.z;
-          p.following = e.civilian?.survivor?.mode === 'follow';
-          p.hidden = !!(e.attachedTo !== undefined && (e.hidden || e.infected?.hidden));
-          previous.set(e.id, p);
-          if (forced(e, world.tick, world) && e.locomotion) resetResponse(e.locomotion);
-        }
-    },
-    SimPhase.intent,
-  );
-  world.events.on(
-    'sim.tick',
-    () => {
-      const nav = world.infected!.nav;
-      for (const e of world.entities.iterate())
-        if (actor(e) && !forced(e, world.tick, world) && e.locomotion && e.locomotion.updatedAt !== world.tick) {
-          const yaw = e.transform.yaw;
-          moveAgent(
-            e,
-            0,
-            0,
-            e.infected ? world.infected!.infectedNav : nav,
-            world.tick,
-            actorRadius(e),
-            false,
-            world.rules.followers.brakeTracking ? world.followers.tracking(e) : undefined,
-          );
-          world.spatial.set(e.id, e.transform.x, e.transform.z);
-          // Braking retains the authored approach distance. The windup owns facing,
-          // so residual steering must not turn the strike away from its victim.
-          if (e.infected?.state === 'attack') e.transform.yaw = yaw;
-        }
-    },
-    TickSlot.agentResponse,
-  );
-  world.events.on(
-    'sim.tick',
-    () => {
-      for (const e of world.entities.iterate())
-        if (actor(e)) {
-          const p = previous.get(e.id);
-          if (!p) continue;
-          if (p.following && !forced(e, world.tick, world)) world.followers.postSeparation(e, p);
-          groundAgent(world, e);
-        }
-    },
-    TickSlot.followerClamp,
-  );
+  world.events.on('sim.tick', () => recordPrevious(world, previous), SimPhase.intent);
+  world.events.on('sim.tick', () => brakeIdle(world), TickSlot.agentResponse);
+  world.events.on('sim.tick', () => clampFollowers(world, previous), TickSlot.followerClamp);
   // Facing is part of the long physical footprint and must precede the final contact transaction.
-  world.events.on(
-    'sim.tick',
-    () => {
-      for (const e of world.entities.iterate()) {
-        if (!e.companion) {
-          const c = e.civilian,
-            ally = c?.ally,
-            motion = e.locomotion;
-          // Followers and gunners can overwrite walking yaw with an aim/formation pose. Leave other controllers and passive nudges alone.
-          if (!c || c.pet || c.zooAnimal || e.infected || e.health.current <= 0) continue;
-          if (!c.survivor && !ally?.follow && !ally?.gun && ally?.role !== 'officer' && ally?.role !== 'soldier') continue;
-          if (world.rules.followers.groupNature && c.survivor?.mode === 'follow') idleSurvivor(world, e);
-          if (motion?.updatedAt !== world.tick || dHypot(motion.vx, motion.vz) <= 0.12) {
-            if (ally) delete ally.aimMoveAt;
-            continue;
-          }
-        }
-        // A waiting Metro pet sidesteps for the queue while retaining the shaft-facing pose.
-        if (e.companion && world.hooks.contact?.queueing?.(world) && !e.companion.following) continue;
-        const p = previous.get(e.id);
-        if (!p) continue;
-        const dx = e.transform.x - p.x,
-          dz = e.transform.z - p.z;
-        if (dHypot(dx, dz) / FIXED_DT <= (e.companion ? 0.5 : 0.12)) {
-          if (e.civilian?.ally) delete e.civilian.ally.aimMoveAt;
-          continue;
-        }
-        const a = e.civilian?.ally,
-          target = a && world.entities.get(a.targetId);
-        const aiming =
-          !!a &&
-          !!target?.infected &&
-          isLiveInfected(target) &&
-          e.civilian?.story?.clip === 'shoot' &&
-          world.tick >= (a.reloadUntil ?? 0) &&
-          dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <=
-            (a.gun?.rangeM ?? civicAllies.officer.rangeM + 4);
-        // Retreating squad aims continuously while its feet follow the courier.
-        if (aiming && world.rules.squad.aimsWhileFollowing && a!.follow) continue;
-        if (aiming && world.tick >= (a!.aimMoveRestUntil ?? 0)) {
-          a!.aimMoveAt ??= world.tick;
-          if (world.tick - a!.aimMoveAt < 120) continue;
-          a!.aimMoveRestUntil = world.tick + 30;
-        }
-        if (a && (!aiming || world.tick < (a.aimMoveRestUntil ?? 0))) delete a.aimMoveAt;
-        const heading = -dAtan2(dz, dx),
-          error = angleDelta(e.transform.yaw, heading);
-        if (Math.abs(error) > 0.3) {
-          e.transform.yaw = heading - Math.sign(error) * 0.3;
-          if (e.locomotion) e.locomotion.omega = 0;
-        }
+  world.events.on('sim.tick', () => faceTravel(world, previous), TickSlot.facing);
+  world.events.on('sim.tick', () => publishMotion(world, previous, rejectedCompanions), TickSlot.motionPublish);
+}
+
+type Previous = Map<number, { x: number; z: number; following: boolean; hidden: boolean }>;
+/** Records each actor's pose before movement and resets the response of forced actors. */
+function recordPrevious(world: SimWorld, previous: Previous): void {
+  for (const [id] of previous) if (!world.entities.get(id) || world.entities.get(id)!.corpse) previous.delete(id);
+  for (const e of world.entities.iterate())
+    if (actor(e)) {
+      const p = previous.get(e.id) ?? { x: e.transform.x, z: e.transform.z, following: false, hidden: false };
+      p.x = e.transform.x;
+      p.z = e.transform.z;
+      p.following = e.civilian?.survivor?.mode === 'follow';
+      p.hidden = !!(e.attachedTo !== undefined && (e.hidden || e.infected?.hidden));
+      previous.set(e.id, p);
+      if (forced(e, world.tick, world) && e.locomotion) resetResponse(e.locomotion);
+    }
+}
+/** Brakes actors whose behaviour supplied no movement this tick. */
+function brakeIdle(world: SimWorld): void {
+  const nav = world.infected!.nav;
+  for (const e of world.entities.iterate())
+    if (actor(e) && !forced(e, world.tick, world) && e.locomotion && e.locomotion.updatedAt !== world.tick) {
+      const yaw = e.transform.yaw;
+      moveAgent(
+        e,
+        0,
+        0,
+        e.infected ? world.infected!.infectedNav : nav,
+        world.tick,
+        actorRadius(e),
+        false,
+        world.rules.followers.brakeTracking ? world.followers.tracking(e) : undefined,
+      );
+      world.spatial.set(e.id, e.transform.x, e.transform.z);
+      // Braking retains the authored approach distance. The windup owns facing,
+      // so residual steering must not turn the strike away from its victim.
+      if (e.infected?.state === 'attack') e.transform.yaw = yaw;
+    }
+}
+/** Follower post-separation clamp, then grounding at the final position. */
+function clampFollowers(world: SimWorld, previous: Previous): void {
+  for (const e of world.entities.iterate())
+    if (actor(e)) {
+      const p = previous.get(e.id);
+      if (!p) continue;
+      if (p.following && !forced(e, world.tick, world)) world.followers.postSeparation(e, p);
+      groundAgent(world, e);
+    }
+}
+/** Followers and gunners face their travel unless aiming (facing precedes the final contact transaction). */
+function faceTravel(world: SimWorld, previous: Previous): void {
+  for (const e of world.entities.iterate()) {
+    if (!e.companion) {
+      const c = e.civilian,
+        ally = c?.ally,
+        motion = e.locomotion;
+      // Followers and gunners can overwrite walking yaw with an aim/formation pose. Leave other controllers and passive nudges alone.
+      if (!c || c.pet || c.zooAnimal || e.infected || e.health.current <= 0) continue;
+      if (!c.survivor && !ally?.follow && !ally?.gun && ally?.role !== 'officer' && ally?.role !== 'soldier') continue;
+      if (world.rules.followers.groupNature && c.survivor?.mode === 'follow') idleSurvivor(world, e);
+      if (motion?.updatedAt !== world.tick || dHypot(motion.vx, motion.vz) <= 0.12) {
+        if (ally) delete ally.aimMoveAt;
+        continue;
       }
-    },
-    TickSlot.facing,
-  );
-  world.events.on(
-    'sim.tick',
-    () => {
-      rejectedCompanions.clear();
-      for (const e of world.entities.iterate())
-        if (actor(e)) {
-          const p = previous.get(e.id);
-          if (!p) continue;
-          const dx = e.transform.x - p.x,
-            dz = e.transform.z - p.z,
-            distance = dHypot(dx, dz);
-          const motion = (e.motion ??= { velocity: { x: 0, z: 0 }, speed: 0, moving: false, distance: e.id * 0.137 });
-          const response = e.locomotion,
-            blocker = world.solids.blockingBody(e.id);
-          // Either half of the pair can be rejected: a stationary corgi can also
-          // seal a follower's route. Let just the companion yield to break symmetry
-          // (storefront: a dog standing on a follower's only waypoint locked both for good).
-          if (
-            world.rules.companion.contactYield &&
-            response?.updatedAt === world.tick &&
-            distance / FIXED_DT <= 1.2 &&
-            !forced(e, world.tick, world)
-          ) {
-            // The dog's wider spacing ring can hold a follower too, without a
-            // rejected commit: count a stalled follower inside that ring as held.
-            const spacing = !blocker?.companion && yieldsTo(e) ? heldBySpacing(world, e) : undefined;
-            const companion = e.companion && blocker && yieldsTo(blocker) ? e : yieldsTo(e) && blocker?.companion ? blocker : spacing;
-            if (companion) rejectedCompanions.set(companion, e.companion ? blocker! : e);
-          }
-          // The final collision pass can reject a step after navigation moved.
-          // Clear rejected momentum at a solid corpse or following body so the
-          // next step starts from resolved motion instead of pushing into it again.
-          const momentumStep = world.rules.followers.rejectedMomentumStep;
-          if (
-            momentumStep !== null &&
-            world.missions?.state.steps[momentumStep]?.status === 'active' &&
-            e.civilian?.survivor?.mode === 'follow' &&
-            response?.updatedAt === world.tick &&
-            blocker &&
-            (solidLargeCorpse(blocker) || blocker.civilian?.survivor?.mode === 'follow') &&
-            distance / FIXED_DT <= 0.12 &&
-            !forced(e, world.tick, world)
-          ) {
-            response.vx = dx / FIXED_DT;
-            response.vz = dz / FIXED_DT;
-            response.ax = response.az = 0;
-          }
-          // Boarders are repositioned with the APC before this resolved-motion
-          // pass. Their roots travel with the hull, so suppressing their render
-          // motion left a stationary attack pose sliding along the vehicle.
-          // A hidden passenger can be placed at an exit in this tick. That
-          // relocation is not a stride and must not drive its first visible pose.
-          const emerged = p.hidden && !e.hidden && !e.infected?.hidden;
-          motion.velocity.x = emerged ? 0 : dx / FIXED_DT;
-          motion.velocity.z = emerged ? 0 : dz / FIXED_DT;
-          motion.speed = emerged ? 0 : distance / FIXED_DT;
-          motion.moving = motion.speed > (motion.moving ? 0.04 : 0.12);
-          if (distance < 3) motion.distance += distance;
-        }
-      // The courier can be held by the dog's body as well while she presses on.
-      const courier = world.entities.get(1),
-        held = courier && world.solids.blockingBody(1);
+    }
+    // A waiting Metro pet sidesteps for the queue while retaining the shaft-facing pose.
+    if (e.companion && world.hooks.contact?.queueing?.(world) && !e.companion.following) continue;
+    const p = previous.get(e.id);
+    if (!p) continue;
+    const dx = e.transform.x - p.x,
+      dz = e.transform.z - p.z;
+    if (dHypot(dx, dz) / FIXED_DT <= (e.companion ? 0.5 : 0.12)) {
+      if (e.civilian?.ally) delete e.civilian.ally.aimMoveAt;
+      continue;
+    }
+    const a = e.civilian?.ally,
+      target = a && world.entities.get(a.targetId);
+    const aiming =
+      !!a &&
+      !!target?.infected &&
+      isLiveInfected(target) &&
+      e.civilian?.story?.clip === 'shoot' &&
+      world.tick >= (a.reloadUntil ?? 0) &&
+      dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <= (a.gun?.rangeM ?? civicAllies.officer.rangeM + 4);
+    // Retreating squad aims continuously while its feet follow the courier.
+    if (aiming && world.rules.squad.aimsWhileFollowing && a!.follow) continue;
+    if (aiming && world.tick >= (a!.aimMoveRestUntil ?? 0)) {
+      a!.aimMoveAt ??= world.tick;
+      if (world.tick - a!.aimMoveAt < 120) continue;
+      a!.aimMoveRestUntil = world.tick + 30;
+    }
+    if (a && (!aiming || world.tick < (a.aimMoveRestUntil ?? 0))) delete a.aimMoveAt;
+    const heading = -dAtan2(dz, dx),
+      error = angleDelta(e.transform.yaw, heading);
+    if (Math.abs(error) > 0.3) {
+      e.transform.yaw = heading - Math.sign(error) * 0.3;
+      if (e.locomotion) e.locomotion.omega = 0;
+    }
+  }
+}
+/** Publishes resolved displacement as motion and tracks companions that hold a body (contact yield). */
+function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: Map<EntitySnapshot, EntitySnapshot>): void {
+  rejectedCompanions.clear();
+  for (const e of world.entities.iterate())
+    if (actor(e)) {
+      const p = previous.get(e.id);
+      if (!p) continue;
+      const dx = e.transform.x - p.x,
+        dz = e.transform.z - p.z,
+        distance = dHypot(dx, dz);
+      const motion = (e.motion ??= { velocity: { x: 0, z: 0 }, speed: 0, moving: false, distance: e.id * 0.137 });
+      const response = e.locomotion,
+        blocker = world.solids.blockingBody(e.id);
+      // Either half of the pair can be rejected: a stationary corgi can also
+      // seal a follower's route. Let just the companion yield to break symmetry
+      // (storefront: a dog standing on a follower's only waypoint locked both for good).
       if (
         world.rules.companion.contactYield &&
-        courier &&
-        held?.companion &&
-        (world.inputFrame.move.x || world.inputFrame.move.z) &&
-        world.previousPlayer &&
-        dHypot(courier.transform.x - world.previousPlayer.x, courier.transform.z - world.previousPlayer.z) / FIXED_DT <= 1.2
-      )
-        rejectedCompanions.set(held, courier);
-      if (world.rules.companion.contactYield)
-        for (const e of world.entities.iterate())
-          if (e.companion) {
-            const c = e.companion;
-            if (c.letPass && world.tick >= c.letPass.until) delete c.letPass;
-            // Projection can alternate tiny accepted and rejected steps. Reset on
-            // real progress or a contact gap, rather than losing the stall on jitter.
-            if (
-              c.contactFrom &&
-              (dHypot(e.transform.x - c.contactFrom.x, e.transform.z - c.contactFrom.z) > 0.2 || world.tick - c.contactFrom.at > 30)
-            ) {
-              delete c.contactFrom;
-              c.contactRejected = 0;
-            }
-            if (rejectedCompanions.has(e)) {
-              c.contactFrom ??= { x: e.transform.x, z: e.transform.z, at: world.tick, blocker: rejectedCompanions.get(e)!.id };
-              c.contactFrom.at = world.tick;
-              c.contactFrom.blocker = rejectedCompanions.get(e)!.id;
-              c.contactRejected = (c.contactRejected ?? 0) + 1;
-            }
-          }
-    },
-    TickSlot.motionPublish,
-  );
+        response?.updatedAt === world.tick &&
+        distance / FIXED_DT <= 1.2 &&
+        !forced(e, world.tick, world)
+      ) {
+        // The dog's wider spacing ring can hold a follower too, without a
+        // rejected commit: count a stalled follower inside that ring as held.
+        const spacing = !blocker?.companion && yieldsTo(e) ? heldBySpacing(world, e) : undefined;
+        const companion = e.companion && blocker && yieldsTo(blocker) ? e : yieldsTo(e) && blocker?.companion ? blocker : spacing;
+        if (companion) rejectedCompanions.set(companion, e.companion ? blocker! : e);
+      }
+      // The final collision pass can reject a step after navigation moved.
+      // Clear rejected momentum at a solid corpse or following body so the
+      // next step starts from resolved motion instead of pushing into it again.
+      const momentumStep = world.rules.followers.rejectedMomentumStep;
+      if (
+        momentumStep !== null &&
+        world.missions?.state.steps[momentumStep]?.status === 'active' &&
+        e.civilian?.survivor?.mode === 'follow' &&
+        response?.updatedAt === world.tick &&
+        blocker &&
+        (solidLargeCorpse(blocker) || blocker.civilian?.survivor?.mode === 'follow') &&
+        distance / FIXED_DT <= 0.12 &&
+        !forced(e, world.tick, world)
+      ) {
+        response.vx = dx / FIXED_DT;
+        response.vz = dz / FIXED_DT;
+        response.ax = response.az = 0;
+      }
+      // Boarders are repositioned with the APC before this resolved-motion
+      // pass. Their roots travel with the hull, so suppressing their render
+      // motion left a stationary attack pose sliding along the vehicle.
+      // A hidden passenger can be placed at an exit in this tick. That
+      // relocation is not a stride and must not drive its first visible pose.
+      const emerged = p.hidden && !e.hidden && !e.infected?.hidden;
+      motion.velocity.x = emerged ? 0 : dx / FIXED_DT;
+      motion.velocity.z = emerged ? 0 : dz / FIXED_DT;
+      motion.speed = emerged ? 0 : distance / FIXED_DT;
+      motion.moving = motion.speed > (motion.moving ? 0.04 : 0.12);
+      if (distance < 3) motion.distance += distance;
+    }
+  // The courier can be held by the dog's body as well while she presses on.
+  const courier = world.entities.get(1),
+    held = courier && world.solids.blockingBody(1);
+  if (
+    world.rules.companion.contactYield &&
+    courier &&
+    held?.companion &&
+    (world.inputFrame.move.x || world.inputFrame.move.z) &&
+    world.previousPlayer &&
+    dHypot(courier.transform.x - world.previousPlayer.x, courier.transform.z - world.previousPlayer.z) / FIXED_DT <= 1.2
+  )
+    rejectedCompanions.set(held, courier);
+  if (world.rules.companion.contactYield)
+    for (const e of world.entities.iterate())
+      if (e.companion) {
+        const c = e.companion;
+        if (c.letPass && world.tick >= c.letPass.until) delete c.letPass;
+        // Projection can alternate tiny accepted and rejected steps. Reset on
+        // real progress or a contact gap, rather than losing the stall on jitter.
+        if (
+          c.contactFrom &&
+          (dHypot(e.transform.x - c.contactFrom.x, e.transform.z - c.contactFrom.z) > 0.2 || world.tick - c.contactFrom.at > 30)
+        ) {
+          delete c.contactFrom;
+          c.contactRejected = 0;
+        }
+        if (rejectedCompanions.has(e)) {
+          c.contactFrom ??= { x: e.transform.x, z: e.transform.z, at: world.tick, blocker: rejectedCompanions.get(e)!.id };
+          c.contactFrom.at = world.tick;
+          c.contactFrom.blocker = rejectedCompanions.get(e)!.id;
+          c.contactRejected = (c.contactRejected ?? 0) + 1;
+        }
+      }
 }
 
 /** Bodies the companion steps aside for when its body holds them: the courier and her human followers. */

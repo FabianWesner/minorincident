@@ -352,20 +352,7 @@ export class L4Collapse {
       d = this.d,
       ai = world.infected!,
       tick = world.tick;
-    for (const [n, id] of s.alphaIds.entries())
-      if (!d.alphaJobs.some(j => j.alphaId === id)) {
-        const entry = l4AlphaEmergence.find(e => e.anchor === s.alphaAnchors[n]);
-        // PO 10-23: every Alpha comes in through a breach site of the wall: its own side, else the nearest one.
-        const e = world.entities.get(id),
-          job = entry?.job ?? 'line';
-        const breach =
-          job === 'west' || job === 'north' || job === 'south'
-            ? job
-            : e
-              ? l4BreachSides.slice().sort((p, q) => dist(l4BreachSite(p).stage, e.transform) - dist(l4BreachSite(q).stage, e.transform))[0]
-              : undefined;
-        d.alphaJobs.push({ alphaId: id, job, stage: 'walk', startedAt: tick, breach });
-      }
+    this.assignAlphaJobs();
     this.batter();
     const live = (ids: number[]) => ids.map(sid => this.soldier(sid)).filter((x): x is EntitySnapshot => !!x);
     // A line whose own crews are all down: the Alpha goes for whichever soldiers still stand (the army's survivors).
@@ -437,42 +424,7 @@ export class L4Collapse {
       // The wall first (PO 10-23 "so Zombies or alphas can tear them down"): announced, it runs up from outside the breach site and
       // charges the wire again and again (300 per contacted charge, E26 HP) until a segment falls; then its job goes on through the gap.
       if (job.breach && !this.h.breachOpen(job.breach) && !this.inside(e.transform)) {
-        const site = l4BreachSite(job.breach),
-          out = l4Breaches[job.breach].out;
-        // A special needs a visible windup. Approach the wire when the old
-        // run-up point is offscreen instead of retrying there indefinitely.
-        const stage = this.h.snap(
-          ai.director.inPlayerView(site.stage, 32) ? site.stage : { x: site.centre.x + out.x * 1.2, z: site.centre.z + out.z * 1.2 },
-          0.55,
-        );
-        this.h.announceBreach(job.breach, e.id);
-        if ((b.alphaType && b.alphaType !== 'brute') || !ai.director.inPlayerView(e.transform, 32)) {
-          const segment = this.h.breachSegments(job.breach).find(seg => world.barricades!.withinReach(e, seg));
-          if (segment) {
-            delete b.scripted;
-            ai.attackObstacle(e.id, segment.id);
-          } else b.scripted = this.h.snap({ x: site.centre.x + out.x * 1.2, z: site.centre.z + out.z * 1.2 }, 0.55);
-          continue;
-        }
-        // Back off to the run-up point (unless already at the wire), then charge straight at the breach.
-        const atWire = Math.abs((e.transform.x - site.centre.x) * out.x + (e.transform.z - site.centre.z) * out.z) < 1.8;
-        if (!atWire && dist(e.transform, stage) > 1.2) {
-          b.scripted = stage;
-          continue;
-        }
-        delete b.scripted;
-        const dx = site.centre.x - e.transform.x,
-          dz = site.centre.z - e.transform.z,
-          length = dHypot(dx, dz) || 1;
-        if (
-          !ai.startSpecial(
-            e.id,
-            'alpha.charge',
-            { id: e.id, x: site.centre.x, z: site.centre.z },
-            { x: e.transform.x, z: e.transform.z, radius: 1, dx: dx / length, dz: dz / length },
-          )
-        )
-          b.scripted = stage;
+        this.chargeWall(e, b, job.breach);
         continue;
       }
       // A breach can already be open when this Alpha reaches its job (for example, a
@@ -480,53 +432,7 @@ export class L4Collapse {
       // the military wall before it can pursue the line inside. Without this step,
       // the combat target can keep it outside and force a long route around the wall.
       if (job.breach && this.h.breachOpen(job.breach) && !this.inside(e.transform)) {
-        const { centre } = l4BreachSite(job.breach),
-          out = l4Breaches[job.breach].out;
-        // Align outside the opening before crossing: a direct inside goal can
-        // clip the intact neighbouring segment with the Alpha's wider body.
-        const along = (e.transform.x - centre.x) * out.z - (e.transform.z - centre.z) * out.x;
-        const lateral = Math.abs(along);
-        const halfOpening = l4Breaches[job.breach].segments.reduce((sum, i) => sum + l4PerimeterSegments[i].length, 0) / 2;
-        const clearance = Math.max(0, halfOpening - e.combat!.radius - 0.05);
-        if (lateral > clearance) {
-          // Keep alignment within the opening: radial snapping around a hull
-          // can otherwise place the waypoint beyond the neighbouring rail.
-          let aligned = false;
-          for (const offset of [0, 0.5, -0.5, 1, -1]) {
-            if (Math.abs(offset) > clearance) continue;
-            const p = { x: centre.x + out.x * 1.6 + out.z * offset, z: centre.z + out.z * 1.6 - out.x * offset };
-            if (!ai.infectedNav.clear(p.x, p.z, e.combat!.radius)) continue;
-            if (world.solids.clear({ ...p, y: world.districts!.groundHeight(p.x, p.z) + 0.7 }, e.combat!.radius, e.id, false)) {
-              b.scripted = p;
-              aligned = true;
-              break;
-            }
-          }
-          if (!aligned) {
-            const alternative = l4BreachSides
-              .filter(side => side !== job.breach && this.h.breachOpen(side))
-              .sort((a, c) => dist(l4BreachSite(a).centre, e.transform) - dist(l4BreachSite(c).centre, e.transform))[0];
-            if (alternative) {
-              job.breach = alternative;
-              b.scripted = this.h.snap(l4BreachSite(alternative).stage, e.combat!.radius);
-            }
-          }
-        } else {
-          // Radial snapping must not move an inside crossing goal back outside.
-          let landing: Point | undefined;
-          for (const depth of [0.9, 1.2, 1.6, 2, 3, 4]) {
-            for (const offset of [Math.max(-clearance, Math.min(clearance, along)), 0, 0.5, -0.5, 1, -1]) {
-              const p = { x: centre.x - out.x * depth + out.z * offset, z: centre.z - out.z * depth - out.x * offset };
-              if (!this.inside(p) || !ai.infectedNav.clear(p.x, p.z, e.combat!.radius)) continue;
-              if (world.solids.clear({ ...p, y: world.districts!.groundHeight(p.x, p.z) + 0.7 }, e.combat!.radius, e.id, false)) {
-                landing = p;
-                break;
-              }
-            }
-            if (landing) break;
-          }
-          if (landing) b.scripted = landing;
-        }
+        this.crossBreach(e, b, job);
         continue;
       }
       // The authored entrance/beat still owns staging. Inside, each other type uses its own move set against the crew.
@@ -542,58 +448,188 @@ export class L4Collapse {
         }
         continue;
       }
-      // On a move cooldown it keeps closing in; at arm's length its own brain swipes at the crew in reach.
-      const press = (to: Point) => {
-        if (dist(e.transform, nearest.transform) > 2.5) b.scripted = this.h.snap(to, 0.55);
-        else delete b.scripted;
-      };
-      if (job.stage === 'charge') {
-        // The slot Alphas charge through their authored E26 slot (breaking it) while it stands; otherwise at the nearest crew member.
-        const side = nest || job.job === 'west' ? (job.job as 'north' | 'south' | 'west') : null,
-          slot = side ? this.slotInside(side) : null,
-          to = slot ?? nearest.transform;
-        const dx = to.x - e.transform.x,
-          dz = to.z - e.transform.z,
-          length = dHypot(dx, dz) || 1;
-        // Through the slot the sandbags block the sight line by design; the stage is straight outside it.
-        const stage = slot && side ? this.h.snap(this.slotStage(side), 0.55) : null;
-        if (stage ? dist(e.transform, stage) > 1.2 : length > 11 || !world.combat!.query.visible(e.transform, to)) {
-          b.scripted = stage ?? this.h.snap(to, 0.55);
-          continue;
-        }
-        delete b.scripted;
-        if (
-          ai.startSpecial(
-            e.id,
-            'alpha.charge',
-            { id: nearest.id, x: to.x, z: to.z },
-            { x: e.transform.x, z: e.transform.z, radius: 1, dx: dx / length, dz: dz / length },
-          )
-        )
-          job.stage = 'slam';
-        else if (slot) b.scripted = stage!;
-        else press(to);
-        continue;
-      }
-      // Slam: close on the nearest crew member, then ground-slam within 3.5 m (knocks everyone in 4 m down); then the next charge.
-      const cx = nearest.transform.x - e.transform.x,
-        cz = nearest.transform.z - e.transform.z,
-        cl = dHypot(cx, cz) || 1;
-      if (cl > 3.5) {
-        b.scripted = { x: nearest.transform.x, z: nearest.transform.z };
-        continue;
+      this.chargeOrSlam(e, b, job, nearest, nest);
+    }
+  }
+
+  /** Inside: the charge (through its E26 slot while it stands, else at the nearest crew member), then the ground slam within 3.5 m. */
+  private chargeOrSlam(
+    e: EntitySnapshot,
+    b: NonNullable<EntitySnapshot['infected']>,
+    job: AlphaJob,
+    nearest: EntitySnapshot,
+    nest: boolean,
+  ): void {
+    const { world } = this,
+      ai = world.infected!;
+    // On a move cooldown it keeps closing in; at arm's length its own brain swipes at the crew in reach.
+    const press = (to: Point) => {
+      if (dist(e.transform, nearest.transform) > 2.5) b.scripted = this.h.snap(to, 0.55);
+      else delete b.scripted;
+    };
+    if (job.stage === 'charge') {
+      // The slot Alphas charge through their authored E26 slot (breaking it) while it stands; otherwise at the nearest crew member.
+      const side = nest || job.job === 'west' ? (job.job as 'north' | 'south' | 'west') : null,
+        slot = side ? this.slotInside(side) : null,
+        to = slot ?? nearest.transform;
+      const dx = to.x - e.transform.x,
+        dz = to.z - e.transform.z,
+        length = dHypot(dx, dz) || 1;
+      // Through the slot the sandbags block the sight line by design; the stage is straight outside it.
+      const stage = slot && side ? this.h.snap(this.slotStage(side), 0.55) : null;
+      if (stage ? dist(e.transform, stage) > 1.2 : length > 11 || !world.combat!.query.visible(e.transform, to)) {
+        b.scripted = stage ?? this.h.snap(to, 0.55);
+        return;
       }
       delete b.scripted;
       if (
         ai.startSpecial(
           e.id,
-          'alpha.ground-slam',
-          { id: nearest.id, x: nearest.transform.x, z: nearest.transform.z },
-          { x: e.transform.x, z: e.transform.z, radius: 4, dx: cx / cl, dz: cz / cl },
+          'alpha.charge',
+          { id: nearest.id, x: to.x, z: to.z },
+          { x: e.transform.x, z: e.transform.z, radius: 1, dx: dx / length, dz: dz / length },
         )
       )
-        job.stage = job.job === 'armor' ? 'charge' : 'tank';
-      else press(nearest.transform);
+        job.stage = 'slam';
+      else if (slot) b.scripted = stage!;
+      else press(to);
+      return;
+    }
+    // Slam: close on the nearest crew member, then ground-slam within 3.5 m (knocks everyone in 4 m down); then the next charge.
+    const cx = nearest.transform.x - e.transform.x,
+      cz = nearest.transform.z - e.transform.z,
+      cl = dHypot(cx, cz) || 1;
+    if (cl > 3.5) {
+      b.scripted = { x: nearest.transform.x, z: nearest.transform.z };
+      return;
+    }
+    delete b.scripted;
+    if (
+      ai.startSpecial(
+        e.id,
+        'alpha.ground-slam',
+        { id: nearest.id, x: nearest.transform.x, z: nearest.transform.z },
+        { x: e.transform.x, z: e.transform.z, radius: 4, dx: cx / cl, dz: cz / cl },
+      )
+    )
+      job.stage = job.job === 'armor' ? 'charge' : 'tank';
+    else press(nearest.transform);
+  }
+
+  /** Every new Alpha gets its job: its authored side, else the breach site nearest to it. */
+  private assignAlphaJobs(): void {
+    const { world } = this,
+      s = this.s,
+      d = this.d,
+      tick = world.tick;
+    for (const [n, id] of s.alphaIds.entries())
+      if (!d.alphaJobs.some(j => j.alphaId === id)) {
+        const entry = l4AlphaEmergence.find(e => e.anchor === s.alphaAnchors[n]);
+        // PO 10-23: every Alpha comes in through a breach site of the wall: its own side, else the nearest one.
+        const e = world.entities.get(id),
+          job = entry?.job ?? 'line';
+        const breach =
+          job === 'west' || job === 'north' || job === 'south'
+            ? job
+            : e
+              ? l4BreachSides.slice().sort((p, q) => dist(l4BreachSite(p).stage, e.transform) - dist(l4BreachSite(q).stage, e.transform))[0]
+              : undefined;
+        d.alphaJobs.push({ alphaId: id, job, stage: 'walk', startedAt: tick, breach });
+      }
+  }
+  /** The wall first: the Alpha runs up from outside its breach site and charges the wire (or claws a segment) until one falls. */
+  private chargeWall(e: EntitySnapshot, b: NonNullable<EntitySnapshot['infected']>, breach: NonNullable<AlphaJob['breach']>): void {
+    const { world } = this,
+      ai = world.infected!;
+    const site = l4BreachSite(breach),
+      out = l4Breaches[breach].out;
+    // A special needs a visible windup. Approach the wire when the old
+    // run-up point is offscreen instead of retrying there indefinitely.
+    const stage = this.h.snap(
+      ai.director.inPlayerView(site.stage, 32) ? site.stage : { x: site.centre.x + out.x * 1.2, z: site.centre.z + out.z * 1.2 },
+      0.55,
+    );
+    this.h.announceBreach(breach, e.id);
+    if ((b.alphaType && b.alphaType !== 'brute') || !ai.director.inPlayerView(e.transform, 32)) {
+      const segment = this.h.breachSegments(breach).find(seg => world.barricades!.withinReach(e, seg));
+      if (segment) {
+        delete b.scripted;
+        ai.attackObstacle(e.id, segment.id);
+      } else b.scripted = this.h.snap({ x: site.centre.x + out.x * 1.2, z: site.centre.z + out.z * 1.2 }, 0.55);
+      return;
+    }
+    // Back off to the run-up point (unless already at the wire), then charge straight at the breach.
+    const atWire = Math.abs((e.transform.x - site.centre.x) * out.x + (e.transform.z - site.centre.z) * out.z) < 1.8;
+    if (!atWire && dist(e.transform, stage) > 1.2) {
+      b.scripted = stage;
+      return;
+    }
+    delete b.scripted;
+    const dx = site.centre.x - e.transform.x,
+      dz = site.centre.z - e.transform.z,
+      length = dHypot(dx, dz) || 1;
+    if (
+      !ai.startSpecial(
+        e.id,
+        'alpha.charge',
+        { id: e.id, x: site.centre.x, z: site.centre.z },
+        { x: e.transform.x, z: e.transform.z, radius: 1, dx: dx / length, dz: dz / length },
+      )
+    )
+      b.scripted = stage;
+  }
+
+  /** An Alpha at an open breach aligns outside the opening (or picks another open one), then lands just inside the wall. */
+  private crossBreach(e: EntitySnapshot, b: NonNullable<EntitySnapshot['infected']>, job: AlphaJob): void {
+    const { world } = this,
+      ai = world.infected!,
+      breach = job.breach!;
+    const { centre } = l4BreachSite(breach),
+      out = l4Breaches[breach].out;
+    // Align outside the opening before crossing: a direct inside goal can
+    // clip the intact neighbouring segment with the Alpha's wider body.
+    const along = (e.transform.x - centre.x) * out.z - (e.transform.z - centre.z) * out.x;
+    const lateral = Math.abs(along);
+    const halfOpening = l4Breaches[breach].segments.reduce((sum, i) => sum + l4PerimeterSegments[i].length, 0) / 2;
+    const clearance = Math.max(0, halfOpening - e.combat!.radius - 0.05);
+    if (lateral > clearance) {
+      // Keep alignment within the opening: radial snapping around a hull
+      // can otherwise place the waypoint beyond the neighbouring rail.
+      let aligned = false;
+      for (const offset of [0, 0.5, -0.5, 1, -1]) {
+        if (Math.abs(offset) > clearance) continue;
+        const p = { x: centre.x + out.x * 1.6 + out.z * offset, z: centre.z + out.z * 1.6 - out.x * offset };
+        if (!ai.infectedNav.clear(p.x, p.z, e.combat!.radius)) continue;
+        if (world.solids.clear({ ...p, y: world.districts!.groundHeight(p.x, p.z) + 0.7 }, e.combat!.radius, e.id, false)) {
+          b.scripted = p;
+          aligned = true;
+          break;
+        }
+      }
+      if (!aligned) {
+        const alternative = l4BreachSides
+          .filter(side => side !== job.breach && this.h.breachOpen(side))
+          .sort((a, c) => dist(l4BreachSite(a).centre, e.transform) - dist(l4BreachSite(c).centre, e.transform))[0];
+        if (alternative) {
+          job.breach = alternative;
+          b.scripted = this.h.snap(l4BreachSite(alternative).stage, e.combat!.radius);
+        }
+      }
+    } else {
+      // Radial snapping must not move an inside crossing goal back outside.
+      let landing: Point | undefined;
+      for (const depth of [0.9, 1.2, 1.6, 2, 3, 4]) {
+        for (const offset of [Math.max(-clearance, Math.min(clearance, along)), 0, 0.5, -0.5, 1, -1]) {
+          const p = { x: centre.x - out.x * depth + out.z * offset, z: centre.z - out.z * depth - out.x * offset };
+          if (!this.inside(p) || !ai.infectedNav.clear(p.x, p.z, e.combat!.radius)) continue;
+          if (world.solids.clear({ ...p, y: world.districts!.groundHeight(p.x, p.z) + 0.7 }, e.combat!.radius, e.id, false)) {
+            landing = p;
+            break;
+          }
+        }
+        if (landing) break;
+      }
+      if (landing) b.scripted = landing;
     }
   }
   /** Stage near the tank until arrival, a perceived human, or the armour beat ends. */
@@ -671,3 +707,5 @@ export class L4Collapse {
 /** Test-only seam: the same L4Collapse typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
 export const testInternals = (target: L4Collapse) => target as unknown as { alphaJobs: L4Collapse['alphaJobs'] };
+
+type AlphaJob = L4Director['alphaJobs'][number];

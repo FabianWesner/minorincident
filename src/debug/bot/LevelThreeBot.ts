@@ -96,39 +96,9 @@ export class LevelThreeBot {
     const gun = w.combat?.runner.loadout.state.RIGHT.rack.some(r => r.id === 'weapon.handgun') ?? false;
     const near = this.threats(p, 2.4);
     // Fight: the axe for what is at arm's length, the handgun for what comes at the courier from range (before contact).
-    const fight = (range: number): boolean => {
-      if (!fights || skip) return false;
-      // In the escape segment, defend against pursuers rather than stopping for every nearby body on a
-      // raised/blocked route. Walk-grid sight alone is insufficient to choose a reachable melee target.
-      const contact = near.find(e => (p.x < l3.map.segments[2][0] || chasingCourier(e)) && w.combat!.query.visible(p, e.transform, e.id));
-      if (contact) {
-        strike(contact, 'LEFT');
-        return true;
-      }
-      if (!gun) return false;
-      // In the last segment the courier escapes; the officers handle their own opponents.
-      const shot = this.threats(p, range).find(
-        e =>
-          (chasingCourier(e) || (p.x < l3.map.segments[2][0] && dist(e.transform, p) < 9)) &&
-          w.combat!.query.shotVisible(p, e.transform, e.id),
-      );
-      if (shot) {
-        strike(shot, 'RIGHT');
-        return true;
-      }
-      return false;
-    };
+    const fight = (range: number): boolean => this.fight(range, { fights, skip, gun, near, p, strike });
     // ---------------------------------------------------------------- the yard: handgun, then hold with the police
-    if (s.phase === 'yard' || s.phase === 'attack') {
-      if (m.state.steps.armory.status === 'active') {
-        if (go(a['l3-armory'], 0.5, 'armory')) frame.interact = !newbie || this.rng.next() < 0.6;
-        if (!frame.interact) fight(14);
-        return frame;
-      }
-      if (fight(newbie ? 12 : 16)) return frame;
-      go({ x: -134.5, z: 1.5 }, 1.2, 'hold');
-      return frame;
-    }
+    if (s.phase === 'yard' || s.phase === 'attack') return this.holdYard(frame, go, fight, newbie);
     // ---------------------------------------------------------------- the avenues
     if (this.last && dist(this.last, p) > 6) {
       this.walker.reset();
@@ -140,18 +110,7 @@ export class LevelThreeBot {
     const hp = player.health.current / player.health.max;
     // Medkits when hurt: the nearest one ahead or close by that is still there.
     // A newbie grabs every medkit it passes once it has lost a little health; the complete bot waits until it needs one.
-    if (!this.medkit && hp <= (newbie ? 0.9 : 0.65)) {
-      const kit = nearestKit(
-        w,
-        s.medkitIds,
-        p,
-        e =>
-          dist(e.transform, p) < (newbie ? 40 : 24) &&
-          e.transform.x > p.x - 10 &&
-          (this.forced === 'auto' || l3Street(e.transform.z) === this.street),
-      );
-      if (kit) this.medkit = kit.id;
-    }
+    if (!this.medkit && hp <= (newbie ? 0.9 : 0.65)) this.pickKit(p, newbie);
     if (this.medkit) {
       const kit = heldKit(w, this.medkit, hp, newbie);
       if (!kit) this.medkit = 0;
@@ -162,22 +121,7 @@ export class LevelThreeBot {
       }
     }
     // Street choice at the cross-links: keep away from the densest group the courier can see ahead.
-    if (this.forced === 'auto' && p.x < 122) {
-      const link = LINKS.find(x => Math.abs(p.x - x) < 3.2);
-      // One decision per cross-link (no dithering between two streets at the same corner).
-      if (link !== undefined && link !== this.decidedAt) {
-        this.decidedAt = link;
-        const ahead = (st: (typeof STREETS)[number]) =>
-          this.threats(p, 32).filter(e => l3Street(e.transform.z) === st && e.transform.x > p.x - 2).length +
-          (st === this.street ? -1.5 : 0) +
-          Math.abs(STREETS.indexOf(st) - STREETS.indexOf(this.street)) * 0.8;
-        const best = [...STREETS].sort((x, y) => ahead(x) - ahead(y))[0];
-        if (best !== this.street) {
-          this.street = best;
-          this.walker.reset();
-        }
-      }
-    }
+    if (this.forced === 'auto' && p.x < 122) this.chooseStreet(p);
     // A jammed walker (crowd, wreck or corner) steps aside along a connected route.
     if (jammed(this.stuck, w.tick, p, near.length > 0 || frame.left.held || frame.right.held || this.waiting)) {
       const at = this.keep(this.walker.detour(w, routeAhead));
@@ -228,34 +172,120 @@ export class LevelThreeBot {
       s.squad.length &&
       (p.x < 50 || this.profile === 'evade-only') &&
       p.x > -120
-    ) {
-      const lag = Math.max(
-        ...s.squad.map(q => {
-          const e = w.entities.get(q.id);
-          return e ? dist(e.transform, p) : 0;
-        }),
-      );
-      // A careful courier waits a few seconds for a straggler, not forever (an officer stuck on a wreck is left behind).
-      // At most 5 s at a time and 40 s (segment 1) / 20 s (segment 2): the courier does not wait for an officer who cannot get through.
-      const seg = p.x < l3.map.segments[0][1] ? 0 : 1;
-      if (lag <= 6.5) {
-        if (this.waiting) this.waitedTotal[seg] += w.tick - this.waitedSince;
-        this.waiting = false;
-      } else if (!this.threats(p, 20).some(e => chasingCourier(e)) && this.waitedTotal[seg] < (newbie ? 900 : seg ? 1200 : 2400)) {
-        if (!this.waiting) {
-          this.waiting = true;
-          this.waitedSince = w.tick;
-        }
-        if (w.tick - this.waitedSince < 300) return frame;
-        this.waitedTotal[seg] += w.tick - this.waitedSince;
-        this.waiting = false;
-      } else if (this.waiting) {
-        this.waitedTotal[seg] += w.tick - this.waitedSince;
-        this.waiting = false;
-      }
-    }
+    )
+      if (this.waitForSquad(p, newbie)) return frame;
     // Read the connected route through the wreck detours and the highway; every step still uses ordinary inputs.
     if (routed) go(routeAhead, 0.2, 'army-route');
+    return frame;
+  }
+  /** The axe for what is at arm's length, the handgun for what comes at the courier from range (the escape segment defends only). */
+  private fight(
+    range: number,
+    c: {
+      fights: boolean;
+      skip: boolean;
+      gun: boolean;
+      near: EntitySnapshot[];
+      p: EntitySnapshot['transform'];
+      strike: (target: EntitySnapshot, side: 'LEFT' | 'RIGHT') => void;
+    },
+  ): boolean {
+    const w = this.world;
+    const { fights, skip, gun, near, p, strike } = c;
+    if (!fights || skip) return false;
+    // In the escape segment, defend against pursuers rather than stopping for every nearby body on a
+    // raised/blocked route. Walk-grid sight alone is insufficient to choose a reachable melee target.
+    const contact = near.find(e => (p.x < l3.map.segments[2][0] || chasingCourier(e)) && w.combat!.query.visible(p, e.transform, e.id));
+    if (contact) {
+      strike(contact, 'LEFT');
+      return true;
+    }
+    if (!gun) return false;
+    // In the last segment the courier escapes; the officers handle their own opponents.
+    const shot = this.threats(p, range).find(
+      e =>
+        (chasingCourier(e) || (p.x < l3.map.segments[2][0] && dist(e.transform, p) < 9)) &&
+        w.combat!.query.shotVisible(p, e.transform, e.id),
+    );
+    if (shot) {
+      strike(shot, 'RIGHT');
+      return true;
+    }
+    return false;
+  }
+  /** Medkits when hurt: the nearest one ahead or close by on the chosen street (the newbie grabs every one it passes). */
+  private pickKit(p: EntitySnapshot['transform'], newbie: boolean): void {
+    const w = this.world,
+      s = w.missions!.state.l3!;
+    const kit = nearestKit(
+      w,
+      s.medkitIds,
+      p,
+      e =>
+        dist(e.transform, p) < (newbie ? 40 : 24) &&
+        e.transform.x > p.x - 10 &&
+        (this.forced === 'auto' || l3Street(e.transform.z) === this.street),
+    );
+    if (kit) this.medkit = kit.id;
+  }
+  /** Street choice at the cross-links: one decision per link, away from the densest group the courier can see ahead. */
+  private chooseStreet(p: EntitySnapshot['transform']): void {
+    const link = LINKS.find(x => Math.abs(p.x - x) < 3.2);
+    // One decision per cross-link (no dithering between two streets at the same corner).
+    if (link !== undefined && link !== this.decidedAt) {
+      this.decidedAt = link;
+      const ahead = (st: (typeof STREETS)[number]) =>
+        this.threats(p, 32).filter(e => l3Street(e.transform.z) === st && e.transform.x > p.x - 2).length +
+        (st === this.street ? -1.5 : 0) +
+        Math.abs(STREETS.indexOf(st) - STREETS.indexOf(this.street)) * 0.8;
+      const best = [...STREETS].sort((x, y) => ahead(x) - ahead(y))[0];
+      if (best !== this.street) {
+        this.street = best;
+        this.walker.reset();
+      }
+    }
+  }
+  /** A careful courier waits a few seconds for a straggling officer (capped per segment); true while waiting. */
+  private waitForSquad(p: EntitySnapshot['transform'], newbie: boolean): boolean {
+    const w = this.world,
+      s = w.missions!.state.l3!;
+    const lag = Math.max(
+      ...s.squad.map(q => {
+        const e = w.entities.get(q.id);
+        return e ? dist(e.transform, p) : 0;
+      }),
+    );
+    // A careful courier waits a few seconds for a straggler, not forever (an officer stuck on a wreck is left behind).
+    // At most 5 s at a time and 40 s (segment 1) / 20 s (segment 2): the courier does not wait for an officer who cannot get through.
+    const seg = p.x < l3.map.segments[0][1] ? 0 : 1;
+    if (lag <= 6.5) {
+      if (this.waiting) this.waitedTotal[seg] += w.tick - this.waitedSince;
+      this.waiting = false;
+    } else if (!this.threats(p, 20).some(e => chasingCourier(e)) && this.waitedTotal[seg] < (newbie ? 900 : seg ? 1200 : 2400)) {
+      if (!this.waiting) {
+        this.waiting = true;
+        this.waitedSince = w.tick;
+      }
+      if (w.tick - this.waitedSince < 300) return true;
+      this.waitedTotal[seg] += w.tick - this.waitedSince;
+      this.waiting = false;
+    } else if (this.waiting) {
+      this.waitedTotal[seg] += w.tick - this.waitedSince;
+      this.waiting = false;
+    }
+    return false;
+  }
+  /** The yard: take the handgun at the armory, then hold with the police. */
+  private holdYard(frame: InputFrame, go: ReturnType<typeof walkTo>, fight: (range: number) => boolean, newbie: boolean): InputFrame {
+    const m = this.world.missions!,
+      a = m.def.anchors;
+    if (m.state.steps.armory.status === 'active') {
+      if (go(a['l3-armory'], 0.5, 'armory')) frame.interact = !newbie || this.rng.next() < 0.6;
+      if (!frame.interact) fight(14);
+      return frame;
+    }
+    if (fight(newbie ? 12 : 16)) return frame;
+    go({ x: -134.5, z: 1.5 }, 1.2, 'hold');
     return frame;
   }
 }

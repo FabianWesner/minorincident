@@ -67,50 +67,101 @@ export class DistrictWorld {
   ) {
     if (!isWorldTier(composition.tier)) throw new RangeError('Tier must be W0…W6');
     this.level = levelPackage(composition.id) ?? null;
-    this.districts = composition.districts.map(d => {
-      const source = layouts.find(l => l.district === d.id);
-      if (!source) throw new Error(`Missing layout: ${d.id}`);
-      // Render-only decor joins the placements (no collider, pushable or nav footprint; Scene Lab adds its own crop).
-      const layout = clearGroundCoverFromRoads({
-        ...source,
-        placements: [
-          ...closeBarrierJoints(source.placements),
-          ...(source.geometryHash === 'scene-lab' || source.placements.some(p => p.decor && p.id.startsWith('decor-'))
-            ? []
-            : districtDecor(source.district, source.placements)),
-        ],
-      });
-      const hooks = hooksOf(this.level).layout;
-      hooks?.district?.(d.id, layout);
-      const gameplay = { ...(d.gameplay ?? districtGameplay[d.id]), ...d.overrides };
-      if (gameplay.decay.some(layer => !isWorldTier(layer.tier))) throw new RangeError(`Invalid gameplay decay tier: ${d.id}`);
-      const decay = resolveDecay(layout, composition.tier),
-        gameplayLayers = gameplay.decay.filter(l => l.tier <= composition.tier);
-      const replaced = hooks?.replacedPlacements?.(d.id);
-      if (replaced) {
-        decay.placements = decay.placements.filter(p => !replaced.has(p.id));
-        decay.colliders = decay.colliders.filter(c => !replaced.has(c.id.split('/')[0]));
+    this.districts = composition.districts.map(d => this.resolveDistrict(d, layouts, composition.tier));
+    this.indexSupports();
+    this.indexSurfaces();
+    this.buildBoundaries();
+    this.nav = bakeWalkGrid(
+      this.districts.map(d => ({
+        layout: d.layout,
+        origin: d.origin,
+        colliders: d.decay.colliders
+          .filter(c => !c.walkable)
+          .map(c => c.aabb)
+          .concat(d.blockers),
+      })),
+      seed,
+      0.5,
+    );
+    let startReach: Uint8Array | undefined;
+    for (const d of this.districts) {
+      const result = crossValidate(d.gameplay, d.layout, this.nav, d.origin);
+      startReach ??= result.reached;
+      if (result.errors.length) throw new Error(result.errors.join('\n'));
+      this.warnings.push(...result.warnings);
+      for (const layer of d.gameplay.decay)
+        if (layer.tier <= composition.tier)
+          for (const fire of layer.fires) {
+            const p = resolvePosition(fire.position, d.layout);
+            this.fires.push({
+              x: p[0] + d.origin[0],
+              z: p[1] + d.origin[1],
+              radius: fire.radius,
+              damagePerSecond: fire.damagePerSecond,
+            });
+          }
+    }
+    const d = this.districts[0],
+      p = resolvePosition(d.gameplay.playerStart, d.layout);
+    this.playerStart = [p[0] + d.origin[0], p[1] + d.origin[1]];
+    const start = d.gameplay.playerStart;
+    this.playerStartHeight = 'anchor' in start ? d.layout.anchors[start.anchor].position[1] : 0;
+    // The first district's start is the composition's start; cross-validation already flooded from it.
+    const reached = startReach ?? this.nav.flood(this.playerStart);
+    for (const d of this.districts)
+      for (const obj of d.gameplay.objectives) {
+        const p = resolvePosition(obj.position, d.layout);
+        if (!reached[this.nav.index(p[0] + d.origin[0], p[1] + d.origin[1])])
+          throw new Error(`Unreachable level objective: ${d.id}/${obj.id}`);
       }
-      // Pushable props are dynamic bodies (PropSystem): no static collider, no nav-grid footprint.
-      const pushables = decay.placements.filter(p => pushableProps[p.assetId] && !p.decor);
-      const pushed = new Set(pushables.map(p => p.id));
-      decay.colliders = placementColliders(decay.placements, decay.colliders).filter(c => !pushed.has(c.id.split('/')[0]));
-      // Destructible structures own removable parts; supports remain in the immutable ground bake.
-      const destructible = new Set(
-        decay.placements.filter(p => p.destruction && (!p.destruction.indestructible || p.destruction.bossBreakable)).map(p => p.id),
-      );
-      decay.colliders = decay.colliders.filter(c => c.walkable || !destructible.has(c.id.split('/')[0]));
-      const off = new Set(gameplayLayers.flatMap(l => l.powerOut));
-      decay.lights = decay.lights.filter(id => !off.has(id));
-      return {
-        ...d,
-        layout,
-        gameplay,
-        decay,
-        blockers: gameplayLayers.flatMap(l => l.blockers),
-        pushables,
-      };
+  }
+  /** One district of the composition: its layout with decor, gameplay, tier decay (replaced, pushable and destructible parts out) and blockers. */
+  private resolveDistrict(d: LevelComposition['districts'][number], layouts: DistrictLayout[], tier: LevelComposition['tier']) {
+    const source = layouts.find(l => l.district === d.id);
+    if (!source) throw new Error(`Missing layout: ${d.id}`);
+    // Render-only decor joins the placements (no collider, pushable or nav footprint; Scene Lab adds its own crop).
+    const layout = clearGroundCoverFromRoads({
+      ...source,
+      placements: [
+        ...closeBarrierJoints(source.placements),
+        ...(source.geometryHash === 'scene-lab' || source.placements.some(p => p.decor && p.id.startsWith('decor-'))
+          ? []
+          : districtDecor(source.district, source.placements)),
+      ],
     });
+    const hooks = hooksOf(this.level).layout;
+    hooks?.district?.(d.id, layout);
+    const gameplay = { ...(d.gameplay ?? districtGameplay[d.id]), ...d.overrides };
+    if (gameplay.decay.some(layer => !isWorldTier(layer.tier))) throw new RangeError(`Invalid gameplay decay tier: ${d.id}`);
+    const decay = resolveDecay(layout, tier),
+      gameplayLayers = gameplay.decay.filter(l => l.tier <= tier);
+    const replaced = hooks?.replacedPlacements?.(d.id);
+    if (replaced) {
+      decay.placements = decay.placements.filter(p => !replaced.has(p.id));
+      decay.colliders = decay.colliders.filter(c => !replaced.has(c.id.split('/')[0]));
+    }
+    // Pushable props are dynamic bodies (PropSystem): no static collider, no nav-grid footprint.
+    const pushables = decay.placements.filter(p => pushableProps[p.assetId] && !p.decor);
+    const pushed = new Set(pushables.map(p => p.id));
+    decay.colliders = placementColliders(decay.placements, decay.colliders).filter(c => !pushed.has(c.id.split('/')[0]));
+    // Destructible structures own removable parts; supports remain in the immutable ground bake.
+    const destructible = new Set(
+      decay.placements.filter(p => p.destruction && (!p.destruction.indestructible || p.destruction.bossBreakable)).map(p => p.id),
+    );
+    decay.colliders = decay.colliders.filter(c => c.walkable || !destructible.has(c.id.split('/')[0]));
+    const off = new Set(gameplayLayers.flatMap(l => l.powerOut));
+    decay.lights = decay.lights.filter(id => !off.has(id));
+    return {
+      ...d,
+      layout,
+      gameplay,
+      decay,
+      blockers: gameplayLayers.flatMap(l => l.blockers),
+      pushables,
+    };
+  }
+  /** Ground supports (walkable tops, seams closed) and wreck roofs, bucketed in 4 m cells. */
+  private indexSupports(): void {
     for (const d of this.districts)
       for (const c of d.decay.colliders)
         if (c.walkable) {
@@ -147,6 +198,9 @@ export class DistrictWorld {
             }
         }
       }
+  }
+  /** Raised tile slabs and every raised paving surface, bucketed in 4 m cells. */
+  private indexSurfaces(): void {
     for (const d of this.districts)
       for (const surf of d.layout.surfaces)
         if (surf.surface === 'tile' && (surf.height ?? 0) >= 0.1) {
@@ -183,6 +237,9 @@ export class DistrictWorld {
               this.paving.set(key, bucket);
             }
         }
+  }
+  /** The outer district walls: unshared bounds edges, sampled on both verges and merged into bounded equal-height runs. */
+  private buildBoundaries(): void {
     const edges = new Map<string, { a: Point; b: Point; count: number }>();
     for (const d of this.districts)
       for (let i = 1; i < d.layout.bounds.length; i++) {
@@ -233,49 +290,6 @@ export class DistrictWorld {
             run = piece;
           }
         }
-      }
-    this.nav = bakeWalkGrid(
-      this.districts.map(d => ({
-        layout: d.layout,
-        origin: d.origin,
-        colliders: d.decay.colliders
-          .filter(c => !c.walkable)
-          .map(c => c.aabb)
-          .concat(d.blockers),
-      })),
-      seed,
-      0.5,
-    );
-    let startReach: Uint8Array | undefined;
-    for (const d of this.districts) {
-      const result = crossValidate(d.gameplay, d.layout, this.nav, d.origin);
-      startReach ??= result.reached;
-      if (result.errors.length) throw new Error(result.errors.join('\n'));
-      this.warnings.push(...result.warnings);
-      for (const layer of d.gameplay.decay)
-        if (layer.tier <= composition.tier)
-          for (const fire of layer.fires) {
-            const p = resolvePosition(fire.position, d.layout);
-            this.fires.push({
-              x: p[0] + d.origin[0],
-              z: p[1] + d.origin[1],
-              radius: fire.radius,
-              damagePerSecond: fire.damagePerSecond,
-            });
-          }
-    }
-    const d = this.districts[0],
-      p = resolvePosition(d.gameplay.playerStart, d.layout);
-    this.playerStart = [p[0] + d.origin[0], p[1] + d.origin[1]];
-    const start = d.gameplay.playerStart;
-    this.playerStartHeight = 'anchor' in start ? d.layout.anchors[start.anchor].position[1] : 0;
-    // The first district's start is the composition's start; cross-validation already flooded from it.
-    const reached = startReach ?? this.nav.flood(this.playerStart);
-    for (const d of this.districts)
-      for (const obj of d.gameplay.objectives) {
-        const p = resolvePosition(obj.position, d.layout);
-        if (!reached[this.nav.index(p[0] + d.origin[0], p[1] + d.origin[1])])
-          throw new Error(`Unreachable level objective: ${d.id}/${obj.id}`);
       }
   }
   private static groundKey(x: number, z: number): number {

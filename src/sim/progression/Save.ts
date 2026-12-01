@@ -312,6 +312,14 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   const expectedLevel = save.completedLevels + (save.pending?.phase === 'unlock' || save.pending?.phase === 'cards' ? 2 : 1);
   // A finished save written before the later levels existed keeps unlockedLevel 6; every later completion unlocks the next level.
   if (save.unlockedLevel !== Math.min(lastLevel, expectedLevel) && !(save.completedLevels === 6 && save.unlockedLevel === 6)) return false;
+  if (!validSettings(save) || !validProgressRecords(save)) return false;
+  if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;
+  if (save.transport !== undefined && !validTransport(save.transport)) return false;
+  if (save.world !== undefined && (!record(save.world) || worldExtras(save.world).length > 0)) return false;
+  return validPeople(save) && validResultsAndUpgrades(save) && validPending(save);
+}
+/** Every setting is a known flag, enum value or text size. */
+function validSettings(save: CampaignSave): boolean {
   for (const [key, value] of Object.entries(save.settings)) {
     if (key === 'textSize') {
       if (![1, 1.25, 1.5].includes(value as number)) return false;
@@ -343,6 +351,10 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     )
       return false;
   }
+  return true;
+}
+/** Usage counters, the cleared-infection record and the cure-front resume (level 10 only). */
+function validProgressRecords(save: CampaignSave): boolean {
   if (
     Object.entries(save.usage).some(
       ([id, n]) => (!Object.hasOwn(catalog, id) && !Object.hasOwn(mountedActions, id)) || !Number.isSafeInteger(n) || n < 0,
@@ -378,9 +390,10 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     )
       return false;
   }
-  if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;
-  if (save.transport !== undefined && !validTransport(save.transport)) return false;
-  if (save.world !== undefined && (!record(save.world) || worldExtras(save.world).length > 0)) return false;
+  return true;
+}
+/** Shelter entry, station occupants, survivor keys and rescued survivors (unique ids). */
+function validPeople(save: CampaignSave): boolean {
   if (
     save.shelterEntry !== undefined &&
     (!save.shelterEntry || ![save.shelterEntry.x, save.shelterEntry.z, save.shelterEntry.yaw].every(Number.isFinite))
@@ -407,6 +420,10 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     const people = [...(save.stationOccupants ?? []), ...save.rescuedSurvivors];
     if (new Set(people.map(e => e.id)).size !== people.length) return false;
   }
+  return true;
+}
+/** Level results and the upgrade history (prerequisites, weapons and grants owned at pick time). */
+function validResultsAndUpgrades(save: CampaignSave): boolean {
   if (
     save.results !== undefined &&
     (!record(save.results) ||
@@ -433,6 +450,10 @@ export function validateSave(raw: unknown): raw is CampaignSave {
       return false;
     prefix.upgrades.push(id);
   }
+  return true;
+}
+/** A pending unlock/cards/racks step matches the completed and unlocked levels. */
+function validPending(save: CampaignSave): boolean {
   if (save.completedLevels >= 6 && save.pending) return false;
   if (save.pending) {
     const p = save.pending;

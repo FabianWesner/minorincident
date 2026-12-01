@@ -100,6 +100,11 @@ export class Debug {
       refresh();
       status.textContent = 'Restored checked-in look';
     });
+    this.viewpointsFolder(game, controls, status);
+    this.pane.element.appendChild(status);
+  }
+  /** Viewpoints and time: load L1, look spots, the lookdev fixture, time scale, pause, resume and step. */
+  private viewpointsFolder(game: Game, controls: { timeScale: number }, status: HTMLOutputElement): void {
     const views = this.pane.addFolder({ title: 'Viewpoints & time', expanded: false });
     views.addButton({ title: 'Load L1' }).on('click', () => {
       void game.loadLevel('L1', { seed: 1 });
@@ -127,7 +132,6 @@ export class Debug {
       game.clock.pause();
       void game.step(1);
     });
-    this.pane.element.appendChild(status);
   }
   dispose(): void {
     this.pane.dispose();

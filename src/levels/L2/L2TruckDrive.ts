@@ -245,6 +245,26 @@ export class L2TruckDrive {
       y = car.physics.body.translation().y;
     // Infected never hold the siren ride. Sweep the next footprint, then shove bodies
     // sideways out of the chassis before publishing its pose (including downed bodies).
+    if (s.rideV > 0) this.shoveInfected(car, p);
+    car.physics.body.setNextKinematicTranslation({ x: p.x, y, z: p.z });
+    car.physics.body.setNextKinematicRotation({ x: 0, y: dSin(p.yaw / 2), z: 0, w: dCos(p.yaw / 2) });
+    Object.assign(car.entity.transform, { x: p.x, z: p.z, yaw: p.yaw });
+    const steer = dAtan(def.wheelbase * p.curvature);
+    car.physics.steeringAngle = steer;
+    car.physics.intent.steer = steer / def.steering;
+    car.entity.vehicle!.speed = s.rideV;
+    car.entity.vehicle!.steer = steer;
+    car.entity.vehicle!.braking = s.rideV < old;
+    return remaining < 0.002 && s.rideV < 0.12;
+  }
+
+  /** Infected never hold the siren ride: bodies in the next footprint are shoved sideways out of the chassis (downed ones too). */
+  private shoveInfected(
+    car: NonNullable<ReturnType<NonNullable<SimWorld['vehicles']>['cars']['get']>>,
+    p: ReturnType<typeof truckPoseAt>,
+  ): void {
+    const { world, state: s } = this,
+      def = car.physics.def;
     if (s.rideV > 0)
       for (const e of world.entities.iterate()) {
         if (!e.infected || e.hidden || !truckBodyOverlap(p, def.length, def.width, e, world, 0.2)) continue;
@@ -271,16 +291,6 @@ export class L2TruckDrive {
           });
         else world.knockback(e, direction, shove);
       }
-    car.physics.body.setNextKinematicTranslation({ x: p.x, y, z: p.z });
-    car.physics.body.setNextKinematicRotation({ x: 0, y: dSin(p.yaw / 2), z: 0, w: dCos(p.yaw / 2) });
-    Object.assign(car.entity.transform, { x: p.x, z: p.z, yaw: p.yaw });
-    const steer = dAtan(def.wheelbase * p.curvature);
-    car.physics.steeringAngle = steer;
-    car.physics.intent.steer = steer / def.steering;
-    car.entity.vehicle!.speed = s.rideV;
-    car.entity.vehicle!.steer = steer;
-    car.entity.vehicle!.braking = s.rideV < old;
-    return remaining < 0.002 && s.rideV < 0.12;
   }
   /** Keep the driverless kinematic truck out of the player vehicle controls. */
   prepare(): void {

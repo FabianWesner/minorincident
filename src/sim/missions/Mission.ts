@@ -779,73 +779,18 @@ export class Mission {
     if (checkpoint.agentKeys) this.world.entities.agentKeys.restore(checkpoint.agentKeys);
     // Healthy checkpoint victims can be bitten again; the old bite exclusion belongs to the discarded timeline.
     if (this.world.infected?.hearing.humans instanceof WorldHumans) this.world.infected.hearing.humans.bitten.clear();
-    if (!this.world.npcs && this.world.infected) {
-      const ai = this.world.infected;
-      ai.active.length = 0;
-      ai.director.queue.length = 0;
-      for (const entity of this.world.entities.iterate())
-        if (entity.infected) {
-          ai.restoreSpecialTimers(entity.infected, delta);
-          rebaseTicks(entity.infected, infectedRetryTicks, delta);
-          rebaseRecovery(entity.infected, delta);
-          entity.infected.path.length = 0;
-          if (!entity.corpse) ai.active.push(entity);
-        }
-      this.world.player!.locomotion.crowd = [];
-    }
+    if (!this.world.npcs && this.world.infected) this.restoreInfected(delta);
     this.world.spatial.reset();
     for (const entity of this.world.entities.iterate()) this.world.spatial.set(entity.id, entity.transform.x, entity.transform.z);
     this.world.physics.playerBody!.setTranslation(player.transform, true);
     this.world.player!.restoreVitals(this.world.tick);
     this.world.previousPlayer = { ...player.transform };
     const live: EntitySnapshot = player;
-    if (live.weapons && this.world.combat) {
-      const saved = live.weapons;
-      const sequence = Math.max(
-        checkpoint.combatSequence ?? 0,
-        ...(entities.find(e => e.infected?.pursuit)?.infected?.megaRocketIds ?? []),
-      );
-      // A rack grown past the campaign size (rocket: five right-hand weapons) must fit when the retry record is applied to a fresh load (Continue).
-      this.world.combat.rackCapacity = Math.max(this.world.combat.rackCapacity, saved.LEFT.rack.length, saved.RIGHT.rack.length);
-      this.world.combat.setLoadout(
-        saved.LEFT.rack.map(s => s.id),
-        saved.RIGHT.rack.map(s => s.id),
-        sequence,
-      );
-      if (saved.corgiReady) saved.corgiReady += delta;
-      Object.assign(this.world.combat.runner.loadout.state, saved);
-      for (const side of [saved.LEFT, saved.RIGHT])
-        if (actionTraits(side.rack[side.index]?.id ?? '')?.companion)
-          side.index = side.rack.findIndex(slot => !actionTraits(slot.id)?.companion);
-      for (const side of [saved.LEFT, saved.RIGHT]) rebaseTicks(side, loadoutSideTicks, delta);
-      this.world.combat.projectiles.length = 0;
-      this.world.combat.effects.zones.length = 0;
-    }
+    if (live.weapons && this.world.combat) this.restoreLoadout(live.weapons, entities, checkpoint, delta);
     if (!live.weapons) this.world.combat?.clearLoadout();
     this.world.npcs?.restore(delta);
     this.controller?.onEntitiesRestored?.(delta);
-    const field = this.world.hazards?.fieldFire;
-    if (field) {
-      const scorched = resume ? [] : field.snapshot().filter(cell => cell.state === 'scorched');
-      field.restore(
-        (checkpoint.fieldFire ?? field.cells.map(cell => ({ ...cell, state: 'intact' as const, ignitedAt: 0 }))).map(cell => ({
-          ...cell,
-          ignitedAt: cell.state === 'burning' ? cell.ignitedAt + delta : cell.ignitedAt,
-        })),
-      );
-      field.restore(scorched);
-    }
-    const vegetation = this.world.hazards?.vegetationFire;
-    if (vegetation) {
-      const charred = resume ? [] : vegetation.snapshot().filter(o => o.state === 'charred');
-      vegetation.restore(
-        (checkpoint.vegetationFire ?? vegetation.objects.map(o => ({ ...o, state: 'intact' as const, at: 0 }))).map(o => ({
-          ...o,
-          at: o.state === 'burning' ? o.at + delta : o.at,
-        })),
-      );
-      vegetation.restore(charred);
-    }
+    this.restoreFires(checkpoint, delta, resume);
     restoreSeams(this.world, checkpoint.seams, !resume);
     this.controller?.afterSeams?.(retained, resume);
     if (this.state.tier !== null) this.world.setTier(this.state.tier);
@@ -869,6 +814,71 @@ export class Mission {
     this.world.npcs?.companion.respawnNear();
     this.world.solids.reservePlayerStart();
     if (!resume) this.emit({ type: 'checkpoint.restored', id });
+  }
+  /** Fixture worlds without NPCs: the restored infected rejoin the active list with rebased timers and no path. */
+  private restoreInfected(delta: number): void {
+    const ai = this.world.infected!;
+    ai.active.length = 0;
+    ai.director.queue.length = 0;
+    for (const entity of this.world.entities.iterate())
+      if (entity.infected) {
+        ai.restoreSpecialTimers(entity.infected, delta);
+        rebaseTicks(entity.infected, infectedRetryTicks, delta);
+        rebaseRecovery(entity.infected, delta);
+        entity.infected.path.length = 0;
+        if (!entity.corpse) ai.active.push(entity);
+      }
+    this.world.player!.locomotion.crowd = [];
+  }
+  /** Re-applies the checkpoint's weapon racks (combat sequence, rack capacity, no companion slot selected) with rebased timers. */
+  private restoreLoadout(
+    saved: NonNullable<EntitySnapshot['weapons']>,
+    entities: EntitySnapshot[],
+    checkpoint: MissionCheckpoint,
+    delta: number,
+  ): void {
+    const combat = this.world.combat!;
+    const sequence = Math.max(checkpoint.combatSequence ?? 0, ...(entities.find(e => e.infected?.pursuit)?.infected?.megaRocketIds ?? []));
+    // A rack grown past the campaign size (rocket: five right-hand weapons) must fit when the retry record is applied to a fresh load (Continue).
+    combat.rackCapacity = Math.max(combat.rackCapacity, saved.LEFT.rack.length, saved.RIGHT.rack.length);
+    combat.setLoadout(
+      saved.LEFT.rack.map(s => s.id),
+      saved.RIGHT.rack.map(s => s.id),
+      sequence,
+    );
+    if (saved.corgiReady) saved.corgiReady += delta;
+    Object.assign(combat.runner.loadout.state, saved);
+    for (const side of [saved.LEFT, saved.RIGHT])
+      if (actionTraits(side.rack[side.index]?.id ?? '')?.companion)
+        side.index = side.rack.findIndex(slot => !actionTraits(slot.id)?.companion);
+    for (const side of [saved.LEFT, saved.RIGHT]) rebaseTicks(side, loadoutSideTicks, delta);
+    combat.projectiles.length = 0;
+    combat.effects.zones.length = 0;
+  }
+  /** Field and vegetation fires return to the checkpoint (burn timers rebased); a retry keeps what already burned out. */
+  private restoreFires(checkpoint: MissionCheckpoint, delta: number, resume: boolean): void {
+    const field = this.world.hazards?.fieldFire;
+    if (field) {
+      const scorched = resume ? [] : field.snapshot().filter(cell => cell.state === 'scorched');
+      field.restore(
+        (checkpoint.fieldFire ?? field.cells.map(cell => ({ ...cell, state: 'intact' as const, ignitedAt: 0 }))).map(cell => ({
+          ...cell,
+          ignitedAt: cell.state === 'burning' ? cell.ignitedAt + delta : cell.ignitedAt,
+        })),
+      );
+      field.restore(scorched);
+    }
+    const vegetation = this.world.hazards?.vegetationFire;
+    if (vegetation) {
+      const charred = resume ? [] : vegetation.snapshot().filter(o => o.state === 'charred');
+      vegetation.restore(
+        (checkpoint.vegetationFire ?? vegetation.objects.map(o => ({ ...o, state: 'intact' as const, at: 0 }))).map(o => ({
+          ...o,
+          at: o.state === 'burning' ? o.at + delta : o.at,
+        })),
+      );
+      vegetation.restore(charred);
+    }
   }
   dispose(): void {
     this.controller?.dispose?.();

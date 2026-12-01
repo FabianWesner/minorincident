@@ -139,48 +139,7 @@ export class ActionRunner {
         (buffered || button.down || (button.held && (def.category === 'melee' || def.category === 'ranged'))) &&
         this.loadout.usable(side, tick)
       ) {
-        this.loadout.state.selectedSide = side;
-        const state = this.loadout.state[side];
-        const previous = this.chains[side],
-          count = meleeChains[def.id]?.length ?? 1;
-        const unarmedOrder = [0, 1, 2, 4, 5, 3, 6];
-        const combo = def.bareHands
-          ? previous?.actionId === def.id
-            ? unarmedOrder[(unarmedOrder.indexOf(previous.combo) + 1) % unarmedOrder.length]
-            : 0
-          : previous?.actionId === def.id && tick <= previous.until
-            ? (previous.combo + 1) % count
-            : 0;
-        const sweep = def.roundhouse && crowd && crowd(def.roundhouse.radius) >= def.roundhouse.threshold;
-        def = sweep ? roundhouseDefinition(def) : comboDefinition(def, combo);
-        // A roundhouse is its own beat: the chain restarts at the first swing afterwards.
-        if (sweep) delete this.chains[side];
-        else this.chains[side] = { actionId: def.id, combo, until: tick + actionTicks(def.cooldown) + 48 };
-        const raise =
-          this.sourceId === 1 && def.category === 'ranged' && tick > this.gunReady.until ? Math.max(0, 6 - this.gunReady.ticks) : 0;
-        attack = {
-          autoAim: frame.aimSource === 'assist',
-          id: ++this.sequence,
-          sourceId: this.sourceId,
-          side,
-          def,
-          combo,
-          inPlace: buffered?.inPlace ?? !!frame.attackInPlace,
-          aim: { ...state.aim },
-          aimPoint: state.aimPoint && (!def.stream || frame.aimSource === 'pointer') ? { ...state.aimPoint } : null,
-          started: tick,
-          activeAt: tick + raise + actionTicks(def.windup),
-          recoveryAt: tick + raise + actionTicks(def.windup + def.active),
-          endsAt: tick + raise + actionTicks(def.windup + def.active + def.recovery),
-          resolved: false,
-          hit: new Set(),
-          ...(sweep ? { style: 'roundhouse' as const } : {}),
-        };
-        delete this.buffered[side];
-        this.running[side] = attack;
-        if (def.category === 'ranged') this.loadout.current(side).readyAt = attack.activeAt;
-        else this.loadout.spend(side, tick, def, this.infiniteCharges);
-        started(attack);
+        attack = this.begin(side, def, buffered, frame, tick, started, crowd);
       }
       if (attack && !attack.resolved && tick >= attack.activeAt) {
         if (attack.def.category === 'ranged' && canFire && !canFire(attack)) {
@@ -202,5 +161,59 @@ export class ActionRunner {
     const aim =
       !!frame.aim && (!!frame.pointerTarget || frame.aimSource === 'keyboard' || frame.aimSource === 'touch' || fire.down || fire.held);
     this.gunReady.ticks = enabled && aim ? Math.min(6, this.gunReady.ticks + 1) : Math.max(0, this.gunReady.ticks - 1);
+  }
+
+  /** Starts an attack on `side`: the melee combo or roundhouse choice, the gun raise, timing and loadout spend. */
+  private begin(
+    side: Side,
+    def: Attack['def'],
+    buffered: { actionId: string; until: number; inPlace: boolean; mouseAttack?: boolean } | undefined,
+    frame: InputFrame,
+    tick: number,
+    started: (attack: Attack) => void,
+    crowd?: (radius: number) => number,
+  ): Attack {
+    this.loadout.state.selectedSide = side;
+    const state = this.loadout.state[side];
+    const previous = this.chains[side],
+      count = meleeChains[def.id]?.length ?? 1;
+    const unarmedOrder = [0, 1, 2, 4, 5, 3, 6];
+    const combo = def.bareHands
+      ? previous?.actionId === def.id
+        ? unarmedOrder[(unarmedOrder.indexOf(previous.combo) + 1) % unarmedOrder.length]
+        : 0
+      : previous?.actionId === def.id && tick <= previous.until
+        ? (previous.combo + 1) % count
+        : 0;
+    const sweep = def.roundhouse && crowd && crowd(def.roundhouse.radius) >= def.roundhouse.threshold;
+    def = sweep ? roundhouseDefinition(def) : comboDefinition(def, combo);
+    // A roundhouse is its own beat: the chain restarts at the first swing afterwards.
+    if (sweep) delete this.chains[side];
+    else this.chains[side] = { actionId: def.id, combo, until: tick + actionTicks(def.cooldown) + 48 };
+    const raise = this.sourceId === 1 && def.category === 'ranged' && tick > this.gunReady.until ? Math.max(0, 6 - this.gunReady.ticks) : 0;
+    const attack: Attack = {
+      autoAim: frame.aimSource === 'assist',
+      id: ++this.sequence,
+      sourceId: this.sourceId,
+      side,
+      def,
+      combo,
+      inPlace: buffered?.inPlace ?? !!frame.attackInPlace,
+      aim: { ...state.aim },
+      aimPoint: state.aimPoint && (!def.stream || frame.aimSource === 'pointer') ? { ...state.aimPoint } : null,
+      started: tick,
+      activeAt: tick + raise + actionTicks(def.windup),
+      recoveryAt: tick + raise + actionTicks(def.windup + def.active),
+      endsAt: tick + raise + actionTicks(def.windup + def.active + def.recovery),
+      resolved: false,
+      hit: new Set(),
+      ...(sweep ? { style: 'roundhouse' as const } : {}),
+    };
+    delete this.buffered[side];
+    this.running[side] = attack;
+    if (def.category === 'ranged') this.loadout.current(side).readyAt = attack.activeAt;
+    else this.loadout.spend(side, tick, def, this.infiniteCharges);
+    started(attack);
+    return attack;
   }
 }

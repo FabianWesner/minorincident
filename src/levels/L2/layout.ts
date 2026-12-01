@@ -290,156 +290,8 @@ const MARKET_DOORS: Placement[] = (
 export function levelTwoLayouts(layouts: DistrictLayout[], aftermath: TownAftermath | null = null): DistrictLayout[] {
   return structuredClone(layouts).map(layout => {
     if (layout.district !== 'D-GROVE') return layout;
-    delete layout.anchors['bike-start'];
-    layout.anchors['player-start'] = { position: [l2Anchors['l2-start'][0], 0, l2Anchors['l2-start'][1]], yaw: 0 };
-    for (const [name, [x, z]] of Object.entries(l2Anchors)) layout.anchors[name] = { position: [x, 0, z], yaw: 0 };
-    // Extra toys for the escape: a dumpster at the alley neck off Larch Street and the car alarm by the cluster.
-    layout.anchors['dumpster-3'] = { position: [53.2, 0, 15], yaw: 0 };
-    layout.anchors['dumpster-3-end'] = { position: [55.8, 0, 15], yaw: 0 };
-    layout.anchors['alarm-car-5'] = { position: [48.6, 0, 12.4], yaw: 0 };
-    const superseded = supersededIds(layout);
-    layout.placements = layout.placements.filter(p => !superseded.has(p.id));
-    layout.colliders = layout.colliders.filter(c => !superseded.has(c.id));
-    // The depot bike rack stands mid-forecourt with its three hoop strips
-    // straddling the courier's doors approach lane: chasing infected jam into
-    // the strip gaps 2 m from her stand and read unreachable (L2-07 worst
-    // ticks at the 90% line). The forecourt keeps its street furniture, but the
-    // rack moves 2.8 m south of the lane: the doors approach passes clear north
-    // of it and bodies pressed against its north face escape straight into that
-    // lane instead of across the strips.
-    const rack = layout.placements.find(
-      p => p.assetId === 'prop.bike-rack' && Math.abs(p.position[0] + 43.6) < 0.05 && Math.abs(p.position[2] + 36.2) < 0.05,
-    );
-    if (rack) {
-      const shift = [0, 0, -2.8] as [number, number, number];
-      rack.position = [rack.position[0] + shift[0], rack.position[1], rack.position[2] + shift[2]];
-      rack.visualAabb = {
-        min: [rack.visualAabb.min[0] + shift[0], rack.visualAabb.min[1], rack.visualAabb.min[2] + shift[2]],
-        max: [rack.visualAabb.max[0] + shift[0], rack.visualAabb.max[1], rack.visualAabb.max[2] + shift[2]],
-      };
-    }
-    // A tree's canopy can screen the required axe even when its trunk is outside the interaction ring.
-    const blocking = new Set(
-      layout.placements
-        .filter(p => {
-          const canopy = p.assetId.startsWith('prop.street-tree') ? (p.visualAabb.max[0] - p.visualAabb.min[0]) / 2 : 0;
-          return looseProp(p.assetId) && stationKeepOutGap(p.position[0], p.position[2]) < RING_CLEAR_M + 1.5 + canopy;
-        })
-        .map(p => p.id),
-    );
-    layout.placements = layout.placements.filter(p => !blocking.has(p.id));
-    layout.colliders = layout.colliders.filter(c => !blocking.has(c.id));
-    // Loose inherited furniture cannot start in a driving lane. Check the whole footprint.
-    const onRoad = new Set(layout.placements.filter(p => roadsideProp(p.assetId) && overlapsRoad(layout, p.visualAabb)).map(p => p.id));
-    layout.placements = layout.placements.filter(p => !onRoad.has(p.id));
-    layout.colliders = layout.colliders.filter(c => !onRoad.has(c.id.split('/')[0]));
-    // The market is a fixed building: loose street furniture of the base layout that it swallows goes.
-    const swallowed = new Set(
-      layout.placements.filter(p => looseProp(p.assetId) && firstOverlap(MARKET, footprints(p)) !== undefined).map(p => p.id),
-    );
-    layout.placements = layout.placements.filter(p => !swallowed.has(p.id));
-    layout.colliders = layout.colliders.filter(c => !swallowed.has(c.id.split('/')[0]));
-    // Main Row corner: the fire engine's outer front corner clears the lamp only when it is on the pavement.
-    const cornerLamp = layout.placements.find(
-      p => p.assetId === 'prop.street-lamp' && Math.abs(p.position[0] + 37) < 0.05 && Math.abs(p.position[2] + 34) < 0.05,
-    );
-    if (cornerLamp) {
-      cornerLamp.position[2] -= 1.5;
-      cornerLamp.visualAabb.min[2] -= 1.5;
-      cornerLamp.visualAabb.max[2] -= 1.5;
-      // Compound colliders are rebuilt from this placement by DistrictWorld.
-      layout.colliders = layout.colliders.filter(c => c.id !== cornerLamp.id);
-    }
-    layout.placements.push(MARKET, ...MARKET_DOORS);
-    // Placement rule (PO 10-09 "barricades through fence", a car with a lamp post through its bonnet): dressing never cuts into a
-    // fence, wall, building, mailbox, hydrant, lamp, tree, bench or another prop and stays out of gardens. A dressing piece that
-    // does is moved to the nearest clear spot (vehicles first slide along their own axis, so a "crashed" car stops with its
-    // bumper against the post). Base layout geometry never moves for it.
-    const obstacles: Footprint[] = obstaclesOf(layout, L2_TIER);
-    const index = new FootprintIndex(obstacles);
-    for (const [i, d] of l2Dressing.entries()) {
-      if (d.entity) continue;
-      const s = d.scale ?? 1,
-        decal = d.assetId.startsWith('decal.');
-      const placement: Placement = {
-        id: `l2-${d.kind}-${i}`,
-        assetId: d.assetId,
-        position: [d.x, decal ? 0.06 : d.kind === 'station' ? 0.4 : 0, d.z],
-        yaw: d.yaw ?? 0,
-        scale: decal ? [1.4, 1, 2.6] : [s, s, s],
-        minTier: 0,
-        maxTier: 5,
-        allowRoad: true,
-        lightGroup: 'l2',
-        visualAabb: { min: [d.x - 1, 0, d.z - 1], max: [d.x + 1, 1.5, d.z + 1] },
-      };
-      if (d.orientedFootprint) placement.orientedFootprint = true;
-      if (d.kind === 'station' && d.assetId === 'prop.bench') placement.fixed = true;
-      // Checkpoint barriers are intentional; belongings and bins belong beside the road.
-      if (roadsideProp(d.assetId) && d.kind !== 'checkpoint') {
-        placement.allowRoad = false;
-        if (overlapsRoad(layout, placement.visualAabb)) {
-          let found = false;
-          for (let r = 0.5; r <= 12 && !found; r += 0.5)
-            for (const [dx, dz] of [
-              [r, 0],
-              [-r, 0],
-              [0, r],
-              [0, -r],
-              [r, r],
-              [-r, r],
-              [r, -r],
-              [-r, -r],
-            ]) {
-              const box = {
-                min: [d.x + dx - 1, 0, d.z + dz - 1] as [number, number, number],
-                max: [d.x + dx + 1, 1.5, d.z + dz + 1] as [number, number, number],
-              };
-              if (overlapsRoad(layout, box) || !inside([d.x + dx, d.z + dz], layout.bounds)) continue;
-              placement.position = [d.x + dx, 0, d.z + dz];
-              placement.visualAabb = box;
-              found = true;
-              break;
-            }
-          if (!found) throw new Error(`No roadside position for ${placement.id}`);
-        }
-      }
-      // The bridge is a fixed set piece. Apron benches retain the civilians' seat anchors and sit on the apron slab (top .4 m).
-      if (!decal && d.kind !== 'station' && d.kind !== 'river' && footprints(placement, 0, true).length) {
-        const roadside = roadsideProp(d.assetId) && d.kind !== 'checkpoint',
-          half = [
-            (placement.visualAabb.max[0] - placement.visualAabb.min[0]) / 2,
-            (placement.visualAabb.max[2] - placement.visualAabb.min[2]) / 2,
-          ];
-        // The rescue fire truck's lane stays free: a piece that stood off the lane is never slid onto it (T-E20-20: a crashed sedan moved onto the Juniper/Main Row junction).
-        const keepLane = truckLaneClear(placement, d.x, d.z, 0.125);
-        const spot = findClearSpot(layout, placement, obstacles, {
-          index,
-          slide: d.assetId.startsWith('veh.'),
-          margin: d.assetId.startsWith('veh.') ? 0.1 : 0.3, // props keep a hand's width off fences and posts, cars may touch
-          accept: (x, z) => {
-            if (stationKeepOutGap(x, z) < RING_CLEAR_M) return false;
-            if (keepLane && !truckLaneClear(placement, x, z, 0.125)) return false;
-            // Checkpoint barriers and cones close the road: they stand on the asphalt, never beside a mailbox on the pavement.
-            const onRoad = overlapsRoad(layout, { min: [x - half[0], 0, z - half[1]], max: [x + half[0], 1.5, z + half[1]] });
-            return roadside ? !onRoad : d.kind !== 'checkpoint' || d.assetId.startsWith('veh.') || onRoad;
-          },
-        });
-        if (!spot) throw new Error(`No clear spot for ${placement.id} (${d.assetId}) near ${d.x}, ${d.z}`);
-        const [dx, dz] = [spot[0] - placement.position[0], spot[1] - placement.position[2]];
-        placement.position = [spot[0], placement.position[1], spot[1]];
-        placement.visualAabb = {
-          min: [placement.visualAabb.min[0] + dx, 0, placement.visualAabb.min[2] + dz],
-          max: [placement.visualAabb.max[0] + dx, placement.visualAabb.max[1], placement.visualAabb.max[2] + dz],
-        };
-      }
-      if (!decal) {
-        const added = footprints(placement, 0, true);
-        obstacles.push(...added);
-        index.add(added);
-      }
-      layout.placements.push(placement);
-    }
+    l2Clear(layout);
+    l2Dress(layout);
     layout.placements.push({
       id: 'l2-alarm-car-5',
       assetId: 'veh.sedan-white',
@@ -456,4 +308,162 @@ export function levelTwoLayouts(layouts: DistrictLayout[], aftermath: TownAfterm
     moveOffSolids(layout, freestanding);
     return applyL1Aftermath(layout, aftermath);
   });
+}
+
+/** L2 anchors, and the inherited pieces that go: superseded, axe-screening trees, furniture in driving lanes or under the market; the market goes in. */
+function l2Clear(layout: DistrictLayout): void {
+  delete layout.anchors['bike-start'];
+  layout.anchors['player-start'] = { position: [l2Anchors['l2-start'][0], 0, l2Anchors['l2-start'][1]], yaw: 0 };
+  for (const [name, [x, z]] of Object.entries(l2Anchors)) layout.anchors[name] = { position: [x, 0, z], yaw: 0 };
+  // Extra toys for the escape: a dumpster at the alley neck off Larch Street and the car alarm by the cluster.
+  layout.anchors['dumpster-3'] = { position: [53.2, 0, 15], yaw: 0 };
+  layout.anchors['dumpster-3-end'] = { position: [55.8, 0, 15], yaw: 0 };
+  layout.anchors['alarm-car-5'] = { position: [48.6, 0, 12.4], yaw: 0 };
+  const superseded = supersededIds(layout);
+  layout.placements = layout.placements.filter(p => !superseded.has(p.id));
+  layout.colliders = layout.colliders.filter(c => !superseded.has(c.id));
+  // The depot bike rack stands mid-forecourt with its three hoop strips
+  // straddling the courier's doors approach lane: chasing infected jam into
+  // the strip gaps 2 m from her stand and read unreachable (L2-07 worst
+  // ticks at the 90% line). The forecourt keeps its street furniture, but the
+  // rack moves 2.8 m south of the lane: the doors approach passes clear north
+  // of it and bodies pressed against its north face escape straight into that
+  // lane instead of across the strips.
+  const rack = layout.placements.find(
+    p => p.assetId === 'prop.bike-rack' && Math.abs(p.position[0] + 43.6) < 0.05 && Math.abs(p.position[2] + 36.2) < 0.05,
+  );
+  if (rack) {
+    const shift = [0, 0, -2.8] as [number, number, number];
+    rack.position = [rack.position[0] + shift[0], rack.position[1], rack.position[2] + shift[2]];
+    rack.visualAabb = {
+      min: [rack.visualAabb.min[0] + shift[0], rack.visualAabb.min[1], rack.visualAabb.min[2] + shift[2]],
+      max: [rack.visualAabb.max[0] + shift[0], rack.visualAabb.max[1], rack.visualAabb.max[2] + shift[2]],
+    };
+  }
+  // A tree's canopy can screen the required axe even when its trunk is outside the interaction ring.
+  const blocking = new Set(
+    layout.placements
+      .filter(p => {
+        const canopy = p.assetId.startsWith('prop.street-tree') ? (p.visualAabb.max[0] - p.visualAabb.min[0]) / 2 : 0;
+        return looseProp(p.assetId) && stationKeepOutGap(p.position[0], p.position[2]) < RING_CLEAR_M + 1.5 + canopy;
+      })
+      .map(p => p.id),
+  );
+  layout.placements = layout.placements.filter(p => !blocking.has(p.id));
+  layout.colliders = layout.colliders.filter(c => !blocking.has(c.id));
+  // Loose inherited furniture cannot start in a driving lane. Check the whole footprint.
+  const onRoad = new Set(layout.placements.filter(p => roadsideProp(p.assetId) && overlapsRoad(layout, p.visualAabb)).map(p => p.id));
+  layout.placements = layout.placements.filter(p => !onRoad.has(p.id));
+  layout.colliders = layout.colliders.filter(c => !onRoad.has(c.id.split('/')[0]));
+  // The market is a fixed building: loose street furniture of the base layout that it swallows goes.
+  const swallowed = new Set(
+    layout.placements.filter(p => looseProp(p.assetId) && firstOverlap(MARKET, footprints(p)) !== undefined).map(p => p.id),
+  );
+  layout.placements = layout.placements.filter(p => !swallowed.has(p.id));
+  layout.colliders = layout.colliders.filter(c => !swallowed.has(c.id.split('/')[0]));
+  // Main Row corner: the fire engine's outer front corner clears the lamp only when it is on the pavement.
+  const cornerLamp = layout.placements.find(
+    p => p.assetId === 'prop.street-lamp' && Math.abs(p.position[0] + 37) < 0.05 && Math.abs(p.position[2] + 34) < 0.05,
+  );
+  if (cornerLamp) {
+    cornerLamp.position[2] -= 1.5;
+    cornerLamp.visualAabb.min[2] -= 1.5;
+    cornerLamp.visualAabb.max[2] -= 1.5;
+    // Compound colliders are rebuilt from this placement by DistrictWorld.
+    layout.colliders = layout.colliders.filter(c => c.id !== cornerLamp.id);
+  }
+  layout.placements.push(MARKET, ...MARKET_DOORS);
+}
+
+/** The L2 dressing: every piece moves to the nearest clear spot off fences, walls, buildings and props (vehicles slide along their axis). */
+function l2Dress(layout: DistrictLayout): void {
+  // Placement rule (PO 10-09 "barricades through fence", a car with a lamp post through its bonnet): dressing never cuts into a
+  // fence, wall, building, mailbox, hydrant, lamp, tree, bench or another prop and stays out of gardens. A dressing piece that
+  // does is moved to the nearest clear spot (vehicles first slide along their own axis, so a "crashed" car stops with its
+  // bumper against the post). Base layout geometry never moves for it.
+  const obstacles: Footprint[] = obstaclesOf(layout, L2_TIER);
+  const index = new FootprintIndex(obstacles);
+  for (const [i, d] of l2Dressing.entries()) {
+    if (d.entity) continue;
+    const s = d.scale ?? 1,
+      decal = d.assetId.startsWith('decal.');
+    const placement: Placement = {
+      id: `l2-${d.kind}-${i}`,
+      assetId: d.assetId,
+      position: [d.x, decal ? 0.06 : d.kind === 'station' ? 0.4 : 0, d.z],
+      yaw: d.yaw ?? 0,
+      scale: decal ? [1.4, 1, 2.6] : [s, s, s],
+      minTier: 0,
+      maxTier: 5,
+      allowRoad: true,
+      lightGroup: 'l2',
+      visualAabb: { min: [d.x - 1, 0, d.z - 1], max: [d.x + 1, 1.5, d.z + 1] },
+    };
+    if (d.orientedFootprint) placement.orientedFootprint = true;
+    if (d.kind === 'station' && d.assetId === 'prop.bench') placement.fixed = true;
+    // Checkpoint barriers are intentional; belongings and bins belong beside the road.
+    if (roadsideProp(d.assetId) && d.kind !== 'checkpoint') {
+      placement.allowRoad = false;
+      if (overlapsRoad(layout, placement.visualAabb)) {
+        let found = false;
+        for (let r = 0.5; r <= 12 && !found; r += 0.5)
+          for (const [dx, dz] of [
+            [r, 0],
+            [-r, 0],
+            [0, r],
+            [0, -r],
+            [r, r],
+            [-r, r],
+            [r, -r],
+            [-r, -r],
+          ]) {
+            const box = {
+              min: [d.x + dx - 1, 0, d.z + dz - 1] as [number, number, number],
+              max: [d.x + dx + 1, 1.5, d.z + dz + 1] as [number, number, number],
+            };
+            if (overlapsRoad(layout, box) || !inside([d.x + dx, d.z + dz], layout.bounds)) continue;
+            placement.position = [d.x + dx, 0, d.z + dz];
+            placement.visualAabb = box;
+            found = true;
+            break;
+          }
+        if (!found) throw new Error(`No roadside position for ${placement.id}`);
+      }
+    }
+    // The bridge is a fixed set piece. Apron benches retain the civilians' seat anchors and sit on the apron slab (top .4 m).
+    if (!decal && d.kind !== 'station' && d.kind !== 'river' && footprints(placement, 0, true).length) {
+      const roadside = roadsideProp(d.assetId) && d.kind !== 'checkpoint',
+        half = [
+          (placement.visualAabb.max[0] - placement.visualAabb.min[0]) / 2,
+          (placement.visualAabb.max[2] - placement.visualAabb.min[2]) / 2,
+        ];
+      // The rescue fire truck's lane stays free: a piece that stood off the lane is never slid onto it (T-E20-20: a crashed sedan moved onto the Juniper/Main Row junction).
+      const keepLane = truckLaneClear(placement, d.x, d.z, 0.125);
+      const spot = findClearSpot(layout, placement, obstacles, {
+        index,
+        slide: d.assetId.startsWith('veh.'),
+        margin: d.assetId.startsWith('veh.') ? 0.1 : 0.3, // props keep a hand's width off fences and posts, cars may touch
+        accept: (x, z) => {
+          if (stationKeepOutGap(x, z) < RING_CLEAR_M) return false;
+          if (keepLane && !truckLaneClear(placement, x, z, 0.125)) return false;
+          // Checkpoint barriers and cones close the road: they stand on the asphalt, never beside a mailbox on the pavement.
+          const onRoad = overlapsRoad(layout, { min: [x - half[0], 0, z - half[1]], max: [x + half[0], 1.5, z + half[1]] });
+          return roadside ? !onRoad : d.kind !== 'checkpoint' || d.assetId.startsWith('veh.') || onRoad;
+        },
+      });
+      if (!spot) throw new Error(`No clear spot for ${placement.id} (${d.assetId}) near ${d.x}, ${d.z}`);
+      const [dx, dz] = [spot[0] - placement.position[0], spot[1] - placement.position[2]];
+      placement.position = [spot[0], placement.position[1], spot[1]];
+      placement.visualAabb = {
+        min: [placement.visualAabb.min[0] + dx, 0, placement.visualAabb.min[2] + dz],
+        max: [placement.visualAabb.max[0] + dx, placement.visualAabb.max[1], placement.visualAabb.max[2] + dz],
+      };
+    }
+    if (!decal) {
+      const added = footprints(placement, 0, true);
+      obstacles.push(...added);
+      index.add(added);
+    }
+    layout.placements.push(placement);
+  }
 }
