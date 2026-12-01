@@ -247,7 +247,7 @@ test('graph timing: parallel tasks join in any order; a timeout fires exactly at
 test('interactions: only the open L6 gate the group is heading for offers its prompt', async () => {
   expect(l6.breach.firstCount).toBe(4);
   expect(l6.breach.secondCount).toBe(5);
-  expect(l6.infected).toEqual({ high: 33, low: 33 });
+  expect(l6.infected).toBe(33);
   expect(l6.pressure.group).toBe(2);
   expect(l6Entries.every(entry => entry.count === 1)).toBe(true);
   expect((l6.pressure.group * 10) / l6.pressure.intervalS).toBeGreaterThanOrEqual(1);

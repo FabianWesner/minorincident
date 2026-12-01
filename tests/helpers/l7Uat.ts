@@ -697,12 +697,12 @@ async function checkPharmacyCatchup() {
       else {
         checkLowBoardingCorner(w);
         l7EncountersOf(w)!.start();
-        w.entities.get(1)!.transform.x = 85;
+        Object.assign(w.entities.get(1)!.transform, { x: 20, z: 46 });
         l7EncountersOf(w)!.update();
         expect(
           w.infected!.active.filter(e => e.archetype === 'infected.alpha').length +
             w.infected!.director.queue.filter(entry => entry.archetype === 'infected.alpha').length,
-          'low-tier L7 authors fourteen Alphas over the route',
+          'low-tier L7 authors the same fourteen Alphas over the route',
         ).toBe(14);
       }
     } finally {
