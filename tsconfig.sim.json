@@ -2,5 +2,6 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "lib": ["ES2022"], "types": [] },
   "include": ["src/sim", "src/core", "src/physics", "src/levels", "tests/fixtures/scenarios"],
-  "exclude": ["src/core/Ticker.ts"]
+  // Level views (src/levels/LN/views and the src/levels/views.ts registry) are presentation and belong to the browser program.
+  "exclude": ["src/core/Ticker.ts", "src/levels/*/views", "src/levels/views.ts"]
 }
