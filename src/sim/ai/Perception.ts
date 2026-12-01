@@ -1,3 +1,8 @@
+/**
+ * The infected vision and hearing model: line-of-sight blockers, the human target query and `Perception` (sight cone,
+ * hearing, closest target). The infected package applies it in infected/awareness.ts (what a body knows) and
+ * infected/reactions.ts (how it answers hits, noise and orders).
+ */
 import { campaignTuning } from '../../data/campaignTuning';
 import type { HumanTarget, HumanTargetQuery, LosBlocker, LosBlockerRegistry, Vec2 } from '../outbreak/types';
 import type { SimWorld } from '../world/SimWorld';

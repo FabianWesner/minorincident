@@ -59,10 +59,10 @@ test('native routing clears thin doorways and yields failed shared searches', as
     b.goal = nav.nearestCell(-1.1, -8, e.combat!.radius);
     b.path.push(nav.cell(1.75, 2.25), b.goal);
     b.pathIndex = 0; // stale after a crowd push through the doorway
-    const seek = ai as unknown as { budget: number; seek(entity: typeof e, target: { x: number; z: number }): void };
+    const seek = ai;
     for (let tick = 0; tick < 900; tick++) {
       world.tick++;
-      seek.budget = 2000;
+      seek.routeBudget.cells = 2000;
       seek.seek(e, { x: -1.1, z: -8 });
     }
     expect(e.transform.z).toBeLessThan(-4);
@@ -103,8 +103,8 @@ async function railingRouteKeepsItsStartingStep(): Promise<void> {
     const brain = e.infected!.human!;
     for (let tick = 0; tick < 120; tick++) {
       world.tick++;
-      ai.budget = 2000;
-      ai.routes = 0;
+      ai.routeBudget.cells = 2000;
+      ai.routeBudget.routes = 0;
       steerHuman(ai, e, brain, { x: 28.280864715576172, z: 32.09096145629883 }, 5.3);
       expect(nav.clear(e.transform.x, e.transform.z, e.combat!.radius), 'the full body clears the railing').toBe(true);
     }
@@ -131,13 +131,13 @@ async function failedNativeRouteYieldsBudget(): Promise<void> {
       nav.expansions = budget;
       return false;
     });
-    const seek = ai as unknown as { budget: number; seek(entity: typeof first, target: { x: number; z: number }): void };
+    const seek = ai;
     const targetA = { x: -6, z: -8 },
       targetB = { x: 6, z: 8 };
-    seek.budget = 2000;
+    seek.routeBudget.cells = 2000;
     seek.seek(first, targetA);
     world.tick++;
-    seek.budget = 2000;
+    seek.routeBudget.cells = 2000;
     seek.seek(first, targetA);
     seek.seek(second, targetB);
     expect(path).toHaveBeenCalledTimes(2);
@@ -158,10 +158,10 @@ test('a scripted Alpha reaches its charge staging gate without a crowd push', as
     world.scenario = 'L4';
     const target = { x: 12, z: 6 };
     alpha.infected!.scripted = target;
-    const seek = ai as unknown as { budget: number; seek(entity: typeof alpha, target: { x: number; z: number }): void };
+    const seek = ai;
     for (let tick = 0; tick < 600; tick++) {
       world.tick++;
-      seek.budget = 2000;
+      seek.routeBudget.cells = 2000;
       seek.seek(alpha, target);
     }
     expect(Math.hypot(alpha.transform.x - target.x, alpha.transform.z - target.z)).toBeLessThan(1.2);

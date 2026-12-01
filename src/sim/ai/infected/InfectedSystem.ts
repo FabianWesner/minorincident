@@ -1,11 +1,11 @@
 /**
  * Infected crowd facade. Owns the shared state (pool, active list, nav grids, budgets, RNG streams), wires event
  * subscriptions in the constructor and runs the per-tick pipeline in `update()`. The behaviour lives in the modules of
- * this folder, which take the system as their first argument; fields are therefore shared with them, and callers
- * outside src/sim/ai/infected use only the methods.
+ * this folder, which take the system (or a narrower context type) as their first argument. The fields are the shared,
+ * documented state; per-module scratch is module-private and per-module state objects are declared by their module.
+ * Callers outside src/sim/ai/infected use the methods (and the read-only grids, director and perception).
  */
 import { catalog as actionCatalog, mountedActions } from '../../../data/actions/catalog';
-import { regularInfectedModels } from '../../../data/crowdAppearance';
 import { installAgentMotion } from '../../locomotion/AgentMotion';
 import { installCharacterSeparation } from '../CharacterSeparation';
 import { type InfectedSpecialMove, validateInfected } from '../../../data/infected';
@@ -25,36 +25,32 @@ import { SpawnDirector } from '../SpawnDirector';
 import { NavGrid } from '../NavGrid';
 import type { InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
-import { provoke, hearNoise, alert, pursueTarget, noticeDuringApproach, partyMember, perceiveTargets } from './perception';
-import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, obstacleOf } from './gates';
+import { alert, partyMember } from './awareness';
+import { provoke, hearNoise, pursueTarget, noticeDuringApproach, perceiveTargets } from './reactions';
+import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold } from './gates';
 import { updateArchetype, attackObstacle } from './archetypeBrain';
 import { depenetrate, down, loseLeg, hitFlock } from './bodies';
-import { configureHumanBrain, updateHuman } from './humanBrain';
-import { rush, press, distraction, holding } from './humanSearch';
-import {
-  startSpecial,
-  specialHit,
-  finishSpecial,
-  cancelSpecial,
-  updateSpecial,
-  releasePin,
-  playerPinned,
-  struggleLion,
-  playerSpeedScale,
-} from './specials';
-import { seek } from './routing';
+import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
+import { rush, press, distraction, holding, PanicFlow } from './humanSearch';
+import { startSpecial, updateSpecial, playerPinned, struggleLion, playerSpeedScale } from './specials';
+import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
+import { seek, RouteBudget } from './routing';
 import { restoreSpecialTimers } from './restore';
 export { type InfectedSpawn } from './pool';
 export { heightRouteWaypoint } from './routing';
 /** Fixed-step infected brain. Entities and path storage are prewarmed and reused, without Rapier bodies. */
 export class InfectedSystem {
-  // ---- Shared state (read and written by the modules in this folder)
+  // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
+  /** Gore setting the Damage system passes to `loseLeg`. */
   gore: 'Full' | 'Reduced' | 'Off' = 'Full';
+  /** District routing over the infected grid (rebuilt when admission walls change). */
   navigation: DistrictNavigation;
   readonly props: PropThrows;
   readonly alphaSupport: AlphaSupportMoves;
   readonly director: SpawnDirector;
+  /** Vision and hearing model of every infected (../Perception.ts). */
   readonly hearing: Perception;
+  /** The archetype brain's random stream (the human brain draws from `humanRng`). */
   readonly rng: Rng;
   /** Base walk grid (humans and the infected unless an admission grid exists). */
   nav: NavGrid;
@@ -62,56 +58,37 @@ export class InfectedSystem {
   admissionNav?: NavGrid;
   /** L4 only: the walk grid baked for wide bodies (brute, butcher); the admission grid offers alleys they cannot enter. */
   wideNav?: NavGrid;
+  /** Admitted infected in brain order, and the prewarmed records waiting for a spawn. */
   readonly active: EntitySnapshot[] = [];
   readonly pool: EntitySnapshot[] = [];
   readonly counters = { allocated: 0, reused: 0, released: 0 };
-  readonly spawnModelCounts = new Map<string, number>(regularInfectedModels.map(model => [model, 0]));
+  /** Authored perches (rooftop/ledge spawns) of the scenario. */
   readonly perches: NonNullable<ScenarioDefinition['perches']>;
-  /** Living bodies handed to the player controller as obstacles each tick. */
-  readonly crowd: { transform: EntitySnapshot['transform']; radius: number }[] = [];
-  readonly obstacles = new WeakMap<EntitySnapshot, { transform: EntitySnapshot['transform']; radius: number }>();
+  /** Per tick: standing barricades, and the courier's party that can interrupt an authored approach. */
   readonly barricades: EntitySnapshot[] = [];
   readonly approachParty: EntitySnapshot[] = [];
   /** Monotonic attack id; restored with the snapshot. */
   sequence = 0;
-  /** Shared per-tick A* allowance (cells) and new-route count. */
-  budget = 0;
-  routes = 0;
-  /** Wide-body searches run on their own per-tick allowance so they neither starve nor are starved by the shared `budget`. */
-  wideBudget = 0;
-  /** Id of the infected whose attack last struck the courier (lunge miss detection). */
-  struck = 0;
-  // Human brain: shared campaign vision, LOS blockers and human query (null in isolated arenas); all randomness from `l1Rng`.
+  /** Human brain: shared campaign vision, LOS blockers and human query (null in isolated arenas), and its random stream. */
   humanPerception: Perception | null = null;
   humanRng: Rng | null = null;
-  readonly tierStart = { frail: 0, average: 0, athletic: 0 };
-  readonly tierCount = { frail: 0, average: 0, athletic: 0 };
-  /** First 90 s after the accident exits: wander follows the "panic flow" toward the densest civilian blocks. */
-  flowUntil = -1;
-  flowTick = -1;
-  readonly flowCells = new Map<number, { x: number; z: number; n: number }>();
-  /** Civilians (never the survivor) within 18 m of a point: wander drifts toward populated blocks. */
-  readonly crowdAt = (x: number, z: number): number => {
-    let count = 0;
-    for (const h of this.humanPerception!.humans.within({ x, z }, 18)) if (h.kind === 'civilian') count++;
-    return count;
-  };
   /** Runner/sprinter spawns so far (the level's sprinter cadence, `rules.sprinterEvery`). */
   humanSpawns = 0;
-  // Scratch objects reused every tick (no allocation in the hot path).
-  readonly neighbors: number[] = [];
-  readonly physicalNeighbors: number[] = [];
-  readonly physicalQuery = { x: 0, z: 0, r: 4 };
-  readonly physicalDirection = { x: 0, z: 0 };
-  readonly physicalOrigin = { x: 0, z: 0 };
-  readonly query = { x: 0, z: 0, r: 2 };
-  readonly lureTarget = { x: 0, z: 0 };
-  readonly waypoint = { x: 0, z: 0 };
-  readonly ringPoint = { x: 0, z: 0 };
+  // ---- Module-owned state (each object is declared, read and written by the named module)
+  /** routing.ts: the per-tick A* allowance, reset at the start of `update()`. */
+  readonly routeBudget = new RouteBudget();
+  /** humanBrain.ts: the per-tier speed jitter sequences. */
+  readonly speedTiers = new SpeedTiers();
+  /** humanSearch.ts: the panic flow toward populated blocks after the accident exits. */
+  readonly panicFlow = new PanicFlow(this);
+  /** Living bodies handed to the player controller as obstacles each tick. */
+  private readonly crowd: { transform: EntitySnapshot['transform']; radius: number }[] = [];
+  /** The obstacle record lent to the player controller per body (reused across ticks). */
+  private readonly obstacles = new WeakMap<EntitySnapshot, { transform: EntitySnapshot['transform']; radius: number }>();
 
   constructor(
     readonly world: SimWorld,
-    readonly definition: ScenarioDefinition,
+    private readonly definition: ScenarioDefinition,
     mask: NavGrid['mask'] = null,
   ) {
     this.hearing = new Perception(world);
@@ -308,9 +285,7 @@ export class InfectedSystem {
     )
       for (const e of this.active) this.world.combat?.damage.cure(e);
     const courier = this.world.entities.get(1)!;
-    this.budget = this.rules.routeBudget;
-    this.wideBudget = 12000;
-    this.routes = 0;
+    this.routeBudget.startTick(this.rules.routeBudget);
     this.director.update();
     this.approachParty.length = 0;
     if (!this.world.inspectionGhost)
@@ -326,8 +301,16 @@ export class InfectedSystem {
     for (const e of this.active) this.tickOne(e, courier);
     settleBodies(this);
     // The player consumes borrowed transform references, never renderer state.
-    for (const e of this.active) if (e.health.current > 0) this.crowd.push(obstacleOf(this, e));
+    for (const e of this.active) if (e.health.current > 0) this.crowd.push(this.obstacleOf(e));
     if (this.world.player) this.world.player.locomotion.crowd = this.crowd;
+  }
+  private obstacleOf(e: EntitySnapshot) {
+    let obstacle = this.obstacles.get(e);
+    if (!obstacle) {
+      obstacle = { transform: e.transform, radius: e.combat!.radius };
+      this.obstacles.set(e, obstacle);
+    } else obstacle.radius = e.combat!.radius;
+    return obstacle;
   }
   private tickOne(e: EntitySnapshot, courier: EntitySnapshot): void {
     if (e.pendingAdmission && e.health.current > 0) return;

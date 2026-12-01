@@ -1,10 +1,12 @@
 /**
- * Special moves (alpha, animal and mega moves): start, per-tick update, hit/finish/cancel, pins and the player
- * slow-down they cause.
+ * Special moves (alpha, animal and mega moves): start, the per-tick update dispatching to the physical resolvers, pin
+ * state and the player slow-down they cause. Hit/finish/cancel and pin release live in specialLifecycle.ts.
+ * Context (`SpecialsContext`): active, alphaSupport, director, hearing, hooks, infectedNav, nextAttackId, props, world;
+ * plus what physical.ts, specialLifecycle.ts need.
  */
 import { megaAlpha } from '../../../data/megaAlpha';
 import { resetResponse } from '../../locomotion/MotionResponse';
-import { infectedSpecialMoves, infectedSpecialRecoveryTicks, type InfectedSpecialMove } from '../../../data/infected';
+import { infectedSpecialMoves, type InfectedSpecialMove } from '../../../data/infected';
 import { Status } from '../../combat/Status';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypes } from '../../../data/alphaTypes';
@@ -12,13 +14,21 @@ import {
   resolvePhysical,
   resolveFlockDive,
   megaSpecialClear,
-  releaseMegaGrab,
   resolveMegaGrab,
   resolveAlphaHumanGrab,
   physicalPropVisible,
+  type PhysicalContext,
 } from './physical';
+import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
 import { hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
+
+export type SpecialsContext = Pick<
+  InfectedSystem,
+  'active' | 'alphaSupport' | 'director' | 'hearing' | 'hooks' | 'infectedNav' | 'nextAttackId' | 'props' | 'world'
+> &
+  PhysicalContext &
+  SpecialLifecycleContext;
 
 type SpecialTarget = { id: number; x: number; z: number };
 type SpecialArea = { x: number; z: number; radius: number; dx: number; dz: number };
@@ -27,7 +37,7 @@ type InfectedBrain = NonNullable<EntitySnapshot['infected']>;
 
 /** The move resolver chooses a visible/last-seen target. This copies and locks its position. */
 export function startSpecial(
-  sys: InfectedSystem,
+  sys: SpecialsContext,
   sourceId: number,
   move: InfectedSpecialMove,
   target: SpecialTarget,
@@ -112,7 +122,7 @@ function specialReady(
 
 /** The mega alpha (pursuit) only uses its own moves, within the move's range and from clear ground. */
 function megaMoveInRange(
-  sys: InfectedSystem,
+  sys: SpecialsContext,
   e: EntitySnapshot,
   b: InfectedBrain,
   move: InfectedSpecialMove,
@@ -137,7 +147,7 @@ function megaMoveInRange(
 }
 
 /** Alphas start in the player's view (the mega roar excepted) and at most two alpha specials start per second. */
-function alphaMayStart(sys: InfectedSystem, e: EntitySnapshot, b: InfectedBrain, move: InfectedSpecialMove, tick: number): boolean {
+function alphaMayStart(sys: SpecialsContext, e: EntitySnapshot, b: InfectedBrain, move: InfectedSpecialMove, tick: number): boolean {
   if (!(b.pursuit && move === 'alpha.roar') && !sys.director.inPlayerView(e.transform, 32)) return false;
   let starts = 0;
   for (const other of sys.world.entities.iterate())
@@ -146,7 +156,7 @@ function alphaMayStart(sys: InfectedSystem, e: EntitySnapshot, b: InfectedBrain,
 }
 
 /** A visible moving victim standing on the target point is led by its velocity over the windup. */
-function leadMovingTarget(sys: InfectedSystem, e: EntitySnapshot, target: SpecialTarget, windup: number): SpecialTarget {
+function leadMovingTarget(sys: SpecialsContext, e: EntitySnapshot, target: SpecialTarget, windup: number): SpecialTarget {
   const victim = sys.world.entities.get(target.id),
     velocity = victim?.survivor?.velocity ?? victim?.motion?.velocity;
   if (
@@ -162,7 +172,7 @@ function leadMovingTarget(sys: InfectedSystem, e: EntitySnapshot, target: Specia
 
 /** Ready, visible herd mates near the leader that join a stampede or dive (leader first). */
 function gatherHerd(
-  sys: InfectedSystem,
+  sys: SpecialsContext,
   e: EntitySnapshot,
   move: InfectedSpecialMove,
   timing: SpecialTiming,
@@ -309,7 +319,7 @@ function aimMegaMove(e: EntitySnapshot, move: InfectedSpecialMove, target: Speci
 
 /** Marks the start, picks up a throwable prop for throw moves and emits the telegraph. */
 function announceSpecial(
-  sys: InfectedSystem,
+  sys: SpecialsContext,
   e: EntitySnapshot,
   move: InfectedSpecialMove,
   timing: SpecialTiming,
@@ -347,7 +357,7 @@ function announceSpecial(
 
 /** Herd followers start the same move on the leader's target; the leader keeps the member list. */
 function startHerdFollowers(
-  sys: InfectedSystem,
+  sys: SpecialsContext,
   e: EntitySnapshot,
   members: EntitySnapshot[],
   move: InfectedSpecialMove,
@@ -364,7 +374,7 @@ function startHerdFollowers(
     member.transform.yaw = -Math.atan2(area.dz, area.dx);
   }
 }
-export function tryZooSpecial(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot): boolean {
+export function tryZooSpecial(sys: SpecialsContext, e: EntitySnapshot, target: EntitySnapshot): boolean {
   if (
     e.archetype !== 'infected.lion' &&
     e.archetype !== 'infected.gorilla' &&
@@ -421,69 +431,7 @@ export function tryZooSpecial(sys: InfectedSystem, e: EntitySnapshot, target: En
       return true;
   return false;
 }
-/** Active resolvers call this before each target effect, never during the windup. */
-export function specialHit(sys: InfectedSystem, sourceId: number, targetId: number): boolean {
-  const a = sys.world.entities.get(sourceId)?.infected?.specialAttack;
-  if (!a || a.stage !== 'active' || a.hitIds.includes(targetId)) return false;
-  a.hitIds.push(targetId);
-  return true;
-}
-export function finishSpecial(sys: InfectedSystem, sourceId: number): boolean {
-  const e = sys.world.entities.get(sourceId),
-    b = e?.infected,
-    a = b?.specialAttack;
-  if (!e || !b || !a || a.stage !== 'active') return false;
-  sys.props.settleSpecial(a);
-  if (a.move === 'lion.pounce' || a.move === 'alpha.pounce')
-    e.transform.y = (sys.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
-  if (e.locomotion) resetResponse(e.locomotion);
-  a.stage = 'recovery';
-  a.recoveryUntil = Math.max(
-    sys.world.tick + (b.pursuit ? megaAlpha.recoveryTicks : b.alphaType ? 48 : infectedSpecialRecoveryTicks),
-    a.obstructionUntil ?? 0,
-  );
-  b.specialRecoveryUntil = a.recoveryUntil;
-  e.combat!.attacking = false;
-  sys.world.events.emit({
-    type: 'infected.special',
-    tick: sys.world.tick,
-    sourceId,
-    move: a.move,
-    attackId: a.attackId,
-    stage: 'recovery',
-  });
-  return true;
-}
-export function cancelSpecial(sys: InfectedSystem, sourceId: number): void {
-  const e = sys.world.entities.get(sourceId),
-    b = e?.infected,
-    a = b?.specialAttack;
-  if (a && sys.hooks.infected?.authoredSpecial?.(sys.world, a)) return;
-  if (!e || !b || !a) return;
-  if (b.pursuit || a.stage === 'active') (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
-  releaseMegaGrab(sys, a);
-  sys.props.settleSpecial(a);
-  if (a.move === 'lion.pounce' || a.move === 'alpha.pounce')
-    e.transform.y = (sys.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
-  b.specialRecoveryUntil = Math.max(
-    b.specialRecoveryUntil ?? 0,
-    sys.world.tick + (b.pursuit ? megaAlpha.recoveryTicks : b.alphaType ? 48 : infectedSpecialRecoveryTicks),
-  );
-  sys.world.events.emit({
-    type: 'infected.special',
-    tick: sys.world.tick,
-    sourceId,
-    move: a.move,
-    attackId: a.attackId,
-    stage: 'cancelled',
-  });
-  if (b.alphaType && e.health.current > 0) {
-    a.stage = 'recovery';
-    a.recoveryUntil = b.specialRecoveryUntil;
-  } else delete b.specialAttack;
-  e.combat!.attacking = false;
-}
-export function updateSpecial(sys: InfectedSystem, e: EntitySnapshot): boolean {
+export function updateSpecial(sys: SpecialsContext, e: EntitySnapshot): boolean {
   const b = e.infected!,
     a = b.specialAttack,
     tick = sys.world.tick;
@@ -554,33 +502,7 @@ export function updateSpecial(sys: InfectedSystem, e: EntitySnapshot): boolean {
     resolvePhysical(sys, e);
   return true;
 }
-export function releasePin(sys: InfectedSystem, source: EntitySnapshot): void {
-  const b = source.infected!,
-    target = sys.world.entities.get(b.heardTargetId || 1),
-    until = b.grabUntil;
-  b.grabUntil = 0;
-  if (b.arenaBoss?.arena === 'lion' && until > sys.world.tick) {
-    const recoveryUntil = sys.world.tick + 90;
-    b.arenaBoss.exposedUntil = recoveryUntil;
-    b.arenaBoss.readyAt = Math.max(b.arenaBoss.readyAt, recoveryUntil);
-    if (b.specialAttack) {
-      b.specialAttack.stage = 'recovery';
-      b.specialAttack.recoveryUntil = recoveryUntil;
-    }
-  }
-  if (
-    (source.archetype !== 'infected.lion' && source.archetype !== 'infected.lioness' && b.alphaType !== 'leaper') ||
-    until <= sys.world.tick ||
-    !target
-  )
-    return;
-  if (target.civilian?.knockedUntil === until) target.civilian.knockedUntil = sys.world.tick;
-  if (target.escort?.knockedUntil === until) target.escort.knockedUntil = sys.world.tick;
-  if (target.survivor?.knockdown?.until === until) delete target.survivor.knockdown;
-  if (target.combat?.staggerUntil === until) target.combat.staggerUntil = sys.world.tick;
-  if (target.combat?.reaction?.until === until) delete target.combat.reaction;
-}
-export function playerPinned(sys: InfectedSystem): boolean {
+export function playerPinned(sys: SpecialsContext): boolean {
   for (const e of sys.active) {
     const b = e.infected!;
     if (
@@ -594,7 +516,7 @@ export function playerPinned(sys: InfectedSystem): boolean {
   return false;
 }
 /** L8 lion pins accept discrete struggle presses even while knockdown blocks attacks. */
-export function struggleLion(sys: InfectedSystem, pressed: boolean): boolean {
+export function struggleLion(sys: SpecialsContext, pressed: boolean): boolean {
   const lion = sys.active.find(
     e =>
       e.health.current > 0 &&
@@ -606,7 +528,7 @@ export function struggleLion(sys: InfectedSystem, pressed: boolean): boolean {
   if (pressed && ++lion.infected!.grabHits >= 2) releasePin(sys, lion);
   return true;
 }
-export function playerSpeedScale(sys: InfectedSystem): number {
+export function playerSpeedScale(sys: SpecialsContext): number {
   for (const e of sys.active) {
     const b = e.infected!;
     if (

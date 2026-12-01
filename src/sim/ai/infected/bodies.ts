@@ -1,18 +1,21 @@
 /**
  * Body state: spatial placement, depenetration, knockdown, recovery, death and dismemberment.
+ * Context (`BodiesContext`): director, infectedNav, nextAttackId, world; plus what specialLifecycle.ts needs.
  */
 import { infectedRecovery } from '../../../data/infected';
 import { Rng } from '../../../core/Rng';
 import { ticks } from '../../../core/maths';
 import type { EntitySnapshot } from '../../world/types';
-import { cancelSpecial, releasePin } from './specials';
+import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
 import type { InfectedSystem } from './InfectedSystem';
 
-export function place(sys: InfectedSystem, e: EntitySnapshot): void {
+export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'world'> & SpecialLifecycleContext;
+
+export function place(sys: BodiesContext, e: EntitySnapshot): void {
   sys.world.spatial.set(e.id, e.transform.x, e.transform.z);
 }
 /** Walks a body that stands inside a collider or nav blocker out toward the nearest free spot (up to 3 m, ~4 m/s). */
-export function depenetrate(sys: InfectedSystem, e: EntitySnapshot): void {
+export function depenetrate(sys: BodiesContext, e: EntitySnapshot): void {
   const t = e.transform,
     r = e.combat!.radius,
     nav = sys.infectedNav;
@@ -39,7 +42,7 @@ export function depenetrate(sys: InfectedSystem, e: EntitySnapshot): void {
  * when it is dead for good (explosives, a lethal burn, a bursting bloater, a crow flock, an already settled corpse).
  * The down time is a deterministic per-entity draw (seed, id, knockdown count) that never consumes a shared stream.
  */
-export function down(sys: InfectedSystem, e: EntitySnapshot, permanent: boolean): number {
+export function down(sys: BodiesContext, e: EntitySnapshot, permanent: boolean): number {
   const b = e.infected!;
   if (b.specialAttack) cancelSpecial(sys, e.id);
   if (b.special === 'pin' || b.alphaType === 'leaper') releasePin(sys, e);
@@ -50,7 +53,7 @@ export function down(sys: InfectedSystem, e: EntitySnapshot, permanent: boolean)
   return (b.recoverAt = sys.world.tick + ticks(low + (high - low) * u));
 }
 /** Downed infected stay active and groan once on the ground; at `recoverAt` they get up at full health and hunt by sight again. */
-export function recover(sys: InfectedSystem, e: EntitySnapshot): void {
+export function recover(sys: BodiesContext, e: EntitySnapshot): void {
   const b = e.infected!,
     c = e.combat!,
     tick = sys.world.tick,
@@ -117,7 +120,7 @@ export function recover(sys: InfectedSystem, e: EntitySnapshot): void {
   b.goal = -1;
   sys.world.events.emit({ type: 'infected.recovered', tick, sourceId: e.id, targetId: e.id });
 }
-export function dead(sys: InfectedSystem, e: EntitySnapshot): void {
+export function dead(sys: BodiesContext, e: EntitySnapshot): void {
   const b = e.infected!;
   if (b.recoverAt >= 0) {
     if (sys.world.tick >= b.recoverAt) {
@@ -195,7 +198,7 @@ export function dead(sys: InfectedSystem, e: EntitySnapshot): void {
   }
 }
 /** Gameplay conversion is independent of gore; renderer reads only the detached flag. */
-export function loseLeg(sys: InfectedSystem, id: number, gore: 'Full' | 'Reduced' | 'Off'): void {
+export function loseLeg(sys: BodiesContext, id: number, gore: 'Full' | 'Reduced' | 'Off'): void {
   const e = sys.world.entities.get(id);
   if (!e?.infected || e.health.current <= 0 || e.archetype !== 'infected.runner') return;
   e.infected.legLost = true;
@@ -206,7 +209,7 @@ export function loseLeg(sys: InfectedSystem, id: number, gore: 'Full' | 'Reduced
 }
 /** Individual blast/cone/ray bird damage, with survivors scattered for five seconds. */
 export function hitFlock(
-  sys: InfectedSystem,
+  sys: BodiesContext,
   e: EntitySnapshot,
   origin: { x: number; z: number },
   direction: { x: number; z: number },

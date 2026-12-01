@@ -1,6 +1,7 @@
 /**
  * Physical resolution of special moves: charges, leaps, grabs, throws and flock dives moving bodies and hitting
  * what they meet.
+ * Context (`PhysicalContext`): world; plus what bodies.ts, routing.ts, specialLifecycle.ts need.
  */
 import { megaAlpha } from '../../../data/megaAlpha';
 import { storyProtected } from '../../npc/storyProtection';
@@ -8,10 +9,19 @@ import { infectedContactDistance } from '../CharacterSeparation';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import { steerFlockDive } from '../Flock';
-import { place } from './bodies';
-import { specialHit, finishSpecial, cancelSpecial } from './specials';
-import { seek } from './routing';
+import { place, type BodiesContext } from './bodies';
+import { specialHit, finishSpecial, cancelSpecial, releaseMegaGrab, type SpecialLifecycleContext } from './specialLifecycle';
+import { seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
+
+export type PhysicalContext = Pick<InfectedSystem, 'world'> & BodiesContext & RoutingContext & SpecialLifecycleContext;
+
+// Scratch reused by every resolver (written before each read; no allocation in the hot path).
+const scratchNeighbors: number[] = [];
+const scratchQuery = { x: 0, z: 0, r: 4 };
+/** The locked direction of the move resolving now (set by resolvePhysical, read by the travel helpers). */
+const scratchDirection = { x: 0, z: 0 };
+const scratchOrigin = { x: 0, z: 0 };
 
 type SpecialAttack = NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>;
 /** Which physical move is resolving (the mega alpha's charge/pounce use its own tuning). */
@@ -27,7 +37,7 @@ type PhysicalKind = {
 };
 
 /** Fixed, locked physical moves use combat hits, E26 blockers and the existing human hurt state. */
-export function resolvePhysical(sys: InfectedSystem, e: EntitySnapshot): void {
+export function resolvePhysical(sys: PhysicalContext, e: EntitySnapshot): void {
   const a = e.infected!.specialAttack!;
   const k: PhysicalKind = {
     mega: !!e.infected!.pursuit,
@@ -39,7 +49,7 @@ export function resolvePhysical(sys: InfectedSystem, e: EntitySnapshot): void {
     kick: a.move === 'zebra.kick',
     zebra: a.move === 'zebra.stampede',
   };
-  const direction = sys.physicalDirection;
+  const direction = scratchDirection;
   direction.x = a.area.dx;
   direction.z = a.area.dz;
   if (a.move === 'lion.flank') return resolveFlank(sys, e, a);
@@ -48,7 +58,7 @@ export function resolvePhysical(sys: InfectedSystem, e: EntitySnapshot): void {
 }
 
 /** A lion flank runs to its side destination and ends there (or after two seconds). */
-function resolveFlank(sys: InfectedSystem, e: EntitySnapshot, a: SpecialAttack): void {
+function resolveFlank(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack): void {
   const p = e.transform;
   if (
     sys.world.tick - a.activeTick >= 120 ||
@@ -63,14 +73,14 @@ function resolveFlank(sys: InfectedSystem, e: EntitySnapshot, a: SpecialAttack):
 }
 
 /** Slams, bashes, pounds, swipes and kicks hit every visible human in their area (cone for swipe/kick/bash) once. */
-function resolveAreaStrike(sys: InfectedSystem, e: EntitySnapshot, a: SpecialAttack, k: PhysicalKind): void {
+function resolveAreaStrike(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, k: PhysicalKind): void {
   const q = sys.world.combat!.query;
   const radius = k.kick ? 2 : k.swipe ? 3 : k.pound ? 5 : k.bash ? 2.5 : 4;
-  sys.physicalQuery.x = a.area.x;
-  sys.physicalQuery.z = a.area.z;
-  sys.physicalQuery.r = radius + 1e-8;
-  sys.world.spatial.query(sys.physicalQuery, sys.physicalNeighbors);
-  for (const id of sys.physicalNeighbors) {
+  scratchQuery.x = a.area.x;
+  scratchQuery.z = a.area.z;
+  scratchQuery.r = radius + 1e-8;
+  sys.world.spatial.query(scratchQuery, scratchNeighbors);
+  for (const id of scratchNeighbors) {
     const target = sys.world.entities.get(id);
     if (
       !target ||
@@ -91,9 +101,9 @@ function resolveAreaStrike(sys: InfectedSystem, e: EntitySnapshot, a: SpecialAtt
 }
 
 /** Charges, pounces and stampedes travel one step per tick along the locked direction, hitting what they meet. */
-function resolveTravel(sys: InfectedSystem, e: EntitySnapshot, a: SpecialAttack, k: PhysicalKind): void {
+function resolveTravel(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, k: PhysicalKind): void {
   const p = e.transform,
-    direction = sys.physicalDirection;
+    direction = scratchDirection;
   const hitRadius = k.mega
     ? megaAlpha.moves['alpha.charge'].radius
     : k.pounce
@@ -144,9 +154,9 @@ function travelRange(a: SpecialAttack, k: PhysicalKind): number {
 }
 
 /** A regular pounce stops on contact with its reachable target. */
-function pounceContactDistance(sys: InfectedSystem, e: EntitySnapshot, a: SpecialAttack, hitRadius: number, distance: number): number {
+function pounceContactDistance(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, hitRadius: number, distance: number): number {
   const p = e.transform,
-    direction = sys.physicalDirection;
+    direction = scratchDirection;
   const target = sys.world.entities.get(a.target.id);
   if (target && physicalHuman(sys, target) && combatHeightReachable(e, target)) {
     const dx = target.transform.x - p.x,
@@ -164,7 +174,7 @@ function pounceContactDistance(sys: InfectedSystem, e: EntitySnapshot, a: Specia
  * An elephant reaches blockers with its hit radius, other charges with their body radius.
  */
 function breakBlockers(
-  sys: InfectedSystem,
+  sys: PhysicalContext,
   e: EntitySnapshot,
   a: SpecialAttack,
   elephant: boolean,
@@ -174,7 +184,7 @@ function breakBlockers(
 ): number {
   const q = sys.world.combat!.query,
     p = e.transform,
-    direction = sys.physicalDirection;
+    direction = scratchDirection;
   for (let tries = 0; distance < step && tries < 8; tries++) {
     let wall = q.dynamicWalls.find(
       w => w.entityId !== undefined && q.wallDistance(w, p, direction, step, elephant ? hitRadius : e.combat!.radius) <= distance + 1e-8,
@@ -208,7 +218,7 @@ function breakBlockers(
 
 /** Hits every visible human within the hit radius of this tick's path (a pounce only its own target). */
 function hitAlongPath(
-  sys: InfectedSystem,
+  sys: PhysicalContext,
   e: EntitySnapshot,
   a: SpecialAttack,
   k: PhysicalKind,
@@ -218,13 +228,13 @@ function hitAlongPath(
   const q = sys.world.combat!.query,
     x = e.transform.x,
     z = e.transform.z;
-  sys.physicalQuery.x = x;
-  sys.physicalQuery.z = z;
-  sys.physicalQuery.r = distance + hitRadius + 1e-8;
-  sys.world.spatial.query(sys.physicalQuery, sys.physicalNeighbors);
-  sys.physicalOrigin.x = x;
-  sys.physicalOrigin.z = z;
-  for (const id of sys.physicalNeighbors) {
+  scratchQuery.x = x;
+  scratchQuery.z = z;
+  scratchQuery.r = distance + hitRadius + 1e-8;
+  sys.world.spatial.query(scratchQuery, scratchNeighbors);
+  scratchOrigin.x = x;
+  scratchOrigin.z = z;
+  for (const id of scratchNeighbors) {
     const target = sys.world.entities.get(id);
     if (k.zebra || !target || !physicalHuman(sys, target) || (k.pounce && (k.mega || target.id !== a.target.id))) continue;
     const dx = target.transform.x - x,
@@ -232,19 +242,19 @@ function hitAlongPath(
     const along = Math.max(0, Math.min(distance, dx * a.area.dx + dz * a.area.dz));
     if (
       Math.hypot(dx - along * a.area.dx, dz - along * a.area.dz) <= hitRadius + 1e-8 &&
-      q.visible(sys.physicalOrigin, target.transform) &&
-      physicalPropVisible(sys, sys.physicalOrigin, target.transform)
+      q.visible(scratchOrigin, target.transform) &&
+      physicalPropVisible(sys, scratchOrigin, target.transform)
     )
       physicalHit(sys, e, target, k.mega ? megaAlpha.moves['alpha.charge'].damage : k.zebra ? 25 : k.elephant ? 40 : 30);
   }
 }
 
 /** Solid sweep for this tick's step; a stampede hits the humans it brushes past. */
-function sweepTravel(sys: InfectedSystem, e: EntitySnapshot, k: PhysicalKind, distance: number): number {
+function sweepTravel(sys: PhysicalContext, e: EntitySnapshot, k: PhysicalKind, distance: number): number {
   const q = sys.world.combat!.query;
   return sys.world.solids.sweep(
     e,
-    sys.physicalDirection,
+    scratchDirection,
     distance,
     e.combat!.radius,
     k.zebra ? 'side' : !k.pounce,
@@ -253,8 +263,8 @@ function sweepTravel(sys: InfectedSystem, e: EntitySnapshot, k: PhysicalKind, di
       ? target => {
           if (
             physicalHuman(sys, target) &&
-            q.visible(sys.physicalOrigin, target.transform) &&
-            physicalPropVisible(sys, sys.physicalOrigin, target.transform)
+            q.visible(scratchOrigin, target.transform) &&
+            physicalPropVisible(sys, scratchOrigin, target.transform)
           )
             physicalHit(sys, e, target, 25);
         }
@@ -263,7 +273,7 @@ function sweepTravel(sys: InfectedSystem, e: EntitySnapshot, k: PhysicalKind, di
 }
 
 /** A pounce that hit its target pins it for one and a half seconds. */
-function pinPounceTarget(sys: InfectedSystem, e: EntitySnapshot, a: SpecialAttack): void {
+function pinPounceTarget(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack): void {
   const b = e.infected!;
   b.grabUntil = sys.world.tick + 90;
   b.grabNextTick = sys.world.tick + 30;
@@ -276,7 +286,7 @@ function pinPounceTarget(sys: InfectedSystem, e: EntitySnapshot, a: SpecialAttac
 }
 
 /** The move ran out or hit a wall: mega leaps land, a charge into a wall stuns the charger. */
-function endTravel(sys: InfectedSystem, e: EntitySnapshot, a: SpecialAttack, k: PhysicalKind, hitWall: boolean): void {
+function endTravel(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, k: PhysicalKind, hitWall: boolean): void {
   if (k.mega && k.pounce) resolveMegaLeapImpact(sys, e);
   if (hitWall && a.move === 'alpha.charge') {
     a.obstructionUntil = sys.world.tick + (k.mega ? 120 : 90);
@@ -286,13 +296,13 @@ function endTravel(sys: InfectedSystem, e: EntitySnapshot, a: SpecialAttack, k: 
   finishSpecial(sys, e.id);
 }
 /** Mega's alpha.pounce is a committed leap: the growing shadow predicts landing and the four metre shockwave resolves there. */
-export function resolveMegaLeapImpact(sys: InfectedSystem, e: EntitySnapshot): void {
+export function resolveMegaLeapImpact(sys: PhysicalContext, e: EntitySnapshot): void {
   const p = e.transform;
-  sys.physicalQuery.x = p.x;
-  sys.physicalQuery.z = p.z;
-  sys.physicalQuery.r = 4 + 1e-8;
-  sys.world.spatial.query(sys.physicalQuery, sys.physicalNeighbors);
-  for (const id of sys.physicalNeighbors) {
+  scratchQuery.x = p.x;
+  scratchQuery.z = p.z;
+  scratchQuery.r = 4 + 1e-8;
+  sys.world.spatial.query(scratchQuery, scratchNeighbors);
+  for (const id of scratchNeighbors) {
     const target = sys.world.entities.get(id);
     if (!target || !physicalHuman(sys, target)) continue;
     const dx = target.transform.x - p.x,
@@ -305,7 +315,7 @@ export function resolveMegaLeapImpact(sys: InfectedSystem, e: EntitySnapshot): v
   sys.world.events.emit({ type: 'mega.move-impact', tick: sys.world.tick, sourceId: e.id, position: { x: p.x, y: p.y, z: p.z } });
 }
 /** Existing flock steering drives actual birds; one leader owns the flock hit set. */
-export function resolveFlockDive(sys: InfectedSystem, e: EntitySnapshot): void {
+export function resolveFlockDive(sys: PhysicalContext, e: EntitySnapshot): void {
   const a = e.infected!.specialAttack!,
     age = sys.world.tick - a.activeTick;
   const leader = sys.world.entities.get(a.leaderId ?? e.id),
@@ -338,11 +348,11 @@ export function resolveFlockDive(sys: InfectedSystem, e: EntitySnapshot): void {
   )
     return;
   a.impactTick = sys.world.tick;
-  sys.physicalQuery.x = a.area.x;
-  sys.physicalQuery.z = a.area.z;
-  sys.physicalQuery.r = 3 + 1e-8;
-  sys.world.spatial.query(sys.physicalQuery, sys.physicalNeighbors);
-  for (const id of sys.physicalNeighbors) {
+  scratchQuery.x = a.area.x;
+  scratchQuery.z = a.area.z;
+  scratchQuery.r = 3 + 1e-8;
+  sys.world.spatial.query(scratchQuery, scratchNeighbors);
+  for (const id of scratchNeighbors) {
     const target = sys.world.entities.get(id);
     if (
       !target ||
@@ -362,7 +372,7 @@ export function resolveFlockDive(sys: InfectedSystem, e: EntitySnapshot): void {
   }
 }
 /** Swept chassis contact borrows E09's Rapier body; heavy/armored vehicles stay put. */
-export function elephantVehicles(sys: InfectedSystem, e: EntitySnapshot, direction: { x: number; z: number }, step: number): void {
+export function elephantVehicles(sys: PhysicalContext, e: EntitySnapshot, direction: { x: number; z: number }, step: number): void {
   const a = e.infected!.specialAttack!,
     q = sys.world.combat!.query;
   for (const car of sys.world.vehicles?.cars.values() ?? []) {
@@ -399,7 +409,7 @@ export function elephantVehicles(sys: InfectedSystem, e: EntitySnapshot, directi
     });
   }
 }
-export function physicalClearDistance(sys: InfectedSystem, e: EntitySnapshot, direction: { x: number; z: number }, step: number): number {
+export function physicalClearDistance(sys: PhysicalContext, e: EntitySnapshot, direction: { x: number; z: number }, step: number): number {
   const q = sys.world.combat!.query;
   const radius = e.infected?.pursuit
     ? megaAlpha.specialClearance
@@ -414,7 +424,7 @@ export function physicalClearDistance(sys: InfectedSystem, e: EntitySnapshot, di
   return Math.min(distance, sys.world.solids.sweep(e, direction, step, radius, false, false));
 }
 /** Reject a pose whose enlarged arm envelope intersects a solid wall/prop, including side/back cover. */
-export function megaSpecialClear(sys: InfectedSystem, e: EntitySnapshot): boolean {
+export function megaSpecialClear(sys: PhysicalContext, e: EntitySnapshot): boolean {
   const p = e.transform,
     r = megaAlpha.specialClearance;
   const clear = (w: { x: number; z: number; y: number; halfX: number; halfZ: number; halfY: number }) =>
@@ -422,14 +432,7 @@ export function megaSpecialClear(sys: InfectedSystem, e: EntitySnapshot): boolea
   const q = sys.world.combat!.query;
   return q.walls.every(clear) && q.dynamicWalls.every(clear) && [...(sys.world.props?.navWalls.values() ?? [])].every(clear);
 }
-export function releaseMegaGrab(sys: InfectedSystem, a: import('../types').InfectedSpecialAttack): void {
-  if (a.grabbedId === undefined) return;
-  const target = sys.world.entities.get(a.grabbedId);
-  if (target?.survivor && target.survivor.knockdown?.until === a.grabReleaseTick) delete target.survivor.knockdown;
-  if (target?.combat && target.combat.staggerUntil === a.grabReleaseTick) target.combat.staggerUntil = sys.world.tick;
-  delete a.grabbedId;
-}
-export function resolveMegaGrab(sys: InfectedSystem, e: EntitySnapshot): void {
+export function resolveMegaGrab(sys: PhysicalContext, e: EntitySnapshot): void {
   const a = e.infected!.specialAttack!,
     tick = sys.world.tick;
   if (a.stage !== 'active') return;
@@ -458,7 +461,7 @@ export function resolveMegaGrab(sys: InfectedSystem, e: EntitySnapshot): void {
   }
 }
 /** Brute's close grab holds the courier/follower briefly, then throws them six metres. */
-export function resolveAlphaHumanGrab(sys: InfectedSystem, e: EntitySnapshot): void {
+export function resolveAlphaHumanGrab(sys: PhysicalContext, e: EntitySnapshot): void {
   const a = e.infected!.specialAttack!,
     tick = sys.world.tick;
   if (a.stage !== 'active') return;
@@ -492,7 +495,7 @@ export function resolveAlphaHumanGrab(sys: InfectedSystem, e: EntitySnapshot): v
     finishSpecial(sys, e.id);
   }
 }
-export function physicalPropVisible(sys: InfectedSystem, origin: { x: number; z: number }, target: { x: number; z: number }): boolean {
+export function physicalPropVisible(sys: PhysicalContext, origin: { x: number; z: number }, target: { x: number; z: number }): boolean {
   const dx = target.x - origin.x,
     dz = target.z - origin.z,
     length = Math.hypot(dx, dz);
@@ -501,7 +504,7 @@ export function physicalPropVisible(sys: InfectedSystem, origin: { x: number; z:
     if (sys.world.combat!.query.wallDistance(wall, origin, { x: dx / length, z: dz / length }, length) < length - 1e-8) return false;
   return true;
 }
-export function physicalHuman(sys: InfectedSystem, target: EntitySnapshot): boolean {
+export function physicalHuman(sys: PhysicalContext, target: EntitySnapshot): boolean {
   return (
     target.health.current > 0 &&
     !target.hidden &&
@@ -517,7 +520,7 @@ export function physicalHuman(sys: InfectedSystem, target: EntitySnapshot): bool
     (target.kind === 'player' || target.faction === 'civilian' || target.faction === 'escort' || !!target.civilian)
   );
 }
-export function physicalHit(sys: InfectedSystem, source: EntitySnapshot, target: EntitySnapshot, base: number): void {
+export function physicalHit(sys: PhysicalContext, source: EntitySnapshot, target: EntitySnapshot, base: number): void {
   if (!combatHeightReachable(source, target)) return;
   if (!specialHit(sys, source.id, target.id)) return;
   const a = source.infected!.specialAttack!;

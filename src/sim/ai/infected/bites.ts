@@ -1,5 +1,6 @@
 /**
- * Bites: the human brain's grab-and-bite on a living human, including the L3 officer wound rules.
+ * Bites: the human brain's grab-and-bite on a living human, including the squad-member wound rule (level hook).
+ * Context (`BitesContext`): hooks, humanPerception, world; plus what awareness.ts needs.
  */
 import { isCorgi, storyProtected } from '../../npc/storyProtection';
 import { infectedHumanBite } from '../../../data/infected';
@@ -10,11 +11,13 @@ import type { HumanBrain } from '../Search';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { perceive } from './humanBrain';
+import { perceive, type AwarenessContext } from './awareness';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
-export function startBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, target: HumanTarget): void {
+export type BitesContext = Pick<InfectedSystem, 'hooks' | 'humanPerception' | 'world'> & AwarenessContext;
+
+export function startBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, target: HumanTarget): void {
   const tick = sys.world.tick,
     victim = sys.world.entities.get(target.id);
   brain.mode = 'bite';
@@ -33,7 +36,7 @@ export function startBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSta
     rescueUntil: b.grabUntil,
   });
 }
-export function updateBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
+export function updateBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const victim = victimPosition(sys, brain.biteTargetId);
   // Any hit on the infected during the grab rescues the victim (rescue window = the 1.0 s grab).
   if (
@@ -52,7 +55,7 @@ export function updateBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
   if (sys.world.tick >= b.grabUntil) endBite(sys, e, b, brain, true);
 }
 /** A grabbed civilian may leave the huntable set (lane D marks it grabbed); its body is still where the bite lands. */
-export function victimPosition(sys: InfectedSystem, id: number): { x: number; z: number } | undefined {
+export function victimPosition(sys: BitesContext, id: number): { x: number; z: number } | undefined {
   const human = sys.humanPerception!.humans.get(id);
   if (human) return human.position;
   const e = sys.world.entities.get(id);
@@ -60,7 +63,7 @@ export function victimPosition(sys: InfectedSystem, id: number): { x: number; z:
     ? e.transform
     : undefined;
 }
-export function endBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, bitten: boolean): void {
+export function endBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, bitten: boolean): void {
   const tick = sys.world.tick,
     victimId = brain.biteTargetId,
     victim = victimPosition(sys, victimId);
@@ -93,29 +96,8 @@ export function endBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState
   brain.pauseUntil = tick + (bitten ? 30 : 24);
   perceive(sys, e, b, brain);
 }
-/** A normal melee hit on a following squad member (Damage ignores civilians): same damage as on the courier; the last hit kills. */
-export function hitSquadMember(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, amount: number): void {
-  const prev = target.health.current;
-  target.health.current = Math.max(0, prev - amount);
-  const amountDealt = prev - target.health.current;
-  // The last hit turns him like a bite (fatalByInfected); he only stays dead where turning is impossible.
-  if (target.health.current <= 0 && target.civilian && !sys.world.npcs?.civilians.outbreak?.fatalByInfected(target, e.id)) {
-    target.civilian.state = 'finished';
-    target.civilian.entered = sys.world.tick;
-    target.civilian.story = null;
-  }
-  sys.world.events.emit({
-    type: 'infected.attack',
-    tick: sys.world.tick,
-    sourceId: e.id,
-    attackId: e.infected!.attackId,
-    targetId: target.id,
-    special: e.infected!.special,
-    amount: amountDealt,
-  });
-}
 /** A bite on a following squad member costs his shown health first and shoves the biter off; only the bite that empties it turns him. */
-function woundSquadMember(sys: InfectedSystem, target: EntitySnapshot, biter: EntitySnapshot): boolean {
+function woundSquadMember(sys: BitesContext, target: EntitySnapshot, biter: EntitySnapshot): boolean {
   if (!sys.hooks.infected?.squadMember?.(sys.world, target.id)) return false;
   const { damage, shoveTicks } = infectedHumanBite,
     tick = sys.world.tick;

@@ -1,22 +1,34 @@
 /**
  * Per-tick gates that may consume an infected before its brain runs: held or dead bodies, mega pursuit and vaults,
  * far crowd slots, scripted walks, roar/pin holds, and the level boundary set pieces.
+ * Context (`GatesContext`): alphaSupport, director, hearing, hooks, infectedNav, rules, world; plus what
+ * archetypeBrain.ts, awareness.ts, bodies.ts, melee.ts, routing.ts, specialLifecycle.ts, specials.ts need.
  */
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { resetResponse } from '../../locomotion/MotionResponse';
 import { Status } from '../../combat/Status';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { provokerOf, alerted } from './perception';
-import { turnToward, roarTelegraph } from './archetypeBrain';
-import { attackVictim } from './melee';
-import { place, dead } from './bodies';
-import { cancelSpecial, updateSpecial, releasePin } from './specials';
-import { steerHuman, seek } from './routing';
+import { provokerOf, alerted, type AwarenessContext } from './awareness';
+import { turnToward, roarTelegraph, type ArchetypeBrainContext } from './archetypeBrain';
+import { attackVictim, type MeleeContext } from './melee';
+import { place, dead, type BodiesContext } from './bodies';
+import { updateSpecial, type SpecialsContext } from './specials';
+import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
+import { steerHuman, seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 
+export type GatesContext = Pick<InfectedSystem, 'alphaSupport' | 'director' | 'hearing' | 'hooks' | 'infectedNav' | 'rules' | 'world'> &
+  ArchetypeBrainContext &
+  AwarenessContext &
+  BodiesContext &
+  MeleeContext &
+  RoutingContext &
+  SpecialLifecycleContext &
+  SpecialsContext;
+
 /** Phase 1: civilian holds, death, rising, attachment and the L10 cure release leave no brain tick. */
-export function heldOrDead(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
+export function heldOrDead(sys: GatesContext, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
   if (sys.world.npcs?.civilians.holds(e.id)) {
     e.combat!.attacking = false;
     return true;
@@ -46,7 +58,7 @@ export function heldOrDead(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSt
   return false;
 }
 /** Phase 2: the Mega Alpha's proximity notice and global pursuit, then barricade vaults for everyone. */
-export function pursuitOrVault(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
+export function pursuitOrVault(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
   // The temporary L10 overpass stunt uses the Mega's special-move presentation,
   // but MegaPursuit must continue owning the real actor's route and identity.
   if (b.pursuit && sys.world.missions?.state.actors['l10-overpass-stunt'] === e.id) {
@@ -87,7 +99,7 @@ export function pursuitOrVault(sys: InfectedSystem, e: EntitySnapshot, b: Infect
 }
 /** Far crowds (where the level asks for it) keep swept motion every tick, with decision work spread over six stable slots.
  * Nearby humans, reactions and the rescue fight retain the full-rate brain. */
-export function farCrowdSlot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
+export function farCrowdSlot(sys: GatesContext, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
   if (
     !sys.rules.farCrowdSlots ||
     sys.hooks.infected?.crowdSlotsSuspended?.(sys.world) ||
@@ -108,7 +120,7 @@ export function farCrowdSlot(sys: InfectedSystem, e: EntitySnapshot, b: Infected
   return true;
 }
 /** Phase 4: an unnoticed scripted walker keeps its authored point. */
-export function followScript(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
+export function followScript(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
   const provoker = provokerOf(sys, b);
   const levelLeg = !!sys.hooks.infected?.scriptedLeg?.(sys.world, e, false);
   // A hit interrupts authored travel, except for actors still crossing an
@@ -138,7 +150,7 @@ export function followScript(sys: InfectedSystem, e: EntitySnapshot, b: Infected
   return true;
 }
 /** Phase 6: a roar buff drives its follower to the roarer; a pin holds its victim (or releases a lost one). */
-export function roarOrPinHold(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
+export function roarOrPinHold(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
   if (b.roar) {
     const roar = b.roar;
     if (sys.world.tick >= roar.until) {
@@ -183,12 +195,4 @@ export function roarOrPinHold(sys: InfectedSystem, e: EntitySnapshot, b: Infecte
     }
   }
   return false;
-}
-export function obstacleOf(sys: InfectedSystem, e: EntitySnapshot) {
-  let obstacle = sys.obstacles.get(e);
-  if (!obstacle) {
-    obstacle = { transform: e.transform, radius: e.combat!.radius };
-    sys.obstacles.set(e, obstacle);
-  } else obstacle.radius = e.combat!.radius;
-  return obstacle;
 }
