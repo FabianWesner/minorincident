@@ -54,8 +54,8 @@ F1 also moves the identity onto `EntitySnapshot.agent`, snapshots `AgentKeys` or
 | 23  | `sim/outbreak/Allies.ts:355`                                                             | 15 / 6 | C     |
 | 24  | `sim/outbreak/Allies.ts:938`                                                             | 6      | C     |
 | 25  | `sim/npc/Companion.ts:514` `(tick + e.id * 37) % 200 < 40`                               | 200    | C     |
-| 26  | `levels/L7/LevelSevenEncounters.ts:637`                                                  | 30     | C     |
-| 27  | `levels/L7/LevelSevenEncounters.ts:669`                                                  | 15     | C     |
+| 26  | `levels/L7/LevelSevenEncounters.ts:639`                                                  | 30     | C     |
+| 27  | `levels/L7/LevelSevenEncounters.ts:671`                                                  | 15     | C     |
 | 28  | `levels/L7/LevelSevenDeparture.ts:260`                                                   | 15     | N     |
 
 ## 2. Side, slot, offset and look from the entity id → `sideOf` / `goldenAngle` / `personal` / slot index (53)
@@ -140,7 +140,7 @@ Contact flags made unconditional (§3.6, field deleted in F8):
 
 Fixed per-caller budgets that stay immediate (`NavGrid.solve` / `path` wrapper in F2, not queued):
 
-17. `Companion.ts:503`/`:619` (1600 / `farRouteBudget` 16000), `Allies.ts:82` `runBudget 48000`, `Barricades.ts:414`, `HouseEmergence.ts:140`, `Bicycle.ts:752`, `:755`, `L1/doorRoute.ts:70`, `L7/LevelSevenEncounters.ts:232`, `:877`, `L8/LevelEightZoo.ts:546`, `L8/hooks.ts:88`, `L9/LevelNineDriving.ts:1469`, debug bot `NpcPatrol.ts:45`, `Walker.ts:25`; level flow builds `L3/LevelThreeCollapse.ts:1155`, `L7/LevelSevenEncounters.ts:537`, `:757`, `DistrictNavigation.ts:68`, `:74` (1500-cell flows)
+17. `Companion.ts:503`/`:619` (1600 / `farRouteBudget` 16000), `Allies.ts:82` `runBudget 48000`, `Barricades.ts:414`, `HouseEmergence.ts:140`, `Bicycle.ts:752`, `:755`, `L1/doorRoute.ts:70`, `L7/LevelSevenEncounters.ts:235`, `:879`, `L8/LevelEightZoo.ts:549`, `L8/hooks.ts:88`, `L9/LevelNineDriving.ts:1469`, debug bot `NpcPatrol.ts:45`, `Walker.ts:25`; level flow builds `L3/LevelThreeCollapse.ts:1155`, `L7/LevelSevenEncounters.ts:539`, `:759`, `DistrictNavigation.ts:68`, `:74` (1500-cell flows)
 
 ## Counts
 
