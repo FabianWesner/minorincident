@@ -129,6 +129,11 @@ export function steer(world: SimWorld, e: EntitySnapshot, route: RouteState, gx:
     remaining = distance - stop - (melee ? o.radius + 0.36 : 0);
   if (remaining < 0.02) {
     restartStall(route, p, tick);
+    // A walk-out ends where it arrives: the next call steers to the real goal again.
+    if (escaping) {
+      delete route.escape;
+      dropPath(route);
+    }
     return 'arrived';
   }
   const dx = waypoint.x - p.x,

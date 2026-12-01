@@ -786,7 +786,7 @@ export class MegaPursuit {
     const around = forwardCell(grid, p, target, this.radius);
     if (!around) return;
     delete route.retry;
-    route.escape = { x: around.x, z: around.z, until: tick + 300 };
+    route.escape = { x: around.x, z: around.z, until: tick + 120 };
   }
   /** Coarse actors still obey building and barricade solids; only the hidden mesh/crowd work is skipped. */
   private coarseLeg(e: EntitySnapshot, target: { x: number; z: number }, requested: number, full: number): boolean {
