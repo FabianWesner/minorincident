@@ -487,7 +487,7 @@ test('health bars: only the nearest healthy attackers show; damaged infected kee
 test('L4 mission has no level cinematics and keeps the west breach anchor', async () => {
   const cameraCheck = await loadLevel('L4', 1);
   try {
-    expect(Object.keys(cameraCheck.missions!.def.cinematics).filter(id => id.startsWith('l4-'))).toEqual([]);
+    expect(Object.keys(cameraCheck.missions!.def.cinematics ?? {}).filter(id => id.startsWith('l4-'))).toEqual([]);
     expect(cameraCheck.missions!.def.anchors['l4-breach-west']).toBeDefined();
   } finally {
     cameraCheck.dispose();

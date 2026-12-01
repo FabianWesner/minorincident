@@ -271,8 +271,6 @@ export interface HudViewConfig {
   readonly showsEmptyWeaponPanel: boolean;
   /** With no active step the tracker shows the last completed one with a tick (keyed by mission). */
   readonly showsLastCompletedStep: boolean;
-  /** The HUD tracker prefixes the deadline countdown (keyed by mission). */
-  readonly trackerDeadline: boolean;
   /** Console steps (install, hold, release) get a finale action and explicit press prompts (keyed by mission). */
   readonly consoleSteps: boolean;
   /** The minimap marks optional discoveries (keyed by scenario). */
@@ -462,7 +460,6 @@ export const defaultViewConfig: LevelViewConfig = {
     hidesHomePin: false,
     showsEmptyWeaponPanel: false,
     showsLastCompletedStep: false,
-    trackerDeadline: false,
     consoleSteps: false,
     minimapDiscoveries: false,
     followersAreEvacuees: false,

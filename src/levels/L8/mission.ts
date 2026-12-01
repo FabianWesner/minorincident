@@ -19,8 +19,6 @@ export function levelEightMission(resolve: (district: DistrictId, name: string) 
     id: 'L8',
     briefing: dialogue['L8.briefing'],
     anchors,
-    actors: {},
-    groups: {},
     gates: {},
     items: [],
     states: [

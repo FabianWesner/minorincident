@@ -28,10 +28,6 @@ export interface ObjectiveView {
   readonly distance: number | null;
   /** The courier regroups with a straggler (the HUD tracker drops the distance); computed on read. */
   readonly regrouping: boolean;
-  /** Seconds left on the mission deadline, or null. */
-  readonly deadlineSeconds: number | null;
-  /** The HUD tracker prefixes the deadline. */
-  readonly deadlineInTracker: boolean;
 }
 
 /** The objective state for the trackers and the marker; `player` is the courier's position (distance origin). */
@@ -65,7 +61,5 @@ export function objectiveView(mission: Mission | null | undefined, player: { x: 
     get regrouping() {
       return !!(mission && presentation?.regroupTarget?.(mission));
     },
-    deadlineSeconds: mission?.state.deadlineTicks === null || !mission ? null : Math.ceil(mission.state.deadlineTicks / 60),
-    deadlineInTracker: config.hud.trackerDeadline,
   };
 }

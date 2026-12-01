@@ -17,7 +17,7 @@ import { Mission } from '../missions/Mission';
 import { levelPackage } from '../missions/levelRegistry';
 import { hooksOf, rulesOf, type LevelRules } from '../missions/levelRules';
 import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../missions/level';
-import type { ActorDef, MissionDef } from '../missions/types';
+import type { MissionDef } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';
 import { runScenarioSetup } from './scenarioSetups';
 import { survivor } from '../../data/survivor';
@@ -152,39 +152,6 @@ export class SimWorld implements Lifecycle {
       this.stopTrapRescue = this.events.on('sim.tick', () => rescue.update(), SimPhase.missions);
     }
     return next;
-  }
-  /** Mission actors use the same component/physics owners as authored gameplay placements. */
-  spawnMissionActor(def: ActorDef, at: { x: number; z: number }): EntitySnapshot {
-    let id: number;
-    if (def.kind === 'vehicle') id = this.vehicles!.spawn(def.archetype, at);
-    else if (def.kind === 'device')
-      id = this.interactables!.spawn(def.archetype.slice(7) as import('../interact/Interactables').DeviceKind, at, def.device);
-    else if (def.kind === 'pickup') id = this.pickups!.spawn('item', at, def.item);
-    else if (def.kind === 'barricade')
-      id = this.barricades!.spawn({
-        id: def.archetype,
-        groupId: def.archetype,
-        a: { x: at.x - 1, z: at.z },
-        b: { x: at.x + 1, z: at.z },
-        height: 1.4,
-        initialHp: def.hp,
-      });
-    else if (def.kind === 'prop')
-      id = this.hazards!.spawn(def.archetype.slice(5) as import('../interact/Hazards').DestructibleKind, at, { hp: def.hp });
-    else {
-      const entity = this.entities.create({
-        kind: def.kind,
-        archetype: def.archetype,
-        faction: def.faction,
-        transform: { ...at, y: 0.7, yaw: 0 },
-        health: { current: def.hp, max: def.hp },
-        combat: { radius: 0.4, armor: 0, shield: false, staggerUntil: 0, attacking: false, damageMultiplier: 1, statuses: [] },
-      });
-      if (entity.kind === 'escort') this.npcs?.escorts.attach(entity);
-      this.spatial.set(entity.id, at.x, at.z);
-      return entity;
-    }
-    return this.entities.get(id)!;
   }
   vehicles: Vehicles | null = null;
   /** Level-owned records survive player death; scenario unload clears them. */

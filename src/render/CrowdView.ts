@@ -335,14 +335,13 @@ export class CrowdView extends Group {
     // only needs the plain runner fallback plus scripted infected actors. Without the outbreak layer keep the old set.
     const perfHorde = !!this.world.scenario?.startsWith('perf-horde-'),
       regularCrowd = crowd.regularInfectedCast || perfHorde;
-    const actors = Object.values(this.world.missions?.def.actors ?? {}).map(actor => actor.archetype);
     const l1Roles = new Set<string>(
       regularCrowd ||
       crowd.infectedOnlyCast ||
       this.world.npcs?.civilians.outbreak ||
       this.world.districts?.districts.some(d => isOutbreakDistrict(d.id))
-        ? ['infected.runner', ...actors]
-        : ['infected.runner', ...actors, ...civilianRoles.map(role => role.variant), ...models],
+        ? ['infected.runner']
+        : ['infected.runner', ...civilianRoles.map(role => role.variant), ...models],
     );
     if (regularCrowd) for (const model of regularInfectedModels) l1Roles.add(model);
     // Roles that enter after loading (waves, scripted packs, encounters) and the level's looks register now,

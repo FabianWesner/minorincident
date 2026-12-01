@@ -1632,7 +1632,7 @@ export class GameView implements Lifecycle {
       cinematic = mission?.state.cinematic;
     if (cinematic && this.cinematicId !== cinematic.id) {
       this.cinematicId = cinematic.id;
-      const pose = mission!.def.cinematics[cinematic.id],
+      const pose = mission!.def.cinematics![cinematic.id],
         player = this.world.entities.get(1);
       // Keep the authored closing angle while framing the courier where she stopped (escaped residents are hidden).
       if (!!presentationOf(this.world).camera?.cinematicFollowsCourier?.(this.world, cinematic.id) && player) {

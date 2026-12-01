@@ -106,22 +106,17 @@ const step = (ticks = 1) => {
   for (let i = 0; i < ticks; i++) world!.update();
 };
 const teleport = (id: number, x = 5, z = 0) => missionControls(world!).teleport(id, { x, z });
-const kill = (id: number) =>
-  missionControls(world!).damageActor(Object.entries(world!.missions!.state.actors).find(([, entity]) => entity === id)![0], 10000);
 
 test('schema: rejects unreachable, unknown, duplicate and trigger-less objectives and invalid durations', () => {
   const minimal = (): MissionDef => ({
     id: 'mission-sandbox',
     briefing: 'Test mission',
     anchors: { goal: { x: 5, z: 0, radius: 2 } },
-    actors: {},
-    groups: {},
     gates: {},
     items: [],
     states: [],
     counters: [],
     checkpoints: [],
-    cinematics: {},
     steps: [
       {
         id: 'reach',
@@ -146,14 +141,14 @@ test('schema: rejects unreachable, unknown, duplicate and trigger-less objective
   unknown.steps[0].anchor = 'missing';
   unknown.onStart = [
     { kind: 'radio', id: 'missing' },
-    { kind: 'spawn', group: 'missing' },
+    { kind: 'cinematic', id: 'missing' },
   ];
   expect(validateMission(unknown)).toEqual(
     expect.arrayContaining([
       'Unknown objective: missing',
       'Unknown anchor: missing',
       'Unknown dialogue: missing',
-      'Unknown group: missing',
+      'Unknown cinematic: missing',
     ]),
   );
   for (const key of ['start', 'complete', 'fail'] as const) {
@@ -165,17 +160,13 @@ test('schema: rejects unreachable, unknown, duplicate and trigger-less objective
   duplicate.steps.push(structuredClone(duplicate.steps[0]));
   expect(validateMission(duplicate).join()).toMatch(/Duplicate/);
   const timed = minimal();
-  timed.deadline = { seconds: NaN, retryGraceSeconds: -1 };
   timed.steps[0].timer = NaN;
-  expect(validateMission(timed)).toEqual(
-    expect.arrayContaining(['Invalid objective timer', 'Invalid mission deadline', 'Invalid retry grace']),
-  );
+  expect(validateMission(timed)).toEqual(['Invalid objective timer']);
 });
 
 test('every objective type completes through the real sim exactly once', async () => {
   for (const type of objectiveTypes) {
-    const api = await load(missionSandbox(type)),
-      actors = api.state()!.actors;
+    const api = await load(missionSandbox(type));
     switch (type) {
       case 'reach':
         teleport(1);
@@ -184,35 +175,12 @@ test('every objective type completes through the real sim exactly once', async (
         teleport(1);
         world!.setInput({ interact: true });
         break;
-      case 'kill':
-        kill(actors.boss);
-        break;
-      case 'killAll':
-        kill(actors.boss);
-        step();
-        expect(api.state()!.completedObjectives).toEqual([]);
-        kill(actors.runner);
-        break;
-      case 'survive':
-      case 'defend':
-        step(119);
-        expect(api.state()!.completedObjectives).toEqual([]);
-        break;
-      case 'escort':
-        teleport(actors.escort);
-        break;
       case 'collect':
-        api.collect('fuse');
+        api.setState('fuse-in', true);
+        api.signal('item-placed');
         step();
         expect(api.state()!.completedObjectives).toEqual([]);
-        api.collect('keys');
-        break;
-      case 'drive':
-        teleport(1, -4.8, 1.45);
-        world!.applyInput({ ...emptyInput(), interact: true }, 'keyboard');
-        step();
-        world!.applyInput({ ...emptyInput(), drive: { throttle: 0.6, steer: 0 } }, 'keyboard');
-        for (let i = 0; i < 600 && api.state()!.phase === 'playing'; i++) step();
+        api.signal('item-placed');
         break;
       case 'custom':
         api.count('breakers', 2);
@@ -244,7 +212,7 @@ test('graph timing: parallel tasks join in any order; a timeout fires exactly at
       ...template,
       id: 'join',
       start: { kind: 'objectives', ids: ['a', 'b', 'c'], mode: 'all' },
-      complete: { kind: 'timer', seconds: 1 },
+      complete: { kind: 'start' },
     });
     def.finish = ['join'];
     const api = await load(def);
@@ -446,20 +414,18 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
   }
 }, 180_000);
 
-test('checkpoints: death restores objectives, HP, charges, escorts and checkpoint boss state', async () => {
-  const def = missionSandbox('kill');
+test('checkpoints: death restores objectives, HP, charges and rebased weapon timers', async () => {
+  const def = missionSandbox('custom');
   def.steps.push({
     ...def.steps[0],
     id: 'reach',
     type: 'reach',
-    start: { kind: 'objectives', ids: ['kill'], mode: 'all' },
+    start: { kind: 'objectives', ids: ['custom'], mode: 'all' },
     complete: { kind: 'volume', anchor: 'goal', edge: 'inside' },
   });
   def.finish = ['reach'];
-  const api = await load(def),
-    actor = api.state()!.actors;
-  kill(actor.boss);
-  api.completeObjective('kill');
+  const api = await load(def);
+  api.completeObjective('custom');
   world!.entities.get(1)!.weapons!.RIGHT.rack[0].charges = 2;
   teleport(1, 1);
   world!.entities.get(1)!.weapons!.corgiReady = world!.tick + 500;
@@ -468,35 +434,13 @@ test('checkpoints: death restores objectives, HP, charges, escorts and checkpoin
   step(30);
   world!.missions!.restore('C');
   expect(world!.entities.get(1)!.weapons!.corgiReady! - world!.tick).toBe(500);
-  teleport(actor.escort, 20);
   world!.entities.get(1)!.weapons!.RIGHT.rack[0].charges = 0;
   world!.player!.damage(1000, world!.tick);
   step(120);
   expect(api.state()!.completedObjectives).toEqual(saved.completedObjectives);
   expect(world!.entities.get(1)!.health.current).toBe(100);
   expect(world!.entities.get(1)!.weapons!.RIGHT.rack[0].charges).toBe(2);
-  expect(world!.entities.get(actor.escort)!.transform.x).toBe(-5);
-  expect(world!.entities.get(actor.boss)!.health.current).toBe(0);
   expect(api.state()!.stats.deaths).toBe(1);
-
-  const after = missionSandbox('kill');
-  after.steps.push({
-    ...after.steps[0],
-    id: 'next',
-    type: 'reach',
-    start: { kind: 'objectives', ids: ['kill'], mode: 'all' },
-    complete: { kind: 'volume', anchor: 'goal', edge: 'inside' },
-  });
-  after.finish = ['next'];
-  const b = await load(after);
-  b.checkpoint('C');
-  const boss = b.state()!.actors.boss;
-  kill(boss);
-  step();
-  world!.player!.damage(1000, world!.tick);
-  step(120);
-  expect(world!.entities.get(boss)!.health.current).toBeGreaterThan(0);
-  expect(b.state()!.completedObjectives).toEqual([]);
   const w = await loadMissionLevel('L6', 1);
   try {
     const mission = w.missions!;

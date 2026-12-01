@@ -8,14 +8,11 @@ export function levelSixMission(resolve: (district: DistrictId, name: string) =>
     id: 'L6',
     briefing: dialogue['L6.briefing'],
     anchors: {},
-    actors: {},
-    groups: {},
     gates: {},
     items: ['headlamp'],
     states: ['breached', 'abandoned', 'platform', 'exited'],
     counters: [],
     checkpoints: [...l6.checkpoints],
-    cinematics: {},
     steps: [],
     finish: ['exit'],
     onStart: [],
@@ -51,6 +48,6 @@ export function levelSixMission(resolve: (district: DistrictId, name: string) =>
     complete: { kind: 'state', key: states[i], equals: true },
     fail: [],
   }));
-  def.cinematics.night = { seconds: 6, caption: l6.caption, position: [259, 14, 31], target: [272, 4.9, 16], actions: [] };
+  (def.cinematics ??= {}).night = { seconds: 6, caption: l6.caption, position: [259, 14, 31], target: [272, 4.9, 16], actions: [] };
   return def;
 }

@@ -1,21 +1,9 @@
 import { tickFields } from '../../core/ticks';
 import type { Tier } from '../../content/districts/types';
-import type { DeviceOptions } from '../interact/Interactables';
 import type { TimeOfDay } from '../../data/timeOfDay';
 import type { EntitySnapshot } from '../world/types';
 
-export const objectiveTypes = [
-  'reach',
-  'interact',
-  'kill',
-  'killAll',
-  'survive',
-  'defend',
-  'escort',
-  'collect',
-  'drive',
-  'custom',
-] as const;
+export const objectiveTypes = ['reach', 'interact', 'collect', 'custom'] as const;
 export type ObjectiveType = (typeof objectiveTypes)[number];
 /** `y`: visible floor height for markers when the spot is raised (e.g. the Fire Station 3 bay floor); default street level. */
 export interface Anchor {
@@ -29,29 +17,18 @@ export interface Anchor {
 export type Trigger =
   | { kind: 'start' }
   | { kind: 'objectives'; ids: string[]; mode: 'all' | 'any' }
-  | { kind: 'volume'; anchor: string; edge: 'inside' | 'enter' | 'exit'; actor?: string }
-  | { kind: 'interact'; anchor: string; seconds: number; actor?: string }
-  | { kind: 'kills'; actors: string[]; count?: number }
-  | { kind: 'timer'; seconds: number }
-  | { kind: 'dead'; actor: string }
-  | { kind: 'escort'; anchor: string; actor: string }
-  | { kind: 'drive'; anchor: string; actor: string; exit?: boolean }
-  | { kind: 'hold'; anchor: string; seconds: number }
-  | { kind: 'destroy'; actor: string }
-  | { kind: 'items'; ids: string[] }
+  | { kind: 'volume'; anchor: string; edge: 'inside' | 'enter' | 'exit' }
+  | { kind: 'interact'; anchor: string; seconds: number }
   | { kind: 'state'; key: string; equals: boolean }
   | { kind: 'count'; key: string; atLeast: number }
+  /** `actor`: a named entity in `state.actors` (a level registers it); without it any source counts. */
   | { kind: 'event'; type: string; actor?: string; count: number }
-  | { kind: 'all' | 'any'; triggers: Trigger[] };
+  | { kind: 'all'; triggers: Trigger[] };
 export type ScriptAction =
   | { kind: 'arsenal'; add: string[]; remove: string[] }
-  | { kind: 'spawn'; group: string }
-  | { kind: 'migration'; group: string; to: string }
-  | { kind: 'tier'; tier: Tier }
   | { kind: 'gate'; id: string; open: boolean }
   | { kind: 'radio'; id: string }
   | { kind: 'cinematic'; id: string }
-  | { kind: 'timeOfDay'; value: TimeOfDay }
   | { kind: 'grant'; item: string }
   | { kind: 'checkpoint'; id: string }
   | { kind: 'marker'; anchor: string }
@@ -77,16 +54,6 @@ export interface ObjectiveDef {
   onFail?: ScriptAction[];
 }
 export type FailReason = 'timeout' | 'escort-died' | 'target-destroyed' | 'player-died';
-export interface ActorDef {
-  archetype: string;
-  kind: string;
-  faction: string;
-  anchor: string;
-  hp: number;
-  boss?: boolean;
-  device?: DeviceOptions;
-  item?: string;
-}
 interface CinematicDef {
   seconds: number;
   caption: string;
@@ -96,19 +63,15 @@ interface CinematicDef {
   actions: ScriptAction[];
 }
 export interface MissionDef {
-  /** Global gameplay deadline; checkpoints capture the remaining ticks. */
-  deadline?: { seconds: number; retryGraceSeconds: number };
   id: string;
   briefing: string;
   anchors: Record<string, Anchor>;
-  actors: Record<string, ActorDef>;
-  groups: Record<string, string[]>;
   gates: Record<string, { anchor: string; open: boolean }>;
   items: string[];
   states: string[];
   counters: string[];
   checkpoints: string[];
-  cinematics: Record<string, CinematicDef>;
+  cinematics?: Record<string, CinematicDef>;
   steps: ObjectiveDef[];
   finish: string[];
   onStart: ScriptAction[];
@@ -144,8 +107,6 @@ export interface StepState {
   kills: number[];
   events: Record<string, number>;
   interaction: number;
-  driveArrived?: boolean;
-  holds?: Record<string, number>;
 }
 /** Authoritative cure distance is metres; elapsed is fixed ticks, independent of render quality. */
 export interface CureFrontState {
@@ -170,12 +131,13 @@ export interface MissionState extends LevelStates {
   };
   id: string;
   phase: 'briefing' | 'playing' | 'cinematic' | 'retry' | 'result' | 'progression';
-  /** Remaining global gameplay time (cinematics and retry screens pause it). */
-  deadlineTicks: number | null;
+  /** Always null and [] (the global deadline and scripted bosses are gone); kept so the state hash stays identical until the next re-baseline. */
+  deadlineTicks: null;
   volumes: boolean[];
   killedBosses: string[];
   completedObjectives: string[];
   steps: Record<string, StepState>;
+  /** Named level entities (registered by level controllers; `event` triggers and signals can filter by these names). */
   actors: Record<string, number>;
   items: string[];
   states: Record<string, boolean>;
@@ -186,6 +148,7 @@ export interface MissionState extends LevelStates {
   marker: string | null;
   checkpoint: string | null;
   tier: Tier | null;
+  /** Lighting override a level sets at runtime (L6 night). */
   timeOfDay: TimeOfDay | null;
   subtitle: { id: string; text: string; until: number } | null;
   cinematic: { id: string; elapsed: number; resume: 'playing' | 'retry' } | null;

@@ -1,6 +1,6 @@
 import { loadLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
-import { relocatePlayer } from '../../../src/sim/missions/missionHelpers';
+import { relocatePlayer } from '../../../src/sim/missions/kit/placement';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { l4 } from '../../../src/levels/L4/data';
 import type { Tier } from './probe';
@@ -66,7 +66,7 @@ export async function l4TimingFixtures(
       'all four hull bounds inside the actual military area',
       arrived ? bounds.x0 >= p.x0 && bounds.x1 <= p.x1 && bounds.z0 >= p.z0 && bounds.z1 <= p.z1 : undefined,
     );
-    const cameraTakeovers = Object.keys(mission.def.cinematics);
+    const cameraTakeovers = Object.keys(mission.def.cinematics ?? {});
     add(
       'L4-09',
       'opening-fight has no gameplay camera takeover',

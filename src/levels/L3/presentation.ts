@@ -37,7 +37,6 @@ export const levelThreePresentation: LevelPresentation = {
         'segment-3b': 'the army checkpoint',
       },
       onboardingLessons: [7, 8],
-      trackerDeadline: true,
     },
     effects: {
       livingMissileTrails: true,

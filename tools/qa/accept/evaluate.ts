@@ -371,9 +371,9 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
         add(
           'L1-01',
           'mission deadline and initial weapons',
-          { deadline: initial.deadline, weapons: offered },
-          'no global fail timer; no starting weapons',
-          initial.deadline === null && offered.length === 0,
+          { weapons: offered },
+          'no global fail timer (the mission engine has none); no starting weapons',
+          offered.length === 0,
         );
       }
       number('L1-02', 'initial civilian entity census', initial.census.filter(e => e.civilian && !e.infected && !e.animal).length, 50, 60);

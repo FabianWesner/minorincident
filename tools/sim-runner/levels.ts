@@ -18,7 +18,6 @@ import { compositions } from '../../src/content/compositions';
 import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
 import { levelIds, type LevelId } from '../../src/sim/missions/level';
 import { levelPackage } from '../../src/sim/missions/levelRegistry';
-import type { Trigger } from '../../src/sim/missions/types';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { MissionResult } from '../../src/sim/missions/types';
 import { LevelSevenBot } from '../../src/debug/bot/LevelSevenBot';
@@ -29,8 +28,7 @@ import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
-import { dHypot, dCos, dSin, dAtan2, dAtan } from '../../src/core/deterministicMath';
-import { steerRoute } from '../../src/sim/steering/steer';
+import { dHypot, dCos, dSin } from '../../src/core/deterministicMath';
 
 export type RunnerLevel = LevelId;
 /** Playable campaign order; L7 now participates in the ordinary mission graph. */
@@ -181,10 +179,6 @@ export async function loadLevel(
   }
 }
 const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
-function findDrive(t: Trigger): Extract<Trigger, { kind: 'drive' }> | undefined {
-  if (t.kind === 'drive') return t;
-  if (t.kind === 'all' || t.kind === 'any') return t.triggers.map(findDrive).find(Boolean);
-}
 /** Inputs and ordinary Begin/Retry/Skip menu actions only; no teleport, loadout injection or cheats. */
 export async function runLevel(
   level: RunnerLevel,
@@ -358,8 +352,6 @@ export async function runLevel(
         bestDistance = Infinity,
         progress = '',
         frame: InputFrame = emptyInput();
-      const route = { path: [] as number[], goal: -1, pathIndex: 0 },
-        waypoint = { x: 0, z: 0 };
       for (let tick = 0; tick < maxSeconds * 60; tick++) {
         if (mission.state.phase === 'result' || mission.state.phase === 'progression') {
           report.outcome = 'complete';
@@ -372,8 +364,6 @@ export async function runLevel(
           }
           mission.restore();
           walker.reset();
-          route.path.length = 0;
-          route.goal = -1;
           lastProgress = tick;
         }
         if (mission.state.phase === 'cinematic') {
@@ -389,11 +379,8 @@ export async function runLevel(
           continue;
         }
         report.furthestObjective = step.id;
-        const state = mission.state.steps[step.id],
-          at = mission.def.anchors[step.anchor],
-          trigger = step.complete,
-          drive = findDrive(trigger);
-        const signature = `${mission.state.completedObjectives.length}:${step.id}:${JSON.stringify(state.holds ?? {})}:${trigger.kind === 'interact' && trigger.actor ? world.entities.get(mission.state.actors[trigger.actor])?.interactable?.progress : ''}`;
+        const at = mission.def.anchors[step.anchor];
+        const signature = `${mission.state.completedObjectives.length}:${step.id}`;
         if (signature !== progress) {
           progress = signature;
           bestDistance = distance(player.transform, at);
@@ -410,72 +397,16 @@ export async function runLevel(
         if (tick % (policy === 'newbie' ? 15 : 1) === 0) {
           frame = emptyInput();
           if (world.vehicles!.active !== null) {
-            const car = world.vehicles!.cars.get(world.vehicles!.active)!,
-              p = car.entity.transform;
-            if (!drive || (drive.exit && state.driveArrived)) {
-              frame.brake = true;
-              frame.interact = car.physics.speed < 0.5;
-            } else {
-              const nav = world.infected!.nav,
-                radius = car.physics.def.width / 2 + 0.25;
-              const found = steerRoute(nav, p, at, route, radius, waypoint, Infinity, true);
-              if (!found) {
-                frame.drive = { throttle: -0.6, steer: 0.6 };
-                frame.brake = car.physics.speed > 3;
-              } else {
-                // Look ahead along the visible route instead of steering around a half-metre cell.
-                for (let i = route.pathIndex; i < route.path.length; i++) {
-                  const candidate = { x: nav.x(route.path[i]), z: nav.z(route.path[i]) };
-                  if (distance(p, candidate) > 8 || !nav.visible(p, candidate, radius)) break;
-                  if (distance(p, candidate) >= 3) Object.assign(waypoint, candidate);
-                }
-                const dx = waypoint.x - p.x,
-                  dz = waypoint.z - p.z;
-                const delta = dAtan2(dSin(dAtan2(-dz, dx) - p.yaw), dCos(dAtan2(-dz, dx) - p.yaw));
-                const reversing = Math.abs(delta) > Math.PI / 2;
-                const angle = reversing ? dAtan2(dSin(delta + Math.PI), dCos(delta + Math.PI)) : delta;
-                frame.drive = {
-                  throttle: reversing ? -0.6 : 0.65,
-                  steer: Math.max(
-                    -1,
-                    Math.min(
-                      1,
-                      (dAtan((2 * car.physics.def.wheelbase * dSin(angle)) / Math.max(3, dHypot(dx, dz))) / car.physics.def.steering) *
-                        (reversing ? -1 : 1),
-                    ),
-                  ),
-                };
-                frame.brake = car.physics.speed > (Math.abs(angle) > 0.6 ? 3 : 7);
-              }
-            }
-          } else if (drive) {
-            const car = world.vehicles!.cars.get(mission.state.actors[drive.actor]);
-            if (car && !(drive.exit && state.driveArrived)) {
-              const p = car.entity.transform,
-                z = car.physics.def.width / 2 + 0.55;
-              const door = { x: p.x + dCos(p.yaw) * 0.2 + dSin(p.yaw) * z, z: p.z - dSin(p.yaw) * 0.2 + dCos(p.yaw) * z };
-              frame.move = walker.step(world, door, 0.4, `enter-${car.entity.id}`) ?? frame.move;
-              frame.interact = distance(player.transform, door) <= 0.6;
-            }
+            // No objective is a drive objective: leave any vehicle the courier is in.
+            const car = world.vehicles!.cars.get(world.vehicles!.active)!;
+            frame.brake = true;
+            frame.interact = car.physics.speed < 0.5;
           } else {
-            let goal = at,
-              stop = Math.min(1, at.radius * 0.5);
-            if (trigger.kind === 'items') stop = 0.5;
-            if (trigger.kind === 'escort') {
-              const follower = world.entities.get(mission.state.actors[trigger.actor]);
-              // Walk through the destination so the follower's 2.5 m stop distance fits inside the ring.
-              if (follower && distance(follower.transform, at) > at.radius && distance(player.transform, at) < 4) {
-                const dx = at.x - follower.transform.x,
-                  dz = at.z - follower.transform.z,
-                  d = dHypot(dx, dz) || 1;
-                goal = { ...at, x: at.x + (dx / d) * 3, z: at.z + (dz / d) * 3 };
-              }
-            }
-            frame.move = walker.step(world, goal, stop, step.id) ?? frame.move;
+            frame.move = walker.step(world, at, Math.min(1, at.radius * 0.5), step.id) ?? frame.move;
             const enemy = world
               .infected!.active.filter(e => e.health.current > 0 && !e.hidden && distance(e.transform, player.transform) < 2.6)
               .sort((a, b) => distance(a.transform, player.transform) - distance(b.transform, player.transform))[0];
-            const target = enemy ?? (trigger.kind === 'destroy' ? world.entities.get(mission.state.actors[trigger.actor]) : undefined);
+            const target = enemy;
             if (target && (policy === 'complete' || rng.next() > 0.15)) {
               strikeAt(frame, target, 'LEFT', player.transform);
             }

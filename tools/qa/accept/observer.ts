@@ -95,7 +95,6 @@ class AcceptanceLedger {
     return {
       tick: w.tick,
       mission: structuredClone(mission.state),
-      deadline: mission.def.deadline ?? null,
       arsenal: [...(w.progression?.campaign?.ownedActions ?? [])],
       racks: weapons ? { LEFT: weapons.LEFT.rack.map(slot => slot.id), RIGHT: weapons.RIGHT.rack.map(slot => slot.id) } : null,
       player: structuredClone(w.entities.get(1)!),

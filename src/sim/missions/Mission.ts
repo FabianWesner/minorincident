@@ -31,12 +31,8 @@ export class Mission {
   readonly state: MissionState;
   private readonly stops: (() => void)[] = [];
   private readonly checkpoints = new Map<string, MissionCheckpoint>();
-  private readonly deadBosses = new Set<string>();
   private readonly rescued = new Set<number>();
-  private readonly zones = new Map<
-    Trigger,
-    { actor?: string; anchor: string; index: number; inside: boolean; entered: boolean; exited: boolean }
-  >();
+  private readonly zones = new Map<Trigger, { anchor: string; index: number; inside: boolean; entered: boolean; exited: boolean }>();
   private readonly gateHandles = new Map<string, number>();
   markerObjective: string | null = null;
   pendingMarker: string | null = null;
@@ -63,7 +59,7 @@ export class Mission {
       completedObjectives: [],
       volumes: [],
       killedBosses: [],
-      deadlineTicks: def.deadline ? ticksCeil(def.deadline.seconds) : null,
+      deadlineTicks: null,
       steps: Object.fromEntries(def.steps.map(s => [s.id, { status: 'pending', started: 0, kills: [], events: {}, interaction: 0 }])),
       actors: {},
       items: [],
@@ -159,7 +155,6 @@ export class Mission {
   private registerZones(t: Trigger): void {
     if (t.kind === 'volume' && !this.zones.has(t)) {
       this.zones.set(t, {
-        actor: t.actor,
         anchor: t.anchor,
         index: this.state.volumes.length,
         inside: false,
@@ -168,10 +163,7 @@ export class Mission {
       });
       this.state.volumes.push(false);
     }
-    if (t.kind === 'all' || t.kind === 'any') t.triggers.forEach(child => this.registerZones(child));
-  }
-  private entity(actor: string): EntitySnapshot | undefined {
-    return this.world.entities.get(this.state.actors[actor]);
+    if (t.kind === 'all') t.triggers.forEach(child => this.registerZones(child));
   }
   private inside(anchor: string, entity: EntitySnapshot | null | undefined = this.world.entities.get(1), slack = 0): boolean {
     const a = this.def.anchors[anchor];
@@ -195,52 +187,10 @@ export class Mission {
           : t.ids.some(id => this.state.steps[id].status === 'completed');
       case 'volume': {
         const zone = this.zones.get(t);
-        return t.edge === 'inside'
-          ? this.inside(t.anchor, t.actor ? (this.entity(t.actor) ?? null) : undefined)
-          : !!zone?.[t.edge === 'enter' ? 'entered' : 'exited'];
+        return t.edge === 'inside' ? this.inside(t.anchor) : !!zone?.[t.edge === 'enter' ? 'entered' : 'exited'];
       }
       case 'interact':
-        if (t.actor)
-          return this.world.vehicles?.active == null && this.inside(t.anchor) && this.entity(t.actor)?.interactable?.completed === true;
         return !!step && this.inside(t.anchor) && (this.world.inputFrame.interact || step.interaction >= ticksCeil(t.seconds));
-      case 'kills':
-        return (
-          t.actors.filter(id => this.deadBosses.has(id) || step?.kills.includes(this.state.actors[id])).length >=
-          (t.count ?? t.actors.length)
-        );
-      case 'timer':
-        return !!step && this.world.tick - step.started >= ticksCeil(t.seconds);
-      case 'dead': {
-        const e = this.entity(t.actor);
-        return e?.escort ? e.escort.state === 'dead' : e?.health.current === 0;
-      }
-      case 'escort':
-        return !!this.entity(t.actor) && this.entity(t.actor)!.health.current > 0 && this.inside(t.anchor, this.entity(t.actor) ?? null);
-      case 'drive': {
-        const e = this.entity(t.actor),
-          driven = !!e?.vehicle && e.vehicle.driver === 1 && this.world.vehicles?.active === e.id;
-        if (driven && e!.health.current > 0 && this.inside(t.anchor, e)) {
-          if (step) step.driveArrived = true;
-          if (!t.exit) return true;
-        }
-        return (
-          !!t.exit &&
-          !!step?.driveArrived &&
-          !!e?.vehicle &&
-          e.health.current > 0 &&
-          e.vehicle.driver === null &&
-          this.world.vehicles?.active == null &&
-          this.inside(t.anchor)
-        );
-      }
-      case 'hold':
-        return !!step && (step.holds?.[t.anchor] ?? 0) >= ticksCeil(t.seconds);
-      case 'destroy': {
-        const e = this.entity(t.actor);
-        return !!e && e.health.current <= 0;
-      }
-      case 'items':
-        return t.ids.every(id => this.state.items.includes(id));
       case 'state':
         return this.state.states[t.key] === t.equals;
       case 'count':
@@ -249,8 +199,6 @@ export class Mission {
         return (step?.events[`${t.type}:${t.actor ?? '*'}`] ?? 0) >= t.count;
       case 'all':
         return t.triggers.every(child => this.satisfied(child, step));
-      case 'any':
-        return t.triggers.some(child => this.satisfied(child, step));
     }
   }
   private readonly closingGates = new Set<string>();
@@ -260,14 +208,9 @@ export class Mission {
     this.controller?.update?.();
     const alive = this.world.entities.get(1)!.health.current > 0;
     this.state.stats.time = (this.world.tick - this.startTick) / 60;
-    if (this.state.deadlineTicks !== null && --this.state.deadlineTicks <= 0) {
-      this.state.deadlineTicks = 0;
-      this.fail('timeout');
-      return;
-    }
     if (this.state.subtitle && this.world.tick >= this.state.subtitle.until) this.state.subtitle = null;
     for (const zone of this.zones.values()) {
-      const inside = this.inside(zone.anchor, zone.actor ? (this.entity(zone.actor) ?? null) : undefined);
+      const inside = this.inside(zone.anchor);
       zone.entered = inside && !zone.inside;
       zone.exited = !inside && zone.inside;
       zone.inside = inside;
@@ -277,16 +220,6 @@ export class Mission {
     for (const def of this.def.steps) {
       const step = this.state.steps[def.id];
       if (step.status !== 'active') continue;
-      const holds = new Set<string>();
-      const visit = (t: Trigger): void => {
-        if (t.kind === 'hold') holds.add(t.anchor);
-        else if (t.kind === 'all' || t.kind === 'any') t.triggers.forEach(visit);
-      };
-      visit(def.complete);
-      for (const anchor of holds) {
-        step.holds ??= {};
-        step.holds[anchor] = alive && this.inside(anchor) ? (step.holds[anchor] ?? 0) + 1 : 0;
-      }
       // Stand-to-interact tolerates a small drift past the ring edge (a shove, the corgi, a turn): the hold only resets when she really leaves.
       step.interaction = !alive
         ? 0
@@ -340,7 +273,6 @@ export class Mission {
     if (def.choice)
       for (const sibling of this.def.steps)
         if (sibling.id !== def.id && sibling.choice === def.choice) this.state.steps[sibling.id].status = 'cancelled';
-    if (def.type === 'escort' && def.complete.kind === 'escort') this.rescue(this.state.actors[def.complete.actor]);
     this.emit({ type: 'objective.completed', id: def.id });
     this.run(def.onComplete ?? []);
   }
@@ -460,11 +392,6 @@ export class Mission {
         if (event.downed !== undefined) this.state.stats.knockdowns++;
         else this.state.stats.kills++;
       }
-      for (const [id, actor] of Object.entries(this.state.actors))
-        if (actor === event.targetId && this.def.actors[id]?.boss && !this.deadBosses.has(id)) {
-          this.deadBosses.add(id);
-          this.state.killedBosses.push(id);
-        }
       for (const step of Object.values(this.state.steps))
         if (step.status === 'active' && !step.kills.includes(event.targetId)) step.kills.push(event.targetId);
     }
@@ -499,12 +426,6 @@ export class Mission {
       this.signal('civilian.saved');
     }
   }
-  private rescue(id: number): void {
-    if (this.rescued.has(id)) return;
-    this.rescued.add(id);
-    this.state.stats.rescued++;
-    this.emit({ type: 'escort.rescued', id });
-  }
   /** Integration signal from vehicles/interactables; event triggers retain actor filtering. */
   signal(name: string, actor?: string): void {
     this.emit({ type: 'mission.signal', name, actorId: actor ? this.state.actors[actor] : undefined });
@@ -523,19 +444,6 @@ export class Mission {
       this.state.items.push(item);
       this.emit({ type: 'item.granted', id: item });
     }
-  }
-  spawn(group: string): void {
-    const actors = this.def.groups[group];
-    if (!actors) throw new Error(`Unknown group: ${group}`);
-    for (const id of actors) {
-      if (this.state.actors[id] || this.deadBosses.has(id)) continue;
-      const def = this.def.actors[id],
-        anchor = this.def.anchors[def.anchor];
-      const entity = this.world.spawnMissionActor(def, anchor);
-      this.state.actors[id] = entity.id;
-      this.world.spatial.set(entity.id, anchor.x, anchor.z);
-    }
-    this.emit({ type: 'mission.spawned', id: group });
   }
   /** Gate collision changes immediately; visual consumers react to gate.changed. */
   private gateWall(id: string) {
@@ -601,18 +509,6 @@ export class Mission {
   private run(actions: ScriptAction[]): void {
     for (const action of actions)
       switch (action.kind) {
-        case 'spawn':
-          this.spawn(action.group);
-          break;
-        case 'migration':
-          this.spawn(action.group);
-          this.emit({ type: 'migration.started', id: action.group, to: this.def.anchors[action.to] });
-          break;
-        case 'tier':
-          this.state.tier = action.tier;
-          this.world.setTier(action.tier);
-          this.emit({ type: 'world.tier-requested', tier: action.tier });
-          break;
         case 'gate':
           this.setGate(action.id, action.open);
           break;
@@ -629,9 +525,6 @@ export class Mission {
           this.state.cinematic = { id: action.id, elapsed: 0, resume: this.state.phase === 'retry' ? 'retry' : 'playing' };
           this.state.phase = 'cinematic';
           this.emit({ type: 'cinematic.started', id: action.id });
-          break;
-        case 'timeOfDay':
-          this.state.timeOfDay = action.value;
           break;
         case 'arsenal':
           transactArsenal(this.world, action.add, action.remove);
@@ -667,10 +560,10 @@ export class Mission {
       input.pause ||
       input.move.x !== 0 ||
       input.move.z !== 0;
-    if (current.elapsed < ticksCeil(this.def.cinematics[current.id].seconds) && !(current.elapsed >= 30 && action)) return;
+    if (current.elapsed < ticksCeil(this.def.cinematics![current.id].seconds) && !(current.elapsed >= 30 && action)) return;
     this.state.cinematic = null;
     this.state.phase = current.resume;
-    this.run(this.def.cinematics[current.id].actions);
+    this.run(this.def.cinematics![current.id].actions);
     this.emit({ type: 'cinematic.completed', id: current.id });
     this.activate();
     this.flushCheckpoint();
@@ -682,7 +575,7 @@ export class Mission {
   }
   /** Story-controller camera beat (a defined cinematic): only while playing and when no other cinematic runs; returns whether it started. */
   cinematic(id: string): boolean {
-    if (this.state.phase !== 'playing' || this.state.cinematic || !this.def.cinematics[id]) return false;
+    if (this.state.phase !== 'playing' || this.state.cinematic || !this.def.cinematics?.[id]) return false;
     this.run([{ kind: 'cinematic', id }]);
     return true;
   }
@@ -796,7 +689,7 @@ export class Mission {
     }
     this.restore(id);
   }
-  /** Restore mission/actors/racks, retain run totals and permanently killed scripted bosses. */
+  /** Restore mission/actors/racks and retain run totals. */
   restore(id = this.state.checkpoint ?? 'start', resume = false): void {
     this.closingGates.clear();
     // What the level keeps from the failed attempt (read-only, before anything is restored).
@@ -805,9 +698,7 @@ export class Mission {
     this.world.controls.reset();
     const checkpoint = this.checkpoints.get(id);
     if (!checkpoint) throw new Error(`Unknown checkpoint: ${id}`);
-    const timeout = this.state.failure === 'timeout';
     const stats = this.state.stats,
-      bosses = this.state.killedBosses,
       delta = this.world.tick - checkpoint.tick;
     // Optional fields absent from the snapshot belong to the discarded timeline
     // too (notably run-out, which otherwise prevents a fresh graph walk).
@@ -815,13 +706,11 @@ export class Mission {
     for (const key of Object.keys(previous)) if (!(key in checkpoint.state)) delete previous[key];
     Object.assign(this.state, structuredClone(checkpoint.state));
     this.state.stats = stats;
-    this.state.killedBosses = bosses;
     this.state.failure = null;
     this.state.phase = 'playing';
     this.state.cinematic = null;
     this.state.result = null;
     this.controller?.patchRestoredState?.(retained);
-    if (timeout && this.state.deadlineTicks !== null) this.state.deadlineTicks += ticksCeil(this.def.deadline?.retryGraceSeconds ?? 0);
     this.finishApplied = false;
     this.pendingCheckpoints.length = 0;
     this.markerObjective = this.def.steps.find(s => this.state.steps[s.id].status === 'active')?.id ?? null;
@@ -843,14 +732,6 @@ export class Mission {
       if (e.pickup && 'kind' in e.pickup && e.pickup.collected && e.pickup.kind !== 'item' && e.pickup.kind !== 'throwable')
         consumed.add(e.id);
     for (const e of entities) if (e.pickup && 'kind' in e.pickup && consumed.has(e.id)) e.pickup.collected = true;
-    for (const [actor, entityId] of Object.entries(this.state.actors)) {
-      const entity = entities.find(e => e.id === entityId);
-      // A kill is permanent only when it was already part of this checkpoint.
-      // In particular, a Mega killed after saving cure-disperse-ready must be
-      // restored alive from that snapshot on an ordinary death.
-      if (entity && entity.health.current > 0) this.deadBosses.delete(actor);
-      else if (entity && this.deadBosses.has(actor)) entity.health.current = 0;
-    }
     // Keep Player's live object because its controller holds that reference.
     const player = this.world.entities.get(1)!;
     const pendingCollider = player.pendingAdmission?.colliderEnabled;
@@ -942,10 +823,6 @@ export class Mission {
     }
     restoreSeams(this.world, checkpoint.seams, !resume);
     this.controller?.afterSeams?.(retained, resume);
-    for (const [actor, entityId] of Object.entries(this.state.actors))
-      if (this.deadBosses.has(actor))
-        for (const step of Object.values(this.state.steps))
-          if (step.status === 'active' && !step.kills.includes(entityId)) step.kills.push(entityId);
     if (this.state.tier !== null) this.world.setTier(this.state.tier);
     this.world.vehicles?.rebuild(false, delta);
     this.world.hazards?.debris.reset();

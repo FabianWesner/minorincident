@@ -158,7 +158,7 @@ export class MissionUI {
     if (!mission) return;
     const state = mission.state,
       playing = state.phase === 'playing';
-    const cinematic = state.cinematic ? mission.def.cinematics[state.cinematic.id] : null;
+    const cinematic = state.cinematic ? mission.def.cinematics![state.cinematic.id] : null;
     this.root.classList.toggle('is-cinematic', !!cinematic);
     // Short tactical cuts keep the full battlefield visible.
     this.root.classList.toggle('is-full-frame', !!cinematic && viewConfigOf(mission.world).camera.fullFrameCinematics);
@@ -230,9 +230,7 @@ export class MissionUI {
     if (player && objective && playing) {
       // The route marker may follow a walkable waypoint while the distance stays measured to the objective.
       const distance = cellarDistance ?? view.distance;
-      const seconds = state.deadlineTicks === null ? null : Math.ceil(state.deadlineTicks / 60);
-      const timer = seconds === null ? '' : ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-      this.text(this.tracker, `${view.text}${distance === null ? '' : ` · ${Math.round(distance)}\u00a0m`}${timer}`);
+      this.text(this.tracker, `${view.text}${distance === null ? '' : ` · ${Math.round(distance)}\u00a0m`}`);
       attribute(this.tracker, 'data-objective', objective.id);
       attribute(this.tracker, 'data-distance', distance === null ? '' : String(distance));
       if (this.active !== objective.id) {

@@ -709,17 +709,15 @@ export class Hud {
     if (home) this.place(this.homePin, home.x, home.z, px, pz, true);
     return objective;
   }
-  /** Objective tracker line: active step, deadline, distance, ring prompt and optional steps; finale action. */
+  /** Objective tracker line: active step, distance, ring prompt and optional steps; finale action. */
   private updateTracker(mission: Mission | null | undefined, view: ObjectiveView): void {
     const objective = view.active,
       done = view.done;
     setHidden(this.tracker, !objective && !done);
     if (done) text(this.trackerText, `✓ ${done.text}`);
-    const remaining = view.deadlineInTracker ? view.deadlineSeconds : null;
-    const deadline = remaining === null ? '' : `Gates close in ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')} · `;
     if (!objective && !done) text(this.trackerText, '');
     const distance = view.regrouping ? null : view.distance;
-    if (objective) text(this.trackerText, `${deadline}${view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
+    if (objective) text(this.trackerText, `${view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
     const finaleStep = finaleConsoleStep(mission);
     setHidden(this.finaleAction, !finaleStep);
     if (finaleStep)
