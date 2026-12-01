@@ -13,6 +13,9 @@ import { dirname, relative } from 'node:path';
 import { ESLint } from 'eslint';
 
 const baselinePath = 'tools/qa/lint-baseline.json';
+/** Folders whose counts of `perFolderRules` are ratcheted on their own. */
+const perFolder = ['src/render', 'src/audio'];
+const perFolderRules = ['max-lines-per-function'];
 const targets = ['src', 'tests', 'tools', 'functions', '*.config.ts', 'eslint.config.js'];
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -44,8 +47,16 @@ if (!option('input')) {
 
 if (!flag('errors-only')) {
   const counts: Record<string, number> = {};
-  for (const r of results)
-    for (const m of r.messages) if (m.severity === 1) counts[m.ruleId ?? 'other'] = (counts[m.ruleId ?? 'other'] ?? 0) + 1;
+  for (const r of results) {
+    const folder = perFolder.find(f => relative(process.cwd(), r.filePath).startsWith(`${f}/`));
+    for (const m of r.messages) {
+      if (m.severity !== 1) continue;
+      counts[m.ruleId ?? 'other'] = (counts[m.ruleId ?? 'other'] ?? 0) + 1;
+      // Per-folder ratchets of selected rules (key `rule@folder`), so one folder's progress cannot hide another's growth.
+      if (folder && m.ruleId && perFolderRules.includes(m.ruleId))
+        counts[`${m.ruleId}@${folder}`] = (counts[`${m.ruleId}@${folder}`] ?? 0) + 1;
+    }
+  }
   const sorted = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
   if (flag('update')) {
     writeFileSync(baselinePath, JSON.stringify(sorted, null, 2) + '\n');
