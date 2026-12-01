@@ -153,3 +153,33 @@ TIERS DIFFER L5 retry: first tick 120
 Tick-0 differences come from load-time reads (ambient density ×0.6, grove civilians 50/57, level caps, chunk radius);
 L9 has no level tier read of its own, so its tick-0 difference is the shared sim (chunk residency radius, NPC density).
 After F3 every line above must read equal; that is lane J's acceptance (design §9 item 3).
+
+## 6. F3 outcome (2026-12-01)
+
+- Flip: `gameplayTierOf` returned 'high' (commit "F3 gameplayTierOf returns 'high'"); `fingerprint --tiers-equal` on the
+  Mac, all 10 levels, empty/complete/retry: **all 30 cases equal**.
+- Follow-up (fingerprint identical to the flip, 60/60, all tiers equal): `gameplayTier`/`gameplayTierOf` deleted;
+  `director.lowTierCap` deleted, `director.characterCaps` is a number; `admitSpawn` and `retreatLunge` lost their tier
+  parameter; every `{ high, low }` gameplay pair collapsed to the HIGH value (L2 trapped/escape cap/`lowScale`, L3
+  caps/`s1LiveBudget`/surge/`lowScale`, L4 war caps, L5 start/cap/`lowAt`, L6 shelter/infected, L7 `concurrentCap`, L10
+  `regular`/`atLow`/`alphasLow`, `cureAlphaCounts`, `cureEncounterSlots(group)`); the L10 bot and the threat waves have no
+  LOW branch. `castRoles` ignores its tier (one slot set).
+- Kept (quality plumbing, pinned by tests/shared/tier-accessor.test.ts with no sim reads left): the stored
+  `SpawnDirector.tier`/`setTier`, `ChunkResidency.tier`/`ChunkSnapshot.tier`, the Outbreak `tier` option, the fixtures'
+  `setTier` and the view reads of section 3. Deleting the store needs the views on `GameView` quality first (neutral
+  follow-up). `LevelFourWar`'s `low` getter (constant false since PO 2026-11-30, ~45 dead branches in `LevelFourWar.ts`
+  and `L4Collapse.ts`) and the L4 `{ high, low }` calm counts (equal pairs) are also a neutral follow-up.
+  `TerrainChunks.selectTerrainChunks` keeps its tier parameter for `TerrainView` (visual prefetch); the sim passes 'high'.
+  `cure.threatDepth[].resident` keeps its authored `{ high, low }` pairs; L10 reads `.high`.
+- F2 open item (L8, an extra live infected changed the others one tick after the tunnel wave): the human brain's
+  speed-jitter sequence stepped on a shared per-tier spawn count. It now steps by the agent's own ordinal
+  (`ordinalOf`), `speedTiers.count` and its checkpoint seam are gone, and `tests/engine/determinism.test.ts` pins it
+  (a far live infected with its own identity leaves every other infected identical over 1800 L8 ticks). An extra
+  infected that takes an infected spawn ordinal still shifts the later agents' keys and RNG streams: that is the K1
+  identity design (keys are per-system spawn ordinals), not a population or director coupling.
+- LOW sim cost (Mac, native complete bot, 240 s, ms/tick mean / p95 / p99), before → after:
+  L4 LOW 2.09 / 3.25 / 5.68 → 3.01 / 5.91 / 8.44 (HIGH 2.80 / 5.58 / 7.97);
+  L8 LOW 2.29 / 7.72 / 11.20 → 2.46 / 8.23 / 16.16 (HIGH 2.40 / 8.01 / 15.63);
+  L10 LOW 0.24 / 0.39 / 0.70 → 0.30 / 0.46 / 0.89 (the 240 s window ends before the L10 finale).
+  `qualityBudgets.low.simMs` is 6 ms: L4 and L8 LOW p95 on this desktop already sit at 5.9 / 8.2 ms, so a phone at the
+  LOW budget is at risk (measure on a device profile; no gameplay difference was reintroduced).
