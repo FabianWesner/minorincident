@@ -26,11 +26,10 @@ export type GameplayTier = 'high' | 'low';
 /**
  * The one place the simulation turns the player's quality setting into gameplay numbers. Every sim, level and bot read
  * of the quality tier goes through here (inventory: docs/process/tier-inventory.md); views and audio read the quality
- * tier directly. Today it passes the quality tier through unchanged. Flip F3 makes it return 'high' (decision D0: LOW
- * only renders less); a follow-up then deletes it and collapses the `{ high, low }` data to scalars.
+ * tier directly. Since flip F3 it always returns 'high' (decision D0: LOW only renders less).
  */
-export function gameplayTierOf(quality: 'high' | 'low'): GameplayTier {
-  return quality;
+export function gameplayTierOf(_quality: 'high' | 'low'): GameplayTier {
+  return 'high';
 }
 /** The world's gameplay tier: the director's stored quality tier through `gameplayTierOf` ('high' without an infected system). */
 export function gameplayTier(world: { readonly infected: { readonly director: { readonly tier: 'high' | 'low' } } | null }): GameplayTier {
