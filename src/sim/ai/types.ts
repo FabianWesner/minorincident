@@ -10,7 +10,7 @@ export interface InfectedState {
   wideStuck?: { d: number; at: number };
   wideFallbackUntil?: number;
   arenaBoss?: {
-    arena: import('../../data/l8Bosses').L8BossId;
+    arena: import('../../levels/L8/data/bosses').L8BossId;
     slot: number;
     engaged: boolean;
     exposedUntil: number;

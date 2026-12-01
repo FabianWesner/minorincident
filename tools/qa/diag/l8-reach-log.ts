@@ -3,7 +3,7 @@
 import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { ThreatObserver } from '../threat/observer';
-import { l8Route, l8GateClosed, inRect } from '../../../src/data/l8Bosses';
+import { l8Route, l8GateClosed, inRect } from '../../../src/levels/L8/data/bosses';
 const tier = (process.argv[2] ?? 'low') as 'low' | 'high', policy = (process.argv[3] ?? 'complete') as 'complete' | 'stationary';
 const campaign = preset('L8-default'); campaign.settings.quality = tier;
 let threat: any;

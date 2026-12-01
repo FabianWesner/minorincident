@@ -1,5 +1,5 @@
 /** Compatibility accessor `mission.l8` (see ../missionCompat.ts). */
-import type { LevelEightZoo } from '../../sim/missions/LevelEightZoo';
+import type { LevelEightZoo } from './LevelEightZoo';
 import { defineMissionCompat } from '../missionCompat';
 
 declare module '../../sim/missions/Mission' {

@@ -1,4 +1,4 @@
-"""r33-l8route: flood fill on the REAL D-ZOO layout colliders + the runtime L8 doors (src/data/l8Bosses.ts l8Route/l8PlazaGates).
+"""r33-l8route: flood fill on the REAL D-ZOO layout colliders + the runtime L8 doors (src/levels/L8/data/bosses.ts l8Route/l8PlazaGates).
 usage: python3 tools/qa/diag/r33-l8route-flood.py <worktree> [out.json]
 For every stage (sealed, k arenas cleared) it prints which arenas / the yard the courier can reach on foot (0.25 m grid, courier radius 0.4 m).
 Pass criterion: only the next arena (and the cells before it) is ever reachable."""
@@ -8,7 +8,7 @@ from scipy import ndimage
 
 WT = sys.argv[1]
 L = json.load(open(f'{WT}/public/assets/layouts/D-ZOO.layout.json'))
-src = open(f'{WT}/src/data/l8Bosses.ts').read()
+src = open(f'{WT}/src/levels/L8/data/bosses.ts').read()
 X0, X1, Z0, Z1 = -120.0, 120.0, -90.0, 90.0
 RES = .25; W, H = int((X1 - X0) / RES), int((Z1 - Z0) / RES); R = .4
 

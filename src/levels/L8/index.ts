@@ -7,7 +7,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import type { FailReason } from '../../sim/missions/types';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { levelRules } from '../../sim/missions/levelRules';
-import { LevelEightZoo } from '../../sim/missions/LevelEightZoo';
+import { LevelEightZoo } from './LevelEightZoo';
 import { levelEightLayouts } from './layout';
 import { levelEightMission } from './mission';
 import './compat';

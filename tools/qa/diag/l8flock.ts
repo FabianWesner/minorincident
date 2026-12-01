@@ -5,7 +5,7 @@ import { loadLevel } from '../../sim-runner/levels';
 import { followFrustum } from '../../sim-runner/l3Bots';
 import { LevelEightBot } from '../../../src/debug/bot/LevelEightBot';
 import { preset } from '../../../src/sim/progression/Campaign';
-import { l8BossArenas } from '../../../src/data/l8Bosses';
+import { l8BossArenas } from '../../../src/levels/L8/data/bosses';
 const seed = Number(process.argv[2] ?? 1), trace = process.argv[3] === 'trace';
 const campaign: any = preset('L8-default' as any);
 campaign.seed = seed; campaign.settings.quality = 'low';

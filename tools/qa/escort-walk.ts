@@ -1,4 +1,4 @@
-import { l8Route } from '../../src/data/l8Bosses';
+import { l8Route } from '../../src/levels/L8/data/bosses';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { runLevel, type RunnerLevel } from '../sim-runner/levels';
 import { ThreatObserver } from './threat/observer';

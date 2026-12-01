@@ -86,7 +86,7 @@ for name in ['library.json', 'library.skin.json']:
     original = subprocess.check_output(['git', 'show', f'78219de9:{path}'])
     assert original == path.read_bytes(), f'Clip library changed: {path}'
     libraries[str(path)] = hashlib.sha256(original).hexdigest()
-evidence = {'baselineRevision': '78219de9', 'implementationRevision': subprocess.check_output(['git', 'log', '-1', '--format=%H', '--', 'src/render/CrowdView.ts', 'src/sim/missions/LevelEightZoo.ts']).decode().strip(), 'sourceSha256': source_hashes, 'unchangedMegaLodSha256': assets, 'unchangedClipLibrarySha256': libraries, 'runningViews': rows, 'nativeCases': native, 'specialMoves': specials}
+evidence = {'baselineRevision': '78219de9', 'implementationRevision': subprocess.check_output(['git', 'log', '-1', '--format=%H', '--', 'src/render/CrowdView.ts', 'src/levels/L8/LevelEightZoo.ts']).decode().strip(), 'sourceSha256': source_hashes, 'unchangedMegaLodSha256': assets, 'unchangedClipLibrarySha256': libraries, 'runningViews': rows, 'nativeCases': native, 'specialMoves': specials}
 gate = Path('test-results/epics/E07/checks.json')
 if gate.exists():
     evidence['epicGate'] = json.loads(gate.read_text())

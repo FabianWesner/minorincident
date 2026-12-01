@@ -2,7 +2,7 @@
  * gorilla-arena phase/armed and the gorilla entry gate per l8GateClosed. Usage: <tier> <id> [from] [to] */
 import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
-import { l8GateClosed } from '../../../src/data/l8Bosses';
+import { l8GateClosed } from '../../../src/levels/L8/data/bosses';
 import { PathProbe } from '../threat/observer';
 const [tierArg, idArg, fromArg, toArg] = process.argv.slice(2);
 const tier = tierArg === 'high' ? 'high' : 'low', id = Number(idArg), from = Number(fromArg ?? 0), to = Number(toArg ?? 1e9);

@@ -8,7 +8,7 @@ import {
   l8Route,
   l8YardGates,
   l8YardWalls,
-} from '../data/l8Bosses';
+} from '../levels/L8/data/bosses';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { Materials } from './Materials';
 

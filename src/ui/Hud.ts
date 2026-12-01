@@ -9,7 +9,7 @@ import { SurvivorRadar } from './SurvivorRadar';
 import { healthFraction } from './health';
 import type { SimWorld } from '../sim/world/SimWorld';
 import { weatherLabels } from '../data/weather';
-import { l8BossArenas, l8Route, inRect } from '../data/l8Bosses';
+import { l8BossArenas, l8Route, inRect } from '../levels/L8/data/bosses';
 // Adapted from folio-2025 Map.js / Notifications.js by Bruno Simon (MIT, 41046b5):
 // world-to-map projection, persistent DOM pins, and identity-preserving text updates.
 import type { Game } from '../Game';

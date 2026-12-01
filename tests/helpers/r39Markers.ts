@@ -2,7 +2,7 @@
 import { expect } from 'vitest';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { emptyInput } from '../../src/input/InputFrame';
-import { inRect, l8Route, l8EncounterGates } from '../../src/data/l8Bosses';
+import { inRect, l8Route, l8EncounterGates } from '../../src/levels/L8/data/bosses';
 import { l9Course } from '../../src/data/l9';
 import { markerAnchor } from '../../src/sim/missions/markerAnchor';
 import { decodeSave } from '../../src/sim/progression/Save';

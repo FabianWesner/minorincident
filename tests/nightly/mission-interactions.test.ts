@@ -10,7 +10,7 @@ import { activeInteractions, isRingedInteraction } from '../../src/sim/missions/
 import { loadLevel, runnerLevels } from '../../tools/sim-runner/levels';
 import { objectiveText } from '../../src/sim/missions/objectiveText';
 import { markerAnchor } from '../../src/sim/missions/markerAnchor';
-import { l8BossArenas } from '../../src/data/l8Bosses';
+import { l8BossArenas } from '../../src/levels/L8/data/bosses';
 import { l10MegaResumeCheck } from '../helpers/l10MegaResume';
 import { l10MegaFightCheck } from '../helpers/l10MegaFight';
 import { checkL8Story } from '../helpers/l8Story';

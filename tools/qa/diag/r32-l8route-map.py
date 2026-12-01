@@ -28,7 +28,7 @@ for c in L['colliders']:
     mn, mx = c['aabb']['min'], c['aabb']['max']
     if mx[0] < X0 or mn[0] > X1 or mx[2] < Z0 or mn[2] > Z1: continue
     box_mask(base, mn[0], mn[2], mx[0], mx[2]); static_boxes.append((c['id'], mn[0], mn[2], mx[0], mx[2]))
-# runtime L8 blockers (src/data/l8Bosses.ts, LevelEightZoo.ts)
+# runtime L8 blockers (src/levels/L8/data/bosses.ts, LevelEightZoo.ts)
 yard_walls = [(84, 51, .25, 5), (84, 77, .25, 13), (88, 46, 4, .25), (108, 46, 8, .25)]
 yard_gates = [(84, 60, .25, 4), (96, 46, 4, .25)]
 enc_gates = {'flamingo': (0, -52, 7, .25), 'zebra': (60, 52, 7, .25), 'monkey': (-20, 26, .25, 6), 'lion': (-60, -52, 7, .25), 'gorilla': (60, -52, 7, .25), 'elephant': (116, 80, .25, 8)}

@@ -2,7 +2,7 @@
  * L8 zoo staff are civilian bases (no new meshes): one uniform tint the crowd shirt palette never uses, a cap (and a
  * backpack for the vet/medic role) and a work prop. The look is plain data so the district spawn and Scene Lab share it.
  */
-import { l1Pedestrians } from './npcs';
+import { l1Pedestrians } from '../../../data/npcs';
 
 export interface ZooStaffLook {
   role: 'zookeeper' | 'vet' | 'groundskeeper';

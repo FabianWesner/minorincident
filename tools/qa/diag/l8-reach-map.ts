@@ -6,7 +6,7 @@ import { deflateSync } from 'node:zlib';
 import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { PathProbe } from '../threat/observer';
-import { l8Route, l8GateClosed } from '../../../src/data/l8Bosses';
+import { l8Route, l8GateClosed } from '../../../src/levels/L8/data/bosses';
 const tier = process.argv[2] as 'low' | 'high', prefix = process.argv[3]!, ticks = process.argv.slice(4).map(Number);
 const campaign = preset('L8-default'); campaign.settings.quality = tier;
 const X0 = -120, X1 = 125, Z0 = -95, Z1 = 95, S = 4, W = (X1 - X0) * S, H = (Z1 - Z0) * S;

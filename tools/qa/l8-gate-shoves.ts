@@ -1,7 +1,7 @@
 /** Controlled actual-L8 gate admission check; no combat completion claim. */
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { l8GateClosed, l8Route, l8PlazaGates, l8ConnectorGates, l8YardGates, l8EncounterGates } from '../../src/data/l8Bosses';
+import { l8GateClosed, l8Route, l8PlazaGates, l8ConnectorGates, l8YardGates, l8EncounterGates } from '../../src/levels/L8/data/bosses';
 import { loadLevel } from '../sim-runner/levels';
 const w = await loadLevel('L8', 1);
 const rows: unknown[] = [];

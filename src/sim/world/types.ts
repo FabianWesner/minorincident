@@ -355,7 +355,7 @@ export interface GameStateSnapshot {
   chunks?: import('./ChunkResidency').ChunkSnapshot;
   chunkResidency?: ReturnType<import('./ChunkResidency').ChunkResidency['stats']>;
   l9?: import('../missions/LevelNineCrash').L9CrashState;
-  l8?: import('../missions/LevelEightZoo').L8ZooState;
+  l8?: import('../../levels/L8/LevelEightZoo').L8ZooState;
   l7?: import('../../levels/L7/LevelSevenEncounters').L7EncounterState;
   l7Departure?: import('../../levels/L7/LevelSevenDeparture').L7DepartureState;
   weather: ReturnType<import('../weather/WeatherSystem').WeatherSystem['snapshot']> | null;

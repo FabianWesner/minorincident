@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { l8BossArenas } from '../../src/data/l8Bosses';
+import { l8BossArenas } from '../../src/levels/L8/data/bosses';
 import { objectiveText, l8SanctuaryResting } from '../../src/sim/missions/objectiveText';
 import { markerAnchor } from '../../src/sim/missions/markerAnchor';
 import { missionControls } from '../../src/sim/missions/controls';

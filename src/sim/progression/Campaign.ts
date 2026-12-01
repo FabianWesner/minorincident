@@ -5,7 +5,7 @@ import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import type { L1Aftermath } from '../../levels/continuity';
 import { l7DefaultArsenal } from '../../levels/L7/data';
 import { cureRackCapacity } from '../../data/l10Story';
-import { isSanctuaryHeavy } from '../../data/l8Gate';
+import { isSanctuaryHeavy } from '../../levels/L8/data/gate';
 /** Campaign through L10 The Cure (specs/po-levels-9-10-2026-10-13.md). */
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.

@@ -1,8 +1,8 @@
-import { isSanctuaryHeavy } from '../../data/l8Gate';
-import { transactArsenal } from '../progression/arsenal';
-import { restoreSelectedAction } from '../progression/selection';
-import type { SimWorld } from '../world/SimWorld';
-import type { Mission } from './Mission';
+import { isSanctuaryHeavy } from './data/gate';
+import { transactArsenal } from '../../sim/progression/arsenal';
+import { restoreSelectedAction } from '../../sim/progression/selection';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { Mission } from '../../sim/missions/Mission';
 
 /** Ticks between the soldier's line and the HUD line that names what was handed over. */
 export const gateToastDelay = 4 * 60;

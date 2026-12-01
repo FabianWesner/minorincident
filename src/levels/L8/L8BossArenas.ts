@@ -11,17 +11,17 @@ import {
   l8YardWalls,
   inRect,
   type L8BossId,
-} from '../../data/l8Bosses';
+} from './data/bosses';
 import type { InfectedSpecialMove } from '../../data/infected';
-import { propFootprint } from '../interact/PropSystem';
-import { boxContact, type SolidBox } from '../world/SolidGeometry';
-import { Status } from '../combat/Status';
-import { resetResponse } from '../locomotion/MotionResponse';
-import { animalSpine, infectedContactDistance } from '../ai/CharacterSeparation';
-import type { EntitySnapshot } from '../world/types';
-import { actorRadius } from '../world/SolidRegistry';
-import type { Mission } from './Mission';
-import { requireClearPoint } from './missionHelpers';
+import { propFootprint } from '../../sim/interact/PropSystem';
+import { boxContact, type SolidBox } from '../../sim/world/SolidGeometry';
+import { Status } from '../../sim/combat/Status';
+import { resetResponse } from '../../sim/locomotion/MotionResponse';
+import { animalSpine, infectedContactDistance } from '../../sim/ai/CharacterSeparation';
+import type { EntitySnapshot } from '../../sim/world/types';
+import { actorRadius } from '../../sim/world/SolidRegistry';
+import type { Mission } from '../../sim/missions/Mission';
+import { requireClearPoint } from '../../sim/missions/missionHelpers';
 import { dist } from '../../core/maths';
 
 export interface L8ArenaState {

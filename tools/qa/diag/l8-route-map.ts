@@ -1,7 +1,7 @@
 /** Orchestrator diagnostic: top-down PNG of L8 walkable nav, arenas and the authored player route. */
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import { l8Route, l8YardGates, l8PlazaGates, l8ConnectorGates, l8PathWalls, l8YardWalls, l8EncounterGates } from '../../../src/data/l8Bosses';
+import { l8Route, l8YardGates, l8PlazaGates, l8ConnectorGates, l8PathWalls, l8YardWalls, l8EncounterGates } from '../../../src/levels/L8/data/bosses';
 import { loadLevel } from '../../sim-runner/levels';
 const world = await loadLevel('L8', 1);
 const nav = world.districts!.nav;

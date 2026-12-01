@@ -4,7 +4,7 @@ import { Vfx } from '../../src/render/vfx/Vfx';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { emptyInput } from '../../src/input/InputFrame';
 import { barEligible } from '../../src/render/HealthBars';
-import { l8BossArenas, type L8BossId } from '../../src/data/l8Bosses';
+import { l8BossArenas, type L8BossId } from '../../src/levels/L8/data/bosses';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import { loadLevel } from './levels';

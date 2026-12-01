@@ -7,7 +7,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { loadLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { NavGrid } from '../../../src/sim/ai/NavGrid';
-import { l8EnclosureFootprints, inRect } from '../../../src/data/l8Bosses';
+import { l8EnclosureFootprints, inRect } from '../../../src/levels/L8/data/bosses';
 import { isSealedInL8Enclosure } from '../threat/observer';
 const rows: any[] = [];
 for (const tier of ['low', 'high'] as const) {

@@ -34,7 +34,7 @@ import { migrateCureResume } from '../../src/sim/progression/cureSave';
 import { debugFlagEnabled } from '../../src/ui/debugFlag';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { cureHangarWeapons, levelTenMission } from '../../src/levels/L10/mission';
-import { surrenderHeavyWeapons } from '../../src/sim/missions/L8Gate';
+import { surrenderHeavyWeapons } from '../../src/levels/L8/L8Gate';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../src/levels/districts/validate';
 import { cureEvacuationLane } from '../../src/levels/L10/vignettes';

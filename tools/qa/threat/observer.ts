@@ -12,7 +12,7 @@ import { l3 } from '../../../src/levels/L3/data';
 import { l5 } from '../../../src/levels/L5/data';
 import { infectedDef } from '../../../src/data/infected';
 import { apcDurability } from '../../../src/data/vehicles';
-import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../src/data/l8Bosses';
+import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../src/levels/L8/data/bosses';
 
 export const median = (values: readonly number[]): number | null => {
   const sorted = [...values].sort((a, b) => a - b), n = sorted.length;

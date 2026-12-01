@@ -1,7 +1,7 @@
 /** Native L8 authored-route walk and outward-shove proof. No browser or teleport-based correction. */
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { l8Route, l8YardGates, l8EncounterGates } from '../../src/data/l8Bosses';
+import { l8Route, l8YardGates, l8EncounterGates } from '../../src/levels/L8/data/bosses';
 import { emptyInput } from '../../src/input/InputFrame';
 import { Walker } from '../../src/debug/bot/Walker';
 import { loadLevel } from '../sim-runner/levels';

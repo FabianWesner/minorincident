@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { LevelEightBot } from '../../src/debug/bot/LevelEightBot';
-import { l8Route, inRect } from '../../src/data/l8Bosses';
+import { l8Route, inRect } from '../../src/levels/L8/data/bosses';
 import { loadLevel } from '../sim-runner/levels';
 import { provenance } from './accept/probe';
 const rows: unknown[] = [];

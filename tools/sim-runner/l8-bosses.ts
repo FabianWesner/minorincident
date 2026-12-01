@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { l8BossArenas, type L8BossId } from '../../src/data/l8Bosses';
+import { l8BossArenas, type L8BossId } from '../../src/levels/L8/data/bosses';
 import { L8ArenaBot } from '../../src/debug/bot/L8ArenaBot';
 import { emptyInput } from '../../src/input/InputFrame';
 import { loadLevel } from './levels';

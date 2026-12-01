@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { SceneSession, readSpec, stopServer, writeJson } from './session';
 import { runSpec } from './run';
-import { zooStaffLook } from '../../src/data/zooStaff';
+import { zooStaffLook } from '../../src/levels/L8/data/zooStaff';
 import type { ActorSpec, SceneSpec } from '../../src/debug/scenelab/spec';
 import type { Game } from '../../src/Game';
 

@@ -1,5 +1,5 @@
 import type { EntitySnapshot } from '../../sim/world/types';
-import { l8FlamingoLanding } from '../../data/l8Bosses';
+import { l8FlamingoLanding } from '../../levels/L8/data/bosses';
 
 /**
  * r32-animalmoves: the L8 animal signature moves as presentation only (never read by the sim). Each species gets its

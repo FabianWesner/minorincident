@@ -34,7 +34,7 @@ import { L8FlamingoLandings } from './L8FlamingoLandings';
 import { L8Gates } from './L8Gates';
 import { L10Perimeter } from './L10Perimeter';
 import { BicycleView } from './BicycleView';
-import { l8BossArenas } from '../data/l8Bosses';
+import { l8BossArenas } from '../levels/L8/data/bosses';
 import { combatPhotoSpots } from '../../tests/fixtures/scenarios/combat-arena';
 import { ActionView } from './ActionView';
 import { CharacterView } from './characters/CharacterView';

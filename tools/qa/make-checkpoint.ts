@@ -92,7 +92,7 @@ if (what.has('l10')) {
 //   kind 'campaign-save'   : load with campaign.restore(campaign)+save() then Continue (L9 crash record, L10 cureResume).
 //   kind 'mission-resume'  : __SS__.loadLevel(level,{progression,resume}) (L8 arena snapshots; L8 has no persisted mid-level save).
 if (what.has('qa')) {
-  const { l8BossArenas } = await import('../../src/data/l8Bosses');
+  const { l8BossArenas } = await import('../../src/levels/L8/data/bosses');
   const fixture = (label: string, kind: string, level: string, description: string, campaign: CampaignSave, resume?: unknown, extra: object = {}): void => {
     const { path, bytes } = writeFixture(out, { kind, label, level, description, ...extra, campaign, ...(resume ? { resume } : {}) } as QaFixture);
     manifest.push({ label, level: campaign.unlockedLevel, completed: campaign.completedLevels, kind, bytes });
