@@ -941,132 +941,10 @@ export class LevelTwoRescue {
       if (tick - state.steps.calm.started >= this.alarmDelayTicks) this.alarm();
       return;
     }
-    if (s.phase === 'alarm') {
-      if (s.seated && !player.hidden) {
-        const boardedAt = s.boardingAt ?? tick;
-        if (tick >= boardedAt + ticks(2)) {
-          player.hidden = true;
-          delete player.survivor!.scriptedClip;
-          player.survivor!.animation = 'idle';
-          player.survivor!.animationTick = tick;
-        } else {
-          player.survivor!.scriptedClip = 'enter-car';
-          player.survivor!.animationTick = boardedAt;
-        }
-      }
-      for (const [i, id] of s.crewIds.entries()) {
-        const e = world.entities.get(id),
-          a = e?.civilian?.ally;
-        if (!e || !a || e.hidden) continue;
-        if (e.health.current <= 0 || e.infected) continue;
-        // Seated crew have no station routine: its expiry otherwise makes them exit inside the moving truck.
-        // Wait for the courier's interaction, then finish the existing walk
-        // clip with the authored sit-down/climb pose, staggered by seat order.
-        const start = (s.boardingAt ?? tick) + i * 24;
-        // The truck's navigation clearance can stop a runner short of the
-        // target cell. Hand off to the step animation once within reach.
-        if (s.seated && a.run && dHypot(a.run.x - e.transform.x, a.run.z - e.transform.z) < 1.2) a.run = null;
-        let earlierBoarded = true;
-        for (let j = 0; j < i; j++) {
-          const previous = world.entities.get(s.crewIds[j]);
-          if (previous && previous.health.current > 0 && !previous.infected && !previous.hidden) {
-            earlierBoarded = false;
-            break;
-          }
-        }
-        if (s.seated && !a.run && tick >= start && earlierBoarded) {
-          const story = e.civilian!.story;
-          if (story?.clip !== 'npc-sit-down') {
-            e.civilian!.story = { clip: 'npc-sit-down', start: tick };
-            (s.crewBoardFrom ??= [])[i] = { x: e.transform.x, y: e.transform.y, z: e.transform.z };
-            e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-          } else if (tick - story.start >= ticks(0.4)) {
-            e.hidden = true;
-            e.passengerOf = s.truckId;
-            e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-            world.spatial.delete(id);
-          } else {
-            const from = s.crewBoardFrom?.[i],
-              truck = world.entities.get(s.truckId)!.transform;
-            if (from) {
-              const u = (tick - story.start) / ticks(0.4),
-                weight = u * u * (3 - 2 * u);
-              // Cross the rear sill into the enclosed body before hiding.
-              const doorX = truck.x - dCos(truck.yaw) * 3.5 + dSin(truck.yaw) * 0.35;
-              const doorZ = truck.z + dSin(truck.yaw) * 3.5 + dCos(truck.yaw) * 0.35;
-              e.transform.x = from.x + (doorX - from.x) * weight;
-              e.transform.z = from.z + (doorZ - from.z) * weight;
-              e.transform.y = from.y + 0.65 * weight;
-              world.spatial.set(id, e.transform.x, e.transform.z);
-            }
-          }
-        }
-      }
-      const crewIn = s.crewIds.every(id => {
-        const e = world.entities.get(id);
-        return !e || e.health.current <= 0 || !!e.infected || e.hidden === true;
-      });
-      let companionIn = true;
-      for (const e of world.entities.iterate())
-        if (e.companion && e.health.current > 0 && !e.infected && e.hidden !== true) {
-          companionIn = false;
-          break;
-        }
-      if (s.seated && player.hidden && crewIn && companionIn) {
-        s.phase = 'ride';
-        s.departAt = tick;
-        this.parkNav(false);
-        world.events.emit({ type: 'l2.truckDeparted', tick });
-      }
-      if (s.seated && player.hidden) this.carry(world.entities.get(s.truckId)!.transform.x, world.entities.get(s.truckId)!.transform.z);
-    }
+    if (s.phase === 'alarm') this.alarmPhase(tick, player);
     if (s.phase === 'ride') this.ride();
     if (s.pending.length) this.emergePending();
-    if (s.phase === 'arrived') {
-      if (tick - s.arrivedAt >= ticks(0.5) && player.survivor?.scriptedClip === 'dismount') {
-        delete player.survivor.scriptedClip;
-        deriveStoryLock(world);
-      }
-      if (
-        !s.atDoorsAt &&
-        tick - s.arrivedAt >= ticks(0.8) &&
-        (!s.crewExitAt || s.crewIds.some(id => world.entities.get(id)?.passengerOf === s.truckId))
-      )
-        this.crewExit();
-      if (s.crewExitAt && !s.atDoorsAt) {
-        const crew = s.crewIds
-          .map(id => world.entities.get(id))
-          .filter((e): e is EntitySnapshot => !!e?.civilian?.ally && e.health.current > 0 && !e.infected);
-        let companionOut = true;
-        for (const e of world.entities.iterate())
-          if (e.companion && e.health.current > 0 && !e.infected && e.passengerOf === s.truckId) {
-            companionOut = false;
-            break;
-          }
-        if (
-          (companionOut &&
-            crew.every(
-              e =>
-                !e.hidden &&
-                e.passengerOf !== s.truckId &&
-                (!e.civilian!.ally!.run || dHypot(e.civilian!.ally!.run.x - e.transform.x, e.civilian!.ally!.run.z - e.transform.z) < 1.5),
-            )) ||
-          tick - s.crewExitAt > ticks(8)
-        ) {
-          s.atDoorsAt = tick;
-          s.phase = 'doors';
-          world.events.emit({ type: 'l2.firefightersAtDoors', tick });
-          for (const e of crew) {
-            const a = e.civilian!.ally!,
-              role = l2.rescue.crewDoors[s.crewIds.indexOf(e.id)]?.[2];
-            a.forceUntil = tick + ticks(l2.rescue.forceDoorsS);
-            a.run = null;
-            a.forceClip = role === 'direct' ? 'npc-stand-back' : undefined;
-            e.transform.yaw = e.transform.x > -52 ? Math.PI : Math.PI / 2;
-          }
-        }
-      }
-    }
+    if (s.phase === 'arrived') this.arrivedPhase(tick, player);
     if (!s.doorsOpenAt) this.trappedPanic(tick);
     if (s.phase === 'doors' && tick - s.atDoorsAt >= ticks(l2.rescue.forceDoorsS)) this.openDoors();
     if (s.trips?.length) this.tripsUpdate(tick);
@@ -1076,53 +954,7 @@ export class LevelTwoRescue {
           const e = this.world.entities.get(f.id);
           if (e) this.outbreak().panic(e, this.anchor('l2-door-front'));
         }
-    if (s.doorsOpenAt) {
-      this.emergeAmbush(tick);
-      this.release(tick);
-      const door = this.anchor('l2-door-front'),
-        away = dHypot(player.transform.x - door.x, player.transform.z - door.z) >= l2.rescue.radioAwayM;
-      // The street population exists once the courier breaks away or the fall-back call goes out (+45 s): the outbreak is
-      // already in the streets, whatever happens at the doors. Under the shared cap it waits for free slots.
-      const radioDue = tick - s.doorsOpenAt >= ticks(l2.rescue.radioAfterS);
-      const preparing = dHypot(player.transform.x - door.x, player.transform.z - door.z) >= ESCAPE_PREPARE_M;
-      const prepareDue = tick - s.doorsOpenAt >= ticks(l2.rescue.radioAfterS - ESCAPE_PREPARE_LEAD_S);
-      if (!s.escapeSpawned && (preparing || prepareDue || s.radioAt || radioDue)) this.spawnEscape();
-      if (!s.radioAt) {
-        const forecourt = this.anchor('l2-forecourt'),
-          living = world.infected!.active.filter(e => e.health.current > 0);
-        // An early break-away must wait for actual street admissions under
-        // the shared cap, rather than announce the next encounter half-filled.
-        const escapeReady =
-          living.filter(e => dHypot(e.transform.x - forecourt.x, e.transform.z - forecourt.z) >= 40).length >= 25 &&
-          living.filter(e => e.infected?.human?.mode === 'chase' && e.infected.human.targetId === 1).length <= living.length * 0.2;
-        // The bridge census reads the street population at this call. The doors
-        // fight holds the shared living cap, so the street formations admit one
-        // member per recycled slot and the call waits for that authored admission
-        // to finish — groups first, then the walk's singles at their corners —
-        // rather than read the streets half-formed (the L2-11 low-tier street
-        // admission window; no count, cap or formation changes). A stalled doors
-        // clear-down cannot stall the story: past the backstop the call goes out
-        // with whatever stands.
-        const streetPending = s.pending.some(
-          q => q.id === 0 && (q.door.startsWith('l2-street-edge-') || q.door.startsWith('l2-route-edge-')),
-        );
-        const backstop = tick - s.doorsOpenAt >= ticks(l2.rescue.radioAfterS + 45);
-        // The courier standing at the marked checkpoint spot never waits for the street census: the call goes out at once.
-        const atCheckpoint = this.inZone(player.transform);
-        if (atCheckpoint || ((radioDue || (away && escapeReady)) && (!streetPending || backstop))) {
-          s.radioAt = tick;
-          s.phase = 'escape';
-          // The collapse window has ended. Free only safely distant actors so
-          // prepared street groups can complete the bridge census at radio.
-          this.retireDistantAmbush(true);
-          this.emergePending(true);
-          world.events.emit({ type: 'l2.radio', tick });
-          this.mission.radio('L2.radio');
-          this.mission.setState('radio', true);
-          (s.cpWait ??= []).push('escape');
-        }
-      }
-    }
+    if (s.doorsOpenAt) this.doorsOpenPhase(tick, player);
     if (s.radioAt && !s.clusterReached) {
       const [cx, cz] = l2.cluster.home;
       if (dHypot(player.transform.x - cx, player.transform.z - cz) <= l2.cluster.triggerM) {
@@ -1178,6 +1010,186 @@ export class LevelTwoRescue {
         if (near && c.story?.clip !== 'npc-wave-in') c.story = { clip: 'npc-wave-in', start: tick };
         else if (!near && c.story) c.story = null;
       }
+  }
+  /** The alarm: boarding the truck under the sirens, the departure countdown and the carried ride start. */
+  private alarmPhase(tick: number, player: EntitySnapshot): void {
+    const { world, state } = this.mission,
+      s = state.l2!;
+    if (s.seated && !player.hidden) {
+      const boardedAt = s.boardingAt ?? tick;
+      if (tick >= boardedAt + ticks(2)) {
+        player.hidden = true;
+        delete player.survivor!.scriptedClip;
+        player.survivor!.animation = 'idle';
+        player.survivor!.animationTick = tick;
+      } else {
+        player.survivor!.scriptedClip = 'enter-car';
+        player.survivor!.animationTick = boardedAt;
+      }
+    }
+    for (const [i, id] of s.crewIds.entries()) {
+      const e = world.entities.get(id),
+        a = e?.civilian?.ally;
+      if (!e || !a || e.hidden) continue;
+      if (e.health.current <= 0 || e.infected) continue;
+      // Seated crew have no station routine: its expiry otherwise makes them exit inside the moving truck.
+      // Wait for the courier's interaction, then finish the existing walk
+      // clip with the authored sit-down/climb pose, staggered by seat order.
+      const start = (s.boardingAt ?? tick) + i * 24;
+      // The truck's navigation clearance can stop a runner short of the
+      // target cell. Hand off to the step animation once within reach.
+      if (s.seated && a.run && dHypot(a.run.x - e.transform.x, a.run.z - e.transform.z) < 1.2) a.run = null;
+      let earlierBoarded = true;
+      for (let j = 0; j < i; j++) {
+        const previous = world.entities.get(s.crewIds[j]);
+        if (previous && previous.health.current > 0 && !previous.infected && !previous.hidden) {
+          earlierBoarded = false;
+          break;
+        }
+      }
+      if (s.seated && !a.run && tick >= start && earlierBoarded) {
+        const story = e.civilian!.story;
+        if (story?.clip !== 'npc-sit-down') {
+          e.civilian!.story = { clip: 'npc-sit-down', start: tick };
+          (s.crewBoardFrom ??= [])[i] = { x: e.transform.x, y: e.transform.y, z: e.transform.z };
+          e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
+        } else if (tick - story.start >= ticks(0.4)) {
+          e.hidden = true;
+          e.passengerOf = s.truckId;
+          e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
+          world.spatial.delete(id);
+        } else {
+          const from = s.crewBoardFrom?.[i],
+            truck = world.entities.get(s.truckId)!.transform;
+          if (from) {
+            const u = (tick - story.start) / ticks(0.4),
+              weight = u * u * (3 - 2 * u);
+            // Cross the rear sill into the enclosed body before hiding.
+            const doorX = truck.x - dCos(truck.yaw) * 3.5 + dSin(truck.yaw) * 0.35;
+            const doorZ = truck.z + dSin(truck.yaw) * 3.5 + dCos(truck.yaw) * 0.35;
+            e.transform.x = from.x + (doorX - from.x) * weight;
+            e.transform.z = from.z + (doorZ - from.z) * weight;
+            e.transform.y = from.y + 0.65 * weight;
+            world.spatial.set(id, e.transform.x, e.transform.z);
+          }
+        }
+      }
+    }
+    const crewIn = s.crewIds.every(id => {
+      const e = world.entities.get(id);
+      return !e || e.health.current <= 0 || !!e.infected || e.hidden === true;
+    });
+    let companionIn = true;
+    for (const e of world.entities.iterate())
+      if (e.companion && e.health.current > 0 && !e.infected && e.hidden !== true) {
+        companionIn = false;
+        break;
+      }
+    if (s.seated && player.hidden && crewIn && companionIn) {
+      s.phase = 'ride';
+      s.departAt = tick;
+      this.parkNav(false);
+      world.events.emit({ type: 'l2.truckDeparted', tick });
+    }
+    if (s.seated && player.hidden) this.carry(world.entities.get(s.truckId)!.transform.x, world.entities.get(s.truckId)!.transform.z);
+  }
+  /** The arrival at the market: the dismount, the cluster beats and the doors objective. */
+  private arrivedPhase(tick: number, player: EntitySnapshot): void {
+    const { world, state } = this.mission,
+      s = state.l2!;
+    if (tick - s.arrivedAt >= ticks(0.5) && player.survivor?.scriptedClip === 'dismount') {
+      delete player.survivor.scriptedClip;
+      deriveStoryLock(world);
+    }
+    if (
+      !s.atDoorsAt &&
+      tick - s.arrivedAt >= ticks(0.8) &&
+      (!s.crewExitAt || s.crewIds.some(id => world.entities.get(id)?.passengerOf === s.truckId))
+    )
+      this.crewExit();
+    if (s.crewExitAt && !s.atDoorsAt) {
+      const crew = s.crewIds
+        .map(id => world.entities.get(id))
+        .filter((e): e is EntitySnapshot => !!e?.civilian?.ally && e.health.current > 0 && !e.infected);
+      let companionOut = true;
+      for (const e of world.entities.iterate())
+        if (e.companion && e.health.current > 0 && !e.infected && e.passengerOf === s.truckId) {
+          companionOut = false;
+          break;
+        }
+      if (
+        (companionOut &&
+          crew.every(
+            e =>
+              !e.hidden &&
+              e.passengerOf !== s.truckId &&
+              (!e.civilian!.ally!.run || dHypot(e.civilian!.ally!.run.x - e.transform.x, e.civilian!.ally!.run.z - e.transform.z) < 1.5),
+          )) ||
+        tick - s.crewExitAt > ticks(8)
+      ) {
+        s.atDoorsAt = tick;
+        s.phase = 'doors';
+        world.events.emit({ type: 'l2.firefightersAtDoors', tick });
+        for (const e of crew) {
+          const a = e.civilian!.ally!,
+            role = l2.rescue.crewDoors[s.crewIds.indexOf(e.id)]?.[2];
+          a.forceUntil = tick + ticks(l2.rescue.forceDoorsS);
+          a.run = null;
+          a.forceClip = role === 'direct' ? 'npc-stand-back' : undefined;
+          e.transform.yaw = e.transform.x > -52 ? Math.PI : Math.PI / 2;
+        }
+      }
+    }
+  }
+  /** The doors are open: ambush emergence, the trapped people released and the escape checkpoint. */
+  private doorsOpenPhase(tick: number, player: EntitySnapshot): void {
+    const { world, state } = this.mission,
+      s = state.l2!;
+    this.emergeAmbush(tick);
+    this.release(tick);
+    const door = this.anchor('l2-door-front'),
+      away = dHypot(player.transform.x - door.x, player.transform.z - door.z) >= l2.rescue.radioAwayM;
+    // The street population exists once the courier breaks away or the fall-back call goes out (+45 s): the outbreak is
+    // already in the streets, whatever happens at the doors. Under the shared cap it waits for free slots.
+    const radioDue = tick - s.doorsOpenAt >= ticks(l2.rescue.radioAfterS);
+    const preparing = dHypot(player.transform.x - door.x, player.transform.z - door.z) >= ESCAPE_PREPARE_M;
+    const prepareDue = tick - s.doorsOpenAt >= ticks(l2.rescue.radioAfterS - ESCAPE_PREPARE_LEAD_S);
+    if (!s.escapeSpawned && (preparing || prepareDue || s.radioAt || radioDue)) this.spawnEscape();
+    if (!s.radioAt) {
+      const forecourt = this.anchor('l2-forecourt'),
+        living = world.infected!.active.filter(e => e.health.current > 0);
+      // An early break-away must wait for actual street admissions under
+      // the shared cap, rather than announce the next encounter half-filled.
+      const escapeReady =
+        living.filter(e => dHypot(e.transform.x - forecourt.x, e.transform.z - forecourt.z) >= 40).length >= 25 &&
+        living.filter(e => e.infected?.human?.mode === 'chase' && e.infected.human.targetId === 1).length <= living.length * 0.2;
+      // The bridge census reads the street population at this call. The doors
+      // fight holds the shared living cap, so the street formations admit one
+      // member per recycled slot and the call waits for that authored admission
+      // to finish — groups first, then the walk's singles at their corners —
+      // rather than read the streets half-formed (the L2-11 low-tier street
+      // admission window; no count, cap or formation changes). A stalled doors
+      // clear-down cannot stall the story: past the backstop the call goes out
+      // with whatever stands.
+      const streetPending = s.pending.some(
+        q => q.id === 0 && (q.door.startsWith('l2-street-edge-') || q.door.startsWith('l2-route-edge-')),
+      );
+      const backstop = tick - s.doorsOpenAt >= ticks(l2.rescue.radioAfterS + 45);
+      // The courier standing at the marked checkpoint spot never waits for the street census: the call goes out at once.
+      const atCheckpoint = this.inZone(player.transform);
+      if (atCheckpoint || ((radioDue || (away && escapeReady)) && (!streetPending || backstop))) {
+        s.radioAt = tick;
+        s.phase = 'escape';
+        // The collapse window has ended. Free only safely distant actors so
+        // prepared street groups can complete the bridge census at radio.
+        this.retireDistantAmbush(true);
+        this.emergePending(true);
+        world.events.emit({ type: 'l2.radio', tick });
+        this.mission.radio('L2.radio');
+        this.mission.setState('radio', true);
+        (s.cpWait ??= []).push('escape');
+      }
+    }
   }
   /**
    * Trapped civilians burst out through both doors over ~11 s, starting the tick the doors open: they run (their own flee
