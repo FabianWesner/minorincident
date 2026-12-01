@@ -1,13 +1,13 @@
 import type { SimWorld } from './SimWorld';
 import type { EntitySnapshot } from './types';
-import type { NavGrid } from './NavGrid';
+import type { WalkGrid } from './WalkGrid';
 import { ringSearch } from '../../core/maths';
 
 /** Largest climb between two adjacent nav cells that still counts as walkable (kerbs, ramp lips); any drop is a one-way fall. */
 export const stepUpM = 0.7;
 /** Cells from which one of the goals can be reached on foot, with falls as one-way edges (backward flood from the goals). */
 export function goalReach(
-  nav: NavGrid,
+  nav: WalkGrid,
   height: (x: number, z: number) => number,
   goals: { x: number; z: number }[],
   heights?: Float32Array,
@@ -24,7 +24,7 @@ class GoalFlood {
   private write = 0;
   private read = 0;
   constructor(
-    private readonly nav: NavGrid,
+    private readonly nav: WalkGrid,
     height: (x: number, z: number) => number,
     goals: { x: number; z: number }[],
     heights?: Float32Array,

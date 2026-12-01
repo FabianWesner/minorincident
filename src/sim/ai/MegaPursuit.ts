@@ -138,12 +138,7 @@ export class MegaPursuit {
     const own = !!world.chunks || ai.nav.width * ai.nav.depth <= megaAlpha.ownGridMaxCells;
     this.localGrid = own ? ai.nav.withClearance(megaAlpha.radius) : ai.nav;
     this.radius = own ? megaAlpha.radius : ai.nav.clearance;
-    if (own)
-      this.stops.push(
-        world.events.on('world.blocker.changed', ev => {
-          if (ev.type === 'world.blocker.changed') this.grid.setBlocker(ev.id, ev.wall, ev.blocked);
-        }),
-      );
+    if (own) this.stops.push(ai.grids.attach(() => this.grid));
     this.resident =
       options.resident ??
       ((x, z) => (world.chunks ? world.chunks.resident(x, z) : ai.nav.cell(x, z) >= 0 && (!ai.nav.mask || ai.nav.mask(x, z))));

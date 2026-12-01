@@ -1,8 +1,8 @@
-import type { NavGrid } from '../../sim/world/NavGrid';
+import type { WalkGrid } from '../../sim/world/WalkGrid';
 import { inside, resolvePosition } from './validate';
 import type { DistrictGameplay, DistrictLayout, Point, PositionRef } from './types';
 /** Returns warnings separately; missing/outside/blocked gameplay locations are hard load errors. */
-export function crossValidate(data: DistrictGameplay, layout: DistrictLayout, nav: NavGrid, origin: Point = [0, 0]) {
+export function crossValidate(data: DistrictGameplay, layout: DistrictLayout, nav: WalkGrid, origin: Point = [0, 0]) {
   const errors: string[] = [],
     used = new Set<string>();
   let reached: Uint8Array = new Uint8Array(nav.cells.length);
