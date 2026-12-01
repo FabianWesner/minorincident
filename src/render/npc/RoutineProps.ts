@@ -21,6 +21,8 @@ import type { Materials } from '../Materials';
 import { crowdWeaponAssets, crowdWeaponGeometry, isCrowdGun, type CrowdGun } from './crowdWeapons';
 import type { CivilianProp } from '../../sim/npc/types';
 import { staticInstanceAttributes } from '../StaticInstanceAttributes';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
+import { viewProbes } from '../viewProbes';
 
 /** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
 export const cupSocket: [number, number, number] = [0.035, -0.095, -0.07];
@@ -29,10 +31,10 @@ export class RoutineProps extends Group {
   readonly contacts: { entity: number; prop: CivilianProp; hand: Float32Array; geometry: BufferGeometry; matrix: Matrix4 }[] = [];
   /** Authored barrel endpoints in prop-local metres (+Z). */
   readonly guns: { entity: number; geometry: BufferGeometry; matrix: Matrix4 }[] = [];
-  readonly muzzles = new Map<number, Vector3>();
+  readonly muzzles = new EntityCache<Vector3>(() => this.epochs());
   /** World position of a tilted watering can's spout while its holder pours (kept between frames; removed when the pour ends). */
-  readonly spouts = new Map<number, Vector3>();
-  readonly aiming = new Map<number, { until: number; direction: { x: number; y?: number; z: number } }>();
+  readonly spouts = new EntityCache<Vector3>(() => this.epochs());
+  readonly aiming = new EntityCache<{ until: number; direction: { x: number; y?: number; z: number } }>(() => this.epochs());
   private readonly weaponMuzzles = new Map<CrowdGun, Vector3>();
   private readonly meshes = new Map<CivilianProp | 'hmg', InstancedMesh>();
   /** Authored geometry per prop: a grown batch re-derives its placement geometry from it. */
@@ -47,8 +49,10 @@ export class RoutineProps extends Group {
   private readonly point = new Vector3();
   private readonly contactPool: RoutineProps['contacts'] = [];
   private readonly gunPool: (RoutineProps['guns'][number] & { muzzle: Vector3 })[] = [];
-  private readonly probeHands = __QA_HOOKS__ && typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
-  constructor(shading?: Materials) {
+  constructor(
+    shading?: Materials,
+    private readonly epochs: EpochClock = fixedEpoch,
+  ) {
     super();
     this.name = 'morning-props';
     this.material = shading?.shaded(attribute('color', 'vec3')) ?? new MeshLambertNodeMaterial({ vertexColors: true });
@@ -64,7 +68,7 @@ export class RoutineProps extends Group {
     };
     const bar = (length: number, x: number, y: number, z: number, color: string) =>
       part(new CylinderGeometry(0.01, 0.01, length, 8).rotateX(Math.PI / 2), color, x, y, z);
-    // PO 10-15 'The way how the person holds the cup is still wrong': the mug body sits inboard of the right hand (-Z, towards the
+    // The mug body sits inboard of the right hand (-Z, towards the
     // chest) and the handle loop outboard, so the fingers pass through the handle. It was mirrored (body 12.5 cm outboard, loop
     // towards the chest), which forced the chest hold to pull the hand behind the mug: the hand vanished and the handle faced away.
     // A human mug is about 10 cm tall. Keep its loop sized for the existing
@@ -210,7 +214,7 @@ export class RoutineProps extends Group {
       this.muzzles.set(entity, gun.muzzle);
       this.guns.push(gun);
     }
-    if (__QA_HOOKS__ && hand && this.probeHands) {
+    if (hand && viewProbes.routineHands) {
       const contact = (this.contactPool[this.contacts.length] ??= {
         entity,
         prop,

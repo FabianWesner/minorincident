@@ -13,7 +13,7 @@ export class LevelTenBot {
   private readonly walker = new Walker();
   // Ordinary exploration inputs: visit the six placed finds and the escape gaps,
   // taking the field crossings instead of every ninety-degree road bend.
-  // PO 2026-11-19: the machete is the crash-site find on the river-exit leg, so
+  // The machete is the crash-site find on the river-exit leg, so
   // it is the first detour after the start; the barn stop is gone with the barn pickup.
   private readonly route = [
     ...cure.regions[0].route.slice(0, 1),

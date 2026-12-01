@@ -30,6 +30,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { alignSkeleton } from '../../render/characters/skin';
 import { LabCrowd } from './Crowd';
 import { angleDelta, dt, intent, motion, percentile, rootMetrics, steer, type Motion } from './Motion';
+import { createRendererQa } from '../viewQa';
 
 interface Side {
   scene: Scene;
@@ -82,7 +83,7 @@ export async function startMotionLab(params: URLSearchParams): Promise<void> {
   ui.innerHTML =
     '<strong>Minor Incident · Motion lab</strong><div><a href="?motionlab&renderer=webgl&view=close&count=50">Figures</a><a href="?motionlab&renderer=webgl&view=close&count=50&candidate=mesh2motion">Mesh2Motion</a><a href="?motionlab&renderer=webgl&count=50">50 infected</a><a href="?motionlab&renderer=webgl&count=200">200 infected</a><button id="lab-pause">Pause</button></div><div id="lab-labels"><span>Reference · abrupt NPC steering + raw keyboard</span><span>Stage 1 · bounded navigation + rigid pose fades</span></div><div id="lab-status">Loading actual game assets…</div>';
   host.append(ui);
-  const renderer = new Renderer(params);
+  const renderer = new Renderer(undefined, createRendererQa(params));
   (renderer.backend as unknown as { trackTimestamp: boolean }).trackTimestamp = true;
   await renderer.init();
   renderer.setPixelRatio(1);

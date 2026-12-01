@@ -34,7 +34,7 @@ export class GibPool {
   count = 0;
   constructor(geometries?: { limb: BufferGeometry; head: BufferGeometry }) {
     this.ownsGeometry = !geometries;
-    // Q-143/Q-176: lit, faceted clots replace full-bright red boxes that read as confetti.
+    // Lit, faceted clots replace full-bright red boxes that read as confetti.
     const material = new MeshLambertNodeMaterial({ color: '#872b35' });
     this.mesh = new InstancedMesh(geometries?.limb ?? new IcosahedronGeometry(0.16, 0).scale(0.7, 1.35, 0.8), material, this.cap);
     this.heads = new InstancedMesh(geometries?.head ?? new SphereGeometry(0.2, 8, 6), material, this.cap);

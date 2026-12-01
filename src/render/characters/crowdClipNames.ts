@@ -61,7 +61,7 @@ export const civilianClips = [
   'shoot',
 ] as const;
 export const framesPerClip = 24;
-/** r32-alphas: authored Alpha move set (alphaMoveClips.ts), baked only into the humanoid Alpha looks after the shared list,
+/** Authored Alpha move set (alphaMoveClips.ts), baked only into the humanoid Alpha looks after the shared list,
  * so every shared clip keeps its atlas index. */
 export const alphaMoveClips = [
   'alpha-strike',

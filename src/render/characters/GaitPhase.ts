@@ -1,9 +1,11 @@
 import { cadenceStride } from './clips';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /** Integrate distance increments. Dividing lifetime distance by a changing stride
  * makes the pose jump whenever collision response changes speed. */
 export class GaitPhase {
-  private readonly states = new Map<number, { distance: number; phase: number }>();
+  constructor(private readonly epochs: EpochClock = fixedEpoch) {}
+  private readonly states = new EntityCache<{ distance: number; phase: number }>(() => this.epochs());
   sample(id: number, distance: number, clip: string, scale: number, speed: number, cycleRate?: number): number {
     let state = this.states.get(id);
     if (!state) {

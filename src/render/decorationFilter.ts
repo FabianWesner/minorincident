@@ -5,7 +5,7 @@ import type { DistrictLayout } from '../levels/districts/types';
 /** Name of the merged baked daisy mesh in the district GLBs (tools/blender/sslib/l1_dressing.py flower()). */
 export const decorationMeshName = 'daisy';
 
-/** Drops the baked daisies that stand on a surface rejecting decorations (PO 10-13 "Flowers growing on stone").
+/** Drops the baked daisies that stand on a surface rejecting decorations.
  * Every triangle belongs to its nearest layout decoration (a daisy is at most 18 cm wide); triangles of a stray one are removed.
  * `root` must have identity placement (district-local coordinates). Returns the number of removed flowers. */
 export function stripStrayDecorations(root: Object3D, layout: Pick<DistrictLayout, 'surfaces' | 'decorations'>): number {

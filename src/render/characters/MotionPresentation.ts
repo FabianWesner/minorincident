@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import type { Transform } from '../../sim/world/types';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 const up = new Vector3(0, 1, 0);
 /** Crowd figures turn at most this fast on screen (rad/s; the courier's presentation cap is 6). */
 export const crowdTurnRate = 6;
@@ -8,11 +9,16 @@ const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
  * `maxYawRate` (rad/s) limits the displayed turn speed: sim yaw snaps (face the target) become
  * turns the crowd footwork can step through instead of a body that spins over planted feet. */
 export class MotionPresentation {
-  private readonly states = new Map<number, { tick: number; from: Transform; to: Transform; yaw?: number; time?: number; rate?: number }>();
+  private readonly states = new EntityCache<{ tick: number; from: Transform; to: Transform; yaw?: number; time?: number; rate?: number }>(
+    () => this.epochs(),
+  );
   private readonly from = new Quaternion();
   private readonly to = new Quaternion();
   private readonly result = { x: 0, y: 0, z: 0, yaw: 0 };
-  constructor(private readonly maxYawRate = Infinity) {}
+  constructor(
+    private readonly maxYawRate = Infinity,
+    private readonly epochs: EpochClock = fixedEpoch,
+  ) {}
   /** Actual displayed heading rate, including scripted movement that has no sim angular velocity. */
   turnRate(id: number): number {
     return this.states.get(id)?.rate ?? 0;

@@ -268,7 +268,7 @@ export class DistrictView extends Group {
   private readonly doorOpen = new Map<Object3D, { entry: LodBatch; k: number; applied: number; way: ReturnType<typeof doorwayOf> }>();
   /**
    * Buildings with animated street doors (src/data/buildingDoors.ts) swing their leaves open while someone stands in or
-   * walks up to the doorway (PO 2026-10-08: "door stays closed while the person goes out and in") and close behind them.
+   * walks up to the doorway and close behind them.
    * `held` doors (SimWorld.openDoors: a threshold point, e.g. a house the L1 residents come out of) stay open. Each
    * placement swings on its own (several houses share one batch).
    */
@@ -715,7 +715,7 @@ export class DistrictView extends Group {
     for (const child of batch.children) if (child instanceof InstancedMesh) child.count = batch.references.length;
     if (batch.references.length) batch.update();
   }
-  /** PO #15: pushable props follow their sim bodies. Placements are matched by asset and home position once;
+  /** Pushable props follow their sim bodies. Placements are matched by asset and home position once;
    * only batches whose props actually moved are re-partitioned (on the next updateLods). */
   private readonly propLinks = new Map<string, { ref: Object3D; entry: LodBatch } | null>();
   private readonly dirtyEntries = new Set<LodBatch>();
@@ -786,7 +786,7 @@ export class DistrictView extends Group {
     }
     this.destructionView.update(destruction);
   }
-  /** r23-l7l10perf: the first damaged prop used to build its sliced InstancedGroup (a fresh interleaved static-colors
+  /** The first damaged prop used to build its sliced InstancedGroup (a fresh interleaved static-colors
    * layout, 83-100 ms frame at L10's first hit). Extract one resident, unprotected object per asset behind the loading
    * card; the batches stay hidden until damage (revision 0) and later hits reuse the entry. */
   async prewarmDestruction(destruction: Destruction, limit = 1): Promise<void> {
@@ -1022,7 +1022,7 @@ export class DistrictView extends Group {
   }
   private marketDoorK: number | null = null;
   /**
-   * L2 Grove Market doors (kit.market-doors, PO 10-15 "no visible door"): both glazed leaves swing 100 degrees outward when the
+   * L2 Grove Market doors (kit.market-doors): both glazed leaves swing 100 degrees outward when the
    * firefighters force the doors. The target follows the mission state every frame, so the open pose survives the checkpoint,
    * a restore and a reload (the first call jumps to the target instead of animating); changes ease over 0.45 s.
    */

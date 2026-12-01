@@ -1,5 +1,6 @@
 import { clipTexture, type CrowdClip } from '../../assets/crowd';
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /** Freeze the last displayed pose when a clip changes, including interrupted fades.
  * Extra atlas rows keep animation transitions in the existing single crowd draw. */
@@ -19,11 +20,14 @@ export class CrowdPosePalette {
   private readonly previousRotation = new Quaternion();
   private readonly scale = new Vector3();
   private readonly previousScale = new Vector3();
-  private readonly states = new Map<number, { clip: string; frame: number; row: number; weight: number; started: number; seen: number }>();
+  private readonly states = new EntityCache<{ clip: string; frame: number; row: number; weight: number; started: number; seen: number }>(
+    () => this.epochs(),
+  );
   constructor(
     readonly clip: CrowdClip,
     private readonly capacity: number,
     readonly seconds = 0.2,
+    private readonly epochs: EpochClock = fixedEpoch,
   ) {
     this.width = clip.parts.length * 16;
     // one extra row holds the inverse binds; the shader multiplies joint·bind⁻¹ per influence,

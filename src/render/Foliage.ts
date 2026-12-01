@@ -139,7 +139,7 @@ export class Foliage extends Group {
   private readonly batches: Batch[] = [];
   private readonly player = seeThrough.center;
   private readonly target = uniform(new Vector2(-10, -10));
-  /** Arena canopy thinning (r27-visp2): world x, z and radius of a disc whose crowns keep only a sparse share of their leaf cards, so the
+  /** Arena canopy thinning: world x, z and radius of a disc whose crowns keep only a sparse share of their leaf cards, so the
    * fight below stays readable (monkey arena: opaque crowns hid the pack and the survivor group). Radius 0 = off. */
   private readonly thin = uniform(new Vector3(0, 0, 0));
   private readonly playerDepth = seeThrough.depth;

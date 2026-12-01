@@ -520,7 +520,7 @@ export class BicycleView extends Group {
     // Ridden, the sim pins the bike onto the rider after physics: render it at the rider's interpolated transform.
     // The pin runs before the rider's post-physics sync, so `bike.transform` trails her by a tick: interpolate between the
     // rider's own last two ticks (as the courier and the camera do). Lerping previousPlayer -> bike.transform spanned ~0 m,
-    // so bike and rider snapped per tick and juddered whenever frames ran 0/2 ticks (PO: flicker on the bike after a pause).
+    // so bike and rider snapped per tick and juddered whenever frames ran 0/2 ticks (flicker on the bike after a pause).
     const rig = this.rig,
       b = bike.bicycle,
       rider = this.world.entities.get(1)?.transform,

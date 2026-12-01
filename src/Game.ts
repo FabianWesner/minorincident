@@ -40,6 +40,7 @@ import { Quality, type QualitySetting } from './core/Quality';
 import { PerfOverlay } from './debug/performance/PerfOverlay';
 import type { BarricadeBot } from './debug/bot/BarricadeBot';
 import { Driver } from './debug/bot/Driver';
+import { createViewQa } from './debug/viewQa';
 import { AudioService } from './audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
@@ -157,7 +158,7 @@ export class Game {
       memoryGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
     });
     this.clock = new Clock(__QA_HOOKS__ && params.get('test') === '1' ? 20 : 5, SIM_FRAME_BUDGET_MS);
-    this.view = this.services.add(new GameView(this.world, params, this.quality.tier));
+    this.view = this.services.add(new GameView(this.world, this.quality.tier, __QA_HOOKS__ ? createViewQa(params) : null));
     this.view.onMissionChange = () => {
       // Begin/retry is a UI handoff. Its synchronous work is not elapsed play
       // time, and the active ticker will render the changed scene next frame.

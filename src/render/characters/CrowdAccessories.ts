@@ -374,7 +374,7 @@ export class CrowdAccessories extends Group {
       // Authored hair can enlarge the measured head envelope. Fit added hair to the bare brow instead.
       const skullWidth = brow?.width ?? referenceSkull.size.z * scale.z;
       // A broad but shallow skull (L1's spectacled woman/elderly) is not a deep head. Inferring depth from width
-      // enlarged the afro/long-hair shell into a dark blob over the face after infection (Q-229).
+      // enlarged the afro/long-hair shell into a dark blob over the face after infection.
       const skullDepth = brow?.depth ?? referenceSkull.size.x * scale.x;
       if (hair && brow) {
         centre.x = brow.centre.x;
@@ -392,7 +392,7 @@ export class CrowdAccessories extends Group {
         height = Math.max(height, geometry.boundingBox!.clone().applyMatrix4(this.fitTransform).getSize(new Vector3()).y);
       }
       // Keep the afro's volume around the crown, with its hairline fixed at the brow; scaling about the neck
-      // let a tall dark shell overwhelm the narrow spectacled face (Q-229). Long styles retain their tails.
+      // let a tall dark shell overwhelm the narrow spectacled face. Long styles retain their tails.
       const pivotY = afro ? (brow?.y ?? centre.y) : 0;
       this.fitTransform.premultiply(
         new Matrix4()
@@ -421,7 +421,7 @@ export class CrowdAccessories extends Group {
       }
     }
   }
-  /** PO 10-22 #108 "Glasses are on the hat": hats were fitted to the bare skull, so a brim sat below the frames of
+  /** Hats were fitted to the bare skull, so a brim sat below the frames of
    * a spectacled head (civilian-woman-b, elderly) and the temples poked out through the crown. Seat such a hat with
    * its lowest point just above the frames, the way people wear a hat over glasses. Cached per hat/model. */
   private glassesLift(id: string, model: string): number {

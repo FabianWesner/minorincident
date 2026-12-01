@@ -19,7 +19,7 @@ const hash = (n: number): number => {
 };
 
 /**
- * E20 rescue set piece code art (PO 10-08 "there is no emergency"), driven by the L2 sim state: the chains across Grove
+ * E20 rescue set piece code art, driven by the L2 sim state: the chains across Grove
  * Market's glass doors (walls and doors are L2Props'), jerking and spitting sparks while the crew heaves on their halligan
  * bars, dropping to the ground at `l2.doorsOpen`, and a smoke column rising
  * from a side street behind the market from the ride on. Instanced boxes and puffs, unlit colours (read at midday).

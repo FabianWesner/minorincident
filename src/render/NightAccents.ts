@@ -705,7 +705,7 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
         });
     }
   }
-  // Q-254 (batch-39 QA): the finale refuge (bld.cure-service-building beside the dispersal arena) read as a featureless black slab
+  // The finale refuge (bld.cure-service-building beside the dispersal arena) read as a featureless black slab
   // at the edge of the epilogue view. Three warm window lanterns (two low, one high on the near corner) light the facade; render-only.
   for (const p of placements) {
     if (p.assetId !== 'bld.cure-service-building' || Math.hypot(p.position[0] - consoleAt[0], p.position[2] - consoleAt[1]) > 70) continue;

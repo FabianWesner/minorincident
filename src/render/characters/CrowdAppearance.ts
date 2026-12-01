@@ -53,7 +53,7 @@ export function resolveCrowdAppearance(e: EntitySnapshot, ids: readonly string[]
             ? (channels.accessory % ids.length) + 1
             : 0
     : 0;
-  // Q-267: fitted hats on this narrow head become upright cones. Retire these
+  // Fitted hats on this narrow head become upright cones. Retire these
   // combinations; the same hats fit the other heads, and her own hair stays.
   const picked = slot ? ids[slot - 1] : null;
   const retired = model.replace(/\.aftermath$/, '') === 'npc.civilian-woman-b' && accessoryKinds.get(picked ?? '') === 'hat';
@@ -162,7 +162,7 @@ export function crowdAppearanceColor(infected = false) {
     'crowdAppearanceColor',
   );
 }
-/** Trouser tone (xyz) and the painted-skin vertex region (w) share one vertex output (Q-201: crowd pipelines keep
+/** Trouser tone (xyz) and the painted-skin vertex region (w) share one vertex output (crowd pipelines keep
  * <= 14 of the 15/16 portable outputs). Varyings dedupe by name, so every caller reads the same slot. */
 function crowdRegionTrousersSkin() {
   const variant = attribute('_variant', 'vec4'),

@@ -108,6 +108,7 @@ import { mergeCrowdVertices } from './characters/mergeCrowdVertices';
 import { skinnedCrowdMatrix, skinnedWoundNormal } from './characters/skinnedCrowd';
 import { loadSkinnedCrowdBake } from '../assets/civilianBake';
 import type { Node as TslNode } from 'three/webgpu';
+import { EntityCache } from './EntityCache';
 interface Batch {
   asset: string;
   animal: boolean;
@@ -133,8 +134,8 @@ export const hitFlashTicks = 8;
 export const bossHitFlashTicks = 12;
 /** Active infected at which far bodies drop to the flat LOD2 (draw budget). */
 export const denseCrowdLod2 = 100;
-/** r30-ghosts: in such a dense crowd (high tier) the nearest bodies big enough for LOD1 keep it. At 100+ active every body, also the ring
- * around the courier or the APC, used to fall to LOD2: flat, rim-lit, blue "ghosts" (r28-vqa L9/L10). 40 x ~1.7k triangles is within the budget. */
+/** In such a dense crowd (high tier) the nearest bodies big enough for LOD1 keep it. At 100+ active every body, also the ring
+ * around the courier or the APC, used to fall to LOD2: flat, rim-lit, blue "ghosts". 40 x ~1.7k triangles is within the budget. */
 export const denseNearLod1 = 40;
 /** One instanced, skinned GPU batch per archetype. Scene graph size never grows with infected population. */
 /** E19 §5.4: the speed tier must read from the silhouette. Prefer the sim's tier,
@@ -182,16 +183,18 @@ export class CrowdView extends Group {
     return /^L(?:[1-9]|10)$/.test(this.world.scenario ?? '') && !!this.world.missions;
   }
   warmBatch?: (batch: import('three').Object3D) => Promise<void>;
+  /** Restore epoch for the per-id caches below (EntityCache). */
+  private readonly epoch = (): number => this.world.entities.restoreEpoch;
   private readonly modelAliases = new Map<string, string>();
   private readonly pending = new Map<string, Promise<void>>();
   private readonly heroSlots = new Map<string, InstancedMesh>();
-  private readonly visibility = new CrowdVisibility();
+  private readonly visibility = new CrowdVisibility(this.epoch);
   private readonly heroIds = new Set<number>();
   private readonly previousHeroes = new Set<number>();
   private readonly nearest: { id: number; distance: number; role: string }[] = [];
   private readonly nearBodies: { id: number; distance: number }[] = [];
   private readonly nearIds = new Set<number>();
-  private readonly heroBands = new Map<number, boolean>();
+  private readonly heroBands = new EntityCache<boolean>(this.epoch);
   private readonly rolePixels = new Map<string, number>();
   private readonly roleLods = new Map<string, 'lod1' | 'lod2'>();
   private readonly frustum = new Frustum();
@@ -208,16 +211,16 @@ export class CrowdView extends Group {
   >();
   private readonly transform = new Matrix4();
   /** Displayed turn rate cap (rad/s): sim facing snaps become stepped turns. */
-  private readonly presentation = new MotionPresentation(crowdTurnRate);
-  private readonly motion = new MotionPhase();
-  private readonly gait = new GaitPhase();
+  private readonly presentation = new MotionPresentation(crowdTurnRate, this.epoch);
+  private readonly motion = new MotionPhase(this.epoch);
+  private readonly gait = new GaitPhase(this.epoch);
   /** Courier footwork for the infected inside the close pixel band (budgeted per frame; phones solve fewer). */
-  private readonly footwork = new CrowdFootwork(40);
-  private readonly footBands = new Map<number, 'lod1' | 'lod2'>();
-  private readonly moves = new InfectedMoves();
-  private readonly alphaMoves = new AlphaMoves();
+  private readonly footwork = new CrowdFootwork(40, this.epoch);
+  private readonly footBands = new EntityCache<'lod1' | 'lod2'>(this.epoch);
+  private readonly moves = new InfectedMoves(this.epoch);
+  private readonly alphaMoves = new AlphaMoves(this.epoch);
   private readonly silhouette = new Vector3();
-  private readonly animalMoves = new AnimalMoves();
+  private readonly animalMoves = new AnimalMoves(this.epoch);
   /** Corpses persist until a level/checkpoint resets their sim IDs. */
   private get corpseTicks(): number {
     return Infinity;
@@ -235,7 +238,7 @@ export class CrowdView extends Group {
   private readonly figures: EntitySnapshot[] = [];
   private k9Vest?: K9Vest;
   private readonly shadows: InstancedMesh;
-  private readonly feedback = new Map<number, { mask: number; strength: number; at: number }>();
+  private readonly feedback = new EntityCache<{ mask: number; strength: number; at: number }>(this.epoch);
   private readonly caps = new InstancedMesh(new BoxGeometry(0.18, 0.06, 0.18), new MeshBasicNodeMaterial({ color: '#b3121f' }), 1750);
   /** A metal nail beside the planted foot for each currently pinned infected. */
   private readonly nails = new InstancedMesh(new BoxGeometry(0.07, 0.38, 0.07), new MeshBasicNodeMaterial({ color: '#c4c8c5' }), 350);
@@ -544,7 +547,7 @@ export class CrowdView extends Group {
       const key = (variant && this.modelAliases.get(variant)) || this.modelAliases.get(role);
       if (!key) continue;
       needed.add(key);
-      // alphaKey draws a typed Alpha with its own type look (r32-alphas); the Mega keeps its id-chosen sibling.
+      // alphaKey draws a typed Alpha with its own type look; the Mega keeps its id-chosen sibling.
       const look = this.alphaKey(key, e);
       if (this.definitions.has(look)) needed.add(look);
     }
@@ -559,7 +562,7 @@ export class CrowdView extends Group {
       asset = def.asset;
     const cpuKey = `${def.id}|${asset}|${def.decay ?? ''}|${lod}|${this.low ? 'low' : 'high'}`;
     // The retained far surface of an ordinary body is LOD2. The zebra's LOD2 (647 triangles of thin leg and flank strips, hooves
-    // cut loose) read as a pile of striped shards once frozen; its permanent corpse is the 1.7k-triangle LOD1 (r27-visp2).
+    // cut loose) read as a pile of striped shards once frozen; its permanent corpse is the 1.7k-triangle LOD1.
     const corpseLod: CrowdLod = role === 'zebra' ? 'lod1' : 'lod2';
     // Keep the selected CPU data across the async model load. The zoo can
     // evict it from the bounded cache meanwhile; a second lookup then used
@@ -583,7 +586,7 @@ export class CrowdView extends Group {
     const alpha = alphaLookAssets.includes(asset),
       regularAlpha = alphaLooks['inf.alpha'].includes(asset) || alphaLooks['inf.mega-alpha'].includes(asset),
       capacity = role === 'crow' ? 800 : 350;
-    // L8 animal bosses are dark coats too: the full night figure fill turned the gorilla into a flat pale-blue blob (PO 11-10); same Alpha value as the Mega.
+    // L8 animal bosses are dark coats too: the full night figure fill turned the gorilla into a flat pale-blue blob; same Alpha value as the Mega.
     const zooBoss = /^infected\.(lion|lioness|gorilla|elephant|zebra|flamingo|monkey)$/.test(def.id);
     // The retained Alpha corpse is LOD0. Establish its own atlas binding before
     // a far batch prepares pages from that source, regardless of arrival order.
@@ -652,7 +655,7 @@ export class CrowdView extends Group {
         baked.geometry.dispose();
         return;
       }
-      // P1-117: Alphas fall onto their faces (live and frozen share the clip).
+      // Alphas fall onto their faces (live and frozen share the clip).
       repairDeathPoses(baked.clip, baked.geometry, { prone: alpha });
       if (this.world.scenario === 'L8') {
         await loadGate.wait();
@@ -798,7 +801,7 @@ export class CrowdView extends Group {
       probe.animal(model);
     if (!baked.clip.binds || !baked.geometry.hasAttribute('_skin')) throw new Error(`${asset} is missing the v2 skinned crowd contract`);
     this.accessories?.registerSkull(asset, baked.geometry);
-    const poses = new CrowdPosePalette(baked.clip, capacity),
+    const poses = new CrowdPosePalette(baked.clip, capacity, undefined, this.epoch),
       texture = poses.texture;
     const zooSurface =
       this.world.scenario === 'L8' && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
@@ -953,14 +956,14 @@ export class CrowdView extends Group {
               .mul(eyeDisc.select(eyeRadius.smoothstep(1, 0.15).mul(3).add(3), 3))
               .mul(regularAlpha ? 2 : 1)
           : vec3(3, 0.25, 0.22).mul(zooBoss ? 2 : 1);
-      // r32-alphas: Alpha eyes burn twice as bright as an ordinary infected's (night-readable 'this one is tough' cue).
+      // Alpha eyes burn twice as bright as an ordinary infected's (night-readable 'this one is tough' cue).
       // alpha-white: the hit flash brightens the figure's own colours (glow ~ albedo x strength, about x2 on a
       // night-lit body at the 0.45 peak), easing off on pale swatches (bone, teeth) so they do not clip to white.
       // A flat white add (0.45 on every channel, then bloom) turned the dark Alpha into a grey-white mass; any
       // white constant still dominates its near-black albedo.
       // Alphas have authored bruised skin and dark outfits. The ordinary crowd's
       // additive atlas/figure fills washed those swatches pale lavender at night.
-      // r34-l8qa: zoo animal bosses (tan lion/lioness, pink flamingo) read grey-blue at night: lift their own hue as a
+      // Zoo animal bosses (tan lion/lioness, pink flamingo) read grey-blue at night: lift their own hue as a
       // luminance-normalised fill so the coat colour survives the cool key at zoom 1.5.
       // Keep a luminance-normalised coat hue; the material key preserves each species
       // when its night fill and fur response differ.
@@ -979,7 +982,7 @@ export class CrowdView extends Group {
           : infectedAtlas
             ? albedo.mul(regularAlpha ? 0.04 : 0.18).mul(eye.oneMinus())
             : vec3(0);
-      // Flash 0..1 is the ordinary hit pulse; 1..2 marks an L8 arena boss hit (r26-l8hitreact): a plain additive warm-white lift, since the
+      // Flash 0..1 is the ordinary hit pulse; 1..2 marks an L8 arena boss hit: a plain additive warm-white lift, since the
       // base*(1-base) pulse above is nearly invisible on dark animal coats.
       const flashValue = feedbackState.w.mod(2),
         bossFlash = flashValue.sub(1).max(0);
@@ -1011,7 +1014,7 @@ export class CrowdView extends Group {
         ) ?? Object.assign(new MeshLambertNodeMaterial({ vertexColors: false }), { colorNode: charredBase, emissiveNode: glow });
       // E25 night readability: crowd silhouettes take the preset's moonlit rim.
       livingStencil(material);
-      // r32-alphas: Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
+      // Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
       // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
       if (material instanceof PaletteMaterial) {
         const nightHeavy = ['inf.brute', 'inf.butcher', 'inf.bloated', 'inf.screamer', 'inf.armored-football'].includes(asset);
@@ -1161,7 +1164,7 @@ export class CrowdView extends Group {
         (lod === corpseLod || human || alpha || role === 'dog' || role === 'firefighter')
       )
         crowdSurfaceBindings.set(body, surface);
-      // r27-visp2: a frozen zoo-animal corpse keeps the surface of its source LOD (own UV layout and atlas). Every other LOD's
+      // A frozen zoo-animal corpse keeps the surface of its source LOD (own UV layout and atlas). Every other LOD's
       // batch used to rebind the corpse to its own atlas as it loaded (L8: the first zebra seen up close), so settled zebras sampled
       // stripes from the wrong atlas and read as a pile of scrambled triangles. Only the source LOD's batch binds it.
     }
@@ -1197,7 +1200,7 @@ export class CrowdView extends Group {
     // synchronously during play. Waiting for this batch also guarantees the
     // intact corpse geometry exists before the loading draw.
     if (lod === 'lod2' || (alpha && lod === 'lod0')) {
-      // vqa-fix-3 (Q-124): the Mega falls face down like the Alpha. Its side fall read as a red lump at the game camera; prone,
+      // The Mega falls face down like the Alpha. Its side fall read as a red lump at the game camera; prone,
       // the splayed legs, arms and spine ridge read as a fallen giant.
       const deaths: (typeof infectedClips)[number][] = alpha ? ['death-back'] : role === 'crawler' ? ['death-side'] : [...corpsePoses];
       const source = this.corpseGeometry.get(key) ?? mesh.geometry.userData.inlineBody ?? mesh.geometry,
@@ -1215,7 +1218,7 @@ export class CrowdView extends Group {
     // A streamed actor's static corpse pages are siblings of its living batch.
     // Warm them after preparation; warming only `mesh` leaves the first settled
     // body to compile its corpse_* palette graph during gameplay.
-    // r22-perfqual: L8's first dead animal/Alpha linked its corpse_* graph mid-fight (a 130-230 ms frame at the first kill).
+    // L8's first dead animal/Alpha linked its corpse_* graph mid-fight (a 130-230 ms frame at the first kill).
     if (this.world.scenario === 'L10' || this.world.scenario === 'L7' || this.world.scenario === 'L8') {
       for (const page of corpsePages) {
         if (this.disposed) return;
@@ -1227,8 +1230,8 @@ export class CrowdView extends Group {
     const key = this.modelAliases.get(id);
     return key && this.definitions.has(key) ? key : undefined;
   }
-  /** PO #23: an Alpha drawn with its default model takes one of the sibling looks (same rig and size). An explicit model override keeps its asset.
-   * r32-alphas (PO 2026-11-10 "This type of Zombie again, which is ultra hard to kill"): a humanoid Alpha always wears its type's look
+  /** An Alpha drawn with its default model takes one of the sibling looks (same rig and size). An explicit model override keeps its asset.
+   * A humanoid Alpha always wears its type's look
    * (alphaTypes[type].look; untyped Alphas are Brutes), never an id-chosen sibling, so the slim suit (the Leaper) cannot land on a Brute. */
   private alphaKey(
     key: string,
@@ -1583,7 +1586,7 @@ export class CrowdView extends Group {
           : e.archetype === 'infected.crawler'
             ? 'death-side'
             : corpsePose(e.id);
-      // Q-292 sweep: a moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
+      // A moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
       const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
       const movingClip =
         motion.speed > 2
@@ -1648,7 +1651,7 @@ export class CrowdView extends Group {
       if (specialAttack?.move === 'zebra.kick') clip = 'zebra-rear-kick';
       if (specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'active') clip = 'zebra-stampede';
       if (specialAttack?.move === 'flamingo.dive' && specialAttack.stage === 'active') clip = 'run';
-      // r32-animalmoves: species poses (lift/flight phase) are sampled once per figure and drive a few clip choices.
+      // Species poses (lift/flight phase) are sampled once per figure and drive a few clip choices.
       const species = !e.corpse ? animalSpecies(e) : undefined;
       const animalPose = species
         ? this.animalMoves.sample(
@@ -1674,7 +1677,7 @@ export class CrowdView extends Group {
         if ((specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'telegraph') || (!specialAttack && motion.speed > 4.5))
           clip = 'zebra-stampede';
       }
-      // r32-alphas: each humanoid Alpha type plays its own authored telegraph/strike/recovery, and the ordinary strike stays
+      // Each humanoid Alpha type plays its own authored telegraph/strike/recovery, and the ordinary strike stays
       // visible after the sim's strike tick (shipped atlases older than the move set keep the shared clips).
       const alphaMove =
         !heavy && !e.infectionRise && batch.poses.clip.frames >= alphaCrowdClips.length * framesPerClip
@@ -1772,7 +1775,7 @@ export class CrowdView extends Group {
           : 0;
       let x = presented.x + (resting.x - e.transform.x) * settle,
         z = presented.z + (resting.z - e.transform.z) * settle;
-      // r32: a clinging monkey hangs on the courier's flank (render-only pull from its contact spot onto her body).
+      // A clinging monkey hangs on the courier's flank (render-only pull from its contact spot onto her body).
       const clingTo =
         species === 'monkey' && animalPose?.airborne && !specialAttack
           ? this.world.entities.get(e.infected?.heardTargetId || 1)
@@ -1841,18 +1844,18 @@ export class CrowdView extends Group {
           z,
         );
         if (e.infected?.arenaBoss?.arena === 'monkey' && e.infected.arenaBoss.slot === 6) this.transform.scale(this.arenaScale);
-        // r32-alphas: type silhouette (Brute biggest, Thrower lanky, Screamer thin, Armoured bulky); presentation only.
+        // Type silhouette (Brute biggest, Thrower lanky, Screamer thin, Armoured bulky); presentation only.
         const alphaShape =
           e.infected?.alphaType && !e.infected.pursuit && b.state !== 'dead' ? alphaSilhouette[e.infected.alphaType] : undefined;
         if (alphaShape) this.transform.scale(this.silhouette.set(alphaShape[0], alphaShape[1], alphaShape[0]));
-        // r26-l8hitreact: cosmetic squash on every boss hit (<= 0.15 s), matrix only; sim pose, attacks and stagger are untouched.
+        // Cosmetic squash on every boss hit (<= 0.15 s), matrix only; sim pose, attacks and stagger are untouched.
         if (e.infected?.arenaBoss && feedback && feedback.strength > 1) {
           const k = Math.max(0, 1 - (this.world.tick - feedback.at) / 9);
           if (k > 0) this.transform.scale(this.flinchScale.set(1 + 0.05 * k, 1 - 0.06 * k, 1 + 0.05 * k));
         }
         if (e.squashed) this.transform.scale(this.flinchScale.set(1.16, 0.08, 1.16));
         if (b.state === 'dead') this.deadFeet.set(e.id, { id: e.id, x, y: this.transform.elements[13], z });
-        // r32: flying flamingos and leaping animals cast a contact shadow on the ground under them (reads height top-down).
+        // Flying flamingos and leaping animals cast a contact shadow on the ground under them (reads height top-down).
         if (animalLift > 0.3 && this.shadows.count < 350) {
           const g = this.world.districts?.groundHeight(x, z) ?? 0;
           this.shadowMatrix.makeTranslation(x, g + 0.02, z);
@@ -1883,7 +1886,7 @@ export class CrowdView extends Group {
                 frame,
               }
             : undefined;
-          // vqa-fix-7 (P1-117): permanent corpses keep their body; only a gameplay leg loss (the crawler) stays on it, transient
+          // Permanent corpses keep their body; only a gameplay leg loss (the crawler) stays on it, transient
           // blast/gunshot dismemberment lives in the gib VFX. The Mega keeps its complete creature silhouette (fix72-c, L10-12).
           const mask = this.goreEnabled && b.legLost && !isMega(e) ? 4 : 0;
           const hidden = crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
@@ -2072,7 +2075,7 @@ export class CrowdView extends Group {
           (feedback?.mask ?? 0) | (b.legLost ? 4 : 0),
         );
         const figure = batch.probe.figures.at(-1);
-        if (__QA_HOOKS__ && batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.zooAnimal)
+        if (batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.zooAnimal)
           figure.appearance = renderedCrowdLook(
             e.id,
             this.definitions.get(key)!.asset,
@@ -2159,7 +2162,7 @@ export class CrowdView extends Group {
     }
   }
   /** Scene Lab probe: frozen corpses as drawn (feet position). */
-  private readonly deadFeet = new Map<number, { id: number; x: number; y: number; z: number }>();
+  private readonly deadFeet = new EntityCache<{ id: number; x: number; y: number; z: number }>(this.epoch);
   drawnCorpses(): { id: number; x: number; y: number; z: number }[] {
     const frozen = this.staticCorpses.drawn(),
       ids = new Set(frozen.map(c => c.id));

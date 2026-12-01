@@ -10,10 +10,10 @@ import {
   type Scene,
 } from 'three/webgpu';
 
-import { worldAssets } from '../assets/worldDefinitions';
 import { installTextureRanges } from './TextureRanges';
 import { installDepthStencilSampling } from './characters/figureStencil';
 import { PaletteMaterial } from './PaletteMaterial';
+import type { RendererQa } from './ViewQa';
 
 // r186's module-level MaterialNode property cache keeps the last material in
 // each reference node, even after that material and its render objects retire.
@@ -61,7 +61,7 @@ export function installPaletteVariantCache(objects: RenderObjects): void {
     // Mask/id passes replace the material: preserve their original instancing
     // rather than applying a static shader key to captured buffer nodes.
     if (object.userData.staticInstanceAttributes) object.isInstancedMesh = !staticAttributes;
-    // PO #100: a lamp promotion changes Three's mutable LightsNode and retires
+    // A lamp promotion changes Three's mutable LightsNode and retires
     // its warmed render objects. Keep each prewarmed L10 source in its own
     // existing pass cache, including background and non-palette materials.
     const shadowVariant = (scene as Scene).userData.shadowVariant;
@@ -233,8 +233,6 @@ export class Renderer extends WebGPURenderer {
   /** Opt-in submitted geometry breakdown, including actual shadow passes (not estimates). */
   profile: Record<string, { drawCalls: number; triangles: number }> | null = null;
   profileAssets: Record<string, { drawCalls: number; triangles: number }> | null = null;
-  private readonly categories = new WeakMap<Object3D, string>();
-  private readonly assets = new WeakMap<Object3D, string>();
   override async init(): Promise<this> {
     await super.init();
     installTextureRanges(this.backend);
@@ -250,47 +248,7 @@ export class Renderer extends WebGPURenderer {
     const asynchronous = nodes.getForRenderAsync;
     nodes.getForRenderAsync = object =>
       this.foregroundCompile ? Promise.resolve(nodes.getForRender(object)) : asynchronous.call(nodes, object);
-    if (!__QA_HOOKS__ || !this.profile) return this;
-    const backend = this.backend as unknown as { draw(object: { object: Object3D; camera: Camera }, info: Renderer['info']): void };
-    const draw = backend.draw.bind(backend);
-    backend.draw = (renderObject, info) => {
-      const calls = info.render.drawCalls,
-        triangles = info.render.triangles;
-      draw(renderObject, info);
-      let category = this.categories.get(renderObject.object);
-      if (!category) {
-        category = 'other';
-        for (let node: Object3D | null = renderObject.object; node; node = node.parent) {
-          if (node.name === 'infected-crowd' || node.name === 'civilian-crowd') {
-            category = 'crowd';
-            break;
-          }
-          if (node.name.startsWith('inst:')) {
-            const id = node.name.slice(5);
-            this.assets.set(renderObject.object, id);
-            category = worldAssets[id]?.category === 'building' ? 'buildings' : 'props';
-            break;
-          }
-        }
-        // Uncategorised draws are attributed to their top-level scene group (debug profile only).
-        if (category === 'other') {
-          let top: Object3D = renderObject.object;
-          while (top.parent && top.parent.parent) top = top.parent;
-          this.assets.set(renderObject.object, `other/${top.name || top.type}/${renderObject.object.name || renderObject.object.type}`);
-        }
-        this.categories.set(renderObject.object, category);
-      }
-      if (renderObject.camera !== this.profileCamera) category = 'shadows';
-      const total = (this.profile![category] ??= { drawCalls: 0, triangles: 0 });
-      total.drawCalls += info.render.drawCalls - calls;
-      total.triangles += info.render.triangles - triangles;
-      const asset = this.assets.get(renderObject.object);
-      if (asset) {
-        const total = (this.profileAssets![`${category === 'shadows' ? 'shadow' : 'view'}:${asset}`] ??= { drawCalls: 0, triangles: 0 });
-        total.drawCalls += info.render.drawCalls - calls;
-        total.triangles += info.render.triangles - triangles;
-      }
-    };
+    this.qa?.afterInit(this);
     return this;
   }
   /** Discover cold pipelines in their actual nested passes, linking them in
@@ -333,30 +291,33 @@ export class Renderer extends WebGPURenderer {
       // post passes must execute again, including the scene/depth source.
     }
   }
-  private profileCamera: Camera | null = null;
+  /** The camera of the profiled frame (other cameras count as shadow passes). */
+  profileCamera: Camera | null = null;
   beginProfile(camera: Camera): void {
-    if (__QA_HOOKS__ && this.profile) {
+    if (this.profile) {
       this.profile = {};
       this.profileAssets = {};
       this.profileCamera = camera;
     }
   }
-  constructor(params: URLSearchParams, canvas?: HTMLCanvasElement) {
+  constructor(
+    canvas?: HTMLCanvasElement,
+    private readonly qa: RendererQa | null = null,
+  ) {
     super({
       antialias: true,
       stencil: true,
-      forceWebGL: __QA_HOOKS__ && params.get('renderer') === 'webgl',
+      forceWebGL: !!qa?.forceWebGL,
       ...(canvas ? { canvas } : {}),
     });
-    if (__QA_HOOKS__ && params.get('test') === '1' && params.has('tone'))
-      this.toneMapping = params.get('tone') === 'agx' ? AgXToneMapping : ACESFilmicToneMapping;
-    if (__QA_HOOKS__ && params.has('profile')) {
+    if (qa?.toneMapping) this.toneMapping = qa.toneMapping === 'agx' ? AgXToneMapping : ACESFilmicToneMapping;
+    if (qa?.profile) {
       this.profile = {};
       this.profileAssets = {};
     }
     // Game owns recovery and pauses before another draw can reach the lost backend.
     // WebGPU has no 'contextlost' DOM event: three only sets _isDeviceLost and skips every later render, so the
-    // view froze while the sim, HUD and radar kept running (Q-197, L4 on PROD). Forward the loss to the canvas
+    // view froze while the sim, HUD and radar kept running. Forward the loss to the canvas
     // as an event Game recovers from (a new device on the same canvas), like WebGL's webglcontextlost.
     this.onDeviceLost = info => {
       if (info.api === 'WebGL') return;
@@ -383,26 +344,7 @@ export class Renderer extends WebGPURenderer {
     // Its module cache then keys bindings by the persistent renderer and pins old levels.
     this.debug.onNodeBuilderCreated = (builder, object) => {
       this.nodeBuilds++;
-      if (__QA_HOOKS__ && params.has('loadProfile')) {
-        const draw = object as {
-          material: { name: string; type: string; id: number };
-          object: { name: string; type: string; id: number; parent?: { name: string }; userData: Record<string, unknown> };
-        };
-        // loadProfile=2 separates the builds of one material by material instance, render context and object, which
-        // tells per-object (InstancedMesh uuid) and per-context rebuilds from genuinely different graphs.
-        const detail =
-          params.get('loadProfile') === '2'
-            ? `:m${draw.material.id}:c${(object as { context: { id: number } }).context.id}:o${draw.object.id}`
-            : '';
-        let scope: string | undefined;
-        for (let node = draw.object as unknown as import('three').Object3D | null; node && !scope; node = node.parent) {
-          scope = node.userData.nodeBuildScope as string | undefined;
-          if (!scope && (node.userData.assetId as string | undefined)?.startsWith('veh.')) scope = 'vehicle';
-        }
-        const name = draw.material.name || draw.material.type;
-        const key = `${scope && !/^(character|action-held|vehicle):/.test(name) ? `${scope}:` : ''}${name}:${draw.object.userData.staticInstanceAttributes ? 'static' : draw.object.name || draw.object.parent?.name || draw.object.type}${detail}`;
-        this.nodeBuildMaterials[key] = (this.nodeBuildMaterials[key] ?? 0) + 1;
-      }
+      this.qa?.onNodeBuild(this, object);
       const context = (object as { context: object }).context;
       const internal = builder as unknown as { _getBindGroup(name: string, bindings: unknown[]): unknown };
       const getBindGroup = internal._getBindGroup;

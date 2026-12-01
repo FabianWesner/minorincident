@@ -87,7 +87,7 @@ export class KeyframeAnimator {
   /** Bind pose of every rig/chain node, the fail-safe for a non-finite mixer result. */
   private readonly restPose: { node: Object3D; position: Vector3; rotation: Quaternion }[] = [];
   private static warnedNonFinite = false;
-  /** r39-l10nan: one non-finite sample (a NaN clip track) was kept by the sampled-pose restore and the foot contacts, so the
+  /** One non-finite sample (a NaN clip track) was kept by the sampled-pose restore and the foot contacts, so the
    * courier stayed invisible and her muzzle NaN for the rest of the level. Fall back to the bind pose for that frame. */
   private guardFinitePose(): void {
     let sum = 0;
@@ -233,7 +233,7 @@ export class KeyframeAnimator {
       if (this.rideChangedAt >= 0 && time - this.rideChangedAt < 0.4 && !strike && pose.animation !== 'die' && pose.animation !== 'hurt')
         name = this.riding ? 'mount' : 'dismount';
     }
-    // PO #2/#4 (puppet walk, flicker): locomotion is a speed blend-space (idle / walk / run weighted by a
+    // Locomotion is a speed blend-space (idle / walk / run weighted by a
     // smoothed ground speed, all on one stride-matched phase), never discrete clip restarts; start/stop/turn
     // pops are gone. Other actions fade over it.
     if (pose.scriptedClip) name = pose.scriptedClip;

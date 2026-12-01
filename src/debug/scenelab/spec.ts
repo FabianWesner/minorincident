@@ -206,7 +206,7 @@ export interface ActorSpec {
   look?: Look;
   /** Infected archetype (src/data/infected.ts), default infected.runner. */
   archetype?: string;
-  /** QA audit only (r31-zombie-audit): allow an archetype whose role asset is a retired rigid figure, because L4-L6 still spawn them. */
+  /** QA audit only: allow an archetype whose role asset is a retired rigid figure, because L4-L6 still spawn them. */
   allowRigid?: boolean;
   /** Explicit Alpha identity for move/counter QA; omitted legacy scenes retain the shared move fixture. */
   alphaType?: import('../../data/alphaTypes').AlphaType;
@@ -390,7 +390,7 @@ export interface Expectations {
   seeThroughNeverCut?: string[];
   /** Minimum frames the solid-occluder hole was open, so a cutaway fixture cannot pass without exercising it. */
   seeThroughOpenFramesMin?: number;
-  /** PO 10-14: changed production surface pixels outside the subject disc and any explicit lens-placement mask. Measured before bloom/DOF so compositor spread cannot masquerade as a geometry cut. Use 0. */
+  /** Changed production surface pixels outside the subject disc and any explicit lens-placement mask. Measured before bloom/DOF so compositor spread cannot masquerade as a geometry cut. Use 0. */
   seeThroughCutPixelsMax?: number;
   /** Exact placement IDs allowed to clear the enclosing lens when cover=1.
    * A separate same-frame reference masks their foreground pixels; every cut

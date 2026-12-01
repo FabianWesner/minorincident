@@ -37,10 +37,9 @@ export class ObjectiveMarker extends Group {
     this.arrow.position.y = 2;
     this.add(this.ring, this.arrow);
   }
-  // G-08 (PO): no ring or ground cue moves with the player and nothing steers the route; only fixed destination markers.
-  // The L3 corridor steer ('l3-route') only guides the HUD arrow; the world ring stays at the army checkpoint (PO 10-31:
-  // "Checkpoint should not move with me").
-  // L5 search spots are unmarked (Q-302, found by sound); this marker draws the single current objective.
+  // G-08: no ring or ground cue moves with the player and nothing steers the route; only fixed destination markers.
+  // The L3 corridor steer ('l3-route') only guides the HUD arrow; the world ring stays at the army checkpoint.
+  // L5 search spots are unmarked (found by sound); this marker draws the single current objective.
   update(_storyShot?: boolean, zoomScale = 1): void {
     const mission = this.world.missions,
       reached = !!mission?.state.l3?.crossedAt,

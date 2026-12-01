@@ -96,7 +96,7 @@ export class PawContacts {
         }
       });
       // Jointed legs (amb.dog/inf.dog: shoulder/hip -> fore-arm/shin -> paw) hang from a shoulder or hip joint: moving the leg
-      // joint itself detaches the whole limb from the body (PO 10-19 "detached leg of dog"), so their pin is a swing about it.
+      // joint itself detaches the whole limb from the body, so their pin is a swing about it.
       // Live pets and continuous crowd skins can bend the knee; rigid crowd legs retain their original positional pin.
       let knee: Object3D | null = null;
       if (root === template || continuous)

@@ -26,8 +26,10 @@ import type { EntitySnapshot } from '../sim/world/types';
 import type { SimWorld } from '../sim/world/SimWorld';
 import { pickBodies } from './characters/PickBodies';
 import { staticInstanceAttributes } from './StaticInstanceAttributes';
+import { EntityCache } from './EntityCache';
+import { viewProbes } from './viewProbes';
 
-/** PO #26: all five L5 followers keep a full bar; larger groups keep a compact health pip for every follower. */
+/** All five L5 followers keep a full bar; larger groups keep a compact health pip for every follower. */
 export const followerBarsAlwaysMax = 5;
 export const followerBarCap = Infinity;
 /** Shielded riot infected and Alphas always keep their bar; the L10 Mega does after cure installation. */
@@ -47,7 +49,7 @@ export const isFollower = (e: EntitySnapshot) =>
 export function barEligible(e: EntitySnapshot, player: { x: number; z: number }, bar: boolean, megaEnabled = true): boolean {
   if (e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1 || e.escort?.order === 'follow')
     return isFollower(e);
-  // r32 (PO "This guy is not doing anything"): the old elephant's bar appears when his finale fight engages, never while he waits in his enclosure.
+  // The old elephant's bar appears when his finale fight engages, never while he waits in his enclosure.
   if (e.infected?.arenaBoss?.arena === 'elephant' && !e.infected.arenaBoss.engaged) return false;
   return (
     bar &&
@@ -153,14 +155,13 @@ export class HealthBars extends Group {
     gap: number;
     anchor: number[];
   }[] = [];
-  /** Keyed by id; `owner` (archetype) resets a chip whose id a checkpoint restore handed to another infected. */
-  private readonly chips = new Map<number, { last: number; from: number; at: number; owner: string }>();
+  /** Owner key: archetype, so a reused id with another infected starts a fresh chip. */
+  private readonly chips = new EntityCache<{ last: number; from: number; at: number }>(() => this.world.entities.restoreEpoch);
   private readonly stopHit: () => void;
   private readonly megaWeakSpot = new Mesh(
     new SphereGeometry(0.42, 12, 8),
     new MeshBasicNodeMaterial({ color: 0xff5a2a, toneMapped: false, fog: false, depthTest: false, transparent: true, opacity: 0.9 }),
   );
-  private readonly probing = __QA_HOOKS__ && typeof location !== 'undefined' && new URLSearchParams(location.search).has('test');
   constructor(
     private readonly world: SimWorld,
     private readonly courierBounds?: (out: Box3) => boolean,
@@ -174,14 +175,16 @@ export class HealthBars extends Group {
       if (!e?.infected || !(e.infected.arenaBoss || e.infected.special === 'armor' || e.combat?.shield) || e.health.max <= 0) return;
       const current = healthFraction(e.health.current, e.health.max),
         previous = healthFraction(e.health.current + event.amount, e.health.max);
-      const held = this.chips.get(e.id),
-        chip = held?.owner === e.archetype ? held : undefined;
-      this.chips.set(e.id, {
-        last: current,
-        from: chip && world.tick - chip.at < bossChipHoldTicks + bossChipFadeTicks ? Math.max(chip.from, previous) : previous,
-        at: world.tick,
-        owner: e.archetype,
-      });
+      const chip = this.chips.get(e.id, e.archetype);
+      this.chips.set(
+        e.id,
+        {
+          last: current,
+          from: chip && world.tick - chip.at < bossChipHoldTicks + bossChipFadeTicks ? Math.max(chip.from, previous) : previous,
+          at: world.tick,
+        },
+        e.archetype,
+      );
     });
     this.megaWeakSpot.visible = false;
     this.megaWeakSpot.renderOrder = 95;
@@ -240,7 +243,7 @@ export class HealthBars extends Group {
       this.megaWeakSpot.scale.setScalar(0.9 + 0.15 * Math.sin(this.world.tick / 6));
     }
     this.tint(cityNight ? nightHealthBarGains.outline : 1, cityNight ? nightHealthBarGains.fill : 1);
-    if (__QA_HOOKS__) this.probes.length = 0;
+    this.probes.length = 0;
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.count = 0;
     if (
       this.world.l7Departure?.cinematic ||
@@ -251,7 +254,7 @@ export class HealthBars extends Group {
       return;
     const player = this.world.entities.get(1);
     if (!player) return;
-    // PO 2026-11-09: "show a health bar for 'my' police officers" — the L3 squad uses the follower bars.
+    // "show a health bar for 'my' police officers" — the L3 squad uses the follower bars.
     const squad = new Set(this.world.missions?.state.l3?.squadIds ?? []);
     const ally = (e: EntitySnapshot) =>
       isFollower(e) || (squad.has(e.id) && e.health.current > 0 && !e.hidden && !e.corpse && !e.infection);
@@ -374,17 +377,14 @@ export class HealthBars extends Group {
       // Small hits on armored and shielded infected can move the red fill by
       // less than a pixel. Show the same damage chip used for arena bosses.
       if ((e.infected?.arenaBoss || e.infected?.special === 'armor' || e.combat?.shield) && !follower) {
-        const held = this.chips.get(e.id),
-          chip =
-            held?.owner === e.archetype && held.at <= this.world.tick
-              ? held
-              : { last: fraction, from: fraction, at: -Infinity, owner: e.archetype };
+        const held = this.chips.get(e.id, e.archetype),
+          chip = held && held.at <= this.world.tick ? held : { last: fraction, from: fraction, at: -Infinity };
         if (fraction < chip.last - 1e-6) {
           chip.from = this.world.tick - chip.at < bossChipHoldTicks + bossChipFadeTicks ? Math.max(chip.from, chip.last) : chip.last;
           chip.at = this.world.tick;
         }
         chip.last = fraction;
-        this.chips.set(e.id, chip);
+        this.chips.set(e.id, chip, e.archetype);
         chipPx = bossChip(
           chip.from,
           fraction,
@@ -417,7 +417,7 @@ export class HealthBars extends Group {
         this.enemyMeshes[3].setMatrixAt(index, this.barMatrix);
         this.enemyMeshes[3].count++;
       }
-      if (__QA_HOOKS__ && this.probing)
+      if (viewProbes.healthBars)
         this.probes.push({
           id: e.id,
           fraction,
