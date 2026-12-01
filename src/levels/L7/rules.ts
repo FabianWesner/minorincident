@@ -12,6 +12,8 @@ export const level7Rules = levelRules({
     groupNature: false,
     rejectedMomentumStep: 'departure',
     routeFollowers: 'companion-and-followers',
+    // The evacuee column joins the connected street route as soon as a member falls out of the 18 m group range.
+    flowBeyondM: 18,
   },
   companion: { clearRestingSpot: true },
   // Packs answer reports only within 35 m and otherwise hold their authored road lanes.

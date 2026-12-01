@@ -104,8 +104,8 @@ export interface LevelRules {
     /** Armed escort followers fight only inside the shared escort combat state (a distant target alone never takes over
      *  their movement) and stop fleeing once it ends. Bound to the loaded mission. */
     readonly escortCombat: boolean;
-    /** Followers keep a swept detour leg round a corpse until reached (recomputing an arc every tick orbits the body). */
-    readonly corpseDetour: boolean;
+    /** A routed follower whose goal is farther than this (m) takes the courier's reverse flow field first. */
+    readonly flowBeyondM: number;
   };
   /** Allies following the courier as a squad (`followers.routeFollowers: 'companion-and-squad'`). */
   readonly squad: {
@@ -376,7 +376,7 @@ export const defaultLevelRules: LevelRules = {
     briskSkipsSway: false,
     routeFollowers: 'none',
     escortCombat: false,
-    corpseDetour: false,
+    flowBeyondM: 30,
   },
   squad: { catchUpCapMs: null, aimsWhileFollowing: false },
   companion: {

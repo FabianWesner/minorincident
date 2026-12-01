@@ -19,7 +19,6 @@ export const level5Rules = levelRules({
     swayM: 0.18,
     briskSkipsSway: true,
     routeFollowers: 'companion',
-    corpseDetour: true,
     escortCombat: true,
   },
   companion: { contactYield: true, yieldTicks: 30 },

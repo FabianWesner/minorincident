@@ -2,6 +2,7 @@ import { dHypot } from '../../core/deterministicMath';
 import type { NavGrid } from '../ai/NavGrid';
 import { companionYieldTicks, yieldsTo } from '../locomotion/AgentMotion';
 import { avoidFieldFire } from '../npc/avoidFieldFire';
+import { corpseDetour } from '../steering/corpseDetour';
 import type { Point } from '../npc/types';
 import type { WalkPolicy } from '../npc/walk';
 import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
@@ -11,7 +12,7 @@ import type { EntitySnapshot } from '../world/types';
 
 /**
  * Follower goal selection: the one place a follower's walk target, stop distance and pace for this tick are decided
- * from the slot or point its owner asked for. Contact yield (the companion steps off a held body's route), squad
+ * from the slot or point its owner asked for. The corpse approach, contact yield (the companion steps off a held body's route), squad
  * catch-up headroom, the resting reaction delay, walking sway, field-fire detours and the route policy (corner routing,
  * far flow field) are applied here; `Followers.move` then walks the result.
  */
@@ -32,6 +33,11 @@ export function followerGoal(
   stop: number,
   nav: NavGrid,
 ): FollowerGoal | null {
+  const leg = corpseApproach(world, e, target);
+  if (leg !== target) {
+    target = leg;
+    stop = 0;
+  }
   const c = e.companion;
   if (world.rules.companion.contactYield && c && c.state !== 'hide') {
     contactYield(world, e, nav);
@@ -81,6 +87,17 @@ export function followerGoal(
   return { x: target.x, z: target.z, stop, speed };
 }
 
+/** A large corpse is a physical body outside the route grid: a survivor follower keeps a swept detour leg round it
+ * until the leg is reached (recomputing an arc every tick orbits the body). */
+function corpseApproach(world: SimWorld, e: EntitySnapshot, target: Point): Point {
+  const s = e.civilian?.survivor;
+  if (s?.mode !== 'follow') return target;
+  while (s.corpseRoute?.length && dHypot(e.transform.x - s.corpseRoute[0].x, e.transform.z - s.corpseRoute[0].z) < 0.15)
+    s.corpseRoute.shift();
+  if (!s.corpseRoute?.length) s.corpseRoute = corpseDetour(world, e, target);
+  return s.corpseRoute?.[0] ?? target;
+}
+
 /** How follower `e` routes to `goal`: corner routing for the bodies the level routes, the courier's reverse flow field
  * for far routed followers (and a separated companion in a breach catch-up), the full body clearance round posts. */
 export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Point, nav: NavGrid): WalkPolicy {
@@ -94,7 +111,7 @@ export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Point, n
   // lookouts route on their own.
   const distance = dHypot(goal.x - e.transform.x, goal.z - e.transform.z);
   const breachCatchup = !!e.companion && !!world.hooks.companion?.flowCatchup?.(world) && distance > 6;
-  const flow = routed && !e.companion?.arenaWait && (distance > 30 || breachCatchup);
+  const flow = routed && !e.companion?.arenaWait && (distance > world.rules.followers.flowBeyondM || breachCatchup);
   // Reserve the full body around posts when the actual goal has that room (a goal beside a bench needs the narrow approach).
   const wide = footprint + 0.4;
   const routeRadius = e.companion && !routed && nav.clear(goal.x, goal.z, wide, true) ? wide : undefined;

@@ -9,7 +9,6 @@ import { policeAllies } from '../../data/allyRoster';
 import { level7Rules } from './rules';
 import { infectedHumanBite } from '../../data/infected';
 import { requireClearPoint, snapToClear } from '../../sim/missions/kit/placement';
-import { corpseDetour } from '../../sim/steering/corpseDetour';
 import { formationSlot, leaderHeading } from '../../sim/followers/formations';
 import { NavGrid } from '../../sim/ai/NavGrid';
 import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
@@ -17,7 +16,6 @@ import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
-import { steerRoute } from '../../sim/steering/steer';
 
 export interface L7EncounterState {
   started: boolean;
@@ -39,9 +37,6 @@ export class LevelSevenEncounters {
   private launcherId = 0;
   private prepared = false;
   private readonly seen = new Set<string>();
-  private readonly waypoint = { x: 0, z: 0 };
-  private readonly approaches = new Map<number, { x: number; z: number; at: number; around?: Point[] }>();
-  private readonly pocketRoutes = new Map<number, { revision: number; points: Point[] }>();
   private readonly spawnRoute: number[] = [];
   private corpseRoutes?: { source: NavGrid; revision: number; bodies: string; nav: NavGrid };
   private routeTick = -1;
@@ -590,7 +585,6 @@ export class LevelSevenEncounters {
       w.spatial.set(e.id, e.transform.x, e.transform.z);
       return true;
     }
-    if (this.walkPocketRoute(e)) return true;
     const d = distance(e.transform, p.transform),
       slot = s.slot,
       v = p.survivor!.velocity;
@@ -600,66 +594,10 @@ export class LevelSevenEncounters {
     // Keep followers on their individual slots when the leader turns. Falling
     // back to the leader position sends the whole formation to one crowded point.
     const target = nav.clear(goal.x, goal.z, 0.35) ? goal : snapToClear(w, goal, 0.35);
-    if (distance(e.transform, target) > 0.6) {
-      // Reuse the crowd's connected route across the city. Until that field
-      // reaches a follower, short searches fit the shared A* scratch budget.
-      let destination = target;
-      // Straight-line proximity can hide a long street detour. Start the
-      // connected route at the same range that makes the group wait; nearby
-      // followers otherwise keep replacing an unfinished shared A* search.
-      if (d > l7FollowerRangeM) {
-        const cell = nav.nearestCell(e.transform.x, e.transform.z, 0.35);
-        let next = nav.flowNext(cell);
-        if (next >= 0 && next !== cell) {
-          // A straight eight-metre goal can land inside a building and snap
-          // back to this same wall forever. Follow the connected crowd route.
-          for (let i = 0; i < 7; i++) next = nav.flowNext(next);
-          this.waypoint.x = nav.x(next);
-          this.waypoint.z = nav.z(next);
-          c.panic!.target = null;
-          destination = this.waypoint;
-        } else {
-          if (!c.panic!.target || distance(e.transform, c.panic!.target) <= 0.6) {
-            if ((w.tick + e.id) % 30 !== 0) return true;
-            const length = distance(e.transform, target);
-            const local = {
-              x: e.transform.x + ((target.x - e.transform.x) * 8) / length,
-              z: e.transform.z + ((target.z - e.transform.z) * 8) / length,
-            };
-            const budget = 400;
-            if (!steerRoute(nav, e.transform, local, c, 0.35, this.waypoint, budget)) {
-              this.escapePocket(e);
-              return true;
-            }
-            const cell = nav.nearestCell(local.x, local.z, 0.35);
-            c.panic!.target = { x: nav.x(cell), z: nav.z(cell) };
-          }
-          destination = c.panic!.target;
-        }
-      } else c.panic!.target = null;
-      let approach = this.approaches.get(e.id);
-      if (!approach) {
-        approach = { x: e.transform.x, z: e.transform.z, at: w.tick };
-        this.approaches.set(e.id, approach);
-      }
-      if (distance(e.transform, approach) > 0.05) {
-        approach.x = e.transform.x;
-        approach.z = e.transform.z;
-        approach.at = w.tick;
-      }
-      if (approach.around && distance(e.transform, approach.around[0]) < 0.15) approach.around.shift();
-      if (!approach.around?.length) delete approach.around;
-      // The pre-boarding corridor wait has no recovery timer. Use the bus
-      // approach's swept corpse detour here too, so a dead Alpha cannot hold
-      // the whole group at the corridor objective indefinitely.
-      if (!approach.around && w.tick - approach.at >= 30 && (w.tick + e.id) % 15 === 0) approach.around = corpseDetour(w, e, destination);
-      if (approach.around) destination = approach.around[0];
-      // Injury remains visible in the carried story state; it must not turn
-      // one evacuee into a straggler the player has to babysit.
-      // Every slot has the same catch-up speed through street corners.
-      const budget = d > l7FollowerRangeM ? 400 : 1600;
-      w.followers.move(e, destination, this.followerSpeedMs(), c, 0, budget, nav);
-    }
+    // Far followers take the courier's reverse flow field first and nearby ones a full bounded search; the corpse
+    // approach and the walk-out are the follower controller's (Followers.move).
+    if (distance(e.transform, target) > 0.6)
+      w.followers.move(e, target, this.followerSpeedMs(), c, 0, d > l7FollowerRangeM ? 400 : 1600, nav);
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
   }
@@ -820,107 +758,6 @@ export class LevelSevenEncounters {
           : leaderHeading(player.yaw);
     return formationSlot(player, heading, slot, false);
   }
-  /** Rounded physical bodies can be separated into a gap the conservative
-   * crowd bake closes. Find a short real walk back to the connected flow,
-   * retaining every collider and the follower's complete capsule footprint. */
-  private escapePocket(e: EntitySnapshot): void {
-    const w = this.world,
-      nav = w.infected!.nav,
-      radius = actorRadius(e) + 0.01,
-      origin = e.transform;
-    const grid = new NavGrid({ width: 12, depth: 12 }, [], 0, { x: origin.x, z: origin.z }, null, 0.1);
-    const bodies = [...w.entities.iterate()].filter(
-      body => !body.hidden && solidLargeCorpse(body) && Math.abs(body.transform.y - origin.y) < 1.2,
-    );
-    for (let cell = 0; cell < grid.blocked.length; cell++) {
-      const x = grid.x(cell),
-        z = grid.z(cell),
-        y = w.districts!.groundHeight(x, z) + 0.7;
-      grid.blocked[cell] = Number(
-        !nav.contains(x, z, radius) ||
-          Math.abs(y - origin.y) > 0.45 ||
-          !w.solids.clear({ x, y, z }, radius, e.id, false) ||
-          bodies.some(body => dHypot(x - body.transform.x, z - body.transform.z) < radius + actorRadius(body)),
-      );
-    }
-    const from = grid.nearestCell(origin.x, origin.z),
-      reached = grid.reachableFrom(from);
-    let best = -1,
-      score = Infinity;
-    for (let cell = 0; cell < reached.length; cell++) {
-      if (!reached[cell]) continue;
-      const x = grid.x(cell),
-        z = grid.z(cell),
-        global = nav.cell(x, z);
-      if (global < 0 || nav.blocked[global] || nav.distance[global] < 0) continue;
-      const rank = dHypot(x - origin.x, z - origin.z) + nav.distance[global] * 0.001;
-      if (rank < score) {
-        score = rank;
-        best = cell;
-      }
-    }
-    const path: number[] = [];
-    if (best < 0 || !grid.path(from, best, path, Infinity)) return;
-    path.unshift(from);
-    this.pocketRoutes.set(e.id, { revision: nav.revision, points: path.map(cell => ({ x: grid.x(cell), z: grid.z(cell) })) });
-    e.civilian!.path.length = 0;
-    e.civilian!.goal = -1;
-    e.civilian!.panic!.target = null;
-    this.walkPocketRoute(e);
-  }
-  private walkPocketRoute(e: EntitySnapshot): boolean {
-    const route = this.pocketRoutes.get(e.id);
-    if (!route) return false;
-    const w = this.world;
-    if (route.revision !== w.infected!.nav.revision) {
-      this.pocketRoutes.delete(e.id);
-      return false;
-    }
-    while (route.points.length && distance(e.transform, route.points[0]) < 0.00001) route.points.shift();
-    if (!route.points.length) {
-      this.pocketRoutes.delete(e.id);
-      this.approaches.delete(e.id);
-      return false;
-    }
-    const target = route.points[0],
-      dx = target.x - e.transform.x,
-      dz = target.z - e.transform.z,
-      length = dHypot(dx, dz);
-    const direction = { x: dx / length, z: dz / length };
-    const wanted = Math.min(length, this.followerSpeedMs() / 60),
-      radius = actorRadius(e);
-    // Static sweeps use square-expanded boxes. Sample the rounded physical
-    // footprint with 1 cm extra clearance at <=1 cm intervals: every point
-    // between samples is therefore clear for the complete original radius.
-    let step = 0;
-    const samples = Math.ceil(wanted / 0.01);
-    for (let i = 1; i <= samples; i++) {
-      const next = (wanted * i) / samples;
-      const point = { x: e.transform.x + direction.x * next, z: e.transform.z + direction.z * next, y: e.transform.y };
-      if (!w.solids.clear(point, radius + 0.01, e.id)) {
-        // An actor already touching a flat face can first leave that face
-        // through the ordinary conservative sweep before gaining the margin.
-        step = Math.max(step, w.solids.sweep(e, direction, wanted));
-        break;
-      }
-      step = next;
-    }
-    // Contact can invalidate a fine-grid escape leg after it was planned.
-    // Release a blocked route so ordinary navigation can replan.
-    if (step <= 1e-6) {
-      this.pocketRoutes.delete(e.id);
-      return false;
-    }
-    // This is continuous, swept locomotion, including the tight rounded
-    // corners that the square-margin route grid cannot represent.
-    w.solids.wrote(e, 'l7.pocket-walk');
-    delete e.locomotion;
-    e.transform.x += direction.x * step;
-    e.transform.z += direction.z * step;
-    e.transform.yaw = -dAtan2(dz, dx);
-    w.spatial.set(e.id, e.transform.x, e.transform.z);
-    return true;
-  }
   snapshot() {
     return {
       state: structuredClone(this.state),
@@ -935,8 +772,6 @@ export class LevelSevenEncounters {
     const record = saved as ReturnType<LevelSevenEncounters['snapshot']>;
     this.state = structuredClone(record.state);
     this.prepared = record.prepared;
-    this.approaches.clear();
-    this.pocketRoutes.clear();
     this.corpseRoutes = undefined;
     this.routeNav = undefined;
     this.routeTick = -1;
