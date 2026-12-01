@@ -1,4 +1,4 @@
-/** Short black fade while the sim moves a stranded group back onto the route (TrapRescue.fading), and the L5 cellar exit dip (slower fade in). Presentation only. */
+/** Short black fade while the sim moves a stranded group back onto the route (TrapRescue.fading), and the cellar exit dip (slower fade in). Presentation only. */
 export class RescueFade {
   private readonly root = document.createElement('div');
   private on = false;

@@ -1,11 +1,11 @@
 import type { DistrictLayout } from './districts/types';
 
 /** PO #17b: Kessler's refuge is at Harbor Street's far west end, beyond the eastern street escape.
- * Swap two existing frontage shells, including their authored solids. L4 and its L5 twin share the same entrance.
+ * Swap two existing frontage shells, including their authored solids. The level and its twin share the same entrance.
  * The sealed underground room remains on its existing island.
  */
 export function moveFairhavenCellar(layout: DistrictLayout): void {
-  // The authored layout also holds the sealed east backyards (x 85..135), so its document bounds are a stepped polygon. L4/L5 play on the
+  // The authored layout also holds the sealed east backyards (x 85..135), so its document bounds are a stepped polygon. Both levels play on the
   // original rectangle: navigation, the infected ground and the perimeter are exactly what they were; the backyards are scenery beyond its fence.
   layout.bounds = [
     [-85, -65],

@@ -978,7 +978,7 @@ export class AudioService implements Lifecycle {
       this.loop('heartbeat', 'stinger.low-hp', { gain: 0.3 });
     } else this.stopLoop('heartbeat');
   }
-  /** L1 v2 sound arc: calm beds fade (-12 dB in 3 s) after the blast, chaos layer follows the infected count. */
+  /** Sound arc: calm beds fade (-12 dB in 3 s) after the blast, chaos layer follows the infected count. */
   private updateArc(listener: SoundPosition, t: number): void {
     const arc = this.arc!,
       zone = zoneAt(this.graph.map, listener);

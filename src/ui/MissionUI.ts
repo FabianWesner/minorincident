@@ -164,7 +164,7 @@ export class MissionUI {
       playing = state.phase === 'playing';
     const cinematic = state.cinematic ? mission.def.cinematics[state.cinematic.id] : null;
     this.root.classList.toggle('is-cinematic', !!cinematic);
-    // L4's short tactical cuts keep the full battlefield visible.
+    // Short tactical cuts keep the full battlefield visible.
     this.root.classList.toggle('is-full-frame', !!cinematic && levelViewConfig(mission.def.id).fullFrameCinematics);
     setHidden(this.subtitle, !cinematic && (!state.subtitle || !playing));
     this.text(this.subtitle, cinematic?.caption ?? (state.subtitle ? captionText(this.world, state.subtitle.id, state.subtitle.text) : ''));
@@ -260,7 +260,7 @@ export class MissionUI {
         let dx = this.point.x * cx,
           dy = -this.point.y * cy;
         // Beyond the far plane is still in front of the camera. Reversing it
-        // like a behind-camera target sent long-range L7 guidance into HUD panels.
+        // like a behind-camera target sent long-range guidance into HUD panels.
         if (behind) {
           dx = -dx;
           dy = -dy;

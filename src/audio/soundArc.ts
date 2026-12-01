@@ -1,5 +1,5 @@
 /**
- * A level sound arc: pure logic on audio time that a level supplies through its views registry (L1: L1ArcDirector).
+ * A level sound arc: pure logic on audio time that a level supplies through its views registry (L1ArcDirector).
  * AudioService maps its frames onto buses and loops; AudioEventMapper feeds it the story events.
  */
 export interface ArcPlay {

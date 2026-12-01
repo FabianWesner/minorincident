@@ -9,18 +9,18 @@ interface Deck {
   retire: number;
   file: string;
 }
-/** Level-specific recordings replace a state's shared score (`score-<file>`). PO 11-10: the shared rock `score-combat` plays only in L1
- * (L2-L9 keep their tension recording through combat, see playedState); aftermath stays shared; each level L1-L9 has its own calm and tension recording. L1 calm is the coffee-shop jazz. */
+/** Level-specific recordings replace a state's shared score (`score-<file>`). PO 11-10: the shared rock `score-combat` plays only
+ * aftermath stays shared; each level has its own calm and tension recording. */
 export const levelStreams: Record<string, Partial<Record<MusicState, string>>> = Object.fromEntries(
   Array.from({ length: 9 }, (_, i) => `L${i + 1}`).map(level => [level, { calm: `calm-${level}`, tension: `tension-${level}` }]),
 );
-/** L10 uses the licensed Zombie Hoodoo recording (already imported for L5 tension) as its sparse ambient bed. */
+/** A level uses the licensed Zombie Hoodoo recording (already imported for a tension recording) as its sparse ambient bed. */
 levelStreams.L10 = { calm: 'calm-L10', tension: 'tension-L10', combat: 'combat-L10' };
-/** The shared rock recording plays through combat only where a level names it (L1). */
+/** The shared rock recording plays through combat only where a level names it. */
 levelStreams.L1 = { ...levelStreams.L1, combat: 'combat' };
-/** Recordings a level's finale plays instead (L10: the L7 tension recording through combat and aftermath). */
+/** Recordings a level's finale plays instead (the tension recording through combat and aftermath). */
 const finaleStreams: Record<string, Partial<Record<MusicState, string>>> = { L10: { combat: 'tension-L7', aftermath: 'tension-L7' } };
-/** Levels with their own streamed score (L1-L9 and the L10 finale). Single source for AudioService's level gate. */
+/** Levels with their own streamed score. Single source for AudioService's level gate. */
 export const scoredLevels: ReadonlySet<string> = new Set(Object.keys(levelStreams));
 /** Score file stem (without `score-` and extension) a level plays in a state. */
 export const scoreFile = (level: string, state: MusicState, finale = false): string =>
@@ -80,8 +80,8 @@ export class StreamedMusic {
     this.decks.set(state, deck);
     return deck;
   }
-  /** PO 2026-11-10: "rock music when Zombies are fighting … only in L1; on all other levels we just keep the regular music playing."
-   * L2-L9 stay on their tension recording through combat (no switch); L10 keeps its own combat recording. */
+  /** PO 2026-11-10: "rock music when Zombies are fighting … only in some levels; on all other levels we just keep the regular music playing."
+   * Stay on their tension recording through combat (no switch); the finale keeps its own combat recording. */
   private playedState(state: MusicState): MusicState {
     return state === 'combat' && !levelStreams[this.level]?.combat ? 'tension' : state;
   }
