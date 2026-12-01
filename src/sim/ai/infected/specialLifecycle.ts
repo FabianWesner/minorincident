@@ -5,7 +5,7 @@
  */
 import { megaAlpha } from '../../../data/megaAlpha';
 import { resetResponse } from '../../locomotion/MotionResponse';
-import { infectedSpecialRecoveryTicks } from '../../../data/infected';
+import { infectedSpecialMoves, infectedSpecialRecoveryTicks, infectedTraits } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedSpecialAttack } from '../types';
 import type { InfectedSystem } from './InfectedSystem';
@@ -24,7 +24,7 @@ export function finishSpecial(sys: SpecialLifecycleContext, sourceId: number): b
     a = b?.specialAttack;
   if (!e || !b || !a || a.stage !== 'active') return false;
   sys.props.settleSpecial(a);
-  if (a.move === 'lion.pounce' || a.move === 'alpha.pounce')
+  if (infectedSpecialMoves[a.move].travel?.style === 'leap')
     e.transform.y = (sys.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
   if (e.locomotion) resetResponse(e.locomotion);
   a.stage = 'recovery';
@@ -53,7 +53,7 @@ export function cancelSpecial(sys: SpecialLifecycleContext, sourceId: number): v
   if (b.pursuit || a.stage === 'active') (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
   releaseMegaGrab(sys, a);
   sys.props.settleSpecial(a);
-  if (a.move === 'lion.pounce' || a.move === 'alpha.pounce')
+  if (infectedSpecialMoves[a.move].travel?.style === 'leap')
     e.transform.y = (sys.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
   b.specialRecoveryUntil = Math.max(
     b.specialRecoveryUntil ?? 0,
@@ -87,12 +87,7 @@ export function releasePin(sys: SpecialLifecycleContext, source: EntitySnapshot)
       b.specialAttack.recoveryUntil = recoveryUntil;
     }
   }
-  if (
-    (source.archetype !== 'infected.lion' && source.archetype !== 'infected.lioness' && b.alphaType !== 'leaper') ||
-    until <= sys.world.tick ||
-    !target
-  )
-    return;
+  if ((infectedTraits(source.archetype)?.special !== 'pin' && b.alphaType !== 'leaper') || until <= sys.world.tick || !target) return;
   if (target.civilian?.knockedUntil === until) target.civilian.knockedUntil = sys.world.tick;
   if (target.escort?.knockedUntil === until) target.escort.knockedUntil = sys.world.tick;
   if (target.survivor?.knockdown?.until === until) delete target.survivor.knockdown;

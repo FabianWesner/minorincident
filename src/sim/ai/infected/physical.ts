@@ -4,6 +4,7 @@
  * Context (`PhysicalContext`): world; plus what bodies.ts, routing.ts, specialLifecycle.ts need.
  */
 import { megaAlpha } from '../../../data/megaAlpha';
+import { infectedSpecialMoves, type InfectedAreaStrike, type InfectedTravel } from '../../../data/infected';
 import { storyProtected } from '../../npc/storyProtection';
 import { infectedContactDistance } from '../CharacterSeparation';
 import { combatHeightReachable } from '../../combat/height';
@@ -26,37 +27,18 @@ const scratchDirection = { x: 0, z: 0 };
 const scratchOrigin = { x: 0, z: 0 };
 
 type SpecialAttack = NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>;
-/** Which physical move is resolving (the mega alpha's charge/pounce use its own tuning). */
-type PhysicalKind = {
-  mega: boolean;
-  pounce: boolean;
-  bash: boolean;
-  pound: boolean;
-  elephant: boolean;
-  swipe: boolean;
-  kick: boolean;
-  zebra: boolean;
-};
 
-/** Fixed, locked physical moves use combat hits, E26 blockers and the existing human hurt state. */
+/** Fixed, locked physical moves (InfectedSpecialMoveDef flank/strike/travel) use combat hits, E26 blockers and the existing human hurt state. */
 export function resolvePhysical(sys: PhysicalContext, e: EntitySnapshot): void {
-  const a = e.infected!.specialAttack!;
-  const k: PhysicalKind = {
-    mega: !!e.infected!.pursuit,
-    pounce: a.move === 'lion.pounce' || a.move === 'alpha.pounce',
-    bash: a.move === 'alpha.shield-bash',
-    pound: a.move === 'gorilla.pound',
-    elephant: a.move === 'elephant.charge',
-    swipe: a.move === 'elephant.swipe',
-    kick: a.move === 'zebra.kick',
-    zebra: a.move === 'zebra.stampede',
-  };
+  const a = e.infected!.specialAttack!,
+    spec = infectedSpecialMoves[a.move];
+  const mega = !!e.infected!.pursuit;
   const direction = scratchDirection;
   direction.x = a.area.dx;
   direction.z = a.area.dz;
-  if (a.move === 'lion.flank') return resolveFlank(sys, e, a);
-  if (a.move === 'alpha.ground-slam' || k.bash || k.pound || k.swipe || k.kick) return resolveAreaStrike(sys, e, a, k);
-  resolveTravel(sys, e, a, k);
+  if (spec.flank) return resolveFlank(sys, e, a);
+  if (spec.strike) return resolveAreaStrike(sys, e, a, spec.strike, mega);
+  resolveTravel(sys, e, a, spec.travel!, mega);
 }
 
 /** A lion flank runs to its side destination and ends there (or after two seconds). */
@@ -74,10 +56,10 @@ function resolveFlank(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack)
   sys.world.spatial.set(e.id, p.x, p.z);
 }
 
-/** Slams, bashes, pounds, swipes and kicks hit every visible human in their area (cone for swipe/kick/bash) once. */
-function resolveAreaStrike(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, k: PhysicalKind): void {
+/** Slams, bashes, pounds, swipes and kicks hit every visible human in their area (or cone) once. */
+function resolveAreaStrike(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, strike: InfectedAreaStrike, mega: boolean): void {
   const q = sys.world.combat!.query;
-  const radius = k.kick ? 2 : k.swipe ? 3 : k.pound ? 5 : k.bash ? 2.5 : 4;
+  const radius = strike.radius;
   scratchQuery.x = a.area.x;
   scratchQuery.z = a.area.z;
   scratchQuery.r = radius + 1e-8;
@@ -92,67 +74,54 @@ function resolveAreaStrike(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAt
       !physicalPropVisible(sys, a.area, target.transform)
     )
       continue;
-    if (k.swipe || k.kick || k.bash) {
+    if (strike.coneCos !== undefined) {
       const dx = target.transform.x - a.area.x,
         dz = target.transform.z - a.area.z;
-      if (dx * a.area.dx + dz * a.area.dz < dHypot(dx, dz) * (k.kick ? Math.SQRT1_2 : 0.5) - 1e-8) continue;
+      if (dx * a.area.dx + dz * a.area.dz < dHypot(dx, dz) * strike.coneCos - 1e-8) continue;
     }
-    physicalHit(sys, e, target, k.mega ? megaAlpha.moves['alpha.ground-slam'].damage : k.kick ? 20 : k.pound ? 30 : k.bash ? 18 : 25);
+    physicalHit(sys, e, target, mega ? megaAlpha.moves['alpha.ground-slam'].damage : strike.damage);
   }
   finishSpecial(sys, e.id);
 }
 
 /** Charges, pounces and stampedes travel one step per tick along the locked direction, hitting what they meet. */
-function resolveTravel(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, k: PhysicalKind): void {
+function resolveTravel(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, t: InfectedTravel, mega: boolean): void {
   const p = e.transform,
-    direction = scratchDirection;
-  const hitRadius = k.mega
-    ? megaAlpha.moves['alpha.charge'].radius
-    : k.pounce
-      ? infectedContactDistance(e.combat!.radius)
-      : k.elephant
-        ? 1.75
-        : k.zebra
-          ? 0.75
-          : 1;
+    direction = scratchDirection,
+    leap = t.style === 'leap';
+  const hitRadius = mega ? megaAlpha.moves['alpha.charge'].radius : (t.hitRadius ?? infectedContactDistance(e.combat!.radius));
   const travelled = (p.x - a.area.x) * a.area.dx + (p.z - a.area.z) * a.area.dz;
-  const range = travelRange(a, k);
-  const step = Math.min(
-    (k.mega ? megaAlpha.moves['alpha.charge'].speed : k.pounce || k.zebra ? 10 : k.elephant ? 8 : 9) / 60,
-    Math.max(0, range - travelled),
-  );
+  const range = travelRange(a, t, mega);
+  const step = Math.min((mega ? megaAlpha.moves['alpha.charge'].speed : t.speed) / 60, Math.max(0, range - travelled));
   let distance = physicalClearDistance(sys, e, direction, step);
-  if (k.pounce && !k.mega) distance = pounceContactDistance(sys, e, a, hitRadius, distance);
-  if (!k.pounce && !k.zebra) distance = breakBlockers(sys, e, a, k.elephant, hitRadius, step, distance);
-  if (k.elephant) elephantVehicles(sys, e, direction, distance);
-  hitAlongPath(sys, e, a, k, distance, hitRadius);
+  if (leap && !mega) distance = pounceContactDistance(sys, e, a, hitRadius, distance);
+  if (t.breakBase !== undefined) distance = breakBlockers(sys, e, a, t, hitRadius, step, distance);
+  if (t.pushesVehicles) elephantVehicles(sys, e, direction, distance);
+  hitAlongPath(sys, e, a, t, mega, distance, hitRadius);
   const hitWall = distance < step;
-  distance = Math.min(distance, sweepTravel(sys, e, k, distance));
+  distance = Math.min(distance, sweepTravel(sys, e, t, distance));
   p.x += a.area.dx * Math.max(0, distance - (distance < step ? 0.001 : 0));
   p.z += a.area.dz * Math.max(0, distance - (distance < step ? 0.001 : 0));
   p.y =
     (sys.world.districts?.supportBelow(p.x, p.z, p.y - 0.7) ?? 0) +
     0.7 +
-    (k.pounce && range > 0 ? dSin(Math.PI * Math.min(1, (travelled + distance) / range)) * 0.65 : 0);
+    (leap && range > 0 ? dSin(Math.PI * Math.min(1, (travelled + distance) / range)) * 0.65 : 0);
   p.yaw = -dAtan2(a.area.dz, a.area.dx);
   sys.world.spatial.set(e.id, p.x, p.z);
-  if (k.pounce && a.hitIds.includes(a.target.id)) return pinPounceTarget(sys, e, a);
-  if (distance < step || travelled + step >= range - 1e-8) endTravel(sys, e, a, k, hitWall);
+  if (leap && a.hitIds.includes(a.target.id)) return pinPounceTarget(sys, e, a);
+  if (distance < step || travelled + step >= range - 1e-8) endTravel(sys, e, a, t, mega, hitWall);
 }
 
-/** How far a travelling move goes in total (metres). */
-function travelRange(a: SpecialAttack, k: PhysicalKind): number {
-  return k.mega && k.pounce
+/** How far a travelling move goes in total (metres); a leap never goes past its target. */
+function travelRange(a: SpecialAttack, t: InfectedTravel, mega: boolean): number {
+  const leap = t.style === 'leap';
+  return mega && leap
     ? Math.min(megaAlpha.moves['alpha.pounce'].range, dHypot(a.target.x - a.area.x, a.target.z - a.area.z))
-    : k.mega
+    : mega
       ? Math.min(megaAlpha.moves['alpha.charge'].range, megaAlpha.moves['alpha.charge'].speed)
-      : k.pounce
-        ? Math.min(a.move === 'alpha.pounce' ? 12 : 8, dHypot(a.target.x - a.area.x, a.target.z - a.area.z))
-        : k.elephant
-          ? 16
-          : k.zebra
-            ? 15
-            : 12;
+      : leap
+        ? Math.min(t.range, dHypot(a.target.x - a.area.x, a.target.z - a.area.z))
+        : t.range;
 }
 
 /** A regular pounce stops on contact with its reachable target. */
@@ -173,13 +142,13 @@ function pounceContactDistance(sys: PhysicalContext, e: EntitySnapshot, a: Speci
 
 /**
  * Break only the nearest contacted E26 blocker. Re-query immediately after its ordinary hit event clears nav.
- * An elephant reaches blockers with its hit radius, other charges with their body radius.
+ * `breakWithHitRadius` reaches blockers with the hit radius, other charges with their body radius.
  */
 function breakBlockers(
   sys: PhysicalContext,
   e: EntitySnapshot,
   a: SpecialAttack,
-  elephant: boolean,
+  t: InfectedTravel,
   hitRadius: number,
   step: number,
   distance: number,
@@ -189,11 +158,13 @@ function breakBlockers(
     direction = scratchDirection;
   for (let tries = 0; distance < step && tries < 8; tries++) {
     let wall = q.dynamicWalls.find(
-      w => w.entityId !== undefined && q.wallDistance(w, p, direction, step, elephant ? hitRadius : e.combat!.radius) <= distance + 1e-8,
+      w =>
+        w.entityId !== undefined &&
+        q.wallDistance(w, p, direction, step, t.breakWithHitRadius ? hitRadius : e.combat!.radius) <= distance + 1e-8,
     );
     if (!wall)
       for (const propWall of sys.world.props?.navWalls.values() ?? [])
-        if (q.wallDistance(propWall, p, direction, step, elephant ? hitRadius : e.combat!.radius) <= distance + 1e-8) {
+        if (q.wallDistance(propWall, p, direction, step, t.breakWithHitRadius ? hitRadius : e.combat!.radius) <= distance + 1e-8) {
           wall = propWall;
           break;
         }
@@ -206,7 +177,7 @@ function breakBlockers(
       actionId: a.move,
       origin: p,
       direction,
-      base: elephant ? 400 : 300,
+      base: t.breakBase!,
       multiplier: 1,
       type: 'melee',
       knockback: 0,
@@ -223,7 +194,8 @@ function hitAlongPath(
   sys: PhysicalContext,
   e: EntitySnapshot,
   a: SpecialAttack,
-  k: PhysicalKind,
+  t: InfectedTravel,
+  mega: boolean,
   distance: number,
   hitRadius: number,
 ): void {
@@ -238,7 +210,8 @@ function hitAlongPath(
   scratchOrigin.z = z;
   for (const id of scratchNeighbors) {
     const target = sys.world.entities.get(id);
-    if (k.zebra || !target || !physicalHuman(sys, target) || (k.pounce && (k.mega || target.id !== a.target.id))) continue;
+    if (t.style === 'stampede' || !target || !physicalHuman(sys, target) || (t.style === 'leap' && (mega || target.id !== a.target.id)))
+      continue;
     const dx = target.transform.x - x,
       dz = target.transform.z - z;
     const along = Math.max(0, Math.min(distance, dx * a.area.dx + dz * a.area.dz));
@@ -247,28 +220,28 @@ function hitAlongPath(
       q.visible(scratchOrigin, target.transform) &&
       physicalPropVisible(sys, scratchOrigin, target.transform)
     )
-      physicalHit(sys, e, target, k.mega ? megaAlpha.moves['alpha.charge'].damage : k.zebra ? 25 : k.elephant ? 40 : 30);
+      physicalHit(sys, e, target, mega ? megaAlpha.moves['alpha.charge'].damage : t.damage);
   }
 }
 
 /** Solid sweep for this tick's step; a stampede hits the humans it brushes past. */
-function sweepTravel(sys: PhysicalContext, e: EntitySnapshot, k: PhysicalKind, distance: number): number {
+function sweepTravel(sys: PhysicalContext, e: EntitySnapshot, t: InfectedTravel, distance: number): number {
   const q = sys.world.combat!.query;
   return sys.world.solids.sweep(
     e,
     scratchDirection,
     distance,
     e.combat!.radius,
-    k.zebra ? 'side' : !k.pounce,
+    t.style === 'stampede' ? 'side' : t.style !== 'leap',
     true,
-    k.zebra
+    t.style === 'stampede'
       ? target => {
           if (
             physicalHuman(sys, target) &&
             q.visible(scratchOrigin, target.transform) &&
             physicalPropVisible(sys, scratchOrigin, target.transform)
           )
-            physicalHit(sys, e, target, 25);
+            physicalHit(sys, e, target, t.damage);
         }
       : undefined,
   );
@@ -288,12 +261,12 @@ function pinPounceTarget(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAtta
 }
 
 /** The move ran out or hit a wall: mega leaps land, a charge into a wall stuns the charger. */
-function endTravel(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, k: PhysicalKind, hitWall: boolean): void {
-  if (k.mega && k.pounce) resolveMegaLeapImpact(sys, e);
-  if (hitWall && a.move === 'alpha.charge') {
-    a.obstructionUntil = sys.world.tick + (k.mega ? 120 : 90);
+function endTravel(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, t: InfectedTravel, mega: boolean, hitWall: boolean): void {
+  if (mega && t.style === 'leap') resolveMegaLeapImpact(sys, e);
+  if (hitWall && t.wallStunTicks !== undefined) {
+    a.obstructionUntil = sys.world.tick + (mega ? 120 : t.wallStunTicks);
     e.combat!.staggerUntil = Math.max(e.combat!.staggerUntil, a.obstructionUntil);
-    if (k.mega && worldFlag(sys.world, 'bossVulnerable')) e.infected!.megaWeakTicks = 120;
+    if (mega && worldFlag(sys.world, 'bossVulnerable')) e.infected!.megaWeakTicks = 120;
   }
   finishSpecial(sys, e.id);
 }
@@ -322,7 +295,7 @@ export function resolveFlockDive(sys: PhysicalContext, e: EntitySnapshot): void 
     age = sys.world.tick - a.activeTick;
   const leader = sys.world.entities.get(a.leaderId ?? e.id),
     leaderAttack = leader?.infected?.specialAttack;
-  if (!leader || leader.health.current <= 0 || !leaderAttack || leaderAttack.move !== 'flamingo.dive') {
+  if (!leader || leader.health.current <= 0 || !leaderAttack || leaderAttack.move !== a.move) {
     cancelSpecial(sys, e.id);
     e.transform.y = 0.7;
     return;
@@ -413,13 +386,10 @@ export function elephantVehicles(sys: PhysicalContext, e: EntitySnapshot, direct
 }
 export function physicalClearDistance(sys: PhysicalContext, e: EntitySnapshot, direction: { x: number; z: number }, step: number): number {
   const q = sys.world.combat!.query;
+  const move = e.infected?.specialAttack?.move;
   const radius = e.infected?.pursuit
     ? megaAlpha.specialClearance
-    : e.infected?.specialAttack?.move === 'elephant.charge'
-      ? 1.75
-      : e.infected?.specialAttack?.move === 'zebra.stampede'
-        ? 0.75
-        : e.combat!.radius;
+    : ((move && infectedSpecialMoves[move].travel?.clearRadius) ?? e.combat!.radius);
   let distance = q.clearDistance(e.transform, direction, step, undefined, radius);
   for (const wall of sys.world.props?.navWalls.values() ?? [])
     distance = Math.min(distance, q.wallDistance(wall, e.transform, direction, step, radius));
@@ -525,7 +495,8 @@ export function physicalHuman(sys: PhysicalContext, target: EntitySnapshot): boo
 export function physicalHit(sys: PhysicalContext, source: EntitySnapshot, target: EntitySnapshot, base: number): void {
   if (!combatHeightReachable(source, target)) return;
   if (!specialHit(sys, source.id, target.id)) return;
-  const a = source.infected!.specialAttack!;
+  const a = source.infected!.specialAttack!,
+    reaction = infectedSpecialMoves[a.move].hit;
   const dx = target.transform.x - source.transform.x,
     dz = target.transform.z - source.transform.z,
     length = dHypot(dx, dz);
@@ -539,26 +510,9 @@ export function physicalHit(sys: PhysicalContext, source: EntitySnapshot, target
     base,
     multiplier: 1,
     type: 'melee',
-    knockback: a.move === 'elephant.swipe' || a.move === 'zebra.kick' || a.move === 'alpha.shield-bash' ? 3 : 0,
-    stagger: a.move === 'zebra.kick' || a.move === 'flamingo.dive' || a.move === 'alpha.shield-bash' ? 0.6 : 0,
-    knockdownTicks:
-      a.move === 'alpha.shield-bash'
-        ? 0
-        : a.move === 'alpha.pounce'
-          ? 90
-          : a.move === 'zebra.kick' || a.move === 'flamingo.dive'
-            ? 0
-            : a.move === 'zebra.stampede'
-              ? 60
-              : a.move === 'elephant.charge'
-                ? 90
-                : a.move === 'elephant.swipe'
-                  ? 48
-                  : a.move === 'lion.pounce'
-                    ? target.kind === 'player'
-                      ? 0
-                      : 90
-                    : 72,
+    knockback: reaction?.knockback ?? 0,
+    stagger: reaction?.stagger ?? 0,
+    knockdownTicks: (target.kind === 'player' ? reaction?.playerKnockdownTicks : undefined) ?? reaction?.knockdownTicks ?? 72,
     hitStopMs: 0,
   });
   sys.world.events.emit({

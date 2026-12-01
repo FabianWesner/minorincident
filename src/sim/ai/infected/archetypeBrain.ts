@@ -8,12 +8,18 @@ import { draw } from '../../../core/Rng';
 import { agentOf, keyed } from '../../world/AgentKeys';
 import { onBeat } from '../../../core/agent';
 import { moveAgent } from '../../locomotion/AgentMotion';
-import { infectedSpecialMoves, infectedDef, type InfectedSpecialMove } from '../../../data/infected';
+import {
+  infectedSpecialMoves,
+  infectedDef,
+  infectedTraits,
+  type InfectedSpecialMoveDef,
+  type InfectedSpecialMove,
+} from '../../../data/infected';
 import { ticks } from '../../../core/maths';
 import { Status } from '../../combat/Status';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
-import { alphaTypes } from '../../../data/alphaTypes';
+import { alphaTypes, megaAlphaMoves, untypedAlphaMoves } from '../../../data/alphaTypes';
 import { updateFlock } from '../Flock';
 import type { InfectedState } from '../types';
 import { alert, alerted, seesPlayer, type AwarenessContext } from './awareness';
@@ -138,8 +144,9 @@ function senseSmokeAndHearing(sys: ArchetypeBrainContext, e: EntitySnapshot, b: 
     if (heard && !(heard.id === 1 && seesPlayer(sys, e, player))) {
       b.heardTargetId = heard.id;
       b.state = 'alerted';
-      b.until = sys.world.tick + (e.archetype === 'infected.alpha' ? 36 : hearingReactionTicks);
-      if (e.archetype === 'infected.alpha') roarTelegraph(sys, e);
+      const alpha = !!infectedTraits(e.archetype)?.alpha;
+      b.until = sys.world.tick + (alpha ? 36 : hearingReactionTicks);
+      if (alpha) roarTelegraph(sys, e);
       alerted(sys, e, heard.id, 'hearing');
     }
   }
@@ -241,7 +248,7 @@ export function chase(
   )
     return;
   if (
-    e.archetype === 'infected.alpha' &&
+    !!infectedTraits(e.archetype)?.alpha &&
     combatHeightReachable(e, player) &&
     !sys.world.inspectionGhost &&
     sys.world.tick >= b.cooldown &&
@@ -287,11 +294,7 @@ function tryAlphaSpecial(
   dz: number,
   distance: number,
 ): boolean {
-  const moves = b.pursuit
-    ? ['alpha.grab-throw' as const, 'alpha.ground-slam' as const, 'alpha.pounce' as const, 'alpha.charge' as const]
-    : b.alphaType
-      ? alphaTypes[b.alphaType].moves
-      : ['alpha.ground-slam' as const, 'alpha.charge' as const];
+  const moves = b.pursuit ? megaAlphaMoves : b.alphaType ? alphaTypes[b.alphaType].moves : untypedAlphaMoves;
   const eligible = moves.filter(move => alphaMoveFits(sys, e, b, move, distance));
   // Rotate through the available set so a ready special does not starve every other move.
   const offset = Math.floor(sys.world.tick / 120) % Math.max(1, eligible.length);
@@ -307,7 +310,8 @@ function tryAlphaSpecial(
         {
           x: e.transform.x,
           z: e.transform.z,
-          radius: move === 'alpha.charge' || move === 'alpha.pounce' ? 1 : move === 'alpha.shield-bash' ? 2.5 : 4,
+          // Close moves (and the mega's own moves) re-aim their own area in startSpecial.
+          radius: 4,
           dx: dx / Math.max(0.001, distance),
           dz: dz / Math.max(0.001, distance),
         },
@@ -325,16 +329,25 @@ function alphaMoveFits(
   move: InfectedSpecialMove,
   distance: number,
 ): boolean {
-  if (sys.world.tick + infectedSpecialMoves[move].windup < (b.specialCooldowns?.[move] ?? 0)) return false;
-  if (move === 'alpha.charge') return distance > 2.5 && distance <= (b.pursuit ? 20 : 12);
-  if (move === 'alpha.ground-slam') return distance <= 4;
-  if (move === 'alpha.grab-human') return distance <= 2.5;
-  if (move === 'alpha.grab-throw') return b.pursuit ? distance <= 2.5 : distance <= 25 && !!sys.props.nearestObject(e, 2);
-  if (move === 'alpha.living-missile') return distance >= 4 && distance <= 25 && !!sys.props.nearestLiving(e, 2);
-  if (move === 'alpha.barrage') return distance <= 8 && !!sys.props.nearestLight(e, 2);
-  if (move === 'alpha.roar') return distance <= 8;
-  if (move === 'alpha.pounce') return b.pursuit ? distance >= 12 && distance <= 25 : distance >= 8 && distance <= 12;
-  return move === 'alpha.shield-bash' && distance <= 2.5;
+  const spec = infectedSpecialMoves[move];
+  if (sys.world.tick + spec.windup < (b.specialCooldowns?.[move] ?? 0)) return false;
+  const band = (b.pursuit && spec.alphaBand?.mega) || spec.alphaBand;
+  return (
+    !!band &&
+    (band.above === undefined || distance > band.above) &&
+    (band.min === undefined || distance >= band.min) &&
+    distance <= band.max &&
+    (!band.prop || propNear(sys, e, spec.throwProp!))
+  );
+}
+
+/** Is a prop of the move's throw kind within its pick-up radius? */
+function propNear(sys: ArchetypeBrainContext, e: EntitySnapshot, prop: NonNullable<InfectedSpecialMoveDef['throwProp']>): boolean {
+  return prop.kind === 'living'
+    ? !!sys.props.nearestLiving(e, prop.radiusM)
+    : prop.kind === 'light'
+      ? !!sys.props.nearestLight(e, prop.radiusM)
+      : !!sys.props.nearestObject(e, prop.radiusM);
 }
 
 /** A barricade (or a live non-barricade blocker within 2 m) in the way is vaulted, approached or hit. True ends the tick. */
@@ -369,7 +382,7 @@ function strikeStartRange(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infe
   if (b.special === 'lunge') range = lungeStartRange(sys, e, player, lungeRangeM());
   if (b.special === 'aura') range = 3;
   if (b.special === 'charge') range = 8;
-  if (b.special === 'pin' && e.archetype !== 'infected.lion') range = 10;
+  if (b.special === 'pin' && !infectedTraits(e.archetype)?.pinsBySpecial) range = 10;
   if (b.special === 'cling') range = 6;
   // A level may start the pounce telegraph earlier; the bite keeps its strike reach, windup and cooldown.
   if (b.special === 'pounce') range = sys.rules.pounceRangeM;
