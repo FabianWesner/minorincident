@@ -137,3 +137,28 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   at tick 9000, was 100 %) → FAIL; L7 (extra run) L7-05 high/complete bounded-path share 88 % (main 94 %) → FAIL, L7-10
   high controlled-fixture NOT CHECKED (was PASS: the fixture recorded no door entries, not yet explained). L8-06 and L7-05
   are one-sample minimums of the bounded-path measure; the L7 high complete bot was already marginal on main.
+
+## Lane I3 outcome (review round 2 N5 + N6 + N11 render, 2026-12-01)
+- N5: level render code moved into the packages. `DistrictArt` (registered by district in src/levels/views.ts, several
+  packages may dress one district, so single-district sandboxes keep their art) gained `bakedLayout` (L7 lake wall, D-ZOO
+  gate leaves, Grove alley), `dressing` (Fairhaven cellar yard / metro stairwell, L5/views), `backdropHole` (L9 gully),
+  `decalAtlas` (CureVignetteDecals -> generic DistrictDecals), `scatterIndex` (L10 farm), `solidReveal` (D-SUBWAY cut),
+  `burningOnArrival` (Blasts). `LevelView` gained `scenery` / `lighting` / `power` / `prewarm`; DistrictView exposes generic
+  `eachPlacement`, `hideAsset`, `powerCircuits`, `artParts`, `overviewModel`. Cure set pieces + cure lighting + release
+  camera -> L10/views, metro power -> L6/views, metro shutter -> L5/views, zoo exit gate -> L8/views. CureDust -> generic
+  `GroundTide`. QA fixture spots/lab scenes -> src/debug/qaSpots.ts (ViewQa).
+- N6: `src/presentation/levelPresentation.ts` (moved from src/sim/missions with markerAnchor/objectiveText/objectiveView).
+  LevelPresentation 90 members -> `config` + 10 concepts (camera 10, courier 8, lighting 4, district 3, story 12,
+  objective 14, hud 17, vehicle 7, effects 3, audio 6); LevelViewConfig 70 flat fields (+ crowd 36, audio 15) -> 10 concepts
+  (loading 18, district 10, lighting 4, camera 3, courier 3, hud 13, actors 9, effects 6, crowd 36, audio 15). Resolved
+  through `world.level` (`presentationOf`, `viewConfigOf`); level-id keyed sites (audio level ids, onboarding, the
+  time-of-day keyed waiting idles) use `levelConfig(levelPackage(id))`.
+- N11 (render/audio): CrowdView.update 857 and loadBatch 574, buildDistrict 587, CivilianCrowd batch update 563,
+  AudioEventMapper.event 489 split into named units <= 100 lines. Per-folder ratchet keys `max-lines-per-function@src/render`
+  (58) and `@src/audio` (2).
+- Open: D-PARK lodge sign branch in DistrictBuild.buildFacadeSigns (D-PARK belongs to no level); DistrictView
+  `marketDoors` / `updateArmyBoom` / `northgate` (Scene Lab drives them directly; presentation members are
+  `district.doors` / `barrierBoom` / `exitGateClosed`); Blasts cure mist reads `state.cureFront` (N3, lane Z);
+  feature-named config left: `departureLighting`, `departurePreRender`, `labAccident`, `flockLanding`,
+  `prewarmServiceGates`, crowd `k9Vest`; long functions outside the brief (buildFacadeSigns 393, CrowdView.init 129,
+  CivilianCrowd.place 173, CivilianCrowd.init 113).
