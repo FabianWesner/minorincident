@@ -295,10 +295,10 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   end at tick-budget (all were complete). Infected that route and walk out of pockets reach the bot more often in L3/L7
   (more deaths, no fresh acceptance failure in L7); L5 is slower at the survivor `look` beat (follower steering).
   Orchestrator decision needed before P3 (tuning is not part of this lane).
-- qa:accept early warning (HIGH, `--skip-browser`, measured before the escape fix): L1 FAIL L1-06, L1-08 (as on F3/F4);
-  L4 FAIL L4-07 (bounded-path 75 %, stationary first attack 11.5 s; known LOW row, now on HIGH); L7 0 fresh failures;
-  L8 0 fresh failures; L10 FAIL L10-02 (2 close Mega sections < 3) and L10-03 (fixed by the escape fix: bot reaches the
-  credits at 1293 s). qa:threat for L1/L4/L7/L8/L10 hit the 600 s test budget on one runner on both main and F4b (run
+- qa:accept early warning (HIGH, `--skip-browser`; main measured the same way): L1 FAIL L1-06, L1-08 (same on main);
+  L4 FAIL L4-07 on both, better on F4b (bounded-path share 52.6 % → 75 %, stationary first attack 18.3 s → 11.5 s);
+  L7 and L8 0 fresh failures (as main); L10 0 fresh failures after the escape fix (as main; before it L10-02/L10-03
+  failed), L10-02 close Mega sections 4, credits at 1293 s. qa:threat for L1/L4/L7/L8/L10 hit the 600 s test budget on one runner on both main and F4b (run
   it sharded in P3).
 - A* expansions (all searches, 240 s complete bot, HIGH): L4 40.4 M (70 k slices, p95 3000) → 17.1 M (43 k, p95 500);
   L8 20.7 M → 27.2 M (immediate NPC solves 12.8 M → 18.5 M: the ally/arena/follower solves in a different fight).
