@@ -44,7 +44,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   if (ingress) {
     s.cover = false;
     if (c.story?.clip === 'npc-cower' || c.story?.clip === 'shoot' || c.story?.clip === 'swing') c.story = null;
-    if (dist(me, ingress) > 0.15) world.npcs!.move(e, ingress, f.runMs, c, 0.1);
+    if (dist(me, ingress) > 0.15) world.followers.move(e, ingress, f.runMs, c, 0.1);
     world.spatial.set(e.id, me.x, me.z);
     return true;
   }
@@ -155,7 +155,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
       // critically damped 6/s response trails a starting courier by 1-1.5 m,
       // which a 1.05x catch-up then needs seconds to win back.
       s.briskAt = tick;
-      if (step > 0.3 && world.npcs!.move(e, goal, step, c, 0)) {
+      if (step > 0.3 && world.followers.move(e, goal, step, c, 0)) {
         world.spatial.set(e.id, me.x, me.z);
         return true;
       }
@@ -192,7 +192,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     // cap. Keep navigation's requested speed at the authored run pace so the
     // extra catch-up speed does not distort path steering or threat reachability.
     const routed = inCombat ? goal : aroundCorpse(world, e, goal);
-    world.npcs!.move(e, routed, speedMs, c, routed === p ? reach : 0);
+    world.followers.move(e, routed, speedMs, c, routed === p ? reach : 0);
   } else if (s.restAt === undefined || tick - s.restAt < 20 || !idleEligible(e)) {
     // Settled followers look around on their own (groupNature.idleLookYaw); until then face the courier.
     const yaw = -dAtan2(p.z - me.z, p.x - me.x),

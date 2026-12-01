@@ -586,7 +586,7 @@ export class LevelSevenEncounters {
       const road = l7Encounters.streets[0],
         heading = leaderHeading(-dAtan2(road.z - exit.z, road.x - exit.x));
       const origin = { x: exit.x - heading.x * 3.5, z: exit.z - heading.z * 3.5 };
-      w.npcs!.move(e, formationSlot(origin, heading, s.slot, false), this.followerSpeedMs(), c, 0.3);
+      w.followers.move(e, formationSlot(origin, heading, s.slot, false), this.followerSpeedMs(), c, 0.3);
       w.spatial.set(e.id, e.transform.x, e.transform.z);
       return true;
     }
@@ -658,7 +658,7 @@ export class LevelSevenEncounters {
       // one evacuee into a straggler the player has to babysit.
       // Every slot has the same catch-up speed through street corners.
       const budget = d > l7FollowerRangeM ? 400 : 1600;
-      w.npcs!.move(e, destination, this.followerSpeedMs(), c, 0, budget, nav);
+      w.followers.move(e, destination, this.followerSpeedMs(), c, 0, budget, nav);
     }
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
@@ -706,7 +706,7 @@ export class LevelSevenEncounters {
     const target = nav.clear(goal.x, goal.z, 0.35) ? goal : snapToClear(w, goal, 0.35);
     c.state = 'flee';
     c.panic!.target = null;
-    w.npcs!.move(e, target, this.followerSpeedMs(), c, 0.2);
+    w.followers.move(e, target, this.followerSpeedMs(), c, 0.2);
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
   }
@@ -773,7 +773,7 @@ export class LevelSevenEncounters {
       c.story = null;
       c.survivor!.cover = false;
       c.survivor!.briskAt = w.tick;
-      w.npcs!.move(e, target, this.followerSpeedMs(), c, 0.1);
+      w.followers.move(e, target, this.followerSpeedMs(), c, 0.1);
       w.spatial.set(e.id, e.transform.x, e.transform.z);
       return true;
     }

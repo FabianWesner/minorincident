@@ -20,6 +20,7 @@ import { followSeat, leaveSeat } from '../npc/MorningRoutines';
 import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier } from './types';
 import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
+import { walkNpc, npcStep } from '../npc/walk';
 
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
@@ -368,7 +369,7 @@ export class Outbreak {
         continue;
       }
       if (c.vehicleYield && c.vehicleYield.until > tick && ['calm', 'hide', 'alarmed', 'flee'].includes(c.state)) {
-        this.world.npcs!.move(e, c.vehicleYield.target, c.panic.walkSpeed * 1.5, c, 0.15);
+        this.world.followers.move(e, c.vehicleYield.target, c.panic.walkSpeed * 1.5, c, 0.15);
         continue;
       }
       if (c.vehicleYield && c.vehicleYield.until <= tick) delete c.vehicleYield;
@@ -536,7 +537,7 @@ export class Outbreak {
     panic.progressAt ??= tick;
     let next = false;
     if (!c.activityUntil) {
-      this.world.npcs!.move(e, activity.target, panic.walkSpeed, c, 0.08);
+      walkNpc(this.world, e, activity.target, panic.walkSpeed, c, 0.08);
       if (dHypot(e.transform.x - panic.progressFrom.x, e.transform.z - panic.progressFrom.z) > 0.3) {
         panic.progressAt = tick;
         panic.progressFrom.x = e.transform.x;
@@ -717,7 +718,7 @@ export class Outbreak {
       return;
     }
     const before = { x: e.transform.x, z: e.transform.z };
-    this.world.npcs!.move(e, at, c.panic!.fleeSpeed, c, 0.2);
+    walkNpc(this.world, e, at, c.panic!.fleeSpeed, c, 0.2);
     if (h.leg < h.route.length && dHypot(e.transform.x - at.x, e.transform.z - at.z) < 2.5) {
       h.leg++;
       c.path.length = 0;
@@ -728,7 +729,7 @@ export class Outbreak {
       const dx = at.x - e.transform.x,
         dz = at.z - e.transform.z,
         d = dHypot(dx, dz) || 1;
-      this.world.npcs!.moveStep(e, ((dx / d) * c.panic!.fleeSpeed) / 60, ((dz / d) * c.panic!.fleeSpeed) / 60);
+      npcStep(this.world, e, ((dx / d) * c.panic!.fleeSpeed) / 60, ((dz / d) * c.panic!.fleeSpeed) / 60);
     }
   }
   /** Flee to a clear gathering spot outside the nearest refuge, away from the threat. */
@@ -769,7 +770,7 @@ export class Outbreak {
       const dx = e.transform.x - c.threat.x,
         dz = e.transform.z - c.threat.z,
         d = dHypot(dx, dz) || 1;
-      this.world.npcs!.moveStep(e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
+      npcStep(this.world, e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
       return;
     }
     if (panic.doorAt !== undefined) {
@@ -778,13 +779,13 @@ export class Outbreak {
     }
     const before = { x: e.transform.x, z: e.transform.z };
     const doorSlot = this.world.rules.outbreak.refugeDoors && panic.refuge?.startsWith('refuge-door-');
-    this.world.npcs!.move(e, panic.target, panic.fleeSpeed, c, doorSlot ? 0.02 : 0.2);
+    walkNpc(this.world, e, panic.target, panic.fleeSpeed, c, doorSlot ? 0.02 : 0.2);
     if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
       // No route: run straight away from the threat instead of freezing.
       const dx = e.transform.x - c.threat.x,
         dz = e.transform.z - c.threat.z,
         d = dHypot(dx, dz) || 1;
-      this.world.npcs!.moveStep(e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
+      npcStep(this.world, e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
     }
     if (dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z) <= (doorSlot ? 0.06 : pedestrianLooks.refugeReachM)) {
       if (panic.refuge?.startsWith('edge') && !this.world.rules.outbreak.refugeDoors) this.escape(e);
@@ -1021,7 +1022,7 @@ export class Outbreak {
     if (this.world.tick >= c.pauseUntil && target) {
       const arrived = dHypot(target.x - e.transform.x, target.z - e.transform.z) <= 0.2;
       const speed = c.panic!.walkSpeed * (c.animalActivity?.kind === 'scatter' ? 2.3 : 1);
-      if (arrived || !this.world.npcs!.move(e, target, speed, c, 0.08)) {
+      if (arrived || walkNpc(this.world, e, target, speed, c, 0.08) === 'no-route') {
         if (monkey && c.animalActivity?.kind !== 'scatter') {
           const climbing = arrived && c.waypoint === activities!.climbWaypoint && !civilians?.enclosuresOpen?.(this.world);
           const grooming = !climbing && (phaseOf(keyed(e), 3) + c.waypoint) % 3 !== 0;
@@ -1193,7 +1194,7 @@ export class Outbreak {
       const dx = e.transform.x - source.x,
         dz = e.transform.z - source.z,
         d = dHypot(dx, dz) || 1;
-      this.world.npcs!.moveStep(e, ((dx / d) * 0.6) / 60, ((dz / d) * 0.6) / 60);
+      npcStep(this.world, e, ((dx / d) * 0.6) / 60, ((dz / d) * 0.6) / 60);
       this.world.spatial.set(e.id, e.transform.x, e.transform.z);
     }
     if (phase === 'infected') this.rise(e);

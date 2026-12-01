@@ -1,7 +1,12 @@
 import { updateAlly } from '../outbreak/Allies';
+import type { NavGrid } from '../ai/NavGrid';
 import type { Point } from '../npc/types';
+import { walkNpc } from '../npc/walk';
+import { navFor } from '../steering/grids';
+import type { RouteState } from '../steering/route';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { followerGoal, followerRoute } from './goal';
 import { followerInCombat } from './pace';
 import { updateSurvivor } from './survivor';
 import { clampFollowSpeed, trackingFor } from './tracking';
@@ -27,6 +32,27 @@ export class Followers {
   /** One tick of follower `e` by the `kind` strategy; true = it owned the tick. */
   step(kind: FollowerKind, e: EntitySnapshot, ctx: FollowContext = {}): boolean {
     return this.strategies[kind](this.world, e, ctx);
+  }
+  /**
+   * The one follower walk: every follower (survivors, allies, escorts, the companion, level followers) walks to the slot
+   * or point its owner picked through here. Goal selection (`followerGoal`: contact yield, squad catch-up, reaction
+   * delay, sway, field fire) and the route policy (`followerRoute`) run first, then the steering core (`walkNpc`). False
+   * only when the target is unreachable (no route within `budget`, or no way round a field fire).
+   */
+  move(
+    e: EntitySnapshot,
+    target: Point,
+    speed: number,
+    route: RouteState,
+    stop = 0.1,
+    budget = 1600,
+    nav: NavGrid = navFor(this.world, e, 'follower'),
+  ): boolean {
+    const goal = followerGoal(this.world, e, target, speed, stop, nav);
+    if (!goal) return false;
+    const result = walkNpc(this.world, e, goal, goal.speed, route, goal.stop, budget, nav, followerRoute(this.world, e, goal, nav));
+    if (result === 'arrived' && e.companion?.velocity) e.companion.velocity.x = e.companion.velocity.z = 0;
+    return result !== 'no-route';
   }
   /** The companion's and the hero escorts' ticks (SimPhase.ai, from Npcs.update). */
   update(): void {

@@ -14,6 +14,7 @@ import type { EntitySnapshot, GameEvent } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { worldFlag } from '../missions/worldFlags';
+import { npcStep } from '../npc/walk';
 export interface DamageEvent {
   attackId: number;
   actionId: string;
@@ -379,7 +380,7 @@ export class Damage {
     ) {
       this.world.npcs?.civilians.hit(target, hit.type);
       if (hit.type === 'explosive' && hit.knockback > 0)
-        this.world.npcs?.moveStep(target, hit.direction.x * hit.knockback, hit.direction.z * hit.knockback);
+        npcStep(this.world, target, hit.direction.x * hit.knockback, hit.direction.z * hit.knockback);
       return 0;
     }
     if (target.companion) {
