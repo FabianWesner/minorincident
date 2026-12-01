@@ -843,7 +843,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       expect(human.infection, 'a fatal infected hit starts the turn').toBeDefined();
       expect(human.civilian!.state).not.toBe('finished');
       ai.release(brute);
-      const slot = vi.spyOn(outbreak as unknown as { riseSlot(e: EntitySnapshot): boolean }, 'riseSlot').mockReturnValue(false);
+      const slot = vi.spyOn(ai.population, 'riseRoom').mockReturnValue(false);
       try {
         for (let i = 0; i < 300; i++) {
           outbreak.update();
