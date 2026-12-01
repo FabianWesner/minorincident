@@ -69,7 +69,7 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
     return;
   }
   // Bodies emerging from cover (tent residents) wait for a clear footprint before visibly standing back up.
-  if (sys.world.rules.contact.emergingSolid && e.emerging && !sys.world.solids.clear(e.transform, e.combat!.radius, e.id)) return;
+  if (e.emerging && !sys.world.solids.clear(e.transform, e.combat!.radius, e.id)) return;
   e.health.current = e.health.max;
   b.recoverAt = -1;
   b.downedAt = undefined;

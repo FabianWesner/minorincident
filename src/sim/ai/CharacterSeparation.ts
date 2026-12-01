@@ -27,7 +27,6 @@ function spacingRadius(e: EntitySnapshot, world: SimWorld): number {
     e.infected?.thrownBy !== undefined ||
     e.infectionRise ||
     e.hidden ||
-    (e.emerging && !world.rules.contact.emergingSolid) ||
     e.health.current <= 0 ||
     e.attachedTo !== undefined ||
     e.contactExempt !== undefined ||
@@ -67,6 +66,8 @@ type Body = {
   fixed: boolean;
   charge: boolean;
   passiveCompanion: boolean;
+  /** Separated bodies in its first-pass contact query this tick (local crowd density). */
+  neighbours: number;
 };
 /** Combat/presentation spacing is wider than the physical footprint for companions and pets.
  * Resolve body circles against the same static geometry as steering, after physics.
@@ -86,6 +87,7 @@ export function installCharacterSeparation(world: SimWorld): void {
   let column: { x: number; z: number } | undefined;
   let active: (typeof bodies)[number] | undefined;
   let activeReach: number[] = [];
+  let countNeighbours = false;
   const contacts: ContactCells = {
     epoch: 0,
     radius: id => {
@@ -112,8 +114,7 @@ export function installCharacterSeparation(world: SimWorld): void {
       const nav = world.infected?.nav;
       if (!nav) return;
       megaShifts.clear();
-      const hooks = world.hooks,
-        rules = world.rules;
+      const hooks = world.hooks;
       narrowQueue = !!world.hooks.contact?.queueing?.(world);
       courierShifts.clear();
       // Reuse the numeric-ID lookup without clearing sparse carried-survivor ID ranges.
@@ -131,7 +132,7 @@ export function installCharacterSeparation(world: SimWorld): void {
       const boarding = !!hooks.contact?.courierYields?.(world) && !world.inputFrame.move.x && !world.inputFrame.move.z;
       const yieldCourier = (narrowQueue || boarding) && !courierMoving && !world.inputFrame.attackTarget;
       const drivenHull = world.vehicles?.active == null ? undefined : world.vehicles.cars.get(world.vehicles.active)?.physics;
-      const pace = rules.contact.column ? courier.survivor?.velocity : undefined,
+      const pace = courier.survivor?.velocity,
         paceSpeed = pace ? dHypot(pace.x, pace.z) : 0;
       column = pace && paceSpeed > 0.8 ? { x: pace.x / paceSpeed, z: pace.z / paceSpeed } : undefined;
       for (const e of world.entities.iterate()) {
@@ -157,6 +158,7 @@ export function installCharacterSeparation(world: SimWorld): void {
             fixed: false,
             charge: false,
             passiveCompanion: false,
+            neighbours: 0,
           };
           records.set(e, body);
         } else body.radius = r;
@@ -177,7 +179,7 @@ export function installCharacterSeparation(world: SimWorld): void {
         body.passiveCompanion = !!e.companion && !e.companion.following && e.companion.state === 'follow' && !narrowQueue;
         body.fixed =
           !!e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) ||
-          !!(e.emerging && rules.contact.emergingSolid) ||
+          !!e.emerging ||
           !!(e.infected?.pursuit && e.infected.specialAttack) ||
           !!(e.infected?.arenaBoss?.arena === 'elephant' && e.infected.specialAttack && e.infected.specialAttack.stage !== 'recovery') ||
           (body.courier && !yieldCourier) ||
@@ -192,11 +194,7 @@ export function installCharacterSeparation(world: SimWorld): void {
         radii[e.id] = body;
         radiusIds.push(e.id);
         maximumRadius = Math.max(maximumRadius, r);
-        if (
-          e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) ||
-          (e.emerging && rules.contact.emergingSolid)
-        )
-          continue;
+        if (e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) || e.emerging) continue;
         if (
           (e.infected?.specialAttack &&
             (e.infected.pursuit || e.infected.specialAttack.stage !== 'recovery') &&
@@ -261,6 +259,7 @@ export function installCharacterSeparation(world: SimWorld): void {
           { entity: e, point: p } = body;
         const neighbor = radii[id];
         if (!neighbor || neighbor.entity === e) return;
+        if (countNeighbours) body.neighbours++;
         const other = neighbor.entity;
         if (!combatHeightReachable(e, other)) return;
         if (body.courier && courierFollower(other)) return;
@@ -334,7 +333,8 @@ export function installCharacterSeparation(world: SimWorld): void {
         body.z = p.z;
       };
       // Keep the authored three passes for ordinary groups, friendly queues and
-      // Pursuit trains. Large classic crowds use one (two at a driven hull).
+      // Pursuit trains. A body in a dense crowd (more than six separated neighbours in its first-pass query) uses one
+      // (two at a driven hull).
       for (let pass = 0; pass < 3; pass++)
         for (const body of bodies) {
           // The timed evacuation escort must not be pinned or reversed by the
@@ -342,8 +342,10 @@ export function installCharacterSeparation(world: SimWorld): void {
           if (hooks.contact?.separationExempt?.(world, body.entity)) continue;
           // Match the crowded pack's single correction pass during the truck walk;
           // three civilian passes could undo the next tick's entire forward step.
-          if (pass && bodies.length > 20 && !body.infected && hooks.contact?.singleSeparationPass?.(world, body.entity)) continue;
-          if (pass && bodies.length > 20 && body.infected && !body.human && (!body.hullContact || pass > 1)) continue;
+          if (pass && body.neighbours > 6 && !body.infected && hooks.contact?.singleSeparationPass?.(world, body.entity)) continue;
+          if (pass && body.neighbours > 6 && body.infected && !body.human && (!body.hullContact || pass > 1)) continue;
+          countNeighbours = pass === 0;
+          if (countNeighbours) body.neighbours = 0;
           const { entity: e, radius: r, point: p } = body;
           active = body;
           activeReach = reaches[body.category];
