@@ -1351,13 +1351,13 @@ export class LevelNineDriving {
       }
       corgi.companion!.transitionUntil = w.tick + 2;
       const door = w.vehicles!.passengerDoor(this.car.entity.id);
-      w.npcs!.move(corgi, door, 2.5, corgi.companion!, 0.15);
+      w.followers.move(corgi, door, 2.5, corgi.companion!, 0.15);
       w.vehicles!.boardPassenger(this.car.entity.id, corgi.id, this.doorReach(corgi, door));
     }
     const dogAboard = !corgi || this.car.entity.vehicle!.passengers?.some(p => p.id === corgi.id && p.phase === 'seated');
     const research = w.entities.get(s.samId);
     if (alive(research) && research.passengerOf !== this.car.entity.id) {
-      w.npcs!.move(research, w.vehicles!.passengerDoor(this.car.entity.id), 3, research.civilian!, 0.2);
+      w.followers.move(research, w.vehicles!.passengerDoor(this.car.entity.id), 3, research.civilian!, 0.2);
       w.vehicles!.boardPassenger(this.car.entity.id, research.id, this.doorReach(research, w.vehicles!.passengerDoor(this.car.entity.id)));
     }
     const researchAboard = !alive(research) || this.car.entity.vehicle!.passengers?.some(p => p.id === research.id && p.phase === 'seated');
@@ -1484,7 +1484,7 @@ export class LevelNineDriving {
         delete e.passengerOf;
         if (remaining >= 1.2) {
           e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-          w.npcs!.move(e, rescueTarget, 7, e.civilian!, 0.6, 8000);
+          w.followers.move(e, rescueTarget, 7, e.civilian!, 0.6, 8000);
         }
         this.spotFail.set(id, 0);
       }
@@ -1505,7 +1505,7 @@ export class LevelNineDriving {
       // fence. Approach the open end before turning east toward the trucks.
       const approach =
         e.transform.x < cfg.gate.x + 1 && target.x > cfg.gate.x && e.transform.z < 15 ? { x: cfg.gate.x - 3, z: 16 } : target;
-      const moved = approaching && !usingFallback && w.npcs!.move(e, approach, cfg.evacuation.runMs, e.civilian!, 0.6, 8000);
+      const moved = approaching && !usingFallback && w.followers.move(e, approach, cfg.evacuation.runMs, e.civilian!, 0.6, 8000);
       // A reachable nearby cell can still leave an evacuee stationary short of the truck.
       if (approaching && !usingFallback && (!moved || (dist(e.transform, target) >= 1.2 && dist(e.transform, before) < 0.001))) {
         // No route to this spot for 1.5 s: take the next open one.
@@ -1660,8 +1660,8 @@ export class LevelNineDriving {
     // Keep the same paired exemption through approach and embrace.
     corgi.contactExempt = rosa.id;
     corgi.companion!.transitionUntil = w.tick + 2;
-    w.npcs!.move(rosa, spot, 2, rosa.civilian!, 0.4);
-    if (s.hugAt === null) w.npcs!.move(corgi, { x: spot.dogX, z: spot.dogZ }, 2.5, corgi.companion!, 0.25);
+    w.followers.move(rosa, spot, 2, rosa.civilian!, 0.4);
+    if (s.hugAt === null) w.followers.move(corgi, { x: spot.dogX, z: spot.dogZ }, 2.5, corgi.companion!, 0.25);
     if (dist(rosa.transform, spot) > 0.8 || (s.hugAt === null && dist(corgi.transform, rosa.transform) > 1.2)) return false;
     s.hugAt ??= w.tick;
     rosa.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;

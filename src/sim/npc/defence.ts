@@ -6,6 +6,7 @@ import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { combatHeightReachable } from '../combat/height';
 import { dHypot } from '../../core/deterministicMath';
+import { npcStep } from './walk';
 
 const mobile = new Set(['calm', 'alarmed', 'flee', 'hide', 'annoyed']);
 const distance = (a: EntitySnapshot, b: EntitySnapshot) => dHypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
@@ -147,7 +148,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   const speed = injured && !column ? 1.4 : (c.panic?.fleeSpeed ?? 3.8);
   const stepX = shielded ? toPlayerX / toPlayer : awayX,
     stepZ = shielded ? toPlayerZ / toPlayer : awayZ;
-  if (!world.npcs!.move(e, goal, speed, c, 0.1)) world.npcs!.moveStep(e, (stepX * speed) / 60, (stepZ * speed) / 60);
+  if (!world.followers.move(e, goal, speed, c, 0.1)) npcStep(world, e, (stepX * speed) / 60, (stepZ * speed) / 60);
   world.spatial.set(e.id, p.x, p.z);
   return true;
 }

@@ -20,6 +20,7 @@ import { combatHeightReachable } from '../combat/height';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
+import { npcStep } from '../npc/walk';
 
 const civ = armedCivilians;
 /** The police tactics every officer uses (allyTactics.officer adds only its own stillS). */
@@ -100,8 +101,7 @@ export function updateAlly(
   const c = e.civilian!,
     a = c.ally!,
     tick = world.tick,
-    ai = world.infected!,
-    npcs = world.npcs!;
+    ai = world.infected!;
   if (e.health.current <= 0 || tick < c.knockedUntil) {
     a.strikeAt = 0;
     return true;
@@ -166,7 +166,7 @@ export function updateAlly(
   };
   // The army covers the retreat. Continue the ordinary self-defence shot while moving through the open checkpoint.
   if (a.follow && a.run && player && level?.coversRetreat?.(world, e, player) && c.state !== 'grabbed') {
-    npcs.move(e, a.run, a.follow.moveMs, c, 0.5);
+    world.followers.move(e, a.run, a.follow.moveMs, c, 0.5);
   }
   const heard = (target: EntitySnapshot) => ai.hearing.hears(e, target.transform);
   const defence = (target: EntitySnapshot) => a.role === 'officer' && dist(target.transform, e.transform) <= pt.defendM;
@@ -575,7 +575,7 @@ export function updateAlly(
       if (finishing && dist(e.transform, target.transform) > 2.2) {
         c.story = null;
         a.step = undefined;
-        npcs.move(e, target.transform, a.runSpeed, c, 2.1);
+        world.followers.move(e, target.transform, a.runSpeed, c, 2.1);
         return true;
       }
       // Completing a fallback while firing must release the run order,
@@ -583,7 +583,7 @@ export function updateAlly(
       if (squadRules.releasesRunAtPost && a.run && dist(e.transform, a.run) <= 0.35) a.run = null;
       // Defend while obeying retreat orders and catching up; only a contact shove plants the officer.
       if (!finishing && c.state !== 'grabbed' && dist(e.transform, target.transform) > pt.batonReachM) {
-        if (a.run && !subwayRun) npcs.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
+        if (a.run && !subwayRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
         else if (follower && (breakout || squadRun || dist(e.transform, leader!.transform) > a.follow!.leashM))
           regroup(world, e, a, leader!.transform, !closeThreat);
       }
@@ -592,7 +592,7 @@ export function updateAlly(
         d = dHypot(dx, dz);
       const reach = defence(target) ? Math.max(reachM, pt.defendM) : gun ? reachM : shooter ? civicAllies.officer.rangeM + 4 : ff.reachM;
       if (d > reach * 0.9 && !a.hold && !a.follow && !a.run) {
-        npcs.move(e, target.transform, a.runSpeed, c, reach * 0.8);
+        world.followers.move(e, target.transform, a.runSpeed, c, reach * 0.8);
         return true;
       }
       // The travel-facing interval lowers the gun while the fighter keeps its retreat order.
@@ -655,7 +655,7 @@ export function updateAlly(
   if (shooter && (a.role !== 'officer' || stationFight) && a.step && !a.run && inFormation && c.state !== 'grabbed') {
     if (tick >= a.step.until || dist(e.transform, a.step) <= 0.15) a.step = undefined;
     else {
-      npcs.move(e, a.step, tacticFor(a).stepMs, c, 0.1);
+      world.followers.move(e, a.step, tacticFor(a).stepMs, c, 0.1);
       return true;
     }
   }
@@ -664,7 +664,7 @@ export function updateAlly(
       a.run = null;
       return true;
     }
-    if (!subwayRun) npcs.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
+    if (!subwayRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
     return true;
   }
   if (follower) return regroup(world, e, a, leader!.transform, !closeThreat);
@@ -672,7 +672,7 @@ export function updateAlly(
   if (!a.engaged && !a.hold) return false;
   const post = a.post;
   if (post && dHypot(post.x - e.transform.x, post.z - e.transform.z) > (a.hold ? 0.4 : civicAllies.regroupM))
-    npcs.move(e, post, a.hold ? 2 : a.runSpeed * 0.8, c, a.hold ? 0.3 : civicAllies.regroupM * 0.5);
+    world.followers.move(e, post, a.hold ? 2 : a.runSpeed * 0.8, c, a.hold ? 0.3 : civicAllies.regroupM * 0.5);
   return true;
 }
 /** Squad: stay 3-8 m from the player on an own slot around it; regroup when the player moves on (E21 §5.4). Never teleports. */
@@ -728,7 +728,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
       vz = velocity.z + nz * outward + nx * across;
     f.spacingAt = world.tick;
     const cap = Math.min(1, f.moveMs / (dHypot(vx, vz) || 1));
-    world.npcs!.moveStep(e, (vx * cap) / 60, (vz * cap) / 60);
+    npcStep(world, e, (vx * cap) / 60, (vz * cap) / 60);
     return true;
   }
   // A stop or a tight turn can leave a follower inside the band. Step into nearby clear space, never onto the courier.
@@ -741,7 +741,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
       if (!nav.clear(goal.x, goal.z, 0.4) || !nav.visible(e.transform, goal, 0.4)) continue;
       // A moving escort squad clears the courier's lane at its normal pace;
       // a 60% sidestep stranded whichever officer began inside the band.
-      world.npcs!.move(e, goal, moving && world.rules.allies.escortSquad ? f.moveMs : f.moveMs * 0.6, e.civilian!, 0.15);
+      world.followers.move(e, goal, moving && world.rules.allies.escortSquad ? f.moveMs : f.moveMs * 0.6, e.civilian!, 0.15);
       break;
     }
     return true;
@@ -799,7 +799,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
       goal = spots[index] ?? e.transform;
     }
     if (
-      !world.npcs!.move(
+      !world.followers.move(
         e,
         goal,
         d > f.maxM + 2 || (moving && world.rules.allies.escortSquad) ? f.moveMs : f.moveMs * 0.9,
@@ -808,7 +808,7 @@ function regroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unt
       ) &&
       !spread
     )
-      world.npcs!.move(e, p, f.moveMs, e.civilian!, f.minM);
+      world.followers.move(e, p, f.moveMs, e.civilian!, f.minM);
   }
   return true;
 }
@@ -884,7 +884,6 @@ function tactics(world: SimWorld, e: EntitySnapshot, a: AllyState, target: Entit
     c = e.civilian!,
     nx = dx / (d || 1),
     nz = dz / (d || 1),
-    npcs = world.npcs!,
     nav = world.infected!.nav,
     pt = tacticFor(a);
   const face = () => {
@@ -895,7 +894,7 @@ function tactics(world: SimWorld, e: EntitySnapshot, a: AllyState, target: Entit
   if (a.step) {
     if (tick >= a.step.until || dHypot(a.step.x - e.transform.x, a.step.z - e.transform.z) <= 0.15) a.step = undefined;
     else {
-      npcs.move(e, a.step, pt.stepMs, c, 0.1);
+      world.followers.move(e, a.step, pt.stepMs, c, 0.1);
       face();
       return false;
     }

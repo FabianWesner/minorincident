@@ -6,7 +6,7 @@ export const level7Rules = levelRules({
   weather: { timeline: [{ tick: 0, kind: 'ash' }] },
   world: { reservesCarriedIds: true, playerSupportWhenDisabled: true, districtWallThicknessM: 0.35 },
   followers: {
-    tracking: 'companion-only',
+    tracking: { companion: 'shared', brisk: 'own', calm: 'own' },
     brakeTracking: false,
     speedClamp: { ms: l7Departure.followMs, catchUp: 'courier-pace' },
     groupNature: false,

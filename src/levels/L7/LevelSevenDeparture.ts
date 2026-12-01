@@ -270,7 +270,7 @@ export class LevelSevenDeparture {
       }
       // Carried injury affects combat reactions, not evacuation pace: no one
       // should become a lone straggler during the bus departure.
-      w.npcs!.move(e, goal, this.followSpeedMs(), c, goal === queue ? 0.5 : 0.05, 1600);
+      w.followers.move(e, goal, this.followSpeedMs(), c, goal === queue ? 0.5 : 0.05, 1600);
     }
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
@@ -382,7 +382,7 @@ export class LevelSevenDeparture {
     if (distance(e.transform, player.transform) <= 12 || !w.infected!.director.offscreen(e.transform, e.transform.y - 0.7)) {
       // Retry navigation before escalating to the same bounded scripted motion used at the door.
       dropPath(c);
-      if (!this.progress.get(e.id)?.repathed && w.npcs!.move(e, queue, 3.8, c, 0.5, 6400)) {
+      if (!this.progress.get(e.id)?.repathed && w.followers.move(e, queue, 3.8, c, 0.5, 6400)) {
         this.progress.set(e.id, { repathed: true });
         return;
       }

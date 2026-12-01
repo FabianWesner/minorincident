@@ -365,7 +365,7 @@ async function checkL7CourierYield() {
       c = knocked.civilian!;
     c.knockedUntil = w.tick + 90;
     c.vehicleYield = { target: { x: knocked.transform.x + 2, z: knocked.transform.z }, until: w.tick + 120 };
-    const move = vi.spyOn(w.npcs!, 'move');
+    const move = vi.spyOn(w.followers, 'move');
     try {
       w.npcs!.civilians.outbreak!.update();
       expect(
@@ -731,9 +731,9 @@ function checkLowBoardingCorner(w: SimWorld) {
     expect(departure.boardingStatus().waiting).toMatch(/^Waiting for /);
     departure.state.phase = 'waiting';
   }
-  const move = w.npcs!.move;
+  const move = w.followers.move;
   let target = { x: 0, z: 0 };
-  w.npcs!.move = (_entity, at) => {
+  w.followers.move = (_entity, at) => {
     target = { x: at.x, z: at.z };
     return true;
   };
@@ -752,7 +752,7 @@ function checkLowBoardingCorner(w: SimWorld) {
     expect(target.x).toBeCloseTo(-30.4);
     expect(target.z).toBeCloseTo(49.2);
   } finally {
-    w.npcs!.move = move;
+    w.followers.move = move;
   }
 }
 

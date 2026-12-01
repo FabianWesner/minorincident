@@ -303,6 +303,38 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
 - A* expansions (all searches, 240 s complete bot, HIGH): L4 40.4 M (70 k slices, p95 3000) → 17.1 M (43 k, p95 500);
   L8 20.7 M → 27.2 M (immediate NPC solves 12.8 M → 18.5 M: the ally/arena/follower solves in a different fight).
 
+## Wave 3 F5 outcome (lane C, one follower walk, 2026-12-01)
+- One follower walk: `world.followers.move(e, target, speed, route, stop, budget, nav)` (src/sim/followers/Followers.ts)
+  replaces the `Npcs.move` facade for every follower caller (Allies, Companion, Escorts, defence, survivors, Pickups,
+  L1/L2/L6/L7/L8/L9 followers). Goal selection runs in one place, `followerGoal` (src/sim/followers/goal.ts): corpse
+  approach, companion contact yield, squad catch-up headroom, resting reaction delay, walking sway, field-fire detour;
+  `followerRoute` picks the route policy (corner routing, far flow field, post clearance, companion trail). Civilians,
+  morning routines, outbreak flight and the L8 arena animals walk through `walkNpc`/`npcStep` (src/sim/npc/walk.ts, the
+  steering call and the body motor). Deleted from Npcs: move, followerGoal, planYield, reacting, sway, navigationFor,
+  moveStep. Neutral step: fingerprint 60/60 identical.
+- Tracking modes as data: `followers.tracking` is `{ companion, brisk, calm }` of `TrackingResponse`
+  ('own' | 'shared' | 'brisk' | 'temperament' | 'leader-moving') instead of the policy enum (L5/L6/L7/L8 rules), 24/24
+  identical. Deleted unread rules `followers.companionFlowWaypoint`, `corpsePathSearch`, `sweptEscapeStep`.
+- Behaviour change: one corpse approach for every following survivor (was L5-only `followers.corpseDetour`, deleted, and
+  the L7 Encounters `approaches` map with its 30-still-tick trigger, deleted). The detour route ends with the goal it was
+  planned for and is replanned once the slot moved 1.5 m (without that, stale legs held the L6 column: L6 complete
+  missed 240 s). `rules.followers.flowBeyondM` (30 m, was a literal) is the far-flow distance.
+- Tried and reverted: folding the L7 far-follower 8 m probe / 7-cell flowNext walk / pocket walk onto
+  `Followers.move` (flow field first + Unstick). It made L7 complete faster (160 s) but failed the guard
+  tests/helpers/l7Uat.ts checkCorpseCatchup (a packed follower beyond a corpse-closed alley stays 22 m away after 15 s,
+  < 18 m required). The L7 probe stays in LevelSevenEncounters (open, see below).
+- Not done (open for F6): the level follower goal code still lives in level packages and computes its own slots/pace
+  (L6 `follower` column + catch-up ramp, L7 `formationGoal` trail + yieldToCourier + stepAwayFromBiter + far probe,
+  L8 `follower`), Companion's follow band/lead/shoulder, Allies regroup and the survivor formation in followers/survivor.ts;
+  `FollowPlan`/`Formation` types are still unused; no LevelFollowerHooks.plan yet. Paired fields
+  `followers.missionSpeedClamp` and `squad.routesSquad` no longer exist (merged earlier).
+- Measured (complete bot, HIGH, seed 1, long budget; F4b → F5): L1 115 s / 0 (same); L2 155 s / 0; L3 294 s / 4 (same);
+  L4 319 s / 6 (same); L5 244 s / 0 → 239 s / 0; L6 210 s / 0; L7 301 s / 3 → 222 s / 2; L8 385 s / 0 (same); L9 178 s / 0;
+  L10 1192 s / 2 (same). 240 s fingerprint budget: L5 complete and L7 complete end `complete` again (F4b: tick-budget);
+  L7 retry ends at tick-budget (F4b: complete); L3/L4/L8/L10 unchanged (tick-budget).
+- Baseline re-recorded on the Mac (tiers equal on all cases; L7 cases from the final code, other levels unchanged by the
+  L7 revert).
+
 ## Lane AD + AD2 outcome (N10, 2026-12-01)
 Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/vehicle/move data via infectedTraits/actionTraits/vehicleTraits); lint rule catalogIds/no-id-branch ratchet 2. Open: Interactables 'device.l10-roadblock' reach (→ block() option set by L10, F7 lane), route.ts 'infected.alpha' breach (closed by F4b: `infectedTraits(...)?.alpha`, ratchet 1), Damage substring/prefix id matches, Barricades.dps gorilla factor (latent, only runner calls it).
 

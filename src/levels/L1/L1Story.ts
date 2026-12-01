@@ -386,7 +386,7 @@ export class L1Story {
     const ally = ff.civilian.ally;
     if (ally && (ally.targetId || ally.strikeAt)) return;
     if (dHypot(ff.transform.x - waving.x, ff.transform.z - waving.z) > 0.4) {
-      world.npcs?.move(ff, waving, 2.4, ff.civilian, 0.3);
+      world.followers.move(ff, waving, 2.4, ff.civilian, 0.3);
       return;
     }
     this.place(ff, waving.x, waving.z, player.transform);

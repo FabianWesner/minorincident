@@ -9,7 +9,6 @@ import { policeAllies } from '../../data/allyRoster';
 import { level7Rules } from './rules';
 import { infectedHumanBite } from '../../data/infected';
 import { requireClearPoint, snapToClear } from '../../sim/missions/kit/placement';
-import { corpseDetour } from '../../sim/steering/corpseDetour';
 import { formationSlot, leaderHeading } from '../../sim/followers/formations';
 import { NavGrid } from '../../sim/ai/NavGrid';
 import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
@@ -40,7 +39,6 @@ export class LevelSevenEncounters {
   private prepared = false;
   private readonly seen = new Set<string>();
   private readonly waypoint = { x: 0, z: 0 };
-  private readonly approaches = new Map<number, { x: number; z: number; at: number; around?: Point[] }>();
   private readonly pocketRoutes = new Map<number, { revision: number; points: Point[] }>();
   private readonly spawnRoute: number[] = [];
   private corpseRoutes?: { source: NavGrid; revision: number; bodies: string; nav: NavGrid };
@@ -586,7 +584,7 @@ export class LevelSevenEncounters {
       const road = l7Encounters.streets[0],
         heading = leaderHeading(-dAtan2(road.z - exit.z, road.x - exit.x));
       const origin = { x: exit.x - heading.x * 3.5, z: exit.z - heading.z * 3.5 };
-      w.npcs!.move(e, formationSlot(origin, heading, s.slot, false), this.followerSpeedMs(), c, 0.3);
+      w.followers.move(e, formationSlot(origin, heading, s.slot, false), this.followerSpeedMs(), c, 0.3);
       w.spatial.set(e.id, e.transform.x, e.transform.z);
       return true;
     }
@@ -637,28 +635,11 @@ export class LevelSevenEncounters {
           destination = c.panic!.target;
         }
       } else c.panic!.target = null;
-      let approach = this.approaches.get(e.id);
-      if (!approach) {
-        approach = { x: e.transform.x, z: e.transform.z, at: w.tick };
-        this.approaches.set(e.id, approach);
-      }
-      if (distance(e.transform, approach) > 0.05) {
-        approach.x = e.transform.x;
-        approach.z = e.transform.z;
-        approach.at = w.tick;
-      }
-      if (approach.around && distance(e.transform, approach.around[0]) < 0.15) approach.around.shift();
-      if (!approach.around?.length) delete approach.around;
-      // The pre-boarding corridor wait has no recovery timer. Use the bus
-      // approach's swept corpse detour here too, so a dead Alpha cannot hold
-      // the whole group at the corridor objective indefinitely.
-      if (!approach.around && w.tick - approach.at >= 30 && (w.tick + e.id) % 15 === 0) approach.around = corpseDetour(w, e, destination);
-      if (approach.around) destination = approach.around[0];
       // Injury remains visible in the carried story state; it must not turn
       // one evacuee into a straggler the player has to babysit.
       // Every slot has the same catch-up speed through street corners.
       const budget = d > l7FollowerRangeM ? 400 : 1600;
-      w.npcs!.move(e, destination, this.followerSpeedMs(), c, 0, budget, nav);
+      w.followers.move(e, destination, this.followerSpeedMs(), c, 0, budget, nav);
     }
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
@@ -706,7 +687,7 @@ export class LevelSevenEncounters {
     const target = nav.clear(goal.x, goal.z, 0.35) ? goal : snapToClear(w, goal, 0.35);
     c.state = 'flee';
     c.panic!.target = null;
-    w.npcs!.move(e, target, this.followerSpeedMs(), c, 0.2);
+    w.followers.move(e, target, this.followerSpeedMs(), c, 0.2);
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
   }
@@ -773,7 +754,7 @@ export class LevelSevenEncounters {
       c.story = null;
       c.survivor!.cover = false;
       c.survivor!.briskAt = w.tick;
-      w.npcs!.move(e, target, this.followerSpeedMs(), c, 0.1);
+      w.followers.move(e, target, this.followerSpeedMs(), c, 0.1);
       w.spatial.set(e.id, e.transform.x, e.transform.z);
       return true;
     }
@@ -879,7 +860,6 @@ export class LevelSevenEncounters {
     while (route.points.length && distance(e.transform, route.points[0]) < 0.00001) route.points.shift();
     if (!route.points.length) {
       this.pocketRoutes.delete(e.id);
-      this.approaches.delete(e.id);
       return false;
     }
     const target = route.points[0],
@@ -935,7 +915,6 @@ export class LevelSevenEncounters {
     const record = saved as ReturnType<LevelSevenEncounters['snapshot']>;
     this.state = structuredClone(record.state);
     this.prepared = record.prepared;
-    this.approaches.clear();
     this.pocketRoutes.clear();
     this.corpseRoutes = undefined;
     this.routeNav = undefined;

@@ -186,7 +186,7 @@ async function scriptedPartyEngagement() {
         sergeant.civilian!.ally!.nextAttack = w.tick + 120;
         sergeant.civilian!.ally!.follow!.breakoutUntil = w.tick - 1;
         const sight = vi.spyOn(w.combat!.query, 'shotVisible').mockReturnValue(true);
-        const movement = vi.spyOn(w.npcs!, 'move').mockReturnValue(true);
+        const movement = vi.spyOn(w.followers, 'move').mockReturnValue(true);
         const clear = vi.spyOn(w.infected!.nav, 'clear').mockReturnValue(true);
         const visible = vi.spyOn(w.infected!.nav, 'visible').mockReturnValue(true);
         try {
