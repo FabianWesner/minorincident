@@ -3,7 +3,7 @@ import { observeAttackStarts } from './attackStarts';
 import { Status } from '../../../src/sim/combat/Status';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
-import type { L6State } from '../../../src/sim/missions/types';
+import type { L6State } from '../../../src/levels/L6/state';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import type { NavGrid } from '../../../src/sim/ai/NavGrid';
 import { phases, threatSteps, type Phase } from './phases';

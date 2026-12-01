@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { l6MarkerFixture } from './edge-fixtures';
 import { provenance } from './probe';
 import { atomicJson } from './report';
-import { LevelSixSubway } from '../../../src/sim/missions/LevelSixSubway';
+import { LevelSixSubway } from '../../../src/levels/L6/LevelSixSubway';
 
 type Value = { nativeStateHash: string; trajectory: unknown };
 type Row = { tier: string; variant: string; id: string; clause: string; status: string; value: unknown };

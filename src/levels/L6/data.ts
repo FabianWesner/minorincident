@@ -1,4 +1,4 @@
-import { survivorRoster } from './survivorRoster';
+import { survivorRoster } from '../../data/survivorRoster';
 /** E24 tuning in metres/seconds. The shelter falls on a seeded clock; losses never fail the mission. */
 export const l6 = {
   shelter: { high: 24, low: 24 },

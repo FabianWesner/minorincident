@@ -21,7 +21,7 @@ import { megaAlpha } from '../../src/data/megaAlpha';
 import { installMegaPursuit } from '../../src/sim/ai/MegaPursuit';
 import { alphaMixFor, alphaTypeFor, alphaTypes } from '../../src/data/alphaTypes';
 import { l3 } from '../../src/levels/L3/data';
-import { l6HatchAlphas } from '../../src/data/l6';
+import { l6HatchAlphas } from '../../src/levels/L6/data';
 import { PropSystem } from '../../src/sim/interact/PropSystem';
 import { damageAmount } from '../../src/sim/combat/Damage';
 import { SimWorld } from '../../src/sim/world/SimWorld';

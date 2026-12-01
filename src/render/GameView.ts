@@ -2,7 +2,7 @@ import { LevelTenEndingView } from './LevelTenEndingView';
 import { cureDust } from './CureDust';
 import { updateCorn } from './Corn';
 import { solidLargeCorpse } from '../sim/world/SolidRegistry';
-import { l6Doors, l6Entries } from '../data/l6';
+import { l6Doors, l6Entries } from '../levels/L6/data';
 import { MilitaryPerimeter } from './MilitaryPerimeter';
 import { l3, l3AttackView } from '../levels/L3/data';
 import { l2RescueView, l2Station } from '../levels/L2/data';

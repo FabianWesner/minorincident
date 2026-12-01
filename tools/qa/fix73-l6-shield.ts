@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { l6Entries } from '../../src/data/l6';
+import { l6Entries } from '../../src/levels/L6/data';
 import { provenance } from './accept/probe';
 import type { Game } from '../../src/Game';
 

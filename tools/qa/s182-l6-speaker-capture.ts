@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { SceneSession, stopServer } from '../scenelab/session';
 import type { Game } from '../../src/Game';
-import { l6InjuryLines } from '../../src/data/l6';
+import { l6InjuryLines } from '../../src/levels/L6/data';
 
 const out = 'test-results/s182-l6-speaker'; mkdirSync(out, { recursive: true });
 const session = new SceneSession({ backend: 'webgl2', tier: 'high', query: { ui: '1' } });

@@ -10,10 +10,10 @@ import { objectiveTypes, type MissionDef } from '../../src/sim/missions/types';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { isCurrentOpenL6Gate } from '../../src/sim/missions/interaction';
 import { LevelSixBot } from '../../src/debug/bot/LevelSixBot';
-import { LevelSixSubway } from '../../src/sim/missions/LevelSixSubway';
+import { LevelSixSubway } from '../../src/levels/L6/LevelSixSubway';
 import { loadLevel as loadMissionLevel } from '../qa/invariants/world';
 import { missionSandbox } from '../fixtures/scenarios/mission-sandbox';
-import { l6, l6Entries, l6SpawnCandidates } from '../../src/data/l6';
+import { l6, l6Entries, l6SpawnCandidates } from '../../src/levels/L6/data';
 
 let world: SimWorld | undefined;
 afterEach(() => {

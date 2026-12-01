@@ -1,4 +1,4 @@
-import { l6PhotoSpots } from '../data/l6';
+import { l6PhotoSpots } from './L6/data';
 import {
   districtIds,
   groveDistrictId,

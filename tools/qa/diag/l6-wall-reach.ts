@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { loadLevel } from '../../sim-runner/levels';
-import { l6Doors } from '../../../src/data/l6';
+import { l6Doors } from '../../../src/levels/L6/data';
 
 const out = 'docs/reports/s245-l6walls'; mkdirSync(out, { recursive: true });
 const imagePath = process.argv[2] ?? `${out}/after.png`;

@@ -16,7 +16,7 @@ import { readFile } from 'node:fs/promises';
 import type { L3SurvivalSeed } from './threat/l3SurvivalSeeds';
 import type { KitingReceipt } from './threat/kiting';
 import { provenance } from './accept/probe';
-import { l6Entries } from '../../src/data/l6';
+import { l6Entries } from '../../src/levels/L6/data';
 
 export interface LevelReceipt {
   level: RunnerLevel; quality: string; definitions: ThreatObserver['definitions']; run: LevelReport | null;

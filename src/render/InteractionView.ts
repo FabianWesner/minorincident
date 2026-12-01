@@ -1,7 +1,7 @@
 import { groundDepth, groundLayers } from './GroundLayers';
 import { interactionPromptPosition, type PromptRect } from '../ui/promptPosition';
 export { interactionPromptPosition } from '../ui/promptPosition';
-import { LevelSixSubway } from '../sim/missions/LevelSixSubway';
+import { LevelSixSubway } from '../levels/L6/LevelSixSubway';
 import { isRingedInteraction, l6GateIsCurrent } from '../sim/missions/interaction';
 import { devicePrompt } from '../ui/devicePrompt';
 // Adapted from Bruno Simon InteractivePoints.js / RayCursor.js (MIT):
@@ -34,7 +34,7 @@ import { isDoor } from '../sim/interact/Interactables';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import './interaction.css';
-import { l6, l6Doors, l6Entries } from '../data/l6';
+import { l6, l6Doors, l6Entries } from '../levels/L6/data';
 const assetIds: Record<string, string> = {
   'hazard.propane': 'haz.propane-tank',
   'hazard.barrel': 'haz.propane-tank',

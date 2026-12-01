@@ -1,17 +1,17 @@
-import { actorRadius } from '../world/SolidRegistry';
+import { actorRadius } from '../../sim/world/SolidRegistry';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
-import { readyCarriedAlly, allyState } from '../outbreak/Allies';
-import { Outbreak, ownsTurnSlot } from '../outbreak/Outbreak';
+import { readyCarriedAlly, allyState } from '../../sim/outbreak/Allies';
+import { Outbreak, ownsTurnSlot } from '../../sim/outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
-import { seatAnchor } from '../npc/seats';
-import { leaveSeat } from '../npc/MorningRoutines';
-import { l6, l6Entries, l6BreachModels, l6Doors, l6InjuryLines, l6HatchAlphas, l6SpawnCandidates } from '../../data/l6';
+import { seatAnchor } from '../../sim/npc/seats';
+import { leaveSeat } from '../../sim/npc/MorningRoutines';
+import { l6, l6Entries, l6BreachModels, l6Doors, l6InjuryLines, l6HatchAlphas, l6SpawnCandidates } from './data';
 import { survivorRoster } from '../../data/survivorRoster';
-import type { EntitySnapshot } from '../world/types';
-import type { Point } from '../npc/types';
-import type { Mission } from './Mission';
-import type { L6State } from './types';
-import { survivorName } from './survivorName';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { Point } from '../../sim/npc/types';
+import type { Mission } from '../../sim/missions/Mission';
+import type { L6State } from './state';
+import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
 
 /** Beat controller; all mutable state is checkpointed on the mission. Infection remains the shared outbreak system. */
@@ -103,7 +103,7 @@ export class LevelSixSubway {
     // The exit remains open to the courier and escort, while infected cannot enter from beyond the eastern tunnel end.
     infectedWalls.push({ x: l6.tunnel.end, y: 1, z: nav.center.z, halfX: 0.25, halfY: 1, halfZ: nav.ground.depth / 2 });
     w.infected!.setInfectedWalls(infectedWalls);
-    const crowdWalls = nav.walls as import('../ai/NavGrid').Wall[];
+    const crowdWalls = nav.walls as import('../../sim/ai/NavGrid').Wall[];
     for (let i = crowdWalls.length - 1; i >= 0; i--) if ((crowdWalls[i] as { navOnly?: boolean }).navOnly) crowdWalls.splice(i, 1);
     nav.rebake();
     // Subway exclusions are axis-aligned rectangles. Index their exact bounds

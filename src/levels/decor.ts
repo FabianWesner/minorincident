@@ -5,7 +5,7 @@
 // chairs) or stand against walls and off the lanes, so nothing a body walks through reads as a solid obstacle.
 import { Rng } from '../core/Rng';
 import { worldAssets } from '../assets/worldDefinitions';
-import { l6, l6Doors } from '../data/l6';
+import { l6, l6Doors } from './L6/data';
 import { clearFarmFromRoads, clearFarmFromSurfaces, cureFarmDecor, cureRoadsideFarmDecor, cureSouthernFieldDecor } from './L10/farmLayout';
 import { cureRoadsideBelt } from './L10/roadsideBelt';
 import { cureCrossingStories } from './L10/crossingStories';

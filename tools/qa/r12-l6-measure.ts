@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { preset } from '../../src/sim/progression/Campaign';
 import { runLevel } from '../sim-runner/levels';
 import { ThreatObserver } from './threat/observer';
-import { l6, l6Doors } from '../../src/data/l6';
+import { l6, l6Doors } from '../../src/levels/L6/data';
 import { provenance } from './accept/probe';
 
 const output = process.argv[2] ?? 'test-results/r12-l6/pressure-matrix.json';
