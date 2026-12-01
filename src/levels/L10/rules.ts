@@ -18,8 +18,9 @@ export const level10Rules = levelRules({
   },
   mega: {
     profile: megaProfiles.armouredTrail,
-    arena: { anchor: 'cure-console', radiusM: finale.leashRadius },
+    arena: { anchor: 'cure-console', radiusM: finale.leashRadius, enteredState: 'mega-in-arena' },
     reducedGap: { state: 'cure-installed', gapM: 300 },
+    keptAtCheckpoint: 'cure-disperse-ready',
   },
   infected: {
     concealedPathCost: 1 / 0.85,
