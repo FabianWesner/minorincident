@@ -55,6 +55,7 @@ import { Clock, SIM_FRAME_BUDGET_MS } from './core/Clock';
 import { Services } from './core/Services';
 import { Ticker } from './core/Ticker';
 import { GameView } from './render/GameView';
+import { levelViews } from './levels/views';
 import { gpuDeviceLostEvent, gpuErrorEvent } from './render/Renderer';
 import { loadLayouts } from './levels/layouts';
 import type { DistrictLayout, LevelComposition, Tier } from './levels/districts/types';
@@ -160,7 +161,7 @@ export class Game {
       memoryGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
     });
     this.clock = new Clock(__QA_HOOKS__ && params.get('test') === '1' ? 20 : 5, SIM_FRAME_BUDGET_MS);
-    this.view = this.services.add(new GameView(this.world, this.quality.tier, __QA_HOOKS__ ? createViewQa(params) : null));
+    this.view = this.services.add(new GameView(this.world, this.quality.tier, __QA_HOOKS__ ? createViewQa(params) : null, levelViews));
     this.view.onMissionChange = () => {
       // Begin/retry is a UI handoff. Its synchronous work is not elapsed play
       // time, and the active ticker will render the changed scene next frame.
@@ -211,6 +212,7 @@ export class Game {
           },
         },
         params,
+        levelViews,
       ),
     );
     this.ui = new GameUI(this);

@@ -39,6 +39,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
+import { levelViewConfig } from '../sim/missions/levelPresentation';
 import { timeOfDay } from '../data/timeOfDay';
 import { weatherPresets } from '../data/weather';
 import type { SimWorld } from '../sim/world/SimWorld';
@@ -284,7 +285,8 @@ export class WeatherView extends Group {
     // Scene Lab and live look controls can reset the lighting after assembly.
     const look = this.lighting.look,
       preset = this.lighting.preset;
-    const baseIntensity = look.has('sunIntensity') || preset === 'L1' ? look.values.sunIntensity : timeOfDay[preset].intensity;
+    const baseIntensity =
+      look.has('sunIntensity') || !!timeOfDay[preset].authoredLook ? look.values.sunIntensity : timeOfDay[preset].intensity;
     this.lighting.intensity.value = baseIntensity * this.lighting.gloom * (1 - w.clouds * 0.4) * (1 - w.snow * 0.3);
     // Reserved night lights stay in the list; weather must preserve the inactive sun's zero contribution.
     this.lighting.sun.intensity = this.lighting.intensity.value * this.lighting.sun.shadow.intensity;
@@ -298,13 +300,19 @@ export class WeatherView extends Group {
           ? values.fog
           : look.has('sky') && !look.has('fogA')
             ? values.sky
-            : look.has('fogA') || preset === 'L1'
+            : look.has('fogA') || !!timeOfDay[preset].authoredLook
               ? values.fogA
               : authored.sky,
       )
       .lerp(this.cloudSky, w.clouds * 0.35);
     this.lighting.fogB.value
-      .set(look.has('fog') && !look.has('fogB') ? values.fog : look.has('fogB') || preset === 'L1' ? values.fogB : authored.fog)
+      .set(
+        look.has('fog') && !look.has('fogB')
+          ? values.fog
+          : look.has('fogB') || !!timeOfDay[preset].authoredLook
+            ? values.fogB
+            : authored.fog,
+      )
       .lerp(this.cloudSky, w.clouds * 0.2);
     weatherSurface.clouds.value = w.clouds;
     const flags = weatherMaterialFlags;
@@ -312,7 +320,7 @@ export class WeatherView extends Group {
     let scriptedFeatures = 0;
     // L6's exterior fog is selected by position in WeatherSystem, outside its timeline.
     // Include its cloud branch at load so the exit approach only changes uniforms.
-    if (!w.override && this.world.scenario === 'L6') scriptedFeatures |= flags.clouds | flags.fog;
+    if (!w.override && levelViewConfig(this.world.scenario).scriptedCloudFog) scriptedFeatures |= flags.clouds | flags.fog;
     if (!w.override)
       for (const key of w.timeline) {
         const p = { ...weatherPresets[key.kind], ...key.preset };
@@ -337,7 +345,7 @@ export class WeatherView extends Group {
       cz = Math.round(view.focus.z / 4) * 4;
     // Low W6 uses a 256² ash/snow track mask; the world span, lifetime and
     // bilinear filtering stay identical while horde raster work falls by 16x.
-    const trackSize = tier === 'low' && this.world.scenario === 'L7' ? TRACK_SIZE / 4 : TRACK_SIZE;
+    const trackSize = tier === 'low' && levelViewConfig(this.world.scenario).smallSnowTracks ? TRACK_SIZE / 4 : TRACK_SIZE;
     if (weatherSurface.tracks.image.width !== trackSize) {
       // WebGPU never resizes an uploaded texture in place; dispose so the next upload allocates the new size.
       weatherSurface.tracks.dispose();

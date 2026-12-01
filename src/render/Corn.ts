@@ -1,3 +1,4 @@
+import { levelViewConfig } from '../sim/missions/levelPresentation';
 import { DoubleSide, Vector3 } from 'three/webgpu';
 import {
   Fn,
@@ -107,7 +108,8 @@ function collectVehicle(car: {
 /** Fixed twenty-four-slot upload: no per-stalk CPU work; the shader bends crop around nearby movers. */
 export function updateCorn(world: SimWorld): void {
   const hero = world.entities.get(1);
-  if (world !== lastWorld || world.tick < lastTick || world.scenario !== 'L10' || !hero) {
+  const field = levelViewConfig(world.scenario).cornField;
+  if (world !== lastWorld || world.tick < lastTick || !field || !hero) {
     for (let i = 0; i < movers.length; i++) {
       movers[i].value.set(-10000, 0, -10000);
       directions[i].value.set(0, 0, 0);
@@ -115,7 +117,7 @@ export function updateCorn(world: SimWorld): void {
     ids.fill(-1);
     lastTick = world.tick;
     lastWorld = world;
-    if (world.scenario !== 'L10' || !hero) return;
+    if (!field || !hero) return;
   }
   const elapsed = Math.max(0, Math.min(60, world.tick - lastTick)) / 60;
   lastTick = world.tick;

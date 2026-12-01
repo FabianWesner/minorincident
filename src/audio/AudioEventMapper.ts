@@ -11,7 +11,7 @@ import type { MusicIntensity } from './MusicDirector';
 import { campaignTuning } from '../data/campaignTuning';
 import { l5 } from '../levels/L5/data';
 import { humanInfected } from '../data/infected';
-import type { L1ArcDirector } from './L1Arc';
+import type { SoundArc } from './soundArc';
 import type { BaseAlarm } from './BaseAlarm';
 
 /** Playback stays with AudioService; this adapter owns event reactions and their policy state. */
@@ -20,7 +20,7 @@ export interface AudioEventHost {
   readonly context: AudioContext;
   readonly graph: AudioGraph;
   readonly alarm: BaseAlarm;
-  arc(): L1ArcDirector | null;
+  arc(): SoundArc | null;
   level(): string;
   l5Music(): boolean;
   readonly settings: { tinnitus: boolean };

@@ -23,6 +23,7 @@ import { levelTenMission } from './mission';
 import { l10Services } from './services';
 import './compat';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
+import { levelTenPresentation } from './presentation';
 
 /** Anchors from the loaded D-CURE district (the crash start falls back to D-CROSSING's crawl end). */
 function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undefined {
@@ -165,6 +166,7 @@ export class L10Controller implements LevelController {
 }
 
 export const levelTen: LevelPackage = {
+  presentation: levelTenPresentation,
   id: 'L10',
   rules: level10Rules,
   hooks: level10Hooks,

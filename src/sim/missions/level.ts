@@ -12,6 +12,7 @@ import type { DistrictWorld } from '../world/DistrictWorld';
 import type { L1Aftermath } from '../../levels/continuity';
 import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
+import type { LevelPresentation } from './levelPresentation';
 import type { NavGrid } from '../ai/NavGrid';
 import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/infected/InfectedSystem';
 
@@ -52,6 +53,8 @@ export interface LevelPackage {
   createController(mission: Mission): LevelController | null;
   /** Campaign/composition-root policy (Game.ts, tools/sim-runner/levels.ts). */
   readonly campaign: LevelCampaign;
+  /** What shared views may ask about this level (levelPresentation.ts). */
+  readonly presentation?: LevelPresentation;
   /** Hook points shared systems call; read through worldHooks()/missionHooks() (levelRules.ts). */
   readonly hooks?: LevelSimHooks;
 }

@@ -1,3 +1,4 @@
+import { levelViewConfig } from '../sim/missions/levelPresentation';
 import { GroundField } from './GroundField';
 import {
   Box3,
@@ -34,7 +35,7 @@ import type { NightAccents } from './NightAccents';
 import { buildDistrict, DistrictParts, freezeBatch, type DressingEntry, type LodBatch } from './district/DistrictBuild';
 import { poseZooExitGate } from './district/zooExitGate';
 import { DistrictOcclusion } from './district/DistrictOcclusion';
-import { LevelTenOverview, overviewLandmarks } from './district/LevelTenOverview';
+import type { DistrictOverview, LevelViews } from './levelView';
 
 // Repeated fence panels dominated V1 (109k faces in each view/shadow pass).
 // Preserve the adjacent panels; farther boards need their silhouette, not fine bevels.
@@ -93,7 +94,7 @@ export class DistrictView extends Group {
   private readonly destructionView = new DestructionView();
   private readonly destructionActive = new Map<string, boolean>();
   private barnRoofVisible = true;
-  private overviewView?: LevelTenOverview;
+  private overviewView?: DistrictOverview;
   private readonly destructionSources = new Map<string, Group>();
   private readonly pending = new Map<LodBatch, Promise<void>>();
   /** Reuse per-batch LOD partition lists. A crossing camera visits thousands of
@@ -127,7 +128,7 @@ export class DistrictView extends Group {
     return this.parts.terrainHorizon?.clone(true) ?? null;
   }
   /** The panorama enters only near the finale; its pipelines can prepare with that region. */
-  prepareOverview(): Group | undefined {
+  prepareOverview(): Object3D | undefined {
     this.overviewView?.traverse(node => {
       delete node.userData.preventPreRender;
     });
@@ -147,6 +148,8 @@ export class DistrictView extends Group {
     private readonly grassMaterial: ReturnType<typeof Grass.material>,
     private low = false,
     private readonly instanceCapacity?: number,
+    /** The level's whole-district panorama model (L10), drawn instead of the district art in the epilogue pull-out. */
+    private readonly overviewFactory?: LevelViews['overview'],
   ) {
     super();
     this.occlusion = new DistrictOcclusion(
@@ -186,8 +189,8 @@ export class DistrictView extends Group {
       focus,
       heroAtSpawn,
     );
-    if (this.world.composition.id === 'L10') {
-      this.overviewView = new LevelTenOverview(this.world, this.materials);
+    if (this.overviewFactory) {
+      this.overviewView = this.overviewFactory(this.world, this.materials);
       this.overviewView.traverse(node => {
         node.userData.preventPreRender = true;
       });
@@ -221,7 +224,7 @@ export class DistrictView extends Group {
     this.foliage.setQuality(tier === 'low');
     this.parts.ambient?.setQuality(tier === 'low');
     // L3's merged rail/fence slabs span the district. Keep their visible art, without a second low-tier shadow submission.
-    if (this.world.composition.id === 'L3')
+    if (levelViewConfig(this.world.composition.id).mergedSlabShadows)
       for (const mesh of this.mergedLayout) {
         mesh.userData.qualityCastShadow ??= mesh.castShadow;
         mesh.castShadow = tier === 'high' && mesh.userData.qualityCastShadow;
@@ -607,7 +610,7 @@ export class DistrictView extends Group {
       prefetchHero = false;
     for (const [index, ref] of refs.entries()) {
       if (this.overview) {
-        if (!overviewLandmarks.has(entry.id)) continue;
+        if (!this.overviewView?.landmarks.has(entry.id)) continue;
       }
       if (ref.userData.interiorHidden || ref.userData.destructed || (this.low && ref.userData.highOnly)) continue;
       if (this.low && ref.userData.farmScatter !== undefined && ref.userData.farmScatter % 2) continue;

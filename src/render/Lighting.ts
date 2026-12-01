@@ -294,7 +294,7 @@ export class Lighting {
     this.heroTime = -1;
     this.spot.visible = name === 'L6-subway';
     this.sun.visible = !this.spot.visible;
-    this.worldPaletteEnabled.value = Number(name === 'L1');
+    this.worldPaletteEnabled.value = Number(!!timeOfDay[name].authoredLook);
     this.preset = name;
     const p = timeOfDay[name];
     this.corpseRim.value = p.corpseRim ?? 0;
@@ -308,7 +308,8 @@ export class Lighting {
       this.environmentNode.value = this.environment.get(name).texture;
       // The L6 exit changes the reflection preset in play. Generate its PMREM behind
       // the loading card, before a synchronous GPU submission can stall the exit frame.
-      if (name === 'L6-subway') this.environment.get('L6');
+      const prewarm = timeOfDay[name].prewarmEnvironment;
+      if (prewarm) this.environment.get(prewarm as TimeOfDay);
     }
     this.heroSurfaceFill.value = p.heroFill ?? 0;
     this.heroRim.value = p.heroRim ?? 0;
@@ -336,7 +337,7 @@ export class Lighting {
       this.scene.fog.far = p.fogFar;
     } else this.scene.fog = new Fog(p.fog, p.fogNear, p.fogFar);
     this.subwayDarkness.value = name === 'L6-subway' ? 1 : 0;
-    this.nightThreat.value = ['night', 'L6', 'L6-subway', 'L8-zoo', 'L9-crossing', 'L10-night'].includes(name) ? 1 : 0;
+    this.nightThreat.value = timeOfDay[name].nightThreat ? 1 : 0;
     this.applyLook();
     this.setShadowSource(name === 'L6-subway');
   }
@@ -358,13 +359,7 @@ export class Lighting {
     this.spotSource = spot;
     // L9-crossing: the driven APC's headlight is the promoted shadow spot; when its lights die at the
     // durability floor the list flipped back to the moon and rebuilt ~110 programs (5.4 s frame at the first boarder wave).
-    const stable =
-      this.preset === 'L5' ||
-      this.preset === 'L6-subway' ||
-      this.preset === 'L6' ||
-      this.preset === 'L8-zoo' ||
-      this.preset === 'L9-crossing' ||
-      this.preset === 'L10-night';
+    const stable = !!timeOfDay[this.preset].stableShadows;
     delete this.scene.userData.shadowVariant;
     const spotOff = this.spotShadowOff();
     this.spot.visible = stable || spot;
@@ -472,33 +467,38 @@ export class Lighting {
       v = this.look.values;
     this.direction.value.setFromSphericalCoords(
       1,
-      this.look.has('sunPolar') || this.preset === 'L1' ? v.sunPolar : p.polar,
-      this.look.has('sunAzimuth') || this.preset === 'L1' ? v.sunAzimuth : p.azimuth,
+      this.look.has('sunPolar') || !!timeOfDay[this.preset].authoredLook ? v.sunPolar : p.polar,
+      this.look.has('sunAzimuth') || !!timeOfDay[this.preset].authoredLook ? v.sunAzimuth : p.azimuth,
     );
-    this.color.value.set(this.look.has('sun') || this.preset === 'L1' ? v.sun : p.sun);
+    this.color.value.set(this.look.has('sun') || !!timeOfDay[this.preset].authoredLook ? v.sun : p.sun);
     this.sun.color.copy(this.color.value);
-    this.intensity.value = (this.look.has('sunIntensity') || this.preset === 'L1' ? v.sunIntensity : p.intensity) * this.gloom;
+    this.intensity.value =
+      (this.look.has('sunIntensity') || !!timeOfDay[this.preset].authoredLook ? v.sunIntensity : p.intensity) * this.gloom;
     this.sun.intensity = this.intensity.value;
-    this.shadow.value.set(this.look.has('shadow') || this.preset === 'L1' ? v.shadow : p.shadow);
+    this.shadow.value.set(this.look.has('shadow') || !!timeOfDay[this.preset].authoredLook ? v.shadow : p.shadow);
     const s = this.shadow.value;
     this.shadowHue.value.copy(s).multiplyScalar(1 / Math.max(s.r, s.g, s.b, 1e-3));
     this.skyAmbient.value.set(v.skyAmbient);
     this.groundAmbient.value.set(v.groundAmbient);
     this.hemisphere.intensity = v.hemisphereIntensity;
-    this.fogColor.value.set(this.look.has('fog') || this.preset === 'L1' ? v.fog : p.fog);
+    this.fogColor.value.set(this.look.has('fog') || !!timeOfDay[this.preset].authoredLook ? v.fog : p.fog);
     this.fogA.value.set(
       this.look.has('fog') && !this.look.has('fogA')
         ? v.fog
         : this.look.has('sky') && !this.look.has('fogA')
           ? v.sky
-          : this.look.has('fogA') || this.preset === 'L1'
+          : this.look.has('fogA') || !!timeOfDay[this.preset].authoredLook
             ? v.fogA
             : p.sky,
     );
     this.fogB.value.set(
-      this.look.has('fog') && !this.look.has('fogB') ? v.fog : this.look.has('fogB') || this.preset === 'L1' ? v.fogB : p.fog,
+      this.look.has('fog') && !this.look.has('fogB')
+        ? v.fog
+        : this.look.has('fogB') || !!timeOfDay[this.preset].authoredLook
+          ? v.fogB
+          : p.fog,
     );
-    this.scene.background = new Color(this.look.has('sky') || this.preset === 'L1' ? v.sky : p.sky);
+    this.scene.background = new Color(this.look.has('sky') || !!timeOfDay[this.preset].authoredLook ? v.sky : p.sky);
     this.fogCenter.value.set(v.fogCenterX, v.fogCenterY);
     this.scene.backgroundNode = this.departureBackdrop ? this.backdropFog : this.radialFog;
     if (this.scene.fog instanceof Fog) this.scene.fog.color.copy(this.fogColor.value);
@@ -519,8 +519,8 @@ export class Lighting {
     // Fog must follow that offset so it still starts beyond the nearby action.
     const preset = timeOfDay[this.preset],
       p = {
-        fogNear: this.look.has('fogNear') || this.preset === 'L1' ? this.look.values.fogNear : preset.fogNear,
-        fogFar: this.look.has('fogFar') || this.preset === 'L1' ? this.look.values.fogFar : preset.fogFar,
+        fogNear: this.look.has('fogNear') || !!timeOfDay[this.preset].authoredLook ? this.look.values.fogNear : preset.fogNear,
+        fogFar: this.look.has('fogFar') || !!timeOfDay[this.preset].authoredLook ? this.look.values.fogFar : preset.fogFar,
       };
     // Use the follow framing radius: authored cinematic positions must retain distance fog.
     const fogOffset = Math.max(0, view.radius * view.driveScale - 19);
@@ -653,7 +653,7 @@ export class Lighting {
       preset: this.preset,
       sunDirection: this.direction.value.toArray(),
       sunColor: `#${this.color.value.getHexString()}`,
-      sky: this.look.has('sky') || this.preset === 'L1' ? this.look.values.sky : p.sky,
+      sky: this.look.has('sky') || !!timeOfDay[this.preset].authoredLook ? this.look.values.sky : p.sky,
       fog: `#${this.fogColor.value.getHexString()}`,
       fogNear: this.fogNear.value,
       fogFar: this.fogFar.value,

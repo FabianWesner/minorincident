@@ -5,7 +5,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { BicycleView } from '../BicycleView';
 import type { Vfx } from '../vfx/Vfx';
-import { l10Closing } from './l10Closing';
+import { presented, presentedAny } from '../../sim/missions/levelPresentation';
 import type { CharacterView } from './CharacterView';
 import type { carTransitionPose } from './carTransition';
 
@@ -110,11 +110,11 @@ export class CourierPresenter {
     const closingPose = closing
       ? { ...survivor, scriptedClip: 'npc-sit' as const, animation: 'idle' as const, velocity: { x: 0, z: 0 } }
       : undefined;
-    const seat = closing ? l10Closing.seat(this.world) : undefined;
-    // She sits on the platform steps facing the sunrise (east), see l10Closing.
+    const seat = closing ? presented(this.world, p => p.closingSeat?.(this.world)) : undefined;
+    // She sits on the level's closing seat (L10: the platform steps facing the sunrise).
     // Snap the heading (sim convention, yaw 0 = +x) before the pose update, then pin the seat after it: the update's
     // contact/transition blending would otherwise keep her at her last walked position.
-    if (seat) character.face(l10Closing.seatYaw, (this.world.tick + alpha) / 60, false, undefined, 0, true);
+    if (seat) character.face(seat.yaw, (this.world.tick + alpha) / 60, false, undefined, 0, true);
     character.update(
       closingPose ?? carPose?.pose ?? (stopped && this.frozenPose ? this.frozenPose : survivor),
       stopped ? this.hitStopTick : this.world.tick,
@@ -127,8 +127,8 @@ export class CourierPresenter {
           },
       !!input.strafe && !carPose && riding === undefined,
     );
-    if (seat) character.position.set(seat.x, l10Closing.seatY, seat.z);
-    const cureCollected = this.world.missions?.state?.id === 'L10' && this.world.missions.state.items.includes('cure-canister');
+    if (seat) character.position.set(seat.x, seat.y, seat.z);
+    const cureCollected = presentedAny(this.world, p => p.cureCanisterCarried?.(this.world));
     character.showCure(
       !!cureCollected && !!this.world.missions?.state?.states['cure-carried'] && !this.world.missions?.state?.states['cure-installed'],
     );

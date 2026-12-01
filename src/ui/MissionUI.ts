@@ -1,6 +1,6 @@
-import { objectiveText, l8SanctuaryResting } from '../sim/missions/objectiveText';
 import { devicePrompt } from './devicePrompt';
-import { markerAnchor } from '../sim/missions/markerAnchor';
+import { objectiveView } from '../sim/missions/objectiveView';
+import { levelViewConfig, missionPresentation, presented, presentedAny } from '../sim/missions/levelPresentation';
 // Notification identity/text presentation adapted from Bruno Simon folio-2025
 // Notifications.js (MIT, 41046b5); sim tick deadlines replace wall-clock timers.
 import { Vector3 } from 'three';
@@ -18,20 +18,7 @@ function captionText(world: SimWorld, id: string, text: string): string {
   if (id === 'L2.captain') return `Captain: ${text}`;
   if (id === 'L3.sergeant' || id === 'L3.handgun') return `Sergeant: ${text}`;
   if (['L2.call', 'L2.dispatch', 'L2.radio', 'L3.dispatch', 'L3.alone', 'L8.broadcast'].includes(id)) return `Radio: ${text}`;
-  if (world.scenario !== 'L9') return text;
-  const driving = world.missions?.l9?.driving.state;
-  const samName = world.entities.get(driving?.samId ?? 0)?.civilian?.survivor?.key === 'reyes' ? 'Private Reyes' : 'Sam';
-  if (id === 'L9.mega-drive') return text.replace(/^Sam:/, `${samName}:`);
-  const name = ['L9.briefing', 'L9.stall.sam', 'L9.sam-stays'].includes(id)
-    ? samName
-    : id === 'L9.clingers'
-      ? 'Mia'
-      : ['L9.bus.dale', 'L9.bus.dale-beat'].includes(id)
-        ? 'Dale'
-        : id === 'L9.okafor'
-          ? 'Mr. Okafor'
-          : undefined;
-  return name ? `${name}: ${text}` : text;
+  return presented(world, p => p.caption?.(world, id, text)) ?? text;
 }
 
 /** Mission-only UI; progression choices and the full combat HUD remain E13/E14 consumers. */
@@ -178,30 +165,30 @@ export class MissionUI {
     const cinematic = state.cinematic ? mission.def.cinematics[state.cinematic.id] : null;
     this.root.classList.toggle('is-cinematic', !!cinematic);
     // L4's short tactical cuts keep the full battlefield visible.
-    this.root.classList.toggle('is-full-frame', !!cinematic && mission.def.l4 === true);
+    this.root.classList.toggle('is-full-frame', !!cinematic && levelViewConfig(mission.def.id).fullFrameCinematics);
     setHidden(this.subtitle, !cinematic && (!state.subtitle || !playing));
     this.text(this.subtitle, cinematic?.caption ?? (state.subtitle ? captionText(this.world, state.subtitle.id, state.subtitle.text) : ''));
     attribute(this.subtitle, 'data-line-id', state.subtitle?.id ?? '');
-    setHidden(this.panel, playing || !!cinematic || (!!mission.def.l9 && state.phase === 'progression'));
+    setHidden(
+      this.panel,
+      playing || !!cinematic || (levelViewConfig(mission.def.id).hidesProgressionPanel && state.phase === 'progression'),
+    );
     if (this.panel.hidden && this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
     setHidden(this.tracker, !playing);
     setHidden(this.map, !playing);
     setHidden(this.result, state.phase !== 'result');
     if (this.phase !== state.phase) {
       this.phase = state.phase;
-      const failure = mission.def.l8 && state.failure === 'target-destroyed' ? 'The armored vehicle was destroyed' : state.failure;
+      const presentation = missionPresentation(mission);
+      const failure = (state.failure && presentation?.failureText?.(mission, state.failure)) || state.failure;
+      const card = presentation?.resultCard?.(mission);
+      const last = !!card?.campaignEnd && !nextLevelAfter(Number(mission.def.id.slice(1)));
       const labels = {
         briefing: ['Mission briefing', mission.def.briefing, 'Begin mission'],
         retry: ['Mission failed', `${failure}. Retry from ${checkpointName(mission.def.id, state.checkpoint)}.`, 'Retry'],
-        result: mission.def.l6
-          ? [
-              'Night. Still alive.',
-              nextLevelAfter(6) ? 'The group is out of the tunnels. Above, Fairhaven burns.' : this.campaignSummary(),
-              nextLevelAfter(6) ? 'Continue' : 'Credits',
-            ]
-          : mission.def.l1
-            ? ['Delivery complete. Outbreak: not contained.', 'The fire station shutter holds, for now.', 'Continue']
-            : ['Level complete', 'Mission results', 'Continue'],
+        result: card
+          ? [card.title, last ? this.campaignSummary() : card.detail, last ? 'Credits' : card.button]
+          : ['Level complete', 'Mission results', 'Continue'],
         progression: ['Progression', 'Next: upgrades and loadout setup.', ''],
         playing: ['', '', ''],
         cinematic: ['', '', ''],
@@ -231,37 +218,30 @@ export class MissionUI {
                 : String(Math.round(value * 100) / 100),
         );
       }
-    const objective = mission.def.steps.find(s => state.steps[s.id].status === 'active');
-    if (mission.def.l8 && playing && !objective) this.tracker.hidden = this.map.hidden = true;
-    const anchor = markerAnchor(mission),
-      player = this.world.entities.get(1);
+    const player = this.world.entities.get(1);
+    const view = objectiveView(mission, player?.transform),
+      objective = view.active,
+      anchor = view.anchor;
+    if (levelViewConfig(mission.def.id).hidesTrackerWithoutObjective && playing && !objective) this.tracker.hidden = this.map.hidden = true;
     // No turn-by-turn street route.
     const cellarDistance: number | null = null;
     setHidden(
       this.routePin,
       cellarDistance === null || (!!anchor && Math.hypot(this.cellarTurn.x - anchor.x, this.cellarTurn.z - anchor.z) < 2),
     );
-    setHidden(this.marker, storyShot || !!this.world.storyLock || !!this.world.l7Departure?.cinematic || !playing || !anchor || !player);
+    const levelCinematic = presentedAny(this.world, p => p.cinematic?.(this.world));
+    setHidden(this.marker, storyShot || !!this.world.storyLock || levelCinematic || !playing || !anchor || !player);
     if (player && objective && playing) {
-      // L3's route marker follows the next walkable waypoint, while the HUD
-      // distance remains measured to the active mission objective.
-      const distanceAnchor = mission.def.l3 ? mission.def.anchors[objective.anchor] : anchor;
-      const distance =
-        cellarDistance ??
-        (distanceAnchor && !l8SanctuaryResting(mission)
-          ? Math.hypot(distanceAnchor.x - player.transform.x, distanceAnchor.z - player.transform.z)
-          : null);
+      // The route marker may follow a walkable waypoint while the distance stays measured to the objective.
+      const distance = cellarDistance ?? view.distance;
       const seconds = state.deadlineTicks === null ? null : Math.ceil(state.deadlineTicks / 60);
       const timer = seconds === null ? '' : ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-      this.text(
-        this.tracker,
-        `${objectiveText(mission, objective.text)}${distance === null ? '' : ` · ${Math.round(distance)}\u00a0m`}${timer}`,
-      );
+      this.text(this.tracker, `${view.text}${distance === null ? '' : ` · ${Math.round(distance)}\u00a0m`}${timer}`);
       attribute(this.tracker, 'data-objective', objective.id);
       attribute(this.tracker, 'data-distance', distance === null ? '' : String(distance));
       if (this.active !== objective.id) {
         this.active = objective.id;
-        const announcement = mission.def.l8 ? objective.text : objectiveText(mission, objective.text);
+        const announcement = levelViewConfig(mission.def.id).announcesStepText ? objective.text : view.text;
         this.text(this.toast, `New objective: ${announcement}`);
       }
       const boundary = this.world.controls.blockedMove && this.world.controls.blockedMove.until > this.world.tick;
@@ -337,10 +317,7 @@ export class MissionUI {
       }
     } else {
       setHidden(this.toast, true);
-      const done =
-        !objective && playing && mission.def.l1
-          ? [...mission.def.steps].reverse().find(s => state.steps[s.id].status === 'completed')
-          : undefined;
+      const done = playing ? view.done : undefined;
       if (done) this.text(this.tracker, `✓ ${done.text}`);
     }
   }

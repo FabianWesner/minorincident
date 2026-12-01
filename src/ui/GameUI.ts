@@ -1,5 +1,8 @@
 // Adapted from folio-2025 Menu.js / Modals.js by Bruno Simon (MIT, 41046b5):
 // named screens, visibility classes, first focus, and separate gameplay input context.
+import { presentedAny } from '../sim/missions/levelPresentation';
+import { levelIds } from '../sim/missions/level';
+import { levelPackage } from '../sim/missions/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json';
 import type { Game } from '../Game';
 import { debugCampaign, newCampaign, type CampaignSave, type Difficulty, type Level } from '../sim/progression/Campaign';
@@ -44,7 +47,7 @@ export class GameUI {
   private difficulty: Difficulty = 'simple';
   private characterDifficulty: HTMLSelectElement | null = null;
   private settingsDifficulty: HTMLSelectElement | null = null;
-  private nextLevel = 'L1';
+  private nextLevel: string = levelIds[0];
   private started = false;
   private missionPhase = '';
   private readonly debugEnabled: boolean;
@@ -517,7 +520,7 @@ export class GameUI {
         );
         this.game.world.combat.rackCapacity = loadout.size;
         this.game.world.combat.setLoadout(loadout.LEFT, loadout.RIGHT);
-      } else if (id === 'L1') this.game.world.combat?.clearLoadout();
+      } else if (levelPackage(id)?.campaign.startsUnarmed) this.game.world.combat?.clearLoadout();
       this.applySettings(false);
       this.show(null);
       if (!this.game.audio.snapshot().background) this.game.clock.resume();
@@ -597,7 +600,7 @@ export class GameUI {
   }
   private askRestart(): void {
     if (!this.game.canRestartLevel) return;
-    const id = this.game.world.missions?.def.id ?? 'L1';
+    const id = this.game.world.missions?.def.id ?? levelIds[0];
     this.root.querySelector('[data-testid=restart-confirm-text]')!.textContent =
       `Restart Level ${id.slice(1)}? Progress since the level start is lost.`;
     this.setRestartConfirm(true);
@@ -672,7 +675,10 @@ export class GameUI {
     }
     document.body.classList.toggle(
       'cinematic-ui',
-      !!mission?.state.cinematic || !!mission?.state.epilogue || !!this.game.world.storyLock || !!this.game.world.l7Departure?.cinematic,
+      !!mission?.state.cinematic ||
+        !!mission?.state.epilogue ||
+        !!this.game.world.storyLock ||
+        presentedAny(this.game.world, p => p.cinematic?.(this.game.world)),
     );
     this.hud.update();
     setHidden(

@@ -17,7 +17,9 @@ import { StreamedMusic, scoredLevels } from './StreamedMusic';
 import { l5MusicReady, storyMusic } from '../data/musicBeats';
 import { isMusicThreat } from './MusicThreat';
 import { l5 } from '../levels/L5/data';
-import { L1ArcDirector } from './L1Arc';
+import type { SoundArc } from './soundArc';
+import type { LevelViewRegistry } from '../render/levelView';
+import { isLevelId } from '../sim/missions/levelRegistry';
 import { BaseAlarm } from './BaseAlarm';
 import { BusRadio } from './BusRadio';
 import { l4 } from '../levels/L4/data';
@@ -102,7 +104,7 @@ export class AudioService implements Lifecycle {
   private readonly points: HordePoint[] = [];
   private readonly pointPool: HordePoint[] = [];
   private ambience = new AmbienceSchedule(0, 1);
-  arc: L1ArcDirector | null = null;
+  arc: SoundArc | null = null;
   private generation = 0;
   private level = 'L1';
   private tier = 0;
@@ -137,6 +139,8 @@ export class AudioService implements Lifecycle {
     private readonly world: SimWorld,
     private readonly host: AudioHost,
     params: URLSearchParams,
+    /** Every level's views by id (src/levels/views.ts): the level's sound arc comes from there. */
+    private readonly levelViews: LevelViewRegistry = {},
   ) {
     this.context = new AudioContext({ latencyHint: 'interactive' });
     // At most four streaming decks can overlap during rapid state changes.
@@ -237,7 +241,7 @@ export class AudioService implements Lifecycle {
     this.musicEpoch = this.context.currentTime + 0.02;
     this.music = new MusicDirector(this.level, this.musicEpoch);
     this.ambience = new AmbienceSchedule(this.tier, this.world.seed, this.musicEpoch);
-    this.arc = this.level === 'L1' ? new L1ArcDirector(this.world.seed, this.musicEpoch) : null;
+    this.arc = (isLevelId(this.level) && this.levelViews[this.level]?.soundArc?.(this.world.seed, this.musicEpoch)) || null;
     this.eventMapper.beginLevel();
     for (const type of Object.keys(eventCues) as GameEvent['type'][])
       this.unsubscribers.push(this.world.events.on(type, e => this.event(e), 10));

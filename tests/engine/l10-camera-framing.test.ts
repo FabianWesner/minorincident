@@ -3,7 +3,7 @@ import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { emptyInput } from '../../src/input/InputFrame';
 import { readFixture } from '../../tools/qa/fixture-io';
-import { l10Closing, l10ClosingPose } from '../../src/render/characters/l10Closing';
+import { l10Closing, l10ClosingPose } from '../../src/levels/L10/closing';
 
 import { cameraFraming } from '../../src/data/cameraFraming';
 import { l10Framing, l10RoadFraming, l10RoadWeight } from '../../src/levels/L10/cameraFraming';

@@ -1,9 +1,9 @@
 import { interactionPromptPosition, type PromptRect } from './promptPosition';
 import { survivorName } from '../sim/missions/survivorName';
-import { objectiveText, l8SanctuaryResting } from '../sim/missions/objectiveText';
-import { LevelSixSubway } from '../levels/L6/LevelSixSubway';
+import { objectiveView } from '../sim/missions/objectiveView';
+import { missionPresentation, presented, presentedAny } from '../sim/missions/levelPresentation';
 import { devicePrompt } from './devicePrompt';
-import { l5, l5Survivors } from '../levels/L5/data';
+import { survivorRoster } from '../data/survivorRoster';
 import { isMega } from '../data/megaPresentation';
 import { SurvivorRadar } from './SurvivorRadar';
 import { healthFraction } from './health';
@@ -23,8 +23,6 @@ import { Onboarding } from './Onboarding';
 import {
   activeArenaZone,
   appendsRingPrompt,
-  completedObjective,
-  deadlinePrefix,
   drivingHold,
   escapeVehicle,
   explicitConsolePrompt,
@@ -34,12 +32,10 @@ import {
   showsDiscoveries,
   showsEmptyWeaponPanel,
   threatPinShown,
-  trackerDistanceAnchor,
 } from './hud/levelReads';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
-import { markerAnchor } from '../sim/missions/markerAnchor';
-import { checkpointName } from '../data/checkpointNames';
+import type { ObjectiveView } from '../sim/missions/objectiveView';
 import type { ObjectiveDef } from '../sim/missions/types';
 import type { Level } from '../sim/progression/Campaign';
 import { viewProbes } from '../render/viewProbes';
@@ -73,7 +69,7 @@ export class Hud {
   /** E23: the direction of the sign of life the courier just heard (4 s), and the survivors counter beside the objective. */
   private readonly cuePin = this.pin('cue', '♪');
   private readonly survivorVitals = node('div', 'survivor-vitals');
-  private readonly survivorCards = l5Survivors.map(def => ({
+  private readonly survivorCards = survivorRoster.map(def => ({
     def,
     root: node('div', `survivor-${def.key}`),
     face: node('div', `survivor-face-${def.key}`),
@@ -422,8 +418,10 @@ export class Hud {
       this.stops.push(this.game.world.events.on(type, this.event, 20));
   }
   private readonly event = (event: GameEvent): void => {
-    if (event.type === 'checkpoint.set' && this.game.world.scenario === 'L10') {
-      text(this.checkpointToast, `Checkpoint — ${checkpointName('L10', event.id)}`);
+    const checkpointLine =
+      event.type === 'checkpoint.set' ? presented(this.game.world, p => p.checkpointToast?.(this.game.world, event.id)) : undefined;
+    if (checkpointLine) {
+      text(this.checkpointToast, checkpointLine);
       this.checkpointToastUntil = event.tick + 240;
       this.checkpointToast.hidden = false;
       return;
@@ -453,7 +451,8 @@ export class Hud {
       return;
     }
     if (event.type === 'civilian.bark' || event.type === 'ally.callout') {
-      if (this.game.world.missions?.state.l1?.say?.id === event.id) return; // The story bubble already captions this bark.
+      // The story bubble already captions this bark.
+      if (presentedAny(this.game.world, p => p.storyCaptionsBark?.(this.game.world, event.id))) return;
       if (this.civilianBark.textContent !== event.text) this.civilianBark.textContent = event.text;
       const p = this.game.view.project(event.position.x, 1.8, event.position.z);
       this.civilianBark.style.left = `${(p[0] + 1) * 50}%`;
@@ -536,7 +535,7 @@ export class Hud {
     style(this.health.fill, 'width', `${hp * 100}%`);
     text(this.health.label, `${Math.ceil(player.health.current)} / ${player.health.max}`);
     attribute(this.health.root, 'aria-valuenow', String(hp * 100));
-    this.updateApcDurability(world, mission);
+    this.updateApcDurability(world);
     const gun = this.updateMinigunHeat(world);
     this.updateVehicleHint(world, mission, gun);
     attribute(this.portrait, 'data-variant', player.survivor?.variant ?? 'female');
@@ -545,8 +544,8 @@ export class Hud {
     style(this.vignette, 'opacity', String(clamp((0.3 - hp) / 0.3)));
     const px = player.transform.x,
       pz = player.transform.z;
-    const anchor = this.updateMinimap(world, mission, player);
-    this.updateTracker(mission, anchor, px, pz);
+    const objective = this.updateMinimap(world, mission, player);
+    this.updateTracker(mission, objective);
     this.updateSurvivors(mission, px, pz);
     this.updateWeapons(world, mission, player, gun);
     this.updateBossBar(world);
@@ -561,9 +560,9 @@ export class Hud {
     }
   }
   /** L8 APC armour bar while the escape vehicle is in play. */
-  private updateApcDurability(world: SimWorld, mission: Mission | null | undefined): void {
+  private updateApcDurability(world: SimWorld): void {
     const driven = world.vehicles?.active != null ? world.vehicles.cars.get(world.vehicles.active)?.entity : undefined;
-    const escapeApc = escapeVehicle(world, mission);
+    const escapeApc = escapeVehicle(world);
     const apc =
       driven?.archetype === 'vehicle.military-apc'
         ? driven
@@ -616,7 +615,7 @@ export class Hud {
       car = carId !== null ? v!.cars.get(carId) : undefined;
     let action = '';
     // During a driving hold (rail stall, bridgehead hand-off) E climbs out of the open hatch; at other times E does nothing.
-    if (car && drivingHold(mission, carId)) action = car.entity.vehicle?.exitOpen ? 'Climb out and fight' : '';
+    if (car && drivingHold(world, carId)) action = car.entity.vehicle?.exitOpen ? 'Climb out and fight' : '';
     else if (car) action = car.entity.vehicle?.floor ? '' : 'Get out';
     else if (v?.bicycle?.riding) action = 'Get off';
     else if (gun?.mounted) action = 'Leave the gun';
@@ -625,13 +624,13 @@ export class Hud {
     if (action) text(this.vehicleHint, `${key} · ${action}`);
   }
   /** Minimap pins (threats, discoveries, player, objective, home), the L8 arena outline and the corgi status. */
-  private updateMinimap(world: SimWorld, mission: Mission | null | undefined, player: EntitySnapshot): ReturnType<typeof markerAnchor> {
+  private updateMinimap(world: SimWorld, mission: Mission | null | undefined, player: EntitySnapshot): ObjectiveView {
     let corgi = null,
       pinCount = 0,
       discoveryCount = 0;
     const px = player.transform.x,
       pz = player.transform.z;
-    const arenaZone = activeArenaZone(mission);
+    const arenaZone = activeArenaZone(world);
     setHidden(this.arenaBoundary, !arenaZone);
     if (arenaZone) {
       const dx = (((arenaZone.x0 + arenaZone.x1) / 2 - px) / 30) * 44,
@@ -663,7 +662,7 @@ export class Hud {
         Math.hypot(entity.transform.x - px, entity.transform.z - pz) > (world.weather?.reveals.has(entity.id) ? 40 : 30)
       )
         continue;
-      if (!threatPinShown(mission, arenaZone, entity.transform)) continue;
+      if (!threatPinShown(world, arenaZone, entity.transform)) continue;
       const pin = this.threats[pinCount];
       if (!pin) break;
       pinCount++;
@@ -699,7 +698,8 @@ export class Hud {
     attribute(this.corgiBadge, 'data-state', corgi ? (rejoining ? 'rejoining' : corgiHiding ? 'hiding' : 'following') : 'awaiting-rescue');
     this.place(this.playerPin, px, pz, px, pz);
     style(this.playerPin, 'rotate', `${-player.transform.yaw + Math.PI / 2}rad`);
-    const anchor = markerAnchor(mission);
+    const objective = objectiveView(mission, player.transform),
+      anchor = objective.anchor;
     // The map shows the destination only; route discovery is left to the player.
     setHidden(this.routePin, true);
     setHidden(this.objectivePin, !anchor);
@@ -707,22 +707,19 @@ export class Hud {
     const home = mission?.def.anchors.home ?? player.survivor?.checkpoint;
     setHidden(this.homePin, !home || hidesHomePin(mission));
     if (home) this.place(this.homePin, home.x, home.z, px, pz, true);
-    return anchor;
+    return objective;
   }
   /** Objective tracker line: active step, deadline, distance, ring prompt and optional steps; L10 finale action. */
-  private updateTracker(mission: Mission | null | undefined, anchor: ReturnType<typeof markerAnchor>, px: number, pz: number): void {
-    const objective = mission?.def.steps.find(step => mission.state.steps[step.id].status === 'active');
-    const done = completedObjective(mission, objective);
+  private updateTracker(mission: Mission | null | undefined, view: ObjectiveView): void {
+    const objective = view.active,
+      done = view.done;
     setHidden(this.tracker, !objective && !done);
     if (done) text(this.trackerText, `✓ ${done.text}`);
-    const deadline = deadlinePrefix(mission);
+    const remaining = view.deadlineInTracker ? view.deadlineSeconds : null;
+    const deadline = remaining === null ? '' : `Gates close in ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')} · `;
     if (!objective && !done) text(this.trackerText, '');
-    const distanceAnchor = trackerDistanceAnchor(mission, objective, anchor);
-    if (objective)
-      text(
-        this.trackerText,
-        `${deadline}${objectiveText(mission!, objective.text)}${distanceAnchor && !l8SanctuaryResting(mission!) ? ` · ${Math.round(Math.hypot(distanceAnchor.x - px, distanceAnchor.z - pz))}\u00a0m` : ''}`,
-      );
+    const distance = view.regrouping ? null : view.distance;
+    if (objective) text(this.trackerText, `${deadline}${view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
     const finaleStep = finaleConsoleStep(mission);
     setHidden(this.finaleAction, !finaleStep);
     if (finaleStep)
@@ -1140,10 +1137,7 @@ export class Hud {
   }
   /** The Mega's own bar once it can be hurt (cure installed) and while it lives. */
   private updateBossBar(world: SimWorld): void {
-    const mega =
-      world.scenario === 'L10' && world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released']
-        ? world.megaPursuit?.entity()
-        : null;
+    const mega = presented(world, p => p.bossBar?.(world));
     const show =
       !!mega &&
       mega.health.current > 0 &&
@@ -1166,7 +1160,7 @@ export class Hud {
   private updateSurvivors(mission: Mission | null | undefined, px: number, pz: number): void {
     this.followerRadar.update(this.game.world.entities, px, pz);
     for (const card of this.survivorCards) {
-      const r = mission?.state.l5?.survivors.find(r => r.key === card.def.key);
+      const r = presented(this.game.world, p => p.survivorCard?.(this.game.world, card.def.key));
       const e = r && this.game.world.entities.get(r.id);
       const alive = !!e && !e.hidden && !e.infection && e.health.current > 0 && (r?.status === 'following' || r?.status === 'sheltered');
       setHidden(card.root, !alive);
@@ -1180,71 +1174,51 @@ export class Hud {
     }
     const world = this.game.world;
     this.updateSurvivorCue(mission, px, pz);
-    const target = LevelSixSubway.regroupTarget(mission);
-    if (target) {
+    const panel = presented(world, p => p.survivorPanel?.(world, { x: px, z: pz }));
+    if (panel?.kind === 'wait') {
+      const target = panel.target;
       setHidden(this.survivorText, true);
-      setHidden(this.cuePin, true);
-      setHidden(this.cueText, true);
-      this.waitCue(target ? { ...target.transform, name: survivorName(target), id: String(target.id) } : undefined, px, pz);
-      setHidden(this.cueText, true);
-      return;
-    }
-    if (world.l7Encounters && mission?.state.steps.corridor?.status === 'active') {
-      const missing = world.l7Encounters.corridorGroup().missing[0];
-      const target = missing && world.entities.get(missing.id);
-      setHidden(this.survivorText, true);
+      if (!panel.keepPin) {
+        setHidden(this.cuePin, true);
+        setHidden(this.cueText, true);
+      }
       this.waitCue(target ? { ...target.transform, name: survivorName(target), id: String(target.id) } : undefined, px, pz);
       // The shared objective line already includes this person's name and distance.
       setHidden(this.cueText, true);
       return;
     }
-    const departure = this.game.world.l7Departure;
-    if (departure && mission?.state.steps.departure?.status === 'active') {
-      const status = departure.boardingStatus();
+    if (panel?.kind === 'boarding') {
       setHidden(this.survivorText, false);
-      text(this.survivorText, ` · ${status.count}`);
-      setHidden(this.cuePin, !status.target);
-      setHidden(this.cueText, !status.waiting);
-      text(this.cueText, status.waiting ? ` · ${status.waiting}` : '');
-      if (status.target) {
-        this.place(this.cuePin, status.target.x, status.target.z, px, pz, true);
-        attribute(this.cuePin, 'aria-label', `Find ${status.target.name}`);
-        attribute(this.cuePin, 'data-survivor', String(status.target.id));
+      text(this.survivorText, panel.count);
+      setHidden(this.cuePin, !panel.target);
+      setHidden(this.cueText, !panel.waiting);
+      text(this.cueText, panel.waiting ? ` · ${panel.waiting}` : '');
+      if (panel.target) {
+        this.place(this.cuePin, panel.target.x, panel.target.z, px, pz, true);
+        attribute(this.cuePin, 'aria-label', `Find ${panel.target.name}`);
+        attribute(this.cuePin, 'data-survivor', String(panel.target.id));
       }
       return;
     }
-    if (mission?.def.l8 && (mission.state.steps.depart?.status === 'active' || mission.l8!.boarding())) {
-      // The objective line already shows the exact aboard count. The remaining
-      // passengers are being escorted by the boarding AI, so a nearest-person
-      // "Find" cue sends the player away from the APC while they queue there.
+    if (panel?.kind === 'none') {
       setHidden(this.survivorText, true);
-      text(this.survivorText, '');
+      if (panel.clear) text(this.survivorText, '');
       setHidden(this.cuePin, true);
       setHidden(this.cueText, true);
-      text(this.cueText, '');
+      if (panel.clear) text(this.cueText, '');
       return;
     }
-    if (mission?.def.id === 'L10') {
-      setHidden(this.survivorText, true);
-      setHidden(this.cuePin, true);
-      setHidden(this.cueText, true);
-      return;
-    }
-    const l5 = mission?.state.l5,
-      show = !!mission && !!l5 && l5.phase !== 'cellar';
-    setHidden(this.survivorText, !show);
-    if (!show || !l5 || !mission) {
+    setHidden(this.survivorText, !panel);
+    if (!panel) {
       setHidden(this.cueText, true);
       setHidden(this.cuePin, true);
       return;
     }
-    const metro = mission.l5?.metroStatus();
-    setHidden(this.survivorText, !!metro);
-    text(this.survivorText, ` · Survivors found ${l5.found}/5`);
+    setHidden(this.survivorText, panel.countHidden);
+    text(this.survivorText, panel.count);
     // No pin, place name or distance to a hiding place; the sign-of-life sounds lead the search.
-    // The ♪ ping shows only while a call
-    // is heard, at its source, and goes with the sound.
-    const cue = l5.cue;
+    // The ♪ ping shows only while a call is heard, at its source, and goes with the sound.
+    const cue = panel.cue;
     // The simulated ping window is a maximum duration, not proof that the
     // positional one-shot is still audible. Audio voices can end earlier
     // (for example Mia's recorded call), so keep the minimap note tied to the
@@ -1262,24 +1236,15 @@ export class Hud {
       attribute(this.cuePin, 'aria-label', 'A sign of life');
       attribute(this.cuePin, 'data-survivor', heard.key);
     }
-    let cueLabel = '';
-    for (const r of l5.survivors) {
-      const ring = mission.def.anchors[`l5-ring-${r.key}`];
-      if (
-        r.status === 'hidden' &&
-        ring &&
-        Math.hypot(ring.x - px, ring.z - pz) <= ring.radius &&
-        (l5.phase === 'search' || l5.phase === 'metro')
-      )
-        cueLabel = ` · ${l5Survivors.find(s => s.key === r.key)!.prompt}`;
-    }
-    setHidden(this.cueText, !cueLabel);
-    if (cueLabel) text(this.cueText, cueLabel);
+    setHidden(this.cueText, !panel.prompt);
+    if (panel.prompt) text(this.cueText, panel.prompt);
   }
   private updateSurvivorCue(mission: Mission | null | undefined, px: number, pz: number): void {
     const tick = this.game.world.tick;
-    const warning = this.game.world.l7Encounters?.state.alarm ?? mission?.state.l5?.alarm ?? mission?.state.l6?.alarm;
-    const regroup = LevelSixSubway.regroupTarget(mission);
+    const world = this.game.world;
+    const warning = presented(world, p => p.alarm?.(world));
+    const regroup = mission ? missionPresentation(mission)?.regroupTarget?.(mission) : undefined;
+    const ping = presented(world, p => p.pingCue?.(world));
     const alarm = warning && tick < warning.until ? warning : undefined;
     const source = alarm && 'id' in alarm ? this.game.world.entities.get(alarm.id) : undefined;
     const cue = regroup
@@ -1291,15 +1256,9 @@ export class Hud {
         }
       : alarm && source && !source.hidden
         ? { ...alarm, ...source.transform }
-        : (alarm ?? mission?.state.l5?.cue);
+        : (alarm ?? ping?.cue);
     attribute(this.survivorCue, 'data-alarm', String(!!alarm));
-    if (
-      !cue ||
-      tick >= cue.until ||
-      (!alarm &&
-        !regroup &&
-        (!mission?.state.l5 || mission.state.l5.phase === 'cellar' || Math.hypot(cue.x - px, cue.z - pz) > l5.survivors.cueRangeM))
-    ) {
+    if (!cue || tick >= cue.until || (!alarm && !regroup && (!ping || Math.hypot(cue.x - px, cue.z - pz) > ping.rangeM))) {
       setHidden(this.survivorCue, true);
       return;
     }
@@ -1345,13 +1304,14 @@ export class Hud {
       left = Math.max(halfWidth, Math.min(100 - halfWidth, left));
       top = Math.max(18, Math.min(92, top));
     }
-    const remaining = (cue.until - tick) / (60 * (alarm ? 5 : l5.survivors.pingS));
+    const remaining = (cue.until - tick) / (60 * (alarm ? 5 : (ping?.pingS ?? 1)));
     // A grab's rescue window is only one second: urgent alarms must be fully
     // readable on arrival, rather than spending that window fading in.
     const opacity = regroup ? 1 : alarm ? Math.min(1, remaining * 6) : Math.min(1, (1 - remaining) * 6, remaining * 6);
     text(this.survivorCueLine, cue.text);
     setHidden(this.survivorCue, false);
-    const signature = `${cue.key}:${cue.until}:${innerWidth}:${innerHeight}:${mission?.state.l5?.found}:${this.tracker.textContent}`;
+    const found = presented(world, p => p.survivorsFound?.(world));
+    const signature = `${cue.key}:${cue.until}:${innerWidth}:${innerHeight}:${found}:${this.tracker.textContent}`;
     if (signature !== this.cueLayoutSignature) {
       this.cueLayoutSignature = signature;
       const rect = this.survivorCue.getBoundingClientRect();
@@ -1394,7 +1354,7 @@ export class Hud {
   /** Story bubble from the mission state (L1/L2/L6): fades in over 10 ticks, out over 15 after its reading time. */
   private updateStory(): void {
     const world = this.game.world,
-      say = world.missions?.state.l1?.say ?? world.missions?.state.l2?.say ?? world.missions?.state.l6?.say,
+      say = presented(world, p => p.say?.(world)),
       tick = world.tick;
     const opacity = say ? Math.min(1, (tick - say.at) / 10, 1 - (tick - say.until) / 15) : 0;
     setHidden(this.storyBubble, !say || opacity <= 0);
