@@ -20,10 +20,32 @@ not `presentation.ts`). Owner = the lane that edits the site in its flip (design
 | `PathQueue` (`request`, `cancel`, `pending`, `serve`)                              | `src/sim/steering/PathQueue.ts`                       | oldest-first `(queuedAt, owner)`, round-robin `slice` cells per lane budget; `serve()` takes no tick (results are read the next tick by the caller)                                                                                                                                                              |
 | `Search.ts` `planSearch`/`wanderGoal` take a `RandomSource`                        | `src/sim/ai/Search.ts`                                | type widening only                                                                                                                                                                                                                                                                                               |
 
-Spawn owners still without `assign` (F1, each by its owner): `Companion.ts:45` (C, `companion`), `Escorts.ts:14`
-(C, `escort`), ally promotion in `Allies.ts` (C, `ally`), `Vehicles.ts:139` and `Traffic.ts:22` (N, `vehicle`).
-F1 also moves the identity onto `EntitySnapshot.agent`, snapshots `AgentKeys` ordinals with the checkpoint, and deletes
-`EntityStore.beginActorSequence` (`EntityStore.ts:33`) and `actorSequenceEpoch` (`SimWorld.ts:511`, `:910`).
+## F1 outcome (2026-12-01)
+
+- Identity: `AgentKeys.assign` writes `EntitySnapshot.agent = { key, rng, look }` (state hash, snapshots and checkpoints
+  carry it); `MissionCheckpoint.agentKeys` restores the ordinals on retry. Spawn owners now keyed: infected pool,
+  `Civilians.spawn` (civilian/animal), `Companion.spawn`, `Escorts.spawn`, `Vehicles` cars and `Traffic` (vehicle).
+  Allies keep the civilian identity they had (no separate `ally` re-key). A conversion (`Outbreak.rise`) takes the
+  pooled record's fresh infected identity and keeps the person's `look`.
+- Accessors (`src/sim/world/AgentKeys.ts`): `agentOf(e)` (draws; an unkeyed record gets an id-derived identity stored
+  on it), `keyed(e)` / `keyedId(entities, id)` (stagger/side/slot, nothing stored), `agentRng(e)` (a `RandomSource`),
+  `ordinalOf(e)` (spawn ordinal for authoring hashes), `lookOf(e)` (crowd colours in sim and render).
+- Deleted: `EntityStore.beginActorSequence`, `SimWorld.actorSequenceEpoch` and its fixture table, `LevelRules
+world.actorEpoch` (all ten levels), the Scene Lab `scene.actorKey`, `withLegacyPropIds`; the shared streams
+  `'infected'`, `'infected-l1'` (`humanRng`), `'outbreak'`, `'npc'`, `'combat'`, `'mounted-gun'` and their snapshot
+  entries (`ai.rng`, `combat.rng`).
+- New stream labels (all `seedOf(levelSeed, label)`): `infected:<n>`, `civilian:<n>`, `animal:<n>`, `companion:<n>`,
+  `escort:<n>`, `vehicle:<n>` (per-agent, `n` = system ordinal; a pedestrian's spawn draws start its `civilian:<n>`
+  stream), `population:<districtId>` (grove authoring at load), `infected-speed:<tier>` (golden-ratio start per tier),
+  `spread:<attacker key or id>:<attackId>` (one draw per shot), `mounted-gun:<roundId>`. `'l4-spectacle'` stays one
+  world-level cadence stream.
+- Sections 1-3 below: every K row is switched (`onBeat`/`phaseOf`/`sideOf`/`goldenAngle` over `keyed`, `draw`/`agentRng`
+  over `agentOf`). Also switched although listed for B: the four `steering/route.ts` staggers (old `routing.ts:157`,
+  `:223`, `:257`, `:342`, routeAt keeps `+30 + phase(15)`) and its side (`:294`), needed for the locality test
+  (`tests/engine/determinism.test.ts`). Still id-keyed: the C rows (groupNature call sites, Allies, Survivors,
+  AgentMotion, Companion, L7 encounters), the N row (`LevelSevenDeparture`), B's `MegaPursuit`/`Respawn` `dCos(e.id)`
+  fallback pushes and the keep list.
+- Line numbers below are the pre-F1 ones.
 
 ## 1. Tick-phase staggers from the entity id → `onBeat(e.agent, tick, N[, k])` (28)
 
@@ -108,7 +130,7 @@ Also a shared controller stream, outside the design table: `'l4-spectacle'` (`le
 `L4/LevelFourWar.ts:571`, `:1993`, `:2103`; `L4/L4Spectacle.ts:263`; `L6/LevelSixSubway.ts:72`) and the authoring
 streams in `L6/decor.ts`, `L10/{forecourts,farmLayout,crossingStories,roadsideBelt}.ts` (fixed seeds, load time).
 
-Bug carried to F1 (design §11.4): `InfectedSystem.snapshot()` reports `rng`, but `Rng` has no restore, so a retry draws
+Bug carried to F1 (design §11.4, fixed in F1: the streams live in `e.agent.rng` and the ordinals in the checkpoint): `InfectedSystem.snapshot()` reports `rng`, but `Rng` has no restore, so a retry draws
 a different `'infected'`/`'infected-l1'` stream than the first attempt. Per-entity state in the entity snapshot removes it.
 
 ## 4. Budget and global-count sites → `PathQueue` / local criteria (F2) (17)
