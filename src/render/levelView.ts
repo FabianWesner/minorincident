@@ -6,6 +6,7 @@
  */
 import type { Object3D, Scene, Vector3 } from 'three/webgpu';
 import type { SimWorld } from '../sim/world/SimWorld';
+import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import type { View } from './View';
 import type { DistrictView } from './DistrictView';
@@ -26,6 +27,20 @@ export interface LevelViewHost {
   warmHidden(batch: Object3D): Promise<void>;
   /** Stage an incremental pre-render of a hidden root (stepped per frame and while loading settles). */
   stageWarmup(root: Object3D): void;
+  /** Prepare the district LODs around a point once per `key` (again after a quality change), for a coming camera move. */
+  prepareAround(key: object, target: { x: number; z: number }, radius: number): void;
+}
+
+/** What a level's camera hook sees each frame (after the shared shot/story-beat framing, before the follow update). */
+export interface LevelCameraFrame {
+  readonly player: EntitySnapshot;
+  readonly seconds: number;
+  /** The courier steers a vehicle. */
+  readonly steering: boolean;
+  /** The companion entity id, or -1. */
+  readonly companionId: number;
+  /** The zoom floor of the previous frame (the frame starts at 0). */
+  readonly zoomFloor: number;
 }
 
 export interface LevelView {
@@ -38,6 +53,11 @@ export interface LevelView {
   update?(alpha: number): void;
   /** Story-beat sync: at load (warm-up) and in the camera phase of every frame. */
   story?(): void;
+  /** The level's camera behaviour (encounter scale and pulls, scripted framings); the frame resets scale, free zoom,
+   * zoom floor and airborne to their defaults before. */
+  camera?(frame: LevelCameraFrame): void;
+  /** A scripted ride's camera focus (the courier seated in a story vehicle); false = none. */
+  rideFocus?(out: Vector3): boolean;
   /** The courier stands behind this view's geometry from the camera. */
   courierOccluded?(camera: Vector3, courier: { x: number; y: number; z: number }): boolean;
   /** A scripted courier pose that overrides the presented one. */

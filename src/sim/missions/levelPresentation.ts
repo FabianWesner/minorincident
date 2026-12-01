@@ -16,73 +16,103 @@ import type { Anchor } from './types';
 import type { Mission } from './Mission';
 import { levelPackage } from './levelRegistry';
 import type { LevelPackage } from './level';
+import type { LightAnchor } from '../../data/lights';
 
 type Point = { x: number; z: number };
 
-/** Static render/UI/audio switches of a level. Every field is optional; `defaultViewConfig` is the value of a world without a level. */
+/** Static render/UI/audio switches of a level. `defaultViewConfig` is the value of a world without a level. */
 export interface LevelViewConfig {
-  /** Full shader warm-up of the level's surface graph at load. */
+  /** Full shader warm-up of the level's surface graph at load (keyed by scenario). */
   readonly fullShaderWarmUp: boolean;
-  /** Grove instancing for district props. */
+  /** Full shader warm-up when the level's mission is loaded (keyed by mission). */
+  readonly missionShaderWarmUp: boolean;
+  /** Grove instancing, spawn focus, prepared district views and route preparation of the outbreak-town districts. */
   readonly groveInstancing: boolean;
+  /** Prepared decay variants of the district load with the level and swap on objective transitions. */
+  readonly decayVariants: boolean;
   /** Cellar colour grade (PostFx flag and the cellar bounds). */
   readonly cellarGrade: boolean;
-  /** Departure lighting rig (L7). */
+  /** Departure lighting rig and its own district resource key. */
   readonly departureLighting: boolean;
-  /** Paced asset loading on HIGH. */
+  /** The pre-render passes the departure flag (keeps the departure batches in the full warm-up). */
+  readonly departurePreRender: boolean;
+  /** Paced asset loading on HIGH from the first playable frame. */
   readonly pacedLoadHigh: boolean;
-  /** LOD cap of district views prepared on the route (Infinity = none). */
+  /** LOD cap of district views prepared on the route while loading. */
   readonly routeLodCap: number;
+  /** Streaming preparation stops at the LOD2 distance. */
+  readonly streamingLod2Cap: boolean;
+  /** Prepare the route LODs while loading on every tier (else only on LOW). */
+  readonly routeLodPrepare: boolean;
   /** Depth of field post effect (keyed by composition id). */
   readonly dof: boolean;
-  /** The courier variant comes from the campaign survivor; hidden behind the menu. */
+  /** The courier variant comes from the campaign survivor (hidden while the mission UI is hidden). */
   readonly courierVariantFromSurvivor: boolean;
   /** The courier wears a headlamp. */
   readonly headlamp: boolean;
-  /** Prepare route LODs on every tier. */
-  readonly routeLodPrepare: boolean;
-  /** The pre-render warms only its own district. */
+  /** Lab accident effects. */
+  readonly labAccident: boolean;
+  /** The pre-render warms its own district only. */
   readonly soloPreRender: boolean;
   /** Prewarm medkit pickups. */
   readonly prewarmMedkits: boolean;
-  /** Prewarm service gates and start the metro on main power. */
+  /** Prewarm service gates and start the metro on main power at load. */
   readonly prewarmServiceGates: boolean;
-  /** Vehicles reveal prewarm even without a vehicle view. */
+  /** Prewarm the district destruction geometry. */
+  readonly prewarmDestruction: boolean;
+  /** Scripted vehicles prewarm their reveal graph even without a vehicle view. */
   readonly revealPrewarm: boolean;
-  /** Cooperative loading while the frame is frozen. */
+  /** One crowd registry shared by the healthy and infected views. */
+  readonly sharedCrowdRegistry: boolean;
+  /** Start the crowd streaming plan before the loading draw. */
+  readonly crowdStreamAtLoad: boolean;
+  /** Cooperative loading while the frame is frozen (live handover). */
   readonly cooperativeLoad: boolean;
-  /** Skip the post-load play warm-up loop. */
+  /** Tier swaps are admitted at once (no startup admission delay). */
   readonly skipPlayWarmup: boolean;
   /** Radius around the courier whose living infected the reveal disc clears. */
   readonly revealRadiusM: number;
-  /** Foreground compile lanes override by backend; undefined = the default. */
-  readonly compileLanes?: { readonly webgpu: number; readonly webgl: number };
-  /** Ground focus follows the terrain height. */
+  /** The light field follows the ground height under the focus. */
   readonly groundFocus: boolean;
-  /** Lab accident effects (L1). */
-  readonly labAccident: boolean;
+  /** The objective marker stays in story shots and scales with the encounter framing. */
+  readonly markerInStoryShots: boolean;
+  /** The metro reveal: solid silhouette cut and wide keep band. */
+  readonly metroSeeThrough: boolean;
+  /** The courier model carries the cure props (keyed by mission state id). */
+  readonly cureCourier?: boolean;
+  /** Foreground compile lanes by backend; undefined = the default. */
+  readonly compileLanes?: { readonly webgpu: number; readonly webgl: number };
 }
 
 export const defaultViewConfig: LevelViewConfig = {
   fullShaderWarmUp: false,
+  missionShaderWarmUp: false,
   groveInstancing: false,
+  decayVariants: false,
   cellarGrade: false,
   departureLighting: false,
+  departurePreRender: false,
   pacedLoadHigh: false,
   routeLodCap: Infinity,
+  streamingLod2Cap: false,
+  routeLodPrepare: false,
   dof: false,
   courierVariantFromSurvivor: false,
   headlamp: false,
-  routeLodPrepare: false,
+  labAccident: false,
   soloPreRender: false,
   prewarmMedkits: false,
   prewarmServiceGates: false,
+  prewarmDestruction: false,
   revealPrewarm: false,
+  sharedCrowdRegistry: false,
+  crowdStreamAtLoad: false,
   cooperativeLoad: false,
   skipPlayWarmup: false,
   revealRadiusM: 3.2,
   groundFocus: false,
-  labAccident: false,
+  markerInStoryShots: false,
+  metroSeeThrough: false,
 };
 
 export interface StoryBubble {
@@ -110,9 +140,76 @@ export interface LevelOcclusion {
   reveal?: Point;
 }
 
+/** A camera shot the level takes over (position and target in world metres). */
+export interface ShotPose {
+  readonly position: [number, number, number];
+  readonly target: [number, number, number];
+}
+
+/** A light the level adds to the light field this frame (an authored light anchor in world space). */
+export type LevelLight = Pick<LightAnchor, 'type' | 'color' | 'intensity' | 'range' | 'angle' | 'flicker' | 'strobe'> &
+  Partial<Pick<LightAnchor, 'shadow'>> & { position: [number, number, number]; direction: [number, number, number] };
+
 /** Every member is optional and takes the world; a level supplies only what it presents. */
 export interface LevelPresentation {
   readonly view?: Partial<LevelViewConfig>;
+
+  // ---- Camera and story framing (GameView) ----
+  /** The courier rides as a passenger in a scripted vehicle (the camera widens like driving). */
+  ridesAsPassenger?(world: SimWorld): boolean;
+  /** The courier sits in the scripted story vehicle (her seated copy keeps its foreground slice). */
+  seatedInStoryVehicle?(world: SimWorld): boolean;
+  /** A shot that takes the camera (departure bus, zoo escape, crash). */
+  cameraPose?(world: SimWorld): ShotPose | null;
+  /** A story beat the camera eases onto while the story lock holds. */
+  storyBeat?(world: SimWorld): { fx: number; fz: number } | null;
+  /** An authored mission cinematic that keeps its angle but frames the courier wherever she stopped. */
+  cinematicFollowsCourier?(world: SimWorld, cinematicId: string): boolean;
+  /** Camera framing by position (scale and FOV), with an optional QA override of the wide framing. */
+  cameraFraming?(
+    world: SimWorld,
+    wide?: { scale?: number; fovDeg?: number },
+  ): ((x: number, z: number) => { scale: number; fovDeg: number }) | null;
+
+  // ---- District art and occlusion (GameView frame) ----
+  /** The courier is inside the cellar (indoor grade). */
+  cellar?(world: SimWorld): boolean;
+  /** The courier carries the cure canister. */
+  cureCanisterCarried?(world: SimWorld): boolean;
+  /** The released cure's dispersal is active (undefined = the level has no dispersal). */
+  cureDispersal?(world: SimWorld): boolean | undefined;
+  /** District set pieces driven by time since their trigger: billboard fall and hospital opening (0..1). */
+  cureSetPieces?(world: SimWorld): { billboard: number; hospital: number } | undefined;
+  /** The courier stands behind the closed fire-station shutter. */
+  courierBehindShutter?(world: SimWorld): boolean;
+  /** The courier climbs down from the story vehicle (x-ray her through its hull). */
+  scriptedDismount?(world: SimWorld, courier: EntitySnapshot | undefined): boolean;
+  /** Metro power circuits (undefined: a power change blacks the district out). */
+  metroPower?(world: SimWorld): { main: boolean; emergency: boolean } | undefined;
+  /** The metro: headlamp worn/on and the Northgate gate state. */
+  metro?(world: SimWorld): { flashlight: boolean; gateClosed: boolean } | undefined;
+  /** Distant backdrop haze 0..1. */
+  backdropHaze?(world: SimWorld): number;
+  /** Road dust 0..1 at the courier's position (undefined: no dust in this level). */
+  roadDust?(world: SimWorld, at: Point): number | undefined;
+  /** Occlusion exceptions near the courier. */
+  occlusion?(world: SimWorld, at: Point): LevelOcclusion | undefined;
+  /** The arena whose canopy thins while the courier stands inside it. */
+  canopyThinning?(world: SimWorld, at: Point): { x: number; z: number; radius: number } | undefined;
+  /** The army barrier boom (1 = open, 0 = closed). */
+  armyBoom?(world: SimWorld): number | undefined;
+  /** The market doors and the rescue cutaway of the market interior. */
+  marketDoors?(world: SimWorld): { open: boolean; rescueCutaway: boolean } | undefined;
+  /** The metro shutter progress 0..1. */
+  metroShutter?(world: SimWorld): number | undefined;
+  /** The zoo exit gate opening 0..1. */
+  zooExit?(world: SimWorld): number | undefined;
+  /** Story gloom target of the sunset grade (1 = none). */
+  gloom?(world: SimWorld): number | undefined;
+  /** The held rifle carries a lit torch. */
+  rifleTorch?(world: SimWorld): boolean;
+  /** Extra lights pushed into the light field (lighting preset given). */
+  lights?(world: SimWorld, preset: string): readonly LevelLight[];
 }
 
 const none: readonly LevelPresentation[] = [];

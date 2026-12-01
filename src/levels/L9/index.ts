@@ -8,6 +8,7 @@ import { defaultLevelRules } from '../../sim/missions/levelRules';
 import { LevelNineCrash } from './LevelNineCrash';
 import { levelNineMission } from './mission';
 import './compat';
+import { levelNinePresentation } from './presentation';
 
 export class L9Controller implements LevelController {
   readonly id = 'L9';
@@ -36,6 +37,7 @@ export class L9Controller implements LevelController {
 }
 
 export const levelNine: LevelPackage = {
+  presentation: levelNinePresentation,
   id: 'L9',
   rules: defaultLevelRules,
   mission: resolve => levelNineMission(resolve),

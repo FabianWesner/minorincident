@@ -9,6 +9,7 @@ import { LevelFourWar } from './LevelFourWar';
 import { levelFourLayouts } from './layout';
 import { levelFourMission } from './mission';
 import './compat';
+import { levelFourPresentation } from './presentation';
 
 export class L4Controller implements LevelController {
   readonly id = 'L4';
@@ -43,6 +44,7 @@ export class L4Controller implements LevelController {
 }
 
 export const levelFour: LevelPackage = {
+  presentation: levelFourPresentation,
   id: 'L4',
   rules: defaultLevelRules,
   mission: resolve => levelFourMission(resolve),

@@ -15,6 +15,7 @@ import { levelSevenLayouts } from './layout';
 import { levelSevenMission } from './mission';
 import { L7Services, l7Services } from './services';
 import './compat';
+import { levelSevenPresentation } from './presentation';
 
 /** Encounters first (reserveSlots before the AI, update in the mission phase), then the departure, each with its tick listener. */
 function installWorld(world: SimWorld, carried?: readonly EntitySnapshot[]): void {
@@ -64,6 +65,7 @@ export class L7Controller implements LevelController {
 }
 
 export const levelSeven: LevelPackage = {
+  presentation: levelSevenPresentation,
   id: 'L7',
   rules: levelRules({ world: { reservesCarriedIds: true, playerSupportWhenDisabled: true } }),
   mission: resolve => levelSevenMission(resolve),

@@ -11,6 +11,7 @@ import { LevelEightZoo } from './LevelEightZoo';
 import { levelEightLayouts } from './layout';
 import { levelEightMission } from './mission';
 import './compat';
+import { levelEightPresentation } from './presentation';
 
 export class L8Controller implements LevelController {
   readonly id = 'L8';
@@ -74,6 +75,7 @@ export class L8Controller implements LevelController {
 }
 
 export const levelEight: LevelPackage = {
+  presentation: levelEightPresentation,
   id: 'L8',
   rules: levelRules({ world: { reservesCarriedIds: true } }),
   mission: resolve => levelEightMission(resolve),

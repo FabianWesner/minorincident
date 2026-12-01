@@ -9,6 +9,7 @@ import { LevelTwoRescue } from './LevelTwoRescue';
 import { levelTwoLayouts } from './layout';
 import { levelTwoMission } from './mission';
 import './compat';
+import { levelTwoPresentation } from './presentation';
 
 export class L2Controller implements LevelController {
   readonly id = 'L2';
@@ -35,6 +36,7 @@ export class L2Controller implements LevelController {
 }
 
 export const levelTwo: LevelPackage = {
+  presentation: levelTwoPresentation,
   id: 'L2',
   rules: levelRules({ world: { keepsAftermath: true } }),
   mission: resolve => levelTwoMission(resolve),

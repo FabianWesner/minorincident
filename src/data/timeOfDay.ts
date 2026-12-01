@@ -33,6 +33,10 @@ export interface TimeOfDayPreset {
   lampInsects?: boolean;
   /** Visible low-beam cones and dust motes in the driven vehicle's headlights (L9 night drive). */
   headlightBeams?: boolean;
+  /** The sunset grade fades with the story's gloom target (LevelPresentation.gloom). */
+  storyGloom?: boolean;
+  /** City night: health bars use their night gain. */
+  cityNight?: boolean;
 }
 const golden: TimeOfDayPreset = {
   sun: '#ffdb9a',
@@ -170,6 +174,7 @@ const presets = {
   golden,
   // E23 sunset (PO: dark red, orange, increasingly gloomy): the sun sits on the horizon (polar 1.48 rad, hue ~19 deg) at 0.65x L4 (the low sun leaves roofs and ground in core shadow, so the shadow tint is bright: dusky rose beneath the ash, never black) and the level fades it further (gloom ramp); red-to-violet sky, long shadows, fires carry the image.
   L5: {
+    storyGloom: true,
     sun: '#ff7a38',
     intensity: 0.85,
     polar: 1.48,
@@ -233,6 +238,7 @@ const presets = {
   },
   // Shared Northgate air keeps the L6 exit -> L7 handover continuous; W6 fires/ash supply the ruined-city contrast.
   L6: {
+    cityNight: true,
     sun: '#9fb4ff',
     intensity: 0.38,
     polar: 1.55,
