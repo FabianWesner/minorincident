@@ -116,4 +116,5 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   242 s (was 236 s); L7 high complete no longer completes (bot dies 5x in 300 s around x 40..100; main: 1 death, done at
   149 s). Acceptance early warning: L4 rows unchanged; L8-06 high/complete bounded-path share 75 % (one blocked infected
   at tick 9000, was 100 %) → FAIL; L7 (extra run) L7-05 high/complete bounded-path share 88 % (main 94 %) → FAIL, L7-10
-  high controlled-fixture NOT CHECKED (was PASS). All three are single-sample bounded-path/bot sensitivities, not math errors.
+  high controlled-fixture NOT CHECKED (was PASS: the fixture recorded no door entries, not yet explained). L8-06 and L7-05
+  are one-sample minimums of the bounded-path measure; the L7 high complete bot was already marginal on main.
