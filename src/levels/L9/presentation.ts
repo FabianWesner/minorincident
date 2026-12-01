@@ -3,7 +3,7 @@ import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l9Course } from './data';
 
 export const levelNinePresentation: LevelPresentation = {
-  view: { hidesProgressionPanel: true, missionShaderWarmUp: true },
+  view: { talkingPassengers: true, wideRailCrossings: true, hidesProgressionPanel: true, missionShaderWarmUp: true },
   cameraPose: world => world.missions?.l9?.cameraPose() ?? null,
   // One fixed destination for each driving sub-objective; it changes only when the evacuation stage completes.
   markerAnchor: mission => {
@@ -57,4 +57,5 @@ export const levelNinePresentation: LevelPresentation = {
       !!key && (driving?.roster.some(actorId => actorId === id && world.entities.get(actorId)?.civilian?.survivor?.key === key) ?? false)
     );
   },
+  crashVehicleId: world => world.missions?.l9?.state.carId,
 };

@@ -54,4 +54,18 @@ export const levelFourPresentation: LevelPresentation = {
   },
   speakingNpc: (world, id) =>
     world.scenario === 'L4' && world.missions?.state.subtitle?.id === 'L4.gun' && world.missions.state.l4?.qmId === id,
+  // The evacuation buses of the convoy carry the evacuees round-robin.
+  coachRoster: (world, coachId) => {
+    const convoy = world.missions?.state.l4;
+    const buses = convoy?.convoyIds.filter((_, index) => l4.convoy.vehicles[index].asset === 'veh.evac-bus') ?? [];
+    return convoy && buses.includes(coachId)
+      ? convoy.evacueeIds.filter((_, index) => index % buses.length === buses.indexOf(coachId))
+      : undefined;
+  },
+  scriptedSeatVehicle: world => {
+    const state = world.missions?.state.l4;
+    return state?.seated ? state.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)] : undefined;
+  },
+  // The tank and the helicopter enter during the war.
+  futureVehicleAssets: world => (world.scenario === 'L4' ? [l4.tank.asset, l4.heli.asset] : []),
 };

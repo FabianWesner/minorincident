@@ -1,4 +1,4 @@
-import { l4 } from '../levels/L4/data';
+import { levelViewConfig, presented } from '../sim/missions/levelPresentation';
 import { PaletteMaterial } from './PaletteMaterial';
 import { SubjectOcclusion } from './SubjectOcclusion';
 import { modelLod } from './lodPolicy';
@@ -63,7 +63,7 @@ interface ActorRecord {
 /** Widen the authored 4.3 m crossing for L9's lanes. Translate the outer
  * signal assemblies intact and expand the deck between them. Geometry is
  * cloned because the registry shares its source between instances. */
-function widenL9Crossing(model: Object3D, width: number): BufferGeometry[] {
+function widenRailCrossing(model: Object3D, width: number): BufferGeometry[] {
   model.updateMatrixWorld(true);
   const rootInverse = new Matrix4().copy(model.matrixWorld).invert(),
     p = new Vector3(),
@@ -188,25 +188,24 @@ export class EntityAssets extends Group {
       }
     // L4 introduces these set pieces during the war. Retain their source
     // geometry and exact reveal materials before their simulation actors exist.
-    if (this.world.scenario === 'L4')
-      for (const asset of [l4.tank.asset, l4.heli.asset]) {
-        const copies = new Map<PaletteMaterial, PaletteMaterial>();
-        this.preparedVehicleCopies.set(asset, copies);
-        for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) {
-          const model = await this.actorModel(asset, lod);
-          model.userData.assetId = asset;
-          model.visible = false;
-          this.add(model);
-          this.futureVehicles.push({
-            model,
-            lod,
-            copies,
-            reveal: this.revealModel(model, copies),
-            bounds: new Box3().setFromObject(model),
-            wheels: [],
-          });
-        }
+    for (const asset of presented(this.world, p => p.futureVehicleAssets?.(this.world)) ?? []) {
+      const copies = new Map<PaletteMaterial, PaletteMaterial>();
+      this.preparedVehicleCopies.set(asset, copies);
+      for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) {
+        const model = await this.actorModel(asset, lod);
+        model.userData.assetId = asset;
+        model.visible = false;
+        this.add(model);
+        this.futureVehicles.push({
+          model,
+          lod,
+          copies,
+          reveal: this.revealModel(model, copies),
+          bounds: new Box3().setFromObject(model),
+          wheels: [],
+        });
       }
+    }
   }
   get hasVehicles(): boolean {
     return this.vehicleVariants.size > 0 || this.futureVehicles.length > 0;
@@ -289,8 +288,8 @@ export class EntityAssets extends Group {
       }
       const load = this.actorModel(id, lod)
         .then(model => {
-          if (entity.archetype === 'kit.rail-crossing' && this.world.scenario === 'L9') {
-            for (const geometry of widenL9Crossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
+          if (entity.archetype === 'kit.rail-crossing' && levelViewConfig(this.world.scenario).wideRailCrossings) {
+            for (const geometry of widenRailCrossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
           }
           const current = this.world.entities.get(entity.id);
           if (!this.disposed && current && this.assetFor(current) === id) {
@@ -354,15 +353,8 @@ export class EntityAssets extends Group {
     await this.readyPassengers();
   }
   /** Scripted coaches carry story rosters rather than Vehicles passenger records. */
-  private busRoster(id: number, prewarm = false): number[] {
-    const departure = this.world.l7Departure?.state;
-    if (departure?.busId === id)
-      return prewarm
-        ? (this.world.l7Encounters?.state.roster.filter(r => r.status === 'following').map(r => r.id) ?? [])
-        : departure.boarded;
-    const convoy = this.world.missions?.state.l4;
-    const buses = convoy?.convoyIds.filter((_, index) => l4.convoy.vehicles[index].asset === 'veh.evac-bus') ?? [];
-    return convoy && buses.includes(id) ? convoy.evacueeIds.filter((_, index) => index % buses.length === buses.indexOf(id)) : [];
+  private busRoster(id: number, prewarm = false): readonly number[] {
+    return presented(this.world, p => p.coachRoster?.(this.world, id, prewarm)) ?? [];
   }
   private async readyPassengers(): Promise<void> {
     if (!this.shading) return;
@@ -404,8 +396,9 @@ export class EntityAssets extends Group {
         seat.position.set(x, 1.64, z);
         if (seat.parent !== record.model) record.model.add(seat);
         if (copy.parent !== record.model) record.model.add(copy);
-        if (changed || this.world.scenario === 'L9') copy.pose(seat, undefined, 0.85);
-        if (this.world.scenario === 'L9') copy.speak(speakingNpc(this.world, actorId) ? this.world.tick / 60 : undefined);
+        const talking = levelViewConfig(this.world.scenario).talkingPassengers;
+        if (changed || talking) copy.pose(seat, undefined, 0.85);
+        if (talking) copy.speak(speakingNpc(this.world, actorId) ? this.world.tick / 60 : undefined);
         copy.visible = true;
       }
     }
@@ -568,8 +561,7 @@ export class EntityAssets extends Group {
   private playerVehicle(): number | undefined {
     const passengerOf = this.world.entities.get(1)?.passengerOf;
     if (passengerOf !== undefined && this.records.has(passengerOf)) return passengerOf;
-    const state = this.world.missions?.state.l4;
-    return state?.seated ? state.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)] : undefined;
+    return presented(this.world, p => p.scriptedSeatVehicle?.(this.world));
   }
   probeVisibility(courier: boolean, environment: boolean): void {
     const ridden = this.playerVehicle();

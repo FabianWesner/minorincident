@@ -51,4 +51,8 @@ export const levelTwoPresentation: LevelPresentation = {
     const subtitle = world.missions?.state.subtitle;
     return world.scenario === 'L2' && subtitle?.id === 'L2.captain' && stationCaptain(world, subtitle.until) === id;
   },
+  storyVehicle: world => {
+    const l2 = world.missions?.state.l2;
+    return l2 ? { id: l2.truckId, crewIds: l2.crewIds, seated: !!l2.seated } : undefined;
+  },
 };

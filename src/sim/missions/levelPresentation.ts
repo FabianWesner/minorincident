@@ -102,6 +102,10 @@ export interface LevelViewConfig {
   readonly minimapDiscoveries: boolean;
   /** Follower bars draw as evacuees (keyed by scenario). */
   readonly followersAreEvacuees: boolean;
+  /** Seated passengers re-pose every frame and speak their lines toward the driver seat (keyed by scenario). */
+  readonly talkingPassengers: boolean;
+  /** Rail-crossing kits are widened to the crossing roads (keyed by scenario). */
+  readonly wideRailCrossings: boolean;
   /** Foreground compile lanes by backend; undefined = the default. */
   readonly compileLanes?: { readonly webgpu: number; readonly webgl: number };
 }
@@ -135,6 +139,8 @@ export const defaultViewConfig: LevelViewConfig = {
   groundFocus: false,
   markerInStoryShots: false,
   metroSeeThrough: false,
+  wideRailCrossings: false,
+  talkingPassengers: false,
   followersAreEvacuees: false,
   minimapDiscoveries: false,
   consoleSteps: false,
@@ -342,6 +348,22 @@ export interface LevelPresentation {
   closingSeat?(world: SimWorld): { x: number; z: number; y: number; yaw: number } | undefined;
   /** A cast member's staged pose in the closing shot. */
   closingPose?(world: SimWorld, e: EntitySnapshot): EntitySnapshot['transform'] | undefined;
+
+  // ---- Story vehicles (VehicleView, EntityAssets) ----
+  /** The scripted story truck: its crew ride outside the vehicle roster; `seated`: the courier rides in it. */
+  storyVehicle?(world: SimWorld): { id: number; crewIds: readonly number[]; seated: boolean } | undefined;
+  /** The mission's escape vehicle (prewarmed with its passengers). */
+  missionVehicleId?(world: SimWorld): number | undefined;
+  /** The vehicle whose wreck variant is loaded before driving. */
+  crashVehicleId?(world: SimWorld): number | undefined;
+  /** Whether the driver's door of this vehicle can be used (false while the escape is not ready). */
+  driverDoorOpen?(world: SimWorld, carId: number): boolean;
+  /** Story actors seated in a scripted coach (`prewarm`: everyone who may board); undefined: not a story coach. */
+  coachRoster?(world: SimWorld, coachId: number, prewarm: boolean): readonly number[] | undefined;
+  /** The scripted (non-drivable) vehicle the courier is seated in. */
+  scriptedSeatVehicle?(world: SimWorld): number | undefined;
+  /** Assets of set-piece vehicles that enter later (their models and reveal materials are prepared at load). */
+  futureVehicleAssets?(world: SimWorld): readonly string[];
 
   // ---- Objective guidance (mission-bound: looked up by the mission id) ----
   /** The objective line for the active step (fallback = the step text); undefined = the step text. */

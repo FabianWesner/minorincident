@@ -150,4 +150,10 @@ export const levelEightPresentation: LevelPresentation = {
     if (state.phase === 'briefing') return zooSoldier(world, 'L8.gate-soldier', 0) === id;
     return state.subtitle?.id === 'L8.gate-soldier' && zooSoldier(world, state.subtitle.id, state.subtitle.until) === id;
   },
+  missionVehicleId: world => world.missions?.l8?.state.carId,
+  // The armored vehicle opens to the driver only once the passengers may board it.
+  driverDoorOpen: (world, carId) => {
+    const zoo = world.missions?.l8;
+    return zoo?.state.carId !== carId || !!zoo?.canBoardDriver();
+  },
 };

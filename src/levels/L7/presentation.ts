@@ -47,4 +47,10 @@ export const levelSevenPresentation: LevelPresentation = {
     }
     return undefined;
   },
+  // The departure bus: everyone following may board (prewarm), the boarded ones sit.
+  coachRoster: (world, coachId, prewarm) => {
+    const departure = world.l7Departure?.state;
+    if (departure?.busId !== coachId) return undefined;
+    return prewarm ? (world.l7Encounters?.state.roster.filter(r => r.status === 'following').map(r => r.id) ?? []) : departure.boarded;
+  },
 };
