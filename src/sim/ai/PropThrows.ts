@@ -231,8 +231,11 @@ export class PropThrows {
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     }
     const entity = this.world.entities.get(held.objectId);
-    if (entity) Object.assign(entity.transform, p);
-    if (held.objectId >= 0) this.world.spatial.set(held.objectId, p.x, p.z);
+    // Only a live record goes into the spatial index: every spatial query resolves its ids through the entity store.
+    if (entity) {
+      Object.assign(entity.transform, p);
+      this.world.spatial.set(held.objectId, p.x, p.z);
+    }
   }
   private considerObject(
     source: EntitySnapshot,
