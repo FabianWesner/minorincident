@@ -11,7 +11,6 @@ import { campaignTuning } from '../../../data/campaignTuning';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import { place } from './bodies';
-import { hitSquadMember } from './bites';
 import { physicalPropVisible } from './physical';
 import { lungeActiveTicks, movingReachBudget } from './constants';
 import { ticks } from '../../../core/maths';
@@ -377,4 +376,25 @@ export function barricadeDamage(sys: InfectedSystem, sourceId: number, base: num
             : sys.world.entities.get(sourceId)?.archetype === 'infected.butcher'
               ? 8
               : 1);
+}
+/** A normal melee hit on a following squad member (Damage ignores civilians): same damage as on the courier; the last hit kills. */
+export function hitSquadMember(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, amount: number): void {
+  const prev = target.health.current;
+  target.health.current = Math.max(0, prev - amount);
+  const amountDealt = prev - target.health.current;
+  // The last hit turns him like a bite (fatalByInfected); he only stays dead where turning is impossible.
+  if (target.health.current <= 0 && target.civilian && !sys.world.npcs?.civilians.outbreak?.fatalByInfected(target, e.id)) {
+    target.civilian.state = 'finished';
+    target.civilian.entered = sys.world.tick;
+    target.civilian.story = null;
+  }
+  sys.world.events.emit({
+    type: 'infected.attack',
+    tick: sys.world.tick,
+    sourceId: e.id,
+    attackId: e.infected!.attackId,
+    targetId: target.id,
+    special: e.infected!.special,
+    amount: amountDealt,
+  });
 }

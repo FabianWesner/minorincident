@@ -9,7 +9,7 @@ import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import { steerFlockDive } from '../Flock';
 import { place } from './bodies';
-import { specialHit, finishSpecial, cancelSpecial } from './specials';
+import { specialHit, finishSpecial, cancelSpecial, releaseMegaGrab } from './specialLifecycle';
 import { seek } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -421,13 +421,6 @@ export function megaSpecialClear(sys: InfectedSystem, e: EntitySnapshot): boolea
     w.y - w.halfY > 5.5 || w.y + w.halfY < 0.1 || Math.abs(p.x - w.x) > w.halfX + r || Math.abs(p.z - w.z) > w.halfZ + r;
   const q = sys.world.combat!.query;
   return q.walls.every(clear) && q.dynamicWalls.every(clear) && [...(sys.world.props?.navWalls.values() ?? [])].every(clear);
-}
-export function releaseMegaGrab(sys: InfectedSystem, a: import('../types').InfectedSpecialAttack): void {
-  if (a.grabbedId === undefined) return;
-  const target = sys.world.entities.get(a.grabbedId);
-  if (target?.survivor && target.survivor.knockdown?.until === a.grabReleaseTick) delete target.survivor.knockdown;
-  if (target?.combat && target.combat.staggerUntil === a.grabReleaseTick) target.combat.staggerUntil = sys.world.tick;
-  delete a.grabbedId;
 }
 export function resolveMegaGrab(sys: InfectedSystem, e: EntitySnapshot): void {
   const a = e.infected!.specialAttack!,

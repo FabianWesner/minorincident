@@ -4,7 +4,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { inRect, l8EncounterGates, l8Route } from './data/bosses';
-import { pursueTarget } from '../../sim/ai/infected/awareness';
+import { pursueTarget } from '../../sim/ai/infected/reactions';
 import { l8Of } from './access';
 import { levelEightLayouts } from './layout';
 

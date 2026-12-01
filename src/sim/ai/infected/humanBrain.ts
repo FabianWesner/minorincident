@@ -1,7 +1,7 @@
 /**
  * Human brain: the vision/search brain every walking human infected uses in all levels (spec epic-19 5.2-5.4).
- * Perception, herd cues, sight, chase and the per-tick state machine. Search/wander/lures are in humanSearch.ts,
- * bites in bites.ts, steering in routing.ts.
+ * Speed tiers, herd turns, chase and the per-tick state machine. Perception, sight and herd cues are in awareness.ts,
+ * search/wander/lures in humanSearch.ts, bites in bites.ts, steering in routing.ts.
  */
 import { infectedContactDistance } from '../CharacterSeparation';
 import { infectedDef, l1ReactionS, l1TierSpeed, type InfectedSpeedTier } from '../../../data/infected';
@@ -14,13 +14,12 @@ import { Status } from '../../combat/Status';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { alerted } from './awareness';
+import { courierStill, perceive, sight, startSearch } from './awareness';
 import { windup, lungeStartRange, lungeRangeM, resolve } from './melee';
 import { place } from './bodies';
-import { startSearch, attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';
+import { attractedHuman, searchHuman, wanderHuman, look, goTo } from './humanSearch';
 import { startBite, updateBite, endBite } from './bites';
 import { steerHuman, seek } from './routing';
-import { hearingReactionTicks } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -202,79 +201,6 @@ function attackMetroGate(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
   place(sys, e);
   return true;
 }
-/** Re-evaluates the closest visible human (0.25 s cadence); losing every human while chasing starts a search. */
-export function perceive(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
-  // Metro arrivals must enter the defence before selecting seated bystanders.
-  // The courier and following party can still interrupt via noticeDuringApproach.
-  const hold = sys.rules.arrivalHold;
-  if (
-    brain.mode === 'attracted' &&
-    brain.search.completeApproach &&
-    (hold === 'always' ||
-      ((hold === 'courier-focus' || (hold === 'gate-press' && brain.focusBiasM === 30)) &&
-        brain.focusId === 1 &&
-        sys.world.tick < (brain.focusUntil ?? 0)))
-  )
-    return;
-  const seen = sys.humanPerception!.closest(
-    e,
-    brain.mode === 'chase' ? brain.targetId : 0,
-    sys.world.tick < brain.ignoreUntil ? brain.ignoreId : 0,
-  );
-  if (seen && sight(sys, e, b, brain, seen)) return;
-  if (brain.mode === 'chase') startSearch(sys, b, brain, { x: brain.seenX, z: brain.seenZ }, { x: brain.headingX, z: brain.headingZ });
-  else herdCue(sys, e, brain);
-}
-/**
- * Herd cue: an infected that SEES another infected chasing or biting (cone + LOS) snaps toward
- * the attacker's running direction (~0.3 s), then looks again; with no human in view it follows that heading for a
- * few seconds. Sight only: the cue is a visible attacker, so chains propagate naturally.
- */
-export function herdCue(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrain): void {
-  // A visible victim may interrupt an approach; another infected's heading must not erase its authored destination.
-  if (brain.mode === 'attracted' && brain.search.completeApproach) return;
-  sys.query.x = e.transform.x;
-  sys.query.z = e.transform.z;
-  sys.query.r = sys.humanPerception!.rangeM;
-  sys.world.spatial.query(sys.query, sys.neighbors, false);
-  // Sort only potential cues, retaining the original lowest-ID visible choice.
-  let count = 0;
-  for (const id of sys.neighbors) {
-    const other = sys.world.entities.get(id),
-      ob = other?.infected?.human;
-    if (
-      other &&
-      other !== e &&
-      ob &&
-      other.health.current > 0 &&
-      (ob.mode === 'chase' || ob.mode === 'bite' || other.infected!.state === 'attack')
-    )
-      sys.neighbors[count++] = id;
-  }
-  sys.neighbors.length = count;
-  sys.neighbors.sort((a, b) => a - b);
-  for (const id of sys.neighbors) {
-    const other = sys.world.entities.get(id),
-      ob = other?.infected?.human;
-    if (
-      !other ||
-      other === e ||
-      !ob ||
-      other.health.current <= 0 ||
-      (ob.mode !== 'chase' && ob.mode !== 'bite' && other.infected!.state !== 'attack')
-    )
-      continue;
-    if (!sys.humanPerception!.sees(e, other.transform)) continue;
-    const v = other.locomotion,
-      speed = v ? Math.hypot(v.vx, v.vz) : 0;
-    brain.cueYaw = speed > 0.3 ? -Math.atan2(v!.vz, v!.vx) : other.transform.yaw;
-    brain.cueUntil = sys.world.tick + 24;
-    brain.cueSource = other.id;
-    brain.looking = true;
-    brain.lookYaw = brain.cueYaw;
-    return;
-  }
-}
 export function herdTurn(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const tick = sys.world.tick,
     delta = Math.atan2(Math.sin(brain.cueYaw - e.transform.yaw), Math.cos(brain.cueYaw - e.transform.yaw)),
@@ -290,40 +216,6 @@ export function herdTurn(sys: InfectedSystem, e: EntitySnapshot, b: InfectedStat
     fx = Math.cos(brain.cueYaw),
     fz = -Math.sin(brain.cueYaw);
   goTo(sys, e.id, { x: e.transform.x + fx * run, z: e.transform.z + fz * run }, tick + ticks(2 + rng.next()), 0);
-}
-export function sight(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, seen: HumanTarget): boolean {
-  const tick = sys.world.tick,
-    heard = !sys.humanPerception!.sees(e, seen.position);
-  if (brain.mode === 'chase' && brain.targetId === seen.id) {
-    const dx = seen.position.x - brain.seenX,
-      dz = seen.position.z - brain.seenZ,
-      d = Math.hypot(dx, dz);
-    if (d > 0.05) {
-      brain.headingX = dx / d;
-      brain.headingZ = dz / d;
-    }
-  } else {
-    // A fresh sighting from calm: a brief readable "notice" beat (stop, snap toward the human), then the run.
-    // Searching infected are already hunting and re-acquire without it.
-    const reacting = brain.mode === 'wander' || (brain.mode === 'search' && brain.distractionId !== 0) || brain.mode === 'attracted';
-    if (reacting) {
-      brain.pauseUntil = tick + (heard ? hearingReactionTicks : 12 + (brain.reaction ?? 0));
-      brain.looking = true;
-      brain.lookYaw = -Math.atan2(seen.position.z - e.transform.z, seen.position.x - e.transform.x);
-    }
-    brain.hearingUntil = heard && reacting ? tick + hearingReactionTicks : 0;
-    brain.headingX = brain.headingZ = 0;
-    brain.distractionId = 0;
-    brain.cueUntil = 0;
-    alerted(sys, e, seen.id, heard ? 'hearing' : 'sight');
-  }
-  brain.mode = 'chase';
-  b.state = 'chase';
-  brain.targetId = seen.id;
-  brain.seenX = seen.position.x;
-  brain.seenZ = seen.position.z;
-  brain.seenTick = tick;
-  return true;
 }
 export function chaseHuman(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const target = sys.humanPerception!.humans.get(brain.targetId);
@@ -453,10 +345,4 @@ function takeRingSlot(sys: InfectedSystem, e: EntitySnapshot, brain: HumanBrain,
     return true;
   }
   return false;
-}
-/** The courier moved less than 1 m/s this tick. */
-export function courierStill(sys: InfectedSystem): boolean {
-  // AI runs before physics: use the controller's prepared step, not the previous pose.
-  const step = sys.world.player?.locomotion.displacement;
-  return !!step && Math.hypot(step.x, step.z) * 60 < 1;
 }

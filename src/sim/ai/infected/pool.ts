@@ -14,7 +14,8 @@ import type { EntitySnapshot } from '../../world/types';
 import { alphaTypeFor, alphaTypes, hasAlphaMix } from '../../../data/alphaTypes';
 import type { InfectedSpawn, InfectedState } from '../types';
 export type { InfectedSpawn } from '../types';
-import { initHumanBrain, perceive } from './humanBrain';
+import { initHumanBrain } from './humanBrain';
+import { perceive } from './awareness';
 import type { InfectedSystem } from './InfectedSystem';
 
 const transientEntityKeys = [

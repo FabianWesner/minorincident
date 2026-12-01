@@ -14,23 +14,6 @@ import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
-export function startSearch(
-  sys: InfectedSystem,
-  b: InfectedState,
-  brain: HumanBrain,
-  origin: { x: number; z: number },
-  heading: { x: number; z: number },
-): void {
-  const [low, high] = campaignTuning.infected.search.durationS,
-    rng = sys.humanRng!;
-  planSearch(brain.search, rng, sys.infectedNav, sys.world.tick, origin, heading, ticks(low + rng.next() * (high - low)));
-  brain.mode = 'search';
-  b.state = 'search';
-  brain.targetId = 0;
-  brain.looking = false;
-  brain.pauseUntil = 0;
-  brain.episodes++;
-}
 /** Keeps a long search busy: one more probe 4-12 m around the origin. */
 export function extendSearch(sys: InfectedSystem, s: HumanBrain['search'], rng: Rng): void {
   const [low, high] = campaignTuning.infected.search.probeRadiusM;

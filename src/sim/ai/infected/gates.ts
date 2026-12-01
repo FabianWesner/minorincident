@@ -11,7 +11,8 @@ import { provokerOf, alerted } from './awareness';
 import { turnToward, roarTelegraph } from './archetypeBrain';
 import { attackVictim } from './melee';
 import { place, dead } from './bodies';
-import { cancelSpecial, updateSpecial, releasePin } from './specials';
+import { updateSpecial } from './specials';
+import { cancelSpecial, releasePin } from './specialLifecycle';
 import { steerHuman, seek } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 

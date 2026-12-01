@@ -1,5 +1,5 @@
 /**
- * Bites: the human brain's grab-and-bite on a living human, including the L3 officer wound rules.
+ * Bites: the human brain's grab-and-bite on a living human, including the squad-member wound rule (level hook).
  */
 import { isCorgi, storyProtected } from '../../npc/storyProtection';
 import { infectedHumanBite } from '../../../data/infected';
@@ -10,7 +10,7 @@ import type { HumanBrain } from '../Search';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { perceive } from './humanBrain';
+import { perceive } from './awareness';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
@@ -92,27 +92,6 @@ export function endBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState
   brain.lookYaw = e.transform.yaw + Math.PI * 0.6;
   brain.pauseUntil = tick + (bitten ? 30 : 24);
   perceive(sys, e, b, brain);
-}
-/** A normal melee hit on a following squad member (Damage ignores civilians): same damage as on the courier; the last hit kills. */
-export function hitSquadMember(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot, amount: number): void {
-  const prev = target.health.current;
-  target.health.current = Math.max(0, prev - amount);
-  const amountDealt = prev - target.health.current;
-  // The last hit turns him like a bite (fatalByInfected); he only stays dead where turning is impossible.
-  if (target.health.current <= 0 && target.civilian && !sys.world.npcs?.civilians.outbreak?.fatalByInfected(target, e.id)) {
-    target.civilian.state = 'finished';
-    target.civilian.entered = sys.world.tick;
-    target.civilian.story = null;
-  }
-  sys.world.events.emit({
-    type: 'infected.attack',
-    tick: sys.world.tick,
-    sourceId: e.id,
-    attackId: e.infected!.attackId,
-    targetId: target.id,
-    special: e.infected!.special,
-    amount: amountDealt,
-  });
 }
 /** A bite on a following squad member costs his shown health first and shoves the biter off; only the bite that empties it turns him. */
 function woundSquadMember(sys: InfectedSystem, target: EntitySnapshot, biter: EntitySnapshot): boolean {

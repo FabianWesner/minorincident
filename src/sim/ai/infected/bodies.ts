@@ -5,7 +5,7 @@ import { infectedRecovery } from '../../../data/infected';
 import { Rng } from '../../../core/Rng';
 import { ticks } from '../../../core/maths';
 import type { EntitySnapshot } from '../../world/types';
-import { cancelSpecial, releasePin } from './specials';
+import { cancelSpecial, releasePin } from './specialLifecycle';
 import type { InfectedSystem } from './InfectedSystem';
 
 export function place(sys: InfectedSystem, e: EntitySnapshot): void {

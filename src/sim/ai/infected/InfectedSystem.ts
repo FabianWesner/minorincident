@@ -25,23 +25,15 @@ import { SpawnDirector } from '../SpawnDirector';
 import { NavGrid } from '../NavGrid';
 import type { InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
-import { provoke, hearNoise, alert, pursueTarget, noticeDuringApproach, partyMember, perceiveTargets } from './awareness';
+import { alert, partyMember } from './awareness';
+import { provoke, hearNoise, pursueTarget, noticeDuringApproach, perceiveTargets } from './reactions';
 import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold, obstacleOf } from './gates';
 import { updateArchetype, attackObstacle } from './archetypeBrain';
 import { depenetrate, down, loseLeg, hitFlock } from './bodies';
 import { configureHumanBrain, updateHuman } from './humanBrain';
 import { rush, press, distraction, holding } from './humanSearch';
-import {
-  startSpecial,
-  specialHit,
-  finishSpecial,
-  cancelSpecial,
-  updateSpecial,
-  releasePin,
-  playerPinned,
-  struggleLion,
-  playerSpeedScale,
-} from './specials';
+import { startSpecial, updateSpecial, playerPinned, struggleLion, playerSpeedScale } from './specials';
+import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
 import { seek } from './routing';
 import { restoreSpecialTimers } from './restore';
 export { type InfectedSpawn } from './pool';

@@ -7,7 +7,7 @@ import { Status } from '../../sim/combat/Status';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { place } from '../../sim/ai/infected/bodies';
-import { cancelSpecial } from '../../sim/ai/infected/specials';
+import { cancelSpecial } from '../../sim/ai/infected/specialLifecycle';
 import { cureHangar, insideCureHangar } from './data/story';
 
 const waypoint = { x: 0, z: 0 };
