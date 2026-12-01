@@ -120,6 +120,11 @@ export function resetCampaignStoryForReplay(save: CampaignSave): void {
   }
   if (save.world?.infectionCleared) delete save.world.infectionCleared;
 }
+/** The save takes the arsenal the live world's campaign holds now (owned actions and racks), e.g. before a mid-level save. */
+export function adoptLiveArsenal(save: CampaignSave, live: CampaignSave): void {
+  save.ownedActions = [...live.ownedActions];
+  save.racks = structuredClone(live.racks);
+}
 /** Racks per side at level `level` (its package's `campaign.rackSize`). */
 export function rackSize(level: number): number {
   const pkg = levelPackage(`L${level}`);

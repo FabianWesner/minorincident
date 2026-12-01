@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { debugCampaign, type Level } from '../../src/sim/progression/Campaign';
-import { crossing } from '../../src/levels/L9/district';
+import { crossing } from '../../src/content/districts/crossing';
 import { cure } from '../../src/levels/L10/district';
 import { prepareStop, readyFrame, tour, type Finding, type TourStop } from './ab-tour';
 import { perceptualDiff } from './ab-metrics';

@@ -528,11 +528,7 @@ export class Mission {
       if (this.state.actors[id] || this.deadBosses.has(id)) continue;
       const def = this.def.actors[id],
         anchor = this.def.anchors[def.anchor];
-      const convoy =
-        def.archetype === 'defend.convoy' && this.world.npcs
-          ? this.world.npcs.traffic.convoy(['res', 'fuel', 'checkpoint', 'bridge'].map(key => this.def.anchors[key]))
-          : null;
-      const entity = convoy ? this.world.entities.get(convoy[0])! : this.world.spawnMissionActor(def, anchor);
+      const entity = this.world.spawnMissionActor(def, anchor);
       this.state.actors[id] = entity.id;
       this.world.spatial.set(entity.id, anchor.x, anchor.z);
     }

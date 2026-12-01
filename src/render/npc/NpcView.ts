@@ -283,7 +283,7 @@ export class NpcView extends Group {
       this.heroes.delete(id);
     }
     for (const e of this.world.entities.iterate()) {
-      if (e.traffic || e.convoy) {
+      if (e.traffic) {
         this.transform.makeRotationY(e.transform.yaw);
         this.transform.setPosition(e.transform.x, 0.6, e.transform.z);
         this.cars.setMatrixAt(cars++, this.transform);

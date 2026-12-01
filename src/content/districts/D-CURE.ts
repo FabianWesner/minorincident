@@ -1,4 +1,4 @@
-import { finale } from '../../levels/L10/data/finale';
+import { cureFinaleLanes } from './cureFinale';
 import { anchor, type DistrictGameplay } from './types';
 
 /** R1–R7 layout seams; encounter and weapon transactions remain with E1/S1. */
@@ -87,7 +87,7 @@ export const gameplay: DistrictGameplay = {
       'epilogue-camera',
       'exit',
     ].map(id => [`l10-${id}`, id]),
-    ...finale.lanes.flatMap(lane => lane.points.map((_, i) => [`l10-${lane.id}-${i}`, `${lane.id}-${i}`])),
+    ...cureFinaleLanes.flatMap(lane => lane.points.map((_, i) => [`l10-${lane.id}-${i}`, `${lane.id}-${i}`])),
     ['l10-industrial-military-seam', 'r3-r4-seam'],
     ['l10-military-research-seam', 'r4-r5-seam'],
   ].map(([name, target]) => ({ name, target: anchor(target), offset: [20, 24, 20] })),

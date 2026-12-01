@@ -305,17 +305,6 @@ export const l3Anchors: Record<string, P> = {
 for (const [name, point] of Object.entries(l3Anchors))
   if (name.startsWith('l3-soldier-') || name === 'l3-hmg' || name === 'photo-l3-army-checkpoint')
     l3Anchors[name] = [point[0] + l3ArmyOffset, point[1]];
-/** Photo spots (section 6): name and camera offset, same framing scale as the L2 spots. */
-export const l3PhotoSpots: readonly (readonly [string, readonly [number, number, number]])[] = [
-  ['l3-station-yard', [16, 20, 16]],
-  ['l3-station-attack', [18, 22, 18]],
-  ['l3-squad-strong', [16, 20, 16]],
-  ['l3-oak-avenue', [18, 22, 18]],
-  ['l3-commerce-street', [18, 22, 18]],
-  ['l3-grove-boulevard', [14, 17, 14]],
-  ['l3-alone', [16, 20, 16]],
-  ['l3-army-checkpoint', [18, 22, 18]],
-];
 /** Keep the station framing through the retreat out of the yard, so the escort remains visible while covering the exit. */
 export function l3AttackView(world: {
   scenario?: string | null;

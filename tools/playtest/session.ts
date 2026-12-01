@@ -35,7 +35,7 @@ import { l2Routes } from '../../src/debug/bot/LevelTwoBot';
 import { installFinalAudit } from './final-audit';
 import { installSoftlockAudit } from './softlock-audit';
 import { installL6HoldObserver } from './l6-hold-observer';
-import { crossing } from '../../src/levels/L9/district';
+import { crossing } from '../../src/content/districts/crossing';
 import { cure } from '../../src/levels/L10/district';
 import { l9Course, l9Groups } from '../../src/levels/L9/data';
 import { l5Fires, l5Survivors } from '../../src/levels/L5/data';

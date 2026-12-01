@@ -1,4 +1,3 @@
-import { levelEightLayouts } from './levels/L8/layout';
 import { cloneData } from './core/clone';
 import { LevelEightBot } from './debug/bot/LevelEightBot';
 import type { LevelSevenBot } from './debug/bot/LevelSevenBot';
@@ -12,8 +11,7 @@ import { LevelFourBot } from './debug/bot/LevelFourBot';
 import { LevelFiveBot } from './debug/bot/LevelFiveBot';
 import type { LevelTwoBot } from './debug/bot/LevelTwoBot';
 import { LevelTransition, transitionPaint } from './ui/LevelTransition';
-import { RescueFade } from './ui/RescueFade';
-import { l5 } from './levels/L5/data';
+import { ScreenFade } from './ui/ScreenFade';
 import { GameUI } from './ui/GameUI';
 import { debugFlagEnabled } from './ui/debugFlag';
 import { CampaignUI } from './ui/CampaignUI';
@@ -46,7 +44,7 @@ import { AudioService } from './audio/AudioService';
 import { Matrix4 } from 'three';
 import { missionSandbox } from '../tests/fixtures/scenarios/mission-sandbox';
 import { resolveCampaignMission } from './sim/missions/campaignMission';
-import { levelIds, type LevelId } from './sim/missions/level';
+import { levelIds, type LevelId, type LevelPackage } from './sim/missions/level';
 import { levelPackage } from './sim/missions/levelRegistry';
 import { Combat } from './sim/combat/Combat';
 import type { TelemetrySink } from './telemetry/sink';
@@ -60,7 +58,6 @@ import { gpuDeviceLostEvent, gpuErrorEvent } from './render/Renderer';
 import { loadLayouts } from './sim/district/layouts';
 import type { DistrictLayout, LevelComposition, Tier } from './content/districts/types';
 import { SimWorld } from './sim/world/SimWorld';
-import { warmL4Alarm } from './levels/L4/l4AlarmWarmup';
 import { DistrictWorld } from './sim/world/DistrictWorld';
 import { loadMeasure } from './assets/loadTiming';
 import { assetUrl } from './assets/assetUrl';
@@ -68,11 +65,15 @@ import { prefetchLevel } from './assets/prefetch';
 import { compositions } from './content/compositions';
 import { civilianBakeStats } from './assets/civilianBake';
 import { loadGate } from './assets/loadGate';
-import { l5Of } from './levels/L5/access';
-import { l7DepartureOf } from './levels/L7/services';
-import { l9Of } from './levels/L9/access';
 
-/** Injected composition root, with staged initialization adapted from Bruno Game.js. */
+/** The level after `id` in campaign order; undefined after the last level and for any other id. */
+function nextLevelId(id: string): LevelId | undefined {
+  const i = levelIds.indexOf(id as LevelId);
+  return i < 0 ? undefined : levelIds[i + 1];
+}
+
+/** Injected composition root, with staged initialization adapted from Bruno Game.js. Level-agnostic: a level changes what
+ * happens here only through its package (LevelPackage.campaign / shell, src/sim/missions/level.ts). */
 export class Game {
   readonly quality: Quality;
   private overlay: PerfOverlay | null = null;
@@ -86,7 +87,7 @@ export class Game {
   readonly audio: AudioService;
   readonly ui: GameUI;
   readonly transition: LevelTransition;
-  private readonly rescueFade = new RescueFade();
+  private readonly screenFade = new ScreenFade();
   readonly ticker = new Ticker();
   campaign: CampaignSave | null = null;
   private appliedCampaign: CampaignSave | null = null;
@@ -126,22 +127,32 @@ export class Game {
   private completedAt: { target: string; at: number } | null = null;
   private renderedDistricts: SimWorld['districts'] = null;
   private levelQueue: Promise<void> = Promise.resolve();
-  /** The next district's immutable layout/nav assembly is prepared behind the
-   * initial loading card, then consumed once by the default handover. */
-  private preparedL8: { source: { composition: LevelComposition; layouts: DistrictLayout[] }; district: DistrictWorld } | null = null;
+  /** A heavy next level's immutable layout/nav assembly (LevelShell.heavyLoad), prepared behind the previous level's
+   * loading card, then consumed once by the default handover. */
+  private preparedNext: {
+    id: string;
+    source: { composition: LevelComposition; layouts: DistrictLayout[] };
+    district: DistrictWorld;
+  } | null = null;
   /** Level loaded behind the title/menus (load lane): consumed by the matching loadLevel. */
   private speculative: { id: string; seed: number } | null = null;
-  /** perf-w6: the alarm runs once per page in a scratch world behind the loading card (JIT warm-up, see l4AlarmWarmup). */
-  private alarmWarmup: { composition: LevelComposition; layouts: DistrictLayout[]; seed: number } | null = null;
-  private alarmWarmed = false;
-  private async warmAlarm(): Promise<void> {
-    const pending = this.alarmWarmup;
-    this.alarmWarmup = null;
-    if (!pending || this.alarmWarmed) return;
+  /** A level's warm-up (LevelShell.warmup) runs once per page behind the loading card. */
+  private pendingWarmup: {
+    id: string;
+    run: NonNullable<NonNullable<LevelPackage['shell']>['warmup']>;
+    composition: LevelComposition;
+    layouts: DistrictLayout[];
+    seed: number;
+  } | null = null;
+  private readonly warmed = new Set<string>();
+  private async warmUp(): Promise<void> {
+    const pending = this.pendingWarmup;
+    this.pendingWarmup = null;
+    if (!pending || this.warmed.has(pending.id)) return;
     const start = performance.now();
-    await warmL4Alarm(pending.composition, pending.layouts, pending.seed, this.quality.tier === 'low' ? 'low' : 'high');
-    this.alarmWarmed = true;
-    loadMeasure('level:l4-alarm-warmup', start);
+    await pending.run(pending.composition, pending.layouts, pending.seed, this.quality.tier === 'low' ? 'low' : 'high');
+    this.warmed.add(pending.id);
+    loadMeasure(`level:${pending.id}-warmup`, start);
   }
   private speculativeRunning = false;
   /** Focus/visibility loss paused the clock (AudioService host). The pause menu must show once the UI can take it: a loss during
@@ -266,37 +277,26 @@ export class Game {
         this.simMs = performance.now() - start;
         this.simTicks = this.world.tick - tickBefore;
         this.inspect?.update(seconds);
-        const l5Exit = l5Of(this.world.missions)?.fading ?? false;
-        this.rescueFade.set(
-          l5Exit || (this.world.trapRescue?.fading ?? l7DepartureOf(this.world)?.fading ?? false),
-          l5Exit ? l5.emerge.fadeOutS : undefined,
-          this.world.scenario === 'L5' ? l5.emerge.fadeInS : undefined,
-        );
+        const fade = this.world.level?.shell?.fade?.(this.world);
+        this.screenFade.set(fade?.dark || (this.world.trapRescue?.fading ?? false), fade?.dark ? fade.outS : undefined, fade?.inS);
         if (!this.clock.paused || this.restoredWhilePaused || this.inspect?.enabled)
           this.view.update(this.clock.paused ? 1 : this.clock.alpha);
       }
       if (this.loading) this.view.presentLoading();
       if (!this.loading) {
-        const departure = l7DepartureOf(this.world);
-        if (
-          departure?.state.phase === 'done' &&
-          (!this.world.missions || this.world.missions.state.phase === 'result') &&
-          !departure.handedOver
-        ) {
-          departure.handedOver = true;
-          void this.handOver(7);
-        }
-        const mission = this.world.missions;
+        const level = this.world.level;
+        if (level && level.shell?.takeHandOver?.(this.world)) void this.handOver(level.id);
+        const mission = this.world.missions,
+          next = mission && this.prefetchedMission !== mission ? nextLevelId(mission.def.id) : undefined;
         if (
           mission &&
-          this.prefetchedMission !== mission &&
-          /^L[1-9]$/.test(mission.def.id) &&
-          ((mission.def.id === 'L2' && mission.state.phase === 'playing' && this.world.tick >= 300) ||
+          next &&
+          (levelPackage(mission.def.id)?.shell?.prefetchNextEarly?.(this.world) ||
             ['result', 'progression'].includes(mission.state.phase) ||
             mission.def.finish.some(id => ['active', 'completed'].includes(mission.state.steps[id]?.status ?? '')))
         ) {
           this.prefetchedMission = mission;
-          void prefetchLevel(`L${Number(mission.def.id.slice(1)) + 1}`, 4, this.quality.tier);
+          void prefetchLevel(next, 4, this.quality.tier);
         }
       }
       this.ui.update();
@@ -307,15 +307,16 @@ export class Game {
     // While the player reads the menus, warm the HTTP cache with the level they will most likely start.
     // While the player reads the menus, load the level they will most likely start (a new or continuing
     // campaign) behind the title; other levels only warm the HTTP cache.
-    const next = `L${saved.status === 'ok' ? saved.save.unlockedLevel : 1}`;
+    const next = `L${saved.status === 'ok' ? saved.save.unlockedLevel : 1}`,
+      first = levelIds[0];
     if (!(__QA_HOOKS__ && this.params.get('test') === '1'))
       void this.audioLoad.then(() =>
         this.preloadForeground
           ? undefined
-          : next === 'L1' && (!__QA_HOOKS__ || this.params.get('preload') !== '0')
+          : next === first && (!__QA_HOOKS__ || this.params.get('preload') !== '0')
             ? ((this.speculativeRunning = true),
-              this.loadLevel('L1', { seed: Number(this.params.get('seed') ?? 1) }, undefined, true)
-                .catch(error => console.warn('Speculative L1 load failed', error))
+              this.loadLevel(first, { seed: Number(this.params.get('seed') ?? 1) }, undefined, true)
+                .catch(error => console.warn(`Speculative ${first} load failed`, error))
                 .finally(() => {
                   this.speculativeRunning = false;
                 }))
@@ -326,7 +327,7 @@ export class Game {
   loadScenario(name: string | null, seed = 1, deferAudio = false): Promise<void> {
     if (name && performanceLevels[name]) return this.loadLevel(performanceLevels[name].level, { seed }, name);
     const load = this.levelQueue.then(async () => {
-      this.preparedL8 = null;
+      this.preparedNext = null;
       this.speculative = null;
       this.levelStart = null;
       this.telemetry?.scenarioUnloaded();
@@ -368,12 +369,12 @@ export class Game {
   }
   /** E10 composition plus E12 mission briefing; checkpoints restore reached state or reconstruct an authored graph prefix. */
   /** `source`/`setup` (Scene Lab): a prebuilt composition instead of the layout files, and a sim hook after assembly, before the view loads. */
-  /** Handover data (best effort). The layouts download and the synchronous DistrictWorld build run in idle
+  /** Handover data of a heavy next level (best effort). The layouts download and the synchronous DistrictWorld build run in idle
    * time while the level compiles its shaders (the main thread waits on native links), rather than after the warm-up. */
-  private async prefetchL8(): Promise<void> {
+  private async prepareNext(id: string, level: LevelPackage): Promise<void> {
     const start = performance.now();
     try {
-      const source = await loadLayouts('L8', undefined, async url => {
+      const source = await loadLayouts(id, undefined, async url => {
         const response = await fetch(assetUrl(url));
         if (!response.ok) throw new Error(`Layout request failed: ${url}`);
         return response.json();
@@ -381,11 +382,16 @@ export class Game {
       await new Promise<void>(resolve =>
         typeof requestIdleCallback === 'function' ? requestIdleCallback(() => resolve(), { timeout: 1000 }) : setTimeout(resolve, 0),
       );
-      this.preparedL8 = { source, district: new DistrictWorld(source.composition, levelEightLayouts(source.layouts), 1) };
+      const prepare = level.hooks?.layout?.prepare;
+      this.preparedNext = {
+        id,
+        source,
+        district: new DistrictWorld(source.composition, prepare ? prepare(source.layouts, null) : source.layouts, 1),
+      };
     } catch {
       /* Best effort: a later handover can use the normal loading path. */
     }
-    loadMeasure('level:l8-prefetch', start);
+    loadMeasure(`level:${id}-prepare`, start);
   }
   loadLevel(
     id: string,
@@ -450,7 +456,7 @@ export class Game {
         this.applyQuality();
         this.view.missionHidden = false;
         await this.view.prepareCharacterVariant();
-        await this.warmAlarm();
+        await this.warmUp();
         await this.audio.load();
         this.ui.loaded();
         await this.ui.prepareHud();
@@ -464,16 +470,19 @@ export class Game {
         return;
       }
       this.speculative = null;
+      const level = levelPackage(id),
+        heavy = !!level?.shell?.heavyLoad,
+        liveResume = !!level?.campaign.resume;
       // The opaque loading card owns this interval and the game clock is paused.
       // Preserve the old picture while using the foreground loading budget.
-      if (!speculative && id === 'L8') this.view.freeze();
+      if (!speculative && heavy) this.view.freeze();
       this.loading = true;
       this.restoredWhilePaused = false;
       try {
-        const prepared = id === 'L8' && !opts?.source && !opts?.tier && (opts?.seed ?? 1) === 1 ? this.preparedL8 : null;
-        this.preparedL8 = null;
+        const prepared = this.preparedNext?.id === id && !opts?.source && !opts?.tier && (opts?.seed ?? 1) === 1 ? this.preparedNext : null;
+        this.preparedNext = null;
         if (opts?.progression) this.campaign = preset(opts.progression, this.campaign);
-        if (id === 'L10' && !this.campaign) this.campaign = preset('L10-default');
+        if (liveResume && !this.campaign) this.campaign = preset(`${id}-default` as ProgressionPreset);
         if (!speculative && !(opts?.checkpoint && this.levelStart?.id === id)) this.noteLevelStart(id, opts, !!performanceScenario);
         if (opts?.checkpoint && this.world.missions?.def.id === id) {
           this.world.missions.loadCheckpoint(opts.checkpoint);
@@ -520,10 +529,9 @@ export class Game {
         );
         this.world.reset();
         this.clock.reset();
-        if (id === 'L8') await transitionPaint();
+        if (heavy) await transitionPaint();
         const worldStart = performance.now();
-        const level = levelPackage(id),
-          carry = level?.campaign.carryIn?.(this.campaign) ?? { aftermath: null };
+        const carry = level?.campaign.carryIn?.(this.campaign) ?? { aftermath: null };
         this.world.loadComposition(
           composition,
           layouts,
@@ -535,7 +543,7 @@ export class Game {
           prepared?.district,
         );
         const missionStart = loadMeasure('level:world+nav', worldStart);
-        if (id === 'L8') await transitionPaint();
+        if (heavy) await transitionPaint();
         const quality = this.campaign?.settings.quality ?? this.params.get('quality');
         // Restore the carried tier before assets and pipelines warm up. ui.loaded()
         // reapplies these settings after loading; a tier change there leaves the
@@ -543,7 +551,7 @@ export class Game {
         if (quality === 'low' || quality === 'high' || quality === 'auto') this.quality.set(quality);
         if (quality === 'low' || (quality === 'auto' && matchMedia('(pointer:coarse)').matches)) this.world.npcs?.setQuality('low');
         if (cosmetic) this.world.player!.select(cosmetic.variant, cosmetic.gearTier);
-        if (levelIds.includes(id as LevelId)) {
+        if (level) {
           this.world.combat ??= new Combat(this.world, {
             name: id,
             survivor: true,
@@ -552,14 +560,14 @@ export class Game {
             player: { ...this.world.entities.get(1)!.transform },
           });
           if (this.campaign) this.applyCampaign();
-          else if (id !== 'L1') {
+          else if (!level.campaign.startsUnarmed) {
             // Direct QA starts have no save: use the level's boundary rack instead of Combat's sandbox weapons.
             const { size, LEFT, RIGHT } = campaignLoadout(preset(`${id}-default` as ProgressionPreset), Number(id.slice(1)));
             this.world.combat.rackCapacity = size;
             this.world.combat.setLoadout(LEFT, RIGHT);
           }
-          if (level?.campaign.startsUnarmed) this.world.combat.clearLoadout();
-          const campaign = resolveCampaignMission(id as LevelId, this.world.districts!);
+          if (level.campaign.startsUnarmed) this.world.combat.clearLoadout();
+          const campaign = resolveCampaignMission(level.id, this.world.districts!);
           const mission = this.world.loadMission(campaign);
           if (opts?.checkpoint) mission.loadCheckpoint(opts.checkpoint);
         }
@@ -568,16 +576,14 @@ export class Game {
           this.world.missions!.begin();
         }
         opts?.setup?.(this.world);
-        if (this.campaign && id !== 'L10') this.watchCampaign();
+        if (this.campaign && !liveResume) this.watchCampaign();
         this.quality.startLevel();
         this.applyQuality();
         if (performanceScenario) installPerformanceLevel(this.world, this.quality.tier, performanceScenario);
         this.world.missions?.prepare();
         // Restore actors/chunks before asset loading and shader warmup see the resident population.
-        if (id === 'L10') {
-          this.world.missions?.begin();
-          if (this.campaign?.cureResume && !opts?.checkpoint) this.world.missions?.loadResume(this.campaign.cureResume);
-        }
+        if (level?.campaign.autoBegin === 'world') this.world.missions?.begin();
+        if (liveResume && this.campaign?.cureResume && !opts?.checkpoint) this.world.missions?.loadResume(this.campaign.cureResume);
         const physicsStart = loadMeasure('level:mission+cast', missionStart);
         this.world.physics.prepare();
         loadMeasure('level:physics-prepare', physicsStart);
@@ -586,13 +592,17 @@ export class Game {
           this.transition.watchAssets();
         }
         const sim = loadMeasure('level:sim', data);
-        this.alarmWarmup = id === 'L4' && !this.alarmWarmed ? { composition, layouts, seed: opts?.seed ?? 1 } : null;
-        const alarm = speculative ? undefined : this.warmAlarm();
-        const l8 = id === 'L7' && !opts?.source ? this.prefetchL8() : undefined;
+        const warmup = level?.shell?.warmup;
+        this.pendingWarmup = warmup && !this.warmed.has(id) ? { id, run: warmup, composition, layouts, seed: opts?.seed ?? 1 } : null;
+        const warming = speculative ? undefined : this.warmUp();
+        const nextId = nextLevelId(id),
+          nextLevel = nextId && levelPackage(nextId);
+        const preparing =
+          nextId && nextLevel && nextLevel.shell?.heavyLoad && !opts?.source ? this.prepareNext(nextId, nextLevel) : undefined;
         if (!speculative) this.audio.prefetchLevelBanks();
-        if (id === 'L8') await transitionPaint();
+        if (heavy) await transitionPaint();
         await this.view.load();
-        await alarm;
+        await warming;
         this.renderedDistricts = this.world.districts;
         this.lastLoad = { dataMs: data - start, simMs: sim - data, viewMs: loadMeasure('level:view', sim) - sim };
         if (speculative) {
@@ -608,21 +618,22 @@ export class Game {
           await this.ui.prepareHud();
           loadMeasure('level:hud', hud);
         }
-        if (l8) await l8;
+        if (preparing) await preparing;
         if (performanceScenario && performanceLevels[performanceScenario].spot)
           this.view.preset(performanceLevels[performanceScenario].spot);
-        if (id === 'L9') this.world.missions?.begin();
-        // QA fixtures (tests/fixtures/saves/qa): resume a captured mission snapshot at an arbitrary point (arenas). The finale uses cureResume.
-        if (opts?.resume && id !== 'L10' && this.world.missions) {
+        if (level?.campaign.autoBegin === 'view') this.world.missions?.begin();
+        // QA fixtures (tests/fixtures/saves/qa): resume a captured mission snapshot at an arbitrary point (arenas). A level with a
+        // live resume record restores that one instead.
+        if (opts?.resume && !liveResume && this.world.missions) {
           this.world.missions.begin();
           this.world.missions.loadResume(opts.resume);
         }
-        if (id === 'L10' && this.campaign?.cureResume?.cameraZoom !== undefined && !opts?.checkpoint) {
+        if (liveResume && this.campaign?.cureResume?.cameraZoom !== undefined && !opts?.checkpoint) {
           this.view.advance(0); // Apply the restored held weapon's cap before restoring its zoom.
           this.view.view.zoom(Math.log(this.campaign.cureResume.cameraZoom / this.view.view.getState().targetZoom), true);
           this.view.advance(0);
         }
-        if (id === 'L10' && this.campaign) {
+        if (liveResume && this.campaign) {
           this.watchCampaign();
           this.saveCampaign();
         }
@@ -686,19 +697,19 @@ export class Game {
     if (!start) return Promise.reject(new Error('No level to restart'));
     this.telemetry?.restarting();
     if (start.campaign) this.campaign = structuredClone(start.campaign);
-    if (start.id === 'L10' && this.campaign) delete this.campaign.cureResume;
+    if (levelPackage(start.id)?.campaign.resume && this.campaign) delete this.campaign.cureResume;
     return this.loadLevel(start.id, { seed: start.seed, tier: start.tier, setup: start.setup, record: !!start.setup });
   }
   async startCampaign(character: SurvivorVariant): Promise<void> {
     this.campaign = newCampaign(character, Number(this.params.get('seed') ?? 1));
     this.campaign.settings = { ...this.audio.settings };
     this.saveCampaign();
-    await this.loadLevel('L1');
+    await this.loadLevel(levelIds[0]);
   }
   /** Late levels hand over directly: the next level when it exists, else the credits. */
-  private async handOver(finished: number): Promise<void> {
+  private async handOver(finished: LevelId): Promise<void> {
     const save = this.campaign,
-      next = nextLevelAfter(finished);
+      next = nextLevelAfter(Number(finished.slice(1)));
     if (!save) return;
     if (next && compositions[`L${next}`]) await this.continueCampaign(save, next);
     else this.campaignUI.credits(save);
@@ -781,8 +792,9 @@ export class Game {
   }
   private watchCampaign(): void {
     const save = this.campaign!;
+    const autosave = levelPackage(this.world.scenario)?.campaign.autosave;
     this.world.events.on('level.completed', event => {
-      if (event.type !== 'level.completed' || !/^L(?:[1-9]|10)$/.test(event.id)) return;
+      if (event.type !== 'level.completed' || !levelIds.includes(event.id as LevelId)) return;
       completeCampaignLevel(save, Number(event.id.slice(1)) as Level, event.result, this.world);
       this.saveCampaign();
       const next = Number(event.id.slice(1)) + 1;
@@ -790,22 +802,18 @@ export class Game {
       if (compositions[`L${next}`]) void prefetchLevel(`L${next}`, 4, this.quality.tier);
     });
     this.world.events.on('checkpoint.set', () => {
-      if (this.world.scenario === 'L10') this.saveCampaign(true);
+      if (autosave?.checkpointSet) this.saveCampaign(true);
     });
     this.world.events.on('checkpoint.restored', () => {
-      if (this.world.scenario === 'L7' && this.world.progression?.campaign) {
-        const live = this.world.progression.campaign;
-        save.ownedActions = [...live.ownedActions];
-        save.racks = structuredClone(live.racks);
+      const restored = autosave?.checkpointRestored;
+      if (restored === true) this.saveCampaign();
+      else if (restored && this.world.progression?.campaign) {
+        restored(save, this.world.progression.campaign);
         this.saveCampaign();
-      } else if (this.world.scenario === 'L10') this.saveCampaign();
+      }
     });
     this.world.events.on('mission.signal', event => {
-      if (
-        event.type === 'mission.signal' &&
-        (event.name.startsWith('l9.') || event.name === 'cure-released' || event.name.startsWith('epilogue-'))
-      )
-        this.saveCampaign();
+      if (event.type === 'mission.signal' && autosave?.signal?.(event.name)) this.saveCampaign();
     });
     this.world.events.on('combat.attack', event => {
       if (event.type === 'combat.attack') save.usage[event.actionId] = (save.usage[event.actionId] ?? 0) + 1;
@@ -849,7 +857,7 @@ export class Game {
   }
   private wasDead = false;
   private simTick(): void {
-    this.input.setDriving(this.world.vehicles?.active != null && !l9Of(this.world.missions)?.driving.hatch);
+    this.input.setDriving(this.world.vehicles?.active != null && !this.world.hooks.courierMode?.(this.world, 'hatch'));
     this.input.setMountedGun(this.world.mountedGun?.mounted === true);
     const mission = this.world.missions,
       at = this.world.entities.get(1)?.transform;
@@ -884,7 +892,7 @@ export class Game {
       }
     this.input.touch.setInteractable(
       this.world.vehicles?.canInteract() === true ||
-        l9Of(this.world.missions)?.driving.canRepair() === true ||
+        this.world.level?.shell?.touchInteract?.(this.world) === true ||
         this.world.interactables?.activeId != null ||
         missionInteract ||
         gunInteract ||
@@ -945,10 +953,8 @@ export class Game {
    * while `infected.count` also includes settled bodies still in the active pool.
    * `firstLiveId` and beat counters avoid full debug snapshots in frame probes. */
   perf() {
-    const info = this.view.renderer.info,
-      l4 = this.world.missions?.state.l4;
+    const info = this.view.renderer.info;
     return {
-      l4: l4 ? { turnAt: l4.turnAt, tankShots: l4.tankShots, lineBreakAt: l4.lineBreakAt } : null,
       chunkResidency: this.world.chunks?.stats() ?? null,
       terrain: this.view.terrainPerf(),
       infected: this.world.infected

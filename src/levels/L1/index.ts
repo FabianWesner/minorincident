@@ -57,6 +57,9 @@ export const levelOne: LevelPackage = {
   dialogue: levelOneDialogue,
   presentation: levelOnePresentation,
   id: 'L1',
+  title: 'Special Delivery',
+  /** The courier starts with the bat at most: only the early melee view models are warmed. */
+  prefetch: () => ({ assets: [], actions: ['weapon.bat', 'weapon.crowbar', 'weapon.machete'] }),
   rules: level1Rules,
   hooks: level1Hooks,
   mission: resolve => levelOneMission(resolve),

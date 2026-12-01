@@ -1,5 +1,5 @@
 import authored from '../../../layouts/D-CROSSING/routes.json' with { type: 'json' };
-import type { Point } from '../../content/districts/types';
+import type { Point } from './types';
 import { dHypot } from '../../core/deterministicMath';
 
 /** Greybox route contract shared with Blender and the upcoming streaming/encounter lanes.

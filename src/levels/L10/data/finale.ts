@@ -1,4 +1,5 @@
 import type { GunPlacement } from '../../../data/minigun';
+import { cureFinaleLanes } from '../../../content/districts/cureFinale';
 /**
  * E32 §5.7 / L10-A7: finale assembly anchors of the R7 dispersal complex, authored for the L10-D4 district lane.
  * Local frame in metres, ground plane [x, z] like every layout and scene spec; the console is the origin and the whole hold
@@ -15,12 +16,6 @@ export interface FinaleProp {
   asset: string;
   at: [number, number];
   yaw: 0 | 180;
-}
-export interface FinaleLane {
-  id: string;
-  /** Dodge/run polyline, ground plane. */ points: [number, number][];
-  /** Free corridor half width the nav must keep clear. */ halfWidth: number;
-  note: string;
 }
 export interface Box {
   min: [number, number];
@@ -82,43 +77,8 @@ export const finale = {
     { id: 'pipe-tee', role: 'pipe-run', asset: 'kit.dispersal-pipe-tee', at: [0, 32], yaw: 0 },
     { id: 'pipe-elbow', role: 'pipe-run', asset: 'kit.dispersal-pipe-elbow', at: [8, 32], yaw: 0 },
   ] as FinaleProp[],
-  /** Connected rocket-dodge / run lanes (each starts on an earlier lane), all inside the hold zone and clear of every prop. */
-  lanes: [
-    {
-      id: 'lane-ew',
-      points: [
-        [-22, 2],
-        [-10, 2],
-        [0, 6],
-        [12, 4],
-        [22, 2],
-      ],
-      halfWidth: 2.5,
-      note: 'west-east run past the console, the approach continues into it',
-    },
-    {
-      id: 'lane-n',
-      points: [
-        [-4, 4.4],
-        [-4, 8],
-        [2, 18],
-        [10, 20],
-      ],
-      halfWidth: 2.5,
-      note: 'north loop between tank B and the sphere tank',
-    },
-    {
-      id: 'lane-s',
-      points: [
-        [4.5, 5.25],
-        [4.5, -3],
-        [4.5, -12],
-        [4.5, -20],
-      ],
-      halfWidth: 2.5,
-      note: 'south lane between the platform and tank A, passes the installation point',
-    },
-  ] as FinaleLane[],
+  /** Connected rocket-dodge / run lanes (src/content/districts/cureFinale.ts: the D-CURE anchors name them). */
+  lanes: cureFinaleLanes,
 };
 
 /** The finale gun in world metres: `origin` is the console's world position (D4 maps the local frame with one offset). */

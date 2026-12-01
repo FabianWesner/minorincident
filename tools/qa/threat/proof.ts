@@ -36,7 +36,7 @@ import { renderReport } from './report';
 import { focusedCriteria } from './criteria';
 import type { LevelReceipt } from '../threat-audit';
 import { l9Groups, l9Encounters } from '../../../src/levels/L9/data';
-import { crossing } from '../../../src/levels/L9/district';
+import { crossing } from '../../../src/content/districts/crossing';
 import { provenance } from '../accept/probe';
 import { l7EncountersOf } from '../../../src/levels/L7/services';
 

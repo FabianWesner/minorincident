@@ -274,15 +274,6 @@ export interface Traffic {
   stopped: boolean;
   panic: boolean;
 }
-export interface Convoy {
-  route: Point[];
-  samples: Point[];
-  distance: number;
-  length: number;
-  state: 'stop' | 'go' | 'arrived' | 'destroyed';
-  speed: number;
-  offset: number;
-}
 export type NpcEvent =
   | { tick: number; type: 'civilian.bark'; id: number; text: 'Hey!'; position: Point }
   | { tick: number; type: 'civilian.state'; id: number; state: CivilianState; until: number }

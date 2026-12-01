@@ -4,7 +4,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { worldAssets } from '../../src/assets/worldDefinitions';
 import physicsAssets from '../../src/data/physicsAssets';
-import { l6, l6Doors, l6PhotoSpots, l6ShelterSeats } from '../../src/levels/L6/data';
+import { l6, l6Doors, l6ShelterSeats } from '../../src/levels/L6/data';
+import { l6PhotoSpots } from '../../src/content/photoSpots';
 import type { DistrictLayout, Placement, Point } from '../../src/content/districts/types';
 /** The station sits SZ north of its authored frame so its platform track (kit.metro-track, z=23 in model frame) lands on the tunnel line z=15 (PO 10-15 "Tracks are disconnected"). */
 const SZ = -8;

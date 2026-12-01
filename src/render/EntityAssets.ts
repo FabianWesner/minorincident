@@ -33,7 +33,6 @@ const actorAssets: Record<string, string> = {
   'vehicle.sedan': 'veh.sedan-red',
   'defend.bus': 'veh.school-bus',
   'vehicle.fire-engine': 'veh.fire-engine',
-  'defend.convoy': 'veh.military-truck',
   'defend.heli': 'veh.helicopter',
 };
 /** Last two tick poses of a scripted rigid actor; the drawn pose lerps between them like the camera does (a moving convoy bus judders against the interpolated camera otherwise). */

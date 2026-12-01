@@ -93,10 +93,13 @@ export const levelEight: LevelPackage = {
   dialogue: levelEightDialogue,
   presentation: levelEightPresentation,
   id: 'L8',
+  title: 'The Zoo',
   rules: level8Rules,
   hooks: level8Hooks,
   mission: resolve => levelEightMission(resolve),
   createController: (mission: Mission) => new L8Controller(new LevelEightZoo(mission), mission),
+  /** The zoo is the heaviest district: assembled while L7 loads, loaded behind a frozen picture. */
+  shell: { heavyLoad: true },
   campaign: {
     rackSize: 4,
     preset: level8Preset,

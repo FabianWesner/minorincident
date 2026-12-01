@@ -1,4 +1,4 @@
-import { crossing } from './district';
+import { crossing } from '../../content/districts/crossing';
 import { l9Course, l9SetPieces, l9SetPieceTuning as tune } from './data';
 import type { Point } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/world/SimWorld';

@@ -1,5 +1,5 @@
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
-import { crossing, crossingRouteLength } from '../../levels/L9/district';
+import { crossing, crossingRouteLength } from '../../content/districts/crossing';
 import type { Point } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { downed } from '../../sim/combat/Damage';
