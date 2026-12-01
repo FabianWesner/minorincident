@@ -161,7 +161,7 @@ export class LevelSevenEncounters {
         e.combat.statuses.length = 0;
         delete e.combat.reaction;
       }
-      if (c.l1) c.l1.target = null;
+      if (c.panic) c.panic.target = null;
       // Armed shelter residents travel with the group rather than holding their old underground post.
       const key = c.survivor?.key ?? `shelter-${slot}`;
       // Ordinary pedestrians also stroll below 1.4 m/s. Their routine pace is
@@ -170,7 +170,7 @@ export class LevelSevenEncounters {
       const shelter = source?.civilian?.survivor;
       const injured =
         shelter?.injured ??
-        (shelter?.leader === 0 ? shelter.slot > 0 && shelter.slot % 5 === 0 && key !== 'rosa' : source?.civilian?.l1?.walkSpeed === 1.4);
+        (shelter?.leader === 0 ? shelter.slot > 0 && shelter.slot % 5 === 0 && key !== 'rosa' : source?.civilian?.panic?.walkSpeed === 1.4);
       c.survivor = { key, mode: 'follow', slot, leader: 1, cover: false, ...(source ? { injured } : {}), waitAt: 0, foundAt: w.tick };
       this.state.roster.push({ id: e.id, key, injured, status: 'following', passed: false });
       w.solids.admit(e, 'l7.roster.arrival');
@@ -629,10 +629,10 @@ export class LevelSevenEncounters {
           for (let i = 0; i < 7; i++) next = nav.flowNext(next);
           this.waypoint.x = nav.x(next);
           this.waypoint.z = nav.z(next);
-          c.l1!.target = null;
+          c.panic!.target = null;
           destination = this.waypoint;
         } else {
-          if (!c.l1!.target || distance(e.transform, c.l1!.target) <= 0.6) {
+          if (!c.panic!.target || distance(e.transform, c.panic!.target) <= 0.6) {
             if ((w.tick + e.id) % 30 !== 0) return true;
             const length = distance(e.transform, target);
             const local = {
@@ -645,11 +645,11 @@ export class LevelSevenEncounters {
               return true;
             }
             const cell = nav.nearestCell(local.x, local.z, 0.35);
-            c.l1!.target = { x: nav.x(cell), z: nav.z(cell) };
+            c.panic!.target = { x: nav.x(cell), z: nav.z(cell) };
           }
-          destination = c.l1!.target;
+          destination = c.panic!.target;
         }
-      } else c.l1!.target = null;
+      } else c.panic!.target = null;
       let approach = this.approaches.get(e.id);
       if (!approach) {
         approach = { x: e.transform.x, z: e.transform.z, at: w.tick };
@@ -718,7 +718,7 @@ export class LevelSevenEncounters {
     const goal = { x: e.transform.x + (dx / dl) * step, z: e.transform.z + (dz / dl) * step };
     const target = nav.clear(goal.x, goal.z, 0.35) ? goal : snapToClear(w, goal, 0.35);
     c.state = 'flee';
-    c.l1!.target = null;
+    c.panic!.target = null;
     w.npcs!.move(e, target, this.followerSpeedMs(), c, 0.2);
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
@@ -878,7 +878,7 @@ export class LevelSevenEncounters {
     this.pocketRoutes.set(e.id, { revision: nav.revision, points: path.map(cell => ({ x: grid.x(cell), z: grid.z(cell) })) });
     e.civilian!.path.length = 0;
     e.civilian!.goal = -1;
-    e.civilian!.l1!.target = null;
+    e.civilian!.panic!.target = null;
     this.walkPocketRoute(e);
   }
   private walkPocketRoute(e: EntitySnapshot): boolean {

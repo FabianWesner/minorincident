@@ -395,13 +395,13 @@ export class Npcs {
       if (c?.survivor?.fearUntil) c.survivor.fearUntil += delta;
       if (c?.survivor?.restAt !== undefined) c.survivor.restAt += delta;
       if (c?.survivor?.stirAt !== undefined) c.survivor.stirAt += delta;
-      const l1 = e.civilian?.l1;
-      if (l1) {
-        l1.repickAt += delta;
-        if (l1.noticed >= 0) l1.noticed += delta;
-        if (l1.graceUntil) l1.graceUntil += delta;
-        if (l1.progressAt !== undefined) l1.progressAt += delta;
-        if (l1.doorAt !== undefined) l1.doorAt += delta;
+      const panic = e.civilian?.panic;
+      if (panic) {
+        panic.repickAt += delta;
+        if (panic.noticed >= 0) panic.noticed += delta;
+        if (panic.graceUntil) panic.graceUntil += delta;
+        if (panic.progressAt !== undefined) panic.progressAt += delta;
+        if (panic.doorAt !== undefined) panic.doorAt += delta;
       }
       if (e.infection) {
         e.infection.startedTick += delta;

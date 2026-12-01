@@ -139,7 +139,7 @@ export class Onboarding {
       return;
     }
     // The guided first level completes lessons from its own steps and times each prompt out.
-    const l1 = levelViewConfig(this.world.missions?.def.id).guidedOnboarding;
+    const guided = levelViewConfig(this.world.missions?.def.id).guidedOnboarding;
     const respawn = presented(this.world, p => p.respawnPlace?.(this.world));
     if (respawn !== undefined) {
       const player = this.world.entities.get(1)!;
@@ -191,11 +191,11 @@ export class Onboarding {
             }
           if (!nearby) break;
         }
-        if (l1 && lesson === 'selector') {
+        if (guided && lesson === 'selector') {
           this.completed.add('selector');
           continue;
         }
-        if (l1 && ['attack', 'second-side'].includes(lesson) && !player.weapons) break;
+        if (guided && ['attack', 'second-side'].includes(lesson) && !player.weapons) break;
         // Never show 'switch to your next weapon' with a single carried weapon. Wait until there is a second one.
         if ((lesson === 'selector' || lesson === 'second-side') && carriedWeapons(player.weapons) < 2) break;
         if (lesson === 'vehicle' && !this.world.vehicles?.canInteract()) break;
@@ -213,7 +213,7 @@ export class Onboarding {
     setHidden(
       this.element,
       !this.current ||
-        (!!l1 && this.world.tick - this.startTick >= 180) ||
+        (!!guided && this.world.tick - this.startTick >= 180) ||
         (this.current === 'vehicle' && !this.world.vehicles?.canInteract()),
     );
     if (!this.current) return;

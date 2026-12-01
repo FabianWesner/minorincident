@@ -554,7 +554,7 @@ class CivilianBatch extends Group {
       if (!c || c.pet || e.hidden || c.state === 'infected') continue;
       const down = c.state === 'down' || c.state === 'finished' || (this.world.tick < c.knockedUntil && !holdsStoryClip);
       const rising = c.state === 'rising',
-        startle = c.state === 'alarmed' && !!c.l1;
+        startle = c.state === 'alarmed' && !!c.panic;
       const motion = e.motion ?? this.motion.sample(e.id, this.world.tick, e.transform.x, e.transform.z);
       const speed = conversation ? conversationSpeed : workSpeed || (closingPose || (e.motion && !e.motion.moving) ? 0 : motion.speed);
       const activity = c.schedule?.[c.scheduleStep ?? 0];
@@ -607,7 +607,7 @@ class CivilianBatch extends Group {
                   : c.state === 'bitten'
                     ? 'infection-stagger'
                     : c.state === 'grabbed'
-                      ? c.l1
+                      ? c.panic
                         ? civGrabbed
                         : 'hurt'
                       : startle
@@ -619,7 +619,7 @@ class CivilianBatch extends Group {
                           : performing && activity?.activity !== 'walk'
                             ? routineClip
                             : speed > 2.5
-                              ? c.l1 && c.state === 'flee'
+                              ? c.panic && c.state === 'flee'
                                 ? civFlee
                                 : 'run'
                               : speed > 0.06

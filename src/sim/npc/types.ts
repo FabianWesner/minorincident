@@ -95,12 +95,12 @@ export interface Civilian {
   activityUntil?: number;
   activityStarted?: number;
   lastTravelProgress?: number;
-  /** Panic layer (src/sim/outbreak): seeded speeds, startle length, chosen refuge door or edge. */
   /** E20 §5.2 allied fighter: a live, biteable human who engages visible infected instead of fleeing (no immunity). */
   ally?: AllyState;
   /** E23 survivor (Dale, Rosa, Okafor, Mia, Sam): hidden at a hiding place until found, then follows the player (biteable; may collect one ground firearm). */
   survivor?: SurvivorState;
-  l1?: {
+  /** Panic layer (src/sim/outbreak): seeded speeds, startle length, chosen refuge door or edge. */
+  panic?: {
     walkSpeed: number;
     fleeSpeed: number;
     startleTicks: number;

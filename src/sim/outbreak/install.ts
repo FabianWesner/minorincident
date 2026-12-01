@@ -3,7 +3,7 @@ import type { SimWorld } from '../world/SimWorld';
 import { Outbreak } from './Outbreak';
 import { groveRefuges, populateGrove } from './Population';
 
-export interface L1OutbreakSetup {
+export interface GroveOutbreakSetup {
   tier?: 'high' | 'low';
   civilians?: number;
 }
@@ -13,7 +13,7 @@ export interface L1OutbreakSetup {
  * High tier: 57 morning pedestrians plus the three scripted opening civilians (60 total), low tier: 50 plus those three
  * (53 total), within section 5.1's 50-60 census; the infected cap is 60 / 30 (section 5.9).
  */
-export function installL1Outbreak(world: SimWorld, setup: L1OutbreakSetup = {}): Outbreak {
+export function installGroveOutbreak(world: SimWorld, setup: GroveOutbreakSetup = {}): Outbreak {
   if (!world.infected || !world.npcs) installNpcSystems(world);
   for (const e of [...world.entities.iterate()])
     if (e.civilian?.ambient || e.traffic) {

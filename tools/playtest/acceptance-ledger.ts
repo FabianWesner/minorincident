@@ -634,7 +634,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
               next: e
                 .civilian!.path.slice(e.civilian!.pathIndex, e.civilian!.pathIndex + 3)
                 .map(cell => ({ x: nav.x(cell), z: nav.z(cell) })),
-              target: e.civilian!.l1?.target ? { ...e.civilian!.l1.target } : null,
+              target: e.civilian!.panic?.target ? { ...e.civilian!.panic.target } : null,
               flowCell: nav.cell(e.transform.x, e.transform.z),
               flowDistance: nav.distance[nav.cell(e.transform.x, e.transform.z)],
               flowNext: nav.flowNext(nav.cell(e.transform.x, e.transform.z)),

@@ -2,7 +2,7 @@
  * L8 zoo staff are civilian bases (no new meshes): one uniform tint the crowd shirt palette never uses, a cap (and a
  * backpack for the vet/medic role) and a work prop. The look is plain data so the district spawn and Scene Lab share it.
  */
-import { l1Pedestrians } from '../../../data/npcs';
+import { pedestrianLooks } from '../../../data/npcs';
 
 export interface ZooStaffLook {
   role: 'zookeeper' | 'vet' | 'groundskeeper';
@@ -13,7 +13,7 @@ export interface ZooStaffLook {
 }
 
 export const zooStaff = {
-  /** Uniform greens: absent from `l1Pedestrians.shirts`, so staff read as staff next to visitors. */
+  /** Uniform greens: absent from `pedestrianLooks.shirts`, so staff read as staff next to visitors. */
   uniforms: ['#2f7a4f', '#276b5a'],
   roles: [
     { role: 'zookeeper', accessories: ['cap'], handProp: 'bag' },
@@ -37,4 +37,4 @@ export function zooStaffLook(index: number): ZooStaffLook {
 
 /** Every staff base model is a shipped civilian model. */
 export const zooStaffModelsAreCivilianBases = (): boolean =>
-  zooStaff.models.every(m => (l1Pedestrians.models as readonly string[]).includes(m));
+  zooStaff.models.every(m => (pedestrianLooks.models as readonly string[]).includes(m));

@@ -4,7 +4,7 @@
  */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l6Doors, l6Entries, l6CastModels } from './data';
-import { l1Pedestrians } from '../../data/npcs';
+import { pedestrianLooks } from '../../data/npcs';
 import { l6GateIsCurrent } from '../../sim/missions/interaction';
 import { LevelSixSubway } from './LevelSixSubway';
 import { l6Of } from './access';
@@ -46,7 +46,7 @@ export const levelSixPresentation: LevelPresentation = {
       heroTiers: true,
       infectedOnlyCast: true,
       castRoles: () => ['infected.riot', 'infected.armored'],
-      civilianModels: [...new Set([...l6CastModels, ...l1Pedestrians.models])],
+      civilianModels: [...new Set([...l6CastModels, ...pedestrianLooks.models])],
       alliesShowGuns: true,
     },
     audio: { beds: ['hum'], extractionStinger: 'stinger.dawn', warpedDiegetics: ['jukebox', 'ice-cream'] },

@@ -1231,7 +1231,7 @@ export class LevelTwoRescue {
       c.scheduleStep = 0;
       c.activityUntil = 0;
       c.story = null;
-      if (c.l1) c.l1.walkSpeed = c.l1.fleeSpeed * (0.85 + hash(id * 3 + this.world.seed) * 0.15);
+      if (c.panic) c.panic.walkSpeed = c.panic.fleeSpeed * (0.85 + hash(id * 3 + this.world.seed) * 0.15);
       // A fan away from the door (front: east, loading: south), each person its own heading and distance.
       const heading = (front ? 0 : Math.PI / 2) + (((i * 0.618 + hash(id + this.world.seed * 31)) % 1) * 2 - 1) * r.burstSpreadDeg * DEG;
       const d1 = r.burstM[0] + hash(id * 5) * (r.burstM[1] - r.burstM[0]),
@@ -1245,10 +1245,10 @@ export class LevelTwoRescue {
       const route = r.fleeRoutes[(i + Math.floor(hash(id * 13 + this.world.seed) * 3)) % r.fleeRoutes.length].map(([x, z]) => ({ x, z }));
       const hb = r.havenBehind,
         haven = this.snap({ x: hb.x[0] + hash(id * 17) * (hb.x[1] - hb.x[0]), z: hb.z[0] + hash(id * 19) * (hb.z[1] - hb.z[0]) }, 0.35);
-      if (c.l1) c.l1.haven = { route, leg: 0, ...haven };
+      if (c.panic) c.panic.haven = { route, leg: 0, ...haven };
       (s.flee ??= []).push({
         id,
-        at: tick + ticks(d1 / Math.max(1, c.l1?.walkSpeed ?? 3) + 0.4 + look) + (i % r.tripEvery === 3 ? ticks(1.5) : 0),
+        at: tick + ticks(d1 / Math.max(1, c.panic?.walkSpeed ?? 3) + 0.4 + look) + (i % r.tripEvery === 3 ? ticks(1.5) : 0),
       });
       if (i % r.tripEvery === 3)
         (s.trips ??= []).push({ id, at: tick + ticks(0.55 + hash(id * 11) * 0.35), helper: s.trappedIds[i + 2] ?? 0 });
@@ -1464,7 +1464,7 @@ export class LevelTwoRescue {
       const g = l2.rescue.havenGate;
       for (const [k, id] of s.trappedIds.entries()) {
         const e = this.world.entities.get(id),
-          h = e?.civilian?.l1?.haven;
+          h = e?.civilian?.panic?.haven;
         if (!e || !h || this.inZone(e.transform)) continue;
         Object.assign(h, this.snap({ x: g.x, z: g.z[0] + ((k % 9) / 8) * (g.z[1] - g.z[0]) }, 0.35), {
           leg: Math.min(h.leg, h.route.length),

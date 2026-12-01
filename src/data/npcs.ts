@@ -44,10 +44,10 @@ export const civilianRoles = [
   { role: 'bathrobe-neighbor', routine: 'chat', variant: 'inf.bathrobe-neighbor', color: '#ac7a91' },
 ] as const;
 /**
- * L1 v2 pedestrians (specs/epic-19 section 5.1). Shirt tints combine with the five civilian silhouettes so that no two
+ * Town pedestrian looks (specs/epic-19 section 5.1, every level with a civilian crowd). Shirt tints combine with the five civilian silhouettes so that no two
  * neighbours share a model+tint pair; hand props drop on startle or bite, accessories stay through infection (5.7).
  */
-export const l1Pedestrians = {
+export const pedestrianLooks = {
   models: ['npc.civilian-man-a', 'npc.civilian-man-b', 'npc.civilian-woman-a', 'npc.civilian-woman-b', 'npc.civilian-elderly'],
   shirts: [
     '#3178ac',
@@ -82,23 +82,9 @@ export const coreCivilianModels = [
   'npc.lab-tech-a',
   'npc.lab-tech-b',
   'npc.lab-guard',
-  ...l1Pedestrians.models,
+  ...pedestrianLooks.models,
   'npc.depot-clerk',
   'npc.firefighter-alive',
   'npc.police-officer',
   'npc.national-guard',
-];
-
-/** L3's complete cast: all corridor pedestrians, officers and checkpoint soldiers.
- * Laboratory/depot/firefighter batches are discovered if a future authored entity needs them. */
-export const l3CivilianModels = [...l1Pedestrians.models, 'npc.police-officer', 'npc.national-guard'];
-
-/** L1 delivery route, lab outbreak and fire-station rescue; no police or soldiers. */
-export const l1CivilianModels = [
-  ...l1Pedestrians.models,
-  'npc.depot-clerk',
-  'npc.lab-tech-a',
-  'npc.lab-tech-b',
-  'npc.lab-guard',
-  'npc.firefighter-alive',
 ];

@@ -94,7 +94,7 @@ export class L8BossArenas {
           const c = w.entities.get(id)!.civilian!;
           c.pauseUntil = w.tick + 30 + offset * 23;
           c.waypoint = offset % waypoints.length;
-          c.l1!.walkSpeed = 0.65 + offset * 0.055;
+          c.panic!.walkSpeed = 0.65 + offset * 0.055;
         }
         ids.push(id);
         zoo.state.animals.push(id);

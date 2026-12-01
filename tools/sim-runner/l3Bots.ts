@@ -143,7 +143,7 @@ export function runL3(world: SimWorld, mission: Mission, profile: L3Profile, opt
       for (const q of s.squad) {
         const e = world.entities.get(q.id); if (!e) continue;
         const last = lastPos.get(q.id); if (last) maxJump = Math.max(maxJump, dist(last, e.transform)); lastPos.set(q.id, { x: e.transform.x, z: e.transform.z });
-        if (e.survivor || e.companion || (e.civilian?.l1?.graceUntil ?? 0) > world.tick + 60) protectedFlags++;
+        if (e.survivor || e.companion || (e.civilian?.panic?.graceUntil ?? 0) > world.tick + 60) protectedFlags++;
         if (calm && seg === 0) { calmTicks++; if (dist(e.transform, p) <= 8) nearTicks++; }
         // L3-06 (PO 2026-11-30: the L5-08 tolerance): every calm tick is sampled, with the longest out-of-band run per officer.
         if (calm && seg >= 0 && seg <= 2 && e.health.current > 0 && !e.infection) {

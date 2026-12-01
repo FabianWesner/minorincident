@@ -1,7 +1,7 @@
 /** Level 4 presentation: the courier seated in the convoy, the cellar grade and the Fairhaven view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l4, l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks } from './data';
-import { l1Pedestrians } from '../../data/npcs';
+import { pedestrianLooks } from '../../data/npcs';
 import { l4Of } from './access';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -47,7 +47,7 @@ export const levelFourPresentation: LevelPresentation = {
       lowCrowdBudget: true,
       fixedCast: true,
       // The fixed close cast is prepared behind the loading barrier: no first-use LOD0 bake during the war.
-      heroModels: [...l1Pedestrians.models, 'npc.national-guard'],
+      heroModels: [...pedestrianLooks.models, 'npc.national-guard'],
       waitingIdles: true,
       relaxedSoldiers: true,
     },

@@ -5,7 +5,7 @@ import { isCorgi, storyProtected } from '../npc/storyProtection';
 import { SimPhase } from '../../core/EventBus';
 import { Rng } from '../../core/Rng';
 import { campaignTuning } from '../../data/campaignTuning';
-import { civilianRoles, l1Pedestrians } from '../../data/npcs';
+import { civilianRoles, pedestrianLooks } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../npc/types';
@@ -156,8 +156,8 @@ export class Outbreak {
     const e = this.world.entities.get(targetId),
       c = e?.civilian,
       attacker = this.world.entities.get(sourceId);
-    if (!e || storyProtected(this.world, e) || !c?.l1 || e.infection || !attacker || !mobile.has(c.state)) return;
-    delete c.l1.doorAt;
+    if (!e || storyProtected(this.world, e) || !c?.panic || e.infection || !attacker || !mobile.has(c.state)) return;
+    delete c.panic.doorAt;
     c.attacker = sourceId;
     c.threat.x = attacker.transform.x;
     c.threat.z = attacker.transform.z;
@@ -196,7 +196,7 @@ export class Outbreak {
   }
   private crowdModel(at: Point, infected = false): string {
     const extra = this.world.rules.outbreak.infectedCrowdModels;
-    const models = infected && extra.length ? [...l1Pedestrians.models, ...extra] : l1Pedestrians.models;
+    const models = infected && extra.length ? [...pedestrianLooks.models, ...extra] : pedestrianLooks.models;
     const counts = new Map<string, number>(models.map(model => [model, 0]));
     for (const e of this.world.entities.iterate())
       if (
@@ -241,7 +241,7 @@ export class Outbreak {
       options.tier ??
       (model === 'npc.civilian-elderly' || role === 'bathrobe-neighbor'
         ? 'frail'
-        : role === 'jogger' || this.rng.next() < l1Pedestrians.athleticShare
+        : role === 'jogger' || this.rng.next() < pedestrianLooks.athleticShare
           ? 'athletic'
           : 'average');
     e.appearance = {
@@ -252,7 +252,7 @@ export class Outbreak {
       handProp: options.handProp ?? schedule.find(s => s.prop)?.prop ?? null,
       tier,
     } satisfies Appearance;
-    c.l1 = {
+    c.panic = {
       walkSpeed: options.walkSpeed ?? this.range(civ.walkSpeed) * (model === 'npc.civilian-elderly' ? 0.7 : 1),
       fleeSpeed: this.range(civ.fleeSpeed) * (tier === 'frail' ? 0.9 : 1),
       startleTicks: ticks(this.range(civ.startleS)),
@@ -275,7 +275,7 @@ export class Outbreak {
       if (o.id !== self && o.appearance?.asset === asset && keepsLook(o) && dHypot(o.transform.x - at.x, o.transform.z - at.z) < 25)
         taken.add(o.appearance.tint.toLowerCase());
     if (!taken.has(tint.toLowerCase())) return tint;
-    const shirts = l1Pedestrians.shirts,
+    const shirts = pedestrianLooks.shirts,
       start = Math.max(0, shirts.indexOf(tint as (typeof shirts)[number]));
     for (let k = 1; k <= shirts.length; k++) {
       const t = shirts[(start + k) % shirts.length];
@@ -328,7 +328,7 @@ export class Outbreak {
     for (const e of world.entities.iterate()) if (e.infection && e.infection.phase !== 'stagger') this.turning.push(e);
     for (const e of world.entities.iterate()) {
       const c = e.civilian;
-      if (!c || (c.pet && !c.zooAnimal) || !c.l1) continue;
+      if (!c || (c.pet && !c.zooAnimal) || !c.panic) continue;
       // Hidden passengers are owned by their vehicle. Running a civilian's
       // ambient schedule here can finish an activity and clear `hidden`,
       // leaving the passenger visible at the vehicle's last world position.
@@ -366,7 +366,7 @@ export class Outbreak {
         continue;
       }
       if (c.vehicleYield && c.vehicleYield.until > tick && ['calm', 'hide', 'alarmed', 'flee'].includes(c.state)) {
-        this.world.npcs!.move(e, c.vehicleYield.target, c.l1.walkSpeed * 1.5, c, 0.15);
+        this.world.npcs!.move(e, c.vehicleYield.target, c.panic.walkSpeed * 1.5, c, 0.15);
         continue;
       }
       if (c.vehicleYield && c.vehicleYield.until <= tick) delete c.vehicleYield;
@@ -398,7 +398,7 @@ export class Outbreak {
         this.face(e, c.threat, 0.2);
         if (tick >= c.until) {
           this.state(e, 'flee');
-          c.l1.repickAt = tick;
+          c.panic.repickAt = tick;
         }
       } else if (c.state === 'flee' || c.state === 'hide') this.flee(e);
       if (!e.hidden && e.civilian && mobile.has(c.state) && (tick + e.id) % 2 === 0 && !this.aiBites()) this.contact(e);
@@ -437,19 +437,19 @@ export class Outbreak {
     if (
       this.world.rules.outbreak.refugeDoors &&
       anchor === 'refuge/shelter' &&
-      c.l1?.refuge?.startsWith('refuge-door-') &&
-      !c.l1.refuge.startsWith('refuge-door-camp-')
+      c.panic?.refuge?.startsWith('refuge-door-') &&
+      !c.panic.refuge.startsWith('refuge-door-camp-')
     ) {
-      const refuge = this.refuges.find(r => r.id === c.l1!.refuge)!;
+      const refuge = this.refuges.find(r => r.id === c.panic!.refuge)!;
       const peers = [...this.world.entities.iterate()].filter(
-        other => other !== e && !other.hidden && other.health.current > 0 && other.civilian?.l1?.refuge === refuge.id,
+        other => other !== e && !other.hidden && other.health.current > 0 && other.civilian?.panic?.refuge === refuge.id,
       );
       // Old checkpoint huddles also return to a free reservation before entering.
       if (peers.some(other => other.id < e.id && dHypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) < 0.7)) {
         const spot = this.refugeSpot(e, refuge);
         if (spot) {
-          c.l1.target = spot;
-          delete c.l1.doorAt;
+          c.panic.target = spot;
+          delete c.panic.doorAt;
           this.state(e, 'flee');
           c.path.length = 0;
           c.goal = -1;
@@ -464,7 +464,7 @@ export class Outbreak {
           other.civilian!.schedule?.[other.civilian!.scheduleStep ?? 0]?.anchor === 'refuge/shelter' &&
           dHypot(other.transform.x - refuge.x, other.transform.z - refuge.z) < distance - 0.05,
       );
-      if (!entering && !ahead && this.world.tick >= (c.l1.doorAt ?? 0)) {
+      if (!entering && !ahead && this.world.tick >= (c.panic.doorAt ?? 0)) {
         const nav = this.world.infected!.nav,
           cell = nav.nearestCell(refuge.x, refuge.z, 0.35);
         const entry = { x: nav.x(cell), z: nav.z(cell) };
@@ -524,26 +524,26 @@ export class Outbreak {
    */
   private routine(e: EntitySnapshot): void {
     const c = e.civilian!,
-      l1 = c.l1!,
+      panic = c.panic!,
       tick = this.world.tick,
       schedule = c.schedule!,
       step = c.scheduleStep ?? 0,
       activity = schedule[step];
     if (tick < c.pauseUntil) return;
-    l1.progressFrom ??= { x: e.transform.x, z: e.transform.z };
-    l1.progressAt ??= tick;
+    panic.progressFrom ??= { x: e.transform.x, z: e.transform.z };
+    panic.progressAt ??= tick;
     let next = false;
     if (!c.activityUntil) {
-      this.world.npcs!.move(e, activity.target, l1.walkSpeed, c, 0.08);
-      if (dHypot(e.transform.x - l1.progressFrom.x, e.transform.z - l1.progressFrom.z) > 0.3) {
-        l1.progressAt = tick;
-        l1.progressFrom.x = e.transform.x;
-        l1.progressFrom.z = e.transform.z;
+      this.world.npcs!.move(e, activity.target, panic.walkSpeed, c, 0.08);
+      if (dHypot(e.transform.x - panic.progressFrom.x, e.transform.z - panic.progressFrom.z) > 0.3) {
+        panic.progressAt = tick;
+        panic.progressFrom.x = e.transform.x;
+        panic.progressFrom.z = e.transform.z;
       }
       const reach = activity.activity === 'walk' ? 0.3 : schedule.length === 1 || activity.seat ? 0.25 : 0.5;
       if (
         dHypot(e.transform.x - activity.target.x, e.transform.z - activity.target.z) < reach ||
-        (activity.activity !== 'walk' && tick - l1.progressAt > 60)
+        (activity.activity !== 'walk' && tick - panic.progressAt > 60)
       ) {
         c.activityStarted = tick;
         c.activityUntil = tick + Math.max(1, activity.ticks);
@@ -551,7 +551,7 @@ export class Outbreak {
           e.hidden = true;
           this.world.spatial.delete(e.id);
         }
-      } else if (tick - l1.progressAt > 60) next = true;
+      } else if (tick - panic.progressAt > 60) next = true;
     } else if (activity.facing) this.face(e, activity.facing, 0.08);
     if (next || (c.activityUntil && tick >= c.activityUntil)) {
       if (e.hidden) {
@@ -563,9 +563,9 @@ export class Outbreak {
       c.activityStarted = 0;
       c.path.length = 0;
       c.goal = -1;
-      l1.progressAt = tick;
-      l1.progressFrom.x = e.transform.x;
-      l1.progressFrom.z = e.transform.z;
+      panic.progressAt = tick;
+      panic.progressFrom.x = e.transform.x;
+      panic.progressFrom.z = e.transform.z;
     }
   }
 
@@ -617,9 +617,9 @@ export class Outbreak {
     c.threat.x = threat.x;
     c.threat.z = threat.z;
     if (c.state === 'calm') {
-      c.l1!.noticed = this.world.tick;
+      c.panic!.noticed = this.world.tick;
       this.dropProp(e);
-      this.state(e, 'alarmed', c.l1!.startleTicks);
+      this.state(e, 'alarmed', c.panic!.startleTicks);
     }
   }
   /**
@@ -629,7 +629,7 @@ export class Outbreak {
    */
   private hearGunfire(e: EntitySnapshot): void {
     const c = e.civilian!;
-    if (c.ally || c.story || c.survivor || c.l1?.haven || storyProtected(this.world, e)) return;
+    if (c.ally || c.story || c.survivor || c.panic?.haven || storyProtected(this.world, e)) return;
     let best: number = civ.gunfireM,
       shot: (typeof this.gunfire)[number] | null = null;
     for (const g of this.gunfire) {
@@ -642,7 +642,7 @@ export class Outbreak {
     if (!shot) return;
     c.threat.x = shot.tx;
     c.threat.z = shot.tz;
-    c.l1!.noticed = this.world.tick;
+    c.panic!.noticed = this.world.tick;
     this.dropProp(e);
     // Hide nearby rather than run for the map edge: a few metres away from what is being shot at, then crouch there. They stay in
     // the fight's world (still biteable), which keeps the war's victims around the player (balance).
@@ -654,11 +654,11 @@ export class Outbreak {
       const x = e.transform.x + (dx / d) * r,
         z = e.transform.z + (dz / d) * r;
       if (nav.clear(x, z, 0.35) && nav.visible(e.transform, { x, z }, 0.3)) {
-        c.l1!.haven = { route: [], leg: 0, x, z, cower: { x: shot.tx, z: shot.tz } };
+        c.panic!.haven = { route: [], leg: 0, x, z, cower: { x: shot.tx, z: shot.tz } };
         break;
       }
     }
-    this.state(e, 'alarmed', c.l1!.startleTicks);
+    this.state(e, 'alarmed', c.panic!.startleTicks);
   }
   private sees(a: Vec2, b: Vec2, ignoreId: number): boolean {
     // Gates, fences and the car-wash curtain (lane C/F registry) block pedestrian sight too.
@@ -670,13 +670,13 @@ export class Outbreak {
   /** Public for scripted beats: a calm pedestrian panics now and flees from `threat` (rescued people after the burst out). */
   panic(e: EntitySnapshot, threat: Vec2): void {
     const c = e.civilian;
-    if (!c?.l1 || c.state !== 'calm' || e.infection) return;
+    if (!c?.panic || c.state !== 'calm' || e.infection) return;
     c.threat.x = threat.x;
     c.threat.z = threat.z;
     c.story = null;
     this.dropProp(e);
     this.state(e, 'flee');
-    c.l1.repickAt = this.world.tick;
+    c.panic.repickAt = this.world.tick;
   }
   /**
    * Flight to a haven along a street route (E20 rescued people heading for the checkpoint): no refuge choice and no
@@ -684,7 +684,7 @@ export class Outbreak {
    */
   private fleeHaven(e: EntitySnapshot): void {
     const c = e.civilian!,
-      h = c.l1!.haven!,
+      h = c.panic!.haven!,
       at = h.leg < h.route.length ? h.route[h.leg] : h;
     // Arrived, or wedged within a few metres of the spot (cones, a parked car, other people waiting): wait there.
     const left = h.leg >= h.route.length ? dHypot(e.transform.x - h.x, e.transform.z - h.z) : Infinity;
@@ -715,7 +715,7 @@ export class Outbreak {
       return;
     }
     const before = { x: e.transform.x, z: e.transform.z };
-    this.world.npcs!.move(e, at, c.l1!.fleeSpeed, c, 0.2);
+    this.world.npcs!.move(e, at, c.panic!.fleeSpeed, c, 0.2);
     if (h.leg < h.route.length && dHypot(e.transform.x - at.x, e.transform.z - at.z) < 2.5) {
       h.leg++;
       c.path.length = 0;
@@ -726,19 +726,19 @@ export class Outbreak {
       const dx = at.x - e.transform.x,
         dz = at.z - e.transform.z,
         d = dHypot(dx, dz) || 1;
-      this.world.npcs!.moveStep(e, ((dx / d) * c.l1!.fleeSpeed) / 60, ((dz / d) * c.l1!.fleeSpeed) / 60);
+      this.world.npcs!.moveStep(e, ((dx / d) * c.panic!.fleeSpeed) / 60, ((dz / d) * c.panic!.fleeSpeed) / 60);
     }
   }
   /** Flee to a clear gathering spot outside the nearest refuge, away from the threat. */
   private flee(e: EntitySnapshot): void {
     const c = e.civilian!,
-      l1 = c.l1!,
+      panic = c.panic!,
       tick = this.world.tick;
-    if (l1.haven) {
+    if (panic.haven) {
       this.fleeHaven(e);
       return;
     }
-    if (tick >= l1.repickAt || !l1.target) {
+    if (tick >= panic.repickAt || !panic.target) {
       let best: Refuge | null = null,
         target: Vec2 | null = null,
         score = Infinity;
@@ -754,38 +754,38 @@ export class Outbreak {
         best = r;
         target = spot;
       }
-      if (best && target && best.id !== l1.refuge) {
-        l1.refuge = best.id;
-        l1.target = target;
+      if (best && target && best.id !== panic.refuge) {
+        panic.refuge = best.id;
+        panic.target = target;
         c.path.length = 0;
         c.goal = -1;
       }
-      l1.repickAt = tick + 60;
+      panic.repickAt = tick + 60;
     }
-    if (!l1.target) {
+    if (!panic.target) {
       // No refuge on this map (Scene Lab, a district without refuge anchors): run straight away from the threat, never freeze.
       const dx = e.transform.x - c.threat.x,
         dz = e.transform.z - c.threat.z,
         d = dHypot(dx, dz) || 1;
-      this.world.npcs!.moveStep(e, ((dx / d) * l1.fleeSpeed) / 60, ((dz / d) * l1.fleeSpeed) / 60);
+      this.world.npcs!.moveStep(e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
       return;
     }
-    if (l1.doorAt !== undefined) {
+    if (panic.doorAt !== undefined) {
       this.shelter(e); // No entry into a closed door, even for old checkpoint state.
       return;
     }
     const before = { x: e.transform.x, z: e.transform.z };
-    const doorSlot = this.world.rules.outbreak.refugeDoors && l1.refuge?.startsWith('refuge-door-');
-    this.world.npcs!.move(e, l1.target, l1.fleeSpeed, c, doorSlot ? 0.02 : 0.2);
+    const doorSlot = this.world.rules.outbreak.refugeDoors && panic.refuge?.startsWith('refuge-door-');
+    this.world.npcs!.move(e, panic.target, panic.fleeSpeed, c, doorSlot ? 0.02 : 0.2);
     if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
       // No route: run straight away from the threat instead of freezing.
       const dx = e.transform.x - c.threat.x,
         dz = e.transform.z - c.threat.z,
         d = dHypot(dx, dz) || 1;
-      this.world.npcs!.moveStep(e, ((dx / d) * l1.fleeSpeed) / 60, ((dz / d) * l1.fleeSpeed) / 60);
+      this.world.npcs!.moveStep(e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
     }
-    if (dHypot(e.transform.x - l1.target.x, e.transform.z - l1.target.z) <= (doorSlot ? 0.06 : l1Pedestrians.refugeReachM)) {
-      if (l1.refuge?.startsWith('edge') && !this.world.rules.outbreak.refugeDoors) this.escape(e);
+    if (dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z) <= (doorSlot ? 0.06 : pedestrianLooks.refugeReachM)) {
+      if (panic.refuge?.startsWith('edge') && !this.world.rules.outbreak.refugeDoors) this.escape(e);
       else this.shelter(e);
     }
   }
@@ -807,7 +807,7 @@ export class Outbreak {
         if (!gathered) {
           for (const other of this.world.entities.iterate())
             if (other.id !== e.id && other.civilian && !other.hidden && other.health.current > 0)
-              neighbours.push(other.civilian.l1?.target ?? other.transform);
+              neighbours.push(other.civilian.panic?.target ?? other.transform);
           gathered = true;
         }
         // perf-w6: all three tests are pure; the cheap occupancy test now runs before the sight ray (same first spot).
@@ -835,9 +835,9 @@ export class Outbreak {
     this.state(e, 'calm');
     c.path.length = 0;
     c.goal = -1;
-    delete c.l1!.doorAt;
+    delete c.panic!.doorAt;
     // Huddle facing the shelter (the doorway, the tent), back to the threat; the cower lasts only while infected are close (`shelterCower`).
-    const refuge = this.refuges.find(r => r.id === c.l1!.refuge),
+    const refuge = this.refuges.find(r => r.id === c.panic!.refuge),
       facing =
         refuge && dHypot(refuge.x - at.x, refuge.z - at.z) > 0.3
           ? { x: refuge.x, z: refuge.z }
@@ -846,13 +846,13 @@ export class Outbreak {
     c.scheduleStep = 0;
     c.activityUntil = 0;
     c.pauseUntil = 0;
-    if (this.world.rules.outbreak.refugeDoors) c.l1!.doorAt = this.world.tick + 120;
+    if (this.world.rules.outbreak.refugeDoors) c.panic!.doorAt = this.world.tick + 120;
     c.story = !c.ally && this.threatNear(e) ? { clip: 'npc-cower', start: this.world.tick } : null;
     e.hidden = false;
     this.world.spatial.set(e.id, at.x, at.z);
   }
   private escape(e: EntitySnapshot): void {
-    const refuge = e.civilian!.l1!.refuge ?? 'edge';
+    const refuge = e.civilian!.panic!.refuge ?? 'edge';
     this.stats.escaped++;
     this.world.events.emit({ type: 'outbreak.civilian-escaped', tick: this.world.tick, id: e.id, refuge });
     this.world.spatial.delete(e.id);
@@ -868,7 +868,7 @@ export class Outbreak {
   private contact(e: EntitySnapshot): void {
     const ai = this.world.infected!,
       civilians = this.world.npcs!.civilians;
-    if (this.world.tick < (e.civilian!.l1!.graceUntil ?? 0)) return;
+    if (this.world.tick < (e.civilian!.panic!.graceUntil ?? 0)) return;
     for (const a of ai.active) {
       if (
         a.health.current <= 0 ||
@@ -884,7 +884,7 @@ export class Outbreak {
       if (a.combat && a.combat.staggerUntil > this.world.tick) continue;
       if (
         dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) >
-          l1Pedestrians.grabReachM + (a.combat?.radius ?? 0.35) + (e.civilian?.zooAnimal ? (e.combat?.radius ?? 0.35) : 0) ||
+          pedestrianLooks.grabReachM + (a.combat?.radius ?? 0.35) + (e.civilian?.zooAnimal ? (e.combat?.radius ?? 0.35) : 0) ||
         !this.sees(a.transform, e.transform, a.id)
       )
         continue;
@@ -897,7 +897,7 @@ export class Outbreak {
     if (storyProtected(this.world, e) || !combatHeightReachable(attacker, e)) return;
     const c = e.civilian!,
       tick = this.world.tick;
-    delete c.l1!.doorAt;
+    delete c.panic!.doorAt;
     c.attacker = attacker.id;
     c.threat.x = attacker.transform.x;
     c.threat.z = attacker.transform.z;
@@ -960,7 +960,7 @@ export class Outbreak {
       this.rescue.has(c.attacker) ||
       (attacker.combat?.staggerUntil ?? 0) > tick ||
       dHypot(attacker.transform.x - e.transform.x, attacker.transform.z - e.transform.z) >
-        Math.max(l1Pedestrians.grabBreakM, (attacker.combat?.radius ?? 0.35) + (e.combat?.radius ?? 0.35) + 1.1);
+        Math.max(pedestrianLooks.grabBreakM, (attacker.combat?.radius ?? 0.35) + (e.combat?.radius ?? 0.35) + 1.1);
     if (broken) {
       this.rescue.delete(c.attacker);
       this.rescued(e);
@@ -972,12 +972,12 @@ export class Outbreak {
     this.stats.rescued++;
     this.state(e, 'flee');
     c.dangerUntil = tick + 120;
-    c.l1!.target = null;
+    c.panic!.target = null;
     c.path.length = 0;
     c.goal = -1;
     c.story = null;
-    c.l1!.repickAt = tick;
-    c.l1!.graceUntil = tick + ticks(1);
+    c.panic!.repickAt = tick;
+    c.panic!.graceUntil = tick + ticks(1);
     this.world.events.emit({ type: 'civilian.saved', tick, id: e.id });
     this.world.missions?.civilianSaved(e.id);
   }
@@ -1018,7 +1018,7 @@ export class Outbreak {
     const target = c.waypoints[c.waypoint];
     if (this.world.tick >= c.pauseUntil && target) {
       const arrived = dHypot(target.x - e.transform.x, target.z - e.transform.z) <= 0.2;
-      const speed = c.l1!.walkSpeed * (c.animalActivity?.kind === 'scatter' ? 2.3 : 1);
+      const speed = c.panic!.walkSpeed * (c.animalActivity?.kind === 'scatter' ? 2.3 : 1);
       if (arrived || !this.world.npcs!.move(e, target, speed, c, 0.08)) {
         if (monkey && c.animalActivity?.kind !== 'scatter') {
           const climbing = arrived && c.waypoint === activities!.climbWaypoint && !civilians?.enclosuresOpen?.(this.world);
@@ -1062,7 +1062,7 @@ export class Outbreak {
   private externalBite(event: BiteEvent): void {
     const e = this.world.entities.get(event.targetId),
       c = e?.civilian;
-    if (!e || isCorgi(e) || storyProtected(this.world, e) || !c?.l1 || e.infection || !(mobile.has(c.state) || c.state === 'grabbed'))
+    if (!e || isCorgi(e) || storyProtected(this.world, e) || !c?.panic || e.infection || !(mobile.has(c.state) || c.state === 'grabbed'))
       return;
     this.stats.bites++;
     if (c.state === 'grabbed') this.world.npcs!.civilians.release(c.attacker);
@@ -1077,7 +1077,7 @@ export class Outbreak {
   fatalByInfected(e: EntitySnapshot, sourceId: number): boolean {
     const c = e.civilian;
     if (
-      !c?.l1 ||
+      !c?.panic ||
       (c.pet && !c.zooAnimal) ||
       e.infected ||
       isCorgi(e) ||
@@ -1293,7 +1293,7 @@ export class Outbreak {
   liveCivilians(): number {
     let count = 0;
     for (const e of this.world.entities.iterate())
-      if (e.civilian?.l1 && !e.civilian.zooAnimal && !e.hidden && !e.infection && mobile.has(e.civilian.state)) count++;
+      if (e.civilian?.panic && !e.civilian.zooAnimal && !e.hidden && !e.infection && mobile.has(e.civilian.state)) count++;
     return count;
   }
   /** Checkpoint restore (after `Npcs.restore` shifted entity timers by `delta`): layer-level clocks only. */

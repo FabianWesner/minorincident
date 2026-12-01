@@ -1,8 +1,12 @@
 /** Level 3 presentation: the army barrier boom and the corridor view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 import { l3EvacuationText } from './LevelThreeCollapse';
-import { l3CivilianModels } from '../../data/npcs';
+import { pedestrianLooks } from '../../data/npcs';
 import { l3SmokePlumes } from './data';
+
+/** The complete cast: all corridor pedestrians, officers and checkpoint soldiers (laboratory, depot and firefighter
+ * batches are discovered if a future authored entity needs them). */
+const castModels = [...pedestrianLooks.models, 'npc.police-officer', 'npc.national-guard'];
 
 export const levelThreePresentation: LevelPresentation = {
   /** In-person and radio speakers the authored lines omit. */
@@ -42,8 +46,8 @@ export const levelThreePresentation: LevelPresentation = {
       heroTiers: true,
       // Every cast member freezes in the far corpse tier: stage the whole authored cast before the loading draw.
       civilianCorpseLod: { low: 'lod2', high: 'lod2' },
-      civilianModels: l3CivilianModels,
-      corpseTierModels: l3CivilianModels,
+      civilianModels: castModels,
+      corpseTierModels: castModels,
     },
   },
   armyBoom: world => {

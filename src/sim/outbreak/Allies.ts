@@ -179,7 +179,7 @@ export function updateAlly(
   // they do not leave the camp to hunt a distant street wave.
   const civilianDefence = (target: EntitySnapshot) => {
     if (a.role !== 'civilian' || !squadRules.civiliansGuardHaven) return true;
-    const haven = c.l1?.haven;
+    const haven = c.panic?.haven;
     return dist(target.transform, e.transform) <= 8 || (!!haven && dHypot(target.transform.x - haven.x, target.transform.z - haven.z) <= 8);
   };
   // PO 2026-10-13: a gun only fires at what the player can see (the sim camera frame, at most 22 m from the courier); an infected
@@ -240,7 +240,7 @@ export function updateAlly(
       c.state = 'flee';
       c.entered = tick;
       c.until = tick;
-      if (c.l1) c.l1.repickAt = tick;
+      if (c.panic) c.panic.repickAt = tick;
       world.events.emit({ type: 'civilian.state', tick, id: e.id, state: 'flee', until: tick });
       return false;
     }

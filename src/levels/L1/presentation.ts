@@ -1,8 +1,18 @@
 /** Level 1 presentation: story-beat framing, the fire-station bay shutter and facade, and the D-GROVE view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
-import { l1CivilianModels } from '../../data/npcs';
+import { pedestrianLooks } from '../../data/npcs';
 import { l1v2 } from './data';
 import { dHypot } from '../../core/deterministicMath';
+
+/** The crowd models of the delivery route, lab outbreak and fire-station rescue; no police or soldiers. */
+const stagedModels = [
+  ...pedestrianLooks.models,
+  'npc.depot-clerk',
+  'npc.lab-tech-a',
+  'npc.lab-tech-b',
+  'npc.lab-guard',
+  'npc.firefighter-alive',
+];
 
 export const levelOnePresentation: LevelPresentation = {
   view: {
@@ -25,7 +35,7 @@ export const levelOnePresentation: LevelPresentation = {
       blastShakeS: l1v2.accident.blastShakeS,
       events: { flicker: 'l1.flicker', blast: 'l1.blast', smoke: 'l1.smoke', exit: 'l1.infectedExit' },
     },
-    crowd: { castOnly: true, heroTiers: true, stagedModels: l1CivilianModels },
+    crowd: { castOnly: true, heroTiers: true, stagedModels },
     audio: { extractionStinger: 'l1.outro.sting' },
     decayVariants: true,
   },

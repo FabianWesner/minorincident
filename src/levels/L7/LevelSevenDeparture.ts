@@ -401,7 +401,7 @@ export class LevelSevenDeparture {
     c.goal = -1;
     c.pathIndex = 0;
     c.pauseUntil = Number.MAX_SAFE_INTEGER;
-    if (c.l1) c.l1.target = null;
+    if (c.panic) c.panic.target = null;
     delete e.locomotion;
     delete e.motion;
     e.passengerOf = s.busId;

@@ -14,7 +14,7 @@ import { LevelFourBot, type L4Profile, type L4RouteChoice } from './bot/LevelFou
 import { LevelFiveBot, type L5Profile } from './bot/LevelFiveBot';
 import { LevelTwoBot, type L2Opening } from './bot/LevelTwoBot';
 import { missionControls } from '../sim/missions/controls';
-import { installL1Outbreak } from '../sim/outbreak/install';
+import { installGroveOutbreak } from '../sim/outbreak/install';
 import { BarricadeBot } from './bot/BarricadeBot';
 import { stateHash } from '../sim/world/stateHash';
 import { propSequence } from './scenarios/propSequence';
@@ -79,7 +79,7 @@ export interface SSTestApi {
     /** Fixture health, like teleport: prepares an injured/dead civilian without changing friendly-fire rules. */
     health(id: number, current: number): void;
     /** L1 v2 (lane D): install the outbreak layer + morning population on the loaded D-GROVE; returns stats. */
-    l1Outbreak(setup?: import('../sim/outbreak/install').L1OutbreakSetup): { civilians: number };
+    l1Outbreak(setup?: import('../sim/outbreak/install').GroveOutbreakSetup): { civilians: number };
     l1Stats(): Record<string, number>;
   };
   ready: Promise<void>;
@@ -331,7 +331,7 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
         e.health.current = current;
       },
       l1Outbreak: setup => {
-        installL1Outbreak(game.world, setup);
+        installGroveOutbreak(game.world, setup);
         return { civilians: game.world.npcs!.civilians.outbreak!.liveCivilians() };
       },
       l1Stats: () => ({ ...game.world.npcs?.civilians.outbreak?.stats, live: game.world.npcs?.civilians.outbreak?.liveCivilians() ?? 0 }),

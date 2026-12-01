@@ -113,26 +113,26 @@ export function validateInfected(defs: readonly InfectedDef[] = infectedDefiniti
     ids.add(def.id);
   }
 }
-/** L1 v2 speed tiers (specs/epic-19 section 5.4): the visual read of the asset decides the tier. */
+/** Infected human speed tiers (specs/epic-19 section 5.4): the visual read of the asset decides the tier. */
 export type InfectedSpeedTier = 'frail' | 'average' | 'athletic';
 const frailAssets = /elderly|bathrobe|alvarez/;
 const athleticAssets = /jogger|skater|college|sprinter/;
-export function l1SpeedTier(asset: string): InfectedSpeedTier {
+export function humanSpeedTier(asset: string): InfectedSpeedTier {
   return frailAssets.test(asset) ? 'frail' : athleticAssets.test(asset) ? 'athletic' : 'average';
 }
 /**
- * Run speed of an L1 infected from its tier and a uniform sample `u` in [0, 1): base x (max - (max - low) * u^skew), where low =
+ * Run speed of an infected human from its tier and a uniform sample `u` in [0, 1): base x (max - (max - low) * u^skew), where low =
  * max(max - spread, minMs / base) (specs/epic-19 section 5.4, PO 2026-10-07). Most infected run a little below today's tier base, a few at the old
  * maximum, so a crowd strings out; since PO 2026-10-09 the floor (4.4 m/s) keeps nearly every chaser a bit faster than the running courier.
  */
-export function l1TierSpeed(tier: InfectedSpeedTier, u: number): number {
+export function humanTierSpeed(tier: InfectedSpeedTier, u: number): number {
   const f = campaignTuning.speedTiers.factor,
     base = campaignTuning.speedTiers[tier].baseMs,
     low = Math.max(f.max - f.spread, f.minMs / base);
   return base * (f.max - (f.max - low) * dPow(u, f.skew));
 }
 /** Per-entity reaction delay (seconds) on a fresh sighting, derived from the same per-spawn sample (no extra RNG draw). */
-export function l1ReactionS(u: number): number {
+export function humanReactionS(u: number): number {
   const [low, high] = campaignTuning.speedTiers.factor.reactionS;
   return low + (high - low) * ((u * 7.31) % 1);
 }

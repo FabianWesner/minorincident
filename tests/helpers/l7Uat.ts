@@ -284,7 +284,7 @@ async function checkL7CourierYield() {
       delete e.locomotion;
       e.civilian!.path.length = 0;
       e.civilian!.goal = -1;
-      e.civilian!.l1!.target = null;
+      e.civilian!.panic!.target = null;
     });
     const bodies = [player, ...roster.map(row => w.entities.get(row.id)!)];
     for (let i = 0; i < bodies.length; i++)
@@ -340,7 +340,7 @@ async function checkL7CourierYield() {
       e.civilian!.vehicleYield = undefined;
       e.civilian!.path.length = 0;
       e.civilian!.goal = -1;
-      e.civilian!.l1!.target = null;
+      e.civilian!.panic!.target = null;
     });
     const columnStart = player.transform.x;
     for (let tick = 0; tick < 240; tick++) {
@@ -399,7 +399,7 @@ async function checkPharmacyCourier() {
       e.health.current = row.hp;
       delete e.locomotion;
       Object.assign(e.civilian!, { path: [], pathIndex: 0, goal: -1, knockedUntil: 0 });
-      e.civilian!.l1!.target = null;
+      e.civilian!.panic!.target = null;
       w.solids.remember(e, 'test.pharmacy-column');
       w.spatial.set(e.id, e.transform.x, e.transform.z);
     }
@@ -524,7 +524,7 @@ async function checkCorpseCatchup() {
     follower.civilian!.path.length = 0;
     follower.civilian!.goal = -1;
     follower.civilian!.pathIndex = 0;
-    follower.civilian!.l1!.target = null;
+    follower.civilian!.panic!.target = null;
     w.missions!.state.steps.rocket.status = 'completed';
     w.missions!.state.steps.corridor.status = 'active';
     const bodies = [46.4, 44.4].map(z => {
@@ -598,7 +598,7 @@ async function checkCorpseCatchup() {
       e.civilian!.path.length = 0;
       e.civilian!.pathIndex = 0;
       e.civilian!.goal = -1;
-      e.civilian!.l1!.target = null;
+      e.civilian!.panic!.target = null;
       w.solids.remember(e, 'test.packed-corpse');
       w.spatial.set(id, x, z);
     }
@@ -668,7 +668,7 @@ async function checkPharmacyCatchup() {
         c.path.length = 0;
         c.pathIndex = 0;
         c.goal = -1;
-        c.l1!.target = null;
+        c.panic!.target = null;
         let arrived = false;
         for (let tick = 0; tick < 2400 && !arrived; tick++) {
           const before = { ...follower.transform };
@@ -791,7 +791,7 @@ function checkNearRangeCatchup(w: SimWorld) {
     c.path.length = 0;
     c.pathIndex = 0;
     c.goal = -1;
-    c.l1!.target = null;
+    c.panic!.target = null;
     w.solids.remember(e, 'test.near-range-column');
     w.spatial.set(id, x, z);
   }

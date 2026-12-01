@@ -1215,7 +1215,7 @@ async function l10CarriedRetry(): Promise<void> {
   }
 }
 
-test('save migration: a saved infected human brain (`infected.l1`) loads as `infected.human`; civilians keep theirs', () => {
+test('save migration: a saved infected human brain (`infected.l1`) loads as `infected.human`, civilian panic state (`civilian.l1`) as `civilian.panic`', () => {
   const brain = { mode: 'chase', targetId: 1 };
   const legacy = { state: 'chase', l4ArmyApproach: true, l4FlankTarget: 9, l8ShotRefreshAt: 120, breachApproach: 'l8-north-side' };
   const raw = {
@@ -1225,6 +1225,7 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
         entities: [
           { id: 7, infected: { state: 'chase', l1: brain }, civilian: { l1: { walkSpeed: 1 } } },
           { id: 8, infected: legacy },
+          { id: 9, civilian: { state: 'flee', panic: { walkSpeed: 2 }, l1: { walkSpeed: 3 } } },
         ],
       },
     },
@@ -1232,7 +1233,12 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
   const entities = (migrate(raw) as { cureResume: { current: { entities: Record<string, unknown>[] } } }).cureResume.current.entities;
   const entity = entities[0];
   expect(entity.infected).toEqual({ state: 'chase', human: brain });
-  expect(entity.civilian).toEqual({ l1: { walkSpeed: 1 } });
+  expect(entity.civilian, 'the panic layer keeps its state under its neutral key').toEqual({ panic: { walkSpeed: 1 } });
+  expect(entities[2].civilian, 'a current key wins; the old one is left alone').toEqual({
+    state: 'flee',
+    panic: { walkSpeed: 2 },
+    l1: { walkSpeed: 3 },
+  });
   // Level-named infected fields load under their neutral names (gate legs lose their level prefix).
   expect(entities[1].infected, 'level-named infected keys').toEqual({
     state: 'chase',
