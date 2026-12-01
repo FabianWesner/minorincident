@@ -1,9 +1,10 @@
-import type { SimWorld } from '../world/SimWorld';
-import type { CoverWall } from '../combat/HitQuery';
-import type { Point } from '../npc/types';
-import { clearOnNav, findClear } from '../steering/findClear';
-
-/** Shared level-mission mechanics (clear-point snaps, blocker events, player relocation). */
+/**
+ * Encounter kit: placement on the level's navigation. Clear-point snaps for authored positions and the one way a level
+ * moves the player (physics, previous frame and spatial index in sync).
+ */
+import type { Point } from '../../npc/types';
+import type { SimWorld } from '../../world/SimWorld';
+import { clearOnNav, findClear } from '../../steering/findClear';
 
 /** Nearest point with at least `r` (min .36) clearance within 6 m; the original point when nothing is clear. */
 export function snapToClear(world: SimWorld, p: Point, r = 0.4): Point {
@@ -15,24 +16,6 @@ export function requireClearPoint(world: SimWorld, at: Point, radius: number, ma
   const p = findClear(at, { from: 0, to: maxD, step: 0.5 }, clearOnNav(world.infected!.nav, radius));
   if (!p) throw new Error(`No clear ${label} point at ${at.x},${at.z}`);
   return p;
-}
-
-export function emitBlocker(world: SimWorld, id: number, blocked: boolean, wall: CoverWall): void {
-  world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id, blocked, wall });
-}
-
-/** Static collider + navigation blocker for `wall` under a stable event `id`; `handles` tracks the physics blocker per key. */
-export function setWall(world: SimWorld, handles: Map<string, number>, key: string, id: number, wall: CoverWall, blocked: boolean): void {
-  const handle = handles.get(key);
-  if (blocked && handle === undefined) {
-    handles.set(key, world.physics.addBlocker(wall));
-    emitBlocker(world, id, true, wall);
-  }
-  if (!blocked && handle !== undefined) {
-    world.physics.removeBlocker(handle);
-    handles.delete(key);
-    emitBlocker(world, id, false, wall);
-  }
 }
 
 /** Moves the player to (x, z) with physics, previous-frame and spatial index in sync. */

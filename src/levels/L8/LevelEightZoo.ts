@@ -10,6 +10,7 @@ import { faceMotion, motionResponse, respond } from '../../sim/locomotion/Motion
 import { Status } from '../../sim/combat/Status';
 import { emitEngine } from '../../sim/vehicles/ConvoySound';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
+import { spawnCorpse } from '../../sim/missions/kit/props';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { NavGrid } from '../../sim/ai/NavGrid';
 import type { Point, ZooSpecies } from '../../sim/npc/types';
@@ -17,7 +18,7 @@ import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { zooStaffLook } from './data/zooStaff';
 import { readyCarriedAlly, allyState } from '../../sim/outbreak/Allies';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
-import { requireClearPoint } from '../../sim/missions/missionHelpers';
+import { requireClearPoint } from '../../sim/missions/kit/placement';
 import { corpseDetour } from '../../sim/steering/corpseDetour';
 import { formationBack, formationSlot, leaderHeading } from '../../sim/followers/formations';
 import { looseSlotOffset } from '../../sim/outbreak/groupNature';
@@ -842,7 +843,7 @@ export class LevelEightZoo {
       hale.civilian.knockedUntil = t + 120;
       hale.transform.yaw = -dAtan2(player.transform.z - hale.transform.z, player.transform.x - hale.transform.x);
       hale.motion = { velocity: { x: 0, z: 0 }, speed: 0, moving: false, distance: hale.motion?.distance ?? 0 };
-      const shot = this.mission.def.cinematics['l8-hale'];
+      const shot = this.mission.def.cinematics!['l8-hale'];
       shot.target = [hale.transform.x, 1, hale.transform.z];
       shot.position = [hale.transform.x + 16, 12, hale.transform.z + 18];
       this.mission.cinematic('l8-hale');
@@ -969,13 +970,7 @@ export class LevelEightZoo {
       // same finished-civilian representation as the authored L5 bodies so the
       // scene survives the breach checkpoint and later animal fights.
       const bodyAt = this.point({ x: -68, z: -26 }, 0.35);
-      const bodyId = w.npcs!.civilians.outbreak!.spawnPedestrian(bodyAt, { ...zooStaffLook(0), waypoints: [bodyAt] });
-      const body = w.entities.get(bodyId)!;
-      body.civilian!.state = 'finished';
-      body.civilian!.entered = t - 600;
-      body.health.current = 0;
-      if (body.appearance) body.appearance.handProp = null;
-      s.lionStoryKeeperId = bodyId;
+      s.lionStoryKeeperId = spawnCorpse(w, w.npcs!.civilians.outbreak!, bodyAt, { ...zooStaffLook(0), waypoints: [bodyAt] }, true);
       this.mission.checkpoint('breach', this.mission.def.anchors['zoo-entrance']);
       this.mission.radio('L8.nadia-safe');
       s.gateBreachLineAt = t + 60;

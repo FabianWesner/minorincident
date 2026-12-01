@@ -5,6 +5,7 @@ import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
 import { seatAnchor } from '../../sim/npc/seats';
 import { leaveSeat } from '../../sim/npc/MorningRoutines';
+import { emitGunfireEvent } from '../../sim/missions/kit/props';
 import { l6, l6Entries, l6BreachModels, l6Doors, l6InjuryLines, l6HatchAlphas, l6SpawnCandidates } from './data';
 import { survivorRoster } from '../../data/survivorRoster';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -369,15 +370,7 @@ export class LevelSixSubway {
     w.events.on('combat.attack', e => {
       if (e.type === 'combat.attack' && e.sourceId === 1 && e.actionId === 'weapon.army-mg' && w.tick - this.s.lastShot >= 30) {
         this.s.lastShot = w.tick;
-        w.events.emit({
-          type: 'outbreak.distraction',
-          tick: w.tick,
-          id: 500000 + w.tick * 64,
-          kind: 'gunfire',
-          position: e.position,
-          radius: 30,
-          until: w.tick + 360,
-        });
+        emitGunfireEvent(w, e.position, { idBase: 500_000, slot: 0, radius: 30, holdS: 6 });
       }
     });
   }

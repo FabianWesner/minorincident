@@ -31,6 +31,15 @@ export const l7Encounters = {
     { x: 113, z: 15 },
     { x: 35, z: 46 },
   ],
+  /** Roadside aid at the bend: a physical resupply stop between the long street fight and the final Alpha corridor. */
+  medkits: {
+    positions: [
+      [0, 47],
+      [65, 46],
+      [-36, 41.7],
+      [-70.5, 47.5],
+    ],
+  },
 } as const;
 
 /**

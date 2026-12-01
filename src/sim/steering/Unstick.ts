@@ -132,7 +132,7 @@ export const unstickStrategies: readonly UnstickStrategy[] = [
     relocates: true,
   },
   {
-    routine: 'missions/missionHelpers.ts:relocatePlayer / snapToClear',
+    routine: 'missions/kit/placement.ts:relocatePlayer / snapToClear',
     reason: 'no-cell',
     actors: ['player', 'follower'],
     when: 'scripted placement (checkpoint, cutscene) onto the nearest clear point',

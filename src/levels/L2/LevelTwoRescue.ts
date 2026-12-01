@@ -8,14 +8,15 @@ import { groundAgent } from '../../sim/locomotion/AgentMotion';
 import { l2Dressing } from './layout';
 import { clearOfL2Script } from './continuity';
 import type { Mission } from '../../sim/missions/Mission';
-import { emitBlocker, relocatePlayer, setWall, snapToClear } from '../../sim/missions/missionHelpers';
+import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
+import { relocatePlayer, snapToClear } from '../../sim/missions/kit/placement';
 import { l2Ticks, type L2State } from './state';
 import { rebaseTicks } from '../../core/ticks';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import { ticks } from '../../core/maths';
-import { spawnCorpse } from '../../sim/missions/kit/props';
+import { emitGunfire, spawnCorpse } from '../../sim/missions/kit/props';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
@@ -190,22 +191,17 @@ export class LevelTwoRescue {
     world.events.on('ally.attack', e => {
       if (e.type !== 'ally.attack' || !e.from || !this.s.officerIds.includes(e.sourceId)) return;
       const s = this.s,
-        c = l2.checkpoint,
-        last = (s.lastShot ??= {})[e.sourceId] ?? -Infinity;
+        c = l2.checkpoint;
       if (!s.keepBackAt && s.radioAt) {
         s.keepBackAt = world.tick;
         this.mission.radio('L2.keepBack');
       }
-      if (world.tick - last < ticks(c.gunfireGapS)) return;
-      s.lastShot[e.sourceId] = world.tick;
-      world.events.emit({
-        type: 'outbreak.distraction',
-        tick: world.tick,
-        id: 310_000 + world.tick * 8 + (e.sourceId % 8),
-        kind: 'gunfire',
-        position: { x: e.from.x, z: e.from.z },
+      emitGunfire(world, (s.lastShot ??= {}), e.sourceId, e.from, {
+        idBase: 310_000,
+        slots: 8,
         radius: c.gunfireM,
-        until: world.tick + ticks(c.gunfireHoldS),
+        minGapS: c.gunfireGapS,
+        holdS: c.gunfireHoldS,
       });
     });
     this.spawnCorpses();

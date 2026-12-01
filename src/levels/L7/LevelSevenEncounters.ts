@@ -4,10 +4,11 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import { l7Encounters, l7Rocket } from './data';
+import { spawnMedkits } from '../../sim/missions/kit/props';
 import { policeAllies } from '../../data/allyRoster';
 import { level7Rules } from './rules';
 import { infectedHumanBite } from '../../data/infected';
-import { requireClearPoint, snapToClear } from '../../sim/missions/missionHelpers';
+import { requireClearPoint, snapToClear } from '../../sim/missions/kit/placement';
 import { corpseDetour } from '../../sim/steering/corpseDetour';
 import { formationSlot, leaderHeading } from '../../sim/followers/formations';
 import { NavGrid } from '../../sim/ai/NavGrid';
@@ -206,15 +207,7 @@ export class LevelSevenEncounters {
       };
       w.solids.admit(guard, 'l7.column.guard');
     }
-    // Roadside aid at the bend gives the courier a physical resupply stop
-    // between the long street fight and the final Alpha corridor.
-    for (const at of [
-      { x: 0, z: 47 },
-      { x: 65, z: 46 },
-      { x: -36, z: 41.7 },
-      { x: -70.5, z: 47.5 },
-    ])
-      w.pickups!.spawn('medkit', this.clearPoint(at, 0.3));
+    spawnMedkits(w, l7Encounters.medkits, (at, r) => this.clearPoint(at, r), undefined, false);
     // Asset loading must see the residents' final pedestrian models. Waiting
     // for the first AI tick discovers new living/corpse graphs during pickup.
     outbreak.dressInfected();

@@ -22,7 +22,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { rebaseTicks, tickFields } from '../../core/ticks';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import type { Mission } from '../../sim/missions/Mission';
-import { requireClearPoint } from '../../sim/missions/missionHelpers';
+import { requireClearPoint } from '../../sim/missions/kit/placement';
 import { dist } from '../../core/maths';
 import { l8Of } from './access';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';

@@ -7,7 +7,7 @@ import type { Tier } from './probe';
 import { runL6 } from '../../sim-runner/l6Bots';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import { stateHash } from '../../../src/sim/world/stateHash';
-import { relocatePlayer } from '../../../src/sim/missions/missionHelpers';
+import { relocatePlayer } from '../../../src/sim/missions/kit/placement';
 import { l7CorridorAnchors } from '../../../src/levels/L7/corridor';
 import { fistsOnlyRoute, fistsCompletionPass } from './l6-fists-route';
 import { cure } from '../../../src/levels/L10/district';

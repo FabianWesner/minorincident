@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { loadLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { emptyInput } from '../../../src/input/InputFrame';
-import { requireClearPoint } from '../../../src/sim/missions/missionHelpers';
+import { requireClearPoint } from '../../../src/sim/missions/kit/placement';
 import { provenance } from './probe';
 import { atomicJson } from './report';
 const identity = provenance(undefined, 'L8'),
