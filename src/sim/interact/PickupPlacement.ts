@@ -1,7 +1,8 @@
 import { worldAssets } from '../../assets/worldDefinitions';
 import type { SimWorld } from '../world/SimWorld';
-import { ringSearch, type Vec2 } from '../../core/maths';
+import { type Vec2 } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { findClear } from '../steering/findClear';
 
 const pickupFootprint = 0.45;
 /** A vehicle footprint on the ground. */
@@ -39,7 +40,7 @@ function pickupPlacementClear(world: SimWorld, at: Vec2, radius = pickupFootprin
 /** Deterministic nearest clear pavement. Runs at spawn, never every frame or on collected packs. */
 export function clearPickupPosition(world: SimWorld, at: Vec2): Vec2 {
   if (!world.districts || pickupPlacementClear(world, at)) return at;
-  const p = ringSearch(at, { from: 0.5, to: 16, step: 0.5, rays: 32 }, q => pickupPlacementClear(world, q));
+  const p = findClear(at, { from: 0.5, to: 16, step: 0.5, rays: 32 }, q => pickupPlacementClear(world, q));
   if (p) return p;
   throw new Error(`No clear pickup placement near (${at.x}, ${at.z}) in ${world.districts.composition.id}`);
 }

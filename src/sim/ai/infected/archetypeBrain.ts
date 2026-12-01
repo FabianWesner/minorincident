@@ -28,7 +28,7 @@ import {
 } from './melee';
 import { place, type BodiesContext } from './bodies';
 import { startSpecial, tryZooSpecial, type SpecialsContext } from './specials';
-import { seek, waypoint, type RoutingContext } from './routing';
+import { seek, waypoint, type RoutingContext } from '../../steering/route';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';

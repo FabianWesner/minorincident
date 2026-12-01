@@ -2,6 +2,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
 import { NavGrid } from '../../sim/ai/NavGrid';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
+import { steerRoute } from '../../sim/steering/steer';
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 export class Walker {
   private route = { path: [] as number[], goal: -1, pathIndex: 0 };
@@ -117,7 +118,7 @@ export class Walker {
       if (leg > 0) target = { x: p.x + ((target.x - p.x) / d) * leg, z: p.z + ((target.z - p.z) / d) * leg };
     }
     // Use the player flood's separate workspace: crowd A* cannot starve a re-plan.
-    const ok = nav.steer(p, target, this.route, clearance, this.wp, Infinity, true);
+    const ok = steerRoute(nav, p, target, this.route, clearance, this.wp, Infinity, true);
     // A failed search is not permission to walk straight through its obstacle.
     if (!ok) return null;
     const dx = this.wp.x - p.x,

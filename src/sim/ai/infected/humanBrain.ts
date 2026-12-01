@@ -21,7 +21,7 @@ import { windup, lungeStartRange, lungeRangeM, resolve, clearLastAttacker, lastA
 import { place, type BodiesContext } from './bodies';
 import { attractedHuman, searchHuman, wanderHuman, look, goTo, type HumanSearchContext } from './humanSearch';
 import { startBite, updateBite, endBite, type BitesContext } from './bites';
-import { steerHuman, seek, ringPoint, type RoutingContext } from './routing';
+import { steerHuman, seek, ringPoint, type RoutingContext } from '../../steering/route';
 import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';

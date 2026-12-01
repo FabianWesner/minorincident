@@ -1,5 +1,5 @@
 import { actorRadius } from '../../sim/world/SolidRegistry';
-import { corpseDetour } from '../../sim/missions/missionHelpers';
+import { corpseDetour } from '../../sim/steering/corpseDetour';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';

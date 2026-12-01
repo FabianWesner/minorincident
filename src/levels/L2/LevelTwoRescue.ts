@@ -13,12 +13,13 @@ import type { L2State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
-import { ringSearch, ticks } from '../../core/maths';
+import { ticks } from '../../core/maths';
 import { spawnCorpse } from '../../sim/missions/kit/props';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 import { dCos, dSin, dHypot, dAtan2 } from '../../core/deterministicMath';
+import { findClear } from '../../sim/steering/findClear';
 
 const NAV_TRUCK = 900_201;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
@@ -580,7 +581,7 @@ export class LevelTwoRescue {
   private offRoute(p: Point): Point {
     if (!this.nearRoute(p)) return p;
     const nav = this.world.infected!.nav;
-    return ringSearch(p, { from: 1, to: 14, step: 1 }, q => !this.nearRoute(q) && nav.clear(q.x, q.z, 0.4)) ?? p;
+    return findClear(p, { from: 1, to: 14, step: 1 }, q => !this.nearRoute(q) && nav.clear(q.x, q.z, 0.4)) ?? p;
   }
   /** Continuous, right-lane curved motion shared with the isolated Scene Lab QA. */
   private ride(): void {

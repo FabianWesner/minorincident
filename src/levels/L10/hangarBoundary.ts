@@ -10,6 +10,7 @@ import { place } from '../../sim/ai/infected/bodies';
 import { cancelSpecial } from '../../sim/ai/infected/specialLifecycle';
 import { cureHangar, insideCureHangar } from './data/story';
 import { dHypot } from '../../core/deterministicMath';
+import { steerRoute } from '../../sim/steering/steer';
 
 const waypoint = { x: 0, z: 0 };
 
@@ -33,7 +34,7 @@ export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: Enti
   const distance = dHypot(e.transform.x - at.x, e.transform.z - at.z);
   let vx = 0,
     vz = 0;
-  if (!Status.stunned(e, world.tick) && distance > 1 && sys.nav.steer(e.transform, at, b, e.combat!.radius, waypoint)) {
+  if (!Status.stunned(e, world.tick) && distance > 1 && steerRoute(sys.nav, e.transform, at, b, e.combat!.radius, waypoint)) {
     const dx = waypoint.x - e.transform.x,
       dz = waypoint.z - e.transform.z,
       d = dHypot(dx, dz) || 1;
