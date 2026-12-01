@@ -1,10 +1,11 @@
 /**
  * The one objective tracker: what the HUD tracker, the mission tracker/marker and the 3D objective ring show for the
- * current step (active and last completed step, the objective line, destination and ring anchors, the distance and the
- * deadline). Hud, MissionUI and ObjectiveMarker read this instead of deriving it themselves; the level's own choices come
- * from its LevelPresentation (mission-bound members) and view config.
+ * current step (active and last completed step, the objective line, destination and ring anchors, the distance). Hud,
+ * MissionUI and ObjectiveMarker read this instead of deriving it themselves; the level's own choices come from its
+ * LevelPresentation (mission-bound members) and view config. Also owns the one story predicate that hides HUD cues.
  */
 import type { Mission } from '../sim/missions/Mission';
+import type { SimWorld } from '../sim/world/SimWorld';
 import type { ObjectiveDef } from '../sim/missions/types';
 import { type MarkerPoint, presentationOf, viewConfigOf } from './levelPresentation';
 import { markerAnchor } from './markerAnchor';
@@ -62,4 +63,12 @@ export function objectiveView(mission: Mission | null | undefined, player: { x: 
       return !!(mission && presentation?.regroupTarget?.(mission));
     },
   };
+}
+
+/**
+ * A story beat owns the screen: a mission cinematic, the story input lock or a level camera cinematic. The objective
+ * marker, the mission marker, the health bars and the cinematic UI mode hide on it (bars and UI mode also on the epilogue).
+ */
+export function storyHidesHud(world: SimWorld): boolean {
+  return !!world.missions?.state.cinematic || !!world.storyLock || !!presentationOf(world).camera?.cinematic?.(world);
 }

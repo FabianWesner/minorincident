@@ -1,5 +1,5 @@
 import { devicePrompt } from './devicePrompt';
-import { objectiveView } from '../presentation/objectiveView';
+import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
 import { checkpointName, presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 // Notification identity/text presentation adapted from Bruno Simon folio-2025
 // Notifications.js (MIT, 41046b5); sim tick deadlines replace wall-clock timers.
@@ -225,8 +225,7 @@ export class MissionUI {
       this.routePin,
       cellarDistance === null || (!!anchor && Math.hypot(this.cellarTurn.x - anchor.x, this.cellarTurn.z - anchor.z) < 2),
     );
-    const levelCinematic = !!presentationOf(this.world).camera?.cinematic?.(this.world);
-    setHidden(this.marker, storyShot || !!this.world.storyLock || levelCinematic || !playing || !anchor || !player);
+    setHidden(this.marker, storyShot || storyHidesHud(this.world) || !playing || !anchor || !player);
     if (player && objective && playing) {
       // The route marker may follow a walkable waypoint while the distance stays measured to the objective.
       const distance = cellarDistance ?? view.distance;
