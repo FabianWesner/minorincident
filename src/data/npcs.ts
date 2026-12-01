@@ -17,6 +17,24 @@ export const npcs = {
   downedTicks: 1200,
   corgiRecoveryTicks: 600,
 } as const;
+/** One row of the campaign's civilian tables: ambient density, the director's living-infected cap, the turn-chain limit, and
+ *  whether the courier's cars may hit ambient traffic. A level package passes its row (`LevelRules.world.npcTable`). */
+export interface NpcTable {
+  readonly density: number;
+  readonly cap: number;
+  readonly turnChainLimit: number;
+  readonly carsHitTraffic: boolean;
+}
+/** Row `row` (1..6) of the civilian tables; later rows are denser outbreaks with fewer people. */
+export function npcTable(row: number): NpcTable {
+  if (!Number.isInteger(row) || row < 1 || row > 6) throw new RangeError('Invalid NPC level');
+  return {
+    density: npcs.density[row - 1],
+    cap: npcs.caps[row - 1],
+    turnChainLimit: npcs.turnChainLimit[row - 1],
+    carsHitTraffic: row >= 3,
+  };
+}
 export const civilianRoles = [
   { role: 'jogger', routine: 'jog', variant: 'inf.jogger', color: '#3178ac' },
   { role: 'cashier', routine: 'shop', variant: 'inf.cashier', color: '#e5d9b9' },

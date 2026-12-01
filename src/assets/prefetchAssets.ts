@@ -8,7 +8,7 @@ import { l3Dressing } from '../levels/L3/layout';
 import { l4Dressing } from '../levels/L4/layout';
 import { l5Dressing, l5ShellAssets } from '../levels/L5/layout';
 import { atLeast, type AssetDef } from './types';
-import { l1AftermathDressing } from '../sim/district/continuity';
+import { l1AftermathDressing } from '../levels/L2/continuity';
 import { catalog } from '../data/actions/catalog';
 
 const definitions = new Map((manifest as AssetDef[]).map(def => [def.id, def]));

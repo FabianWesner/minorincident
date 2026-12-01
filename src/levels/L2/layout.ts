@@ -1,4 +1,5 @@
-import { applyL1Aftermath, type L1Aftermath } from '../../sim/district/continuity';
+import { applyL1Aftermath } from './continuity';
+import type { TownAftermath } from '../../sim/district/continuity';
 import { overlapsRoad, inside } from '../../content/districts/validate';
 import { pushableProps } from '../../data/pushableProps';
 import { truckWallOverlap } from './L2TruckDrive';
@@ -285,7 +286,7 @@ const MARKET_DOORS: Placement[] = (
  * the checkpoint at the east end of Elm Street, and no courier bicycle. Feeds collision, navigation and rendering alike.
  * The L1 aftermath (burned annex, outbreak house, and this run's own carryover when the save has it) is applied on top.
  */
-export function levelTwoLayouts(layouts: DistrictLayout[], aftermath: L1Aftermath | null = null): DistrictLayout[] {
+export function levelTwoLayouts(layouts: DistrictLayout[], aftermath: TownAftermath | null = null): DistrictLayout[] {
   return structuredClone(layouts).map(layout => {
     if (layout.district !== 'D-GROVE') return layout;
     delete layout.anchors['bike-start'];

@@ -20,7 +20,7 @@ import { levelOneLayouts } from '../../src/levels/L1/layout';
 import { levelSevenLayouts } from '../../src/levels/L7/layout';
 import { levelEightLayouts } from '../../src/levels/L8/layout';
 import { levelTenLayouts } from '../../src/levels/L10/layout';
-import { districtDecor } from '../../src/levels/decor';
+import { districtDecor } from '../../src/sim/district/decor';
 import { cure } from '../../src/levels/L10/district';
 import { solidOverlaps } from '../../src/sim/district/placementClearance';
 import { stripStrayDecorations } from '../../src/render/decorationFilter';

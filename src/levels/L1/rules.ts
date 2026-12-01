@@ -1,5 +1,6 @@
 /** Level 1 values for the shared systems (src/sim/missions/levelRules.ts lists every field and its default). */
 import { levelRules } from '../../sim/missions/levelRules';
+import { npcTable } from '../../data/npcs';
 import { l1v2 } from './data';
 
 export const level1Rules = levelRules({
@@ -11,8 +12,8 @@ export const level1Rules = levelRules({
       finisherFromBase: 30,
     },
   },
-  world: { npcTableLevel: 1 },
-  props: { clearsGarageExit: true },
+  world: { npcTable: npcTable(1) },
+  props: { clearExitAnchor: 'garage-door' },
   outbreak: { infectedCrowdModels: ['inf.common-worker'], retiresFarInfected: true },
   infected: { infectedOnlyWalls: [], admissionClearanceM: 0.35, strictHumanRoutes: true, ignoresDistantShots: true },
 });

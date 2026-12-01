@@ -5,7 +5,7 @@ import { afterEach, expect, test } from 'vitest';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { survivor } from '../../src/data/survivor';
 import { SimWorld } from '../../src/sim/world/SimWorld';
-import { highwayPoint } from '../../src/levels/L3/highway';
+import { highwayPoint } from '../../src/content/districts/highwayRamp';
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../src/content/compositions';
 

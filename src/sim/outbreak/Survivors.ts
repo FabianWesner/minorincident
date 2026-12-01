@@ -132,7 +132,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
       // into the column, so a capped catch-up never loses ground to steering.
       const ex = target.x - me.x,
         ez = target.z - me.z,
-        cap = paceSpeed * l5CatchUp(behind);
+        cap = paceSpeed * escortCatchUp(behind);
       // A follower left in front of a courier who turned back towards it steps
       // out of her lane on its own side at once; easing towards a slot across
       // her line kept it pinned in front of her body for over a second.
@@ -204,7 +204,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
     const toGoal = dist(me, goal),
       normalSpeed = speed > 0.8 || d > f.maxM || toGoal > 3 ? f.runMs : f.walkMs;
     const speedMs = catchingUp
-      ? Math.max(normalSpeed, speed * l5CatchUp(behind))
+      ? Math.max(normalSpeed, speed * escortCatchUp(behind))
       : !inCombat && speed > 0.2
         ? Math.max(normalSpeed, speed)
         : normalSpeed;
@@ -232,8 +232,8 @@ function aroundCorpse(world: SimWorld, e: EntitySnapshot, goal: Point): Point {
   return s.corpseRoute?.[0] ?? goal;
 }
 
-/** L5-08 catch-up: 1.05x the courier inside the 2-5 m band; past 4.3 m behind (a detour or corner left it at the
+/** Escort catch-up: 1.05x the courier inside the 2-5 m band; past 4.3 m behind (a detour or corner left it at the
  * band edge) 1.2x, so an out-of-band run closes inside the PO's 2 s tolerance (a 1.05x close of 1 m took ~4.4 s). */
-export function l5CatchUp(behind: number): number {
+export function escortCatchUp(behind: number): number {
   return behind > 4.3 ? 1.2 : 1.05;
 }

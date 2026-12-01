@@ -3,7 +3,7 @@ import { actorRadius } from '../world/SolidRegistry';
 import { companionYieldTicks, yieldsTo } from '../locomotion/AgentMotion';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import { civilianRoles, npcs } from '../../data/npcs';
+import { civilianRoles, type NpcTable } from '../../data/npcs';
 import { Traffic } from './Traffic';
 import { Companion } from './Companion';
 import { Escorts } from './Escorts';
@@ -97,7 +97,8 @@ export class Npcs {
     }
     const follow = e.civilian?.ally?.follow;
     const squad = this.world.rules.squad;
-    const leader = follow && squad.routesSquad ? this.world.entities.get(follow.targetId) : null;
+    const leader =
+      follow && this.world.rules.followers.routeFollowers === 'companion-and-squad' ? this.world.entities.get(follow.targetId) : null;
     if (follow && leader) {
       // Match nearby formation travel and tactical sidesteps to the courier.
       // Sprinting into a moving slot repeatedly brakes individual officers.
@@ -142,18 +143,14 @@ export class Npcs {
       if (e.companion?.velocity) e.companion.velocity.x = e.companion.velocity.z = 0;
       return true;
     }
-    // L7's whole party crosses the same narrow, body-clear ruined-city passages.
-    // Extra routing padding and full-speed tiny waypoints made it circle
-    // beside the final corridor until the departure hid it far behind.
-    // L5's corgi uses the same body-clear corner routing and waypoint braking:
-    // extra padding/full-speed tiny waypoints left it circling plaza wreckage
-    // while the courier moved nearly twenty metres away.
+    // Routed followers use body-clear corner routing and waypoint braking through narrow passages:
+    // extra routing padding and full-speed tiny waypoints made them circle beside wreckage and corridors.
     const followers = this.world.rules.followers,
       routes = followers.routeFollowers;
     const routeFollower =
       !!e.infected?.arenaBoss ||
       !!e.infected?.arenaCarrier ||
-      (!!(e.civilian?.ally?.follow || e.companion) && this.world.rules.squad.routesSquad) ||
+      (!!(e.civilian?.ally?.follow || e.companion) && routes === 'companion-and-squad') ||
       (routes !== 'none' && !!e.companion) ||
       (routes === 'companion-and-followers' && e.civilian?.survivor?.mode === 'follow');
     const cell = routeFollower ? nav.nearestCell(e.transform.x, e.transform.z, footprint) : -1;
@@ -199,7 +196,7 @@ export class Npcs {
       // The routed speed cap (4 × waypoint distance) held a far L3 corgi on the adjacent half-metre cell to ~2 m/s,
       // so it crawled 40 m to the army boom while the evacuation waited for it. Look further along the same field.
       const step =
-        e.companion && (this.world.rules.squad.routesSquad || followers.companionFlowWaypoint)
+        e.companion && (routes === 'companion-and-squad' || followers.companionFlowWaypoint)
           ? nav.flowWaypoint(cell, e.transform, footprint)
           : flowNext;
       this.waypoint.x = nav.x(step);
@@ -334,10 +331,9 @@ export class Npcs {
     if (!offscreen && placed !== count) throw new Error('Insufficient safe civilian routines');
   }
   /** Per-level campaign authoring entry point; density is quality-scaled and pets are separate. */
-  configure(level: number, tier: 'high' | 'low' = 'high', count = Math.round(npcs.density[level - 1] * (tier === 'low' ? 0.6 : 1))): void {
-    if (!Number.isInteger(level) || level < 1 || level > 6) throw new RangeError('Invalid NPC level');
-    this.civilians.level = level;
-    this.world.infected!.director.levelCap = npcs.caps[level - 1];
+  configure(table: NpcTable, tier: 'high' | 'low' = 'high', count = Math.round(table.density * (tier === 'low' ? 0.6 : 1))): void {
+    this.civilians.table = table;
+    this.world.infected!.director.levelCap = table.cap;
     this.world.infected!.director.tier = tier;
     this.ambientTarget = count;
     this.populate(Math.floor(count));
@@ -440,7 +436,7 @@ export class Npcs {
       return;
     }
     this.world.infected!.director.setTier(tier);
-    this.ambientTarget = Math.round(npcs.density[this.civilians.level - 1] * (tier === 'low' ? 0.6 : 1));
+    this.ambientTarget = Math.round(this.civilians.table.density * (tier === 'low' ? 0.6 : 1));
   }
   private density(): void {
     if (!this.ambientTarget || this.world.tick % 60 !== 0) return;

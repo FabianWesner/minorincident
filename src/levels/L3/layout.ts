@@ -1,4 +1,4 @@
-import { highwayPoint } from './highway';
+import { highwayPoint } from '../../content/districts/highwayRamp';
 import { l3Anchors, l3ArmyOffset, l3Street } from './data';
 import { FootprintIndex, findClearSpot, firstOverlap, footprints, obstaclesOf } from '../../sim/district/placementClearance';
 import type { DistrictLayout, Placement } from '../../content/districts/types';

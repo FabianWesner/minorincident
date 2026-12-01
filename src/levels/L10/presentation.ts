@@ -35,7 +35,6 @@ const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
 export const levelTenPresentation: LevelPresentation = {
   view: {
     cornField: true,
-    mountedGunShield: true,
     openingPickup: 'weapon.machete',
     consoleSteps: true,
     minimapDiscoveries: true,

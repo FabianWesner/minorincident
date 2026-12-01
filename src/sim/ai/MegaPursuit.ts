@@ -101,9 +101,9 @@ export class MegaPursuit {
   }
   /** Fleet-feet upgrades must not turn the terrain-escape stalker into a slower pursuer. */
   private get cruiseSpeed(): number {
-    const l10 = this.world.rules.mega.finalePursuit;
-    const surge = l10 && this.state.id && !this.state.sighted ? megaAlpha.firstSightingSurge : 1;
-    return megaAlpha.cruiseMs * surge * (l10 ? Math.max(1, this.world.player?.progressionSpeed ?? 1) : 1);
+    const profile = this.world.rules.mega.profile;
+    const surge = profile.surgesUntilSighted && this.state.id && !this.state.sighted ? megaAlpha.firstSightingSurge : 1;
+    return megaAlpha.cruiseMs * surge * (profile.matchesProgressionSpeed ? Math.max(1, this.world.player?.progressionSpeed ?? 1) : 1);
   }
   invalidateNavigation(): void {
     this.path.path.length = 0;
@@ -215,7 +215,7 @@ export class MegaPursuit {
     if (this.state.id) return this.state.id;
     const ai = this.world.infected!;
     let spot = at ?? this.options.spawn ?? this.behind();
-    if (this.world.rules.mega.finalePursuit && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
+    if (this.world.rules.mega.profile.entersOffscreen && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
       const player = this.world.entities.get(1)!.transform;
       // An idle courier may still be at the trail origin. Enter from clear offscreen ground, never materialize beside her.
       for (let i = 0; i < 16; i++) {
@@ -361,8 +361,9 @@ export class MegaPursuit {
       return false;
     }
     const mission = this.world.missions,
-      arena = mission?.def.anchors['cure-console'],
-      leash = this.world.rules.mega.arenaLeashM;
+      rule = this.world.rules.mega.arena,
+      arena = rule && mission?.def.anchors[rule.anchor],
+      leash = rule?.radiusM ?? null;
     if (
       b.megaPhase === 3 &&
       arena &&
@@ -1001,10 +1002,10 @@ export class MegaPursuit {
   /** Introduction point: the route node closest to `startBehindM` route-metres from the player's node; else straight behind her. */
   private behind(): { x: number; z: number } {
     const player = this.world.entities.get(1)!.transform,
-      finalePursuit = this.world.rules.mega.finalePursuit,
-      want = finalePursuit ? megaAlpha.walkStartBehindM : megaAlpha.startBehindM;
+      trail = !!this.world.rules.mega.profile.trail,
+      want = trail ? megaAlpha.walkStartBehindM : megaAlpha.startBehindM;
     if (this.nodes.size) {
-      if (finalePursuit) {
+      if (trail) {
         // Sample the ordered eastbound trail behind the courier. Choosing an
         // arbitrary graph node at least60m away could select a future node ahead.
         const trail = [...this.nodes.values()];
@@ -1060,11 +1061,15 @@ export class MegaPursuit {
     const e = this.entity();
     if (!e || !this.alive()) return;
     const player = this.world.entities.get(1)!.transform;
-    const l10 = this.world.rules.mega.finalePursuit;
-    // L10 keeps the 500 m fairness gap on the road. A retry at the console checkpoint (cure installed) is
-    // the original install arrival distance instead (~285 m), so a death does not add two minutes of empty waiting.
-    const installed = !!this.world.missions?.state.states['cure-installed'];
-    const gap = l10 ? (installed ? 300 : Math.max(megaAlpha.respawnGapM, 500)) : megaAlpha.respawnGapM;
+    const trail = this.world.rules.mega.profile.trail,
+      reduced = this.world.rules.mega.reducedGap;
+    // A trail pursuer keeps its long fairness gap on the trail; the level may shrink it once a mission state is set
+    // (a retry at a late checkpoint should not add minutes of empty waiting).
+    const gap = trail
+      ? reduced && this.world.missions?.state.states[reduced.state]
+        ? reduced.gapM
+        : Math.max(megaAlpha.respawnGapM, trail.respawnGapM)
+      : megaAlpha.respawnGapM;
     if (dist(e.transform, player) >= gap) return;
     let spot: { x: number; z: number } | null = null;
     if (this.nodes.size) {
@@ -1072,7 +1077,7 @@ export class MegaPursuit {
       for (const node of this.nodes.values())
         if (
           dist(node, player) >= gap &&
-          (!l10 || node.x <= player.x - gap * 0.75) &&
+          (!trail || node.x <= player.x - gap * 0.75) &&
           dist(node, e.transform) < best &&
           (!this.resident(node.x, node.z) || this.grid.clear(node.x, node.z, this.radius))
         ) {
@@ -1082,8 +1087,8 @@ export class MegaPursuit {
     }
     if (!spot) {
       const d = dist(e.transform, player),
-        dx = l10 ? -1 : d > 0.1 ? (e.transform.x - player.x) / d : Math.cos(e.id),
-        dz = l10 ? 0 : d > 0.1 ? (e.transform.z - player.z) / d : Math.sin(e.id);
+        dx = trail ? -1 : d > 0.1 ? (e.transform.x - player.x) / d : Math.cos(e.id),
+        dz = trail ? 0 : d > 0.1 ? (e.transform.z - player.z) / d : Math.sin(e.id);
       for (let m = gap; m <= gap * 2 && !spot; m += 2) {
         const at = { x: player.x + dx * m, z: player.z + dz * m };
         spot = this.resident(at.x, at.z) ? this.clearNear(at, 4) : at;

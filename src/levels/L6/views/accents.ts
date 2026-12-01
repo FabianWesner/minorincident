@@ -2,10 +2,10 @@
 import { type Accent, type AccentFire, type AccentSet, type P2 } from '../../../render/NightAccents';
 import type { DistrictArt } from '../../../render/districtArt';
 import { Rng } from '../../../core/Rng';
-import { l6Camps } from '../../decor';
+import { l6Camps } from '../decor';
 
 /** L6 (look-l6-l9, QA batch 27 "dark and sparse"): the retreat route is marked. Red road flares on the track bed edge (one every
- * ~17 m, alternating sides, never at a service gate), a storm lantern at each abandoned tunnel camp (src/levels/decor.ts), and on
+ * ~17 m, alternating sides, never at a service gate), a storm lantern at each abandoned tunnel camp (L6/decor.ts), and on
  * the night street the fuel-truck crater and the wreck still burn, with flares leading from the escalator. Render-only. */
 export function subwayAccents(origin: P2 = [0, 0]): AccentSet {
   const points: Accent[] = [],

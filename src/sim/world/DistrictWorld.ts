@@ -1,7 +1,7 @@
 import { clearGroundCoverFromRoads } from '../district/groundCoverRoads';
 import { wreckRoofHeight } from '../../content/districts/wreckRoofHeight';
 import { closeBarrierJoints } from '../district/barrierJoints';
-import { districtDecor } from '../../levels/decor';
+import { districtDecor } from '../district/decor';
 import { isWorldTier } from '../../content/districts/types';
 import type { DistrictLayout, LevelComposition, Point, Aabb, Placement } from '../../content/districts/types';
 import { districtGameplay } from '../../content/districts/index';
@@ -63,7 +63,7 @@ export class DistrictWorld {
     this.districts = composition.districts.map(d => {
       const source = layouts.find(l => l.district === d.id);
       if (!source) throw new Error(`Missing layout: ${d.id}`);
-      // look-l6-l9: render-only decor joins the placements (no collider, pushable or nav footprint; Scene Lab adds its own crop).
+      // Render-only decor joins the placements (no collider, pushable or nav footprint; Scene Lab adds its own crop).
       const layout = clearGroundCoverFromRoads({
         ...source,
         placements: [

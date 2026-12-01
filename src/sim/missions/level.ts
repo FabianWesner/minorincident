@@ -9,11 +9,12 @@ import type { EntitySnapshot } from '../world/types';
 import type { Anchor, FailReason, MissionCheckpoint, MissionDef, MissionResult, ObjectiveDef, Trigger } from './types';
 import type { DistrictId, DistrictLayout, Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
-import type { L1Aftermath } from '../district/continuity';
+import type { TownAftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
 import type { LevelPresentation } from './levelPresentation';
 import type { NavGrid } from '../ai/NavGrid';
+import type { BarricadeSlot } from '../interact/Barricades';
 import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/types';
 
 type Vec2 = { x: number; z: number };
@@ -38,7 +39,7 @@ export interface SnapshotSeam {
 
 /** Inputs a level may need while the world assembles (the extra loadComposition arguments). */
 export interface LevelCarryIn {
-  aftermath: L1Aftermath | null;
+  aftermath: TownAftermath | null;
   carriedSurvivors?: readonly EntitySnapshot[];
   carriedCompanion?: EntitySnapshot;
 }
@@ -165,6 +166,13 @@ export interface LevelLayoutHooks {
   fireBreak?(a: Vec2, b: Vec2): boolean;
   /** A pickup may not be placed here (scripted convoy stops and lanes). */
   pickupBlocked?(at: Vec2, radius: number): boolean;
+  /** Render-only decor this level authors for a district (`src/sim/district/decor.ts`); undefined = not this level's district.
+   *  Asked of every package, so sandbox compositions of the district get it too. */
+  decor?(districtId: DistrictId, placements: readonly Placement[]): Placement[] | undefined;
+  /** Barricade slots of the assembled districts (building rails, defence lines). */
+  barricades?(world: DistrictWorld): BarricadeSlot[];
+  /** A carried-in displaced prop may not stay here (a level set piece); it is left out. */
+  displacedBlocked?(at: Vec2): boolean;
 }
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */

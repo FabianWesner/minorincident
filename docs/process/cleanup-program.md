@@ -73,13 +73,4 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
 - Moved out of src/levels: districts + compositions + fairhavenCellar -> src/content; loader, continuity, lawnFire,
   barrierJoints, groundCoverRoads, placementClearance, layouts -> src/sim/district; missions.ts ->
   src/sim/missions/campaignMission.ts. Lint selector: shared folders may not import anything under src/levels.
-- Open (counted by the ratchet, 3): `src/sim/world/DistrictWorld.ts` imports `src/levels/decor.ts` (per-district decor of
-  L6/L7/L10: becomes a `layout.decor` hook or district art); `src/sim/world/SimWorld.ts` imports
-  `src/levels/barricadeSlots.ts` (per-level rails + the L4 line: becomes a `layout` hook); `src/sim/district/continuity.ts`
-  imports L2 data (`clearOfL2Script`: belongs to the L2 package / progression lane V).
-- Open (M4, not done): `weather.nightExitFog` ('night-exit' anchor), `props.clearsGarageExit` ('garage-door'),
-  `mega.arenaLeashM` ('cure-console') still name anchors in shared code -> anchor names into the rule data;
-  `combat.megaArmour/megaAlwaysStaggers/megaStaggerFloorTicks/mountedGunShield` and `mega.finalePursuit` -> a Mega profile on
-  the Mega data; `world.npcTableLevel` -> the package passes its civilian table. `src/content/districts/staticCollision.ts`
-  imports L3/L5 level modules (content -> level dependency). `LevelCarryIn.aftermath` is still typed `L1Aftermath`
-  (now from src/sim/district/continuity, no package cycle).
+- Lane T2 closed the M4/M5 leftovers (see "Lane T2 outcome").

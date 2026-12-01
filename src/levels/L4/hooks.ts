@@ -7,6 +7,7 @@ import { overlaps, type Hull } from '../../sim/interact/PickupPlacement';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l4, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyPose } from './data';
 import { l4Of } from './access';
+import { l4BarricadeSlots } from './barricades';
 
 const route = l4Route(),
   stations = l4ConvoyStations(route.length);
@@ -31,6 +32,7 @@ export const level4Hooks: LevelSimHooks = {
   layout: {
     /** The neighbourhood stock is destructible; the war's own combat dressing ('l4-*') stays intact. */
     prepare: layouts => markDestructible(levelFourLayouts(layouts), neighbourhoodStock('l4-')),
+    barricades: l4BarricadeSlots,
     pickupBlocked(at, radius) {
       if ([...convoyStops, ...convoyLane].some(h => overlaps(at, h, radius + 0.5))) return true;
       const fuel = worldAssets['veh.fuel-truck'].dimensions,

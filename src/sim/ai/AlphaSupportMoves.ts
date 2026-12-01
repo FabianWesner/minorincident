@@ -15,7 +15,7 @@ export class AlphaSupportMoves {
     const b = e.infected!,
       tick = this.ai.world.tick;
     const mega = !!b.pursuit,
-      rage = mega && this.ai.world.rules.mega.finalePursuit && b.megaPhase === 2;
+      rage = mega && this.ai.world.rules.mega.profile.ragePhase && b.megaPhase === 2;
     if (
       e.archetype !== 'infected.alpha' ||
       (b.pursuit && !mega) ||
