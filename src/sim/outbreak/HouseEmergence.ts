@@ -1,3 +1,4 @@
+import { ticksCeil } from '../../core/maths';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
 import type { SimWorld } from '../world/SimWorld';
 import type { DistrictLayout } from '../../content/districts/types';
@@ -214,7 +215,7 @@ export function emergeResident(
     from = p;
   }
   walk /= house.speedMs ?? emergeSpeedMs;
-  const until = tick + Math.ceil(walk * 60) + 60;
+  const until = tick + ticksCeil(walk) + 60;
   // Stunned = no AI at all (updateHuman in ai/infected/humanBrain.ts); `emerging` = no body separation (it would snap the body onto
   // the nearest nav cell and reset its height): the scripted walk owns the body until the doorstep.
   if (e.combat) e.combat.staggerUntil = tick + 2;

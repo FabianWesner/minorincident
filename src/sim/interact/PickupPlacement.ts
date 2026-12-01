@@ -1,7 +1,6 @@
 import { worldAssets } from '../../assets/worldDefinitions';
-import type { Vec2 } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
-import { ringSearch } from '../../core/maths';
+import { ringSearch, type Vec2 } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 const pickupFootprint = 0.45;

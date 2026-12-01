@@ -1,4 +1,4 @@
-import { ticks, type StatusDef, type StatusKind } from '../../data/actions/schema';
+import { actionTicks, type StatusDef, type StatusKind } from '../../data/actions/schema';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
@@ -45,7 +45,7 @@ export class Status {
       existing = statuses.find(status => status.kind === def.kind);
     if (existing) {
       existing.stacks = Math.min(def.maxStacks, existing.stacks + 1);
-      existing.expires = this.world.tick + ticks(def.duration);
+      existing.expires = this.world.tick + actionTicks(def.duration);
       if (def.kind === 'burning' && def.dps > existing.def.dps) {
         existing.def = def;
         existing.sourceId = sourceId;
@@ -57,7 +57,7 @@ export class Status {
         attackId,
         kind: def.kind,
         stacks: 1,
-        expires: this.world.tick + ticks(def.duration),
+        expires: this.world.tick + actionTicks(def.duration),
         nextDot: this.world.tick + 60,
         ...(def.kind === 'burning' ? { nextSpread: this.world.tick + 30 } : {}),
         def,

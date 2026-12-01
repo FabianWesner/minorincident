@@ -1,10 +1,10 @@
+import type { Vec2 } from '../../core/maths';
 import { l1Pedestrians } from '../../data/npcs';
 import { soilDecorations } from '../../content/districts/decorationSurface';
 import { flowerClusterBoxes, standNear } from '../npc/gardening';
 import { seatAnchor } from '../npc/seats';
 import type { CivilianActivity, CivilianProp, Point } from '../npc/types';
 import type { Outbreak, PedestrianOptions } from './Outbreak';
-import type { Vec2 } from './types';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 type Plan = PedestrianOptions & { at: Point; jog?: boolean; dog?: boolean };

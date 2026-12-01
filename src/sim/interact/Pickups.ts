@@ -1,6 +1,6 @@
+import type { Vec2 } from '../../core/maths';
 import { clearPickupPosition } from './PickupPlacement';
 import { action } from '../../data/actions/catalog';
-import type { Vec2 } from '../../input/InputFrame';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import { dHypot } from '../../core/deterministicMath';

@@ -1,4 +1,5 @@
-import type { InputFrame, Scheme, Vec2 } from '../input/InputFrame';
+import type { Vec2 } from '../core/maths';
+import type { InputFrame, Scheme } from '../input/InputFrame';
 
 /**
  * Input-log codec (telemetry replays). One record per *changed* fixed-tick input sample, so an idle player costs

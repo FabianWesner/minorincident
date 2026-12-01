@@ -22,7 +22,7 @@ import { place, type BodiesContext } from './bodies';
 import { attractedHuman, searchHuman, wanderHuman, look, goTo, type HumanSearchContext } from './humanSearch';
 import { startBite, updateBite, endBite, type BitesContext } from './bites';
 import { steerHuman, seek, ringPoint, type RoutingContext } from './routing';
-import { ticks } from '../../../core/maths';
+import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
 
@@ -185,7 +185,7 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   b.state = 'chase';
   b.cooldown = Math.max(
     b.cooldown,
-    tick + (serviceGate ? 60 : Math.max(0, ticks(campaignTuning.infected.attackCycleS) - Math.ceil(infectedDef(e.archetype).windup * 60))),
+    tick + (serviceGate ? 60 : Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
   );
   e.combat!.attacking = false;
   // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.

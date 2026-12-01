@@ -1,7 +1,7 @@
+import type { Vec2 } from '../core/maths';
 // Adapted from Bruno Simon folio-2025 Objects.js (MIT): disable/reset sleeping bodies.
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import type { Physics } from './Physics';
-import type { Vec2 } from '../input/InputFrame';
 interface Piece {
   body: RAPIER.RigidBody;
   until: number;

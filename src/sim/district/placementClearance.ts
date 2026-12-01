@@ -1,6 +1,6 @@
 import { staticCollision } from '../../assets/staticCollision';
 import { inside } from '../../content/districts/validate';
-import { placementColliders } from '../../content/districts/staticCollision';
+import { placementColliders } from '../../content/districts/placementColliders';
 import type { DistrictLayout, Placement, Tier } from '../../content/districts/types';
 import { dCos, dSin } from '../../core/deterministicMath';
 

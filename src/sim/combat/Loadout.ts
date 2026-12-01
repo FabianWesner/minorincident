@@ -1,8 +1,9 @@
+import type { Vec2 } from '../../core/maths';
 import { weaponFallbackPriority, weaponKey, weaponLegacyKey } from '../../data/weaponKeys';
 import { compareWeapons } from '../../data/weaponOrder';
 import { action } from '../../data/actions/catalog';
-import { ticks, type ActionDef, type Side } from '../../data/actions/schema';
-import type { InputFrame, Vec2 } from '../../input/InputFrame';
+import { actionTicks, type ActionDef, type Side } from '../../data/actions/schema';
+import type { InputFrame } from '../../input/InputFrame';
 import { dHypot } from '../../core/deterministicMath';
 interface ActionSlot {
   id: string;
@@ -270,8 +271,8 @@ export class Loadout {
       for (const slot of side.unarmed ? [...side.rack, side.unarmed] : side.rack) {
         const def = this.definition(slot.id);
         // Fuel refills continuously whenever the stream is idle, including while holstered.
-        if (slot.id === 'weapon.flamethrower' && tick - (slot.lastFuelUse ?? -Infinity) > ticks(1 / def.fireRate)) {
-          slot.magazine = Math.min(def.magazine, slot.magazine + def.magazine / ticks(def.reloadTime));
+        if (slot.id === 'weapon.flamethrower' && tick - (slot.lastFuelUse ?? -Infinity) > actionTicks(1 / def.fireRate)) {
+          slot.magazine = Math.min(def.magazine, slot.magazine + def.magazine / actionTicks(def.reloadTime));
           slot.reloadUntil = 0;
         }
         if (slot.reloadUntil && tick >= slot.reloadUntil) {
@@ -280,7 +281,7 @@ export class Loadout {
         }
         if (slot.nextCharge && tick >= slot.nextCharge) {
           slot.charges++;
-          slot.nextCharge = slot.charges < def.charges ? tick + ticks(def.recharge) : 0;
+          slot.nextCharge = slot.charges < def.charges ? tick + actionTicks(def.recharge) : 0;
         }
       }
     }
@@ -292,15 +293,20 @@ export class Loadout {
   spend(side: Side, tick: number, def: ActionDef, infiniteCharges: boolean): void {
     const slot = this.current(side);
     slot.readyAt =
-      tick + Math.max(ticks(def.cooldown), def.fireRate ? ticks(1 / def.fireRate) : 0, ticks(def.windup + def.active + def.recovery));
+      tick +
+      Math.max(
+        actionTicks(def.cooldown),
+        def.fireRate ? actionTicks(1 / def.fireRate) : 0,
+        actionTicks(def.windup + def.active + def.recovery),
+      );
     if (def.magazine) {
       slot.magazine = Math.max(0, slot.magazine - 1);
       if (def.id === 'weapon.flamethrower') slot.lastFuelUse = tick;
-      else if (slot.magazine === 0) slot.reloadUntil = tick + ticks(def.reloadTime);
+      else if (slot.magazine === 0) slot.reloadUntil = tick + actionTicks(def.reloadTime);
     }
     if (def.charges && !infiniteCharges) {
       slot.charges--;
-      if (!slot.nextCharge) slot.nextCharge = tick + ticks(def.recharge);
+      if (!slot.nextCharge) slot.nextCharge = tick + actionTicks(def.recharge);
     }
     // PO 2026-11-20: a weapon that recovers by itself stays in hand — recharging throwables ("!" until a charge is back),
     // flamethrower fuel (refills when idle; "it flips back to the previous weapon. Super annoying") and reloading magazines.

@@ -1,6 +1,7 @@
+import type { Vec2 } from '../../core/maths';
 // Adapted from Bruno Simon folio-2025 InteractivePoints.js (MIT, 41046b5):
 // nearest active point, range reveal and once-only callbacks; progression uses fixed ticks.
-import type { InputFrame, Vec2 } from '../../input/InputFrame';
+import type { InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
 import type { WalkGrid } from '../world/WalkGrid';
 import type { CoverWall } from '../combat/HitQuery';

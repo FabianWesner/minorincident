@@ -4,7 +4,7 @@ import { NavGrid } from '../../src/sim/ai/NavGrid';
 import { bakeWalkGrid, WalkGrid } from '../../src/sim/world/WalkGrid';
 import { goalReach, stepUpM } from '../../src/sim/world/TrapRescue';
 import type { DistrictLayout, Placement } from '../../src/content/districts/types';
-import { placementColliders } from '../../src/content/districts/staticCollision';
+import { placementColliders } from '../../src/content/districts/placementColliders';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { loadL4 } from '../../tools/sim-runner/l4Bots';
 import { survivor } from '../../src/data/survivor';

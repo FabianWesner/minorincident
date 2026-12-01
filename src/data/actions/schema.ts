@@ -1,3 +1,4 @@
+import { ticksCeil } from '../../core/maths';
 export type Side = 'LEFT' | 'RIGHT';
 export type StatusKind = 'burning' | 'stunned' | 'slowed' | 'pinned' | 'toxic' | 'bleeding';
 export interface StatusDef {
@@ -68,7 +69,8 @@ export interface RoundhouseDef {
   cooldown: number;
   hitStopMs: number;
 }
-export const ticks = (seconds: number): number => Math.ceil(seconds * 60 - 1e-9);
+/** Ticks of an action phase or status duration (seconds): `ticksCeil` with a 1e-9 tick tolerance. */
+export const actionTicks = (seconds: number): number => ticksCeil(seconds, 1e-9);
 /** Boot validation is shared by fixture data and the E06 catalog. Durations are seconds. */
 export function validateAction(def: ActionDef): ActionDef {
   if (!def.id || !['melee', 'ranged', 'throwable', 'ability'].includes(def.category) || def.sideAgnostic !== true)

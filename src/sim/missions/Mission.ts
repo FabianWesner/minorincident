@@ -1,3 +1,4 @@
+import { ticksCeil } from '../../core/maths';
 import { actorRadius } from '../world/SolidRegistry';
 import { cloneData } from '../../core/clone';
 import { transactArsenal } from '../progression/arsenal';
@@ -59,7 +60,7 @@ export class Mission {
       completedObjectives: [],
       volumes: [],
       killedBosses: [],
-      deadlineTicks: def.deadline ? Math.ceil(def.deadline.seconds * 60) : null,
+      deadlineTicks: def.deadline ? ticksCeil(def.deadline.seconds) : null,
       steps: Object.fromEntries(def.steps.map(s => [s.id, { status: 'pending', started: 0, kills: [], events: {}, interaction: 0 }])),
       actors: {},
       items: [],
@@ -198,14 +199,14 @@ export class Mission {
       case 'interact':
         if (t.actor)
           return this.world.vehicles?.active == null && this.inside(t.anchor) && this.entity(t.actor)?.interactable?.completed === true;
-        return !!step && this.inside(t.anchor) && (this.world.inputFrame.interact || step.interaction >= Math.ceil(t.seconds * 60));
+        return !!step && this.inside(t.anchor) && (this.world.inputFrame.interact || step.interaction >= ticksCeil(t.seconds));
       case 'kills':
         return (
           t.actors.filter(id => this.deadBosses.has(id) || step?.kills.includes(this.state.actors[id])).length >=
           (t.count ?? t.actors.length)
         );
       case 'timer':
-        return !!step && this.world.tick - step.started >= Math.ceil(t.seconds * 60);
+        return !!step && this.world.tick - step.started >= ticksCeil(t.seconds);
       case 'dead': {
         const e = this.entity(t.actor);
         return e?.escort ? e.escort.state === 'dead' : e?.health.current === 0;
@@ -230,7 +231,7 @@ export class Mission {
         );
       }
       case 'hold':
-        return !!step && (step.holds?.[t.anchor] ?? 0) >= Math.ceil(t.seconds * 60);
+        return !!step && (step.holds?.[t.anchor] ?? 0) >= ticksCeil(t.seconds);
       case 'destroy': {
         const e = this.entity(t.actor);
         return !!e && e.health.current <= 0;
@@ -296,7 +297,7 @@ export class Mission {
         this.fail(failure.reason, def);
         break;
       }
-      if (def.timer !== undefined && this.world.tick - step.started >= Math.ceil(def.timer * 60)) {
+      if (def.timer !== undefined && this.world.tick - step.started >= ticksCeil(def.timer)) {
         this.fail('timeout', def);
         break;
       }
@@ -667,7 +668,7 @@ export class Mission {
       input.pause ||
       input.move.x !== 0 ||
       input.move.z !== 0;
-    if (current.elapsed < Math.ceil(this.def.cinematics[current.id].seconds * 60) && !(current.elapsed >= 30 && action)) return;
+    if (current.elapsed < ticksCeil(this.def.cinematics[current.id].seconds) && !(current.elapsed >= 30 && action)) return;
     this.state.cinematic = null;
     this.state.phase = current.resume;
     this.run(this.def.cinematics[current.id].actions);
@@ -821,8 +822,7 @@ export class Mission {
     this.state.cinematic = null;
     this.state.result = null;
     this.controller?.patchRestoredState?.(retained);
-    if (timeout && this.state.deadlineTicks !== null)
-      this.state.deadlineTicks += Math.ceil((this.def.deadline?.retryGraceSeconds ?? 0) * 60);
+    if (timeout && this.state.deadlineTicks !== null) this.state.deadlineTicks += ticksCeil(this.def.deadline?.retryGraceSeconds ?? 0);
     this.finishApplied = false;
     this.pendingCheckpoints.length = 0;
     this.markerObjective = this.def.steps.find(s => this.state.steps[s.id].status === 'active')?.id ?? null;

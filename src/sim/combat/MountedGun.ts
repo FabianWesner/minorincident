@@ -1,6 +1,7 @@
+import type { Vec2 } from '../../core/maths';
 import { action } from '../../data/actions/catalog';
 import { minigun, type GunPlacement } from '../../data/minigun';
-import { emptyInput, type InputFrame, type Vec2 } from '../../input/InputFrame';
+import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
 import { Minigun, type MinigunSnapshot } from './Minigun';
 import { Rng } from '../../core/Rng';

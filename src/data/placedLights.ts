@@ -2,7 +2,6 @@ import table from './lightAnchors.json' with { type: 'json' };
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import { glbId, type LightAnchor } from './lights';
 import { productionIds } from '../assets/productionIds';
-import { rulesOf } from '../sim/missions/levelRules';
 import { dCos, dSin } from '../core/deterministicMath';
 
 const anchors = table as unknown as Record<string, LightAnchor[]>;
@@ -48,7 +47,7 @@ export interface PlacedLight {
  * Parked vehicles use the vehicle owner's headlight/brake/beacon state instead. */
 export function placedLights(world: import('../sim/world/DistrictWorld').DistrictWorld): PlacedLight[] {
   const lights: PlacedLight[] = [];
-  const anchorPowerGroups = rulesOf(world.level).world.anchorPowerGroups;
+  const anchorPowerGroups = world.rules.world.anchorPowerGroups;
   for (const district of world.districts) {
     const removed = new Set(district.decay.removed),
       lit = new Set(district.decay.lights);

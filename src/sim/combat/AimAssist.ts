@@ -1,5 +1,5 @@
+import type { Vec2 } from '../../core/maths';
 import type { EntitySnapshot } from '../world/types';
-import type { Vec2 } from '../../input/InputFrame';
 import type { EntityStore } from '../world/EntityStore';
 import type { HitQuery } from './HitQuery';
 import { dCos, dHypot } from '../../core/deterministicMath';

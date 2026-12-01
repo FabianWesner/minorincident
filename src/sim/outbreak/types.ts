@@ -1,9 +1,9 @@
+import type { Vec2 } from '../../core/maths';
 /**
  * Outbreak contracts (specs/epic-19, section 5). Types only: lane C (infected AI), D (civilians/outbreak),
  * E (mission), F (toys/companions) and H (audio/VFX) build against these without importing each other.
  * Positions are world metres on the XZ plane; yaw is radians; time is sim ticks unless named `...S`.
  */
-export type Vec2 = { x: number; z: number };
 
 /** Anything an infected may perceive, chase or bite. The corgi is never a HumanTarget. */
 type HumanKind = 'player' | 'civilian' | 'animal';

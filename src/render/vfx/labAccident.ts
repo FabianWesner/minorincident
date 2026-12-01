@@ -1,3 +1,4 @@
+import type { Vec2 } from '../../core/maths';
 import { Rng } from '../../core/Rng';
 import type { LevelViewConfig } from '../../sim/missions/levelPresentation';
 import type { SimWorld } from '../../sim/world/SimWorld';
@@ -5,7 +6,6 @@ import type { GameEvent } from '../../sim/world/types';
 import type { FxPool } from './FxPool';
 import { Quaternion } from 'three/webgpu';
 import { SmokeColumn } from './labAccidentSmoke';
-import type { Vec2 } from '../../sim/outbreak/types';
 
 /** Beat 5 of the first level: a contained pressure blast inside the facility, not a cinematic explosion (design
  * "Sound and atmosphere"). Reuses the shared Vfx particle pool, which PreRenderer already warms, so no new

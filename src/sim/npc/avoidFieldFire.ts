@@ -1,4 +1,4 @@
-import type { Vec2 } from '../../input/InputFrame';
+import type { Vec2 } from '../../core/maths';
 import type { FieldCell } from '../interact/FieldFire';
 import { dHypot } from '../../core/deterministicMath';
 

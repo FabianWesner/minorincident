@@ -1,8 +1,4 @@
-/** World-ground vectors use X/Z (metres), matching the simulation's coordinate system. */
-export interface Vec2 {
-  x: number;
-  z: number;
-}
+import type { Vec2 } from '../core/maths';
 export interface Button {
   down: boolean;
   held: boolean;
