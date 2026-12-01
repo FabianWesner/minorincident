@@ -6,7 +6,7 @@ import { preset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { l7Encounters } from '../../../src/levels/L7/data';
 import { provenance, type NativeReceipt } from './probe';
-import { atomicJson } from './report';
+import { atomicJson, reportRoot } from './report';
 import { l7EncountersOf } from '../../../src/levels/L7/services';
 const identity = provenance(undefined, 'L7'),
   rows = [];
@@ -87,7 +87,7 @@ for (const tier of ['low', 'high'] as const) {
       finalHash = stateHash(world.getState());
     },
   });
-  const control = JSON.parse(readFileSync(`docs/reports/fix51-verify/receipts/L7-${tier}-complete.json`, 'utf8')) as NativeReceipt;
+  const control = JSON.parse(readFileSync(`${reportRoot}/receipts/L7-${tier}-complete.json`, 'utf8')) as NativeReceipt;
   assert(run.completed);
   assert.equal(control.sourceHash, identity.sourceHash);
   assert.equal(finalHash, control.nativeStateHash);

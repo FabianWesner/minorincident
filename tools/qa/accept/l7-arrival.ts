@@ -89,7 +89,7 @@ for (const tier of ['low', 'high'] as const) {
   });
   console.log(tier, { roster: initial.length, minimumClearance, storyWeapons });
 }
-atomicJson('docs/reports/fix51-verify/receipts/L7-arrival.json', {
+atomicJson('docs/reports/acceptance/receipts/L7-arrival.json', {
   ...identity,
   toolSha256: createHash('sha256')
     .update(readFileSync(new URL(import.meta.url)))

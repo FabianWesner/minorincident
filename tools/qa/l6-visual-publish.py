@@ -6,7 +6,7 @@ sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def read(p):return json.loads(Path(p).read_text())
 def dump(p,x):Path(p).write_text(json.dumps(x,indent=2)+'\n')
 def main():
- native=read('docs/reports/fix51-verify/receipts/L6-low-complete.json');source=native['sourceHash'];browser=subprocess.check_output(['node','--import','tsx','--input-type=module','-e',"import { browserHash } from './tools/qa/accept/browser.ts'; console.log(browserHash())"],text=True).strip()
+ native=read('docs/reports/acceptance/receipts/L6-low-complete.json');source=native['sourceHash'];browser=subprocess.check_output(['node','--import','tsx','--input-type=module','-e',"import { browserHash } from './tools/qa/accept/browser.ts'; console.log(browserHash())"],text=True).strip()
  evidence=[]
  def archive(p,name):
   x=read(p);assert x['sourceHash']==source,(p,'stale source')
@@ -38,7 +38,7 @@ def main():
  receipts=[]
  for tier in ['low','high']:
   checks=[]
-  def add(id,clause,value,target,passed):checks.append(dict(id=id,clause=clause,value=value,target=target,status='PASS'if passed else'FAIL',tier=tier,policy='controlled-fixture',receipt=f'docs/reports/fix51-verify/receipts/L6-{tier}-visual-browser.json'))
+  def add(id,clause,value,target,passed):checks.append(dict(id=id,clause=clause,value=value,target=target,status='PASS'if passed else'FAIL',tier=tier,policy='controlled-fixture',receipt=f'docs/reports/acceptance/receipts/L6-{tier}-visual-browser.json'))
   rows=[r for r in mainrows if r['tier']==tier];matrix(rows);assert all(not r['errors'] for r in rows)
   assert all(r['headlamp']['before']['backend']==('webgl' if r['backend']=='webgl2' else 'webgpu') and r['headlamp']['before']['renderTier']==tier and r['headlamp']['before']['camera']['zoom']==r['zoom'] for r in rows)
   initial=[r['shelter'] for r in rows];routine=set(p['routine'] for p in initial[0][0]['roster'])

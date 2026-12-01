@@ -8,7 +8,7 @@ import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { runLevel } from '../../sim-runner/levels';
 import { provenance, type NativeReceipt } from './probe';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
-import { atomicJson } from './report';
+import { atomicJson, reportRoot } from './report';
 import { l8Of } from '../../../src/levels/L8/access';
 
 // Additional observations, without changing the canonical policies or evaluator.
@@ -18,7 +18,7 @@ for (const tier of ['low', 'high'] as const)
   for (const policy of ['complete', 'stationary'] as const) {
     const campaign = preset('L8-default');
     campaign.settings.quality = tier;
-    const control = JSON.parse(readFileSync(`docs/reports/fix51-verify/receipts/L8-${tier}-${policy}.json`, 'utf8')) as NativeReceipt;
+    const control = JSON.parse(readFileSync(`${reportRoot}/receipts/L8-${tier}-${policy}.json`, 'utf8')) as NativeReceipt;
     assert.equal(control.sourceHash, identity.sourceHash);
     assert.equal(control.observerHash, identity.observerHash);
     const initial = new Map<
