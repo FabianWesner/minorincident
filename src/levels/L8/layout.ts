@@ -61,7 +61,7 @@ export function levelEightLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
       const dim = worldAssets[assetId].dimensions;
       const hx = (Math.abs(Math.cos(yaw)) * dim.x * scale[0] + Math.abs(Math.sin(yaw)) * dim.z * scale[2]) / 2;
       const hz = (Math.abs(Math.sin(yaw)) * dim.x * scale[0] + Math.abs(Math.cos(yaw)) * dim.z * scale[2]) / 2;
-      layout.placements.push({
+      const placement: Placement = {
         id,
         assetId,
         position: [x, y, z],
@@ -73,12 +73,14 @@ export function levelEightLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
         allowRoad: true,
         visualAabb: { min: [x - hx, y, z - hz], max: [x + hx, y + dim.y * scale[1], z + hz] },
         ...(destruction ? { destruction } : {}),
-      });
+      };
+      layout.placements.push(placement);
+      return placement;
     };
     // Floodlights outside the west fences illuminate the night enclosures
     // without putting plaza lamps or obstacles inside the animal arenas.
-    add('l8-zebra-exterior-flood', 'prop.light-tower', 35, 39);
-    add('l8-gorilla-exterior-flood', 'prop.light-tower', 35, -32);
+    add('l8-zebra-exterior-flood', 'prop.light-tower', 35, 39).lightAnchor = { intensity: 4, range: 32 };
+    add('l8-gorilla-exterior-flood', 'prop.light-tower', 35, -32).lightAnchor = { intensity: 4, range: 32 };
     // Habitat fittings are existing solid props, kept around the outside of
     // each encounter's movement lanes and away from both gate thresholds.
     add('l8-lion-dead-tree', 'prop.tree.dead', -69, -25, [0.8, 0.85, 0.8], -0.35);

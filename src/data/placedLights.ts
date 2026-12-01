@@ -2,6 +2,7 @@ import table from './lightAnchors.json' with { type: 'json' };
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import { glbId, type LightAnchor } from './lights';
 import { productionIds } from '../assets/productionIds';
+import { rulesOf } from '../sim/missions/levelRules';
 
 const anchors = table as unknown as Record<string, LightAnchor[]>;
 const glbs = new Map((manifest as { id: string; glb?: string }[]).map(asset => [asset.id, asset.glb]));
@@ -46,24 +47,22 @@ export interface PlacedLight {
  * Parked vehicles use the vehicle owner's headlight/brake/beacon state instead. */
 export function placedLights(world: import('../sim/world/DistrictWorld').DistrictWorld): PlacedLight[] {
   const lights: PlacedLight[] = [];
+  const anchorPowerGroups = rulesOf(world.level).world.anchorPowerGroups;
   for (const district of world.districts) {
     const removed = new Set(district.decay.removed),
       lit = new Set(district.decay.lights);
     for (const placement of district.decay.placements) {
       if (removed.has(placement.id) || placement.assetId.startsWith('veh.')) continue;
       for (const authored of anchorsFor(placement.assetId)) {
-        const anchor =
-          placement.id === 'l8-zebra-exterior-flood' || placement.id === 'l8-gorilla-exterior-flood'
-            ? { ...authored, intensity: 4, range: 32 }
-            : placement.id.startsWith('l10-setpiece-sinkhole-rim-light-')
-              ? { ...authored, flicker: 'damaged' as const, powerGroup: 'self' }
-              : district.id === 'D-CURE' &&
-                  placement.position[0] < 747 &&
-                  placement.fieldLight === 'flood' &&
-                  placement.assetId === 'prop.light-tower' &&
-                  authored.type === 'spot'
-                ? { ...authored, color: 'light_window_warm' as const, intensity: 3.2, range: 14 }
-                : authored;
+        const anchor = placement.lightAnchor
+          ? { ...authored, ...placement.lightAnchor }
+          : district.id === 'D-CURE' &&
+              placement.position[0] < 747 &&
+              placement.fieldLight === 'flood' &&
+              placement.assetId === 'prop.light-tower' &&
+              authored.type === 'spot'
+            ? { ...authored, color: 'light_window_warm' as const, intensity: 3.2, range: 14 }
+            : authored;
         lights.push({
           id: placedLightId(district.id, district.origin, placement.id, anchor.name),
           placementId: placement.id,
@@ -78,11 +77,7 @@ export function placedLights(world: import('../sim/world/DistrictWorld').Distric
           ),
           ground: placement.position[1],
           ...(placement.decorLights ? { decor: true } : {}),
-          on: lit.has(
-            world.composition.id === 'L6' && ['metro-main', 'metro-emergency', 'shelter-camp'].includes(anchor.powerGroup)
-              ? anchor.powerGroup
-              : placement.lightGroup,
-          ),
+          on: lit.has(anchorPowerGroups.includes(anchor.powerGroup) ? anchor.powerGroup : placement.lightGroup),
         });
       }
     }

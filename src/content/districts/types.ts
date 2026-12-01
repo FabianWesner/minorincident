@@ -50,6 +50,8 @@ export interface Placement extends PlacementTransform {
   /** Bolted furniture keeps a prop body/seat anchor but cannot be pushed out of its authored position. */
   fixed?: boolean;
   navBlocker?: boolean;
+  /** Tuning applied to every authored light anchor of this placement (a brighter flood, a damaged flicker). */
+  lightAnchor?: Partial<import('../../data/lights').LightAnchor>;
   /** Set dressing: its light anchors render (pools, emissives) but are not sim lamps, so infected sight and the sim cost stay unchanged. */
   decorLights?: boolean;
   /** Render-only decor (src/sim/district/decor.ts, authored by the level packages): drawn, but no collider, pushable body or nav footprint. */

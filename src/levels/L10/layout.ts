@@ -368,6 +368,7 @@ export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
       const lamp = beat(`sinkhole-rim-light-${i}`, 'prop.emergency-light', x, z, [0.4, 1.5, 0.4]);
       lamp.lightGroup = 'l10-sinkhole';
       lamp.decorLights = true;
+      lamp.lightAnchor = { flicker: 'damaged', powerGroup: 'self' };
     }
     // Field triage on the final approach: quarantine tents and a marked transport.
     for (const [i, x] of [3500, 3526, 3546].entries()) {

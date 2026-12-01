@@ -50,6 +50,8 @@ export interface LevelRules {
     readonly safeCompanionCast: 'unarmed' | 'carried' | 'restored' | null;
     /** Thickness (m) of the walls sealing the district's outer boundary. */
     readonly districtWallThicknessM: number;
+    /** Lamps whose authored anchor names one of these power groups follow that group instead of their placement's. */
+    readonly anchorPowerGroups: readonly string[];
   };
   /** Infected perception (Perception). */
   readonly perception: {
@@ -349,6 +351,7 @@ export const defaultLevelRules: LevelRules = {
     npcTable: null,
     safeCompanionCast: null,
     districtWallThicknessM: 0.08,
+    anchorPowerGroups: [],
   },
   perception: {
     closeAwarenessAll: false,
