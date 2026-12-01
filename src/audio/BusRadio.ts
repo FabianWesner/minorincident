@@ -1,5 +1,5 @@
 import { assetUrl } from '../assets/assetUrl';
-import type { RadioTuning } from '../sim/missions/levelPresentation';
+import type { RadioTuning } from '../presentation/levelPresentation';
 
 /**
  * An evacuation-bus radio (PO 2026-10-12: "maybe even music"). Diegetic: a licensed recording that is already part of the score set

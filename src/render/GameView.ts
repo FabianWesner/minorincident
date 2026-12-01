@@ -1,7 +1,7 @@
 import { groundTide } from './GroundTide';
 import type { LevelView, LevelViewHost, LevelViewRegistry, LevelViews } from './levelView';
 import { isLevelId } from '../sim/missions/levelRegistry';
-import { levelPresentations, levelViewConfig, presented, presentedAny, type LevelViewConfig } from '../sim/missions/levelPresentation';
+import { type LevelViewConfig, presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { updateCorn } from './Corn';
 import { solidLargeCorpse } from '../sim/world/SolidRegistry';
 import { CrowdAccessories } from './characters/CrowdAccessories';
@@ -303,7 +303,7 @@ export class GameView implements Lifecycle {
       const enabled = this.postFx.bloomEnabled.value;
       this.postFx.dispose();
       this.retiredPostFx = this.postFx.diagnostics();
-      this.postFx = new PostFx(this.renderer, this.scene, this.camera, tier, this.look, this.config().cellarGrade);
+      this.postFx = new PostFx(this.renderer, this.scene, this.camera, tier, this.look, this.config().lighting.indoorGrade);
       this.postFx.bloomEnabled.value = enabled;
       this.postFx.setDof(this.dofEnabled);
       this.postFx.applyLook();
@@ -341,11 +341,11 @@ export class GameView implements Lifecycle {
       .map(d => `${d.id}:${d.origin.join(',')}`)
       .sort()
       .join('|');
-    const districtKey = districts ? `${districts}|departure:${this.config().departureLighting}` : undefined;
+    const districtKey = districts ? `${districts}|departure:${this.config().lighting.departureLighting}` : undefined;
     this.reset(districtKey);
     this.resourceDistricts = districtKey ?? '';
     this.cellarBounds.set(0, 0, 0, 0);
-    if (this.config().cellarGrade)
+    if (this.config().lighting.indoorGrade)
       for (const district of this.world.districts?.districts ?? []) {
         const bounds = district.layout.placements.find(p => p.assetId === 'int.basement-cellar')?.visualAabb;
         if (bounds)
@@ -359,7 +359,7 @@ export class GameView implements Lifecycle {
     this.cellarBlend = this.inCellar() ? 1 : 0;
     // A live handover keeps its frame budget while assets and batches assemble.
     // A cold menu load has no live scene to update: use the foreground policy.
-    const cooperative = this.config().cooperativeLoad && this.frozenUpdates;
+    const cooperative = this.config().loading.cooperativeLoad && this.frozenUpdates;
     if (cooperative) loadGate.setPaced(true);
     const player = this.world.entities.get(1);
     this.view.framing = this.levelFraming();
@@ -376,7 +376,7 @@ export class GameView implements Lifecycle {
         this.look,
         this.renderer,
         (this.environment ??= new Environment(this.renderer)),
-        this.config().departureLighting,
+        this.config().lighting.departureLighting,
       );
       this.materials = new Materials(this.lighting, this.renderer);
       const ground = new Mesh(
@@ -519,7 +519,7 @@ export class GameView implements Lifecycle {
     // newly streamed corpse page builds a WebGPU material graph on the main
     // thread during the opening fight. Prepare the same plan before the full
     // loading draw, which warms its living and corpse pages together.
-    if (this.config().crowdStreamAtLoad) {
+    if (this.config().loading.crowdStreamAtLoad) {
       this.crowd?.startStreaming();
       await this.crowd?.ready();
     }
@@ -563,13 +563,14 @@ export class GameView implements Lifecycle {
       const corgiFocus = this.camera.getWorldDirection(new Vector3()).multiplyScalar(12).add(this.camera.position);
       prewarmed.vehicleDebris = this.vehicles?.prewarmDebris(corgiFocus);
       if (this.world.destruction) prewarmed.debris = this.interactions?.prewarmDebris(corgiFocus);
-      if (this.world.destruction && this.config().prewarmDestruction) await this.districts?.prewarmDestruction(this.world.destruction);
+      if (this.world.destruction && this.config().loading.prewarmDestruction)
+        await this.districts?.prewarmDestruction(this.world.destruction);
       prewarmed.corgi = this.npcs?.prewarmCorgi(corgiFocus);
       corgiPrewarmed = !!prewarmed.corgi;
       // Issued and racked weapons the courier is not holding yet: their held (courier-fill) materials.
       prewarmed.held = this.actions?.prewarmHeld(this.camera.getWorldDirection(new Vector3()).multiplyScalar(10).add(this.camera.position));
-      prewarmed.medkits = this.config().prewarmMedkits ? await this.interactions?.prewarmMedkits(corgiFocus) : undefined;
-      prewarmed.gates = this.config().prewarmServiceGates ? await this.interactions?.prewarmServiceGates() : undefined;
+      prewarmed.medkits = this.config().loading.prewarmMedkits ? await this.interactions?.prewarmMedkits(corgiFocus) : undefined;
+      prewarmed.gates = this.config().loading.prewarmServiceGates ? await this.interactions?.prewarmServiceGates() : undefined;
     } catch (error) {
       restorePrewarmed();
       throw error;
@@ -595,7 +596,7 @@ export class GameView implements Lifecycle {
       // High can request street LOD1 before deferred preparation starts.
       // Pace those batches from the first playable frame too: the station approach
       // otherwise runs an unsliced static batch just before the five-second gate.
-      if (this.config().pacedLoadHigh && this.quality === 'high') loadGate.setPaced(true);
+      if (this.config().loading.pacedLoadHigh && this.quality === 'high') loadGate.setPaced(true);
       this.startPreparation();
     };
     // Combat scenes can reveal pooled blast materials long after loading (including
@@ -603,7 +604,7 @@ export class GameView implements Lifecycle {
     // E20/E21: the town levels run the same crowd and outbreak look, so they use the same full shader warm-up.
     // Also reveals hidden movement/mission meshes on approach. Compile their
     // graphs behind the loading card, rather than linking cold WebGL programs in play.
-    const fullWarmUp = !!this.vfx || this.config().fullShaderWarmUp || levelViewConfig(this.world.missions?.def.id).missionShaderWarmUp;
+    const fullWarmUp = !!this.vfx || this.config().loading.fullShaderWarmUp || viewConfigOf(this.world).loading.missionShaderWarmUp;
     if (fullWarmUp && this.background) {
       const generation = this.generation;
       this.warming = warm().then(() => {
@@ -663,7 +664,7 @@ export class GameView implements Lifecycle {
           this.look,
           this.renderer,
           (this.environment ??= new Environment(this.renderer)),
-          this.config().departureLighting,
+          this.config().lighting.departureLighting,
         ),
         materials = new Materials(lighting, this.renderer),
         registry = new DistrictAssets(materials, this.renderer),
@@ -686,7 +687,7 @@ export class GameView implements Lifecycle {
     this.lighting.lamps.update();
     // Share D-GROVE (E20), another level plays the same outbreak town style on D-CORRIDOR (E21): the same instancing
     // path, spawn focus and close-view warm-up.
-    const grove = this.config().groveInstancing;
+    const grove = this.config().district.townInstancing;
     const instanceCapacity = grove ? this.renderer.attributeInstanceCapacity() : undefined;
     const t = performance.now();
     this.districts = new DistrictView(
@@ -702,7 +703,7 @@ export class GameView implements Lifecycle {
     this.character = new CharacterView();
     // Objective transitions swap to prepared decay variants without a hitch (M1-22): they load
     // with the level (sharing its prototypes) and are warmed below; their LOD0 streams later.
-    const variants = this.config().decayVariants
+    const variants = this.config().district.decayVariants
       ? [...this.world.preparedDistricts.values()]
           .filter(prepared => prepared !== this.world.districts!)
           .map(
@@ -725,9 +726,9 @@ export class GameView implements Lifecycle {
       this.quality === 'low',
       isLevelId(this.world.districts!.composition.id) || this.world.districts!.composition.scene?.courier ? 'courier' : 'survivor',
       this.qa?.skinnedCourier ?? true,
-      levelViewConfig(this.world.missions?.state?.id).cureCourier,
-      this.config().courierVariantFromSurvivor ? (this.missionHidden ? null : player?.survivor?.variant) : undefined,
-      this.config().headlamp,
+      viewConfigOf(this.world).courier.storyPropModel,
+      this.config().courier.variantFromSurvivor ? (this.missionHidden ? null : player?.survivor?.variant) : undefined,
+      this.config().courier.headlamp,
     );
     // Actor models download and bake while the district loads (they do not depend on it).
     const actors = this.startActors(character);
@@ -754,12 +755,12 @@ export class GameView implements Lifecycle {
       }
       // WebGL warms the spawn's close-view LOD0 before play (ANGLE specializes first draws).
       // The rest of the route and its unused LOD1 tier stream after the mission begins.
-      if (this.config().routeLodPrepare || this.quality === 'low') {
+      if (this.config().loading.routeLodPrepare || this.quality === 'low') {
         // Phone node builds exceed the frame budget even when compiled asynchronously.
         // Keep its smaller LODs resident and warm them while loading, like the route.
         const route = performance.now();
         await Promise.all(
-          [this.districts, ...variants].map(view => view.prepare(this.view.cameraTarget, () => false, this.config().routeLodCap)),
+          [this.districts, ...variants].map(view => view.prepare(this.view.cameraTarget, () => false, this.config().loading.routeLodCap)),
         );
         loadMeasure('view:route-lods', route);
       } else {
@@ -776,8 +777,8 @@ export class GameView implements Lifecycle {
     this.scene.add(this.districts);
     this.lighting.field.setStatic(layoutLights(this.world.districts!));
     this.lighting.practicalEffects.install(this.world.districts!);
-    this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look, this.config().cellarGrade);
-    this.dofEnabled = levelViewConfig(this.world.districts!.composition.id).dof;
+    this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look, this.config().lighting.indoorGrade);
+    this.dofEnabled = viewConfigOf(this.world).lighting.dof;
     this.postFx.setDof(this.dofEnabled);
     this.scene.add(this.character);
     return { actors };
@@ -844,7 +845,7 @@ export class GameView implements Lifecycle {
     });
     this.vfx.set({ ...this.vfxSettings, quality: this.quality });
     this.scene.add(this.vfx);
-    const labTiming = this.config().labAccident;
+    const labTiming = this.config().effects.labAccident;
     if (labTiming) {
       const targets = labAccidentTargets(
         this.scene,
@@ -871,7 +872,7 @@ export class GameView implements Lifecycle {
     // hidden blast pools cold until the first rocket.
     this.updateLights();
     // The worn headlamp (and its emissive lens) first draws at the shelter pickup. Compile it here.
-    if (this.config().headlamp) this.character?.showHeadlamp(true);
+    if (this.config().courier.headlamp) this.character?.showHeadlamp(true);
     // Include hidden infected/LOD/VFX/decay variants, and warm their actual HDR/MSAA pass.
     const focus = this.camera.getWorldDirection(new Vector3()).multiplyScalar(20).add(this.camera.position);
     const unwarm = this.labWindows?.prewarmWindows();
@@ -889,7 +890,7 @@ export class GameView implements Lifecycle {
     };
     // Larger graph needs more independent native links in flight. The
     // opaque card still runs every ordinary, instanced and solo warm-up draw.
-    const lanes = this.config().compileLanes;
+    const lanes = this.config().loading.compileLanes;
     const foregroundLanes = lanes ? (this.renderer.selectedBackend === 'webgpu' ? lanes.webgpu : lanes.webgl) : compileLanes;
     const prepareVariant = () =>
       preRender(
@@ -911,18 +912,20 @@ export class GameView implements Lifecycle {
         this.background ? () => loadGate.wait() : () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0))),
         this.loadProgress,
         this.background,
-        this.config().soloPreRender,
+        this.config().loading.soloPreRender,
         cooperative,
         foregroundLanes,
-        this.config().departurePreRender,
+        this.config().loading.departurePreRender,
       );
     const prepare = async (): Promise<void> => {
       // Moving set pieces reveal the courier during combat. Warm both
       // graphs against every loading light/weather variant, before LOD swaps.
-      if (this.vehicles || this.entityAssets?.hasVehicles || (this.config().revealPrewarm && this.entityAssets)) {
+      if (this.vehicles || this.entityAssets?.hasVehicles || (this.config().loading.revealPrewarm && this.entityAssets)) {
         for (const enabled of [false, true]) {
           const restoreReveal =
-            this.config().revealPrewarm || this.entityAssets?.hasVehicles ? this.entityAssets?.prewarmReveal(focus, enabled) : undefined;
+            this.config().loading.revealPrewarm || this.entityAssets?.hasVehicles
+              ? this.entityAssets?.prewarmReveal(focus, enabled)
+              : undefined;
           const restoreVehicles = this.vehicles?.prewarmReveal(enabled);
           try {
             await prepareVariant();
@@ -961,14 +964,14 @@ export class GameView implements Lifecycle {
       restore?.();
       unwarm?.();
       restorePrewarmed();
-      if (this.config().headlamp) this.character?.showHeadlamp(!!presented(this.world, p => p.metro?.(this.world))?.flashlight);
+      if (this.config().courier.headlamp) this.character?.showHeadlamp(!!presentationOf(this.world).courier?.headlamp?.(this.world));
     }
     if (this.healthBars) await preRender(this.renderer, this.barScene, this.camera, () => this.renderBars());
   }
   private startActors(character: Promise<unknown>): Promise<unknown> {
     // A level draws these same skinned people healthy and infected. Parse each exact
     // model/LOD once; both views get independent rig clones and share its atlas.
-    const registry = this.config().sharedCrowdRegistry
+    const registry = this.config().loading.sharedCrowdRegistry
       ? (this.crowdRegistry ??= new AssetRegistry(() => {}, {
           materials: this.materials!,
           textureSize: this.quality === 'low' ? 512 : 1024,
@@ -1060,7 +1063,7 @@ export class GameView implements Lifecycle {
       const start = performance.now();
       // The decay variants follow: their swap at an objective transition then finds LOD0 batches ready.
       for (const view of [current, ...[...this.preparedDistrictViews.values()].filter(view => view !== current)]) {
-        await view.prepare(this.view.cameraTarget, stale, this.config().streamingLod2Cap ? lodPolicy.lod2From : Infinity);
+        await view.prepare(this.view.cameraTarget, stale, this.config().loading.streamingLod2Cap ? lodPolicy.lod2From : Infinity);
         if (stale()) break;
       }
       if (!stale()) loadMeasure('view:background-preparation', start);
@@ -1211,11 +1214,11 @@ export class GameView implements Lifecycle {
     if (Math.abs(target - this.cellarBlend) < 0.001) this.cellarBlend = target;
   }
   private inCellar(): boolean {
-    return presentedAny(this.world, p => p.cellar?.(this.world));
+    return !!presentationOf(this.world).lighting?.indoor?.(this.world);
   }
   /** The static view switches of the loaded scenario's level. */
   private config(): LevelViewConfig {
-    return levelViewConfig(this.world.scenario);
+    return viewConfigOf(this.world);
   }
   /** Seconds of running play since the level loaded (menus/briefing/pause excluded). */
   private playSeconds = 0;
@@ -1229,7 +1232,7 @@ export class GameView implements Lifecycle {
   /** Required tiers must swap within its two-second walking prefetch horizon.
    * Other levels retain their startup admission; all swaps use the load gate. */
   private async swapSlot(): Promise<void> {
-    while (!this.config().skipPlayWarmup && this.playSeconds < 4 && !this.qa?.testMode)
+    while (!this.config().loading.skipPlayWarmup && this.playSeconds < 4 && !this.qa?.testMode)
       await new Promise(resolve => setTimeout(resolve, 250));
     await loadGate.wait();
   }
@@ -1251,9 +1254,9 @@ export class GameView implements Lifecycle {
       // E20: riding the fire truck as a passenger uses the same 15 % zoom-out as driving.
       // The courier steering the bike gets the same driver widening as a car.
       const steering = playerSteers(this.world.vehicles);
-      this.view.driving = steering || presentedAny(this.world, p => p.ridesAsPassenger?.(this.world));
+      this.view.driving = steering || !!presentationOf(this.world).camera?.ridesAsPassenger?.(this.world);
       this.view.driverWide = steering;
-      const shot = presented(this.world, p => p.cameraPose?.(this.world));
+      const shot = presentationOf(this.world).camera?.shot?.(this.world) ?? undefined;
       if (shot) {
         this.view.cinematic(shot);
         this.departureShot = true;
@@ -1261,7 +1264,7 @@ export class GameView implements Lifecycle {
         this.departureShot = false;
         this.view.follow();
       }
-      const beat = presented(this.world, p => p.storyBeat?.(this.world));
+      const beat = presentationOf(this.world).camera?.storyBeat?.(this.world) ?? undefined;
       if (beat && this.world.storyLock && !this.view.spot) {
         this.storyFocus.set(beat.fx, 0.8, beat.fz);
         this.storyOffset.setFromSphericalCoords(13, this.view.polar, this.view.azimuth);
@@ -1307,7 +1310,7 @@ export class GameView implements Lifecycle {
   private levelFraming(): ((x: number, z: number) => { scale: number; fovDeg: number }) | null {
     const qa = this.qa?.l10Camera;
     const wide = qa && qa.every(Number.isFinite) ? { scale: qa[0], fovDeg: qa[1] } : undefined;
-    return presented(this.world, p => p.cameraFraming?.(this.world, wide)) ?? null;
+    return presentationOf(this.world).camera?.framing?.(this.world, wide) ?? null;
   }
   /** Photo spots are only registered by the current scenario. */
   preset(name: string): void {
@@ -1639,7 +1642,7 @@ export class GameView implements Lifecycle {
       const pose = mission!.def.cinematics[cinematic.id],
         player = this.world.entities.get(1);
       // Keep the authored closing angle while framing the courier where she stopped (escaped residents are hidden).
-      if (presentedAny(this.world, p => p.cinematicFollowsCourier?.(this.world, cinematic.id)) && player) {
+      if (!!presentationOf(this.world).camera?.cinematicFollowsCourier?.(this.world, cinematic.id) && player) {
         const p = player.transform,
           target: [number, number, number] = [p.x, p.y + 0.3, p.z];
         this.view.cinematic({ position: pose.position.map((v, i) => v + target[i] - pose.target[i]) as [number, number, number], target });
@@ -1651,7 +1654,9 @@ export class GameView implements Lifecycle {
     if (mission?.state.timeOfDay && this.lighting?.preset !== mission.state.timeOfDay) this.lighting?.set(mission.state.timeOfDay);
     // E23: the sunset fades with the story (the sim owns the target; the picture eases toward it).
     const target =
-      this.lighting && timeOfDayPresets[this.lighting.preset].storyGloom ? (presented(this.world, p => p.gloom?.(this.world)) ?? 1) : 1;
+      this.lighting && timeOfDayPresets[this.lighting.preset].storyGloom
+        ? (presentationOf(this.world).lighting?.gloom?.(this.world) ?? 1)
+        : 1;
     this.gloomShown += (target - this.gloomShown) * (Math.abs(target - this.gloomShown) < 0.002 ? 1 : 0.04);
     this.lighting?.setGloom(this.gloomShown);
   }
@@ -2036,10 +2041,11 @@ export class GameView implements Lifecycle {
   }
   /** E25 light field: layout pools plus per-frame vehicle lamps and the survivor aura, one pass before the scene. */
   private updateLights(): void {
-    const metro = presented(this.world, p => p.metro?.(this.world));
+    const headlamp = presentationOf(this.world).courier?.headlamp?.(this.world);
+    const exitGateClosed = presentationOf(this.world).district?.exitGateClosed?.(this.world);
     // A level closes Northgate after the escort exits. A later level reuses the same authored
     // exit as its starting doorway, so its gate must remain swung clear.
-    if (metro) this.districts?.northgate(metro.gateClosed);
+    if (exitGateClosed !== undefined) this.districts?.northgate(exitGateClosed);
     else if (this.world.districts?.composition.tier === 6) this.districts?.northgate(false);
     const lighting = this.lighting;
     if (!lighting) return;
@@ -2055,12 +2061,12 @@ export class GameView implements Lifecycle {
     // The rifle carries a torch whose
     // beam leaves the drawn lens along the barrel, under the existing gate.
     const rifleTorch =
-      presentedAny(this.world, p => p.rifleTorch?.(this.world)) &&
+      !!presentationOf(this.world).courier?.weaponTorch?.(this.world) &&
       !this.world.mountedGun?.mounted &&
       loadout?.current(loadout.state.selectedSide).id === 'weapon.assault-rifle';
     this.actions?.showRifleTorch(rifleTorch);
-    this.character?.showHeadlamp(!!metro?.flashlight, !!metro);
-    lighting.headlampOn.value = metro?.flashlight || rifleTorch ? 1 : 0;
+    this.character?.showHeadlamp(!!headlamp, headlamp !== undefined);
+    lighting.headlampOn.value = headlamp || rifleTorch ? 1 : 0;
     // The beam follows the drawn head (WASD + mouse aim turns the body to the cursor while it moves elsewhere).
     // The torch follows the drawn gun instead: its lens and barrel heading come from the held rifle's posed transform.
     const headlampYaw = (this.character?.visible ? this.character.headYaw() : null) ?? this.world.entities.get(1)?.transform.yaw ?? 0;
@@ -2073,7 +2079,7 @@ export class GameView implements Lifecycle {
     if (field.active) {
       const aura = timeOfDayPresets[lighting.preset].aura ?? 0;
       if (hero && aura > 0) field.push(auraLight(hero.x, hero.z, aura));
-      if (hero && (metro?.flashlight || torch)) {
+      if (hero && (headlamp || torch)) {
         // Same colour/intensity/range/angle as the worn headlamp's beam; only the origin (the lens) and the
         // heading (the barrel) change. The -0.3 slope keeps the pool on the ground ahead in every gun pose.
         if (torch)
@@ -2103,8 +2109,7 @@ export class GameView implements Lifecycle {
         flashlight.id = 'headlamp';
         field.push(flashlight);
       }
-      for (const p of levelPresentations(this.world))
-        for (const light of p.lights?.(this.world, lighting.preset) ?? []) field.push(footprint(light));
+      for (const light of presentationOf(this.world).lighting?.lights?.(this.world, lighting.preset) ?? []) field.push(footprint(light));
       this.vehicles?.pushLights(
         field,
         aura,
@@ -2126,14 +2131,14 @@ export class GameView implements Lifecycle {
     this.districts?.accents?.update(this.world.tick / 60);
     // Northgate begins on a raised road: sea-level attenuation left the truck
     // body dark even beside its lantern. Other presets retain their baseline.
-    field.groundHeight.value = this.config().groundFocus
+    field.groundHeight.value = this.config().lighting.groundFocus
       ? (this.world.districts?.groundHeight(this.view.focus.x, this.view.focus.z) ?? 0)
       : 0;
     field.update(this.view.focus.x, this.view.focus.z, this.world.tick / 60);
     field.render(this.renderer);
   }
   async prepareCharacterVariant(): Promise<void> {
-    if (this.config().courierVariantFromSurvivor && this.missionHidden) return;
+    if (this.config().courier.variantFromSurvivor && this.missionHidden) return;
     const variant = this.world.entities.get(1)?.survivor?.variant;
     if (variant && this.character && (await this.character.readyVariant(variant))) await this.warmHidden(this.character);
   }

@@ -25,7 +25,7 @@ import { LevelSevenBot } from '../../src/debug/bot/LevelSevenBot';
 import { runL1, Walker } from './l1Bots';
 import { runTen, type CureRegionTiming } from './l10';
 import { propVariant } from './propVariants';
-import { markerAnchor } from '../../src/sim/missions/markerAnchor';
+import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';

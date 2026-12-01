@@ -1,4 +1,4 @@
-import { levelViewConfig, presentedAny } from '../../sim/missions/levelPresentation';
+import { presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
 import { SpatialHash } from '../../sim/spatial/SpatialHash';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -365,7 +365,7 @@ export class CorpseLayout {
       this.deferred.delete(e.id);
       return { ...e.transform, y: e.transform.y - 0.7 };
     }
-    const epilogue = presentedAny(this.world, p => p.cureSpreading?.(this.world));
+    const epilogue = !!presentationOf(this.world).effects?.tideSpreading?.(this.world);
     if (epilogue !== this.epilogue) {
       this.epilogue = epilogue;
       this.search = undefined;
@@ -669,7 +669,7 @@ export class CorpseLayout {
     // A level prefers a genuinely ground-level footprint before accepting a pile.
     // A 45 cm root lift still added enough body height to produce visibly
     // tall stacks in the plaza; keep searching outward for free ground.
-    const flat = levelViewConfig(this.world.scenario).flatCorpsePiles;
+    const flat = viewConfigOf(this.world).actors.flatCorpsePiles;
     const mound = feet + (flat ? 0.05 : 0.45);
     // Reuse the same bounded candidate count, but let the war spread bodies
     // across more reachable floor before accepting another vertical layer.

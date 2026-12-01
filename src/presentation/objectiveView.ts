@@ -4,12 +4,12 @@
  * deadline). Hud, MissionUI and ObjectiveMarker read this instead of deriving it themselves; the level's own choices come
  * from its LevelPresentation (mission-bound members) and view config.
  */
-import type { Mission } from './Mission';
-import type { ObjectiveDef } from './types';
-import { levelViewConfig, missionPresentation, type MarkerPoint } from './levelPresentation';
+import type { Mission } from '../sim/missions/Mission';
+import type { ObjectiveDef } from '../sim/missions/types';
+import { type MarkerPoint, presentationOf, viewConfigOf } from './levelPresentation';
 import { markerAnchor } from './markerAnchor';
 import { objectiveResting, objectiveText } from './objectiveText';
-import { dHypot } from '../../core/deterministicMath';
+import { dHypot } from '../core/deterministicMath';
 
 export interface ObjectiveView {
   /** The active (non-optional first) step. */
@@ -37,14 +37,14 @@ export interface ObjectiveView {
 /** The objective state for the trackers and the marker; `player` is the courier's position (distance origin). */
 export function objectiveView(mission: Mission | null | undefined, player: { x: number; z: number } | undefined): ObjectiveView {
   const active = mission?.def.steps.find(step => mission.state.steps[step.id].status === 'active');
-  const config = levelViewConfig(mission?.def.id),
-    presentation = missionPresentation(mission);
+  const config = viewConfigOf(mission?.world),
+    presentation = presentationOf(mission?.world).objective;
   const done =
-    !active && mission && config.showsLastCompletedStep
+    !active && mission && config.hud.showsLastCompletedStep
       ? [...mission.def.steps].reverse().find(step => mission.state.steps[step.id].status === 'completed')
       : undefined;
   const anchor = markerAnchor(mission);
-  const ring = (mission && presentation?.ringAnchor?.(mission)) ?? { anchor, reached: false };
+  const ring = (mission && presentation?.ring?.(mission)) ?? { anchor, reached: false };
   const override = mission && active ? presentation?.distanceAnchor?.(mission, active) : undefined;
   const distanceAnchor = override !== undefined ? override : anchor;
   const distance =
@@ -66,6 +66,6 @@ export function objectiveView(mission: Mission | null | undefined, player: { x: 
       return !!(mission && presentation?.regroupTarget?.(mission));
     },
     deadlineSeconds: mission?.state.deadlineTicks === null || !mission ? null : Math.ceil(mission.state.deadlineTicks / 60),
-    deadlineInTracker: config.trackerDeadline,
+    deadlineInTracker: config.hud.trackerDeadline,
   };
 }

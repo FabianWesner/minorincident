@@ -2,7 +2,7 @@
  * Level 10 presentation: the wider road framing, the cure canister and its dispersal, the district set pieces
  * (billboard, hospital), the road dust, the quarantine gantry / zoo tunnel kept whole and the rifle torch.
  */
-import { checkpointName, type LevelPresentation } from '../../sim/missions/levelPresentation';
+import { checkpointName, type LevelPresentation } from '../../presentation/levelPresentation';
 import { l10Framing, l10RoadFraming } from './cameraFraming';
 import { cureFinaleText } from './LevelTenFinale';
 import { cureWeaponPickups, cureEncounters, cureEncounterSlots } from './encounters';
@@ -31,43 +31,55 @@ const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
 };
 
 export const levelTenPresentation: LevelPresentation = {
-  view: {
-    /** Player-facing labels of the retry checkpoints (after "Retry from"). */
-    checkpointNames: {
-      start: 'the crash site',
-      'cure-crash': 'the crash site',
-      'cure-residential': 'the residential district',
-      'cure-industrial': 'the industrial district',
-      'cure-military': 'the military zone',
-      'cure-research-entry': 'the research campus',
-      'cure-research': 'the research lab',
-      'cure-corridor': 'the ruined corridor',
-      'cure-complex': 'the dispersal complex',
-      'l10-quarantine-gate': 'Quarantine Gate',
-      'l10-convoy-7': 'Convoy 7',
-      'l10-field-hospital': 'Field Hospital',
-      'cure-disperse-ready': 'the dispersal console',
+  config: {
+    loading: {
+      openingPickup: 'weapon.machete',
+      fullShaderWarmUp: true,
+      crowdStreamAtLoad: true,
+      prewarmDestruction: true,
+      prewarmMedkits: true,
+      skipPlayWarmup: true,
+      compileLanes: { webgpu: 24, webgl: 12 },
     },
-    cornField: true,
-    openingPickup: 'weapon.machete',
-    consoleSteps: true,
-    minimapDiscoveries: true,
-    fullShaderWarmUp: true,
-    crowdStreamAtLoad: true,
-    prewarmDestruction: true,
-    prewarmMedkits: true,
-    skipPlayWarmup: true,
-    revealRadiusM: 18,
-    compileLanes: { webgpu: 24, webgl: 12 },
-    cureCourier: true,
-    // Cool, low fog sources on the farm road until the cure is released.
-    groundFog: [
-      [600, -18],
-      [702, 48],
-      [875, -28],
-      [1032, 42],
-      [1164, -40],
-    ],
+    district: {
+      cornField: true,
+    },
+    camera: {
+      revealRadiusM: 18,
+    },
+    courier: {
+      storyPropModel: true,
+    },
+    hud: {
+      /** Player-facing labels of the retry checkpoints (after "Retry from"). */
+      checkpointNames: {
+        start: 'the crash site',
+        'cure-crash': 'the crash site',
+        'cure-residential': 'the residential district',
+        'cure-industrial': 'the industrial district',
+        'cure-military': 'the military zone',
+        'cure-research-entry': 'the research campus',
+        'cure-research': 'the research lab',
+        'cure-corridor': 'the ruined corridor',
+        'cure-complex': 'the dispersal complex',
+        'l10-quarantine-gate': 'Quarantine Gate',
+        'l10-convoy-7': 'Convoy 7',
+        'l10-field-hospital': 'Field Hospital',
+        'cure-disperse-ready': 'the dispersal console',
+      },
+      consoleSteps: true,
+      minimapDiscoveries: true,
+    },
+    effects: {
+      // Cool, low fog sources on the farm road until the cure is released.
+      groundFog: [
+        [600, -18],
+        [702, 48],
+        [875, -28],
+        [1032, 42],
+        [1164, -40],
+      ],
+    },
     crowd: {
       castOnly: true,
       regularInfectedCast: true,
@@ -94,129 +106,145 @@ export const levelTenPresentation: LevelPresentation = {
       pursuitScore: true,
       pursuitHeartbeat: 'l10.heartbeat',
       scareCues: ['l10.scare.0', 'l10.scare.1', 'l10.scare.2', 'l10.scare.3', 'l10.scare.4'],
-      cureHymn: true,
+      tideHymn: true,
       // The dispersal road; the underpass itself stays quiet.
       sirenRoad: { fromX: 2960, toX: 3565, quiet: [3340, 3425], everyTicks: 2700 },
     },
   },
-  musicSanctuary: world => insideCureHangar(world.entities.get(1)!.transform),
-  drawsAsCrates: (world, id) => !!l10EncountersOf(world)?.state.convoyCrates?.includes(id),
-  cureReached: (world, at) => {
-    const front = world.missions?.state.cureFront;
-    return !!front && cureReached(front, at);
+  camera: {
+    // Wider road camera; QA builds pass `l10cam=<scale>,<fovDeg>` to compare framings.
+    framing: (world, override) => {
+      if (world.scenario !== 'L10') return null;
+      const wide = override
+        ? { scale: override.scale ?? l10RoadFraming.scale, fovDeg: override.fovDeg ?? l10RoadFraming.fovDeg }
+        : l10RoadFraming;
+      return (x, z) => {
+        const state = world.missions?.state;
+        return l10Framing(x, z, !!state && (!!state.states['cure-installed'] || !!state.epilogue), wide);
+      };
+    },
+    occlusion: (world, at) =>
+      world.scenario === 'L10'
+        ? { wholeBuildings: true, keepWhole: at.x >= 2990 && at.x <= 3025 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth' }
+        : undefined,
+    // She sits on the platform steps facing the sunrise (east).
+    closingSeat: world => {
+      const seat = l10Closing.seat(world);
+      return seat && { x: seat.x, z: seat.z, y: l10Closing.seatY, yaw: l10Closing.seatYaw };
+    },
+    closingPose: (world, e) => l10ClosingPose(world, e),
   },
-  epiloguePull: world => epiloguePull(world.missions?.state.counters['epilogue-ticks'] ?? 0),
-  // Voss keeps the handoff props from masking her when the courier stands beside the canister.
-  speakerClearOf: (world, id) =>
-    world.scenario === 'L10' && world.missions?.state.actors['hangar-voss'] === id ? [cureHangar.canister, cureHangar.terminal] : undefined,
-  // The researcher and guards occasionally take a short, clear step to a nearby work spot and back.
-  workSpotActor: (world, id) => {
-    const actors = world.missions?.state.actors;
-    return (
-      world.scenario === 'L10' &&
-      !!actors &&
-      [actors['hangar-researcher'], actors['hangar-guard-west'], actors['hangar-guard-east']].includes(id)
-    );
-  },
-  // Wider road camera; QA builds pass `l10cam=<scale>,<fovDeg>` to compare framings.
-  cameraFraming: (world, override) => {
-    if (world.scenario !== 'L10') return null;
-    const wide = override
-      ? { scale: override.scale ?? l10RoadFraming.scale, fovDeg: override.fovDeg ?? l10RoadFraming.fovDeg }
-      : l10RoadFraming;
-    return (x, z) => {
+  courier: {
+    carriesStoryProp: world => {
       const state = world.missions?.state;
-      return l10Framing(x, z, !!state && (!!state.states['cure-installed'] || !!state.epilogue), wide);
-    };
+      return (
+        state?.id === 'L10' && state.items.includes('cure-canister') && !!state.states['cure-carried'] && !state.states['cure-installed']
+      );
+    },
+    // The rifle carries a torch until the cure is released.
+    weaponTorch: world => world.scenario === 'L10' && !world.missions?.state.states['cure-released'],
   },
-  carriesStoryProp: world => {
-    const state = world.missions?.state;
-    return (
-      state?.id === 'L10' && state.items.includes('cure-canister') && !!state.states['cure-carried'] && !state.states['cure-installed']
-    );
+  story: {
+    // Voss keeps the handoff props from masking her when the courier stands beside the canister.
+    clearOf: (world, id) =>
+      world.scenario === 'L10' && world.missions?.state.actors['hangar-voss'] === id
+        ? [cureHangar.canister, cureHangar.terminal]
+        : undefined,
+    // The researcher and guards occasionally take a short, clear step to a nearby work spot and back.
+    workSpot: (world, id) => {
+      const actors = world.missions?.state.actors;
+      return (
+        world.scenario === 'L10' &&
+        !!actors &&
+        [actors['hangar-researcher'], actors['hangar-guard-west'], actors['hangar-guard-east']].includes(id)
+      );
+    },
+    speaking: (world, id) => {
+      const subtitle = world.missions?.state.subtitle;
+      if (world.scenario !== 'L10' || !subtitle) return false;
+      const speaker = subtitle.until > world.tick ? inPersonSpeaker[subtitle.id] : undefined;
+      if (!speaker) return false;
+      return world.missions!.state.actors[`hangar-${speaker}`] === id;
+    },
+    castMember: (world, id) => {
+      if (world.scenario !== 'L10') return false;
+      const actors = world.missions?.state.actors;
+      return !!actors && ['voss', 'ruiz', 'researcher', 'sam', 'guard-west', 'guard-east'].some(key => actors[`hangar-${key}`] === id);
+    },
+    // Keep the hangar speakers in the exchange across adjacent lines.
+    joiningConversation: (world, id) => {
+      const state = world.missions?.state;
+      if (world.scenario !== 'L10' || !state) return false;
+      const player = world.entities.get(1)?.transform;
+      if (
+        state.actors['hangar-voss'] === id &&
+        state.steps['research-hangar']?.status === 'active' &&
+        player &&
+        dHypot(player.x - cureHangar.entrance.x, player.z - cureHangar.entrance.z) < 18
+      )
+        return true;
+      if (state.steps.research?.status !== 'active') return false;
+      const line = state.counters['hangar-line'];
+      return (
+        (state.actors['hangar-voss'] === id && line >= 0 && line <= 8) ||
+        (state.actors['hangar-ruiz'] === id && line >= 4 && line <= 5) ||
+        (state.actors['hangar-sam'] === id && line >= 6 && line <= 9)
+      );
+    },
+    // Voss points east to the dispersal complex while she names it.
+    pointing: world => {
+      const lineTick = world.missions?.state.counters['hangar-line-ticks'] ?? 0;
+      return world.missions?.state.subtitle?.id === 'L10.voss-delivery' && lineTick >= 300 && lineTick < 480
+        ? Math.min(1, (lineTick - 300) / 30, (480 - lineTick) / 30)
+        : undefined;
+    },
   },
-  occlusion: (world, at) =>
-    world.scenario === 'L10'
-      ? { wholeBuildings: true, keepWhole: at.x >= 2990 && at.x <= 3025 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth' }
-      : undefined,
-  // The rifle carries a torch until the cure is released.
-  rifleTorch: world => world.scenario === 'L10' && !world.missions?.state.states['cure-released'],
-  markerAnchor: mission => {
-    if (mission.def.id !== 'L10') return undefined;
-    if (mission.state.steps.mega?.status === 'active') return mission.def.anchors['cure-console'] ?? null;
-    const marker = mission.state.marker;
-    if (!marker) return undefined;
-    const farm = mission.state.steps.farmstead?.status === 'active',
-      courierX = mission.world?.entities.get(1)?.transform.x;
-    const restricted = mission.state.steps['restricted-zone']?.status === 'active';
-    // A find she has already walked past (the route runs east) no longer pulls the ring back behind her; guidance
-    // moves on to the next find ahead, then to the step's own destination.
-    const next = (farm ? cureWeaponPickups.slice(0, 4) : restricted ? cureWeaponPickups.slice(4) : []).find(
-      p =>
-        !mission.state.states[`found-${p.id}`] &&
-        !(courierX !== undefined && (mission.def.anchors[p.anchor]?.x ?? Infinity) < courierX - 15),
-    );
-    if (next && mission.def.anchors[next.anchor]) return mission.def.anchors[next.anchor];
-    // The Mega is a combat target, not a destination: the ring stays at the dispersal console.
-    if (marker === 'cure-mega') return mission.def.anchors['cure-console'] ?? null;
-    return undefined;
+  objective: {
+    marker: mission => {
+      if (mission.def.id !== 'L10') return undefined;
+      if (mission.state.steps.mega?.status === 'active') return mission.def.anchors['cure-console'] ?? null;
+      const marker = mission.state.marker;
+      if (!marker) return undefined;
+      const farm = mission.state.steps.farmstead?.status === 'active',
+        courierX = mission.world?.entities.get(1)?.transform.x;
+      const restricted = mission.state.steps['restricted-zone']?.status === 'active';
+      // A find she has already walked past (the route runs east) no longer pulls the ring back behind her; guidance
+      // moves on to the next find ahead, then to the step's own destination.
+      const next = (farm ? cureWeaponPickups.slice(0, 4) : restricted ? cureWeaponPickups.slice(4) : []).find(
+        p =>
+          !mission.state.states[`found-${p.id}`] &&
+          !(courierX !== undefined && (mission.def.anchors[p.anchor]?.x ?? Infinity) < courierX - 15),
+      );
+      if (next && mission.def.anchors[next.anchor]) return mission.def.anchors[next.anchor];
+      // The Mega is a combat target, not a destination: the ring stays at the dispersal console.
+      if (marker === 'cure-mega') return mission.def.anchors['cure-console'] ?? null;
+      return undefined;
+    },
+    text: mission => cureFinaleText(mission) ?? undefined,
+    checkpointToast: (world, id) => (world.scenario === 'L10' ? `Checkpoint — ${checkpointName(world.level, id)}` : undefined),
+    skipCredits: world => l10Of(world.missions)?.epilogue.skip(),
   },
-  objectiveText: mission => cureFinaleText(mission) ?? undefined,
-  // The Mega's own bar once it can be hurt (cure installed).
-  bossBar: world =>
-    world.scenario === 'L10' && world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released']
-      ? world.megaPursuit?.entity()
-      : null,
-  survivorPanel: world => (world.missions?.def.id === 'L10' ? { kind: 'none' } : undefined),
-  roadblockGates: world => Object.values(l10EncountersOf(world)?.state.roadblockGates ?? {}),
-  checkpointToast: (world, id) => (world.scenario === 'L10' ? `Checkpoint — ${checkpointName('L10', id)}` : undefined),
-  speakingNpc: (world, id) => {
-    const subtitle = world.missions?.state.subtitle;
-    if (world.scenario !== 'L10' || !subtitle) return false;
-    const speaker = subtitle.until > world.tick ? inPersonSpeaker[subtitle.id] : undefined;
-    if (!speaker) return false;
-    return world.missions!.state.actors[`hangar-${speaker}`] === id;
+  hud: {
+    drawsAsCrates: (world, id) => !!l10EncountersOf(world)?.state.convoyCrates?.includes(id),
+    // The Mega's own bar once it can be hurt (cure installed).
+    bossBar: world =>
+      world.scenario === 'L10' && world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released']
+        ? world.megaPursuit?.entity()
+        : null,
+    survivorPanel: world => (world.missions?.def.id === 'L10' ? { kind: 'none' } : undefined),
+    roadblockGates: world => Object.values(l10EncountersOf(world)?.state.roadblockGates ?? {}),
+    pursuitBoss: world => (world.scenario === 'L10' ? world.megaPursuit?.entity() : null),
+    bossBarsLocked: world => world.scenario === 'L10' && !world.missions?.state.states['cure-installed'],
   },
-  castMember: (world, id) => {
-    if (world.scenario !== 'L10') return false;
-    const actors = world.missions?.state.actors;
-    return !!actors && ['voss', 'ruiz', 'researcher', 'sam', 'guard-west', 'guard-east'].some(key => actors[`hangar-${key}`] === id);
+  effects: {
+    tideReached: (world, at) => {
+      const front = world.missions?.state.cureFront;
+      return !!front && cureReached(front, at);
+    },
+    pullOut: world => epiloguePull(world.missions?.state.counters['epilogue-ticks'] ?? 0),
+    tideSpreading: world => world.missions?.def.id === 'L10' && !!world.missions.state.cureFront,
   },
-  // Keep the hangar speakers in the exchange across adjacent lines.
-  joiningConversation: (world, id) => {
-    const state = world.missions?.state;
-    if (world.scenario !== 'L10' || !state) return false;
-    const player = world.entities.get(1)?.transform;
-    if (
-      state.actors['hangar-voss'] === id &&
-      state.steps['research-hangar']?.status === 'active' &&
-      player &&
-      dHypot(player.x - cureHangar.entrance.x, player.z - cureHangar.entrance.z) < 18
-    )
-      return true;
-    if (state.steps.research?.status !== 'active') return false;
-    const line = state.counters['hangar-line'];
-    return (
-      (state.actors['hangar-voss'] === id && line >= 0 && line <= 8) ||
-      (state.actors['hangar-ruiz'] === id && line >= 4 && line <= 5) ||
-      (state.actors['hangar-sam'] === id && line >= 6 && line <= 9)
-    );
+  audio: {
+    sanctuary: world => insideCureHangar(world.entities.get(1)!.transform),
   },
-  pursuitBoss: world => (world.scenario === 'L10' ? world.megaPursuit?.entity() : null),
-  bossBarsLocked: world => world.scenario === 'L10' && !world.missions?.state.states['cure-installed'],
-  // She sits on the platform steps facing the sunrise (east).
-  closingSeat: world => {
-    const seat = l10Closing.seat(world);
-    return seat && { x: seat.x, z: seat.z, y: l10Closing.seatY, yaw: l10Closing.seatYaw };
-  },
-  closingPose: (world, e) => l10ClosingPose(world, e),
-  // Voss points east to the dispersal complex while she names it.
-  speakerPointing: world => {
-    const lineTick = world.missions?.state.counters['hangar-line-ticks'] ?? 0;
-    return world.missions?.state.subtitle?.id === 'L10.voss-delivery' && lineTick >= 300 && lineTick < 480
-      ? Math.min(1, (lineTick - 300) / 30, (480 - lineTick) / 30)
-      : undefined;
-  },
-  cureSpreading: world => world.missions?.def.id === 'L10' && !!world.missions.state.cureFront,
-  skipCredits: world => l10Of(world.missions)?.epilogue.skip(),
 };

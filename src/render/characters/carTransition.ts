@@ -1,4 +1,4 @@
-import { levelViewConfig } from '../../sim/missions/levelPresentation';
+import { viewConfigOf } from '../../presentation/levelPresentation';
 import { vehicleBoardingTicks } from '../../data/vehicles';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { SurvivorState } from '../../data/survivor';
@@ -20,7 +20,7 @@ export function carTransitionPose(world: SimWorld, alpha: number) {
   const elapsed = Math.max(0, world.tick + alpha - 1 - transition.tick);
   const car = world.vehicles!.cars.get(transition.carId),
     player = world.entities.get(1);
-  const l2Walk = levelViewConfig(world.missions?.state.id).walkToStoryVehicle && transition.kind === 'enter';
+  const l2Walk = viewConfigOf(world).actors.walkToStoryVehicle && transition.kind === 'enter';
   if (!car || !player?.survivor || player.health.current <= 0 || elapsed >= carTransitionTicks + (l2Walk ? 60 : 0)) return null;
   const def = car.physics.def,
     entering = transition.kind === 'enter';

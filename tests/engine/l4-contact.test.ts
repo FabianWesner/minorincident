@@ -32,7 +32,7 @@ import { pickBodies } from '../../src/render/characters/PickBodies';
 import { viewProbes } from '../../src/render/viewProbes';
 import { updateAlly } from '../../src/sim/outbreak/Allies';
 import { respawnAtCheckpoint } from '../../src/sim/missions/Respawn';
-import { markerAnchor } from '../../src/sim/missions/markerAnchor';
+import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { loadL4, runL4 } from '../../tools/sim-runner/l4Bots';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import type { SimWorld } from '../../src/sim/world/SimWorld';

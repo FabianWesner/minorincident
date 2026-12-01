@@ -3,7 +3,7 @@
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio } from '../../../audio/levelAudio';
-import { presented } from '../../../sim/missions/levelPresentation';
+import { presentationOf } from '../../../presentation/levelPresentation';
 
 /** The cue each of the level's story events plays. */
 const eventCues = {
@@ -33,7 +33,7 @@ export const levelFourAudio: LevelAudio = {
     for (let shot = 0; shot < 3; shot++)
       host.play('action.weapon.army-mg', { time: t + shot * 0.12, gain: 0.32, lowpass: 750, dry: true, priority: 110 });
     const world = host.world,
-      barred = presented(world, p => p.cellarBarredAt?.(world)) ?? event.tick;
+      barred = presentationOf(world).audio?.siegeSince?.(world) ?? event.tick;
     if (Math.floor((event.tick - barred) / 75) % 3 === 0)
       host.play('explosion.boom', { gain: 0.22, lowpass: 500, dry: true, priority: 110 });
     return true;

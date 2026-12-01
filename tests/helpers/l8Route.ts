@@ -1,8 +1,8 @@
 import { expect } from 'vitest';
 import { inRect, l8Route, l8GateClosed, l8ConnectorGates } from '../../src/levels/L8/data/bosses';
 import { loadLevel } from '../qa/invariants/world';
-import { markerAnchor } from '../../src/sim/missions/markerAnchor';
-import { objectiveText } from '../../src/sim/missions/objectiveText';
+import { markerAnchor } from '../../src/presentation/markerAnchor';
+import { objectiveText } from '../../src/presentation/objectiveText';
 import { l8Of } from '../../src/levels/L8/access';
 
 /** The courier enters each cage alone; the corgi and survivor group wait outside until it clears. */

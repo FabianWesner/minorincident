@@ -5,7 +5,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { BicycleView } from '../BicycleView';
 import type { Vfx } from '../vfx/Vfx';
-import { presented, presentedAny } from '../../sim/missions/levelPresentation';
+import { presentationOf } from '../../presentation/levelPresentation';
 import type { CharacterView } from './CharacterView';
 import type { carTransitionPose } from './carTransition';
 
@@ -110,7 +110,7 @@ export class CourierPresenter {
     const closingPose = closing
       ? { ...survivor, scriptedClip: 'npc-sit' as const, animation: 'idle' as const, velocity: { x: 0, z: 0 } }
       : undefined;
-    const seat = closing ? presented(this.world, p => p.closingSeat?.(this.world)) : undefined;
+    const seat = closing ? presentationOf(this.world).camera?.closingSeat?.(this.world) : undefined;
     // She sits on the level's closing seat (the platform steps facing the sunrise).
     // Snap the heading (sim convention, yaw 0 = +x) before the pose update, then pin the seat after it: the update's
     // contact/transition blending would otherwise keep her at her last walked position.
@@ -128,7 +128,7 @@ export class CourierPresenter {
       !!input.strafe && !carPose && riding === undefined,
     );
     if (seat) character.position.set(seat.x, seat.y, seat.z);
-    character.showCure(presentedAny(this.world, p => p.carriesStoryProp?.(this.world)));
+    character.showCure(!!presentationOf(this.world).courier?.carriesStoryProp?.(this.world));
     if (character.skinActive) character.glanceAt(this.threat(current));
     // Riding: the pelvis sits on the saddle, measured from the bike's `seat` node every frame (any heading, lean or turn).
     if (character.skinActive) character.applyRideContacts(riding !== undefined ? bicycle?.riderContacts() : undefined);

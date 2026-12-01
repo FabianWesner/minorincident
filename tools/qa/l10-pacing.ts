@@ -9,7 +9,7 @@ import { followTenFrustum } from '../sim-runner/l10';
 import { execFileSync } from 'node:child_process';
 import { cornBlocksSight } from '../../src/levels/L10/farm';
 import { createHash } from 'node:crypto';
-import { markerAnchor } from '../../src/sim/missions/markerAnchor';
+import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { AcceptanceObserver } from './accept/observer';
 import { ThreatObserver } from './threat/observer';
 import { cureEscapeGaps, insideCureHangar } from '../../src/levels/L10/data/story';

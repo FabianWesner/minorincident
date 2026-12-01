@@ -1,4 +1,4 @@
-import { levelViewConfig } from '../../sim/missions/levelPresentation';
+import { viewConfigOf } from '../../presentation/levelPresentation';
 import { groundDepth, groundLayers } from '../GroundLayers';
 import { texture as sampleTexture } from 'three/tsl';
 import { worldTiers } from '../../content/districts/types';
@@ -200,8 +200,8 @@ export async function buildDistrict(
       deps.view.add(parts.decals);
     }
   }
-  const config = levelViewConfig(deps.world.composition.id);
-  if (config.concreteBoundaries) {
+  const config = viewConfigOf(deps.world);
+  if (config.district.concreteBoundaries) {
     parts.maxBarTerrainHeight = Math.max(
       0,
       ...deps.world.districts.flatMap(d => [
@@ -295,7 +295,7 @@ export async function buildDistrict(
       depth = fence.max[2] - fence.min[2];
     const height = fence.max[1] - fence.min[1],
       base = fence.min[1];
-    if (levelViewConfig(deps.world.composition.id).concreteBoundaries) {
+    if (viewConfigOf(deps.world).district.concreteBoundaries) {
       // Military concrete barricades close the ruined city; the Northgate
       // terrace gets the same visible obstruction as its physics boundary.
       rail('sidewalk', [width, height, depth], [x, base + height / 2, z]);
@@ -372,9 +372,9 @@ export async function buildDistrict(
       initialLods.set(p.assetId, lods);
       // These tiers are required by prepare() before revealing phone play.
       // Start their decode beside the layout GLB, rather than after it finishes.
-      if (deps.low() && worldAssets[p.assetId]?.category !== 'prop' && distance <= levelViewConfig(deps.world.composition.id).routeLodCap)
+      if (deps.low() && worldAssets[p.assetId]?.category !== 'prop' && distance <= viewConfigOf(deps.world).loading.routeLodCap)
         deps.registry.prefetch(p.assetId, 'lod1', p.decay);
-      if (levelViewConfig(deps.world.composition.id).routeLodPrepare && !deps.low()) {
+      if (viewConfigOf(deps.world).loading.routeLodPrepare && !deps.low()) {
         deps.registry.prefetch(p.assetId, 'lod0', p.decay);
         deps.registry.prefetch(p.assetId, 'lod1', p.decay);
       }
@@ -531,7 +531,7 @@ export async function buildDistrict(
       } else base?.traverse(reference);
       // A level that keeps the baked Grove markers draws its few runtime frontage edits (levels/L1/layout.ts) on top:
       // the added hedge rows, and the courier van turned into its passage.
-      const frontageEdits = levelViewConfig(deps.world.composition.id).runtimeFrontageEdits;
+      const frontageEdits = viewConfigOf(deps.world).district.runtimeFrontageEdits;
       if (frontageEdits)
         for (const p of d.decay.placements) {
           if (p.assetId === 'veh.courier-van') {
@@ -587,7 +587,7 @@ export async function buildDistrict(
       }
       // Author their dressing (and its per-placement decay variants) in the loaded layout copy. Their
       // references must use those placements, rather than the unchanged baked GLB empties.
-      if (d.layout.terrainChunks?.length || levelViewConfig(deps.world.composition.id).decayReferences || lab) {
+      if (d.layout.terrainChunks?.length || viewConfigOf(deps.world).district.decayReferences || lab) {
         references.clear();
         for (const p of d.decay.placements) {
           const lit = d.decay.lights.includes(p.lightGroup),
@@ -638,7 +638,7 @@ export async function buildDistrict(
             // Non-world dressing (decals, kits, emergency vehicles) has no LOD bands: the low tier takes its LOD2 when authored.
             const prototype = await deps.registry.asset(id, power === 'true', deps.low() ? 'lod2' : 'lod0', decay);
             const batch = new InstancedGroup(prototype, refs.slice(), deps.instanceCapacity ?? refs.length);
-            if (deps.low() && levelViewConfig(deps.world.composition.id).lowBatchShadowsOff)
+            if (deps.low() && viewConfigOf(deps.world).district.lowBatchShadowsOff)
               batch.traverse(node => {
                 if (node instanceof Mesh) node.castShadow = false;
               });

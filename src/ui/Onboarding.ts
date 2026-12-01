@@ -1,11 +1,12 @@
 // Pattern from folio-2025 InputFlag.js / World/Intro.js (Bruno Simon, MIT, 41046b5):
 // persistent prompt identity and active input-mode glyphs. Completion uses sim events.
-import { levelViewConfig, presented } from '../sim/missions/levelPresentation';
+import { presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import type { Bindings } from '../input/Bindings';
 import type { InputFrame, Scheme } from '../input/InputFrame';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { GameEvent } from '../sim/world/types';
 import { node, text, setHidden, attribute } from './dom';
+import { levelPackage } from '../sim/missions/levelRegistry';
 export const onboardingKey = 'minor-incident.onboarding.v1';
 const lessons = ['move', 'evade', 'interact', 'pickup', 'attack', 'selector', 'second-side', 'vehicle'] as const;
 type Lesson = (typeof lessons)[number];
@@ -134,13 +135,13 @@ export class Onboarding {
   }
   update(scheme: Scheme, playing: boolean): void {
     const level = this.world.missions?.def.id ?? this.world.scenario;
-    if (!playing || !level || !levelViewConfig(level).onboardingLessons) {
+    if (!playing || !level || !levelConfig(levelPackage(level)).hud.onboardingLessons) {
       setHidden(this.element, true);
       return;
     }
     // The guided first level completes lessons from its own steps and times each prompt out.
-    const l1 = levelViewConfig(this.world.missions?.def.id).guidedOnboarding;
-    const respawn = presented(this.world, p => p.respawnPlace?.(this.world));
+    const l1 = viewConfigOf(this.world).hud.guidedOnboarding;
+    const respawn = presentationOf(this.world).objective?.respawnPlace?.(this.world);
     if (respawn !== undefined) {
       const player = this.world.entities.get(1)!;
       if (player.health.current <= 0) {
@@ -149,7 +150,7 @@ export class Onboarding {
         text(this.element, `You died · Returning to ${respawn}…`);
         return;
       }
-      for (const lesson of presented(this.world, p => p.completedLessons?.(this.world)) ?? [])
+      for (const lesson of presentationOf(this.world).objective?.completedLessons?.(this.world) ?? [])
         if (lesson !== 'evade' || this.current === 'evade') this.completed.add(lesson as (typeof lessons)[number]);
     }
     if (this.current === 'vehicle' && this.world.tick - this.startTick >= 180) this.completed.add('vehicle');
@@ -158,7 +159,7 @@ export class Onboarding {
       this.startTick = this.world.tick;
     }
     if (!this.current) {
-      const [first, last] = levelViewConfig(level).onboardingLessons!;
+      const [first, last] = levelConfig(levelPackage(level)).hud.onboardingLessons!;
       for (let i = first; i < last; i++) {
         const lesson = lessons[i];
         if (this.seen.has(lesson) || this.completed.has(lesson)) continue;

@@ -20,7 +20,7 @@ import type { SimWorld } from '../../../sim/world/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import { L2RescueProps } from './L2RescueProps';
 import { markerSurfaceY } from '../../../render/ObjectiveMarker';
-import { objectiveRingRadius } from '../../../sim/missions/markerAnchor';
+import { objectiveRingRadius } from '../../../presentation/markerAnchor';
 
 type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number; gate?: number };
 /**

@@ -39,7 +39,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { levelViewConfig } from '../sim/missions/levelPresentation';
+import { viewConfigOf } from '../presentation/levelPresentation';
 import { timeOfDay } from '../data/timeOfDay';
 import { weatherPresets } from '../data/weather';
 import type { SimWorld } from '../sim/world/SimWorld';
@@ -320,7 +320,7 @@ export class WeatherView extends Group {
     let scriptedFeatures = 0;
     // Exterior fog is selected by position in WeatherSystem, outside its timeline.
     // Include its cloud branch at load so the exit approach only changes uniforms.
-    if (!w.override && levelViewConfig(this.world.scenario).scriptedCloudFog) scriptedFeatures |= flags.clouds | flags.fog;
+    if (!w.override && viewConfigOf(this.world).loading.scriptedCloudFog) scriptedFeatures |= flags.clouds | flags.fog;
     if (!w.override)
       for (const key of w.timeline) {
         const p = { ...weatherPresets[key.kind], ...key.preset };
@@ -345,7 +345,7 @@ export class WeatherView extends Group {
       cz = Math.round(view.focus.z / 4) * 4;
     // Low W6 uses a 256² ash/snow track mask; the world span, lifetime and
     // bilinear filtering stay identical while horde raster work falls by 16x.
-    const trackSize = tier === 'low' && levelViewConfig(this.world.scenario).smallSnowTracks ? TRACK_SIZE / 4 : TRACK_SIZE;
+    const trackSize = tier === 'low' && viewConfigOf(this.world).district.smallSnowTracks ? TRACK_SIZE / 4 : TRACK_SIZE;
     if (weatherSurface.tracks.image.width !== trackSize) {
       // WebGPU never resizes an uploaded texture in place; dispose so the next upload allocates the new size.
       weatherSurface.tracks.dispose();

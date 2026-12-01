@@ -9,11 +9,12 @@ import type { AudioGraph, GraphVoice, PlayOptions } from './AudioGraph';
 import { surfaceAt, zoneAt, dbGain } from './acoustics';
 import type { MusicIntensity } from './MusicDirector';
 import { campaignTuning } from '../data/campaignTuning';
-import { levelViewConfig } from '../sim/missions/levelPresentation';
 import { humanInfected } from '../data/infected';
 import type { SoundArc } from './soundArc';
 import type { BaseAlarm } from './BaseAlarm';
 import { levelAudios } from './levelAudio';
+import { levelConfig } from '../presentation/levelPresentation';
+import { levelPackage } from '../sim/missions/levelRegistry';
 
 /** Playback stays with AudioService; this adapter owns event reactions and their policy state. */
 export interface AudioEventHost {
@@ -431,7 +432,7 @@ export class AudioEventMapper {
         this.host.play('dialogue.radio', { position, lowpass: event.inCar ? 2400 : 20000 }, source);
         return;
       }
-      const warped = levelViewConfig(event.level).audio.warpedDiegetics.includes(event.kind);
+      const warped = levelConfig(levelPackage(event.level)).audio.warpedDiegetics.includes(event.kind);
       this.host.loop(
         key,
         `diegetic.${event.kind}${warped ? '.warped' : ''}`,
@@ -447,7 +448,7 @@ export class AudioEventMapper {
       }
       const duration = 'duration' in event ? (event.duration ?? 3) : 3;
       this.host.graph.duck('radio', t, duration);
-      const quietDb = levelViewConfig(this.host.level()).audio.quietDb;
+      const quietDb = levelConfig(levelPackage(this.host.level())).audio.quietDb;
       this.host.play('dialogue.radio', { position, gain: quietDb !== undefined ? dbGain(quietDb) : 1 });
       this.host.caption(event.text, position, duration);
       return;
@@ -620,7 +621,7 @@ export class AudioEventMapper {
     }
     const id = eventCues[event.type];
     if (!id) return; // a level event whose package audio is not installed (headless tests)
-    if (levelViewConfig(this.host.level()).audio.storyGatedScore && id.startsWith('stinger.') && !this.host.storyScore()) return;
+    if (levelConfig(levelPackage(this.host.level())).audio.storyGatedScore && id.startsWith('stinger.') && !this.host.storyScore()) return;
     if (id !== 'ui.tick') this.host.play(id, { position }, source);
     for (const audio of levelAudios()) audio.afterCue?.(event, this.host);
   }

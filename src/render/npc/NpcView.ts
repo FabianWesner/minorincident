@@ -31,7 +31,7 @@ import { QuadrupedAnimator } from '../characters/QuadrupedAnimator';
 import { CorgiTongue, markCorgiTongue } from '../characters/CorgiTongue';
 import { MotionPresentation } from '../characters/MotionPresentation';
 import { MotionPhase } from '../characters/MotionPhase';
-import { levelViewConfig, presented as levelPresented } from '../../sim/missions/levelPresentation';
+import { presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
 import { NpcAnimator } from '../characters/NpcAnimator';
 import { civilianHeight, fitCivilianHeight } from './figureHeight';
 import { attribute, style, text } from '../../ui/dom';
@@ -92,7 +92,7 @@ export class NpcView extends Group {
     this.name = 'npcs';
     this.civilians = new CivilianCrowd(world, materials, accessories, warmCrowd, crowdRegistry);
     this.add(this.civilians);
-    if (levelViewConfig(world.scenario).staticNpcMatrices) this.matrixAutoUpdate = false;
+    if (viewConfigOf(world).actors.staticNpcMatrices) this.matrixAutoUpdate = false;
     this.cars = new InstancedMesh(new BoxGeometry(4, 1.2, 1.6), materials.unique('survivorRed'), 32);
     this.cars.count = 0;
     this.cars.castShadow = this.cars.receiveShadow = true;
@@ -127,7 +127,7 @@ export class NpcView extends Group {
     // The attached companion owns its courier-depth graphs; the raw asset
     // prototype retains ordinary world depth for ambient pets.
     const companion = [...this.heroes].find(([id]) => this.world.entities.get(id)?.companion)?.[1].root ?? this.dog;
-    const models = levelViewConfig(this.world.scenario).ambientDogsAnyCoat ? [companion, ...this.pets.values()] : [companion];
+    const models = viewConfigOf(this.world).actors.ambientDogsAnyCoat ? [companion, ...this.pets.values()] : [companion];
     const copies = models.map((model, i) => {
       const root = model.getObjectByName('skin_body') ? cloneSkeleton(model) : model.clone(true);
       root.position.copy(at);
@@ -149,12 +149,9 @@ export class NpcView extends Group {
       [...this.world.entities.iterate()].flatMap(e => (e.civilian?.pet === 'dog' ? [e.civilian.model ?? 'amb.dog'] : [])),
     );
     // A level replenishes its ambient walkers after loading; their pets can use any coat.
-    if (levelViewConfig(this.world.scenario).ambientDogsAnyCoat) for (const coat of dogCoats) pets.add(`amb.dog${coat ? `.${coat}` : ''}`);
+    if (viewConfigOf(this.world).actors.ambientDogsAnyCoat) for (const coat of dogCoats) pets.add(`amb.dog${coat ? `.${coat}` : ''}`);
     await Promise.all([...pets].map(model => this.loadPet(model)));
-    if (
-      !levelViewConfig(this.world.scenario).adultEscortOnDemand ||
-      [...this.world.entities.iterate()].some(e => e.escort && !e.escort.child)
-    )
+    if (!viewConfigOf(this.world).actors.adultEscortOnDemand || [...this.world.entities.iterate()].some(e => e.escort && !e.escort.child))
       await this.loadHuman('npc.civilian-man-a');
     this.child = (await this.registry.loadAsset('npc.brother', 'lod1')) as Group;
     fitCivilianHeight(this.child, 'npc.brother');
@@ -169,7 +166,7 @@ export class NpcView extends Group {
           const material = old as import('../PaletteMaterial').PaletteMaterial;
           material.movingFigure.value = 1;
           livingStencil(material);
-          const fill = levelViewConfig(this.world.scenario).companionFill;
+          const fill = viewConfigOf(this.world).actors.companionFill;
           if (fill !== undefined) {
             material.figureFill.value = fill;
             material.figureRim.value = 0.5;
@@ -190,7 +187,7 @@ export class NpcView extends Group {
       if (this.dogSource === 'placeholder') for (const m of Array.isArray(old) ? old : [old]) m.dispose();
       node.castShadow = node.receiveShadow = true;
     });
-    const companionFill = levelViewConfig(this.world.scenario).companionFill;
+    const companionFill = viewConfigOf(this.world).actors.companionFill;
     if (companionFill !== undefined) {
       const material = this.materials.fromVertexColors(`npc:${this.world.scenario!.toLowerCase()}-corgi`);
       material.movingFigure.value = 1;
@@ -381,7 +378,7 @@ export class NpcView extends Group {
       hero.root.position.set(presented.x, presented.y - (e.escort || e.civilian?.pet === 'dog' ? 0.7 : 0.3), presented.z);
       hero.root.rotation.set(0, presented.yaw, 0);
       if (e.companion?.riding && this.sidecarSeat?.(this.point)) hero.root.position.copy(this.point);
-      const closingCast = levelPresented(this.world, p => p.closingPose?.(this.world, e));
+      const closingCast = presentationOf(this.world).camera?.closingPose?.(this.world, e);
       if (closingCast) {
         hero.root.position.set(closingCast.x, closingCast.y - 0.7, closingCast.z);
         hero.root.rotation.y = closingCast.yaw;
@@ -396,7 +393,7 @@ export class NpcView extends Group {
       }
       const closing = e.companion && this.world.missions?.state.epilogue && this.world.missions.state.counters['epilogue-ticks'] >= 45 * 60;
       if (closing) {
-        const seat = levelPresented(this.world, p => p.closingSeat?.(this.world))!;
+        const seat = closingSeat(this.world);
         const returnTime =
           this.world.missions!.state.epilogue!.phase === 'thanks' ? this.world.missions!.state.epilogue!.phaseTicks / 60 : 6;
         // Settle beside the seated courier, facing her; the head is aligned to her near knee below.
@@ -433,7 +430,7 @@ export class NpcView extends Group {
       else hero.humanAnimator!.update(time, closingCast ? 0 : motion.speed, distance, down);
       if (closing && hero.head) {
         // Presentation-only contact: place the corgi's animated head on the courier's near knee.
-        const seat = levelPresented(this.world, p => p.closingSeat?.(this.world))!;
+        const seat = closingSeat(this.world);
         hero.head.userData.closingRestY ??= hero.head.position.y;
         hero.head.position.y = hero.head.userData.closingRestY as number;
         hero.head.userData.closingRestPitch ??= hero.head.rotation.z;
@@ -553,4 +550,11 @@ export class NpcView extends Group {
     void this.registry.dispose();
     this.clear();
   }
+}
+
+/** The courier's seat in the closing shot (asked only while the level's closing scene runs). */
+function closingSeat(world: SimWorld): { x: number; z: number; y: number; yaw: number } {
+  const seat = presentationOf(world).camera?.closingSeat?.(world);
+  if (!seat) throw new Error('closing scene without a closing seat');
+  return seat;
 }

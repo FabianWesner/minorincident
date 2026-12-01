@@ -8,7 +8,7 @@ import { shareDogCoatPalette } from './characters/shareDogCoatPalette';
 import { dogCoats, dogCoat } from '../data/dogAppearance';
 import { isMega } from '../data/megaPresentation';
 import { regularInfectedModels } from '../data/crowdAppearance';
-import { levelViewConfig, presented as levelPresented, type CrowdViewConfig } from '../sim/missions/levelPresentation';
+import { type CrowdViewConfig, viewConfigOf } from '../presentation/levelPresentation';
 import {
   resolveCrowdAppearance,
   crowdAppearanceColor,
@@ -219,7 +219,7 @@ export class CrowdView extends Group {
   private readonly moves = new InfectedMoves(this.epoch);
   private readonly alphaMoves = new AlphaMoves(this.epoch);
   private readonly silhouette = new Vector3();
-  private readonly animalMoves = new AnimalMoves(this.epoch, slot => levelPresented(this.world, p => p.view?.flockLanding?.(slot)));
+  private readonly animalMoves = new AnimalMoves(this.epoch, slot => viewConfigOf(this.world).effects.flockLanding?.(slot));
   /** Corpses persist until a level/checkpoint resets their sim IDs. */
   private get corpseTicks(): number {
     return Infinity;
@@ -273,7 +273,7 @@ export class CrowdView extends Group {
     this.add(this.staticCorpses);
     // Figures carry world-space instance matrices. These identity roots
     // must not force every permanent corpse page's world matrix each frame.
-    if (levelViewConfig(world.scenario).staticNpcMatrices) {
+    if (viewConfigOf(world).actors.staticNpcMatrices) {
       this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
       this.staticCorpses.matrixAutoUpdate = this.staticCorpses.matrixWorldAutoUpdate = false;
     }
@@ -300,7 +300,7 @@ export class CrowdView extends Group {
     this.add(this.shadows);
   }
   private get crowd(): CrowdViewConfig {
-    return levelViewConfig(this.world.scenario).crowd;
+    return viewConfigOf(this.world).crowd;
   }
   async init(view?: View): Promise<void> {
     const started = performance.now(),
@@ -406,7 +406,7 @@ export class CrowdView extends Group {
         // A zoo turn can put the infected body in the close band immediately.
         // Prepare both forms behind the loading card, including their LOD0 material.
         const zooHero =
-          !this.low && crowd.zooAnimals && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
+          !this.low && crowd.animalCast && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
         // perf-w6: Alpha bodies draw LOD0 (heroes, and their corpses on both tiers). The Alphas arrive during play
         // (the waves); the first death baked that batch synchronously (~200 ms at low/4x CPU). Bake it while loading there too.
         const alpha =
@@ -761,7 +761,7 @@ export class CrowdView extends Group {
     this.accessories?.registerSkull(asset, baked.geometry);
     const poses = new CrowdPosePalette(baked.clip, capacity, undefined, this.epoch),
       texture = poses.texture;
-    const zooSurface = crowd.zooAnimals && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
+    const zooSurface = crowd.animalCast && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
     const sharedPose = baked.texture ? (zooSurface ? crowdTextureForDraw(poseTexture(texture), true) : poseTexture(texture)) : undefined;
     const instanceData = new InstancedInterleavedBuffer(new Float32Array(capacity * 8), 8, 1).setUsage(StreamDrawUsage);
     const tint = new InterleavedBufferAttribute(instanceData, 4, 4);

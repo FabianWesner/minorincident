@@ -9,7 +9,7 @@ import {
   talkClip,
   zooGateGuard,
 } from './talkingNpc';
-import { presented as levelPresented, presentedAny, levelViewConfig } from '../../sim/missions/levelPresentation';
+import { levelConfig, presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
 import {
   resolveCrowdAppearance,
   markCrowdAppearance,
@@ -83,6 +83,7 @@ import { keepsLook } from '../../sim/outbreak/appearance';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { prepareCivilianGeometry, prepareCivilianRig, type PreparedCivilian } from './prepareCivilianGeometry';
 import { EntityCache, fixedEpoch } from '../EntityCache';
+import { levelPackage } from '../../sim/missions/levelRegistry';
 const finishedPose = (e: EntitySnapshot) => ({ ...e.transform, y: e.transform.y - 0.7 });
 // Cache prepared CPU geometry, including LOD simplification; each scene owns a clone.
 const preparedCrowds = new Map<string, PreparedCivilian>();
@@ -211,8 +212,8 @@ class CivilianBatch extends Group {
   ) {
     super();
     this.registry = sharedRegistry;
-    const config = levelViewConfig(world.scenario);
-    if (config.staticNpcMatrices) {
+    const config = viewConfigOf(world);
+    if (config.actors.staticNpcMatrices) {
       this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
       this.corpses.matrixAutoUpdate = this.corpses.matrixWorldAutoUpdate = false;
     }
@@ -379,10 +380,10 @@ class CivilianBatch extends Group {
       const c = e.civilian;
       const model = crowdModelOf(e);
       if (model !== this.model) continue;
-      const closingPose = levelPresented(this.world, p => p.closingPose?.(this.world, e));
+      const closingPose = presentationOf(this.world).camera?.closingPose?.(this.world, e);
       const lineSpeaker = !!c && speakingNpc(this.world, e.id);
       const bubbleLine = !!c && bubbleSpeaker(this.world, e.id);
-      const holdsStoryClip = lineSpeaker && presentedAny(this.world, p => p.speakerHoldsStoryClip?.(this.world, e));
+      const holdsStoryClip = lineSpeaker && !!presentationOf(this.world).story?.holdsStoryClip?.(this.world, e);
       const speaking = lineSpeaker && !holdsStoryClip && c?.state === 'calm';
       const gateGuard = !!c && c.state === 'calm' && zooGateGuard(this.world, e.id);
       const armoryBriefing = !!c && c.state === 'calm' && joiningArmoryBriefing(this.world, e.id);
@@ -431,7 +432,7 @@ class CivilianBatch extends Group {
         }
         const distance = Math.max(2.25, Math.min(3, length));
         let goal = speaking || joining ? { x: player.x + (dx / length) * distance, z: player.z + (dz / length) * distance } : e.transform;
-        const clearOf = speaking || joining ? levelPresented(this.world, p => p.speakerClearOf?.(this.world, e.id)) : undefined;
+        const clearOf = speaking || joining ? presentationOf(this.world).story?.clearOf?.(this.world, e.id) : undefined;
         if (clearOf && length > 3) {
           // Keep the handoff props from masking her when the courier stands beside the canister.
           for (const angle of [0, 0.8, -0.8, 1.4, -1.4]) {
@@ -477,7 +478,7 @@ class CivilianBatch extends Group {
         }
       }
       // The researcher and guards occasionally take a short, clear step to a nearby work spot and back.
-      const working = !conversation && c?.state === 'calm' && presentedAny(this.world, p => p.workSpotActor?.(this.world, e.id));
+      const working = !conversation && c?.state === 'calm' && !!presentationOf(this.world).story?.workSpot?.(this.world, e.id);
       const cycle = (((this.world.tick / 60 + idleOffset(e.id) * 4) % 18) + 18) % 18;
       const excursion = cycle < 2 ? cycle * 0.5 : cycle < 8 ? 1 : cycle < 10 ? (10 - cycle) * 0.5 : 0;
       const direction = e.id % 2 ? 1 : -1;
@@ -539,7 +540,7 @@ class CivilianBatch extends Group {
           ? 'lod1'
           : this.visibility.band(
               e.id,
-              !levelViewConfig(this.world.scenario).crowd.humanCorpseDetail && (e.health?.current ?? 1) <= 0 ? pixels * 0.55 : pixels,
+              !viewConfigOf(this.world).crowd.humanCorpseDetail && (e.health?.current ?? 1) <= 0 ? pixels * 0.55 : pixels,
               this.model,
             )) !== this.lod
       )
@@ -590,7 +591,7 @@ class CivilianBatch extends Group {
       // actions such as prying and banging, and animate only an idle speaker.
       const bubbleTalking = (!storyClip || storyClip === 'idle') && bubbleLine;
       const talking = !down && !rising && c.state === 'calm' && (speaking || bubbleTalking);
-      const pointing = talking ? levelPresented(this.world, p => p.speakerPointing?.(this.world)) : undefined;
+      const pointing = talking ? presentationOf(this.world).story?.pointing?.(this.world) : undefined;
       const conversationClip = talking ? (pointing !== undefined ? 'npc-gesture' : (talkClip(e.id, this.world.tick) as Clip)) : null;
       let clip: Clip =
         conversationClip ??
@@ -640,7 +641,8 @@ class CivilianBatch extends Group {
           (c.state === 'calm' && (!performing || activity?.activity === 'chat' || (activity?.activity === 'stand' && elapsed >= 0.6)))) &&
         !c.ally &&
         !activity?.prop &&
-        (levelViewConfig(this.world.districts?.composition.timeOfDay ?? this.world.scenario).crowd.waitingIdles ||
+        // Keyed by the time-of-day preset (a district sandbox in a level's look idles like that level).
+        (levelConfig(levelPackage(this.world.districts?.composition.timeOfDay ?? this.world.scenario)).crowd.waitingIdles ||
           hangarCastMember(this.world, e.id))
       )
         clip = waitingIdle(e.id, e.appearance?.handProp, c.state === 'hide' || c.state === 'flee');
@@ -731,7 +733,7 @@ class CivilianBatch extends Group {
       const authoredCane = this.model === 'npc.mr-okafor.aftermath' && !!this.bakedClip.binds;
       const carried = e.appearance?.handProp ?? (authoredCane ? 'cane' : undefined);
       const allyProp = c.ally?.weapon === 'hmg' ? 'rifle' : c.ally?.weapon;
-      const weaponFirst = levelViewConfig(this.world.scenario).crowd.alliesShowGuns && !!c.ally?.gun ? allyProp : undefined;
+      const weaponFirst = viewConfigOf(this.world).crowd.alliesShowGuns && !!c.ally?.gun ? allyProp : undefined;
       const handProp =
         (c.story ? c.story.prop : activity?.prop) ??
         weaponFirst ??
@@ -872,11 +874,7 @@ class CivilianBatch extends Group {
         const recoil = hold && age > 0 && age < 8 ? Math.sin((Math.PI * age) / 8) * 0.025 : 0;
         // Off duty: a soldier who is not engaged carries the rifle muzzle down.
         const relaxed =
-          !aiming &&
-          c.ally?.role === 'soldier' &&
-          !c.ally.engaged &&
-          !c.ally.targetId &&
-          levelViewConfig(this.world.missions?.def.id).crowd.relaxedSoldiers;
+          !aiming && c.ally?.role === 'soldier' && !c.ally.engaged && !c.ally.targetId && viewConfigOf(this.world).crowd.relaxedSoldiers;
         // A carried pistol leaves the arm to the clip; only the drawn prop is turned below (see pistolCarry).
         pistolAtSide = handProp === 'pistol' && !aiming && !target;
         if (!pistolAtSide)
@@ -1050,7 +1048,7 @@ class CivilianBatch extends Group {
       t = tick / 60 + e.id * 0.71,
       near = !this.distant || !!b.roar || (b.state !== 'dead' && !heavy && !strides[clip]);
     const moving = !!strides[clip] && motion.speed > 0.06;
-    const gait = e.archetype === 'infected.runner' ? levelViewConfig(this.world.scenario).crowd.runnerGait : undefined,
+    const gait = e.archetype === 'infected.runner' ? viewConfigOf(this.world).crowd.runnerGait : undefined,
       lurchScale = gait ? gait.lurchScale : 1;
     const { layers, style } = this.moves.sample(
       e,
@@ -1276,8 +1274,8 @@ export class CivilianCrowd extends Group {
     this.props = new RoutineProps(shading, this.epoch);
     this.add(this.props);
     this.shading = shading;
-    const crowd = levelViewConfig(world.scenario).crowd;
-    if (levelViewConfig(world.scenario).staticNpcMatrices) this.matrixAutoUpdate = false;
+    const crowd = viewConfigOf(world).crowd;
+    if (viewConfigOf(world).actors.staticNpcMatrices) this.matrixAutoUpdate = false;
     // Campaigns stage the visible cast below; isolated fixtures keep their full cast.
     const models = this.staged
       ? []
@@ -1403,7 +1401,7 @@ export class CivilianCrowd extends Group {
   private discover(): void {
     // Campaign people spawn at Begin. Their close tiers must be ready before
     // the card closes, including officers who first appear at mission start.
-    if (!this.staged && levelViewConfig(this.world.scenario).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
+    if (!this.staged && viewConfigOf(this.world).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
     // Start the rest only after Begin, while the peaceful route gives the worker
     // queue time to finish before any lab exits or firefighter encounter. This also
     // covers models not represented by an entity until a story beat creates them.
@@ -1414,14 +1412,14 @@ export class CivilianCrowd extends Group {
         this.streamX = player.x;
         this.streamZ = player.z;
       }
-      const models = new Set([...levelViewConfig(this.world.scenario).crowd.stagedModels, ...this.nearbyModels(64)]);
+      const models = new Set([...viewConfigOf(this.world).crowd.stagedModels, ...this.nearbyModels(64)]);
       for (const model of models) {
         this.loadModel(model);
         this.loadHero(model);
       }
       return;
     }
-    const crowd = levelViewConfig(this.world.scenario).crowd;
+    const crowd = viewConfigOf(this.world).crowd;
     for (const e of this.world.entities.iterate()) {
       const model = crowdModelOf(e);
       // Small, fixed cast includes the hidden survivors, lookout and wanderers.
@@ -1496,7 +1494,7 @@ export class CivilianCrowd extends Group {
       // A level freezes every cast member in the far corpse tier. Stage its complete
       // authored cast before the loading draw so streamed actors cannot first
       // create their frozen corpse material after play begins.
-      const crowd = levelViewConfig(this.world.scenario).crowd;
+      const crowd = viewConfigOf(this.world).crowd;
       for (const model of crowd.corpseTierModels) this.loadTier(model, 'lod2');
       for (const model of crowd.loadingModels) this.loadModel(model);
       // A level opens in combat, with the launcher only a few steps away. Its
@@ -1510,7 +1508,7 @@ export class CivilianCrowd extends Group {
         }
       await this.ready();
     }
-    if (!this.staged && levelViewConfig(this.world.scenario).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
+    if (!this.staged && viewConfigOf(this.world).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
     if (!this.staged)
       await Promise.all(
         this.batches.map(async b => {
@@ -1520,14 +1518,14 @@ export class CivilianCrowd extends Group {
       );
     // Fixed close cast uses the same loading barrier as level preparation
     // in discover(); no first-use LOD0 bake/index/simplification during the war.
-    if (!this.staged) for (const model of levelViewConfig(this.world.scenario).crowd.heroModels) this.loadHero(model);
+    if (!this.staged) for (const model of viewConfigOf(this.world).crowd.heroModels) this.loadHero(model);
     loadMeasure('view:civilian-crowd', started);
     this.update(1, this.staged ? camera : undefined);
   }
   update(alpha = 1, camera?: import('three').Camera, lodCamera = camera): void {
     // People retain their model through infection. EntityStore revisions
     // cover births, replacement and checkpoint restore; live poses still update.
-    const membershipChanged = !levelViewConfig(this.world.scenario).crowd.fixedCast || this.figureRevision !== this.world.entities.revision;
+    const membershipChanged = !viewConfigOf(this.world).crowd.fixedCast || this.figureRevision !== this.world.entities.revision;
     for (const [id, position] of this.conversationPositions)
       if (!this.world.entities.get(id) || position.tick > this.world.tick) this.conversationPositions.delete(id);
     const player = this.world.entities.get(1)?.transform;
@@ -1582,7 +1580,7 @@ export class CivilianCrowd extends Group {
     // shooter needs no extra skeleton/footwork solve just to place its flash.
     if (
       this.low &&
-      levelViewConfig(this.world.scenario).crowd.lowCrowdBudget &&
+      viewConfigOf(this.world).crowd.lowCrowdBudget &&
       !this.visibility.visible(entity.transform.x, entity.transform.y + 0.2, entity.transform.z, 1.8)
     )
       return null;

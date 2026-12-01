@@ -1,4 +1,4 @@
-import { levelPresentations, levelViewConfig, presented } from '../sim/missions/levelPresentation';
+import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { ApcDamage } from './apcDamage';
 import { carDoorWeight, carTransitionTicks } from './characters/carTransition';
 import { VehicleOccupant } from './characters/VehicleOccupant';
@@ -127,9 +127,9 @@ export class VehicleView extends Group {
   }
   /** Compile transport passenger rigs during level loading, before boarding can hitch. */
   async prewarmOccupants(): Promise<(() => void) | undefined> {
-    const story = presented(this.world, p => p.storyVehicle?.(this.world));
+    const story = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
     const truckId = story?.id;
-    const missionVehicleId = presented(this.world, p => p.missionVehicleId?.(this.world));
+    const missionVehicleId = presentationOf(this.world).vehicle?.escapeId?.(this.world);
     const car =
       (truckId ?? missionVehicleId)
         ? this.world.vehicles!.cars.get(truckId ?? missionVehicleId!)
@@ -201,7 +201,7 @@ export class VehicleView extends Group {
   }
   /** The mandatory wreck is loaded and compiled before driving, through the existing registry. */
   async prewarmCrash(): Promise<(() => void) | undefined> {
-    const id = presented(this.world, p => p.crashVehicleId?.(this.world)),
+    const id = presentationOf(this.world).vehicle?.crashId?.(this.world),
       car = id === undefined ? undefined : this.world.vehicles!.cars.get(id);
     if (!car) return;
     for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) {
@@ -584,7 +584,7 @@ export class VehicleView extends Group {
         }
       }
       const transition = this.world.vehicles!.transition;
-      const l2Approach = transition?.kind === 'enter' && presented(this.world, p => p.storyVehicle?.(this.world))?.id === id;
+      const l2Approach = transition?.kind === 'enter' && presentationOf(this.world).vehicle?.storyVehicle?.(this.world)?.id === id;
       const driverElapsed =
         transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick - (l2Approach ? 60 : 0) : carTransitionTicks;
       const passenger = state.passengers?.find(p => p.phase !== 'seated');
@@ -639,7 +639,7 @@ export class VehicleView extends Group {
           .multiplyScalar(record.decay ? 0 : Math.floor(this.world.tick / 30) % 2 === i ? 4 : 0.1);
       record.door.position.y = 0.025 + body.def.suspension + body.def.wheelRadius + 0.15 - p.y;
       record.door.visible =
-        !levelPresentations(this.world).some(p => p.driverDoorOpen?.(this.world, id) === false) &&
+        presentationOf(this.world).vehicle?.driverDoorOpen?.(this.world, id) !== false &&
         !state.floor &&
         this.world.vehicles!.active === null &&
         car.entity.health.current > 0 &&
@@ -693,7 +693,7 @@ export class VehicleView extends Group {
   /** Hidden seated actors own occupants. Exits transfer their copy to a short door-opening transition. */
   private updateOccupants(id: number, record: Record, alpha: number): void {
     const car = this.world.vehicles!.cars.get(id)!,
-      l2 = presented(this.world, p => p.storyVehicle?.(this.world));
+      l2 = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
     const wanted: { actorId: number; seat: string; driver: boolean }[] = [];
     const transition = this.world.vehicles!.transition,
       elapsed = transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick : carTransitionTicks;
@@ -806,7 +806,7 @@ export class VehicleView extends Group {
       );
       occupant.speak(
         !w.driver && speakingNpc(this.world, w.actorId) ? this.world.tick / 60 : undefined,
-        levelViewConfig(this.world.scenario).talkingPassengers ? record.model.getObjectByName('driverSeat') : undefined,
+        viewConfigOf(this.world).actors.talkingPassengers ? record.model.getObjectByName('driverSeat') : undefined,
       );
     }
   }
@@ -936,13 +936,13 @@ export class VehicleView extends Group {
   }
   /** Wheel nodes per vehicle entity (Scene Lab tyre-vs-ground probe). */
   private playerVehicle(): number | undefined {
-    const rescue = presented(this.world, p => p.storyVehicle?.(this.world));
+    const rescue = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
     return this.world.vehicles?.active ?? (rescue?.seated ? rescue.id : undefined);
   }
   /** The scripted ride carries the hidden sim actor at chassis centre. Frame
    * the delivered crew seat instead, so close zoom keeps the courier in view. */
   rideFocus(out: Vector3): boolean {
-    const l2 = presented(this.world, p => p.storyVehicle?.(this.world));
+    const l2 = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
     const record = l2?.seated ? this.records.get(l2.id) : undefined;
     const seat = record?.model.getObjectByName('crewSeat0');
     const car = l2 && this.world.vehicles?.cars.get(l2.id);
@@ -1016,7 +1016,7 @@ export class VehicleView extends Group {
     const record = this.records.get(this.playerVehicle() ?? -1);
     if (!record) return false;
     record.parent.updateWorldMatrix(true, false);
-    if (presented(this.world, p => p.storyVehicle?.(this.world))?.seated) {
+    if (presentationOf(this.world).vehicle?.storyVehicle?.(this.world)?.seated) {
       // Clear only the occupied cab, retaining the rear equipment body. Seat
       // copies already have their fitted poses; no geometry bounds scan needed.
       out.makeEmpty();

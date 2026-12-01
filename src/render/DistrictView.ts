@@ -1,4 +1,4 @@
-import { levelViewConfig } from '../sim/missions/levelPresentation';
+import { viewConfigOf } from '../presentation/levelPresentation';
 import { GroundField } from './GroundField';
 import {
   Box3,
@@ -224,7 +224,7 @@ export class DistrictView extends Group {
     this.foliage.setQuality(tier === 'low');
     this.parts.ambient?.setQuality(tier === 'low');
     // Merged rail/fence slabs span the district. Keep their visible art, without a second low-tier shadow submission.
-    if (levelViewConfig(this.world.composition.id).mergedSlabShadows)
+    if (viewConfigOf(this.world).district.mergedSlabShadows)
       for (const mesh of this.mergedLayout) {
         mesh.userData.qualityCastShadow ??= mesh.castShadow;
         mesh.castShadow = tier === 'high' && mesh.userData.qualityCastShadow;

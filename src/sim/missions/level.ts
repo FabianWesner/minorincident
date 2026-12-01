@@ -12,7 +12,7 @@ import type { DistrictWorld } from '../world/DistrictWorld';
 import type { TownAftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
-import type { LevelPresentation } from './levelPresentation';
+import type { LevelPresentation } from '../../presentation/levelPresentation';
 import type { LevelWorldFlags } from './worldFlags';
 import type { NavGrid } from '../ai/NavGrid';
 import type { BarricadeSlot } from '../interact/Barricades';

@@ -17,11 +17,11 @@ import { storyMusic } from '../data/musicBeats';
 import { isMusicThreat } from './MusicThreat';
 import type { SoundArc } from './soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
-import { isLevelId } from '../sim/missions/levelRegistry';
+import { isLevelId, levelPackage } from '../sim/missions/levelRegistry';
 import { BaseAlarm } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
-import { levelViewConfig, presented, presentedAny, type AudioViewConfig } from '../sim/missions/levelPresentation';
+import { type AudioViewConfig, presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 export interface AudioSettings {
   muted: boolean;
   captions: boolean;
@@ -157,7 +157,7 @@ export class AudioService implements Lifecycle {
     this.alarm = new BaseAlarm(
       this.graph,
       text => this.caption(text, undefined, 4),
-      () => presented(this.world, p => p.view?.audio?.baseAlarm),
+      () => viewConfigOf(this.world).audio.baseAlarm,
     );
     // The score runs through its own trim node so the in-bus radio can lower it while it plays.
     const scoreTrim = this.context.createGain();
@@ -220,16 +220,16 @@ export class AudioService implements Lifecycle {
    * them ready. */
   prefetchLevelBanks(): void {
     const scenario = this.world.scenario,
-      audio = levelViewConfig(scenario).audio;
+      audio = viewConfigOf(this.world).audio;
     if (!scenario || !audio.prefetchBanks) return;
     void Promise.all([this.registry.prepare(scenario, false), ...audio.levelBanks.map(bank => this.registry.load(bank))]).catch(() => {});
   }
   /** The audio choices of the scored level (the default score's for worlds without their own). */
   private get audio(): AudioViewConfig {
-    return levelViewConfig(this.level).audio;
+    return levelConfig(levelPackage(this.level)).audio;
   }
   private musicReady(): boolean {
-    return presentedAny(this.world, p => p.musicReady?.(this.world));
+    return !!presentationOf(this.world).audio?.scoreReady?.(this.world);
   }
   /** Called after each sim load because EventBus.reset removes listeners. No retained old-world references. */
   async load(): Promise<void> {
@@ -459,9 +459,9 @@ export class AudioService implements Lifecycle {
   }
   /** A convoy bus plays its radio from the ride until the outbreak alarm (LevelPresentation.busRadio). */
   private busRadio(): void {
-    const tuning = presented(this.world, p => p.view?.audio?.busRadio);
+    const tuning = viewConfigOf(this.world).audio.vehicleRadio;
     if (!tuning) return;
-    const s = presented(this.world, p => p.busRadio?.(this.world)),
+    const s = presentationOf(this.world).audio?.vehicleRadio?.(this.world),
       id = s?.busId,
       bus = id === undefined ? undefined : this.world.entities.get(id),
       me = this.world.entities.get(1);
@@ -659,7 +659,7 @@ export class AudioService implements Lifecycle {
     const story = storyMusic(this.level, this.world.missions?.state);
     const hunt = audio.pursuitScore,
       hunter = hunt && story.beat === 'hunter';
-    const sanctuary = hunt && presentedAny(this.world, p => p.musicSanctuary?.(this.world));
+    const sanctuary = hunt && !!presentationOf(this.world).audio?.sanctuary?.(this.world);
     const band = sanctuary ? null : this.world.megaPursuit?.band();
     if (hunt) {
       if (this.score.setFinale(story.beat === 'finale' || story.beat === 'released')) this.scheduledTransition = null;
@@ -685,7 +685,7 @@ export class AudioService implements Lifecycle {
         sanctuary ||
         this.eventMapper.complete ||
         input.complete ||
-        presentedAny(this.world, p => p.cinematic?.(this.world)) ||
+        !!presentationOf(this.world).camera?.cinematic?.(this.world) ||
         !!this.world.missions?.state.states['cure-released'],
     });
     // A dense fight escalates within the combat state (also when a story floor already holds it there).
@@ -730,12 +730,15 @@ export class AudioService implements Lifecycle {
       this.quietMusicUntil = at;
       this.play('stinger.twist', { time: at });
     } else if (kind === 'scare') {
-      const scares = levelViewConfig(level).audio.scareCues;
+      const scares = levelConfig(levelPackage(level)).audio.scareCues;
       if (!scares?.length) return;
       const at = this.graph.twist(t);
       this.quietMusicUntil = at;
       this.play(scares[Math.floor(this.world.tick / 60) % scares.length], { time: at });
-    } else this.play(kind === 'extraction' ? (levelViewConfig(level).audio.extractionStinger ?? 'stinger.complete') : `stinger.${kind}`);
+    } else
+      this.play(
+        kind === 'extraction' ? (levelConfig(levelPackage(level)).audio.extractionStinger ?? 'stinger.complete') : `stinger.${kind}`,
+      );
   }
   /** PO 10-13: a short per-weapon fanfare (data table pickupFanfareByAction), the score ducked under it. One shared key, so quick double pickups do not pile up. */
   private pickupFanfare(actionId: string): void {
@@ -791,7 +794,7 @@ export class AudioService implements Lifecycle {
     } else this.stopLoop('field:fire');
     this.fieldFireIds = new Set(burning.map(cell => cell.id));
     const front = this.world.missions?.state.cureFront;
-    if (front && this.audio.cureHymn) {
+    if (front && this.audio.tideHymn) {
       this.hymn ??= new CureHymn(this.context, this.graph.buses.music);
       this.hymn.update(front.elapsed / 60);
     }
@@ -939,12 +942,12 @@ export class AudioService implements Lifecycle {
         }
       }
     if (this.arc) this.updateArc(player.transform, t);
-    const underground = presented(this.world, p => p.undergroundAudio?.(this.world));
+    const underground = presentationOf(this.world).audio?.underground?.(this.world);
     if (underground?.shelterRadio && this.world.tick - this.shelterRadioAt >= 600) {
       this.shelterRadioAt = this.world.tick;
       this.play('dialogue.radio', { position: { x: -4, z: 2 }, gain: 0.15, lowpass: 1800 });
     }
-    const calmBed = presented(this.world, p => p.calmBed?.(this.world));
+    const calmBed = presentationOf(this.world).audio?.calmBed?.(this.world);
     if (calmBed) this.loop('calm-bed', calmBed.cue, { position: player.transform, gain: calmBed.gain });
     else this.stopLoop('calm-bed');
     // A distant, intermittent warning on a stretch of road (audio.sirenRoad). Leave its quiet gap

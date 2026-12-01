@@ -19,11 +19,12 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 | The mission lifecycle, checkpoints, its own vehicles and interactions | `index.ts` (`LNController`) | `LevelController` |
 | The story input lock and the population policy (level cap, strict, downedExcluded) as functions of level state | `index.ts` (`LNController.worldFlags`) | `LevelWorldFlags` (`src/sim/missions/worldFlags.ts`), applied by Mission after begin/restore/resume and by the level where its state changes them; slot reservations go through `world.infected.population` (`PopulationBudget`) |
 | Campaign policy (rack size, unlocks, preset, carry-in, reserved ids, save normalization, what a completion records, rack hand-over, the level's own save records and validation, resume codec and live resume record) | `index.ts` (`campaign`, `preset.ts`) | `LevelCampaign` (src/sim/progression never imports a level) |
-| What a shared view may ask (captions, camera, markers, view switches) | `presentation.ts` | `LevelPresentation` (`src/sim/missions/levelPresentation.ts`) |
-| Level render pieces, night accents, aprons, decals, searchlights, decal shelters | `views/` | `LevelViews` (`src/render/levelView.ts`), `DistrictArt` (`src/render/districtArt.ts`) |
+| What a shared view may ask (camera, courier, lighting, district poses, story, objective, HUD, story vehicle, effects, audio) and its static view switches (`config`: loading, district, lighting, camera, courier, HUD, actors, effects, crowd, audio) | `presentation.ts` | `LevelPresentation` / `LevelViewConfig` (`src/presentation/levelPresentation.ts`), resolved through `world.level` (`presentationOf(world)`, `viewConfigOf(world)`) |
+| Level render pieces and per-frame view behaviour (set pieces posed on the district, the level's own power circuits, lighting written last in the frame, prewarms) | `views/` | `LevelViews` / `LevelView` hooks `scenery`, `lighting`, `power`, `prewarm` (`src/render/levelView.ts`) |
+| District art: night accents, aprons, decals and their atlas, searchlights, decal shelters, baked-layout edits, stage dressing, backdrop holes, LOW scatter, the solid reveal cut | `views/` | `DistrictArt` (`src/render/districtArt.ts`), registered by district in `src/levels/views.ts` (several packages may dress one district; sandboxes of a single district keep its art) |
 | Its own sound banks, the cue of each of its events, reactions to its events and lines | `views/audio.ts` | `LevelAudio` (`src/audio/levelAudio.ts`), installed by `src/levels/audio.ts` |
 | Subtitle lines (`'LN.name'`) | `dialogue.ts` | `LevelPackage.dialogue`, copied into `src/data/dialogue.ts` by `registerLevels` |
-| Retry checkpoint names | `presentation.ts` (`view.checkpointNames`) | `LevelViewConfig` |
+| Retry checkpoint names | `presentation.ts` (`config.hud.checkpointNames`) | `LevelViewConfig` |
 
 Shared code finds a level only through the world's one binding, `world.level` (`SimWorld`; it follows `world.scenario`,
 and a sandbox world takes the package of the level mission loaded into it). While the world assembles, `DistrictWorld.level`

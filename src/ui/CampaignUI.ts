@@ -1,4 +1,3 @@
-import { levelPresentations } from '../sim/missions/levelPresentation';
 import type { Game } from '../Game';
 import {
   revealCards,
@@ -18,6 +17,7 @@ import { campaignTuning } from '../data/campaignTuning';
 import { madeBy } from '../data/madeBy';
 import { epilogueSurvivorLines } from '../data/epilogueSurvivors';
 import './campaign.css';
+import { presentationOf } from '../presentation/levelPresentation';
 const label = (id: string) => id.split('.').at(-1)!.replaceAll('-', ' ');
 /** Campaign-only screens. E12 retains briefing/results and E14 retains the gameplay HUD. */
 export class CampaignUI {
@@ -219,7 +219,7 @@ export class CampaignUI {
     }
     const back = this.button(ending ? 'Skip credits' : 'Main menu', () => {
       if (ending) {
-        for (const p of levelPresentations(this.game.world)) p.skipCredits?.(this.game.world);
+        presentationOf(this.game.world).objective?.skipCredits?.(this.game.world);
         this.game.clock.resume();
       } else this.showMenu({ status: 'ok', save });
     });

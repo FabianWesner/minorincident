@@ -1,6 +1,6 @@
 import { devicePrompt } from './devicePrompt';
-import { objectiveView } from '../sim/missions/objectiveView';
-import { checkpointName, levelViewConfig, missionPresentation, presented, presentedAny } from '../sim/missions/levelPresentation';
+import { objectiveView } from '../presentation/objectiveView';
+import { checkpointName, presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 // Notification identity/text presentation adapted from Bruno Simon folio-2025
 // Notifications.js (MIT, 41046b5); sim tick deadlines replace wall-clock timers.
 import { Vector3 } from 'three';
@@ -14,7 +14,7 @@ import { nextLevelAfter } from '../sim/progression/Campaign';
 
 /** Identify in-person speakers when the authored line omits their name. */
 function captionText(world: SimWorld, id: string, text: string): string {
-  return presented(world, p => p.caption?.(world, id, text)) ?? text;
+  return presentationOf(world).story?.caption?.(world, id, text) ?? text;
 }
 
 /** Mission-only UI; progression choices and the full combat HUD remain E13/E14 consumers. */
@@ -161,13 +161,13 @@ export class MissionUI {
     const cinematic = state.cinematic ? mission.def.cinematics[state.cinematic.id] : null;
     this.root.classList.toggle('is-cinematic', !!cinematic);
     // Short tactical cuts keep the full battlefield visible.
-    this.root.classList.toggle('is-full-frame', !!cinematic && levelViewConfig(mission.def.id).fullFrameCinematics);
+    this.root.classList.toggle('is-full-frame', !!cinematic && viewConfigOf(mission.world).camera.fullFrameCinematics);
     setHidden(this.subtitle, !cinematic && (!state.subtitle || !playing));
     this.text(this.subtitle, cinematic?.caption ?? (state.subtitle ? captionText(this.world, state.subtitle.id, state.subtitle.text) : ''));
     attribute(this.subtitle, 'data-line-id', state.subtitle?.id ?? '');
     setHidden(
       this.panel,
-      playing || !!cinematic || (levelViewConfig(mission.def.id).hidesProgressionPanel && state.phase === 'progression'),
+      playing || !!cinematic || (viewConfigOf(mission.world).hud.hidesProgressionPanel && state.phase === 'progression'),
     );
     if (this.panel.hidden && this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
     setHidden(this.tracker, !playing);
@@ -175,13 +175,13 @@ export class MissionUI {
     setHidden(this.result, state.phase !== 'result');
     if (this.phase !== state.phase) {
       this.phase = state.phase;
-      const presentation = missionPresentation(mission);
+      const presentation = presentationOf(mission.world).objective;
       const failure = (state.failure && presentation?.failureText?.(mission, state.failure)) || state.failure;
       const card = presentation?.resultCard?.(mission);
       const last = !!card?.campaignEnd && !nextLevelAfter(Number(mission.def.id.slice(1)));
       const labels = {
         briefing: ['Mission briefing', mission.def.briefing, 'Begin mission'],
-        retry: ['Mission failed', `${failure}. Retry from ${checkpointName(mission.def.id, state.checkpoint)}.`, 'Retry'],
+        retry: ['Mission failed', `${failure}. Retry from ${checkpointName(mission.world.level, state.checkpoint)}.`, 'Retry'],
         result: card
           ? [card.title, last ? this.campaignSummary() : card.detail, last ? 'Credits' : card.button]
           : ['Level complete', 'Mission results', 'Continue'],
@@ -218,14 +218,14 @@ export class MissionUI {
     const view = objectiveView(mission, player?.transform),
       objective = view.active,
       anchor = view.anchor;
-    if (levelViewConfig(mission.def.id).hidesTrackerWithoutObjective && playing && !objective) this.tracker.hidden = this.map.hidden = true;
+    if (viewConfigOf(mission.world).hud.hidesTrackerWithoutObjective && playing && !objective) this.tracker.hidden = this.map.hidden = true;
     // No turn-by-turn street route.
     const cellarDistance: number | null = null;
     setHidden(
       this.routePin,
       cellarDistance === null || (!!anchor && Math.hypot(this.cellarTurn.x - anchor.x, this.cellarTurn.z - anchor.z) < 2),
     );
-    const levelCinematic = presentedAny(this.world, p => p.cinematic?.(this.world));
+    const levelCinematic = !!presentationOf(this.world).camera?.cinematic?.(this.world);
     setHidden(this.marker, storyShot || !!this.world.storyLock || levelCinematic || !playing || !anchor || !player);
     if (player && objective && playing) {
       // The route marker may follow a walkable waypoint while the distance stays measured to the objective.
@@ -237,7 +237,7 @@ export class MissionUI {
       attribute(this.tracker, 'data-distance', distance === null ? '' : String(distance));
       if (this.active !== objective.id) {
         this.active = objective.id;
-        const announcement = levelViewConfig(mission.def.id).announcesStepText ? objective.text : view.text;
+        const announcement = viewConfigOf(mission.world).hud.announcesStepText ? objective.text : view.text;
         this.text(this.toast, `New objective: ${announcement}`);
       }
       const boundary = this.world.controls.blockedMove && this.world.controls.blockedMove.until > this.world.tick;

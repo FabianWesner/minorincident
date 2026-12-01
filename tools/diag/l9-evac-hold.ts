@@ -11,7 +11,7 @@
  * Usage: POLICY=passive TIER=high node --import tsx/esm tools/diag/l9-evac-hold.ts [seed] */
 import { runLevel } from '../sim-runner/levels';
 import { emptyInput } from '../../src/input/InputFrame';
-import { objectiveText } from '../../src/sim/missions/objectiveText';
+import { objectiveText } from '../../src/presentation/objectiveText';
 import { l9Of } from '../../src/levels/L9/access';
 const seed = Number(process.argv[2] ?? 1),
   tier = (process.env.TIER ?? 'low') as 'low' | 'high',
