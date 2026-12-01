@@ -14,8 +14,10 @@ import type { Point } from './types';
 import type { NavGrid } from '../ai/NavGrid';
 import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
 import { dHypot } from '../../core/deterministicMath';
-import { moveNpc } from '../steering/steer';
-import { followerNav } from '../steering/grids';
+import { steer } from '../steering/steer';
+import { navFor } from '../steering/grids';
+import type { RouteState } from '../steering/route';
+import { avoidFieldFire } from './avoidFieldFire';
 /** E08 composition and reused E07 navigation. Public authoring hooks are also headless test hooks. */
 export class Npcs {
   readonly civilians: Civilians;
@@ -23,8 +25,6 @@ export class Npcs {
   readonly escorts: Escorts;
   readonly traffic: Traffic;
   private ambientTarget = 0;
-  /** Steering scratch of `moveNpc` (steering/steer.ts); the per-actor route memory lives on the entity (`steering`). */
-  readonly waypoint = { x: 0, z: 0 };
   constructor(readonly world: SimWorld) {
     this.civilians = new Civilians(world);
     this.companion = new Companion(world);
@@ -73,17 +73,117 @@ export class Npcs {
       }
     }
   }
-  /** False only when the target is unreachable (no route within the steering budget). Steering: `steering/steer.ts`. */
+  /**
+   * Walk an NPC (follower, companion, ally, civilian, arena animal) toward `target`: the follower adjustments of the
+   * goal and pace (`followerGoal`), then the steering core (`steer`) with an immediate bounded route solve. False only
+   * when the target is unreachable (no route within `budget`). The facade stays until the follower controller (F5)
+   * calls `steer` directly.
+   */
   move(
     e: EntitySnapshot,
     target: Point,
     speed: number,
-    path: { path: number[]; goal: number; pathIndex: number },
+    route: RouteState,
     stop = 0.1,
     budget = 1600,
     nav = this.navigationFor(e),
   ): boolean {
-    return moveNpc(this, e, target, speed, path, stop, budget, nav);
+    const goal = this.followerGoal(e, target, speed, stop, nav);
+    if (!goal) return false;
+    const footprint = actorRadius(e),
+      routes = this.world.rules.followers.routeFollowers;
+    // Routed followers use body-clear corner routing and waypoint braking through narrow passages.
+    const routeFollower =
+      !!e.infected?.arenaBoss ||
+      !!e.infected?.arenaCarrier ||
+      (!!(e.civilian?.ally?.follow || e.companion) && routes === 'companion-and-squad') ||
+      (routes !== 'none' && !!e.companion) ||
+      (routes === 'companion-and-followers' && e.civilian?.survivor?.mode === 'follow');
+    // Far routed followers share the courier's reverse flow field rather than starving long per-officer searches;
+    // animal encounter goals and cage lookouts route on their own.
+    const distance = dHypot(goal.x - e.transform.x, goal.z - e.transform.z);
+    const breachCatchup = !!e.companion && !!this.world.hooks.companion?.flowCatchup?.(this.world) && distance > 6;
+    const flow =
+      routeFollower && !e.infected?.arenaBoss && !e.infected?.arenaCarrier && !e.companion?.arenaWait && (distance > 30 || breachCatchup);
+    // Reserve the full body around posts when the actual goal has that room (a goal beside a bench needs the narrow approach).
+    const wide = footprint + 0.4;
+    const routeRadius = e.companion && !routeFollower && nav.clear(goal.x, goal.z, wide, true) ? wide : undefined;
+    const companion = e.companion && !e.companion.arenaWait ? e : null;
+    const result = steer(this.world, e, route, goal.x, goal.z, {
+      nav,
+      speed: goal.speed,
+      radius: footprint,
+      stop: goal.stop,
+      gain: 4,
+      waypointBrake: routeFollower,
+      solve: { budget },
+      flow: flow ? 'first' : undefined,
+      routeRadius,
+      unstick: { radius: footprint, sweptStep: true, trail: companion ? () => this.companion.trailPoint(companion) : undefined },
+      move: (vx, vz) => {
+        this.moveStep(e, vx / 60, vz / 60, nav);
+        this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+      },
+    });
+    if (result === 'arrived' && e.companion?.velocity) e.companion.velocity.x = e.companion.velocity.z = 0;
+    return result !== 'no-route';
+  }
+  /** The follower adjustments before steering: this tick's goal, stop distance and pace, or null (no way round a field fire). */
+  private followerGoal(
+    e: EntitySnapshot,
+    target: Point,
+    speed: number,
+    stop: number,
+    nav: NavGrid,
+  ): { x: number; z: number; stop: number; speed: number } | null {
+    const c = e.companion,
+      world = this.world;
+    if (world.rules.companion.contactYield && c && c.state !== 'hide') {
+      this.planYield(e, nav);
+      // Keep the leg through its first successful step: the 2 m follow stop would swallow this local 1.5 m yielding goal.
+      if (c.contactYield) {
+        target = c.contactYield;
+        stop = 0.1;
+      }
+    }
+    const follow = e.civilian?.ally?.follow;
+    const leader = follow && world.rules.followers.routeFollowers === 'companion-and-squad' ? world.entities.get(follow.targetId) : null;
+    if (follow && leader) {
+      // Match nearby formation travel to the courier; a calm officer behind his slot gets headroom over her pace in
+      // proportion to the slot error (capped at exactly her pace he could never close a gap once it opened).
+      const squad = world.rules.squad;
+      const leaderSpeed = dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0);
+      const slotError = Math.max(0, dHypot(target.x - e.transform.x, target.z - e.transform.z) - stop);
+      const catchUp = e.civilian!.ally!.targetId
+        ? squad.catchUpCapMs !== null
+          ? Math.min(squad.catchUpCapMs, slotError)
+          : 0
+        : slotError * 2;
+      if (leaderSpeed > 0.5 && dHypot(e.transform.x - leader.transform.x, e.transform.z - leader.transform.z) <= follow.maxM + 2)
+        speed = Math.min(speed, leaderSpeed + catchUp);
+    }
+    const survivor = e.civilian?.survivor;
+    if (world.rules.followers.groupNature && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
+      // A resting follower sets off a personal beat after it is asked to (it holds where it stands meanwhile).
+      if (this.reacting(e, target, stop)) return { x: e.transform.x, z: e.transform.z, stop: Infinity, speed: 0 };
+      target = this.sway(e, target, nav);
+    }
+    const field = world.hazards?.fieldFire;
+    if (field && (e.companion || e.escort || e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow)) {
+      const footprint = actorRadius(e);
+      const detour = avoidFieldFire(
+        e.transform,
+        target,
+        field.cells,
+        point => nav.clear(point.x, point.z, footprint) && nav.visible(e.transform, point, footprint),
+      );
+      if (!detour) return null;
+      if (detour !== target) {
+        target = detour;
+        stop = 0.1;
+      }
+    }
+    return { x: target.x, z: target.z, stop, speed };
   }
   /** True while a follower that rested for half a second still waits out its personal reaction delay. */
   reacting(e: EntitySnapshot, target: Point, stop: number): boolean {
@@ -111,7 +211,7 @@ export class Npcs {
   }
   /** The grid an NPC routes on: the level's own (subway) or the infected grid. */
   private navigationFor(e: EntitySnapshot): NavGrid {
-    return followerNav(this.world, e);
+    return navFor(this.world, e, 'follower');
   }
   moveStep(e: EntitySnapshot, dx: number, dz: number, nav = this.navigationFor(e)): void {
     if (e.passengerOf !== undefined || e.pendingAdmission) return;

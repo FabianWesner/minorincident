@@ -1,25 +1,22 @@
 /**
- * Grid choice for steering: which NavGrid an actor routes on (wide archetype bodies on `wideNav`, followers on the
- * level's follower grid, everything else on the district grid).
+ * Grid choice for steering (`navFor`): which NavGrid an actor routes on. Infected bodies route on their district's grid;
+ * a body wider than `wideBodyRadius` on the fallback district grid takes `wideNav` unless its wide fallback window runs
+ * (the stall detector found it in a pocket no wide path enters); followers, companion, allies and civilians route on the
+ * level's follower grid, else the infected grid (`follower`: every `Npcs.move` body, arena animals included). The Mega Alpha routes on its own grids (MegaPursuit).
  */
 import type { NavGrid } from '../ai/NavGrid';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { wideBodyRadius } from '../ai/infected/constants';
-import type { RoutingContext } from './route';
 
-/** Archetype infected (`seek`): a wide body on the fallback district grid takes `wideNav` unless its wide fallback runs. */
-export function seekNav(sys: RoutingContext, e: EntitySnapshot): NavGrid {
-  const districtNav = sys.navigation.grid(e.transform);
-  return sys.wideNav &&
-    districtNav === sys.navigation.fallback &&
+export function navFor(world: SimWorld, e: EntitySnapshot, purpose: 'brain' | 'follower'): NavGrid {
+  const ai = world.infected!;
+  if (purpose === 'follower' || !e.infected) return world.hooks.followers?.navigation?.(world, e) ?? ai.nav;
+  const districtNav = ai.navigation.grid(e.transform);
+  return ai.wideNav &&
+    districtNav === ai.navigation.fallback &&
     e.combat!.radius > wideBodyRadius &&
-    sys.world.tick >= (e.infected!.wideFallbackUntil ?? 0)
-    ? sys.wideNav
+    world.tick >= (e.infected.wideFallbackUntil ?? 0)
+    ? ai.wideNav
     : districtNav;
-}
-
-/** Followers, companion and allies (`Npcs.move`): the level's follower grid, else the infected grid. */
-export function followerNav(world: SimWorld, e: EntitySnapshot): NavGrid {
-  return world.hooks.followers?.navigation?.(world, e) ?? world.infected!.nav;
 }

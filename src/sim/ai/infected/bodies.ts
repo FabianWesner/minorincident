@@ -12,6 +12,7 @@ import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './speci
 import type { InfectedSystem } from './InfectedSystem';
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { worldFlag } from '../../missions/worldFlags';
+import { dropPath } from '../../steering/route';
 
 export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'population' | 'world'> &
   SpecialLifecycleContext;
@@ -35,10 +36,7 @@ export function depenetrate(sys: BodiesContext, e: EntitySnapshot): void {
       t.x += dCos(a) * step;
       t.z += dSin(a) * step;
       sys.world.spatial.set(e.id, t.x, t.z);
-      if (e.infected!.human) {
-        e.infected!.human.directTick = -1;
-        e.infected!.path.length = 0;
-      }
+      if (e.infected!.human) dropPath(e.infected!);
       return;
     }
 }

@@ -37,10 +37,11 @@ import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
 import { rush, press, distraction, holding, PanicFlow } from './humanSearch';
 import { startSpecial, updateSpecial, playerPinned, struggleLion, playerSpeedScale } from './specials';
 import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
-import { seek } from '../../steering/route';
+import { seek } from './routing';
 import { PathQueue } from '../../steering/PathQueue';
 import { restoreSpecialTimers } from './restore';
 import { worldFlag } from '../../missions/worldFlags';
+import { dropPath } from '../../steering/route';
 export { type InfectedSpawn } from './pool';
 export { heightRouteWaypoint } from './routing';
 /** Fixed-step infected brain. Entities and path storage are prewarmed and reused, without Rapier bodies. */
@@ -142,9 +143,7 @@ export class InfectedSystem {
       if (event.type !== 'world.blocker.changed') return;
       this.grids.setBlocker(event.id, event.wall, event.blocked);
       for (const entity of this.active) {
-        entity.infected!.goal = -1;
-        entity.infected!.path.length = 0;
-        if (entity.infected!.human) entity.infected!.human.directTick = -1;
+        dropPath(entity.infected!);
         delete entity.infected!.birdMotion;
         delete entity.infected!.birdVertical;
       }
@@ -242,9 +241,7 @@ export class InfectedSystem {
   setInfectedBlocker(id: number, wall: NonNullable<ScenarioDefinition['walls']>[number], blocked: boolean): void {
     this.grids.setBlocker(id, wall, blocked, 'infected');
     for (const entity of this.active) {
-      entity.infected!.goal = -1;
-      entity.infected!.path.length = 0;
-      if (entity.infected!.human) entity.infected!.human.directTick = -1;
+      dropPath(entity.infected!);
     }
   }
   /** Builds the infected admission grid (and the level's wide grid) with extra walls only the infected respect. */

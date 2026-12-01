@@ -13,7 +13,7 @@ import { agentOf, agentRng } from '../../world/AgentKeys';
 import { draw } from '../../../core/Rng';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { steerHuman, type RoutingContext } from '../../steering/route';
+import { steerHuman, type RoutingContext } from './routing';
 import { tryEscape } from '../../steering/Unstick';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import { ticks } from '../../../core/maths';

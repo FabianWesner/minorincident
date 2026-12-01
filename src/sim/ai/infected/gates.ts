@@ -17,7 +17,7 @@ import { attackVictim, type MeleeContext } from './melee';
 import { place, dead, type BodiesContext } from './bodies';
 import { updateSpecial, type SpecialsContext } from './specials';
 import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
-import { steerHuman, seek, type RoutingContext } from '../../steering/route';
+import { steerHuman, seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot } from '../../../core/deterministicMath';
 import { worldFlag } from '../../missions/worldFlags';

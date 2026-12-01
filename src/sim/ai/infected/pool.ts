@@ -20,6 +20,7 @@ import { initHumanBrain, type HumanBrainContext } from './humanBrain';
 import { perceive, type AwarenessContext } from './awareness';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin } from '../../../core/deterministicMath';
+import { dropPath, resetRoute } from '../../steering/route';
 
 export type PoolContext = Pick<
   InfectedSystem,
@@ -57,10 +58,8 @@ const transientEntityKeys = [
   'squashed',
   'corpseThrown',
   'corpseBlast',
-  'steering',
 ] as const satisfies readonly (keyof EntitySnapshot)[];
 const transientInfectedKeys = [
-  'wideStuck',
   'wideFallbackUntil',
   'scripted',
   'clearingStreet',
@@ -103,6 +102,7 @@ export function resetInfectedState(entity: EntitySnapshot): void {
   for (const key of transientEntityKeys) delete entity[key];
   const b = entity.infected!;
   for (const key of transientInfectedKeys) delete b[key];
+  resetRoute(b);
   if (b.human) {
     delete b.human.focusId;
     delete b.human.focusUntil;
@@ -113,7 +113,6 @@ export function resetInfectedState(entity: EntitySnapshot): void {
 export function pooledInfected(): EntitySnapshot {
   const brain: InfectedState = {
     state: 'idle',
-    pathGrid: -1,
     grabNextTick: 0,
     combo: 0,
     targetId: 0,
@@ -294,7 +293,6 @@ function initRecord(
     scatterUntil: 0,
     variant: opts.variant ?? id,
     pathIndex: 0,
-    pathRetryAt: 0,
     armyApproach: false,
     goal: -1,
     dx: 0,
@@ -305,8 +303,7 @@ function initRecord(
     grabZ: 0,
     perched: opts.perched ?? id === 'infected.cat',
   });
-  entity.infected!.path.length = 0;
-  if (entity.infected!.human) entity.infected!.human.directTick = -1;
+  dropPath(entity.infected!);
   for (let bird = 0; bird < 20; bird++) {
     entity.infected!.birdAlive[bird] = Number(bird < entity.infected!.birds);
     entity.infected!.birdPositions[bird * 3] = position.x + dCos(bird * 2.399963) * 2;

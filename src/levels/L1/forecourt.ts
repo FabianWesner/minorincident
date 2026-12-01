@@ -11,7 +11,7 @@ import type { InfectedState } from '../../sim/ai/types';
 import type { HumanBrain } from '../../sim/ai/Search';
 import type { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
 import { endBite } from '../../sim/ai/infected/bites';
-import { steerHuman } from '../../sim/steering/route';
+import { steerHuman } from '../../sim/ai/infected/routing';
 import { look } from '../../sim/ai/infected/humanSearch';
 import { place } from '../../sim/ai/infected/bodies';
 import { l1v2 } from './data';

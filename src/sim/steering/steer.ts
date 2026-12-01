@@ -1,19 +1,357 @@
 /**
- * Steering core (wave 3 lane B). Owns the move-to-target steering every actor kind uses: the shared string-pulled
- * grid route (`steerRoute`, formerly `NavGrid.steer`). NavGrid stays the grid primitive (cells, sight lines, A*);
- * this module decides where an actor walks next.
+ * Steering core: `steer` is the one move-to-target step every walking actor takes (infected human and archetype brains,
+ * followers/companion/allies/civilians through `Npcs.move`, the Mega Alpha's detailed and coarse travel). Per call it
+ * walks an open pocket escape, else looks for the goal in straight view, else takes the shared courier flow field, else
+ * a grid route (queued on the fair `PathQueue`, or an immediate bounded solve), follows the route with a sampled
+ * look-ahead, brakes on arrival and samples the one stall detector. Route memory is the actor's `RouteState`
+ * (route.ts); stuck handling is the Unstick service (Unstick.ts). Callers keep only *what* to walk to and the body's
+ * motor (`move`). `steerRoute` is the bounded grid-route primitive behind it, also used by the bots and playtest tools.
  */
 import { dHypot } from '../../core/deterministicMath';
+import { onBeat } from '../../core/agent';
 import { PathSearch, type NavGrid } from '../ai/NavGrid';
-import type { Npcs } from '../npc/Npcs';
-import type { Point } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
-import { actorRadius } from '../world/SolidRegistry';
-import { avoidFieldFire } from '../npc/avoidFieldFire';
-import { retryAt, tryEscape } from './Unstick';
+import type { SimWorld } from '../world/SimWorld';
+import { keyed } from '../world/AgentKeys';
+import type { PathLane, PathRequest } from './PathQueue';
+import { backingOff, dropPath, restartStall, watchStall, type RouteState, type StallWindow } from './route';
+import { retryAt, tryEscape, type UnstickPolicy } from './Unstick';
 
-/** Coarse look-ahead offsets (path nodes) for budgeted NPC steering. */
-const lookAhead = [40, 30, 22, 15, 10, 6, 3, 1, 0];
+type Point = { x: number; z: number };
+
+/** Route search on the fair path queue (crowds): read on a later tick. `nearest`: an unreachable goal routes to the
+ * reachable cell nearest it. `goalRadius`: clearance of the goal cell. */
+export interface QueuedSolve {
+  lane: PathLane;
+  goalRadius?: number;
+  nearest?: boolean;
+}
+/** Immediate bounded A* (followers, companion, the Mega): `budget` expansions, resumed across calls. */
+export interface ImmediateSolve {
+  budget: number;
+}
+
+export interface SteerOptions {
+  /** Grid to route on (`navFor`, or the caller's own). */
+  nav: NavGrid;
+  speed: number;
+  /** Body radius: line tests, start cell and the melee stop. */
+  radius: number;
+  /** The body's motor: apply velocity (m/s). */
+  move: (vx: number, vz: number) => void;
+  /** Arrive within this distance of the goal. */
+  stop?: number;
+  /** Brake gain: speed <= remaining distance × gain. */
+  gain: number;
+  /** A goal in straight view is a melee target: stop radius + 0.36 short and arrive within one tick. */
+  melee?: boolean;
+  /** Also cap speed at 4 × the waypoint distance (routed followers through narrow passages). */
+  waypointBrake?: boolean;
+  solve: QueuedSolve | ImmediateSolve;
+  /** District index: a changed district drops the cached route. */
+  grid?: number;
+  /** Re-test straight view only every this many ticks (on the agent's beat) or when the goal moved 1.5 m (crowds). */
+  directEvery?: number;
+  /** The shared courier flow field when the goal is not in straight view: `only` (a crowd chasing the courier: stand
+   * when the field gives no step, never search), `first` (far followers: search when the field gives no step). */
+  flow?: 'only' | 'first';
+  /** First route search clearance (falls back to `radius`). */
+  routeRadius?: number;
+  /** Path look-ahead window in cells (default 40). */
+  lookAhead?: number;
+  /** A path cell counts as reached within this distance (default 0.12 m). */
+  reach?: number;
+  /** Transform of the chosen waypoint (the courier ring detour): a side point, or null to keep it. */
+  detour?: (x: number, z: number) => Point | null;
+  /** Stall detection; on a fire Unstick walks the body out (`no-progress`) and the result is 'stuck'. */
+  stall?: StallWindow;
+  unstick: UnstickPolicy;
+}
+
+/**
+ * `moving`/`escaping`: the body moved; `arrived`: within the stop distance; `waiting`: no step this tick (a route is
+ * being searched); `no-route`: no route and no way out (back-off running); `stuck`: the stall detector fired.
+ */
+export type SteerResult = 'moving' | 'arrived' | 'waiting' | 'escaping' | 'no-route' | 'stuck';
+
+/** Module-private scratch, written before each read; callers pass goals by value. */
+const goal = { x: 0, z: 0 };
+const waypoint = { x: 0, z: 0 };
+const probe = { x: 0, z: 0 };
+/** Same-goal tolerance (Manhattan) of the immediate solve's back-off: formation slots move every tick. */
+const immediateSameGoalM = 0.25;
+
+export function steer(world: SimWorld, e: EntitySnapshot, route: RouteState, gx: number, gz: number, o: SteerOptions): SteerResult {
+  const tick = world.tick,
+    p = e.transform;
+  if (o.grid !== undefined && route.grid !== o.grid) {
+    route.grid = o.grid;
+    dropPath(route);
+  }
+  let speed = o.speed,
+    stop = o.stop ?? 0,
+    gain = o.gain,
+    escaping = false;
+  const escape = route.escape;
+  if (escape) {
+    if (tick < escape.until && dHypot(escape.x - p.x, escape.z - p.z) > 0.15) {
+      escaping = true;
+      if (escape.free) return freeStep(e, escape, o.speed);
+      gx = escape.x;
+      gz = escape.z;
+      speed = Math.max(speed, 1);
+      stop = 0.15;
+      gain = 4;
+    } else {
+      delete route.escape;
+      dropPath(route);
+    }
+  }
+  goal.x = gx;
+  goal.z = gz;
+  const distance = dHypot(gx - p.x, gz - p.z);
+  if (distance <= stop) {
+    restartStall(route, p, tick);
+    return 'arrived';
+  }
+  const picked = escaping ? pickWaypoint(world, e, route, { ...o, flow: undefined, detour: undefined }) : pickWaypoint(world, e, route, o);
+  if (picked !== 'ok') return picked;
+  let direct = waypoint.x === gx && waypoint.z === gz;
+  if (!escaping && o.detour) {
+    const side = o.detour(waypoint.x, waypoint.z);
+    if (side) {
+      waypoint.x = side.x;
+      waypoint.z = side.z;
+      direct = false;
+    }
+  }
+  const melee = direct && !escaping && !!o.melee,
+    remaining = distance - stop - (melee ? o.radius + 0.36 : 0);
+  if (remaining < 0.02) {
+    restartStall(route, p, tick);
+    return 'arrived';
+  }
+  const dx = waypoint.x - p.x,
+    dz = waypoint.z - p.z,
+    toWaypoint = dHypot(dx, dz);
+  if (toWaypoint < 0.01) return 'moving';
+  const velocity = Math.min(speed, remaining * (melee ? 60 : gain), o.waypointBrake ? toWaypoint * 4 : Infinity);
+  o.move((dx / toWaypoint) * velocity, (dz / toWaypoint) * velocity);
+  if (escaping) return 'escaping';
+  if (o.stall && velocity > 0.5 && watchStall(route, p, goal, tick, o.stall)) {
+    dropPath(route);
+    // Out of the stalled spot with the full body (a pocket walk-out may use a fraction of it).
+    const out = tryEscape(world, e, o.nav, 'no-progress', { radius: o.radius });
+    if (out) route.escape = { x: out.x, z: out.z, until: tick + 120 };
+    return 'stuck';
+  }
+  return 'moving';
+}
+
+/** A body inside a solid steps straight toward clear ground at its speed, without the nav clamp. */
+function freeStep(e: EntitySnapshot, to: Point, speed: number): SteerResult {
+  const t = e.transform,
+    dx = to.x - t.x,
+    dz = to.z - t.z,
+    d = dHypot(dx, dz),
+    step = Math.min(d, speed / 60);
+  t.x += (dx / d) * step;
+  t.z += (dz / d) * step;
+  return 'escaping';
+}
+
+/** Choose this call's waypoint (into `waypoint`): straight at the goal, along the flow field, or along a grid route. */
+function pickWaypoint(world: SimWorld, e: EntitySnapshot, route: RouteState, o: SteerOptions): 'ok' | SteerResult {
+  const p = e.transform,
+    nav = o.nav,
+    tick = world.tick,
+    immediate = 'budget' in o.solve;
+  // An immediate solve skips the straight sweep to far goals (a 100 m line test per agent per tick); its route covers them.
+  const far = immediate && Number.isFinite((o.solve as ImmediateSolve).budget) && Math.abs(goal.x - p.x) + Math.abs(goal.z - p.z) > 30;
+  if (!far && seesGoal(route, e, nav, o.radius, tick, o.directEvery)) {
+    route.path.length = 0;
+    route.goal = -1;
+    waypoint.x = goal.x;
+    waypoint.z = goal.z;
+    return 'ok';
+  }
+  if (o.flow) {
+    const from = nav.nearestCell(p.x, p.z, o.radius),
+      next = from < 0 ? -1 : nav.flowWaypoint(from, p, o.radius);
+    if (next >= 0 && next !== from) {
+      waypoint.x = nav.x(next);
+      waypoint.z = nav.z(next);
+      return 'ok';
+    }
+    if (o.flow === 'only') return 'waiting';
+  }
+  return immediate ? solveImmediate(world, e, route, o) : solveQueued(world, e, route, o);
+}
+
+/** Straight view of the goal, cached per `every` ticks on the agent's beat (re-tested when the goal moved 1.5 m). */
+function seesGoal(route: RouteState, e: EntitySnapshot, nav: NavGrid, radius: number, tick: number, every?: number): boolean {
+  if (!every) return nav.visible(e.transform, goal, radius);
+  const d = route.direct;
+  if (d && d.tick <= tick && !onBeat(keyed(e), tick, every) && dHypot(goal.x - d.x, goal.z - d.z) <= 1.5) return d.visible;
+  const visible = nav.visible(e.transform, goal, radius);
+  route.direct = { tick, x: goal.x, z: goal.z, visible };
+  return visible;
+}
+
+/** Record a failed search toward the goal; immediate solves back off at the cap at once. */
+function strike(route: RouteState, e: EntitySnapshot, tick: number, capAtOnce: boolean): void {
+  const r = route.retry,
+    strikes = r ? r.strikes + 1 : 0;
+  route.retry = {
+    x: goal.x,
+    z: goal.z,
+    until: retryAt(e, tick, capAtOnce ? 2 : strikes),
+    strikes,
+    since: r?.since ?? tick,
+  };
+}
+
+/** Walk out of the spot the body cannot route from. 'escaping' when a way out was found (walked from the next tick). */
+function escapeFrom(
+  world: SimWorld,
+  e: EntitySnapshot,
+  route: RouteState,
+  o: SteerOptions,
+  reason: 'no-cell' | 'no-route',
+  explored: PathSearch | null,
+): SteerResult {
+  const out = tryEscape(world, e, o.nav, reason, {
+    radius: o.unstick.radius,
+    explored,
+    sweptToward: o.unstick.sweptStep ? goal : undefined,
+  });
+  if (!out) return 'no-route';
+  route.escape = { x: out.x, z: out.z, until: world.tick + 120 };
+  return 'escaping';
+}
+
+/** Crowd routes on the fair path queue: adopt a finished request, request a new one when the cached route is stale. */
+function solveQueued(world: SimWorld, e: EntitySnapshot, route: RouteState, o: SteerOptions): 'ok' | SteerResult {
+  const s = o.solve as QueuedSolve,
+    nav = o.nav,
+    p = e.transform,
+    tick = world.tick,
+    paths = world.infected!.paths,
+    owner = keyed(e).key;
+  const open = paths.get(owner, tick);
+  if (open && open.nav !== nav) paths.cancel(owner);
+  const done = open && open.nav === nav ? paths.take(owner, tick) : undefined;
+  if (done) {
+    // A goal walled off from the body (a wide body's goal in the barrier clearance strip) routes to the reachable cell nearest it.
+    const stand =
+      done.status === 'failed' && s.nearest && done.to === done.goal ? nearestReachableCell(nav, done.from, goal.x, goal.z) : -1;
+    if (stand >= 0) paths.request(owner, s.lane, nav, done.from, stand, tick, done.goal);
+    else {
+      adopt(route, done);
+      if (done.status === 'found') delete route.retry;
+      else {
+        strike(route, e, tick, false);
+        // A small explored component is a pocket (fence gap, porch alley): walk out of it.
+        if (done.search.size < 400) return escapeFrom(world, e, route, o, 'no-route', done.search);
+        return 'no-route';
+      }
+    }
+  }
+  const to = nav.nearestCell(goal.x, goal.z, s.goalRadius);
+  if (route.pathIndex < route.path.length) {
+    // Separation can carry a body past a doorway while its cached route still starts on the other side: search again
+    // from the reachable side, and keep walking the old route until the new one arrives.
+    probe.x = nav.x(route.path[route.pathIndex]);
+    probe.z = nav.z(route.path[route.pathIndex]);
+    if (!nav.visible(p, probe, o.radius)) route.goal = -1;
+  }
+  const stale = route.pathIndex >= route.path.length || route.goal === -1 || (route.goal !== to && onBeat(keyed(e), tick, 15));
+  if (stale && !paths.get(owner, tick) && !backingOff(route, tick, goal.x, goal.z, Infinity)) {
+    let start = nav.startCell(p, o.radius);
+    if (start < 0) {
+      // No cell in straight reach (a slot narrower than the baked clearance): walk out; with no way out, search from the
+      // nearest cell anyway and let the stall detector decide.
+      dropPath(route);
+      if (escapeFrom(world, e, route, o, 'no-cell', null) === 'escaping') return 'escaping';
+      start = nav.nearestCell(p.x, p.z, o.radius);
+    }
+    if (start >= 0) paths.request(owner, s.lane, nav, start, to, tick);
+    else strike(route, e, tick, false);
+  }
+  if (route.pathIndex >= route.path.length) return 'waiting';
+  if (!followPath(nav, p, route, o.radius, waypoint, 1600, o.lookAhead ?? 40, o.reach)) {
+    route.goal = -1;
+    const cell = route.path[Math.min(route.pathIndex, route.path.length - 1)];
+    waypoint.x = nav.x(cell);
+    waypoint.z = nav.z(cell);
+  }
+  return 'ok';
+}
+
+/** Adopt a finished request's route (empty when it failed); the visible start cell leads so the first corner is rounded. */
+function adopt(route: RouteState, request: PathRequest): void {
+  route.path.length = 0;
+  if (request.status === 'found') {
+    route.path.push(request.from);
+    for (const cell of request.path) route.path.push(cell);
+  }
+  route.pathIndex = 0;
+  route.hold = 0;
+  route.goal = request.goal;
+}
+
+/** Followers, companion and the Mega: an immediate bounded solve, with the one back-off and the companion trail walk. */
+function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o: SteerOptions): 'ok' | SteerResult {
+  const s = o.solve as ImmediateSolve,
+    nav = o.nav,
+    p = e.transform,
+    tick = world.tick;
+  if (nav.nearestCell(p.x, p.z, o.radius) < 0) {
+    // Rounded bodies can enter an alley narrower than the grid's clearance. Walk out; never teleport.
+    if (backingOff(route, tick, goal.x, goal.z, Infinity)) return 'no-route';
+    strike(route, e, tick, true);
+    return escapeFrom(world, e, route, o, 'no-cell', null);
+  }
+  const waiting = backingOff(route, tick, goal.x, goal.z, immediateSameGoalM);
+  const routed =
+    !waiting &&
+    (steerRoute(nav, p, goal, route, o.routeRadius ?? o.radius, waypoint, s.budget, false, o.lookAhead) ||
+      (o.routeRadius !== undefined &&
+        o.routeRadius !== o.radius &&
+        steerRoute(nav, p, goal, route, o.radius, waypoint, s.budget, false, o.lookAhead)));
+  if (routed) {
+    delete route.retry;
+    return 'ok';
+  }
+  if (!waiting) strike(route, e, tick, true);
+  // A body cut off on a grid pocket the body itself fits out of walks its leader's trail after 2 s without a route.
+  const trail = o.unstick.trail && tick - route.retry!.since >= 120 ? o.unstick.trail() : null;
+  if (!trail) return 'no-route';
+  waypoint.x = trail.x;
+  waypoint.z = trail.z;
+  return 'ok';
+}
+
+/** A goal walled off from the body: the reachable cell nearest it (within 8 m), or -1. */
+export function nearestReachableCell(nav: NavGrid, from: number, x: number, z: number): number {
+  const flood = nav.reachableFrom(from);
+  let best = -1,
+    bestD = Infinity;
+  for (let dz = -16; dz <= 16; dz++)
+    for (let dx = -16; dx <= 16; dx++) {
+      const c = nav.cell(x + dx * 0.5, z + dz * 0.5);
+      if (c < 0 || !flood[c]) continue;
+      const d = (nav.x(c) - x) ** 2 + (nav.z(c) - z) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+  return best;
+}
+
+/** Coarse look-ahead offsets (path nodes) for budgeted path following. */
+const lookAheadSamples = [40, 30, 22, 15, 10, 6, 3, 1, 0];
 
 /** Each route's own A* frontier: a budgeted search longer than one call resumes on the next (same start, goal, grid). */
 const routeSearches = new WeakMap<object, PathSearch>();
@@ -23,15 +361,89 @@ function routeSearch(nav: NavGrid, route: { path: number[] }, from: number, to: 
   return nav.search(search, from, to, budget, route.path) === 'found';
 }
 
-/** Shared string-pulled route: skip all visible waypoints, so actors do not zig-zag on the grid. */
-/** `nearest`: when the target is unreachable (a click into a fenced yard), route to the reachable cell closest to it. */
+/**
+ * Follow a cached route: advance past reached cells, then cut corners to the farthest node in straight view within
+ * `window` cells (finite budget: sampled and bisected, re-run every fourth tick; infinite: exact scan). Writes the
+ * waypoint into `out`; false when no node of the window is in view.
+ */
+function followPath(
+  nav: NavGrid,
+  position: Point,
+  route: { path: number[]; pathIndex: number; hold?: number },
+  radius: number,
+  out: Point,
+  budget: number,
+  window: number,
+  reach = 0.12,
+): boolean {
+  while (
+    route.pathIndex < route.path.length &&
+    dHypot(position.x - nav.x(route.path[route.pathIndex]), position.z - nav.z(route.path[route.pathIndex])) < reach
+  ) {
+    const next = route.path[route.pathIndex + 1];
+    if (next !== undefined && !nav.visible(position, { x: nav.x(next), z: nav.z(next) }, radius)) break;
+    route.pathIndex++;
+  }
+  if (Number.isFinite(budget)) {
+    // Walking the straight segment toward the chosen node keeps it visible.
+    if (route.hold && route.pathIndex < route.path.length) {
+      route.hold--;
+      out.x = nav.x(route.path[route.pathIndex]);
+      out.z = nav.z(route.path[route.pathIndex]);
+      return true;
+    }
+    const last = route.path.length - 1;
+    let above = Math.min(last, route.pathIndex + window) + 1;
+    for (const k of lookAheadSamples) {
+      const i = Math.min(last, route.pathIndex + k);
+      if (i >= above) continue;
+      out.x = nav.x(route.path[i]);
+      out.z = nav.z(route.path[i]);
+      if (nav.visible(position, out, radius)) {
+        // Bisect between the visible sample and the blocked one above it: corners cut nearly as tightly as an exact scan.
+        let lo = i,
+          hi = above;
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          out.x = nav.x(route.path[mid]);
+          out.z = nav.z(route.path[mid]);
+          if (nav.visible(position, out, radius)) lo = mid;
+          else hi = mid;
+        }
+        out.x = nav.x(route.path[lo]);
+        out.z = nav.z(route.path[lo]);
+        route.pathIndex = lo;
+        route.hold = 3;
+        return true;
+      }
+      above = i;
+    }
+    return false;
+  }
+  for (let i = Math.min(route.path.length - 1, route.pathIndex + window); i >= route.pathIndex; i--) {
+    out.x = nav.x(route.path[i]);
+    out.z = nav.z(route.path[i]);
+    if (nav.visible(position, out, radius)) {
+      route.pathIndex = i;
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Bounded grid route toward `target`: the target itself when in straight view, else a string-pulled A* route
+ * (searched from the nearest visible cell, resumed across calls within `budget`). `nearest`: an unreachable target
+ * (a click into a fenced yard) routes to the reachable cell closest to it. Writes the next waypoint into `waypoint`;
+ * false when there is no route. Used by `steer` (immediate solves), the bots and the playtest tools.
+ */
 export function steerRoute(
   nav: NavGrid,
-  position: { x: number; z: number },
-  target: { x: number; z: number },
+  position: Point,
+  target: Point,
   route: { path: number[]; goal: number; pathIndex: number; hold?: number },
   radius: number,
-  waypoint: { x: number; z: number },
+  waypoint: Point,
   budget = 1600,
   nearest = false,
   lookAheadCells = 40,
@@ -46,13 +458,12 @@ export function steerRoute(
       z: Math.max(b.z0 + margin, Math.min(b.z1 - margin, target.z)),
     };
   }
-  // Budgeted NPC steering skips the direct sweep to far targets (a 100 m refuge line test per agent per tick); the
-  // routed look-ahead below covers them.
   const far = Number.isFinite(budget) && Math.abs(target.x - position.x) + Math.abs(target.z - position.z) > 30;
   if (!far && nav.visible(position, target, radius)) {
     route.path.length = 0;
     route.goal = -1;
-    Object.assign(waypoint, target);
+    waypoint.x = target.x;
+    waypoint.z = target.z;
     return true;
   }
   const to = nav.nearestCell(target.x, target.z, radius);
@@ -81,232 +492,7 @@ export function steerRoute(
     route.pathIndex = 0;
     route.hold = 0;
   }
-  while (
-    route.pathIndex < route.path.length &&
-    dHypot(position.x - nav.x(route.path[route.pathIndex]), position.z - nav.z(route.path[route.pathIndex])) < 0.12
-  ) {
-    const next = route.path[route.pathIndex + 1];
-    if (next !== undefined && !nav.visible(position, { x: nav.x(next), z: nav.z(next) }, radius)) break;
-    route.pathIndex++;
-  }
-  // Look ahead a bounded window: line tests over a whole cross-district path cost ~30 ms per call.
-  // NPC steering (finite budget) samples the window coarsely: forty line tests per agent per tick dominated crowded
-  // scenes (E20 rescue: ~16 ms/tick); bots and vehicles (infinite budget) keep the exact farthest-visible node.
-  if (Number.isFinite(budget)) {
-    // Walking the straight segment toward the chosen node keeps it visible: re-run the look-ahead every fourth tick.
-    if (route.hold && route.pathIndex < route.path.length) {
-      route.hold--;
-      waypoint.x = nav.x(route.path[route.pathIndex]);
-      waypoint.z = nav.z(route.path[route.pathIndex]);
-      return true;
-    }
-    const last = route.path.length - 1;
-    let above = Math.min(last, route.pathIndex + lookAheadCells) + 1;
-    for (const k of lookAhead) {
-      const i = Math.min(last, route.pathIndex + k);
-      if (i >= above) continue;
-      waypoint.x = nav.x(route.path[i]);
-      waypoint.z = nav.z(route.path[i]);
-      if (nav.visible(position, waypoint, radius)) {
-        // Bisect between the visible sample and the blocked one above it, so corners are cut (nearly) as tightly as
-        // the exact scan at a few extra line tests.
-        let lo = i,
-          hi = above;
-        while (hi - lo > 1) {
-          const mid = (lo + hi) >> 1;
-          waypoint.x = nav.x(route.path[mid]);
-          waypoint.z = nav.z(route.path[mid]);
-          if (nav.visible(position, waypoint, radius)) lo = mid;
-          else hi = mid;
-        }
-        waypoint.x = nav.x(route.path[lo]);
-        waypoint.z = nav.z(route.path[lo]);
-        route.pathIndex = lo;
-        route.hold = 3;
-        return true;
-      }
-      above = i;
-    }
-    route.goal = -1;
-    return false;
-  }
-  for (let i = Math.min(route.path.length - 1, route.pathIndex + lookAheadCells); i >= route.pathIndex; i--) {
-    waypoint.x = nav.x(route.path[i]);
-    waypoint.z = nav.z(route.path[i]);
-    if (nav.visible(position, waypoint, radius)) {
-      route.pathIndex = i;
-      return true;
-    }
-  }
+  if (followPath(nav, position, route, radius, waypoint, budget, lookAheadCells)) return true;
   route.goal = -1;
   return false;
-}
-
-/** Followers, companion, allies and arena carriers (`Npcs.move`, today's implementation). False only when the target is
- * unreachable (no route within the steering budget). */
-export function moveNpc(
-  npcs: Npcs,
-  e: EntitySnapshot,
-  target: Point,
-  speed: number,
-  path: { path: number[]; goal: number; pathIndex: number },
-  stop: number,
-  budget: number,
-  nav: NavGrid,
-): boolean {
-  const c = e.companion;
-  if (npcs.world.rules.companion.contactYield && c && c.state !== 'hide') {
-    npcs.planYield(e, nav);
-    // Keep the leg through its first successful step. The ordinary 2 m
-    // follow stop would otherwise swallow this local 1.5 m yielding goal.
-    if (c.contactYield) {
-      target = c.contactYield;
-      stop = 0.1;
-    }
-  }
-  const follow = e.civilian?.ally?.follow;
-  const squad = npcs.world.rules.squad;
-  const leader =
-    follow && npcs.world.rules.followers.routeFollowers === 'companion-and-squad' ? npcs.world.entities.get(follow.targetId) : null;
-  if (follow && leader) {
-    // Match nearby formation travel and tactical sidesteps to the courier.
-    // Sprinting into a moving slot repeatedly brakes individual officers.
-    // A calm officer behind his slot gets headroom over her pace in proportion to the slot error;
-    // capped at exactly her pace he could never close a gap once it opened.
-    const leaderSpeed = dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0);
-    const slotError = Math.max(0, dHypot(target.x - e.transform.x, target.z - e.transform.z) - stop);
-    const catchUp = e.civilian!.ally!.targetId
-      ? squad.catchUpCapMs !== null
-        ? Math.min(squad.catchUpCapMs, slotError)
-        : 0
-      : slotError * 2;
-    if (leaderSpeed > 0.5 && dHypot(e.transform.x - leader.transform.x, e.transform.z - leader.transform.z) <= follow.maxM + 2)
-      speed = Math.min(speed, leaderSpeed + catchUp);
-  }
-  const survivor = e.civilian?.survivor;
-  // R12 remains disabled: its authored queue and encounter lanes stay exact.
-  if (npcs.world.rules.followers.groupNature && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
-    // A resting follower sets off a personal beat after it is asked to.
-    if (npcs.reacting(e, target, stop)) return true;
-    target = npcs.sway(e, target, nav);
-  }
-  const footprint = actorRadius(e);
-  const field = npcs.world.hazards?.fieldFire;
-  if (field && (e.companion || e.escort || e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow)) {
-    const detour = avoidFieldFire(
-      e.transform,
-      target,
-      field.cells,
-      point => nav.clear(point.x, point.z, footprint) && nav.visible(e.transform, point, footprint),
-    );
-    if (!detour) return false;
-    if (detour !== target) {
-      target = detour;
-      stop = 0.1;
-    }
-  }
-  let dx = target.x - e.transform.x,
-    dz = target.z - e.transform.z;
-  const distance = dHypot(dx, dz);
-  if (distance <= stop) {
-    if (e.companion?.velocity) e.companion.velocity.x = e.companion.velocity.z = 0;
-    return true;
-  }
-  // Routed followers use body-clear corner routing and waypoint braking through narrow passages:
-  // extra routing padding and full-speed tiny waypoints made them circle beside wreckage and corridors.
-  const followers = npcs.world.rules.followers,
-    routes = followers.routeFollowers;
-  const routeFollower =
-    !!e.infected?.arenaBoss ||
-    !!e.infected?.arenaCarrier ||
-    (!!(e.civilian?.ally?.follow || e.companion) && routes === 'companion-and-squad') ||
-    (routes !== 'none' && !!e.companion) ||
-    (routes === 'companion-and-followers' && e.civilian?.survivor?.mode === 'follow');
-  const cell = routeFollower ? nav.nearestCell(e.transform.x, e.transform.z, footprint) : -1;
-  // Animal encounter goals are independent of the courier's reverse field.
-  const breachCatchup = !!e.companion && !!npcs.world.hooks.companion?.flowCatchup?.(npcs.world) && distance > 6;
-  const flowNext =
-    routeFollower && !e.infected?.arenaBoss && !e.infected?.arenaCarrier && !e.companion?.arenaWait && (distance > 30 || breachCatchup)
-      ? nav.flowNext(cell)
-      : -1;
-  if (routeFollower && cell < 0) {
-    // Rounded bodies can enter an alley narrower than the baked crowd grid. Walk out; never teleport.
-    const memory = (e.steering ??= {}),
-      last = memory.escape,
-      tick = npcs.world.tick;
-    const fresh = !last || tick < last.tick || tick - last.tick >= 30 || dHypot(last.x - e.transform.x, last.z - e.transform.z) >= 0.1;
-    const out = fresh ? tryEscape(npcs.world, e, nav, 'no-cell', { radius: footprint, sweptToward: target }) : last.to;
-    if (fresh) memory.escape = { x: e.transform.x, z: e.transform.z, tick, to: out };
-    if (!out) return false;
-    npcs.waypoint.x = out.x;
-    npcs.waypoint.z = out.z;
-  } else if (flowNext >= 0 && flowNext !== cell) {
-    // Reuse the shared reverse field rather than starving a long per-officer A* search.
-    // The routed speed cap (4 × waypoint distance) held a far corgi on the adjacent half-metre cell to ~2 m/s,
-    // so it crawled 40 m to the army boom while the evacuation waited for it. Look further along the same field.
-    const step =
-      e.companion && (routes === 'companion-and-squad' || followers.companionFlowWaypoint)
-        ? nav.flowWaypoint(cell, e.transform, footprint)
-        : flowNext;
-    npcs.waypoint.x = nav.x(step);
-    npcs.waypoint.z = nav.z(step);
-  } else if (e.companion?.arenaWait && nav.visible(e.transform, target, footprint)) {
-    // A cage lookout only moves between nearby outside-fence points. When
-    // that short leg is visibly clear, steering to an intermediate grid
-    // cell makes the dog brake and fall behind the courier along the rim.
-    npcs.waypoint.x = target.x;
-    npcs.waypoint.z = target.z;
-  } else if (e.civilian?.vehicleYield?.target === target && nav.visible(e.transform, target, footprint)) {
-    // Kerb orders have a clear direct approach. A grid-centre detour can send
-    // an actor back underneath the bus it is stepping away from.
-    npcs.waypoint.x = target.x;
-    npcs.waypoint.z = target.z;
-  } else {
-    // Quiet streets do not build a crowd flow field; followers still need their own route.
-    const failed = e.steering?.failed,
-      tick = npcs.world.tick;
-    const sameGoal = !!failed && Math.abs(failed.x - target.x) + Math.abs(failed.z - target.z) < 0.25;
-    // The one failed-route back-off (`Unstick.retryAt`): no new search for the same goal before `until`.
-    const backingOff = !!failed && sameGoal && tick < failed.until;
-    // Reserve the full body around posts when the actual goal has that room.
-    // A goal beside a bench/wall needs the narrow approach, rather than a
-    // wider nearest-cell goal on the other side. A follower keeps its shared field's clearance.
-    const wide = footprint + 0.4;
-    const routeRadius = e.companion && !routeFollower && nav.clear(target.x, target.z, wide, true) ? wide : footprint;
-    const routed =
-      !backingOff &&
-      (steerRoute(nav, e.transform, target, path, routeRadius, npcs.waypoint, budget) ||
-        (routeRadius !== footprint && steerRoute(nav, e.transform, target, path, footprint, npcs.waypoint, budget)));
-    if (!routed) {
-      // A corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
-      // cut off from the street (the wreck's baked box closes the lane the courier and dog physically fit through).
-      // Every route search from that pocket fails, so it stood there for the rest of the level and the army boom waited
-      // for it forever. After 2 s without any route, body-swept movement toward the courier's own trail slides it back
-      // out and the grid takes over again; brief transient failures keep the established stand-and-retry.
-      const pocket = !!e.companion && !e.companion.arenaWait;
-      const memory = (e.steering ??= {});
-      if (pocket && !(memory.routelessSince! <= tick)) memory.routelessSince = tick; // first failure, or a restored earlier tick
-      const trail = pocket && tick - memory.routelessSince! >= 120 ? npcs.companion.trailPoint(e) : null;
-      if (!trail) {
-        // An immediate (unqueued) route solve backs off at the cap at once: formation slots move every tick, so a goal
-        // rarely fails twice in the same place, and a soldier sent to a post behind a closed barricade would rerun a
-        // 1600-expansion search every quarter second.
-        if (!backingOff) memory.failed = { x: target.x, z: target.z, until: retryAt(e, tick, 2) };
-        return false;
-      }
-      npcs.waypoint.x = trail.x;
-      npcs.waypoint.z = trail.z;
-    } else if (e.steering) delete e.steering.routelessSince;
-    if (failed && !backingOff) delete e.steering!.failed;
-  }
-  dx = npcs.waypoint.x - e.transform.x;
-  dz = npcs.waypoint.z - e.transform.z;
-  const routed = dHypot(dx, dz);
-  if (routed < 0.01) return true;
-  const velocity = Math.min(speed, Math.max(0, distance - stop) * 4, routeFollower ? routed * 4 : Infinity);
-  const vx = (dx / routed) * velocity,
-    vz = (dz / routed) * velocity;
-  npcs.moveStep(e, vx / 60, vz / 60, nav);
-  npcs.world.spatial.set(e.id, e.transform.x, e.transform.z);
-  return true;
 }

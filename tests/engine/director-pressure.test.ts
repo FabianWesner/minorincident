@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { NavGrid } from '../../src/sim/ai/NavGrid';
-import { steerHuman } from '../../src/sim/steering/route';
+import { steerHuman } from '../../src/sim/ai/infected/routing';
 import { infectedDef } from '../../src/data/infected';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { loadLevel } from '../../tools/sim-runner/levels';
@@ -55,7 +55,7 @@ test('native routing clears thin doorways and yields failed shared searches', as
     Object.assign(e.transform, { x: 1.741, z: 1.329 });
     const b = e.infected!;
     b.armyApproach = true;
-    b.pathGrid = ai.navigation.district(e.transform);
+    b.grid = ai.navigation.district(e.transform);
     b.goal = nav.nearestCell(-1.1, -8, e.combat!.radius);
     b.path.push(nav.cell(1.75, 2.25), b.goal);
     b.pathIndex = 0; // stale after a crowd push through the doorway
@@ -125,6 +125,8 @@ async function failedNativeRouteYieldsBudget(): Promise<void> {
     first.infected!.armyApproach = second.infected!.armyApproach = true;
     const nav = ai.navigation.grid(first.transform);
     vi.spyOn(nav, 'visible').mockReturnValue(false);
+    // No line of sight anywhere: the bodies start their searches from the cell they stand on.
+    vi.spyOn(nav, 'startCell').mockImplementation(p => nav.cell(p.x, p.z));
     const search = vi.spyOn(nav, 'search').mockImplementation((s, _from, _to, budget, out) => {
       out.length = 0;
       nav.expansions = Math.min(budget, 2000);

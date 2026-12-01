@@ -1,4 +1,5 @@
 import { tickFields } from '../../core/ticks';
+import { routeTicks, type RouteState } from '../steering/route';
 
 export type ZooSpecies = 'lion' | 'gorilla' | 'elephant' | 'zebra' | 'flamingo' | 'monkey' | 'lioness';
 export interface Point {
@@ -49,7 +50,7 @@ export interface CivilianActivity {
   seatRef?: { p: number[]; q: number[] };
 }
 /** Serializable NPC components; no render objects or physics bodies. */
-export interface Civilian {
+export interface Civilian extends RouteState {
   /** Fixed support for a stationary guard on an authored raised platform, in world metres. */
   floorY?: number;
   /** Stair entry: support the body on the higher tread under either walking foot. */
@@ -222,7 +223,7 @@ export interface AllyState {
   calloutAt?: number;
   blockedAt?: number;
 }
-export interface Companion {
+export interface Companion extends RouteState {
   /** Wait with the survivors outside the active animal cage. */
   arenaWait?: boolean;
   /** Seated in the motorbike sidecar; presentation holds the authored sit clip while passengerOf pins position. */
@@ -250,7 +251,7 @@ export interface Companion {
   warn?: { stage: CorgiWarnStage; threat: number; nervousUntil: number };
 }
 type CorgiWarnStage = 'none' | 'stiffen' | 'growl' | 'bark' | 'nervous';
-export interface Escort {
+export interface Escort extends RouteState {
   state: 'follow' | 'wait' | 'cover' | 'downed' | 'dead';
   order: 'follow' | 'wait';
   child: boolean;
@@ -319,6 +320,7 @@ export const allyTicks = tickFields<AllyState>({
 
 /** Checkpoint rebase of a civilian (`Npcs.restore`); `skip` = tick fields no checkpoint restore shifts today (flip F7). */
 export const civilianTicks = tickFields<Civilian>({
+  ...routeTicks,
   entered: 'always',
   until: 'truthy',
   pauseUntil: 'truthy',
@@ -347,6 +349,7 @@ export const civilianTicks = tickFields<Civilian>({
 
 /** Wake-up of a civilian slept in an unloaded chunk (`ChunkResidency`): `civilianTicks` without dangerUntil, ally and the survivor rest timers. */
 export const civilianSleepTicks = tickFields<Civilian>({
+  ...routeTicks,
   entered: 'always',
   until: 'truthy',
   pauseUntil: 'truthy',
@@ -361,6 +364,7 @@ export const civilianSleepTicks = tickFields<Civilian>({
 
 /** A civilian carried to the next level in a transport (`Vehicles.restoreTransfer`); "forever" pauses stay forever. */
 export const civilianTransferTicks = tickFields<Civilian>({
+  ...routeTicks,
   entered: 'always',
   until: 'belowMax',
   pauseUntil: 'belowMax',
@@ -373,6 +377,7 @@ export const civilianTransferTicks = tickFields<Civilian>({
 
 /** Checkpoint rebase of the corgi (`Npcs.restore`). */
 export const companionTicks = tickFields<Companion>({
+  ...routeTicks,
   until: 'truthy',
   barkAt: 'truthy',
   hurtAt: 'truthy',
@@ -384,10 +389,10 @@ export const companionTicks = tickFields<Companion>({
 });
 
 /** The corgi carried in a transport (`Vehicles.restoreTransfer`). */
-export const companionTransferTicks = tickFields<Companion>({ until: 'truthy', barkAt: 'truthy', hurtAt: 'truthy' });
+export const companionTransferTicks = tickFields<Companion>({ ...routeTicks, until: 'truthy', barkAt: 'truthy', hurtAt: 'truthy' });
 
 /** Escort timers; the same list on every restore path. */
-export const escortTicks = tickFields<Escort>({ downedAt: 'always', attackAt: 'truthy', knockedUntil: 'truthy' });
+export const escortTicks = tickFields<Escort>({ ...routeTicks, downedAt: 'always', attackAt: 'truthy', knockedUntil: 'truthy' });
 
 /** Traffic has no rebase site today. */
 export const trafficTicks = tickFields<Traffic>({ yieldUntil: 'skip' });

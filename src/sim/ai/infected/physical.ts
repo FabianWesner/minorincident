@@ -11,7 +11,7 @@ import type { EntitySnapshot } from '../../world/types';
 import { steerFlockDive } from '../Flock';
 import { place, type BodiesContext } from './bodies';
 import { specialHit, finishSpecial, cancelSpecial, releaseMegaGrab, type SpecialLifecycleContext } from './specialLifecycle';
-import { seek, type RoutingContext } from '../../steering/route';
+import { seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dSin, dAtan2, dCos } from '../../../core/deterministicMath';
 import { worldFlag } from '../../missions/worldFlags';

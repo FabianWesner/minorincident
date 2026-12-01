@@ -1,5 +1,6 @@
 import { tickFields } from '../../core/ticks';
 import type { InfectedSpecialMove } from '../../data/infected';
+import { routeTicks, type RouteState } from '../steering/route';
 
 /** Serializable AI and crowd animation intent; all timers are fixed sim ticks. */
 /** Options of an infected spawn request (the spawn director, the pool and a level's `admitSpawn`). */
@@ -18,13 +19,13 @@ export interface InfectedSpawn {
   /** E32 Mega Alpha introduced in a non-resident region (no loaded nav to validate against). */ offNav?: boolean;
 }
 
-export interface InfectedState {
+/** Walking state is the steering core's `RouteState` (path, goal, back-off, stall, escape). */
+export interface InfectedState extends RouteState {
   /** Persistent player damage attribution for health-bar visibility. */
   hitByPlayer?: boolean;
   /** Arena ownership and punish window; copied with the actor on retries. */
   thrownBy?: number;
-  /** A wide body (brute, butcher, riot) that made no progress toward a courier within 10 m for 4 s walks the admission grid for 10 s instead of its wide grid (shop-shelf pocket). */
-  wideStuck?: { d: number; at: number };
+  /** A wide body (brute, butcher, riot) whose steering stalled near the courier (`seek`) walks the admission grid until this tick instead of its wide grid (shop-shelf pocket). */
   wideFallbackUntil?: number;
   arenaBoss?: {
     /** The arena (level data id) this boss belongs to. */
@@ -85,7 +86,6 @@ export interface InfectedState {
     | 'attracted'
     | 'bite';
   vault?: { started: number; pausedAt?: number; from: { x: number; z: number }; to: { x: number; z: number }; height: number };
-  pathGrid: number;
   grabNextTick: number;
   combo: number;
   targetId: number;
@@ -168,9 +168,6 @@ export interface InfectedState {
   /** Scheduled civilians retain their exact silhouette and clothes after turning. */
   model?: string;
   variant: string;
-  path: number[];
-  pathIndex: number;
-  pathRetryAt?: number;
   /** Last committed charge step: a crowd that undoes it ends the charge. */ chargeStep?: {
     x: number;
     z: number;
@@ -180,7 +177,6 @@ export interface InfectedState {
   };
   /** Pressing a defender rather than the courier (`pressMarksArmyApproach`); the army retreat releases it. */
   armyApproach?: boolean;
-  goal: number;
   dx: number;
   dz: number;
   grabHits: number;
@@ -302,11 +298,10 @@ export const infectedTimerTicks = tickFields<InfectedState>({
   scatterUntil: 'truthy',
   recoverAt: 'manual',
   deadAt: 'manual',
-  wideStuck: { obj: { at: 'skip' } },
-  wideFallbackUntil: 'skip',
+  ...routeTicks,
+  wideFallbackUntil: 'defined',
   chargeStep: { obj: { tick: 'skip' } },
   vault: { obj: { started: 'skip', pausedAt: 'skip' } },
-  pathRetryAt: 'skip',
   spearheadUntil: 'skip',
   provoked: { obj: { until: 'skip' } },
   downedAt: 'skip',

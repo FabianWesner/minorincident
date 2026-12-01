@@ -59,11 +59,6 @@ export interface HumanBrain {
   episodes: number;
   distractionId: number;
   biteTargetId: number;
-  /** Steering cache: the goal was in clear straight view at `directTick` (goal position directX/Z). */
-  direct: boolean;
-  directTick: number;
-  directX: number;
-  directZ: number;
   /** Where it spawned (or rose): wander drifts away from here. */
   homeX: number;
   homeZ: number;
@@ -71,11 +66,6 @@ export interface HumanBrain {
   cueUntil: number;
   cueYaw: number;
   cueSource: number;
-  /** Stuck watch: position at `stuckTick`; consecutive 0.75 s windows without progress while trying to move. */
-  stuckX: number;
-  stuckZ: number;
-  stuckTick: number;
-  stuckCount: number;
   /** A human given up as unreachable (fenced yard, no route) is ignored until `ignoreUntil`. */
   ignoreId: number;
   ignoreUntil: number;
@@ -83,12 +73,6 @@ export interface HumanBrain {
   focusId?: number;
   focusUntil?: number;
   focusBiasM?: number;
-  /** Route backoff: no new A* request before this tick; retries share the budget with other agents. */
-  routeAt?: number;
-  /** Walking out of a nav pocket (fence gap, porch alley narrower than the baked clearance) to this point until `escapeUntil`. */
-  escapeX?: number;
-  escapeZ?: number;
-  escapeUntil?: number;
 }
 export function searchPlan(): SearchPlan {
   return {

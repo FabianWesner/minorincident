@@ -23,10 +23,11 @@ import { windup, lungeStartRange, lungeRangeM, resolve, clearLastAttacker, lastA
 import { place, type BodiesContext } from './bodies';
 import { attractedHuman, searchHuman, wanderHuman, look, goTo, type HumanSearchContext } from './humanSearch';
 import { startBite, updateBite, endBite, type BitesContext } from './bites';
-import { steerHuman, seek, type RoutingContext } from '../../steering/route';
+import { steerHuman, seek, type RoutingContext } from './routing';
 import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot, dSin, dCos } from '../../../core/deterministicMath';
+import { restartStall } from '../../steering/route';
 
 export type HumanBrainContext = Pick<
   InfectedSystem,
@@ -81,19 +82,11 @@ export function initHumanBrain(sys: HumanBrainContext, e: EntitySnapshot, tier: 
     episodes: 0,
     distractionId: 0,
     biteTargetId: 0,
-    direct: false,
-    directTick: -1,
-    directX: 0,
-    directZ: 0,
     homeX: 0,
     homeZ: 0,
     cueUntil: 0,
     cueYaw: 0,
     cueSource: 0,
-    stuckX: 0,
-    stuckZ: 0,
-    stuckTick: 0,
-    stuckCount: 0,
     ignoreId: 0,
     ignoreUntil: 0,
   };
@@ -116,17 +109,17 @@ export function initHumanBrain(sys: HumanBrainContext, e: EntitySnapshot, tier: 
     episodes: 0,
     distractionId: 0,
     biteTargetId: 0,
-    directTick: -1,
     homeX: e.transform.x,
     homeZ: e.transform.z,
     cueUntil: 0,
-    stuckTick: sys.world.tick,
-    stuckCount: 0,
     ignoreId: 0,
     ignoreUntil: 0,
-    routeAt: 0,
-    escapeUntil: 0,
   });
+  const route = e.infected!;
+  delete route.direct;
+  delete route.retry;
+  delete route.escape;
+  restartStall(route, e.transform, sys.world.tick);
   brain.search.until = 0;
   e.infected!.human = brain;
   e.infected!.speed = brain.runSpeed;
@@ -311,9 +304,7 @@ function chaseCourier(
   }
   // QA2-04: hold at arm's reach between swings instead of walking into the courier's body.
   if (distance < Math.min(lunge, Math.max(1.3, infectedContactDistance(e.combat!.radius))) && strikable) {
-    brain.stuckTick = sys.world.tick;
-    brain.stuckX = e.transform.x;
-    brain.stuckZ = e.transform.z;
+    restartStall(b, e.transform, sys.world.tick);
     e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
     return;
   }

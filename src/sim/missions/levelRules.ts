@@ -264,9 +264,10 @@ export interface LevelRules {
     readonly courierRingSlots: boolean;
     /** Unused since F4 (the pocket escape is unconditional); deleted with the bug-fix flags in F8. */
     readonly pocketEscape: boolean;
-    /** Every failed route request backs off. */
+    /** Unused since F4 (every failed route request backs off); deleted with the bug-fix flags in F8. */
     readonly yieldsFailedRoutes: boolean;
-    /** Human routes start on a full-radius cell, keep that start cell and advance only to a visible next cell. */
+    /** Unused since F4b (every route starts on a full-radius visible cell, keeps it and advances only to a visible next
+     * cell: the one path follower in steering/steer.ts); deleted with the bug-fix flags in F8. */
     readonly strictHumanRoutes: boolean;
     /** Native archetypes that share the outbreak contact hold on civilians. */
     readonly nativeContactArchetypes: readonly string[];

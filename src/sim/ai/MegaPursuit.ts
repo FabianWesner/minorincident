@@ -11,9 +11,10 @@ import { dist } from '../../core/maths';
 import { dCos, dSin, dAtan2, dHypot } from '../../core/deterministicMath';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
-import { tryEscape } from '../steering/Unstick';
+import { clearSpot, forwardCell, tryEscape } from '../steering/Unstick';
 import { worldFlag } from '../missions/worldFlags';
-import { steerRoute } from '../steering/steer';
+import { steer, type SteerResult } from '../steering/steer';
+import { dropPath, freshRoute, watchStall, type StallMark } from '../steering/route';
 import { findClear } from '../steering/findClear';
 
 /**
@@ -75,7 +76,8 @@ export interface MegaPursuitState {
   /** Link key → avoided until tick; -1 = authored block (collapsed street) until breached or unblocked. */
   blocked: Record<string, number>;
   breach: { link: string; until: number } | null;
-  stuck: { level: number; since: number; sampleAt: number; x: number; z: number; noPath: number; goal: { x: number; z: number } | null };
+  /** Stuck recovery: escalation `level` since `since`, consecutive failed route ticks, the walk-out goal, the stall mark. */
+  stuck: { level: number; since: number; noPath: number; goal: { x: number; z: number } | null; stall?: StallMark };
   lastDamage: { tick: number; amount: number; sourceId: number } | null;
   /** True once the Mega has stood unoccluded in the widest frame; until then it closes the gap faster (megaAlpha.firstSightingSurge). */
   sighted?: boolean;
@@ -85,6 +87,8 @@ export interface MegaPursuitState {
   audio?: { next: number; step: number; index: number; last?: { x: number; z: number } };
 }
 const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+/** The Mega's stall window (one strike). */
+const megaStall = { mode: 'moved', ticks: Math.round(megaAlpha.stuck.windowS * 60), minM: megaAlpha.stuck.progressM, strikes: 1 } as const;
 const BLOCKED_COST = 1e6;
 
 export class MegaPursuit {
@@ -92,12 +96,10 @@ export class MegaPursuit {
   private readonly nodes = new Map<string, PursuitNode>();
   private readonly adjacency = new Map<string, string[]>();
   private readonly resident: (x: number, z: number) => boolean;
-  private readonly path = { path: [] as number[], goal: -1, pathIndex: 0, hold: 0 };
-  private readonly waypoint = { x: 0, z: 0 };
-  private readonly local = { x: 0, z: 0 };
+  /** Detailed steering route on the Mega's own grid; `coarsePath` on the bounded nonresident grid. */
+  private readonly path = freshRoute();
   private coarseGrid: NavGrid | null = null;
-  private readonly coarsePath = { path: [] as number[], goal: -1, pathIndex: 0, hold: 0 };
-  private coarseEscape: { goal: { x: number; z: number }; point: { x: number; z: number } } | null = null;
+  private readonly coarsePath = freshRoute();
   private coarseRouteFallback = false;
   private readonly stops: (() => void)[] = [];
   private reservation = false;
@@ -166,7 +168,7 @@ export class MegaPursuit {
       passed: null,
       blocked: {},
       breach: null,
-      stuck: { level: 0, since: -1, sampleAt: world.tick, x: 0, z: 0, noPath: 0, goal: null },
+      stuck: { level: 0, since: -1, noPath: 0, goal: null },
       lastDamage: null,
       coarseM: 0,
     };
@@ -258,7 +260,7 @@ export class MegaPursuit {
       maxHp: e.health.max,
       routeAt: -Infinity,
     });
-    this.state.stuck = { level: 0, since: -1, sampleAt: this.world.tick, x: place.x, z: place.z, noPath: 0, goal: null };
+    this.state.stuck = { level: 0, since: -1, noPath: 0, goal: null };
     return id;
   }
 
@@ -374,8 +376,7 @@ export class MegaPursuit {
       b.hidden = false;
       b.state = 'chase';
       s.mode = 'detailed';
-      if (steerRoute(this.grid, e.transform, arena, this.path, this.radius, this.waypoint, 20000)) this.walkTo(e, this.waypoint, false);
-      else return false;
+      if (this.steerTo(e, arena) === 'no-route') return false;
       this.world.spatial.set(e.id, e.transform.x, e.transform.z);
       return true;
     }
@@ -410,15 +411,9 @@ export class MegaPursuit {
           const edge = { x: arena.x + (player.transform.x - arena.x) * scale, z: arena.z + (player.transform.z - arena.z) * scale };
           if (dist(e.transform, edge) > 1.5) {
             const target = this.grid.clear(edge.x, edge.z, this.radius) ? edge : arena;
-            if (steerRoute(this.grid, e.transform, target, this.path, this.radius, this.waypoint, 20000))
-              this.walkTo(e, this.waypoint, false);
-            else {
-              // The Mega's wide-clearance grid can have no path to the leash
-              // edge even when the shared Alpha nav can route or breach there.
-              // Hand this tick to the ordinary chase brain so a failed leash
-              // search cannot freeze the finale indefinitely.
-              return false;
-            }
+            // The Mega's wide-clearance grid can have no path to the leash edge even when the shared Alpha nav can route or
+            // breach there: hand this tick to the ordinary chase brain so a failed leash search cannot freeze the finale.
+            if (this.steerTo(e, target) === 'no-route') return false;
           }
           this.world.spatial.set(e.id, e.transform.x, e.transform.z);
           return true;
@@ -470,7 +465,7 @@ export class MegaPursuit {
     s.mode = s.stuck.level ? 'recover' : 'detailed';
     b.state = 'chase';
     e.combat!.attacking = false;
-    if (free) this.steer(e, d);
+    if (free) this.chase(e, d);
     this.world.spatial.set(e.id, e.transform.x, e.transform.z);
     return true;
   }
@@ -696,26 +691,26 @@ export class MegaPursuit {
       s.stuck.level = 1;
       s.stuck.since = tick;
       motion.updatedAt = -1;
-      this.steer(e, dist(t, player.transform));
+      this.chase(e, dist(t, player.transform));
     }
   }
-  /** Coarse navigation has no detailed steering tick, so it must monitor its own resolved travel. */
+  /** Coarse navigation has no detailed steering tick, so it samples the stall detector on its own resolved travel. */
   private monitorCoarse(e: EntitySnapshot): void {
-    const s = this.state.stuck,
-      tick = this.world.tick,
-      t = e.transform;
-    const window = Math.round(megaAlpha.stuck.windowS * 60);
-    if (tick - s.sampleAt < window) return;
-    if (dHypot(t.x - s.x, t.z - s.z) < megaAlpha.stuck.progressM) {
+    if (this.stalled(e)) {
       this.coarseRouteFallback = true;
       this.escalate(e);
-    } else if (s.level && tick - s.since >= megaAlpha.stuck.clearS * 60) {
+    }
+  }
+  /** The one stall detector on the Mega's travel (`megaAlpha.stuck` window); clears the escalation after `clearS` of progress. */
+  private stalled(e: EntitySnapshot): boolean {
+    const s = this.state.stuck,
+      tick = this.world.tick;
+    if (watchStall(s, e.transform, e.transform, tick, megaStall)) return true;
+    if (s.level && tick - s.since >= megaAlpha.stuck.clearS * 60) {
       s.level = 0;
       s.goal = null;
     }
-    s.sampleAt = tick;
-    s.x = t.x;
-    s.z = t.z;
+    return false;
   }
   /** Build a bounded grid using district solids even outside streamed chunks. */
   private coarseGridAt(p: { x: number; z: number }): NavGrid {
@@ -737,9 +732,8 @@ export class MegaPursuit {
         }
       }
       grid = this.coarseGrid = new NavGrid({ width: 80, depth: 80 }, walls, this.radius, { x: p.x, z: p.z }, null, 0.5);
-      this.coarsePath.path.length = 0;
-      this.coarsePath.goal = -1;
-      this.coarseEscape = null;
+      dropPath(this.coarsePath);
+      delete this.coarsePath.escape;
     }
     return grid;
   }
@@ -747,8 +741,7 @@ export class MegaPursuit {
   private coarseClearNear(p: { x: number; z: number }): { x: number; z: number } | null {
     const grid = this.coarseGridAt(p),
       visible = (q: { x: number; z: number }) => this.world.infected!.director.inFrame(q, 1, true);
-    if (grid.clear(p.x, p.z, this.radius)) return p;
-    return findClear(p, { from: 0.5, to: 32, step: 0.5, rays: 32 }, q => grid.clear(q.x, q.z, this.radius) && !visible(q)) ?? null;
+    return grid.clear(p.x, p.z, this.radius) ? p : clearSpot(p, 32, 32, q => grid.clear(q.x, q.z, this.radius) && !visible(q));
   }
   /** A bounded grid from district colliders keeps nonresident route joins out of unloaded buildings. */
   private coarseNavigate(e: EntitySnapshot, budget: number, farHidden: boolean): void {
@@ -775,60 +768,25 @@ export class MegaPursuit {
     // a nearby authored node when the shorter look-ahead would fall inside a
     // building footprint and have no walkable goal cell.
     const scale = Math.min(1, 36 / Math.max(Math.abs(dx), Math.abs(dz)));
-    const goal = { x: p.x + dx * scale, z: p.z + dz * scale };
-    if (!steerRoute(grid, p, goal, this.coarsePath, this.radius, this.waypoint, 40000)) {
-      let around =
-        this.coarseEscape && dist(this.coarseEscape.goal, target) < 25 && dist(p, this.coarseEscape.point) > 0.75
-          ? this.coarseEscape.point
-          : null;
-      if (around && !steerRoute(grid, p, around, this.coarsePath, this.radius, this.waypoint, 40000)) around = null;
-      if (!around) {
-        around = this.coarseForwardCell(p, target, grid);
-        if (!around) return;
-        this.coarseEscape = { goal: { ...target }, point: around };
-        if (!steerRoute(grid, p, around, this.coarsePath, this.radius, this.waypoint, 40000)) return;
-      }
-    } else {
-      this.coarseEscape = null;
-    }
-    const wx = this.waypoint.x - p.x,
-      wz = this.waypoint.z - p.z,
-      length = dHypot(wx, wz);
-    if (length > 1e-6) {
-      const step = Math.min(budget, length, d - stop);
-      grid.move(p, (wx / length) * step, (wz / length) * step, this.radius);
-    }
-  }
-  /** When a short coarse look-ahead falls inside a solid, pick a nearby reachable cell that advances around it. */
-  private coarseForwardCell(p: { x: number; z: number }, target: { x: number; z: number }, grid: NavGrid): { x: number; z: number } | null {
-    const dx = target.x - p.x,
-      dz = target.z - p.z,
-      length = dHypot(dx, dz);
-    if (length < 1e-6) return null;
-    const from = grid.nearestCell(p.x, p.z, this.radius);
-    if (from < 0) return null;
-    const reachable = grid.reachableFrom(from),
-      radius = 10,
-      cells = Math.ceil(radius / grid.cellSize);
-    let best: { x: number; z: number } | null = null,
-      score = 0;
-    for (let oz = -cells; oz <= cells; oz++)
-      for (let ox = -cells; ox <= cells; ox++) {
-        const cell = grid.cell(p.x + ox * grid.cellSize, p.z + oz * grid.cellSize);
-        if (cell < 0 || !reachable[cell]) continue;
-        const x = grid.x(cell) - p.x,
-          z = grid.z(cell) - p.z,
-          d = dHypot(x, z);
-        if (d < 0.75 || d > radius) continue;
-        const along = (x * dx + z * dz) / length,
-          side = Math.abs(x * dz - z * dx) / length;
-        const value = along - side * 0.25;
-        if (along > 0.25 && value > score) {
-          best = { x: grid.x(cell), z: grid.z(cell) };
-          score = value;
-        }
-      }
-    return best;
+    const route = this.coarsePath,
+      tick = this.world.tick;
+    const result = steer(this.world, e, route, p.x + dx * scale, p.z + dz * scale, {
+      nav: grid,
+      speed: budget * 60,
+      radius: this.radius,
+      stop: Math.max(0, stop - (d - d * scale)),
+      gain: 60,
+      solve: { budget: 40000 },
+      unstick: { radius: this.radius },
+      // Hidden travel: the bounded grid's own clamp, no locomotion response.
+      move: (vx, vz) => grid.move(p, vx / 60, vz / 60, this.radius),
+    });
+    if (result !== 'no-route') return;
+    // The look-ahead goal lies inside a solid: walk a reachable cell that advances round it.
+    const around = forwardCell(grid, p, target, this.radius);
+    if (!around) return;
+    delete route.retry;
+    route.escape = { x: around.x, z: around.z, until: tick + 300 };
   }
   /** Coarse actors still obey building and barricade solids; only the hidden mesh/crowd work is skipped. */
   private coarseLeg(e: EntitySnapshot, target: { x: number; z: number }, requested: number, full: number): boolean {
@@ -838,75 +796,59 @@ export class MegaPursuit {
     const allowed = this.world.solids.sweep(e, { x: dx, z: dz }, requested, this.radius, false, false);
     return allowed >= requested - 1e-8;
   }
-  /** Detailed steering on the shared nav grid at cruise speed. */
-  private steer(e: EntitySnapshot, d: number): void {
+  /** Detailed chase on the shared nav grid at cruise speed: toward the next authored node while far, the player while near. */
+  private chase(e: EntitySnapshot, d: number): void {
     const s = this.state,
       t = e.transform,
       r = this.radius,
       nav = this.grid;
     // A body left inside a solid (a coarse handoff onto a freshly loaded block, a closing gate) first walks out at cruise.
-    if (!nav.clear(t.x, t.z, r - 0.001)) {
+    if (!nav.clear(t.x, t.z, r - 0.001) && !this.path.escape) {
       const out = this.clearNear(t, 12);
-      if (out) this.walkTo(e, out, true);
-      return;
+      if (out) this.path.escape = { x: out.x, z: out.z, until: this.world.tick + 300, free: true };
     }
-    while (s.route.length > 1 && dist(t, this.nodes.get(s.route[0])!) <= megaAlpha.nodeReachM) this.pass();
-    if (this.breachStep()) {
-      s.mode = 'breach';
-      return;
+    if (!this.path.escape) {
+      while (s.route.length > 1 && dist(t, this.nodes.get(s.route[0])!) <= megaAlpha.nodeReachM) this.pass();
+      if (this.breachStep()) {
+        s.mode = 'breach';
+        return;
+      }
     }
     const node = s.route.length ? this.nodes.get(s.route[0])! : null;
     const goal = s.stuck.goal ?? (node && (d > megaAlpha.directM || s.stuck.level === 2) ? node : s.target);
     if (s.stuck.goal && dist(t, s.stuck.goal) < 0.6) s.stuck.goal = null;
-    this.local.x = goal.x;
-    this.local.z = goal.z;
-    if (!steerRoute(nav, t, this.local, this.path, r, this.waypoint, 20000)) {
-      s.stuck.noPath++;
-      return;
-    }
-    s.stuck.noPath = 0;
-    this.walkTo(e, this.waypoint, false);
+    s.stuck.noPath = this.steerTo(e, goal) === 'no-route' ? s.stuck.noPath + 1 : 0;
   }
-  private walkTo(e: EntitySnapshot, to: { x: number; z: number }, direct: boolean): void {
-    const t = e.transform,
-      dx = to.x - t.x,
-      dz = to.z - t.z,
-      d = dHypot(dx, dz);
-    if (d < 0.02) return;
-    const speed = Math.min(this.cruiseSpeed, d * 60);
-    if (direct) {
-      const step = Math.min(d, speed / 60);
-      t.x += (dx / d) * step;
-      t.z += (dz / d) * step;
-    } else moveAgent(e, (dx / d) * speed, (dz / d) * speed, this.grid, this.world.tick, this.radius);
+  /** One steering step on the Mega's grid (the steering core), at cruise speed with its own motor and ground height. */
+  private steerTo(e: EntitySnapshot, goal: { x: number; z: number }): SteerResult {
+    const t = e.transform;
+    const result = steer(this.world, e, this.path, goal.x, goal.z, {
+      nav: this.grid,
+      speed: this.cruiseSpeed,
+      radius: this.radius,
+      gain: 60,
+      solve: { budget: 20000 },
+      unstick: { radius: this.radius },
+      move: (vx, vz) => moveAgent(e, vx, vz, this.grid, this.world.tick, this.radius),
+    });
     t.y = 0.7 + (this.world.districts?.groundHeight(t.x, t.z) ?? 0);
+    return result;
   }
   /**
-   * Progress monitor: less than `progressM` of travel over `windowS` (or no nav path for a second) while free to move escalates
-   * 1 replan / walk out → 2 authored alternate (the current link is avoided) → 3 shared Alpha chase/breach brain → 1 again.
+   * Progress monitor while free to move: a stall (less than `progressM` per `windowS`) or a second without a nav route
+   * escalates 1 replan / walk out → 2 authored alternate (the current link is avoided) → 3 shared Alpha chase/breach brain → 1 again.
    */
   private monitor(e: EntitySnapshot, d: number, free: boolean): void {
-    const s = this.state.stuck,
-      tick = this.world.tick,
-      t = e.transform,
-      window = Math.round(megaAlpha.stuck.windowS * 60);
+    const s = this.state.stuck;
     if (!free || d <= 2.5 || this.state.breach) {
-      s.sampleAt = tick;
-      s.x = t.x;
-      s.z = t.z;
+      delete s.stall;
       return;
     }
-    if (s.noPath < 60 && tick - s.sampleAt < window) return;
-    const moved = dHypot(t.x - s.x, t.z - s.z);
-    if (moved < megaAlpha.stuck.progressM || s.noPath >= 60) this.escalate(e);
-    else if (s.level && tick - s.since >= megaAlpha.stuck.clearS * 60) {
-      s.level = 0;
-      s.goal = null;
+    if (this.stalled(e) || s.noPath >= 60) {
+      delete s.stall;
+      s.noPath = 0;
+      this.escalate(e);
     }
-    s.sampleAt = tick;
-    s.x = t.x;
-    s.z = t.z;
-    s.noPath = 0;
   }
   private escalate(e: EntitySnapshot): void {
     const st = this.state,
@@ -916,10 +858,8 @@ export class MegaPursuit {
     s.level = s.level >= 3 ? 1 : s.level + 1;
     s.since = this.world.tick;
     s.goal = null;
-    this.path.path.length = 0;
-    this.path.goal = -1;
-    this.coarsePath.path.length = 0;
-    this.coarsePath.goal = -1;
+    dropPath(this.path);
+    dropPath(this.coarsePath);
     if (s.level === 1) {
       // Walk out of a pocket narrower than the baked clearance (fence gap, porch alley), else simply re-plan.
       s.goal = tryEscape(this.world, e, nav, 'no-progress', { radius: this.radius });
@@ -978,8 +918,7 @@ export class MegaPursuit {
     const clear = (x: number, z: number) =>
       nav.clear(x, z, r) &&
       this.world.solids.clear({ x, z, y: 0.7 + (this.world.districts?.groundHeight(x, z) ?? 0) }, r, this.state.id || undefined, false, 0);
-    if (clear(p.x, p.z)) return { x: p.x, z: p.z };
-    return findClear(p, { from: 0.5, to: range, step: 0.5, rays: 24 }, q => clear(q.x, q.z)) ?? null;
+    return clearSpot(p, range, 24, q => clear(q.x, q.z));
   }
   /** Introduction point: the route node closest to `startBehindM` route-metres from the player's node; else straight behind her. */
   private behind(): { x: number; z: number } {
@@ -1119,10 +1058,10 @@ export class MegaPursuit {
     if (s.introduceTick !== null) s.introduceTick = shift(s.introduceTick);
     for (const link of Object.keys(s.blocked)) s.blocked[link] = shift(s.blocked[link]);
     if (s.breach) s.breach.until = shift(s.breach.until);
-    if (retainKill) s.stuck = { level: 0, since: -1, sampleAt: this.world.tick, x: s.x, z: s.z, noPath: 0, goal: null };
+    if (retainKill) s.stuck = { level: 0, since: -1, noPath: 0, goal: null };
     else {
       s.stuck.since = shift(s.stuck.since);
-      s.stuck.sampleAt = shift(s.stuck.sampleAt);
+      if (s.stuck.stall) s.stuck.stall.at = shift(s.stuck.stall.at);
     }
     if (s.lastDamage) s.lastDamage.tick = shift(s.lastDamage.tick);
     s.tick = this.world.tick;
@@ -1136,8 +1075,8 @@ export class MegaPursuit {
       this.reservation = false;
     }
     this.state = s;
-    this.path.path.length = 0;
-    this.path.goal = -1;
+    dropPath(this.path);
+    delete this.path.escape;
     this.coarseRouteFallback = false;
     const e = this.entity();
     if (killed && e) {

@@ -1,9 +1,202 @@
 /**
- * Stair waypoints for height goals: the walkable-collider support index and `heightRouteWaypoint` (one tread at a
- * time). The infected steering itself (`steerHuman`, `seek`, the A* budget, stuck handling) lives in `sim/steering/route.ts`.
+ * Infected brains on the steering core: what the human brain (`steerHuman`) and the archetype brain (`seek`) ask `steer`
+ * for (goal transforms: the courier ring detour, stair treads for height goals, the cross-district waypoint; the brain's
+ * speed and options) and how they react to its result (`giveUp`). The walking itself is `steer` (steering/steer.ts).
+ * Also the walkable-collider support index behind `heightRouteWaypoint` (one stair tread at a time).
  */
+import { agentRng, keyed } from '../../world/AgentKeys';
+import { sideOf } from '../../../core/agent';
+import { moveAgent } from '../../locomotion/AgentMotion';
+import { planSearch, type HumanBrain } from '../Search';
 import type { SimWorld } from '../../world/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
+import { courierStill, startSearch, type AwarenessContext } from './awareness';
+import { ticks } from '../../../core/maths';
+import type { InfectedSystem } from './InfectedSystem';
+import { dHypot } from '../../../core/deterministicMath';
+import { navFor } from '../../steering/grids';
+import { steer, type SteerResult } from '../../steering/steer';
+import { dropPath } from '../../steering/route';
+
+export type RoutingContext = Pick<InfectedSystem, 'hooks' | 'infectedNav' | 'navigation' | 'paths' | 'rules' | 'wideNav' | 'world'> &
+  AwarenessContext;
+
+/** Human stall window: 0.75 s windows with under 0.35 m of travel, two in a row. */
+const humanStall = { mode: 'moved', ticks: 45, minM: 0.35, strikes: 2 } as const;
+const target = { x: 0, z: 0 };
+const ring = { x: 0, z: 0 };
+
+/** The human brain's move toward `goal`; `survivor` goals at the courier take her flow field, `pursue` is a melee approach. */
+export function steerHuman(
+  sys: RoutingContext,
+  e: EntitySnapshot,
+  brain: HumanBrain,
+  goal: { x: number; z: number },
+  speed: number,
+  survivor = false,
+  pursue = false,
+): void {
+  const b = e.infected!,
+    radius = e.combat!.radius,
+    courier = sys.world.entities.get(1)!.transform,
+    nav = navFor(sys.world, e, 'brain'),
+    at = sys.navigation.target(e.transform, goal, target);
+  const result = steer(sys.world, e, b, at.x, at.z, {
+    nav,
+    speed,
+    radius,
+    gain: 2,
+    melee: pursue,
+    grid: sys.navigation.district(e.transform),
+    directEvery: 6,
+    flow: survivor && dHypot(goal.x - courier.x, goal.z - courier.z) < 3 ? 'only' : undefined,
+    solve: { lane: 'crowd' },
+    lookAhead: 6,
+    reach: 0.6,
+    detour: survivor ? undefined : (x, z) => courierDetour(sys, e, goal, nav, x, z),
+    stall: humanStall,
+    // A body pressed against the gap posts still walks out (60 % radius for the reach test).
+    unstick: { radius: radius * 0.6 },
+    move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, sys.world.tick),
+  });
+  react(sys, e, brain, result, survivor);
+}
+
+/** The brain's answer to its steering result: a stall gives the goal up; a goal without any route is dropped (a chase
+ * keeps steering straight at its human and lets the stall detector decide). */
+function react(sys: RoutingContext, e: EntitySnapshot, brain: HumanBrain, result: SteerResult, survivor: boolean): void {
+  if (result === 'stuck') giveUp(sys, e, brain);
+  else if (result === 'no-route' && !survivor && brain.mode !== 'chase') giveUp(sys, e, brain);
+}
+
+/**
+ * Traffic detours around a stopped courier's inner combat rings while the level asks for it: a side point beside her for
+ * the next waypoint (x, z), or null.
+ */
+function courierDetour(
+  sys: RoutingContext,
+  e: EntitySnapshot,
+  goal: { x: number; z: number },
+  nav: ReturnType<typeof navFor>,
+  x: number,
+  z: number,
+): { x: number; z: number } | null {
+  if (!(sys.hooks.contact?.courierRingDetour?.(sys.world) && courierStill(sys))) return null;
+  const radius = e.combat!.radius,
+    p = sys.world.entities.get(1)!.transform,
+    dx = x - e.transform.x,
+    dz = z - e.transform.z,
+    length = dHypot(dx, dz),
+    passM = 2.5 + radius;
+  const t = length ? Math.max(0, Math.min(1, ((p.x - e.transform.x) * dx + (p.z - e.transform.z) * dz) / (length * length))) : 0;
+  if (
+    !(
+      length > 0.01 &&
+      dHypot(goal.x - p.x, goal.z - p.z) > passM &&
+      dHypot(p.x - e.transform.x, p.z - e.transform.z) < 7 &&
+      dHypot(e.transform.x + dx * t - p.x, e.transform.z + dz * t - p.z) < passM
+    )
+  )
+    return null;
+  const side = Math.sign(dx * (e.transform.z - p.z) - dz * (e.transform.x - p.x)) || sideOf(keyed(e));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const sign = attempt ? -side : side;
+    ring.x = p.x - (dz / length) * passM * sign;
+    ring.z = p.z + (dx / length) * passM * sign;
+    if (nav.clear(ring.x, ring.z, radius) && nav.visible(e.transform, ring, radius)) return ring;
+  }
+  return null;
+}
+
+/** Give the current goal up: a chased human is ignored for 6 s (search instead), a search leg or wander goal is dropped. */
+export function giveUp(sys: RoutingContext, e: EntitySnapshot, brain: HumanBrain): void {
+  const tick = sys.world.tick;
+  dropPath(e.infected!);
+  if (brain.mode === 'chase') {
+    brain.ignoreId = brain.targetId;
+    brain.ignoreUntil = tick + ticks(6);
+    startSearch(sys, e, brain, { x: e.transform.x, z: e.transform.z }, { x: 0, z: 0 });
+  } else if (brain.mode === 'search') {
+    brain.search.next++;
+    brain.search.legTicks = 0;
+  } else if (brain.mode === 'attracted') {
+    // Blocked short of the sound (e.g. against the alarmed car): search around the source until the attraction ends,
+    // as on arrival, rather than a fresh 10-18 s search that could end while the alarm still sounds.
+    const plan = brain.search;
+    planSearch(
+      plan,
+      agentRng(e),
+      sys.infectedNav,
+      tick,
+      { x: plan.originX, z: plan.originZ },
+      { x: 0, z: 0 },
+      Math.max(1, plan.until - tick),
+      [3, 7],
+    );
+    plan.next = 0;
+    brain.mode = 'search';
+    e.infected!.state = 'attracted';
+  } else {
+    brain.hasGoal = false;
+    brain.looking = true;
+    brain.lookYaw = e.transform.yaw + Math.PI * 0.7;
+    brain.pauseUntil = tick + 20;
+  }
+}
+
+/**
+ * A wide body that has not closed on a goal at the courier (or its authored breach leg) by 0.5 m in 4 s within 10 m:
+ * its wide grid leaves a pocket no wide path enters, so it walks the admission grid for the next 10 s.
+ */
+const wideStall = { mode: 'closing', ticks: 240, minM: 0.5, strikes: 1, withinM: 10 } as const;
+
+/** The archetype brain's move toward `goal`: straight when visible, else flow field or a queued A* route. */
+export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; y?: number; z: number }, specialSpeed?: number): void {
+  const b = e.infected!,
+    rules = sys.rules,
+    radius = e.combat!.radius,
+    world = sys.world,
+    tick = world.tick,
+    courier = world.entities.get(1)!.transform;
+  const armyApproach = !!b.armyApproach || (rules.authoredApproach && !!b.breachApproach);
+  const nav = navFor(world, e, 'brain'),
+    heightGoal = world.districts ? heightRouteWaypoint(world.districts, e, goal) : undefined;
+  const at = sys.navigation.target(e.transform, heightGoal ?? goal, target);
+  const wide = !!sys.wideNav && nav === sys.wideNav;
+  const breachApproach = rules.authoredApproach && !!b.scripted && e.archetype === 'infected.alpha';
+  const roar =
+    b.roar && tick < b.roar.until ? (b.roar.speedUntil === undefined || tick < b.roar.speedUntil ? (b.roar.speedScale ?? 1.25) : 1) : 1;
+  const result = steer(world, e, b, at.x, at.z, {
+    nav,
+    speed: (specialSpeed ?? b.speed) * roar,
+    radius,
+    gain: specialSpeed === undefined ? 2 : 60,
+    // Scripted staging is a walking waypoint, not a melee target (the director's 1.2 m charge gate).
+    melee: !heightGoal && !(rules.authoredApproach && b.scripted),
+    grid: sys.navigation.district(e.transform),
+    flow: !wide && !heightGoal && seekUsesFlow(sys, e, at, goal) ? 'only' : undefined,
+    solve: { lane: wide ? 'wide' : 'crowd', goalRadius: armyApproach ? radius : undefined, nearest: wide },
+    stall: wide && (breachApproach || dHypot(at.x - courier.x, at.z - courier.z) < 2) ? { ...wideStall, reachM: radius + 1.5 } : undefined,
+    unstick: { radius: radius * 0.6 },
+    move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, tick, radius, specialSpeed !== undefined),
+  });
+  if (result === 'stuck' && wide) {
+    delete b.escape;
+    b.wideFallbackUntil = tick + 600;
+  }
+}
+
+/** Only a courier chase can share its flow field; soldier and investigation goals need their own route. */
+function seekUsesFlow(sys: RoutingContext, e: EntitySnapshot, at: { x: number; z: number }, goal: { x: number; z: number }): boolean {
+  const b = e.infected!;
+  // A scripted waypoint away from the courier routes on its own.
+  const courierApproach = b.breachApproach === 'inside' && b.pressureTarget?.id === 1 && b.pressureTarget.until > sys.world.tick;
+  const courier = sys.world.entities.get(1)!.transform;
+  const sharedGoal = !b.scripted || (courierApproach && dHypot(at.x - courier.x, at.z - courier.z) < 2);
+  // The field leads to the courier: only a goal at her side (her body or a pack slot) may follow it.
+  const atCourier = dHypot(goal.x - courier.x, goal.z - courier.z) < 3;
+  return !b.roar && !b.specialAttack && sharedGoal && atCourier && !b.investigate && (courierApproach || (b.heardTargetId ?? 1) <= 1);
+}
 
 export type DistrictSet = NonNullable<SimWorld['districts']>;
 export type WalkableCollider = DistrictSet['districts'][number]['decay']['colliders'][number];

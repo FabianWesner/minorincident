@@ -4,6 +4,7 @@ import { megaAlpha } from '../../data/megaAlpha';
 import type { EntitySnapshot } from '../world/types';
 import type { InfectedSystem } from './infected/InfectedSystem';
 import { dHypot } from '../../core/deterministicMath';
+import { dropPath } from '../steering/route';
 
 /** Alpha and zoo support moves use the shared scheduler and entity-owned checkpoint state. */
 export class AlphaSupportMoves {
@@ -184,12 +185,10 @@ export class AlphaSupportMoves {
           other.infected!.human.targetId = 0;
           other.infected!.human.mode = 'wander';
           other.infected!.human.hasGoal = false;
-          other.infected!.human.escapeUntil = 0;
-          other.infected!.human.directTick = -1;
           other.infected!.human.biteTargetId = 0;
         }
-        other.infected!.path.length = 0;
-        other.infected!.goal = -1;
+        delete other.infected!.escape;
+        dropPath(other.infected!);
         this.ai.world.events.emit({
           type: 'infected.roar-buff',
           tick: this.ai.world.tick,
