@@ -604,7 +604,7 @@ export class LevelTwoRescue {
         world.spatial.delete(e.id);
       }
   }
-  arrive(): void {
+  private arrive(): void {
     const { world } = this.mission,
       tick = world.tick,
       s = this.s;
@@ -640,7 +640,7 @@ export class LevelTwoRescue {
     s.companionExit = side(-1.6, -2.2);
     if (!this.mission.state.states.arrived) this.mission.setState('arrived', true);
   }
-  crewExit(): void {
+  private crewExit(): void {
     const { world } = this.mission,
       tick = world.tick,
       s = this.s,
@@ -684,7 +684,7 @@ export class LevelTwoRescue {
       e.civilian!.pauseUntil = 0;
     }
   }
-  openDoors(): void {
+  private openDoors(): void {
     const { world } = this.mission,
       tick = world.tick,
       s = this.s;
@@ -731,7 +731,7 @@ export class LevelTwoRescue {
     this.reserveArrivals();
     this.emergePending(true);
   }
-  emergeAmbush(tick: number): void {
+  private emergeAmbush(tick: number): void {
     const s = this.s;
     for (const a of s.ambush)
       if (!a.id && tick >= a.at) {
@@ -801,7 +801,7 @@ export class LevelTwoRescue {
     return id;
   }
   /** Escape population and the bridge cluster: planned at the alarm, each member emerges once its door is out of view. */
-  spawnEscape(): void {
+  private spawnEscape(): void {
     this.retireDistantAmbush(true);
     // The rescue fight needs room for bite-derived infections. Queue the
     // street singles on break-away, before the courier reaches their corners,
@@ -842,7 +842,7 @@ export class LevelTwoRescue {
     this.reserveArrivals();
     this.emergePending(true);
   }
-  emergePending(all = false): void {
+  private emergePending(all = false): void {
     const { world } = this.mission,
       s = this.s,
       ai = world.infected!,
@@ -1561,3 +1561,14 @@ export class LevelTwoRescue {
     }
   }
 }
+
+/** Test-only seam: the same LevelTwoRescue typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: LevelTwoRescue) =>
+  target as unknown as {
+    arrive: LevelTwoRescue['arrive'];
+    crewExit: LevelTwoRescue['crewExit'];
+    openDoors: LevelTwoRescue['openDoors'];
+    spawnEscape: LevelTwoRescue['spawnEscape'];
+    emergePending: LevelTwoRescue['emergePending'];
+  };

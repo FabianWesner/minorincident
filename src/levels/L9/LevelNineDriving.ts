@@ -925,7 +925,7 @@ export class LevelNineDriving {
       }
     }
   }
-  readonly busIntent = (intent: DriveIntent, bus: EntitySnapshot): void => {
+  private readonly busIntent = (intent: DriveIntent, bus: EntitySnapshot): void => {
     if ((this.state.busStunUntil ?? 0) > this.w.tick) {
       intent.throttle = 0;
       intent.brake = true;
@@ -1811,3 +1811,7 @@ export class LevelNineDriving {
     for (const id of Object.keys(s.truckEntering)) s.truckEntering[Number(id)] += delta;
   }
 }
+
+/** Test-only seam: the same LevelNineDriving typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: LevelNineDriving) => target as unknown as { busIntent: LevelNineDriving['busIntent'] };

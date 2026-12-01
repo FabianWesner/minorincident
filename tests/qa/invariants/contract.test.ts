@@ -21,6 +21,9 @@ import { l2TruckPath } from '../../../src/levels/L2/data';
 import { vehicleDef } from '../../../src/data/vehicles';
 import { findDoorway } from '../../../src/levels/L1/doorRoute';
 import { l1Of } from '../../../src/levels/L1/access';
+import { testInternals as missionInternals } from '../../../src/sim/missions/Mission';
+import { testInternals as markerInternals } from '../../../src/render/ObjectiveMarker';
+import { testInternals as bicycleInternals } from '../../../src/sim/vehicles/Bicycle';
 
 const layouts = new Map(
   readdirSync('public/assets/layouts')
@@ -285,7 +288,7 @@ describe('automatic regression invariants', () => {
           Object.assign(player.transform, { x, z });
           Object.assign(bike.bicycle!, { heading, mounted: true, lockUntil: 0 });
           Object.assign(bike.transform, { x, z, y: world.districts!.pavingHeight(x, z), yaw: -heading });
-          Object.assign(world.vehicles!.bicycle!, {
+          Object.assign(bicycleInternals(world.vehicles!.bicycle!), {
             lastOutside: { x, z },
             mountedInPark: false,
           });
@@ -402,10 +405,11 @@ describe('automatic regression invariants', () => {
         world.storyLock = null;
         const state = mission.state.steps;
         for (const def of mission.def.steps) state[def.id].status = def.id === step.id ? 'pending' : 'completed';
-        mission.markerObjective = null;
-        mission.pendingMarker = null;
-        const start = vi.spyOn(mission, 'satisfied').mockReturnValue(true);
-        mission.activate();
+        const internals = missionInternals(mission);
+        internals.markerObjective = null;
+        internals.pendingMarker = null;
+        const start = vi.spyOn(internals, 'satisfied').mockReturnValue(true);
+        internals.activate();
         start.mockRestore();
         const hasMarkerAnchor = !!mission.def.anchors[step.anchor];
         if (!hasMarkerAnchor) violations.push(`${id}/${step.id}: missing anchor`);
@@ -425,7 +429,7 @@ describe('automatic regression invariants', () => {
         )
           violations.push(`${id}/${step.id}: no readable objective or state-visible waypoint in the start tick`);
         if (step.waypoint !== false) {
-          const ring = marker.ring;
+          const ring = markerInternals(marker).ring;
           const anchorRadius = markerAnchor(mission)?.radius;
           for (const zoom of [1, 1.5]) {
             marker.update(false, zoom);

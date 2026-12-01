@@ -40,6 +40,11 @@ import type { EntitySnapshot } from '../../src/sim/world/types';
 import { obbHitsAabb } from '../qa/invariants/oracles';
 import { l4Of } from '../../src/levels/L4/access';
 import { l3Of } from '../../src/levels/L3/access';
+import { testInternals as l3Internals } from '../../src/levels/L3/LevelThreeCollapse';
+import { testInternals as l4Internals } from '../../src/levels/L4/LevelFourWar';
+import { testInternals as directorInternals } from '../../src/levels/L4/L4Collapse';
+import { testInternals as outbreakInternals } from '../../src/sim/outbreak/Outbreak';
+import { testInternals as barsInternals } from '../../src/render/HealthBars';
 
 async function checkMortalCellarEscape(): Promise<void> {
   const { world, mission } = await loadL4(1, 'high');
@@ -218,7 +223,7 @@ async function scriptedPartyEngagement() {
           expect(retreating.baton, 'a straggler outside the follow band can shove a contact attacker while the courier runs').toBe(true);
           expect(retreating.strikeTarget).toBe(targetId);
           expect(retreating.strikeAt).toBeGreaterThan(w.tick);
-          const retreat = l3Of(m)!;
+          const retreat = l3Internals(l3Of(m)!);
           const saved = { phase: s.phase, pending: s.pending, spillIds: s.spillIds, spills: s.spills, courier: { ...courier.transform } };
           const hidden = vi.spyOn(w.infected!.director, 'offscreen').mockReturnValue(true);
           const admission = vi.spyOn(retreat, 'emerge').mockReturnValue(targetId);
@@ -270,7 +275,7 @@ async function scriptedPartyEngagement() {
         const brain = w.entities.get(biter)!.infected!.human!;
         brain.search.completeApproach = true;
         expect(brain.focusId).toBe(courier.id);
-        l3Of(m)!.fallback('time');
+        l3Internals(l3Of(m)!).fallback('time');
         expect(brain.focusId, 'fallback releases the scripted courier preference').toBeUndefined();
         expect(brain.focusUntil).toBeUndefined();
         expect(brain.focusBiasM).toBeUndefined();
@@ -690,7 +695,7 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
       expect(cast(head), 'the drawn head is clear above that obstruction').toBeNull();
       bars.update(camera, 1280, 720);
       expect(bars.count, 'a real lamp covering the torso must not erase a visible head bar').toBe(1);
-      const enemyLayers = bars.enemyMeshes;
+      const enemyLayers = barsInternals(bars).enemyMeshes;
       expect(enemyLayers[3].count, 'an untouched riot has no damage chip').toBe(0);
       // L6's production hatch front keeps the existing armored 600 HP while
       // carrying the real riot shield. A 14-damage MG round chips just 2.52.
@@ -729,7 +734,7 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
           knockback: 0,
           stagger: 0,
         });
-        const chips = armorBars.chips;
+        const chips = barsInternals(armorBars).chips;
         expect(chips.get(armored.id)!.from).toBe(1);
         expect(chips.get(armored.id)!.last).toBeLessThan(1);
       } finally {
@@ -1015,7 +1020,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       const state = mission.state.l4!,
         savedIds = state.alphaIds,
         savedJobs = state.director.alphaJobs;
-      const controller = l4Of(mission)!.director;
+      const controller = directorInternals(l4Internals(l4Of(mission)!).director);
       const orders = vi.spyOn(ai, 'startSpecial'),
         pressure = vi.spyOn(ai, 'press');
       try {
@@ -1212,7 +1217,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     });
     const assigned: { x: number; z: number }[] = [];
     for (const person of people.slice(0, 9)) {
-      const spot = refugeOutbreak.refugeSpot(person, door);
+      const spot = outbreakInternals(refugeOutbreak).refugeSpot(person, door);
       if (spot) {
         expect(
           assigned.every(other => Math.hypot(other.x - spot.x, other.z - spot.z) >= 0.85),
@@ -1230,7 +1235,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     last.civilian!.panic!.target = null;
     last.civilian!.panic!.refuge = null;
     last.civilian!.panic!.repickAt = 0;
-    refugeOutbreak.flee(last);
+    outbreakInternals(refugeOutbreak).flee(last);
     expect(last.civilian!.panic!.target, 'a full refuge must route elsewhere instead of overlapping a settled person').not.toEqual(
       assigned[0],
     );
@@ -1301,7 +1306,7 @@ async function checkOutsideWireRouting(): Promise<void> {
     crawler.infected!.breachApproach = 'outside';
     state.phase = 'collapse';
     // The real phase transition can retire the visual/physics fence registry.
-    l4Of(mission)!.fence.length = 0;
+    l4Internals(l4Of(mission)!).fence.length = 0;
     for (let tick = 0; tick < 30; tick++) world.update();
     expect(crawler.infected!.breachApproach, 'collapse still advances an arrived exterior breach leg').not.toBe('outside');
     ai.release(crawler);

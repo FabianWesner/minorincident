@@ -126,7 +126,7 @@ export class NavGrid {
   private resident: PathSearch | null = null;
   private head = 0;
   private tail = 0;
-  readonly blockers = new Map<number, Wall>();
+  private readonly blockers = new Map<number, Wall>();
   private readonly blockerBuckets = new Map<number, Map<number, Map<number, Wall>>>();
   /** Optional active-district footprint, supplied by campaign assembly without importing render data. */
   mask: ((x: number, z: number) => boolean) | null = null;
@@ -1325,3 +1325,7 @@ export class NavGrid {
     return (s.state = state);
   }
 }
+
+/** Test-only seam: the same NavGrid typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: NavGrid) => target as unknown as { blockers: NavGrid['blockers'] };

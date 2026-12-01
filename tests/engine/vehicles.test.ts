@@ -19,6 +19,9 @@ import { l9Course } from '../../src/levels/L9/data';
 import { emptySetPieces, type L9ScriptedAlpha } from '../../src/levels/L9/LevelNineSetPieces';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
+import { testInternals as outbreakInternals } from '../../src/sim/outbreak/Outbreak';
+import { testInternals as vehiclesInternals } from '../../src/sim/vehicles/Vehicles';
+import { testInternals as l9Internals } from '../../src/levels/L9/LevelNineDriving';
 
 async function car(id = 'vehicle.sedan') {
   const physics = new Physics();
@@ -316,10 +319,10 @@ async function l9InterruptedBoarding(): Promise<void> {
       // ordinary AI movement or guard fire must not make this pass early.
       actor.civilian!.until = world.tick + 1000;
       actor.civilian!.entered = world.tick - 179;
-      outbreak.held(actor);
+      outbreakInternals(outbreak).held(actor);
       expect(actor.civilian!.state).toBe('grabbed');
       actor.civilian!.entered--;
-      outbreak.held(actor);
+      outbreakInternals(outbreak).held(actor);
       expect(actor.civilian!.state, 'post-defense struggle releases at three seconds').toBe('flee');
       expect(world.entities.get(grabber)!.health.current, 'escape leaves the attacker alive').toBeGreaterThan(0);
       s.evacuating.push(last);
@@ -356,7 +359,7 @@ async function vehicleRunOver(): Promise<void> {
     car.physics.speed = 15;
     car.physics.intent.throttle = 1;
     car.physics.intent.brake = false;
-    world.vehicles!.infected(car);
+    vehiclesInternals(world.vehicles!).infected(car);
     expect(target.health.current, 'driving-speed contact kills a regular infected').toBe(0);
     expect(target.squashed && target.corpse, 'the run-over leaves a persistent squashed corpse').toBe(true);
     expect(
@@ -703,7 +706,7 @@ async function l9BusVsParkedApc(): Promise<void> {
     bus.physics.body.setEnabled(true);
     bus.entity.hidden = false;
     bus.entity.vehicle!.braced = false;
-    world.vehicles!.autopilot.set(s.busId, l9.driving.busIntent);
+    world.vehicles!.autopilot.set(s.busId, l9Internals(l9.driving).busIntent);
     s.busLineAt = world.tick;
     for (let i = 0; i < 90; i++) world.update();
     expect(s.evacuationAt, 'evacuation hold started').not.toBeNull();

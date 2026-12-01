@@ -69,9 +69,9 @@ export class Bicycle {
   readonly noBikeZones: NoBikeZone[] = [];
   /** Points where an empty-handed rider dismounts and parks the bike in view (the depot: the parcel is carried afterwards). */
   readonly parkPoints: { x: number; z: number; radius: number; spot?: Vec2 }[] = [];
-  mountedInPark = false;
+  private mountedInPark = false;
   private id = -1;
-  lastOutside: Vec2 = { x: 0, z: 0 };
+  private lastOutside: Vec2 = { x: 0, z: 0 };
   private navPose = '';
   private readonly zombieHits = new Map<number, number>();
   constructor(private readonly world: SimWorld) {
@@ -859,3 +859,8 @@ export class Bicycle {
     if (player.combat) player.combat.staggerUntil = Math.max(player.combat.staggerUntil, this.world.tick + STUMBLE_TICKS);
   }
 }
+
+/** Test-only seam: the same Bicycle typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: Bicycle) =>
+  target as unknown as { mountedInPark: Bicycle['mountedInPark']; lastOutside: Bicycle['lastOutside'] };

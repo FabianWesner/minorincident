@@ -19,6 +19,7 @@ import { oracle } from './oracles';
 import { loadCivilianSource } from '../../../src/assets/civilianSource';
 import { prepareCivilianRig } from '../../../src/render/npc/prepareCivilianGeometry';
 import type { AssetDef } from '../../../src/assets/types';
+import { testInternals as accessoryInternals } from '../../../src/render/characters/CrowdAccessories';
 
 type Lod = 'lod0' | 'lod1' | 'lod2';
 const cache = new Map<string, Promise<Group>>();
@@ -276,7 +277,7 @@ test('1 accessories: actual head-local bounds and scale for every crowd model ×
               );
           }
         }
-        renderer.fits.delete(model);
+        accessoryInternals(renderer).fits.delete(model);
         renderer.registerSkull(model, geometry);
         for (const tier of ['frail', 'average', 'athletic'] as const)
           for (const id of ids) {

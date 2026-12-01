@@ -697,7 +697,7 @@ export class Vehicles {
     state.attached.length = 0;
     if (state.apcBoarders) state.apcBoarders = {};
   }
-  infected(car: Car): void {
+  private infected(car: Car): void {
     // Passenger rides resolve their swept contacts in the scripted driver, including at low speed.
     if (car.physics.body.isKinematic() && car.physics.def.id === 'vehicle.fire-engine') return;
     if (car.physics.def.id === 'vehicle.military-apc') {
@@ -1631,3 +1631,7 @@ export class Vehicles {
     this.transition = null;
   }
 }
+
+/** Test-only seam: the same Vehicles typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: Vehicles) => target as unknown as { infected: Vehicles['infected'] };

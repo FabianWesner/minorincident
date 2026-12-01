@@ -1469,7 +1469,7 @@ export class LevelEightZoo {
    * rejected by the atomic contact commit. After 1.5 s without progress it is
    * moved at most 1.5 m along its route to the nearest physically clear spot
    * (the same relocation the door approach already uses), then walks on. */
-  unjamBoarding(e: EntitySnapshot, target: Point): void {
+  private unjamBoarding(e: EntitySnapshot, target: Point): void {
     const w = this.w,
       p = e.transform,
       seen = this.boardingProgress.get(e.id);
@@ -2012,3 +2012,7 @@ declare module '../../sim/world/types' {
     l8?: L8ZooState;
   }
 }
+
+/** Test-only seam: the same LevelEightZoo typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: LevelEightZoo) => target as unknown as { unjamBoarding: LevelEightZoo['unjamBoarding'] };

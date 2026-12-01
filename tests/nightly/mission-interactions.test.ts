@@ -29,6 +29,7 @@ import { corpseDetour } from '../../src/sim/steering/corpseDetour';
 import { l7EncountersOf } from '../../src/levels/L7/services';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
+import { testInternals as l8Internals } from '../../src/levels/L8/LevelEightZoo';
 
 // P09: the ground ring (render), the `E` press (input) and the view read one mission interaction descriptor in every level.
 test('interactions: ring, input and view predicates agree for every interact step of every level', async () => {
@@ -293,7 +294,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
           corpseDetour(levelWorld, dog, { x: 96, y: 0, z: 70.65 } as never),
           'queue head beside the elephant finds a way out',
         ).toBeDefined();
-        const jam = l8Of(mission)!,
+        const jam = l8Internals(l8Of(mission)!),
           before = { ...dog.transform },
           away = { x: before.x - 6, z: before.z + 6 };
         for (let frame = 0; frame < 100; frame++) {

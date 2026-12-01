@@ -211,7 +211,7 @@ export class LevelSevenEncounters {
     // for the first AI tick discovers new living/corpse graphs during pickup.
     outbreak.dressInfected();
   }
-  clearPoint(at: Point, radius: number): Point {
+  private clearPoint(at: Point, radius: number): Point {
     return requireClearPoint(this.world, at, radius, 4, 'L7 encounter');
   }
   /** An authored street pack must stand on a cell connected to its own road. A
@@ -236,7 +236,7 @@ export class LevelSevenEncounters {
     const slot = group === l7Encounters.finalGroup ? 3 + i : group === first ? 0 : group === first + 1 ? 2 : 1;
     return mix[slot % mix.length]!;
   }
-  group(group: number, centre: Point, count: number, alphas: number, resident = false): void {
+  private group(group: number, centre: Point, count: number, alphas: number, resident = false): void {
     const ai = this.world.infected!;
     const admit = resident ? ai.spawn.bind(ai) : ai.director.request.bind(ai.director);
     // These authored groups occupy the street, including Northgate's raised
@@ -975,3 +975,8 @@ declare module '../../sim/world/types' {
     l7?: L7EncounterState;
   }
 }
+
+/** Test-only seam: the same LevelSevenEncounters typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: LevelSevenEncounters) =>
+  target as unknown as { clearPoint: LevelSevenEncounters['clearPoint']; group: LevelSevenEncounters['group'] };

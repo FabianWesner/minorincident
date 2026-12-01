@@ -494,7 +494,7 @@ export class LevelFiveAftermath {
     }
   }
   /** Cheat/test completion of the search: everyone steps out at once. */
-  findAll(): void {
+  private findAll(): void {
     for (const r of this.s.survivors) if (r.status === 'hidden') this.find(r);
     this.checkAccounted();
   }
@@ -835,3 +835,7 @@ export class LevelFiveAftermath {
     this.outbreak()?.humans.invalidate();
   }
 }
+
+/** Test-only seam: the same LevelFiveAftermath typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: LevelFiveAftermath) => target as unknown as { findAll: LevelFiveAftermath['findAll'] };

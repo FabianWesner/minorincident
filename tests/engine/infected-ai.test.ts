@@ -33,6 +33,8 @@ import { emptyInput } from '../../src/input/InputFrame';
 import { boxContact } from '../../src/sim/world/SolidGeometry';
 import { l10EncountersOf } from '../../src/levels/L10/services';
 import { l3Of } from '../../src/levels/L3/access';
+import { testInternals as combatInternals } from '../../src/sim/combat/Combat';
+import { testInternals as l3Internals } from '../../src/levels/L3/LevelThreeCollapse';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -1299,7 +1301,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
         Math.hypot(mission.def.anchors[a].x - home.x, mission.def.anchors[a].z - home.z) -
         Math.hypot(mission.def.anchors[b].x - home.x, mission.def.anchors[b].z - home.z),
     )[0];
-  const controller = l3Of(mission)!;
+  const controller = l3Internals(l3Of(mission)!);
   const officer = retreat.entities.get(state.officerIds[0])!;
   officer.health.current = 0;
   for (const targetId of [1, officer.id]) {
@@ -1564,7 +1566,7 @@ async function checkPipeBombMega(): Promise<void> {
   const blast = () => {
     const tick = w.tick,
       def = action('weapon.pipe-bomb');
-    w.combat!.splash(
+    combatInternals(w.combat!).splash(
       {
         id: tick + 1,
         sourceId: 1,
@@ -1606,7 +1608,7 @@ async function checkPipeBombMega(): Promise<void> {
   boss.health.current = boss.health.max = 5000;
   const tick = w.tick,
     def = action('weapon.pipe-bomb');
-  w.combat!.splash(
+  combatInternals(w.combat!).splash(
     {
       id: tick + 2,
       sourceId: 1,
@@ -1630,7 +1632,7 @@ async function checkPipeBombMega(): Promise<void> {
   const ordinary = spawn(w, 'runner', -5, 5);
   ordinary.health.current = ordinary.health.max = 1000;
   const molotov = action('weapon.molotov');
-  w.combat!.splash(
+  combatInternals(w.combat!).splash(
     {
       id: tick + 3,
       sourceId: 1,

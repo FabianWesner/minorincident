@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { loadLevel } from './world';
 import { oracle } from './oracles';
 import { l5Of } from '../../../src/levels/L5/access';
+import { testInternals as l5Internals } from '../../../src/levels/L5/LevelFiveAftermath';
 
 for (const tier of ['low', 'high'] as const)
   test(`3 late scripted scenes ${tier}: firefighter invitation and metro lookout persist`, async () => {
@@ -36,7 +37,7 @@ for (const tier of ['low', 'high'] as const)
       for (const e of [...metro.infected!.active]) metro.infected!.release(e);
       metro.combat!.damage.god = true;
       // The production search completion reveals the hidden lookout; the initial-cast sweep cannot reach this beat.
-      l5Of(m)!.findAll();
+      l5Internals(l5Of(m)!).findAll();
       const id = s.lookoutId;
       expect(id).toBeGreaterThan(0);
       for (let i = 0; i < 20 * 60; i++) {

@@ -3,13 +3,14 @@ import { loadLevel } from './world';
 import { l2 } from '../../../src/levels/L2/data';
 import { followFrustum } from '../../../tools/sim-runner/l3Bots';
 import { l2Of } from '../../../src/levels/L2/access';
+import { testInternals as l2Internals } from '../../../src/levels/L2/LevelTwoRescue';
 
 for (const tier of ['high', 'low'] as const)
   test(`5 L2 escape ${tier}: every street batch and bridge cluster admits its quota and reaches its authored home; the checkpoint ring registers the crossing`, async () => {
     const w = await loadLevel('L2', 1, tier);
     try {
       const s = w.missions!.state.l2!,
-        c = l2Of(w.missions!)!;
+        c = l2Internals(l2Of(w.missions!)!);
       w.combat!.damage.god = true;
       w.update();
       s.pending.length = 0;

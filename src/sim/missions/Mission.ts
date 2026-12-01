@@ -44,8 +44,8 @@ export class Mission {
   private readonly rescued = new Set<number>();
   private readonly zones = new Map<Trigger, { anchor: string; index: number; inside: boolean; entered: boolean; exited: boolean }>();
   private readonly gateHandles = new Map<string, number>();
-  markerObjective: string | null = null;
-  pendingMarker: string | null = null;
+  private markerObjective: string | null = null;
+  private pendingMarker: string | null = null;
   private readonly pendingCheckpoints: { id: string; anchor?: { x: number; z: number } }[] = [];
   private finishApplied = false;
   /** Last tick with a swing, shot or explosion (run-out rule). */
@@ -187,7 +187,7 @@ export class Mission {
   interactionAvailable(): boolean {
     return this.interactStepInRange() !== null;
   }
-  satisfied(t: Trigger, step?: StepState): boolean {
+  private satisfied(t: Trigger, step?: StepState): boolean {
     switch (t.kind) {
       case 'start':
         return true;
@@ -254,7 +254,7 @@ export class Mission {
     this.finish();
     this.flushCheckpoint();
   }
-  activate(): void {
+  private activate(): void {
     if (this.state.phase !== 'playing') return;
     for (const def of this.def.steps) {
       const step = this.state.steps[def.id];
@@ -878,3 +878,13 @@ export class Mission {
     this.gateHandles.clear();
   }
 }
+
+/** Test-only seam: the same Mission typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: Mission) =>
+  target as unknown as {
+    markerObjective: Mission['markerObjective'];
+    pendingMarker: Mission['pendingMarker'];
+    satisfied: Mission['satisfied'];
+    activate: Mission['activate'];
+  };

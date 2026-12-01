@@ -733,7 +733,7 @@ export class Outbreak {
     }
   }
   /** Flee to a clear gathering spot outside the nearest refuge, away from the threat. */
-  flee(e: EntitySnapshot): void {
+  private flee(e: EntitySnapshot): void {
     const c = e.civilian!,
       panic = c.panic!,
       tick = this.world.tick;
@@ -794,7 +794,7 @@ export class Outbreak {
   }
   private readonly refugeOccupied: Vec2[] = [];
   /** Spread a group over clear exterior pavement; never target the door leaf or a spot beyond it. */
-  refugeSpot(e: EntitySnapshot, refuge: Refuge): Vec2 | null {
+  private refugeSpot(e: EntitySnapshot, refuge: Refuge): Vec2 | null {
     const nav = this.world.infected!.nav,
       angle = dAtan2(e.transform.z - refuge.z, e.transform.x - refuge.x);
     // This synchronous search changes no actor. Borrow the same targets once,
@@ -925,7 +925,7 @@ export class Outbreak {
     });
     this.hear(e.transform);
   }
-  held(e: EntitySnapshot): void {
+  private held(e: EntitySnapshot): void {
     const c = e.civilian!,
       tick = this.world.tick,
       attacker = this.world.entities.get(c.attacker);
@@ -1320,3 +1320,8 @@ export class Outbreak {
     this.humans.invalidate();
   }
 }
+
+/** Test-only seam: the same Outbreak typed with its private members exposed, so tests can drive them directly.
+ * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+export const testInternals = (target: Outbreak) =>
+  target as unknown as { flee: Outbreak['flee']; refugeSpot: Outbreak['refugeSpot']; held: Outbreak['held'] };
