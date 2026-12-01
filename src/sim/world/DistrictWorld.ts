@@ -1,10 +1,8 @@
 import { clearGroundCoverFromRoads } from '../../levels/groundCoverRoads';
-import { markL10Solids } from '../../levels/L10/layout';
-import { applyFarmLandscape } from '../../levels/L10/farmLayout';
 import { wreckRoofHeight } from '../../levels/districts/wreckRoofHeight';
 import { closeBarrierJoints } from '../../levels/barrierJoints';
 import { districtDecor } from '../../levels/decor';
-import { l4BreakableLine } from '../../levels/L4/layout';
+import { compositionHooks, compositionRules } from '../missions/levelRules';
 import { isWorldTier } from '../../levels/districts/types';
 import type { DistrictLayout, LevelComposition, Point, Aabb, Placement } from '../../levels/districts/types';
 import { districtGameplay } from '../../levels/districts/index';
@@ -70,16 +68,14 @@ export class DistrictWorld {
             : districtDecor(source.district, source.placements)),
         ],
       });
-      if (composition.id === 'L10' && d.id === 'D-CURE') {
-        applyFarmLandscape(layout);
-        markL10Solids(layout.placements);
-      }
+      const hooks = compositionHooks(composition.id);
+      hooks.districtLayout?.(d.id, layout);
       const gameplay = { ...(d.gameplay ?? districtGameplay[d.id]), ...d.overrides };
       if (gameplay.decay.some(layer => !isWorldTier(layer.tier))) throw new RangeError(`Invalid gameplay decay tier: ${d.id}`);
       const decay = resolveDecay(layout, composition.tier),
         gameplayLayers = gameplay.decay.filter(l => l.tier <= composition.tier);
-      if (composition.id === 'L4' && d.id === 'D-FAIR') {
-        const replaced = new Set(l4BreakableLine.map(line => line.placementId));
+      const replaced = hooks.replacedPlacements?.(d.id);
+      if (replaced) {
         decay.placements = decay.placements.filter(p => !replaced.has(p.id));
         decay.colliders = decay.colliders.filter(c => !replaced.has(c.id.split('/')[0]));
       }
@@ -186,7 +182,7 @@ export class DistrictWorld {
         else edges.set(key, { a, b, count: 1 });
       }
     const height = 2.4;
-    const thickness = composition.id === 'L7' ? 0.35 : 0.08;
+    const thickness = compositionRules(composition.id).world.districtWallThicknessM;
     for (const { a, b, count } of edges.values())
       if (count === 1) {
         // Sample both verges: a boundary at y=0 passed below L7's 3.9 m

@@ -1,5 +1,6 @@
 import { actorRadius, courierFollower } from '../world/SolidRegistry';
 import { storyProtected } from '../npc/storyProtection';
+import { missionHooks, worldHooks, worldRules } from '../missions/levelRules';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { ContactCells } from '../spatial/SpatialHash';
@@ -24,7 +25,7 @@ function spacingRadius(e: EntitySnapshot, world: SimWorld): number {
     e.infected?.thrownBy !== undefined ||
     e.infectionRise ||
     e.hidden ||
-    (e.emerging && world.scenario !== 'L4') ||
+    (e.emerging && !worldRules(world).contact.emergingSolid) ||
     e.health.current <= 0 ||
     e.attachedTo !== undefined ||
     e.contactExempt !== undefined ||
@@ -35,7 +36,7 @@ function spacingRadius(e: EntitySnapshot, world: SimWorld): number {
     e.civilian?.state === 'rising'
   )
     return 0;
-  if (e.companion) return world.missions?.state.l5?.metroAt ? actorRadius(e) : 0.9;
+  if (e.companion) return missionHooks(world).queueing?.(world) ? actorRadius(e) : 0.9;
   if (e.civilian?.pet) return 0.5;
   if (e.survivor) return actorRadius(e);
   return e.survivor ||
@@ -109,7 +110,9 @@ export function installCharacterSeparation(world: SimWorld): void {
       const nav = world.infected?.nav;
       if (!nav) return;
       megaShifts.clear();
-      narrowQueue = !!world.missions?.state.l5?.metroAt;
+      const hooks = worldHooks(world),
+        rules = worldRules(world);
+      narrowQueue = !!missionHooks(world).queueing?.(world);
       courierShifts.clear();
       // Reuse the numeric-ID lookup without clearing sparse carried-survivor ID ranges.
       for (const id of radiusIds) radii[id] = undefined;
@@ -123,10 +126,10 @@ export function installCharacterSeparation(world: SimWorld): void {
       // A blocked click route still supplies movement intent. Use the resolved
       // physical step so that command cannot pin the courier across the queue.
       const courierMoving = !previous || Math.hypot(courier.transform.x - previous.x, courier.transform.z - previous.z) > 0.1 * FIXED_DT;
-      const boarding = world.l7Departure?.state.phase === 'boarding' && !world.inputFrame.move.x && !world.inputFrame.move.z;
-      const yieldCourier = (!!world.missions?.state.l5?.metroAt || boarding) && !courierMoving && !world.inputFrame.attackTarget;
+      const boarding = !!hooks.courierYields?.(world) && !world.inputFrame.move.x && !world.inputFrame.move.z;
+      const yieldCourier = (narrowQueue || boarding) && !courierMoving && !world.inputFrame.attackTarget;
       const drivenHull = world.vehicles?.active == null ? undefined : world.vehicles.cars.get(world.vehicles.active)?.physics;
-      const pace = world.scenario === 'L5' ? courier.survivor?.velocity : undefined,
+      const pace = rules.contact.column ? courier.survivor?.velocity : undefined,
         paceSpeed = pace ? Math.hypot(pace.x, pace.z) : 0;
       column = pace && paceSpeed > 0.8 ? { x: pace.x / paceSpeed, z: pace.z / paceSpeed } : undefined;
       for (const e of world.entities.iterate()) {
@@ -169,11 +172,10 @@ export function installCharacterSeparation(world: SimWorld): void {
         body.crowd = !!e.infected && (!!e.combat?.attacking || e.infected.state === 'chase');
         body.hullContact =
           !!drivenHull && drivenHull.speed < 0.2 && body.infected && drivenHull.hullDistance(e.transform.x, e.transform.z) < 3;
-        body.passiveCompanion =
-          !!e.companion && !e.companion.following && e.companion.state === 'follow' && !world.missions?.state.l5?.metroAt;
+        body.passiveCompanion = !!e.companion && !e.companion.following && e.companion.state === 'follow' && !narrowQueue;
         body.fixed =
           !!e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) ||
-          !!(e.emerging && world.scenario === 'L4') ||
+          !!(e.emerging && rules.contact.emergingSolid) ||
           !!(e.infected?.pursuit && e.infected.specialAttack) ||
           !!(e.infected?.arenaBoss?.arena === 'elephant' && e.infected.specialAttack && e.infected.specialAttack.stage !== 'recovery') ||
           (body.courier && !yieldCourier) ||
@@ -190,7 +192,7 @@ export function installCharacterSeparation(world: SimWorld): void {
         maximumRadius = Math.max(maximumRadius, r);
         if (
           e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) ||
-          (e.emerging && world.scenario === 'L4')
+          (e.emerging && rules.contact.emergingSolid)
         )
           continue;
         if (
@@ -335,18 +337,10 @@ export function installCharacterSeparation(world: SimWorld): void {
         for (const body of bodies) {
           // The timed L9 evacuation escort must not be pinned or reversed by the
           // crowd it is crossing. Infected brains still attack and damage it.
-          if (world.scenario === 'L9' && world.missions?.l9?.driving.state.fallbackBoarding?.[body.entity.id]) continue;
+          if (hooks.separationExempt?.(world, body.entity)) continue;
           // Match the crowded pack's single correction pass during the truck walk;
           // three civilian passes could undo the next tick's entire forward step.
-          if (
-            pass &&
-            bodies.length > 20 &&
-            !body.infected &&
-            world.scenario === 'L9' &&
-            world.missions?.l9?.driving.state.evacuationAt != null &&
-            body.entity.civilian?.survivor
-          )
-            continue;
+          if (pass && bodies.length > 20 && !body.infected && hooks.singleSeparationPass?.(world, body.entity)) continue;
           if (pass && bodies.length > 20 && body.infected && !body.l1 && (!body.hullContact || pass > 1)) continue;
           const { entity: e, radius: r, point: p } = body;
           active = body;

@@ -1,6 +1,7 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { infectedDef } from '../../data/infected';
-import { l4InfectedArchetypes } from '../../levels/L4/data';
+import { missionRules, worldRules } from '../missions/levelRules';
+import { isLevelId } from '../missions/levelRegistry';
 import type { CoverWall } from '../combat/HitQuery';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
@@ -139,7 +140,7 @@ export class Barricades {
     return (
       !!entity.barricade &&
       entity.barricade.slot.playerBuildable !== false &&
-      (!/^L\d+$/.test(this.world.scenario ?? '') || this.world.missions?.def.l2 === true || this.world.missions?.def.l6 === true)
+      (!isLevelId(this.world.scenario) || missionRules(this.world).props.playerBarricades)
     );
   }
   /** Mission predicate: unknown/unbuilt/broken slots return false. */
@@ -435,7 +436,8 @@ export class Barricades {
       delete brain.vault.pausedAt;
     }
     const slot = target?.barricade?.slot;
-    const militaryWire = this.world.scenario === 'L4' && slot?.groupId === 'l4-wall' && slot.height <= 1.12;
+    const props = worldRules(this.world).props;
+    const militaryWire = props.wireGroup !== null && slot?.groupId === props.wireGroup && slot.height <= 1.12;
     const leaperClimb = attacker.archetype === 'infected.alpha' && brain.alphaType === 'leaper' && !!slot && slot.height <= 1.2;
     if (
       !brain.vault &&
@@ -443,9 +445,7 @@ export class Barricades {
       ((slot.sandbag && slot.height < 0.9) || militaryWire || leaperClimb) &&
       (attacker.archetype === 'infected.runner' ||
         leaperClimb ||
-        (militaryWire &&
-          attacker.archetype !== 'infected.crawler' &&
-          (l4InfectedArchetypes as readonly string[]).includes(attacker.archetype))) &&
+        (militaryWire && attacker.archetype !== 'infected.crawler' && props.wireClimbers.includes(attacker.archetype))) &&
       this.withinReach(attacker, target!)
     ) {
       const wall = this.wall(target),

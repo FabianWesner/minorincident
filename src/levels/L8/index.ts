@@ -6,7 +6,8 @@ import type { LevelController, LevelPackage, SnapshotSeam } from '../../sim/miss
 import type { Mission } from '../../sim/missions/Mission';
 import type { FailReason } from '../../sim/missions/types';
 import type { EntitySnapshot } from '../../sim/world/types';
-import { levelRules } from '../../sim/missions/levelRules';
+import { level8Rules } from './rules';
+import { level8Hooks } from './hooks';
 import { LevelEightZoo } from './LevelEightZoo';
 import { levelEightLayouts } from './layout';
 import { levelEightMission } from './mission';
@@ -77,7 +78,8 @@ export class L8Controller implements LevelController {
 export const levelEight: LevelPackage = {
   presentation: levelEightPresentation,
   id: 'L8',
-  rules: levelRules({ world: { reservesCarriedIds: true } }),
+  rules: level8Rules,
+  hooks: level8Hooks,
   mission: resolve => levelEightMission(resolve),
   prepareLayouts: layouts => levelEightLayouts(layouts),
   createController: (mission: Mission) => (mission.def.l8 ? new L8Controller(new LevelEightZoo(mission), mission) : null),

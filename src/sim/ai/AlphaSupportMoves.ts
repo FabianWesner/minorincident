@@ -3,6 +3,7 @@ import { alphaTypes } from '../../data/alphaTypes';
 import { megaAlpha } from '../../data/megaAlpha';
 import type { EntitySnapshot } from '../world/types';
 import type { InfectedSystem } from './infected/InfectedSystem';
+import { worldHooks, worldRules } from '../missions/levelRules';
 
 /** Alpha and zoo support moves use the shared scheduler and entity-owned checkpoint state. */
 export class AlphaSupportMoves {
@@ -15,7 +16,7 @@ export class AlphaSupportMoves {
     const b = e.infected!,
       tick = this.ai.world.tick;
     const mega = !!b.pursuit,
-      rage = mega && this.ai.world.scenario === 'L10' && b.megaPhase === 2;
+      rage = mega && worldRules(this.ai.world).mega.finalePursuit && b.megaPhase === 2;
     if (
       e.archetype !== 'infected.alpha' ||
       (b.pursuit && !mega) ||
@@ -119,7 +120,7 @@ export class AlphaSupportMoves {
     if (a.stage !== 'active') return;
     if (a.move === 'alpha.roar' || a.move === 'gorilla.roar') {
       // The encounter wave belongs to the existing rage phase, not every pursuit roar.
-      if (e.infected!.pursuit && e.infected!.megaPhase === 2) this.ai.world.l10Encounters?.callWave();
+      if (e.infected!.pursuit && e.infected!.megaPhase === 2) worldHooks(this.ai.world).alphaWave?.(this.ai.world);
       const mega = !!e.infected!.pursuit,
         screamer = e.infected!.alphaType === 'screamer',
         radius = mega ? 30 : a.move === 'gorilla.roar' ? 20 : 18;

@@ -1,9 +1,9 @@
 import { staticCollision } from '../../assets/staticCollision';
 import * as RAPIER from '@dimforge/rapier3d-compat';
-import { l2, l2TruckPath } from '../../levels/L2/data';
-import type { SimWorld } from '../world/SimWorld';
-import type { EntitySnapshot } from '../world/types';
-import type { CoverWall } from '../combat/HitQuery';
+import { l2, l2TruckPath } from './data';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { CoverWall } from '../../sim/combat/HitQuery';
 
 export type TruckRideState = { truckId: number; rideS: number; rideV: number };
 type TruckPose = { x: number; z: number; yaw: number };

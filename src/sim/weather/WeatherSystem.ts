@@ -3,6 +3,7 @@ import { deterministicSin, deterministicCos } from '../../core/deterministicMath
 import { Rng } from '../../core/Rng';
 import { weatherKinds, weatherPresets, weatherTimelines, type WeatherKey, type WeatherKind, type WeatherPreset } from '../../data/weather';
 import type { SimWorld } from '../world/SimWorld';
+import { worldRules } from '../missions/levelRules';
 interface WeatherModifiers {
   noiseRadius: number;
   fireDuration: number;
@@ -110,12 +111,12 @@ export class WeatherSystem {
       }
     let kind = key.kind;
     // L6 exterior is story-position based: no snow/rain leaks into the tunnel.
-    const district =
-      this.world.scenario === 'L6' && !this.override ? this.world.districts?.districts.find(d => d.layout.anchors['night-exit']) : null;
+    const exitFog = worldRules(this.world).weather.nightExitFog;
+    const district = exitFog && !this.override ? this.world.districts?.districts.find(d => d.layout.anchors['night-exit']) : null;
     const localExit = district?.layout.anchors['night-exit'];
     const exit = localExit && district ? [localExit.position[0] + district.origin[0], localExit.position[2] + district.origin[1]] : null;
     const player = this.world.entities.get(1)?.transform;
-    if (this.world.scenario === 'L6' && exit && player && Math.hypot(player.x - exit[0], player.z - exit[1]) < 20) kind = 'fog';
+    if (exitFog && exit && player && Math.hypot(player.x - exit[0], player.z - exit[1]) < 20) kind = 'fog';
     this.kind = this.override ?? kind;
     const duration = (key.blend ?? 0) * 60;
     const t = this.override || kind !== key.kind || !duration ? 1 : Math.min(1, Math.max(0, (this.world.tick - key.tick) / duration));
