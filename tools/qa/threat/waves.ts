@@ -8,7 +8,6 @@ import type { L4State } from '../../../src/levels/L4/state';
 import { l6 } from '../../../src/levels/L6/data';
 import { l8Of } from '../../../src/levels/L8/access';
 import { l10EncountersOf } from '../../../src/levels/L10/services';
-import { gameplayTier } from '../../../src/sim/ai/SpawnDirector';
 
 export interface WaveReceipt {
   key: string;
@@ -228,7 +227,7 @@ export class WaveObserver {
     const zoo = l8Of(w.missions!)?.state;
     if (zoo?.breachedAt) {
       const perimeterOutlets = zoo.perimeterOutlets ?? [];
-      this.wave('tunnel-breach', zoo.breachedAt, 'L8 breachedAt/story.say', perimeterOutlets.length * (gameplayTier(w) === 'low' ? 3 : 6));
+      this.wave('tunnel-breach', zoo.breachedAt, 'L8 breachedAt/story.say', perimeterOutlets.length * 6);
       for (const q of zoo.arrivals.slice(this.l8Cursor)) {
         const wave =
           q.tick === zoo.breachedAt
@@ -317,7 +316,7 @@ export class WaveObserver {
         );
       const breachFlags: string[] = [];
       if (wave.key === 'tunnel-breach' && outletCohorts) {
-        const minimum = gameplayTier(this.world) === 'low' ? 3 : 6;
+        const minimum = 6;
         if (outletCohorts.filter(q => q.spawned >= minimum).length < 3) breachFlags.push(`BREACH_FEWER_THAN_THREE_OUTLETS_WITH_${minimum}`);
         const outlets = zoo!.perimeterOutlets ?? [];
         for (let i = 0; i < outlets.length; i++)

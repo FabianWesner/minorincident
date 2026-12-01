@@ -2,18 +2,18 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { cureRegions } from './mission';
 export type CureRegion = (typeof cureRegions)[number]['id'];
 /** Total authored regular Alphas across R3–R6; R7 is a concurrent assault cap. Mega uses a separate identity. */
-export const cureAlphaCounts: Record<CureRegion, readonly [number, number]> = {
-  'crash-outskirts': [0, 0],
-  'residential-fringe': [0, 0],
-  'industrial-area': [1, 1],
-  'military-zone': [1, 2],
-  'research-campus': [1, 2],
-  'destroyed-corridor': [2, 3],
-  'dispersal-complex': [0, 3],
+export const cureAlphaCounts: Record<CureRegion, number> = {
+  'crash-outskirts': 0,
+  'residential-fringe': 0,
+  'industrial-area': 1,
+  'military-zone': 2,
+  'research-campus': 2,
+  'destroyed-corridor': 3,
+  'dispersal-complex': 3,
 };
-export function cureAlphaCap(region: CureRegion, tier: 'high' | 'low'): number {
+export function cureAlphaCap(region: CureRegion): number {
   if (!(region in cureAlphaCounts)) throw new RangeError(`Unknown cure region: ${region}`);
-  return region === 'dispersal-complex' && tier === 'low' ? 2 : cureAlphaCounts[region][1];
+  return cureAlphaCounts[region];
 }
 /** Entity records (including dead/off-region snapshots) retain the authored encounter ownership. */
 export function cureRegularAlphaCount(entities: Iterable<EntitySnapshot>, region: CureRegion): number {

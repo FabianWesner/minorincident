@@ -17,7 +17,6 @@ import { rebaseTicks } from '../../core/ticks';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
-import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 /** Beat controller; all mutable state is checkpointed on the mission. Infection remains the shared outbreak system. */
 export class LevelSixSubway {
@@ -172,7 +171,7 @@ export class LevelSixSubway {
     derivePopulationPolicy(w);
     const keys = w.progression?.campaign?.survivors ?? [];
     const carried = w.progression?.campaign?.stationOccupants;
-    const count = carried?.length ?? (gameplayTier(w) === 'low' ? l6.shelter.low : l6.shelter.high);
+    const count = carried?.length ?? l6.shelter;
     const all = [...Array.from({ length: count }, (_, i) => `shelter-${i}`), ...keys];
     const residents = all.map(
       (key, i) => carried?.[i] ?? w.progression?.campaign?.rescuedSurvivors?.find(e => e.civilian?.survivor?.key === key),
@@ -1384,10 +1383,9 @@ export class LevelSixSubway {
       ? `Let everyone pass · ${through}/${live.length} through`
       : `Everyone through · E or click the gate to close it`;
   }
-  /** Quality-scaled pressure (the budget halves levelCap on the low tier); get-ups hold their living slot. */
+  /** Infected pressure cap; get-ups hold their living slot. */
   worldFlags(): LevelWorldFlags {
-    const low = gameplayTier(this.mission.world) === 'low';
-    return { population: { levelCap: low ? l6.infected.low * 2 : l6.infected.high, strict: true } };
+    return { population: { levelCap: l6.infected, strict: true } };
   }
   restore(delta: number): void {
     this.aroundCourier.clear();

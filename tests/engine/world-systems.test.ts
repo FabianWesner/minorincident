@@ -651,8 +651,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   expect(farmTypes).toEqual(['barn-defense', 'field-horde', 'lone-pursuer'].sort());
   expect(cureEncounters.find(g => g.id === 'depot-alpha')?.type).toBe('alpha-ambush');
   const depot = cureEncounters.find(g => g.id === 'depot-alpha')!;
-  expect(Math.min(...cureEncounterSlots(depot, 'low').map(s => s.x))).toBeGreaterThan(1560);
-  expect(cureEncounterSlots(depot, 'low').filter(s => s.archetype === 'infected.alpha')).toHaveLength(1);
+  expect(cureEncounterSlots(depot).filter(s => s.archetype === 'infected.alpha')).toHaveLength(1);
   expect(cureMedkits.find(k => k.id === 'industrial-service')?.at).toEqual([1517, -55]);
   const dispersalBeats = curePaceEncounters.filter(g => g.setPiece);
   // A checkpoint captured during the billboard fall must preserve its phase
@@ -690,10 +689,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
     'dark-underpass',
     'field-hospital',
   ]);
-  for (const tier of ['high', 'low'] as const)
-    for (const group of dispersalBeats) {
-      expect(cureEncounterSlots(group, tier).length, `${group.id} has a fight on ${tier}`).toBeGreaterThan(0);
-    }
+  for (const group of dispersalBeats) expect(cureEncounterSlots(group).length, `${group.id} has a fight`).toBeGreaterThan(0);
   const corridor = (await import('../../src/levels/L10/district')).cure.regions[5].route;
   for (const group of dispersalBeats) {
     const nearest = Math.min(
@@ -707,11 +703,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
     );
     expect(nearest, `${group.id} is staged on the skilled corridor`).toBeLessThan(5);
   }
-  for (const tier of ['high', 'low'] as const) {
-    expect(farmGroups.reduce((sum, g) => sum + cureEncounterSlots(g, tier).filter(s => s.archetype !== 'infected.dog').length, 0)).toBe(
-      tier === 'high' ? 46 : 32,
-    );
-  }
+  expect(farmGroups.reduce((sum, g) => sum + cureEncounterSlots(g).filter(s => s.archetype !== 'infected.dog').length, 0)).toBe(46);
   const { placementColliders } = await import('../../src/content/districts/placementColliders');
   type P = [number, number];
   const cureLayout = (await import('../../public/assets/layouts/D-CURE.layout.json'))
@@ -950,7 +942,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
     [cure.regions[5].route[1], cure.anchors['corridor-breach'], cure.anchors['r6-r7-seam'], cure.regions[6].route[5]],
   ];
   const shifted = (e: { id: string }) => e.id.includes('-direct-') || e.id.startsWith('corridor-');
-  const slotsOf = (e: (typeof cureEncounters)[number]) => (['high', 'low'] as const).flatMap(t => cureEncounterSlots(e, t));
+  const slotsOf = (e: (typeof cureEncounters)[number]) => cureEncounterSlots(e);
   const slots = cureEncounters.filter(e => !e.assault && !shifted(e)).flatMap(slotsOf),
     laneSlots = cureEncounters.filter(shifted).flatMap(slotsOf);
   const consoleAt = cure.anchors['cure-console'];

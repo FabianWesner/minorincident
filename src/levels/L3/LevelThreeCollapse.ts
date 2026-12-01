@@ -21,7 +21,6 @@ import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missio
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 import { dAtan2, dPow, dHypot } from '../../core/deterministicMath';
 import { findClear } from '../../sim/steering/findClear';
-import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 type Dir = 'river' | 'blvd' | 'oak' | 'commerce' | 'station';
 const DIRS: readonly Dir[] = ['commerce', 'river', 'blvd', 'oak'];
@@ -111,7 +110,7 @@ export class LevelThreeCollapse {
   }
   /** The collapse caps (both tiers play the high-tier cap); get-ups hold their living slot. */
   worldFlags(): LevelWorldFlags {
-    return { population: { levelCap: l3.density.caps.high, strict: true } };
+    return { population: { levelCap: l3.density.caps, strict: true } };
   }
   dispose(): void {
     this.world.infected?.population.release('L3.waves');
@@ -408,13 +407,11 @@ export class LevelThreeCollapse {
         a.engaged = true;
       }
     }
-    const scale = gameplayTier(world) === 'low' ? l3.attack.lowScale : 1;
     // Spread streams (PO 10-12): every wave trickles in over streamS from all five directions; a rear station cohort complements the four street approaches.
     const a = l3.attack;
     for (const [w, wave] of a.waves.entries()) {
-      const n = Math.ceil(wave.count * scale),
+      const n = wave.count,
         police = Math.max(a.stationMinimum[w], Math.round(n * a.stationShare));
-      const nearCover = w === 0 || gameplayTier(world) === 'high';
       for (let i = 0; i < n; i++) {
         // Keep the opening alarm burst, then sustain the first wave across its
         // authored stream. Later waves retain their existing cubic schedule.
@@ -424,7 +421,7 @@ export class LevelThreeCollapse {
         s.waves.push({
           id: 0,
           dir: i < police ? 'station' : DIRS[(i - police) % DIRS.length],
-          ...(nearCover && i >= police && i < Math.ceil(n * 0.4) ? { source: 'yard-cover' as const } : {}),
+          ...(i >= police && i < Math.ceil(n * 0.4) ? { source: 'yard-cover' as const } : {}),
           at: tick + ticks(wave.atS + stream * a.streamS + (i % 3) * 0.15),
           wave: w,
         });
@@ -517,9 +514,7 @@ export class LevelThreeCollapse {
       s = this.s;
     const x = this.world.entities.get(1)!.transform.x;
     const opening = (s.phase === 'fallback' || s.phase === 'corridor') && x >= l3.map.corridor[0] && (s1 || x < l3.map.segments[0][1]);
-    return opening && !pressure && !announced
-      ? Math.min(ai.population.cap, l3.density.s1LiveBudget[gameplayTier(ai.world) === 'low' ? 'low' : 'high'])
-      : ai.population.cap;
+    return opening && !pressure && !announced ? Math.min(ai.population.cap, l3.density.s1LiveBudget) : ai.population.cap;
   }
   /** An infected comes out of a door: a pedestrian turned in place (same pipeline as L1/L2). Returns the id or 0 at the cap. */
   emerge(at: Point, home?: Point, running = false, police = false, s1 = false, pressure = false, cover = false, announced = false): number {
@@ -935,7 +930,7 @@ export class LevelThreeCollapse {
     if (pressure) this.retirePressureFillers();
     if (ai.population.living >= this.emergenceCap(false, pressure) || !ai.pool.length) return;
     // Preserve the original yard hold/cap headroom. The additional street residents emerge after the fallback.
-    const preload = l3.density.s1Preload / (gameplayTier(ai.world) === 'low' ? 2 : 1);
+    const preload = l3.density.s1Preload;
     if (yard && s.segmentIds[0].length >= preload) return;
     const allowance = yard ? Math.min(3, preload - s.segmentIds[0].length) : all ? Infinity : 1;
     let spawned = 0;
@@ -1123,7 +1118,7 @@ export class LevelThreeCollapse {
       // The short high-tier retreat lunge needs an arrival goal that follows
       // the moving column. Keep the original finite expiry; rush() refuses
       // to overwrite a human chase or attack acquired through normal senses.
-      if (gameplayTier(world) === 'high' && (s.phase === 'fallback' || s.phase === 'corridor')) {
+      if (s.phase === 'fallback' || s.phase === 'corridor') {
         for (const q of s.waves)
           if (q.id && tick < q.at + ticks(60)) {
             // A delayed admission already owns its full spawn-time budget.
@@ -1290,7 +1285,7 @@ export class LevelThreeCollapse {
       w = this.world,
       f = l3.finale.surge,
       released = (s.surgedIds ??= []);
-    const need = f.count[gameplayTier(w) === 'low' ? 1 : 0],
+    const need = f.count,
       staged: number[] = [];
     for (const id of s.finaleIds ?? []) {
       const e = w.entities.get(id);

@@ -178,7 +178,7 @@ export const l4 = {
      * character room like any admission (SpawnDirector.recoveryRoom), so living + reservations stay ≤ 64 / 56 and characters ≤ 156 / 96.
      * PO 2026-11-30 ("L4 initial fight, Reduce nr of Zombies by 33%"): living caps 64 / 56 (peak living was 82 / 80 on main; HIGH used
      * to count ~80 recoverable downed bodies inside 160). Measured: first breach 52 / 41 living, plaza floor 41 / 31 (L4-06 >= 40 / 27). */
-    caps: { infected: { high: 55, low: 55 }, characters: { high: 145, low: 145 }, downedExcluded: { high: true, low: true } },
+    caps: { infected: 55, characters: 145, downedExcluded: true },
     /**
      * PO 10-13: "Let them come from all directios, not in bulk." Each wave adds to every street edge; an edge releases a small group
      * (`group`, seeded) from one of its emergence points (`l4Emergence`, in turn) every `groupEveryS` (seeded), so the infected arrive spread

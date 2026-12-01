@@ -71,10 +71,8 @@ export interface LevelRules {
   };
   /** Spawn director (SpawnDirector). */
   readonly director: {
-    /** Living infected cap on the low tier; null = half the level cap. */
-    readonly lowTierCap: number | null;
-    /** Character caps a rising body must leave room under (low/high tier); null = unbounded. */
-    readonly characterCaps: { readonly low: number; readonly high: number } | null;
+    /** Character cap a rising body must leave room under; null = unbounded. */
+    readonly characterCaps: number | null;
     /** Spawns keep this guard band (m) outside the camera frame. */
     readonly frameMarginM: number;
     /** Off-screen tests widen the frame to the rocket zoom limit. */
@@ -370,7 +368,7 @@ export const defaultLevelRules: LevelRules = {
     hearingFloor: false,
     playerPriorityM: null,
   },
-  director: { lowTierCap: null, characterCaps: null, frameMarginM: 0, rocketZoomFrame: false },
+  director: { characterCaps: null, frameMarginM: 0, rocketZoomFrame: false },
   followers: {
     tracking: 'temperament',
     brakeTracking: true,

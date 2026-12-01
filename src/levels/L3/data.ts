@@ -51,7 +51,6 @@ export const l3 = {
     stationMinimum: [3, 5, 7] as readonly number[],
     /** Stream front-loading (time ~ (i/n)^streamFront): about a quarter of a wave is out within 2 s, so the alarm shows a fight at once. */
     streamFront: 3,
-    lowScale: 1,
     /** Brief l3-polish (alarm: first infected on screen at 5.8 s; the street fights at the east gate sat just outside the close
      * frame): while the station attack runs and the courier is in the yard, the camera pulls back by this factor (eased). */
     viewScale: 1.5,
@@ -152,8 +151,8 @@ export const l3 = {
     /** A segment is populated (out of view) once the player is this far before its start. */
     populateAheadM: 55,
     /** S1 emergences count returning downed infected as live; retain queued residents for later streets (PO 2026-11-07: per quality tier). */
-    s1LiveBudget: { high: 15, low: 15 },
-    /** Initial S1 residents while the station fight runs; low uses half. Remaining authored residents stay queued. */
+    s1LiveBudget: 15,
+    /** Initial S1 residents while the station fight runs. Remaining authored residents stay queued. */
     s1Preload: 6,
     /** Segment 3 also holds the horde: two packs of 60 (PO 2026-11-07; was 125) at the on-ramp end of two avenues (seeded), streaming west. */
     horde: { packSize: 30, fromX: 72, toX: 132 },
@@ -181,8 +180,8 @@ export const l3 = {
     playerBiasM: 4,
     /** Infected far behind the furthest progress line and out of view leave the director's books (cap headroom). */
     retireBehindM: 35,
-    /** Live infected caps (PO 2026-11-07; high was 200). Low keeps the 100 low-quality budget (G-05): L3 sets it itself (SpawnDirector), not half the high cap. */
-    caps: { high: 140, low: 100 },
+    /** Live infected cap (PO 2026-11-07; was 200). One cap for both quality tiers since F3 (D0: LOW only renders less). */
+    caps: 140,
   },
   /** Chase through the last 75 m: side-street packs follow the courier into the army line. */
   finale: {
@@ -213,7 +212,7 @@ export const l3 = {
       [129, 3],
     ] as readonly P[],
     chaseS: 90,
-    surge: { stageX: 191, count: [25, 15] as P, maxWaitS: 12 },
+    surge: { stageX: 191, count: 25, maxWaitS: 12 },
     minFightS: 60,
     evacuationS: 15,
     streamS: [0.8, 0.45, 0.2] as readonly number[],
@@ -317,9 +316,9 @@ export function l3AttackView(world: {
     (world.entities.get(1)?.transform.x ?? 0) < l3.map.yard.x1 + 12
   );
 }
-/** Members of station wave `wave` (0..2) on a quality tier, as LevelThreeCollapse.startAttack admits them (acceptance tooling). */
-export function l3WaveCount(wave: number, low: boolean): number {
-  return Math.ceil(l3.attack.waves[wave].count * (low ? l3.attack.lowScale : 1));
+/** Members of station wave `wave` (0..2), as LevelThreeCollapse.startAttack admits them (acceptance tooling). */
+export function l3WaveCount(wave: number): number {
+  return l3.attack.waves[wave].count;
 }
 /** Street of a world point (nearest street line), for population, forced-street bots and dressing tests. */
 export function l3Street(z: number): 'blvd' | 'commerce' | 'oak' {

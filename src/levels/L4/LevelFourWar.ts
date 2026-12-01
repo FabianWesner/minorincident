@@ -388,9 +388,9 @@ export class LevelFourWar {
     return {
       storyLock: !!this.mission.state.l4?.seated,
       population: {
-        levelCap: l4.war.caps.infected.high,
+        levelCap: l4.war.caps.infected,
         strict: true,
-        downedExcluded: l4.war.caps.downedExcluded[this.low ? 'low' : 'high'],
+        downedExcluded: l4.war.caps.downedExcluded,
       },
     };
   }
@@ -1460,7 +1460,7 @@ export class LevelFourWar {
   private spawnRoom(keep = 0, slots = 1): boolean {
     // Low leaves one character slot clear so arrivals and same-tick recoveries
     // cannot overlap at the authored ceiling.
-    const limit = l4.war.caps.characters[this.low ? 'low' : 'high'] - (this.low ? 1 : 0) - keep - slots + 1;
+    const limit = l4.war.caps.characters - (this.low ? 1 : 0) - keep - slots + 1;
     if (!(limit > 0)) return false;
     let count = 0;
     for (const e of this.world.entities.iterate()) {

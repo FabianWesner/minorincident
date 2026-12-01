@@ -16,7 +16,6 @@ export const cure = authored as unknown as {
     resident: { high: [number, number]; low: [number, number] };
     dogs?: [number, number];
     alphas: [number, number];
-    alphasLow?: [number, number];
     groupSize?: [number, number];
   }[];
   detours: { id: string; region: string; route: Point[] }[];

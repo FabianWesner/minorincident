@@ -17,7 +17,6 @@ export const level3Rules = levelRules({
       { tick: 90 * 60, kind: 'ash', blend: 45, preset: { fog: 0.4, wind: 0.4, clouds: 0.3 } },
     ],
   },
-  director: { lowTierCap: l3.density.caps.low },
   followers: { routeFollowers: 'companion-and-squad' },
   squad: { catchUpCapMs: 1.5, aimsWhileFollowing: true },
   companion: { leadUnderThreatS: 0.6 },

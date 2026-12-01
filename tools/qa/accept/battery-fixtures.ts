@@ -173,7 +173,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
               ? report.radio.escapeArea >= 25 &&
                   report.radio.groupsOf4 >= 3 &&
                   report.radio.chasingFraction <= 0.2 &&
-                  report.scatteredSingleAdmissions.length >= (tier === 'low' ? 4 : 6)
+                  report.scatteredSingleAdmissions.length >= 6
               : undefined,
           );
           add(
@@ -452,7 +452,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
         const report = runL3(world, mission, profile, { maxSeconds: profile === 'idle' ? 110 : 600, god: false });
         observations[`L3/${profile}`] = { protected: false, medkits, report };
         if (profile === 'complete') {
-          const expected = [0, 1, 2].map(wave => l3WaveCount(wave, tier === 'low'));
+          const expected = [0, 1, 2].map(wave => l3WaveCount(wave));
           const waveCensus = expected.map((total, wave) => {
             const admitted = waveAdmissions.filter(entry => entry.wave === wave);
             const byDirection = Object.fromEntries(
@@ -599,7 +599,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
             const d = r.density,
               pass =
                 r.outcome === 'complete'
-                  ? d.near30[0] < d.near30[1] && d.near30[1] < d.near30[2] && d.maxConcurrent <= l3.density.caps[tier]
+                  ? d.near30[0] < d.near30[1] && d.near30[1] < d.near30[2] && d.maxConcurrent <= l3.density.caps
                   : null;
             return { seed, valid: r.outcome === 'complete', pass, density: d };
           });
@@ -611,7 +611,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
               seeds: densityVotes.map(({ seed, density }) => ({ seed, ...density })),
               vote: `${densityVote.within}/${densityVote.measured}`,
             },
-            `medianS1<S2<S3;max≤${l3.density.caps[tier]}; 2 of 3 valid seeds pass`,
+            `medianS1<S2<S3;max≤${l3.density.caps}; 2 of 3 valid seeds pass`,
             densityVote.pass,
           );
           const followRange = report.squad?.followRange ?? [];

@@ -274,8 +274,7 @@ export function cureCrossingStories(placements: readonly Placement[]): Placement
   // Field-crossing patrols and the corridor groups are released into the lane the courier actually walks (their slots
   // shift in z to her position, LevelTenEncounters laneOffsets): keep every scene out of their x bands at any z.
   const shifts = (e: { id: string }) => e.id.includes('-direct-') || e.id.startsWith('corridor-');
-  const slotsOf = (e: (typeof cureEncounters)[number]) =>
-    (['high', 'low'] as const).flatMap(t => cureEncounterSlots(e, t).map(s => [s.x, s.z] as Point));
+  const slotsOf = (e: (typeof cureEncounters)[number]) => cureEncounterSlots(e).map(s => [s.x, s.z] as Point);
   const slots: Point[] = cureEncounters.filter(e => !e.assault && !shifts(e)).flatMap(slotsOf);
   const laneSlotX: number[] = cureEncounters
     .filter(shifts)

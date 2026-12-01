@@ -20,7 +20,6 @@ import { seek, type RoutingContext } from '../../steering/route';
 import { provokeTicks, provokeFocusBiasM, provokeEngageM, provokeFocusTicks } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2 } from '../../../core/deterministicMath';
-import { gameplayTier } from '../SpawnDirector';
 
 export type ReactionsContext = Pick<
   InfectedSystem,
@@ -106,11 +105,11 @@ export function hearNoise(
       )
         continue;
       // A breach cohort routed to the courier keeps its wire, vault or inside leg when she fires
-      // (an exterior leg may take the heard shortcut, except on the low tier).
+      // (an exterior leg may take the heard shortcut).
       if (
         sys.rules.authoredApproach &&
         b.breachApproach &&
-        (gameplayTier(sys.world) === 'low' || b.breachApproach !== 'outside') &&
+        b.breachApproach !== 'outside' &&
         (b.pressureTarget?.id ?? b.human?.focusId ?? b.flankTarget ?? 1) === source.id
       )
         continue;

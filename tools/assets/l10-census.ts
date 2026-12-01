@@ -47,14 +47,9 @@ const population = groups.flatMap(group =>
       asset === 'char.corgi' ? ['alive'] : asset.startsWith('inf.') ? ['alive', 'knockdown', 'recovery', 'corpse'] : ['alive', 'corpse'],
   })),
 );
-const authoredSlots = Object.fromEntries(
-  (['high', 'low'] as const).map(tier => {
-    const counts: Record<string, number> = {};
-    for (const encounter of cureEncounters)
-      for (const slot of cureEncounterSlots(encounter, tier)) counts[slot.archetype] = (counts[slot.archetype] ?? 0) + 1;
-    return [tier, counts];
-  }),
-);
+const authoredSlots: Record<string, number> = {};
+for (const encounter of cureEncounters)
+  for (const slot of cureEncounterSlots(encounter)) authoredSlots[slot.archetype] = (authoredSlots[slot.archetype] ?? 0) + 1;
 writeFileSync(
   'docs/reports/l10-all-new/census.json',
   JSON.stringify(

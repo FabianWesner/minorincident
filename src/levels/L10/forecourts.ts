@@ -51,7 +51,7 @@ export const cureAprons = (() => {
  * established physics-only dressing, without adding AI navigation walls. */
 export function cureForecourtDecor(placements: readonly Placement[]): Placement[] {
   const out: Placement[] = [];
-  const slots = cureEncounters.flatMap(e => (['low', 'high'] as const).flatMap(tier => cureEncounterSlots(e, tier)));
+  const slots = cureEncounters.flatMap(e => cureEncounterSlots(e));
   const add = (assetId: string, x: number, z: number, light = false, solid = false) => {
     const d = worldAssets[assetId].dimensions;
     const aabb = {

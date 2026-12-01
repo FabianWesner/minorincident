@@ -7,7 +7,6 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { l10Of } from './access';
 import { deriveStoryLock } from '../../sim/missions/worldFlags';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
-import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 export const epilogueTicks = 65 * 60;
 const pulloutTicks = 15 * 60;
@@ -90,8 +89,7 @@ export class LevelTenEpilogue {
       nav = w.infected?.nav;
     if (!front || !npcs || !nav) return;
     const p = w.entities.get(1)!.transform,
-      low = gameplayTier(w) === 'low',
-      desired = low ? 4 : 7;
+      desired = 7;
     const near = (e: EntitySnapshot | undefined, r: number) => !!e && dHypot(e.transform.x - p.x, e.transform.z - p.z) < r;
     let present = front.affectedIds.filter(id => {
       const e = w.entities.get(id);
@@ -165,21 +163,20 @@ export class LevelTenEpilogue {
       ai = w.infected,
       npcs = w.npcs;
     if (!ai || !npcs) return;
-    const low = gameplayTier(ai.world) === 'low';
     const refuge = def.anchors['epilogue-survivors'],
       walk = def.anchors['epilogue-walk'];
     // These anchors already belong to D4. Custom arenas may omit them entirely.
     if (
       refuge &&
       walk &&
-      ending.survivors.length < (low ? 3 : 6) &&
+      ending.survivors.length < 6 &&
       dHypot(refuge.x - walk.x, refuge.z - walk.z) > 4 &&
       cureReached(state.cureFront!, refuge) &&
       state.cureFront!.elapsed >= 12 * 60
     ) {
-      const desired = Math.min(low ? 3 : 6, 1 + Math.floor((state.cureFront!.elapsed - 12 * 60) / (6 * 60)));
+      const desired = Math.min(6, 1 + Math.floor((state.cureFront!.elapsed - 12 * 60) / (6 * 60)));
       const healthy = [...w.entities.iterate()].filter(e => e.civilian && !e.corpse && !e.hidden).length;
-      if (ending.survivors.length < desired && healthy < (low ? 12 : 24) && (!w.chunks || w.chunks.resident(refuge.x, refuge.z))) {
+      if (ending.survivors.length < desired && healthy < 24 && (!w.chunks || w.chunks.resident(refuge.x, refuge.z))) {
         const i = ending.survivors.length,
           [dx, dz] = survivorSpread[i];
         const cell = ai.nav.nearestCell(refuge.x + dx, refuge.z + dz, 0.35);
@@ -202,15 +199,13 @@ export class LevelTenEpilogue {
     ) {
       if (w.chunks && !w.chunks.resident(approach.x, approach.z)) return;
       ending.groupsAuthored = true;
-      const kinds = low
-        ? ['infected.runner', 'infected.dog', 'infected.alpha']
-        : ['infected.runner', 'infected.runner', 'infected.dog', 'infected.alpha', 'infected.runner', 'infected.dog'];
+      const kinds = ['infected.runner', 'infected.runner', 'infected.dog', 'infected.alpha', 'infected.runner', 'infected.dog'];
       for (const [i, kind] of kinds.entries()) {
         if (!ai.pool.length || ai.population.living >= ai.population.cap - ai.population.reserved) break;
         if (
           kind === 'infected.alpha' &&
           w.scenario === 'L10' &&
-          cureRegularAlphaCount(cureAlphaPopulation(w), 'dispersal-complex') >= cureAlphaCap('dispersal-complex', gameplayTier(ai.world))
+          cureRegularAlphaCount(cureAlphaPopulation(w), 'dispersal-complex') >= cureAlphaCap('dispersal-complex')
         )
           continue;
         const cell = ai.nav.nearestCell(approach.x + (i % 3) * 2, approach.z + Math.floor(i / 3) * 2, 1);

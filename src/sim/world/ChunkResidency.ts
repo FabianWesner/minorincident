@@ -8,8 +8,7 @@ import { sleepEntityTicks, type EntitySnapshot } from './types';
 import { rebaseTicks } from '../../core/ticks';
 import { rebaseRecovery } from '../ai/infected/restore';
 import type { SimWorld } from './SimWorld';
-import { dHypot, dCos, dSin } from '../../core/deterministicMath';
-import { gameplayTierOf } from '../ai/SpawnDirector';
+import { dHypot } from '../../core/deterministicMath';
 
 type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 interface SleepingEntity {
@@ -117,7 +116,7 @@ export class ChunkResidency {
       this.size,
       focus ?? [position.x, position.z],
       velocity ?? [v?.x ?? 0, v?.z ?? 0],
-      gameplayTierOf(this.tier),
+      'high',
     );
     const bus = w.hooks.residency?.support?.(w);
     if (bus) {
@@ -431,17 +430,7 @@ export class ChunkResidency {
       this.store(id, records);
       this.world.entities.reserveIds(records.map(r => r.entity.id));
     }
-    if (gameplayTierOf(saved.tier) === gameplayTierOf(this.tier))
-      this.activate(saved.resident.map(id => this.lookup.get(id)!).filter(Boolean));
-    else {
-      // Graphics preferences are not rolled back by a checkpoint retry.
-      const car = this.world.entities.values().find(e => e.vehicle?.driver === 1),
-        p = car?.transform ?? this.world.entities.get(1)!.transform;
-      const speed = car?.vehicle?.forwardSpeed ?? 0;
-      this.activate(
-        selectTerrainChunks(this.chunks, this.size, [p.x, p.z], [dCos(p.yaw) * speed, -dSin(p.yaw) * speed], gameplayTierOf(this.tier)),
-      );
-    }
+    this.activate(saved.resident.map(id => this.lookup.get(id)!).filter(Boolean));
     this.sleepOutside();
     this.wakeInside();
   }
@@ -458,7 +447,7 @@ export class ChunkResidency {
    * bodies for cap room, and the prefetch lead drops the chunk behind a moving courier and loads it again when she
    * stops; either way they wake as soon as the count allows, so a population budget that ignores them overfills. */
   sleepingInfectedNear(at: { x: number; z: number }): number {
-    const reach = (gameplayTierOf(this.tier) === 'high' ? 2 : 1) + 1,
+    const reach = 3,
       cx = Math.floor((at.x - this.min[0]) / this.size),
       cz = Math.floor((at.z - this.min[1]) / this.size);
     let n = 0;

@@ -46,7 +46,7 @@ export const l5 = {
   /** Followers (E08 escort follow without a fail state): 2-5 m behind, run slower than the player and every infected. */
   follow: survivorFollow,
   /** Scattered street infected (singles, occasional pairs), and the cap. */
-  infected: { start: { high: 150, low: 100 }, maxGroup: 2, cap: { high: 150, low: 100 }, leashM: 14 },
+  infected: { start: 150, maxGroup: 2, cap: 150, leashM: 14 },
   /** First rescue (PO 11-10): no street infected start in a pocket round the first survivor (Mia) and the second (Okafor), nor in a corridor cellar -> Mia -> Okafor. The rest of the level is unchanged; the free slots are not re-spent (road space at 4 m spacing is used up), so the start population is `start` minus the pocket's share. */
   firstRescue: { route: ['mia', 'okafor'] as readonly string[], pocketM: 28, secondPocketM: 22, corridorM: 9 },
   /** L5-05 (PO: "I can just walk, pick up the survivors and walk away"): a courier who stands still during the search is found.
@@ -165,7 +165,7 @@ export const l5Anchors: Record<string, P> = {
 
 /** The runner formerly near the new cellar exit patrols Lakeshore instead, keeping the relocated opening quiet.
  * Fixed infected starts are scattered in singles with a few authored pairs; low tier takes the first 100. */
-const l5AuthoredWanderers: readonly { at: P; lowAt?: P; n: number; alpha?: boolean; archetype?: string }[] = [
+const l5AuthoredWanderers: readonly { at: P; n: number; alpha?: boolean; archetype?: string }[] = [
   { at: [18, -50], n: 2 },
   { at: [-56, 22], n: 1 },
   { at: [11, 28], n: 2, archetype: 'infected.butcher' },
@@ -226,7 +226,7 @@ const l5StreetSingles = [
 const l5RescueStreetSingles = l5Survivors.flatMap(s =>
   [-1, 1].map(side => ({ at: [s.ringAt[0] + side * 4.5, s.ringAt[1]] as P, n: 1, spread: true })),
 );
-export const l5Wanderers: readonly { at: P; lowAt?: P; n: number; alpha?: boolean; archetype?: string; spread?: boolean }[] = [
+export const l5Wanderers: readonly { at: P; n: number; alpha?: boolean; archetype?: string; spread?: boolean }[] = [
   ...l5AuthoredWanderers,
   ...l5RescueStreetSingles,
   ...l5StreetSingles,

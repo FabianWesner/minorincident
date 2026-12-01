@@ -215,7 +215,7 @@ for (const tier of ['high', 'low'] as const)
         }
         record(
           `L3/station-wave-${wave}`,
-          Math.ceil(l3.attack.waves[wave].count * (tier === 'low' ? l3.attack.lowScale : 1)),
+          l3.attack.waves[wave].count,
           entries.map(q => q.id),
           w,
           { admitted: admitted.size, reached: reached.size },
@@ -345,7 +345,7 @@ for (const tier of ['high', 'low'] as const)
         );
       }
       const reserved = state.entries!.reduce((sum, entry) => sum + entry.remaining, 0);
-      expect(c.spawn(60, [0, 1], 3), 'filler preserves every authored hatch slot').toBe(l6.infected[tier] - reserved);
+      expect(c.spawn(60, [0, 1], 3), 'filler preserves every authored hatch slot').toBe(l6.infected - reserved);
       expect(c.spawn(1, [0, 1], 3)).toBe(0);
       state.phase = 'retreat';
       for (const entry of state.entries!) {
@@ -569,7 +569,7 @@ for (const tier of ['high', 'low'] as const)
           .filter(([key]) => key.startsWith('dispersal-assault:') && key.endsWith(':0'))
           .map(([, id]) => id);
       const movement = reach(w, ids, (_id, x, z) => Math.hypot(x - def.at[0], z - def.at[1]) < 18, 3600);
-      record('L10/dispersal-assault', cureEncounterSlots(def, tier).length, ids(), w, movement);
+      record('L10/dispersal-assault', cureEncounterSlots(def).length, ids(), w, movement);
     });
     console.log(`[qa:invariants] wave census ${tier}: ${JSON.stringify(receipt)}`);
     expect(errors, `waves invariant ${tier}`).toEqual([]);

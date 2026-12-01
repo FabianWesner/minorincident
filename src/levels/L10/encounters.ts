@@ -21,12 +21,9 @@ export interface CureEncounter {
   releaseWith?: string;
   /** Authored dispersal story beat; presentation is fixed in the district and the cohort is admitted by route progress. */
   setPiece?: 'quarantine-gate' | 'propaganda-billboard' | 'scarecrow-field' | 'burning-convoy' | 'dark-underpass' | 'field-hospital';
-  /** Low-budget patrol station, after the corridor horde receives its slots. */
-  atLow?: Point;
-  regular: readonly [number, number];
+  regular: number;
   dogs: number;
   alphas: number;
-  alphasLow?: number;
   tough?: number;
   roles?: readonly string[];
   assault?: boolean;
@@ -37,20 +34,20 @@ export const cureEncounters: readonly CureEncounter[] = [
     type: 'lone-pursuer',
     region: 'crash-outskirts',
     at: [592, -8],
-    regular: [2, 2],
+    regular: 2,
     dogs: 0,
     alphas: 0,
     roles: ['infected.crawler'],
   },
-  { id: 'crash-bend', region: 'crash-outskirts', at: [652, 33], regular: [3, 3], dogs: 0, alphas: 0 },
-  { id: 'crash-road-pair', region: 'crash-outskirts', at: [622, -12.5], regular: [2, 2], dogs: 0, alphas: 0, roles: ['infected.crawler'] },
-  { id: 'crash-pair', region: 'crash-outskirts', at: [712, 33], regular: [2, 2], dogs: 0, alphas: 0 },
+  { id: 'crash-bend', region: 'crash-outskirts', at: [652, 33], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'crash-road-pair', region: 'crash-outskirts', at: [622, -12.5], regular: 2, dogs: 0, alphas: 0, roles: ['infected.crawler'] },
+  { id: 'crash-pair', region: 'crash-outskirts', at: [712, 33], regular: 2, dogs: 0, alphas: 0 },
   {
     id: 'farmhouse-defense',
     type: 'barn-defense',
     region: 'residential-fringe',
     at: [982, 80],
-    regular: [11, 9],
+    regular: 11,
     dogs: 1,
     alphas: 0,
     roles: ['infected.screamer'],
@@ -60,8 +57,7 @@ export const cureEncounters: readonly CureEncounter[] = [
     type: 'alpha-ambush',
     region: 'industrial-area',
     at: [1487, 100],
-    atLow: [1580, 100],
-    regular: [9, 7],
+    regular: 9,
     dogs: 0,
     alphas: 1,
     roles: ['infected.bloated', 'infected.firefighter'],
@@ -70,7 +66,7 @@ export const cureEncounters: readonly CureEncounter[] = [
     id: 'military-breach',
     region: 'military-zone',
     at: [2012, -75],
-    regular: [8, 6],
+    regular: 8,
     dogs: 2,
     alphas: 1,
     roles: ['infected.riot', 'infected.armored', 'infected.sprinter'],
@@ -79,7 +75,7 @@ export const cureEncounters: readonly CureEncounter[] = [
     id: 'military-exit',
     region: 'military-zone',
     at: [2327, -75],
-    regular: [7, 5],
+    regular: 7,
     dogs: 2,
     alphas: 1,
     roles: ['infected.riot', 'infected.armored'],
@@ -88,7 +84,7 @@ export const cureEncounters: readonly CureEncounter[] = [
     id: 'research-quarantine',
     region: 'research-campus',
     at: [2857, -5],
-    regular: [6, 4],
+    regular: 6,
     dogs: 1,
     alphas: 1,
     roles: ['infected.hazmat', 'infected.nurse'],
@@ -97,7 +93,7 @@ export const cureEncounters: readonly CureEncounter[] = [
     id: 'corridor-line',
     region: 'destroyed-corridor',
     at: [3180, 95],
-    regular: [8, 6],
+    regular: 8,
     dogs: 2,
     alphas: 1,
     roles: ['infected.bloated', 'infected.riot'],
@@ -109,18 +105,18 @@ export const cureEncounters: readonly CureEncounter[] = [
     id: 'corridor-exit',
     region: 'destroyed-corridor',
     at: [3610, 95],
-    regular: [7, 5],
+    regular: 7,
     dogs: 1,
     alphas: 1,
     roles: ['infected.sprinter', 'infected.firefighter'],
   },
-  { id: 'complex-approach-0', region: 'dispersal-complex', at: [3820, -41], regular: [7, 5], dogs: 1, alphas: 0 },
+  { id: 'complex-approach-0', region: 'dispersal-complex', at: [3820, -41], regular: 7, dogs: 1, alphas: 0 },
   {
     id: 'dispersal-assault',
     assault: true,
     region: 'dispersal-complex',
     at: cure.anchors['cure-console'],
-    regular: [9, 6],
+    regular: 9,
     dogs: 1,
     alphas: 0,
     roles: ['infected.runner', 'infected.runner', 'infected.firefighter'],
@@ -136,7 +132,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     setPiece: 'quarantine-gate',
     region: 'destroyed-corridor',
     at: [3010, 95],
-    regular: [4, 4],
+    regular: 4,
     dogs: 0,
     alphas: 0,
     roles: ['infected.hazmat', 'infected.runner', 'infected.runner'],
@@ -147,7 +143,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     setPiece: 'propaganda-billboard',
     region: 'destroyed-corridor',
     at: [3076, 95],
-    regular: [4, 3],
+    regular: 4,
     dogs: 0,
     alphas: 0,
     roles: ['infected.runner', 'infected.runner'],
@@ -158,7 +154,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     setPiece: 'scarecrow-field',
     region: 'destroyed-corridor',
     at: [3190, 95],
-    regular: [3, 3],
+    regular: 3,
     dogs: 0,
     alphas: 0,
     roles: ['infected.hazmat', 'infected.hazmat', 'infected.runner'],
@@ -169,7 +165,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     setPiece: 'burning-convoy',
     region: 'destroyed-corridor',
     at: [3260, 95],
-    regular: [4, 4],
+    regular: 4,
     dogs: 1,
     alphas: 0,
     roles: ['infected.firefighter', 'infected.runner', 'infected.runner'],
@@ -180,7 +176,7 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     setPiece: 'dark-underpass',
     region: 'destroyed-corridor',
     at: [3390, 74],
-    regular: [4, 4],
+    regular: 4,
     dogs: 0,
     alphas: 0,
     roles: ['infected.crawler', 'infected.crawler', 'infected.crawler'],
@@ -191,28 +187,28 @@ export const curePaceEncounters: readonly CureEncounter[] = [
     setPiece: 'field-hospital',
     region: 'destroyed-corridor',
     at: [3502, 95],
-    regular: [3, 3],
+    regular: 3,
     dogs: 0,
     alphas: 0,
     roles: ['infected.nurse', 'infected.runner'],
   },
-  { id: 'corn-field-horde', type: 'field-horde', region: 'residential-fringe', at: [830, 80], regular: [14, 7], dogs: 1, alphas: 0 },
-  { id: 'shed-field-crossing', type: 'field-horde', region: 'residential-fringe', at: [1205, 25], regular: [12, 7], dogs: 0, alphas: 0 },
-  { id: 'farm-road-pair-3', region: 'industrial-area', at: [1305, 100], regular: [7, 6], dogs: 0, alphas: 0 },
+  { id: 'corn-field-horde', type: 'field-horde', region: 'residential-fringe', at: [830, 80], regular: 14, dogs: 1, alphas: 0 },
+  { id: 'shed-field-crossing', type: 'field-horde', region: 'residential-fringe', at: [1205, 25], regular: 12, dogs: 0, alphas: 0 },
+  { id: 'farm-road-pair-3', region: 'industrial-area', at: [1305, 100], regular: 7, dogs: 0, alphas: 0 },
   // Keep the armored slot south of the warehouse footprint (ends at z=94).
-  { id: 'farm-road-pair-4', region: 'industrial-area', at: [1400, 106], regular: [5, 4], dogs: 0, alphas: 0 },
-  { id: 'farm-road-pair-5', region: 'industrial-area', at: [1690, 100], regular: [3, 3], dogs: 1, alphas: 0 },
-  { id: 'military-approach-pair', region: 'military-zone', at: [1855, 25], regular: [3, 3], dogs: 0, alphas: 0 },
-  { id: 'military-road-pair-1', region: 'military-zone', at: [2170, -75], regular: [3, 3], dogs: 0, alphas: 0 },
-  { id: 'military-road-pair-2', region: 'military-zone', at: [2450, -5], regular: [3, 3], dogs: 0, alphas: 0 },
-  { id: 'research-road-pair-1', region: 'research-campus', at: [2600, 25], regular: [3, 3], dogs: 0, alphas: 0 },
-  { id: 'research-road-pair-2', region: 'research-campus', at: [2730, 25], regular: [3, 3], dogs: 1, alphas: 0 },
-  { id: 'corridor-road-pair-1', region: 'destroyed-corridor', at: [2995, 95], regular: [3, 3], dogs: 0, alphas: 0 },
-  { id: 'corridor-road-pair-2', region: 'destroyed-corridor', at: [3090, 95], regular: [3, 3], dogs: 0, alphas: 0 },
-  { id: 'corridor-road-pair-3', region: 'destroyed-corridor', at: [3330, 95], regular: [3, 3], dogs: 1, alphas: 0 },
-  { id: 'corridor-road-pair-4', region: 'destroyed-corridor', at: [3410, 95], regular: [3, 3], dogs: 0, alphas: 0 },
-  { id: 'complex-approach-pair-1', region: 'dispersal-complex', at: [3650, 25], regular: [3, 3], dogs: 0, alphas: 0 },
-  { id: 'complex-approach-pair-2', region: 'dispersal-complex', at: [3740, -41], regular: [3, 3], dogs: 0, alphas: 0 },
+  { id: 'farm-road-pair-4', region: 'industrial-area', at: [1400, 106], regular: 5, dogs: 0, alphas: 0 },
+  { id: 'farm-road-pair-5', region: 'industrial-area', at: [1690, 100], regular: 3, dogs: 1, alphas: 0 },
+  { id: 'military-approach-pair', region: 'military-zone', at: [1855, 25], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'military-road-pair-1', region: 'military-zone', at: [2170, -75], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'military-road-pair-2', region: 'military-zone', at: [2450, -5], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'research-road-pair-1', region: 'research-campus', at: [2600, 25], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'research-road-pair-2', region: 'research-campus', at: [2730, 25], regular: 3, dogs: 1, alphas: 0 },
+  { id: 'corridor-road-pair-1', region: 'destroyed-corridor', at: [2995, 95], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'corridor-road-pair-2', region: 'destroyed-corridor', at: [3090, 95], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'corridor-road-pair-3', region: 'destroyed-corridor', at: [3330, 95], regular: 3, dogs: 1, alphas: 0 },
+  { id: 'corridor-road-pair-4', region: 'destroyed-corridor', at: [3410, 95], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'complex-approach-pair-1', region: 'dispersal-complex', at: [3650, 25], regular: 3, dogs: 0, alphas: 0 },
+  { id: 'complex-approach-pair-2', region: 'dispersal-complex', at: [3740, -41], regular: 3, dogs: 0, alphas: 0 },
 ];
 // Destructible fuel drums flank the convoy; damage and blast behavior use the shared hazard catalog.
 export const cureConvoyBarrels: readonly Point[] = [
@@ -254,9 +250,8 @@ export const cureWeaponPickups = [
 ] as const;
 
 /** Stable slots allow a full cap/blocked cell to defer individual members without losing or duplicating a group. */
-export function cureEncounterSlots(group: CureEncounter, tier: 'high' | 'low') {
-  const at = tier === 'low' ? (group.atLow ?? group.at) : group.at;
-  const regular = group.regular[tier === 'high' ? 0 : 1];
+export function cureEncounterSlots(group: CureEncounter) {
+  const { at, regular } = group;
   const hunters = ['infected.sprinter', 'infected.firefighter', 'infected.armored', 'infected.runner'];
   const roles = [
     ...Array.from(
@@ -272,7 +267,7 @@ export function cureEncounterSlots(group: CureEncounter, tier: 'high' | 'low') {
               : hunters[i % hunters.length]),
     ),
     ...Array<string>(group.dogs).fill('infected.dog'),
-    ...Array<string>(tier === 'low' ? (group.alphasLow ?? group.alphas) : group.alphas).fill('infected.alpha'),
+    ...Array<string>(group.alphas).fill('infected.alpha'),
   ];
   const indices = new Map<string, number>();
   return roles.map((archetype, i) => {

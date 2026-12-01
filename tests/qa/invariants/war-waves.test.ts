@@ -14,10 +14,10 @@ async function assertL5Population() {
     try {
       const ids = world.missions!.state.l5!.infectedIds,
         alphas = ids.filter(id => world.entities.get(id)?.archetype === 'infected.alpha');
-      expect(world.infected!.population.cap).toBe(l5.infected.cap[tier]);
+      expect(world.infected!.population.cap).toBe(l5.infected.cap);
       expect(l5Wanderers.every(g => g.n <= l5.infected.maxGroup && (!g.spread || g.n === 1))).toBe(true);
-      expect(ids.length, `${tier} start population`).toBeLessThanOrEqual(l5.infected.start[tier]);
-      expect(ids.length, `${tier} start population keeps most of the quota`).toBeGreaterThanOrEqual(l5.infected.start[tier] * 0.65);
+      expect(ids.length, `${tier} start population`).toBeLessThanOrEqual(l5.infected.start);
+      expect(ids.length, `${tier} start population keeps most of the quota`).toBeGreaterThanOrEqual(l5.infected.start * 0.65);
       expect(alphas).toHaveLength(2);
       expect(alphas.every(id => world.entities.get(id)?.health.current === world.entities.get(id)?.health.max)).toBe(true);
       const firstSpread = l5Wanderers.findIndex(g => g.spread),

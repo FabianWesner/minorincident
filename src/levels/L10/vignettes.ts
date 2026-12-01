@@ -137,9 +137,7 @@ export function cureVignetteSet(occupied: readonly Placement[]): CureVignetteSet
     routes = cureVignetteRoutes();
   const lines = [...routes.map(r => r.line), ...cure.detours.map(r => r.route), ...farmLanes];
   const anchors = [...Object.values(cure.anchors), ...cureMedkits.map(m => m.at)];
-  const slots = cureEncounters
-    .filter(e => !e.assault)
-    .flatMap(e => (['high', 'low'] as const).flatMap(t => cureEncounterSlots(e, t).map(s => [s.x, s.z] as Point)));
+  const slots = cureEncounters.filter(e => !e.assault).flatMap(e => cureEncounterSlots(e).map(s => [s.x, s.z] as Point));
   const consoleAt = cure.anchors['cure-console'];
   const grid = new Map<string, Placement[]>(),
     cell = 20;

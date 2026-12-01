@@ -314,7 +314,7 @@ export class SceneLab {
         ...spec,
         actors: [
           ...(spec.actors ?? []),
-          ...cureEncounterSlots(group, this.game.quality.tier).map(s => ({
+          ...cureEncounterSlots(group).map(s => ({
             id: s.key,
             kind: 'infected' as const,
             archetype: s.archetype,

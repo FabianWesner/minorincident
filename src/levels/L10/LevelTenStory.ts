@@ -9,7 +9,6 @@ import { cureFinaleCheckpoints } from './mission';
 import { cureEncounterSlots, cureEncounters, curePaceEncounters, cureWeaponPickups } from './encounters';
 import { l10EncountersOf } from './services';
 import { dHypot } from '../../core/deterministicMath';
-import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 /** Exact scripted dialogue, continuity and the safe-hangar cast. All progress lives in the mission snapshot. */
 export class LevelTenStory {
@@ -107,14 +106,14 @@ export class LevelTenStory {
       const spawned = l10EncountersOf(world)?.state.spawned ?? {};
       // Admission is paced in waves. A temporary lull between waves must not
       // commit the recovery point while members are still waiting to arrive.
-      const slots = cureEncounterSlots(group, gameplayTier(world));
+      const slots = cureEncounterSlots(group);
       if (slots.some(slot => spawned[`${slot.key}:0`] === undefined)) continue;
       // A downed cohort has lost the fight even if its members may later
       // recover. Their bodies and recovery timers remain in the world.
       if (slots.some(slot => (world.entities.get(spawned[`${slot.key}:0`])?.health.current ?? 0) > 0)) continue;
       if (beat.afterGroup) {
         const after = [...cureEncounters, ...curePaceEncounters].find(encounter => encounter.id === beat.afterGroup)!;
-        const afterSlots = cureEncounterSlots(after, gameplayTier(world));
+        const afterSlots = cureEncounterSlots(after);
         if (
           afterSlots.some(
             slot => spawned[`${slot.key}:0`] === undefined || (world.entities.get(spawned[`${slot.key}:0`])?.health.current ?? 0) > 0,

@@ -21,7 +21,7 @@ function waveRows(l3: Level, l4: Level, add: Add): void {
   add(
     'L3-02 cohorts',
     waves?.map(w => `${w.spawned}/${w.expected}`).join(', ') ?? 'not measured',
-    `${[0, 1, 2].map(i => l3WaveCount(i, true)).join('/')} actual members on low tier`,
+    `${[0, 1, 2].map(i => l3WaveCount(i)).join('/')} actual members`,
     waves &&
       waves.length === 3 &&
       waves.every(w => w.spawned === w.expected) &&

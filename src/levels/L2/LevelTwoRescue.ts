@@ -23,7 +23,6 @@ import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missio
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 import { dCos, dSin, dHypot, dAtan2 } from '../../core/deterministicMath';
 import { findClear } from '../../sim/steering/findClear';
-import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 const NAV_TRUCK = 900_201;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
@@ -150,7 +149,7 @@ export class LevelTwoRescue {
           }
         : {}),
       population: {
-        levelCap: gameplayTier(this.world) === 'low' ? l2.escape.caps.low * 2 : l2.escape.caps.high,
+        levelCap: l2.escape.cap,
         strict: true,
       },
     };
@@ -206,7 +205,7 @@ export class LevelTwoRescue {
       });
     });
     this.spawnCorpses();
-    this.s.trappedIds = this.spawnTrapped(gameplayTier(world) === 'low' ? l2.rescue.trapped.low : l2.rescue.trapped.high);
+    this.s.trappedIds = this.spawnTrapped(l2.rescue.trapped);
     for (const id of ['door-front', 'door-loading']) this.wall(id, true);
     this.mission.radio('L2.briefing');
   }
@@ -724,7 +723,7 @@ export class LevelTwoRescue {
   }
   private spawnRoute(): void {
     const s = this.s,
-      scale = (gameplayTier(this.world) === 'low' ? l2.escape.lowScale : 1) * (1 - this.relief());
+      scale = 1 - this.relief();
     // These corners must be populated before the walk: waiting for the radio can put the first one in view.
     for (const [i, [x, z, size]] of l2.escape.scattered.entries()) {
       for (let n = 0; n < Math.ceil(size * scale); n++) s.pending.push({ id: 0, door: `l2-route-edge-${i + 1}`, at: 0, home: { x, z } });
@@ -817,7 +816,7 @@ export class LevelTwoRescue {
         .filter(({ a }) => dHypot(a.x - forecourt.x, a.z - forecourt.z) >= 42 && dHypot(a.x - market.x, a.z - market.z) >= 42)
         .sort((p, q) => dHypot(p.a.x - home.x, p.a.z - home.z) - dHypot(q.a.x - home.x, q.a.z - home.z));
     // Death-loop relief: a courier who keeps dying on the break-away meets a thinner street population.
-    const scale = (gameplayTier(this.world) === 'low' ? l2.escape.lowScale : 1) * (1 - this.relief());
+    const scale = 1 - this.relief();
     // Prepare the unchanged bridge quota after the current street encounter.
     const cluster: Pending[] = [];
     const [cx, cz] = l2.cluster.home,
@@ -825,17 +824,12 @@ export class LevelTwoRescue {
       list = near(home)
         .filter(e => e.d.startsWith('refuge-door-'))
         .slice(0, 4);
-    // The bridge cluster is a fixed authored encounter (12–16 identities in both tiers); low tier
-    // difficulty comes from damage/attack tuning, not thinning its visual and tactical formation.
+    // The bridge cluster is a fixed authored encounter (12–16 identities).
     for (let i = 0; i < l2.cluster.count; i++) cluster.push({ id: -2, door: list[i % list.length].d, at: 0, home });
     for (const [x, z, size] of [...l2.escape.groups].sort((a, b) => b[2] - a[2])) {
       const home = { x, z },
         list = near(home).slice(0, 1);
-      // Low-tier formations need four actual admissions, including the two
-      // outlying homes that otherwise became singletons. Their queue still
-      // shares the unchanged cap with the rescue and bridge populations.
-      const formation = gameplayTier(this.world) === 'low' ? Math.max(4, size) : size;
-      const count = formation >= 4 ? Math.ceil(formation * (1 - this.relief())) : Math.ceil(size * scale);
+      const count = Math.ceil(size * scale);
       for (let i = 0; i < count; i++) s.pending.push({ id: 0, door: list[i % list.length].d, at: 0, home });
     }
     // Singles keep their authored corners, but do not split the three street

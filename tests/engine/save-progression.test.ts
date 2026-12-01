@@ -524,7 +524,7 @@ async function checkCheckpointRacks() {
     expect(l10.megaPursuit!.state.mode, 'a later Mega kill is rolled back to the arena checkpoint').not.toBe('dead');
     expect(l10.megaPursuit!.entity()!.health.current).toBe(checkpointHp);
     const group = curePaceEncounters.find(g => g.id === 'setpiece-quarantine-gate')!;
-    const slots = cureEncounterSlots(group, 'low'),
+    const slots = cureEncounterSlots(group),
       ledger = l10EncountersOf(l10)!.state.spawned;
     const defender = l10.entities.get(l10.infected!.spawn('infected.runner', { x: 620, z: 0 }))!;
     const player = l10.entities.get(1)!;
@@ -540,7 +540,7 @@ async function checkCheckpointRacks() {
     l10Of(l10.missions!)!.story.update();
     expect(l10.missions!.state.states['l10-gate-checkpoint'], 'unadmitted corridor line prevents checkpoint').toBe(false);
     const line = cureEncounters.find(g => g.id === 'corridor-line')!;
-    for (const slot of cureEncounterSlots(line, 'low')) ledger[`${slot.key}:0`] = defender.id;
+    for (const slot of cureEncounterSlots(line)) ledger[`${slot.key}:0`] = defender.id;
     l10Of(l10.missions!)!.story.update();
     expect(l10.missions!.state.states['l10-gate-checkpoint'], 'downed cohort permits checkpoint').toBe(true);
     expect(defender.infected!.recoverAt, 'checkpoint does not remove recovery').toBe(l10.tick + 600);
@@ -1108,7 +1108,7 @@ test('L10 roadblocks open when the admitted cohort is down on both tiers; death-
       const encounters = l10EncountersOf(world)!;
       for (const groupId of groups) {
         const group = curePaceEncounters.find(g => g.id === groupId)!;
-        const slots = cureEncounterSlots(group, tier);
+        const slots = cureEncounterSlots(group);
         const gateId = world.interactables!.spawn('gate', { x: group.at[0], z: 95 }, { halfX: 0.2, halfZ: 50, radius: 2 });
         const gate = world.entities.get(gateId)!;
         gate.archetype = 'device.l10-roadblock';
@@ -1171,7 +1171,7 @@ async function l10CarriedRetry(): Promise<void> {
     vi.spyOn(ai.director, 'safe').mockImplementation((_id, at) => Math.hypot(at.x - player.transform.x, at.z - player.transform.z) >= 18);
     // Nav is resident only near the crash site at load, so the rule is exercised on the first road group.
     const group = cureEncounters.find(g => g.id === 'crash-bend')!;
-    const [killerSlot, bystanderSlot] = cureEncounterSlots(group, 'high');
+    const [killerSlot, bystanderSlot] = cureEncounterSlots(group);
     const lane = (encounters.state.laneOffsets ?? {})[group.id] ?? 0,
       slot = { x: killerSlot.x, z: killerSlot.z + lane };
     const onNav = (x: number, z: number, archetype: string) => cureEncounterSpot(ai.nav, { x, z, archetype }, undefined, 33)!;

@@ -22,8 +22,8 @@ export const level3Hooks: LevelSimHooks = {
   infected: {
     /** The following squad officers. */
     squadMember: (world, id) => !!world.missions?.state.l3?.squad.some(m => m.id === id),
-    /** The short retreat lunge: always on the high tier, from the second segment on the low tier. */
-    retreatLunge: (world, tier) => tier === 'high' || (world.missions?.state.l3?.segment ?? -1) >= 1,
+    /** The short retreat lunge, on throughout the level. */
+    retreatLunge: () => true,
     /** Far crowds decide at full rate again for the finale. */
     crowdSlotsSuspended: world => !!l3Of(world.missions) && !!story(world)?.finaleAt,
   },

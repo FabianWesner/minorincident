@@ -86,8 +86,8 @@ export const levelTenPresentation: LevelPresentation = {
       infectedOnlyCast: true,
       futureAlphas: true,
       // Every future region/console encounter, not only the spawn chunk.
-      castRoles: tier => [
-        ...cureEncounters.flatMap(group => cureEncounterSlots(group, tier).map(slot => slot.archetype)),
+      castRoles: () => [
+        ...cureEncounters.flatMap(group => cureEncounterSlots(group).map(slot => slot.archetype)),
         ...alphaLooks['inf.mega-alpha'],
         'inf.dog',
       ],

@@ -108,7 +108,7 @@ export interface LevelSimHooks {
   };
   /** Authored spawn quotas: 'request' validates a queued request, 'queue' may defer it this tick, 'make' validates an Alpha as
    *  it is made. Throws on an authoring error (or a full authored quota at 'make'). */
-  admitSpawn?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, tier: 'high' | 'low', stage: SpawnStage): 'ok' | 'defer';
+  admitSpawn?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, stage: SpawnStage): 'ok' | 'defer';
   /** The level drives this actor at a fixed point of its shared tick (boss arenas, a sealed boundary, a scripted column, the
    *  courier's respawn placement); true = consumed. */
   drivesActor?(world: SimWorld, e: EntitySnapshot, point: ActorPoint): boolean;
@@ -195,7 +195,7 @@ export interface LevelInfectedHooks {
   /** Arrival tolerance (m) at a scripted walker's point; undefined = 0.6 m. */
   scriptArrivalM?(world: SimWorld, e: EntitySnapshot): number | undefined;
   /** The human brain resolves a retreat lunge reached during its move. */
-  retreatLunge?(world: SimWorld, tier: 'high' | 'low'): boolean;
+  retreatLunge?(world: SimWorld): boolean;
   /** A scripted beat in which nobody starts a new swing at the courier. */
   swingsHeld?(world: SimWorld): boolean;
   /** The pursuer is the actor of a level-staged stunt this tick (its special-move presentation; the pursuit keeps its route). */

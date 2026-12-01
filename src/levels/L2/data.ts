@@ -32,7 +32,7 @@ export const l2 = {
   /** Beat 4-5: arrival, doors, release and the ambush reveal. */
   rescue: {
     forceDoorsS: 4,
-    trapped: { high: 30, low: 20 },
+    trapped: 30,
     releaseOverS: 11,
     ambush: 24,
     crewHp: 100,
@@ -202,9 +202,7 @@ export const l2 = {
       [0, 20],
       [20, -14],
     ] as readonly P[],
-    caps: { high: 60, low: 30 },
-    /** Low tier (phone): ambush, street groups and cluster are halved with the cap. */
-    lowScale: 0.5,
+    cap: 60,
   },
   /** Section 5.5: the dense cluster on the Elm Street approach to the bridge and its two openings. */
   /** Home at the Elm/Larch junction: far enough (> 16 m) from the people behind the line that they never see them. */

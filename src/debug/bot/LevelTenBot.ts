@@ -9,7 +9,6 @@ import { cureCorgiToy, cureEscapeGaps } from '../../levels/L10/data/story';
 import { cureWeaponPickups } from '../../levels/L10/encounters';
 import { l10EncountersOf } from '../../levels/L10/services';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
-import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 /** The existing L10 sim policy, available to browser diagnostics through bot.start. */
 export class LevelTenBot {
@@ -83,16 +82,7 @@ export class LevelTenBot {
       p = player.transform;
     // A roadblock retry can restore the bike south or west of its last position.
     // Rejoin the marked road instead of steering through the clinic annex.
-    if (
-      this.lastPosition &&
-      ((this.lastPosition.x > 3300 && p.x >= 3000 && p.x < 3150 && p.x < this.lastPosition.x - 100) ||
-        (gameplayTier(w) === 'low' &&
-          this.lastPosition.x > 2900 &&
-          this.lastPosition.x < 3150 &&
-          p.x >= 2700 &&
-          p.x < 3150 &&
-          dHypot(p.x - this.lastPosition.x, p.z - this.lastPosition.z) > 60))
-    ) {
+    if (this.lastPosition && this.lastPosition.x > 3300 && p.x >= 3000 && p.x < 3150 && p.x < this.lastPosition.x - 100) {
       let nearest = this.waypoint,
         best = Infinity;
       for (let i = 0; i < this.route.length; i++) {

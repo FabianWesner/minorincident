@@ -31,11 +31,9 @@ for (const tier of ['high', 'low'] as const)
       const entries = s.pending as { id: number; home: { x: number; z: number } }[],
         admitted = new Set<number>(),
         reached = new Set<number>();
-      const scale = tier === 'low' ? l2.escape.lowScale : 1;
       // spawnEscape owns route preparation; this measures one authored escape.
-      // The approved low-tier redesign keeps each authored street formation at four members.
-      const groupCount = l2.escape.groups.reduce((n, [, , count]) => n + (tier === 'low' ? Math.max(4, count) : count), 0);
-      const expected = l2.cluster.count + l2.escape.scattered.reduce((n, [, , count]) => n + Math.ceil(count * scale), 0) + groupCount;
+      const groupCount = l2.escape.groups.reduce((n, [, , count]) => n + count, 0);
+      const expected = l2.cluster.count + l2.escape.scattered.reduce((n, [, , count]) => n + count, 0) + groupCount;
       expect(entries.length, 'authoring must enumerate every escape batch').toBe(expected);
       // Keep phase calm to isolate this quota from the later market-collapse alarm.
       s.phase = 'calm';

@@ -1,7 +1,6 @@
-// Tier unification (docs/process/tier-inventory.md): every sim, level and bot read of the quality tier goes through
-// `gameplayTier` / `gameplayTierOf` (src/sim/ai/SpawnDirector.ts), so flip F3 changes one function. The raw
-// `director.tier` may only appear where the quality input is stored (writes) or handed on unchanged (Outbreak's
-// `tier` option), and in views. A new raw read fails here: route it through the accessor instead.
+// Tier unification (docs/process/tier-inventory.md, flip F3, decision D0): the simulation never reads the quality tier;
+// LOW only renders less. The stored `director.tier` may only appear where the quality input is stored (writes) or handed
+// on unchanged (Outbreak's `tier` option), and in views. A new raw read fails here: gameplay numbers are one set for both tiers.
 import { expect, test } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 
@@ -13,7 +12,6 @@ function files(dir: string): string[] {
 
 /** Raw `director.tier` occurrences allowed per file (input plumbing only). */
 const plumbing: Record<string, number> = {
-  'src/sim/ai/SpawnDirector.ts': 1, // gameplayTier itself
   'src/sim/npc/Npcs.ts': 2, // configure / setQuality store the tier
   'src/sim/outbreak/Outbreak.ts': 1, // options.tier store
   'src/sim/outbreak/install.ts': 1, // Outbreak option
@@ -29,7 +27,7 @@ const plumbing: Record<string, number> = {
 /** Views and audio read the quality tier directly; QA observers label their receipts with it. */
 const viewOrLabel = /^src\/(render|audio)\/|^src\/levels\/L\d+\/views\/|^tools\/qa\/threat\/(l3SharedSeeds|l4-hold)\.ts$/;
 
-test('sim, level and bot code read the quality tier only through gameplayTier', () => {
+test('sim, level and bot code never read the quality tier', () => {
   const raw: Record<string, number> = {};
   for (const file of [...files('src'), ...files('tools/qa/threat')]) {
     if (viewOrLabel.test(file)) continue;

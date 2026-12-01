@@ -94,22 +94,20 @@ export const level10Hooks: LevelSimHooks = {
     alphaWave: world => l10EncountersOf(world)?.callWave(),
   },
   /** Regular Alphas need an authored cure region with room under its cap (the Mega is exempt). */
-  admitSpawn(world, archetype, options, tier, stage) {
+  admitSpawn(world, archetype, options, stage) {
     const region = options.cureRegion as CureRegion | undefined;
     if (stage === 'request') {
       if (archetype === 'infected.alpha' && options.variant !== megaAlpha.asset && !region)
         throw new RangeError('L10 regular Alpha requires an authored cure region');
-      if (region) cureAlphaCap(region, tier);
+      if (region) cureAlphaCap(region);
       return 'ok';
     }
     if (stage === 'queue')
-      return archetype === 'infected.alpha' &&
-        region &&
-        cureRegularAlphaCount(cureAlphaPopulation(world), region) >= cureAlphaCap(region, tier)
+      return archetype === 'infected.alpha' && region && cureRegularAlphaCount(cureAlphaPopulation(world), region) >= cureAlphaCap(region)
         ? 'defer'
         : 'ok';
     if (!region) throw new RangeError('L10 regular Alpha requires an authored cure region');
-    if (cureRegularAlphaCount(cureAlphaPopulation(world), region) >= cureAlphaCap(region, tier))
+    if (cureRegularAlphaCount(cureAlphaPopulation(world), region) >= cureAlphaCap(region))
       throw new Error('L10 regular Alpha region cap reached');
     return 'ok';
   },

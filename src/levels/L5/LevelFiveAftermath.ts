@@ -14,7 +14,6 @@ import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
 import { emitGunfire, spawnCorpse, spawnMedkits } from '../../sim/missions/kit/props';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
-import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 const NEVER = Number.MAX_SAFE_INTEGER;
 const fresh = (): L5State => ({
@@ -98,9 +97,6 @@ export class LevelFiveAftermath {
   }
   private outbreak(): Outbreak {
     return this.world.npcs!.civilians.outbreak!;
-  }
-  private get low(): boolean {
-    return gameplayTier(this.world) === 'low';
   }
   private snap(p: Point, r = 0.4): Point {
     return snapToClear(this.world, p, r);
@@ -274,12 +270,12 @@ export class LevelFiveAftermath {
     const occupied: Point[] = [];
     const reachable = ai.nav.reachableFrom(ai.nav.startCell(this.anchor('l5-out'), 0.45));
     // Reserve one cap slot for the delayed search arrival below so the authored cohort remains at its tier cap after 38 s.
-    let left = (this.low ? l5.infected.start.low : l5.infected.start.high) - 1;
+    let left = l5.infected.start - 1;
     for (const g of l5Wanderers)
       for (let k = 0; k < g.n && left > 0; k++) {
         if (ai.population.living >= ai.population.cap || !ai.pool.length) return;
         const alpha = !!g.alpha;
-        const point = this.low && g.lowAt ? g.lowAt : g.at;
+        const point = g.at;
         const source = { x: point[0] + k * 2.5, z: point[1] + k * 1.5 };
         // A point inside a shell can snap onto its inaccessible rear frontage.
         // Keep its slot for another authored street point instead.
@@ -825,10 +821,9 @@ export class LevelFiveAftermath {
     };
   }
   /** Checkpoint restore: shift the timeline. Entities (survivors, infected, corpses, pickups) come back from the snapshot. */
-  /** Scattered fixed starts: the budget halves levelCap on the low tier, so both tiers cap at the authored numbers. */
+  /** Scattered fixed starts capped at the authored number. */
   worldFlags(): LevelWorldFlags {
-    const low = gameplayTier(this.mission.world) === 'low';
-    return { population: { levelCap: low ? l5.infected.cap.low * 2 : l5.infected.cap.high, strict: true } };
+    return { population: { levelCap: l5.infected.cap, strict: true } };
   }
   restore(delta: number): void {
     const s = this.mission.state.l5;

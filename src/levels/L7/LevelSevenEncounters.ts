@@ -18,7 +18,6 @@ import { l7DepartureOf } from './services';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
 import { steerRoute } from '../../sim/steering/steer';
-import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
 export interface L7EncounterState {
   started: boolean;
@@ -32,7 +31,7 @@ export interface L7EncounterState {
 }
 /** Eighteen metres covers the three-column formation (corridor group check and straggler warnings). */
 /** The concurrent cap (the budget halves levelCap for LOW, yielding the authored 100); get-ups hold their slot. */
-export const l7Population: PopulationPolicy = { levelCap: l7Encounters.concurrentCap.high, strict: true };
+export const l7Population: PopulationPolicy = { levelCap: l7Encounters.concurrentCap, strict: true };
 const l7FollowerRangeM = 18;
 /** L7-E1 owns population and physical group passage. Boarding/departure is owned by L7-E2. */
 export class LevelSevenEncounters {
@@ -185,11 +184,11 @@ export class LevelSevenEncounters {
     // admitted it one victim at a time at rocket range and removed all contact.
     this.state.requestedGroups = [l7Encounters.firstStreetGroup];
     this.group(l7Encounters.firstStreetGroup, l7Encounters.streets[0], 28, 3, true);
-    // Eight ordinary rifle soldiers screen the moving column; four hold the
-    // boarding approach, with four more covering HIGH's heavier corridor.
+    // Eight ordinary rifle soldiers screen the moving column; eight hold the
+    // boarding approach and the heavier corridor.
     // These remain normal, mortal
     // allies using the shared L3 rifle stats and can be grabbed or killed.
-    for (let slot = 0; slot < (gameplayTier(w) === 'high' ? 16 : 12); slot++) {
+    for (let slot = 0; slot < 16; slot++) {
       const at = this.clearPoint(
         slot < 8
           ? { x: leader.x + 3 + (slot % 4 >> 1) * 2, z: leader.z + (slot % 2 ? 4 : -4) + (slot >= 4 ? 3.5 : 0) }
@@ -302,9 +301,7 @@ export class LevelSevenEncounters {
         else
           p = {
             x: centre.x + spread,
-            z:
-              centre.z +
-              (lane === 2 ? -1 : 1) * (group === l7Encounters.firstStreetGroup + 3 && gameplayTier(this.world) === 'low' ? 8 : 15),
+            z: centre.z + (lane === 2 ? -1 : 1) * 15,
           };
       } else {
         const row = Math.floor(i / 10);
@@ -358,42 +355,38 @@ export class LevelSevenEncounters {
   /** Admit each offscreen block ahead of the column, preserving the total authored population. */
   private advanceEncounters(): void {
     if (!this.state.started) return;
-    const p = this.world.entities.get(1)!.transform,
-      low = gameplayTier(this.world) === 'low';
+    const p = this.world.entities.get(1)!.transform;
     const requested = (this.state.requestedGroups ??= [l7Encounters.firstStreetGroup]);
-    // LOW has fewer concurrent slots: queue the middle street early enough
-    // for its approach ranks to enter before the column reaches it.
-    for (const [i, threshold] of [225, low ? 195 : 165, 140].entries()) {
+    for (const [i, threshold] of [225, 165, 140].entries()) {
       const group = l7Encounters.firstStreetGroup + i + 1;
       if (p.x > threshold || requested.includes(group)) continue;
       requested.push(group);
-      this.group(group, l7Encounters.streets[i + 1], low ? 57 : 65, [2, 1, 2][i]!);
+      this.group(group, l7Encounters.streets[i + 1], 65, [2, 1, 2][i]!);
     }
     // The opening's remaining ranks follow from the east once the column
-    // clears pickup; high-tier blocks also release a second approach behind it.
+    // clears pickup; the blocks also release a second approach behind it.
     const rearGroup = l7Encounters.firstStreetGroup + 4;
     if (p.x <= 185 && !requested.includes(rearGroup)) {
       requested.push(rearGroup);
-      this.group(rearGroup, { x: 225, z: 15 }, low ? 21 : 70, 0);
+      this.group(rearGroup, { x: 225, z: 15 }, 70, 0);
     }
-    if (!low)
-      for (const [i, centre] of l7Encounters.streets.slice(1).entries()) {
-        const group = l7Encounters.firstStreetGroup + i + 11;
-        // The Lakeshore junction turns west into the corridor only ~40 m past its
-        // street; a trailing rank requested 35 m beyond it is cap-queued behind
-        // the corridor window and never arrives (L7-04 delivery). Request it on
-        // arrival so it presses the junction fight from behind like the others.
-        const threshold = i === 2 ? centre.x : centre.x - 35;
-        if (p.x > threshold || requested.includes(group)) continue;
-        requested.push(group);
-        this.group(group, { x: centre.x + 10, z: centre.z }, 49, 1);
-      }
+    for (const [i, centre] of l7Encounters.streets.slice(1).entries()) {
+      const group = l7Encounters.firstStreetGroup + i + 11;
+      // The Lakeshore junction turns west into the corridor only ~40 m past its
+      // street; a trailing rank requested 35 m beyond it is cap-queued behind
+      // the corridor window and never arrives (L7-04 delivery). Request it on
+      // arrival so it presses the junction fight from behind like the others.
+      const threshold = i === 2 ? centre.x : centre.x - 35;
+      if (p.x > threshold || requested.includes(group)) continue;
+      requested.push(group);
+      this.group(group, { x: centre.x + 10, z: centre.z }, 49, 1);
+    }
     // Stage the long corridor horde while the courier is still on the final
     // junction so its complete authored cohort clears the offscreen admission
     // gate before the group reaches the boarding lane.
-    if (p.x <= (low ? 95 : 140) && !requested.includes(l7Encounters.finalGroup)) {
+    if (p.x <= 140 && !requested.includes(l7Encounters.finalGroup)) {
       requested.push(l7Encounters.finalGroup);
-      this.group(l7Encounters.finalGroup, l7Encounters.horde, low ? 60 : 120, low ? 6 : 3);
+      this.group(l7Encounters.finalGroup, l7Encounters.horde, 120, 3);
     }
   }
   /** Run before AI so external explosion fixtures and combat ticks share the same active-pool cap. */
@@ -440,12 +433,11 @@ export class LevelSevenEncounters {
         });
       }
     const finals = s.finalReady ? [] : s.arrivals.filter(a => a.group === l7Encounters.finalGroup);
-    s.finalReady ||=
-      finals.filter(a => !a.alpha).length >= (gameplayTier(ai.world) === 'low' ? 60 : 120) && finals.filter(a => a.alpha).length >= 2;
+    s.finalReady ||= finals.filter(a => !a.alpha).length >= 120 && finals.filter(a => a.alpha).length >= 2;
     const p = w.entities.get(1)!.transform;
     // Opening residents can otherwise occupy director slots after the column
     // has left them far behind, delaying the later authored approaches.
-    if (p.x < (gameplayTier(ai.world) === 'low' ? 125 : 80) && w.tick % 10 === 0 && ai.director.queue.length) {
+    if (p.x < 80 && w.tick % 10 === 0 && ai.director.queue.length) {
       for (const e of ai.active)
         if (
           e.infected!.pack === l7Encounters.firstStreetGroup &&
@@ -635,7 +627,7 @@ export class LevelSevenEncounters {
               x: e.transform.x + ((target.x - e.transform.x) * 8) / length,
               z: e.transform.z + ((target.z - e.transform.z) * 8) / length,
             };
-            const budget = gameplayTier(w) === 'low' ? 200 : 400;
+            const budget = 400;
             if (!steerRoute(nav, e.transform, local, c, 0.35, this.waypoint, budget)) {
               this.escapePocket(e);
               return true;
@@ -666,7 +658,7 @@ export class LevelSevenEncounters {
       // Injury remains visible in the carried story state; it must not turn
       // one evacuee into a straggler the player has to babysit.
       // Every slot has the same catch-up speed through street corners.
-      const budget = d > l7FollowerRangeM ? (gameplayTier(w) === 'low' ? 200 : 400) : 1600;
+      const budget = d > l7FollowerRangeM ? 400 : 1600;
       w.npcs!.move(e, destination, this.followerSpeedMs(), c, 0, budget, nav);
     }
     w.spatial.set(e.id, e.transform.x, e.transform.z);

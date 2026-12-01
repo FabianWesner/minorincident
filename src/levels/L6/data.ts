@@ -2,7 +2,7 @@ import { survivorRoster } from '../../data/survivorRoster';
 import { dCos } from '../../core/deterministicMath';
 /** E24 tuning in metres/seconds. The shelter falls on a seeded clock; losses never fail the mission. */
 export const l6 = {
-  shelter: { high: 24, low: 24 },
+  shelter: 24,
   breach: {
     model: 'npc.civilian-man-a.aftermath',
     first: [30, 40],
@@ -25,7 +25,7 @@ export const l6 = {
     columnM: 25,
     gateGroupM: 8,
   },
-  infected: { high: 33, low: 33 },
+  infected: 33,
   pressure: { group: 2, intervalS: 14, aheadM: 8, behindM: 8 },
   tunnel: { start: 30, end: 246, z: 15, width: 6.9 },
   exit: { centerZ: 15.9, approachZ: 14.1 },
@@ -36,7 +36,7 @@ export const l6 = {
   caption: 'Night. Still alive.',
 } as const;
 /** Benches for the shelter's sitting routine, including slots for carried L5 survivors. */
-export const l6ShelterSeats = Array.from({ length: Math.ceil((l6.shelter.high + survivorRoster.length - 1) / 5) }, (_, k) => {
+export const l6ShelterSeats = Array.from({ length: Math.ceil((l6.shelter + survivorRoster.length - 1) / 5) }, (_, k) => {
   const i = 1 + k * 5,
     yaw = i % 2 ? Math.PI : 0;
   // The eastern first-row routine stood on the station stairs (x 4.3..7.7). Keep its
