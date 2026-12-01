@@ -9,6 +9,7 @@ import type { Vec2 } from '../../input/InputFrame';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
+import { worldFlag } from '../missions/worldFlags';
 export interface DamageEvent {
   attackId: number;
   actionId: string;
@@ -270,7 +271,7 @@ export class Damage {
       if (hit.actionId === 'weapon.fists') hit = { ...hit, base: melee.fists };
       else if (hit.actionId === 'weapon.bat') hit = { ...hit, base: hit.base >= melee.finisherFromBase ? melee.batFinisher : melee.bat };
     }
-    if (this.world.missions?.state.states['cure-released'] && (source.infected || target.id === 1 || target.companion)) return 0;
+    if (worldFlag(this.world, 'hostilesCalmed') && (source.infected || target.id === 1 || target.companion)) return 0;
     if (this.world.mountedGun?.placement.shielded && target.id === 1 && source.infected && this.world.mountedGun?.mounted) {
       const gun = this.world.mountedGun,
         dx = source.transform.x - target.transform.x,

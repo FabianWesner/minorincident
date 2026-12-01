@@ -29,6 +29,7 @@ import { pickBodies } from './characters/PickBodies';
 import { staticInstanceAttributes } from './StaticInstanceAttributes';
 import { EntityCache } from './EntityCache';
 import { viewProbes } from './viewProbes';
+import { worldFlag } from '../sim/missions/worldFlags';
 
 /** All five followers keep a full bar; larger groups keep a compact health pip for every follower. */
 export const followerBarsAlwaysMax = 5;
@@ -236,7 +237,7 @@ export class HealthBars extends Group {
       mega.health.current > 0 &&
       !mega.hidden &&
       !mega.infected?.hidden &&
-      !!this.world.missions?.state.states['cure-installed'] &&
+      worldFlag(this.world, 'bossVulnerable') &&
       (!!mega.infected?.megaArmourBroken || (mega.infected?.megaWeakTicks ?? 0) > 0 || mega.infected?.megaPhase === 3);
     if (mega && this.megaWeakSpot.visible) {
       const p = mega.transform;

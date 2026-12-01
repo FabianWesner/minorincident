@@ -22,6 +22,7 @@ import { BaseAlarm } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
 import { levelViewConfig, presented, presentedAny, type AudioViewConfig } from '../sim/missions/levelPresentation';
+import { worldFlag } from '../sim/missions/worldFlags';
 export interface AudioSettings {
   muted: boolean;
   captions: boolean;
@@ -667,7 +668,7 @@ export class AudioService implements Lifecycle {
         this.loop('pursuit-heartbeat', audio.pursuitHeartbeat, { gain: 0.65 });
       else this.stopLoop('pursuit-heartbeat');
     }
-    const revealActive = !!this.world.missions?.state.states['mega-reveal-active'];
+    const revealActive = worldFlag(this.world, 'bossReveal');
     const storyMinimum = hunter ? (revealActive ? 0.5 : band === 'near' ? 0.5 : band === 'approaching' ? 0.25 : 0) : story.minimum;
     const minimum = Math.max(
       storyMinimum,
@@ -686,7 +687,7 @@ export class AudioService implements Lifecycle {
         this.eventMapper.complete ||
         input.complete ||
         presentedAny(this.world, p => p.cinematic?.(this.world)) ||
-        !!this.world.missions?.state.states['cure-released'],
+        worldFlag(this.world, 'hostilesCalmed'),
     });
     // A dense fight escalates within the combat state (also when a story floor already holds it there).
     if (this.music.peak !== this.score.peak) {

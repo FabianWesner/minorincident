@@ -9,6 +9,7 @@ import type { EntitySnapshot } from '../../world/types';
 import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
 import type { InfectedSystem } from './InfectedSystem';
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
+import { worldFlag } from '../../missions/worldFlags';
 
 export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'population' | 'world'> &
   SpecialLifecycleContext;
@@ -149,7 +150,7 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
       b.birds = 0;
       b.birdAlive.fill(0);
     }
-    if (b.special === 'explode' && !sys.world.missions?.state.states['cure-released']) {
+    if (b.special === 'explode' && !worldFlag(sys.world, 'hostilesCalmed')) {
       b.attackId = sys.nextAttackId();
       b.until = sys.world.tick + 60;
       sys.world.events.emit({
@@ -162,7 +163,7 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
       });
     }
   }
-  if (b.special === 'explode' && !sys.world.missions?.state.states['cure-released'] && sys.world.tick === b.until) {
+  if (b.special === 'explode' && !worldFlag(sys.world, 'hostilesCalmed') && sys.world.tick === b.until) {
     for (const target of sys.world.entities.iterate()) {
       if (
         target.civilian?.adult === false ||

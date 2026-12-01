@@ -38,6 +38,7 @@ import { startSpecial, updateSpecial, playerPinned, struggleLion, playerSpeedSca
 import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
 import { seek, RouteBudget } from './routing';
 import { restoreSpecialTimers } from './restore';
+import { worldFlag } from '../../missions/worldFlags';
 export { type InfectedSpawn } from './pool';
 export { heightRouteWaypoint } from './routing';
 /** Fixed-step infected brain. Entities and path storage are prewarmed and reused, without Rapier bodies. */
@@ -272,11 +273,7 @@ export class InfectedSystem {
   /** One brain tick per active infected, in `active` order: pre-brain gates, pursuit/vault, far-crowd slot, script, perception,
    * special moves, roar/pin holds, then the human or archetype brain. Every phase returns true when it consumed the actor's tick. */
   update(): void {
-    if (
-      this.world.progression?.campaign?.world?.infectionCleared &&
-      this.rules.clearedInfectionCures &&
-      this.world.rules.infected.clearedInfectionCures
-    )
+    if (worldFlag(this.world, 'infectionCleared') && this.rules.clearedInfectionCures && this.world.rules.infected.clearedInfectionCures)
       for (const e of this.active) this.world.combat?.damage.cure(e);
     const courier = this.world.entities.get(1)!;
     this.routeBudget.startTick(this.rules.routeBudget);

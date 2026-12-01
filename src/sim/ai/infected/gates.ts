@@ -18,6 +18,7 @@ import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './speci
 import { steerHuman, seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot } from '../../../core/deterministicMath';
+import { worldFlag } from '../../missions/worldFlags';
 
 export type GatesContext = Pick<InfectedSystem, 'alphaSupport' | 'director' | 'hearing' | 'hooks' | 'infectedNav' | 'rules' | 'world'> &
   ArchetypeBrainContext &
@@ -46,7 +47,7 @@ export function heldOrDead(sys: GatesContext, e: EntitySnapshot, b: InfectedStat
     e.combat!.attacking = false;
     return true;
   }
-  if (sys.world.missions?.state.states['cure-released']) {
+  if (worldFlag(sys.world, 'hostilesCalmed')) {
     cancelSpecial(sys, e.id);
     if (b.special === 'pin' || b.alphaType === 'leaper') releasePin(sys, e);
     e.combat!.attacking = false;

@@ -14,6 +14,7 @@ import { specialHit, finishSpecial, cancelSpecial, releaseMegaGrab, type Special
 import { seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dSin, dAtan2, dCos } from '../../../core/deterministicMath';
+import { worldFlag } from '../../missions/worldFlags';
 
 export type PhysicalContext = Pick<InfectedSystem, 'world'> & BodiesContext & RoutingContext & SpecialLifecycleContext;
 
@@ -292,7 +293,7 @@ function endTravel(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, k:
   if (hitWall && a.move === 'alpha.charge') {
     a.obstructionUntil = sys.world.tick + (k.mega ? 120 : 90);
     e.combat!.staggerUntil = Math.max(e.combat!.staggerUntil, a.obstructionUntil);
-    if (k.mega && sys.world.missions?.state.states['cure-installed']) e.infected!.megaWeakTicks = 120;
+    if (k.mega && worldFlag(sys.world, 'bossVulnerable')) e.infected!.megaWeakTicks = 120;
   }
   finishSpecial(sys, e.id);
 }
