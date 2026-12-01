@@ -472,7 +472,7 @@ let memo: { scenario: string | null; mission: string | undefined; list: readonly
 /** The presentations of the loaded scenario and mission (deduplicated; empty without a level). */
 export function levelPresentations(world: SimWorld): readonly LevelPresentation[] {
   const scenario = world.scenario,
-    mission = world.missions?.def.id;
+    mission = world.missions?.def?.id;
   if (memo && memo.scenario === scenario && memo.mission === mission) return memo.list;
   const a = levelPackage(scenario)?.presentation,
     b = mission !== scenario ? levelPackage(mission)?.presentation : undefined;
@@ -503,7 +503,7 @@ export function eachPresentation(world: SimWorld, run: (p: LevelPresentation) =>
 
 /** The presentation of a mission's level (mission-bound members). */
 export function missionPresentation(mission: { def: { id: string } } | null | undefined): LevelPresentation | undefined {
-  return levelPackage(mission?.def.id)?.presentation;
+  return levelPackage(mission?.def?.id)?.presentation;
 }
 
 const configs = new Map<LevelPackage, LevelViewConfig>();

@@ -749,7 +749,7 @@ async function checkSeatedBodyFrame(): Promise<void> {
     truck.userData.assetId = 'veh.fire-engine';
     const truckParent = new Group();
     truckParent.add(truck);
-    const rider = Object.assign(new Group(), { actorId: 2 });
+    const rider = Object.assign(new Group(), { actorId: 2, dispose: () => {} });
     truck.add(rider);
     const crewAboard = new Map([
       [1, { id: 1, hidden: true }],
@@ -767,7 +767,7 @@ async function checkSeatedBodyFrame(): Promise<void> {
       const internals = rideView as unknown as {
         records: Map<number, unknown>;
         reveal: Map<number, { on: { value: number } }>;
-        occupants: Map<number, unknown>;
+        occupants: { adopt(copy: unknown): void };
       };
       internals.records.set(9, { model: truck, parent: truckParent, bounds: new Box3(new Vector3(-4, 0, -1.3), new Vector3(4, 3, 1.3)) });
       // Cut uniforms stay supplied so a reintroduced cut path fails on the assertion, not on a missing uniform.
@@ -778,13 +778,12 @@ async function checkSeatedBodyFrame(): Promise<void> {
         cutMin: uniform(new Vector3()),
         cutMax: uniform(new Vector3()),
       } as never);
-      internals.occupants.set(2, rider);
+      internals.occupants.adopt(rider);
       try {
         rideView.updateReveal();
         expect(internals.reveal.get(9)!.on.value, `${phase}: occupied fire engine keeps its roof`).toBe(0);
       } finally {
         internals.records.clear();
-        internals.occupants.clear();
         rideView.dispose();
       }
     }
