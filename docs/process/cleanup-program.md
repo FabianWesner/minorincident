@@ -115,4 +115,5 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
 - Bot outcome shifts at the 240 s fingerprint budget: L3 high retry completes at 254 s (was 196 s), L5 high complete at
   242 s (was 236 s); L7 high complete no longer completes (bot dies 5x in 300 s around x 40..100; main: 1 death, done at
   149 s). Acceptance early warning: L4 rows unchanged; L8-06 high/complete bounded-path share 75 % (one blocked infected
-  at tick 9000, was 100 %) → FAIL.
+  at tick 9000, was 100 %) → FAIL; L7 (extra run) L7-05 high/complete bounded-path share 88 % (main 94 %) → FAIL, L7-10
+  high controlled-fixture NOT CHECKED (was PASS). All three are single-sample bounded-path/bot sensitivities, not math errors.
