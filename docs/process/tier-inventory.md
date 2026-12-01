@@ -167,8 +167,8 @@ After F3 every line above must read equal; that is lane J's acceptance (design Â
 - Kept (quality plumbing, pinned by tests/shared/tier-accessor.test.ts with no sim reads left): the stored
   `SpawnDirector.tier`/`setTier`, `ChunkResidency.tier`/`ChunkSnapshot.tier`, the Outbreak `tier` option, the fixtures'
   `setTier` and the view reads of section 3. Deleting the store needs the views on `GameView` quality first (neutral
-  follow-up). `LevelFourWar`'s `low` getter (constant false since PO 2026-11-30, ~45 dead branches in `LevelFourWar.ts`
-  and `L4Collapse.ts`) and the L4 `{ high, low }` calm counts (equal pairs) are also a neutral follow-up.
+  follow-up). `LevelFourWar`'s constant-false `low` getter, its ~45 dead branches (`LevelFourWar.ts`, `L4Collapse.ts`)
+  and the equal L4 `{ high, low }` pairs are gone too (fingerprint L4 identical, `--strict-full`).
   `TerrainChunks.selectTerrainChunks` keeps its tier parameter for `TerrainView` (visual prefetch); the sim passes 'high'.
   `cure.threatDepth[].resident` keeps its authored `{ high, low }` pairs; L10 reads `.high`.
 - F2 open item (L8, an extra live infected changed the others one tick after the tunnel wave): the human brain's
