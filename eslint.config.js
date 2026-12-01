@@ -355,6 +355,11 @@ export default tseslint.config(
     rules: { 'testSeams/no-test-internals': 'error' },
   },
   {
+    // The presentation folders hold the 100-line limit (no function over 100 lines; cleanup S5).
+    files: ['src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
+    rules: { 'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }] },
+  },
+  {
     // The infected package holds the 80-line target (no function over 80 lines).
     files: ['src/sim/ai/infected/**/*.ts'],
     rules: { 'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }] },
