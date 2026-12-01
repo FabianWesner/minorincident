@@ -2,7 +2,7 @@ import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import { cureRackCapacity, isSanctuaryHeavy, l7DefaultArsenal } from '../../data/campaignArsenal';
+import { isSanctuaryHeavy } from '../../data/campaignArsenal';
 import { levelPackage, levelPackages } from '../missions/levelRegistry';
 /** Campaign through L10 The Cure (specs/po-levels-9-10-2026-10-13.md). */
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
@@ -80,26 +80,17 @@ export interface CampaignSave extends CampaignLevelRecords {
   /** Campaign world-state continuity: what this run's L1 left behind in the town (src/sim/district/continuity.ts). */
   world?: CampaignWorldRecords & { infectionCleared?: { level: 10; releasedAt: number; epilogueSeen?: boolean } };
 }
-const fixedUnlocks: Readonly<Record<Level, readonly string[]>> = {
-  // L1 v2 (spec section 10): the baseball bat found in the garage is the permanent unlock, not a choice.
-  // E21: the handgun from the L3 armory is carried on (L4 starts with it). L2's fire axe is a pickup, not an unlock.
-  1: ['weapon.bat'],
-  2: ['weapon.molotov'],
-  3: ['weapon.handgun'],
-  4: ['weapon.army-mg', 'weapon.rocket-launcher', 'weapon.pipe-bomb'],
-  5: [],
-  6: [],
-  7: [],
-  8: [],
-  9: [],
-  10: [],
-};
 /** Finishing level N always continues with N+1 (replays included), never with the furthest unlocked level; null after L10. */
 export const lastLevel: Level = 10;
 /** Entity IDs a level must keep free while it spawns its own cast: L9 restores the L8 transport (APC + occupants) only after
  * the crossing's props and lamps exist, so a dressed district would otherwise hand out the incoming IDs first. */
 export function reservedCampaignIds(level: string, campaign?: CampaignSave): number[] | undefined {
   return levelPackage(level)?.campaign.reservedIds?.(campaign);
+}
+/** The latest level whose mid-level resume point the save holds (its package's `campaign.resumable`), or null. */
+export function resumableLevel(save: CampaignSave): number | null {
+  const pkg = [...levelPackages()].reverse().find(p => p.campaign.resumable?.(save));
+  return pkg ? Number(pkg.id.slice(1)) : null;
 }
 export function nextLevelAfter(finished: number): Level | null {
   return finished >= 1 && finished < lastLevel ? ((finished + 1) as Level) : null;
@@ -129,8 +120,11 @@ export function resetCampaignStoryForReplay(save: CampaignSave): void {
   }
   if (save.world?.infectionCleared) delete save.world.infectionCleared;
 }
+/** Racks per side at level `level` (its package's `campaign.rackSize`). */
 export function rackSize(level: number): number {
-  return level === 10 ? cureRackCapacity : level < 2 ? 1 : level < 4 ? 2 : level < 7 ? 3 : 4;
+  const pkg = levelPackage(`L${level}`);
+  if (!pkg) throw new RangeError(`Invalid campaign level ${level}`);
+  return pkg.campaign.rackSize;
 }
 /** A carried rack may exceed the level's size by the weapons picked up on the way (Pickups adds a slot per pickup); bounded for saves. */
 export const carriedRackMax = 6;
@@ -216,7 +210,7 @@ export function gearTier(save: CampaignSave): GearTier {
 }
 export function beginRewards(save: CampaignSave, level: Level): void {
   if (save.pending || level !== save.completedLevels + 1 || level > 5) throw new Error('Rewards unavailable');
-  for (const id of fixedUnlocks[level]) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
+  for (const id of levelPackage(`L${level}`)?.campaign.unlocks ?? []) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
   save.unlockedLevel = Math.max(save.unlockedLevel, level + 1) as Level;
   save.pending = { level, cards: [], phase: 'unlock' };
 }
@@ -282,83 +276,41 @@ export function autoRewards(save: CampaignSave, level: Level): void {
   beginRewards(save, level);
   completePending(save);
 }
-/** Optional prior history keeps the actual arriving group when replaying L7/L8 from a menu or QA preset. */
+/** The QA/menu preset of a level (its package's `campaign.preset`); optional prior history keeps the actual arriving group. */
 export function preset(name: ProgressionPreset, previous?: CampaignSave | null): CampaignSave {
-  if (name === 'L9-default') {
-    const save = preset('L8-default');
-    save.completedLevels = 8;
-    save.unlockedLevel = 9;
-    dropSanctuaryHeavy(save);
-    return save;
-  }
-  if (name === 'L10-default') {
-    const save = preset('L8-default');
-    // PO 2026-11-19: the crossing loses the axe as well; L10 starts unarmed (fists).
-    // Same lost set as the real handover: every non-ability weapon, the axe included,
-    // keeping the upgrade history and outfit tier of the pre-crash arsenal.
-    const lostWeapons = save.ownedActions.filter(id => catalog[id].category !== 'ability');
-    save.completedLevels = 9;
-    save.unlockedLevel = 10;
-    save.crossingHandover = {
-      applied: true,
-      checkpoint: 'cure-crash',
-      anchor: { x: 0, y: 0.7, z: 0, yaw: 0 },
-      preCrashDurability: 0,
-      lostWeapons,
-      shelteredPassengers: [],
-    };
-    save.ownedActions = ['weapon.fists', ...save.ownedActions.filter(id => catalog[id].category === 'ability')];
-    save.racks = { LEFT: ['weapon.fists'], RIGHT: ['weapon.fists'] };
-    save.selectedAction = 'weapon.fists';
-    return save;
-  }
-  if (!/^L[2-8]-default$/.test(name)) throw new Error('Unknown progression preset');
-  const target = Number(name[1]),
-    save = newCampaign();
-  for (let level = 1; level < Math.min(target, 6); level++) {
-    // The default L2 run takes the optional fire axe; later presets retain it.
-    if (level === 2 && (target === 3 || target === 4) && !save.ownedActions.includes('weapon.fire-axe'))
-      save.ownedActions.push('weapon.fire-axe');
+  const make = levelPackage(/^(L\d+)-default$/.exec(name)?.[1])?.campaign.preset;
+  if (!make) throw new Error('Unknown progression preset');
+  return make(previous);
+}
+
+/** Preset building block: a new campaign with the automatic rewards of levels 1..`through`; the default run picks up the
+ *  optional fire axe just before the rewards of level `axeBefore` (null = not on the way). */
+export function rewardedRun(through: number, axeBefore: number | null = null): CampaignSave {
+  const save = newCampaign();
+  for (let level = 1; level <= through; level++) {
+    if (level === axeBefore && !save.ownedActions.includes('weapon.fire-axe')) save.ownedActions.push('weapon.fire-axe');
     autoRewards(save, level as Level);
-  }
-  if (target >= 5 && !save.ownedActions.includes('weapon.fire-axe')) save.ownedActions.push('weapon.fire-axe');
-  // L5's authored L4 end arsenal has the machine gun, not the legacy reward launchers.
-  if (target === 5) save.ownedActions = save.ownedActions.filter(id => id !== 'weapon.rocket-launcher' && id !== 'weapon.pipe-bomb');
-  if (target >= 5) save.racks = { LEFT: ['weapon.fire-axe', 'weapon.bat'], RIGHT: ['weapon.army-mg', 'weapon.handgun', 'weapon.kick'] };
-  if (target === 7) {
-    save.completedLevels = 6;
-    save.unlockedLevel = 7;
-    save.ownedActions = save.ownedActions.filter(id => id !== 'weapon.rocket-launcher');
-    for (const id of [...l7DefaultArsenal.LEFT, ...l7DefaultArsenal.RIGHT]) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
-    save.racks = { LEFT: [...l7DefaultArsenal.LEFT], RIGHT: [...l7DefaultArsenal.RIGHT] };
-  }
-  if (target === 8) {
-    save.completedLevels = 7;
-    save.unlockedLevel = 8;
-    for (const id of ['weapon.shotgun', 'weapon.rocket-launcher']) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
-    save.racks = {
-      LEFT: ['weapon.bat', 'weapon.fire-axe'],
-      RIGHT: ['weapon.rocket-launcher', 'weapon.army-mg', 'weapon.shotgun', 'weapon.handgun'],
-    };
-  }
-  const arrival = target === 7 || target === 8 ? `L${target - 1}` : null;
-  if (arrival && previous?.results?.[arrival]?.escapedSurvivors) save.results = { [arrival]: structuredClone(previous.results[arrival]) };
-  if (target === 6) {
-    save.survivors = ['dale', 'rosa', 'okafor', 'mia', 'sam'];
-    // The ordinary L5 route collects the basement shotgun before this handover.
-    if (!save.ownedActions.includes('weapon.shotgun')) save.ownedActions.push('weapon.shotgun');
-    save.racks.RIGHT.push('weapon.shotgun');
   }
   return save;
 }
 
+/** Preset building block: `rewardedRun(through)` plus the fire axe and the authored mid-campaign racks. */
+export function armedRun(through: number): CampaignSave {
+  const save = rewardedRun(through);
+  if (!save.ownedActions.includes('weapon.fire-axe')) save.ownedActions.push('weapon.fire-axe');
+  save.racks = { LEFT: ['weapon.fire-axe', 'weapon.bat'], RIGHT: ['weapon.army-mg', 'weapon.handgun', 'weapon.kick'] };
+  return save;
+}
+
+/** Preset building block: keep the previous level's escaped group from `previous` when it has one. */
+export function keepArrivingGroup(save: CampaignSave, previous: CampaignSave | null | undefined, from: string): void {
+  if (previous?.results?.[from]?.escapedSurvivors) save.results = { [from]: structuredClone(previous.results[from]) };
+}
+
 /** A debug level-list start gets a structurally valid fixture at that level's normal campaign boundary. */
 export function debugCampaign(level: Level, current: CampaignSave | null): CampaignSave {
-  let save: CampaignSave;
-  if (level === 1) save = newCampaign(current?.character ?? 'female', current?.seed ?? 1);
-  else if (level === 10) save = preset('L10-default');
-  else if (level === 9) save = preset('L9-default');
-  else save = preset(`L${level}-default` as ProgressionPreset, current);
+  const make = levelPackage(`L${level}`)?.campaign.preset;
+  const save = make ? make(current) : newCampaign(current?.character ?? 'female', current?.seed ?? 1);
   // Level-list starts use the level's normal boundary arsenal, but still honor the
   // weapon the player was carrying when it exists in that arsenal.
   if (current?.selectedAction && [...save.racks.LEFT, ...save.racks.RIGHT].includes(current.selectedAction))

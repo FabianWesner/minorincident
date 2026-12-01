@@ -187,6 +187,8 @@ export interface LevelInfectedHooks {
   retreatLunge?(world: SimWorld, tier: 'high' | 'low'): boolean;
   /** A scripted beat in which nobody starts a new swing at the courier. */
   swingsHeld?(world: SimWorld): boolean;
+  /** The pursuer is the actor of a level-staged stunt this tick (its special-move presentation; the pursuit keeps its route). */
+  stagedStunt?(world: SimWorld, e: EntitySnapshot): boolean;
   /** A level-staged special attack: hits and stuns never cancel it, and a hit never interrupts its windup. */
   authoredSpecial?(world: SimWorld, attack: { attackId: number; move: string }): boolean;
   /** A following squad member: the infected also land melee hits on him, and a bite costs his shown health first. */
@@ -297,6 +299,21 @@ export type ActorPoint =
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
+  /** Racks per side at this level's start. */
+  readonly rackSize: number;
+  /** Actions the first completion of this level unlocks for good (part of the shared reward flow). */
+  readonly unlocks?: readonly string[];
+  /** A deliberately unarmed save (fists and kick only) stays unarmed at this level's start instead of taking its arsenal. */
+  readonly keepsUnarmed?: boolean;
+  /** The structurally valid campaign at this level's normal boundary (QA presets, debug level-list starts); `previous`
+   *  keeps the actually arriving group. Without it a start uses a new campaign. */
+  preset?(previous?: CampaignSave | null): CampaignSave;
+  /** The save holds a mid-level resume point of this level (the menu offers to resume it). */
+  resumable?(save: CampaignSave): boolean;
+  /** While the live campaign plays this level and the game saves: refresh the level's resume record. */
+  liveSave?(save: CampaignSave, world: SimWorld, live: { readonly atCheckpoint: boolean; cameraZoom(): number }): void;
+  /** Whole-save validation this level owns beyond its own record (a committed hand-over); false rejects the save. */
+  validSave?(save: CampaignSave): boolean;
   /** loadComposition arguments from the campaign save (L2 aftermath, L7/L8 carried survivors, L8 companion). */
   carryIn?(campaign: CampaignSave | null | undefined): LevelCarryIn;
   /** Called after the campaign is applied and before the mission graph loads (L7 prepares its encounters; begin() prepares again). */

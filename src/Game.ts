@@ -32,7 +32,7 @@ import { heldAction } from './sim/progression/selection';
 import { applyCampaign, campaignLoadout } from './sim/progression/apply';
 import { resetCampaignStoryForReplay } from './sim/progression/Campaign';
 import { SaveStore } from './sim/progression/Save';
-import { completeCampaignLevel, recordL8Transport } from './sim/progression/carryover';
+import { completeCampaignLevel } from './sim/progression/carryover';
 import type { SurvivorVariant } from './data/survivor';
 import type { MissionCheckpoint } from './sim/missions/types';
 import { performanceLevels, installPerformanceLevel } from '../tests/fixtures/scenarios/performance';
@@ -71,7 +71,6 @@ import { loadGate } from './assets/loadGate';
 import { l5Of } from './levels/L5/access';
 import { l7DepartureOf } from './levels/L7/services';
 import { l9Of } from './levels/L9/access';
-import { l8Of } from './levels/L8/access';
 
 /** Injected composition root, with staged initialization adapted from Bruno Game.js. */
 export class Game {
@@ -755,36 +754,11 @@ export class Game {
         for (const id of [...this.campaign.racks.LEFT, ...this.campaign.racks.RIGHT])
           if (!this.campaign.ownedActions.includes(id)) this.campaign.ownedActions.push(id);
       }
-      if (
-        liveCampaign &&
-        (this.world.entities.get(1)?.health.current ?? 0) > 0 &&
-        this.world.scenario === 'L9' &&
-        l9Of(this.world.missions) &&
-        !this.campaign.crossingHandover
-      )
-        this.campaign.l9Crash = l9Of(this.world.missions)!.save();
-      // PO 2026-11-19 ("It still shows "resume", although I finished the game"): a finished L10 keeps no resume point.
-      if (
-        liveCampaign &&
-        this.world.scenario === 'L10' &&
-        (phase === 'result' || phase === 'progression' || !!this.world.missions?.state.result)
-      )
-        delete this.campaign.cureResume;
-      else if (
-        liveCampaign &&
-        this.world.scenario === 'L10' &&
-        this.campaign.unlockedLevel === 10 &&
-        this.campaign.crossingHandover &&
-        this.world.missions?.state.checkpoint
-      ) {
-        const live = this.world.progression?.campaign;
-        if (live) {
-          this.campaign.ownedActions = [...live.ownedActions];
-          this.campaign.racks = structuredClone(live.racks);
-          this.campaign.world = structuredClone(live.world);
-        }
-        this.campaign.cureResume = { ...this.world.missions.saveResume(atCheckpoint), cameraZoom: this.view.view.getState().targetZoom };
-      }
+      if (liveCampaign)
+        levelPackage(this.world.scenario)?.campaign.liveSave?.(this.campaign, this.world, {
+          atCheckpoint,
+          cameraZoom: () => this.view.view.getState().targetZoom,
+        });
       if (liveCampaign) {
         this.world.progression!.campaign = cloneData(this.campaign);
       }
@@ -809,10 +783,6 @@ export class Game {
     const save = this.campaign!;
     this.world.events.on('level.completed', event => {
       if (event.type !== 'level.completed' || !/^L(?:[1-9]|10)$/.test(event.id)) return;
-      if (event.id === 'L8' && l8Of(this.world.missions)) {
-        const transport = l8Of(this.world.missions)!.transferOrNull();
-        if (transport) recordL8Transport(save, transport);
-      }
       completeCampaignLevel(save, Number(event.id.slice(1)) as Level, event.result, this.world);
       this.saveCampaign();
       const next = Number(event.id.slice(1)) + 1;

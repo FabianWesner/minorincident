@@ -2,6 +2,7 @@
  * Level 8 zoo package: mission graph, layout preparation, campaign policy and the Mission adapter around the L8
  * controller (LevelEightZoo: sanctuary, boss arenas, internal outbreak, armored escape).
  */
+import { level8Preset } from './preset';
 import type { LevelController, LevelPackage, LevelVehiclePolicy, SnapshotSeam } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import type { FailReason } from '../../sim/missions/types';
@@ -12,6 +13,8 @@ import { LevelEightZoo } from './LevelEightZoo';
 import { levelEightMission } from './mission';
 import { levelEightPresentation } from './presentation';
 import { dropSanctuaryHeavy } from '../../sim/progression/Campaign';
+import { l8Of } from './access';
+import { recordL8Transport } from './transport';
 
 export class L8Controller implements LevelController {
   readonly id = 'L8';
@@ -90,11 +93,18 @@ export const levelEight: LevelPackage = {
   mission: resolve => levelEightMission(resolve),
   createController: (mission: Mission) => (mission.def.l8 ? new L8Controller(new LevelEightZoo(mission), mission) : null),
   campaign: {
+    rackSize: 4,
+    preset: level8Preset,
     carryIn: campaign => ({
       aftermath: null,
       carriedSurvivors: campaign?.results?.L7?.escapedSurvivors,
       carriedCompanion: campaign?.results?.L7?.companion,
     }),
+    /** The escape transport for the crossing. */
+    recordCompletion: (save, _result, world) => {
+      const transport = l8Of(world.missions)?.transferOrNull();
+      if (transport) recordL8Transport(save, transport);
+    },
     directHandover: true,
     /** The sanctuary gate keeps the heavy weapons. */
     handedOver: dropSanctuaryHeavy,

@@ -3,6 +3,8 @@
  * before the Mission (evac motorbike, Mega pursuit, mounted gun, encounters) and the Mission adapter around the finale
  * controller (LevelTenFinale), including what a death retry keeps.
  */
+import { cureRackCapacity } from '../../data/campaignArsenal';
+import { level10Preset } from './preset';
 import type { LevelController, LevelInteraction, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import type { Anchor } from '../../sim/missions/types';
@@ -175,11 +177,28 @@ export const levelTen: LevelPackage = {
   installWorld: world => installWorld(world),
   createController: (mission: Mission) => new L10Controller(new LevelTenFinale(mission), mission),
   campaign: {
+    rackSize: cureRackCapacity,
+    preset: level10Preset,
     directHandover: true,
     normalizeSave: enforceCureArsenal,
     applyCarried: restoreHandoverCorgi,
     /** The hangar armory's flamethrower grant replaces the racks with the hangar issue. */
     rackResetGrant: 'weapon.flamethrower',
     resume: { migrate: migrateCureResume, valid: validCureCheckpoint },
+    resumable: save => !!save.cureResume,
+    /** A finished run keeps no resume point; otherwise every checkpointed save refreshes it with the live arsenal. */
+    liveSave(save, world, live) {
+      const phase = world.missions?.state.phase;
+      if (phase === 'result' || phase === 'progression' || !!world.missions?.state.result) delete save.cureResume;
+      else if (save.unlockedLevel === 10 && save.crossingHandover && world.missions?.state.checkpoint) {
+        const progress = world.progression?.campaign;
+        if (progress) {
+          save.ownedActions = [...progress.ownedActions];
+          save.racks = structuredClone(progress.racks);
+          save.world = structuredClone(progress.world);
+        }
+        save.cureResume = { ...world.missions.saveResume(live.atCheckpoint), cameraZoom: live.cameraZoom() };
+      }
+    },
   },
 };

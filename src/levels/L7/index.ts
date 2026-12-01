@@ -2,6 +2,7 @@
  * Level 7 package: mission graph, layout preparation, campaign policy, the world services that exist before the
  * Mission (encounters, departure; `installWorld`) and the Mission adapter that reaches them.
  */
+import { level7Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level7Rules } from './rules';
@@ -73,6 +74,8 @@ export const levelSeven: LevelPackage = {
   installWorld: (world, carry) => installWorld(world, carry.carriedSurvivors),
   createController: (mission: Mission) => new L7Controller(mission),
   campaign: {
+    rackSize: 4,
+    preset: level7Preset,
     carryIn: campaign => ({ aftermath: null, carriedSurvivors: campaign?.results?.L6?.escapedSurvivors }),
     directHandover: true,
     /** L8 receives the exact acquired arsenal (E29-AC13 / E30-AC03); the rocket launcher stays in the racks. */

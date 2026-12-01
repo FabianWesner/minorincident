@@ -77,10 +77,9 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
 export function campaignLoadout(save: CampaignSave, level: number): { size: number; LEFT: string[]; RIGHT: string[] } {
   const authored = levelStartWeapons[level as keyof typeof levelStartWeapons];
   if (!authored) throw new RangeError(`Invalid campaign level ${level}`);
-  // A deliberately unarmed save (the L6 fists-only challenge) must remain
-  // unarmed at the level boundary. Authored campaign arsenals still apply to
+  // A level may keep a deliberately unarmed save unarmed at its boundary. Authored campaign arsenals still apply to
   // ordinary saves that own any other weapon.
-  if (level === 6 && save.ownedActions.every(id => id === 'weapon.fists' || id === 'weapon.kick')) {
+  if (levelPackage(`L${level}`)?.campaign.keepsUnarmed && save.ownedActions.every(id => id === 'weapon.fists' || id === 'weapon.kick')) {
     const LEFT = save.racks.LEFT.filter(id => id === 'weapon.fists' || id === 'weapon.kick');
     const RIGHT = save.racks.RIGHT.filter(id => id === 'weapon.fists' || id === 'weapon.kick');
     return {

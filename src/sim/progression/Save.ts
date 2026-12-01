@@ -112,7 +112,7 @@ export function validTransport(raw: unknown): boolean {
   );
 }
 /** Companion identity is carried independently of the sheltered human roster. */
-function validCorgi(raw: unknown): boolean {
+export function validCorgi(raw: unknown): boolean {
   if (!record(raw) || !record(raw.companion) || !record(raw.health) || !record(raw.transform)) return false;
   const pose = raw.transform,
     companion = raw.companion;
@@ -274,67 +274,6 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   // A scripted loss may leave a known historical selection; loadout restoration resolves and logs its fallback.
   if (raw.selectedAction !== undefined && (typeof raw.selectedAction !== 'string' || !Object.hasOwn(catalog, raw.selectedAction)))
     return false;
-  if (save.completedLevels >= 9 && !save.crossingHandover) return false;
-  if (raw.crossingHandover !== undefined) {
-    const h = raw.crossingHandover;
-    if (record(h) && h.corgi !== undefined && !validCorgi(h.corgi)) return false;
-    if (record(h) && h.researchCompanion !== undefined) {
-      const e = h.researchCompanion;
-      if (
-        !record(e) ||
-        !Number.isSafeInteger(e.id) ||
-        Number(e.id) <= 1 ||
-        e.infected ||
-        e.infection ||
-        !record(e.civilian) ||
-        !record(e.civilian.survivor) ||
-        !['sam', 'reyes'].includes(String(e.civilian.survivor.key)) ||
-        !record(e.health) ||
-        !Number.isFinite(e.health.current) ||
-        !Number.isFinite(e.health.max) ||
-        Number(e.health.current) <= 0 ||
-        Number(e.health.current) > Number(e.health.max) ||
-        !record(e.transform) ||
-        !['x', 'y', 'z', 'yaw'].every(k => Number.isFinite((e.transform as Record<string, unknown>)[k]))
-      )
-        return false;
-    }
-    // PO 2026-11-19: new handovers commit unarmed (fists owned; the axe is in lostWeapons).
-    // Saves committed before that date keep their axe shape and must stay loadable, so
-    // either start weapon is valid and the axe is no longer excluded from the lost history.
-    if (
-      !record(h) ||
-      h.applied !== true ||
-      h.checkpoint !== 'cure-crash' ||
-      !record(h.anchor) ||
-      !['x', 'y', 'z', 'yaw'].every(k => Number.isFinite((h.anchor as Record<string, unknown>)[k])) ||
-      !Number.isFinite(h.preCrashDurability) ||
-      Number(h.preCrashDurability) < 0 ||
-      !strings(h.lostWeapons) ||
-      h.lostWeapons.some(id => !Object.hasOwn(catalog, id) || catalog[id].category === 'ability') ||
-      !Array.isArray(h.shelteredPassengers) ||
-      !h.shelteredPassengers.every(
-        e =>
-          record(e) &&
-          Number.isSafeInteger(e.id) &&
-          Number(e.id) > 1 &&
-          ['civilian', 'escort'].includes(String(e.kind)) &&
-          record(e.health) &&
-          Number(e.health.current) > 0 &&
-          Number(e.health.current) <= Number(e.health.max) &&
-          record(e.transform) &&
-          ['x', 'y', 'z', 'yaw'].every(k => Number.isFinite((e.transform as Record<string, unknown>)[k])),
-      ) ||
-      new Set(h.shelteredPassengers.map(e => e.id)).size !== h.shelteredPassengers.length ||
-      save.completedLevels < 9 ||
-      save.unlockedLevel !== 10 ||
-      save.transport ||
-      save.pending ||
-      !(save.ownedActions.includes('weapon.fists') || save.ownedActions.includes('weapon.fire-axe'))
-    )
-      return false;
-  }
-
   if (!validRacks(save, save.racks, save.unlockedLevel, true) || save.upgrades.length !== Math.min(5, save.completedLevels) * 2)
     return false;
   const expectedLevel = save.completedLevels + (save.pending?.phase === 'unlock' || save.pending?.phase === 'cards' ? 2 : 1);
@@ -406,7 +345,7 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     )
       return false;
   }
-  if (!levelPackages().every(p => p.campaign.saveRecord?.valid(save) ?? true)) return false;
+  if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;
   if (save.transport !== undefined && !validTransport(save.transport)) return false;
   if (save.world !== undefined && (!record(save.world) || worldExtras(save.world).length > 0)) return false;
   if (

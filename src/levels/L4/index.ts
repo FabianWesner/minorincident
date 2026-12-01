@@ -2,6 +2,7 @@
  * Level 4 "The Safe City Falls" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L4 controller (LevelFourWar).
  */
+import { level4Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level4Rules } from './rules';
@@ -50,6 +51,9 @@ export const levelFour: LevelPackage = {
   mission: resolve => levelFourMission(resolve),
   createController: (mission: Mission) => (mission.def.l4 ? new L4Controller(new LevelFourWar(mission), mission) : null),
   campaign: {
+    rackSize: 3,
+    unlocks: ['weapon.army-mg', 'weapon.rocket-launcher', 'weapon.pipe-bomb'],
+    preset: level4Preset,
     /** The safe-space doorway actually used, with the outward heading for the L5 return. */
     recordCompletion: (save, _result, world) => {
       save.shelterEntry = structuredClone(world.progression?.campaign?.shelterEntry);
