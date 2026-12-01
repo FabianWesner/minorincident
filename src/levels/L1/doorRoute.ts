@@ -1,6 +1,6 @@
 import { doorwayOf, type Doorway } from '../../data/buildingDoors';
-import type { NavGrid } from '../ai/NavGrid';
-import type { SimWorld } from '../world/SimWorld';
+import type { NavGrid } from '../../sim/ai/NavGrid';
+import type { SimWorld } from '../../sim/world/SimWorld';
 
 type P = { x: number; z: number };
 /** Body radius the routes keep from colliders (civilian capsule). */
@@ -29,7 +29,7 @@ export function findDoorway(world: SimWorld, assetId: string, near: P): Doorway 
  * `EntitySnapshot.doorLane`. Door seals and porch colliders reach over it (the clinic annex seal covers the first
  * 1.2 m): contact admission must neither hide nor push a scripted actor who visibly walks out of the open door.
  */
-export function doorLaneOf(way: Doorway, route: readonly P[]): NonNullable<import('../world/types').EntitySnapshot['doorLane']> {
+export function doorLaneOf(way: Doorway, route: readonly P[]): NonNullable<import('../../sim/world/types').EntitySnapshot['doorLane']> {
   const end = route[2] ? (route[2].x - way.door.x) * way.out.x + (route[2].z - way.door.z) * way.out.z : way.apron;
   return { x: way.door.x, z: way.door.z, ox: way.out.x, oz: way.out.z, half: way.width / 2, end: end + 0.05 };
 }

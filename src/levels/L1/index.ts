@@ -5,7 +5,7 @@
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { defaultLevelRules } from '../../sim/missions/levelRules';
-import { LevelOneOutbreak } from '../../sim/missions/LevelOneOutbreak';
+import { LevelOneOutbreak } from './LevelOneOutbreak';
 import { levelOneLayouts } from './layout';
 import { levelOneMission } from './mission';
 import './compat';

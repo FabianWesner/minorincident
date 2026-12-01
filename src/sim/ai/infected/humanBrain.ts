@@ -5,7 +5,7 @@
  */
 import { infectedContactDistance } from '../CharacterSeparation';
 import { infectedDef, l1ReactionS, l1TierSpeed, type InfectedSpeedTier } from '../../../data/infected';
-import { l1v2 } from '../../../data/l1v2';
+import { l1v2 } from '../../../levels/L1/data';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget, HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';

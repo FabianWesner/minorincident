@@ -1,5 +1,5 @@
 /** Compatibility accessor `mission.l1` (see ../missionCompat.ts). */
-import type { LevelOneOutbreak } from '../../sim/missions/LevelOneOutbreak';
+import type { LevelOneOutbreak } from './LevelOneOutbreak';
 import { defineMissionCompat } from '../missionCompat';
 
 declare module '../../sim/missions/Mission' {

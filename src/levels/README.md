@@ -6,7 +6,7 @@
 shutter gate closes, caption "Delivery complete. Outbreak: not contained.", result). `compositions.L1` is D-GROVE alone;
 the retired M1 map (diner, hardware store) stays reachable as `compositions['L1-M1']` for its geometry regression suites.
 
-`src/sim/missions/LevelOneOutbreak.ts` is the story controller (`def.l1`), scripted only up to the infected exit:
+`src/levels/L1/LevelOneOutbreak.ts` is the story controller (`def.l1`), scripted only up to the infected exit:
 
 - the lab technician is a civilian-component entity driven by the script: he walks out, takes the box, walks back in
   (`delivered`, toast "Delivered ✓"); the calm length (4 to 6 s) and the exit delay (8 to 10 s) come from the seeded `l1-story` stream;

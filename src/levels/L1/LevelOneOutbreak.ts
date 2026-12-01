@@ -1,14 +1,14 @@
 import { Rng } from '../../core/Rng';
-import { l1v2 } from '../../data/l1v2';
+import { l1v2 } from './data';
 import { campaignTuning } from '../../data/campaignTuning';
-import { type L1AccidentEventName } from '../outbreak/types';
-import { installL1Outbreak } from '../outbreak/install';
-import type { Mission } from './Mission';
-import type { L1State } from './types';
-import type { EntitySnapshot } from '../world/types';
+import { type L1AccidentEventName } from '../../sim/outbreak/types';
+import { installL1Outbreak } from '../../sim/outbreak/install';
+import type { Mission } from '../../sim/missions/Mission';
+import type { L1State } from './state';
+import type { EntitySnapshot } from '../../sim/world/types';
 import { L1Story } from './L1Story';
-import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } from '../outbreak/HouseEmergence';
-import { respawnAtCheckpoint } from './Respawn';
+import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } from '../../sim/outbreak/HouseEmergence';
+import { respawnAtCheckpoint } from '../../sim/missions/Respawn';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 

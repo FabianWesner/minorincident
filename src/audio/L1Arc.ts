@@ -1,5 +1,5 @@
 import { Rng } from '../core/Rng';
-import { l1v2 } from '../data/l1v2';
+import { l1v2 } from '../levels/L1/data';
 
 export interface ArcPlay {
   cue: string;

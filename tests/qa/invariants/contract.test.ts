@@ -19,7 +19,7 @@ import { ObjectiveMarker } from '../../../src/render/ObjectiveMarker';
 import { objectiveText } from '../../../src/sim/missions/objectiveText';
 import { l2TruckPath } from '../../../src/data/l2';
 import { vehicleDef } from '../../../src/data/vehicles';
-import { findDoorway } from '../../../src/sim/missions/doorRoute';
+import { findDoorway } from '../../../src/levels/L1/doorRoute';
 
 const layouts = new Map(
   readdirSync('public/assets/layouts')

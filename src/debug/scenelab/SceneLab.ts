@@ -62,7 +62,7 @@ import { inside } from '../../levels/districts/validate';
 import { CrowdFigureProbe } from '../../render/characters/CrowdFigureProbe';
 import type { TimeOfDay } from '../../data/timeOfDay';
 import { buildingDoors, doorwayOf, inDoorway, type Doorway } from '../../data/buildingDoors';
-import { doorRoute, routeAt, routeLength } from '../../sim/missions/doorRoute';
+import { doorRoute, routeAt, routeLength } from '../../levels/L1/doorRoute';
 import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
 import { megaAlpha } from '../../data/megaAlpha';
 import { alphaLooks } from '../../data/alphaLooks';
