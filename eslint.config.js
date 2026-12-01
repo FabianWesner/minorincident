@@ -81,8 +81,8 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
   },
   {
-    // Ratchet (may only go down; target 80): the infected package after the InfectedSystem split.
+    // The infected package holds the 80-line target (no function over 80 lines).
     files: ['src/sim/ai/infected/**/*.ts'],
-    rules: { 'max-lines-per-function': ['error', { max: 254, skipBlankLines: true, skipComments: true }] },
+    rules: { 'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }] },
   },
 );

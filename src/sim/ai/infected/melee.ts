@@ -14,7 +14,8 @@ import type { EntitySnapshot } from '../../world/types';
 import { place } from './bodies';
 import { l3IsOfficer, l3HitOfficer } from './bites';
 import { physicalPropVisible } from './physical';
-import { l1Ticks, lungeActiveTicks, movingReachBudget } from './constants';
+import { lungeActiveTicks, movingReachBudget } from './constants';
+import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
 export function victimOf(sys: InfectedSystem, e: EntitySnapshot): EntitySnapshot {
@@ -32,7 +33,7 @@ export function windup(sys: InfectedSystem, e: EntitySnapshot, target = victimOf
   b.attackId = sys.nextAttackId();
   // Starting an ordinary attack consumes its cycle even if a hit interrupts
   // the windup. Otherwise a short flinch grants another immediate attempt.
-  if (b.l1) b.cooldown = sys.world.tick + l1Ticks(campaignTuning.infected.attackCycleS);
+  if (b.l1) b.cooldown = sys.world.tick + ticks(campaignTuning.infected.attackCycleS);
   b.until = sys.world.tick + Math.ceil(def.windup * 60);
   e.combat!.attacking = true;
   // A runner's lunge is a short homing burst; charges, pounces and leaps keep
@@ -115,43 +116,13 @@ export function lungeStartRange(sys: InfectedSystem, e: EntitySnapshot, target: 
 export function lungeRangeM(): number {
   return campaignTuning.infected.lungeRangeM;
 }
+/** Resolves an attack at the end of its windup. False keeps the attack running (dives, lunges and charges in flight). */
 export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
   const b = e.infected!,
     player = victimOf(sys, e),
     def = infectedDef(e.archetype);
   if (b.targetId) {
-    const target = sys.world.entities.get(b.targetId);
-    b.targetId = 0;
-    if (
-      target &&
-      target.health.current > 0 &&
-      (target.barricade || target.kind === 'physics-prop'
-        ? sys.world.barricades!.withinReach(e, target)
-        : combatHeightReachable(e, target) && Math.hypot(e.transform.x - target.transform.x, e.transform.z - target.transform.z) <= 2)
-    ) {
-      const amount = sys.world.combat!.damage.apply({
-        sourceId: e.id,
-        targetId: target.id,
-        attackId: b.attackId,
-        actionId: e.archetype,
-        origin: e.transform,
-        direction: { x: 0, z: 0 },
-        base: barricadeDamage(sys, e.id, def.damage) * (e.archetype !== 'infected.alpha' ? (target.barricade?.slot.hordeShare ?? 1) : 1),
-        multiplier: 1,
-        type: 'melee',
-        knockback: 0,
-        stagger: 0,
-      });
-      sys.world.events.emit({
-        type: 'infected.attack',
-        tick: sys.world.tick,
-        sourceId: e.id,
-        targetId: target.id,
-        attackId: b.attackId,
-        special: 'barricade',
-        amount,
-      });
-    }
+    strikeAssignedTarget(sys, e, def.damage);
     return true;
   }
   if (b.special === 'scream') {
@@ -166,19 +137,7 @@ export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
     });
     return true;
   }
-  if (b.special === 'revive' && !b.reviveUsed) {
-    const downed = revivable(sys, e);
-    if (downed && sys.director.count + (sys.director.strict && !sys.director.downedExcluded ? 0 : 1) <= sys.director.cap) {
-      downed.health.current = downed.health.max;
-      downed.infected!.recoverAt = -1;
-      downed.infected!.revived = true;
-      downed.infected!.deadAt = -1;
-      downed.infected!.state = 'chase';
-      b.reviveUsed = true;
-      sys.world.events.emit({ type: 'infected.revived', tick: sys.world.tick, sourceId: e.id, targetId: downed.id });
-      return true;
-    }
-  }
+  if (b.special === 'revive' && !b.reviveUsed && reviveDowned(sys, e)) return true;
   if (b.special === 'dive') {
     if (sys.world.tick - b.until < 120) {
       if ((sys.world.tick - b.until) % 30 === 29) attackVictim(sys, e, 5);
@@ -194,48 +153,122 @@ export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
     b.special === 'cling' ||
     (b.special === 'pin' && e.archetype !== 'infected.lion')
   ) {
-    const distance = Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
-    if (b.special === 'lunge' && distance > 0.01) {
-      // The lunge homes on the courier (bounded turn, 7 rad/s) and ends once she is behind it.
-      const tx = (player.transform.x - e.transform.x) / distance,
-        tz = (player.transform.z - e.transform.z) / distance;
-      if (tx * b.dx + tz * b.dz < 0) return true;
-      const turn = Math.atan2(b.dx * tz - b.dz * tx, b.dx * tx + b.dz * tz),
-        a = Math.atan2(b.dz, b.dx) + Math.max(-7 / 60, Math.min(7 / 60, turn));
-      b.dx = Math.cos(a);
-      b.dz = Math.sin(a);
-    }
-    if (b.special === 'grab' && distance > 0.01) {
-      b.dx = (player.transform.x - e.transform.x) / distance;
-      b.dz = (player.transform.z - e.transform.z) / distance;
-    }
-    let step = Math.min(
-      Math.max(0, distance - strikeRange(sys, e, player)),
-      (b.special === 'grab' ? b.speed : b.special === 'charge' ? 8 : b.special === 'cling' ? 6 : b.special === 'pin' ? 7.5 : 7) / 60,
-    );
-    if (b.special === 'pounce' || b.special === 'pin') step = sys.world.solids.sweep(e, { x: b.dx, z: b.dz }, step);
-    if (b.special === 'cling') e.transform.y = 0.7 + Math.sin(Math.min(1, (sys.world.tick - b.until) / 60) * Math.PI) * 1.5;
-    // A charge its own packed crowd pushes back (two ticks) ends; the strike below still lands when the victim is in reach.
-    let blocked = false;
-    if (b.special === 'charge') {
-      const last = b.chargeStep,
-        tick = sys.world.tick;
-      const held =
-        !!last &&
-        last.tick === tick - 1 &&
-        last.step > 0.01 &&
-        (e.transform.x - last.x) * b.dx + (e.transform.z - last.z) * b.dz < last.step * 0.25;
-      const count = held ? last!.blocked + 1 : 0;
-      blocked = count >= 2;
-      b.chargeStep = { x: e.transform.x, z: e.transform.z, step, tick, blocked: count };
-    }
-    // Authored leap/charge timing is a combat impulse, like knockback.
-    if (!blocked) {
-      moveAgent(e, b.dx * step * 60, b.dz * step * 60, sys.infectedNav, sys.world.tick, e.combat!.radius, true);
-      place(sys, e);
-    }
-    if (distance > strikeRange(sys, e, player) + 0.15) return blocked || sys.world.tick >= b.activeUntil;
+    const ended = advanceStrike(sys, e, player);
+    if (ended !== undefined) return ended;
   }
+  return landStrike(sys, e, player, def.damage);
+}
+
+/** An attack aimed at a barricade or physics prop (`b.targetId`) hits it once when still in reach. */
+function strikeAssignedTarget(sys: InfectedSystem, e: EntitySnapshot, damage: number): void {
+  const b = e.infected!;
+  const target = sys.world.entities.get(b.targetId);
+  b.targetId = 0;
+  if (
+    target &&
+    target.health.current > 0 &&
+    (target.barricade || target.kind === 'physics-prop'
+      ? sys.world.barricades!.withinReach(e, target)
+      : combatHeightReachable(e, target) && Math.hypot(e.transform.x - target.transform.x, e.transform.z - target.transform.z) <= 2)
+  ) {
+    const amount = sys.world.combat!.damage.apply({
+      sourceId: e.id,
+      targetId: target.id,
+      attackId: b.attackId,
+      actionId: e.archetype,
+      origin: e.transform,
+      direction: { x: 0, z: 0 },
+      base: barricadeDamage(sys, e.id, damage) * (e.archetype !== 'infected.alpha' ? (target.barricade?.slot.hordeShare ?? 1) : 1),
+      multiplier: 1,
+      type: 'melee',
+      knockback: 0,
+      stagger: 0,
+    });
+    sys.world.events.emit({
+      type: 'infected.attack',
+      tick: sys.world.tick,
+      sourceId: e.id,
+      targetId: target.id,
+      attackId: b.attackId,
+      special: 'barricade',
+      amount,
+    });
+  }
+}
+
+/** A reviver raises one downed runner nearby when the director has room. True when it did. */
+function reviveDowned(sys: InfectedSystem, e: EntitySnapshot): boolean {
+  const downed = revivable(sys, e);
+  if (!downed || sys.director.count + (sys.director.strict && !sys.director.downedExcluded ? 0 : 1) > sys.director.cap) return false;
+  downed.health.current = downed.health.max;
+  downed.infected!.recoverAt = -1;
+  downed.infected!.revived = true;
+  downed.infected!.deadAt = -1;
+  downed.infected!.state = 'chase';
+  e.infected!.reviveUsed = true;
+  sys.world.events.emit({ type: 'infected.revived', tick: sys.world.tick, sourceId: e.id, targetId: downed.id });
+  return true;
+}
+
+/**
+ * Moving strikes (grab, lunge, charge, pounce, cling, pin) travel one step toward the victim. Returns the attack's
+ * result when it ends here, or undefined when the victim is in reach and the strike lands this tick.
+ */
+function advanceStrike(sys: InfectedSystem, e: EntitySnapshot, player: EntitySnapshot): boolean | undefined {
+  const b = e.infected!;
+  const distance = Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
+  if (b.special === 'lunge' && distance > 0.01 && lungeOvershot(e, player, distance)) return true;
+  if (b.special === 'grab' && distance > 0.01) {
+    b.dx = (player.transform.x - e.transform.x) / distance;
+    b.dz = (player.transform.z - e.transform.z) / distance;
+  }
+  let step = Math.min(
+    Math.max(0, distance - strikeRange(sys, e, player)),
+    (b.special === 'grab' ? b.speed : b.special === 'charge' ? 8 : b.special === 'cling' ? 6 : b.special === 'pin' ? 7.5 : 7) / 60,
+  );
+  if (b.special === 'pounce' || b.special === 'pin') step = sys.world.solids.sweep(e, { x: b.dx, z: b.dz }, step);
+  if (b.special === 'cling') e.transform.y = 0.7 + Math.sin(Math.min(1, (sys.world.tick - b.until) / 60) * Math.PI) * 1.5;
+  const blocked = b.special === 'charge' && chargeHeldBack(sys, e, step);
+  // Authored leap/charge timing is a combat impulse, like knockback.
+  if (!blocked) {
+    moveAgent(e, b.dx * step * 60, b.dz * step * 60, sys.infectedNav, sys.world.tick, e.combat!.radius, true);
+    place(sys, e);
+  }
+  if (distance > strikeRange(sys, e, player) + 0.15) return blocked || sys.world.tick >= b.activeUntil;
+  return undefined;
+}
+
+/** The lunge homes on the courier (bounded turn, 7 rad/s) and ends once she is behind it (returns true then). */
+function lungeOvershot(e: EntitySnapshot, player: EntitySnapshot, distance: number): boolean {
+  const b = e.infected!;
+  const tx = (player.transform.x - e.transform.x) / distance,
+    tz = (player.transform.z - e.transform.z) / distance;
+  if (tx * b.dx + tz * b.dz < 0) return true;
+  const turn = Math.atan2(b.dx * tz - b.dz * tx, b.dx * tx + b.dz * tz),
+    a = Math.atan2(b.dz, b.dx) + Math.max(-7 / 60, Math.min(7 / 60, turn));
+  b.dx = Math.cos(a);
+  b.dz = Math.sin(a);
+  return false;
+}
+
+/** A charge its own packed crowd pushes back (two ticks) ends; the strike still lands when the victim is in reach. */
+function chargeHeldBack(sys: InfectedSystem, e: EntitySnapshot, step: number): boolean {
+  const b = e.infected!,
+    last = b.chargeStep,
+    tick = sys.world.tick;
+  const held =
+    !!last &&
+    last.tick === tick - 1 &&
+    last.step > 0.01 &&
+    (e.transform.x - last.x) * b.dx + (e.transform.z - last.z) * b.dz < last.step * 0.25;
+  const count = held ? last!.blocked + 1 : 0;
+  b.chargeStep = { x: e.transform.x, z: e.transform.z, step, tick, blocked: count };
+  return count >= 2;
+}
+
+/** The strike lands on a visible victim in reach; auras poison, grabbing families hold on. Always ends the attack. */
+function landStrike(sys: InfectedSystem, e: EntitySnapshot, player: EntitySnapshot, damage: number): boolean {
+  const b = e.infected!;
   if (
     Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) >
       (b.special === 'aura' ? 3 : strikeRange(sys, e, player)) + 0.15 ||
@@ -243,7 +276,7 @@ export function resolve(sys: InfectedSystem, e: EntitySnapshot): boolean {
     !physicalPropVisible(sys, e.transform, player.transform)
   )
     return true;
-  attackVictim(sys, e, def.damage);
+  attackVictim(sys, e, damage);
   if (b.special === 'aura')
     sys.world.combat!.status.apply(player, { kind: 'toxic', duration: 2, dps: 3, maxStacks: 1, slow: 0.25 }, e.id, e.archetype, b.attackId);
   if (

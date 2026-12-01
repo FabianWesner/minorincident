@@ -11,7 +11,7 @@ import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
 import { perceive } from './humanBrain';
-import { l1Ticks } from './constants';
+import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
 export function startBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState, brain: L1Brain, target: HumanTarget): void {
@@ -21,7 +21,7 @@ export function startBite(sys: InfectedSystem, e: EntitySnapshot, b: InfectedSta
   b.state = 'bite';
   brain.biteTargetId = target.id;
   b.grabHits = 0;
-  b.grabUntil = tick + l1Ticks(campaignTuning.civilians.grabS);
+  b.grabUntil = tick + ticks(campaignTuning.civilians.grabS);
   e.combat!.attacking = true;
   e.transform.yaw = -Math.atan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
   sys.world.events.emit({

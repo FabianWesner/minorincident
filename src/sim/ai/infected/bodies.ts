@@ -3,6 +3,7 @@
  */
 import { infectedRecovery } from '../../../data/infected';
 import { Rng } from '../../../core/Rng';
+import { ticks } from '../../../core/maths';
 import type { EntitySnapshot } from '../../world/types';
 import { cancelSpecial, releasePin } from './specials';
 import type { InfectedSystem } from './InfectedSystem';
@@ -46,14 +47,14 @@ export function down(sys: InfectedSystem, e: EntitySnapshot, permanent: boolean)
   const [low, high] = infectedRecovery.downS;
   const u = new Rng(sys.world.seed, `infected-recover:${e.id}:${b.downs++}`).next();
   b.downedAt = sys.world.tick;
-  return (b.recoverAt = sys.world.tick + Math.round((low + (high - low) * u) * 60));
+  return (b.recoverAt = sys.world.tick + ticks(low + (high - low) * u));
 }
 /** Downed infected stay active and groan once on the ground; at `recoverAt` they get up at full health and hunt by sight again. */
 export function recover(sys: InfectedSystem, e: EntitySnapshot): void {
   const b = e.infected!,
     c = e.combat!,
     tick = sys.world.tick,
-    getUp = Math.round(infectedRecovery.getUpS * 60);
+    getUp = ticks(infectedRecovery.getUpS);
   // L4 low (downed excluded from the living cap): a get-up is an admission and waits for a free living slot.
   if (sys.director.downedExcluded && !sys.director.recoveryRoom()) {
     b.recoverAt = tick + 30;

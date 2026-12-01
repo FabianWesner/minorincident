@@ -1,4 +1,3 @@
-export const l1Ticks = (seconds: number) => Math.round(seconds * 60);
 export const provokeTicks = 12 * 60;
 /** Focus bias (metres) a courier hit gives her over survivors for the provocation window. */
 export const provokeFocusBiasM = 12,

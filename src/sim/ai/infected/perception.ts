@@ -206,16 +206,31 @@ export function noticeDuringApproach(sys: InfectedSystem, e: EntitySnapshot, cou
     )
       return;
   }
+  const target = approachNoticeTarget(sys, e, courier, courierDistance);
+  if (!target) return;
+  chaseNoticed(sys, e, target);
+  alerted(sys, e, target.id, sys.hearing.sees(e, target.transform) ? 'sight' : 'hearing');
+}
+
+/** A scripted walker notices the courier close by; otherwise the nearest noticed party member (the corgi stands for its courier). */
+function approachNoticeTarget(
+  sys: InfectedSystem,
+  e: EntitySnapshot,
+  courier: EntitySnapshot,
+  courierDistance: number,
+): EntitySnapshot | undefined {
+  const b = e.infected!,
+    brain = b.l1;
   const courierNotice =
     !!b.scripted &&
     !courier.hidden &&
     courier.health.current > 0 &&
     courierDistance <= SCRIPTED_WALKER_NOTICE_M &&
     (sys.world.scenario !== 'L4' || sys.world.combat!.query.visible(e.transform, courier.transform));
-  let target: EntitySnapshot | undefined = courierNotice ? courier : undefined,
-    nearest = courierNotice ? 0 : Infinity;
+  if (courierNotice) return courier;
+  let target: EntitySnapshot | undefined,
+    nearest = Infinity;
   for (const candidate of sys.approachParty) {
-    if (courierNotice) break;
     const distance = Math.hypot(candidate.transform.x - e.transform.x, candidate.transform.z - e.transform.z);
     // L8's gate-side sprinters retain their announced courier approach. A person at actual grab contact still interrupts it.
     const gateFocus =
@@ -231,7 +246,13 @@ export function noticeDuringApproach(sys: InfectedSystem, e: EntitySnapshot, cou
     target = isCorgi(candidate) ? (!courier.hidden && courier.health.current > 0 ? courier : undefined) : candidate;
     if (target) nearest = distance;
   }
-  if (!target) return;
+  return target;
+}
+
+/** Drops the authored approach and chases the noticed target (the vision brain also clears its search and focus). */
+function chaseNoticed(sys: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot): void {
+  const b = e.infected!,
+    brain = b.l1;
   b.heardTargetId = target.id;
   b.state = 'chase';
   e.combat!.attacking = false;
@@ -240,28 +261,26 @@ export function noticeDuringApproach(sys: InfectedSystem, e: EntitySnapshot, cou
   delete b.breachApproach;
   delete b.investigate;
   delete e.noiseTarget;
-  if (brain) {
-    brain.mode = 'chase';
-    brain.targetId = target.id;
-    brain.seenX = target.transform.x;
-    brain.seenZ = target.transform.z;
-    brain.seenTick = sys.world.tick;
-    brain.pauseUntil = 0;
-    brain.looking = false;
-    brain.distractionId = 0;
-    brain.ignoreId = 0;
-    brain.ignoreUntil = 0;
-    brain.hasGoal = false;
-    brain.search.completeApproach = false;
-    // An old pressure assignment must not steal this sighting; L7 presses and L8's gate-side press keep their courier focus.
-    const retainsCourierFocus = sys.world.scenario === 'L7' || (sys.world.scenario === 'L8' && brain.focusBiasM === 30);
-    if (!['L3', 'L4', 'L6', 'L7', 'L8'].includes(sys.world.scenario ?? '') || (!retainsCourierFocus && brain.focusId !== target.id)) {
-      delete brain.focusId;
-      delete brain.focusUntil;
-      delete brain.focusBiasM;
-    }
+  if (!brain) return;
+  brain.mode = 'chase';
+  brain.targetId = target.id;
+  brain.seenX = target.transform.x;
+  brain.seenZ = target.transform.z;
+  brain.seenTick = sys.world.tick;
+  brain.pauseUntil = 0;
+  brain.looking = false;
+  brain.distractionId = 0;
+  brain.ignoreId = 0;
+  brain.ignoreUntil = 0;
+  brain.hasGoal = false;
+  brain.search.completeApproach = false;
+  // An old pressure assignment must not steal this sighting; L7 presses and L8's gate-side press keep their courier focus.
+  const retainsCourierFocus = sys.world.scenario === 'L7' || (sys.world.scenario === 'L8' && brain.focusBiasM === 30);
+  if (!['L3', 'L4', 'L6', 'L7', 'L8'].includes(sys.world.scenario ?? '') || (!retainsCourierFocus && brain.focusId !== target.id)) {
+    delete brain.focusId;
+    delete brain.focusUntil;
+    delete brain.focusBiasM;
   }
-  alerted(sys, e, target.id, sys.hearing.sees(e, target.transform) ? 'sight' : 'hearing');
 }
 export function partyMember(e: EntitySnapshot): boolean {
   return (
@@ -281,17 +300,8 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
     !b.pursuit &&
     !b.specialAttack &&
     !e.emerging
-  ) {
-    b.l8ShotRefreshAt = sys.world.tick + 60;
-    delete b.pressureTarget;
-    if (b.l1) {
-      const gateApproach = b.l1.focusId === 1 && b.l1.focusBiasM === 30 && sys.world.tick < (b.l1.focusUntil ?? 0);
-      rush(sys, e.id, sys.world.entities.get(1)!.transform, sys.world.tick + provokeTicks, gateApproach);
-    } else {
-      b.heardTargetId = 1;
-      delete b.investigate;
-    }
-  }
+  )
+    answerCourierShot(sys, e, b);
   const provoker = provokerOf(sys, b);
   if (provoker && !b.l1 && !b.pursuit && !b.specialAttack && !e.emerging && !Status.stunned(e, sys.world.tick)) {
     b.heardTargetId = provoker.id;
@@ -302,57 +312,78 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
       b.grabUntil = 0;
     }
   }
-  if (e.archetype === 'infected.alpha' && !b.specialAttack && !b.pursuit && !(provoker && !b.l1)) {
-    const authoredSight = sys.world.scenario === 'L4' || sys.world.scenario === 'L5';
-    const seen = authoredSight ? sys.hearing.closest(e, b.heardTargetId ?? 0) : sys.hearing.closestHeard(e);
-    if (seen) {
-      const newHeard =
-        sys.world.scenario !== 'L5' &&
-        (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id &&
-        !sys.hearing.sees(e, seen.position);
-      delete b.investigate;
-      b.heardTargetId = seen.id;
-      if (b.state === 'attracted') b.state = 'idle';
-      if (b.state === 'idle' || b.state === 'wander' || (newHeard && b.state === 'chase')) {
-        const heard = !sys.hearing.sees(e, seen.position);
-        alert(sys, e);
-        if (newHeard) b.state = 'alerted';
-        if (heard) {
-          b.until = sys.world.tick + 36;
-          roarTelegraph(sys, e);
-        }
-        alerted(sys, e, seen.id, heard ? 'hearing' : 'sight');
-      }
-    } else if (authoredSight) {
-      b.heardTargetId = 0;
-      e.combat!.attacking = false;
-      if (b.investigate && sys.world.tick < b.until) {
-        if (!Status.stunned(e, sys.world.tick) && Math.hypot(e.transform.x - b.investigate.x, e.transform.z - b.investigate.z) > 1.5)
-          seek(sys, e, b.investigate);
-        place(sys, e);
-        return true;
-      }
-      delete b.investigate;
-      b.state = 'idle';
-    }
-  }
+  if (e.archetype === 'infected.alpha' && !b.specialAttack && !b.pursuit && !(provoker && !b.l1) && alphaAcquire(sys, e, b)) return true;
   const territory = provoker ? undefined : b.territory;
-  if (territory) {
-    const target =
-      b.specialAttack?.target ?? b.investigate ?? (b.heardTargetId ? sys.world.entities.get(b.heardTargetId)?.transform : undefined);
-    if (target && Math.hypot(target.x - territory.x, target.z - territory.z) > territory.radius) {
-      cancelSpecial(sys, e.id);
-      delete b.investigate;
-      b.heardTargetId = 0;
-      b.state = 'idle';
-      e.combat!.attacking = false;
-      if (!Status.stunned(e, sys.world.tick) && Math.hypot(e.transform.x - territory.x, e.transform.z - territory.z) > 1)
-        seek(sys, e, territory);
+  return !!territory && leashToTerritory(sys, e, b, territory);
+}
+
+/** L8: a courier shot nearby re-targets the body on her (at most once a second). */
+function answerCourierShot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): void {
+  b.l8ShotRefreshAt = sys.world.tick + 60;
+  delete b.pressureTarget;
+  if (b.l1) {
+    const gateApproach = b.l1.focusId === 1 && b.l1.focusBiasM === 30 && sys.world.tick < (b.l1.focusUntil ?? 0);
+    rush(sys, e.id, sys.world.entities.get(1)!.transform, sys.world.tick + provokeTicks, gateApproach);
+  } else {
+    b.heardTargetId = 1;
+    delete b.investigate;
+  }
+}
+
+/** The Alpha's sight/hearing acquisition (authored sight in L4/L5 also investigates or idles). True when it owns this tick. */
+function alphaAcquire(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
+  const authoredSight = sys.world.scenario === 'L4' || sys.world.scenario === 'L5';
+  const seen = authoredSight ? sys.hearing.closest(e, b.heardTargetId ?? 0) : sys.hearing.closestHeard(e);
+  if (seen) {
+    const newHeard =
+      sys.world.scenario !== 'L5' && (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id && !sys.hearing.sees(e, seen.position);
+    delete b.investigate;
+    b.heardTargetId = seen.id;
+    if (b.state === 'attracted') b.state = 'idle';
+    if (b.state === 'idle' || b.state === 'wander' || (newHeard && b.state === 'chase')) {
+      const heard = !sys.hearing.sees(e, seen.position);
+      alert(sys, e);
+      if (newHeard) b.state = 'alerted';
+      if (heard) {
+        b.until = sys.world.tick + 36;
+        roarTelegraph(sys, e);
+      }
+      alerted(sys, e, seen.id, heard ? 'hearing' : 'sight');
+    }
+  } else if (authoredSight) {
+    b.heardTargetId = 0;
+    e.combat!.attacking = false;
+    if (b.investigate && sys.world.tick < b.until) {
+      if (!Status.stunned(e, sys.world.tick) && Math.hypot(e.transform.x - b.investigate.x, e.transform.z - b.investigate.z) > 1.5)
+        seek(sys, e, b.investigate);
       place(sys, e);
       return true;
     }
+    delete b.investigate;
+    b.state = 'idle';
   }
   return false;
+}
+
+/** A target outside the territory cancels the pursuit and walks the body home. True when it owns this tick. */
+function leashToTerritory(
+  sys: InfectedSystem,
+  e: EntitySnapshot,
+  b: InfectedState,
+  territory: NonNullable<InfectedState['territory']>,
+): boolean {
+  const target =
+    b.specialAttack?.target ?? b.investigate ?? (b.heardTargetId ? sys.world.entities.get(b.heardTargetId)?.transform : undefined);
+  if (!(target && Math.hypot(target.x - territory.x, target.z - territory.z) > territory.radius)) return false;
+  cancelSpecial(sys, e.id);
+  delete b.investigate;
+  b.heardTargetId = 0;
+  b.state = 'idle';
+  e.combat!.attacking = false;
+  if (!Status.stunned(e, sys.world.tick) && Math.hypot(e.transform.x - territory.x, e.transform.z - territory.z) > 1)
+    seek(sys, e, territory);
+  place(sys, e);
+  return true;
 }
 /** Existing archetype vision: 110 degrees / 14 m, weather, light and smoke unchanged. */
 export function seesPlayer(sys: InfectedSystem, e: EntitySnapshot, player: EntitySnapshot): boolean {
