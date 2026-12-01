@@ -963,21 +963,82 @@ function box(
   mesh.receiveShadow = true;
   root.add(mesh);
 }
+type SignBuilding = { id: string; assetId: string; label: string; aabb: { min: number[]; max: number[] } };
+type SignPlacement = { id: string; position: [number, number, number]; yaw: number; scale: [number, number, number] };
+/** Shared state of one district's sign batch while it is assembled. */
+interface SignAtlas {
+  canvas: HTMLCanvasElement;
+  positions: number[];
+  uvs: number[];
+  indices: number[];
+}
+const SIGN_CELL_W = 512,
+  SIGN_CELL_H = 128,
+  SIGN_COLUMNS = 4;
+/**
+ * Entrance headers and fascia that face local +X and rotate with the lot: face distance, board height, board centre
+ * along local Z and half extents (local units, scaled by the placement). The hospital LOD2 board covers the
+ * unlettered top row of its entrance directory.
+ */
+const X_FACE_SIGNS: Record<string, { faceX: number; y: number; zOff: number; zHalf: number; half: number }> = {
+  'garage-detached': { faceX: 1.53, y: 3.25, zOff: 0, zHalf: 0.7, half: 0.09 },
+  hospital: { faceX: 10.54, y: 3.09, zOff: -8, zHalf: 2.35, half: 0.35 },
+  'mainstreet-brick': { faceX: 2.86, y: 5.6, zOff: -0.025, zHalf: 0.525, half: 0.25 },
+  'park-lodge': { faceX: 3.955, y: 2.64, zOff: 0, zHalf: 1.1, half: 0.075 },
+  'zoo-gate': { faceX: 4.75, y: 3.21, zOff: 0, zHalf: 0.9, half: 0.17 },
+  'police-station': { faceX: 4.19, y: 2.96, zOff: 3, zHalf: 1.2, half: 0.17 },
+  police: { faceX: (4.19 * 10) / 12, y: (2.96 * 5) / 6.85, zOff: 1.5, zHalf: 0.6, half: (0.17 * 5) / 6.85 },
+  'cure-security-post': { faceX: 4.69, y: 4.38, zOff: -0.25, zHalf: 1.1, half: 0.12 },
+  'cure-motor-shelter': { faceX: 4.45, y: 4.3, zOff: 0, zHalf: 1.1, half: 0.2 },
+  'cure-warehouse': { faceX: 12.61, y: 5.75, zOff: 0, zHalf: 1.1, half: 0.1 },
+};
 /** One static facade sign per distinct authored facility name, packed into one atlas and one mesh. */
 function buildFacadeSigns(
   parts: DistrictParts,
   root: Group,
   district: string,
   origin: [number, number],
-  buildings: { id: string; assetId: string; label: string; aabb: { min: number[]; max: number[] } }[],
-  placements: { id: string; position: [number, number, number]; yaw: number; scale: [number, number, number] }[],
+  buildings: SignBuilding[],
+  placements: SignPlacement[],
   materials: Materials,
 ): void {
   // A district art's freestanding signs (DistrictArt.freestandingSigns) stand on two posts in front of their building.
   const freestanding = (id: string) => artsOf(district).some(art => art.freestandingSigns?.some(prefix => id.startsWith(prefix)));
+  const rows = facadeSignRows(buildings);
+  if (!rows.length) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = SIGN_CELL_W * SIGN_COLUMNS;
+  canvas.height = SIGN_CELL_H * Math.ceil(rows.length / SIGN_COLUMNS);
+  const atlas: SignAtlas = { canvas, positions: [], uvs: [], indices: [] };
+  const ctx = canvas.getContext('2d')!;
+  rows.forEach((b, i) => {
+    const px = (i % SIGN_COLUMNS) * SIGN_CELL_W,
+      py = Math.floor(i / SIGN_COLUMNS) * SIGN_CELL_H;
+    parts.signs.push(drawSignCell(ctx, b, px, py));
+    const base = atlas.positions.length / 3,
+      u0 = (px + 1) / canvas.width,
+      u1 = (px + SIGN_CELL_W - 1) / canvas.width;
+    const v0 = 1 - (py + SIGN_CELL_H - 1) / canvas.height,
+      v1 = 1 - (py + 1) / canvas.height;
+    pushSignQuad(atlas.positions, b, placements, freestanding(b.id));
+    atlas.uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    atlas.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  });
+  const indicesBySign = rows.map((_, i) => atlas.indices.slice(i * 6, i * 6 + 6));
+  // The lodge entrance marker is freestanding; its two posts share the sign batch.
+  rows.forEach((b, i) => {
+    if (freestanding(b.id)) addSignPosts(atlas, indicesBySign[i], i, placements.find(row => row.id === b.id)!);
+  });
+  rows.forEach((b, i) => {
+    if (b.id.startsWith('bld.reptile-house:')) addReptileBrackets(atlas, indicesBySign[i], i, b);
+  });
+  addSignBatchMesh(parts, root, { district, origin, rows, placements, materials, atlas, indicesBySign });
+}
+/** The buildings that get an atlas sign: one per distinct label, minus generic names and assets with their own boards. */
+function facadeSignRows(buildings: SignBuilding[]): SignBuilding[] {
   const generic =
     /^(?:.*\bhouse|residential fringe|countryside|city edge|next city|farm outbuilding|outbuilding|building|kessler's cellar)$/i;
-  const chosen = new Map<string, (typeof buildings)[number]>();
+  const chosen = new Map<string, SignBuilding>();
   // These assets already carry named physical signs in their authored LODs. The fire station keeps its own
   // "SUNSET GROVE / FIRE DEPT" board; a second "Fire Station 3" atlas board over it flipped with the see-through cut.
   for (const building of buildings)
@@ -990,362 +1051,213 @@ function buildFacadeSigns(
       !chosen.has(building.label.trim().toLowerCase())
     )
       chosen.set(building.label.trim().toLowerCase(), building);
-  const rows = [...chosen.values()];
-  if (!rows.length) return;
-  const cellW = 512,
-    cellH = 128,
-    columns = 4,
-    canvas = document.createElement('canvas');
-  canvas.width = cellW * columns;
-  canvas.height = cellH * Math.ceil(rows.length / columns);
-  const ctx = canvas.getContext('2d')!;
-  const positions: number[] = [],
-    uvs: number[] = [],
-    indices: number[] = [];
-  rows.forEach((b, i) => {
-    const x = i % columns,
-      y = Math.floor(i / columns),
-      px = x * cellW,
-      py = y * cellH;
-    ctx.fillStyle = '#17242b';
-    ctx.fillRect(px + 2, py + 2, cellW - 4, cellH - 4);
-    ctx.strokeStyle = '#c4d2d2';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(px + 8, py + 8, cellW - 16, cellH - 16);
-    const title = b.label.trim().replace(/(^|\s)\S/g, c => c.toUpperCase());
-    ctx.fillStyle = '#f5f3e9';
-    ctx.font = b.id.startsWith('bld.cure-lab-main:') ? '600 96px Arial, sans-serif' : '600 60px Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(title, px + cellW / 2, py + cellH / 2, cellW - 50);
-    parts.signs.push(title);
-    const min = b.aabb.min,
-      max = b.aabb.max;
-    const width = Math.max(0.95, Math.min(2.35, (max[0] - min[0]) * 0.46));
-    const height = 0.58,
-      cx = (min[0] + max[0]) / 2,
+  return [...chosen.values()];
+}
+/** Paints one sign's atlas cell and returns its title. */
+function drawSignCell(ctx: CanvasRenderingContext2D, b: SignBuilding, px: number, py: number): string {
+  ctx.fillStyle = '#17242b';
+  ctx.fillRect(px + 2, py + 2, SIGN_CELL_W - 4, SIGN_CELL_H - 4);
+  ctx.strokeStyle = '#c4d2d2';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(px + 8, py + 8, SIGN_CELL_W - 16, SIGN_CELL_H - 16);
+  const title = b.label.trim().replace(/(^|\s)\S/g, c => c.toUpperCase());
+  ctx.fillStyle = '#f5f3e9';
+  ctx.font = b.id.startsWith('bld.cure-lab-main:') ? '600 96px Arial, sans-serif' : '600 60px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(title, px + SIGN_CELL_W / 2, py + SIGN_CELL_H / 2, SIGN_CELL_W - 50);
+  return title;
+}
+/** Pushes the four corners of one sign board, placed per asset (default: centred on the building's +Z face). */
+function pushSignQuad(positions: number[], b: SignBuilding, placements: SignPlacement[], freestanding: boolean): void {
+  const min = b.aabb.min,
+    max = b.aabb.max;
+  const cx = (min[0] + max[0]) / 2,
+    cz = (min[2] + max[2]) / 2;
+  const lot = () => placements.find(row => row.id === b.id)!;
+  const asset = /^bld\.([a-z-]+):/.exec(b.id)?.[1] ?? '',
+    xFace = Object.hasOwn(X_FACE_SIGNS, asset) ? X_FACE_SIGNS[asset] : undefined;
+  if (b.id.startsWith('bld.cure-lab-main:')) {
+    // The vestibule wall above the canopy backs the full board.
+    const faceX = cx + 13.705,
+      signY = 4.1,
+      halfWidth = 2.3,
+      halfHeight = 0.19;
+    positions.push(
+      ...[faceX, signY - halfHeight, cz + halfWidth, faceX, signY - halfHeight, cz - halfWidth],
+      ...[faceX, signY + halfHeight, cz - halfWidth, faceX, signY + halfHeight, cz + halfWidth],
+    );
+  } else if (b.id.startsWith('bld.supermarket:') || b.id.startsWith('bld.pharmacy:'))
+    pushZFaceQuad(positions, lot(), b.id.startsWith('bld.supermarket:') ? 4.563 : 3.22, 0, 1.1, 3.1, 0.2);
+  else if (freestanding) pushZFaceQuad(positions, lot(), 5.1, 3, 1.1, 1.65, 0.3);
+  // The gym's camera-facing entrance is on local +Z; a tree screens the +X side.
+  else if (b.id.startsWith('bld.gym:')) pushZFaceQuad(positions, lot(), 7.05, 0, 1.5, 3.2, 0.35);
+  else if (b.id.startsWith('bld.joes-diner:')) pushFoodCourtQuad(positions, lot());
+  else if (xFace) pushXFaceQuad(positions, lot(), xFace);
+  else if (b.id.startsWith('bld.reptile-house:')) {
+    // Replace the lettering on the authored entrance board, on the +X face.
+    const faceX = cx + 5.08,
+      y = min[1] + 3;
+    positions.push(faceX, y - 0.28, cz + 1.2, faceX, y - 0.28, cz - 1.2, faceX, y + 0.28, cz - 1.2, faceX, y + 0.28, cz + 1.2);
+  } else {
+    const width = Math.max(0.95, Math.min(2.35, (max[0] - min[0]) * 0.46)),
+      height = 0.58,
       z = max[2] + 0.045;
     const cy = Math.max(1.65, Math.min(3.1, min[1] + (max[1] - min[1]) * 0.55));
-    const base = positions.length / 3,
-      u0 = (px + 1) / canvas.width,
-      u1 = (px + cellW - 1) / canvas.width;
-    const v0 = 1 - (py + cellH - 1) / canvas.height,
-      v1 = 1 - (py + 1) / canvas.height;
-    if (b.id.startsWith('bld.cure-lab-main:')) {
-      // The vestibule wall above the canopy backs the full board.
-      const faceX = cx + 13.705,
-        cz = (min[2] + max[2]) / 2,
-        signY = 4.1,
-        halfWidth = 2.3,
-        halfHeight = 0.19;
-      positions.push(
-        faceX,
-        signY - halfHeight,
-        cz + halfWidth,
-        faceX,
-        signY - halfHeight,
-        cz - halfWidth,
-        faceX,
-        signY + halfHeight,
-        cz - halfWidth,
-        faceX,
-        signY + halfHeight,
-        cz + halfWidth,
-      );
-    } else if (b.id.startsWith('bld.supermarket:') || b.id.startsWith('bld.pharmacy:')) {
-      const p = placements.find(row => row.id === b.id)!;
-      const market = b.id.startsWith('bld.supermarket:');
-      const c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw),
-        faceZ = (market ? 4.563 : 3.22) * p.scale[2];
-      const vertex = (side: number, vertical: number) => {
-        const x = side * 1.1 * p.scale[0];
-        positions.push(
-          p.position[0] + c * x + s * faceZ,
-          p.position[1] + (3.1 + vertical * 0.2) * p.scale[1],
-          p.position[2] - s * x + c * faceZ,
-        );
-      };
-      vertex(-1, -1);
-      vertex(1, -1);
-      vertex(1, 1);
-      vertex(-1, 1);
-    } else if (freestanding(b.id)) {
-      const p = placements.find(row => row.id === b.id)!;
-      const c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw),
-        faceZ = 5.1 * p.scale[2];
-      const vertex = (side: number, vertical: number) => {
-        const x = (3 + side * 1.1) * p.scale[0];
-        positions.push(
-          p.position[0] + c * x + s * faceZ,
-          p.position[1] + (1.65 + vertical * 0.3) * p.scale[1],
-          p.position[2] - s * x + c * faceZ,
-        );
-      };
-      vertex(-1, -1);
-      vertex(1, -1);
-      vertex(1, 1);
-      vertex(-1, 1);
-    } else if (b.id.startsWith('bld.gym:')) {
-      // The camera-facing entrance is on local +Z; a tree screens the +X side.
-      const p = placements.find(row => row.id === b.id)!;
-      const c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw),
-        faceZ = 7.05 * p.scale[2];
-      const vertex = (side: number, vertical: number) => {
-        const x = side * 1.5 * p.scale[0];
-        positions.push(
-          p.position[0] + c * x + s * faceZ,
-          p.position[1] + (3.2 + vertical * 0.35) * p.scale[1],
-          p.position[2] - s * x + c * faceZ,
-        );
-      };
-      vertex(-1, -1);
-      vertex(1, -1);
-      vertex(1, 1);
-      vertex(-1, 1);
-    } else if (b.id.startsWith('bld.joes-diner:')) {
-      // The Food Court reuses the diner lot; its low entrance monument is not tree-screened.
-      const p = placements.find(row => row.id === b.id)!;
-      const c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw),
-        faceX = 1.405 * p.scale[0];
-      const vertex = (side: number, vertical: number) => {
-        const z = (4.2175 + side * 1.35) * p.scale[2];
-        positions.push(
-          p.position[0] + c * faceX + s * z,
-          p.position[1] + (2.24 + vertical * 0.9) * p.scale[1],
-          p.position[2] - s * faceX + c * z,
-        );
-      };
-      vertex(1, -1);
-      vertex(-1, -1);
-      vertex(-1, 1);
-      vertex(1, 1);
-    } else if (
-      /^bld\.(garage-detached|hospital|mainstreet-brick|park-lodge|zoo-gate|police|police-station|cure-security-post|cure-motor-shelter|cure-warehouse):/.test(
-        b.id,
-      )
-    ) {
-      // These entrance headers and fascia face local +X; rotate with the lot.
-      // The hospital LOD2 board covers the unlettered top row of its entrance directory.
-      const p = placements.find(row => row.id === b.id)!;
-      const garage = b.id.startsWith('bld.garage-detached:'),
-        lodge = b.id.startsWith('bld.park-lodge:'),
-        zoo = b.id.startsWith('bld.zoo-gate:'),
-        police = b.id.startsWith('bld.police-station:');
-      const legacyPolice = b.id.startsWith('bld.police:'),
-        hospital = b.id.startsWith('bld.hospital:'),
-        mall = b.id.startsWith('bld.mainstreet-brick:');
-      const security = b.id.startsWith('bld.cure-security-post:'),
-        motor = b.id.startsWith('bld.cure-motor-shelter:'),
-        warehouse = b.id.startsWith('bld.cure-warehouse:');
-      const c = Math.cos(p.yaw),
-        s = Math.sin(p.yaw),
-        faceX =
-          (garage
-            ? 1.53
-            : hospital
-              ? 10.54
-              : mall
-                ? 2.86
-                : lodge
-                  ? 3.955
-                  : zoo
-                    ? 4.75
-                    : police
-                      ? 4.19
-                      : legacyPolice
-                        ? (4.19 * 10) / 12
-                        : security
-                          ? 4.69
-                          : motor
-                            ? 4.45
-                            : warehouse
-                              ? 12.61
-                              : 2.785) * p.scale[0],
-        y =
-          p.position[1] +
-          (garage
-            ? 3.25
-            : hospital
-              ? 3.09
-              : mall
-                ? 5.6
-                : lodge
-                  ? 2.64
-                  : zoo
-                    ? 3.21
-                    : police
-                      ? 2.96
-                      : legacyPolice
-                        ? (2.96 * 5) / 6.85
-                        : security
-                          ? 4.38
-                          : motor
-                            ? 4.3
-                            : warehouse
-                              ? 5.75
-                              : 2.84) *
-            p.scale[1];
-      const vertex = (side: number, vertical: number) => {
-        const localZ =
-          (garage
-            ? side * 0.7
-            : zoo
-              ? side * 0.9
-              : police
-                ? 3 + side * 1.2
-                : legacyPolice
-                  ? 1.5 + side * 0.6
-                  : hospital
-                    ? -8 + side * 2.35
-                    : mall
-                      ? -0.025 + side * 0.525
-                      : security
-                        ? -0.25 + side * 1.1
-                        : lodge || motor || warehouse
-                          ? side * 1.1
-                          : -0.65 + side * 0.55) * p.scale[2];
-        positions.push(
-          p.position[0] + c * faceX + s * localZ,
-          y +
-            vertical *
-              (garage
-                ? 0.09
-                : lodge
-                  ? 0.075
-                  : zoo || police
-                    ? 0.17
-                    : legacyPolice
-                      ? (0.17 * 5) / 6.85
-                      : hospital
-                        ? 0.35
-                        : mall
-                          ? 0.25
-                          : motor
-                            ? 0.2
-                            : warehouse
-                              ? 0.1
-                              : 0.12) *
-              p.scale[1],
-          p.position[2] - s * faceX + c * localZ,
-        );
-      };
-      vertex(1, -1);
-      vertex(-1, -1);
-      vertex(-1, 1);
-      vertex(1, 1);
-    } else if (b.id.startsWith('bld.reptile-house:')) {
-      // Replace the lettering on the authored entrance board, on the +X face.
-      const faceX = cx + 5.08,
-        cz = (min[2] + max[2]) / 2,
-        y = min[1] + 3;
-      positions.push(faceX, y - 0.28, cz + 1.2, faceX, y - 0.28, cz - 1.2, faceX, y + 0.28, cz - 1.2, faceX, y + 0.28, cz + 1.2);
-    } else
-      positions.push(
-        cx - width / 2,
-        cy - height / 2,
-        z,
-        cx + width / 2,
-        cy - height / 2,
-        z,
-        cx + width / 2,
-        cy + height / 2,
-        z,
-        cx - width / 2,
-        cy + height / 2,
-        z,
-      );
-    uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  });
-  const indicesBySign = rows.map((_, i) => indices.slice(i * 6, i * 6 + 6));
-  // The lodge entrance marker is freestanding; its two posts share the sign batch.
-  rows.forEach((b, i) => {
-    if (!freestanding(b.id)) return;
-    const p = placements.find(row => row.id === b.id)!,
-      c = Math.cos(p.yaw),
-      s = Math.sin(p.yaw);
-    const uvX = ((i % columns) * cellW + 24) / canvas.width,
-      uvY = 1 - (Math.floor(i / columns) * cellH + 24) / canvas.height;
-    const vertex = (x: number, y: number, z: number) => [
-      p.position[0] + c * x * p.scale[0] + s * z * p.scale[2],
-      p.position[1] + y * p.scale[1],
-      p.position[2] - s * x * p.scale[0] + c * z * p.scale[2],
-    ];
-    const face = (vertices: number[][]) => {
-      const n = positions.length / 3;
-      for (const v of vertices) {
-        positions.push(...v);
-        uvs.push(uvX, uvY);
-      }
-      indicesBySign[i].push(n, n + 1, n + 2, n, n + 2, n + 3);
-    };
-    for (const x of [2.05, 3.95]) {
-      const x0 = x - 0.06,
-        x1 = x + 0.06,
-        z0 = 5.04,
-        z1 = 5.16;
-      face([vertex(x0, 0, z1), vertex(x1, 0, z1), vertex(x1, 1.4, z1), vertex(x0, 1.4, z1)]);
-      face([vertex(x1, 0, z0), vertex(x0, 0, z0), vertex(x0, 1.4, z0), vertex(x1, 1.4, z0)]);
-      face([vertex(x0, 0, z0), vertex(x0, 0, z1), vertex(x0, 1.4, z1), vertex(x0, 1.4, z0)]);
-      face([vertex(x1, 0, z1), vertex(x1, 0, z0), vertex(x1, 1.4, z0), vertex(x1, 1.4, z1)]);
-    }
-  });
-  // The zoo board stands clear of raised original lettering; two short brackets
-  // connect it to the old entrance panel without adding a draw call.
-  rows.forEach((b, i) => {
-    if (!b.id.startsWith('bld.reptile-house:')) return;
-    const cx = (b.aabb.min[0] + b.aabb.max[0]) / 2,
-      cz = (b.aabb.min[2] + b.aabb.max[2]) / 2;
-    const x0 = cx + 4.755,
-      x1 = cx + 5.08,
-      y0 = b.aabb.min[1] + 2.96,
-      y1 = b.aabb.min[1] + 3.04;
-    const uvX = ((i % columns) * cellW + 24) / canvas.width,
-      uvY = 1 - (Math.floor(i / columns) * cellH + 24) / canvas.height;
-    const face = (vertices: number[][]) => {
-      const n = positions.length / 3;
-      for (const v of vertices) {
-        positions.push(...v);
-        uvs.push(uvX, uvY);
-      }
-      indicesBySign[i].push(n, n + 1, n + 2, n, n + 2, n + 3);
-    };
-    for (const z of [cz - 1.1, cz + 1.1]) {
-      const z0 = z - 0.04,
-        z1 = z + 0.04;
-      face([
-        [x0, y0, z0],
-        [x1, y0, z0],
-        [x1, y0, z1],
-        [x0, y0, z1],
-      ]);
-      face([
-        [x0, y1, z1],
-        [x1, y1, z1],
-        [x1, y1, z0],
-        [x0, y1, z0],
-      ]);
-      face([
-        [x0, y0, z0],
-        [x0, y1, z0],
-        [x1, y1, z0],
-        [x1, y0, z0],
-      ]);
-      face([
-        [x0, y0, z1],
-        [x1, y0, z1],
-        [x1, y1, z1],
-        [x0, y1, z1],
-      ]);
-    }
-  });
+    positions.push(
+      ...[cx - width / 2, cy - height / 2, z, cx + width / 2, cy - height / 2, z],
+      ...[cx + width / 2, cy + height / 2, z, cx - width / 2, cy + height / 2, z],
+    );
+  }
+}
+/** A board on the lot's local +Z face at `faceZLocal`, spanning (xOff ± xHalf) wide and (yBase ± yHalf) high. */
+function pushZFaceQuad(
+  positions: number[],
+  p: SignPlacement,
+  faceZLocal: number,
+  xOff: number,
+  xHalf: number,
+  yBase: number,
+  yHalf: number,
+): void {
+  const c = Math.cos(p.yaw),
+    s = Math.sin(p.yaw),
+    faceZ = faceZLocal * p.scale[2];
+  const vertex = (side: number, vertical: number) => {
+    const x = (xOff + side * xHalf) * p.scale[0];
+    positions.push(
+      p.position[0] + c * x + s * faceZ,
+      p.position[1] + (yBase + vertical * yHalf) * p.scale[1],
+      p.position[2] - s * x + c * faceZ,
+    );
+  };
+  vertex(-1, -1);
+  vertex(1, -1);
+  vertex(1, 1);
+  vertex(-1, 1);
+}
+/** The Food Court reuses the diner lot; its low entrance monument on local +X is not tree-screened. */
+function pushFoodCourtQuad(positions: number[], p: SignPlacement): void {
+  const c = Math.cos(p.yaw),
+    s = Math.sin(p.yaw),
+    faceX = 1.405 * p.scale[0];
+  const vertex = (side: number, vertical: number) => {
+    const z = (4.2175 + side * 1.35) * p.scale[2];
+    positions.push(
+      p.position[0] + c * faceX + s * z,
+      p.position[1] + (2.24 + vertical * 0.9) * p.scale[1],
+      p.position[2] - s * faceX + c * z,
+    );
+  };
+  vertex(1, -1);
+  vertex(-1, -1);
+  vertex(-1, 1);
+  vertex(1, 1);
+}
+/** A board on the lot's local +X face (see X_FACE_SIGNS). */
+function pushXFaceQuad(positions: number[], p: SignPlacement, sign: (typeof X_FACE_SIGNS)[string]): void {
+  const c = Math.cos(p.yaw),
+    s = Math.sin(p.yaw),
+    faceX = sign.faceX * p.scale[0],
+    y = p.position[1] + sign.y * p.scale[1];
+  const vertex = (side: number, vertical: number) => {
+    const localZ = (sign.zOff + side * sign.zHalf) * p.scale[2];
+    positions.push(p.position[0] + c * faceX + s * localZ, y + vertical * sign.half * p.scale[1], p.position[2] - s * faceX + c * localZ);
+  };
+  vertex(1, -1);
+  vertex(-1, -1);
+  vertex(-1, 1);
+  vertex(1, 1);
+}
+/** Appends one quad to sign `i`'s index range, textured with a flat colour from the cell's border. */
+function signFace(atlas: SignAtlas, signIndices: number[], i: number, vertices: number[][]): void {
+  const uvX = ((i % SIGN_COLUMNS) * SIGN_CELL_W + 24) / atlas.canvas.width,
+    uvY = 1 - (Math.floor(i / SIGN_COLUMNS) * SIGN_CELL_H + 24) / atlas.canvas.height;
+  const n = atlas.positions.length / 3;
+  for (const v of vertices) {
+    atlas.positions.push(...v);
+    atlas.uvs.push(uvX, uvY);
+  }
+  signIndices.push(n, n + 1, n + 2, n, n + 2, n + 3);
+}
+/** The two posts under a freestanding sign. */
+function addSignPosts(atlas: SignAtlas, signIndices: number[], i: number, p: SignPlacement): void {
+  const c = Math.cos(p.yaw),
+    s = Math.sin(p.yaw);
+  const vertex = (x: number, y: number, z: number) => [
+    p.position[0] + c * x * p.scale[0] + s * z * p.scale[2],
+    p.position[1] + y * p.scale[1],
+    p.position[2] - s * x * p.scale[0] + c * z * p.scale[2],
+  ];
+  const face = (vertices: number[][]) => signFace(atlas, signIndices, i, vertices);
+  for (const x of [2.05, 3.95]) {
+    const x0 = x - 0.06,
+      x1 = x + 0.06,
+      z0 = 5.04,
+      z1 = 5.16;
+    face([vertex(x0, 0, z1), vertex(x1, 0, z1), vertex(x1, 1.4, z1), vertex(x0, 1.4, z1)]);
+    face([vertex(x1, 0, z0), vertex(x0, 0, z0), vertex(x0, 1.4, z0), vertex(x1, 1.4, z0)]);
+    face([vertex(x0, 0, z0), vertex(x0, 0, z1), vertex(x0, 1.4, z1), vertex(x0, 1.4, z0)]);
+    face([vertex(x1, 0, z1), vertex(x1, 0, z0), vertex(x1, 1.4, z0), vertex(x1, 1.4, z1)]);
+  }
+}
+/** The zoo board stands clear of raised original lettering; two short brackets
+ * connect it to the old entrance panel without adding a draw call. */
+function addReptileBrackets(atlas: SignAtlas, signIndices: number[], i: number, b: SignBuilding): void {
+  const cx = (b.aabb.min[0] + b.aabb.max[0]) / 2,
+    cz = (b.aabb.min[2] + b.aabb.max[2]) / 2;
+  const x0 = cx + 4.755,
+    x1 = cx + 5.08,
+    y0 = b.aabb.min[1] + 2.96,
+    y1 = b.aabb.min[1] + 3.04;
+  const face = (vertices: number[][]) => signFace(atlas, signIndices, i, vertices);
+  for (const z of [cz - 1.1, cz + 1.1]) {
+    const z0 = z - 0.04,
+      z1 = z + 0.04;
+    face([
+      [x0, y0, z0],
+      [x1, y0, z0],
+      [x1, y0, z1],
+      [x0, y0, z1],
+    ]);
+    face([
+      [x0, y1, z1],
+      [x1, y1, z1],
+      [x1, y1, z0],
+      [x0, y1, z0],
+    ]);
+    face([
+      [x0, y0, z0],
+      [x0, y1, z0],
+      [x1, y1, z0],
+      [x1, y0, z0],
+    ]);
+    face([
+      [x0, y0, z1],
+      [x1, y0, z1],
+      [x1, y1, z1],
+      [x0, y1, z1],
+    ]);
+  }
+}
+/** Uploads the atlas and the sign geometry as one mesh and registers the batch for per-sign visibility. */
+function addSignBatchMesh(
+  parts: DistrictParts,
+  root: Group,
+  batch: {
+    district: string;
+    origin: [number, number];
+    rows: SignBuilding[];
+    placements: SignPlacement[];
+    materials: Materials;
+    atlas: SignAtlas;
+    indicesBySign: number[][];
+  },
+): void {
+  const { district, origin, rows, placements, materials, atlas, indicesBySign } = batch;
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('position', new Float32BufferAttribute(atlas.positions, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(atlas.uvs, 2));
   geometry.setIndex(new Uint16BufferAttribute(indicesBySign.flat(), 1).setUsage(DynamicDrawUsage));
   geometry.computeVertexNormals();
   parts.signBatches.push({
@@ -1358,7 +1270,7 @@ function buildFacadeSigns(
     visible: 'uninitialized',
   });
   parts.ownedGeometry.push(geometry);
-  const texture = new CanvasTexture(canvas);
+  const texture = new CanvasTexture(atlas.canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.generateMipmaps = true;
   parts.textures.push(texture);

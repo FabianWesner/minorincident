@@ -170,6 +170,29 @@ function ashGeometry(): BufferGeometry {
   return geometry;
 }
 
+/** Every crowd-skinned definition this view may draw: dog coats, healthy zoo animals, cast NPC models, the infected
+ * roster, Patient Zero and the catalog's crowd variants. */
+function crowdDefinitions(models: Set<string>, animals: string[]) {
+  const nativeAssets = new Set(infectedDefinitions.map(d => d.asset));
+  const variants = manifest.filter(a => isCrowdVariant(a, nativeAssets));
+  const healthyDefinitions = animals.map(species => ({
+    ...infectedDefinitions.find(d => d.id === `infected.${species}`)!,
+    id: `healthy.${species}`,
+    asset: `amb.${species}`,
+  }));
+  // Healthy amb.* assets are catalog props, so register their real rigs explicitly as animated crowds.
+  const dogDefinitions = dogCoats
+    .slice(1)
+    .map(coat => ({ ...infectedDefinitions.find(d => d.id === 'infected.dog')!, id: `inf.dog.${coat}`, decay: coat }));
+  return [
+    ...dogDefinitions,
+    ...healthyDefinitions,
+    ...[...models].map(model => ({ ...infectedDefinitions[0], id: model, asset: model })),
+    ...infectedDefinitions,
+    { ...infectedDefinitions[0], id: 'infected.patient-zero', asset: 'npc.patient-zero-courier' },
+    ...variants.map(a => ({ ...infectedDefinitions[0], id: a.id, asset: a.id })),
+  ].filter(def => manifest.find(asset => asset.id === def.asset)?.crowdSkin);
+}
 export class CrowdView extends Group {
   private readonly registry: AssetRegistry;
   private readonly definitions = new Map<string, CrowdDef>();
@@ -306,8 +329,6 @@ export class CrowdView extends Group {
   async init(view?: View): Promise<void> {
     const started = performance.now(),
       crowd = this.crowd;
-    const nativeAssets = new Set(infectedDefinitions.map(d => d.asset));
-    const variants = manifest.filter(a => isCrowdVariant(a, nativeAssets));
     const models = new Set(
       [...this.world.entities.iterate()].flatMap(e =>
         e.civilian?.schedule && !e.civilian.pet && e.civilian.model ? [e.civilian.model] : [],
@@ -315,27 +336,46 @@ export class CrowdView extends Group {
     );
     for (const model of crowd.castLooks) if (model.startsWith('npc.')) models.add(model);
     const animals = [...new Set([...this.world.entities.iterate()].flatMap(e => (e.civilian?.zooAnimal ? [e.civilian.zooAnimal] : [])))];
-    const healthyDefinitions = animals.map(species => ({
-      ...infectedDefinitions.find(d => d.id === `infected.${species}`)!,
-      id: `healthy.${species}`,
-      asset: `amb.${species}`,
-    }));
-    // Healthy amb.* assets are catalog props, so register their real rigs explicitly as animated crowds.
-    const dogDefinitions = dogCoats
-      .slice(1)
-      .map(coat => ({ ...infectedDefinitions.find(d => d.id === 'infected.dog')!, id: `inf.dog.${coat}`, decay: coat }));
-    const allDefinitions = [
-      ...dogDefinitions,
-      ...healthyDefinitions,
-      ...[...models].map(model => ({ ...infectedDefinitions[0], id: model, asset: model })),
-      ...infectedDefinitions,
-      { ...infectedDefinitions[0], id: 'infected.patient-zero', asset: 'npc.patient-zero-courier' },
-      ...variants.map(a => ({ ...infectedDefinitions[0], id: a.id, asset: a.id })),
-    ].filter(def => manifest.find(asset => asset.id === def.asset)?.crowdSkin);
+    const allDefinitions = crowdDefinitions(models, animals);
     // Every infected is a pedestrian that keeps its look and is drawn by the civilian crowd (lane D); this view
     // only needs the plain runner fallback plus scripted infected actors. Without the outbreak layer keep the old set.
     const perfHorde = !!this.world.scenario?.startsWith('perf-horde-'),
       regularCrowd = crowd.regularInfectedCast || perfHorde;
+    const l1Roles = this.castRoles(models, animals, allDefinitions, regularCrowd);
+    const definitions =
+      crowd.castOnly || regularCrowd ? allDefinitions.filter(def => l1Roles.has(def.id) || l1Roles.has(def.asset)) : allDefinitions;
+    this.registerDefinitions(definitions);
+    if (crowd.dogVests) {
+      this.modelAliases.set('inf.dog-k9', this.modelAliases.get('infected.dog')!);
+      this.k9Vest = new K9Vest();
+      this.add(this.k9Vest);
+      await this.k9Vest.init(this.registry, this.shading);
+    }
+    await this.planBatches(definitions);
+    if (crowd.loadingBatches.length) {
+      // An opening shot cannot wait for first-visibility streaming.
+      await Promise.all(crowd.loadingBatches.map(([id, lod]) => this.requestBatch(this.definitions.get(this.modelAliases.get(id)!)!, lod)));
+    }
+    const dog = this.batches.get('inf.dog:lod1'),
+      cream = this.batches.get('inf.dog.cream:lod1');
+    if (dog && cream && !dog.mesh.geometry.hasAttribute('uv'))
+      this.sharedDogCoats = shareDogCoatPalette(dog.mesh.geometry, cream.mesh.geometry, dog.poses.clip, cream.poses.clip);
+    loadMeasure('view:infected-crowd', started);
+    if (this.staged) await this.loadOpeningBatches(view);
+    this.update(view);
+    if (this.staged) {
+      await this.ready();
+      this.update(view);
+    }
+  }
+  /** Ids and assets this level's crowd view must register (the cast filter for castOnly / regular-crowd levels). */
+  private castRoles(
+    models: Set<string>,
+    animals: string[],
+    allDefinitions: ReturnType<typeof crowdDefinitions>,
+    regularCrowd: boolean,
+  ): Set<string> {
+    const crowd = this.crowd;
     const l1Roles = new Set<string>(
       regularCrowd ||
       crowd.infectedOnlyCast ||
@@ -364,11 +404,11 @@ export class CrowdView extends Group {
       if (model) l1Roles.add(model);
     }
     // Register future Alpha looks before their encounters become resident.
-    const alphaLevel = crowd.futureAlphas;
-    if (alphaLevel) for (const def of allDefinitions) if (alphaLooks['inf.alpha'].includes(def.asset)) l1Roles.add(def.id);
-    const grove = crowd.heroTiers;
-    const definitions =
-      crowd.castOnly || regularCrowd ? allDefinitions.filter(def => l1Roles.has(def.id) || l1Roles.has(def.asset)) : allDefinitions;
+    if (crowd.futureAlphas) for (const def of allDefinitions) if (alphaLooks['inf.alpha'].includes(def.asset)) l1Roles.add(def.id);
+    return l1Roles;
+  }
+  /** Registers each definition under its crowd model key and, on high, an empty hero slot. */
+  private registerDefinitions(definitions: ReturnType<typeof crowdDefinitions>): void {
     for (const def of definitions) {
       // Registrations must not remove the asset spelling used by model overrides.
       const independent = def.id.startsWith('healthy.') || dogCoat(def.id);
@@ -383,12 +423,12 @@ export class CrowdView extends Group {
         this.add(mesh);
       }
     }
-    if (crowd.dogVests) {
-      this.modelAliases.set('inf.dog-k9', this.modelAliases.get('infected.dog')!);
-      this.k9Vest = new K9Vest();
-      this.add(this.k9Vest);
-      await this.k9Vest.init(this.registry, this.shading);
-    }
+  }
+  /** Records each model's LOD prewarm plan; unstaged loads request all of it now. */
+  private async planBatches(definitions: ReturnType<typeof crowdDefinitions>): Promise<void> {
+    const crowd = this.crowd,
+      grove = crowd.heroTiers,
+      alphaLevel = crowd.futureAlphas;
     // Both tiers need a clean near silhouette; Alpha bodies and corpses retain the authored model.
     const lods: ('lod0' | 'lod1' | 'lod2')[] = !this.low && grove ? ['lod0', 'lod1', 'lod2'] : ['lod1', 'lod2'];
     // Preserve the full prewarm plan for each model. Campaign startup requests
@@ -418,44 +458,32 @@ export class CrowdView extends Group {
         return this.staged ? [] : planned.map(lod => this.requestBatch(def, lod));
       }),
     );
-    if (crowd.loadingBatches.length) {
-      // An opening shot cannot wait for first-visibility streaming.
-      await Promise.all(crowd.loadingBatches.map(([id, lod]) => this.requestBatch(this.definitions.get(this.modelAliases.get(id)!)!, lod)));
+  }
+  /** Staged loads: the batches the opening view needs before Begin. */
+  private async loadOpeningBatches(view?: View): Promise<void> {
+    const crowd = this.crowd;
+    // A nearby actor can die before its living LOD changes. Keep its settled
+    // body tier in the loading barrier, including the director's runner
+    // fallback when the opening camera contains no infected yet.
+    const needed = this.neededModels(view);
+    // The crash encounter appears immediately after Begin, before its entities
+    // exist during loading. Prepare its regular looks and crawler as well as
+    // the runner fallback so their living draws join the loading warm-up.
+    for (const id of crowd.openingModels) {
+      const key = this.modelAliases.get(id);
+      if (key) needed.add(key);
     }
-    const dog = this.batches.get('inf.dog:lod1'),
-      cream = this.batches.get('inf.dog.cream:lod1');
-    if (dog && cream && !dog.mesh.geometry.hasAttribute('uv'))
-      this.sharedDogCoats = shareDogCoatPalette(dog.mesh.geometry, cream.mesh.geometry, dog.poses.clip, cream.poses.clip);
-    loadMeasure('view:infected-crowd', started);
-    if (this.staged) {
-      // A nearby actor can die before its living LOD changes. Keep its settled
-      // body tier in the loading barrier, including the director's runner
-      // fallback when the opening camera contains no infected yet.
-      const needed = this.neededModels(view);
-      // The crash encounter appears immediately after Begin, before its entities
-      // exist during loading. Prepare its regular looks and crawler as well as
-      // the runner fallback so their living draws join the loading warm-up.
-      for (const id of crowd.openingModels) {
-        const key = this.modelAliases.get(id);
-        if (key) needed.add(key);
-      }
-      await Promise.all(
-        [...needed].map(key => {
-          const def = this.definitions.get(key)!;
-          // A level starts in a fight. All nearby living/death tiers belong to the
-          // loading draw, rather than the first pickup/shot's background queue.
-          const lods: CrowdLod[] = crowd.fullLoadingTiers
-            ? this.plannedLods.get(key)!
-            : [alphaLookAssets.includes(def.asset) ? 'lod0' : 'lod2'];
-          return Promise.all(lods.map(lod => this.requestBatch(def, lod)));
-        }),
-      );
-    }
-    this.update(view);
-    if (this.staged) {
-      await this.ready();
-      this.update(view);
-    }
+    await Promise.all(
+      [...needed].map(key => {
+        const def = this.definitions.get(key)!;
+        // A level starts in a fight. All nearby living/death tiers belong to the
+        // loading draw, rather than the first pickup/shot's background queue.
+        const lods: CrowdLod[] = crowd.fullLoadingTiers
+          ? this.plannedLods.get(key)!
+          : [alphaLookAssets.includes(def.asset) ? 'lod0' : 'lod2'];
+        return Promise.all(lods.map(lod => this.requestBatch(def, lod)));
+      }),
+    );
   }
   /** Same authored tiers, prepared after the first gameplay frames. Visible
    * arrivals can join these deduplicated requests ahead of the background queue. */

@@ -92,6 +92,16 @@ const preparedCrowds = new Map<string, PreparedCivilian>();
 // Retain at most the twelve core models' two common tiers. Different campaign casts
 // must not accumulate pose atlases across repeated loads.
 const preparedCrowdLimit = coreCivilianModels.length * 2;
+/** Keeps a pristine copy of a body's bake for the next level (most recently used last, oldest evicted). */
+function rememberPreparedCrowd(key: string, cached: PreparedCivilian | undefined, baked: PreparedCivilian): void {
+  preparedCrowds.delete(key);
+  preparedCrowds.set(key, cached || { ...baked, geometry: baked.geometry.clone(), shirtColor: baked.shirtColor?.clone() });
+  if (preparedCrowds.size > preparedCrowdLimit) {
+    const oldest = preparedCrowds.keys().next().value!;
+    preparedCrowds.get(oldest)!.geometry.dispose();
+    preparedCrowds.delete(oldest);
+  }
+}
 const noFigures: readonly EntitySnapshot[] = [];
 type Clip = (typeof civilianClips)[number];
 type ConversationPosition = { x: number; z: number; tick: number; distance: number; speed: number; yaw: number };
@@ -242,6 +252,51 @@ class CivilianBatch extends Group {
     await loadGate.foreground();
     await loadGate.wait();
     const key = `${this.model}:${this.lod}`;
+    const { model, cached, baked } = await this.loadBakedBody(key);
+    this.gunAim = new CrowdGunAim(model, baked.clip.parts);
+    this.strideScale = baked.strideScale;
+    // Retargeted bodies have different pelvis heights. Seat anchors describe
+    // the shared authored rig; compensate once from this body's baked sit pose.
+    const hip = baked.clip.parts.indexOf('hip');
+    if (hip >= 0)
+      this.seatHipCorrection =
+        sitHipHeight - baked.clip.matrices[(civilianClips.indexOf('npc-sit') * framesPerClip * baked.clip.parts.length + hip) * 16 + 13];
+    this.locomotion = new CrowdLocomotion(model, baked.clip, this.footwork);
+    this.probe.sole = this.locomotion.sole;
+    if (key) rememberPreparedCrowd(key, cached, baked);
+    this.gripTriangles = baked.gripTriangles!;
+    this.gripReach = baked.gripReach!;
+    this.coffeeReach = this.gripReach - (this.lod === 'lod2' ? 0 : (coffeeGripInset[this.model]?.[this.lod === 'lod0' ? 0 : 1] ?? 0));
+    baked.geometry.userData.crowdLod = this.lod;
+    this.accessories?.registerSkull(this.model, baked.geometry);
+    baked.geometry.setAttribute('_clip_frame', this.frame);
+    baked.geometry.setAttribute('_variant', this.tint);
+    baked.geometry.setAttribute('_overlay', this.overlay);
+    this.bakedClip = baked.clip;
+    this.poses = new CrowdPosePalette(baked.clip, this.capacity, undefined, this.epoch);
+    this.texture = this.poses.texture;
+    const material = this.buildInstancedMesh(baked);
+    // Every cast can die; warm all three frozen poses in the exact LOD band
+    // used by settled bodies so first deaths never bake geometry or shaders.
+    if (this.lod === this.corpseLod)
+      for (const death of corpsePoses) {
+        // Stream the same poses one at a time; baking all three beside shader
+        // compilation can otherwise consume a whole gameplay frame.
+        if (this.world.missions?.state.phase === 'playing') await loadGate.wait();
+        this.corpses.prepare(
+          `${this.model}:${death}`,
+          baked.geometry,
+          material,
+          baked.clip,
+          civilianClips.indexOf(death) * framesPerClip + framesPerClip - 1,
+          true,
+        );
+      }
+    this.add(this.mesh);
+    this.update();
+  }
+  /** Loads the GLB rig and the baked crowd geometry (from the retained cache when possible) and checks the v2 contract. */
+  private async loadBakedBody(key: string) {
     const loadedSkin = (this.registry ??= new AssetRegistry(() => {}, {
       materials: this.shading,
       textureSize: this.lowTier() ? 512 : 1024,
@@ -277,36 +332,10 @@ class CivilianBatch extends Group {
       markCrowdAppearance(baked.geometry);
       baked.marked = true;
     }
-    this.gunAim = new CrowdGunAim(model, baked.clip.parts);
-    this.strideScale = baked.strideScale;
-    // Retargeted bodies have different pelvis heights. Seat anchors describe
-    // the shared authored rig; compensate once from this body's baked sit pose.
-    const hip = baked.clip.parts.indexOf('hip');
-    if (hip >= 0)
-      this.seatHipCorrection =
-        sitHipHeight - baked.clip.matrices[(civilianClips.indexOf('npc-sit') * framesPerClip * baked.clip.parts.length + hip) * 16 + 13];
-    this.locomotion = new CrowdLocomotion(model, baked.clip, this.footwork);
-    this.probe.sole = this.locomotion.sole;
-    if (key) {
-      preparedCrowds.delete(key);
-      preparedCrowds.set(key, cached || { ...baked, geometry: baked.geometry.clone(), shirtColor: baked.shirtColor?.clone() });
-      if (preparedCrowds.size > preparedCrowdLimit) {
-        const oldest = preparedCrowds.keys().next().value!;
-        preparedCrowds.get(oldest)!.geometry.dispose();
-        preparedCrowds.delete(oldest);
-      }
-    }
-    this.gripTriangles = baked.gripTriangles!;
-    this.gripReach = baked.gripReach!;
-    this.coffeeReach = this.gripReach - (this.lod === 'lod2' ? 0 : (coffeeGripInset[this.model]?.[this.lod === 'lod0' ? 0 : 1] ?? 0));
-    baked.geometry.userData.crowdLod = this.lod;
-    this.accessories?.registerSkull(this.model, baked.geometry);
-    baked.geometry.setAttribute('_clip_frame', this.frame);
-    baked.geometry.setAttribute('_variant', this.tint);
-    baked.geometry.setAttribute('_overlay', this.overlay);
-    this.bakedClip = baked.clip;
-    this.poses = new CrowdPosePalette(baked.clip, this.capacity, undefined, this.epoch);
-    this.texture = this.poses.texture;
+    return { model, cached, baked };
+  }
+  /** The shared civilian material and the instanced mesh whose matrices feed the graph through geometry attributes. */
+  private buildInstancedMesh(baked: PreparedCivilian) {
     const shared = civilianMaterial(this.shading, baked.doubleSided, this.texture, {
       bindRow: this.poses.bindRow,
       atlas: baked.texture,
@@ -345,24 +374,7 @@ class CivilianBatch extends Group {
     this.mesh.userData.staticInstanceAttributes = true;
     this.mesh.userData.staticInstancePosition = material.positionNode;
     this.mesh.onAfterRender = () => this.probe.draw();
-    // Every cast can die; warm all three frozen poses in the exact LOD band
-    // used by settled bodies so first deaths never bake geometry or shaders.
-    if (this.lod === this.corpseLod)
-      for (const death of corpsePoses) {
-        // Stream the same poses one at a time; baking all three beside shader
-        // compilation can otherwise consume a whole gameplay frame.
-        if (this.world.missions?.state.phase === 'playing') await loadGate.wait();
-        this.corpses.prepare(
-          `${this.model}:${death}`,
-          baked.geometry,
-          material,
-          baked.clip,
-          civilianClips.indexOf(death) * framesPerClip + framesPerClip - 1,
-          true,
-        );
-      }
-    this.add(this.mesh);
-    this.update();
+    return material;
   }
   update(alpha = 1, low = false, shotId?: number, figures?: readonly EntitySnapshot[]): void {
     this.probe.begin();
@@ -1239,19 +1251,69 @@ class CivilianBatch extends Group {
       tick = this.world.tick;
     if (e.hidden || b.hidden) return false;
     const authoredCane = this.model === 'npc.mr-okafor.aftermath' && !!this.bakedClip.binds && this.props;
-    if (e.corpse && authoredCane) {
-      // Retain the original story cane through the frozen pose using the same
-      // held-prop geometry and hand matrix as the live figure.
-      const resting = corpseLayout(this.world).place(e),
-        frame = civilianClips.indexOf(corpsePose(e.id)) * framesPerClip + framesPerClip - 1;
-      this.transform.makeRotationY(resting.yaw).setPosition(resting.x, resting.y, resting.z);
-      this.poses.part(frame, 0, 1, this.bakedClip.parts.indexOf('handR'), this.hand).premultiply(this.transform);
-      this.props!.held('cane', this.hand, e.id, this.gripTriangles, this.gripReach);
-    }
+    if (e.corpse && authoredCane) this.holdCorpseCane(e);
     if (e.corpse && this.corpses.has(e.id)) return false;
     // PO "skating": the sim publishes the actual post-collision ground motion every tick (AgentMotion) - use it, not a
     // per-batch sampler that goes stale when the figure crosses the near/far batch boundary.
-    const motion = e.motion ?? this.motion.sample(e.id, tick, e.transform.x, e.transform.z),
+    const motion = e.motion ?? this.motion.sample(e.id, tick, e.transform.x, e.transform.z);
+    const { clip, phase, heavy, renderTick } = this.infectedClipPhase(e, motion, alpha);
+    const presented = this.presentation.sample(e.id, e.transform, tick, alpha);
+    const { layers, style, still, near, contact } = this.infectedLayers(e, clip, heavy, presented, motion.speed, renderTick);
+    this.placeInfectedRoot(e, presented, still, heavy, contact, layers);
+    let frame = civilianClips.indexOf(clip) * framesPerClip + phase * (framesPerClip - 1);
+    const sourceFrame = frame;
+    const blend = this.poses.sample(e.id, clip, frame, renderTick / 60);
+    if (!e.corpse) {
+      const pose = this.locomotion.presentation;
+      pose.frame = frame;
+      pose.blend = blend;
+      pose.clip = clip;
+      pose.phase = phase;
+      pose.instance = this.transform;
+      pose.scale = this.strideScale;
+      pose.speed = motion.speed;
+      pose.time = renderTick / 60;
+      pose.near = near;
+      pose.layers =
+        layers.maxBodyLean || layers.lean || layers.lunge || layers.attack !== undefined || layers.flinch || layers.lurch
+          ? layers
+          : undefined;
+      pose.style = style;
+      pose.procedural = true;
+      pose.cadence = low && canHoldCrowdPose(e, tick) ? 2 : 1;
+      pose.holdDistanceM = undefined;
+      frame = this.locomotion.present(e.id, this.poses, pose);
+    }
+    if (!e.corpse && !heavy) frame = this.keepGazeForward(e.id, frame, blend, presented.yaw);
+    if (!e.corpse && authoredCane) {
+      this.poses.part(frame, ...blend, this.bakedClip.parts.indexOf('handR'), this.hand).premultiply(this.transform);
+      this.props!.held('cane', this.hand, e.id, this.gripTriangles, this.gripReach);
+    }
+    if (e.corpse) {
+      this.freezeInfectedCorpse(e, index);
+      return false;
+    }
+    this.accessories?.place(e, this.lod, this.poses, frame, blend, this.transform);
+    this.probe.add(e.id, clip, phase, this.transform, this.poses, frame, ...blend, this.mesh.geometry);
+    this.mesh.setMatrixAt(index, this.transform);
+    this.frame.setX(index, sourceFrame);
+    this.overlay.setW(index, frame);
+    this.tintOf(e, index, blend[0] * 2 + blend[1]);
+    this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, 1);
+    return true;
+  }
+  /** Retain the original story cane through the frozen pose using the same held-prop geometry and hand matrix as the live figure. */
+  private holdCorpseCane(e: EntitySnapshot): void {
+    const resting = corpseLayout(this.world).place(e),
+      frame = civilianClips.indexOf(corpsePose(e.id)) * framesPerClip + framesPerClip - 1;
+    this.transform.makeRotationY(resting.yaw).setPosition(resting.x, resting.y, resting.z);
+    this.poses.part(frame, 0, 1, this.bakedClip.parts.indexOf('handR'), this.hand).premultiply(this.transform);
+    this.props!.held('cane', this.hand, e.id, this.gripTriangles, this.gripReach);
+  }
+  /** The infected clip (gait, knockdown/get-up, stagger, death pose) and its phase for this frame. */
+  private infectedClipPhase(e: EntitySnapshot, motion: { speed: number; distance: number }, alpha: number) {
+    const b = e.infected!,
+      tick = this.world.tick,
       reaction = e.combat?.reaction,
       age = reaction ? (tick - reaction.started) / 60 : Infinity;
     let clip: Clip = infectedClip(b.state, motion.speed, e.appearance!.tier, tick < b.until);
@@ -1283,16 +1345,26 @@ class CivilianBatch extends Group {
                       motion.speed,
                     )
                   : ((renderTick / 60 + idleOffset(e.id)) / duration) % 1;
-    const presented = this.presentation.sample(e.id, e.transform, tick, alpha);
+    return { clip, phase, heavy, renderTick };
+  }
+  /** Procedural layers (hunch, lean limits, contact yield) on top of the infected clip. */
+  private infectedLayers(
+    e: EntitySnapshot,
+    clip: Clip,
+    heavy: boolean,
+    presented: ReturnType<MotionPresentation['sample']>,
+    speed: number,
+    renderTick: number,
+  ) {
+    const b = e.infected!;
     // Hunched silhouette: the whole body leans forward (pivot at the feet) on top of the tier gait's arms-forward pose.
     // QA2b: the read holds in every state - standing/searching infected sway and twitch on top of the hunch.
     // "standing" is exactly "no gait clip" (infectedClip stands below 0.1 m/s). The old 0.2 m/s cut-off left a band
     // in which a figure pressing into a crowd played its walk with the standing hunch (+0.5 rad at the hips) - and on far
     // (LOD2) batches the whole body tipped forward and sideways from the feet: "walks super strange".
     const still = !strides[clip] && b.state !== 'dead',
-      t = tick / 60 + e.id * 0.71,
       near = !this.distant || !!b.roar || (b.state !== 'dead' && !heavy && !strides[clip]);
-    const moving = !!strides[clip] && motion.speed > 0.06;
+    const moving = !!strides[clip] && speed > 0.06;
     const gait = e.archetype === 'infected.runner' ? viewConfigOf(this.world).crowd.runnerGait : undefined,
       lurchScale = gait ? gait.lurchScale : 1;
     const { layers, style } = this.moves.sample(
@@ -1302,7 +1374,7 @@ class CivilianBatch extends Group {
       windups.get(e.archetype) ?? 0.5,
       renderTick,
       presented.yaw,
-      motion.speed,
+      speed,
       moving ? clip : undefined,
       lurchScale,
     );
@@ -1317,6 +1389,21 @@ class CivilianBatch extends Group {
           infectedContactDistance(e.combat!.radius) + 0.15) ||
       this.world.solids?.clear(e.transform, e.combat!.radius + 0.6, e.id) === false;
     if (contact) layers.lunge = Math.min(layers.lunge ?? 0, 0.04);
+    return { layers, style, still, near, contact };
+  }
+  /** Root transform: idle sway, standing hunch, contact yield, and the settle onto the corpse layout once dead or squashed. */
+  private placeInfectedRoot(
+    e: EntitySnapshot,
+    presented: ReturnType<MotionPresentation['sample']>,
+    still: boolean,
+    heavy: boolean,
+    contact: boolean,
+    layers: ReturnType<InfectedMoves['sample']>['layers'],
+  ): void {
+    const b = e.infected!,
+      tick = this.world.tick,
+      reaction = e.combat?.reaction,
+      t = tick / 60 + e.id * 0.71;
     this.transform.makeRotationY(presented.yaw + (still ? Math.sin(t * 1.7) * 0.14 + (Math.sin(t * 7.3) > 0.93 ? 0.18 : 0) : 0));
     if (b.state !== 'dead' && !heavy && still) {
       // The hunch bends at the hips over planted feet (a standing clip is always on the near path).
@@ -1348,82 +1435,43 @@ class CivilianBatch extends Group {
     if (e.squashed) this.transform.scale(this.squashScale);
     if (b.state === 'dead')
       this.deadFeet.set(e.id, { id: e.id, x: this.transform.elements[12], y: this.transform.elements[13], z: this.transform.elements[14] });
-    let frame = civilianClips.indexOf(clip) * framesPerClip + phase * (framesPerClip - 1);
-    const sourceFrame = frame;
-    const blend = this.poses.sample(e.id, clip, frame, renderTick / 60);
-    if (!e.corpse) {
-      const pose = this.locomotion.presentation;
-      pose.frame = frame;
-      pose.blend = blend;
-      pose.clip = clip;
-      pose.phase = phase;
-      pose.instance = this.transform;
-      pose.scale = this.strideScale;
-      pose.speed = motion.speed;
-      pose.time = renderTick / 60;
-      pose.near = near;
-      pose.layers =
-        layers.maxBodyLean || layers.lean || layers.lunge || layers.attack !== undefined || layers.flinch || layers.lurch
-          ? layers
-          : undefined;
-      pose.style = style;
-      pose.procedural = true;
-      pose.cadence = low && canHoldCrowdPose(e, tick) ? 2 : 1;
-      pose.holdDistanceM = undefined;
-      frame = this.locomotion.present(e.id, this.poses, pose);
-    }
-    if (!e.corpse && !heavy) {
-      // A narrow painted forehead hides tiny eyes when the rigid infected clip pitches the whole head down.
-      // Keep the gaze forward over the torso hunch.
-      frame = this.poses.correct(e.id, frame, ...blend, pose => {
-        const offset = this.bakedClip.parts.indexOf('head') * 16;
-        this.hand.fromArray(pose, offset).premultiply(this.transform);
-        this.spoutPoint.setFromMatrixPosition(this.hand);
-        this.gunDirection.setFromMatrixScale(this.hand);
-        this.tilt
-          .makeRotationY(presented.yaw)
-          .multiply(this.sway.makeRotationZ(-0.12))
-          .scale(this.gunDirection)
-          .setPosition(this.spoutPoint);
-        this.tilt.premultiply(this.hand.copy(this.transform).invert()).toArray(pose, offset);
-      });
-      blend[0] = frame;
-      blend[1] = 1;
-    }
-    if (!e.corpse && authoredCane) {
-      this.poses.part(frame, ...blend, this.bakedClip.parts.indexOf('handR'), this.hand).premultiply(this.transform);
-      this.props!.held('cane', this.hand, e.id, this.gripTriangles, this.gripReach);
-    }
-    if (e.corpse) {
-      this.tintOf(e, index, 1);
-      const source =
-        this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
-      const death = corpsePose(e.id);
-      if (this.surface) crowdSurfaceBindings.set(source, this.surface);
-      this.corpses.place(
-        e,
-        `${this.model}:${death}`,
-        source,
-        this.mesh.material as MeshLambertNodeMaterial,
-        this.bakedClip,
-        civilianClips.indexOf(death) * framesPerClip + framesPerClip - 1,
-        this.transform,
-        this.shirt,
-        [0.4, 0, 1],
-        String(e.id),
-        [],
-        resolveCrowdAppearance(e),
-      );
-      return false;
-    }
-    this.accessories?.place(e, this.lod, this.poses, frame, blend, this.transform);
-    this.probe.add(e.id, clip, phase, this.transform, this.poses, frame, ...blend, this.mesh.geometry);
-    this.mesh.setMatrixAt(index, this.transform);
-    this.frame.setX(index, sourceFrame);
-    this.overlay.setW(index, frame);
-    this.tintOf(e, index, blend[0] * 2 + blend[1]);
-    this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, 1);
-    return true;
+  }
+  /** A narrow painted forehead hides tiny eyes when the rigid infected clip pitches the whole head down:
+   * keep the gaze forward over the torso hunch. Rewrites `blend` to the corrected frame. */
+  private keepGazeForward(id: number, frame: number, blend: [number, number], yaw: number): number {
+    frame = this.poses.correct(id, frame, ...blend, pose => {
+      const offset = this.bakedClip.parts.indexOf('head') * 16;
+      this.hand.fromArray(pose, offset).premultiply(this.transform);
+      this.spoutPoint.setFromMatrixPosition(this.hand);
+      this.gunDirection.setFromMatrixScale(this.hand);
+      this.tilt.makeRotationY(yaw).multiply(this.sway.makeRotationZ(-0.12)).scale(this.gunDirection).setPosition(this.spoutPoint);
+      this.tilt.premultiply(this.hand.copy(this.transform).invert()).toArray(pose, offset);
+    });
+    blend[0] = frame;
+    blend[1] = 1;
+    return frame;
+  }
+  /** Hands a dead infected pedestrian to the static corpse batch in its death pose. */
+  private freezeInfectedCorpse(e: EntitySnapshot, index: number): void {
+    this.tintOf(e, index, 1);
+    const source =
+      this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
+    const death = corpsePose(e.id);
+    if (this.surface) crowdSurfaceBindings.set(source, this.surface);
+    this.corpses.place(
+      e,
+      `${this.model}:${death}`,
+      source,
+      this.mesh.material as MeshLambertNodeMaterial,
+      this.bakedClip,
+      civilianClips.indexOf(death) * framesPerClip + framesPerClip - 1,
+      this.transform,
+      this.shirt,
+      [0.4, 0, 1],
+      String(e.id),
+      [],
+      resolveCrowdAppearance(e),
+    );
   }
   snapshot() {
     return {

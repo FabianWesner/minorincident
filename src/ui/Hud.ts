@@ -42,6 +42,39 @@ import { viewProbes } from '../render/viewProbes';
 const text: typeof domText = (element, value) => domText(element, devicePrompt(value, document.body.classList.contains('touch-ui')));
 const sides = ['LEFT', 'RIGHT'] as const;
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
+/** What the active weapon panel shows. */
+type ShownWeapon = { id: string; name: string; stats: string; progress: number; ammo: number; charges: number; state: string };
+type RackEntry = { side: 'LEFT' | 'RIGHT'; index: number; id: string };
+/** The rack's owned tiles (one per number key, the selected or best variant) and the holes of this level's rack. */
+function weaponRackTiles(mission: Mission | null | undefined, entries: RackEntry[], shown: ShownWeapon | null) {
+  const levelNumber = Number(mission?.def.id.replace(/^L/, ''));
+  const rackSlots =
+    Number.isInteger(levelNumber) && levelNumber >= 1 && levelNumber <= 10
+      ? weaponRackSlots(
+          levelNumber as Level,
+          entries.map(entry => entry.id),
+        )
+      : [];
+  const levelKeys = new Set(rackSlots.map(slot => slot.key));
+  const displayEntries = [
+    ...new Set(
+      entries
+        .map(entry => weaponKey(entry.id))
+        .filter((key): key is number => key !== undefined && (!rackSlots.length || levelKeys.has(key))),
+    ),
+  ].map(
+    key =>
+      entries
+        .filter(entry => weaponKey(entry.id) === key)
+        // A shared key shows the selected variant (press 0 → molotov shows the molotov), otherwise the best owned one.
+        .sort(
+          (a, b) =>
+            Number(b.id === shown?.id) - Number(a.id === shown?.id) || action(b.id).tier - action(a.id).tier || a.id.localeCompare(b.id),
+        )[0],
+  );
+  const holes = rackSlots.filter(slot => !slot.owned).map(slot => ({ key: slot.key, id: `slot-hole-${slot.key}`, weapon: slot.weapon }));
+  return { displayEntries, holes };
+}
 export class Hud {
   private prepared = false;
   private preparedImages: HTMLImageElement[] = [];
@@ -764,8 +797,54 @@ export class Hud {
   }
   /** Active weapon panel, touch weapon buttons, weapon rack and corgi lure tile. */
   private updateWeapons(world: SimWorld, mission: Mission | null | undefined, player: EntitySnapshot, gun: SimWorld['mountedGun']): void {
-    const label = weaponName;
-    let shown: { id: string; name: string; stats: string; progress: number; ammo: number; charges: number; state: string } | null = null;
+    let shown = this.updateTouchWeapons(world, player);
+    const entries = player.weapons ? (world.combat?.runner.loadout.activeEntries() ?? []) : [];
+    const { displayEntries, holes } = weaponRackTiles(mission, entries, shown);
+    const hasLure =
+      !!world.progression?.campaign?.ownedActions.includes('ability.corgi-lure') ||
+      (!!player.weapons && sides.some(side => player.weapons![side].rack.some(slot => slot.id === 'ability.corgi-lure')));
+    const signature =
+      entries.map(entry => entry.id).join(',') +
+      `|${holes.map(hole => hole.key).join(',')}|${displayEntries.map(entry => entry.id).join(',')}` +
+      (hasLure ? ',corgi-lure' : '');
+    if (signature !== this.weaponRackSignature) {
+      this.weaponRackSignature = signature;
+      this.weaponRack.replaceChildren();
+      this.weaponRackItems.clear();
+      const tiles = [
+        ...displayEntries.map(entry => ({ id: entry.id, key: weaponKey(entry.id), weapon: entry.id, hole: false })),
+        ...holes.map(hole => ({ ...hole, hole: true })),
+      ].sort((a, b) => (a.key ?? 99) - (b.key ?? 99));
+      for (const tile of tiles) this.addRackTile(tile);
+      if (hasLure) this.addCorgiLureTile();
+    }
+    this.refreshRackItems(world, player, entries, shown, gun);
+    const corgiRecharging = (player.weapons?.corgiReady ?? 0) > world.tick;
+    attribute(this.corgiLure, 'aria-disabled', String(corgiRecharging));
+    const corgiCooldown = Math.max(0, ((player.weapons?.corgiReady ?? 0) - world.tick) / 60);
+    this.corgiLure.dataset.tipName = 'Corgi Lure';
+    this.corgiLure.dataset.tipRole = 'Draws infected within 15 m to the corgi for 5 seconds';
+    this.corgiLure.dataset.tipKey = 'G';
+    this.corgiLure.dataset.tipExtra = corgiCooldown > 0 ? ` · Recharging · ${corgiCooldown.toFixed(1)}s` : ' · Ready';
+    setHidden(this.weaponRack, !entries.length && !holes.length && !hasLure);
+    attribute(this.weaponRack, 'data-touch', String(this.game.input.scheme === 'touch'));
+    // Manned minigun: the weapon icon shows the gun she holds, not the weapon she carries (rack and touch slots are untouched).
+    if (gun?.mounted)
+      shown = {
+        id: 'weapon.rotary-minigun',
+        name: 'Minigun',
+        stats: gun.locked ? 'Overheated' : `Heat ${Math.round(gun.heat * 100)}%`,
+        progress: 1,
+        ammo: 0,
+        charges: 0,
+        state: gun.locked ? 'cooldown' : 'ready',
+      };
+    setHidden(this.weapon.root, !shown || (!player.weapons?.LEFT && !player.weapons?.RIGHT && !showsEmptyWeaponPanel(mission)));
+    if (shown) this.updateActiveWeapon(world, shown);
+  }
+  /** Touch weapon buttons per side; returns the selected side's panel contents. */
+  private updateTouchWeapons(world: SimWorld, player: EntitySnapshot): ShownWeapon | null {
+    let shown: ShownWeapon | null = null;
     for (const side of sides) {
       const state = player.weapons?.[side],
         touchSide = side === 'LEFT' ? 'left' : 'right';
@@ -786,7 +865,7 @@ export class Hud {
       const slot = world.combat!.runner.loadout.current(side),
         def = world.combat?.runner.loadout.definition(slot.id) ?? action(slot.id),
         selected = player.weapons!.selectedSide === side;
-      const name = label(slot.id);
+      const name = weaponName(slot.id);
       const empty = !world.combat!.runner.loadout.hasAmmo(slot);
       const stats = empty
         ? 'Empty'
@@ -833,94 +912,61 @@ export class Hud {
         slot.charges,
       );
     }
-    const entries = player.weapons ? (world.combat?.runner.loadout.activeEntries() ?? []) : [];
-    const levelNumber = Number(mission?.def.id.replace(/^L/, ''));
-    const rackSlots =
-      Number.isInteger(levelNumber) && levelNumber >= 1 && levelNumber <= 10
-        ? weaponRackSlots(
-            levelNumber as Level,
-            entries.map(entry => entry.id),
-          )
-        : [];
-    const levelKeys = new Set(rackSlots.map(slot => slot.key));
-    const displayEntries = [
-      ...new Set(
-        entries
-          .map(entry => weaponKey(entry.id))
-          .filter((key): key is number => key !== undefined && (!rackSlots.length || levelKeys.has(key))),
-      ),
-    ].map(
-      key =>
-        entries
-          .filter(entry => weaponKey(entry.id) === key)
-          // A shared key shows the selected variant (press 0 → molotov shows the molotov), otherwise the best owned one.
-          .sort(
-            (a, b) =>
-              Number(b.id === shown?.id) - Number(a.id === shown?.id) || action(b.id).tier - action(a.id).tier || a.id.localeCompare(b.id),
-          )[0],
-    );
-    const holes = rackSlots.filter(slot => !slot.owned).map(slot => ({ key: slot.key, id: `slot-hole-${slot.key}`, weapon: slot.weapon }));
-    const hasLure =
-      !!world.progression?.campaign?.ownedActions.includes('ability.corgi-lure') ||
-      (!!player.weapons && sides.some(side => player.weapons![side].rack.some(slot => slot.id === 'ability.corgi-lure')));
-    const signature =
-      entries.map(entry => entry.id).join(',') +
-      `|${holes.map(hole => hole.key).join(',')}|${displayEntries.map(entry => entry.id).join(',')}` +
-      (hasLure ? ',corgi-lure' : '');
-    if (signature !== this.weaponRackSignature) {
-      this.weaponRackSignature = signature;
-      this.weaponRack.replaceChildren();
-      this.weaponRackItems.clear();
-      const tiles = [
-        ...displayEntries.map(entry => ({ id: entry.id, key: weaponKey(entry.id), weapon: entry.id, hole: false })),
-        ...holes.map(hole => ({ ...hole, hole: true })),
-      ].sort((a, b) => (a.key ?? 99) - (b.key ?? 99));
-      for (const tile of tiles) {
-        const { id, key, weapon, hole } = tile;
-        const item = node('button', `weapon-rack-${id}`),
-          icon = document.createElement('img');
-        item.className = 'hud-weapon-choice';
-        item.dataset.weapon = weapon;
-        item.dataset.hole = String(hole);
-        item.dataset.empty = String(hole);
-        if (hole) item.setAttribute('aria-disabled', 'true');
-        icon.src = actionIconUrl(action(weapon).iconId);
-        icon.alt = '';
-        const shortcut = key !== undefined && key <= 9 ? String(key) : key === 10 ? '0' : '';
-        item.title = `${hole ? 'Not found' : label(weapon)}${weaponRoles[weapon] ? ` · ${weaponRoles[weapon]}` : ''}${shortcut ? ` · ${shortcut}` : ''}`;
-        item.setAttribute('aria-label', item.title);
-        item.dataset.tipKey = shortcut;
-        this.bindRackTooltip(item);
-        item.type = 'button';
-        // Same input path as the number key. mousedown/pointerdown never reach the canvas (HUD is a sibling), so no shot, move or aim.
-        item.addEventListener('mousedown', event => event.preventDefault()); // keep keyboard focus on the canvas so Space/Enter never re-click a slot
-        item.addEventListener('click', event => {
-          event.preventDefault();
-          event.stopPropagation();
-          if (!hole && key !== undefined) this.game.input.selectWeaponKey(key);
-        });
-        item.append(icon);
-        if (shortcut) {
-          const badge = node('span', `weapon-key-${key}`, shortcut);
-          badge.className = 'hud-weapon-key';
-          item.append(badge);
-        }
-        this.weaponRackItems.set(id, item);
-        this.weaponRack.append(item);
-      }
-      if (hasLure) {
-        this.corgiLure.className = 'hud-weapon-choice';
-        this.corgiLure.title = 'Corgi lure · G';
-        this.corgiLure.setAttribute('aria-label', this.corgiLure.title);
-        const icon = document.createElement('img');
-        icon.src = actionIconUrl('icon.corgi-lure');
-        icon.alt = '';
-        const badge = node('span', 'corgi-lure-key', 'G');
-        badge.className = 'hud-weapon-key';
-        this.corgiLure.replaceChildren(icon, badge);
-        this.weaponRack.append(this.corgiLure);
-      }
+    return shown;
+  }
+  /** One rack button (an owned weapon, or a hole for a weapon the level offers but she has not found). */
+  private addRackTile({ id, key, weapon, hole }: { id: string; key: number | undefined; weapon: string; hole: boolean }): void {
+    const item = node('button', `weapon-rack-${id}`),
+      icon = document.createElement('img');
+    item.className = 'hud-weapon-choice';
+    item.dataset.weapon = weapon;
+    item.dataset.hole = String(hole);
+    item.dataset.empty = String(hole);
+    if (hole) item.setAttribute('aria-disabled', 'true');
+    icon.src = actionIconUrl(action(weapon).iconId);
+    icon.alt = '';
+    const shortcut = key !== undefined && key <= 9 ? String(key) : key === 10 ? '0' : '';
+    item.title = `${hole ? 'Not found' : weaponName(weapon)}${weaponRoles[weapon] ? ` · ${weaponRoles[weapon]}` : ''}${shortcut ? ` · ${shortcut}` : ''}`;
+    item.setAttribute('aria-label', item.title);
+    item.dataset.tipKey = shortcut;
+    this.bindRackTooltip(item);
+    item.type = 'button';
+    // Same input path as the number key. mousedown/pointerdown never reach the canvas (HUD is a sibling), so no shot, move or aim.
+    item.addEventListener('mousedown', event => event.preventDefault()); // keep keyboard focus on the canvas so Space/Enter never re-click a slot
+    item.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!hole && key !== undefined) this.game.input.selectWeaponKey(key);
+    });
+    item.append(icon);
+    if (shortcut) {
+      const badge = node('span', `weapon-key-${key}`, shortcut);
+      badge.className = 'hud-weapon-key';
+      item.append(badge);
     }
+    this.weaponRackItems.set(id, item);
+    this.weaponRack.append(item);
+  }
+  private addCorgiLureTile(): void {
+    this.corgiLure.className = 'hud-weapon-choice';
+    this.corgiLure.title = 'Corgi lure · G';
+    this.corgiLure.setAttribute('aria-label', this.corgiLure.title);
+    const icon = document.createElement('img');
+    icon.src = actionIconUrl('icon.corgi-lure');
+    icon.alt = '';
+    const badge = node('span', 'corgi-lure-key', 'G');
+    badge.className = 'hud-weapon-key';
+    this.corgiLure.replaceChildren(icon, badge);
+    this.weaponRack.append(this.corgiLure);
+  }
+  /** Per-frame rack state: selected, dimmed (motorbike), empty, titles and tooltip data. */
+  private refreshRackItems(
+    world: SimWorld,
+    player: EntitySnapshot,
+    entries: RackEntry[],
+    shown: ShownWeapon | null,
+    gun: SimWorld['mountedGun'],
+  ): void {
     const selectedId = shown?.id === 'weapon.kick' ? 'weapon.fists' : shown?.id;
     for (const [id, item] of this.weaponRackItems) {
       if (id.startsWith('slot-hole-')) {
@@ -938,7 +984,7 @@ export class Hud {
       attribute(item, 'data-empty', String(empty));
       const key = weaponKey(id),
         shortcut = key !== undefined && key <= 9 ? String(key) : key === 10 ? '0' : '';
-      item.title = `${label(id)}${weaponRoles[id] ? ` · ${weaponRoles[id]}` : ''}${empty ? ' · Empty' : ''}${shortcut ? ` · ${shortcut}` : ''}`;
+      item.title = `${weaponName(id)}${weaponRoles[id] ? ` · ${weaponRoles[id]}` : ''}${empty ? ' · Empty' : ''}${shortcut ? ` · ${shortcut}` : ''}`;
       item.setAttribute('aria-label', item.title);
       const variants = entries.filter(candidate => weaponKey(candidate.id) === key);
       const selectedVariant = variants.find(candidate => candidate.id === selectedId);
@@ -949,73 +995,54 @@ export class Hud {
       item.dataset.tipKey = shortcut;
       item.dataset.tipExtra = `${empty ? 'Empty · ' : ''}${switchHint}`;
     }
-    const corgiRecharging = (player.weapons?.corgiReady ?? 0) > world.tick;
-    attribute(this.corgiLure, 'aria-disabled', String(corgiRecharging));
-    const corgiCooldown = Math.max(0, ((player.weapons?.corgiReady ?? 0) - world.tick) / 60);
-    this.corgiLure.dataset.tipName = 'Corgi Lure';
-    this.corgiLure.dataset.tipRole = 'Draws infected within 15 m to the corgi for 5 seconds';
-    this.corgiLure.dataset.tipKey = 'G';
-    this.corgiLure.dataset.tipExtra = corgiCooldown > 0 ? ` · Recharging · ${corgiCooldown.toFixed(1)}s` : ' · Ready';
-    setHidden(this.weaponRack, !entries.length && !holes.length && !hasLure);
-    attribute(this.weaponRack, 'data-touch', String(this.game.input.scheme === 'touch'));
-    // Manned minigun: the weapon icon shows the gun she holds, not the weapon she carries (rack and touch slots are untouched).
-    if (gun?.mounted)
-      shown = {
-        id: 'weapon.rotary-minigun',
-        name: 'Minigun',
-        stats: gun.locked ? 'Overheated' : `Heat ${Math.round(gun.heat * 100)}%`,
-        progress: 1,
-        ammo: 0,
-        charges: 0,
-        state: gun.locked ? 'cooldown' : 'ready',
-      };
-    setHidden(this.weapon.root, !shown || (!player.weapons?.LEFT && !player.weapons?.RIGHT && !showsEmptyWeaponPanel(mission)));
-    if (shown) {
-      const w = this.weapon.root;
-      if (this.weaponActionId !== shown.id) {
-        if (this.weaponActionId) this.weaponHintUntil = world.tick + 120;
-        this.weaponActionId = shown.id;
-        this.weapon.icon.src = actionIconUrl(action(shown.id).iconId);
-      }
-      const emptyCue =
-        this.emptyWeapon && world.tick <= this.emptyWeapon.until
-          ? this.emptyWeapon.tooClose
-            ? 'Too close!'
-            : `${label(this.emptyWeapon.id)} · Empty`
-          : null;
-      const pickup = this.pickupRole && world.tick <= this.pickupRole.until ? this.pickupRole.id : null;
-      const pickupKey = pickup ? weaponKey(pickup) : undefined;
-      const replaced = this.pickupRole?.replaced && world.tick <= this.pickupRole.until ? this.pickupRole.replaced : null;
-      text(
-        this.weapon.hint,
-        pickup
-          ? replaced
-            ? `${label(pickup)} replaces ${label(replaced)} · 0`
-            : `${label(pickup)} · ${weaponRoles[pickup] ?? 'Weapon'} · ${pickupKey === 10 ? '0' : pickupKey}`
-          : (emptyCue ?? `${shown.name} · ${weaponRoles[shown.id] ?? ''}`),
-      );
-      const hintVisible = pickup !== null || emptyCue !== null || world.tick <= this.weaponHintUntil;
-      setHidden(this.weapon.hint, !hintVisible);
-      if (hintVisible) {
-        const panels = this.root.querySelectorAll<HTMLElement>(
-          window.innerWidth <= 600 ? '.hud-vitals,.hud-companion,.hud-navigation' : '.hud-vitals,.hud-companion',
-        );
-        const bottom = Math.max(...Array.from(panels, panel => panel.getBoundingClientRect().bottom));
-        if (Number.isFinite(bottom)) this.weapon.hint.style.top = `${Math.ceil(bottom + 6)}px`;
-      }
-      const description = `${shown.name}, ${shown.stats}`;
-      attribute(
-        w,
-        'title',
-        `${description} · ${this.game.input.scheme === 'touch' ? 'swipe up LEFT / RIGHT to switch' : 'weapon slot or Q / Shift+Q to cycle'}`,
-      );
-      attribute(w, 'aria-label', `Active weapon: ${description}`);
-      attribute(w, 'data-weapon', shown.id);
-      attribute(w, 'data-state', shown.state);
-      attribute(w, 'data-ammo', String(shown.ammo));
-      attribute(w, 'data-charges', String(shown.charges));
-      style(w, '--progress', String(shown.progress));
+  }
+  /** The active weapon panel: icon, pickup/empty hint and its data attributes. */
+  private updateActiveWeapon(world: SimWorld, shown: ShownWeapon): void {
+    const label = weaponName;
+    const w = this.weapon.root;
+    if (this.weaponActionId !== shown.id) {
+      if (this.weaponActionId) this.weaponHintUntil = world.tick + 120;
+      this.weaponActionId = shown.id;
+      this.weapon.icon.src = actionIconUrl(action(shown.id).iconId);
     }
+    const emptyCue =
+      this.emptyWeapon && world.tick <= this.emptyWeapon.until
+        ? this.emptyWeapon.tooClose
+          ? 'Too close!'
+          : `${label(this.emptyWeapon.id)} · Empty`
+        : null;
+    const pickup = this.pickupRole && world.tick <= this.pickupRole.until ? this.pickupRole.id : null;
+    const pickupKey = pickup ? weaponKey(pickup) : undefined;
+    const replaced = this.pickupRole?.replaced && world.tick <= this.pickupRole.until ? this.pickupRole.replaced : null;
+    text(
+      this.weapon.hint,
+      pickup
+        ? replaced
+          ? `${label(pickup)} replaces ${label(replaced)} · 0`
+          : `${label(pickup)} · ${weaponRoles[pickup] ?? 'Weapon'} · ${pickupKey === 10 ? '0' : pickupKey}`
+        : (emptyCue ?? `${shown.name} · ${weaponRoles[shown.id] ?? ''}`),
+    );
+    const hintVisible = pickup !== null || emptyCue !== null || world.tick <= this.weaponHintUntil;
+    setHidden(this.weapon.hint, !hintVisible);
+    if (hintVisible) {
+      const panels = this.root.querySelectorAll<HTMLElement>(
+        window.innerWidth <= 600 ? '.hud-vitals,.hud-companion,.hud-navigation' : '.hud-vitals,.hud-companion',
+      );
+      const bottom = Math.max(...Array.from(panels, panel => panel.getBoundingClientRect().bottom));
+      if (Number.isFinite(bottom)) this.weapon.hint.style.top = `${Math.ceil(bottom + 6)}px`;
+    }
+    const description = `${shown.name}, ${shown.stats}`;
+    attribute(
+      w,
+      'title',
+      `${description} · ${this.game.input.scheme === 'touch' ? 'swipe up LEFT / RIGHT to switch' : 'weapon slot or Q / Shift+Q to cycle'}`,
+    );
+    attribute(w, 'aria-label', `Active weapon: ${description}`);
+    attribute(w, 'data-weapon', shown.id);
+    attribute(w, 'data-state', shown.state);
+    attribute(w, 'data-ammo', String(shown.ammo));
+    attribute(w, 'data-charges', String(shown.charges));
+    style(w, '--progress', String(shown.progress));
   }
   /** Interaction ring prompt: device progress, roadblock dismount and back-on-the-bike cues. */
   private updateInteractionPrompt(world: SimWorld, player: EntitySnapshot): void {
