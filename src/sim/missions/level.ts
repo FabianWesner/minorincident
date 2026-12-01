@@ -172,7 +172,8 @@ export interface LevelLayoutHooks {
   decor?(districtId: DistrictId, placements: readonly Placement[]): Placement[] | undefined;
   /** Barricade slots of the assembled districts (building rails, defence lines). */
   barricades?(world: DistrictWorld): BarricadeSlot[];
-  /** A carried-in displaced prop may not stay here (a level set piece); it is left out. */
+  /** A carried-in displaced prop or aftermath record may not stay here (a level set piece); it is left out. Asked of the
+   *  current level for carried props, and of every package when a town aftermath is captured (sim/district/continuity). */
   displacedBlocked?(at: Vec2): boolean;
 }
 

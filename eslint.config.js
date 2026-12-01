@@ -1,3 +1,4 @@
+import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
 // Level logic stays in its level package (docs/process/level-package-design.md section 5.1). Shared code reaches a level
@@ -38,6 +39,29 @@ const levelIds = {
         return {
           Literal: node => typeof node.value === 'string' && report(node, node.value),
           TemplateElement: node => report(node, node.value.cooked ?? ''),
+        };
+      },
+    },
+    // A level package never imports another one: what two levels share (a town, its geometry, a continuity rule) lives in
+    // shared code (src/content, src/sim/district) or is asked through a hook of every package.
+    'no-cross-package-import': {
+      meta: { type: 'problem', schema: [] },
+      create: context => {
+        const own = /[\\/]src[\\/]levels[\\/](L(?:[1-9]|10))[\\/]/.exec(context.filename)?.[1];
+        if (!own) return {};
+        const check = (node, source) => {
+          if (typeof source !== 'string' || !source.startsWith('.')) return;
+          const target = /[\\/]src[\\/]levels[\\/](L(?:[1-9]|10))(?:[\\/]|$)/.exec(
+            path.resolve(path.dirname(context.filename), source),
+          )?.[1];
+          if (target && target !== own)
+            context.report({ node, message: `Level package ${own} imports package ${target}: move the shared part out of src/levels.` });
+        };
+        return {
+          ImportDeclaration: node => check(node, node.source.value),
+          ExportNamedDeclaration: node => node.source && check(node, node.source.value),
+          ExportAllDeclaration: node => check(node, node.source.value),
+          TSImportType: node => check(node, node.argument?.literal?.value),
         };
       },
     },
@@ -90,6 +114,11 @@ export default tseslint.config(
               group: ['three/webgpu', 'three/tsl', '**/render/**', '**/ui/**', '**/debug/**', '*dom*'],
               message: 'Keep simulation dependencies headless.',
             },
+            {
+              // tsconfig.sim.json leaves the views out; a sim module that imported one would pull render code back in.
+              group: ['**/views', '**/views/**'],
+              message: 'Level views are presentation: the simulation never imports them.',
+            },
           ],
         },
       ],
@@ -107,6 +136,12 @@ export default tseslint.config(
     ignores: ['src/sim/missions/level.ts'],
     plugins: { level: levelIds },
     rules: { 'level/no-level-id-literal': 'warn' },
+  },
+  {
+    // Ratchet (tools/qa/lint-baseline.json): package-to-package imports.
+    files: ['src/levels/**/*.ts'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-cross-package-import': 'warn' },
   },
   {
     // Shared data never imports a level package or level data (levels provide their values or own the data).

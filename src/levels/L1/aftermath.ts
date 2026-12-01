@@ -2,8 +2,7 @@
  * The L1 aftermath record of the campaign save (`CampaignSave.world.L1`, src/sim/district/continuity.ts): captured when L1
  * completes (the package's `campaign.recordCompletion`) and validated with the save (`campaign.saveRecord`).
  */
-import { MAX_BODIES, type TownAftermath } from '../../sim/district/continuity';
-import { clearOfL2Script } from '../L2/continuity';
+import { heldByLaterSetPiece, MAX_BODIES, type TownAftermath } from '../../sim/district/continuity';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import type { SimWorld } from '../../sim/world/SimWorld';
 
@@ -31,8 +30,8 @@ export function captureL1Aftermath(world: SimWorld): TownAftermath {
   for (const e of [...world.entities.iterate()].sort((a, b) => a.id - b.id)) {
     if (bodies.length >= MAX_BODIES) break;
     if (!e.civilian?.l1 || e.civilian.state !== 'finished' || e.infection || e.hidden || !e.appearance) continue;
-    // L2 clears its set pieces; record only bodies it can actually restore, before applying the body cap.
-    if (!clearOfL2Script(e.transform)) continue;
+    // The next level in the town clears its set pieces; record only bodies it can actually restore, before the body cap.
+    if (heldByLaterSetPiece(e.transform)) continue;
     bodies.push({
       x: r2(e.transform.x),
       z: r2(e.transform.z),
