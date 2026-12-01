@@ -27,7 +27,7 @@ export function provoke(sys: InfectedSystem, target: EntitySnapshot, sourceId: n
   if (sourceId === 1) delete b.pressureTarget;
   if (b.pressureTarget && sys.world.tick < b.pressureTarget.until && sourceId !== b.pressureTarget.id) return;
   // A marching breach cohort keeps its courier assignment when a defender shoots it.
-  if (sourceId !== 1 && sys.rules.authoredApproach && b.breachApproach && !b.l4FlankTarget) return;
+  if (sourceId !== 1 && sys.rules.authoredApproach && b.breachApproach && !b.flankTarget) return;
   delete b.scripted;
   delete b.breachApproach;
   b.provoked = { id: source.id, until: sys.world.tick + provokeTicks };
@@ -100,7 +100,7 @@ export function hearNoise(sys: InfectedSystem, position: { x: number; z: number 
         sys.rules.authoredApproach &&
         b.breachApproach &&
         (sys.director.tier === 'low' || b.breachApproach !== 'outside') &&
-        (b.pressureTarget?.id ?? b.human?.focusId ?? b.l4FlankTarget ?? 1) === source.id
+        (b.pressureTarget?.id ?? b.human?.focusId ?? b.flankTarget ?? 1) === source.id
       )
         continue;
       delete b.scripted;
@@ -197,7 +197,7 @@ export function noticeDuringApproach(sys: InfectedSystem, e: EntitySnapshot, cou
   )
     return;
   if (sys.rules.authoredApproach && b.breachApproach && b.scripted) {
-    const assigned = sys.world.entities.get(b.pressureTarget?.id ?? brain?.focusId ?? b.l4FlankTarget ?? 1) ?? courier;
+    const assigned = sys.world.entities.get(b.pressureTarget?.id ?? brain?.focusId ?? b.flankTarget ?? 1) ?? courier;
     // Hearing the courtyard through a reception shed must not cancel the
     // routed breach leg and strand this body in the shared direct chase flow.
     if (
@@ -297,7 +297,7 @@ export function partyMember(e: EntitySnapshot): boolean {
 export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): boolean {
   if (
     sys.rules.answersCourierShots &&
-    sys.world.tick >= (b.l8ShotRefreshAt ?? 0) &&
+    sys.world.tick >= (b.shotRefreshAt ?? 0) &&
     sys.hearing.courierShotNearby(e) &&
     !b.pursuit &&
     !b.specialAttack &&
@@ -321,7 +321,7 @@ export function perceiveTargets(sys: InfectedSystem, e: EntitySnapshot, b: Infec
 
 /** A courier shot nearby re-targets the body on her (at most once a second). */
 function answerCourierShot(sys: InfectedSystem, e: EntitySnapshot, b: InfectedState): void {
-  b.l8ShotRefreshAt = sys.world.tick + 60;
+  b.shotRefreshAt = sys.world.tick + 60;
   delete b.pressureTarget;
   if (b.human) {
     const gateApproach = b.human.focusId === 1 && b.human.focusBiasM === 30 && sys.world.tick < (b.human.focusUntil ?? 0);

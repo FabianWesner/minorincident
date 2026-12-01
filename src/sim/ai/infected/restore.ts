@@ -20,7 +20,7 @@ export function restoreSpecialTimers(sys: InfectedSystem, b: InfectedState, delt
   if (b.proximityNotice) b.proximityNotice.until += delta;
   if (b.alphaSpecialStarted !== undefined) b.alphaSpecialStarted += delta;
   if (b.pressureTarget) b.pressureTarget.until += delta;
-  if (b.l8ShotRefreshAt !== undefined) b.l8ShotRefreshAt += delta;
+  if (b.shotRefreshAt !== undefined) b.shotRefreshAt += delta;
   if (b.megaStaggerReady !== undefined) b.megaStaggerReady += delta;
   if (b.pipeBombReady !== undefined) b.pipeBombReady += delta;
   if (b.staggerReady !== undefined) b.staggerReady += delta;

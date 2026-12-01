@@ -120,7 +120,7 @@ export function followScript(sys: InfectedSystem, e: EntitySnapshot, b: Infected
   }
   // A windup already in progress must resolve before scripted travel resumes.
   if (!b.scripted || b.specialAttack || b.state === 'attack') return false;
-  const retreatRun = b.clearingStreet || (b.l4ArmyApproach && !!sys.controller?.armyRetreating?.());
+  const retreatRun = b.clearingStreet || (b.armyApproach && !!sys.controller?.armyRetreating?.());
   const scriptedSpeed = retreatRun
     ? (b.human?.runSpeed ?? Math.max(b.speed, b.clearingStreet ? 4.8 : 3.4))
     : b.breachApproach

@@ -74,28 +74,29 @@ export interface InfectedState {
   targetId: number;
   /** Human acquired by close hearing in the archetype brain (targetId is reserved for obstacles). */
   heardTargetId?: number;
-  /** Next L8 gunshot investigation refresh; prevents continuous fire from resetting the route every tick. */
-  l8ShotRefreshAt?: number;
+  /** Next gunshot investigation refresh; prevents continuous fire from resetting the route every tick. */
+  shotRefreshAt?: number;
   /** L5 Alpha investigates a heard burst position until `until`, without acquiring a human through cover. */
   investigate?: { x: number; z: number };
   /** Story-director walk (L4 collapse Alphas): path to this point (grid A*, not the courier flow field) and ignore targets until cleared. */
   scripted?: { x: number; z: number };
-  /** L4 street group: finish the breach crossing before acquiring a defender. */
+  /** Authored breach crossing (a street group over wire/vault, or a level's gate legs that its `scriptedLeg` hook advances):
+   *  finish it before acquiring a defender. */
   breachApproach?:
     | 'wire'
     | 'vault'
     | 'outside'
     | 'inside'
-    | 'l8-gate'
-    | 'l8-south-gate'
-    | 'l8-west-gate'
-    | 'l8-north-gate'
-    | 'l8-north-side'
-    | 'l8-north-attack';
+    | 'gate'
+    | 'south-gate'
+    | 'west-gate'
+    | 'north-gate'
+    | 'north-side'
+    | 'north-attack';
   /** L4: first cohort through a newly opened breach. Allies leave it to the courier until its first windup or this tick, except in close self-defence. */
   spearheadUntil?: number;
-  /** L4: finish a defender flank when the courier's corpse field is saturated. */
-  l4FlankTarget?: number;
+  /** Finish a defender flank when the courier's corpse field is saturated. */
+  flankTarget?: number;
   /** L4's bounded walk off the escape street; released after crossing its edge or the window ends. */
   clearingStreet?: true;
   /** E32 Mega Alpha: movement owned by MegaPursuit (no sight, hearing or lure); survives checkpoints with the entity. */
@@ -161,7 +162,8 @@ export interface InfectedState {
     tick: number;
     blocked: number;
   };
-  l4ArmyApproach?: boolean;
+  /** Pressing a defender rather than the courier (`pressMarksArmyApproach`); the army retreat releases it. */
+  armyApproach?: boolean;
   goal: number;
   dx: number;
   dz: number;

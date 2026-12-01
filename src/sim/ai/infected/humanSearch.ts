@@ -278,7 +278,7 @@ export function press(
     if (state.state === 'attack' || state.specialAttack || state.grabUntil > sys.world.tick) return false;
     state.heardTargetId = targetId;
     if (rules.pressHoldsTarget || charge) state.pressureTarget = { id: targetId, until: untilTick };
-    if (rules.pressMarksArmyApproach) state.l4ArmyApproach = targetId !== 1;
+    if (rules.pressMarksArmyApproach) state.armyApproach = targetId !== 1;
     if (charge) {
       state.state = 'chase';
       state.until = 0;

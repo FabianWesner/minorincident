@@ -184,12 +184,36 @@ function validCorgi(raw: unknown): boolean {
     ['courage', 'until', 'barkAt', 'hurtAt'].every(k => Number.isFinite(companion[k]))
   );
 }
-/** Saved infected bodies (mid-level resume records) stored the human brain as `infected.l1` before it became `infected.human`. */
-function migrateHumanBrains(raw: unknown): unknown {
+/** Infected state keys renamed since saves were written: the human brain was `l1`, level-named fields became neutral. */
+const renamedInfectedKeys: Readonly<Record<string, string>> = {
+  l1: 'human',
+  l4FlankTarget: 'flankTarget',
+  l4ArmyApproach: 'armyApproach',
+  l8ShotRefreshAt: 'shotRefreshAt',
+};
+/** Older gate breach approaches carried a level prefix (`l8-north-gate`). */
+const legacyApproach = /^l8-(gate|south-gate|west-gate|north-gate|north-side|north-attack)$/;
+function migrateInfectedState(infected: Record<string, unknown>): Record<string, unknown> {
+  const renamed = Object.keys(infected).some(
+    k => Object.hasOwn(renamedInfectedKeys, k) && !Object.hasOwn(infected, renamedInfectedKeys[k]),
+  );
+  const approach = typeof infected.breachApproach === 'string' ? legacyApproach.exec(infected.breachApproach) : null;
+  if (!renamed && !approach) return infected;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(infected)) {
+    const next =
+      Object.hasOwn(renamedInfectedKeys, key) && !Object.hasOwn(infected, renamedInfectedKeys[key]) ? renamedInfectedKeys[key] : key;
+    out[next] = value;
+  }
+  if (approach) out.breachApproach = approach[1];
+  return out;
+}
+/** Saved infected bodies (mid-level resume records) under their current state keys (`renamedInfectedKeys`). */
+function migrateInfectedBodies(raw: unknown): unknown {
   if (Array.isArray(raw)) {
     let out: unknown[] | undefined;
     raw.forEach((value, i) => {
-      const next = migrateHumanBrains(value);
+      const next = migrateInfectedBodies(value);
       if (next !== value) (out ??= [...raw])[i] = next;
     });
     return out ?? raw;
@@ -197,19 +221,19 @@ function migrateHumanBrains(raw: unknown): unknown {
   if (!record(raw)) return raw;
   let out: Record<string, unknown> | undefined;
   for (const [key, value] of Object.entries(raw)) {
-    const next = migrateHumanBrains(value);
+    const next = migrateInfectedBodies(value);
     if (next !== value) (out ??= { ...raw })[key] = next;
   }
   const infected = (out ?? raw).infected;
-  if (record(infected) && Object.hasOwn(infected, 'l1') && !Object.hasOwn(infected, 'human')) {
-    const { l1: human, ...rest } = infected;
-    (out ??= { ...raw }).infected = { ...rest, human };
+  if (record(infected)) {
+    const next = migrateInfectedState(infected);
+    if (next !== infected) (out ??= { ...raw }).infected = next;
   }
   return out ?? raw;
 }
 /** v0 renamed level; v2 persists completion before navigation. Existing v1 aftermath is retained; absent records keep level defaults. */
 export function migrate(raw: unknown): unknown {
-  raw = migrateHumanBrains(raw);
+  raw = migrateInfectedBodies(raw);
   // Older saves may carry a now-retired desktop control choice. Keep them loadable, but
   // discard the field so every subsequent save has only the supported control scheme.
   if (record(raw) && record(raw.settings) && Object.hasOwn(raw.settings, 'controlMode')) {

@@ -380,7 +380,7 @@ export function seek(sys: InfectedSystem, e: EntitySnapshot, target: { x: number
   const grid = sys.navigation.district(e.transform),
     b = e.infected!;
   const rules = sys.rules;
-  const armyApproach = !!b.l4ArmyApproach || (rules.authoredApproach && !!b.breachApproach);
+  const armyApproach = !!b.armyApproach || (rules.authoredApproach && !!b.breachApproach);
   // Failed route requests back off (army approaches, roadblock levels) so they do not spend the shared budget every tick.
   const yieldsFailedRoute = armyApproach || rules.yieldsFailedRoutes;
   if (b.pathGrid !== grid) {

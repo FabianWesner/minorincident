@@ -1188,11 +1188,28 @@ async function l10CarriedRetry(): Promise<void> {
 
 test('save migration: a saved infected human brain (`infected.l1`) loads as `infected.human`; civilians keep theirs', () => {
   const brain = { mode: 'chase', targetId: 1 };
+  const legacy = { state: 'chase', l4ArmyApproach: true, l4FlankTarget: 9, l8ShotRefreshAt: 120, breachApproach: 'l8-north-side' };
   const raw = {
     version: 2,
-    cureResume: { current: { entities: [{ id: 7, infected: { state: 'chase', l1: brain }, civilian: { l1: { walkSpeed: 1 } } }] } },
+    cureResume: {
+      current: {
+        entities: [
+          { id: 7, infected: { state: 'chase', l1: brain }, civilian: { l1: { walkSpeed: 1 } } },
+          { id: 8, infected: legacy },
+        ],
+      },
+    },
   };
-  const entity = (migrate(raw) as { cureResume: { current: { entities: Record<string, unknown>[] } } }).cureResume.current.entities[0];
+  const entities = (migrate(raw) as { cureResume: { current: { entities: Record<string, unknown>[] } } }).cureResume.current.entities;
+  const entity = entities[0];
   expect(entity.infected).toEqual({ state: 'chase', human: brain });
   expect(entity.civilian).toEqual({ l1: { walkSpeed: 1 } });
+  // Level-named infected fields load under their neutral names (gate legs lose their level prefix).
+  expect(entities[1].infected, 'level-named infected keys').toEqual({
+    state: 'chase',
+    armyApproach: true,
+    flankTarget: 9,
+    shotRefreshAt: 120,
+    breachApproach: 'north-side',
+  });
 });

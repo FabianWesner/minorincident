@@ -54,7 +54,7 @@ test('native routing clears thin doorways and yields failed shared searches', as
       e = world.entities.get(id)!;
     Object.assign(e.transform, { x: 1.741, z: 1.329 });
     const b = e.infected!;
-    b.l4ArmyApproach = true;
+    b.armyApproach = true;
     b.pathGrid = ai.navigation.district(e.transform);
     b.goal = nav.nearestCell(-1.1, -8, e.combat!.radius);
     b.path.push(nav.cell(1.75, 2.25), b.goal);
@@ -123,7 +123,7 @@ async function failedNativeRouteYieldsBudget(): Promise<void> {
     for (const e of [...ai.active]) ai.release(e);
     const first = world.entities.get(ai.spawn('infected.riot', { x: 12, z: 0 }))!;
     const second = world.entities.get(ai.spawn('infected.hazmat', { x: 12, z: 3 }))!;
-    first.infected!.l4ArmyApproach = second.infected!.l4ArmyApproach = true;
+    first.infected!.armyApproach = second.infected!.armyApproach = true;
     const nav = ai.navigation.grid(first.transform);
     vi.spyOn(nav, 'visible').mockReturnValue(false);
     const path = vi.spyOn(nav, 'path').mockImplementation((_from, _to, result, budget) => {

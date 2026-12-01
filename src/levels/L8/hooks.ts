@@ -98,18 +98,20 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
   return at;
 }
 
-/** The gate approach legs ('l8-*' breach approaches): a hit keeps them; north-gate bodies step to their side, then attack,
+/** The zoo's gate breach approaches. */
+const gateLegs: ReadonlySet<string> = new Set(['gate', 'south-gate', 'west-gate', 'north-gate', 'north-side', 'north-attack']);
+/** The gate approach legs: a hit keeps them; north-gate bodies step to their side, then attack,
  *  every other gate approach presses the courier (or its pressure target) on arrival. */
 function gateLeg(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean {
   const b = e.infected!;
-  if (!b.breachApproach?.startsWith('l8-')) return false;
+  if (!b.breachApproach || !gateLegs.has(b.breachApproach)) return false;
   if (!arrived) return true;
-  if (b.breachApproach === 'l8-north-gate') {
+  if (b.breachApproach === 'north-gate') {
     b.scripted = { x: e.id % 2 ? -7 : 7, z: 82 };
-    b.breachApproach = 'l8-north-side';
-  } else if (b.breachApproach === 'l8-north-side') {
+    b.breachApproach = 'north-side';
+  } else if (b.breachApproach === 'north-side') {
     b.scripted = { x: b.scripted!.x, z: 70 };
-    b.breachApproach = 'l8-north-attack';
+    b.breachApproach = 'north-attack';
   } else pursueTarget(world.infected!, e.id, b.pressureTarget?.id ?? 1, 30);
   return true;
 }

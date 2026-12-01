@@ -1028,7 +1028,7 @@ export class LevelFourWar {
       const b = e.infected!,
         l1 = b.human,
         nativeArrival = !l1 && this.s.origin[e.id] !== undefined;
-      const assigned = this.world.entities.get(b.l4FlankTarget ?? b.pressureTarget?.id ?? l1?.focusId ?? 1);
+      const assigned = this.world.entities.get(b.flankTarget ?? b.pressureTarget?.id ?? l1?.focusId ?? 1);
       if (this.s.phase === 'collapse' && assigned && !inside(assigned.transform)) {
         released.add(e.id);
         if (b.breachApproach) {
@@ -1039,7 +1039,7 @@ export class LevelFourWar {
         continue;
       }
       if (e.health.current > 0 && !b.vault && inside(e.transform)) {
-        const targetId = b.pressureTarget?.id ?? l1?.focusId ?? b.l4FlankTarget ?? 1;
+        const targetId = b.pressureTarget?.id ?? l1?.focusId ?? b.flankTarget ?? 1;
         const target = this.world.entities.get(targetId)?.transform ?? this.world.entities.get(1)!.transform;
         // Crossing the wire completes the exterior leg even before an Alpha
         // breaks it. Keeping its outside goal sends a climber back into the rail.
@@ -1177,11 +1177,11 @@ export class LevelFourWar {
       }
       if (b.breachApproach && b.scripted) {
         const target =
-          this.low && !b.l4FlankTarget ? player : (this.world.entities.get(b.l4FlankTarget ?? b.human?.focusId ?? 1)?.transform ?? player);
+          this.low && !b.flankTarget ? player : (this.world.entities.get(b.flankTarget ?? b.human?.focusId ?? 1)?.transform ?? player);
         const followsHold =
           this.s.phase === 'war' &&
           this.s.origin[e.id] >= l4Emergence.length &&
-          !b.l4FlankTarget &&
+          !b.flankTarget &&
           (!b.human?.focusId || b.human.focusId === 1);
         const flip = b.breachApproach === 'outside' && (inside(e.transform) || dist(e.transform, b.scripted) < 1.4);
         // Follow a moving hold position while crossing the plaza. A cached
@@ -1475,7 +1475,7 @@ export class LevelFourWar {
       const assigned = new Map<number, number>();
       if (!this.low)
         for (const e of ai.active) {
-          const id = e.infected?.human?.focusId ?? e.infected?.l4FlankTarget ?? e.infected?.heardTargetId;
+          const id = e.infected?.human?.focusId ?? e.infected?.flankTarget ?? e.infected?.heardTargetId;
           if (id && e.health.current > 0 && !e.hidden) assigned.set(id, (assigned.get(id) ?? 0) + 1);
         }
       for (const e of ai.active) {
@@ -1526,13 +1526,13 @@ export class LevelFourWar {
           !b.specialAttack &&
           b.grabUntil <= tick &&
           b.state !== 'attack' &&
-          (dist(e.transform, player.transform) > l4.director.escape.nearM || (b.l4FlankTarget ?? b.heardTargetId ?? 0) > 1) &&
+          (dist(e.transform, player.transform) > l4.director.escape.nearM || (b.flankTarget ?? b.heardTargetId ?? 0) > 1) &&
           tick % 60 === e.id % 60
         ) {
           // The mixed native archetypes also finish the retreating army. Leaving
           // them on their alarm target made most of the flood ignore its survivors.
           const targets = soldiers.slice().sort((a, q) => dist(a.transform, e.transform) - dist(q.transform, e.transform));
-          const current = soldiers.find(soldier => soldier.id === (b.l4FlankTarget ?? b.heardTargetId));
+          const current = soldiers.find(soldier => soldier.id === (b.flankTarget ?? b.heardTargetId));
           // A marching cohort fights a defender it actually reaches. Retaining
           // a remote assignment made native bodies pass a soldier at arm's reach.
           const contact = targets.find(
@@ -1547,8 +1547,8 @@ export class LevelFourWar {
             if (current) assigned.set(current.id, (assigned.get(current.id) ?? 0) - 1);
             assigned.set(target.id, (assigned.get(target.id) ?? 0) + 1);
           }
-          b.l4ArmyApproach = true;
-          b.l4FlankTarget = b.heardTargetId = target.id;
+          b.armyApproach = true;
+          b.flankTarget = b.heardTargetId = target.id;
           delete b.breachApproach;
           if (dist(e.transform, target.transform) > 3.5 || !this.combat.query.visible(e.transform, target.transform))
             b.scripted = this.snap(target.transform, 0.45);
@@ -1634,8 +1634,8 @@ export class LevelFourWar {
         continue;
       if (brain.mode === 'chase' || brain.mode === 'bite' || e.infected?.state === 'attack') continue;
       let target = player;
-      if (this.low && e.infected!.l4FlankTarget) {
-        const assigned = world.entities.get(e.infected!.l4FlankTarget!);
+      if (this.low && e.infected!.flankTarget) {
+        const assigned = world.entities.get(e.infected!.flankTarget!);
         const flank = this.human(assigned)
           ? assigned
           : this.liveSoldiers()
@@ -1643,8 +1643,8 @@ export class LevelFourWar {
               .sort((a, b) => dist(a.transform, e.transform) - dist(b.transform, e.transform))[0];
         if (flank) {
           target = flank;
-          e.infected!.l4FlankTarget = flank.id;
-        } else delete e.infected!.l4FlankTarget;
+          e.infected!.flankTarget = flank.id;
+        } else delete e.infected!.flankTarget;
       } else if (!this.low && !wirePressure) {
         const soldiers = defenders.filter(e => e.id !== 1);
         if (soldiers.length) target = soldiers.reduce((a, b) => (dist(a.transform, e.transform) < dist(b.transform, e.transform) ? a : b));
@@ -2017,7 +2017,7 @@ export class LevelFourWar {
           const id = this.emerge({ x: at.x + ((g % 3) - 1) * 0.9, z: at.z + Math.floor(g / 3) * 0.9 }, false, headroom);
           if (!id) break;
           admitted++;
-          if (flank && target.id === flank.id) world.entities.get(id)!.infected!.l4FlankTarget = flank.id;
+          if (flank && target.id === flank.id) world.entities.get(id)!.infected!.flankTarget = flank.id;
           s.pend[i]--;
           s.emergedIds.push(id);
           s.origin[id] = k;

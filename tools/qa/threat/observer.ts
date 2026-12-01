@@ -212,7 +212,7 @@ export class PathProbe {
     }
     // L1's pursuit uses startCell, other archetypes use nearestCell with body visibility.
     const from = entity.infected?.human ? nav.startCell(start, radius * .6) : nav.nearestCell(start.x, start.z, radius);
-    const to = nav.nearestCell(goal.x, goal.z, entity.infected?.l4ArmyApproach ? radius : undefined);
+    const to = nav.nearestCell(goal.x, goal.z, entity.infected?.armyApproach ? radius : undefined);
     if (from < 0 || to < 0) return false;
     // Exhaustive on the independent grid: an exhausted per-tick AI work budget is not proof of no path.
     if (!nav.path(from, to, this.route, Infinity)) return false;
