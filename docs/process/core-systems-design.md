@@ -406,6 +406,16 @@ export interface LevelCompanionHooks { goal?; lookoutNav?; phase?; flowCatchup? 
 ```
 `ActorPoint` loses `'follower'`, `'companion'` and `'companion-boarding'`. Boarding is mode `boarding`, set by the Boarding service (5.4).
 
+**As built (F5b, src/sim/followers/types.ts + controller.ts).** `LevelFollowerHooks.plan(world, e)` returns a full
+`FollowPlan` (not a partial): `mode`, an authored `slot` ({x, z, reachM, startM}) or a `formation` (walked `trail`
+spec + rows: natural/compressed rows, walked heading, `forwardM`, `regroup` beyond a distance, `blocked` fallback),
+one `pace` rule (`{ baseMs, ramp: { fromM, perM }, capMs, courier: { nearK, farK, splitM, withinM, movingMs } }`,
+`planPace`), `nav` (a grid, `'corpses'` or `'body'`), `budget`, `fallback`, and the reactions a level allows
+(`yieldsToCourier`, `fleesBiterM`, `aroundCourier`, `farRouteM`, `unjam`, `ally`, `calm`/`brisk`, `offGrid`). A plan
+with neither slot nor formation means the level moved the follower itself (boarding). `Followers.follow(e)` runs it;
+`Followers.trail` is the one courier trail (trail formations and the companion's escort shoulder). Not yet folded: the
+shared survivor formation (survivor.ts, levels without a plan), the companion's follow band and Escorts/defence.
+
 ### 5.3 Pace: one rule
 - Perceived courier pace uses the current `courierPace` easing.
 - Calm and in-band: speed = pace × 1.05. Beyond the band: pace × 1.2. Never below `walkMs`. Combat: `combatMs`.
