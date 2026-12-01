@@ -2,7 +2,7 @@
   "name": "survivors-ai-armed-fight-back",
   "ground": "asphalt",
   "size": 40,
-  "time": "L5",
+  "time": "sunset",
   "tier": 5,
   "camera": {
     "mode": "follow",

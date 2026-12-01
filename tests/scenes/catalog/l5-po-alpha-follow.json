@@ -2,7 +2,7 @@
   "name": "l5-po-alpha-follow",
   "note": "PO #20b: survivor-1 restored, Alpha about 15 m from the courier; Rosa reacts briefly then regroups while the courier covers her with ordinary machine-gun input. Both start on the open street.",
   "ground": "district",
-  "time": "L5",
+  "time": "sunset",
   "tier": 5,
   "size": 220,
   "layout": {

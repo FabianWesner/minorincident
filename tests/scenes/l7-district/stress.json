@@ -3,7 +3,7 @@
   "note": "W6 plaza shells, retained wrecks and collapse kit with 200/100 real infected and persistent fire/smoke; production E18 counters are measured in l7-district.spec.ts.",
   "seed": 29,
   "tier": 6,
-  "time": "L6",
+  "time": "city-night",
   "ground": "district",
   "dof": false,
   "infectedCap": 200,

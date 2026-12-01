@@ -2,7 +2,7 @@
   "name": "l10-q1-mega-pursuit-coarse",
   "note": "E32-AC10/14: one persistent Mega crosses the authored residency edge from coarse 2 Hz travel into detailed pursuit without respawn or HP reset. The courier game camera and real warning ring stay visible while the boss is offscreen; telemetry requires both pursuit modes.",
   "ground": "asphalt",
-  "time": "L4",
+  "time": "clear-afternoon",
   "size": 160,
   "dof": false,
   "actors": [

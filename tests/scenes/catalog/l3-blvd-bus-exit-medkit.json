@@ -2,7 +2,7 @@
   "name": "l3-blvd-bus-exit-medkit",
   "note": "The existing bus-exit pack is on the kerb passing line before the exposed end of the bus queue. Production walk-over test verifies +40 HP.",
   "ground": "district",
-  "time": "L3",
+  "time": "smoky-afternoon",
   "tier": 2,
   "layout": {
     "level": "L3",

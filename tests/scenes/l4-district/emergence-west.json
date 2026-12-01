@@ -2,7 +2,7 @@
   "name": "l4-district-emergence-west",
   "note": "L4-D1: west Alpha street-mouth anchor, viewed at the game camera. Check standing foot support, correct facing toward the plaza, silhouette and visibility; this is layout isolation, not encounter scheduling.",
   "ground": "district",
-  "time": "L4",
+  "time": "clear-afternoon",
   "tier": 0,
   "layout": {
     "district": "D-FAIR",

@@ -1,7 +1,7 @@
 {
   "name": "l4-medpack-clearance",
   "seed": 1,
-  "time": "L4",
+  "time": "clear-afternoon",
   "ground": "district",
   "layout": {
     "level": "L4",

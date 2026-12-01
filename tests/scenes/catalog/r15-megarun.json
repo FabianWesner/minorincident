@@ -4,7 +4,7 @@
   "seed": 32,
   "ground": "asphalt",
   "size": 120,
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "actors": [{ "id": "courier", "kind": "courier", "at": [40, -40], "god": true }],
   "megaAlpha": { "id": "mega", "at": [0, 0] },

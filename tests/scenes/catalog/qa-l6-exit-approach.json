@@ -3,7 +3,7 @@
   "note": "Northgate platform approach and aligned dead escalator. The courier walks straight along z=15; two pedestrians keep the north approach z=14.1 until the platform, then join the escalator at z=15. Inspect continuous planted feet, clear handrails and separate bodies on both tiers and zooms. The full browser route separately retains all rescue, gate, photo and L7 carryover checks.",
   "seed": 1,
   "ground": "district",
-  "time": "L6",
+  "time": "city-night",
   "tier": 0,
   "layout": {
     "level": "L6",

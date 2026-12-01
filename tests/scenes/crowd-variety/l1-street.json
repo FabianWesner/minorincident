@@ -3,7 +3,7 @@
   "seed": 2,
   "ground": "district",
   "size": 30,
-  "time": "L1",
+  "time": "morning",
   "actors": [
     {
       "id": "courier",

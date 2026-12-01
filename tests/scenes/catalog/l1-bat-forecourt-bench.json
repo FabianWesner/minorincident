@@ -1,7 +1,7 @@
 {
   "seed": 1,
   "ground": "district",
-  "time": "L1",
+  "time": "morning",
   "layout": {
     "level": "L1",
     "district": "D-GROVE",

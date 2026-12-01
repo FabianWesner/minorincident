@@ -3,7 +3,7 @@
   "note": "Fixed game camera: inspect retained Fairhaven silhouette, ragged W6 shells, collapse kit, wrecks and grounded walking courier. Same night lighting isolates geometry from mood.",
   "seed": 29,
   "tier": 6,
-  "time": "L6",
+  "time": "city-night",
   "ground": "district",
   "dof": false,
   "layout": {

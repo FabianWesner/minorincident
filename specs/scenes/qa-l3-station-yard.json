@@ -2,7 +2,7 @@
  "name": "qa-l3-station-yard",
  "note": "E21 station yard: officers at the gate posts and the armory, the courier with the handgun, infected coming through the north-east gate",
  "ground": "district",
- "time": "L3",
+ "time": "smoky-afternoon",
  "tier": 2,
  "layout": {
   "district": "D-CORRIDOR",

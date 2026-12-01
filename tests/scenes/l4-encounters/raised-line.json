@@ -2,7 +2,7 @@
   "name": "l4-encounters-raised-line",
   "note": "L4-E1 regression: Alpha spawns without a floorY workaround on the 5 cm Fairhaven tiles. Review grounded feet through slam telegraph and chase, heading versus velocity, health bar, no invisible active frames or clipping.",
   "ground": "district",
-  "time": "L4",
+  "time": "clear-afternoon",
   "tier": 0,
   "layout": {
     "district": "D-FAIR",

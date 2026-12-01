@@ -2,7 +2,7 @@
   "name": "l3-blvd-last-turn-medkit",
   "note": "A recovery medkit marks the final street turn before the extended highway approach. Review the visible pack on the cross-street sidewalk, its collection and the courier turning toward the ramp. Production pickup amounts and the unchanged survival gate are covered in Node and the real-input route.",
   "ground": "district",
-  "time": "L3",
+  "time": "smoky-afternoon",
   "tier": 2,
   "layout": {
     "level": "L3",

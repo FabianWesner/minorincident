@@ -3,7 +3,7 @@ import { isWorldTier } from '../../content/districts/types';
 import { districtGameplay } from '../../content/districts';
 import { vehicleDecayFallback } from '../../assets/vehicleDecay';
 import { districtDecor } from '../../sim/district/decor';
-import type { TimeOfDay } from '../../data/timeOfDay';
+import { currentTimeOfDay, type TimeOfDay } from '../../data/timeOfDay';
 import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition, Placement, Point, Tier } from '../../content/districts/types';
 import type { AssetDef } from '../../assets/types';
 
@@ -60,7 +60,8 @@ export interface SceneSpec {
   ground?: 'grass' | 'asphalt' | 'sidewalk' | 'district';
   /** Edge of the square synthetic slab in metres (default 40). Ignored when `layout.bbox` sets the extent. */
   size?: number;
-  /** Lighting preset (src/data/timeOfDay.ts): L1 (game morning), L2, L3, L4/golden, L5, L6, night. */
+  /** Lighting preset (src/data/timeOfDay.ts): morning (default), midday, smoky-afternoon, clear-afternoon, golden, sunset,
+   *  city-night, night, ...; the former names L1-L6 still resolve (`currentTimeOfDay`). */
   time?: TimeOfDay;
   weather?: import('../../data/weather').WeatherKind;
   /** Same authored blending path as the campaign, without a player control. */
@@ -823,6 +824,7 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
     // The district's standing traits (the corgi's safety, the morning town) hold in its isolated scenes too.
     ...(own?.companionSafe ? { companionSafe: true } : {}),
     ...(own?.morningTown ? { morningTown: true } : {}),
+    ...(own?.retuneLight ? { retuneLight: own.retuneLight } : {}),
     playerStart: { x: playerStart[0], z: playerStart[1] },
     spawns: [],
     spawnVolumes: [],
@@ -838,7 +840,7 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
   const composition: LevelComposition = {
     id: spec.layout?.level === 'L1' ? 'L1' : 'scene-lab',
     tier,
-    timeOfDay: spec.time ?? 'L1',
+    timeOfDay: currentTimeOfDay(spec.time ?? 'morning'),
     districts: [{ id: district, origin: [0, 0], gameplay }],
     scene: {
       glb: spec.ground === 'district',

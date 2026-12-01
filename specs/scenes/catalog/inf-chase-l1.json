@@ -2,7 +2,7 @@
   "name": "inf-chase-l1",
   "note": "L1 layout (D-GROVE main street with its yards, fences and parked cars): two runners chase the courier along the street and across a driveway. Look for: they keep after her, round the parked cars and fence ends, never freeze or wander off while she is near.",
   "ground": "district",
-  "time": "L1",
+  "time": "morning",
   "layout": { "district": "D-GROVE", "bbox": [[-46, -16], [22, 16]] },
   "actors": [
     { "id": "courier", "kind": "courier", "at": [-26, -1], "yaw": 0 },

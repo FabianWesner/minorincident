@@ -3,7 +3,7 @@
   "note": "Production L5 Alpha spawn location and asset, ordinary chase and health bar in W5. No gameplay data overrides.",
   "seed": 5,
   "ground": "district",
-  "time": "L5",
+  "time": "sunset",
   "tier": 5,
   "layout": {
     "level": "L5",

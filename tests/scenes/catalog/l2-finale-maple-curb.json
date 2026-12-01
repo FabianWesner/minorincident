@@ -15,7 +15,7 @@
   },
   "name": "l2-finale-maple-curb",
   "note": "Continuity regression after fbb6200e8: the complete bot takes the western Maple curb (x=-69) past the street group at (-64,25). The population and newbie route are unchanged.",
-  "time": "L2",
+  "time": "midday",
   "layout": {
     "level": "L2",
     "district": "D-GROVE",

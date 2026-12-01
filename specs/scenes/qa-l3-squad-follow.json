@@ -2,7 +2,7 @@
  "name": "qa-l3-squad-follow",
  "note": "E21 squad: seven surviving officers follow the running courier up Commerce Street (segment 1) and shoot the infected ahead",
  "ground": "district",
- "time": "L3",
+ "time": "smoky-afternoon",
  "tier": 2,
  "layout": {
   "district": "D-CORRIDOR",

@@ -2,7 +2,7 @@
  "name": "qa-l4-gate-convoy",
  "note": "E22 beat 1: the convoy at the army gate on Lakeshore Avenue (APC, trucks, the two buses) under the barriers, sandbags and light towers; clean streets and the lake promenade behind.",
  "ground": "district",
- "time": "L4",
+ "time": "clear-afternoon",
  "tier": 3,
  "layout": { "district": "D-FAIR", "bbox": [[-86, 30], [-30, 62]] },
  "clipping": { "ignoreFoliage": true },

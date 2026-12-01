@@ -7,6 +7,7 @@ import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lastLevel, meetsPrerequisite, validRacks, type CampaignSave } from './Campaign';
 import type { EntitySnapshot } from '../world/types';
+import { currentTimeOfDay } from '../../data/timeOfDay';
 export const SAVE_KEY = 'minor-incident.campaign';
 /** The level whose mid-level resume the save carries (`cureResume`) validates and migrates it. */
 function resumeCodec(): NonNullable<import('../missions/level').LevelCampaign['resume']> {
@@ -194,6 +195,18 @@ function migrateSavedBodies(raw: unknown): unknown {
   }
   return out ?? raw;
 }
+/** A resume record whose saved mission states carry a lighting preset under its former name, renamed (same object otherwise). */
+function migrateResumeLighting(resume: Record<string, unknown>): Record<string, unknown> {
+  let out: Record<string, unknown> | undefined;
+  for (const key of ['current', 'checkpoint']) {
+    const checkpoint = resume[key];
+    if (!record(checkpoint) || !record(checkpoint.state)) continue;
+    const timeOfDay = currentTimeOfDay(checkpoint.state.timeOfDay);
+    if (timeOfDay !== checkpoint.state.timeOfDay)
+      (out ??= { ...resume })[key] = { ...checkpoint, state: { ...checkpoint.state, timeOfDay } };
+  }
+  return out ?? resume;
+}
 /** v0 renamed level; v2 persists completion before navigation. Existing v1 aftermath is retained; absent records keep level defaults. */
 export function migrate(raw: unknown): unknown {
   raw = migrateSavedBodies(raw);
@@ -213,7 +226,7 @@ export function migrate(raw: unknown): unknown {
   if (record(raw) && raw.cureResume !== undefined) {
     let resume = raw.cureResume;
     if (record(resume)) {
-      resume = { ...resume };
+      resume = { ...migrateResumeLighting(resume) };
       for (const key of ['current', 'checkpoint']) {
         const checkpoint = (resume as Record<string, unknown>)[key];
         if (record(checkpoint) && record(checkpoint.arsenal)) {

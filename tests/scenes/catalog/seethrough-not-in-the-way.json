@@ -3,7 +3,7 @@
   "note": "PO counter-case: a house beside the courier stays opaque. Compare the identical frame with reveal disabled; zero changed pixels outside the bounded player cone, courier own pixels >=60%, including frame zero.",
   "ground": "sidewalk",
   "size": 60,
-  "time": "L3",
+  "time": "smoky-afternoon",
   "props": [
     {
       "id": "beside",

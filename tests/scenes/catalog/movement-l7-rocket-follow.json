@@ -17,7 +17,7 @@
     "trianglesMax": 500000
   },
   "note": "Authored retained interaction rocket stays behind as courier runs away and turns; corgi follows. Ordinary drops and leash cancellation are covered by fetch-leash.test.ts.",
-  "time": "L6",
+  "time": "city-night",
   "tier": 6,
   "layout": {
     "level": "L7",

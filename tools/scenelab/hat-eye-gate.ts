@@ -74,7 +74,7 @@ try {
   await session.load({
     name: 'suit-eye-reference',
     ground: 'asphalt',
-    time: 'L1',
+    time: 'morning',
     dof: false,
     size: 100,
     actors: [
@@ -105,7 +105,7 @@ try {
         await session.load({
           name,
           ground: 'asphalt',
-          time: 'L1',
+          time: 'morning',
           dof: false,
           size: 100,
           actors: [

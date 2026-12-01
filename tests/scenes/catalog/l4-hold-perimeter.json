@@ -2,7 +2,7 @@
   "name": "l4-hold-perimeter",
   "seed": 1,
   "l4Convoy": "hold",
-  "time": "L4",
+  "time": "clear-afternoon",
   "ground": "district",
   "layout": {
     "level": "L4",

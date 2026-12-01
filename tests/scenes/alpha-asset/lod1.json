@@ -3,7 +3,7 @@
   "note": "A-D1 asset QA only: firefighter brain with inf.alpha model override; A-S lanes own Alpha behavior. Same game camera angle, natural pixel LOD selection. Worker override uses the existing infected.runner crowd key, whose asset is inf.common-worker.",
   "seed": 7,
   "ground": "asphalt",
-  "time": "L4",
+  "time": "clear-afternoon",
   "size": 100,
   "trace": true,
   "dof": false,

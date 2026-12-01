@@ -2,7 +2,7 @@
  "name": "qa-l5-metro-arrival",
  "note": "E23 beat 4-5 (photo spot l5-metro-shelter): the courier and the five survivors arrive at the foot of the Metro entrance, seen from the west down Harbor Street; the lookout waves from the half-open shutter; fires and smoke over the ruined block.",
  "ground": "district",
- "time": "L5",
+ "time": "sunset",
  "tier": 5,
  "clipping": {
   "ignoreFoliage": true

@@ -3,7 +3,7 @@
  "note": "r2-corpse: killed civilians frozen in the permanent-corpse layer (elderly, officer, guard, kid).",
  "seed": 22,
  "ground": "asphalt",
- "time": "L4",
+ "time": "clear-afternoon",
  "size": 60,
  "dof": false,
  "actors": [

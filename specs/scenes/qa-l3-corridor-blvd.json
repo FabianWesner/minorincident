@@ -2,7 +2,7 @@
  "name": "qa-l3-corridor-blvd",
  "note": "E21 corridor chunk: blvd (segment 2), W2/W3 frontages and the street's dressing; static clipping gate",
  "ground": "district",
- "time": "L3",
+ "time": "smoky-afternoon",
  "tier": 2,
  "layout": {
   "district": "D-CORRIDOR",

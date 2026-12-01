@@ -3,7 +3,7 @@
  "note": "L7-E2: courier walks to the evac bus, six followers queue and step through the door, the courier boards last and the bus drives east along Lakeshore Drive while the departure shot looks back at the city. Review boarding (no teleport, no clipping), the bus on its lane (wheels on ground, no wreck intersection) and the shot.",
  "seed": 29,
  "tier": 6,
- "time": "L6",
+ "time": "city-night",
  "ground": "district",
  "dof": false,
  "l7Group": true,

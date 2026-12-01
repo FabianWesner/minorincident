@@ -3,7 +3,7 @@
   "note": "Foreground sedan across the camera ray, with clearance from the courier capsule. vqa-3 P1: on foot the hull is never cut (no disc); she stays readable through the foreground slice and gold contour (courierVisibleShare). Adjacent and rear sedans stay whole. Same-frame body masks exclude shadows.",
   "ground": "asphalt",
   "size": 60,
-  "time": "L3",
+  "time": "smoky-afternoon",
   "dof": false,
   "actors": [
     {

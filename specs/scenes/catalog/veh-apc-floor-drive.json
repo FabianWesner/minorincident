@@ -4,7 +4,7 @@
  "seed": 31,
  "ground": "asphalt",
  "size": 140,
- "time": "L4",
+ "time": "clear-afternoon",
  "vehicles": [
   { "id": "apc", "asset": "vehicle.military-apc", "at": [-45, 0], "yaw": 0, "floor": true, "health": 0, "path": [[45, 0]] }
  ],

@@ -3,7 +3,7 @@
  "note": "L10 dogs: the healthy generic dog (amb.dog, three palette coats) in the back row and the infected dog (inf.dog, the same three coats) in the front row, static rest pose, with the courier and the shipped corgi for scale, at the game camera. Look for: medium dog size (clearly larger than the corgi), infected dogs visibly lower with patchy fur, exposed ribs, red eyes and bared fangs, three distinct coats, paws on the ground, no missing parts or flat panels. Run with --matrix to see the high and low tier at zoom 1 and 0.5.",
  "seed": 10,
  "ground": "asphalt",
- "time": "L4",
+ "time": "clear-afternoon",
  "size": 60,
  "dof": false,
  "props": [

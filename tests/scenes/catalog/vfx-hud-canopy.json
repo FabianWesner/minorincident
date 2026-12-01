@@ -2,7 +2,7 @@
   "name": "vfx-hud-canopy",
   "note": "PO #38 location plus an oversized foreground cherry: combat clearance must include the whole nearby crown at close zoom; inspect both tiers and backends.",
   "seed": 1,
-  "time": "L2",
+  "time": "midday",
   "ground": "district",
   "layout": {
     "level": "L2",

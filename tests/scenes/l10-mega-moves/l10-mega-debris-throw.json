@@ -4,7 +4,7 @@
   "seed": 190,
   "ground": "asphalt",
   "size": 60,
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "megaAlpha": { "id": "mega", "at": [-15, 0] },
   "props": [{ "id": "bin", "asset": "prop.trash-bin", "at": [-13, 0] }],

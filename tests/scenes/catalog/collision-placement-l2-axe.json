@@ -13,7 +13,7 @@
   "name": "collision-placement-l2-axe",
   "l2Release": "start",
   "ground": "district",
-  "time": "L2",
+  "time": "midday",
   "tier": 1,
   "layout": {
     "level": "L2",

@@ -2,7 +2,7 @@
   "name": "qa-vehicle-travel-sam-mia",
   "seed": 1,
   "ground": "district",
-  "time": "L5",
+  "time": "sunset",
   "tier": 5,
   "size": 220,
   "layout": {

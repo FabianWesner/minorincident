@@ -2,7 +2,7 @@
   "name": "l4-district-south-line",
   "note": "L4-D1: existing south sandbag run at its breakable-line anchors. Check Alpha feet, facing during chase, health bar and ground-slam telegraph beside the pallet; this fixture does not test the encounter lane's HP damage or gap-opening lifecycle. The plaza tiles are 5 cm above ground; floorY uses the documented raised-floor spawn support.",
   "ground": "district",
-  "time": "L4",
+  "time": "clear-afternoon",
   "tier": 0,
   "layout": {
     "district": "D-FAIR",

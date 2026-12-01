@@ -4,7 +4,7 @@
  "seed": 3,
  "ground": "asphalt",
  "size": 60,
- "time": "L4",
+ "time": "clear-afternoon",
  "props": [
   {
    "id": "evac-base",

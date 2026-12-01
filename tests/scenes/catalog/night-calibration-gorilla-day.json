@@ -1,5 +1,5 @@
 {
   "extends": "./night-boss-gorilla.json",
   "name": "night-calibration-gorilla-day",
-  "time": "L1"
+  "time": "morning"
 }

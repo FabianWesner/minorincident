@@ -2,7 +2,7 @@
  "name": "qa-l5-pair-harbor-street-l4",
  "note": "E23 recognition (AC18): Harbor Street in L4 (clean, intact), the pair camera pair-harbor-street; compare with qa-l5-pair-harbor-street-l5.",
  "ground": "district",
- "time": "L4",
+ "time": "clear-afternoon",
  "tier": 0,
  "layout": {
   "level": "L4",

@@ -3,7 +3,7 @@
  "note": "r33-heavies: runner plus heavy roles, idle, fixed camera.",
  "seed": 10,
  "ground": "asphalt",
- "time": "L4",
+ "time": "clear-afternoon",
  "size": 60,
  "dof": false,
  "actors": [

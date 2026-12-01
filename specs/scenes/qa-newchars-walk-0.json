@@ -2,7 +2,7 @@
   "name": "qa-newchars-walk-0",
   "ground": "sidewalk",
   "size": 30,
-  "time": "L1",
+  "time": "morning",
   "actors": [
     {
       "id": "p0",

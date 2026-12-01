@@ -4,7 +4,7 @@
   "seed": 10,
   "ground": "asphalt",
   "size": 40,
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "props": [{ "asset": "prop.hmg-nest", "at": [0, 0], "yaw": 0 }],
   "actors": [

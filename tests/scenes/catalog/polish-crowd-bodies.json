@@ -3,7 +3,7 @@
   "note": "PO #21/#29: real live Alpha and frozen Alpha/Mega corpses retain authored bodies. Game camera at every matrix zoom/tier/backend.",
   "seed": 1,
   "ground": "asphalt",
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "size": 40,
   "actors": [

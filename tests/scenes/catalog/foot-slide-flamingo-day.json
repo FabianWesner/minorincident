@@ -4,7 +4,7 @@
   "seed": 57,
   "ground": "sidewalk",
   "size": 100,
-  "time": "L1",
+  "time": "morning",
   "dof": false,
   "trace": true,
   "actors": [

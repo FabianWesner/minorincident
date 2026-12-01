@@ -1,7 +1,7 @@
 {
   "name": "l2-street-chair",
   "ground": "district",
-  "time": "L2",
+  "time": "midday",
   "tier": 1,
   "layout": {
     "district": "D-GROVE",

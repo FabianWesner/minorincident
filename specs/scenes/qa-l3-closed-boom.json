@@ -2,7 +2,7 @@
   "name": "qa-l3-closed-boom",
   "note": "Courier presses against the closed army boom: visible arm and motor match the collision; corgi and chasing infected cannot cross.",
   "ground": "district",
-  "time": "L3",
+  "time": "smoky-afternoon",
   "tier": 2,
   "layout": {
     "district": "D-CORRIDOR",

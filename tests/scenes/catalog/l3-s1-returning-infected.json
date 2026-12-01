@@ -2,7 +2,7 @@
   "name": "l3-s1-returning-infected",
   "note": "S1 Oak Avenue: ordinary melee downings retain their bodies and start getting up after the production L3 18–20 second delay. Review the courier, police and returning infected at both tiers and zooms. Production emergence pacing is measured separately by tools/scenelab/l3-s1-balance.ts.",
   "ground": "district",
-  "time": "L3",
+  "time": "smoky-afternoon",
   "tier": 2,
   "layout": { "level": "L3", "district": "D-CORRIDOR", "bbox": [[-120, 16], [-64, 40]] },
   "clipping": { "ignoreFoliage": true },

@@ -2,7 +2,7 @@
  "name": "qa-l5-pair-metro-entrance-l4",
  "note": "E23 recognition (AC18): the Metro entrance in L4 (clean, intact), the pair camera pair-metro-entrance; compare with qa-l5-pair-metro-entrance-l5.",
  "ground": "district",
- "time": "L4",
+ "time": "clear-afternoon",
  "tier": 0,
  "layout": {
   "level": "L4",

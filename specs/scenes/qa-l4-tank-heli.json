@@ -2,7 +2,7 @@
  "name": "qa-l4-tank-heli",
  "note": "E22 spectacle: the tank in the lake-garden gap fires a large round at a cluster in the street (blast, scorch, smoke), the military helicopter orbits above the plaza; soldiers and a crowd in the frame.",
  "ground": "district",
- "time": "L4",
+ "time": "clear-afternoon",
  "tier": 3,
  "layout": { "district": "D-FAIR", "bbox": [[-52, -10], [8, 52]] },
  "clipping": { "ignoreFoliage": true },

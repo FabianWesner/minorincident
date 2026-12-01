@@ -2,7 +2,7 @@
  "name": "l3-corridor-c5",
  "note": "L3 layout sweep cell 5 on D-CORRIDOR: shipped L3 dressing and placement rules, static mesh clipping gate.",
  "ground": "district",
- "time": "L3",
+ "time": "smoky-afternoon",
  "tier": 2,
  "layout": {
   "level": "L3",

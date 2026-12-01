@@ -3,7 +3,7 @@
   "seed": 2,
   "ground": "sidewalk",
   "size": 30,
-  "time": "L1",
+  "time": "morning",
   "props": [
     {
       "id": "bench",

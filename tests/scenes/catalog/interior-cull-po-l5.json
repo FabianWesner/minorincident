@@ -4,7 +4,7 @@
   "seed": 1,
   "ground": "district",
   "tier": 5,
-  "time": "L5",
+  "time": "sunset",
   "layout": {
     "level": "L5",
     "district": "D-FAIR",

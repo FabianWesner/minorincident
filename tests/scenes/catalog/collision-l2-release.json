@@ -2,7 +2,7 @@
   "name": "collision-l2-release",
   "note": "The production L2 controller opens both market doors and releases its authored population. Admission searches outwards from each doorstep: crowd congestion must not choose an interior pose. Inspect separate feet at both doors, the outward fan and living civilians after release. The isolated fixture opens the doors directly; it does not replay the truck journey.",
   "seed": 1,
-  "time": "L2",
+  "time": "midday",
   "ground": "district",
   "tier": 1,
   "layout": {

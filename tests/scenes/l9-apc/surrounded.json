@@ -5,7 +5,7 @@
   "ground": "asphalt",
   "size": 70,
   "dof": false,
-  "time": "L6",
+  "time": "city-night",
   "actors": [
     {
       "id": "courier",

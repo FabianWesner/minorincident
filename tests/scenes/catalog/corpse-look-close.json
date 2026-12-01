@@ -3,7 +3,7 @@
  "note": "P1-117 (PO 10-22 \"Alpha looks terrible\"): permanent corpses (front row) next to the same models alive (back row): Alpha base, Alpha suit, runner, dog. A corpse must read as the living model in its death pose: same silhouette, clothing, proportions; no convex blobs, slabs or shards. Run with --matrix for high/low at zoom 0.5 and 1.",
  "seed": 22,
  "ground": "asphalt",
- "time": "L4",
+ "time": "clear-afternoon",
  "size": 60,
  "dof": false,
  "actors": [

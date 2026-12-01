@@ -3,7 +3,7 @@
   "note": "Z-D2 asset isolation on the shipped D-ZOO player-start/safe-point anchors. Healthy zebra is static normal art, no bar. Infected look uses the existing lion brain only to exercise shared quadruped crowd gait; Z-S3 owns zebra gameplay/specials. No claim of zebra damage or special timing.",
   "seed": 7,
   "ground": "district",
-  "time": "L4",
+  "time": "clear-afternoon",
   "dof": false,
   "layout": { "district": "D-ZOO", "bbox": [[-8, -3], [8, 13]], "assets": ["tile.*", "prop.zoo-map"], "anchors": ["player-start", "safe-point"] },
   "props": [{ "id": "healthy", "asset": "amb.zebra", "at": [-3, 4] }],
