@@ -4,7 +4,8 @@ import { campaignTuning } from '../../data/campaignTuning';
 import type { L1AccidentEventName } from './events';
 import { installGroveOutbreak } from '../../sim/outbreak/install';
 import type { Mission } from '../../sim/missions/Mission';
-import type { L1State } from './state';
+import { l1Ticks, type L1State } from './state';
+import { rebaseTicks } from '../../core/ticks';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { L1Story } from './L1Story';
 import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } from '../../sim/outbreak/HouseEmergence';
@@ -201,18 +202,7 @@ export class LevelOneOutbreak {
   /** Checkpoint restore (tests/debug `loadCheckpoint` only; gameplay deaths use `respawn`): shift the story timeline. */
   restore(delta: number): void {
     const l1 = this.l1;
-    for (const key of ['handoverAt', 'deliveredAt', 'flickerAt', 'exitAt', 'graceUntil'] as const) if (l1[key]) l1[key] += delta;
-    if (l1.beat) {
-      l1.beat.start += delta;
-      l1.beat.until += delta;
-    }
-    if (l1.say) {
-      l1.say.at += delta;
-      l1.say.until += delta;
-    }
-    if (l1.house?.next) l1.house.next += delta;
-    for (const w of [...(l1.house?.walking ?? []), ...(l1.labExit?.walking ?? [])]) w.until += delta;
-    for (const run of l1.runs) run.until += delta;
+    rebaseTicks(l1, l1Ticks, delta);
     if (l1.exitIds.length) respawnAtCheckpoint(this.mission.world, this.mission.world.entities.get(1)!.transform);
   }
 

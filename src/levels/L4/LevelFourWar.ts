@@ -45,7 +45,8 @@ import { convoyFootprint, L4ConvoyClearance } from './L4ConvoyClearance';
 import { respawnRule } from '../../sim/missions/Respawn';
 import { L4Collapse, freshDirector, postLine } from './L4Collapse';
 import type { Mission } from '../../sim/missions/Mission';
-import type { L4State } from './state';
+import { l4Ticks, type L4State } from './state';
+import { rebaseTicks } from '../../core/ticks';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
@@ -2902,39 +2903,7 @@ export class LevelFourWar {
   restore(delta: number): void {
     const s = this.mission.state.l4;
     if (!s) return;
-    for (const key of [
-      'rideAt',
-      'arrivedAt',
-      'gunAt',
-      'turnDueAt',
-      'turnAt',
-      'warAt',
-      'lineBreakAt',
-      'descendAt',
-      'barredAt',
-      'doneAt',
-      'markerAt',
-      'waveAt',
-      'collapseWaveAt',
-      'tankFireAt',
-      'heliAt',
-      'heliBurstAt',
-    ] as const)
-      if (s[key]) s[key] += delta;
-    const d = s.director;
-    for (const l of d.lines) {
-      if (l.brokeAt) l.brokeAt += delta;
-      if (l.pushAt) l.pushAt += delta;
-    }
-    for (const j of d.alphaJobs) j.startedAt += delta;
-    if (d.swarmedAt) d.swarmedAt += delta;
-    if (d.fallBackAt) d.fallBackAt += delta;
-    if (d.burnAt) d.burnAt += delta;
-    if (d.gapUntil) d.gapUntil += delta;
-    for (const r of d.refugees ?? []) r.turnAt += delta;
-    for (const a of s.armed) if (a.armedAt) a.armedAt += delta;
-    for (const k of Object.keys(s.lastShot)) s.lastShot[Number(k)] += delta;
-    for (const k of Object.keys(s.hmgLastAt)) s.hmgLastAt[Number(k)] += delta;
+    rebaseTicks(s, l4Ticks, delta);
     if (this.breakRadioAt) this.breakRadioAt += delta;
     // The parked convoy is a nav blocker; the live ones come from the entities restored with the snapshot.
     if (s.phase !== 'convoy') {
@@ -2942,9 +2911,6 @@ export class LevelFourWar {
       this.clearance.parkRoutines();
     }
     // The perimeter and the convoy gate follow the phase (the barriers themselves come back with the snapshot).
-    if (s.barkAt) s.barkAt += delta;
-    for (let i = 0; i < s.edgeNext.length; i++) if (s.edgeNext[i]) s.edgeNext[i] += delta;
-    if (s.perimeterAt) s.perimeterAt += delta;
     const camp = s.phase === 'plaza' || s.phase === 'war';
     this.gateNav(camp);
     this.perimeter(this.s.phase === 'war');

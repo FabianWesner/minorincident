@@ -3,6 +3,7 @@ import { l9Course, l9SetPieces, l9SetPieceTuning as tune } from './data';
 import type { Point } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
+import { rebaseTicks, tickFields } from '../../core/ticks';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
 import { resetResponse } from '../../sim/locomotion/MotionResponse';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
@@ -42,6 +43,8 @@ export interface L9SetPieceState {
   packs: number[];
   stall?: { leaper: boolean; thrower: boolean; rush: boolean };
 }
+/** Checkpoint rebase of the scripted set pieces (`restore`; in-flight objects land instead). */
+const setPieceTicks = tickFields<L9SetPieceState>({ alphas: { each: { obj: { at: 'always', nextStrike: 'defined' } } } });
 export const emptySetPieces = (): L9SetPieceState => ({ fired: [], alphas: [], flights: [], packs: [] });
 
 type Lane = { x: number; z: number; dx: number; dz: number };
@@ -622,10 +625,7 @@ export class LevelNineSetPieces {
     }
   }
   restore(s: L9SetPieceState, delta: number): void {
-    for (const a of s.alphas) {
-      a.at += delta;
-      if (a.nextStrike !== undefined) a.nextStrike += delta;
-    }
+    rebaseTicks(s, setPieceTicks, delta);
     // In-flight objects land at once on a restore (the obstacle colliders are rebuilt landed).
     for (const f of s.flights) {
       const o = this.w.entities.get(f.obstacleId);

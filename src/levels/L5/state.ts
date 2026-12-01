@@ -1,4 +1,5 @@
 /** L5 mission state (MissionState.l5): serializable, snapshotted by checkpoints. */
+import { tickFields } from '../../core/ticks';
 /** Serializable L5 controller state. Ticks are sim ticks, 0 = not yet. */
 export interface L5State {
   phase: 'cellar' | 'emerged' | 'search' | 'metro' | 'shelter' | 'done';
@@ -44,6 +45,26 @@ export interface L5State {
   infectedMax: number;
   deadAtMetro: number;
 }
+
+/** Checkpoint rebase of the L5 timeline (`LevelFiveAftermath.restore`; `idleAnchor` is dropped there instead). */
+export const l5Ticks = tickFields<L5State>({
+  emergeFadeAt: 'truthy',
+  startAt: 'truthy',
+  emergedAt: 'truthy',
+  searchAt: 'truthy',
+  accountedAt: 'truthy',
+  metroAt: 'truthy',
+  shutterAt: 'truthy',
+  doneAt: 'truthy',
+  waitedAt: 'truthy',
+  survivors: { each: { obj: { foundAt: 'truthy', cueAt: 'truthy', lostAt: 'truthy' } } },
+  idleCallAt: 'defined',
+  courierAttackAt: 'defined',
+  cue: { obj: { until: 'always' } },
+  alarm: { obj: { until: 'always' } },
+  lastShot: { values: 'always' },
+  idleAnchor: { obj: { tick: 'skip' } },
+});
 
 declare module '../../sim/missions/types' {
   interface LevelStates {

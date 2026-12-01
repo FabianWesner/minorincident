@@ -1,4 +1,5 @@
 /** L6 mission state (MissionState.l6): serializable, snapshotted by checkpoints. */
+import { tickFields } from '../../core/ticks';
 /** E24 checkpoint state. Times are simulation ticks. */
 export interface L6State {
   alarm?: { key: string; id: number; x: number; z: number; text: string; until: number; kind: 'attack' | 'lost' };
@@ -76,6 +77,27 @@ export interface L6State {
   spawnRefusals: { cap: number; reserved?: number; offscreen: number; snap: number; hatch?: number };
   distantRecycled?: number;
 }
+
+/** Checkpoint rebase of the L6 timeline (`LevelSixSubway.restore`). */
+export const l6Ticks = tickFields<L6State>({
+  entries: { each: { obj: { warnedAt: 'truthy', nextAt: 'truthy', closedAt: 'truthy', hitAt: 'truthy', brokenAt: 'truthy' } } },
+  arrivals: { obj: { nextAt: 'always' } },
+  alarm: { obj: { until: 'always' } },
+  startAt: 'truthy',
+  breach1At: 'truthy',
+  breach2At: 'truthy',
+  abandonAt: 'truthy',
+  nextWave: 'truthy',
+  exitAt: 'truthy',
+  gateAt: 'truthy',
+  injuryLineAt: 'truthy',
+  lastShot: 'truthy',
+  gates: { each: { obj: { closedAt: 'truthy' } } },
+  say: { obj: { at: 'skip', until: 'skip' } },
+  strayFlipAt: 'skip',
+  waitFlipAt: 'skip',
+  spawnLog: { each: { obj: { tick: 'skip' } } },
+});
 
 declare module '../../sim/missions/types' {
   interface LevelStates {

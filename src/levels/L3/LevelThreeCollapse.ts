@@ -8,7 +8,8 @@ import { allyState } from '../../sim/outbreak/Allies';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { emitBlocker, setWall, snapToClear } from '../../sim/missions/missionHelpers';
-import type { L3State } from './state';
+import { l3Ticks, type L3State } from './state';
+import { rebaseTicks } from '../../core/ticks';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
@@ -1503,31 +1504,11 @@ export class LevelThreeCollapse {
     this.retryIgnoreUntil = 0;
     this.mercyDue = true;
     this.relief.count(this.mission.state.checkpoint ?? 'start');
-    for (const key of [
-      'handgunAt',
-      'attackAt',
-      'fallbackAt',
-      'crossedAt',
-      'doneAt',
-      'furthestAt',
-      'pressureAt',
-      'finaleAt',
-      'finaleNextAt',
-      'stagedAt',
-      'surgeAt',
-    ] as const)
-      if (s[key]) s[key] += delta;
-    for (const w of s.waves) if (w.at) w.at += delta;
-    for (const q of s.pending) if (q.at) q.at += delta;
-    for (const m of s.squad) if (m.farSince) m.farSince += delta;
-    for (const k of Object.keys(s.lastShot)) s.lastShot[Number(k)] += delta;
-    for (const v of Object.values(s.spills)) v.at += delta;
+    rebaseTicks(s, l3Ticks, delta);
     // Brief l3-polish (real-input death loop on the Boulevard): a side street that already spilled stays spent after a respawn
     // instead of refilling the street for every retry.
     for (const [k, v] of Object.entries(this.spentSpills)) if (v.n > (s.spills[k]?.n ?? 0)) s.spills[k] = { n: v.n, at: this.world.tick };
     this.spentSpills = {};
-    if (s.gatesClosedAt) s.gatesClosedAt += delta;
-    if (s.barrierClosedAt) s.barrierClosedAt += delta;
     this.barrier(!!s.barrierClosedAt);
     for (const id of Object.keys(L3_GATES)) {
       const handle = this.walls.get(id);

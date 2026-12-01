@@ -1,4 +1,5 @@
 /** L4 mission state (MissionState.l4): serializable, snapshotted by checkpoints. */
+import { tickFields } from '../../core/ticks';
 /** Serializable L4 controller state. Ticks are sim ticks, 0 = not yet. */
 export interface L4State {
   phase: 'convoy' | 'plaza' | 'war' | 'collapse' | 'cellar' | 'done';
@@ -153,6 +154,44 @@ export interface L4Director {
   /** Bitten refugees the director sends in through the line (they run behind a soldier and turn there at `turnAt` or on arrival). */
   refugees?: { id: number; turnAt: number }[];
 }
+
+/** Checkpoint rebase of the L4 timeline (`LevelFourWar.restore`; the controller's `breakRadioAt` is shifted there). */
+export const l4Ticks = tickFields<L4State>({
+  rideAt: 'truthy',
+  arrivedAt: 'truthy',
+  gunAt: 'truthy',
+  turnDueAt: 'truthy',
+  turnAt: 'truthy',
+  warAt: 'truthy',
+  lineBreakAt: 'truthy',
+  descendAt: 'truthy',
+  barredAt: 'truthy',
+  doneAt: 'truthy',
+  markerAt: 'truthy',
+  waveAt: 'truthy',
+  collapseWaveAt: 'truthy',
+  tankFireAt: 'truthy',
+  heliAt: 'truthy',
+  heliBurstAt: 'truthy',
+  director: {
+    obj: {
+      lines: { each: { obj: { brokeAt: 'truthy', pushAt: 'truthy' } } },
+      alphaJobs: { each: { obj: { startedAt: 'always' } } },
+      swarmedAt: 'truthy',
+      fallBackAt: 'truthy',
+      burnAt: 'truthy',
+      gapUntil: 'truthy',
+      refugees: { each: { obj: { turnAt: 'always' } } },
+    },
+  },
+  armed: { each: { obj: { armedAt: 'truthy' } } },
+  lastShot: { values: 'always' },
+  hmgLastAt: { values: 'always' },
+  barkAt: 'truthy',
+  edgeNext: { each: 'truthy' },
+  perimeterAt: 'truthy',
+  breaches: { values: { obj: { announcedAt: 'skip', openAt: 'skip' } } },
+});
 
 declare module '../../sim/missions/types' {
   interface LevelStates {

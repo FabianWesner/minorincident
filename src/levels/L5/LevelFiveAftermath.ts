@@ -6,7 +6,8 @@ import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { emitBlocker, snapToClear } from '../../sim/missions/missionHelpers';
-import type { L5State } from './state';
+import { l5Ticks, type L5State } from './state';
+import { rebaseTicks } from '../../core/ticks';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
@@ -832,26 +833,9 @@ export class LevelFiveAftermath {
     const s = this.mission.state.l5;
     if (!s) return;
     this.shutterNavigation(!!s.shutterAt || !this.mission.state.gates['l5-metro-shutter']);
-    for (const key of [
-      'emergeFadeAt',
-      'startAt',
-      'emergedAt',
-      'searchAt',
-      'accountedAt',
-      'metroAt',
-      'shutterAt',
-      'doneAt',
-      'waitedAt',
-    ] as const)
-      if (s[key]) s[key] += delta;
-    for (const r of s.survivors) for (const key of ['foundAt', 'cueAt', 'lostAt'] as const) if (r[key]) r[key] += delta;
     delete s.idleAnchor;
-    if (s.idleCallAt !== undefined) s.idleCallAt += delta;
-    if (s.courierAttackAt !== undefined) s.courierAttackAt += delta;
-    if (s.cue) s.cue.until += delta;
-    if (s.alarm) s.alarm.until += delta;
+    rebaseTicks(s, l5Ticks, delta);
     s.gloom = Math.min(s.gloom, this.lowest);
-    for (const k of Object.keys(s.lastShot)) s.lastShot[Number(k)] += delta;
     this.outbreak()?.humans.invalidate();
   }
 }

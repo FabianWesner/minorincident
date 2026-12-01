@@ -19,6 +19,7 @@ import { Status } from '../../sim/combat/Status';
 import { resetResponse } from '../../sim/locomotion/MotionResponse';
 import { animalSpine, infectedContactDistance } from '../../sim/ai/CharacterSeparation';
 import type { EntitySnapshot } from '../../sim/world/types';
+import { rebaseTicks, tickFields } from '../../core/ticks';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import type { Mission } from '../../sim/missions/Mission';
 import { requireClearPoint } from '../../sim/missions/missionHelpers';
@@ -55,6 +56,20 @@ export interface L8ArenaState {
   /** First tick the courier stood inside the enclosure while no animal had turned yet. */
   zoneAt?: number;
 }
+/** Checkpoint rebase of one boss arena (`restore`, after the retry grace on a live arena). */
+const arenaTicks = tickFields<L8ArenaState>({
+  startedAt: 'truthy',
+  endedAt: 'truthy',
+  nextAt: 'truthy',
+  track: { obj: { at: 'always' } },
+  carrierRetryAt: 'truthy',
+  breachAt: 'truthy',
+  graceAt: 'truthy',
+  ledgeAt: 'truthy',
+  lane: { obj: { startedAt: 'defined' } },
+  diveAt: 'skip',
+  zoneAt: 'skip',
+});
 /** Arena state belongs to the L8 checkpoint seam. Turns retain the original healthy animal's entity ID. */
 export class L8BossArenas {
   private readonly gateStates = new Map<string, boolean>();
@@ -1789,15 +1804,7 @@ export class L8BossArenas {
         a.nextAt = Math.max(a.nextAt + delta, this.w.tick + 180) - delta;
         a.graceAt = Math.max((a.graceAt ?? 0) + delta, this.w.tick + 180) - delta;
       }
-      if (a.startedAt) a.startedAt += delta;
-      if (a.endedAt) a.endedAt += delta;
-      if (a.nextAt) a.nextAt += delta;
-      if (a.track) a.track.at += delta;
-      if (a.carrierRetryAt) a.carrierRetryAt += delta;
-      if (a.breachAt) a.breachAt += delta;
-      if (a.graceAt) a.graceAt += delta;
-      if (a.ledgeAt) a.ledgeAt += delta;
-      if (a.lane?.startedAt !== undefined) a.lane.startedAt += delta;
+      rebaseTicks(a, arenaTicks, delta);
     }
   }
 }

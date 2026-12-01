@@ -1,4 +1,5 @@
 /** L2 mission state (MissionState.l2): serializable, snapshotted by checkpoints. */
+import { tickFields } from '../../core/ticks';
 /** Serializable L2 controller state. Ticks are sim ticks, 0 = not yet. */
 export interface L2State {
   phase: 'calm' | 'alarm' | 'ride' | 'arrived' | 'doors' | 'collapse' | 'escape' | 'checkpoint' | 'done';
@@ -57,6 +58,28 @@ export interface L2State {
   flee?: { id: number; at: number }[];
   lurkers?: number[];
 }
+
+/** Checkpoint rebase of the L2 timeline (`LevelTwoRescue.restore`; `say` is cleared there instead). */
+export const l2Ticks = tickFields<L2State>({
+  alarmAt: 'truthy',
+  departAt: 'truthy',
+  arrivedAt: 'truthy',
+  crewExitAt: 'truthy',
+  atDoorsAt: 'truthy',
+  doorsOpenAt: 'truthy',
+  radioAt: 'truthy',
+  crossedAt: 'truthy',
+  gateClosedAt: 'truthy',
+  boardingAt: 'truthy',
+  ambush: { each: { obj: { at: 'truthy' } } },
+  pending: { each: { obj: { at: 'truthy' } } },
+  trips: { each: { obj: { at: 'always' } } },
+  flee: { each: { obj: { at: 'always' } } },
+  companionEnter: { obj: { tick: 'skip' } },
+  keepBackAt: 'skip',
+  runKidAt: 'skip',
+  say: 'skip',
+});
 
 declare module '../../sim/missions/types' {
   interface LevelStates {

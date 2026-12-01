@@ -19,6 +19,7 @@ import { cureCorgiToy, insideCureHangar } from './data/story';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { respawnRule } from '../../sim/missions/Respawn';
 import type { EntitySnapshot } from '../../sim/world/types';
+import { rebaseTicks, tickFields } from '../../core/ticks';
 import { dHypot, dSin, dCos } from '../../core/deterministicMath';
 import { gameplayTier } from '../../sim/ai/SpawnDirector';
 
@@ -111,6 +112,19 @@ interface CureEncounterState {
   assaultBreach?: boolean;
   assaultAnnouncedWave?: number;
 }
+/** Checkpoint rebase of the encounter ledger (`restore`, by the ticks since `pressureTick`). */
+const cureEncounterTicks = tickFields<CureEncounterState>({
+  pressureAttackAt: 'defined',
+  billboardFallAt: 'defined',
+  hospitalOpenAt: 'defined',
+  hospitalStageReleaseAt: 'defined',
+  finaleEntryNext: 'defined',
+  finaleEntry: { obj: { walking: { each: { obj: { until: 'always', startAt: 'defined', branchAt: 'defined' } } }, next: 'skip' } },
+  pressureTick: 'skip',
+  nextAssaultAt: 'skip',
+  lastAssaultAdmission: 'skip',
+  roadblockFootFightAt: 'skip',
+});
 /** Once-only moving hunters; bounded finale waves leave time to clear stairs and cool the gun. */
 export class LevelTenEncounters {
   /** Living members of released cohorts at the courier's death; re-admitted after the checkpoint restore, never re-spawned. */
@@ -324,16 +338,7 @@ export class LevelTenEncounters {
     }
     this.world.infected?.population.reserve('L10.finale-entry', this.state.finaleEntrySlot ? 1 : 0);
     const delta = this.world.tick - (this.state.pressureTick ?? this.world.tick);
-    if (this.state.pressureAttackAt !== undefined) this.state.pressureAttackAt += delta;
-    if (this.state.billboardFallAt !== undefined) this.state.billboardFallAt += delta;
-    if (this.state.hospitalOpenAt !== undefined) this.state.hospitalOpenAt += delta;
-    if (this.state.hospitalStageReleaseAt !== undefined) this.state.hospitalStageReleaseAt += delta;
-    if (this.state.finaleEntryNext !== undefined) this.state.finaleEntryNext += delta;
-    for (const walker of this.state.finaleEntry?.walking ?? []) {
-      walker.until += delta;
-      if (walker.startAt !== undefined) walker.startAt += delta;
-      if (walker.branchAt !== undefined) walker.branchAt += delta;
-    }
+    rebaseTicks(this.state, cureEncounterTicks, delta);
     for (const [id, scare] of Object.entries(this.state.farmScares ?? {})) if (scare.actor === undefined) delete this.state.farmScares![id];
   }
   /** Ordinary off-camera arrivals replace pressure lost to outpaced hunters; installed-cure retries belong to the finale. */

@@ -1,4 +1,5 @@
 /** L1 mission state (MissionState.l1): serializable, snapshotted by checkpoints. */
+import { tickFields } from '../../core/ticks';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 
 /** Serializable L1 v2 story state; lives in MissionState so checkpoints snapshot it (ticks are shifted on restore). */
@@ -66,6 +67,21 @@ export interface L1State {
   clerkRoute?: { x: number; z: number }[] | null;
   techRoute?: { x: number; z: number }[] | null;
 }
+
+/** Checkpoint rebase of the L1 story timeline (`LevelOneOutbreak.restore`). */
+export const l1Ticks = tickFields<L1State>({
+  handoverAt: 'truthy',
+  deliveredAt: 'truthy',
+  flickerAt: 'truthy',
+  exitAt: 'truthy',
+  graceUntil: 'truthy',
+  beat: { obj: { start: 'always', until: 'always' } },
+  say: { obj: { at: 'always', until: 'always' } },
+  house: { obj: { next: 'truthy', walking: { each: { obj: { until: 'always' } } } } },
+  labExit: { obj: { walking: { each: { obj: { until: 'always' } } }, next: 'skip' } },
+  runs: { each: { obj: { until: 'always', rushAt: 'skip' } } },
+  firefighterNext: 'skip',
+});
 
 declare module '../../sim/missions/types' {
   interface LevelStates {

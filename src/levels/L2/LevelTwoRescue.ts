@@ -9,7 +9,8 @@ import { l2Dressing } from './layout';
 import { clearOfL2Script } from './continuity';
 import type { Mission } from '../../sim/missions/Mission';
 import { emitBlocker, relocatePlayer, setWall, snapToClear } from '../../sim/missions/missionHelpers';
-import type { L2State } from './state';
+import { l2Ticks, type L2State } from './state';
+import { rebaseTicks } from '../../core/ticks';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
@@ -1547,23 +1548,7 @@ export class LevelTwoRescue {
     this.reserveArrivals();
     this.mercyDue = true;
     this.respawnRelief.count(this.mission.state.checkpoint ?? 'start');
-    for (const key of [
-      'alarmAt',
-      'departAt',
-      'arrivedAt',
-      'crewExitAt',
-      'atDoorsAt',
-      'doorsOpenAt',
-      'radioAt',
-      'crossedAt',
-      'gateClosedAt',
-    ] as const)
-      if (s[key]) s[key] += delta;
-    if (s.boardingAt) s.boardingAt += delta;
-    for (const a of s.ambush) if (a.at) a.at += delta;
-    for (const q of s.pending) if (q.at) q.at += delta;
-    for (const t of s.trips ?? []) t.at += delta;
-    for (const f of s.flee ?? []) f.at += delta;
+    rebaseTicks(s, l2Ticks, delta);
     s.say = null;
     this.kinematic();
     for (const id of Object.keys(WALLS)) {
