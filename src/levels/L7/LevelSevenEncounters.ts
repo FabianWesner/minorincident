@@ -14,6 +14,7 @@ import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
+import { steerRoute } from '../../sim/steering/steer';
 
 export interface L7EncounterState {
   started: boolean;
@@ -640,7 +641,7 @@ export class LevelSevenEncounters {
               z: e.transform.z + ((target.z - e.transform.z) * 8) / length,
             };
             const budget = w.infected!.director.tier === 'low' ? 200 : 400;
-            if (!nav.steer(e.transform, local, c, 0.35, this.waypoint, budget)) {
+            if (!steerRoute(nav, e.transform, local, c, 0.35, this.waypoint, budget)) {
               this.escapePocket(e);
               return true;
             }

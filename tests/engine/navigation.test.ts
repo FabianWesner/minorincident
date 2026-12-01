@@ -12,6 +12,7 @@ import { checkL7Navigation } from '../helpers/l7Uat';
 import { PathProbe } from '../../tools/qa/threat/observer';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { l4Of } from '../../src/levels/L4/access';
+import { steerRoute } from '../../src/sim/steering/steer';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -355,7 +356,7 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
   let routed = false;
   l4Of(mission)!.cellarDistance(hint);
   for (let tick = 0; tick < 120 && !routed; tick++) {
-    routed = playerNav.steer(position, destination, route, survivor.radius + 0.02, waypoint, 3000, true);
+    routed = steerRoute(playerNav, position, destination, route, survivor.radius + 0.02, waypoint, 3000, true);
     l4Of(mission)!.cellarDistance(hint);
   }
   expect(routed, 'HUD hint must leave the movement flood resumable').toBe(true);

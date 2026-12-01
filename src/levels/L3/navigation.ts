@@ -1,4 +1,5 @@
 import type { SimWorld } from '../../sim/world/SimWorld';
+import { steerRoute } from '../../sim/steering/steer';
 export function l3RouteDirection(
   world: SimWorld,
   route: { path: number[]; goal: number; pathIndex: number },
@@ -10,5 +11,5 @@ export function l3RouteDirection(
   // Keep the HUD marker on the next nearby section of the walkable route. The
   // old 20 m look-ahead could place its bearing beyond a road closure, making
   // the marker appear to point through an armored vehicle or fence.
-  return world.infected.nav.steer(player.transform, mission.def.anchors['l3-zone'], route, 0.45, waypoint, Infinity, true, 10);
+  return steerRoute(world.infected.nav, player.transform, mission.def.anchors['l3-zone'], route, 0.45, waypoint, Infinity, true, 10);
 }

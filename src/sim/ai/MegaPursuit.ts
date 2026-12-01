@@ -10,6 +10,7 @@ import type { EntitySnapshot } from '../world/types';
 import { dist } from '../../core/maths';
 import { dCos, dSin, dAtan2, dHypot } from '../../core/deterministicMath';
 import { worldFlag } from '../missions/worldFlags';
+import { steerRoute } from '../steering/steer';
 
 /**
  * E32 §5.4 / AC10: the one persistent Mega Alpha and its global pursuit.
@@ -375,7 +376,7 @@ export class MegaPursuit {
       b.hidden = false;
       b.state = 'chase';
       s.mode = 'detailed';
-      if (this.grid.steer(e.transform, arena, this.path, this.radius, this.waypoint, 20000)) this.walkTo(e, this.waypoint, false);
+      if (steerRoute(this.grid, e.transform, arena, this.path, this.radius, this.waypoint, 20000)) this.walkTo(e, this.waypoint, false);
       else return false;
       this.world.spatial.set(e.id, e.transform.x, e.transform.z);
       return true;
@@ -411,7 +412,8 @@ export class MegaPursuit {
           const edge = { x: arena.x + (player.transform.x - arena.x) * scale, z: arena.z + (player.transform.z - arena.z) * scale };
           if (dist(e.transform, edge) > 1.5) {
             const target = this.grid.clear(edge.x, edge.z, this.radius) ? edge : arena;
-            if (this.grid.steer(e.transform, target, this.path, this.radius, this.waypoint, 20000)) this.walkTo(e, this.waypoint, false);
+            if (steerRoute(this.grid, e.transform, target, this.path, this.radius, this.waypoint, 20000))
+              this.walkTo(e, this.waypoint, false);
             else {
               // The Mega's wide-clearance grid can have no path to the leash
               // edge even when the shared Alpha nav can route or breach there.
@@ -783,17 +785,17 @@ export class MegaPursuit {
     // building footprint and have no walkable goal cell.
     const scale = Math.min(1, 36 / Math.max(Math.abs(dx), Math.abs(dz)));
     const goal = { x: p.x + dx * scale, z: p.z + dz * scale };
-    if (!grid.steer(p, goal, this.coarsePath, this.radius, this.waypoint, 40000)) {
+    if (!steerRoute(grid, p, goal, this.coarsePath, this.radius, this.waypoint, 40000)) {
       let around =
         this.coarseEscape && dist(this.coarseEscape.goal, target) < 25 && dist(p, this.coarseEscape.point) > 0.75
           ? this.coarseEscape.point
           : null;
-      if (around && !grid.steer(p, around, this.coarsePath, this.radius, this.waypoint, 40000)) around = null;
+      if (around && !steerRoute(grid, p, around, this.coarsePath, this.radius, this.waypoint, 40000)) around = null;
       if (!around) {
         around = this.coarseForwardCell(p, target, grid);
         if (!around) return;
         this.coarseEscape = { goal: { ...target }, point: around };
-        if (!grid.steer(p, around, this.coarsePath, this.radius, this.waypoint, 40000)) return;
+        if (!steerRoute(grid, p, around, this.coarsePath, this.radius, this.waypoint, 40000)) return;
       }
     } else {
       this.coarseEscape = null;
@@ -867,7 +869,7 @@ export class MegaPursuit {
     if (s.stuck.goal && dist(t, s.stuck.goal) < 0.6) s.stuck.goal = null;
     this.local.x = goal.x;
     this.local.z = goal.z;
-    if (!nav.steer(t, this.local, this.path, r, this.waypoint, 20000)) {
+    if (!steerRoute(nav, t, this.local, this.path, r, this.waypoint, 20000)) {
       s.stuck.noPath++;
       return;
     }

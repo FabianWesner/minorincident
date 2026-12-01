@@ -30,6 +30,7 @@ import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
 import { dHypot, dCos, dSin, dAtan2, dAtan } from '../../src/core/deterministicMath';
+import { steerRoute } from '../../src/sim/steering/steer';
 
 export type RunnerLevel = LevelId;
 /** Playable campaign order; L7 now participates in the ordinary mission graph. */
@@ -417,7 +418,7 @@ export async function runLevel(
             } else {
               const nav = world.infected!.nav,
                 radius = car.physics.def.width / 2 + 0.25;
-              const found = nav.steer(p, at, route, radius, waypoint, Infinity, true);
+              const found = steerRoute(nav, p, at, route, radius, waypoint, Infinity, true);
               if (!found) {
                 frame.drive = { throttle: -0.6, steer: 0.6 };
                 frame.brake = car.physics.speed > 3;

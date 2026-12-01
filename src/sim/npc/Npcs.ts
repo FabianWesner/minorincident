@@ -13,6 +13,7 @@ import type { Point } from './types';
 import type { NavGrid } from '../ai/NavGrid';
 import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
 import { dHypot } from '../../core/deterministicMath';
+import { steerRoute } from '../steering/steer';
 /** E08 composition and reused E07 navigation. Public authoring hooks are also headless test hooks. */
 export class Npcs {
   readonly civilians: Civilians;
@@ -223,8 +224,8 @@ export class Npcs {
       const wide = footprint + 0.4;
       const routeRadius = e.companion && !routeFollower && nav.clear(target.x, target.z, wide, true) ? wide : footprint;
       if (
-        !nav.steer(e.transform, target, path, routeRadius, this.waypoint, budget) &&
-        (routeRadius === footprint || !nav.steer(e.transform, target, path, footprint, this.waypoint, budget))
+        !steerRoute(nav, e.transform, target, path, routeRadius, this.waypoint, budget) &&
+        (routeRadius === footprint || !steerRoute(nav, e.transform, target, path, footprint, this.waypoint, budget))
       ) {
         // A corgi squeezed into a fence gate beside the Oak wreck stands on a grid cell that is
         // cut off from the street (the wreck's baked box closes the lane the courier and dog physically fit through).

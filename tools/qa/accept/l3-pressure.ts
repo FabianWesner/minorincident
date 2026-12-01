@@ -3,6 +3,7 @@ import { LevelThreeBot } from '../../../src/debug/bot/LevelThreeBot';
 import { loadL3, followFrustum } from '../../sim-runner/l3Bots';
 import type { Tier } from './probe';
 import { l3 } from '../../../src/levels/L3/data';
+import { steerRoute } from '../../../src/sim/steering/steer';
 /** L3-10 band from the authored pressure count (PO 2026-11-29 halved 25–75 to 13–38). */
 const [minQ, maxQ] = l3.density.pressure.count;
 
@@ -45,7 +46,7 @@ export async function l3PressureProbe(tier: Tier) {
     for (let i = 0; i < 20 * 60; i++) {
       const p = world.entities.get(1)!.transform;
       if (p.x > start.furthest + 1) { resumed = { tick: world.tick, player: { ...p }, pressureAt: mission.state.l3!.pressureAt, queued: mission.state.l3!.pending.filter(q => q.kind === 'pressure' && !q.id).length }; break; }
-      const clear = world.infected!.nav.forPlayer(.35).steer(p, target, route, .35, next, Infinity, true);
+      const clear = steerRoute(world.infected!.nav.forPlayer(.35), p, target, route, .35, next, Infinity, true);
       const dx = next.x - p.x, dz = next.z - p.z, d = Math.hypot(dx, dz) || 1;
       tick({ ...emptyInput(), move: clear ? { x: dx / d, z: dz / d } : { x: 0, z: 0 } }); observe();
     }
