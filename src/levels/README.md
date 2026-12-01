@@ -12,6 +12,14 @@ imports in src/sim, src/core, src/physics, src/render, src/ui and src/audio. The
 composition roots fill by importing `src/levels/install.ts`. Campaign-wide data that several levels share lives in
 `src/data` (`campaignTuning.ts`, `survivorRoster.ts`, `allyRoster.ts`).
 
+Shared views (src/render, src/ui, src/audio) ask a level only through `presentation.ts` (`LevelPresentation` in
+`src/sim/missions/levelPresentation.ts`: headless questions such as `say`, `alarm`, `cameraPose`, `occlusion`,
+`objectiveText`, `markerAnchor`, `survivorPanel`, plus the static `view` switches of `LevelViewConfig`), looked up for the
+loaded scenario and mission by `presented()`/`levelViewConfig()`. The HUD, mission tracker and objective ring share one
+`objectiveView(mission, player)`. Render pieces of one level (set-piece props, perimeters, the level's camera behaviour,
+the L10 ending and overview, the L1 sound arc) live in `views/` (`LevelViews` in `src/render/levelView.ts`); the
+composition root hands the `src/levels/views.ts` registry to GameView, DistrictView and AudioService.
+
 # Level 1 v2: Special Delivery
 
 `resolveCampaignMission('L1', world.districts)` (`L1/mission.ts`, through the L1 package) builds the L1 v2 graph on the D-GROVE anchors:
