@@ -357,3 +357,11 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   compare with the name mapped back: 60/60 identical, strict full (4 local groups). Re-recorded on the Mac: 58/60 cases
   identical to the old base, only the last row (tick 12000) of L6 high/low complete differs.
 - Left (not counted by the rule): AudioService loads the `'music-L6'` bank by name for a Mega-pursuit sandbox; `defaultScoreLevel = 'L1'`.
+
+## P3 re-measure list (collected 2026-12-02)
+- Complete bot: L3 4 deaths / tick-budget (since F4b), L7 retry tick-budget at 240 s (since F5).
+- L5 G-13 follower pace (survivor 12 seeds 2/3: 0.94/0.905; survivor 28 already failed) and L5-05 bounded reach 1/3 seeds.
+- L2-13 panic propagation (controlled fixture: runners 26 and 28 have no reacting neighbours) — fresh FAIL on F5 (outbreak flight/activity now walkNpc).
+- L1-06/L1-08 bounded-path share 80 % (since wave 1/2), L4-07 first attack (11.5 s after F4b).
+- L4 outside-wire: real stall of a crawler between a solid large corpse and the convoy bus (lane VR diagnosis) → lane ST.
+- vehicle-contact ram fixture: fixed by VR (drive start frame 40; jitter fix 450611eb changed runner speeds).
