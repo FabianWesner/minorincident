@@ -8,6 +8,7 @@ import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../
 import { cureDust } from '../../../render/CureDust';
 import { epiloguePull } from '../LevelTenEpilogue';
 import { L10Perimeter } from './L10Perimeter';
+import { L10Arena } from './L10Arena';
 import { LevelTenEndingView } from './LevelTenEndingView';
 import { LevelTenOverview } from './LevelTenOverview';
 
@@ -113,6 +114,8 @@ export const levelTenViews: LevelViews = {
     if (host.world.scenario === 'L10' && host.materials) {
       const perimeter = new L10Perimeter(host.world, host.materials);
       views.push({ object: perimeter, update: () => perimeter.update(), dispose: () => perimeter.dispose() });
+      const arena = new L10Arena(host.world, host.materials);
+      views.push({ object: arena, update: () => arena.update(), dispose: () => arena.dispose() });
     }
     views.push(new LevelTenEnding(host), new LevelTenCamera(host));
     return views;

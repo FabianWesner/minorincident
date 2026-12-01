@@ -1,6 +1,7 @@
 /** Level 4 presentation: the courier seated in the convoy, the cellar grade and the Fairhaven view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
-import { l4 } from './data';
+import { l4, l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks } from './data';
+import { l1Pedestrians } from '../../data/npcs';
 
 const clock = (ticks: number) => {
   const seconds = Math.max(0, Math.ceil(ticks / 60));
@@ -19,8 +20,40 @@ export const levelFourPresentation: LevelPresentation = {
     cellarGrade: true,
     revealPrewarm: true,
     sharedCrowdRegistry: true,
+    stageDressing: { cellarYard: true, metroStairwell: false },
+    crowd: {
+      castOnly: true,
+      heroTiers: true,
+      futureAlphas: true,
+      // Sprinters always wear a shared soldier/civilian/suit skin: their unused default batch need not delay loading.
+      castRoles: () => l4InfectedArchetypes.filter(id => id !== 'infected.sprinter'),
+      castLooks: [...l4InfectedLooks, ...l4FirefighterLooks],
+      bakedDelivery: true,
+      sharedHumanSurface: true,
+      // The low far mesh reads as triangular camouflage at the close zoom: bodies keep their close surface.
+      humanCorpseDetail: true,
+      lowCrowdBudget: true,
+      fixedCast: true,
+      // The fixed close cast is prepared behind the loading barrier: no first-use LOD0 bake during the war.
+      heroModels: [...l1Pedestrians.models, 'npc.national-guard'],
+      waitingIdles: true,
+      relaxedSoldiers: true,
+    },
+    audio: { baseAlarm: l4.alarm, busRadio: l4.radio },
   },
   ridesAsPassenger: world => !!world.missions?.state.l4?.seated,
+  // The convoy bus plays its radio from the ride until the outbreak alarm (the first turn leaves the plaza phase).
+  busRadio: world => {
+    const s = world.missions?.state.l4;
+    return s
+      ? {
+          on: s.phase === 'convoy' || s.phase === 'plaza',
+          seated: !!s.seated,
+          busId: s.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)],
+        }
+      : undefined;
+  },
+  cellarBarredAt: world => world.missions?.state.l4?.barredAt,
   cellar: world => world.scenario === 'L4' && !!world.missions?.state.l4?.descendAt,
   // The street routing may steer around closed streets, but the visible destination stays the cellar door for the
   // whole escape objective.

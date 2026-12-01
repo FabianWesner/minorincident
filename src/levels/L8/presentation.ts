@@ -1,6 +1,6 @@
 /** Level 8 presentation: the zoo escape shot, the exit gate opening and the canopy thinning over the boss arenas. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
-import { l8BossArenas, l8Route } from './data/bosses';
+import { l8BossArenas, l8Route, l8FlamingoLanding } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
 import type { SimWorld } from '../../sim/world/SimWorld';
 
@@ -62,7 +62,29 @@ export const levelEightPresentation: LevelPresentation = {
     hidesHomePin: true,
     cooperativeLoad: true,
     soloPreRender: true,
+    flockLanding: l8FlamingoLanding,
+    crowd: {
+      castOnly: true,
+      futureAlphas: true,
+      // Story actors entering after Begin register their models behind the loading card with the sanctuary animals.
+      castRoles: () => ['infected.dog', 'inf.dog-k9', 'inf.mega-alpha'],
+      k9Vest: true,
+      zooAnimals: true,
+      // The brief wall shot cannot wait for first-visibility streaming.
+      loadingBatches: [
+        ['inf.mega-alpha', 'lod0'],
+        ['infected.dog', 'lod1'],
+      ],
+      yieldingBakes: true,
+      sharedAlphaSurface: 'intermediate',
+      warmCorpsePages: true,
+      loadingModels: ['npc.national-guard'],
+    },
+    // The animal tells layer the movement warning with the species voice: the warning bank loads with the level.
+    audio: { levelBanks: ['telegraph'] },
   },
+  calmBed: world =>
+    world.missions?.state.id === 'L8' && !world.missions.state.states.breached ? { cue: 'bed.zoo-animals', gain: 0.65 } : undefined,
   cameraPose: world => world.missions?.l8?.cameraPose() ?? null,
   canopyThinning: (world, at) => {
     if (world.scenario !== 'L8') return undefined;

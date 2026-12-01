@@ -460,7 +460,13 @@ export async function buildDistrict(
       }
       if (d.id === 'D-FAIR')
         parts.ownedGeometry.push(
-          ...fairhavenDressing(root, d.layout, deps.world.composition.timeOfDay, deps.materials, parts.ownedMaterials),
+          ...fairhavenDressing(
+            root,
+            d.layout,
+            levelViewConfig(deps.world.composition.timeOfDay).stageDressing,
+            deps.materials,
+            parts.ownedMaterials,
+          ),
         );
       if (d.layout.terrainChunks?.length && scenes.length) {
         parts.terrain = new TerrainView(

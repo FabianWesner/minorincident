@@ -59,7 +59,9 @@ export class OccupantStore {
   }
   /** Keep a copy built elsewhere (a loading prewarm), replacing and disposing the actor's previous copy. */
   adopt(copy: VehicleOccupant): void {
-    this.copies.get(copy.actorId)?.dispose();
+    // A copy of another look is released by the owner-keyed lookup; one of the same look is disposed here.
+    const previous = this.copies.get(copy.actorId, copy.asset);
+    if (previous && previous !== copy) previous.dispose();
     this.copies.set(copy.actorId, copy, copy.asset);
   }
   /** A fallback seat node for the actor (created on first use). */

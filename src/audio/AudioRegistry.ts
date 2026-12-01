@@ -1,5 +1,5 @@
 // Registry, anti-spam, distance fade and rate variation adapted from Bruno Simon Audio.js (MIT, 41046b5).
-import { audioCues, resolvedAudioCue, audioFile, audioVariationPools, type AudioCue } from '../data/audioCues';
+import { audioCues, resolvedAudioCue, audioFile, audioVariationPools, defaultScoreLevel, type AudioCue } from '../data/audioCues';
 import { Rng } from '../core/Rng';
 import { assetUrl } from '../assets/assetUrl';
 /** Plain Web Audio loader (09 §9 escape hatch): Howler's private node graph would conflict with
@@ -42,7 +42,7 @@ export class AudioRegistry {
       );
     return this.loads.get(category)!;
   }
-  async prepare(level = 'L1', beds = true): Promise<void> {
+  async prepare(level = defaultScoreLevel, beds = true): Promise<void> {
     const categories = new Set(
       Object.values(audioCues)
         .filter(

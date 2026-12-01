@@ -1,5 +1,7 @@
 /** Level 1 presentation: story-beat framing, the fire-station bay shutter and facade, and the D-GROVE view switches. */
 import type { LevelPresentation } from '../../sim/missions/levelPresentation';
+import { l1CivilianModels } from '../../data/npcs';
+import { l1v2 } from './data';
 
 export const levelOnePresentation: LevelPresentation = {
   view: {
@@ -15,7 +17,12 @@ export const levelOnePresentation: LevelPresentation = {
     groveInstancing: true,
     dof: true,
     courierVariantFromSurvivor: true,
-    labAccident: true,
+    labAccident: {
+      flickerS: l1v2.accident.eventAtS.blast - l1v2.accident.eventAtS.flicker,
+      blastShakeS: l1v2.accident.blastShakeS,
+    },
+    crowd: { castOnly: true, heroTiers: true, stagedModels: l1CivilianModels },
+    audio: { extractionStinger: 'l1.outro.sting' },
     decayVariants: true,
   },
   storyBeat: world => world.missions?.state.l1?.beat ?? null,
