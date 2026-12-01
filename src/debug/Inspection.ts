@@ -102,6 +102,10 @@ export class Inspection {
       },
       { capture: true, signal },
     );
+    this.buildPanel();
+  }
+  /** The inspection panel: time scale, courier mode, LOD mode, jumps, follow and screenshot controls. */
+  private buildPanel(): void {
     this.panel.dataset.testid = 'inspection';
     this.panel.style.cssText =
       'position:fixed;top:8px;left:8px;z-index:10000;background:#101820e8;color:white;padding:12px;max-width:360px;max-height:85vh;overflow:auto;font:12px monospace;pointer-events:auto';
