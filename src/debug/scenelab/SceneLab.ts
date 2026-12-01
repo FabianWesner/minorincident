@@ -7,6 +7,7 @@ import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../lev
 import { cureReached } from '../../levels/L10/CureFront';
 import { levelTenMission } from '../../levels/L10/mission';
 import { resolveCampaignMission } from '../../sim/missions/campaignMission';
+import type { Mission } from '../../sim/missions/Mission';
 import { convoyFootprint, convoyOverlaps } from '../../levels/L4/L4ConvoyClearance';
 import { preset } from '../../sim/progression/Campaign';
 import { applyCampaign } from '../../sim/progression/apply';
@@ -289,105 +290,18 @@ export class SceneLab {
   /** Build and load a scene; returns the resolved placements/actors so a caller can address them by id. */
   private readonly barOverrides = new Map<InfectedDef, boolean | undefined>();
   async load(spec: SceneSpec) {
-    this.specials = [];
-    this.attackOverlap = { depthCm: 0, frame: 0, actor: '' };
-    this.convoyOverlapFrames = 0;
-    this.animalLimbs = { samples: 0, gapMaxCm: 0, frame: -1, actor: null };
-    this.corgiTongue = {
-      idleSamples: 0,
-      idleOutFrames: 0,
-      firstIdleOut: -1,
-      movingSamples: 0,
-      movingInFrames: 0,
-      firstMovingIn: -1,
-      rest: 0,
-      moving: 0,
-      lastRun: -Infinity,
-    };
-    this.courierAttachments = { samples: 0, gapMaxCm: 0, frame: -1, worst: null, worstAt: null, attachments: 0 };
+    this.resetProbes();
     // A scene that set a campaign must not leak it into the next scene: a later pickup save would write it against another world.
     this.game.campaign = null;
-    if (spec.cureEncounter) {
-      const group = cureEncounters.find(g => g.id === spec.cureEncounter);
-      if (!group) throw new Error(`Unknown cure encounter: ${spec.cureEncounter}`);
-      spec = {
-        ...spec,
-        actors: [
-          ...(spec.actors ?? []),
-          ...cureEncounterSlots(group).map(s => ({
-            id: s.key,
-            kind: 'infected' as const,
-            archetype: s.archetype,
-            at: [s.x, s.z] as Point,
-            yaw: 180,
-          })),
-        ],
-      };
-    }
+    if (spec.cureEncounter) spec = withCureEncounter(spec, spec.cureEncounter);
     if (!spec.megaHud) {
       delete this.game.ui.hud.root.dataset.sceneHud;
       if ((this.spec?.hud || this.spec?.megaHud) && !this.game.ui.enabled) this.game.ui.hud.root.remove();
     }
     const errors = validateSpec(spec, assets);
     if (errors.length) throw new Error(`Invalid scene spec:\n${errors.join('\n')}`);
-    let source: DistrictLayout | undefined;
-    if (spec.layout) {
-      const response = await fetch(assetUrl(`/assets/layouts/${spec.layout.district}.layout.json`));
-      if (!response.ok) throw new Error(`Layout ${spec.layout.district} not found`);
-      source = (await response.json()) as DistrictLayout;
-      // The L3 corridor is played through its layout copy (W2/W3 dressing, wrecks, glass, the army dressing): crop that.
-      if (spec.layout.level === 'L2') [source] = levelTwoLayouts([source]);
-      if (spec.layout.level === 'L8' && spec.layout.district === 'D-ZOO') [source] = levelEightLayouts([source]);
-      if (spec.layout.level === 'L10' && spec.layout.district === 'D-CURE') [source] = levelTenLayouts([source]);
-      if (spec.layout.district === 'D-CORRIDOR') source = levelThreeLayouts([source])[0];
-      // Fairhaven likewise (E22): the army reception, sandbag line, nests, parked cars and the L4 anchors.
-      // ... and its devastated twin hours later (E23, `level: "L5"`): W5 shells, wrecks, craters, glass, the power out.
-      if (spec.layout.district === 'D-FAIR')
-        source = (spec.layout.level === 'L7' ? levelSevenLayouts : spec.layout.level === 'L5' ? levelFiveLayouts : levelFourLayouts)([
-          source,
-        ])[0];
-    }
-    this.propSinkMaxCm = 0;
-    this.propGroundSamples = 0;
-    this.propPenetration.clear();
-    this.propPenetrationSamples = 0;
-    this.propPenetrationTick = -1;
-    this.cureStats = null;
-    this.vehicleMotion.clear();
-    this.pursuit.clear();
-    this.mega = null;
-    this.gunStats = null;
-    this.attacks = { courier: 0, swings: 0, firstFrame: -1, bites: 0, firstBiteFrame: -1, hull: 0, hullHits: 0 };
-    this.aim = { intent: null, shots: [], hit: new Set() };
-    this.playerWalker.reset();
-    this.spec = structuredClone(spec);
-    this.companion = { overlapMaxCm: 0, overlapFrame: 0, runLagMaxM: 0, runLagFrame: 0, samples: 0, runningSamples: 0 };
-    this.frame = 0;
-    this.heldPropSamples = 0;
-    this.heldPropClips.clear();
-    this.holds.clear();
-    this.seeThroughOpen = { frames: 0, solidRadiusMax: 0, occluders: [], cutLowProps: [], cutPlacements: [] };
-    this.gunBodyHits.clear();
-    this.actors.clear();
-    this.vehicles.clear();
-    this.perf = [];
-    this.hits.clear();
-    this.bodies.clear();
-    this.vehicleTrack.clear();
-    this.handovers.clear();
-    this.doors.clear();
-    this.wheels.clear();
-    this.wheelTrack.clear();
-    this.hubs.clear();
-    this.bike = { inViewFrames: 0, missedFrames: 0, offFrames: 0, maxOffsetCm: 0, firstMissedFrame: -1 };
-    this.groundMeshes = null;
-    this.staticSets = null;
-    this.metroClosed = 0;
-    this.staticClips = null;
-    this.visible = null;
-    this.log.length = 0;
-    this.clicks.length = 0;
-    this.placeholders = { frames: 0, firstFrame: -1, assets: new Set() };
+    const source = await layoutSource(spec);
+    this.resetSamples(spec);
     const built = (this.built = buildScene(spec, assets, source));
     this.game.view.labProbes().districts?.setMachineryActive(!!spec.dispersal?.active);
     if (spec.armyBoom && !spec.armyBoom.closed)
@@ -438,6 +352,69 @@ export class SceneLab {
     return this.describe();
   }
   /** Sim assembly before the view loads: systems, actors and vehicles exist when the presentation is built. */
+  /** Clears the per-scene probe counters that are read before the layout loads. */
+  private resetProbes(): void {
+    this.specials = [];
+    this.attackOverlap = { depthCm: 0, frame: 0, actor: '' };
+    this.convoyOverlapFrames = 0;
+    this.animalLimbs = { samples: 0, gapMaxCm: 0, frame: -1, actor: null };
+    this.corgiTongue = {
+      idleSamples: 0,
+      idleOutFrames: 0,
+      firstIdleOut: -1,
+      movingSamples: 0,
+      movingInFrames: 0,
+      firstMovingIn: -1,
+      rest: 0,
+      moving: 0,
+      lastRun: -Infinity,
+    };
+    this.courierAttachments = { samples: 0, gapMaxCm: 0, frame: -1, worst: null, worstAt: null, attachments: 0 };
+  }
+  /** Clears every sample, track and report of the previous scene and stores the new spec. */
+  private resetSamples(spec: SceneSpec): void {
+    this.propSinkMaxCm = 0;
+    this.propGroundSamples = 0;
+    this.propPenetration.clear();
+    this.propPenetrationSamples = 0;
+    this.propPenetrationTick = -1;
+    this.cureStats = null;
+    this.vehicleMotion.clear();
+    this.pursuit.clear();
+    this.mega = null;
+    this.gunStats = null;
+    this.attacks = { courier: 0, swings: 0, firstFrame: -1, bites: 0, firstBiteFrame: -1, hull: 0, hullHits: 0 };
+    this.aim = { intent: null, shots: [], hit: new Set() };
+    this.playerWalker.reset();
+    this.spec = structuredClone(spec);
+    this.companion = { overlapMaxCm: 0, overlapFrame: 0, runLagMaxM: 0, runLagFrame: 0, samples: 0, runningSamples: 0 };
+    this.frame = 0;
+    this.heldPropSamples = 0;
+    this.heldPropClips.clear();
+    this.holds.clear();
+    this.seeThroughOpen = { frames: 0, solidRadiusMax: 0, occluders: [], cutLowProps: [], cutPlacements: [] };
+    this.gunBodyHits.clear();
+    this.actors.clear();
+    this.vehicles.clear();
+    this.perf = [];
+    this.hits.clear();
+    this.bodies.clear();
+    this.vehicleTrack.clear();
+    this.handovers.clear();
+    this.doors.clear();
+    this.wheels.clear();
+    this.wheelTrack.clear();
+    this.hubs.clear();
+    this.bike = { inViewFrames: 0, missedFrames: 0, offFrames: 0, maxOffsetCm: 0, firstMissedFrame: -1 };
+    this.groundMeshes = null;
+    this.staticSets = null;
+    this.metroClosed = 0;
+    this.staticClips = null;
+    this.visible = null;
+    this.log.length = 0;
+    this.clicks.length = 0;
+    this.placeholders = { frames: 0, firstFrame: -1, assets: new Set() };
+  }
   private boom: ArmyCheckpointBoom | null = null;
   private boomClosedAt = 0;
   private setup(world: SimWorld, spec: SceneSpec): void {
@@ -447,18 +424,7 @@ export class SceneLab {
       vehicles: this.vehicles,
       teleport: (entity: EntitySnapshot, position: { x: number; z: number }) => this.teleport(entity, position),
     };
-    if (spec.weather) world.weather?.setOverride(spec.weather);
-    if (spec.weatherTimeline) world.weather?.setTimeline(spec.weatherTimeline);
-    for (let i = 0; i < Math.round((spec.weatherWarmup ?? 0) * 60); i++) {
-      world.tick++;
-      world.weather?.update();
-    }
-    for (const prop of spec.props ?? [])
-      if (prop.rotation) {
-        const item = world.props?.items.find(p => p.id.endsWith(`/${prop.id}`));
-        if (!item) throw new Error(`Rotation fixture needs a pushable id: ${prop.id}`);
-        world.props!.place(item, { p: [...item.pose.p], q: prop.rotation });
-      }
+    this.setupWeatherAndProps(world, spec);
     if (spec.layout?.level === 'L5' || spec.layout?.level === 'L1' || spec.layout?.level === 'L7' || spec.layout?.level === 'L3')
       world.scenario = spec.layout.level;
     const outbreak = installGroveOutbreak(world, { civilians: 0 });
@@ -472,6 +438,54 @@ export class SceneLab {
     const combat = world.requireCombat();
     combat.damage.god = true;
     combat.assist.setting = spec.aimAssist ?? 'Default';
+    this.listenLabEvents(world, combat);
+    const player = world.entities.get(1)!;
+    const courier = spec.actors?.find(a => a.kind === 'courier');
+    if (!courier) player.hidden = true;
+    for (const e of [...world.entities.iterate()])
+      if (e.companion && !spec.actors?.some(a => a.kind === 'corgi')) {
+        world.entities.delete(e.id);
+        world.spatial.delete(e.id);
+      }
+    this.setupVehicles(world, spec);
+    this.spawnActors(world, spec);
+    if (spec.l1Placement) this.setupL1Placement(world, spec.l1Placement);
+    setupL2Release(world, spec, fixtureHost);
+    setupL6Subway(world, spec);
+    setupL3Rendezvous(world, spec);
+    setupL4Convoy(world, spec, fixtureHost);
+    if (spec.l5Aftermath) this.setupL5Aftermath(world, spec.l5Aftermath, player, courier);
+    if (spec.l5Aftermath?.alphaAt) this.stageL5Alpha(world, spec.l5Aftermath.alphaAt);
+    if (spec.crossingCrash) this.setupCrossingCrash(world, spec.crossingCrash);
+    if (spec.minigun) this.setupMinigun(world, spec.minigun);
+    if (spec.megaAlpha) this.setupMegaAlpha(world, spec.megaAlpha);
+    if (spec.cureProgression) this.setupCureProgression(world, spec, spec.cureProgression, combat);
+    setupL7Group(world, spec, fixtureHost);
+    // Dress the authored crowd before view initialization. Otherwise its first
+    // tick replaces runners with civilian skins whose batches are still loading.
+    outbreak.dressInfected();
+    this.setupArmyBoom(world, spec);
+    // The emergence runs inside the tick in the mission phase, as LevelOneOutbreak does (motion is published from it).
+    world.events.on('sim.tick', () => this.emergeStep(), SimPhase.missions);
+  }
+
+  /** Weather override/timeline/warm-up and authored pushable rotations. */
+  private setupWeatherAndProps(world: SimWorld, spec: SceneSpec): void {
+    if (spec.weather) world.weather?.setOverride(spec.weather);
+    if (spec.weatherTimeline) world.weather?.setTimeline(spec.weatherTimeline);
+    for (let i = 0; i < Math.round((spec.weatherWarmup ?? 0) * 60); i++) {
+      world.tick++;
+      world.weather?.update();
+    }
+    for (const prop of spec.props ?? [])
+      if (prop.rotation) {
+        const item = world.props?.items.find(p => p.id.endsWith(`/${prop.id}`));
+        if (!item) throw new Error(`Rotation fixture needs a pushable id: ${prop.id}`);
+        world.props!.place(item, { p: [...item.pose.p], q: prop.rotation });
+      }
+  }
+  /** Aim, special-move, pursuit, hull and bite counters fed by world events. */
+  private listenLabEvents(world: SimWorld, combat: ReturnType<SimWorld['requireCombat']>): void {
     // Q-196 keyboard aim: each courier gun shot against the autoAim intent, and whether it struck a living infected.
     world.events.on('combat.attack', ev => {
       if (
@@ -520,14 +534,9 @@ export class SceneLab {
         if (this.attacks.firstBiteFrame < 0) this.attacks.firstBiteFrame = this.frame;
       }
     });
-    const player = world.entities.get(1)!;
-    const courier = spec.actors?.find(a => a.kind === 'courier');
-    if (!courier) player.hidden = true;
-    for (const e of [...world.entities.iterate()])
-      if (e.companion && !spec.actors?.some(a => a.kind === 'corgi')) {
-        world.entities.delete(e.id);
-        world.spatial.delete(e.id);
-      }
+  }
+  /** Authored vehicles: decay, floor, health, the driven autopilot and the L2 truck ride. */
+  private setupVehicles(world: SimWorld, spec: SceneSpec): void {
     for (const v of spec.vehicles ?? []) {
       const id = v.id ?? v.asset,
         pose = v.l2Ride ? truckPoseAt(v.l2Ride.distanceM ?? 0) : null;
@@ -585,6 +594,9 @@ export class SceneLab {
       }
       if (!v.l2Ride) this.vehicleMotion.set(id, { yaw: world.entities.get(entity)!.transform.yaw, yawRateMaxDegS: 0, overlaps: 0 });
     }
+  }
+  /** Spawns the authored actors (cure-encounter actors move to a clear slot first). */
+  private spawnActors(world: SimWorld, spec: SceneSpec): void {
     spec.actors?.forEach((a, i) => {
       if (spec.cureEncounter && a.id?.startsWith(`${spec.cureEncounter}:`)) {
         const at = cureEncounterSpot(
@@ -602,130 +614,89 @@ export class SceneLab {
         e.infected!.state = 'chase';
       }
     });
-    if (spec.l1Placement) {
-      world.scenario = 'L1';
-      const mission = world.loadMission(resolveCampaignMission('L1', world.districts!));
-      mission.begin();
-      if (spec.l1Placement === 'shutter') {
-        const door = mission.def.anchors['fire-bay-door'],
-          inside = mission.def.anchors['fire-bay-trigger'];
-        this.teleport(world.entities.get(1)!, inside);
-        const dog = [...world.entities.iterate()].find(e => e.companion);
-        if (!dog) throw new Error('L1 shutter fixture needs the companion');
-        const dx = inside.x - door.x,
-          dz = inside.z - door.z,
-          length = Math.hypot(dx, dz);
-        if (
-          !world.solids.relocate(
-            dog,
-            { x: door.x - (dx / length) * 2, z: door.z - (dz / length) * 2, y: dog.transform.y },
-            'scene.trailing-companion',
-            2,
-            false,
-          )
+  }
+  /** L1 mission start, optionally at the fire-bay shutter with the companion trailing. */
+  private setupL1Placement(world: SimWorld, placement: NonNullable<SceneSpec['l1Placement']>): void {
+    world.scenario = 'L1';
+    const mission = world.loadMission(resolveCampaignMission('L1', world.districts!));
+    mission.begin();
+    if (placement === 'shutter') {
+      const door = mission.def.anchors['fire-bay-door'],
+        inside = mission.def.anchors['fire-bay-trigger'];
+      this.teleport(world.entities.get(1)!, inside);
+      const dog = [...world.entities.iterate()].find(e => e.companion);
+      if (!dog) throw new Error('L1 shutter fixture needs the companion');
+      const dx = inside.x - door.x,
+        dz = inside.z - door.z,
+        length = Math.hypot(dx, dz);
+      if (
+        !world.solids.relocate(
+          dog,
+          { x: door.x - (dx / length) * 2, z: door.z - (dz / length) * 2, y: dog.transform.y },
+          'scene.trailing-companion',
+          2,
+          false,
         )
-          throw new Error('L1 trailing companion placement blocked');
-        mission.setGate('fire-shutter', false);
-        if (mission.state.gates['fire-shutter']) throw new Error('L1 companion admission did not permit closure');
-      }
+      )
+        throw new Error('L1 trailing companion placement blocked');
+      mission.setGate('fire-shutter', false);
+      if (mission.state.gates['fire-shutter']) throw new Error('L1 companion admission did not permit closure');
     }
-    setupL2Release(world, spec, fixtureHost);
-    setupL6Subway(world, spec);
-    setupL3Rendezvous(world, spec);
-    setupL4Convoy(world, spec, fixtureHost);
-    if (spec.l5Aftermath) {
-      world.scenario = 'L5';
-      applyCampaign(world, preset('L5-default'));
-      const mission = world.loadMission(resolveCampaignMission('L5', world.districts!));
-      mission.begin();
-      mission.completeObjective('emerge');
-      l5Of(mission)!.advance();
-      // Fixture setup uses the shipped discovery interaction, then restores its checkpoint.
-      for (const key of spec.l5Aftermath.found) {
-        const ring = mission.def.anchors[`l5-ring-${key}`];
-        if (!ring) throw new Error(`Unknown L5 survivor ${key}`);
-        Object.assign(player.transform, ring);
-        world.physics.playerBody!.setTranslation(player.transform, true);
-        for (let tick = 0; tick < 61; tick++) world.update();
-      }
-      if (spec.l5Aftermath.found.length) mission.restore(`survivor-${spec.l5Aftermath.found.length}`);
-      mission.state.subtitle = null;
-      // Isolate discovery and fear from unrelated infected elsewhere in Fairhaven.
-      const alphaId = spec.l5Aftermath.alphaAt ? world.requireInfected().active.find(e => e.archetype === 'infected.alpha')?.id : undefined;
-      for (const infected of [...world.requireInfected().active]) if (infected.id !== alphaId) world.requireInfected().release(infected);
-      if (courier?.at) {
-        Object.assign(player.transform, { x: courier.at[0], z: courier.at[1] });
-        world.physics.playerBody!.setTranslation(player.transform, true);
-        world.physics.playerBody!.setNextKinematicTranslation(player.transform);
-        Object.assign(world.previousPlayer!, player.transform);
-        world.spatial.set(1, player.transform.x, player.transform.z);
-      }
-      for (const [i, r] of mission.state.l5!.survivors.filter(r => r.status === 'following').entries()) {
-        const e = world.entities.get(r.id)!;
-        const hp = spec.l5Aftermath.health?.[r.key];
-        if (hp !== undefined) {
-          if (!Number.isFinite(hp) || hp < 0 || hp > e.health.max) throw new RangeError(`Invalid L5 fixture health for ${r.key}`);
-          e.health.current = hp;
-        }
-        const x = player.transform.x - (spec.l5Aftermath.alphaAt ? 4 : 2) - i,
-          z = player.transform.z + (spec.l5Aftermath.alphaAt ? 2 : 0);
-        if (
-          !world.solids.relocate(e, { x, z, y: world.districts!.groundHeight(x, z) + 0.7, yaw: e.transform.yaw }, 'scene.l5-followers', 6)
-        )
-          throw new Error(`Cannot stage L5 follower ${r.key}`);
-        this.actors.set(r.key, {
-          id: r.key,
-          kind: 'pedestrian',
-          entity: r.id,
-          spec: { id: r.key, kind: 'pedestrian' },
-          plan: null,
-          track: [],
-          lod: {},
-          drawn: 0,
-          inView: 0,
-          missed: 0,
-          farClose: 0,
-        });
-      }
-      if (spec.l5Aftermath.metroIngress) {
-        // Recorded real-input jam: the standing corgi and all five people at the
-        // stairs. The production controller must walk the group through it.
-        const poses = [
-          [38.25599, -47.54761],
-          [37.20675, -48.27262],
-          [37.75909, -48.02834],
-          [37.21383, -47.56967],
-          [38.38523, -48.24918],
-        ];
-        mission.state.l5!.survivors.forEach((r, i) => {
-          const e = world.entities.get(r.id)!;
-          Object.assign(e.transform, { x: poses[i][0], z: poses[i][1] });
-          delete e.locomotion;
-          world.spatial.set(e.id, e.transform.x, e.transform.z);
-        });
-        player.transform.y = world.districts!.groundHeight(player.transform.x, player.transform.z) + 0.72;
-        world.physics.playerBody!.setTranslation(player.transform, true);
-        world.physics.playerBody!.setNextKinematicTranslation(player.transform);
-        Object.assign(world.previousPlayer!, player.transform);
-        const dog = world.entities.get(world.npcs!.companion.spawn())!;
-        Object.assign(dog.transform, { x: 37.77191, z: -49.34055, y: 0.975 });
-        delete dog.locomotion;
-        Object.assign(dog.companion!, { state: 'follow', following: false, velocity: { x: 0, z: 0 }, pickup: null });
-        world.spatial.set(dog.id, dog.transform.x, dog.transform.z);
-      }
+  }
+  /** L5 at the emerge beat with the listed survivors found, other infected released and the courier placed. */
+  private setupL5Aftermath(
+    world: SimWorld,
+    l5: NonNullable<SceneSpec['l5Aftermath']>,
+    player: EntitySnapshot,
+    courier: ActorSpec | undefined,
+  ): void {
+    world.scenario = 'L5';
+    applyCampaign(world, preset('L5-default'));
+    const mission = world.loadMission(resolveCampaignMission('L5', world.districts!));
+    mission.begin();
+    mission.completeObjective('emerge');
+    l5Of(mission)!.advance();
+    // Fixture setup uses the shipped discovery interaction, then restores its checkpoint.
+    for (const key of l5.found) {
+      const ring = mission.def.anchors[`l5-ring-${key}`];
+      if (!ring) throw new Error(`Unknown L5 survivor ${key}`);
+      Object.assign(player.transform, ring);
+      world.physics.playerBody!.setTranslation(player.transform, true);
+      for (let tick = 0; tick < 61; tick++) world.update();
     }
-    if (spec.l5Aftermath?.alphaAt) {
-      const at = spec.l5Aftermath.alphaAt,
-        alpha = world.requireInfected().active.find(e => e.archetype === 'infected.alpha')!;
-      const id = alpha.id;
-      Object.assign(alpha.transform, { x: at[0], z: at[1], yaw: 0 });
-      world.spatial.set(id, at[0], at[1]);
-      if (alpha.infected!.territory) Object.assign(alpha.infected!.territory, { x: at[0], z: at[1] });
-      this.actors.set('alpha', {
-        id: 'alpha',
-        kind: 'infected',
-        entity: id,
-        spec: { id: 'alpha', kind: 'infected', archetype: 'infected.alpha' },
+    if (l5.found.length) mission.restore(`survivor-${l5.found.length}`);
+    mission.state.subtitle = null;
+    // Isolate discovery and fear from unrelated infected elsewhere in Fairhaven.
+    const alphaId = l5.alphaAt ? world.requireInfected().active.find(e => e.archetype === 'infected.alpha')?.id : undefined;
+    for (const infected of [...world.requireInfected().active]) if (infected.id !== alphaId) world.requireInfected().release(infected);
+    if (courier?.at) {
+      Object.assign(player.transform, { x: courier.at[0], z: courier.at[1] });
+      world.physics.playerBody!.setTranslation(player.transform, true);
+      world.physics.playerBody!.setNextKinematicTranslation(player.transform);
+      Object.assign(world.previousPlayer!, player.transform);
+      world.spatial.set(1, player.transform.x, player.transform.z);
+    }
+    this.stageL5Followers(world, l5, mission, player);
+    if (l5.metroIngress) this.stageL5MetroIngress(world, mission, player);
+  }
+  /** Stages the following L5 survivors behind the courier as lab actors. */
+  private stageL5Followers(world: SimWorld, l5: NonNullable<SceneSpec['l5Aftermath']>, mission: Mission, player: EntitySnapshot): void {
+    for (const [i, r] of mission.state.l5!.survivors.filter(r => r.status === 'following').entries()) {
+      const e = world.entities.get(r.id)!;
+      const hp = l5.health?.[r.key];
+      if (hp !== undefined) {
+        if (!Number.isFinite(hp) || hp < 0 || hp > e.health.max) throw new RangeError(`Invalid L5 fixture health for ${r.key}`);
+        e.health.current = hp;
+      }
+      const x = player.transform.x - (l5.alphaAt ? 4 : 2) - i,
+        z = player.transform.z + (l5.alphaAt ? 2 : 0);
+      if (!world.solids.relocate(e, { x, z, y: world.districts!.groundHeight(x, z) + 0.7, yaw: e.transform.yaw }, 'scene.l5-followers', 6))
+        throw new Error(`Cannot stage L5 follower ${r.key}`);
+      this.actors.set(r.key, {
+        id: r.key,
+        kind: 'pedestrian',
+        entity: r.id,
+        spec: { id: r.key, kind: 'pedestrian' },
         plan: null,
         track: [],
         lod: {},
@@ -735,188 +706,243 @@ export class SceneLab {
         farClose: 0,
       });
     }
-    if (spec.crossingCrash) {
-      const def = levelNineMission((_district, name) => {
-        const a = world.districts!.districts[0].layout.anchors[name];
-        if (!a) throw new Error(`Crash fixture missing anchor ${name}`);
-        return { x: a.position[0], y: a.position[1], z: a.position[2], radius: 2 };
-      });
-      if (spec.crossingCrash.driveFromStart) {
-        const id = this.vehicles.get('apc');
-        if (id === undefined) throw new Error('Full crossing needs an authored APC');
-        world.vehicles!.active = id;
-        world.entities.get(id)!.vehicle!.driver = 1;
-        world.vehicles!.rebuild();
-      } else def.anchors['crossing-start'] = { ...def.anchors['crash-approach'] };
-      if (spec.crossingCrash.handover) {
-        const save = preset('L8-default');
-        save.completedLevels = 8;
-        save.unlockedLevel = 9;
-        applyCampaign(world, save);
-        world.events.on('level.completed', e => {
-          if (e.type === 'level.completed') completeCampaignLevel(save, 9, e.result, world);
-        });
-      }
-      const mission = world.loadMission(def);
-      if (spec.crossingCrash.driveFromStart) {
-        const frame = emptyInput(),
-          drive = { throttle: 0, steer: 0, brake: true, boost: false };
-        world.events.on(
-          'sim.tick',
-          () => {
-            if (l9Of(mission)!.state.phase !== 'driving') return;
-            const id = l9Of(mission)!.state.carId,
-              car = world.entities.get(id)!;
-            world.vehicles!.autopilot.get(id)?.(drive, car);
-            frame.drive = { throttle: drive.throttle, steer: drive.steer };
-            frame.brake = drive.brake;
-            world.applyInput(frame, 'keyboard');
-          },
-          SimPhase.input - 0.25,
-        );
-      }
-      mission.begin();
-      const id = l9Of(mission)!.state.carId;
-      world.vehicles!.damage(id, 1000 - spec.crossingCrash.health);
-      this.vehicles.set('apc', id);
-    }
-    if (spec.minigun) {
-      const a = spec.minigun.at,
-        three = a.length === 3;
-      world.installMountedGun({ x: a[0], z: three ? a[2] : a[1], y: three ? a[1] : 0, yaw: spec.minigun.yaw ?? 0 });
-      this.gunStats = {
-        hudFrames: 0,
-        hudHeatErrorMax: 0,
-        rounds: 0,
-        heatPeak: 0,
-        lockedFrames: 0,
-        mountedFrames: 0,
-        firstRoundFrame: -1,
-        dismountTicks: [],
-        feetMin: Infinity,
-      };
-      world.events.on('combat.attack', ev => {
-        if (ev.type === 'combat.attack' && ev.actionId === 'weapon.rotary-minigun' && this.gunStats) {
-          this.gunStats.rounds++;
-          if (this.gunStats.firstRoundFrame < 0) this.gunStats.firstRoundFrame = this.frame;
-        }
-      });
-    }
-    if (spec.megaAlpha) {
-      const m = spec.megaAlpha,
-        box = m.resident;
-      const pursuit = installMegaPursuit(world, {
-        introduceTick: null,
-        route: m.route === 'cure' ? curePursuitRoute : m.route,
-        ...(box
-          ? {
-              resident: (x: number, z: number) =>
-                x >= Math.min(box[0][0], box[1][0]) &&
-                x <= Math.max(box[0][0], box[1][0]) &&
-                z >= Math.min(box[0][1], box[1][1]) &&
-                z <= Math.max(box[0][1], box[1][1]),
-            }
-          : {}),
-      });
-      const id = m.id ?? 'mega',
-        entity = pursuit.introduce({ x: m.at[0], z: m.at[1] });
-      this.actors.set(id, {
-        id,
-        kind: 'infected',
-        entity,
-        spec: { id, kind: 'infected', archetype: megaAlpha.archetype },
-        plan: null,
-        track: [],
-        lod: {},
-        drawn: 0,
-        inView: 0,
-        missed: 0,
-        farClose: 0,
-      });
-      this.mega = { last: null, speeds: [], stepMaxM: 0, stepFrame: -1, modes: {}, samples: [], stuckLevelMax: 0, distanceMinM: Infinity };
-    }
-    if (spec.cureProgression) {
-      world.scenario = 'L10';
-      this.cureStats = {
-        mistPuffs: 0,
-        smokeOverBudget: 0,
-        healthyDamage: 0,
-        lateDeaths: 0,
-        insideMisses: 0,
-        health: {},
-        chargeTicks: 0,
-        insideFrames: 0,
-        boundaryFrames: 0,
-        outsideFrames: 0,
-        outsideAdvance: 0,
-        releaseCount: 0,
-        radius: 0,
-        titleFrames: 0,
-        creditsFrames: 0,
-        playableTravel: 0,
-        survivors: 0,
-        fanFrames: 0,
-        pullScale: 1,
-        last: null,
-        samples: [],
-      };
-      world.events.on('mission.signal', event => {
-        if (event.type === 'mission.signal' && event.name === 'cure-released' && this.cureStats) this.cureStats.releaseCount++;
-      });
-      const save = preset('L10-default');
-      const model = spec.actors?.find(actor => actor.kind === 'courier')?.look?.model;
-      if (model === 'male' || model === 'female') save.character = model;
+  }
+  /** L5 metro-ingress fixture at the stairs. */
+  private stageL5MetroIngress(world: SimWorld, mission: Mission, player: EntitySnapshot): void {
+    // Recorded real-input jam: the standing corgi and all five people at the
+    // stairs. The production controller must walk the group through it.
+    const poses = [
+      [38.25599, -47.54761],
+      [37.20675, -48.27262],
+      [37.75909, -48.02834],
+      [37.21383, -47.56967],
+      [38.38523, -48.24918],
+    ];
+    mission.state.l5!.survivors.forEach((r, i) => {
+      const e = world.entities.get(r.id)!;
+      Object.assign(e.transform, { x: poses[i][0], z: poses[i][1] });
+      delete e.locomotion;
+      world.spatial.set(e.id, e.transform.x, e.transform.z);
+    });
+    player.transform.y = world.districts!.groundHeight(player.transform.x, player.transform.z) + 0.72;
+    world.physics.playerBody!.setTranslation(player.transform, true);
+    world.physics.playerBody!.setNextKinematicTranslation(player.transform);
+    Object.assign(world.previousPlayer!, player.transform);
+    const dog = world.entities.get(world.npcs!.companion.spawn())!;
+    Object.assign(dog.transform, { x: 37.77191, z: -49.34055, y: 0.975 });
+    delete dog.locomotion;
+    Object.assign(dog.companion!, { state: 'follow', following: false, velocity: { x: 0, z: 0 }, pickup: null });
+    world.spatial.set(dog.id, dog.transform.x, dog.transform.z);
+  }
+  /** Moves the L5 Alpha (and its territory) to the authored spot. */
+  private stageL5Alpha(world: SimWorld, at: NonNullable<NonNullable<SceneSpec['l5Aftermath']>['alphaAt']>): void {
+    const alpha = world.requireInfected().active.find(e => e.archetype === 'infected.alpha')!;
+    const id = alpha.id;
+    Object.assign(alpha.transform, { x: at[0], z: at[1], yaw: 0 });
+    world.spatial.set(id, at[0], at[1]);
+    if (alpha.infected!.territory) Object.assign(alpha.infected!.territory, { x: at[0], z: at[1] });
+    this.actors.set('alpha', {
+      id: 'alpha',
+      kind: 'infected',
+      entity: id,
+      spec: { id: 'alpha', kind: 'infected', archetype: 'infected.alpha' },
+      plan: null,
+      track: [],
+      lod: {},
+      drawn: 0,
+      inView: 0,
+      missed: 0,
+      farClose: 0,
+    });
+  }
+  /** L9 crossing: the crash approach (or the full drive from the start) with the APC at the authored health. */
+  private setupCrossingCrash(world: SimWorld, crash: NonNullable<SceneSpec['crossingCrash']>): void {
+    const def = levelNineMission((_district, name) => {
+      const a = world.districts!.districts[0].layout.anchors[name];
+      if (!a) throw new Error(`Crash fixture missing anchor ${name}`);
+      return { x: a.position[0], y: a.position[1], z: a.position[2], radius: 2 };
+    });
+    if (crash.driveFromStart) {
+      const id = this.vehicles.get('apc');
+      if (id === undefined) throw new Error('Full crossing needs an authored APC');
+      world.vehicles!.active = id;
+      world.entities.get(id)!.vehicle!.driver = 1;
+      world.vehicles!.rebuild();
+    } else def.anchors['crossing-start'] = { ...def.anchors['crash-approach'] };
+    if (crash.handover) {
+      const save = preset('L8-default');
+      save.completedLevels = 8;
+      save.unlockedLevel = 9;
       applyCampaign(world, save);
-      this.game.campaign = save;
-      const at = { ...world.entities.get(1)!.transform };
-      const mission = world.loadMission(
-        levelTenMission(name => {
-          const anchor = spec.cureProgression?.anchors?.[name] ?? (spec.cureProgression?.authored ? cure.anchors[name] : undefined);
-          return anchor
-            ? { x: anchor[0], z: anchor[1], radius: 2 }
-            : !spec.cureProgression?.checkpoint && name !== 'cure-crash'
-              ? undefined
-              : { x: at.x, z: at.z, radius: 2 };
-        }),
-      );
-      mission.begin();
-      if (spec.cureProgression.checkpoint) {
-        mission.loadCheckpoint(spec.cureProgression.checkpoint);
-        // Reconstructing a later checkpoint replays its prior radio action at tick zero.
-        // Its recording has already finished in the real route; keep the finale HUD readable.
-        if (mission.state.steps.research.status === 'completed') mission.state.subtitle = null;
-      }
-      if (spec.cureProgression.chargeActive) mission.state.states['charge-active'] = true;
-      if (spec.cureProgression.releaseReady) {
-        mission.state.states['charge-active'] = mission.state.states['charge-ready'] = mission.state.states['mega-dead'] = true;
-        mission.state.counters['charge-ticks'] = 3600;
-        mission.state.steps.hold.status = 'completed';
-        mission.state.steps.release.status = 'active';
-      }
-      if (spec.cureProgression.authored) {
-        Object.assign(world.entities.get(1)!.transform, at);
-        world.physics.playerBody!.setTranslation(at, true);
-      }
-      if (spec.cureProgression.epilogueElapsed !== undefined) {
-        const ticks = spec.cureProgression.epilogueElapsed;
-        if (!Number.isSafeInteger(ticks) || ticks < 0 || ticks > 9000) throw new Error('Invalid epilogue fixture clock');
-        mission.state.states['cure-released'] = true;
-        mission.state.steps.release.status = 'completed';
-        mission.state.steps.epilogue.status = 'active';
-        l10Of(mission)!.cure.release();
-        // Same as a real release: the beat always has a small cured crowd around her.
-        if (ticks < 8 * 60) l10Of(mission)!.epilogue.gatherCured();
-        mission.state.cureFront!.elapsed = ticks;
-        mission.state.cureFront!.radius = ticks / 6;
-        l10Of(mission)!.epilogue.update();
-        l10Of(mission)!.cure.apply();
-      }
-      combat.runner.loadout.state.selectedSide = spec.cureProgression.checkpoint ? 'RIGHT' : 'LEFT';
+      world.events.on('level.completed', e => {
+        if (e.type === 'level.completed') completeCampaignLevel(save, 9, e.result, world);
+      });
     }
-    setupL7Group(world, spec, fixtureHost);
-    // Dress the authored crowd before view initialization. Otherwise its first
-    // tick replaces runners with civilian skins whose batches are still loading.
-    outbreak.dressInfected();
+    const mission = world.loadMission(def);
+    if (crash.driveFromStart) {
+      const frame = emptyInput(),
+        drive = { throttle: 0, steer: 0, brake: true, boost: false };
+      world.events.on(
+        'sim.tick',
+        () => {
+          if (l9Of(mission)!.state.phase !== 'driving') return;
+          const id = l9Of(mission)!.state.carId,
+            car = world.entities.get(id)!;
+          world.vehicles!.autopilot.get(id)?.(drive, car);
+          frame.drive = { throttle: drive.throttle, steer: drive.steer };
+          frame.brake = drive.brake;
+          world.applyInput(frame, 'keyboard');
+        },
+        SimPhase.input - 0.25,
+      );
+    }
+    mission.begin();
+    const id = l9Of(mission)!.state.carId;
+    world.vehicles!.damage(id, 1000 - crash.health);
+    this.vehicles.set('apc', id);
+  }
+  /** Mounted minigun fixture and its round counter. */
+  private setupMinigun(world: SimWorld, minigun: NonNullable<SceneSpec['minigun']>): void {
+    const a = minigun.at,
+      three = a.length === 3;
+    world.installMountedGun({ x: a[0], z: three ? a[2] : a[1], y: three ? a[1] : 0, yaw: minigun.yaw ?? 0 });
+    this.gunStats = {
+      hudFrames: 0,
+      hudHeatErrorMax: 0,
+      rounds: 0,
+      heatPeak: 0,
+      lockedFrames: 0,
+      mountedFrames: 0,
+      firstRoundFrame: -1,
+      dismountTicks: [],
+      feetMin: Infinity,
+    };
+    world.events.on('combat.attack', ev => {
+      if (ev.type === 'combat.attack' && ev.actionId === 'weapon.rotary-minigun' && this.gunStats) {
+        this.gunStats.rounds++;
+        if (this.gunStats.firstRoundFrame < 0) this.gunStats.firstRoundFrame = this.frame;
+      }
+    });
+  }
+  /** The Mega Alpha pursuit, introduced at the authored spot. */
+  private setupMegaAlpha(world: SimWorld, m: NonNullable<SceneSpec['megaAlpha']>): void {
+    const box = m.resident;
+    const pursuit = installMegaPursuit(world, {
+      introduceTick: null,
+      route: m.route === 'cure' ? curePursuitRoute : m.route,
+      ...(box
+        ? {
+            resident: (x: number, z: number) =>
+              x >= Math.min(box[0][0], box[1][0]) &&
+              x <= Math.max(box[0][0], box[1][0]) &&
+              z >= Math.min(box[0][1], box[1][1]) &&
+              z <= Math.max(box[0][1], box[1][1]),
+          }
+        : {}),
+    });
+    const id = m.id ?? 'mega',
+      entity = pursuit.introduce({ x: m.at[0], z: m.at[1] });
+    this.actors.set(id, {
+      id,
+      kind: 'infected',
+      entity,
+      spec: { id, kind: 'infected', archetype: megaAlpha.archetype },
+      plan: null,
+      track: [],
+      lod: {},
+      drawn: 0,
+      inView: 0,
+      missed: 0,
+      farClose: 0,
+    });
+    this.mega = { last: null, speeds: [], stepMaxM: 0, stepFrame: -1, modes: {}, samples: [], stuckLevelMax: 0, distanceMinM: Infinity };
+  }
+  /** L10 cure finale at the authored checkpoint, charge or epilogue state. */
+  private setupCureProgression(
+    world: SimWorld,
+    spec: SceneSpec,
+    cp: NonNullable<SceneSpec['cureProgression']>,
+    combat: ReturnType<SimWorld['requireCombat']>,
+  ): void {
+    world.scenario = 'L10';
+    this.cureStats = {
+      mistPuffs: 0,
+      smokeOverBudget: 0,
+      healthyDamage: 0,
+      lateDeaths: 0,
+      insideMisses: 0,
+      health: {},
+      chargeTicks: 0,
+      insideFrames: 0,
+      boundaryFrames: 0,
+      outsideFrames: 0,
+      outsideAdvance: 0,
+      releaseCount: 0,
+      radius: 0,
+      titleFrames: 0,
+      creditsFrames: 0,
+      playableTravel: 0,
+      survivors: 0,
+      fanFrames: 0,
+      pullScale: 1,
+      last: null,
+      samples: [],
+    };
+    world.events.on('mission.signal', event => {
+      if (event.type === 'mission.signal' && event.name === 'cure-released' && this.cureStats) this.cureStats.releaseCount++;
+    });
+    const save = preset('L10-default');
+    const model = spec.actors?.find(actor => actor.kind === 'courier')?.look?.model;
+    if (model === 'male' || model === 'female') save.character = model;
+    applyCampaign(world, save);
+    this.game.campaign = save;
+    const at = { ...world.entities.get(1)!.transform };
+    const mission = world.loadMission(
+      levelTenMission(name => {
+        const anchor = spec.cureProgression?.anchors?.[name] ?? (spec.cureProgression?.authored ? cure.anchors[name] : undefined);
+        return anchor
+          ? { x: anchor[0], z: anchor[1], radius: 2 }
+          : !spec.cureProgression?.checkpoint && name !== 'cure-crash'
+            ? undefined
+            : { x: at.x, z: at.z, radius: 2 };
+      }),
+    );
+    mission.begin();
+    if (cp.checkpoint) {
+      mission.loadCheckpoint(cp.checkpoint);
+      // Reconstructing a later checkpoint replays its prior radio action at tick zero.
+      // Its recording has already finished in the real route; keep the finale HUD readable.
+      if (mission.state.steps.research.status === 'completed') mission.state.subtitle = null;
+    }
+    if (cp.chargeActive) mission.state.states['charge-active'] = true;
+    if (cp.releaseReady) {
+      mission.state.states['charge-active'] = mission.state.states['charge-ready'] = mission.state.states['mega-dead'] = true;
+      mission.state.counters['charge-ticks'] = 3600;
+      mission.state.steps.hold.status = 'completed';
+      mission.state.steps.release.status = 'active';
+    }
+    if (cp.authored) {
+      Object.assign(world.entities.get(1)!.transform, at);
+      world.physics.playerBody!.setTranslation(at, true);
+    }
+    if (cp.epilogueElapsed !== undefined) {
+      const ticks = cp.epilogueElapsed;
+      if (!Number.isSafeInteger(ticks) || ticks < 0 || ticks > 9000) throw new Error('Invalid epilogue fixture clock');
+      mission.state.states['cure-released'] = true;
+      mission.state.steps.release.status = 'completed';
+      mission.state.steps.epilogue.status = 'active';
+      l10Of(mission)!.cure.release();
+      // Same as a real release: the beat always has a small cured crowd around her.
+      if (ticks < 8 * 60) l10Of(mission)!.epilogue.gatherCured();
+      mission.state.cureFront!.elapsed = ticks;
+      mission.state.cureFront!.radius = ticks / 6;
+      l10Of(mission)!.epilogue.update();
+      l10Of(mission)!.cure.apply();
+    }
+    combat.runner.loadout.state.selectedSide = cp.checkpoint ? 'RIGHT' : 'LEFT';
+  }
+  /** Army checkpoint boom that closes once the courier and her followers are through. */
+  private setupArmyBoom(world: SimWorld, spec: SceneSpec): void {
     this.boom = spec.armyBoom ? new ArmyCheckpointBoom(world, spec.armyBoom.x, spec.armyBoom.z) : null;
     this.boomClosedAt = spec.armyBoom?.closed ? world.tick : 0;
     if (this.boom) {
@@ -934,10 +960,7 @@ export class SceneLab {
         SimPhase.missions,
       );
     }
-    // The emergence runs inside the tick in the mission phase, as LevelOneOutbreak does (motion is published from it).
-    world.events.on('sim.tick', () => this.emergeStep(), SimPhase.missions);
   }
-
   /** The house door of `emerge.house` in this scene's layout (the same door table and doorstep rule as L1 beat 9). */
   private emergenceFor(e: NonNullable<SceneSpec['emerge']>): NonNullable<SceneLab['emergence']> {
     const doors = layoutHouseDoors(this.built!.layout),
@@ -3691,6 +3714,45 @@ declare global {
     __SCENE__?: SceneLab;
   }
 }
+/** The spec with the cure encounter's infected slots appended as actors. */
+function withCureEncounter(spec: SceneSpec, id: string): SceneSpec {
+  const group = cureEncounters.find(g => g.id === id);
+  if (!group) throw new Error(`Unknown cure encounter: ${id}`);
+  return {
+    ...spec,
+    actors: [
+      ...(spec.actors ?? []),
+      ...cureEncounterSlots(group).map(s => ({
+        id: s.key,
+        kind: 'infected' as const,
+        archetype: s.archetype,
+        at: [s.x, s.z] as Point,
+        yaw: 180,
+      })),
+    ],
+  };
+}
+
+/** The district layout the scene crops, with the level's dressing applied like the campaign does. */
+async function layoutSource(spec: SceneSpec): Promise<DistrictLayout | undefined> {
+  if (!spec.layout) return undefined;
+  const response = await fetch(assetUrl(`/assets/layouts/${spec.layout.district}.layout.json`));
+  if (!response.ok) throw new Error(`Layout ${spec.layout.district} not found`);
+  let source = (await response.json()) as DistrictLayout;
+  // The L3 corridor is played through its layout copy (W2/W3 dressing, wrecks, glass, the army dressing): crop that.
+  if (spec.layout.level === 'L2') [source] = levelTwoLayouts([source]);
+  if (spec.layout.level === 'L8' && spec.layout.district === 'D-ZOO') [source] = levelEightLayouts([source]);
+  if (spec.layout.level === 'L10' && spec.layout.district === 'D-CURE') [source] = levelTenLayouts([source]);
+  if (spec.layout.district === 'D-CORRIDOR') source = levelThreeLayouts([source])[0];
+  // Fairhaven likewise (E22): the army reception, sandbag line, nests, parked cars and the L4 anchors.
+  // ... and its devastated twin hours later (E23, `level: "L5"`): W5 shells, wrecks, craters, glass, the power out.
+  if (spec.layout.district === 'D-FAIR')
+    source = (spec.layout.level === 'L7' ? levelSevenLayouts : spec.layout.level === 'L5' ? levelFiveLayouts : levelFourLayouts)([
+      source,
+    ])[0];
+  return source;
+}
+
 export function installSceneLab(game: Game): SceneLab {
   const lab = new SceneLab(game);
   window.__SCENE__ = lab;
