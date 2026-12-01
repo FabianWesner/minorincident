@@ -8,8 +8,8 @@ import type { Game } from '../../src/Game';
 import type { CrowdFootwork } from '../../src/render/characters/CrowdLocomotion';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { SolidBox } from '../../src/sim/world/SolidGeometry';
-import { l7DepartureOf } from '../../src/levels/L7/services';
-import { l9Of } from '../../src/levels/L9/access';
+import type { LevelSevenDeparture } from '../../src/levels/L7/LevelSevenDeparture';
+import type { LevelNineCrash } from '../../src/levels/L9/LevelNineCrash';
 const tier = process.env.REVIEW_TIER === 'low' ? 'low' : 'high';
 const fixtures = { 'l4-parked': 'L4', 'l4-tank': 'L4', 'l7-bus': 'L7' };
 const fixture = process.env.REVIEW_FIXTURE as keyof typeof fixtures | undefined;
@@ -48,6 +48,13 @@ try {
   const captureFrom = Number(process.env.CAMPAIGN_CAPTURE_FROM ?? (frameCount >= 8890 ? 8885 : 0));
   const observation = await session.page.evaluate(
     async ({ level, fixture, frameCount, captureFrom, contactIds }) => {
+      // Browser context: page.evaluate serializes this function, so the package accessors are inlined, not imported.
+      const l9Of = (mission: unknown) => {
+        const c = (mission as { controller?: { id?: string; level?: LevelNineCrash } } | null | undefined)?.controller;
+        return c?.id === 'L9' ? (c.level ?? null) : null;
+      };
+      const l7DepartureOf = (world: { levelServices: object }) =>
+        (world.levelServices as { L7?: { departure?: LevelSevenDeparture | null } }).L7?.departure ?? null;
       const api = window.__SS__!;
       await api.loadLevel(level, { seed: 1, progression: `${level}-default` });
       api.missions.begin();
