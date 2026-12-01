@@ -5,7 +5,10 @@ installation, campaign policy and the `LevelController` adapter that `Mission` c
 data (`data.ts` or `data/`), its mission state type (`state.ts`, augmenting `MissionState` through `LevelStates`) and
 temporary compatibility accessors (`compat.ts`: `missions.lN`, `world.l7Encounters`, ...). Shared systems read a level's values from
 `rules.ts` (`LevelRules`, only the fields that differ from `defaultLevelRules` in `src/sim/missions/levelRules.ts`) and
-call its behaviour through `hooks.ts` (`LevelSimHooks` in `src/sim/missions/level.ts`); they never branch on a level id.
+call its behaviour through `hooks.ts` (`LevelSimHooks` in `src/sim/missions/level.ts`, the scenario-bound decisions) or the
+level's `LevelController` (the mission-bound decisions: `drivesActor`, `civilianStep`, the `vehicles` policy, ...); campaign
+policy is the package's `campaign` (`LevelCampaign`: reserved ids, save normalization, hand-overs, the resume codec). They
+never branch on a level id.
 ESLint (`no-restricted-syntax`, counted by the lint ratchet) flags level ids, `missions.lN`/`state.lN` reads and level
 imports in src/sim, src/core, src/physics, src/render, src/ui and src/audio. The contract is
 `src/sim/missions/level.ts`; shared code finds a package only through `levelPackage(id)` (`levelRegistry.ts`), which the
