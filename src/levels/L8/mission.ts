@@ -2,6 +2,32 @@ import { levelEightDialogue as dialogue } from './dialogue';
 import type { Anchor, MissionDef } from '../../sim/missions/types';
 import type { DistrictId } from '../../content/districts/types';
 
+/** The world states of the L8 mission. */
+const l8States = [
+  'breached',
+  'player-boarded',
+  'aboard',
+  'apc-destroyed',
+  'hale-fallen',
+  'hale-keys',
+  'elephant-fallen',
+  'elephant-turning',
+  'reyes-fallback',
+  'departed',
+  'arena-flamingo',
+  'arena-flamingo-cleared',
+  'arena-zebra',
+  'arena-zebra-cleared',
+  'arena-monkey',
+  'arena-monkey-cleared',
+  'arena-lion',
+  'arena-lion-cleared',
+  'arena-gorilla',
+  'arena-gorilla-cleared',
+  'arena-elephant',
+  'arena-elephant-cleared',
+];
+
 export function levelEightMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
   const anchors = Object.fromEntries(
     [
@@ -21,30 +47,7 @@ export function levelEightMission(resolve: (district: DistrictId, name: string) 
     anchors,
     gates: {},
     items: [],
-    states: [
-      'breached',
-      'player-boarded',
-      'aboard',
-      'apc-destroyed',
-      'hale-fallen',
-      'hale-keys',
-      'elephant-fallen',
-      'elephant-turning',
-      'reyes-fallback',
-      'departed',
-      'arena-flamingo',
-      'arena-flamingo-cleared',
-      'arena-zebra',
-      'arena-zebra-cleared',
-      'arena-monkey',
-      'arena-monkey-cleared',
-      'arena-lion',
-      'arena-lion-cleared',
-      'arena-gorilla',
-      'arena-gorilla-cleared',
-      'arena-elephant',
-      'arena-elephant-cleared',
-    ],
+    states: [...l8States],
     counters: [],
     checkpoints: [
       'sanctuary',

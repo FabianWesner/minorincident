@@ -38,6 +38,17 @@ export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
   const authored = l9Groups.reduce((n, g) => n + g.runners + g.alphas, 0);
   ai.population.levelCap = authored * 2;
   for (const ids of Object.values(state.ids)) for (const id of ids) pursueCrossingVehicle(w, id);
+  spawnRouteGroups(w, state, ai, chunks);
+  spawnPatrol(w, state, ai, chunks);
+}
+
+/** The authored route groups, once each, admitted outside the driving view when their chunk becomes resident. */
+function spawnRouteGroups(
+  w: SimWorld,
+  state: L9EncounterState,
+  ai: NonNullable<SimWorld['infected']>,
+  chunks: NonNullable<SimWorld['chunks']>,
+): void {
   for (const g of l9Groups) {
     if (!chunks.resident(g.at[0], g.at[1])) continue;
     const ids = (state.ids[g.id] ??= []);
@@ -113,6 +124,15 @@ export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
     }
     if (ids.length === members.length) state.spawned.push(g.id);
   }
+}
+
+/** Small patrol packs fill quiet driving intervals ahead of the car, with the same pool, cap and offscreen admission. */
+function spawnPatrol(
+  w: SimWorld,
+  state: L9EncounterState,
+  ai: NonNullable<SimWorld['infected']>,
+  chunks: NonNullable<SimWorld['chunks']>,
+): void {
   // Free driving can miss all three fixed route traces, and a slow reversal
   // can outlast the once-only roadside groups. Small patrols fill quiet
   // driving intervals using the same pool, cap and offscreen placement

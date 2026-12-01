@@ -354,134 +354,135 @@ export class LevelNineSetPieces {
       after: car.entity.health.current,
     });
   }
-  private alpha(s: L9SetPieceState, a: L9ScriptedAlpha): void {
+  /** A scripted leaper: hold its post, crouch and pounce at the predicted hull, cling and strike, or recover from a miss. */
+  private leaper(a: L9ScriptedAlpha, e: EntitySnapshot, hull: number, along: number): void {
     const w = this.w,
-      e = w.entities.get(a.id),
       car = this.car,
-      tick = w.tick;
-    if (!e?.infected || e.health.current <= 0) {
-      if (e?.infected) this.freeze(e, false);
-      if (a.phase !== 'free') {
-        a.phase = 'free';
-        a.at = tick;
-      }
+      tick = w.tick,
+      p = car.entity.transform;
+    const L = tune.leaper;
+    if (a.phase === 'wait' && tick % 10 === 0) this.hold(a.id, a.post);
+    if (
+      (a.phase === 'wait' || (a.phase === 'cool' && tick >= a.at)) &&
+      a.uses < L.uses &&
+      e.attachedTo === undefined &&
+      !e.infected!.specialAttack &&
+      hull < L.rangeM &&
+      hull > 2 &&
+      (along > -4 || car.physics.speed < 2) &&
+      w.combat!.query.visible(e.transform, p)
+    ) {
+      const target = this.predict(L.windupTicks + L.flightTicks);
+      this.freeze(e, true);
+      this.pose(e, 'alpha.pounce', 'telegraph', tick, tick + L.windupTicks, target);
+      a.phase = 'windup';
+      a.at = tick + L.windupTicks;
+      a.to = target;
+      a.uses++;
+      this.signal('leaper-crouch', a.id);
       return;
     }
-    const p = car.entity.transform,
-      hull = car.physics.hullDistance(e.transform.x, e.transform.z);
-    // Ahead or alongside: positive when the Alpha is in front of the APC's nose along its heading.
-    const along = (e.transform.x - p.x) * dCos(p.yaw) - (e.transform.z - p.z) * dSin(p.yaw);
-    if (a.role === 'leaper') {
-      const L = tune.leaper;
-      if (a.phase === 'wait' && tick % 10 === 0) this.hold(a.id, a.post);
-      if (
-        (a.phase === 'wait' || (a.phase === 'cool' && tick >= a.at)) &&
-        a.uses < L.uses &&
-        e.attachedTo === undefined &&
-        !e.infected.specialAttack &&
-        hull < L.rangeM &&
-        hull > 2 &&
-        (along > -4 || car.physics.speed < 2) &&
-        w.combat!.query.visible(e.transform, p)
-      ) {
-        const target = this.predict(L.windupTicks + L.flightTicks);
-        this.freeze(e, true);
-        this.pose(e, 'alpha.pounce', 'telegraph', tick, tick + L.windupTicks, target);
-        a.phase = 'windup';
-        a.at = tick + L.windupTicks;
-        a.to = target;
-        a.uses++;
-        this.signal('leaper-crouch', a.id);
-        return;
-      }
-      if (a.phase === 'windup' && tick >= a.at) {
-        a.from = { x: e.transform.x, z: e.transform.z };
-        a.phase = 'air';
-        a.at = tick + L.flightTicks;
-        this.pose(e, 'alpha.pounce', 'active', tick - L.windupTicks, tick, a.to!);
-        this.signal('leaper-pounce', a.id);
-      }
-      if (a.phase === 'air') {
-        const t = 1 - Math.max(0, a.at - tick) / L.flightTicks,
-          from = a.from!,
-          to = a.to!;
-        w.solids.wrote(e, 'l9.leaper-flight');
-        Object.assign(e.transform, {
-          x: from.x + (to.x - from.x) * t,
-          z: from.z + (to.z - from.z) * t,
-          y: 0.7 + 1.3 * t + 4 * 2.2 * t * (1 - t),
-        });
-        w.spatial.set(e.id, e.transform.x, e.transform.z);
-        if (tick < a.at) return;
-        this.freeze(e, false);
-        const vehicle = car.entity.vehicle!;
-        if (
-          car.physics.hullDistance(e.transform.x, e.transform.z) <= 1.4 &&
-          vehicle.attached.length < 8 &&
-          this.w.vehicles!.active === car.entity.id &&
-          tick >= (vehicle.nextBoardAt ?? 0)
-        ) {
-          const c = dCos(p.yaw),
-            sn = dSin(p.yaw),
-            side = (e.transform.x - p.x) * sn + (e.transform.z - p.z) * c >= 0 ? 1 : -1;
-          // Clinging at the side rail, as the hull's boarder slots pose it; left at the landing point (inside the hull) a
-          // shake-off on the next tick dropped it under the APC and the ram killed it outright.
-          const along = -car.physics.def.length * 0.25 + Math.floor(vehicle.attached.length / 2) * 0.65,
-            reach = car.physics.def.width / 2 + 0.12;
-          Object.assign(e.transform, { x: p.x + c * along + sn * side * reach, z: p.z - sn * along + c * side * reach, y: p.y + 0.8 });
-          w.spatial.set(e.id, e.transform.x, e.transform.z);
-          vehicle.attached.push(e.id);
-          e.attachedTo = car.entity.id;
-          if (vehicle.boardSpacing) vehicle.nextBoardAt = tick + vehicle.boardSpacing;
-          (vehicle.apcBoarders ??= {})[e.id] = { startedAt: tick - 180, nextHit: tick + 60, side };
-          w.events.emit({ type: 'vehicle.grabbed', tick, sourceId: car.entity.id, targetId: e.id });
-          // PO durability billing treats a leaper landing as an attack transaction.
-          this.hullHit(10, e.id);
-          a.phase = 'hull';
-          a.nextStrike = tick + L.strikeTicks;
-          this.signal('leaper-landed', a.id);
-        } else {
-          e.transform.y = (w.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
-          w.solids.admit(e, 'l9.leaper-landing', 3);
-          w.combat?.damage.apply({
-            attackId: tick,
-            actionId: 'l9.leaper-miss',
-            sourceId: car.entity.id,
-            targetId: e.id,
-            origin: e.transform,
-            direction: { x: dCos(p.yaw), z: -dSin(p.yaw) },
-            base: 0,
-            multiplier: 1,
-            type: 'vehicle',
-            knockback: 0.4,
-            stagger: 1,
-            knockdownTicks: 60,
-          });
-          a.phase = 'cool';
-          a.at = tick + L.cooldownTicks;
-          w.infected!.pursueTarget(e.id, 1);
-          pursueCrossingVehicle(w, e.id);
-          this.signal('leaper-missed', a.id);
-        }
-        return;
-      }
-      if (a.phase === 'hull') {
-        if (e.attachedTo !== car.entity.id) {
-          a.phase = 'cool';
-          a.at = tick + L.cooldownTicks;
-          pursueCrossingVehicle(w, e.id);
-          this.signal('leaper-shaken', a.id);
-          return;
-        }
-        if (tick >= (a.nextStrike ?? 0)) {
-          this.hullHit(10, e.id);
-          a.nextStrike = tick + L.strikeTicks;
-        }
-      }
-      if (a.phase === 'cool' && tick % 10 === 0) pursueCrossingVehicle(w, e.id);
+    if (a.phase === 'windup' && tick >= a.at) {
+      a.from = { x: e.transform.x, z: e.transform.z };
+      a.phase = 'air';
+      a.at = tick + L.flightTicks;
+      this.pose(e, 'alpha.pounce', 'active', tick - L.windupTicks, tick, a.to!);
+      this.signal('leaper-pounce', a.id);
+    }
+    if (a.phase === 'air') {
+      const t = 1 - Math.max(0, a.at - tick) / L.flightTicks,
+        from = a.from!,
+        to = a.to!;
+      w.solids.wrote(e, 'l9.leaper-flight');
+      Object.assign(e.transform, {
+        x: from.x + (to.x - from.x) * t,
+        z: from.z + (to.z - from.z) * t,
+        y: 0.7 + 1.3 * t + 4 * 2.2 * t * (1 - t),
+      });
+      w.spatial.set(e.id, e.transform.x, e.transform.z);
+      if (tick < a.at) return;
+      this.leaperLand(a, e);
       return;
     }
-    // Thrower.
+    if (a.phase === 'hull') {
+      if (e.attachedTo !== car.entity.id) {
+        a.phase = 'cool';
+        a.at = tick + L.cooldownTicks;
+        pursueCrossingVehicle(w, e.id);
+        this.signal('leaper-shaken', a.id);
+        return;
+      }
+      if (tick >= (a.nextStrike ?? 0)) {
+        this.hullHit(10, e.id);
+        a.nextStrike = tick + L.strikeTicks;
+      }
+    }
+    if (a.phase === 'cool' && tick % 10 === 0) pursueCrossingVehicle(w, e.id);
+  }
+  /** The pounce lands: on the hull it clings at a side-rail slot (an attack transaction); otherwise it is knocked down and pursues. */
+  private leaperLand(a: L9ScriptedAlpha, e: EntitySnapshot): void {
+    const w = this.w,
+      car = this.car,
+      tick = w.tick,
+      p = car.entity.transform,
+      L = tune.leaper;
+    this.freeze(e, false);
+    const vehicle = car.entity.vehicle!;
+    if (
+      car.physics.hullDistance(e.transform.x, e.transform.z) <= 1.4 &&
+      vehicle.attached.length < 8 &&
+      this.w.vehicles!.active === car.entity.id &&
+      tick >= (vehicle.nextBoardAt ?? 0)
+    ) {
+      const c = dCos(p.yaw),
+        sn = dSin(p.yaw),
+        side = (e.transform.x - p.x) * sn + (e.transform.z - p.z) * c >= 0 ? 1 : -1;
+      // Clinging at the side rail, as the hull's boarder slots pose it; left at the landing point (inside the hull) a
+      // shake-off on the next tick dropped it under the APC and the ram killed it outright.
+      const along = -car.physics.def.length * 0.25 + Math.floor(vehicle.attached.length / 2) * 0.65,
+        reach = car.physics.def.width / 2 + 0.12;
+      Object.assign(e.transform, { x: p.x + c * along + sn * side * reach, z: p.z - sn * along + c * side * reach, y: p.y + 0.8 });
+      w.spatial.set(e.id, e.transform.x, e.transform.z);
+      vehicle.attached.push(e.id);
+      e.attachedTo = car.entity.id;
+      if (vehicle.boardSpacing) vehicle.nextBoardAt = tick + vehicle.boardSpacing;
+      (vehicle.apcBoarders ??= {})[e.id] = { startedAt: tick - 180, nextHit: tick + 60, side };
+      w.events.emit({ type: 'vehicle.grabbed', tick, sourceId: car.entity.id, targetId: e.id });
+      // PO durability billing treats a leaper landing as an attack transaction.
+      this.hullHit(10, e.id);
+      a.phase = 'hull';
+      a.nextStrike = tick + L.strikeTicks;
+      this.signal('leaper-landed', a.id);
+    } else {
+      e.transform.y = (w.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
+      w.solids.admit(e, 'l9.leaper-landing', 3);
+      w.combat?.damage.apply({
+        attackId: tick,
+        actionId: 'l9.leaper-miss',
+        sourceId: car.entity.id,
+        targetId: e.id,
+        origin: e.transform,
+        direction: { x: dCos(p.yaw), z: -dSin(p.yaw) },
+        base: 0,
+        multiplier: 1,
+        type: 'vehicle',
+        knockback: 0.4,
+        stagger: 1,
+        knockdownTicks: 60,
+      });
+      a.phase = 'cool';
+      a.at = tick + L.cooldownTicks;
+      w.infected!.pursueTarget(e.id, 1);
+      pursueCrossingVehicle(w, e.id);
+      this.signal('leaper-missed', a.id);
+    }
+  }
+  /** A scripted thrower: hold its post, then wind up and throw at the hull while the APC is in range, then cool down. */
+  private thrower(s: L9SetPieceState, a: L9ScriptedAlpha, e: EntitySnapshot, hull: number, along: number): void {
+    const w = this.w,
+      car = this.car,
+      tick = w.tick,
+      p = car.entity.transform;
     const T = tune.thrower;
     if (a.phase === 'wait' && tick % 10 === 0) this.hold(a.id, a.post);
     const passed = along < -10 && hull >= T.startM && !a.piece.startsWith('stall');
@@ -489,7 +490,7 @@ export class LevelNineSetPieces {
       a.phase = 'free';
       a.at = tick;
       this.freeze(e, false);
-      delete e.infected.scripted;
+      delete e.infected!.scripted;
       w.infected!.pursueTarget(e.id, 1);
       pursueCrossingVehicle(w, e.id);
       return;
@@ -502,7 +503,7 @@ export class LevelNineSetPieces {
       ready &&
       hull > T.stopM &&
       e.attachedTo === undefined &&
-      !e.infected.specialAttack &&
+      !e.infected!.specialAttack &&
       ((passed && a.uses === 0) || w.combat!.query.visible(e.transform, p))
     ) {
       const target = this.throwTarget(T.windupTicks + T.flightTicks, a.uses);
@@ -532,7 +533,7 @@ export class LevelNineSetPieces {
         a.phase = 'free';
         a.at = tick;
         this.freeze(e, false);
-        delete e.infected.scripted;
+        delete e.infected!.scripted;
         w.infected!.pursueTarget(e.id, 1);
         pursueCrossingVehicle(w, e.id);
         return;
@@ -563,17 +564,40 @@ export class LevelNineSetPieces {
       this.w.vehicles!.obstacles.launch(id, true);
       s.flights.push({ obstacleId: id, from, to, started: tick, land: tick + T.flightTicks, sourceId: a.id });
       this.pose(e, 'alpha.grab-throw', 'active', tick - T.windupTicks, tick, to);
-      w.events.emit({ type: 'infected.prop-thrown', tick, sourceId: a.id, propId: id, attackId: e.infected.specialAttack!.attackId });
+      w.events.emit({ type: 'infected.prop-thrown', tick, sourceId: a.id, propId: id, attackId: e.infected!.specialAttack!.attackId });
       a.uses++;
       a.phase = 'cool';
       a.at = tick + T.intervalTicks;
       this.signal('thrower-throw', a.id);
       return;
     }
-    if (a.phase === 'cool' && tick >= a.at - T.intervalTicks + 30 && e.infected.thrownBy !== undefined) {
+    if (a.phase === 'cool' && tick >= a.at - T.intervalTicks + 30 && e.infected!.thrownBy !== undefined) {
       this.freeze(e, false);
       this.hold(a.id, a.post);
     }
+  }
+  private alpha(s: L9SetPieceState, a: L9ScriptedAlpha): void {
+    const w = this.w,
+      e = w.entities.get(a.id),
+      car = this.car,
+      tick = w.tick;
+    if (!e?.infected || e.health.current <= 0) {
+      if (e?.infected) this.freeze(e, false);
+      if (a.phase !== 'free') {
+        a.phase = 'free';
+        a.at = tick;
+      }
+      return;
+    }
+    const p = car.entity.transform,
+      hull = car.physics.hullDistance(e.transform.x, e.transform.z);
+    // Ahead or alongside: positive when the Alpha is in front of the APC's nose along its heading.
+    const along = (e.transform.x - p.x) * dCos(p.yaw) - (e.transform.z - p.z) * dSin(p.yaw);
+    if (a.role === 'leaper') {
+      this.leaper(a, e, hull, along);
+      return;
+    }
+    this.thrower(s, a, e, hull, along);
   }
   /** A point on the APC's lane, a little ahead of where the hull will be: the driver dodges or smashes it. Stopped hull: aim at the hull. */
   private throwTarget(ticks: number, uses = 0): { x: number; z: number } {
