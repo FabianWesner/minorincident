@@ -38,11 +38,7 @@ export interface L5Report {
   /** E20-AC11-style omniscience audit, plus the director: queued requests and infected that appeared out of nowhere (neither at the start nor a turned person). */
   audit: { sightViolations: number; nonSightAlerts: number; directorQueueMax: number; newInfected: number };
 }
-export async function loadL5(
-  seed: number,
-  tier: 'high' | 'low' = 'high',
-  progression = true,
-): Promise<{ world: SimWorld; mission: Mission }> {
+export async function loadL5(seed: number, progression = true): Promise<{ world: SimWorld; mission: Mission }> {
   const world = new SimWorld();
   await world.init();
   const composition = compositions.L5;
@@ -51,10 +47,6 @@ export async function loadL5(
     composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
     seed,
   );
-  if (tier === 'low') {
-    world.infected!.director.setTier('low');
-    world.npcs!.setQuality('low');
-  }
   if (progression) applyCampaign(world, preset('L5-default'));
   const mission = world.loadMission(resolveCampaignMission('L5', world.districts!));
   mission.begin();

@@ -1,3 +1,4 @@
+import type { QualityTier } from '../../core/Quality';
 import { livingStencil } from '../characters/figureStencil';
 import { useCourierDepth } from '../characters/courierDepth';
 import { PaletteMaterial } from '../PaletteMaterial';
@@ -86,11 +87,12 @@ export class NpcView extends Group {
     accessories?: CrowdAccessories,
     warmCrowd?: (batch: Group) => Promise<void>,
     crowdRegistry?: AssetRegistry,
+    quality: QualityTier = 'high',
   ) {
     super();
     this.registry = new AssetRegistry(() => {}, { materials: materials });
     this.name = 'npcs';
-    this.civilians = new CivilianCrowd(world, materials, accessories, warmCrowd, crowdRegistry);
+    this.civilians = new CivilianCrowd(world, materials, accessories, warmCrowd, crowdRegistry, quality);
     this.add(this.civilians);
     if (viewConfigOf(world).actors.staticNpcMatrices) this.matrixAutoUpdate = false;
     this.cars = new InstancedMesh(new BoxGeometry(4, 1.2, 1.6), materials.unique('survivorRed'), 32);

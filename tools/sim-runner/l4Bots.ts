@@ -49,7 +49,7 @@ export interface L4Report {
   deathsAt: string[];
   battleAfterBarred: number;
 }
-export async function loadL4(seed: number, tier: 'high' | 'low' = 'high'): Promise<{ world: SimWorld; mission: Mission }> {
+export async function loadL4(seed: number): Promise<{ world: SimWorld; mission: Mission }> {
   const world = new SimWorld();
   await world.init();
   const composition = compositions.L4;
@@ -58,10 +58,6 @@ export async function loadL4(seed: number, tier: 'high' | 'low' = 'high'): Promi
     composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
     seed,
   );
-  if (tier === 'low') {
-    world.infected!.director.setTier('low');
-    world.npcs!.setQuality('low');
-  }
   applyCampaign(world, preset('L4-default'));
   const mission = world.loadMission(resolveCampaignMission('L4', world.districts!));
   mission.begin();

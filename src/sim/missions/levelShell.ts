@@ -23,7 +23,7 @@ export interface LevelShell {
   /** True once when the level's ending hands over to the next level directly (no result screen); the level marks it consumed. */
   takeHandOver?(world: SimWorld): boolean;
   /** Warm-up run once per page behind the loading card (JIT warm-up of a cold set piece in a scratch world). */
-  warmup?(composition: LevelComposition, layouts: readonly DistrictLayout[], seed: number, tier: 'high' | 'low'): Promise<void>;
+  warmup?(composition: LevelComposition, layouts: readonly DistrictLayout[], seed: number): Promise<void>;
   /** A heavy load: its district is assembled while the previous level loads, the old picture stays frozen during the load and
    *  the loading card repaints between the load stages. */
   readonly heavyLoad?: boolean;

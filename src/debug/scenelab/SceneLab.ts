@@ -837,8 +837,6 @@ export class SceneLab {
     }
     if (spec.cureProgression) {
       world.scenario = 'L10';
-      // Restored epilogue fixtures advance the controller before loadLevel applies quality.
-      world.requireInfected().director.setTier(fixtureHost.tier);
       this.cureStats = {
         mistPuffs: 0,
         smokeOverBudget: 0,

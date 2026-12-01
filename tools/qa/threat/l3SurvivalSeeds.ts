@@ -14,7 +14,7 @@ export async function l3SurvivalSeeds(tier: 'low' | 'high', seeds: readonly numb
   for (const seed of seeds) {
     let world: Awaited<ReturnType<typeof loadL3>>['world'] | undefined;
     try {
-      const loaded = await loadL3(seed, tier);
+      const loaded = await loadL3(seed);
       world = loaded.world;
       const report = runL3(world, loaded.mission, 'complete', { seed, maxSeconds: 600, god: false });
       rows.push({ seed, valid: report.outcome === 'complete' && !!report.s1?.completed, s1: report.s1, density: report.density });

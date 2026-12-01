@@ -94,12 +94,12 @@ export async function l3SharedSeeds(
       quality: tier,
       beforeBegin: value => {
         if (seed === 1) {
-          observer = new SimObserver(value, 'L3', { acceptance });
+          observer = new SimObserver(value, 'L3', { acceptance, quality: tier });
         } else armyObserver = new L3ArmyObservation(value);
       },
     });
     const definitions = observer?.definitions ?? world.missions!.def.steps.map(step => ({ id: step.id, text: step.text, type: step.type }));
-    const quality = observer?.quality ?? world.infected!.director.tier;
+    const quality = observer?.quality ?? tier;
     try {
       let iterations = 0;
       const report = runL3(world, world.missions!, 'complete', {

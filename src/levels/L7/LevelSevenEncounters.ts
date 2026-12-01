@@ -105,13 +105,12 @@ export class LevelSevenEncounters {
     this.prepared = true;
     const w = this.world,
       ai = w.infected!,
-      director = ai.director,
       population = ai.population;
     applyPopulationPolicy(population, l7Population);
     population.release('L7.downed');
     population.syncTurning([]);
     w.npcs!.setAmbient(0);
-    const outbreak = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [], tier: director.tier });
+    const outbreak = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [] });
     w.npcs!.civilians.outbreak = outbreak;
     // Outbreak initialization can configure the shared director; the level owns its cap.
     applyPopulationPolicy(population, l7Population);

@@ -70,7 +70,7 @@ export interface L3Report {
   audit: { sightViolations: number; nonSightAlerts: number; emerged: number; emergeSeen: number };
   deathsAt: string[];
 }
-export async function loadL3(seed: number, tier: 'high' | 'low' = 'high'): Promise<{ world: SimWorld; mission: Mission }> {
+export async function loadL3(seed: number): Promise<{ world: SimWorld; mission: Mission }> {
   const world = new SimWorld();
   await world.init();
   const composition = compositions.L3;
@@ -79,10 +79,6 @@ export async function loadL3(seed: number, tier: 'high' | 'low' = 'high'): Promi
     composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
     seed,
   );
-  if (tier === 'low') {
-    world.infected!.director.setTier('low');
-    world.npcs!.setQuality('low');
-  }
   applyCampaign(world, preset('L3-default'));
   const mission = world.loadMission(resolveCampaignMission('L3', world.districts!));
   mission.begin();

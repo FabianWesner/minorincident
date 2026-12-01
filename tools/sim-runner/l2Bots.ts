@@ -79,11 +79,7 @@ export interface L2Report {
   scatteredSingleAdmissions: { id: number; tick: number; x: number; z: number }[];
 }
 /** `aftermath`: an L1 run's carryover (CampaignSave.world.L1); null = scripted canon only (level select). */
-export async function loadL2(
-  seed: number,
-  tier: 'high' | 'low' = 'high',
-  aftermath: TownAftermath | null = null,
-): Promise<{ world: SimWorld; mission: Mission }> {
+export async function loadL2(seed: number, aftermath: TownAftermath | null = null): Promise<{ world: SimWorld; mission: Mission }> {
   const world = new SimWorld();
   await world.init();
   const composition = compositions.L2;
@@ -93,10 +89,6 @@ export async function loadL2(
     seed,
     aftermath,
   );
-  if (tier === 'low') {
-    world.infected!.director.setTier('low');
-    world.npcs!.setQuality('low');
-  }
   applyCampaign(world, preset('L2-default'));
   const mission = world.loadMission(resolveCampaignMission('L2', world.districts!));
   mission.begin();

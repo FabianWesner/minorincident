@@ -41,7 +41,7 @@ export function populateHorde(world: SimWorld, count: number): void {
  * Only the debug scenario installs this load; campaign ownership remains with its level epic. */
 export function installPerformanceLevel(world: SimWorld, tier: QualityTier, name: string): void {
   if (name === 'perf-l8-mixed-outbreak') {
-    installZooOutbreak(world, tier);
+    installZooOutbreak(world);
     return;
   }
   if (name === 'perf-night-street') {
@@ -89,7 +89,6 @@ export function installPerformanceLevel(world: SimWorld, tier: QualityTier, name
       walls,
     });
   world.infected.population.levelCap = 200;
-  world.infected.director.tier = name === 'perf-l1-foliage-200' ? 'high' : tier;
   if (!alreadyUpdating) world.events.on('sim.tick', () => world.infected!.update(), SimPhase.ai);
   world.combat!.damage.god = true;
   const target = name === 'perf-l1-foliage-200' || tier === 'high' ? 200 : 100;
@@ -168,11 +167,11 @@ function installNightStreet(world: SimWorld): void {
 }
 
 /** E30 worst-cap zoo load: same-id healthy animal conversion, four Alphas, regular humans and the intact safe crowd. */
-function installZooOutbreak(world: SimWorld, tier: QualityTier): void {
+function installZooOutbreak(world: SimWorld): void {
   const m = world.missions!,
     zoo = l8Of(m)!;
   m.begin();
-  world.npcs!.setQuality(tier);
+  world.npcs!.resetAmbient();
   world.combat!.damage.god = true;
   world.missions!.setState('breached', true);
   zoo.state.breachedAt = Math.max(1, world.tick);
@@ -202,6 +201,5 @@ function installZooOutbreak(world: SimWorld, tier: QualityTier): void {
   if (ai.population.living !== ai.population.cap) throw new Error('Zoo stress fixture lacks mixed crowd positions');
 }
 registerScenarioSetup(['perf-horde-200', 'perf-horde-100'], world => {
-  world.infected!.director.tier = world.scenario === 'perf-horde-100' ? 'low' : 'high';
   populateHorde(world, world.scenario === 'perf-horde-100' ? 100 : 200);
 });

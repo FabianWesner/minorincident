@@ -23,7 +23,6 @@ const silhouetteOffsets = [-0.5, 0.5],
 const silhouetteAxes = ['x', 'y', 'z'] as const;
 /** Level-owned director: admission against the population budget (`ai.population`); scripted requests remain queued until safe. */
 export class SpawnDirector {
-  tier: 'high' | 'low' = 'high';
   readonly queue: Request[] = [];
   readonly camera: CameraEnvelope = { x: 0, z: 0, halfWidth: 32, halfDepth: 32, yaw: 0 };
   private cameraPosition: { x: number; y: number; z: number } | null = null;
@@ -31,12 +30,6 @@ export class SpawnDirector {
   private readonly frustum = new Float64Array(16);
   private readonly occlusionWalls: CoverWall[] = [];
   constructor(readonly ai: InfectedSystem) {}
-  /** Defer future ambient spawns when quality lowers the living population cap. */
-  setTier(tier: 'high' | 'low'): void {
-    // Quality changes affect future spawns. Existing figures retain identity and
-    // appearance; the new cap takes effect as the living population falls.
-    this.tier = tier;
-  }
   /** Plain geometric camera-volume input. The sim never imports or reads a renderer/camera object. */
   setFrustum(matrix: readonly number[], position?: { x: number; y: number; z: number }): void {
     if (matrix.length !== 16 || !matrix.every(Number.isFinite)) throw new RangeError('Invalid spawn frustum');

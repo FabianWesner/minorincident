@@ -1,9 +1,8 @@
 /** Orchestrator diagnostic (L4-07): classify infected within 30 m of the courier that have no body-clear path ≤ 2.5× direct during step/hold. */
 import { loadL4, runL4 } from '../sim-runner/l4Bots';
 import { PathProbe } from '../qa/accept/census';
-const tier = (process.argv[2] ?? 'high') as 'high' | 'low',
-  stopTick = Number(process.argv[3] ?? 12049);
-const { world: w, mission: m } = await loadL4(1, tier);
+const stopTick = Number(process.argv[3] ?? 12049);
+const { world: w, mission: m } = await loadL4(1);
 runL4(w, m, 'complete', { seed: 1, stopWhen: () => w.tick >= stopTick, maxSeconds: stopTick / 60 + 5 });
 const p = w.entities.get(1)!.transform,
   probe = new PathProbe(),

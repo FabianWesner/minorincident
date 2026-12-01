@@ -231,10 +231,10 @@ export async function probeRun(
         passiveHoldSeconds: level === 'L10' ? 240 : undefined,
         beforeBegin: world => {
           if (level === 'L8' && process.env.L8_NATIVE_PROGRESS) logL8Progress(world, policy, tier);
-          observer = new SimObserver(world, level);
+          observer = new SimObserver(world, level, { quality: tier });
           receipt.threatDefinitions = observer.definitions;
           receipt.threatQuality = observer.quality;
-          if (level === 'L4' && policy === 'stationary') hold = new L4HoldCensus(world);
+          if (level === 'L4' && policy === 'stationary') hold = new L4HoldCensus(world, tier);
           if (policy === 'stationary' && level !== 'L9') installStationaryPolicy(world, level);
         },
         beforeDispose: world => {

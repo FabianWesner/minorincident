@@ -19,7 +19,7 @@ export interface PopulationHost {
   readonly world: SimWorld;
   readonly active: readonly EntitySnapshot[];
   readonly pool: readonly EntitySnapshot[];
-  readonly director: { readonly tier: 'high' | 'low'; offscreen(position: { x: number; z: number }, floorY?: number): boolean };
+  readonly director: { offscreen(position: { x: number; z: number }, floorY?: number): boolean };
   release(e: EntitySnapshot): void;
 }
 

@@ -22,7 +22,10 @@ export class L4HoldCensus {
   private stationaryOutsideAtPeak: unknown[] = [];
   private groupMax = 0;
   private firstAttack: number | null = null;
-  constructor(private readonly world: SimWorld) {
+  constructor(
+    private readonly world: SimWorld,
+    private readonly tier: 'high' | 'low',
+  ) {
     const update = world.update.bind(world);
     world.update = () => {
       update();
@@ -126,7 +129,7 @@ export class L4HoldCensus {
       angles.some((b, j) => j > i && separated(a, b) && angles.some((c, k) => k > j && separated(a, c) && separated(b, c))),
     );
     return {
-      tier: this.world.infected!.director.tier,
+      tier: this.tier,
       holdComplete: !!s.lineBreakAt,
       firstBreachLevelSeconds: this.firstBreach === null ? null : this.firstBreach / 60,
       firstBreachAfterTurnSeconds: this.firstBreach === null ? null : (this.firstBreach - s.warAt) / 60,

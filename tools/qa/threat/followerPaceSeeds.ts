@@ -24,7 +24,7 @@ export async function runSeed({ level, tier, passive, seed }: SeedJob): Promise<
       quality: tier,
       passive,
       beforeBegin: world => {
-        observer = new SimObserver(world, level, { acceptance: false, paths: false, followersOnly: true });
+        observer = new SimObserver(world, level, { acceptance: false, paths: false, followersOnly: true, quality: tier });
       },
       beforeDispose: world => {
         row.phases = observer!

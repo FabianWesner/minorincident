@@ -1,15 +1,13 @@
 import { SimWorld } from '../../../src/sim/world/SimWorld';
 import { emptyInput } from '../../../src/input/InputFrame';
-import type { Tier } from './probe';
 
-export async function axeFixture(tier: Tier) {
+export async function axeFixture() {
   const cells = [];
   for (const count of [1, 2, 3]) {
     const world = new SimWorld();
     await world.init();
     try {
       world.loadScenario('horde-arena', 1);
-      world.infected!.director.setTier(tier);
       world.combat!.setLoadout(['weapon.fire-axe'], ['weapon.kick']);
       const enemies = Array.from({ length: count }, (_, i) => {
         const id = world.infected!.spawn('infected.runner', { x: 1.5, z: (i - (count - 1) / 2) * 1.1 }, { state: 'idle' });

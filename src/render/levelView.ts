@@ -4,6 +4,7 @@
  * passes the `levelViews` registry (src/levels/views.ts) to GameView, which asks the factories of the active level ids
  * at two insertion points and drives every view with one create/update/dispose loop.
  */
+import type { QualityTier } from '../core/Quality';
 import type { Object3D, Scene, Vector3 } from 'three/webgpu';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
@@ -21,6 +22,8 @@ export interface LevelViewHost {
   readonly scene: Scene;
   readonly materials: Materials | null;
   readonly view: View;
+  /** The render quality tier (GameView's quality). */
+  quality(): QualityTier;
   districts(): DistrictView | null;
   lighting(): Lighting | null;
   /** Compile a detached batch's render objects off-screen. */

@@ -116,11 +116,10 @@ export class LevelFiveAftermath {
     this.s.startAt = world.tick;
     if (!world.infected || !world.npcs) return;
     this.shutterNavigation(false);
-    const tier = world.infected.director.tier;
     const edges = Object.keys(this.mission.def.anchors)
       .filter(n => n.startsWith('edge-in-'))
       .map(id => ({ id, ...this.anchor(id) }));
-    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges, tier });
+    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
     world.npcs.civilians.outbreak = outbreak;
     // Scattered fixed starts, no waves or emergence; compensate for SpawnDirector's low-tier half-cap so both tiers cap at 150.
     derivePopulationPolicy(world);

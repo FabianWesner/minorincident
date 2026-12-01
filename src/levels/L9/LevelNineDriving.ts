@@ -198,7 +198,7 @@ export class LevelNineDriving {
     w.infected!.population.levelCap = 200;
     w.infected!.population.strict = true;
     const civilians = w.npcs!.civilians;
-    const outbreak = (civilians.outbreak ??= new Outbreak(w, { refuges: [], tier: w.infected!.director.tier }));
+    const outbreak = (civilians.outbreak ??= new Outbreak(w, { refuges: [] }));
     w.infected!.configureHumanBrain(outbreak.humans);
     w.npcs!.companion.forceSafe = true;
     if (s.prepared) {

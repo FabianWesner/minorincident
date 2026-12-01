@@ -150,7 +150,7 @@ export class Game {
     this.pendingWarmup = null;
     if (!pending || this.warmed.has(pending.id)) return;
     const start = performance.now();
-    await pending.run(pending.composition, pending.layouts, pending.seed, this.quality.tier === 'low' ? 'low' : 'high');
+    await pending.run(pending.composition, pending.layouts, pending.seed);
     this.warmed.add(pending.id);
     loadMeasure(`level:${pending.id}-warmup`, start);
   }
@@ -445,8 +445,6 @@ export class Game {
       ) {
         this.speculative = null;
         this.noteLevelStart(id, opts);
-        const quality = this.campaign?.settings.quality ?? this.params.get('quality');
-        if (quality === 'low' || (quality === 'auto' && matchMedia('(pointer:coarse)').matches)) this.world.npcs?.setQuality('low');
         if (this.campaign) {
           this.applyCampaign();
           if (levelPackage(id)?.campaign.startsUnarmed) this.world.combat?.clearLoadout();
@@ -549,7 +547,6 @@ export class Game {
         // reapplies these settings after loading; a tier change there leaves the
         // actual gameplay graph cold (low warmed with the high-tier moon).
         if (quality === 'low' || quality === 'high' || quality === 'auto') this.quality.set(quality);
-        if (quality === 'low' || (quality === 'auto' && matchMedia('(pointer:coarse)').matches)) this.world.npcs?.setQuality('low');
         if (cosmetic) this.world.player!.select(cosmetic.variant, cosmetic.gearTier);
         if (level) {
           this.world.combat ??= new Combat(this.world, {
@@ -1010,10 +1007,9 @@ export class Game {
   private applyQuality(): void {
     this.view.setQuality(this.quality.tier);
     this.audio.graph.setTier(this.quality.tier);
-    this.world.chunks?.setQuality(this.quality.tier);
-    if (this.world.districts) this.world.npcs?.setQuality(this.quality.tier);
-    // The fixed 200-actor benchmark keeps its load on both render tiers.
-    if (this.world.infected) this.world.infected.director.setTier(this.world.scenario === 'perf-horde-200' ? 'high' : this.quality.tier);
+    // The simulation has no quality tier. These two refreshes are what a quality change always did to it (kept as is).
+    this.world.chunks?.update();
+    if (this.world.districts) this.world.npcs?.resetAmbient();
   }
   private readonly visibility = (): void => {
     if (document.hidden) {

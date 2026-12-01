@@ -988,8 +988,8 @@ export class GameView implements Lifecycle {
         this.accessories,
         batch => (this.scenePrepared ? this.warmHidden(batch) : Promise.resolve()),
         registry,
+        this.quality,
       );
-      this.npcs.setQuality(this.quality);
     }
     if (this.character) this.entityAssets = new EntityAssets(this.world, this.quality === 'low', this.materials!);
     if (this.world.combat && this.character) {
@@ -1150,6 +1150,7 @@ export class GameView implements Lifecycle {
         return view.materials;
       },
       view: this.view,
+      quality: () => this.quality,
       districts: () => this.districts,
       lighting: () => this.lighting,
       warmHidden: batch => this.warmHidden(batch),

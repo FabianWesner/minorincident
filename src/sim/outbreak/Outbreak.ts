@@ -42,7 +42,6 @@ interface OutbreakOptions {
   refuges: Refuge[];
   /** Named positions for anchor-only noise events (a blast at `lab-door`, ...). */
   anchors?: Record<string, Vec2>;
-  tier?: 'high' | 'low';
   /** A refuge a person cannot get to (the solid military perimeter between them) is skipped when choosing where to flee. */
   reachable?: (from: Vec2, refuge: Refuge) => boolean;
 }
@@ -98,7 +97,6 @@ export class Outbreak {
     this.humans = new HumanTargets(world);
     const ai = world.infected!;
     ai.population.levelCap = campaignTuning.director.capHigh;
-    ai.director.tier = options.tier ?? 'high';
     this.refuges = options.refuges.map(r => ({ id: r.id, ...this.snap(r) }));
     const hear = (event: { type: string; position?: Vec2; anchor?: string }) => {
       const p = event.position ?? (event.anchor ? options.anchors?.[event.anchor] : undefined);

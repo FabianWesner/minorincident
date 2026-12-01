@@ -1,3 +1,4 @@
+import type { QualityTier } from '../../core/Quality';
 import { lookOf } from '../../sim/world/AgentKeys';
 import { crowdTexture, crowdSurfaceBindings, type CrowdSurfaceBinding } from '../characters/crowdTexture';
 import { waitingIdle, idleOffset } from './waitingIdle';
@@ -210,6 +211,7 @@ class CivilianBatch extends Group {
     private readonly accessories?: CrowdAccessories,
     private readonly sharedRegistry?: AssetRegistry,
     private readonly conversationPositions = new EntityCache<ConversationPosition>(fixedEpoch),
+    private readonly lowTier: () => boolean = () => false,
   ) {
     super();
     this.registry = sharedRegistry;
@@ -219,8 +221,8 @@ class CivilianBatch extends Group {
       this.corpses.matrixAutoUpdate = this.corpses.matrixWorldAutoUpdate = false;
     }
     // A level with a strict population sizes every model's mutable pose rows for it. The capacity is read only where
-    // the level sets one (the director tier exists there).
-    const tier = () => (world.infected!.director.tier === 'low' ? 'low' : 'high');
+    // the level sets one.
+    const tier = () => (this.lowTier() ? 'low' : 'high');
     const { civilianCapacity: capacity, civilianCorpseLod: corpseLod } = config.crowd;
     this.capacity = capacity.low === capacity.high ? capacity.high : capacity[tier()];
     // Settled bodies retain the detailed clothing/body surface unless the level freezes them far;
@@ -242,7 +244,7 @@ class CivilianBatch extends Group {
     const key = `${this.model}:${this.lod}`;
     const loadedSkin = (this.registry ??= new AssetRegistry(() => {}, {
       materials: this.shading,
-      textureSize: this.world.infected?.director.tier === 'low' ? 512 : 1024,
+      textureSize: this.lowTier() ? 512 : 1024,
     })).loadAsset(this.model, this.lod);
     const cached = preparedCrowds.get(key) ?? (await loadCivilianBake(this.model, this.lod));
     // Level handover (10-20): the appearance marking is a pure function of the baked vertices. Mark the retained copy
@@ -327,7 +329,7 @@ class CivilianBatch extends Group {
     this.mesh.receiveShadow = true;
     // update() hides distant-from-camera casters at spawn. Their close-band
     // shadow graph still belongs to the loading warm-up, before boarding.
-    this.mesh.userData.preRenderCastShadow = !this.distant && this.world.infected?.director.tier !== 'low';
+    this.mesh.userData.preRenderCastShadow = !this.distant && !this.lowTier();
     this.mesh.instanceMatrix.setUsage(StreamDrawUsage);
     const matrices = new InstancedInterleavedBuffer(this.mesh.instanceMatrix.array, 16, 1).setUsage(StreamDrawUsage);
     for (let i = 0; i < 4; i++) baked.geometry.setAttribute(`_crowd${i}`, new InterleavedBufferAttribute(matrices, 4, i * 4));
@@ -1512,8 +1514,10 @@ export class CivilianCrowd extends Group {
     private readonly accessories?: CrowdAccessories,
     private readonly warm?: (batch: Group) => Promise<void>,
     private readonly registry?: AssetRegistry,
+    quality: QualityTier = 'high',
   ) {
     super();
+    this.setQuality(quality);
     this.props = new RoutineProps(shading, this.epoch);
     this.add(this.props);
     this.shading = shading;
@@ -1579,6 +1583,7 @@ export class CivilianCrowd extends Group {
       this.accessories,
       this.registry,
       this.conversationPositions,
+      () => this.low,
     );
   }
   /** The near band is the ~7k-triangle LOD1, so the few

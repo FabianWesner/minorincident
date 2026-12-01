@@ -64,7 +64,6 @@ export async function shotgunDamage(tier: Tier, archetype: 'infected.runner' | '
   try {
     world.loadScenario('horde-arena', 1);
     world.scenario = 'L5';
-    world.infected!.director.setTier(tier);
     const player = world.entities.get(1)!;
     const id = world.infected!.spawn(archetype, { x: 2, z: 0 }, { state: 'idle', yaw: Math.PI });
     const target = world.entities.get(id)!;

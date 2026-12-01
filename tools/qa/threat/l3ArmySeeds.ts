@@ -15,7 +15,7 @@ export async function l3ArmySeeds(tier: 'low' | 'high', seeds: readonly number[]
       const run = await runLevel('L3' as RunnerLevel, 'complete', seed, undefined, 'auto', campaign, undefined, 0, {
         quality: tier,
         beforeBegin: world => {
-          observer = new SimObserver(world, 'L3', { acceptance: false });
+          observer = new SimObserver(world, 'L3', { acceptance: false, quality: tier });
         },
         beforeDispose: () => {
           result = observer?.finishThreat();

@@ -325,7 +325,7 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
   // A live HUD route query must not restart the incremental player-navigation flood.
   // L4's parked-car bend reproduces the shared-workspace starvation after a
   // collapse respawn: the destination is connected, yet neither query finishes.
-  const { world, mission } = await loadL4(1, 'low');
+  const { world, mission } = await loadL4(1);
   worlds.push(world);
   expect(world.infected!.nav.clearance).toBe(0.5);
   expect(world.infected!.infectedNav.clearance).toBe(0.35);

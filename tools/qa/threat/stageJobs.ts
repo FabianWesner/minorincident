@@ -91,7 +91,7 @@ async function runL4Census(job: StageJob, result: StageResult): Promise<void> {
     passive: true,
     ...(stationary ? { l4Profile: 'idle' as const } : {}),
     beforeBegin: world => {
-      census = new L4HoldCensus(world);
+      census = new L4HoldCensus(world, quality);
     },
     beforeDispose: () => {
       result.highHold = census!.finish();
@@ -157,7 +157,7 @@ async function execute(job: StageJob): Promise<StageResult> {
             passive: job.passive,
             ...(job.kind === 'early-close' ? { l6Profile: 'early-close' as const } : {}),
             beforeBegin: world => {
-              observer = new SimObserver(world, job.level, { acceptance: false });
+              observer = new SimObserver(world, job.level, { acceptance: false, quality: 'low' });
               native.definitions = observer.definitions;
               native.quality = observer.quality;
             },

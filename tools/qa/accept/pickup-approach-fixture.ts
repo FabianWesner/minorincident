@@ -50,7 +50,6 @@ export async function pickupApproachFixture(tier: Tier) {
       await world.init();
       try {
         world.loadScenario('horde-arena', 1);
-        world.infected!.director.setTier(tier);
         const id = world.combat!.pickups.spawn(weapon, { x: 3.5, z: 0 }, false, {
           retain: true,
           interactTicks: 60,
@@ -74,7 +73,6 @@ export async function pickupApproachFixture(tier: Tier) {
     await world.init();
     try {
       world.loadScenario('horde-arena', 1);
-      world.infected!.director.setTier(tier);
       world.entities.get(1)!.health.current = 40;
       const id = world.pickups!.spawn('medkit', { x: 3.5, z: 0 });
       const sample = await approach(world, id);

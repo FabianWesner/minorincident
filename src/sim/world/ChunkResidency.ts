@@ -1,4 +1,3 @@
-import type { QualityTier } from '../../core/Quality';
 import type { Aabb, Point } from '../../content/districts/types';
 import type { ScenarioDefinition } from '../district/loader';
 import { NavGrid } from '../ai/NavGrid';
@@ -18,7 +17,6 @@ interface SleepingEntity {
 }
 export interface ChunkSnapshot {
   tick: number;
-  tier: QualityTier;
   resident: string[];
   inactive: [string, string][];
 }
@@ -46,7 +44,6 @@ export class ChunkResidency {
   private readonly lookup = new Map<string, TerrainChunk>();
   private signature = '';
   private activeBounds: { min: Point; max: Point; rectangular: boolean } | null = null;
-  private tier: QualityTier = 'high';
   readonly walls: Wall[] = [];
   constructor(
     readonly world: SimWorld,
@@ -122,7 +119,7 @@ export class ChunkResidency {
     if (bus) {
       const support = this.chunk(bus.x, bus.z);
       if (support && !selected.some(chunk => chunk.id === support.id)) {
-        // Reserve collision support within the existing tier budget. Keep the
+        // Reserve collision support within the existing chunk budget. Keep the
         // APC's nearest chunks and replace only its furthest prefetch chunk.
         selected.pop();
         selected.push(support);
@@ -334,11 +331,6 @@ export class ChunkResidency {
       this.world.infected?.restoreSpecialTimers(e.infected, delta);
     }
   }
-  setQuality(tier: QualityTier): void {
-    this.tier = tier;
-    this.world.infected?.director.setTier(tier);
-    this.update();
-  }
   /** Compact inactive records are counted only for authored spawn admission, never every AI tick. */
   *inactiveEntities(): IterableIterator<EntitySnapshot> {
     for (const json of this.inactive.values()) for (const record of JSON.parse(json) as SleepingEntity[]) yield record.entity;
@@ -387,8 +379,6 @@ export class ChunkResidency {
   load(saved: ReturnType<ChunkResidency['save']>): void {
     const w = this.world,
       ai = w.infected;
-    this.tier = saved.state.tier;
-    ai?.director.setTier(this.tier);
     for (const e of w.entities.values())
       if (this.managed(e)) {
         if (e.infected && !e.corpse) ai?.release(e);
@@ -409,7 +399,7 @@ export class ChunkResidency {
     this.restore(saved.state);
   }
   snapshot(): ChunkSnapshot {
-    return { tick: this.world.tick, tier: this.tier, resident: [...this.loaded].sort(), inactive: [...this.inactive] };
+    return { tick: this.world.tick, resident: [...this.loaded].sort(), inactive: [...this.inactive] };
   }
   restore(value: unknown): void {
     const saved = structuredClone(value) as ChunkSnapshot;

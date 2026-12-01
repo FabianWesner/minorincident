@@ -78,7 +78,7 @@ function pressureLedger(world: SimWorld, mission: Mission) {
 
 /** Reach S1 through native inputs, step back, idle, then advance. Protection is count-only. */
 export async function l3PressureProbe(tier: Tier) {
-  const { world, mission } = await loadL3(1, tier);
+  const { world, mission } = await loadL3(1);
   try {
     world.combat!.damage.god = true;
     const bot = new LevelThreeBot(world, 'complete', 'auto');

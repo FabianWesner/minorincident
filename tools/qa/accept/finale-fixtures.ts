@@ -96,7 +96,6 @@ async function cureRecovery(tier: Tier, add: Add): Promise<void> {
   await arena.init();
   try {
     arena.loadScenario('civ-street', 1);
-    arena.infected!.director.setTier(tier);
     arena.infected!.population.levelCap = 200; // Isolated eight-species processor fixture, not sanctuary population tuning.
     const healthy = [...arena.entities.iterate()]
       .filter(e => !e.infected && (e.id === 1 || e.civilian || e.companion))
