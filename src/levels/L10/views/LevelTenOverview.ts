@@ -12,14 +12,14 @@ import {
 } from 'three/webgpu';
 import { float, mix, positionGeometry, positionWorld, sin, smoothstep, step, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { cure } from '../../levels/L10/district';
-import { cureHangar } from '../../levels/L10/data/story';
-import { Rng } from '../../core/Rng';
-import { noise } from '../SurfaceDetail';
-import type { Materials } from '../Materials';
-import { worldAssets } from '../../assets/worldDefinitions';
-import { palette, type PaletteToken } from '../../data/palette';
-import type { DistrictWorld } from '../../sim/world/DistrictWorld';
+import { cure } from '../district';
+import { cureHangar } from '../data/story';
+import { Rng } from '../../../core/Rng';
+import { noise } from '../../../render/SurfaceDetail';
+import type { Materials } from '../../../render/Materials';
+import { worldAssets } from '../../../assets/worldDefinitions';
+import { palette, type PaletteToken } from '../../../data/palette';
+import type { DistrictWorld } from '../../../sim/world/DistrictWorld';
 
 /** Keep the distinctive finale/campus/farm silhouettes; other buildings use the two-draw map LOD. */
 export const overviewLandmarks = new Set([
@@ -38,6 +38,7 @@ export const overviewLandmarks = new Set([
 const mistClouds = 22;
 /** Whole-level building footprints at subpixel detail, prepared once with the district. */
 export class LevelTenOverview extends Group {
+  readonly landmarks: ReadonlySet<string>;
   private readonly geometry = new BoxGeometry(1, 1, 1);
   private readonly material = new MeshBasicNodeMaterial({ color: 0xffffff });
   private readonly walls: InstancedMesh;
@@ -49,6 +50,7 @@ export class LevelTenOverview extends Group {
   constructor(world: DistrictWorld, materials: Materials) {
     super();
     this.name = 'L10-panorama';
+    this.landmarks = overviewLandmarks;
     this.visible = false;
     const placements = world.districts.flatMap(d =>
       d.decay.placements

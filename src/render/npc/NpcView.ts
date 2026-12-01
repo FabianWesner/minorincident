@@ -31,7 +31,7 @@ import { QuadrupedAnimator } from '../characters/QuadrupedAnimator';
 import { CorgiTongue, markCorgiTongue } from '../characters/CorgiTongue';
 import { MotionPresentation } from '../characters/MotionPresentation';
 import { MotionPhase } from '../characters/MotionPhase';
-import { l10Closing, l10ClosingPose } from '../characters/l10Closing';
+import { l10Closing, l10ClosingPose } from '../../levels/L10/closing';
 import { NpcAnimator } from '../characters/NpcAnimator';
 import { civilianHeight, fitCivilianHeight } from './figureHeight';
 import { attribute, style, text } from '../../ui/dom';

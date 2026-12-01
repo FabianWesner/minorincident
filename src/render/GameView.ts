@@ -1,9 +1,9 @@
-import { LevelTenEndingView } from './LevelTenEndingView';
 import { cureDust } from './CureDust';
+import type { LevelView, LevelViewHost, LevelViewRegistry, LevelViews } from './levelView';
+import { isLevelId } from '../sim/missions/levelRegistry';
 import { updateCorn } from './Corn';
 import { solidLargeCorpse } from '../sim/world/SolidRegistry';
 import { l6Doors, l6Entries } from '../levels/L6/data';
-import { MilitaryPerimeter } from './MilitaryPerimeter';
 import { l3, l3AttackView } from '../levels/L3/data';
 import { l2RescueView } from '../levels/L2/data';
 import { epiloguePull } from '../levels/L10/LevelTenEpilogue';
@@ -27,12 +27,6 @@ import { CrowdView } from './CrowdView';
 import { MissionUI } from '../ui/MissionUI';
 import { ObjectiveMarker } from './ObjectiveMarker';
 import { VehicleView } from './VehicleView';
-import { L2Props } from './L2Props';
-import { L3Props } from './L3Props';
-import { L9Props } from './L9Props';
-import { L8FlamingoLandings } from './L8FlamingoLandings';
-import { L8Gates } from './L8Gates';
-import { L10Perimeter } from './L10Perimeter';
 import { BicycleView } from './BicycleView';
 import { combatPhotoSpots } from '../../tests/fixtures/scenarios/combat-arena';
 import { ActionView } from './ActionView';
@@ -149,12 +143,6 @@ export class GameView implements Lifecycle {
   renderCpuMs = 0;
   private readonly meshes: Mesh[] = [];
   private vehicles: VehicleView | null = null;
-  private l2Props: L2Props | null = null;
-  private l3Props: L3Props | null = null;
-  private l9Props: L9Props | null = null;
-  private l8Landings: L8FlamingoLandings | null = null;
-  private l8Gates: L8Gates | null = null;
-  private l10Perimeter: L10Perimeter | null = null;
   private bicycle: BicycleView | null = null;
   private readonly courier: CourierPresenter;
   private actions: ActionView | null = null;
@@ -168,9 +156,7 @@ export class GameView implements Lifecycle {
   private pendingPreparation: { shared: NonNullable<GameView['districtResources']>; instanceCapacity?: number } | null = null;
   private preparation: Promise<void> | null = null;
   private epiloguePrepared: object | null = null;
-  private endingView: LevelTenEndingView | null = null;
   private panoramaWarmup: ReturnType<typeof incrementalPreRender> | undefined;
-  private panoramaStaged = false;
   private readonly panoramaHidden = new Map<import('three/webgpu').Object3D, boolean>();
   /** Pending L1 shader warm-up while the briefing is shown (see load()). */
   warming: Promise<void> | null = null;
@@ -249,7 +235,6 @@ export class GameView implements Lifecycle {
   private destination: Mesh | null = null;
   /** Subtle courier locator, depth-tested against bodies and props and drawn above ground decals. */
   private courierMark: Group | null = null;
-  private militaryPerimeter: MilitaryPerimeter | null = null;
   private cube: Mesh | null = null;
   private character: CharacterView | null = null;
   private wireframe: PhysicsWireframe | null = null;
@@ -286,14 +271,15 @@ export class GameView implements Lifecycle {
     if (this.probes) this.probes.weatherAsset = asset;
   }
   private readonly flashOverlay = document.createElement('div');
-  /** E19 ending: black fade after the shutter slam, and the rolled-down bay shutter. */
-  private shutter: Group | null = null;
-  private shutterClosedAt: number | null = null;
+  /** The active level's views (src/levels/LN/views), created from the registry at their stage. */
+  private levelViewList: LevelView[] = [];
   constructor(
     private readonly world: SimWorld,
     private quality: QualityTier = 'high',
     /** QA switches and probes (src/debug/viewQa); null in production. */
     readonly qa: ViewQa | null = null,
+    /** Every level's views by id (src/levels/views.ts, passed by the composition root). */
+    private readonly levelViews: LevelViewRegistry = {},
   ) {
     this.renderer = new Renderer(undefined, qa?.renderer);
     this.probes = qa?.probes(this.probeTargets()) ?? null;
@@ -460,10 +446,7 @@ export class GameView implements Lifecycle {
       this.contactShadows = new ContactShadows(this.world);
       this.scene.add(this.contactShadows);
     }
-    if (this.world.missions?.state.l4) {
-      this.militaryPerimeter = new MilitaryPerimeter(this.world);
-      this.scene.add(this.militaryPerimeter);
-    }
+    await this.addLevelViews('early');
     if (player) {
       // Hollow, paired chevrons read as a small game-world pin. They sit just
       // above the courier and render over bodies, but only while a body volume
@@ -516,30 +499,7 @@ export class GameView implements Lifecycle {
     if (this.crowd) this.scene.add(this.crowd);
     if (this.vehicles) this.scene.add(this.vehicles);
     if (this.bicycle) this.scene.add(this.bicycle);
-    if (this.world.scenario === 'L2' && this.materials) {
-      this.l2Props = new L2Props(this.world, this.materials);
-      this.scene.add(this.l2Props);
-    }
-    if (this.world.scenario === 'L3' && this.materials) {
-      this.l3Props = new L3Props(this.world, this.materials);
-      await this.l3Props.load();
-      this.scene.add(this.l3Props);
-    }
-    if (this.world.scenario === 'L8' && this.materials) {
-      this.l8Landings = new L8FlamingoLandings(this.world);
-      this.scene.add(this.l8Landings);
-      this.l8Gates = new L8Gates(this.world, this.materials);
-      this.scene.add(this.l8Gates);
-    }
-    if (this.world.scenario === 'L10' && this.materials) {
-      this.l10Perimeter = new L10Perimeter(this.world, this.materials);
-      this.scene.add(this.l10Perimeter);
-    }
-    if (this.world.scenario === 'L9' && this.materials) {
-      this.l9Props = new L9Props(this.world, this.materials);
-      await this.l9Props.load();
-      this.scene.add(this.l9Props);
-    }
+    await this.addLevelViews('actors');
     t = loadMeasure('view:actors', t);
     if (this.world.combat && this.materials) this.createVfx(this.materials);
     if (this.world.scenario === 'drive-course') this.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
@@ -777,6 +737,7 @@ export class GameView implements Lifecycle {
       shared.grassMaterial,
       this.quality === 'low',
       instanceCapacity,
+      isLevelId(this.world.districts!.composition.id) ? this.levelViews[this.world.districts!.composition.id]?.overview : undefined,
     );
     this.character = new CharacterView();
     // L1 objective transitions swap to prepared decay variants without a hitch (M1-22): they load
@@ -1224,35 +1185,58 @@ export class GameView implements Lifecycle {
     this.lighting?.practicalEffects.install(next.world);
     return true;
   }
-  /** Close the bay only after the player enters. No ending camera, fade or scripted movement. */
+  /** The level views of the scenario and the loaded mission (each factory keeps its own guard). */
+  private levelViewsFor(): LevelViews[] {
+    const ids = [this.world.scenario, this.world.missions?.def.id].filter((id, i, all) => all.indexOf(id) === i);
+    return ids.flatMap(id => (isLevelId(id) && this.levelViews[id] ? [this.levelViews[id]!] : []));
+  }
+  private levelViewHost(): LevelViewHost {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- the host reads the live fields
+    const view = this;
+    return {
+      world: this.world,
+      scene: this.scene,
+      get materials() {
+        return view.materials;
+      },
+      view: this.view,
+      districts: () => this.districts,
+      lighting: () => this.lighting,
+      warmHidden: batch => this.warmHidden(batch),
+      stageWarmup: root => this.stageWarmup(root),
+    };
+  }
+  /** Create the level views of one stage and add them to the scene, in registry order. */
+  private async addLevelViews(stage: 'early' | 'actors'): Promise<void> {
+    const host = this.levelViewHost();
+    const created = this.levelViewsFor().flatMap(views => views.create?.(host, stage) ?? []);
+    for (const view of created) {
+      await view.load?.();
+      if (view.object) this.scene.add(view.object);
+      this.levelViewList.push(view);
+    }
+  }
+  /** Stage an incremental pre-render of a hidden root; it steps per drawn frame and while loading settles. */
+  private stageWarmup(root: import('three/webgpu').Object3D): void {
+    this.panoramaWarmup = incrementalPreRender(
+      this.renderer,
+      this.scene,
+      this.camera,
+      () => {
+        if (this.postFx) this.postFx.render();
+        else this.renderer.render(this.scene, this.camera);
+      },
+      batch => (this.postFx ? this.postFx.compile(undefined, batch) : this.renderer.compileAsync(batch, this.camera, this.scene)),
+      run => run(),
+      root,
+    );
+  }
+  /** Story-beat sync of the level views (L1 bay shutter, L10 ending) and the cure front's dust, panorama and dawn. */
   private updateEnding(): void {
-    const consoleAt = this.world.missions?.def.anchors['cure-console'];
-    if (!this.panoramaStaged && this.world.scenario === 'L10' && consoleAt && this.world.chunks?.resident(consoleAt.x, consoleAt.z)) {
-      const root = this.districts?.prepareOverview();
-      if (root) {
-        this.panoramaStaged = true;
-        this.panoramaWarmup = incrementalPreRender(
-          this.renderer,
-          this.scene,
-          this.camera,
-          () => {
-            if (this.postFx) this.postFx.render();
-            else this.renderer.render(this.scene, this.camera);
-          },
-          batch => (this.postFx ? this.postFx.compile(undefined, batch) : this.renderer.compileAsync(batch, this.camera, this.scene)),
-          run => run(),
-          root,
-        );
-      }
-    }
-    if (this.world.scenario === 'L10' && this.world.missions?.state.states['cure-installed'] && this.materials && !this.endingView) {
-      this.endingView = new LevelTenEndingView(this.world, this.scene, this.materials, model => this.warmHidden(model));
-      this.scene.add(this.endingView);
-    }
     const front = this.world.missions?.state.cureFront;
     cureDust.radius.value = front?.radius ?? -1;
     if (front) cureDust.origin.value.set(front.fronts[0].x, front.fronts[0].z);
-    this.endingView?.update(this.view);
+    for (const view of this.levelViewList) view.story?.();
     const pull = front ? epiloguePull(front.elapsed) : 0;
     const panorama = pull > 0 && this.world.missions?.state.epilogue?.phase !== 'thanks';
     cureDust.cinematic.value = panorama ? pull : 0;
@@ -1276,47 +1260,6 @@ export class GameView implements Lifecycle {
     }
     if (this.lighting) {
       this.lighting.panorama = !!front && epiloguePull(front.elapsed) > 0 && this.world.missions?.state.epilogue?.phase !== 'thanks';
-    }
-
-    const mission = this.world.missions,
-      door = mission?.def.anchors['fire-bay-door'];
-    const closed = mission?.def.l1 && mission.state.gates['fire-shutter'] === false;
-    if (mission?.def.l1 && door && this.materials) {
-      if (!this.shutter) {
-        const ground = this.world.districts?.groundHeight(door.x, door.z) ?? 0;
-        const group = new Group();
-        group.position.set(door.x, ground, door.z);
-        // The closing leaf must remain a solid, readable surface in the follow camera's
-        // courier reveal. Applying the see-through material here erased it at entry.
-        const shutter = new Mesh(new BoxGeometry(3.6, 3.2, 0.12), this.materials.fromColor('story:shutter', new Color('#b44a3e')));
-        const seamMaterial = this.materials.fromColor('story:shutter-seam', new Color('#682a28'));
-        for (let i = 1; i < 8; i++) {
-          const seam = new Mesh(new BoxGeometry(3.56, 0.035, 0.015), seamMaterial);
-          seam.position.set(0, -1.6 + i * 0.4, -0.067);
-          shutter.add(seam);
-        }
-        shutter.position.y = 3.5;
-        shutter.scale.y = 0.001;
-        shutter.name = 'bay-shutter';
-        shutter.castShadow = true;
-        // Face the shutter across the door -> trigger (inward) axis: the bay may open east or north.
-        const inside = mission.def.anchors['fire-bay-trigger'];
-        if (inside) group.rotation.y = Math.atan2(inside.x - door.x, inside.z - door.z);
-        group.add(shutter);
-        this.shutter = group;
-        this.scene.add(group);
-      }
-      if (closed) {
-        this.shutterClosedAt ??= this.world.tick;
-        const progress = Math.min(1, Math.max(0, (this.world.tick - this.shutterClosedAt) / 60));
-        const leaf = this.shutter.children[0];
-        leaf.scale.y = Math.max(0.001, progress);
-        leaf.position.y = 3.5 - 1.6 * progress;
-        this.shutter.visible = true;
-      } else {
-        this.shutterClosedAt = null;
-        this.shutter.visible = false;
-      }
     }
   }
   /** Real render seconds, deliberately independent of sim ticks/time scale. */
@@ -2006,7 +1949,7 @@ export class GameView implements Lifecycle {
     }
     if (this.contextLost) return;
     corpseLayout(this.world).beginFrame();
-    this.militaryPerimeter?.update();
+    for (const view of this.levelViewList) if (view.stage === 'early') view.update?.(alpha);
     this.updateDestinationRing();
     const profileStart = this.renderer.profile ? performance.now() : 0;
     // The rig steps with the sim; render it between the last two tick poses like every other transform.
@@ -2061,7 +2004,10 @@ export class GameView implements Lifecycle {
       this.character.carStep(carPose.crouch);
       this.character.position.y -= carPose.crouch * 0.18;
     }
-    const rosaCourier = this.endingView?.rosaCourierPose();
+    const rosaCourier = this.levelViewList.reduce<ReturnType<NonNullable<LevelView['courierPose']>>>(
+      (pose, view) => pose ?? view.courierPose?.(),
+      undefined,
+    );
     if (this.character && rosaCourier) {
       this.character.position.set(rosaCourier.x, 0, rosaCourier.z);
       this.character.rotation.y = rosaCourier.yaw;
@@ -2121,12 +2067,7 @@ export class GameView implements Lifecycle {
       this.scene.add(this.vehicles);
     }
     this.vehicles?.update(alpha);
-    this.l2Props?.update();
-    this.l3Props?.update();
-    this.l9Props?.update(alpha);
-    this.l8Landings?.update(this.world);
-    this.l8Gates?.update();
-    this.l10Perimeter?.update();
+    for (const view of this.levelViewList) if (view.stage !== 'early') view.update?.(alpha);
     if (this.actions) this.actions.visible = !this.world.entities.get(1)?.hidden;
     const { hidden: markerShot, scale: markerScale } = objectiveMarkerShot(this.world, this.view.storyShot, this.view.encounterScale);
     this.marker?.update(markerShot, markerScale);
@@ -2228,7 +2169,7 @@ export class GameView implements Lifecycle {
         l2Dismount ||
         this.vehicles?.courierOccluded ||
         this.entityAssets?.courierOccluded ||
-        (courier && !courier.hidden && this.l8Gates?.courierOccluded(this.camera.position, courier.transform))
+        (courier && !courier.hidden && this.levelViewList.some(view => view.courierOccluded?.(this.camera.position, courier.transform)))
       );
     courierXray.value = behindHull ? 1 : 0;
     const behindFireShutter = fireShutterClosed(this.world);
@@ -2291,7 +2232,6 @@ export class GameView implements Lifecycle {
       for (const [group, visible] of this.panoramaHidden) group.visible = visible;
       this.panoramaHidden.clear();
     }
-    this.endingView?.mask();
     // A QA probe pass (id/mask/weather) replaces the production frame.
     if (!this.probes?.render()) {
       if (this.postFx) {
@@ -2523,18 +2463,10 @@ export class GameView implements Lifecycle {
   reset(nextDistricts?: string): void {
     this.panoramaWarmup?.cancel();
     this.panoramaWarmup = undefined;
-    this.panoramaStaged = false;
     this.scenePrepared = false;
     for (const stop of this.cameraStops) stop();
     this.cameraStops = [];
     this.cameraSnap = false;
-    if (this.shutter) {
-      this.shutter.removeFromParent();
-      this.shutter.traverse(o => {
-        if (o instanceof Mesh) o.geometry.dispose();
-      });
-      this.shutter = null;
-    }
     this.probes?.reset();
     const retain = !!nextDistricts && nextDistricts === this.resourceDistricts;
     this.weatherPowerRevision = 0;
@@ -2602,11 +2534,6 @@ export class GameView implements Lifecycle {
       this.mountedGunView.dispose();
       this.mountedGunView = null;
     }
-    if (this.militaryPerimeter) {
-      this.militaryPerimeter.removeFromParent();
-      this.militaryPerimeter.dispose();
-      this.militaryPerimeter = null;
-    }
     if (this.entityAssets) {
       this.scene.remove(this.entityAssets);
       this.entityAssets.dispose();
@@ -2616,36 +2543,6 @@ export class GameView implements Lifecycle {
       this.scene.remove(this.vehicles);
       this.vehicles.dispose();
       this.vehicles = null;
-    }
-    if (this.l2Props) {
-      this.scene.remove(this.l2Props);
-      this.l2Props.dispose();
-      this.l2Props = null;
-    }
-    if (this.l3Props) {
-      this.scene.remove(this.l3Props);
-      this.l3Props.dispose();
-      this.l3Props = null;
-    }
-    if (this.l8Landings) {
-      this.scene.remove(this.l8Landings);
-      this.l8Landings.dispose();
-      this.l8Landings = null;
-    }
-    if (this.l8Gates) {
-      this.scene.remove(this.l8Gates);
-      this.l8Gates.dispose();
-      this.l8Gates = null;
-    }
-    if (this.l10Perimeter) {
-      this.scene.remove(this.l10Perimeter);
-      this.l10Perimeter.dispose();
-      this.l10Perimeter = null;
-    }
-    if (this.l9Props) {
-      this.scene.remove(this.l9Props);
-      this.l9Props.dispose();
-      this.l9Props = null;
     }
     if (this.bicycle) {
       this.scene.remove(this.bicycle);
@@ -2680,8 +2577,11 @@ export class GameView implements Lifecycle {
       this.accessories.dispose();
       this.accessories = null;
     }
-    this.endingView?.dispose();
-    this.endingView = null;
+    for (const view of this.levelViewList) {
+      view.object?.removeFromParent();
+      view.dispose();
+    }
+    this.levelViewList = [];
     this.panoramaHidden.clear();
     if (this.crowd) {
       this.scene.remove(this.crowd);

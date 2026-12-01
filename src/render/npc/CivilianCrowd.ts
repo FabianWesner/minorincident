@@ -9,7 +9,7 @@ import {
   talkClip,
   zooGateGuard,
 } from './talkingNpc';
-import { l10ClosingPose } from '../characters/l10Closing';
+import { l10ClosingPose } from '../../levels/L10/closing';
 import { cureHangar } from '../../levels/L10/data/story';
 import {
   resolveCrowdAppearance,

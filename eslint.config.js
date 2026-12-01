@@ -22,7 +22,8 @@ export default tseslint.config(
   },
   {
     files: ['src/sim/**/*.ts', 'src/physics/**/*.ts', 'src/core/**/*.ts', 'src/levels/**/*.ts'],
-    ignores: ['src/core/Ticker.ts'],
+    // Level views (src/levels/LN/views, the src/levels/views.ts registry) are browser code: they draw the level.
+    ignores: ['src/core/Ticker.ts', 'src/levels/*/views/**', 'src/levels/views.ts'],
     rules: {
       'no-restricted-globals': [
         'error',

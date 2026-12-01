@@ -5,7 +5,7 @@ import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { BicycleView } from '../BicycleView';
 import type { Vfx } from '../vfx/Vfx';
-import { l10Closing } from './l10Closing';
+import { l10Closing } from '../../levels/L10/closing';
 import type { CharacterView } from './CharacterView';
 import type { carTransitionPose } from './carTransition';
 

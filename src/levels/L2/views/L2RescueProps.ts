@@ -1,6 +1,6 @@
 import { BoxGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
-import { l2 } from '../levels/L2/data';
-import type { SimWorld } from '../sim/world/SimWorld';
+import { l2 } from '../data';
+import type { SimWorld } from '../../../sim/world/SimWorld';
 
 /** Front doors (east face) and loading door (south face) of Grove Market: outer face of the L2Props storefront wall. */
 const DOORS = [

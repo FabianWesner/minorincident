@@ -8,9 +8,9 @@ import {
   l8Route,
   l8YardGates,
   l8YardWalls,
-} from '../levels/L8/data/bosses';
-import type { SimWorld } from '../sim/world/SimWorld';
-import type { Materials } from './Materials';
+} from '../data/bosses';
+import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { Materials } from '../../../render/Materials';
 
 /** Keeper fences draw the same boxes that own physical route admission (the cell doors follow `l8GateClosed`, the same rule as the sim barriers). */
 export class L8Gates extends Group {

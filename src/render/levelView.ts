@@ -1,0 +1,67 @@
+/**
+ * Level views: the render pieces one level adds to the shared scene (set-piece props, perimeters, the L10 ending).
+ * They live in src/levels/LN/views and reach GameView only through this contract: the composition root (Game.ts)
+ * passes the `levelViews` registry (src/levels/views.ts) to GameView, which asks the factories of the active level ids
+ * at two insertion points and drives every view with one create/update/dispose loop.
+ */
+import type { Object3D, Scene, Vector3 } from 'three/webgpu';
+import type { SimWorld } from '../sim/world/SimWorld';
+import type { Materials } from './Materials';
+import type { View } from './View';
+import type { DistrictView } from './DistrictView';
+import type { Lighting } from './Lighting';
+import type { DistrictWorld } from '../sim/world/DistrictWorld';
+import type { LevelId } from '../sim/missions/level';
+import type { SoundArc } from '../audio/soundArc';
+
+/** What GameView lends a level view. */
+export interface LevelViewHost {
+  readonly world: SimWorld;
+  readonly scene: Scene;
+  readonly materials: Materials | null;
+  readonly view: View;
+  districts(): DistrictView | null;
+  lighting(): Lighting | null;
+  /** Compile a detached batch's render objects off-screen. */
+  warmHidden(batch: Object3D): Promise<void>;
+  /** Stage an incremental pre-render of a hidden root (stepped per frame and while loading settles). */
+  stageWarmup(root: Object3D): void;
+}
+
+export interface LevelView {
+  /** Added to the scene at its stage; omitted when the view manages its own scene objects. */
+  readonly object?: Object3D;
+  /** 'early': added before the courier pin and updated at the start of the frame; 'actors' (default): with the actors. */
+  readonly stage?: 'early' | 'actors';
+  load?(): Promise<void>;
+  /** Once per presented frame, at the view's stage. */
+  update?(alpha: number): void;
+  /** Story-beat sync: at load (warm-up) and in the camera phase of every frame. */
+  story?(): void;
+  /** The courier stands behind this view's geometry from the camera. */
+  courierOccluded?(camera: Vector3, courier: { x: number; y: number; z: number }): boolean;
+  /** A scripted courier pose that overrides the presented one. */
+  courierPose?(): { x: number; z: number; yaw: number } | undefined;
+  dispose(): void;
+}
+
+/** Builds a level's views for the world GameView presents; returns [] when its guard does not hold. */
+export type LevelViewFactory = (host: LevelViewHost, stage: 'early' | 'actors') => LevelView[];
+
+/** A whole-district panorama model the district view builds with its district art (hidden until the epilogue pulls out). */
+export interface DistrictOverview extends Object3D {
+  /** Asset ids of the district art still drawn while the overview shows. */
+  readonly landmarks: ReadonlySet<string>;
+  setCureTide(x: number, z: number, radius: number): void;
+  dispose(): void;
+}
+
+/** Everything a level adds to the shared presentation. */
+export interface LevelViews {
+  create?: LevelViewFactory;
+  /** Built by the district view for the level's composition. */
+  overview?(world: DistrictWorld, materials: Materials): DistrictOverview;
+  /** The level's sound arc, built by the audio service when the level's banks are loaded. */
+  soundArc?(seed: number, epoch: number): SoundArc;
+}
+export type LevelViewRegistry = Readonly<Partial<Record<LevelId, LevelViews>>>;
