@@ -60,6 +60,7 @@ import { FxPool, groundShape, particleShape } from './FxPool';
 import type { LightField } from '../LightField';
 import { nightAccents, type AccentFire } from '../NightAccents';
 import { EntityCache } from '../EntityCache';
+import { worldFlag } from '../../sim/missions/worldFlags';
 
 type Blast = Extract<GameEvent, { type: 'explosion' }>;
 interface Column {
@@ -1144,7 +1145,7 @@ export class Blasts extends Group {
     if (weather && (weather.kind === 'wind' || weather.kind === 'haze' || weather.kind === 'thunderstorm'))
       this.windNode.value.set(weather.wind.x, 0, weather.wind.z);
     const groundFog = viewConfigOf(this.world).effects.groundFog;
-    if (groundFog.length && now >= this.farmFogNext && !this.world.missions?.state.states['cure-released']) {
+    if (groundFog.length && now >= this.farmFogNext && !worldFlag(this.world, 'hostilesCalmed')) {
       this.farmFogNext = now + (this.quality === 'low' ? 2.4 : 1.2);
       const player = this.world.entities.get(1)?.transform;
       // Cool, low fog uses the existing smoke pool, with at most five live puffs and no extra particle capacity.

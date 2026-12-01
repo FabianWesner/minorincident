@@ -10,7 +10,7 @@ export const levelSevenPresentation: LevelPresentation = {
       fullShaderWarmUp: true,
       routeLodCap: 16,
       streamingLod2Cap: true,
-      departurePreRender: true,
+      sharedCorpseSolo: true,
     },
     district: {
       concreteBoundaries: true,
@@ -20,7 +20,7 @@ export const levelSevenPresentation: LevelPresentation = {
       townInstancing: true,
     },
     lighting: {
-      departureLighting: true,
+      skylineBackdrop: true,
       groundFocus: true,
     },
     hud: {

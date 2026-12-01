@@ -5,6 +5,8 @@ import { anchor, type DistrictGameplay } from './types';
  */
 export const gameplay: DistrictGameplay = {
   id: 'D-GROVE',
+  companionSafe: true,
+  morningTown: true,
   playerStart: anchor('player-start'),
   spawns: [anchor('player-start')],
   spawnVolumes: [{ center: anchor('player-start'), radius: 1 }],

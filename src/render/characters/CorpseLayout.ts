@@ -383,11 +383,7 @@ export class CorpseLayout {
       this.revision = this.world.entities.revision;
       this.scriptedVehicles.length = 0;
       for (const entity of this.world.entities.iterate())
-        if (
-          (entity.kind === 'setpiece' || entity.traffic || entity.convoy) &&
-          entity.archetype.startsWith('veh.') &&
-          staticCollision[entity.archetype]
-        )
+        if ((entity.kind === 'setpiece' || entity.traffic) && entity.archetype.startsWith('veh.') && staticCollision[entity.archetype])
           this.scriptedVehicles.push(entity);
     }
     // A blast owns its whole flight, including the last 15 cm above the floor.
@@ -501,7 +497,7 @@ export class CorpseLayout {
         hull.c = Math.cos(p.yaw);
         hull.s = Math.sin(p.yaw);
         hull.sx = hull.sz = 1;
-        hull.floor = p.y - (entity.traffic || entity.convoy ? 0.5 : 0.7);
+        hull.floor = p.y - (entity.traffic ? 0.5 : 0.7);
         hull.boxes = staticCollision[entity.archetype].boxes;
         hulls.push(hull);
       }

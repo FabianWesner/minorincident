@@ -2,6 +2,8 @@
  * Level 2 "The Failed Rescue" package: mission graph, layout preparation (with the L1 aftermath), campaign policy and
  * the Mission adapter around the L2 set-piece controller (LevelTwoRescue).
  */
+import { l2Dressing } from './layout';
+import { l1AftermathDressing } from './continuity';
 import { level2Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -46,10 +48,14 @@ export const levelTwo: LevelPackage = {
   dialogue: levelTwoDialogue,
   presentation: levelTwoPresentation,
   id: 'L2',
+  title: 'The Failed Rescue',
+  prefetch: () => ({ assets: [...l2Dressing, ...l1AftermathDressing, { assetId: 'bld.clinic-annex', decay: 'burned' }] }),
   rules: level2Rules,
   hooks: level2Hooks,
   mission: resolve => levelTwoMission(resolve),
-  createController: (mission: Mission) => (mission.def.l2 ? new L2Controller(new LevelTwoRescue(mission), mission) : null),
+  createController: (mission: Mission) => new L2Controller(new LevelTwoRescue(mission), mission),
+  /** L3's assets start warming during the truck ride, ten seconds into play. */
+  shell: { prefetchNextEarly: world => world.missions?.state.phase === 'playing' && world.tick >= 300 },
   campaign: {
     rackSize: 2,
     unlocks: ['weapon.molotov'],

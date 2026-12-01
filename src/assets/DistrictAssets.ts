@@ -369,10 +369,10 @@ export class DistrictAssets {
   }
   private finishBatch(id: string, root: Group): Group {
     if (id === 'veg.corn-block') {
-      let material = this.sharedMaterials.get('l10-corn');
+      let material = this.sharedMaterials.get('veg.corn-block');
       if (!material) {
         material = cornMaterial(this.materials);
-        this.sharedMaterials.set('l10-corn', material);
+        this.sharedMaterials.set('veg.corn-block', material);
         this.batchMaterials.add(material);
       }
       root.traverse(node => {

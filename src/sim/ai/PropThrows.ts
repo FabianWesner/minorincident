@@ -1,3 +1,4 @@
+import { ticksCeil } from '../../core/maths';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
 import type { SimWorld } from '../world/SimWorld';
 import { megaAlpha } from '../../data/megaAlpha';
@@ -71,7 +72,7 @@ export class PropThrows {
       y = 2;
     prop.body.setTranslation({ x: p.x, y, z: p.z }, true);
     prop.body.setLinvel({ x: dx / time, y: (target.y - y + 0.5 * 9.81 * time * time) / time, z: dz / time }, true);
-    this.flights.push({ prop, sourceId: source.id, attackId, expires: this.world.tick + Math.ceil((time + 1) * 60) });
+    this.flights.push({ prop, sourceId: source.id, attackId, expires: this.world.tick + ticksCeil(time + 1) });
     this.world.events.emit({ type: 'infected.prop-thrown', tick: this.world.tick, sourceId: source.id, propId: prop.id, attackId });
     return true;
   }
@@ -304,7 +305,7 @@ export class PropThrows {
       body.setLinearDamping(0);
       const time = Math.max(0.25, range / 12),
         y = source.transform.y + 1.8;
-      this.world.props?.burst(this.world.tick + Math.ceil((time + 1) * 60));
+      this.world.props?.burst(this.world.tick + ticksCeil(time + 1));
       const floor = this.world.districts?.groundHeight(a.target.x, a.target.z) ?? 0;
       body.setTranslation({ x: source.transform.x, y, z: source.transform.z }, true);
       body.setLinvel(

@@ -340,7 +340,7 @@ export class GameView implements Lifecycle {
       .map(d => `${d.id}:${d.origin.join(',')}`)
       .sort()
       .join('|');
-    const districtKey = districts ? `${districts}|departure:${this.config().lighting.departureLighting}` : undefined;
+    const districtKey = districts ? `${districts}|departure:${this.config().lighting.skylineBackdrop}` : undefined;
     this.reset(districtKey);
     this.resourceDistricts = districtKey ?? '';
     this.cellarBounds.set(0, 0, 0, 0);
@@ -375,7 +375,7 @@ export class GameView implements Lifecycle {
         this.look,
         this.renderer,
         (this.environment ??= new Environment(this.renderer)),
-        this.config().lighting.departureLighting,
+        this.config().lighting.skylineBackdrop,
       );
       this.materials = new Materials(this.lighting, this.renderer);
       const ground = new Mesh(
@@ -569,7 +569,7 @@ export class GameView implements Lifecycle {
       // Issued and racked weapons the courier is not holding yet: their held (courier-fill) materials.
       prewarmed.held = this.actions?.prewarmHeld(this.camera.getWorldDirection(new Vector3()).multiplyScalar(10).add(this.camera.position));
       prewarmed.medkits = this.config().loading.prewarmMedkits ? await this.interactions?.prewarmMedkits(corgiFocus) : undefined;
-      prewarmed.gates = this.config().loading.prewarmServiceGates ? await this.interactions?.prewarmServiceGates() : undefined;
+      prewarmed.gates = this.config().loading.prewarmGates ? await this.interactions?.prewarmServiceGates() : undefined;
     } catch (error) {
       restorePrewarmed();
       throw error;
@@ -663,7 +663,7 @@ export class GameView implements Lifecycle {
           this.look,
           this.renderer,
           (this.environment ??= new Environment(this.renderer)),
-          this.config().lighting.departureLighting,
+          this.config().lighting.skylineBackdrop,
         ),
         materials = new Materials(lighting, this.renderer),
         registry = new DistrictAssets(materials, this.renderer),
@@ -844,7 +844,7 @@ export class GameView implements Lifecycle {
     });
     this.vfx.set({ ...this.vfxSettings, quality: this.quality });
     this.scene.add(this.vfx);
-    const labTiming = this.config().effects.labAccident;
+    const labTiming = this.config().effects.accident;
     if (labTiming) {
       const targets = labAccidentTargets(
         this.scene,
@@ -914,7 +914,7 @@ export class GameView implements Lifecycle {
         this.config().loading.soloPreRender,
         cooperative,
         foregroundLanes,
-        this.config().loading.departurePreRender,
+        this.config().loading.sharedCorpseSolo,
       );
     const prepare = async (): Promise<void> => {
       // Moving set pieces reveal the courier during combat. Warm both

@@ -14,6 +14,7 @@ function resumeCodec(): NonNullable<import('../missions/level').LevelCampaign['r
 }
 export const SAVE_ERROR = 'Save could not be loaded';
 /** The keys a saved world record may carry (the aftermath and the cleared infection). */
+// eslint-disable-next-line level/no-level-identity -- the saved record's key (written by players' saves; renaming breaks them)
 const worldKeys: Readonly<Record<keyof NonNullable<CampaignSave['world']>, true>> = { L1: true, infectionCleared: true };
 /** Keys of a saved world record other than the known ones. */
 function worldExtras(world: NonNullable<CampaignSave['world']>): string[] {
@@ -129,12 +130,14 @@ export function validCorgi(raw: unknown): boolean {
   );
 }
 /** Infected state keys renamed since saves were written: the human brain was `l1`, level-named fields became neutral. */
+/* eslint-disable level/no-level-identity -- the old key names are what older saves contain */
 const renamedInfectedKeys: Readonly<Record<string, string>> = {
   l1: 'human',
   l4FlankTarget: 'flankTarget',
   l4ArmyApproach: 'armyApproach',
   l8ShotRefreshAt: 'shotRefreshAt',
 };
+/* eslint-enable level/no-level-identity */
 /** Older gate breach approaches carried a level prefix (`l8-north-gate`). */
 const legacyApproach = /^l8-(gate|south-gate|west-gate|north-gate|north-side|north-attack)$/;
 function migrateInfectedState(infected: Record<string, unknown>): Record<string, unknown> {

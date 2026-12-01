@@ -158,7 +158,32 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   (58) and `@src/audio` (2).
 - Open: D-PARK lodge sign branch in DistrictBuild.buildFacadeSigns (D-PARK belongs to no level); DistrictView
   `marketDoors` / `updateArmyBoom` / `northgate` (Scene Lab drives them directly; presentation members are
-  `district.doors` / `barrierBoom` / `exitGateClosed`); Blasts cure mist reads `state.cureFront` (N3, lane Z);
-  feature-named config left: `departureLighting`, `departurePreRender`, `labAccident`, `flockLanding`,
-  `prewarmServiceGates`, crowd `k9Vest`; long functions outside the brief (buildFacadeSigns 393, CrowdView.init 129,
+  `district.doors` / `barrierBoom` / `exitGateClosed`); Blasts cure mist reads `state.cureFront` / `epilogue` (mission
+  state fields, not flags); render/vfx/labAccident.ts (L1 accident FX) is still shared render. Merge with main renamed the
+  last feature-named config fields: `skylineBackdrop`, `sharedCorpseSolo`, `effects.accident`, `effects.bossLanding`,
+  `prewarmGates`, crowd `dogVests`; music members left the presentation (LevelMusic, lane X2). Long functions outside the brief (buildFacadeSigns 393, CrowdView.init 129,
   CivilianCrowd.place 173, CivilianCrowd.init 113).
+
+## Lane X2 outcome (review round 2 N7, N9, minors, 2026-12-01)
+- N7 one music home: `LevelAudio.music` (`LevelMusic`: streams, finaleStreams, `beat(mission)`, `ready`, `released`,
+  `pursuit` {heartbeat, sanctuary}, `cureHymn`) in each package's `views/audio.ts` (L8 and L9 got an audio part);
+  `installLevelAudio` takes the parts keyed by level id; `levelMusic(level)` / `storyBeat(level, mission)` in
+  src/audio/levelAudio.ts. Deleted: data/musicBeats.ts, StreamedMusic levelStreams/finaleStreams/scoredLevels, the
+  AudioService L10 beat-name branches, presentation `musicReady`/`musicSanctuary` and view-config
+  `storyGatedScore`/`pursuitScore`/`pursuitHeartbeat`/`cureHymn`. The L10 'cure-released' flag is read in
+  src/levels/L10/views/audio.ts only (TODO for lane Z's flag rename).
+- N9: MissionDef.l1…l9 deleted (controllers are built by `levelPackage(def.id)`); SimPhase slots `encounterSlots` /
+  `encounterDirector`; `DistrictGameplay.companionSafe` / `morningTown` replace the D-GROVE/D-CORRIDOR branches;
+  `DestructionPart.lintel` (baked) replaces 'farm-header-'; LevelRules `infected.alphaMix`, `weather.timeline`,
+  `world.actorEpoch` replace data/alphaTypes levelMix, data/weather level rows and EntityStore level epochs; the dead
+  L1Seams (bicycle/toys) are gone. New lint rule `level/no-level-identity` (district ids, `L\d+` object keys,
+  `/^l\d+[A-Z_]?/` member names; shared folders incl. src/data), own ratchet 92: 62 civilian/human `l1` (N8, U2),
+  12 src/render (I3), 6 data/audioCues stem tempos (`musicLevels`; the stem banks are asset names `music-LN`),
+  6 data/timeOfDay preset keys L1–L6 (deferred: `mission.state.timeOfDay = 'L6'` is simulated state and saved by
+  players, so the rename moves the fingerprint and needs a save migration), placedLights D-CURE flood tweak (the
+  D-CURE layout's flood towers; needs the layout or an L10 layout hook), MissionUI `{ L6: result }` (see bug below).
+- Minors: Vec2 in src/core/maths; `ticks` (round) + `ticksCeil(seconds, tolerance = 0)`, action schema
+  `actionTicks = ticksCeil(s, 1e-9)`; isLiveInfected in Outbreak; DistrictWorld.rules (placedLights no longer imports
+  sim); content/districts/staticCollision.ts -> placementColliders.ts.
+- Bug found, not fixed (behaviour change): MissionUI.campaignSummary merges the current result as `L6` although the
+  last level is L10, so the final summary counts the L10 result under L6's key.

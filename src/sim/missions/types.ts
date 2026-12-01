@@ -95,19 +95,6 @@ interface CinematicDef {
   actions: ScriptAction[];
 }
 export interface MissionDef {
-  /** Story controller (technician, accident sequence, infected exits); see LevelOneOutbreak. */
-  l1?: boolean;
-  /** "The Failed Rescue" set-piece controller (station calm, alarm, truck ride, doors, ambush, checkpoint); see LevelTwoRescue. */
-  l2?: boolean;
-  /** "The Police Collapse" controller (armory, station attack, fallback, squad, corridor, army checkpoint); see LevelThreeCollapse. */
-  l3?: boolean;
-  /** "The Safe City Falls" controller (convoy, quartermaster, the turn, the war, the line break, the cellar); see LevelFourWar. */
-  l4?: boolean;
-  /** "Aftermath" controller (emerge, five hidden survivors, the escort group, the metro shelter); see LevelFiveAftermath. */
-  l5?: boolean;
-  l6?: boolean;
-  l8?: boolean;
-  l9?: boolean;
   /** Global gameplay deadline; checkpoints capture the remaining ticks. */
   deadline?: { seconds: number; retryGraceSeconds: number };
   id: string;

@@ -2,6 +2,7 @@
  * Level 3 "The Police Collapse" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L3 controller (LevelThreeCollapse).
  */
+import { l3Dressing } from './layout';
 import { level3Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -46,10 +47,12 @@ export const levelThree: LevelPackage = {
   dialogue: levelThreeDialogue,
   presentation: levelThreePresentation,
   id: 'L3',
+  title: 'The Police Collapse',
+  prefetch: () => ({ assets: [...l3Dressing, { assetId: 'decay.broken-glass' }] }),
   rules: level3Rules,
   hooks: level3Hooks,
   mission: resolve => levelThreeMission(resolve),
-  createController: (mission: Mission) => (mission.def.l3 ? new L3Controller(new LevelThreeCollapse(mission), mission) : null),
+  createController: (mission: Mission) => new L3Controller(new LevelThreeCollapse(mission), mission),
   campaign: {
     rackSize: 2,
     /** The handgun from the armory is carried on (the next level starts with it). */

@@ -3,7 +3,7 @@ import { levelRules } from '../../sim/missions/levelRules';
 import { primateClimbTree } from './data/bosses';
 
 export const level8Rules = levelRules({
-  world: { reservesCarriedIds: true, safeCompanionCast: 'carried' },
+  world: { actorEpoch: 352, reservesCarriedIds: true, safeCompanionCast: 'carried' },
   perception: { shotAwareness: { rangeM: 30, los: false } },
   followers: {
     tracking: 'always',

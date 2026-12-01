@@ -15,7 +15,7 @@ import type { EntitySnapshot } from '../../world/types';
 import { place, type BodiesContext } from './bodies';
 import { physicalPropVisible, type PhysicalContext } from './physical';
 import { lungeActiveTicks, movingReachBudget } from './constants';
-import { ticks } from '../../../core/maths';
+import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2, dSin, dCos } from '../../../core/deterministicMath';
 
@@ -49,7 +49,7 @@ export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(s
   // Starting an ordinary attack consumes its cycle even if a hit interrupts
   // the windup. Otherwise a short flinch grants another immediate attempt.
   if (b.human) b.cooldown = sys.world.tick + ticks(campaignTuning.infected.attackCycleS);
-  b.until = sys.world.tick + Math.ceil(def.windup * 60);
+  b.until = sys.world.tick + ticksCeil(def.windup);
   e.combat!.attacking = true;
   // A runner's lunge is a short homing burst; charges, pounces and leaps keep
   // their committed line. Turning out of that line can still avoid a strike.

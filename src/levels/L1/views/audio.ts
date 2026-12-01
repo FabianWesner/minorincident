@@ -41,9 +41,20 @@ const eventCues = {
   'l1.infectedExit': 'l1.chaos.infected',
 } satisfies Record<LevelEventMap['L1']['type'], string>;
 
+/** Story floors per phase: the accident and the spread hold tension until the fire station. */
+const beats: Readonly<Record<string, number>> = { morning: 0, handover: 0, calm: 0, accident: 0.25, spread: 0.25, safe: 0 };
+
 export const levelOneAudio: LevelAudio = {
   cues,
   eventCues,
+  // The calm morning streams Jazz Brunch; the shared rock recording plays through combat only here.
+  music: {
+    streams: { calm: 'calm-L1', tension: 'tension-L1', combat: 'combat' },
+    beat: mission => {
+      const beat = mission.steps.firestation?.status === 'completed' ? 'safe' : (mission.l1?.phase ?? 'safe');
+      return { beat, minimum: beats[beat] ?? 0 };
+    },
+  },
   event: (event, host, t) => {
     if (event.type.startsWith('l1.')) {
       host.arc()?.event(event.type, t);

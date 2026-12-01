@@ -12,7 +12,7 @@ import { campaignTuning } from '../data/campaignTuning';
 import { humanInfected } from '../data/infected';
 import type { SoundArc } from './soundArc';
 import type { BaseAlarm } from './BaseAlarm';
-import { levelAudios } from './levelAudio';
+import { levelAudios, levelMusic } from './levelAudio';
 import { levelConfig } from '../presentation/levelPresentation';
 import { levelPackage } from '../sim/missions/levelRegistry';
 
@@ -32,7 +32,7 @@ export interface AudioEventHost {
   readonly alarm: BaseAlarm;
   arc(): SoundArc | null;
   level(): string;
-  /** A story-gated score (audio.storyGatedScore) is playing. */
+  /** A story-gated score (`LevelMusic.ready`) is playing. */
   storyScore(): boolean;
   readonly settings: { tinnitus: boolean };
   available(): boolean;
@@ -157,7 +157,7 @@ export class AudioEventMapper {
     if (this.alertCue(event, cue)) return;
     const id = eventCues[event.type];
     if (!id) return; // a level event whose package audio is not installed (headless tests)
-    if (levelConfig(levelPackage(this.host.level())).audio.storyGatedScore && id.startsWith('stinger.') && !this.host.storyScore()) return;
+    if (levelMusic(this.host.level())?.ready && id.startsWith('stinger.') && !this.host.storyScore()) return;
     if (id !== 'ui.tick') this.host.play(id, { position }, source);
     for (const audio of levelAudios()) audio.afterCue?.(event, this.host);
   }

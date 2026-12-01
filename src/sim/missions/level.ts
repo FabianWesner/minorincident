@@ -3,6 +3,7 @@
  * level only through these types and the registry (levelRegistry.ts); it never imports level code. One level is active
  * per world, so a hook's call order across levels never matters, only its position inside the engine.
  */
+import type { LevelPrefetch, LevelShell } from './levelShell';
 import type { SimWorld } from '../world/SimWorld';
 import type { Mission } from './Mission';
 import type { EntitySnapshot } from '../world/types';
@@ -13,7 +14,7 @@ import type { TownAftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
-import type { LevelWorldFlags } from './worldFlags';
+import type { LevelFlag, LevelWorldFlags } from './worldFlags';
 import type { NavGrid } from '../ai/NavGrid';
 import type { BarricadeSlot } from '../interact/Barricades';
 import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/types';
@@ -48,6 +49,8 @@ export interface LevelCarryIn {
 /** Everything the engine knows about one level. Registered once per process by src/levels/install.ts. */
 export interface LevelPackage {
   readonly id: LevelId;
+  /** The level's name on the level list and the loading card ("The Failed Rescue"). */
+  readonly title: string;
   /** Per-level values that shared systems read through `world.rules` (the loaded level's, else the defaults). */
   readonly rules: LevelRules;
   /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (resolves D-CURE itself). */
@@ -66,6 +69,10 @@ export interface LevelPackage {
   readonly hooks?: LevelSimHooks;
   /** The level's subtitle lines by line id (`'LN.name'`), copied into the shared table (src/data/dialogue.ts) at registration. */
   readonly dialogue?: Readonly<Record<string, string>>;
+  /** What the composition root does around this level's load and play (levelShell.ts). */
+  readonly shell?: LevelShell;
+  /** Assets the menus prefetch for this level beyond its layout placements (levelShell.ts). */
+  prefetch?(): LevelPrefetch;
 }
 
 /** A level's record of a follower defending itself (shared follower self-defence, src/sim/npc/defence.ts). */
@@ -334,7 +341,22 @@ export interface LevelCampaign {
   readonly rackResetGrant?: string;
   /** Commits the level's completion to the save itself (a scripted hand-over); true = the shared completion is skipped. */
   completed?(save: CampaignSave, world: SimWorld): boolean;
-  /** Codec of the save's mid-level resume record (`cureResume`): migrate a raw record, validate a checkpoint. */
+  /** The mission begins during the load without a briefing: 'world' once the cast is prepared (before the assets load),
+   *  'view' once the view has loaded. Without it the briefing's Start begins it (or `onLoaded`). */
+  readonly autoBegin?: 'world' | 'view';
+  /** Saves while the level plays, besides its completion. */
+  readonly autosave?: {
+    /** A checkpoint is reached (the save refreshes its resume point, see `liveSave`). */
+    readonly checkpointSet?: boolean;
+    /** A checkpoint is restored after a death: true saves; a function first refreshes the save from the live world's campaign
+     *  (and nothing is saved without one). */
+    readonly checkpointRestored?: true | ((save: CampaignSave, live: CampaignSave) => void);
+    /** A story signal of the level (`mission.signal`). */
+    signal?(name: string): boolean;
+  };
+  /** Codec of the save's mid-level resume record (`cureResume`): migrate a raw record, validate a checkpoint. A level with a
+   *  codec keeps that record live: it always plays with a campaign (a direct start takes its preset), the load restores the
+   *  record (and its camera zoom), a restart drops it, and the campaign is saved as soon as the level is loaded. */
   readonly resume?: { migrate(raw: unknown): unknown; valid(checkpoint: unknown): checkpoint is MissionCheckpoint };
   /** Records the level's completion in the save before the shared bookkeeping (its aftermath, a doorway, the people handed over). */
   recordCompletion?(save: CampaignSave, result: MissionResult, world: SimWorld): void;
@@ -412,6 +434,8 @@ export interface LevelController {
   stateSnapshot?(): Record<string, unknown>;
   /** The world flags the level's state implies (story input lock, population policy); see src/sim/missions/worldFlags.ts. */
   worldFlags?(): LevelWorldFlags;
+  /** A live world flag from the level's own state, answered on every read (`worldFlag` in src/sim/missions/worldFlags.ts). */
+  flag?(flag: LevelFlag): boolean;
   /** Mission.dispose. */
   dispose?(): void;
 

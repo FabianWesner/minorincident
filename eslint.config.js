@@ -25,9 +25,30 @@ const noLevelLogic = [
   },
 ];
 
+// The composition roots (src/main.ts, src/Game.ts) install the level registries (src/levels/install.ts, views.ts, audio.ts) but
+// never reach into a package (src/levels/LN).
+const IMPORTS = /^(ImportDeclaration|TSImportType)/;
+const noLevelLogicInRoots = [
+  ...noLevelLogic.filter(r => !IMPORTS.test(r.selector)),
+  {
+    selector: 'ImportDeclaration[source.value=/((^|\\/)levels\\/L([1-9]|10)\\/)|((^|\\/)data\\/l\\d)/]',
+    message: 'A composition root imports only the level registries (src/levels/install, views, audio), never a package internal.',
+  },
+  {
+    selector: 'TSImportType[argument.literal.value=/(^|\\/)levels\\/L([1-9]|10)\\//]',
+    message: 'Type import of a level module in a composition root: use the shared contract (src/sim/missions/level.ts).',
+  },
+];
+// District content (src/content) is keyed by level (compositions, anchors): it may name level ids, but never imports level
+// code or reads level state.
+const noLevelCodeInContent = noLevelLogic.filter(r => !r.selector.startsWith('Literal'));
+
 // Level-prefixed ids ('l6.service-gate', 'L10-night', `l4.klaxon`) in shared code are level identity the selectors above
 // cannot see. Its own rule id gives it its own ratchet count (tools/qa/lint-baseline.json).
 const LEVEL_ID = /^l(?:[1-9]|10)[.-]/i;
+const DISTRICT_ID = /^D-[A-Z]+$/;
+const LEVEL_KEY = /^L\d+$/;
+const LEVEL_MEMBER = /^l\d+[A-Z_]?/;
 const levelIds = {
   rules: {
     'no-level-id-literal': {
@@ -39,6 +60,84 @@ const levelIds = {
         return {
           Literal: node => typeof node.value === 'string' && report(node, node.value),
           TemplateElement: node => report(node, node.value.cooked ?? ''),
+        };
+      },
+    },
+    // Level identity the id rules above cannot see: district ids ('D-GROVE'), objects keyed by level (`{ L1: … }`) and
+    // members named after a level (`state.l1`, `l7Reservations`). Its own rule id gives it its own ratchet count.
+    'no-level-identity': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const report = (node, what) =>
+          context.report({ node, message: `${what} in shared code: move it into the level package (data, rules or a hook).` });
+        const memberName = node => node && !node.computed && node.key?.type === 'Identifier' && LEVEL_MEMBER.test(node.key.name);
+        const levelKey = key =>
+          (key.type === 'Identifier' && LEVEL_KEY.test(key.name)) || (key.type === 'Literal' && LEVEL_KEY.test(String(key.value)));
+        return {
+          Literal: node => typeof node.value === 'string' && DISTRICT_ID.test(node.value) && report(node, `District id '${node.value}'`),
+          Property: node => {
+            if (node.parent.type !== 'ObjectExpression' || node.computed) return;
+            if (levelKey(node.key)) report(node, `Object keyed by level '${node.key.name ?? node.key.value}'`);
+            else if (memberName(node)) report(node, `Member named after a level '${node.key.name}'`);
+          },
+          MemberExpression: node =>
+            !node.computed &&
+            node.property.type === 'Identifier' &&
+            LEVEL_MEMBER.test(node.property.name) &&
+            report(node, `Member named after a level '${node.property.name}'`),
+          TSPropertySignature: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
+          PropertyDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
+          MethodDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
+        };
+      },
+    },
+    // A mission-state or checkpoint name ('cure-released', `found-${id}`, checkpoint === 'cure-disperse-ready') in shared code
+    // is a level's story steering a shared system: the level answers a world flag instead (src/sim/missions/worldFlags.ts).
+    'no-mission-state-literal': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const NON_STATE = new Set([
+          'get',
+          'set',
+          'has',
+          'delete',
+          'size',
+          'values',
+          'keys',
+          'entries',
+          'length',
+          'push',
+          'includes',
+          'map',
+        ]);
+        const MISSION = /^(missions?|state|def|m|s)$/;
+        const nameOf = node =>
+          node.type === 'Identifier' ? node.name : node.type === 'MemberExpression' && !node.computed ? node.property.name : null;
+        const literal = node => (node.type === 'Literal' && typeof node.value === 'string') || node.type === 'TemplateLiteral';
+        const report = node =>
+          context.report({
+            node,
+            message: 'Mission-state name in shared code: read a world flag (src/sim/missions/worldFlags.ts) or level data.',
+          });
+        return {
+          MemberExpression: node => {
+            if (nameOf(node.object) !== 'states') return;
+            if (
+              node.computed
+                ? literal(node.property)
+                : MISSION.test(nameOf(node.object.object ?? {}) ?? '') && !NON_STATE.has(node.property.name)
+            )
+              report(node);
+          },
+          BinaryExpression: node => {
+            if (!['===', '!==', '==', '!='].includes(node.operator)) return;
+            const [a, b] = [node.left, node.right].map(n => (n.type === 'ChainExpression' ? n.expression : n));
+            if (
+              (nameOf(a) === 'checkpoint' && a.type === 'MemberExpression' && literal(b)) ||
+              (nameOf(b) === 'checkpoint' && b.type === 'MemberExpression' && literal(a))
+            )
+              report(node);
+          },
         };
       },
     },
@@ -172,6 +271,19 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
   },
   {
+    // Ratchet (at 0): the composition roots and the shared asset/telemetry code are level-agnostic too.
+    files: ['src/assets/**/*.ts', 'src/telemetry/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
+  },
+  {
+    files: ['src/*.ts'],
+    rules: { 'no-restricted-syntax': ['warn', ...noLevelLogicInRoots] },
+  },
+  {
+    files: ['src/content/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['warn', ...noLevelCodeInContent] },
+  },
+  {
     files: [
       'src/sim/**/*.ts',
       'src/core/**/*.ts',
@@ -181,10 +293,14 @@ export default tseslint.config(
       'src/audio/**/*.ts',
       'src/presentation/**/*.ts',
       'src/data/**/*.ts',
+      'src/*.ts',
+      'src/assets/**/*.ts',
+      'src/telemetry/**/*.ts',
     ],
     ignores: ['src/sim/missions/level.ts'],
     plugins: { level: levelIds },
-    rules: { 'level/no-level-id-literal': 'warn' },
+    // Ratchet (tools/qa/lint-baseline.json).
+    rules: { 'level/no-level-id-literal': 'warn', 'level/no-level-identity': 'warn', 'level/no-mission-state-literal': 'warn' },
   },
   {
     // Ratchet (tools/qa/lint-baseline.json): package-to-package imports.

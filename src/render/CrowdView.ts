@@ -219,7 +219,7 @@ export class CrowdView extends Group {
   private readonly moves = new InfectedMoves(this.epoch);
   private readonly alphaMoves = new AlphaMoves(this.epoch);
   private readonly silhouette = new Vector3();
-  private readonly animalMoves = new AnimalMoves(this.epoch, slot => viewConfigOf(this.world).effects.flockLanding?.(slot));
+  private readonly animalMoves = new AnimalMoves(this.epoch, slot => viewConfigOf(this.world).effects.bossLanding?.(slot));
   /** Corpses persist until a level/checkpoint resets their sim IDs. */
   private get corpseTicks(): number {
     return Infinity;
@@ -383,7 +383,7 @@ export class CrowdView extends Group {
         this.add(mesh);
       }
     }
-    if (crowd.k9Vest) {
+    if (crowd.dogVests) {
       this.modelAliases.set('inf.dog-k9', this.modelAliases.get('infected.dog')!);
       this.k9Vest = new K9Vest();
       this.add(this.k9Vest);

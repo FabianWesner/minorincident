@@ -5,7 +5,7 @@ import { megaProfiles } from '../../data/megaAlpha';
 
 export const level10Rules = levelRules({
   director: { rocketZoomFrame: true },
-  world: { noAmbientCast: true, safeCompanionCast: 'unarmed' },
+  world: { actorEpoch: 97, noAmbientCast: true, safeCompanionCast: 'unarmed' },
   companion: { rejoinNeedsSight: true },
   respawn: {
     retryMercy: {
@@ -18,10 +18,12 @@ export const level10Rules = levelRules({
   },
   mega: {
     profile: megaProfiles.armouredTrail,
-    arena: { anchor: 'cure-console', radiusM: finale.leashRadius },
+    arena: { anchor: 'cure-console', radiusM: finale.leashRadius, enteredState: 'mega-in-arena' },
     reducedGap: { state: 'cure-installed', gapM: 300 },
+    keptAtCheckpoint: 'cure-disperse-ready',
   },
   infected: {
+    alphaMix: ['brute', 'thrower', 'screamer', 'leaper', 'armoured'],
     concealedPathCost: 1 / 0.85,
     concealedSightM: 3,
     strictDirector: true,

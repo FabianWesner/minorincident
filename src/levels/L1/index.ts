@@ -57,10 +57,13 @@ export const levelOne: LevelPackage = {
   dialogue: levelOneDialogue,
   presentation: levelOnePresentation,
   id: 'L1',
+  title: 'Special Delivery',
+  /** The courier starts with the bat at most: only the early melee view models are warmed. */
+  prefetch: () => ({ assets: [], actions: ['weapon.bat', 'weapon.crowbar', 'weapon.machete'] }),
   rules: level1Rules,
   hooks: level1Hooks,
   mission: resolve => levelOneMission(resolve),
-  createController: (mission: Mission) => (mission.def.l1 ? new L1Controller(new LevelOneOutbreak(mission)) : null),
+  createController: (mission: Mission) => new L1Controller(new LevelOneOutbreak(mission)),
   campaign: {
     rackSize: 1,
     /** The baseball bat found in the garage is the permanent unlock, not a choice. */

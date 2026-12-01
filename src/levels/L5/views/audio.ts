@@ -29,6 +29,11 @@ const eventCues = {
 
 export const levelFiveAudio: LevelAudio = {
   eventCues,
+  // The silent city: ambience until the first survivor is found (checkpoint restores included), then the calm recording.
+  music: {
+    streams: { calm: 'calm-L5', tension: 'tension-L5' },
+    ready: world => world.missions?.state.id === 'L5' && (world.missions.state.l5?.found ?? 0) > 0,
+  },
   event: (event, host) => {
     if (event.type !== 'l5.cue') return false;
     // A sign of life: the knock, the clang, the radio, the voice or the flashlight click of that survivor, positional, with its caption.

@@ -23,8 +23,19 @@ const eventCues = {
   'l4.heliPass': 'ui.tick',
 } satisfies Record<LevelEventMap['L4']['type'], string>;
 
+/** Story floors per phase (E22): a calm bed through the ride and the plaza, the loudest mix from the turn, the cellar keeps
+ * the tension low. */
+const beats: Readonly<Record<string, number>> = { convoy: 0, plaza: 0, war: 0.5, collapse: 0.5, cellar: 0.25, done: 0.25, safe: 0 };
+
 export const levelFourAudio: LevelAudio = {
   eventCues,
+  music: {
+    streams: { calm: 'calm-L4', tension: 'tension-L4' },
+    beat: mission => {
+      const beat = mission.l4?.phase ?? 'safe';
+      return { beat, minimum: beats[beat] ?? 0 };
+    },
+  },
   event: (event, host, t) => {
     if (event.type !== 'l4.battle' && event.type !== 'l4.doorBarred') return false;
     if (event.type === 'l4.doorBarred') host.play('door.gate', {});

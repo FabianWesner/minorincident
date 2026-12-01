@@ -3,7 +3,7 @@ import { accentDims as dims, lineDistance, type Accent, type AccentFire, type Ac
 import type { DistrictArt } from '../../../render/districtArt';
 import { Rng } from '../../../core/Rng';
 import type { Placement } from '../../../content/districts/types';
-import { crossing } from '../district';
+import { crossing } from '../../../content/districts/crossing';
 import { l9Course } from '../data';
 
 /** Distance from a point to the nearest lane edge (negative inside a lane). */

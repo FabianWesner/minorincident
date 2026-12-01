@@ -11,7 +11,7 @@ import { pursueCrossingVehicle } from './LevelNineEncounters';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { clearThreat } from '../../sim/missions/Respawn';
 import { LevelNineSetPieces, emptySetPieces, type L9SetPieceState } from './LevelNineSetPieces';
-import { crossing } from './district';
+import { crossing } from '../../content/districts/crossing';
 import { dist } from '../../core/maths';
 import { l9Of } from './access';
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';

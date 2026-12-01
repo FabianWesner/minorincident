@@ -1,8 +1,8 @@
+import type { Vec2 } from '../../core/maths';
 import { noiseForAction } from '../../data/noise';
 import { action } from '../../data/actions/catalog';
-import { ticks, type ActionEffect } from '../../data/actions/schema';
+import { actionTicks, type ActionEffect } from '../../data/actions/schema';
 import type { Attack } from './ActionRunner';
-import type { Vec2 } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
 import { groundBurn, Status } from './Status';
 import { dHypot, dAtan2, dAcos, dCos, dSin } from '../../core/deterministicMath';
@@ -66,7 +66,8 @@ export class ActionEffects {
       x: position.x,
       z: position.z,
       created: this.world.tick,
-      expires: this.world.tick + ticks(effect.duration * (effect.kind === 'fire' ? (this.world.weather?.modifiers.fireDuration ?? 1) : 1)),
+      expires:
+        this.world.tick + actionTicks(effect.duration * (effect.kind === 'fire' ? (this.world.weather?.modifiers.fireDuration ?? 1) : 1)),
       nextPulse: this.world.tick,
       attack,
     };
@@ -190,7 +191,7 @@ export class ActionEffects {
           });
           this.noise(zone, zone.attack.def.noiseRadius, zone.attack.def.id);
         }
-        zone.nextPulse += ticks(1 / zone.attack.def.fireRate);
+        zone.nextPulse += actionTicks(1 / zone.attack.def.fireRate);
       }
     }
   }

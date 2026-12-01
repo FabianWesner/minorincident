@@ -16,18 +16,6 @@ import { audioCredits, codeCredits, technologyCredits, toolchainCredits, origina
 import { madeBy } from '../data/madeBy';
 import './ui.css';
 
-const levelTitles = [
-  'Special Delivery',
-  'The Failed Rescue',
-  'The Police Collapse',
-  'The Safe City Falls',
-  'Aftermath',
-  'The Subway',
-  'The Ruined City',
-  'The Zoo',
-  'The Crossing',
-  'The Cure',
-];
 const resumeLevel = (save: CampaignSave | null): number | null => (save ? resumableLevel(save) : null);
 
 type Screen = 'title' | 'character' | 'levels' | 'pause' | 'settings' | 'credits' | 'upgrades' | 'rack' | 'loading' | null;
@@ -166,7 +154,7 @@ export class GameUI {
     lockHint.setAttribute('role', 'status');
     lockHint.hidden = true;
     for (let i = 1; i <= 10; i++) {
-      const b = button(`level-L${i}`, `L${i} · ${levelTitles[i - 1]}`, () => {
+      const b = button(`level-L${i}`, `L${i} · ${levelPackage(`L${i}`)!.title}`, () => {
         // Locked levels stay focusable (aria-disabled) so a tap or keyboard focus can explain why; activation is blocked.
         // Debug builds (?debug=1) keep the lock styling but let a click start the level anyway.
         if (b.getAttribute('aria-disabled') === 'true' && !this.debugEnabled) {
@@ -549,7 +537,7 @@ export class GameUI {
         if (locked) b.setAttribute('aria-disabled', 'true');
         else b.removeAttribute('aria-disabled');
         b.classList.toggle('is-locked', locked);
-        b.textContent = `${locked ? '🔒 ' : ''}L${i} · ${levelTitles[i - 1]}`;
+        b.textContent = `${locked ? '🔒 ' : ''}L${i} · ${levelPackage(`L${i}`)!.title}`;
         b.classList.toggle('is-recommended', i === unlocked);
         if (!locked && i === resume) {
           const tag = node('small', `level-resume-L${i}`, 'Resume');

@@ -1,11 +1,11 @@
 import { levelSixDialogue as dialogue } from './dialogue';
-import { l6, l6PhotoSpots } from './data';
+import { l6 } from './data';
+import { l6PhotoSpots } from '../../content/photoSpots';
 import type { Anchor, MissionDef } from '../../sim/missions/types';
 import type { DistrictId } from '../../content/districts/types';
 export function levelSixMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
   const def: MissionDef = {
     id: 'L6',
-    l6: true,
     briefing: dialogue['L6.briefing'],
     anchors: {},
     actors: {},

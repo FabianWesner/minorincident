@@ -35,6 +35,7 @@ import type { Materials } from './Materials';
 import './interaction.css';
 import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { EntityCache } from './EntityCache';
+import { worldFlag } from '../sim/missions/worldFlags';
 const assetIds: Record<string, string> = {
   'hazard.propane': 'haz.propane-tank',
   'hazard.barrel': 'haz.propane-tank',
@@ -63,8 +64,7 @@ export function isMissionInteraction(world: SimWorld, entity: EntitySnapshot): b
     return (
       !!p &&
       !entity.interactable?.completed &&
-      !!mission.state.states['cure-installed'] &&
-      !mission.state.states['cure-released'] &&
+      worldFlag(world, 'finaleActive') &&
       Math.hypot(p.x - entity.transform.x, p.z - entity.transform.z) <= 16
     );
   }
@@ -657,10 +657,10 @@ export class InteractionView extends Group {
    * (the arena set pieces themselves are a level view). */
   private updateSwitchLamp(): void {
     const mission = this.world.missions;
-    if (!mission || !mission.def.anchors['cure-console'] || !mission.state.states['arena-equipped']) return;
+    if (!mission || !worldFlag(this.world, 'trapArmed')) return;
     const switchId = mission.state.actors['arena-gate-switch'],
       on = !!this.world.entities.get(switchId)?.interactable?.completed,
-      spent = !!mission.state.states['gate-spent'];
+      spent = worldFlag(this.world, 'trapSpent');
     const sw = this.objects.get(switchId)?.getObjectByName('switch-lamp') as Mesh | undefined;
     if (sw) sw.material = spent ? this.lampDark : on ? this.lampArmed : this.lampRed;
   }

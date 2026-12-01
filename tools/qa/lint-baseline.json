@@ -1,6 +1,7 @@
 {
   "level/no-cross-package-import": 5,
   "level/no-level-id-literal": 0,
+  "level/no-level-identity": 83,
   "max-lines-per-function": 326,
   "max-lines-per-function@src/audio": 2,
   "max-lines-per-function@src/render": 58,

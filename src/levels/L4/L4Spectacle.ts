@@ -5,7 +5,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { L4State } from './state';
 import type { Point } from '../../sim/npc/types';
-import { dist, ticks } from '../../core/maths';
+import { dist, ticks, ticksCeil } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
@@ -122,7 +122,7 @@ export class L4Spectacle {
     // Holding in the lake garden: turn the hull toward the next target, fire every 8-12 s.
     // Turn during the cooldown, so hull rotation does not get added to the
     // authored 8–12 s firing interval when a separated cluster changes bearing.
-    if (tick < s.tankFireAt - Math.ceil((Math.PI / l4.tank.turnRate) * 60)) return;
+    if (tick < s.tankFireAt - ticksCeil(Math.PI / l4.tank.turnRate)) return;
     const clear = (p: Point) => this.clearOfAllies(p, l4.tank.minDistM);
     // An empty or ally-locked cluster still has a safe street target. Choose it during
     // cooldown too, so turning toward that fallback cannot extend the firing interval.

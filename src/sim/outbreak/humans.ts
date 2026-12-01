@@ -1,6 +1,7 @@
+import type { Vec2 } from '../../core/maths';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import type { HumanTarget, HumanTargetQuery, Vec2 } from './types';
+import type { HumanTarget, HumanTargetQuery } from './types';
 import { SpatialHash } from '../spatial/SpatialHash';
 
 /** Civilian states in which a pedestrian is a live human (perceivable, chaseable, biteable). */

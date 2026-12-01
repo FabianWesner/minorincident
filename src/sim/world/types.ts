@@ -45,7 +45,6 @@ export interface EntitySnapshot {
   companion?: import('../npc/types').Companion;
   escort?: import('../npc/types').Escort;
   traffic?: import('../npc/types').Traffic;
-  convoy?: import('../npc/types').Convoy;
   infected?: import('../ai/types').InfectedState;
   barricade?: import('../interact/Barricades').BarricadeState;
   interactable?: import('../interact/Interactables').Interactable;

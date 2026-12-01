@@ -95,9 +95,8 @@ export class Destruction {
       .map(b => ({ id: b.id, wall: b.wall }));
   }
   private blocksNavigation(b: Blocker): boolean {
-    // Farm headers above a standing capsule must not close their visible door
-    // in the 2D route grid; their physics and height-aware cover remain intact.
-    return b.wall.y - b.wall.halfY < (b.object.parts[b.part].id.startsWith('farm-header-') ? 1.35 : 1.6);
+    // A lintel above a standing capsule must not close its visible opening in the 2D route grid.
+    return b.wall.y - b.wall.halfY < (b.object.parts[b.part].lintel ? 1.35 : 1.6);
   }
   constructor(private readonly world: SimWorld) {
     // Local bounds depend on the asset/class, not the placement transform or HP.

@@ -7,10 +7,10 @@ import type { DistrictLayout, LevelComposition, Point, Aabb, Placement } from '.
 import { districtGameplay } from '../../content/districts/index';
 import { resolveDecay, resolvePosition, minimapData } from '../../content/districts/validate';
 import { crossValidate } from '../../content/districts/crossValidate';
-import { placementColliders } from '../../content/districts/staticCollision';
+import { placementColliders } from '../../content/districts/placementColliders';
 import { bakeWalkGrid } from './WalkGrid';
 import { pushableProps } from '../../data/pushableProps';
-import { hooksOf, rulesOf } from '../missions/levelRules';
+import { hooksOf, rulesOf, type LevelRules } from '../missions/levelRules';
 import { levelPackage } from '../missions/levelRegistry';
 import type { LevelPackage } from '../missions/level';
 import { dHypot } from '../../core/deterministicMath';
@@ -54,6 +54,10 @@ export class DistrictWorld {
   }[] = [];
   /** The level package of the composition (null for fixtures and sandboxes): its layout hooks and rules while the world assembles. */
   readonly level: LevelPackage | null;
+  /** The composition level's rules (the defaults for fixtures and sandboxes). */
+  get rules(): LevelRules {
+    return rulesOf(this.level);
+  }
   constructor(
     readonly composition: LevelComposition,
     layouts: DistrictLayout[],
@@ -188,7 +192,7 @@ export class DistrictWorld {
         else edges.set(key, { a, b, count: 1 });
       }
     const height = 2.4;
-    const thickness = rulesOf(this.level).world.districtWallThicknessM;
+    const thickness = this.rules.world.districtWallThicknessM;
     for (const { a, b, count } of edges.values())
       if (count === 1) {
         // Sample both verges: a boundary at y=0 passed below a 3.9 m

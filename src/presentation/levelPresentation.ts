@@ -55,7 +55,7 @@ export interface CrowdViewConfig {
   /** Zoo animals: LOD0 for both forms while loading and one shared zoo surface graph. */
   readonly animalCast: boolean;
   /** Police dogs wear the K9 vest (and use the dog rig). */
-  readonly k9Vest: boolean;
+  readonly dogVests: boolean;
   /** Textured human infected share one surface graph per layout. */
   readonly sharedHumanSurface: boolean;
   /** Alpha looks share their surface graph: on the intermediate band only, or on every LOD (the LOD2 batch then
@@ -130,22 +130,14 @@ export interface AudioViewConfig {
   readonly levelBanks: readonly string[];
   /** The level's banks start decoding while the view loads (prefetchLevelBanks). */
   readonly prefetchBanks: boolean;
-  /** The score waits for the story (`LevelPresentation.musicReady`): no stems, no intensity, quiet stingers. */
-  readonly storyGatedScore: boolean;
   /** Ambient one-shots and radio dialogue play this many dB quieter; undefined = full level. */
   readonly quietDb?: number;
   /** Hearing range of the survivors' signs of life (metres; keyed by scenario or mission). */
   readonly signOfLifeRangeM?: number;
   /** Ambience beds instead of the tier's beds. */
   readonly beds?: readonly string[];
-  /** The hunter score: the finale recording, the heartbeat under danger and the hunt's own floors and ramps. */
-  readonly pursuitScore: boolean;
-  /** The looping heartbeat cue of the hunter score. */
-  readonly pursuitHeartbeat?: string;
   /** Cues of the `scare` stinger (one picked per second of sim time). */
   readonly scareCues?: readonly string[];
-  /** The cure hymn plays over the spreading cure. */
-  readonly tideHymn: boolean;
   /** A distant siren on a stretch of road (x range with a quiet gap), at most every `everyTicks`. */
   readonly sirenRoad?: {
     readonly fromX: number;
@@ -182,12 +174,12 @@ export interface LoadingViewConfig {
   readonly routeLodPrepare: boolean;
   /** The pre-render warms its own district only. */
   readonly soloPreRender: boolean;
-  /** The pre-render passes the departure flag (keeps the departure batches in the full warm-up). */
-  readonly departurePreRender: boolean;
+  /** The pre-render draws one solo corpse page per shared palette layout (the first already specialises the program). */
+  readonly sharedCorpseSolo: boolean;
   /** Prewarm medkit pickups. */
   readonly prewarmMedkits: boolean;
   /** Prewarm service gates and start the metro on main power at load. */
-  readonly prewarmServiceGates: boolean;
+  readonly prewarmGates: boolean;
   /** Prewarm the district destruction geometry. */
   readonly prewarmDestruction: boolean;
   /** Scripted vehicles prewarm their reveal graph even without a vehicle view. */
@@ -235,8 +227,8 @@ export interface DistrictViewConfig {
 
 /** Lighting and post: the lighting rig, the indoor grade, the light-field focus, depth of field. */
 export interface LightingViewConfig {
-  /** Departure lighting rig and its own district resource key. */
-  readonly departureLighting: boolean;
+  /** The skyline backdrop: far ground haze and sky meet in one colour for low shots (and its own district resource key). */
+  readonly skylineBackdrop: boolean;
   /** Cellar colour grade (PostFx flag and the cellar bounds). */
   readonly indoorGrade: boolean;
   /** The light field follows the ground height under the focus. */
@@ -324,7 +316,7 @@ export interface EffectsViewConfig {
   /** Thrown bodies of Alpha missiles draw trails (keyed by scenario). */
   readonly livingMissileTrails: boolean;
   /** Lab accident timing (flicker to blast and the blast shake, seconds); undefined = no lab accident effects. */
-  readonly labAccident?: {
+  readonly accident?: {
     readonly flickerS: number;
     readonly blastShakeS: number;
     /** The story events that drive the FX: light flicker, blast, smoke, infected exit. */
@@ -340,7 +332,7 @@ export interface EffectsViewConfig {
   /** Low ground-fog sources near the courier until the cure is released. */
   readonly groundFog: readonly (readonly [number, number])[];
   /** The flock boss's landing pad of an arena slot (the flight descends toward it; keyed by scenario or mission). */
-  readonly flockLanding?: (slot: number) => Point;
+  readonly bossLanding?: (slot: number) => Point;
 }
 
 /** Static render/UI/audio switches of a level, by concept. `defaultViewConfig` is the value of a world without a level. */
@@ -391,7 +383,7 @@ export const defaultCrowdConfig: CrowdViewConfig = {
   yieldingBakes: false,
   bakedDelivery: false,
   animalCast: false,
-  k9Vest: false,
+  dogVests: false,
   sharedHumanSurface: false,
   nightFillKey: false,
   humanCorpseDetail: false,
@@ -414,9 +406,6 @@ export const defaultCrowdConfig: CrowdViewConfig = {
 export const defaultAudioConfig: AudioViewConfig = {
   levelBanks: [],
   prefetchBanks: false,
-  storyGatedScore: false,
-  pursuitScore: false,
-  tideHymn: false,
   warpedDiegetics: [],
 };
 
@@ -429,9 +418,9 @@ export const defaultViewConfig: LevelViewConfig = {
     streamingLod2Cap: false,
     routeLodPrepare: false,
     soloPreRender: false,
-    departurePreRender: false,
+    sharedCorpseSolo: false,
     prewarmMedkits: false,
-    prewarmServiceGates: false,
+    prewarmGates: false,
     prewarmDestruction: false,
     revealPrewarm: false,
     sharedCrowdRegistry: false,
@@ -452,7 +441,7 @@ export const defaultViewConfig: LevelViewConfig = {
     smallSnowTracks: false,
   },
   lighting: {
-    departureLighting: false,
+    skylineBackdrop: false,
     indoorGrade: false,
     groundFocus: false,
     dof: false,
@@ -773,12 +762,8 @@ export interface EffectsPresentation {
   pullOut?(world: SimWorld): number | undefined;
 }
 
-/** Score and ambience (AudioService). */
+/** Ambience and radios (AudioService). */
 export interface AudioPresentation {
-  /** The story lets the score play (with `audio.storyGatedScore`). */
-  scoreReady?(world: SimWorld): boolean;
-  /** The courier stands in a sanctuary: the score calms and threats are ignored. */
-  sanctuary?(world: SimWorld): boolean;
   /** The convoy bus radio: playing, the courier seated in the bus, and the bus entity. */
   vehicleRadio?(world: SimWorld): { on: boolean; seated: boolean; busId: number | undefined } | undefined;
   /** The tick the cellar door was barred (the battle pulse counts from it). */

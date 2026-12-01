@@ -20,7 +20,7 @@ export const levelSixPresentation: LevelPresentation = {
     loading: {
       scriptedCloudFog: true,
       fullShaderWarmUp: true,
-      prewarmServiceGates: true,
+      prewarmGates: true,
       routeLodPrepare: true,
       soloPreRender: true,
     },
@@ -121,7 +121,7 @@ export const levelSixPresentation: LevelPresentation = {
     },
     regroupTarget: mission => LevelSixSubway.regroupTarget(mission),
     resultCard: mission =>
-      mission.def.l6
+      mission.def.id === 'L6'
         ? {
             title: 'Night. Still alive.',
             detail: 'The group is out of the tunnels. Above, Fairhaven burns.',

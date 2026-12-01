@@ -1,12 +1,51 @@
 /**
  * LevelAudio: what one level package adds to the shared audio (src/levels/LN/views/audio.ts, installed by the composition
- * roots through src/levels/audio.ts): the cues of its own sprite banks, the cue of each of its story events and its
- * reactions to its own events and lines. Shared audio (AudioEventMapper, AudioService) never names a level: it asks every
+ * roots through src/levels/audio.ts): the cues of its own sprite banks, the cue of each of its story events, its reactions
+ * to its own events and lines, and its score (`LevelMusic`: recordings, story beats, gates). Shared audio
+ * (AudioEventMapper, AudioService, StreamedMusic) never names a level: it asks the package of the scored level, or every
  * installed package, and each one answers only for its own event types and line ids.
  */
 import { registerCues, registerEventCues, type CueSpec } from '../data/audioCues';
+import type { MissionState } from '../sim/missions/types';
 import type { GameEvent } from '../sim/world/types';
+import type { SimWorld } from '../sim/world/SimWorld';
 import type { AudioEventHost } from './AudioEventMapper';
+import type { MusicState } from './MusicDirector';
+
+/** The story beat of a level's score: its name and intensity floor (0 = ambient, 0.25 = tension, 0.5 = dramatic rock). */
+export interface MusicBeat {
+  readonly beat: string;
+  readonly minimum: number;
+  /** The finale recordings play (`LevelMusic.finaleStreams`). */
+  readonly finale?: boolean;
+  /** The hunt (pursuit score): the floor follows the pursuer's band instead of `minimum` (0.5 near or while `reveal`,
+   * 0.25 approaching), danger holds 4 s and stems ramp in 1 s. */
+  readonly hunted?: boolean;
+  /** The pursuer's reveal plays (hunt floor 0.5). */
+  readonly reveal?: boolean;
+  /** The pursuit is over: no heartbeat under danger. */
+  readonly over?: boolean;
+}
+
+/** A level's score. A level without one plays the default score level's banks and recordings. */
+export interface LevelMusic {
+  /** Recording (`score-<file>`) per music state; a state left out plays the shared recording of that state, and combat
+   * without its own recording stays on the tension recording (PO 2026-11-10: rock only in some levels). */
+  readonly streams: Readonly<Partial<Record<MusicState, string>>>;
+  /** Recordings the finale plays instead (`MusicBeat.finale`). */
+  readonly finaleStreams?: Readonly<Partial<Record<MusicState, string>>>;
+  /** The story beat of the level's playing mission, read from saved state (checkpoint restores keep the score). */
+  beat?(mission: MissionState): MusicBeat;
+  /** A story-gated score: ambience until this is true, then the calm recording; no stems, no intensity, quiet stingers. */
+  ready?(world: SimWorld): boolean;
+  /** The story has released the score: the director treats the level as complete. */
+  released?(mission: MissionState): boolean;
+  /** The pursuit score: the finale recordings, the looping heartbeat cue under danger, the hunt's own floors, and a
+   * sanctuary where the score drops to calm. */
+  readonly pursuit?: { readonly heartbeat?: string; sanctuary?(world: SimWorld): boolean };
+  /** The cure hymn plays over the spreading cure. */
+  readonly cureHymn?: boolean;
+}
 
 export interface LevelAudio {
   /** Cues of the level's own sprite banks. */
@@ -17,14 +56,16 @@ export interface LevelAudio {
   event?(event: GameEvent, host: AudioEventHost, time: number): boolean;
   /** After an event's generic cue played (score escalation on a story beat). */
   afterCue?(event: GameEvent, host: AudioEventHost): void;
+  /** The level's score. */
+  readonly music?: LevelMusic;
 }
 
-let installed: readonly LevelAudio[] = [];
+let installed: Readonly<Record<string, LevelAudio>> = {};
 
-/** Registers every package's banks and event cues; called once per process by src/levels/audio.ts. */
-export function installLevelAudio(all: readonly LevelAudio[]): void {
-  installed = all;
-  for (const audio of all) {
+/** Registers every package's banks and event cues (keyed by level id); called once per process by src/levels/audio.ts. */
+export function installLevelAudio(byLevel: Readonly<Record<string, LevelAudio>>): void {
+  installed = byLevel;
+  for (const audio of Object.values(byLevel)) {
     if (audio.cues) registerCues(audio.cues);
     if (audio.eventCues) registerEventCues(audio.eventCues);
   }
@@ -32,5 +73,17 @@ export function installLevelAudio(all: readonly LevelAudio[]): void {
 
 /** Every installed package's audio part (empty before installation, e.g. in a headless test without views). */
 export function levelAudios(): readonly LevelAudio[] {
-  return installed;
+  return Object.values(installed);
+}
+
+/** The score of a level (undefined: the level has none of its own, or no package audio is installed). */
+export function levelMusic(level: string | null | undefined): LevelMusic | undefined {
+  return level && Object.hasOwn(installed, level) ? installed[level].music : undefined;
+}
+
+const noBeat: MusicBeat = { beat: 'safe', minimum: 0 };
+/** The story beat of the scored level: its own mission while playing, else 'safe' (briefings, completed levels). */
+export function storyBeat(level: string, mission?: MissionState): MusicBeat {
+  if (!mission || mission.id !== level || mission.phase !== 'playing') return noBeat;
+  return levelMusic(level)?.beat?.(mission) ?? noBeat;
 }

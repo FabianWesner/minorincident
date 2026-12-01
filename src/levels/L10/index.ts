@@ -4,6 +4,7 @@
  * controller (LevelTenFinale), including what a death retry keeps.
  */
 import { cureRackCapacity } from '../../data/campaignArsenal';
+import { adoptLiveArsenal } from '../../sim/progression/Campaign';
 import { level10Preset } from './preset';
 import type { LevelController, LevelInteraction, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -23,7 +24,7 @@ import { levelTenMission } from './mission';
 import { l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
-import type { LevelWorldFlags } from '../../sim/missions/worldFlags';
+import type { LevelFlag, LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { levelTenDialogue } from './dialogue';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -48,7 +49,7 @@ function installWorld(world: SimWorld): void {
   const at = d?.layout.anchors['dispersal-origin'];
   if (d && at) world.installMountedGun(finaleGunPlacement({ x: at.position[0] + d.origin[0], z: at.position[2] + d.origin[1] }));
   services.encounters = new LevelTenEncounters(world);
-  world.events.on('sim.tick', () => services.encounters?.update(), TickSlot.l10Encounters);
+  world.events.on('sim.tick', () => services.encounters?.update(), TickSlot.encounterDirector);
 }
 
 /** What a death retry keeps from the failed attempt (never on a save resume). */
@@ -72,6 +73,30 @@ export class L10Controller implements LevelController {
   worldFlags(): LevelWorldFlags {
     const { cureFront, epilogue } = this.mission.state;
     return { storyLock: !!cureFront && cureFront.elapsed >= 8 * 60 && epilogue?.phase !== 'done' };
+  }
+  /** The finale's states as level-neutral world flags: the released cure calms every hostile, the installed cure makes the
+   *  Mega mortal, the console charge is the held position, the arena gate switch is the trap. */
+  flag(flag: LevelFlag): boolean {
+    const { def, state } = this.mission,
+      s = state.states;
+    switch (flag) {
+      case 'hostilesCalmed':
+        return !!s['cure-released'];
+      case 'bossVulnerable':
+        return !!s['cure-installed'];
+      case 'finaleActive':
+        return !!s['cure-installed'] && !s['cure-released'];
+      case 'holdingPosition':
+        return !!s['charge-active'];
+      case 'objectiveCarried':
+        return !!s['cure-carried'] && !s['cure-installed'];
+      case 'bossReveal':
+        return !!s['mega-reveal-active'];
+      case 'trapArmed':
+        return !!def.anchors['cure-console'] && !!s['arena-equipped'];
+      case 'trapSpent':
+        return !!s['gate-spent'];
+    }
   }
   /** The console is a scripted `hold` step, but pressing E at the console starts the charge; the release step completes on
    *  a flag set by an E press there (it had no ring, prompt or touch button). Both are presented as console interactions. */
@@ -176,6 +201,7 @@ export const levelTen: LevelPackage = {
   dialogue: levelTenDialogue,
   presentation: levelTenPresentation,
   id: 'L10',
+  title: 'The Cure',
   rules: level10Rules,
   hooks: level10Hooks,
   mission: (resolve, districts) =>
@@ -193,6 +219,12 @@ export const levelTen: LevelPackage = {
     /** The hangar armory's flamethrower grant replaces the racks with the hangar issue. */
     rackResetGrant: 'weapon.flamethrower',
     resume: { migrate: migrateCureResume, valid: validCureCheckpoint },
+    autoBegin: 'world',
+    autosave: {
+      checkpointSet: true,
+      checkpointRestored: true,
+      signal: name => name === 'cure-released' || name.startsWith('epilogue-'),
+    },
     resumable: save => !!save.cureResume,
     /** A finished run keeps no resume point; otherwise every checkpointed save refreshes it with the live arsenal. */
     liveSave(save, world, live) {
@@ -201,8 +233,7 @@ export const levelTen: LevelPackage = {
       else if (save.unlockedLevel === 10 && save.crossingHandover && world.missions?.state.checkpoint) {
         const progress = world.progression?.campaign;
         if (progress) {
-          save.ownedActions = [...progress.ownedActions];
-          save.racks = structuredClone(progress.racks);
+          adoptLiveArsenal(save, progress);
           save.world = structuredClone(progress.world);
         }
         save.cureResume = { ...world.missions.saveResume(live.atCheckpoint), cameraZoom: live.cameraZoom() };

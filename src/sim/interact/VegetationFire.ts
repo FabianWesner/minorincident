@@ -1,5 +1,5 @@
+import type { Vec2 } from '../../core/maths';
 import type { Placement } from '../../content/districts/types';
-import type { Vec2 } from '../../input/InputFrame';
 import { dHypot } from '../../core/deterministicMath';
 
 export interface BurningObject {

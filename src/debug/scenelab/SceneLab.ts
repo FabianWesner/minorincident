@@ -1,3 +1,4 @@
+import { ticks } from '../../core/maths';
 import { setupL2Release, setupL6Subway, setupL3Rendezvous, setupL4Convoy, setupL7Group } from './missionFixtures';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { l3 } from '../../levels/L3/data';
@@ -99,7 +100,6 @@ import { poseMetroShutter } from '../../levels/L5/views';
 
 const assets = new Map((manifest as AssetDef[]).map(a => [a.id, a]));
 const rad = (deg: number) => (deg * Math.PI) / 180;
-const ticks = (seconds: number) => Math.round(seconds * 60);
 type Plan =
   | { type: 'path'; points: Point[]; index: number; run: boolean; loop: boolean }
   | { type: 'moveTo'; point: Point; run: boolean }

@@ -34,7 +34,7 @@ export const levelOnePresentation: LevelPresentation = {
     },
     effects: {
       closeMeleeVfx: true,
-      labAccident: {
+      accident: {
         flickerS: l1v2.accident.eventAtS.blast - l1v2.accident.eventAtS.flicker,
         blastShakeS: l1v2.accident.blastShakeS,
         events: { flicker: 'l1.flicker', blast: 'l1.blast', smoke: 'l1.smoke', exit: 'l1.infectedExit' },
@@ -62,17 +62,17 @@ export const levelOnePresentation: LevelPresentation = {
   },
   objective: {
     resultCard: mission =>
-      mission.def.l1
+      mission.def.id === 'L1'
         ? { title: 'Delivery complete. Outbreak: not contained.', detail: 'The fire station shutter holds, for now.', button: 'Continue' }
         : undefined,
     respawnPlace: world => {
       const mission = world.missions;
-      if (!mission?.def.l1) return undefined;
+      if (mission?.def.id !== 'L1') return undefined;
       return mission.state.checkpoint === 'bat' ? 'the garage' : mission.state.checkpoint === 'accident' ? 'the facility' : 'the morning';
     },
     completedLessons: world => {
       const mission = world.missions;
-      if (!mission?.def.l1) return [];
+      if (mission?.def.id !== 'L1') return [];
       return [
         ...(mission.state.steps.weapon?.status === 'completed' ? ['pickup', 'interact'] : []),
         ...(mission.state.steps.escape?.status === 'completed' ? ['evade'] : []),

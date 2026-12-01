@@ -1,4 +1,4 @@
-import { crossing } from './district';
+import { crossing } from '../../content/districts/crossing';
 import type { Point } from '../../content/districts/types';
 
 /**

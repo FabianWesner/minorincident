@@ -7,12 +7,11 @@ import type { DistrictId } from '../../content/districts/types';
  * L5 "Aftermath" objective graph (E23 section 4): unbar the cellar door and step out -> look for anyone still alive (five survivors,
  * found in any order by standing next to them; the sign-of-life cues guide the search; the hiding places draw no ring or pin, Q-302 PO 10-31) -> lead
  * whoever is left to the Metro station, where the shutter rolls shut behind the group. No fail timer and no fail on a survivor's
- * death; the level is completable with zero survivors. Beats are driven by `LevelFiveAftermath` (def.l5) through mission states.
+ * death; the level is completable with zero survivors. Beats are driven by `LevelFiveAftermath` through mission states.
  */
 export function levelFiveMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
   const def: MissionDef = {
     id: 'L5',
-    l5: true,
     briefing: dialogue['L5.briefing'],
     anchors: {},
     actors: {},

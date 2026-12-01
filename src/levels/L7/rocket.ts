@@ -1,7 +1,7 @@
+import type { Vec2 } from '../../core/maths';
 import { l7DefaultArsenal, l7Rocket } from './data';
 import { action } from '../../data/actions/catalog';
 import type { SimWorld } from '../../sim/world/SimWorld';
-import type { Vec2 } from '../../input/InputFrame';
 
 /** Integration hook until D-FAIR L7 exists. Preserve every campaign-owned weapon as selectable. */
 export function equipL7Arsenal(world: SimWorld, owned?: readonly string[]): void {

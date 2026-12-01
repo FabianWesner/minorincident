@@ -10,6 +10,7 @@ import type { EntitySnapshot } from '../world/types';
 import { followSeat, leaveSeat, updateRoutine } from './MorningRoutines';
 import type { Civilian, CivilianActivity, CivilianState, Point, ZooSpecies } from './types';
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
+import { worldFlag } from '../missions/worldFlags';
 const mobileStates = new Set<CivilianState>(['calm', 'alarmed', 'flee', 'hide']);
 const grabStates = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
 const immobileStates = new Set<CivilianState>(['grabbed', 'down', 'rising']);
@@ -184,7 +185,7 @@ export class Civilians {
       source = this.world.entities.get(attackerId),
       c = e?.civilian;
     if (
-      this.world.missions?.state.states['cure-released'] ||
+      worldFlag(this.world, 'hostilesCalmed') ||
       !e ||
       storyProtected(this.world, e) ||
       !c?.adult ||
@@ -319,7 +320,7 @@ export class Civilians {
       if (c.state === 'grabbed') {
         const attacker = this.world.entities.get(c.attacker);
         if (
-          this.world.missions?.state.states['cure-released'] ||
+          worldFlag(this.world, 'hostilesCalmed') ||
           !attacker ||
           attacker.health.current <= 0 ||
           !combatHeightReachable(attacker, e) ||

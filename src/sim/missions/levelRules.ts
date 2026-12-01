@@ -6,6 +6,8 @@
 import type { LevelPackage, LevelSimHooks } from './level';
 import type { CoverWall } from '../combat/HitQuery';
 import { megaProfiles, type MegaProfile } from '../../data/megaAlpha';
+import type { AlphaType } from '../../data/alphaTypes';
+import type { WeatherKey } from '../../data/weather';
 import type { NpcTable } from '../../data/npcs';
 import type { GameEvent } from '../world/types';
 
@@ -35,6 +37,9 @@ export interface FollowerSpeedClamp {
 export interface LevelRules {
   /** World assembly (SimWorld.loadComposition, DistrictWorld, NPC install). */
   readonly world: {
+    /** Actor id offset at the start of the level's actor sequence (from the pre-namespace replay baseline: it keeps the
+     *  established AI/RNG phases; fixed per level, never recalculated when dressing changes). */
+    readonly actorEpoch: number;
     /** Reserve the ids of survivors carried in from the previous level. */
     readonly reservesCarriedIds: boolean;
     /** Keep the aftermath (props, toys) passed in by the campaign. */
@@ -148,6 +153,8 @@ export interface LevelRules {
   };
   /** Weather (WeatherSystem). */
   readonly weather: {
+    /** The level's weather keys over time (WeatherSystem); null = clear all level long. */
+    readonly timeline: readonly WeatherKey[] | null;
     /** Fog while the courier is within `radiusM` of a mission anchor (story-position weather: no snow/rain inside). */
     readonly fogZones: readonly { readonly anchor: string; readonly radiusM: number }[];
   };
@@ -187,10 +194,13 @@ export interface LevelRules {
   readonly mega: {
     /** How this level's Mega fights and pursues (`megaProfiles` in src/data/megaAlpha.ts). */
     readonly profile: MegaProfile;
-    /** The arena disc (`radiusM` round the mission anchor `anchor`) that holds the Mega in phase 3; null = none. */
-    readonly arena: { readonly anchor: string; readonly radiusM: number } | null;
+    /** The arena disc (`radiusM` round the mission anchor `anchor`) that holds the Mega in phase 3 and while the courier holds
+     *  her position; the mission state `enteredState` records that the Mega has entered it; null = none. */
+    readonly arena: { readonly anchor: string; readonly radiusM: number; readonly enteredState: string } | null;
     /** A trail-profile respawn gap shrinks to `gapM` once this mission state is set; null = never. */
     readonly reducedGap: { readonly state: string; readonly gapM: number } | null;
+    /** A restore at this checkpoint keeps a living Mega at its captured position (no respawn fairness gap); null = none. */
+    readonly keptAtCheckpoint: string | null;
   };
   /** Infected navigation and brains (InfectedSystem and src/sim/ai/infected). */
   readonly infected: {
@@ -215,6 +225,9 @@ export interface LevelRules {
     readonly sprinterEvery: number | null;
     /** Alpha health factor. */
     readonly alphaHpScale: number;
+    /** The level's Alpha mix, in order (each Alpha's type is a stable pick by entity id); null = plain Alphas unless a
+     *  spawn names its type. */
+    readonly alphaMix: readonly AlphaType[] | null;
     /** Far human crowds keep swept motion every tick but decide on six stable slots (unless the controller suspends it). */
     readonly farCrowdSlots: boolean;
     /** Scripted walkers and breach cohorts finish their authored approach: a defender's hit or the courier's gunfire never
@@ -344,6 +357,7 @@ export interface LevelRules {
 
 export const defaultLevelRules: LevelRules = {
   world: {
+    actorEpoch: 0,
     reservesCarriedIds: false,
     keepsAftermath: false,
     playerSupportWhenDisabled: false,
@@ -390,7 +404,7 @@ export const defaultLevelRules: LevelRules = {
     rejoinNeedsSight: false,
   },
   contact: { emergingSolid: false, column: false },
-  weather: { fogZones: [] },
+  weather: { timeline: null, fogZones: [] },
   props: {
     rejectsDisplacedOnRoads: false,
     clearExitAnchor: null,
@@ -403,7 +417,7 @@ export const defaultLevelRules: LevelRules = {
     raisedSlots: [],
   },
   combat: { playerMelee: null },
-  mega: { profile: megaProfiles.roaming, arena: null, reducedGap: null },
+  mega: { profile: megaProfiles.roaming, arena: null, reducedGap: null, keptAtCheckpoint: null },
   infected: {
     infectedOnlyWalls: null,
     admissionClearanceM: null,
@@ -415,6 +429,7 @@ export const defaultLevelRules: LevelRules = {
     routeBudget: 2000,
     sprinterEvery: null,
     alphaHpScale: 1,
+    alphaMix: null,
     farCrowdSlots: false,
     authoredApproach: false,
     ignoresDistantShots: false,

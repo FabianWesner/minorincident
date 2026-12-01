@@ -2,6 +2,7 @@
  * Level 5 "Aftermath" package: mission graph, layout preparation, campaign policy and the Mission adapter around the
  * L5 controller (LevelFiveAftermath).
  */
+import { l5Dressing, l5ShellAssets } from './layout';
 import { level5Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -11,6 +12,8 @@ import { LevelFiveAftermath } from './LevelFiveAftermath';
 import { levelFiveMission } from './mission';
 import { levelFivePresentation } from './presentation';
 import { levelFiveDialogue } from './dialogue';
+import { l5Of } from './access';
+import { l5 } from './data';
 
 export class L5Controller implements LevelController {
   readonly id = 'L5';
@@ -47,10 +50,19 @@ export const levelFive: LevelPackage = {
   dialogue: levelFiveDialogue,
   presentation: levelFivePresentation,
   id: 'L5',
+  title: 'Aftermath',
+  prefetch: () => ({
+    assets: [...l5Dressing, { assetId: 'decay.collapsed-facade' }, { assetId: 'decay.broken-glass' }],
+    placementDecay: Object.fromEntries(l5ShellAssets.map(id => [id, 'w5'])),
+  }),
   rules: level5Rules,
   hooks: level5Hooks,
   mission: resolve => levelFiveMission(resolve),
-  createController: (mission: Mission) => (mission.def.l5 ? new L5Controller(new LevelFiveAftermath(mission), mission) : null),
+  createController: (mission: Mission) => new L5Controller(new LevelFiveAftermath(mission), mission),
+  shell: {
+    /** The cellar exit dips to black (slow fade out) and clears on the street (slow fade in). */
+    fade: world => ({ dark: l5Of(world.missions)?.fading ?? false, outS: l5.emerge.fadeOutS, inS: l5.emerge.fadeInS }),
+  },
   campaign: {
     rackSize: 3,
     preset: level5Preset,

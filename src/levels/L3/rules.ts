@@ -11,12 +11,18 @@ function deckSpots(): { x: number; z: number }[] {
 }
 
 export const level3Rules = levelRules({
+  weather: {
+    timeline: [
+      { tick: 0, kind: 'haze' },
+      { tick: 90 * 60, kind: 'ash', blend: 45, preset: { fog: 0.4, wind: 0.4, clouds: 0.3 } },
+    ],
+  },
   director: { lowTierCap: l3.density.caps.low },
   followers: { routeFollowers: 'companion-and-squad' },
   squad: { catchUpCapMs: 1.5, aimsWhileFollowing: true },
   companion: { leadUnderThreatS: 0.6 },
   respawn: { threatDelayS: l3.mercy.respawnDelayS },
-  world: { npcTable: npcTable(3) },
+  world: { actorEpoch: 21, npcTable: npcTable(3) },
   allies: {
     escortSquad: true,
     tracksCourierStep: true,
@@ -25,6 +31,7 @@ export const level3Rules = levelRules({
     compound: { minX: l3.map.zoneX, coverM: l3.soldiers.coverM },
   },
   infected: {
+    alphaMix: ['brute', 'brute', 'thrower'],
     infectedOnlyWalls: l3BaseCollision,
     sprinterEvery: l3.infected.sprinterEvery,
     farCrowdSlots: true,

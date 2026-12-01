@@ -54,6 +54,7 @@ import {
 } from './types';
 import type { Difficulty } from '../progression/Campaign';
 import { dHypot } from '../../core/deterministicMath';
+import { worldFlag } from '../missions/worldFlags';
 
 /** Headless composition root: survivor gameplay and the preserved E01/E02 cube fixtures. */
 /** An open building door (see SimWorld.openDoors). */
@@ -507,7 +508,7 @@ export class SimWorld implements Lifecycle {
     // The authored perimeter is a level invariant, including empty outer
     // verges beyond the streamed art tiles. It must not unload with a chunk.
     for (const boundary of districts.boundaries) this.physics.addStatic(boundary, [0, 0]);
-    this.entities.beginActorSequence(composition.scene?.actorKey ?? composition.id);
+    this.entities.beginActorSequence(actorSequenceEpoch(composition.scene?.actorKey ?? composition.id));
     this.props = new PropSystem(this);
     this.props.install(
       districts,
@@ -543,7 +544,7 @@ export class SimWorld implements Lifecycle {
     this.events.on(
       'sim.tick',
       () => {
-        if (this.tick % 60 !== 0 || this.inspectionGhost || this.missions?.state.states['cure-released']) return;
+        if (this.tick % 60 !== 0 || this.inspectionGhost || worldFlag(this, 'hostilesCalmed')) return;
         const player = this.entities.get(1)!;
         for (const fire of this.districts!.fires)
           if ((player.transform.x - fire.x) ** 2 + (player.transform.z - fire.z) ** 2 <= fire.radius ** 2)
@@ -901,4 +902,11 @@ export class SimWorld implements Lifecycle {
   dispose(): void {
     this.reset();
   }
+}
+
+/** Fixture scenes with their own actor epoch (from the pre-namespace replay baseline). */
+const fixtureActorEpochs: Readonly<Record<string, number>> = { 'scene:seat-bench-l1-start': 3 };
+/** The actor-id offset of a composition's actor sequence: the level's `world.actorEpoch`, a fixture scene's own, else 0. */
+export function actorSequenceEpoch(key: string): number {
+  return levelPackage(key)?.rules.world.actorEpoch ?? fixtureActorEpochs[key] ?? 0;
 }

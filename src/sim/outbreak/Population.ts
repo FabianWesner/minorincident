@@ -1,16 +1,16 @@
+import type { Vec2 } from '../../core/maths';
 import { l1Pedestrians } from '../../data/npcs';
 import { soilDecorations } from '../../content/districts/decorationSurface';
 import { flowerClusterBoxes, standNear } from '../npc/gardening';
 import { seatAnchor } from '../npc/seats';
 import type { CivilianActivity, CivilianProp, Point } from '../npc/types';
 import type { Outbreak, PedestrianOptions } from './Outbreak';
-import type { Vec2 } from './types';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 type Plan = PedestrianOptions & { at: Point; jog?: boolean; dog?: boolean };
 
 /**
- * A living D-GROVE morning (specs/epic-19 section 5.1): groups of 1-3 at the cafe patio, bus stop, depot counter,
+ * A living town morning (specs/epic-19 section 5.1; the district with `morningTown`): groups of 1-3 at the cafe patio, bus stop, depot counter,
  * doorsteps and gardens, plus walkers, joggers and elderly strollers on every sidewalk. Works on any layout that has
  * roads and the section 3 anchors; points are snapped to clear navigation. Model+tint pairs are unique within 20 m.
  */
@@ -18,7 +18,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
   const world = outbreak.world,
     nav = world.infected!.nav,
     rng = outbreak.rng;
-  const district = world.districts!.districts.find(d => d.id === 'D-GROVE') ?? world.districts!.districts[0];
+  const district = world.districts!.districts.find(d => d.gameplay.morningTown) ?? world.districts!.districts[0];
   const [ox, oz] = district.origin,
     layout = district.layout;
   const anchor = (name: string): Point | null => {
@@ -383,14 +383,14 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
   return ids;
 }
 
-/** Refuge doors and map edges of the loaded D-GROVE layout, in world metres. */
+/** Refuge doors and map edges of the loaded morning town's layout, in world metres. */
 export function groveRefuges(outbreak: { world: Outbreak['world'] }): {
   refuges: { id: string; x: number; z: number }[];
   entries: { id: string; x: number; z: number }[];
   anchors: Record<string, Vec2>;
 } {
   const world = outbreak.world,
-    district = world.districts!.districts.find(d => d.id === 'D-GROVE') ?? world.districts!.districts[0];
+    district = world.districts!.districts.find(d => d.gameplay.morningTown) ?? world.districts!.districts[0];
   const anchors: Record<string, Vec2> = {};
   for (const [name, a] of Object.entries(district.layout.anchors))
     anchors[name] = { x: a.position[0] + district.origin[0], z: a.position[2] + district.origin[1] };

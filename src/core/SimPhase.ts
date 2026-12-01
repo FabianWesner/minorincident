@@ -10,13 +10,13 @@
  *                           combat intent; a convoy remembers actor positions
  *   intent            1     player pre-physics (or the cube fixture); AgentMotion remembers positions and brakes
  *                           forced actors; encounter pressure (default order)
- *   l7Reservations    1.9   Encounters reserve director slots before the AI spawns
+ *   encounterSlots    1.9   a level's encounters reserve director slots before the AI spawns
  *   megaPursuit       1.95  Mega Alpha global pursuit
  *   ai                2     combat effect listeners; infected AI; NPCs; prop pre-physics; explosion impulses
  *   physics           3     Rapier step; prop post-physics
  *   knockback         3.9   knockback slides
  *   combat            4     vehicle post-physics, player transform sync, combat resolution, mounted gun; respawn checks
- *   l10Encounters     4.9   Encounter director
+ *   encounterDirector 4.9   a level's encounter director before the missions phase
  *   missions          5     hazards, pickups, barricades, interactables; Mission.update; explosions;
  *                           Encounters and departure; toys; trap rescue
  *   destruction       5.1   destruction damage and debris
@@ -35,10 +35,10 @@ export const TickSlot = {
   weather: SimPhase.input - 1,
   chunks: SimPhase.input - 0.5,
   debugDriver: SimPhase.input - 0.25,
-  l7Reservations: SimPhase.ai - 0.1,
+  encounterSlots: SimPhase.ai - 0.1,
   megaPursuit: SimPhase.ai - 0.05,
   knockback: SimPhase.combat - 0.1,
-  l10Encounters: SimPhase.missions - 0.1,
+  encounterDirector: SimPhase.missions - 0.1,
   destruction: SimPhase.missions + 0.1,
   agentResponse: SimPhase.missions + 0.5,
   convoyConstrain: SimPhase.cleanup + 0.25,

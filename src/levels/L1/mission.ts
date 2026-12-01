@@ -44,7 +44,6 @@ export function levelOneMission(resolve: (district: DistrictId, anchor: string) 
     step(key, 'reach', text, at, { kind: 'volume', anchor: at, edge: 'inside' }, after);
   const interact = (key: string, text: string, at: string, seconds = 0.6, after?: string[]) =>
     step(key, 'interact', text, at, { kind: 'interact', anchor: at, seconds }, after);
-  def.l1 = true;
   for (const name of [
     'player-start',
     'parcel-counter',

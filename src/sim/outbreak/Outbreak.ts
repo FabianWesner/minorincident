@@ -16,8 +16,9 @@ import { combatHeightReachable } from '../combat/height';
 import { updateAlly } from './Allies';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
 import { updateSurvivor } from './Survivors';
-import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier, Vec2 } from './types';
-import { ticks } from '../../core/maths';
+import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier } from './types';
+import { ticks, type Vec2 } from '../../core/maths';
+import { isLiveInfected } from '../../core/liveInfected';
 
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
@@ -580,7 +581,7 @@ export class Outbreak {
       best = Infinity;
     for (let i = 0, n = ai.active.length + this.turning.length; i < n; i++) {
       const a = i < ai.active.length ? ai.active[i] : this.turning[i - ai.active.length];
-      if (a.health.current <= 0 || a.infectionRise || a.infected?.hidden || a.hidden || a === e) continue;
+      if (!isLiveInfected(a) || a === e) continue;
       const dx = a.transform.x - e.transform.x,
         dz = a.transform.z - e.transform.z,
         d = dHypot(dx, dz);

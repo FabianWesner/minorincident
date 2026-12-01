@@ -17,7 +17,6 @@ export function levelEightMission(resolve: (district: DistrictId, name: string) 
   anchors['l8-route'] = { x: 0, z: 0, radius: 6 };
   return {
     id: 'L8',
-    l8: true,
     briefing: dialogue['L8.briefing'],
     anchors,
     actors: {},

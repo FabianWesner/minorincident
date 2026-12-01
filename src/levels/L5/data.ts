@@ -4,7 +4,7 @@
  * layout, no soldiers or civilian crowds, scattered infected, five hidden survivors and the Metro as the destination.
  * Times in seconds, speeds in m/s. Every number is read by the L5 controller, the survivor follower, bots and tests.
  */
-import { l4ConvoyStations, l4PhotoSpots, l4Route, l4RoutePose } from '../L4/data';
+import { l4ConvoyStations, l4Route, l4RoutePose } from '../L4/data';
 import { survivorFollow, survivorRoster, type RosterSurvivor } from '../../data/survivorRoster';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -162,15 +162,6 @@ export const l5Anchors: Record<string, P> = {
   'photo-l5-metro-shelter': [40.7854, -60.4],
   'photo-l5-metro-doors': [37.7854, -48.5],
 };
-/** Photo spots (section 6): the four L4 pair cameras (same anchors and framing) plus the L5 ones. */
-export const l5PhotoSpots: readonly (readonly [string, readonly [number, number, number]])[] = [
-  ...l4PhotoSpots.filter(([name]) => name.startsWith('pair-')),
-  ['l5-basement-exit', [-9, 12, -9]],
-  ['l5-sign-of-life', [14, 17, 14]],
-  ['l5-group-of-five', [-28, 24, 0]],
-  ['l5-metro-shelter', [0, 28, -34]],
-  ['l5-metro-doors', [0, 10, 10]],
-];
 
 /** The runner formerly near the new cellar exit patrols Lakeshore instead, keeping the relocated opening quiet.
  * Fixed infected starts are scattered in singles with a few authored pairs; low tier takes the first 100. */

@@ -35,7 +35,7 @@ import { l2Routes } from '../../src/debug/bot/LevelTwoBot';
 import { installFinalAudit } from './final-audit';
 import { installSoftlockAudit } from './softlock-audit';
 import { installL6HoldObserver } from './l6-hold-observer';
-import { crossing } from '../../src/levels/L9/district';
+import { crossing } from '../../src/content/districts/crossing';
 import { cure } from '../../src/levels/L10/district';
 import { l9Course, l9Groups } from '../../src/levels/L9/data';
 import { l5Fires, l5Survivors } from '../../src/levels/L5/data';
@@ -1691,7 +1691,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               game?: {
                 world: {
                   missions?: {
-                    def: { l3?: unknown; anchors: Record<string, { x: number; z: number; y?: number }> };
+                    def: { id: string; anchors: Record<string, { x: number; z: number; y?: number }> };
                     state: { marker: string | null };
                   };
                 };
@@ -1701,7 +1701,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         const m = lab?.game?.world.missions,
           key = m?.state.marker;
         if (!m || !key) return null;
-        const a = m.def.anchors[m.def.l3 && key === 'l3-route' ? 'l3-zone' : key];
+        const a = m.def.anchors[m.def.id === 'L3' && key === 'l3-route' ? 'l3-zone' : key];
         return a ? { x: a.x, y: a.y ?? 0, z: a.z } : null;
       }, visibleOnly);
     const drawnRing = async (): Promise<number[] | null> =>

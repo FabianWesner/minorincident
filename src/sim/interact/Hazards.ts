@@ -1,3 +1,4 @@
+import { ticksCeil, type Vec2 } from '../../core/maths';
 // Adapted from Bruno Simon folio-2025 World/ExplosiveCrates.js (MIT, 41046b5):
 // arm once, delay the blast, disable. Fixed tick timers replace GSAP/wall time.
 import { DebrisPool } from '../../physics/DebrisPool';
@@ -7,7 +8,6 @@ import { Explosions } from '../combat/Explosions';
 import type { DamageEvent } from '../combat/Damage';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import type { Vec2 } from '../../input/InputFrame';
 import { FieldFire } from './FieldFire';
 import { VegetationFire } from './VegetationFire';
 import { groundBurn } from '../combat/Status';
@@ -192,7 +192,7 @@ export class Hazards {
         exploded: false,
         activeUntil:
           kind === 'fire' || kind === 'toxic' || kind === 'tear-gas' || kind === 'live-wire'
-            ? this.world.tick + Math.ceil((opts.duration ?? 30) * 60)
+            ? this.world.tick + ticksCeil(opts.duration ?? 30)
             : 0,
         leaked: false,
       };
@@ -530,7 +530,7 @@ export class Hazards {
           }
           d.exposure = exposed ? d.exposure + 1 : 0;
           if (d.exposure >= 120) {
-            d.burningUntil = tick + Math.ceil(d.burnTime * 60);
+            d.burningUntil = tick + ticksCeil(d.burnTime);
             this.world.events.emit({ type: 'prop.ignited', tick, id: e.id, until: d.burningUntil });
           }
         }

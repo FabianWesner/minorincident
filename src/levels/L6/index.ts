@@ -51,10 +51,11 @@ export const levelSix: LevelPackage = {
   dialogue: levelSixDialogue,
   presentation: levelSixPresentation,
   id: 'L6',
+  title: 'The Subway',
   rules: level6Rules,
   hooks: level6Hooks,
   mission: resolve => levelSixMission(resolve),
-  createController: (mission: Mission) => (mission.def.l6 ? new L6Controller(new LevelSixSubway(mission), mission) : null),
+  createController: (mission: Mission) => new L6Controller(new LevelSixSubway(mission), mission),
   campaign: {
     rackSize: 3,
     /** A deliberately unarmed save (the fists-only challenge) stays unarmed at the level boundary. */

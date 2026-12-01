@@ -10,7 +10,7 @@ import { dHypot } from '../../core/deterministicMath';
  * player nothing. Only once Nadia's tour has ended: her route crosses the plaza ring on the way to the lion. */
 function sanctuaryResting(mission: Mission): boolean {
   if (
-    !mission.def.l8 ||
+    mission.def.id !== 'L8' ||
     mission.state.steps.sanctuary?.status !== 'active' ||
     mission.state.states.breached ||
     !l8Of(mission)?.state.guideDone
@@ -78,14 +78,14 @@ export const levelEightPresentation: LevelPresentation = {
       hidesHomePin: true,
     },
     effects: {
-      flockLanding: l8FlamingoLanding,
+      bossLanding: l8FlamingoLanding,
     },
     crowd: {
       castOnly: true,
       futureAlphas: true,
       // Story actors entering after Begin register their models behind the loading card with the sanctuary animals.
       castRoles: () => ['infected.dog', 'inf.dog-k9', 'inf.mega-alpha'],
-      k9Vest: true,
+      dogVests: true,
       animalCast: true,
       // The brief wall shot cannot wait for first-visibility streaming.
       loadingBatches: [
@@ -138,7 +138,7 @@ export const levelEightPresentation: LevelPresentation = {
   objective: {
     resting: mission => sanctuaryResting(mission),
     text: (mission, fallback) => {
-      if (!mission.def.l8) return undefined;
+      if (mission.def.id !== 'L8') return undefined;
       const w = mission.world,
         s = mission.state;
       const zoo = l8Of(mission)!,
@@ -167,7 +167,8 @@ export const levelEightPresentation: LevelPresentation = {
       }
       return undefined;
     },
-    failureText: (mission, failure) => (mission.def.l8 && failure === 'target-destroyed' ? 'The armored vehicle was destroyed' : undefined),
+    failureText: (mission, failure) =>
+      mission.def.id === 'L8' && failure === 'target-destroyed' ? 'The armored vehicle was destroyed' : undefined,
   },
   hud: {
     // The APC during the escape (once the vehicle yard is open, or while departing), so its armour shows before boarding.
@@ -175,23 +176,23 @@ export const levelEightPresentation: LevelPresentation = {
       const mission = world.missions;
       const yardOpen = (l8Of(mission)?.state.arenas ?? []).every(a => a.id === 'elephant' || a.phase === 3);
       const escape =
-        !!mission?.def.l8 &&
+        mission?.def.id === 'L8' &&
         ((mission.state.steps.escape?.status === 'active' && yardOpen) || mission.state.steps.depart?.status === 'active');
       const carId = escape ? l8Of(mission!)?.state.carId : undefined;
       return carId ? world.entities.get(carId) : undefined;
     },
     arenaZone: world => {
       const mission = world.missions;
-      const active = mission?.def.l8 ? l8Of(mission)?.state.arenas.find(a => a.phase > 0 && a.phase < 3) : undefined;
+      const active = mission?.def.id === 'L8' ? l8Of(mission)?.state.arenas.find(a => a.phase > 0 && a.phase < 3) : undefined;
       const arena = active && l8BossArenas.find(a => a.id === active.id);
       return arena ? l8Route.find(stage => stage.id === arena.id)!.zone : undefined;
     },
-    threatPinsInArena: world => !!world.missions?.def.l8,
+    threatPinsInArena: world => world.missions?.def.id === 'L8',
     // The objective line already shows the exact aboard count. The remaining passengers are escorted by the boarding AI,
     // so a nearest-person "Find" cue would send the player away from the APC while they queue there.
     survivorPanel: world => {
       const mission = world.missions;
-      return mission?.def.l8 && (mission.state.steps.depart?.status === 'active' || l8Of(mission)!.boarding())
+      return mission?.def.id === 'L8' && (mission.state.steps.depart?.status === 'active' || l8Of(mission)!.boarding())
         ? { kind: 'none', clear: true }
         : undefined;
     },

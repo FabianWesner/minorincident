@@ -5,7 +5,8 @@
 views and district art; imported by Game.ts) and `audio.ts` (every package's audio part; imported by views.ts and the audio
 build). A package never imports another package (ESLint `level/no-cross-package-import`, ratcheted); what two levels share
 lives in shared code or is asked of every package through a hook (e.g. `heldByLaterSetPiece` in src/sim/district/continuity.ts). Shared infrastructure lives elsewhere: district content in
-`src/content/districts` and `src/content/compositions.ts`, district mechanics (loader, continuity, lawn fire, barrier joints,
+`src/content/districts` (with the crossing route geometry `crossing.ts` and the cure finale lanes `cureFinale.ts`),
+`src/content/compositions.ts` and its photo spots `src/content/photoSpots.ts` (content never imports a level), district mechanics (loader, continuity, lawn fire, barrier joints,
 ground cover, placement clearance, destructible stock) in `src/sim/district`, the campaign graph helper in
 `src/sim/missions/campaignMission.ts`. Campaign-wide data several levels share lives in `src/data`.
 
@@ -18,11 +19,14 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 | The level's own story events on the shared bus | `events.ts` | `LevelEventMap` augmentation (`src/sim/missions/events.ts`) |
 | The mission lifecycle, checkpoints, its own vehicles and interactions | `index.ts` (`LNController`) | `LevelController` |
 | The story input lock and the population policy (level cap, strict, downedExcluded) as functions of level state | `index.ts` (`LNController.worldFlags`) | `LevelWorldFlags` (`src/sim/missions/worldFlags.ts`), applied by Mission after begin/restore/resume and by the level where its state changes them; slot reservations go through `world.infected.population` (`PopulationBudget`) |
+| Level-neutral conditions shared sim/render/audio read every tick (`hostilesCalmed`, `bossVulnerable`, `finaleActive`, `holdingPosition`, `objectiveCarried`, `bossReveal`, `trapArmed`, `trapSpent`) | `index.ts` (`LNController.flag`) | `worldFlag(world, flag)` (`src/sim/missions/worldFlags.ts`), answered from the level's state on every read; shared code never names a mission state or checkpoint (lint `level/no-mission-state-literal`) |
 | Campaign policy (rack size, unlocks, preset, carry-in, reserved ids, save normalization, what a completion records, rack hand-over, the level's own save records and validation, resume codec and live resume record) | `index.ts` (`campaign`, `preset.ts`) | `LevelCampaign` (src/sim/progression never imports a level) |
+| Saves while it plays (checkpoint reached/restored, story signals) and whether the mission begins during the load (no briefing) | `index.ts` (`campaign.autosave`, `campaign.autoBegin`) | `LevelCampaign` |
+| Its name, what the composition root does around its load and play (screen fade of a scripted cut, hand-over to the next level, warm-up behind the loading card, heavy load prepared during the previous level, early prefetch of the next level, touch interact) and the assets the menus prefetch | `index.ts` (`title`, `shell`, `prefetch`) | `LevelPackage`, `LevelShell` / `LevelPrefetch` (`src/sim/missions/levelShell.ts`); src/Game.ts never names a level |
 | What a shared view may ask (camera, courier, lighting, district poses, story, objective, HUD, story vehicle, effects, audio) and its static view switches (`config`: loading, district, lighting, camera, courier, HUD, actors, effects, crowd, audio) | `presentation.ts` | `LevelPresentation` / `LevelViewConfig` (`src/presentation/levelPresentation.ts`), resolved through `world.level` (`presentationOf(world)`, `viewConfigOf(world)`) |
 | Level render pieces and per-frame view behaviour (set pieces posed on the district, the level's own power circuits, lighting written last in the frame, prewarms) | `views/` | `LevelViews` / `LevelView` hooks `scenery`, `lighting`, `power`, `prewarm` (`src/render/levelView.ts`) |
 | District art: night accents, aprons, decals and their atlas, searchlights, decal shelters, baked-layout edits, stage dressing, backdrop holes, LOW scatter, the solid reveal cut | `views/` | `DistrictArt` (`src/render/districtArt.ts`), registered by district in `src/levels/views.ts` (several packages may dress one district; sandboxes of a single district keep its art) |
-| Its own sound banks, the cue of each of its events, reactions to its events and lines | `views/audio.ts` | `LevelAudio` (`src/audio/levelAudio.ts`), installed by `src/levels/audio.ts` |
+| Its own sound banks, the cue of each of its events, reactions to its events and lines, its score (recordings, story beats, gates) | `views/audio.ts` | `LevelAudio` / `LevelMusic` (`src/audio/levelAudio.ts`), installed by `src/levels/audio.ts` |
 | Subtitle lines (`'LN.name'`) | `dialogue.ts` | `LevelPackage.dialogue`, copied into `src/data/dialogue.ts` by `registerLevels` |
 | Retry checkpoint names | `presentation.ts` (`config.hud.checkpointNames`) | `LevelViewConfig` |
 
@@ -62,7 +66,7 @@ both counted by the lint ratchet). A package reaches its own state through typed
 shutter gate closes, caption "Delivery complete. Outbreak: not contained.", result). `compositions.L1` is D-GROVE alone;
 the retired M1 map (diner, hardware store) stays reachable as `compositions['L1-M1']` for its geometry regression suites.
 
-`src/levels/L1/LevelOneOutbreak.ts` is the story controller (`def.l1`), scripted only up to the infected exit:
+`src/levels/L1/LevelOneOutbreak.ts` is the story controller, scripted only up to the infected exit:
 
 - the lab technician is a civilian-component entity driven by the script: he walks out, takes the box, walks back in
   (`delivered`, toast "Delivered ✓"); the calm length (4 to 6 s) and the exit delay (8 to 10 s) come from the seeded `l1-story` stream;
@@ -71,7 +75,8 @@ the retired M1 map (diner, hardware store) stays reachable as `compositions['L1-
 - at the exit five infected leave through the front door (the technician turned in place by `outbreak.turnNow`, same id and look), the side door and the window on headings 125/55/350/180/235 degrees, sent out with `ai.rush`; the `accident` checkpoint is captured at that moment, `bat` at the pickup;
 - from there the outbreak is systemic (lanes C and D); the controller only counts pedestrians turned and escaped for the result.
 
-Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/`load()`) and optional duck-typed seams (`src/sim/missions/checkpointSeams.ts`) for `loadCheckpoint` (tests/debug); a death in L1 restores nothing (PO rule 2026-10-07): `LevelOneOutbreak.respawn` only places the courier at a safe point near the last checkpoint. After the lab exits the only unbitten infected are the ten residents of one house near the garage, who come out one by one when the courier leaves the garage with the bat; the bicycle is never moved by scripts.
+Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/`load()`) and the other checkpoint seams (`src/sim/missions/checkpointSeams.ts`) for `loadCheckpoint` (tests/debug); a death in L1 restores nothing (PO rule 2026-10-07): `LevelOneOutbreak.respawn` only places the courier at a safe point near the last checkpoint. After the lab exits the only unbitten infected are the ten residents of one house near the garage, who come out one by one when the courier leaves the garage with the bat; the bicycle is never moved by scripts.
+Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/`load()`) and the world/level seams (`src/sim/missions/checkpointSeams.ts`) for `loadCheckpoint` (tests/debug); a death in L1 restores nothing (PO rule 2026-10-07): `LevelOneOutbreak.respawn` only places the courier at a safe point near the last checkpoint. After the lab exits the only unbitten infected are the ten residents of one house near the garage, who come out one by one when the courier leaves the garage with the bat; the bicycle is never moved by scripts.
 
 Tests: `tests/levels/L1.test.ts` (graph, bots `complete`/`newbie`/`idle`/`evade-only` and the duel harness from
 `tools/sim-runner/l1Bots.ts`, accident order, checkpoints), `tests/e2e/levels/L1.spec.ts` (real-input playthrough, photo spots),

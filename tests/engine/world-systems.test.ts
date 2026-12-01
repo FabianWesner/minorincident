@@ -712,7 +712,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
       tier === 'high' ? 46 : 32,
     );
   }
-  const { placementColliders } = await import('../../src/content/districts/staticCollision');
+  const { placementColliders } = await import('../../src/content/districts/placementColliders');
   type P = [number, number];
   const cureLayout = (await import('../../public/assets/layouts/D-CURE.layout.json'))
     .default as unknown as import('../../src/content/districts/types').DistrictLayout;

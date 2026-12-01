@@ -1,5 +1,6 @@
 import { assetUrl } from '../assets/assetUrl';
 import type { MusicState } from './MusicDirector';
+import { levelMusic } from './levelAudio';
 
 const PEAK_GAIN = 0.78;
 interface Deck {
@@ -9,22 +10,12 @@ interface Deck {
   retire: number;
   file: string;
 }
-/** Level-specific recordings replace a state's shared score (`score-<file>`). PO 11-10: the shared rock `score-combat` plays only
- * aftermath stays shared; each level has its own calm and tension recording. */
-export const levelStreams: Record<string, Partial<Record<MusicState, string>>> = Object.fromEntries(
-  Array.from({ length: 9 }, (_, i) => `L${i + 1}`).map(level => [level, { calm: `calm-${level}`, tension: `tension-${level}` }]),
-);
-/** A level uses the licensed Zombie Hoodoo recording (already imported for a tension recording) as its sparse ambient bed. */
-levelStreams.L10 = { calm: 'calm-L10', tension: 'tension-L10', combat: 'combat-L10' };
-/** The shared rock recording plays through combat only where a level names it. */
-levelStreams.L1 = { ...levelStreams.L1, combat: 'combat' };
-/** Recordings a level's finale plays instead (the tension recording through combat and aftermath). */
-const finaleStreams: Record<string, Partial<Record<MusicState, string>>> = { L10: { combat: 'tension-L7', aftermath: 'tension-L7' } };
-/** Levels with their own streamed score. Single source for AudioService's level gate. */
-export const scoredLevels: ReadonlySet<string> = new Set(Object.keys(levelStreams));
-/** Score file stem (without `score-` and extension) a level plays in a state. */
-export const scoreFile = (level: string, state: MusicState, finale = false): string =>
-  (finale ? finaleStreams[level]?.[state] : undefined) ?? levelStreams[level]?.[state] ?? state;
+/** Score file stem (without `score-` and extension) a level plays in a state: the level's recording (`LevelMusic.streams`,
+ * its finale recordings while the finale plays), else the shared recording of that state. */
+const scoreFile = (level: string, state: MusicState, finale: boolean): string => {
+  const music = levelMusic(level);
+  return (finale ? music?.finaleStreams?.[state] : undefined) ?? music?.streams[state] ?? state;
+};
 /** Long recordings stay in the browser's streaming media cache, never decodeAudioData at boot.
  * All decks feed the existing music bus, so twist silence, ducking, mono and limiting still apply.
  * Keep the outgoing recording audible until its replacement actually starts, then fade on a bar.
@@ -81,9 +72,9 @@ export class StreamedMusic {
     return deck;
   }
   /** PO 2026-11-10: "rock music when Zombies are fighting … only in some levels; on all other levels we just keep the regular music playing."
-   * Stay on their tension recording through combat (no switch); the finale keeps its own combat recording. */
+   * Levels without a combat recording stay on their tension recording through combat (no switch). */
   private playedState(state: MusicState): MusicState {
-    return state === 'combat' && !levelStreams[this.level]?.combat ? 'tension' : state;
+    return state === 'combat' && !levelMusic(this.level)?.streams.combat ? 'tension' : state;
   }
   prepareDanger(): void {
     this.deck(this.playedState('combat'));

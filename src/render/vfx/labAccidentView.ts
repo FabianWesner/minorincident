@@ -1,6 +1,6 @@
+import type { Vec2 } from '../../core/maths';
 import { Mesh, MeshBasicNodeMaterial, type Object3D } from 'three/webgpu';
 import type { LabAccidentTargets } from './labAccident';
-import type { Vec2 } from '../../sim/outbreak/types';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
 
 /** The clinic annex ships static-batched: all its glowing windows are one `window-light` mesh inside the instanced group

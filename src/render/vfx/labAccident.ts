@@ -1,3 +1,4 @@
+import type { Vec2 } from '../../core/maths';
 import { Rng } from '../../core/Rng';
 import type { LevelViewConfig } from '../../presentation/levelPresentation';
 import type { SimWorld } from '../../sim/world/SimWorld';
@@ -5,7 +6,6 @@ import type { GameEvent } from '../../sim/world/types';
 import type { FxPool } from './FxPool';
 import { Quaternion } from 'three/webgpu';
 import { SmokeColumn } from './labAccidentSmoke';
-import type { Vec2 } from '../../sim/outbreak/types';
 
 /** Beat 5 of the first level: a contained pressure blast inside the facility, not a cinematic explosion (design
  * "Sound and atmosphere"). Reuses the shared Vfx particle pool, which PreRenderer already warms, so no new
@@ -74,7 +74,7 @@ export class LabAccidentFx {
     private readonly targets: LabAccidentTargets,
     private readonly anchor: (name: string) => Vec2 | undefined = () => undefined,
     /** The level's accident timing (flicker to blast, blast shake). */
-    private readonly timing: NonNullable<LevelViewConfig['effects']['labAccident']>,
+    private readonly timing: NonNullable<LevelViewConfig['effects']['accident']>,
   ) {
     this.rng = new Rng(world.seed, 'lab-accident');
     this.column = new SmokeColumn();

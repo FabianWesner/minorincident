@@ -1,9 +1,9 @@
+import type { Vec2 } from '../../core/maths';
 import { downed } from './Damage';
 import { fireTarget } from './friendlyFire';
 import type { EntityStore } from '../world/EntityStore';
 import type { EntitySnapshot } from '../world/types';
 import type { SpatialHash } from '../spatial/SpatialHash';
-import type { Vec2 } from '../../input/InputFrame';
 import { combatHeightReachable } from './height';
 import type { ScenarioDefinition } from '../district/loader';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';

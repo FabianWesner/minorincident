@@ -1,11 +1,13 @@
+import type { Vec2 } from '../../core/maths';
 import { action } from '../../data/actions/catalog';
 import { minigun, type GunPlacement } from '../../data/minigun';
-import { emptyInput, type InputFrame, type Vec2 } from '../../input/InputFrame';
+import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
 import { Minigun, type MinigunSnapshot } from './Minigun';
 import { Rng } from '../../core/Rng';
 import { Status } from './Status';
 import { dCos, dSin, dHypot, dAtan2, dTan } from '../../core/deterministicMath';
+import { worldFlag } from '../missions/worldFlags';
 
 interface MountedGunSnapshot extends MinigunSnapshot {
   mounted: boolean;
@@ -190,7 +192,7 @@ export class MountedGun {
   /** Combat phase, once per tick: spin/heat step and the rounds it releases. */
   update(): void {
     const w = this.world,
-      rounds = this.gun.step(this.mounted && this.trigger && !w.missions?.state.states['cure-released']);
+      rounds = this.gun.step(this.mounted && this.trigger && !worldFlag(w, 'hostilesCalmed'));
     if (!rounds) return;
     const def = action(minigun.actionId),
       combat = w.combat;
