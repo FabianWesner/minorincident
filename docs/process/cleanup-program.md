@@ -256,3 +256,6 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   in level packages; Npcs.move facade (F5 removes its callers).
 - Pre-existing on F3 too (checked on 2b7f1b34): tests/engine/l4-contact.test.ts "outside-wire routing" (a stalled
   perimeter Alpha, different actor), L1-06 and L1-08 (bounded-path share 80 %) FAIL in qa:accept.
+
+## Lane AD + AD2 outcome (N10, 2026-12-01)
+Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/vehicle/move data via infectedTraits/actionTraits/vehicleTraits); lint rule catalogIds/no-id-branch ratchet 2. Open: Interactables 'device.l10-roadblock' reach (→ block() option set by L10, F7 lane), route.ts 'infected.alpha' breach (→ F4b), Damage substring/prefix id matches, Barricades.dps gorilla factor (latent, only runner calls it).
