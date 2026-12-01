@@ -3203,9 +3203,7 @@ export class SceneLab {
     for (const [id, nodes] of sets)
       nodes.forEach((node, index) => {
         node.updateWorldMatrix(true, true);
-        let gap = Infinity,
-          ground = 0,
-          low = Infinity;
+        let low = Infinity;
         const meshes: Mesh[] = [];
         node.traverse(n => {
           if ((n as Mesh).isMesh && n.visible) meshes.push(n as Mesh);
@@ -3220,56 +3218,10 @@ export class SceneLab {
             }
           }
         }
-        // The drawn tyre is its faces, not only its vertices (about 6 cm apart on the tread): sample the lower faces at
-        // their corners, edge midpoints and centre, so a kerb corner between two vertices is still found.
-        const a = new Vector3(),
-          b = new Vector3(),
-          c = new Vector3();
-        for (const mesh of meshes) {
-          const position = mesh.geometry.getAttribute('position') as BufferAttribute,
-            index = mesh.geometry.index,
-            count = index ? index.count : position.count;
-          for (let i = 0; i + 2 < count; i += 3) {
-            a.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld);
-            b.fromBufferAttribute(position, index ? index.getX(i + 1) : i + 1).applyMatrix4(mesh.matrixWorld);
-            c.fromBufferAttribute(position, index ? index.getX(i + 2) : i + 2).applyMatrix4(mesh.matrixWorld);
-            if (Math.min(a.y, b.y, c.y) > low + 0.1) continue;
-            for (const [u, w] of [
-              [1, 0],
-              [0, 1],
-              [0, 0],
-              [0.5, 0.5],
-              [0.5, 0],
-              [0, 0.5],
-              [1 / 3, 1 / 3],
-            ]) {
-              v.set(0, 0, 0)
-                .addScaledVector(a, u)
-                .addScaledVector(b, w)
-                .addScaledVector(c, 1 - u - w);
-              const g = field.groundAt(v.x, v.z);
-              if (g !== null && v.y - g < gap) {
-                gap = v.y - g;
-                ground = g;
-                contact.copy(v);
-              }
-            }
-          }
-        }
-        const hub = node.getWorldPosition(v).y,
-          track = this.hubs.get(`${id}|${index}`) ?? { last: [], spikeCm: 0, spikeFrame: 0, stepCm: 0, stepFrame: 0 };
-        this.hubs.set(`${id}|${index}`, track);
-        track.last.push(hub);
-        if (track.last.length > 3) track.last.shift();
-        if (track.last.length === 3) {
-          const [a, b, c] = track.last,
-            d1 = b - a,
-            d2 = c - b,
-            spike = Math.sign(d1) !== Math.sign(d2) ? Math.min(Math.abs(d1), Math.abs(d2)) * 100 : 0;
-          if (spike > track.spikeCm) Object.assign(track, { spikeCm: Math.round(spike * 10) / 10, spikeFrame: this.frame - 1 });
-          if (Math.abs(d2) * 100 > track.stepCm)
-            Object.assign(track, { stepCm: Math.round(Math.abs(d2) * 1000) / 10, stepFrame: this.frame });
-        }
+        const tyre = this.tyreGap(meshes, low, field, v, contact),
+          ground = tyre.ground;
+        let gap = tyre.gap;
+        this.trackHub(`${id}|${index}`, node.getWorldPosition(v).y);
         if (!Number.isFinite(gap)) return;
         const ray = this.renderedGround(lowest.x, lowest.z, lowest.y + 0.5),
           drawn = field.groundAt(lowest.x, lowest.z);
@@ -3314,6 +3266,68 @@ export class SceneLab {
       });
   }
   /** Is the courier bike drawn where the sim has it (it vanished after an infected knocked her off)? */
+  /** The drawn tyre is its faces, not only its vertices (about 6 cm apart on the tread): sample the lower faces at
+   * their corners, edge midpoints and centre, so a kerb corner between two vertices is still found. */
+  private tyreGap(
+    meshes: Mesh[],
+    low: number,
+    field: NonNullable<LabProbes['districts']>,
+    v: Vector3,
+    contact: Vector3,
+  ): { gap: number; ground: number } {
+    let gap = Infinity,
+      ground = 0;
+    const a = new Vector3(),
+      b = new Vector3(),
+      c = new Vector3();
+    for (const mesh of meshes) {
+      const position = mesh.geometry.getAttribute('position') as BufferAttribute,
+        index = mesh.geometry.index,
+        count = index ? index.count : position.count;
+      for (let i = 0; i + 2 < count; i += 3) {
+        a.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld);
+        b.fromBufferAttribute(position, index ? index.getX(i + 1) : i + 1).applyMatrix4(mesh.matrixWorld);
+        c.fromBufferAttribute(position, index ? index.getX(i + 2) : i + 2).applyMatrix4(mesh.matrixWorld);
+        if (Math.min(a.y, b.y, c.y) > low + 0.1) continue;
+        for (const [u, w] of [
+          [1, 0],
+          [0, 1],
+          [0, 0],
+          [0.5, 0.5],
+          [0.5, 0],
+          [0, 0.5],
+          [1 / 3, 1 / 3],
+        ]) {
+          v.set(0, 0, 0)
+            .addScaledVector(a, u)
+            .addScaledVector(b, w)
+            .addScaledVector(c, 1 - u - w);
+          const g = field.groundAt(v.x, v.z);
+          if (g !== null && v.y - g < gap) {
+            gap = v.y - g;
+            ground = g;
+            contact.copy(v);
+          }
+        }
+      }
+    }
+    return { gap, ground };
+  }
+  /** Wheel hub height history: the largest one-frame reversal (spike) and step. */
+  private trackHub(key: string, hub: number): void {
+    const track = this.hubs.get(key) ?? { last: [], spikeCm: 0, spikeFrame: 0, stepCm: 0, stepFrame: 0 };
+    this.hubs.set(key, track);
+    track.last.push(hub);
+    if (track.last.length > 3) track.last.shift();
+    if (track.last.length === 3) {
+      const [a, b, c] = track.last,
+        d1 = b - a,
+        d2 = c - b,
+        spike = Math.sign(d1) !== Math.sign(d2) ? Math.min(Math.abs(d1), Math.abs(d2)) * 100 : 0;
+      if (spike > track.spikeCm) Object.assign(track, { spikeCm: Math.round(spike * 10) / 10, spikeFrame: this.frame - 1 });
+      if (Math.abs(d2) * 100 > track.stepCm) Object.assign(track, { stepCm: Math.round(Math.abs(d2) * 1000) / 10, stepFrame: this.frame });
+    }
+  }
   private sampleBike(): void {
     const bike = [...this.vehicles].map(([, e]) => this.world.entities.get(e)).find(e => e?.bicycle),
       root = this.game.view.labProbes().bicycle?.drawnRoot();
