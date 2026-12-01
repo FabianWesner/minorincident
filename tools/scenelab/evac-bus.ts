@@ -182,48 +182,52 @@ async function capture(name: string, at: number[], expected?: number, busId?: nu
   }
   writeFileSync(`${out}/receipt.json`, JSON.stringify({ tier, backend, rows: receipt, errors: session.errors }, null, 2));
 }
+/** L3: each dressed evacuation coach, with the courier in front of it. */
+async function auditL3() {
+  await load('L3');
+  const coaches = l3Dressing.filter(d => d.assetId === 'veh.evac-bus');
+  for (const [index, coach] of coaches.entries()) {
+    // Keep the courier in front of the subject: behind it, the normal
+    // foreground-occlusion system legitimately cuts the coach out of the shot.
+    await session.page.evaluate(async coach => {
+      window.__SS__!.teleport('player', { x: coach.x + 6, z: coach.z + 5 });
+      await window.__SS__!.step(1);
+    }, coach);
+    await capture(`l3-bus${index}`, [coach.x, 1.4, coach.z]);
+  }
+}
+/** L4: the convoy coaches with their seated evacuees, then again after they unload. */
+async function auditL4() {
+  await load('L4');
+  const buses = await session.page.evaluate(() => {
+    const game = window.__EVAC_GAME__!,
+      s = game.world.missions!.state.l4!;
+    return s.convoyIds
+      .filter(id => game.world.entities.get(id)!.archetype === 'veh.evac-bus')
+      .map(id => ({ id, position: game.world.entities.get(id)!.transform, count: s.evacueeIds.length / 2 }));
+  });
+  for (const [index, bus] of buses.entries()) await capture(`l4-bus${index}`, [bus.position.x, 1.4, bus.position.z], bus.count, bus.id);
+  await session.page.evaluate(async () => {
+    const api = window.__SS__!;
+    for (let i = 0; i < 45 && api.missions.state()?.l4?.seated; i++) {
+      api.pause();
+      await api.step(60);
+    }
+  });
+  for (const [index, bus] of buses.entries()) {
+    const at = await session.page.evaluate(id => window.__EVAC_GAME__!.world.entities.get(id)!.transform, bus.id);
+    await capture(`l4-unloaded${index}`, [at.x, 1.4, at.z], 0, bus.id);
+  }
+}
 async function audit() {
   try {
     await session.open();
     session.page.on('framenavigated', frame => {
       if (frame === session.page.mainFrame()) console.log(`navigation: ${frame.url()}`);
     });
-    if (!negative && !onlyL7) {
-      await load('L3');
-      const coaches = l3Dressing.filter(d => d.assetId === 'veh.evac-bus');
-      for (const [index, coach] of coaches.entries()) {
-        // Keep the courier in front of the subject: behind it, the normal
-        // foreground-occlusion system legitimately cuts the coach out of the shot.
-        await session.page.evaluate(async coach => {
-          window.__SS__!.teleport('player', { x: coach.x + 6, z: coach.z + 5 });
-          await window.__SS__!.step(1);
-        }, coach);
-        await capture(`l3-bus${index}`, [coach.x, 1.4, coach.z]);
-      }
-    }
+    if (!negative && !onlyL7) await auditL3();
     if (onlyL3) return;
-    if (!onlyL7) {
-      await load('L4');
-      const buses = await session.page.evaluate(() => {
-        const game = window.__EVAC_GAME__!,
-          s = game.world.missions!.state.l4!;
-        return s.convoyIds
-          .filter(id => game.world.entities.get(id)!.archetype === 'veh.evac-bus')
-          .map(id => ({ id, position: game.world.entities.get(id)!.transform, count: s.evacueeIds.length / 2 }));
-      });
-      for (const [index, bus] of buses.entries()) await capture(`l4-bus${index}`, [bus.position.x, 1.4, bus.position.z], bus.count, bus.id);
-      await session.page.evaluate(async () => {
-        const api = window.__SS__!;
-        for (let i = 0; i < 45 && api.missions.state()?.l4?.seated; i++) {
-          api.pause();
-          await api.step(60);
-        }
-      });
-      for (const [index, bus] of buses.entries()) {
-        const at = await session.page.evaluate(id => window.__EVAC_GAME__!.world.entities.get(id)!.transform, bus.id);
-        await capture(`l4-unloaded${index}`, [at.x, 1.4, at.z], 0, bus.id);
-      }
-    }
+    if (!onlyL7) await auditL4();
     await load('L7');
     const l7 = await session.page.evaluate(rosterSize => {
       const w = window.__EVAC_GAME__!.world,
