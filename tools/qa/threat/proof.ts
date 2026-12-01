@@ -331,7 +331,11 @@ export async function proveThreatAudit(): Promise<void> {
       assert.equal(first.followerWait.stationaryFarTicks, 60, 'physically stationary waiting is measured');
       world.storyLock = { scripted: null, skip: false };
       for (let i = 0; i < 60; i++) world.update();
-      assert.equal(observer.finishThreat().followerWait.escortTicks, first.followerWait.escortTicks, 'cinematics are outside the escort clock');
+      assert.equal(
+        observer.finishThreat().followerWait.escortTicks,
+        first.followerWait.escortTicks,
+        'cinematics are outside the escort clock',
+      );
     } finally {
       world.dispose();
     }

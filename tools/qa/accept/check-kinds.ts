@@ -57,7 +57,8 @@ const rowKinds: Record<string, CheckKind[]> = {
 /** Policies that only a browser input lane can produce. */
 const inputPolicies = /^(?:real-input|physical|controlled-physical|boarding-sweep|calm-population|production-handover|streaming-physical)/;
 /** Clause text that is a look judgement on rendered output. */
-const visualWords = /reviewed|visual|readab|contrast|silhouette|pixels?|captures?|frames?|strips?|night|stunning|glitch|proportions?|looks?|inspect/i;
+const visualWords =
+  /reviewed|visual|readab|contrast|silhouette|pixels?|captures?|frames?|strips?|night|stunning|glitch|proportions?|looks?|inspect/i;
 /** Clause text that is a frame/load/timing budget needing the quiet window. */
 const perfWords = /frame|load\b|p95|cold|handover|hitch|quiet window|worst of|ms\b|timing/i;
 /** Next-check text that needs real-input play rather than pixels or timing. */

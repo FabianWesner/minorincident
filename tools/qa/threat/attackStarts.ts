@@ -5,7 +5,8 @@ import type { SimWorld } from '../../../src/sim/world/SimWorld';
  * contact uses a synchronous attack without a separate telegraph. */
 export function observeAttackStarts(world: SimWorld, record: (sourceId: number, targetId: number, tick: number) => void): void {
   world.events.on('telegraph', event => {
-    if (event.type !== 'telegraph' || !event.sourceId || !event.target || ['alpha.roar', 'scream', 'revive'].includes(event.special)) return;
+    if (event.type !== 'telegraph' || !event.sourceId || !event.target || ['alpha.roar', 'scream', 'revive'].includes(event.special))
+      return;
     record(event.sourceId, event.target.id, event.tick);
   });
   world.events.on('civilian.grabbed', event => {
