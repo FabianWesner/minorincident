@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync}from'node:fs';
 import {SimWorld}from'../../src/sim/world/SimWorld';
-import {LevelTenFinale}from'../../src/sim/missions/LevelTenFinale';
+import {LevelTenFinale}from'../../src/levels/L10/LevelTenFinale';
 import type {Mission}from'../../src/sim/missions/Mission';
 import{probeLevel,provenance}from'./accept/probe';
 const identity=provenance(),baseline=JSON.parse(readFileSync('docs/reports/fix51-verify/receipts/L10-high-complete.json','utf8'));

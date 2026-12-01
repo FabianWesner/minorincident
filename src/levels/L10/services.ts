@@ -1,6 +1,6 @@
 /** The L10 world services that exist before the Mission (the encounter director). */
 import type { LevelWorldServices, SnapshotSeam } from '../../sim/missions/level';
-import type { LevelTenEncounters } from '../../sim/missions/LevelTenEncounters';
+import type { LevelTenEncounters } from './LevelTenEncounters';
 import type { SimWorld } from '../../sim/world/SimWorld';
 
 export class L10Services implements LevelWorldServices {

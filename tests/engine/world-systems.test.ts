@@ -164,7 +164,7 @@ test('pickups: exact one-time effects with caps, rack join, dead players wait, i
   // Breaking a convoy crate yields exactly one targeted supply, even if its
   // break event is repeated after a checkpoint or duplicate notification.
   const crateWorld = await world(),
-    { LevelTenEncounters } = await import('../../src/sim/missions/LevelTenEncounters');
+    { LevelTenEncounters } = await import('../../src/levels/L10/LevelTenEncounters');
   const crateEncounters = new LevelTenEncounters(crateWorld),
     crate = crateWorld.hazards!.spawn('crate', { x: 2, z: 0 });
   crateEncounters.state.convoyCrates = [crate];
@@ -657,7 +657,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   const dispersalBeats = curePaceEncounters.filter(g => g.setPiece);
   // A checkpoint captured during the billboard fall must preserve its phase
   // when the simulation clock has advanced before restore.
-  const { LevelTenEncounters } = await import('../../src/sim/missions/LevelTenEncounters');
+  const { LevelTenEncounters } = await import('../../src/levels/L10/LevelTenEncounters');
   const clockWorld = { tick: 1000, events: { on: () => {} }, infected: null } as unknown as import('../../src/sim/world/SimWorld').SimWorld;
   const encounterClock = new LevelTenEncounters(clockWorld);
   encounterClock.state.billboardFallAt = 970;

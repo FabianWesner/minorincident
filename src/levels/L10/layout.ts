@@ -1,5 +1,5 @@
-import { finale } from '../../data/l10Finale';
-import { cureEscapeGaps, cureHangar } from '../../data/l10Story';
+import { finale } from './data/finale';
+import { cureEscapeGaps, cureHangar } from './data/story';
 import { cure } from './district';
 import { staticCollision } from '../../assets/staticCollision';
 import { worldAssets } from '../../assets/worldDefinitions';

@@ -1,8 +1,8 @@
 import { CureFront } from './CureFront';
 import { LevelTenEpilogue } from './LevelTenEpilogue';
-import { finale } from '../../data/l10Finale';
+import { finale } from './data/finale';
 import { LevelTenStory } from './LevelTenStory';
-import type { Mission } from './Mission';
+import type { Mission } from '../../sim/missions/Mission';
 
 /** The four sides of the arena perimeter (axis-aligned sim barriers, drawn by `L10Perimeter`). */
 export function perimeterBoxes(c: { x: number; z: number }): { x: number; z: number; halfX: number; halfZ: number }[] {

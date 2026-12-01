@@ -1,12 +1,12 @@
-import { cureEscapeGaps, cureHangar, cureHangarConversation, insideCureHangar } from '../../data/l10Story';
+import { cureEscapeGaps, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
 import { megaAlpha } from '../../data/megaAlpha';
-import { cure } from '../../levels/L10/district';
-import { allyState } from '../outbreak/Allies';
+import { cure } from './district';
+import { allyState } from '../../sim/outbreak/Allies';
 import { armyAllies } from '../../data/allyRoster';
-import type { EntitySnapshot } from '../world/types';
-import type { Mission } from './Mission';
-import { cureFinaleCheckpoints } from '../../levels/L10/mission';
-import { cureEncounterSlots, cureEncounters, curePaceEncounters, cureWeaponPickups } from '../../levels/L10/encounters';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { Mission } from '../../sim/missions/Mission';
+import { cureFinaleCheckpoints } from './mission';
+import { cureEncounterSlots, cureEncounters, curePaceEncounters, cureWeaponPickups } from './encounters';
 
 /** Exact scripted dialogue, continuity and the safe-hangar cast. All progress lives in the mission snapshot. */
 export class LevelTenStory {

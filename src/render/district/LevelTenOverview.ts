@@ -13,7 +13,7 @@ import {
 import { float, mix, positionGeometry, positionWorld, sin, smoothstep, step, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { cure } from '../../levels/L10/district';
-import { cureHangar } from '../../data/l10Story';
+import { cureHangar } from '../../levels/L10/data/story';
 import { Rng } from '../../core/Rng';
 import { noise } from '../SurfaceDetail';
 import type { Materials } from '../Materials';

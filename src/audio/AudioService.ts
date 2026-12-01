@@ -1,7 +1,7 @@
 import { CureHymn } from './CureHymn';
 import { AudioEventMapper, animalVoice } from './AudioEventMapper';
 import { isMega } from '../data/megaPresentation';
-import { insideCureHangar } from '../data/l10Story';
+import { insideCureHangar } from '../levels/L10/data/story';
 import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { GameEvent } from '../sim/world/types';

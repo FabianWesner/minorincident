@@ -1,7 +1,7 @@
-import type { Placement } from '../../levels/districts/types';
-import type { SimWorld } from '../world/SimWorld';
-import { cure } from '../../levels/L10/district';
-import type { CureRegion } from '../../levels/L10/alphaContracts';
+import type { Placement } from '../districts/types';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import { cure } from './district';
+import type { CureRegion } from './alphaContracts';
 
 export interface FarmScareState {
   [site: string]: { due: number; actor?: number };

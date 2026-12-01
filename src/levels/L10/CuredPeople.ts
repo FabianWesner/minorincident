@@ -1,5 +1,5 @@
-import type { EntitySnapshot } from '../world/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { SimWorld } from '../../sim/world/SimWorld';
 
 /** Same identity, new healthy components. Works on compact sleeping records too. Dead bodies remain dead. */
 export function curedPerson(source: EntitySnapshot, tick: number): EntitySnapshot {

@@ -13,7 +13,7 @@ import {
 import { SAVE_ERROR, type SaveResult } from '../sim/progression/Save';
 import { upgrades } from '../data/upgrades';
 import { audioCredits, codeCredits, technologyCredits, toolchainCredits, originalCredit } from '../data/credits';
-import { creditsTicks } from '../sim/missions/LevelTenEpilogue';
+import { creditsTicks } from '../levels/L10/LevelTenEpilogue';
 import { madeBy } from '../data/madeBy';
 import { epilogueSurvivorLines } from '../data/epilogueSurvivors';
 import './campaign.css';

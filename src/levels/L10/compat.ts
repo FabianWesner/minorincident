@@ -1,8 +1,8 @@
 /** Compatibility accessors `mission.l10` and `world.l10Encounters` (see ../missionCompat.ts). */
 import { SimWorld } from '../../sim/world/SimWorld';
-import type { LevelTenEncounters } from '../../sim/missions/LevelTenEncounters';
+import type { LevelTenEncounters } from './LevelTenEncounters';
 import { L10Services, l10Services } from './services';
-import type { LevelTenFinale } from '../../sim/missions/LevelTenFinale';
+import type { LevelTenFinale } from './LevelTenFinale';
 import { defineMissionCompat } from '../missionCompat';
 
 declare module '../../sim/world/SimWorld' {

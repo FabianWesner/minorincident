@@ -1,6 +1,6 @@
 import { BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { attribute } from 'three/tsl';
-import { perimeterBoxes } from '../sim/missions/LevelTenFinale';
+import { perimeterBoxes } from '../levels/L10/LevelTenFinale';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { Materials } from './Materials';
 

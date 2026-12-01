@@ -6,7 +6,7 @@ import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../sim-runner/levels';
 import { emptyInput } from '../../src/input/InputFrame';
 import { readFixture } from './fixture-io';
-import { cureFinaleText } from '../../src/sim/missions/LevelTenFinale';
+import { cureFinaleText } from '../../src/levels/L10/LevelTenFinale';
 
 const kite = (process.argv[2] ?? '1') === '1', maxS = Number(process.argv[3] ?? 180), hurt = (process.argv[4] ?? '1') === '1', god = (process.argv[5] ?? '1') === '1';
 let damageTaken = 0, lastHp = 0, deadAtS = -1;

@@ -1,8 +1,8 @@
-import { layoutHouseDoors, type HouseEmergence } from '../outbreak/HouseEmergence';
-import { finale } from '../../data/l10Finale';
+import { layoutHouseDoors, type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
+import { finale } from './data/finale';
 import { infectedDef } from '../../data/infected';
 import { updateFarmScares, type FarmScareState } from './FarmScares';
-import { cure } from '../../levels/L10/district';
+import { cure } from './district';
 import {
   cureEncounters,
   curePaceEncounters,
@@ -13,12 +13,12 @@ import {
   cureConvoyBarrels,
   cureConvoyCrates,
   type CureEncounter,
-} from '../../levels/L10/encounters';
-import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from '../../levels/L10/alphaContracts';
-import { cureCorgiToy, insideCureHangar } from '../../data/l10Story';
-import type { SimWorld } from '../world/SimWorld';
-import { respawnRule } from './Respawn';
-import type { EntitySnapshot } from '../world/types';
+} from './encounters';
+import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from './alphaContracts';
+import { cureCorgiToy, insideCureHangar } from './data/story';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import { respawnRule } from '../../sim/missions/Respawn';
+import type { EntitySnapshot } from '../../sim/world/types';
 
 /** A slot whose member died on a discarded retry timeline: consumed for the run, never re-spawned. Never a valid entity id. */
 const RETIRED_SLOT = -1;

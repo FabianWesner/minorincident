@@ -1,5 +1,5 @@
 import { megaAlpha } from '../../data/megaAlpha';
-import { insideCureHangar } from '../../data/l10Story';
+import { insideCureHangar } from '../../levels/L10/data/story';
 import { alphaDamageMultiplier, infectedDef, riotShieldResponse } from '../../data/infected';
 import { cureCanKill, storyProtected } from '../npc/storyProtection';
 import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';

@@ -6,7 +6,7 @@ import { l6Doors, l6Entries } from '../levels/L6/data';
 import { MilitaryPerimeter } from './MilitaryPerimeter';
 import { l3, l3AttackView } from '../levels/L3/data';
 import { l2RescueView, l2Station } from '../levels/L2/data';
-import { epiloguePull } from '../sim/missions/LevelTenEpilogue';
+import { epiloguePull } from '../levels/L10/LevelTenEpilogue';
 import { l10Framing, l10RoadFraming } from '../levels/L10/cameraFraming';
 import { CrowdAccessories } from './characters/CrowdAccessories';
 import { carTransitionPose } from './characters/carTransition';

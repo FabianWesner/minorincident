@@ -4,7 +4,7 @@
 // Usage: node --import tsx/esm tools/qa/diag/l10-encounter-timeline.ts <low|high> [census]
 import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
-import { insideCureHangar } from '../../../src/data/l10Story';
+import { insideCureHangar } from '../../../src/levels/L10/data/story';
 
 const tier = (process.argv[2] ?? 'low') as 'low' | 'high', census = process.argv[3] === 'census';
 const campaign = preset('L10-default'); campaign.settings.quality = tier;

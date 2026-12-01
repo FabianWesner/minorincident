@@ -1,7 +1,7 @@
 import { megaCueInterval } from '../../data/megaPresentation';
 import { TickSlot } from '../../core/SimPhase';
 import { megaAlpha } from '../../data/megaAlpha';
-import { finale } from '../../data/l10Finale';
+import { finale } from '../../levels/L10/data/finale';
 import { Status } from '../combat/Status';
 import { motionResponse } from '../locomotion/MotionResponse';
 import { moveAgent } from '../locomotion/AgentMotion';

@@ -5,7 +5,7 @@ import { combatHeightReachable } from '../combat/height';
 import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { npcs } from '../../data/npcs';
-import { cureHangar, insideCureHangar } from '../../data/l10Story';
+import { cureHangar, insideCureHangar } from '../../levels/L10/data/story';
 import { inRect, l8EncounterGates, l8Route } from '../../levels/L8/data/bosses';
 import { angleDelta, motionLimits } from '../locomotion/MotionResponse';
 import { companionYieldTicks } from '../locomotion/AgentMotion';

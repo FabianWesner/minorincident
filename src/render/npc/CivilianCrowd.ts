@@ -10,7 +10,7 @@ import {
   zooGateGuard,
 } from './talkingNpc';
 import { l10ClosingPose } from '../characters/l10Closing';
-import { cureHangar } from '../../data/l10Story';
+import { cureHangar } from '../../levels/L10/data/story';
 import {
   resolveCrowdAppearance,
   markCrowdAppearance,

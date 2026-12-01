@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { runLevel } from '../sim-runner/levels';
 import { preset } from '../../src/sim/progression/Campaign';
 import { observeAttackStarts } from './threat/attackStarts';
-import { cureHangarConversation } from '../../src/data/l10Story';
+import { cureHangarConversation } from '../../src/levels/L10/data/story';
 
 const rows = [];
 const seeds = (process.env.S89_SEEDS ?? '1,2,3').split(',').map(Number);

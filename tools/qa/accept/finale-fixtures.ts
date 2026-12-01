@@ -2,11 +2,11 @@ import { loadLevel } from '../../sim-runner/levels';
 import type { Tier } from './probe';
 import type { Clause } from './evaluate';
 import { emptyInput } from '../../../src/input/InputFrame';
-import { cureFinaleText } from '../../../src/sim/missions/LevelTenFinale';
-import { CureFront, cureReached } from '../../../src/sim/missions/CureFront';
+import { cureFinaleText } from '../../../src/levels/L10/LevelTenFinale';
+import { CureFront, cureReached } from '../../../src/levels/L10/CureFront';
 import type { Mission } from '../../../src/sim/missions/Mission';
 import { SimWorld } from '../../../src/sim/world/SimWorld';
-import { finale } from '../../../src/data/l10Finale';
+import { finale } from '../../../src/levels/L10/data/finale';
 
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
 /** Explicit state fixtures call the production finale predicate; these are not play-throughs. */

@@ -3,7 +3,7 @@ import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { l3 } from '../../levels/L3/data';
 import { cure, curePursuitRoute } from '../../levels/L10/district';
 import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../levels/L10/encounters';
-import { cureReached } from '../../sim/missions/CureFront';
+import { cureReached } from '../../levels/L10/CureFront';
 import { levelTenMission } from '../../levels/L10/mission';
 import { resolveCampaignMission } from '../../levels/missions';
 import { convoyFootprint, convoyOverlaps } from '../../levels/L4/L4ConvoyClearance';

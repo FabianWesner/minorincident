@@ -8,7 +8,7 @@ import { loadLevel } from '../sim-runner/levels';
 import { inCorn, cornBlocksSight } from '../../src/levels/L10/farm';
 import { applyFarmLandscape, farmLaneDistance } from '../../src/levels/L10/farmLayout';
 import { missionControls } from '../../src/sim/missions/controls';
-import { updateFarmScares, farmScareSites, type FarmScareState } from '../../src/sim/missions/FarmScares';
+import { updateFarmScares, farmScareSites, type FarmScareState } from '../../src/levels/L10/FarmScares';
 import { scoreFile } from '../../src/audio/StreamedMusic';
 import { audioCues, categoryDuration, stemBank } from '../../src/data/audioCues';
 import { moveAgent } from '../../src/sim/locomotion/AgentMotion';

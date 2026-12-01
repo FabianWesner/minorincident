@@ -4,8 +4,8 @@ import { cure } from '../../levels/L10/district';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { Walker } from './Walker';
 import { isMega } from '../../data/megaPresentation';
-import { finale as arena } from '../../data/l10Finale';
-import { cureCorgiToy, cureEscapeGaps } from '../../data/l10Story';
+import { finale as arena } from '../../levels/L10/data/finale';
+import { cureCorgiToy, cureEscapeGaps } from '../../levels/L10/data/story';
 import { cureWeaponPickups } from '../../levels/L10/encounters';
 
 /** The existing L10 sim policy, available to browser diagnostics through bot.start. */

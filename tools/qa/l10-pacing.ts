@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { markerAnchor } from '../../src/sim/missions/markerAnchor';
 import { AcceptanceObserver } from './accept/observer';
 import { ThreatObserver } from './threat/observer';
-import { cureEscapeGaps, insideCureHangar } from '../../src/data/l10Story';
+import { cureEscapeGaps, insideCureHangar } from '../../src/levels/L10/data/story';
 
 const output = process.argv.find((arg, i) => process.argv[i - 1] === '--out') ?? 'test-results/l10-pacing/report.json';
 const seed = Number(process.env.L10_PACING_SEED ?? 42);

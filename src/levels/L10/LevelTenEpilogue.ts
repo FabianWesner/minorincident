@@ -1,8 +1,8 @@
 import { cureRadius } from '../../data/cureDust';
 import { cureReached } from './CureFront';
-import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount } from '../../levels/L10/alphaContracts';
-import type { Mission } from './Mission';
-import type { EntitySnapshot } from '../world/types';
+import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount } from './alphaContracts';
+import type { Mission } from '../../sim/missions/Mission';
+import type { EntitySnapshot } from '../../sim/world/types';
 
 export const epilogueTicks = 65 * 60;
 const pulloutTicks = 15 * 60;

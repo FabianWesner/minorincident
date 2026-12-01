@@ -1,10 +1,10 @@
 import { cureRadius } from '../../data/cureDust';
 import { curedPerson, recoverCuredPeople } from './CuredPeople';
-import { curePursuitRoute } from '../../levels/L10/district';
-import { cureCanKill } from '../npc/storyProtection';
-import type { EntitySnapshot } from '../world/types';
-import type { Mission } from './Mission';
-import type { CureFrontState } from './types';
+import { curePursuitRoute } from './district';
+import { cureCanKill } from '../../sim/npc/storyProtection';
+import type { EntitySnapshot } from '../../sim/world/types';
+import type { Mission } from '../../sim/missions/Mission';
+import type { CureFrontState } from '../../sim/missions/types';
 
 /** Connected route branches are reached in order; all radii use one simulation clock. */
 export function cureReached(front: CureFrontState, at: { x: number; z: number }): boolean {
