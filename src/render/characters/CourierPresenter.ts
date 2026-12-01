@@ -8,6 +8,7 @@ import type { Vfx } from '../vfx/Vfx';
 import { presented, presentedAny } from '../../sim/missions/levelPresentation';
 import type { CharacterView } from './CharacterView';
 import type { carTransitionPose } from './carTransition';
+import { worldFlag } from '../../sim/missions/worldFlags';
 
 /** Bat roundhouse body turn (presentation only; the sim sweep strikes each target as this angle passes it):
  * a short coil against the swing in the windup, the full circle linearly over the active window. */
@@ -129,9 +130,7 @@ export class CourierPresenter {
     );
     if (seat) character.position.set(seat.x, seat.y, seat.z);
     const cureCollected = presentedAny(this.world, p => p.cureCanisterCarried?.(this.world));
-    character.showCure(
-      !!cureCollected && !!this.world.missions?.state?.states['cure-carried'] && !this.world.missions?.state?.states['cure-installed'],
-    );
+    character.showCure(!!cureCollected && worldFlag(this.world, 'objectiveCarried'));
     if (character.skinActive) character.glanceAt(this.threat(current));
     // Riding: the pelvis sits on the saddle, measured from the bike's `seat` node every frame (any heading, lean or turn).
     if (character.skinActive) character.applyRideContacts(riding !== undefined ? bicycle?.riderContacts() : undefined);

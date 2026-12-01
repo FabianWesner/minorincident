@@ -194,10 +194,13 @@ export interface LevelRules {
   readonly mega: {
     /** How this level's Mega fights and pursues (`megaProfiles` in src/data/megaAlpha.ts). */
     readonly profile: MegaProfile;
-    /** The arena disc (`radiusM` round the mission anchor `anchor`) that holds the Mega in phase 3; null = none. */
-    readonly arena: { readonly anchor: string; readonly radiusM: number } | null;
+    /** The arena disc (`radiusM` round the mission anchor `anchor`) that holds the Mega in phase 3 and while the courier holds
+     *  her position; the mission state `enteredState` records that the Mega has entered it; null = none. */
+    readonly arena: { readonly anchor: string; readonly radiusM: number; readonly enteredState: string } | null;
     /** A trail-profile respawn gap shrinks to `gapM` once this mission state is set; null = never. */
     readonly reducedGap: { readonly state: string; readonly gapM: number } | null;
+    /** A restore at this checkpoint keeps a living Mega at its captured position (no respawn fairness gap); null = none. */
+    readonly keptAtCheckpoint: string | null;
   };
   /** Infected navigation and brains (InfectedSystem and src/sim/ai/infected). */
   readonly infected: {
@@ -414,7 +417,7 @@ export const defaultLevelRules: LevelRules = {
     raisedSlots: [],
   },
   combat: { playerMelee: null },
-  mega: { profile: megaProfiles.roaming, arena: null, reducedGap: null },
+  mega: { profile: megaProfiles.roaming, arena: null, reducedGap: null, keptAtCheckpoint: null },
   infected: {
     infectedOnlyWalls: null,
     admissionClearanceM: null,

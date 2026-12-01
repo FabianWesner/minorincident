@@ -9,6 +9,7 @@ import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dist } from '../../core/maths';
 import { dCos, dSin, dAtan2, dHypot } from '../../core/deterministicMath';
+import { worldFlag } from '../missions/worldFlags';
 
 /**
  * E32 §5.4 / AC10: the one persistent Mega Alpha and its global pursuit.
@@ -291,12 +292,12 @@ export class MegaPursuit {
     // No authored stagger/stun outlasts 10 s (the electric gate is 3 s). A larger remainder is a stale absolute tick from another clock
     // (r29-l10mega: a resumed save kept the Mega stunned for minutes); keep a short stagger instead of a frozen boss.
     if (e.combat && e.combat.staggerUntil - tick > 600) e.combat.staggerUntil = tick + 60;
-    // PO 2026-11-12: hurtable but recovers fast before the cure (see megaAlpha.regenPerSecond).
+    // PO 2026-11-12: hurtable but recovers fast until it is vulnerable (see megaAlpha.regenPerSecond).
     if (e.health.current < s.hp) this.lastHurtTick = tick;
     if (
       e.health.current > 0 &&
       e.health.current < e.health.max &&
-      !this.world.missions?.state.states['cure-installed'] &&
+      !worldFlag(this.world, 'bossVulnerable') &&
       tick - this.lastHurtTick >= megaAlpha.regenDelayTicks
     )
       e.health.current = Math.min(e.health.max, e.health.current + (e.health.max * megaAlpha.regenPerSecond) / 60);
@@ -380,10 +381,12 @@ export class MegaPursuit {
       return true;
     }
     if (
+      rule &&
       arena &&
       leash !== null &&
-      mission?.state.states['charge-active'] &&
-      !mission.state.states['cure-released'] &&
+      mission &&
+      worldFlag(this.world, 'holdingPosition') &&
+      !worldFlag(this.world, 'hostilesCalmed') &&
       this.resident(e.transform.x, e.transform.z) &&
       !Status.stunned(e, tick) &&
       b.grabUntil <= tick &&
@@ -391,13 +394,12 @@ export class MegaPursuit {
       b.state !== 'attack' &&
       !e.combat!.attacking
     ) {
-      // r31-megafight (r30 finale QA: the fight drifted 55-80 m from the console): once the charge runs and the Mega has entered the yard
-      // it belongs to the arena. A courier who leaves the leash disc does not drag it down the cleared road: it waits at the edge on the
+      // While the courier holds her position and the Mega has entered the arena, it belongs to the arena. A courier who leaves the leash disc does not drag it down the cleared road: it waits at the edge on the
       // line to her (and fights her there if she is within reach), and returns with her. Ongoing specials finish; HP and cooldowns are untouched.
       const states = mission.state.states,
         dm = dist(e.transform, arena);
-      if (dm <= leash + 4) states['mega-in-arena'] = true;
-      if (states['mega-in-arena'] && dist(player.transform, arena) > leash) {
+      if (dm <= leash + 4) states[rule.enteredState] = true;
+      if (states[rule.enteredState] && dist(player.transform, arena) > leash) {
         const gap = dist(e.transform, player.transform);
         if (dm > leash + 4 || gap > 8) {
           b.hidden = false;
@@ -765,12 +767,12 @@ export class MegaPursuit {
     // of marching back to a route node that may have become inaccessible after
     // a restore or a long detour. The bounded grid still routes around solids.
     if (!farHidden || !s.route.length) this.coarseRouteFallback = false;
-    // During the final charge the courier is stationary at the complex. A
+    // While the courier holds her final position she is stationary. A
     // nonresident Mega should keep navigating toward that live target even
     // after entering the 200 m cruise band; falling back to an old route node
     // there can send it back along the approach indefinitely.
-    const charge = !!this.world.missions?.state.states['charge-active'];
-    const target = charge || (farHidden && !this.coarseRouteFallback) || !s.route.length ? s.target : this.nodes.get(s.route[0])!;
+    const holding = worldFlag(this.world, 'holdingPosition');
+    const target = holding || (farHidden && !this.coarseRouteFallback) || !s.route.length ? s.target : this.nodes.get(s.route[0])!;
     const dx = target.x - p.x,
       dz = target.z - p.z,
       d = dHypot(dx, dz),
