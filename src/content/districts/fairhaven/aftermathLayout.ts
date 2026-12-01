@@ -1,11 +1,26 @@
-import { moveFairhavenCellar } from '../../content/fairhavenCellar';
-import { l4, l4FuelCrater, l4Anchors, l4Cars, l4ConvoyStations, l4Line, l4Route, l4RoutePose } from '../L4/data';
-import subwayLayout from '../../../public/assets/layouts/D-SUBWAY.layout.json' with { type: 'json' };
-import { l5, l5Anchors, l5DroppedWeapons, l5Survivors } from './data';
-import { findClearSpot, footprints, moveOffSolids, freestanding, obstaclesOf } from '../../sim/district/placementClearance';
-import type { DistrictLayout, Placement } from '../../content/districts/types';
-import { l4Dressing } from '../L4/layout';
-import { dHypot, dCos, dSin } from '../../core/deterministicMath';
+/**
+ * Fairhaven after the L4 war as a layout: the W5 "devastated twin" dressing (wrecks of the convoy, the camp and the cars, corpses,
+ * fires, cues) and `levelFiveLayouts`, the edit that turns the D-FAIR layout into the aftermath streets. L5 plays on it; L7 starts
+ * from the same edit, so it lives here rather than in either package.
+ */
+import { moveFairhavenCellar } from '../../fairhavenCellar';
+import {
+  l4CellarOutwardYaw,
+  l4FuelCrater,
+  l4Anchors,
+  l4Cars,
+  l4ConvoyStations,
+  l4Dressing,
+  l4Line,
+  l4Route,
+  l4RoutePose,
+  l4TankPath,
+} from './camp';
+import subwayLayout from '../../../../public/assets/layouts/D-SUBWAY.layout.json' with { type: 'json' };
+import { l5Anchors, l5DroppedWeapons, l5Metro, l5Survivors } from './aftermath';
+import { findClearSpot, footprints, moveOffSolids, freestanding, obstaclesOf } from '../../../sim/district/placementClearance';
+import type { DistrictLayout, Placement } from '../types';
+import { dHypot, dCos, dSin } from '../../../core/deterministicMath';
 
 /**
  * Kinds of the W5 "devastated twin" dressing (E23 section 5.1), counted by the static AC06 test. Everything is static: nothing here
@@ -115,7 +130,7 @@ const burnedCars: L5Dressing[] = [
 export const l5Dressing: readonly L5Dressing[] = [
   // ---------------------------------------------------------------- the war's wrecks: the convoy column, the tank where it stopped, the fuel-truck crater
   ...convoy,
-  d('military', 'veh.tank', l4.tank.path[3][0] + 0.4, l4.tank.path[3][1] + 1.5, { yaw: H + 0.35, decay: 'wrecked', fixed: true }),
+  d('military', 'veh.tank', l4TankPath[3][0] + 0.4, l4TankPath[3][1] + 1.5, { yaw: H + 0.35, decay: 'wrecked', fixed: true }),
   d('crater', 'decay.fuel-truck-crater', l4FuelCrater.x, l4FuelCrater.z, { yaw: l4FuelCrater.yaw, fixed: true }),
   d('crater', 'decay.crater', -24.5, 6.5, { yaw: 0.3, fixed: true }),
   d('crater', 'decay.crater', -27, -5, { yaw: 1.2, fixed: true }),
@@ -310,11 +325,11 @@ export function levelFiveLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     if (canopy) canopy.collisionId = 'l5.metro-ingress';
     if (canopy) layout.anchors['l5-metro-shutter'] = { position: [canopy.position[0], 1.2, canopy.position[2] + 2.43], yaw: 0 };
     if (metro) layout.anchors['pair-metro-entrance'] = { position: [metro.position[0], 0, metro.position[2]], yaw: 0 };
-    if (door) layout.anchors['l5-cellar-door'] = { position: [...door.position], yaw: l4.cellar.outwardYaw };
+    if (door) layout.anchors['l5-cellar-door'] = { position: [...door.position], yaw: l4CellarOutwardYaw };
     if (door) {
-      const x = door.position[0] + dCos(l4.cellar.outwardYaw),
-        z = door.position[2] - dSin(l4.cellar.outwardYaw);
-      layout.anchors['l5-out'] = { position: [x, 0, z], yaw: l4.cellar.outwardYaw };
+      const x = door.position[0] + dCos(l4CellarOutwardYaw),
+        z = door.position[2] - dSin(l4CellarOutwardYaw);
+      layout.anchors['l5-out'] = { position: [x, 0, z], yaw: l4CellarOutwardYaw };
       layout.anchors['photo-l5-basement-exit'] = structuredClone(layout.anchors['l5-out']);
     }
     // The cellar yard (an island): the courier starts at the stair foot, the barred door is on the back wall (as in L4).
@@ -384,7 +399,7 @@ export function levelFiveLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     // Its platform is visible from the entrance before the campaign cut.
     const station = structuredClone(subwayLayout.placements[0]) as Placement;
     station.id = 'l5-station';
-    station.position = [l5.metro.stationX, -0.45, l5.metro.stationZ];
+    station.position = [l5Metro.stationX, -0.45, l5Metro.stationZ];
     station.lightGroup = 'l5-cue';
     station.visualAabb = {
       min: [station.position[0] - 30, -0.45, station.position[2] - 18],

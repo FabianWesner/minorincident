@@ -15,7 +15,7 @@ import type { DistrictLayout, Placement } from '../../src/content/districts/type
 import { levelTwoLayouts } from '../../src/levels/L2/layout';
 import { levelThreeLayouts } from '../../src/levels/L3/layout';
 import { levelFourLayouts } from '../../src/levels/L4/layout';
-import { levelFiveLayouts } from '../../src/levels/L5/layout';
+import { levelFiveLayouts } from '../../src/content/districts/fairhaven/aftermathLayout';
 import { levelOneLayouts } from '../../src/levels/L1/layout';
 import { levelSevenLayouts } from '../../src/levels/L7/layout';
 import { levelEightLayouts } from '../../src/levels/L8/layout';

@@ -58,7 +58,7 @@ import { cameraFraming } from '../../data/cameraFraming';
 import { levelThreeLayouts } from '../../levels/L3/layout';
 import { levelFourLayouts } from '../../levels/L4/layout';
 import { levelSevenLayouts } from '../../levels/L7/layout';
-import { levelFiveLayouts } from '../../levels/L5/layout';
+import { levelFiveLayouts } from '../../content/districts/fairhaven/aftermathLayout';
 import { inside } from '../../content/districts/validate';
 import { CrowdFigureProbe } from '../../render/characters/CrowdFigureProbe';
 import type { TimeOfDay } from '../../data/timeOfDay';

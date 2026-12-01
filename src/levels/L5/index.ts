@@ -2,7 +2,7 @@
  * Level 5 "Aftermath" package: mission graph, layout preparation, campaign policy and the Mission adapter around the
  * L5 controller (LevelFiveAftermath).
  */
-import { l5Dressing, l5ShellAssets } from './layout';
+import { l5Dressing, l5ShellAssets } from '../../content/districts/fairhaven/aftermathLayout';
 import { level5Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
 import type { Mission } from '../../sim/missions/Mission';

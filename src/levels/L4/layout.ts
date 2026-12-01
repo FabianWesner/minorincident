@@ -1,107 +1,13 @@
 import { moveFairhavenCellar } from '../../content/fairhavenCellar';
 import { freestanding, moveOffSolids } from '../../sim/district/placementClearance';
 import { l4, l4Anchors, l4CollapseGroups, l4Edges, l4Line } from './data';
+import { l4Dressing } from '../../content/districts/fairhaven/camp';
+export { l4Dressing, type L4Dressing, type L4DressingKind } from '../../content/districts/fairhaven/camp';
 import { l4BreachSides, l4BreachSite, l4Breaches } from './perimeter';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
 import { dAtan2, dCos, dSin, dHypot } from '../../core/deterministicMath';
 
-/** Kinds of the W0 "clean, intact, alive" dressing and the army's orderly reception (E22 section 5.2); counted by the static AC05 test. */
-export type L4DressingKind = 'reception' | 'sandbag' | 'nest' | 'light' | 'barrier' | 'parked' | 'water';
-export interface L4Dressing {
-  kind: L4DressingKind;
-  assetId: string;
-  x: number;
-  z: number;
-  yaw?: number;
-  scale?: number;
-  lit?: boolean;
-}
-const H = Math.PI / 2,
-  PI = Math.PI;
-const d = (kind: L4DressingKind, assetId: string, x: number, z: number, more: Partial<L4Dressing> = {}): L4Dressing => ({
-  kind,
-  assetId,
-  x,
-  z,
-  ...more,
-});
-
-/** Static L4 dressing manifest (clean, intact: no wrecks, damage decals or corpses before the first turn). */
-export const l4Dressing: readonly L4Dressing[] = [
-  // ---------------------------------------------------------------- the army reception (registration, triage, quartermaster, water)
-  d('reception', 'kit.reception-plaza', -26.0, -8.8, { yaw: 0 }),
-  d('reception', 'prop.armory-table', -25.2, 0.6, { yaw: H }),
-  // PO #41: the first tent stands flush against the west pallet run (it was a 0.7 m gap, exactly a courier wide), so the dead-end alley down to the light tower is gone and nobody can wedge in it.
-  d('reception', 'prop.tent', -30.65, 12.6, { yaw: H }),
-  d('reception', 'prop.tent', -26.8, 12.6, { yaw: H }),
-  d('reception', 'prop.tent', -22.8, 12.6, { yaw: H }),
-  d('water', 'prop.crates', -30.6, 3.4, { yaw: 0.2 }),
-  d('water', 'prop.crates', -30.6, 4.7, { yaw: -0.1 }),
-  d('water', 'prop.crates', -29.2, 3.6, { yaw: 0.1 }),
-  d('water', 'prop.crates', -20.8, 3.4, { yaw: 0 }),
-  // Leave a full navigation lane between the northern sandbags and the
-  // reception tower's deployed feet, including its live physical hull.
-  d('light', 'prop.light-tower', -31.2, 15.4, { yaw: 0 }),
-  d('light', 'prop.light-tower', -18, -10.7, { yaw: PI }),
-  // ---------------------------------------------------------------- the sandbag line (north, west and south runs; the east side is the convoy)
-  ...l4Line.map(p => d('sandbag', 'prop.sandbag-pallet', p.x, p.z, { yaw: p.yaw === 0 ? 0 : H })),
-  d('nest', 'prop.hmg-nest', l4Anchors['l4-hmg-1'][0], l4Anchors['l4-hmg-1'][1], { yaw: PI + 0.8 }),
-  d('nest', 'prop.hmg-nest', l4Anchors['l4-hmg-2'][0], l4Anchors['l4-hmg-2'][1], { yaw: -0.6 }),
-  // ---------------------------------------------------------------- the army gate (Lakeshore, west end): shoulder barriers, nests and light towers around an open 6 m lane
-  ...([-78.5, -75.5, -72.5, -69.5] as const).flatMap(x => [
-    d('barrier', 'prop.jersey-barrier', x, 42.1, { yaw: 0 }),
-    d('barrier', 'prop.jersey-barrier', x, 50.9, { yaw: 0 }),
-  ]),
-  d('sandbag', 'prop.sandbag-pallet', -67.2, 40.8, { yaw: 0 }),
-  d('sandbag', 'prop.sandbag-pallet', -65.8, 40.8, { yaw: 0 }),
-  d('sandbag', 'prop.sandbag-pallet', -67.2, 52.3, { yaw: 0 }),
-  d('sandbag', 'prop.sandbag-pallet', -65.8, 52.3, { yaw: 0 }),
-  d('light', 'prop.light-tower', -73.2, 40.6, { yaw: 0 }),
-  d('light', 'prop.light-tower', -73.2, 52.4, { yaw: PI }),
-  // ---------------------------------------------------------------- army barriers at the street ends (a gap stays open): traffic is held by soldiers
-  ...(
-    [
-      [-81.2, -43.4, H],
-      [-81.2, -42.1, H],
-      [-81.2, -36.6, H],
-      [-81.2, -35.2, H],
-    ] as const
-  ).map(([x, z, yaw]) => d('barrier', 'prop.jersey-barrier', x, z, { yaw })),
-  ...(
-    [
-      [81.2, -43.4, H],
-      [81.2, -42.1, H],
-      [81.2, -36.6, H],
-      [81.2, -35.2, H],
-      [81.2, 42.2, H],
-      [81.2, 43.5, H],
-      [81.2, 49.0, H],
-      [81.2, 50.3, H],
-    ] as const
-  ).map(([x, z, yaw]) => d('barrier', 'prop.jersey-barrier', x, z, { yaw })),
-  // Keep the relocated Harbor Street cellar doorway clear of the street-end pallet.
-  d('sandbag', 'prop.sandbag-pallet', 79.4, -44.4, { yaw: H }),
-  d('sandbag', 'prop.sandbag-pallet', -79.4, -36.8, { yaw: H }),
-  // ---------------------------------------------------------------- Fairhaven's own cars, parked in the lanes the convoy does not use (traffic held by soldiers)
-  // (the six that the war sets alight are real vehicles spawned by the controller: l4Cars)
-  ...(
-    [
-      [-40, 43.3, 'veh.sedan-blue', 0],
-      [24, 43.3, 'veh.sedan-white', 0.02],
-      [44, 43.3, 'veh.sedan-green', 0],
-      [-46, -42.6, 'veh.sedan-red', PI],
-      [-8, -42.6, 'veh.suv-green', PI],
-      [40, -42.6, 'veh.sedan-white', PI],
-      [-59.7, -8, 'veh.sedan-green', H],
-      [15.8, 30, 'veh.suv-dark', H],
-      [51.8, -22, 'veh.sedan-white', H],
-      [51.8, 5, 'veh.sedan-blue', -H],
-    ] as const
-  ).map(([x, z, assetId, yaw]) => d('parked', assetId, x, z, { yaw })),
-  // Q-282: the church shades the west defense line. A reception floodlight
-  // faces along the sacks so the covered run still reads as army cover.
-  d('light', 'prop.light-tower', -22, 6.1, { yaw: PI }),
-];
+const H = Math.PI / 2;
 
 /**
  * The Alphas (PO 10-13: "add more alphas. The current one has zero chance."), in spawn order: when (seconds after the turn), from which

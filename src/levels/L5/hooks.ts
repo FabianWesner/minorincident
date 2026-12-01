@@ -2,7 +2,7 @@
 import type { LevelSimHooks } from '../../sim/missions/level';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l5 } from './data';
-import { levelFiveLayouts } from './layout';
+import { levelFiveLayouts } from '../../content/districts/fairhaven/aftermathLayout';
 import { l5Of } from './access';
 
 export const level5Hooks: LevelSimHooks = {

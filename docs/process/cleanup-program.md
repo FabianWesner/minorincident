@@ -110,9 +110,9 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   presets renamed for their look (`subway`, `moonlit-crossing`, `night-run`, `zoo-night`; specs/scenes updated).
 - tsconfig.sim.json excludes the level views (and src/levels/audio.ts); sim modules may not import `views` (lint).
 - L1 aftermath asks every package's `layout.displacedBlocked` (`heldByLaterSetPiece`, src/sim/district/continuity.ts)
-  instead of importing L2. New ratchet `level/no-cross-package-import`: 5 open, all D-FAIR town history (L5/data + L5/layout
-  -> L4/data + L4/layout; L7/layout -> L5/data + L5/layout): the W4 -> W5 -> W6 layout chain should move to
-  src/content/districts (one "Fairhaven over time" module the three packages read).
+  instead of importing L2. New ratchet `level/no-cross-package-import`: the 5 open D-FAIR town-history imports (L5 -> L4,
+  L7 -> L5) closed by S2: the W4 -> W5 chain lives in src/content/districts/fairhaven/ (`camp.ts`, `aftermath.ts`,
+  `aftermathLayout.ts`), read by L4, L5 and L7; ratchet at 0.
 - T2 note 5 documented, not changed: Toys (car-alarm arming event) and Outbreak (noise events) subscribe to the rule's
   events at construction, so a Scene Lab spec must set the scenario before the world builds them. A lazy read (subscribe to
   every package's events, check `world.rules` when one fires) is behaviour-neutral but adds bus listeners, which the
