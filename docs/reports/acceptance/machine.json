@@ -1,0 +1,1008 @@
+{
+  "sourceHash": "076c0e07b0c9121462bebfec12ad217d377fb1dfbc78125749f758a738a69987",
+  "observerHash": "9d4eaca9e62917814031cd4c0f02a5d22e161eb1c00fb10bafa828a38f31b143",
+  "revision": "1328304a",
+  "fixtureHash": "540b34a5f7d45844a89213ea025c2887708c2b2a2945cf89127e837599660e1a",
+  "checkpointHash": "d701c1c9b90095470e1463ca9e2b4818ccdf8f8f80a47e3e89a48152cade904b",
+  "generatedAt": "2026-12-01T03:27:16.345Z",
+  "verdict": "FAIL",
+  "rows": [
+    {
+      "id": "G-05",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "G-08",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "G-10",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "G-11",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "G-12",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "G-13",
+      "verdict": "FAIL",
+      "status": "FAIL"
+    },
+    {
+      "id": "G-16",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "G-19",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "G-20",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "G-21",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "G-22",
+      "verdict": "FAIL",
+      "status": "FAIL"
+    },
+    {
+      "id": "G-24",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L1-01",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L1-02",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L1-05",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L1-06",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L1-07",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L1-08",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L1-09",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L1-13",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L1-14",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L2-01",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L2-02",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L2-03",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L2-04",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L2-05",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L2-06",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L2-07",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L2-08",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L2-09",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L2-10",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L2-11",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L2-12",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L2-13",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L2-14",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L2-15",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L3-01",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L3-02",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L3-03",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L3-04",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L3-06",
+      "verdict": "FAIL",
+      "status": "FAIL"
+    },
+    {
+      "id": "L3-07",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L3-08",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L3-09",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L3-10",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L3-11",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L3-12",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L3-14",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L4-01",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L4-02",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L4-03",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L4-04",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L4-05",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L4-06",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L4-07",
+      "verdict": "FAIL",
+      "status": "FAIL"
+    },
+    {
+      "id": "L4-08",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L4-09",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L4-10",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L4-11",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L4-14",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L4-16",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L4-18",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L5-01",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L5-03",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L5-04",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L5-05",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L5-08",
+      "verdict": "FAIL",
+      "status": "FAIL"
+    },
+    {
+      "id": "L5-09",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L5-12",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L5-13",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L5-14",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L6-01",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L6-02",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L6-03",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L6-04",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L6-05",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L6-07",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L6-08",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L6-10",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L6-12",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L6-13",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L7-01",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L7-02",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L7-04",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L7-05",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L7-07",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L7-10",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L7-11",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L8-01",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L8-02",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L8-03",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L8-04",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L8-05",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L8-06",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L9-04",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L9-07",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L9-08",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L9-09",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L9-14",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L9-15",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L9-16",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L9-17",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-01",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-02",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-03",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-04",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-05",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-06",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-07",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-09",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-10",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L10-11",
+      "verdict": "FAIL",
+      "status": "FAIL"
+    },
+    {
+      "id": "L10-12",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-13",
+      "verdict": "PASS",
+      "status": "PASS"
+    },
+    {
+      "id": "L10-14",
+      "verdict": "PASS",
+      "status": "NOT CHECKED"
+    },
+    {
+      "id": "L10-15",
+      "verdict": "PASS",
+      "status": "PASS"
+    }
+  ],
+  "failing": [
+    "G-13",
+    "G-22",
+    "L3-06",
+    "L4-07",
+    "L5-08",
+    "L10-11"
+  ],
+  "reviewRows": [
+    {
+      "id": "G-01",
+      "kinds": [
+        "perf-quiet-window"
+      ]
+    },
+    {
+      "id": "G-02",
+      "kinds": [
+        "perf-quiet-window"
+      ]
+    },
+    {
+      "id": "G-03",
+      "kinds": [
+        "perf-quiet-window"
+      ]
+    },
+    {
+      "id": "G-04",
+      "kinds": [
+        "perf-quiet-window"
+      ]
+    },
+    {
+      "id": "G-06",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "G-07",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "G-09",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "G-14",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "G-15",
+      "kinds": [
+        "browser-input",
+        "PO"
+      ]
+    },
+    {
+      "id": "G-17",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "G-18",
+      "kinds": [
+        "browser-input"
+      ]
+    },
+    {
+      "id": "G-23",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "G-25",
+      "kinds": [
+        "browser-input"
+      ]
+    },
+    {
+      "id": "G-26",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "G-27",
+      "kinds": [
+        "browser-visual",
+        "PO"
+      ]
+    },
+    {
+      "id": "G-28",
+      "kinds": [
+        "browser-input"
+      ]
+    },
+    {
+      "id": "G-29",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L1-03",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L1-04",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L1-10",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L1-11",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L1-12",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L1-15",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L1-16",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L1-17",
+      "kinds": [
+        "browser-visual",
+        "PO"
+      ]
+    },
+    {
+      "id": "L2-16",
+      "kinds": [
+        "browser-visual",
+        "PO"
+      ]
+    },
+    {
+      "id": "L3-05",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L3-13",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L3-15",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L3-16",
+      "kinds": [
+        "browser-visual",
+        "PO"
+      ]
+    },
+    {
+      "id": "L4-12",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L4-13",
+      "kinds": [
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L4-15",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L4-17",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L5-02",
+      "kinds": [
+        "perf-quiet-window"
+      ]
+    },
+    {
+      "id": "L5-06",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L5-07",
+      "kinds": [
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L5-10",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L5-11",
+      "kinds": [
+        "browser-visual",
+        "PO"
+      ]
+    },
+    {
+      "id": "L6-06",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L6-09",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L6-11",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L6-14",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L7-03",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L7-06",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L7-08",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L7-09",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L7-12",
+      "kinds": [
+        "browser-visual",
+        "perf-quiet-window",
+        "PO"
+      ]
+    },
+    {
+      "id": "L8-07",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L8-08",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L8-09",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L8-10",
+      "kinds": [
+        "browser-visual",
+        "browser-input",
+        "perf-quiet-window"
+      ]
+    },
+    {
+      "id": "L8-11",
+      "kinds": [
+        "browser-visual",
+        "PO"
+      ]
+    },
+    {
+      "id": "L9-01",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L9-02",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L9-03",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L9-05",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L9-06",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L9-10",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L9-11",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L9-12",
+      "kinds": [
+        "browser-visual"
+      ]
+    },
+    {
+      "id": "L9-13",
+      "kinds": [
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L9-18",
+      "kinds": [
+        "browser-input"
+      ]
+    },
+    {
+      "id": "L10-08",
+      "kinds": [
+        "browser-visual",
+        "browser-input"
+      ]
+    }
+  ]
+}

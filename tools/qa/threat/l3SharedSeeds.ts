@@ -2,6 +2,7 @@ import { loadLevel, type LevelReport } from '../../sim-runner/levels';
 import { runL3 } from '../../sim-runner/l3Bots';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { ThreatObserver } from './observer';
+import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import type { ArmySeed } from './l3ArmyLine';
 import { l3SurvivalSeeds, type L3SurvivalSeed } from './l3SurvivalSeeds';
@@ -21,19 +22,27 @@ export interface L3SharedSeed {
 }
 
 /** One complete native L3 route supplies the threat, army-line and survival receipts for each seed. */
-export async function l3SharedSeeds(tier: 'low' | 'high', seedOneCampaign: ReturnType<typeof preset>, seeds: readonly number[] = [1, 2, 3]): Promise<L3SharedSeed[]> {
+export async function l3SharedSeeds(
+  tier: 'low' | 'high',
+  seedOneCampaign: ReturnType<typeof preset>,
+  seeds: readonly number[] = [1, 2, 3],
+  seedOne?: { begin(world: SimWorld): void; end(world: SimWorld): void },
+): Promise<L3SharedSeed[]> {
   const rows: L3SharedSeed[] = [];
   for (const seed of seeds) {
     const campaign = seed === 1 ? seedOneCampaign : preset('L3-default');
-    campaign.seed = seed; campaign.settings.quality = tier;
+    campaign.seed = seed;
+    campaign.settings.quality = tier;
     let observer: ThreatObserver | undefined;
     let armyObserver: L3ArmyObservation | undefined;
     const kiting: KitingReceipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
     const world = await loadLevel('L3', seed, campaign, 0, {
       quality: tier,
       beforeBegin: value => {
-        if (seed === 1) observer = new ThreatObserver(value, 'L3');
-        else armyObserver = new L3ArmyObservation(value);
+        if (seed === 1) {
+          observer = new ThreatObserver(value, 'L3');
+          seedOne?.begin(value);
+        } else armyObserver = new L3ArmyObservation(value);
       },
     });
     const definitions = observer?.definitions ?? world.missions!.def.steps.map(step => ({ id: step.id, text: step.text, type: step.type }));
@@ -41,46 +50,101 @@ export async function l3SharedSeeds(tier: 'low' | 'high', seedOneCampaign: Retur
     try {
       let iterations = 0;
       const report = runL3(world, world.missions!, 'complete', {
-        seed, maxSeconds: 1200, street: 'auto', stopWhen: () => { iterations++; return false; },
+        seed,
+        maxSeconds: 1200,
+        street: 'auto',
+        stopWhen: () => {
+          iterations++;
+          return false;
+        },
       });
-      const observation = observer?.finish() ?? null, hash = stateHash(world.getState());
+      if (seed === 1) seedOne?.end(world);
+      const observation = observer?.finish() ?? null,
+        hash = stateHash(world.getState());
       if (seed === 1) {
-        const kiteCampaign = preset('L3-default'); kiteCampaign.seed = seed; kiteCampaign.settings.quality = tier;
+        const kiteCampaign = preset('L3-default');
+        kiteCampaign.seed = seed;
+        kiteCampaign.settings.quality = tier;
         let kitingComplete = () => false;
         const kiteWorld = await loadLevel('L3', seed, kiteCampaign, 0, {
-          quality: tier, beforeBegin: value => { kitingComplete = installKitingPolicy(value, kiting, 'L3', process.env.MI_THREAT_KITING_STYLE === 'circles' ? 'circles' : 'retreat'); },
+          quality: tier,
+          beforeBegin: value => {
+            kitingComplete = installKitingPolicy(
+              value,
+              kiting,
+              'L3',
+              process.env.MI_THREAT_KITING_STYLE === 'circles' ? 'circles' : 'retreat',
+            );
+          },
         });
         try {
           // This disposable route contributes only the kiting receipt.
           runL3(kiteWorld, kiteWorld.missions!, 'complete', { seed, maxSeconds: 1200, street: 'auto', stopWhen: kitingComplete });
-        } finally { kiteWorld.dispose(); }
+        } finally {
+          kiteWorld.dispose();
+        }
       }
       const collision = world.solids.snapshot();
-      const objectiveTimeline = report.timeline.filter(row => row.type.startsWith('objective:')).map(row => ({ id: row.type.slice('objective:'.length), t: row.t }));
+      const objectiveTimeline = report.timeline
+        .filter(row => row.type.startsWith('objective:'))
+        .map(row => ({ id: row.type.slice('objective:'.length), t: row.t }));
       const levelReport: LevelReport = {
-        collision, level: 'L3', policy: 'complete', seed, completed: report.outcome === 'complete',
-        time: report.simSeconds, deaths: report.deaths, kills: report.kills, damageTaken: report.damage,
-        failures: {}, objectiveTimeline, furthestObjective: objectiveTimeline.at(-1)?.id ?? null,
-        activeObjectives: [], outcome: report.outcome === 'complete' ? 'complete' : 'tick-budget', blocker: null,
+        collision,
+        level: 'L3',
+        policy: 'complete',
+        seed,
+        completed: report.outcome === 'complete',
+        time: report.simSeconds,
+        deaths: report.deaths,
+        kills: report.kills,
+        damageTaken: report.damage,
+        failures: {},
+        objectiveTimeline,
+        furthestObjective: objectiveTimeline.at(-1)?.id ?? null,
+        activeObjectives: [],
+        outcome: report.outcome === 'complete' ? 'complete' : 'tick-budget',
+        blocker: null,
       };
       if (collision.failures) {
         levelReport.failures['collision-invariant'] = collision.failures;
-        levelReport.completed = false; levelReport.outcome = 'mission-failed';
+        levelReport.completed = false;
+        levelReport.outcome = 'mission-failed';
         levelReport.blocker = { objective: levelReport.furthestObjective, detail: JSON.stringify(collision) };
       }
       const extra = armyObserver?.finish();
       const army = observation?.l3Squad?.army ?? extra?.army ?? null;
       const checkpoint = observation?.phases.find(phase => phase.key === 'step/checkpoint');
-      const armySeed: ArmySeed = { seed, valid: levelReport.completed && army !== null, army, attacksPerMinute: checkpoint?.attacksPerMinute ?? extra?.attacksPerMinute ?? null };
+      const armySeed: ArmySeed = {
+        seed,
+        valid: levelReport.completed && army !== null,
+        army,
+        attacksPerMinute: checkpoint?.attacksPerMinute ?? extra?.attacksPerMinute ?? null,
+      };
       // The army/skilled route has a 1,200 s budget; the survival fixture has
       // always had 600 s. Only share completed routes inside both windows.
-      const survival: L3SurvivalSeed = iterations <= 600 * 60 ? {
-        seed, valid: report.outcome === 'complete' && !!report.s1?.completed,
-        s1: report.s1 ? { ...report.s1 } : null,
-        density: report.density,
-      } : (await l3SurvivalSeeds(tier, [seed]))[0];
-      rows.push({ seed, run: levelReport, observation, definitions, quality, nativeStateHash: hash, kiting: finishKitingReceipt(kiting), army: armySeed, survival });
-    } finally { world.dispose(); }
+      const survival: L3SurvivalSeed =
+        iterations <= 600 * 60
+          ? {
+              seed,
+              valid: report.outcome === 'complete' && !!report.s1?.completed,
+              s1: report.s1 ? { ...report.s1 } : null,
+              density: report.density,
+            }
+          : (await l3SurvivalSeeds(tier, [seed]))[0];
+      rows.push({
+        seed,
+        run: levelReport,
+        observation,
+        definitions,
+        quality,
+        nativeStateHash: hash,
+        kiting: finishKitingReceipt(kiting),
+        army: armySeed,
+        survival,
+      });
+    } finally {
+      world.dispose();
+    }
   }
   return rows;
 }
