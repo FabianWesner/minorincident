@@ -105,6 +105,7 @@ if (values.compare) {
   const base = JSON.parse(readFileSync(values.compare, 'utf8')) as { cases: Case[] };
   let diverged = 0,
     compared = 0;
+  const fullOnly: string[] = [];
   for (const c of cases) {
     const b = base.cases.find(x => x.level === c.level && x.tier === c.tier && x.input === c.input);
     if (!b) {
