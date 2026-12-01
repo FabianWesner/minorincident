@@ -7,9 +7,9 @@
    `sh tools/remote/run.sh $PWD -- npx tsx tools/sim-runner/fingerprint.ts --compare tests/fixtures/sim-fingerprint/base.json`
    must print "N/N cases identical" (committed baseline).
    It takes ~20 min for all levels; run two halves in parallel (`--levels L1,L2,L3,L4,L5` and `--levels L6,L7,L8,L9,L10`).
-   The baseline was recorded on the Linux runners. On the Mac, L4 low / L5 high / L8 high complete-bot cases diverge
-   even on unchanged main (platform float differences; wave 3 fixes that): locally treat those three as expected and
-   rely on the remote compare (the orchestrator re-runs it at merge). The runner queue is shared: never kill other jobs.
+   The baseline was recorded on the Linux runners; since wave 3 K0 (src/core/deterministicMath.ts, lint rule
+   `determinism/no-host-math`) the Mac gives the same hashes, so the compare may also run locally. The runner queue is
+   shared: never kill other jobs.
    Run it before you commit (not after every edit: use the quick local check `--levels L1,L4,L8 --inputs empty` while iterating). If you find a bug, report it; do not fix it inside a neutral commit.
 3. Prettier formatting (.prettierrc.json) applies to every file you touch: `npx prettier --write <files>`.
 4. Prefer deleting over keeping, one implementation over two, and the most obvious location for code over clever
