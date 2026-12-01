@@ -80,7 +80,7 @@ export interface CampaignSave extends CampaignLevelRecords {
   /** Campaign world-state continuity: what this run's left behind in the town (src/sim/district/continuity.ts). */
   world?: CampaignWorldRecords & { infectionCleared?: { level: 10; releasedAt: number; epilogueSeen?: boolean } };
 }
-/** Finishing level N always continues with N+1 (replays included), never with the furthest unlocked level; null after L10. */
+/** Finishing level N always continues with N+1 (replays included), never with the furthest unlocked level; null after the last level. */
 export const lastLevel: Level = 10;
 /** Entity IDs a level must keep free while it spawns its own cast: a level that restores the transport (APC + occupants) only after
  * the crossing's props and lamps exist, so a dressed district would otherwise hand out the incoming IDs first. */
