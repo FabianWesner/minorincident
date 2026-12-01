@@ -1,3 +1,4 @@
+import { vehicleTraits } from '../../data/vehicles';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'three/addons/libs/fflate.module.js';
 import { levelPackages } from '../missions/levelRegistry';
 import { rocketZoomLimit } from '../../data/cameraFraming';
@@ -93,14 +94,17 @@ export function validTransport(raw: unknown): boolean {
       Number.isFinite(health.max) &&
       Number(health.max) > 0 &&
       (Number(health.current) > 0 ||
-        (e.archetype === 'vehicle.military-apc' && record(e.vehicle) && e.vehicle.floor === true && Number(health.current) === 0)) &&
+        (!!vehicleTraits(String(e.archetype))?.armoured &&
+          record(e.vehicle) &&
+          e.vehicle.floor === true &&
+          Number(health.current) === 0)) &&
       Number(health.current) <= Number(health.max)
     );
   };
   const vehicle = raw.vehicle;
   if (
     !actor(vehicle) ||
-    vehicle.archetype !== 'vehicle.military-apc' ||
+    !vehicleTraits(String(vehicle.archetype))?.armoured ||
     !record(vehicle.vehicle) ||
     vehicle.vehicle.driver !== 1 ||
     !Array.isArray(vehicle.vehicle.passengers) ||

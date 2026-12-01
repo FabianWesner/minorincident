@@ -24,6 +24,11 @@ export interface VehicleDef {
   doorX: number;
   /** Authored transport shell, independent of subsequent damage state. */
   bodyVariant?: string;
+  /** Armoured transport (the APC): its own durability (apcDurability, no progression armour), no boost, infected contacts resolve
+   * as hull hits, seated people are inside its armour (no infected melee) and its driver's own rockets never damage it. */
+  armoured?: true;
+  /** A kinematic passenger ride resolves its swept contacts in its scripted driver. */
+  scriptedRide?: true;
   /** Transport seats are visual capacity only; the campaign roster is never capped. */
   transport?: { entry?: { x: number; z: number }; seats: readonly { x: number; y: number; z: number }[] };
   /** Sill height for the visible step-up/down, in metres above the road. */
@@ -118,6 +123,7 @@ export const vehicles: readonly VehicleDef[] = [
   {
     ...sedan,
     id: 'vehicle.military-apc',
+    armoured: true,
     asset: 'veh.military-apc',
     bodyVariant: 'unarmed',
     doorX: 0.71,
@@ -206,6 +212,7 @@ export const vehicles: readonly VehicleDef[] = [
   {
     ...sedan,
     id: 'vehicle.fire-engine',
+    scriptedRide: true,
     doorX: 1.95,
     stepHeight: 0.65,
     asset: 'veh.fire-engine',
@@ -277,6 +284,10 @@ export function validateVehicle(def: VehicleDef): void {
     throw new Error('Invalid vehicle handling range');
 }
 for (const def of vehicles) validateVehicle(def);
+/** The vehicle's data, or undefined for any other archetype. */
+export function vehicleTraits(archetype: string | undefined): VehicleDef | undefined {
+  return vehicles.find(v => v.id === archetype);
+}
 export function vehicleDef(id: string): VehicleDef {
   const def = vehicles.find(v => v.id === id);
   if (!def) throw new Error(`Unknown vehicle ${id}`);

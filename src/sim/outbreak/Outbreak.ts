@@ -8,7 +8,7 @@ import { draw, seedOf } from '../../core/Rng';
 import { agentOf, keyed, lookOf } from '../world/AgentKeys';
 import { onBeat, phaseOf } from '../../core/agent';
 import { campaignTuning } from '../../data/campaignTuning';
-import { civilianRoles, pedestrianLooks } from '../../data/npcs';
+import { civilianRoles, pedestrianLooks, frailLook } from '../../data/npcs';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../npc/types';
@@ -241,7 +241,7 @@ export class Outbreak {
     e.transform.yaw = options.yaw ?? draw(own) * Math.PI * 2;
     const tier: SpeedTier =
       options.tier ??
-      (model === 'npc.civilian-elderly' || role === 'bathrobe-neighbor'
+      (frailLook(model) || role === 'bathrobe-neighbor'
         ? 'frail'
         : role === 'jogger' || draw(own) < pedestrianLooks.athleticShare
           ? 'athletic'
@@ -255,7 +255,7 @@ export class Outbreak {
       tier,
     } satisfies Appearance;
     c.panic = {
-      walkSpeed: options.walkSpeed ?? this.range(own, civ.walkSpeed) * (model === 'npc.civilian-elderly' ? 0.7 : 1),
+      walkSpeed: options.walkSpeed ?? this.range(own, civ.walkSpeed) * (frailLook(model) ? pedestrianLooks.frail.walkFactor : 1),
       fleeSpeed: this.range(own, civ.fleeSpeed) * (tier === 'frail' ? 0.9 : 1),
       startleTicks: ticks(this.range(own, civ.startleS)),
       refuge: null,
@@ -304,7 +304,7 @@ export class Outbreak {
         continue;
       }
       const asset = this.crowdModel(e.transform, agentOf(e), true);
-      const tier: SpeedTier = e.infected?.human?.tier ?? (asset === 'npc.civilian-elderly' ? 'frail' : 'average');
+      const tier: SpeedTier = e.infected?.human?.tier ?? (frailLook(asset) ? 'frail' : 'average');
       e.appearance = {
         entityId: e.id,
         asset,

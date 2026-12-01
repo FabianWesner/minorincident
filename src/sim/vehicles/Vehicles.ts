@@ -298,8 +298,7 @@ export class Vehicles {
             scheme === 'mouse-only' ? (frame.left.held ? Math.min(1, Math.max(0, (distance - 1.2) / 2.8)) : 0) : Math.min(1, distance);
           drive.brake = (scheme === 'mouse-only' && !frame.left.held) || distance < (scheme === 'mouse-only' ? 1.2 : 0.05) || !!frame.brake;
         }
-        drive.boost =
-          (car.physics.def.id !== 'vehicle.military-apc' && scheme !== 'mouse-only' && frame.left.held) || !!policy?.boost?.(car.entity.id);
+        drive.boost = (!car.physics.def.armoured && scheme !== 'mouse-only' && frame.left.held) || !!policy?.boost?.(car.entity.id);
         drive.handbrake = frame.handbrake ?? frame.right.held;
         if ((scheme !== 'mouse-only' && frame.left.down) || (car.physics.def.emergency && this.world.tick % 60 === 0)) this.noise(car);
         // Recovery reverses on the opposite lock to the held steer (a three-point turn), so it adds to the turn the driver asks for
@@ -622,7 +621,7 @@ export class Vehicles {
     if (this.policy?.locked?.(id)) return;
     car.entity.health.current = Math.max(
       0,
-      car.entity.health.current - amount * (car.physics.def.id === 'vehicle.military-apc' ? 1 : 1 - this.progressionArmor),
+      car.entity.health.current - amount * (car.physics.def.armoured ? 1 : 1 - this.progressionArmor),
     );
     this.damageState(car);
   }
@@ -700,8 +699,8 @@ export class Vehicles {
   }
   private infected(car: Car): void {
     // Passenger rides resolve their swept contacts in the scripted driver, including at low speed.
-    if (car.physics.body.isKinematic() && car.physics.def.id === 'vehicle.fire-engine') return;
-    if (car.physics.def.id === 'vehicle.military-apc') {
+    if (car.physics.body.isKinematic() && car.physics.def.scriptedRide) return;
+    if (car.physics.def.armoured) {
       this.apcInfected(car);
       return;
     }

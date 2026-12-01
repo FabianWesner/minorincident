@@ -73,6 +73,8 @@ export interface ActionDef {
   motorbike?: boolean;
   /** Rank when the saved selection is unavailable (ranged weapons always rank 0; default 3; lower wins). */
   fallbackRank?: number;
+  /** Sets burnable world objects alight; its hits scorch (wood takes full damage, explosive metal 30 %, the rest none). */
+  ignitesProps?: boolean;
   /** Campaign: melee damage factor gained per owned perk upgrade (`upgrade.perk.*`). */
   perkDamage?: number;
   /** Campaign: owning `upgrade` gives its hits this status. */

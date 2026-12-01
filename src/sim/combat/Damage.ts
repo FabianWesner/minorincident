@@ -1,3 +1,4 @@
+import { vehicleTraits } from '../../data/vehicles';
 import { phaseOf } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
 import { ticksCeil, type Vec2 } from '../../core/maths';
@@ -298,7 +299,7 @@ export class Damage {
       transportId != null &&
       source.kind === 'infected' &&
       hit.type === 'melee' &&
-      this.world.entities.get(transportId)?.archetype === 'vehicle.military-apc'
+      !!vehicleTraits(this.world.entities.get(transportId)?.archetype)?.armoured
     )
       return 0;
     if (storyProtected(this.world, target)) {

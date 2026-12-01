@@ -240,6 +240,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         fire: true,
         stream: true,
         fuel: true,
+        ignitesProps: true,
         bossDirectScale: 0.3,
       },
       fixtures['weapon.machine-gun'],
@@ -277,6 +278,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         effect: { kind: 'fire', radius: 4, duration: 8 },
         status: { kind: 'burning', duration: 2, maxStacks: 1, dps: 28, slow: 0 },
         splashExplosion: 'explosion.molotov',
+        ignitesProps: true,
         lightBlast: true,
       },
       {
@@ -325,8 +327,10 @@ export const mountedActions: Readonly<Record<string, ActionDef>> = {
 export function actionTraits(id: string): ActionDef | undefined {
   return catalog[id] ?? mountedActions[id] ?? fixtures[id];
 }
+/** Fire spreading through the world (burning objects): scorches world objects like an igniting action, but never re-ignites them. */
+export const spreadingFireId = 'environment.fire';
 /** Non-action fire sources: burning hazards and environment fire. */
-export const environmentalFireIds: ReadonlySet<string> = new Set(['hazard.fire', 'environment.fire']);
+export const environmentalFireIds: ReadonlySet<string> = new Set(['hazard.fire', spreadingFireId]);
 /** Fixture-only projectile remains available for E05 regression, outside the player roster. */
 export function action(id: string): ActionDef {
   const def = catalog[id] ?? mountedActions[id] ?? fixtures[id];

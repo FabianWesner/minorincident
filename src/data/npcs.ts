@@ -75,7 +75,12 @@ export const pedestrianLooks = {
   grabBreakM: 1.8,
   /** Share of non-elderly, non-jogger adults that rise athletic ("young adults"). */
   athleticShare: 0.25,
+  /** The elderly model: frail speed tier, walks at `walkFactor` of the civilian pace (`routineMs` on morning routines, others 1.25 m/s)
+   * and stays in only `share` of the crowd's model rolls. */
+  frail: { model: 'npc.civilian-elderly', walkFactor: 0.7, routineMs: 0.85, share: 0.5 },
 } as const;
+/** The elderly pedestrian look (pedestrianLooks.frail). */
+export const frailLook = (model: string | undefined): boolean => model === pedestrianLooks.frail.model;
 
 /** Civilian crowd models prepared at every town load. Shared with transition prefetch. */
 export const coreCivilianModels = [
