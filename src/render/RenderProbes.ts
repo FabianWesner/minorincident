@@ -219,127 +219,7 @@ export class RenderProbes {
     renderer.shadowMap.enabled = false;
     try {
       scene.traverse(child => {
-        if (child instanceof Mesh) {
-          this.savedMaterials.set(child, child.material);
-          let hero = t.labView?.playerMeshes.includes(child) ?? false;
-          if (t.character)
-            for (let parent = child.parent; parent; parent = parent.parent)
-              if (parent === t.character) {
-                hero = true;
-                break;
-              }
-          if (this.infectedIdPass) {
-            const source = (Array.isArray(child.material) ? child.material[0] : child.material) as PaletteMaterial;
-            let infected = false;
-            for (let parent = child.parent; parent; parent = parent.parent)
-              if (parent === t.crowd) {
-                infected = true;
-                break;
-              }
-            infected =
-              infected &&
-              child.geometry.hasAttribute('_parts') &&
-              (!this.infectedMaskSpecies ||
-                [this.infectedMaskSpecies, this.infectedMaskSpecies.replace(/^infected\./, 'inf.')].includes(child.name.split(':')[0]));
-            const civilian = child.geometry.hasAttribute('_parts') && child.geometry.hasAttribute('_overlay') && !infected;
-            const maskColour = civilian
-              ? attribute('_overlay', 'vec4').y.mod(2).greaterThan(0.01).select(color('#ff00ff').rgb, color('#000000').rgb)
-              : color(infected ? '#ff00ff' : '#000000').rgb;
-            let masks = this.infectedIdMasks.get(source);
-            if (!masks) {
-              masks = [];
-              this.infectedIdMasks.set(source, masks);
-            }
-            const index = civilian ? 2 : infected ? 1 : 0;
-            masks[index] ??= new MeshBasicNodeMaterial({
-              ...stencilState(source),
-              color: infected ? '#ff00ff' : '#000000',
-              side: source.side,
-              depthTest: source.depthTest,
-              depthWrite: source.depthWrite,
-              transparent: source.transparent,
-              opacity: source.opacity,
-              alphaTest: source.alphaTest,
-              alphaToCoverage: source.alphaToCoverage,
-              opacityNode: source.opacityNode,
-              positionNode: source.positionNode,
-              maskNode: source.maskNode,
-              depthNode: source.depthNode,
-            });
-            if (source instanceof PaletteMaterial && !masks[index].outputNode) masks[index].outputNode = source.probeMaskOutput(maskColour);
-            child.material = masks[index];
-          } else {
-            const skyline = this.idPass === 'skyline';
-            if (skyline) {
-              // Count the visible city buildings, excluding ground, vegetation,
-              // vehicles and the bus. Keep production depth/placement below.
-              hero = false;
-              for (let node: Object3D | null = child; node; node = node.parent) {
-                if (node.name.startsWith('inst:bld.') || String(node.userData.assetId ?? '').startsWith('bld.')) {
-                  hero = true;
-                  break;
-                }
-              }
-            }
-            const maskMaterial = (material: Material) => {
-              const source = material as PaletteMaterial;
-              const selected = skyline && hero,
-                masks = selected ? this.skylineIdMasks : this.occluderIdMasks;
-              if (
-                !(
-                  source.positionNode ||
-                  source.opacityNode ||
-                  source.maskNode ||
-                  source.depthNode ||
-                  source.userData.seeThrough ||
-                  source.name === 'pal_leaf-card-crown' ||
-                  source.stencilWrite
-                )
-              )
-                return selected ? this.idPlayer : this.idBackground;
-              if (!masks.has(source)) {
-                const mask = new MeshBasicNodeMaterial({
-                  ...stencilState(source),
-                  color: selected ? '#ff00ff' : '#000000',
-                  side: source.side,
-                  alphaTest: source.alphaTest,
-                  alphaToCoverage: source.alphaToCoverage,
-                  opacityNode: source.opacityNode,
-                  positionNode: source.positionNode,
-                  maskNode: source.maskNode,
-                  depthNode: source.depthNode,
-                });
-                // ID probes must retain the visible scene's placement transforms
-                // and holes: an opaque replacement truck otherwise hides a courier
-                // who is plainly visible through its production see-through disc.
-                const reveal = source.userData.seeThrough;
-                if (reveal)
-                  mask.outputNode = Fn(() => {
-                    Discard(
-                      (reveal === 'boss'
-                        ? seeThroughKeepBoss()
-                        : reveal === 'hull'
-                          ? seeThroughKeepHull()
-                          : seeThroughKeep(
-                              reveal === 'placement' || reveal === 'deck' ? attribute('_occluder', 'float') : undefined,
-                              reveal === 'deck',
-                            )
-                      ).not(),
-                    );
-                    return selected ? vec4(1, 0, 1, 1) : vec4(0, 0, 0, 1);
-                  })();
-                masks.set(source, mask);
-              }
-              return masks.get(source)!;
-            };
-            child.material =
-              hero && !skyline
-                ? this.idPlayer
-                : Array.isArray(child.material)
-                  ? child.material.map(maskMaterial)
-                  : maskMaterial(child.material);
-          }
-        }
+        if (child instanceof Mesh) this.idMaterial(child);
       });
       // Match production depth, including its shared near-camera slice. Building
       // reveal holes already clear the subject; disabling depth here would make
@@ -353,6 +233,132 @@ export class RenderProbes {
       scene.fog = fog;
       renderer.shadowMap.enabled = shadow;
     }
+  }
+  /** Swap one mesh to its ID-pass material (saved for restore). */
+  private idMaterial(child: Mesh): void {
+    const t = this.targets;
+    this.savedMaterials.set(child, child.material);
+    let hero = t.labView?.playerMeshes.includes(child) ?? false;
+    if (t.character)
+      for (let parent = child.parent; parent; parent = parent.parent)
+        if (parent === t.character) {
+          hero = true;
+          break;
+        }
+    if (this.infectedIdPass) this.infectedMask(child);
+    else this.occluderMask(child, hero);
+  }
+  /** Infected (magenta), turning civilians and everything else (black) for the infected mask probe. */
+  private infectedMask(child: Mesh): void {
+    const t = this.targets;
+    const source = (Array.isArray(child.material) ? child.material[0] : child.material) as PaletteMaterial;
+    let infected = false;
+    for (let parent = child.parent; parent; parent = parent.parent)
+      if (parent === t.crowd) {
+        infected = true;
+        break;
+      }
+    infected =
+      infected &&
+      child.geometry.hasAttribute('_parts') &&
+      (!this.infectedMaskSpecies ||
+        [this.infectedMaskSpecies, this.infectedMaskSpecies.replace(/^infected\./, 'inf.')].includes(child.name.split(':')[0]));
+    const civilian = child.geometry.hasAttribute('_parts') && child.geometry.hasAttribute('_overlay') && !infected;
+    const maskColour = civilian
+      ? attribute('_overlay', 'vec4').y.mod(2).greaterThan(0.01).select(color('#ff00ff').rgb, color('#000000').rgb)
+      : color(infected ? '#ff00ff' : '#000000').rgb;
+    let masks = this.infectedIdMasks.get(source);
+    if (!masks) {
+      masks = [];
+      this.infectedIdMasks.set(source, masks);
+    }
+    const index = civilian ? 2 : infected ? 1 : 0;
+    masks[index] ??= new MeshBasicNodeMaterial({
+      ...stencilState(source),
+      color: infected ? '#ff00ff' : '#000000',
+      side: source.side,
+      depthTest: source.depthTest,
+      depthWrite: source.depthWrite,
+      transparent: source.transparent,
+      opacity: source.opacity,
+      alphaTest: source.alphaTest,
+      alphaToCoverage: source.alphaToCoverage,
+      opacityNode: source.opacityNode,
+      positionNode: source.positionNode,
+      maskNode: source.maskNode,
+      depthNode: source.depthNode,
+    });
+    if (source instanceof PaletteMaterial && !masks[index].outputNode) masks[index].outputNode = source.probeMaskOutput(maskColour);
+    child.material = masks[index];
+  }
+  /** Courier (or skyline buildings) magenta over black occluders that keep their placement and see-through holes. */
+  private occluderMask(child: Mesh, hero: boolean): void {
+    const skyline = this.idPass === 'skyline';
+    if (skyline) {
+      // Count the visible city buildings, excluding ground, vegetation,
+      // vehicles and the bus. Keep production depth/placement below.
+      hero = false;
+      for (let node: Object3D | null = child; node; node = node.parent) {
+        if (node.name.startsWith('inst:bld.') || String(node.userData.assetId ?? '').startsWith('bld.')) {
+          hero = true;
+          break;
+        }
+      }
+    }
+    const maskMaterial = (material: Material) => this.idMask(material, skyline, hero);
+    child.material =
+      hero && !skyline ? this.idPlayer : Array.isArray(child.material) ? child.material.map(maskMaterial) : maskMaterial(child.material);
+  }
+  private idMask(material: Material, skyline: boolean, hero: boolean): Material {
+    const source = material as PaletteMaterial;
+    const selected = skyline && hero,
+      masks = selected ? this.skylineIdMasks : this.occluderIdMasks;
+    if (
+      !(
+        source.positionNode ||
+        source.opacityNode ||
+        source.maskNode ||
+        source.depthNode ||
+        source.userData.seeThrough ||
+        source.name === 'pal_leaf-card-crown' ||
+        source.stencilWrite
+      )
+    )
+      return selected ? this.idPlayer : this.idBackground;
+    if (!masks.has(source)) {
+      const mask = new MeshBasicNodeMaterial({
+        ...stencilState(source),
+        color: selected ? '#ff00ff' : '#000000',
+        side: source.side,
+        alphaTest: source.alphaTest,
+        alphaToCoverage: source.alphaToCoverage,
+        opacityNode: source.opacityNode,
+        positionNode: source.positionNode,
+        maskNode: source.maskNode,
+        depthNode: source.depthNode,
+      });
+      // ID probes must retain the visible scene's placement transforms
+      // and holes: an opaque replacement truck otherwise hides a courier
+      // who is plainly visible through its production see-through disc.
+      const reveal = source.userData.seeThrough;
+      if (reveal)
+        mask.outputNode = Fn(() => {
+          Discard(
+            (reveal === 'boss'
+              ? seeThroughKeepBoss()
+              : reveal === 'hull'
+                ? seeThroughKeepHull()
+                : seeThroughKeep(
+                    reveal === 'placement' || reveal === 'deck' ? attribute('_occluder', 'float') : undefined,
+                    reveal === 'deck',
+                  )
+            ).not(),
+          );
+          return selected ? vec4(1, 0, 1, 1) : vec4(0, 0, 0, 1);
+        })();
+      masks.set(source, mask);
+    }
+    return masks.get(source)!;
   }
   private restoreMaterials(): void {
     for (const [mesh, material] of this.savedMaterials) mesh.material = material;
