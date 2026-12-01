@@ -1,6 +1,5 @@
 import type { ScenarioDefinition } from '../district/loader';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
-import { steerRoute } from '../steering/steer';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 /** One caller-owned budgeted A* search (a PathQueue request, a follower route): the open heap plus parent/cost/state
  * of every cell it touched, valid for one grid revision. After a failed search `cells` is the explored start pocket
@@ -839,13 +838,7 @@ export class NavGrid {
     }
     return cell;
   }
-  /**
-   * Page-evaluated tooling (tools/playtest/session.ts runs inside the browser and cannot import modules) reaches the
-   * steering core through this facade; sim code calls `steerRoute` from `steering/steer.ts` directly.
-   */
-  steer(...args: Parameters<typeof steerRoute> extends [NavGrid, ...infer R] ? R : never): boolean {
-    return steerRoute(this, ...args);
-  }
+
   private reachParent: Int32Array | null = null;
   private reachQueue: Int32Array | null = null;
   private reachSeen: Uint32Array | null = null;

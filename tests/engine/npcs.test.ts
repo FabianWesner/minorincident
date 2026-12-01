@@ -806,8 +806,7 @@ test("corgi: failed routing in L1 waits 2 s, then follows the courier's recorded
     dog.transform.x = start.x;
     dog.transform.z = start.z;
     w.spatial.set(dog.id, start.x, start.z);
-    const trail = w.npcs!.companion.trailPoint(dog),
-      steer = vi.spyOn(w.infected!.nav, 'steer').mockReturnValue(false);
+    const trail = w.npcs!.companion.trailPoint(dog);
     const move = vi.spyOn(w.npcs!, 'moveStep'),
       path = { path: [] as number[], goal: -1, pathIndex: 0 };
     const failedAt = w.tick + 1;
@@ -821,7 +820,6 @@ test("corgi: failed routing in L1 waits 2 s, then follows the courier's recorded
     expect(w.npcs!.move(dog, { x: 1000, z: 1000 }, 3, path, 0.1)).toBe(true);
     expect(move).toHaveBeenCalledOnce();
     expect(dog.transform.x).toBeGreaterThan(start.x);
-    steer.mockRestore();
   } finally {
     w.dispose();
   }

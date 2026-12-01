@@ -1,4 +1,5 @@
 import { profileCpu } from './performance/profileCpu';
+import { steerRoute } from '../sim/steering/steer';
 import { LevelEightBot } from './bot/LevelEightBot';
 import { LevelSevenBot } from './bot/LevelSevenBot';
 import { LevelNineBot } from './bot/LevelNineBot';
@@ -55,6 +56,8 @@ type WithoutTick<T> = T extends GameEvent ? Omit<T, 'tick'> : never;
 export interface SSTestApi {
   inspect: Pick<Inspection, 'enable' | 'setCamera' | 'follow' | 'timeScale' | 'anchors' | 'state' | 'jump' | 'lod'>;
   version: string;
+  /** Playtest tooling: the steering core's string-pulled grid route (`steering/steer.ts`), e.g. for click-to-move goals. */
+  steering: { route: typeof import('../sim/steering/steer').steerRoute };
   /** E13: copied campaign state; menu uses native UI; restore validates/applies without writing storage. */
   campaign: {
     state(): CampaignSave | null;
@@ -310,6 +313,7 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
       lod: mode => game.inspect!.lod(mode),
     },
     version: '1.12.0',
+    steering: { route: steerRoute },
     ready,
     npcs: {
       civilian: (role, pos, opts) => game.world.npcs!.civilians.spawn(role, pos, opts),
