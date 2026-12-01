@@ -645,18 +645,7 @@ export function validateSpec(spec: SceneSpec, assets: Map<string, AssetDef>): st
 export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, source?: DistrictLayout): BuiltScene {
   const tier = spec.tier ?? 0,
     bbox = spec.layout?.bbox;
-  let kept: Placement[] = [];
-  if (source && spec.layout) {
-    const match = (p: Placement) =>
-      (!bbox ||
-        (p.position[0] >= Math.min(bbox[0][0], bbox[1][0]) &&
-          p.position[0] <= Math.max(bbox[0][0], bbox[1][0]) &&
-          p.position[2] >= Math.min(bbox[0][1], bbox[1][1]) &&
-          p.position[2] <= Math.max(bbox[0][1], bbox[1][1]))) &&
-      (!spec.layout!.ids || spec.layout!.ids.includes(p.id)) &&
-      (!spec.layout!.assets || spec.layout!.assets.some(a => (a.endsWith('*') ? p.assetId.startsWith(a.slice(0, -1)) : p.assetId === a)));
-    kept = source.placements.filter(p => match(p) && p.minTier <= tier && p.maxTier >= tier).map(p => structuredClone(p));
-  }
+  const kept = cropPlacements(spec, tier, source);
   // Recentering moves the crop (and its bbox) so its centre lands on the origin.
   const shift: Point = spec.layout?.recenter && bbox ? [-(bbox[0][0] + bbox[1][0]) / 2, -(bbox[0][1] + bbox[1][1]) / 2] : [0, 0];
   for (const p of kept) {
@@ -692,27 +681,7 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
       : [x1 - 2, z1 - 2];
   const district: DistrictId = spec.layout?.district ?? 'D-GROVE';
   const solid = kept.filter(p => assets.get(p.assetId)?.world?.solid);
-  // Render-only decor (DistrictWorld skips Scene Lab layouts): the same pieces as the game, cropped and shifted like the layout.
-  if (source && spec.layout)
-    for (const p of districtDecor(source.district, source.placements))
-      if (
-        !spec.layout.ids &&
-        !spec.layout.assets &&
-        (!bbox ||
-          (p.position[0] >= Math.min(bbox[0][0], bbox[1][0]) &&
-            p.position[0] <= Math.max(bbox[0][0], bbox[1][0]) &&
-            p.position[2] >= Math.min(bbox[0][1], bbox[1][1]) &&
-            p.position[2] <= Math.max(bbox[0][1], bbox[1][1])))
-      ) {
-        const q = structuredClone(p);
-        q.position[0] += shift[0];
-        q.position[2] += shift[1];
-        for (const k of ['min', 'max'] as const) {
-          q.visualAabb[k][0] += shift[0];
-          q.visualAabb[k][2] += shift[1];
-        }
-        kept.push(q);
-      }
+  if (source && spec.layout) kept.push(...cropDecor(spec, source, shift));
   const layout: DistrictLayout = {
     version: 1,
     district,
@@ -750,6 +719,63 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
       { tier: 0, remove: [], disableLights: spec.props?.filter(p => p.powerGroup && p.powered === false).map(p => p.powerGroup!) ?? [] },
     ],
   };
+  cropGround(spec, layout, kept, [x0, x1, z0, z1], shift, source);
+  const composition = labComposition(spec, district, tier, playerStart);
+  return { composition, layout, placements: kept, center, playerStart };
+}
+
+/** Layout placements inside the spec's bbox, id and asset filters at this tier (copies). */
+function cropPlacements(spec: SceneSpec, tier: Tier, source?: DistrictLayout): Placement[] {
+  const bbox = spec.layout?.bbox;
+  let kept: Placement[] = [];
+  if (source && spec.layout) {
+    const match = (p: Placement) =>
+      (!bbox ||
+        (p.position[0] >= Math.min(bbox[0][0], bbox[1][0]) &&
+          p.position[0] <= Math.max(bbox[0][0], bbox[1][0]) &&
+          p.position[2] >= Math.min(bbox[0][1], bbox[1][1]) &&
+          p.position[2] <= Math.max(bbox[0][1], bbox[1][1]))) &&
+      (!spec.layout!.ids || spec.layout!.ids.includes(p.id)) &&
+      (!spec.layout!.assets || spec.layout!.assets.some(a => (a.endsWith('*') ? p.assetId.startsWith(a.slice(0, -1)) : p.assetId === a)));
+    kept = source.placements.filter(p => match(p) && p.minTier <= tier && p.maxTier >= tier).map(p => structuredClone(p));
+  }
+  return kept;
+}
+/** Render-only decor (DistrictWorld skips Scene Lab layouts): the same pieces as the game, cropped and shifted like the layout. */
+function cropDecor(spec: SceneSpec, source: DistrictLayout, shift: Point): Placement[] {
+  const bbox = spec.layout?.bbox,
+    decor: Placement[] = [];
+  const layoutSpec = spec.layout!;
+  for (const p of districtDecor(source.district, source.placements))
+    if (
+      !layoutSpec.ids &&
+      !layoutSpec.assets &&
+      (!bbox ||
+        (p.position[0] >= Math.min(bbox[0][0], bbox[1][0]) &&
+          p.position[0] <= Math.max(bbox[0][0], bbox[1][0]) &&
+          p.position[2] >= Math.min(bbox[0][1], bbox[1][1]) &&
+          p.position[2] <= Math.max(bbox[0][1], bbox[1][1])))
+    ) {
+      const q = structuredClone(p);
+      q.position[0] += shift[0];
+      q.position[2] += shift[1];
+      for (const k of ['min', 'max'] as const) {
+        q.visualAabb[k][0] += shift[0];
+        q.visualAabb[k][2] += shift[1];
+      }
+      decor.push(q);
+    }
+  return decor;
+}
+/** Terrain chunks, colliders, walkable exclusions, light groups and anchors of the source district inside the crop. */
+function cropGround(
+  spec: SceneSpec,
+  layout: DistrictLayout,
+  kept: Placement[],
+  [x0, x1, z0, z1]: [number, number, number, number],
+  shift: Point,
+  source?: DistrictLayout,
+): void {
   if (spec.ground === 'district' && source?.terrainChunks)
     layout.terrainChunks = source.terrainChunks
       .filter(
@@ -818,6 +844,9 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
     layout.anchors[name].position[0] += shift[0];
     layout.anchors[name].position[2] += shift[1];
   }
+}
+/** The one-district level composition with the district's standing traits and an otherwise empty gameplay. */
+function labComposition(spec: SceneSpec, district: DistrictId, tier: Tier, playerStart: Point): LevelComposition {
   const own = districtGameplay[district];
   const gameplay: DistrictGameplay = {
     id: district,
@@ -849,9 +878,8 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
       courier: true,
     },
   };
-  return { composition, layout, placements: kept, center, playerStart };
+  return composition;
 }
-
 /** Same placement record as the Blender layout exporter (tools/blender/sslib/layout.py `place`). */
 export function placementFor(prop: PropSpec, index: number, assets: Map<string, AssetDef>): Placement {
   const def = assets.get(prop.asset);
