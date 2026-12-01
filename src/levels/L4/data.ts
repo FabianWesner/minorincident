@@ -109,15 +109,15 @@ export const l4 = {
   /** Beat 2: free walk, the quartermaster issues the machine gun. */
   calm: {
     /** Civilians already in the city before the convoy arrives, and the evacuees who step off the buses. */
-    residents: { high: 40, low: 40 },
-    evacuees: { high: 24, low: 24 },
+    residents: 40,
+    evacuees: 24,
     /** PO 2026-10-13: new infected at the alarm, preserving the previous pressure count without converting evacuees.
      * PO 2026-11-30 ("L4 initial fight, Reduce nr of Zombies by 33%"): 36 -> 32; the war counts below are scaled by ~0.67 and the living
      * caps decide the on-screen count. 24 left the opening too thin (first attack on a standing courier 18-26 s, L4-07 <= 10 s). */
-    alarmInfected: { high: 32, low: 32 },
+    alarmInfected: 32,
     /** Where the evacuees beyond the eight queue slots wait: two rows between the armory table and the tents, facing the registration. */
     waiting: [5.8, 10].flatMap(z => [-31, -29.5, -28, -24.5, -23, -21.5, -18.5, -17, -15.5].map(x => [x, z] as P)) as readonly P[],
-    soldiers: { high: 20, low: 20 },
+    soldiers: 20,
     /**
      * PO 10-13: "before the alarm let solidiers be relaxed. The take their position when the alarm is running." Off duty until the turn,
      * rifles lowered: chatting pairs, coffee (the cup hold), short patrols; the quartermaster, the HMG crews and the gate guards stay at
@@ -166,7 +166,6 @@ export const l4 = {
     waveScale: 1.67,
     /** Keep slots free for bites; downed infected retain their own slots until they recover. */
     headroom: 12,
-    /** The low tier keeps half the high-tier bite margin. */ headroomLow: 6,
     /** Corpse-pile telemetry cells; bodies persist for the whole level (PO 10-14). */
     heap: { cellM: 4 },
     /** Seconds the streets keep emerging after the line break (collapse). */
@@ -187,7 +186,7 @@ export const l4 = {
      */
     group: [2, 5] as P,
     groupEveryS: [2, 4] as P,
-    perimeterPressure: { everyS: 1, group: [9, 11] as P, minM: 6, bodyField: { radiusM: 6, count: 27, activeFloor: 5, outerCount: 77 } },
+    perimeterPressure: { everyS: 1, group: [9, 11] as P, minM: 6 },
     emergeLeashM: 26,
   },
   /**
@@ -216,7 +215,7 @@ export const l4 = {
    * holds when and what each one does), inside the ordinary caps. `allyResist` scales the damage they take from anyone but the courier
    * (soldiers, HMG nests, tank, helicopter, armed civilians); the courier's damage is unchanged.
    */
-  alphas: { count: { high: 5, low: 5 }, allyResist: 0.5, lineHp: 300 },
+  alphas: { count: 5, allyResist: 0.5, lineHp: 300 },
   /** Section 5.6 (changed by the l4-collapse design): the final "Fall back!" comes `fallBackS` after the third line broke, at the latest `defenseS` after the turn. */
   lineBreak: { defenseS: 200, fallBackS: 8, mockupLatestS: 120 },
   /**
@@ -232,15 +231,14 @@ export const l4 = {
       { id: 'armor', earliestS: 170, dueS: 182, pushS: 150 },
     ] as readonly { id: 'line-1' | 'nests' | 'armor'; earliestS: number; dueS: number; pushS: number }[],
     pushEveryS: 4,
-    push: { high: 13, low: 13 },
-    frontWave: { high: 20, low: 20 },
+    push: 13,
+    frontWave: 20,
     standing: 0.5,
     /** Per push at line 1: bitten refugees that run in behind a soldier and turn there (at the latest after `refugeeTurnS`). */
-    refugees: { high: 3, low: 3 },
+    refugees: 3,
     refugeeTurnS: 7,
     /** Alive infected allowed per stage (share of the tier cap): the pressure grows with the beats; full cap after the fall back. */
     alive: [0.9, 1, 1] as readonly number[],
-    aliveLow: [1, 1, 1] as readonly number[],
     /** Fallback posts: line 1 falls back to the reception and the nests, the nests to the convoy, the convoy retreats in small groups. */
     // First fallback line runs past the courier toward the plaza centre; the
     // second line remains deeper in camp, clear of the parked convoy.
@@ -300,7 +298,7 @@ export const l4 = {
     /** The armour beat: infected swarm the tank; it goes silent once `swarm` infected are within `swarmM`. */
     swarm: 6,
     swarmM: 6.5,
-    cutOff: { high: 4, low: 4 },
+    cutOff: 4,
     /** The escape window: at "Fall back!" (and on a respawn in the collapse) infected farther than `nearM` from the courier ignore her for `s` (busy with the army). */
     escape: {
       /** First open Lakeshore route leg beyond the perimeter: the escape checkpoint after Fall back. */

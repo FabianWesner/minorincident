@@ -125,7 +125,7 @@ export const l4AlphaEmergence: readonly {
   // The two gun-nest Alphas (south-east, north), staggered, then one more at the nests line (high tier only).
   { anchor: 'l4-alpha-south', edgeId: 'south-east', job: 'south', afterTurnS: 84 },
   { anchor: 'l4-alpha-north', edgeId: 'north', job: 'north', afterTurnS: 92 },
-  { anchor: 'l4-alpha-east', edgeId: 'east', job: 'line', afterTurnS: 100, high: true },
+  { anchor: 'l4-alpha-east', edgeId: 'east', job: 'line', afterTurnS: 100 },
   // The armour beat: the northwest alley reaches the fallen north line before the
   // deadline; the west street left it on the approach during the armour push.
   { anchor: 'l4-alpha-west', edgeId: 'nw-alley', job: 'armor', afterTurnS: 138 },

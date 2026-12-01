@@ -183,7 +183,6 @@ export class LevelFourWar {
     this.director = new L4Collapse({
       mission,
       s: () => this.s,
-      low: () => this.low,
       snap: (p, r) => this.snap(p, r),
       emerge: (p, push) => this.emerge(p, push),
       human: e => this.human(e),
@@ -243,42 +242,41 @@ export class LevelFourWar {
       return slots;
     }
     if (this.s.phase === 'cellar' || this.s.phase === 'done') return 0;
-    return l4CollapseGroups.reduce((sum, group) => sum + Math.ceil((group[3] ?? 0) * (this.low ? 0.5 : 1)), 0);
+    return l4CollapseGroups.reduce((sum, group) => sum + (group[3] ?? 0), 0);
   }
   private reserveSlots(): void {
     const ai = this.infected,
       s = this.s;
-    const pockets = s.phase === 'collapse' ? s.pockets.reduce((sum, i) => sum + (this.low ? 3 : 6) - (s.pocketSpawned?.[i] ?? 0), 0) : 0;
-    // A living-only cap (low; high since PO 2026-11-30) needs living pressure now. Keep the later
+    const pockets = s.phase === 'collapse' ? s.pockets.reduce((sum, i) => sum + 6 - (s.pocketSpawned?.[i] ?? 0), 0) : 0;
+    // A living-only cap (PO 2026-11-30) needs living pressure now. Keep the later
     // street quotas pending, reserving their capacity once the collapse actually starts.
     const streets = ai.population.downedExcluded && s.phase !== 'collapse' ? 0 : this.streetReserve();
     // Hold the next two collapse cohorts during the last defensive line too;
     // otherwise ordinary arrivals fill every character slot before Fall back.
     const collapse =
       s.phase === 'collapse' || (s.phase === 'war' && this.director.current() === 2)
-        ? 2 * Math.ceil(l4.war.collapseWaveSize * (this.low ? 0.5 : 1)) * l4.war.edgesPerWave
+        ? 2 * l4.war.collapseWaveSize * l4.war.edgesPerWave
         : 0;
-    const wanted = l4.alphas.count[this.low ? 'low' : 'high'] - s.alphaIds.length + streets + pockets + this.spearheadNeed() + collapse;
+    const wanted = l4.alphas.count - s.alphaIds.length + streets + pockets + this.spearheadNeed() + collapse;
     // A bitten human already owns a future slot; scripted emergence must count
     // it just as the ordinary spawn director does (otherwise streets deadlock).
     const turning = ai.population.syncTurning();
     // Pending authored cohorts keep their quotas; only free living capacity can
-    // be reserved. A recovering body never creates extra low-tier capacity.
+    // be reserved. A recovering body never creates extra capacity.
     ai.population.reserve(
       'L4.cohorts',
       ai.population.downedExcluded ? Math.min(wanted, Math.max(0, ai.population.cap - ai.population.living - turning)) : wanted,
     );
   }
-  /** Slots owed to the first three bodies of each breach. LOW holds these before
-   * opening: persistent recovering bodies can otherwise occupy every slot first.
+  /** Slots owed to the first three bodies of each open breach.
    * Like L6's announced cohorts, this spearhead outranks other emergence for the next free slots (the cap is unchanged). */
   private spearheadNeed(): number {
     const s = this.s;
-    if ((!this.low && !s.perimeterPending) || !(s.phase === 'war' || (s.phase === 'collapse' && !this.low))) return 0;
+    if (!s.perimeterPending || !(s.phase === 'war' || s.phase === 'collapse')) return 0;
     let need = 0;
     for (const side of ['west', 'north', 'south'] as const) {
       const b = s.breaches?.[side];
-      if (this.low || b?.openAt) need += Math.max(0, 3 - (b?.arrivals ?? 0));
+      if (b?.openAt) need += Math.max(0, 3 - (b?.arrivals ?? 0));
     }
     return need;
   }
@@ -290,25 +288,12 @@ export class LevelFourWar {
       ai = this.infected,
       player = world.entities.get(1)!.transform;
     if (!fresh.some(side => world.tick - s.breaches![side]!.openAt >= ticks(2))) return;
-    // Match the ceiling used by emergenceRoom() for an owed breach slot.
-    // Retiring against the raw cap leaves the staged alive-share and other
-    // reservations untouched, so a full early phase can still reject all but
-    // a stray spearhead despite having three slots reserved for this breach.
-    const reservedAdmission = Math.min(1, ai.population.reserved);
-    const capacity = this.low
-      ? // LOW cannot retain a reservation once the hard cap is full. In that
-        // case, make one slot before retrying the first member of its cohort.
-        Math.floor(ai.population.cap * this.director.aliveShare()) -
-        (ai.population.reserved - reservedAdmission) -
-        ai.population.pendingTurns -
-        (s.director.cutOffPending ?? 0) -
-        (reservedAdmission ? 0 : 1)
-      : ai.population.cap - this.spearheadNeed();
+    const capacity = ai.population.cap - this.spearheadNeed();
     if (ai.population.living + ai.population.pendingTurns <= capacity) return;
     // `emergedIds` is the ordinary dynamic horde as well as breach arrivals;
     // protecting the whole list left no reclaimable population at the cap.
     // Only authored set pieces and collapse encounters are exempt.
-    const authored = new Set<number>([...s.alphaIds, ...s.collapseIds, ...(!this.low ? s.emergedIds : [])]);
+    const authored = new Set<number>([...s.alphaIds, ...s.collapseIds, ...s.emergedIds]);
     for (const e of [...ai.active]) {
       if (ai.population.living + ai.population.pendingTurns <= capacity) break;
       const b = e.infected;
@@ -321,7 +306,9 @@ export class LevelFourWar {
         e.emerging ||
         e.infectionRise ||
         b.recoverAt >= 0 ||
-        (!this.low && (b.scripted || b.breachApproach || (b.state !== 'idle' && b.state !== 'wander'))) ||
+        b.scripted ||
+        b.breachApproach ||
+        (b.state !== 'idle' && b.state !== 'wander') ||
         ['chase', 'bite'].includes(b.human?.mode ?? '') ||
         e.combat?.attacking ||
         b.specialAttack ||
@@ -379,9 +366,6 @@ export class LevelFourWar {
   }
   /** PO 2026-11-30 (binding): "Low and high should not make any difference to the gameplay." L4 plays the one (former high-tier) war
    * on both quality tiers; the tier only changes rendering. Kept as a getter so the old tier branches read as one path. */
-  private get low(): boolean {
-    return false;
-  }
   /** The convoy ride holds the courier's input while she is seated; the war caps (L4-04 amendment: a tier may exclude
    * recovering bodies from its living cap, get-ups stay bounded by admission). */
   worldFlags(): LevelWorldFlags {
@@ -525,7 +509,7 @@ export class LevelFourWar {
   private spawnEvacuees(): void {
     const o = this.outbreak(),
       s = this.s,
-      n = this.low ? l4.calm.evacuees.low : l4.calm.evacuees.high;
+      n = l4.calm.evacuees;
     const slots = [...l4Crowd.queue.line1, ...l4Crowd.queue.line2, ...l4.calm.waiting];
     for (let i = 0; i < n; i++) {
       const at = this.snap({ x: -26, z: -8 }, 0.35);
@@ -540,7 +524,7 @@ export class LevelFourWar {
     }
   }
   private alarmInfected(): number {
-    return this.low ? l4.calm.alarmInfected.low : l4.calm.alarmInfected.high;
+    return l4.calm.alarmInfected;
   }
   private queueSchedule(slot: readonly number[]): CivilianActivity[] {
     const p = this.snap({ x: slot[0], z: slot[1] }, 0.35),
@@ -553,9 +537,9 @@ export class LevelFourWar {
   private spawnPeople(): void {
     const o = this.outbreak(),
       s = this.s,
-      residents = this.low ? l4.calm.residents.low : l4.calm.residents.high;
+      residents = l4.calm.residents;
     // Strollers, sitters and doorstep groups on every pavement (the Population layer), then the plaza's own chatting pairs.
-    const pairs = this.low ? 3 : 6;
+    const pairs = 6;
     s.residentIds.push(...populateGrove(o, Math.max(0, residents - pairs * 2)));
     for (let i = 0; i < pairs; i++) {
       const c = { x: l4Crowd.chats[i][0], z: l4Crowd.chats[i][1] };
@@ -583,10 +567,9 @@ export class LevelFourWar {
   private spawnSoldiers(): void {
     const o = this.outbreak(),
       s = this.s,
-      limit = this.low ? l4.calm.soldiers.low : l4.calm.soldiers.high;
-    let posts = l4Posts.slice();
+      limit = l4.calm.soldiers;
+    const posts = l4Posts.slice();
     const names = new Map<string, number>();
-    if (this.low) posts = posts.filter((p, i) => p.role === 'qm' || p.role === 'hmg' || i % 2 === 0);
     for (const post of posts.slice(0, limit)) {
       const p = this.snap({ x: post.at[0], z: post.at[1] }, 0.35),
         face = { x: post.face[0], z: post.face[1] };
@@ -1191,8 +1174,7 @@ export class LevelFourWar {
         }
       }
       if (b.breachApproach && b.scripted) {
-        const target =
-          this.low && !b.flankTarget ? player : (this.world.entities.get(b.flankTarget ?? b.human?.focusId ?? 1)?.transform ?? player);
+        const target = this.world.entities.get(b.flankTarget ?? b.human?.focusId ?? 1)?.transform ?? player;
         const followsHold =
           this.s.phase === 'war' &&
           this.s.origin[e.id] >= l4Emergence.length &&
@@ -1458,22 +1440,18 @@ export class LevelFourWar {
   }
   /** Room under the characters cap; `keep` slots stay free (the Alphas still to come, l4-po-round). */
   private spawnRoom(keep = 0, slots = 1): boolean {
-    // Low leaves one character slot clear so arrivals and same-tick recoveries
-    // cannot overlap at the authored ceiling.
-    const limit = l4.war.caps.characters - (this.low ? 1 : 0) - keep - slots + 1;
+    const limit = l4.war.caps.characters - keep - slots + 1;
     if (!(limit > 0)) return false;
     let count = 0;
     for (const e of this.world.entities.iterate()) {
-      const character = this.low
-        ? e.id === 1 || e.infected || e.companion || (e.civilian && !e.civilian.pet && !e.civilian.zooAnimal)
-        : (!e.hidden || this.low) && (e.infected || e.civilian);
+      const character = !e.hidden && (e.infected || e.civilian);
       if (e.health.current > 0 && !e.corpse && character && ++count >= limit) return false;
     }
     return true;
   }
   /** One infected out of view at `at`; `push` (the collapse director's pressure) may use the whole cap, waves only the stage's share. */
   private headroom(): number {
-    return this.low ? l4.war.headroomLow : l4.war.headroom;
+    return l4.war.headroom;
   }
   /** Keep breached groups moving with the nearest live defender or courier. Targets can move while the flood crosses the plaza. */
   private followBreachHorde(): void {
@@ -1481,18 +1459,17 @@ export class LevelFourWar {
       tick = world.tick,
       ai = this.infected,
       player = world.entities.get(1)!;
-    if (this.s.phase === 'collapse' || (!this.low && this.s.director.lines[2].brokeAt)) {
+    if (this.s.phase === 'collapse' || this.s.director.lines[2].brokeAt) {
       const soldiers = this.liveSoldiers();
       if (!soldiers.length) return;
       // Street encounters keep their sight-driven courier job. The retreating
       // army must not pull the cellar approach group back into the camp.
       const streetArrivals = new Set(this.s.pendingDoor?.filter(q => q.id > 0).map(q => q.id));
       const assigned = new Map<number, number>();
-      if (!this.low)
-        for (const e of ai.active) {
-          const id = e.infected?.human?.focusId ?? e.infected?.flankTarget ?? e.infected?.heardTargetId;
-          if (id && e.health.current > 0 && !e.hidden) assigned.set(id, (assigned.get(id) ?? 0) + 1);
-        }
+      for (const e of ai.active) {
+        const id = e.infected?.human?.focusId ?? e.infected?.flankTarget ?? e.infected?.heardTargetId;
+        if (id && e.health.current > 0 && !e.hidden) assigned.set(id, (assigned.get(id) ?? 0) + 1);
+      }
       for (const e of ai.active) {
         if (streetArrivals.has(e.id)) continue;
         // A broken fallback line is still the hold: its breach cohorts keep
@@ -1598,9 +1575,7 @@ export class LevelFourWar {
         // Preserve assignments while a cohort advances. Redirect only excess
         // pursuers: one remote pocket must not absorb the whole army's flood.
         const uncovered =
-          !this.low && (!current || (assigned.get(current.id) ?? 0) > 12)
-            ? targets.find(soldier => (assigned.get(soldier.id) ?? 0) < 8)
-            : undefined;
+          !current || (assigned.get(current.id) ?? 0) > 12 ? targets.find(soldier => (assigned.get(soldier.id) ?? 0) < 8) : undefined;
         const target = uncovered ?? current ?? targets[0];
         if (target !== current) {
           if (current) assigned.set(current.id, (assigned.get(current.id) ?? 0) - 1);
@@ -1649,23 +1624,9 @@ export class LevelFourWar {
         continue;
       if (brain.mode === 'chase' || brain.mode === 'bite' || e.infected?.state === 'attack') continue;
       let target = player;
-      if (this.low && e.infected!.flankTarget) {
-        const assigned = world.entities.get(e.infected!.flankTarget!);
-        const flank = this.human(assigned)
-          ? assigned
-          : this.liveSoldiers()
-              .filter(soldier => dist(soldier.transform, player.transform) >= 20)
-              .sort((a, b) => dist(a.transform, e.transform) - dist(b.transform, e.transform))[0];
-        if (flank) {
-          target = flank;
-          e.infected!.flankTarget = flank.id;
-        } else delete e.infected!.flankTarget;
-      } else if (!this.low && !wirePressure) {
+      if (!wirePressure) {
         const soldiers = defenders.filter(e => e.id !== 1);
         if (soldiers.length) target = soldiers.reduce((a, b) => (dist(a.transform, e.transform) < dist(b.transform, e.transform) ? a : b));
-      } else if (!wirePressure && !Object.values(this.s.breaches ?? {}).some(b => b?.openAt)) {
-        for (const candidate of defenders)
-          if (dist(candidate.transform, e.transform) < dist(target.transform, e.transform)) target = candidate;
       }
       if (
         target.id === brain.focusId &&
@@ -1709,10 +1670,10 @@ export class LevelFourWar {
       const lane = s.alarmCursor % 3,
         row = Math.floor(s.alarmCursor / (mouths.length * 3));
       const at = this.snap({ x: mouth.at.x + (lane - 1) * 0.9, z: mouth.at.z + row * 0.8 }, 0.45);
-      // On the high-tier announced war-0 cohort, the first three bodies are
+      // On the announced war-0 cohort, the first three bodies are
       // runners so a courier who keeps moving still gets an early attacker.
       // The cohort count, spawn mouths and cap remain unchanged.
-      const spearhead = !this.low && s.alarmCursor < 3;
+      const spearhead = s.alarmCursor < 3;
       const id = this.emerge(at, true, 0, false, spearhead ? l4.war.spearhead.archetypes : l4InfectedArchetypes);
       if (!id) {
         s.alarmCursor++;
@@ -1771,7 +1732,7 @@ export class LevelFourWar {
     // A reserved breach arrival consumes one character-cap reservation too;
     // otherwise the director slot is available but the parallel character
     // guard still holds it back.
-    const characterReserve = this.low ? 0 : Math.max(0, ai.population.reserved - (reservedSlot ? 1 : 0));
+    const characterReserve = Math.max(0, ai.population.reserved - (reservedSlot ? 1 : 0));
     if (
       !this.spawnRoom(characterReserve) ||
       !this.emergenceRoom(push, headroom, reservedSlot, authored) ||
@@ -1843,9 +1804,9 @@ export class LevelFourWar {
     const { world } = this.mission,
       s = this.s,
       ai = this.infected,
-      count = l4.alphas.count[this.low ? 'low' : 'high'];
+      count = l4.alphas.count;
     for (const entry of l4AlphaEmergence) {
-      if (s.alphaAnchors.includes(entry.anchor) || (entry.high && this.low)) continue;
+      if (s.alphaAnchors.includes(entry.anchor)) continue;
       if (s.alphaIds.length >= count) return;
       if (world.tick < s.turnAt + ticks(entry.afterTurnS)) return;
       // Its slot stays reserved; recoverable bodies retain their own slots until they rise.
@@ -1890,7 +1851,7 @@ export class LevelFourWar {
       every = collapse ? l4.war.collapseWaveEveryS : l4.war.waveEveryS;
     if (tick >= (collapse ? s.collapseWaveAt : s.waveAt)) {
       const w = collapse ? s.collapseWaves : s.wave,
-        scale = (this.low ? 0.5 : 1) * (collapse ? 1 : l4.war.waveScale),
+        scale = collapse ? 1 : l4.war.waveScale,
         base = collapse ? l4.war.collapseWaveSize : l4.war.waveSize[Math.min(w, l4.war.waveSize.length - 1)];
       const n = Math.max(1, Math.ceil(base * scale)),
         ring = collapse ? l4Edges.length : l4Edges.length - 1,
@@ -1935,8 +1896,8 @@ export class LevelFourWar {
         this.flushGroups();
       } else {
         // The broken line keeps flooding through its open breaches while the
-        // high-tier army retreats. A phase change must not switch that supply off.
-        if (s.phase === 'collapse' && !this.low && this.liveSoldiers().length) this.emergePerimeterPressure();
+        // army retreats. A phase change must not switch that supply off.
+        if (s.phase === 'collapse' && this.liveSoldiers().length) this.emergePerimeterPressure();
         this.flushEdges();
       }
     }
@@ -1954,23 +1915,7 @@ export class LevelFourWar {
       centre = l4.map.centre,
       tick = world.tick,
       w = l4.war;
-    let crowded = false,
-      bodies = 0;
-    if (this.low)
-      for (const e of world.entities.iterate()) {
-        if (
-          e.faction === 'infected' &&
-          e.health.current <= 0 &&
-          !e.hidden &&
-          dist(e.transform, p) <= w.perimeterPressure.bodyField.radiusM &&
-          ++bodies >= w.perimeterPressure.bodyField.count
-        ) {
-          crowded = true;
-          break;
-        }
-      }
-    const groupReserve =
-      !this.low && s.perimeterPending && Object.values(s.breaches ?? {}).some(b => b?.openAt) ? Math.min(s.perimeterPending, 10) : 0;
+    const groupReserve = s.perimeterPending && Object.values(s.breaches ?? {}).some(b => b?.openAt) ? Math.min(s.perimeterPending, 10) : 0;
     for (let i = 0; i < l4Edges.length - 1; i++) {
       if (s.pend[i] <= 0 || tick < s.edgeNext[i]) continue;
       const points = l4Emergence.map((e, k) => ({ e, k })).filter(x => x.e.edge === i);
@@ -2004,26 +1949,15 @@ export class LevelFourWar {
           ai.pool.length,
         );
         const minimum = Math.min(s.pend[i], w.group[0]);
-        while (size >= minimum && !this.spawnRoom(this.low ? 0 : ai.population.reserved, size)) size--;
+        while (size >= minimum && !this.spawnRoom(ai.population.reserved, size)) size--;
         // A cap vacancy cannot split a fresh cohort, but the final member of an
         // authored wave must finish its approach rather than wait forever for another wave.
         if (size < minimum) continue;
         const defenders = this.liveSoldiers(),
           soldiers = defenders.filter(x => this.insideRing(x.transform));
         const soldier = soldiers.slice().sort((a, b) => dist(a.transform, at) - dist(b.transform, at))[0];
-        // Keep half the cohorts on the courier; send the other half to an
-        // occupied defender flank once permanent deaths saturate her position.
-        const flank =
-          crowded && (s.edgeCursor[i] + s.wave + i) % 2
-            ? defenders.filter(e => dist(e.transform, p) >= 20).sort((a, b) => dist(a.transform, at) - dist(b.transform, at))[0]
-            : undefined;
         const courierGroup = (s.edgeCursor[i] + s.wave + i) % 2 === 0;
-        const target =
-          s.wave === 0 || courierGroup
-            ? world.entities.get(1)!
-            : this.low && Object.values(s.breaches ?? {}).some(b => b?.openAt)
-              ? (flank ?? world.entities.get(1)!)
-              : (soldier ?? world.entities.get(1)!);
+        const target = s.wave === 0 || courierGroup ? world.entities.get(1)! : (soldier ?? world.entities.get(1)!);
         const to = target
           ? { x: target.transform.x, z: target.transform.z }
           : { x: centre.x + (at.x - centre.x) * 0.25, z: centre.z + (at.z - centre.z) * 0.25 };
@@ -2032,7 +1966,6 @@ export class LevelFourWar {
           const id = this.emerge({ x: at.x + ((g % 3) - 1) * 0.9, z: at.z + Math.floor(g / 3) * 0.9 }, false, headroom);
           if (!id) break;
           admitted++;
-          if (flank && target.id === flank.id) world.entities.get(id)!.infected!.flankTarget = flank.id;
           s.pend[i]--;
           s.emergedIds.push(id);
           s.origin[id] = k;
@@ -2058,7 +1991,7 @@ export class LevelFourWar {
           if (brain) brain.search.completeApproach = true;
           // PO 2026-11-30 (smaller living cap): the first three courier-bound bodies of the opening wave get the spearhead grace
           // (allies engage them only at contact until their first windup), so the thinner opening still reaches her (G-22 <= 20 s).
-          if (!this.low && s.wave === 1 && target?.id === 1 && (s.war0Spear ?? 0) < 3) {
+          if (s.wave === 1 && target?.id === 1 && (s.war0Spear ?? 0) < 3) {
             s.war0Spear = (s.war0Spear ?? 0) + 1;
             state.spearheadUntil = tick + ticks(l4.war.spearhead.untilS);
           }
@@ -2084,24 +2017,6 @@ export class LevelFourWar {
     // saturated the courier's corpse field. It uses the existing pending quota.
     const fresh = (['west', 'north', 'south'] as const).filter(side => s.breaches?.[side]?.openAt && (s.breaches[side]!.arrivals ?? 0) < 3);
     if (fresh.length && s.perimeterPending) this.retireIdleForSpearhead(fresh);
-    // Supplemental pressure waits once this part of the plaza is saturated
-    // with permanent bodies. Authored street waves still arrive; moving to a
-    // fresh flank resumes the queued cohorts instead of building a new carpet.
-    if (this.low && !fresh.length) {
-      let bodies = 0,
-        outer = 0;
-      for (const e of world.entities.iterate())
-        if (e.faction === 'infected' && e.health.current <= 0 && !e.hidden) {
-          const d = dist(e.transform, p);
-          if (d <= w.bodyField.radiusM) bodies++;
-          if (d <= 14) outer++;
-        }
-      if (bodies >= w.bodyField.count) {
-        if (outer >= w.bodyField.outerCount) return;
-        const active = ai.active.filter(e => e.health.current > 0 && !e.hidden && !e.emerging && this.insideRing(e.transform)).length;
-        if (active >= w.bodyField.activeFloor) return;
-      }
-    }
     if (!s.perimeterAt) s.perimeterAt = s.warAt + ticks(w.everyS);
     if (!s.perimeterPending) {
       if (tick < s.perimeterAt) return;
@@ -2109,7 +2024,7 @@ export class LevelFourWar {
       s.perimeterPending = w.group[0] + Math.floor(rng.next() * (w.group[1] - w.group[0] + 1));
     }
     // During the hold, use only open breach approaches outside the wire.
-    const retreat = s.phase === 'collapse' && !this.low,
+    const retreat = s.phase === 'collapse',
       defenders = retreat ? this.liveSoldiers() : [];
     const battleDistance = (at: Point) => defenders.reduce((d, e) => Math.min(d, dist(at, e.transform)), Infinity);
     // Once the army leaves the camp, its reinforcements arrive at authored
@@ -2148,7 +2063,7 @@ export class LevelFourWar {
     // slots and bypass the general headroom. Applying this batch-level room
     // guard to them too waited for extra vacancies on top of those reserves,
     // delaying the promised spearhead until well after the breach opened.
-    if (!this.low && !fresh.length && room < Math.min(s.perimeterPending, 10)) return;
+    if (!fresh.length && room < Math.min(s.perimeterPending, 10)) return;
     // Spread each group across several exterior approach points.
     let admitted = 0;
     const pending = s.perimeterPending;
@@ -2241,7 +2156,7 @@ export class LevelFourWar {
     const priority = s.phase === 'collapse' && s.collapsePend?.some(n => n > 0);
     // Let a coherent breach cohort accumulate its existing slots. Consuming
     // every single opening here would starve that cohort at the shared cap.
-    if (!priority && s.phase === 'collapse' && !this.low && s.perimeterPending && this.liveSoldiers().length) {
+    if (!priority && s.phase === 'collapse' && s.perimeterPending && this.liveSoldiers().length) {
       const room =
         Math.floor(ai.population.cap * this.director.aliveShare()) -
         ai.population.reserved -
@@ -2530,17 +2445,16 @@ export class LevelFourWar {
     s.director.burnAt = near.length > 1 && s.burning.length < l4.collapse.burningCars ? this.world.tick + ticks(0.7) : 0;
   }
   private populateCollapse(): void {
-    const s = this.s,
-      scale = this.low ? 0.5 : 1;
+    const s = this.s;
     for (const [index, [x, z, size, reserved = 0, kind]] of l4CollapseGroups.entries()) {
       // Street mouths are authored emergence points too. Lakeshore's middle blocks
       // have no building door within 14 m, so the old door-only plan silently skipped them.
-      for (let i = 0; i < Math.ceil(size * scale); i++)
+      for (let i = 0; i < size; i++)
         s.pendingDoor.push({
           id: 0,
           door: `l4-street-edge-${index}`,
           home: { x, z },
-          reserved: i < Math.ceil(reserved * scale),
+          reserved: i < reserved,
           ...(kind ? { roster: kind === 'alpha' && i > 0 ? ('heavy' as const) : kind } : {}),
         });
     }
@@ -2708,14 +2622,14 @@ export class LevelFourWar {
         }
       // Keep every authored foe pending until admitted. A full live cap used
       // to discard the pocket after moving its soldiers, leaving them safe.
-      for (let k = admitted[i]; k < (this.low ? 3 : 6); k++) {
+      for (let k = admitted[i]; k < 6; k++) {
         const id = this.emerge({ x: pocket.foes[0] - k * 0.9, z: pocket.foes[1] }, false, 0, true);
         if (!id) break;
         admitted[i]++;
         this.reserveSlots();
         ai.rush(id, c, world.tick + ticks(20));
       }
-      if (admitted[i] === (this.low ? 3 : 6)) s.pockets = s.pockets.filter(k => k !== i);
+      if (admitted[i] === 6) s.pockets = s.pockets.filter(k => k !== i);
     }
   }
   /** Section 5.9: the player (and the corgi) go down alone; nobody and nothing follows (the yard is walled off, its nav island is unreachable). */

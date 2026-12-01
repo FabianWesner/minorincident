@@ -40,7 +40,6 @@ export function postLine(role: 'qm' | 'line' | 'hmg' | 'truck' | 'gate'): number
 interface CollapseHost {
   mission: Mission;
   s: () => L4State;
-  low: () => boolean;
   snap: (p: Point, r?: number) => Point;
   emerge: (at: Point, push?: boolean) => number;
   human: (e: EntitySnapshot | undefined) => boolean;
@@ -75,9 +74,6 @@ export class L4Collapse {
   private get t() {
     return (this.world.tick - this.s.turnAt) / 60;
   }
-  private tier<T>(v: { high: T; low: T }): T {
-    return this.h.low() ? v.low : v.high;
-  }
   private soldier(id: number): EntitySnapshot | undefined {
     const e = this.world.entities.get(id);
     return this.h.human(e) ? e : undefined;
@@ -102,7 +98,7 @@ export class L4Collapse {
   /** Share of the infected cap the war may fill now (grows with the beats; the full cap once the army falls back). */
   aliveShare(): number {
     const i = this.current();
-    return this.s.phase === 'war' && i >= 0 ? (this.h.low() ? D.aliveLow : D.alive)[i] : 1;
+    return this.s.phase === 'war' && i >= 0 ? D.alive[i] : 1;
   }
 
   /** At the turn: the line groups are fixed (sizes for the health ratio). */
@@ -162,7 +158,7 @@ export class L4Collapse {
   /** Line 1 front: a big push from the streets the sandbag runs face (west, NW alley, north, south-west). */
   private frontWave(): void {
     const s = this.s,
-      n = this.tier(D.frontWave),
+      n = D.frontWave,
       edges = [0, 1, 2, 5];
     for (const e of edges) s.pend[e] += Math.ceil(n / edges.length);
     this.world.events.emit({ type: 'l4.wave', tick: this.world.tick, wave: -1, count: n, edges });
@@ -170,7 +166,7 @@ export class L4Collapse {
   /** The line holds too well: new infected arrive at its flank out of view; existing humans can only turn after bites. */
   private push(i: number): void {
     const { world } = this,
-      n = this.tier(D.push) + (i === 0 ? this.tier(D.refugees) : 0),
+      n = D.push + (i === 0 ? D.refugees : 0),
       player = world.entities.get(1)!.transform,
       line = this.d.lines[i];
     const targets = this.standing(line),
@@ -226,7 +222,7 @@ export class L4Collapse {
     const at = { x: tank.transform.x, z: tank.transform.z };
     for (const e of ai.active)
       if (e.health.current > 0 && !e.hidden && e.infected?.human && dist(e.transform, at) < 30) ai.rush(e.id, at, world.tick + ticks(15));
-    if (world.tick % 60 === 0) for (const edge of [5, 4]) s.pend[edge] += this.tier({ high: 4, low: 2 }); // PO 2026-11-30: x0.67
+    if (world.tick % 60 === 0) for (const edge of [5, 4]) s.pend[edge] += 4; // PO 2026-11-30: x0.67
     const near = ai.active.filter(e => e.health.current > 0 && !e.hidden && dist(e.transform, at) <= D.swarmM).length;
     if (near >= D.swarm && this.t >= D.lines[2].earliestS - 6) this.silenceTank();
   }
@@ -316,7 +312,7 @@ export class L4Collapse {
     const from = door ?? pt(l4Edges[g.i === 0 ? 2 : g.i === 1 ? 3 : 4].at);
     this.d.cutOff = [...groups[g.i]];
     this.d.cutOffSource = from;
-    this.d.cutOffPending = this.tier(D.cutOff);
+    this.d.cutOffPending = D.cutOff;
     this.releaseCutOff();
   }
   /** The army's retreat cohort keeps its quota through temporary cap pressure. */
@@ -331,7 +327,7 @@ export class L4Collapse {
     const targets = victims.length ? victims : this.s.soldierIds.map(id => this.soldier(id)).filter((e): e is EntitySnapshot => !!e);
     if (!targets.length) return;
     while (d.cutOffPending > 0) {
-      const k = this.tier(D.cutOff) - d.cutOffPending;
+      const k = D.cutOff - d.cutOffPending;
       const at = this.h.snap({ x: from.x + ((k % 3) - 1) * 0.9, z: from.z + Math.floor(k / 3) * 0.9 }, 0.45);
       const id = this.h.emerge(at, true);
       if (!id) return;
@@ -528,22 +524,6 @@ export class L4Collapse {
               }
             }
             if (landing) break;
-          }
-          // The low tier's full horde can keep every physically clear landing at a busy mouth
-          // occupied while the gap itself stays open. Fall back to a nav-clear point on the
-          // same lattice: separation and depenetration shove the transit bodies aside, instead
-          // of parking the Alpha at its alignment point outside the wire.
-          if (!landing && this.h.low()) {
-            for (const depth of [0.9, 1.2, 1.6, 2, 3, 4]) {
-              for (const offset of [Math.max(-clearance, Math.min(clearance, along)), 0, 0.5, -0.5, 1, -1]) {
-                const p = { x: centre.x - out.x * depth + out.z * offset, z: centre.z - out.z * depth - out.x * offset };
-                if (this.inside(p) && ai.infectedNav.clear(p.x, p.z, e.combat!.radius)) {
-                  landing = p;
-                  break;
-                }
-              }
-              if (landing) break;
-            }
           }
           if (landing) b.scripted = landing;
         }

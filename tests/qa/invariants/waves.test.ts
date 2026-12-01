@@ -642,7 +642,7 @@ for (const tier of ['high', 'low'] as const)
           if (e.transform.x > -37 && e.transform.x < -8 && e.transform.z > -19 && e.transform.z < 24) reached.add(id);
         }
       }
-      const expected = l4.calm.alarmInfected[tier];
+      const expected = l4.calm.alarmInfected;
       expect(ids.length, `L4/${tier}: authored alarm count`).toBe(expected);
       expect(admitted.size, `L4/${tier}: visible admitted alarm identities`).toBe(expected);
       expect(
