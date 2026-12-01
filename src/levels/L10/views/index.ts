@@ -93,7 +93,7 @@ class LevelTenEnding implements LevelView {
       }
     }
     if (level && world.missions?.state.states['cure-installed'] && materials && !this.ending) {
-      this.ending = new LevelTenEndingView(world, scene, materials, model => this.host.warmHidden(model));
+      this.ending = new LevelTenEndingView(world, scene, materials, model => this.host.warmHidden(model), this.host.quality() === 'low');
       scene.add(this.ending);
     }
     this.ending?.update(view);

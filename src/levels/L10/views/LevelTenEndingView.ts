@@ -322,10 +322,11 @@ export class LevelTenEndingView extends Group {
     private readonly scene: Scene,
     private readonly materials: Materials,
     private readonly warm: (model: Object3D) => Promise<void>,
+    low: boolean,
   ) {
     super();
     this.registry = new AssetRegistry(() => {}, { materials });
-    this.low = world.infected?.director.tier === 'low';
+    this.low = low;
     const console = world.missions!.def.anchors['cure-console'];
     this.position.set(console.x, 0, console.z);
     this.stage.visible = false;
