@@ -87,14 +87,23 @@ export function followerGoal(
   return { x: target.x, z: target.z, stop, speed };
 }
 
-/** A large corpse is a physical body outside the route grid: a survivor follower keeps a swept detour leg round it
- * until the leg is reached (recomputing an arc every tick orbits the body). */
+/** A large corpse is a physical body outside the route grid: a following survivor whose way to its goal a corpse
+ * blocks keeps a swept detour round it (corpseDetour) until each leg is reached (recomputing an arc every tick orbits
+ * the body). The route remembers the goal it was planned for; once a walking slot has moved on 1.5 m it is replanned. */
 function corpseApproach(world: SimWorld, e: EntitySnapshot, target: Point): Point {
   const s = e.civilian?.survivor;
   if (s?.mode !== 'follow') return target;
-  while (s.corpseRoute?.length && dHypot(e.transform.x - s.corpseRoute[0].x, e.transform.z - s.corpseRoute[0].z) < 0.15)
+  // The route ends with the goal it was planned for: a goal that moved on (a walking slot) drops the stale legs.
+  const route = s.corpseRoute;
+  if (route && (route.length < 2 || dHypot(route[route.length - 1].x - target.x, route[route.length - 1].z - target.z) > 1.5))
+    delete s.corpseRoute;
+  while (s.corpseRoute && s.corpseRoute.length > 1 && dHypot(e.transform.x - s.corpseRoute[0].x, e.transform.z - s.corpseRoute[0].z) < 0.15)
     s.corpseRoute.shift();
-  if (!s.corpseRoute?.length) s.corpseRoute = corpseDetour(world, e, target);
+  if (s.corpseRoute?.length === 1) delete s.corpseRoute;
+  if (!s.corpseRoute) {
+    const path = corpseDetour(world, e, target);
+    if (path?.length) s.corpseRoute = [...path, { x: target.x, z: target.z }];
+  }
   return s.corpseRoute?.[0] ?? target;
 }
 

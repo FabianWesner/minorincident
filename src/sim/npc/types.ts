@@ -142,7 +142,7 @@ export interface SurvivorState {
   waitAt: number;
   foundAt: number;
   /** Calm travel tick: this tick the follower tracks the courier's pace without crowd response lag. */ briskAt?: number;
-  /** Swept detour legs around a large solid corpse during travel. */
+  /** Swept detour legs round a large corpse, ending with the goal they were planned for (followers/goal.ts). */
   corpseRoute?: Point[];
   /** Courier travel velocity as this follower perceives it: rises with the courier at once, eases off over ~0.6 s. */
   pace?: { x: number; z: number; tick: number };
