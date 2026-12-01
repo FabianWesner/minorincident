@@ -1,6 +1,16 @@
+# Level packages
+
+Everything level-specific lives in `src/levels/LN/`: the package (`index.ts`: mission graph, layout preparation, world
+installation, campaign policy and the `LevelController` adapter that `Mission` calls), the controller classes, the level's
+data (`data.ts` or `data/`), its mission state type (`state.ts`, augmenting `MissionState` through `LevelStates`) and
+temporary compatibility accessors (`compat.ts`: `missions.lN`, `world.l7Encounters`, ...). The contract is
+`src/sim/missions/level.ts`; shared code finds a package only through `levelPackage(id)` (`levelRegistry.ts`), which the
+composition roots fill by importing `src/levels/install.ts`. Campaign-wide data that several levels share lives in
+`src/data` (`campaignTuning.ts`, `survivorRoster.ts`, `allyRoster.ts`).
+
 # Level 1 v2: Special Delivery
 
-`resolveCampaignMission('L1', world.districts)` (`missions.ts`, L1 case) builds the L1 v2 graph on the D-GROVE anchors:
+`resolveCampaignMission('L1', world.districts)` (`L1/mission.ts`, through the L1 package) builds the L1 v2 graph on the D-GROVE anchors:
 `pickup` (depot counter, 1.0 s) → `deliver` (Medical Annex door) → *4 to 6 s calm and the accident, no objective* →
 `escape` (get 30 m from the facility) → `weapon` (bat in the Henderson garage) → `firestation` (bay trigger; the
 shutter gate closes, caption "Delivery complete. Outbreak: not contained.", result). `compositions.L1` is D-GROVE alone;
@@ -15,7 +25,7 @@ the retired M1 map (diner, hardware store) stays reachable as `compositions['L1-
 - at the exit five infected leave through the front door (the technician turned in place by `outbreak.turnNow`, same id and look), the side door and the window on headings 125/55/350/180/235 degrees, sent out with `ai.rush`; the `accident` checkpoint is captured at that moment, `bat` at the pickup;
 - from there the outbreak is systemic (lanes C and D); the controller only counts pedestrians turned and escaped for the result.
 
-Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/`load()`) and optional duck-typed seams (`l1Seams.ts`) for `loadCheckpoint` (tests/debug); a death in L1 restores nothing (PO rule 2026-10-07): `LevelOneOutbreak.respawn` only places the courier at a safe point near the last checkpoint. After the lab exits the only unbitten infected are the ten residents of one house near the garage, who come out one by one when the courier leaves the garage with the bat; the bicycle is never moved by scripts.
+Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/`load()`) and optional duck-typed seams (`src/sim/missions/checkpointSeams.ts`) for `loadCheckpoint` (tests/debug); a death in L1 restores nothing (PO rule 2026-10-07): `LevelOneOutbreak.respawn` only places the courier at a safe point near the last checkpoint. After the lab exits the only unbitten infected are the ten residents of one house near the garage, who come out one by one when the courier leaves the garage with the bat; the bicycle is never moved by scripts.
 
 Tests: `tests/levels/L1.test.ts` (graph, bots `complete`/`newbie`/`idle`/`evade-only` and the duel harness from
 `tools/sim-runner/l1Bots.ts`, accident order, checkpoints), `tests/e2e/levels/L1.spec.ts` (real-input playthrough, photo spots),
