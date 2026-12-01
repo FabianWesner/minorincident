@@ -37,6 +37,28 @@ export function infectedLionMane({ x, y, z }: Vector3): number[] {
   const shade = 0.72 + 0.38 * v - 0.3 * (Math.abs(u - 0.5) / halfWidth) ** 2;
   return tuft.map(value => Math.max(0, Math.min(255, Math.round(value * shade))));
 }
+/** Lion coat, mane, muzzle and (infected) snarling face by body region. */
+function lionColour(p: Vector3, infected: boolean | undefined): number[] {
+  const { x, y, z } = p;
+  let c: number[] = infected ? infectedLionCoat(p) : [199, 147, 69];
+  // One connected neck envelope, independent of noisy TRELLIS colour islands.
+  const face = z > 0.32 && (x / 0.17) ** 2 + ((y - 0.075) / 0.215) ** 2 < 1;
+  if (z > 0.08 && y > -0.16 && !face) c = infected ? infectedLionMane(p) : [79, 47, 28];
+  if (z > 0.4 && y < 0.1 && y > -0.1 && Math.abs(x) < 0.115) c = infected ? [218, 200, 164] : [226, 201, 143];
+  if (infected && face) {
+    // Snarling face: dark sunken sockets, brows angled down to the nose and
+    // a wrinkled bridge, so the head is not one flat plate at 120 px.
+    const ax = Math.abs(x);
+    if (ax > 0.015 && ax < 0.115 && Math.abs(y - (0.158 + (ax - 0.02) * 0.42)) < 0.017) c = [58, 36, 36];
+    else if (Math.hypot(ax - 0.065, y - 0.126) < 0.036) c = [88, 54, 50];
+    else if (ax < 0.032 && y > 0.045 && y < 0.15)
+      c = [0, 1, 2].some(i => Math.abs(y - (0.07 + i * 0.026)) < 0.006) ? [92, 60, 56] : [132, 90, 76];
+  }
+  if (z > 0.483 && y > 0.055 && y < 0.12 && Math.abs(x) < 0.055) c = [35, 28, 25];
+  // The healthy rump/tail root stays dark; on the infected coat it read as a hole from behind.
+  else if (z < -0.435 && y > 0.06) c = infected ? [112, 76, 62] : [35, 28, 25];
+  return c;
+}
 export function animalColour(p: Vector3, original: number[], look: AnimalLook): number[] | undefined {
   const { x, y, z } = p,
     { species, infected } = look;
@@ -48,25 +70,8 @@ export function animalColour(p: Vector3, original: number[], look: AnimalLook): 
     if (wound < 1) return wound > 0.77 ? [85, 20, 24] : [211, 42, 44];
     return original;
   }
-  if (species === 'lion') {
-    c = infected ? infectedLionCoat(p) : [199, 147, 69];
-    // One connected neck envelope, independent of noisy TRELLIS colour islands.
-    const face = z > 0.32 && (x / 0.17) ** 2 + ((y - 0.075) / 0.215) ** 2 < 1;
-    if (z > 0.08 && y > -0.16 && !face) c = infected ? infectedLionMane(p) : [79, 47, 28];
-    if (z > 0.4 && y < 0.1 && y > -0.1 && Math.abs(x) < 0.115) c = infected ? [218, 200, 164] : [226, 201, 143];
-    if (infected && face) {
-      // Snarling face: dark sunken sockets, brows angled down to the nose and
-      // a wrinkled bridge, so the head is not one flat plate at 120 px.
-      const ax = Math.abs(x);
-      if (ax > 0.015 && ax < 0.115 && Math.abs(y - (0.158 + (ax - 0.02) * 0.42)) < 0.017) c = [58, 36, 36];
-      else if (Math.hypot(ax - 0.065, y - 0.126) < 0.036) c = [88, 54, 50];
-      else if (ax < 0.032 && y > 0.045 && y < 0.15)
-        c = [0, 1, 2].some(i => Math.abs(y - (0.07 + i * 0.026)) < 0.006) ? [92, 60, 56] : [132, 90, 76];
-    }
-    if (z > 0.483 && y > 0.055 && y < 0.12 && Math.abs(x) < 0.055) c = [35, 28, 25];
-    // The healthy rump/tail root stays dark; on the infected coat it read as a hole from behind.
-    else if (z < -0.435 && y > 0.06) c = infected ? [112, 76, 62] : [35, 28, 25];
-  } else if (infected) {
+  if (species === 'lion') c = lionColour(p, infected);
+  else if (infected) {
     // Preserve species markings; wash colour toward a sickly, desaturated coat.
     const l = original[0] * 0.3 + original[1] * 0.59 + original[2] * 0.11;
     c = original.map((v, i) => Math.round(v * 0.62 + l * 0.28 + [2, 9, 0][i]));
@@ -174,19 +179,9 @@ export function animalTeeth(document: Document, fit: { scale: number; yaw: numbe
   const texture = prim.getMaterial()!.getBaseColorTexture()!,
     original = PNG.sync.read(Buffer.from(texture.getImage()!));
   const tile = 32,
-    png = new PNG({ width: original.width + tile, height: original.height }),
+    png = withToothStrip(original, tile),
     tx = original.width,
     ty = 0;
-  for (let y = 0; y < original.height; y++) {
-    original.data.copy(png.data, y * png.width * 4, y * original.width * 4, (y + 1) * original.width * 4);
-    for (let x = original.width; x < png.width; x++) {
-      const k = (y * png.width + x) * 4;
-      png.data[k] = 239;
-      png.data[k + 1] = 225;
-      png.data[k + 2] = 185;
-      png.data[k + 3] = 255;
-    }
-  }
   const transform = new Matrix4()
       .makeRotationY((fit.yaw * Math.PI) / 180)
       .scale(new Vector3(fit.scale, fit.scale, fit.scale))
@@ -244,21 +239,7 @@ export function animalTeeth(document: Document, fit: { scale: number; yaw: numbe
       n.transformDirection(transform);
       for (const semantic of prim.listSemantics()) {
         const size = prim.getAttribute(semantic)!.getElementSize();
-        attrs[semantic].push(
-          ...(semantic === 'POSITION'
-            ? q.toArray()
-            : semantic === 'NORMAL'
-              ? n.toArray()
-              : semantic === 'TEXCOORD_0'
-                ? [(tx + tile / 2) / png.width, (ty + tile / 2) / png.height]
-                : semantic === 'JOINTS_0'
-                  ? [head, 0, 0, 0]
-                  : semantic === 'WEIGHTS_0'
-                    ? [1, 0, 0, 0]
-                    : semantic === '_CROWD_PART'
-                      ? [head]
-                      : new Array(size).fill(0)),
-        );
+        attrs[semantic].push(...toothAttribute(semantic, size, q, n, [(tx + tile / 2) / png.width, (ty + tile / 2) / png.height], head));
       }
       triangles.push(count++);
     }
@@ -273,4 +254,37 @@ export function animalTeeth(document: Document, fit: { scale: number; yaw: numbe
   }
   indices.setArray(new Uint32Array(triangles));
   return { teeth, triangles: addedTriangles, reservedTile: [tx, ty, tile] };
+}
+
+/** The atlas widened by one ivory `tile`-wide strip on the right for the teeth. */
+function withToothStrip(original: PNG, tile: number): PNG {
+  const png = new PNG({ width: original.width + tile, height: original.height });
+  for (let y = 0; y < original.height; y++) {
+    original.data.copy(png.data, y * png.width * 4, y * original.width * 4, (y + 1) * original.width * 4);
+    for (let x = original.width; x < png.width; x++) {
+      const k = (y * png.width + x) * 4;
+      png.data[k] = 239;
+      png.data[k + 1] = 225;
+      png.data[k + 2] = 185;
+      png.data[k + 3] = 255;
+    }
+  }
+  return png;
+}
+
+/** One tooth vertex's value for `semantic`: its position/normal, the ivory strip UV, rigid to the head joint. */
+function toothAttribute(semantic: string, size: number, q: Vector3, n: Vector3, uv: number[], head: number): number[] {
+  return semantic === 'POSITION'
+    ? q.toArray()
+    : semantic === 'NORMAL'
+      ? n.toArray()
+      : semantic === 'TEXCOORD_0'
+        ? uv
+        : semantic === 'JOINTS_0'
+          ? [head, 0, 0, 0]
+          : semantic === 'WEIGHTS_0'
+            ? [1, 0, 0, 0]
+            : semantic === '_CROWD_PART'
+              ? [head]
+              : new Array(size).fill(0);
 }

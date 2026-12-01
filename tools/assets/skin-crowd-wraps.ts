@@ -1,5 +1,5 @@
 /** Paint medical dressings on the continuous limb surface, so they cannot float in motion. */
-import type { Document } from '@gltf-transform/core';
+import type { Accessor, Document } from '@gltf-transform/core';
 import { PNG } from 'pngjs';
 import { Vector3 } from 'three';
 import { crowdRegion } from '../../src/render/characters/crowdRegionData';
@@ -46,21 +46,9 @@ export function paintCrowdShirt(document: Document, colour: string): number {
   return painted;
 }
 
-export function paintCrowdWraps(document: Document, recipes: CrowdWrap[]): { joint: string; paintedTexels: number }[] {
-  const node = document
-    .getRoot()
-    .listNodes()
-    .find(n => n.getName() === 'skin_body')!;
-  const primitive = node.getMesh()!.listPrimitives()[0],
-    texture = primitive.getMaterial()!.getBaseColorTexture()!;
-  if (texture.getMimeType() !== 'image/png') throw Error('Crowd dressings require the pre-compression PNG atlas');
-  const png = PNG.sync.read(Buffer.from(texture.getImage()!));
-  const position = primitive.getAttribute('POSITION')!,
-    uv = primitive.getAttribute('TEXCOORD_0')!;
-  const indices = primitive.getIndices(),
-    joints = node.getSkin()!.listJoints();
-  // Reserve actual triangle interiors before adding any texture padding. Only
-  // empty gutters may borrow paint; adjacent UV islands own their own surface.
+/** Reserve actual triangle interiors before adding any texture padding. Only empty gutters may borrow paint;
+ * adjacent UV islands own their own surface. Returns the owning triangle's first index per texel (-1: gutter). */
+function triangleOwners(png: PNG, position: Accessor, uv: Accessor, indices: Accessor | null): Int32Array {
   const owner = new Int32Array(png.width * png.height).fill(-1);
   for (let t = 0; t < (indices?.getCount() ?? position.getCount()); t += 3) {
     const u = [0, 1, 2].map(k =>
@@ -84,6 +72,23 @@ export function paintCrowdWraps(document: Document, recipes: CrowdWrap[]): { joi
       }
     }
   }
+  return owner;
+}
+
+export function paintCrowdWraps(document: Document, recipes: CrowdWrap[]): { joint: string; paintedTexels: number }[] {
+  const node = document
+    .getRoot()
+    .listNodes()
+    .find(n => n.getName() === 'skin_body')!;
+  const primitive = node.getMesh()!.listPrimitives()[0],
+    texture = primitive.getMaterial()!.getBaseColorTexture()!;
+  if (texture.getMimeType() !== 'image/png') throw Error('Crowd dressings require the pre-compression PNG atlas');
+  const png = PNG.sync.read(Buffer.from(texture.getImage()!));
+  const position = primitive.getAttribute('POSITION')!,
+    uv = primitive.getAttribute('TEXCOORD_0')!;
+  const indices = primitive.getIndices(),
+    joints = node.getSkin()!.listJoints();
+  const owner = triangleOwners(png, position, uv, indices);
   const receipts = [];
   for (const recipe of recipes) {
     const headband = recipe.joint === 'head';
