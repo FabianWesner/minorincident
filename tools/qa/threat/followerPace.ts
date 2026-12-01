@@ -1,4 +1,4 @@
-import { followerSampleMinimum, median, type PhaseReceipt } from './observer';
+import { followerSampleMinimum, median, type PhaseReceipt } from '../accept/census';
 
 export const followerPaceSeeds = [1, 2, 3] as const;
 export interface FollowerPaceSeed {

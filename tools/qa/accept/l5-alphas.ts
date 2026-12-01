@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
-import { PathProbe } from '../threat/observer';
+import { PathProbe } from './census';
 import type { Tier } from './probe';
 export async function l5Alphas(tier: Tier) {
   const save = preset('L5-default');

@@ -3,7 +3,8 @@ import { threatSteps } from './phases';
 import { combatTargets, extraThreatWindows, skilledTargets } from '../acceptance/targets';
 import { focusedCriteria } from './criteria';
 import type { RunnerLevel } from '../../sim-runner/levels';
-import { followerPaceChecks, followerSampleMinimum, followerWaitFlags } from './observer';
+import { followerSampleMinimum, followerWaitFlags } from '../accept/census';
+import { followerPaceChecks } from '../acceptance/levels/registry';
 
 const n = (value: number | null) => (value === null ? '—' : value.toFixed(2));
 const escape = (text: string) => text.replaceAll('|', '\\|').replaceAll('\n', ' ');

@@ -2,7 +2,7 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { runLevel, type RunnerLevel } from '../../sim-runner/levels';
 import { preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
-import { ThreatObserver } from './observer';
+import { SimObserver } from '../accept/observer';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { followerPaceSeeds, type FollowerPaceSeed } from './followerPace';
 
@@ -10,13 +10,13 @@ interface SeedJob { level: RunnerLevel; tier: 'low' | 'high'; passive: boolean; 
 export async function runSeed({ level, tier, passive, seed }: SeedJob): Promise<FollowerPaceSeed> {
   console.log(`[qa:follower-pace] ${level} ${tier}/${passive ? 'passive' : 'complete'} seed ${seed}`);
   const campaign = preset(`${level}-default` as ProgressionPreset); campaign.seed = seed; campaign.settings.quality = tier;
-  let observer: ThreatObserver | undefined;
+  let observer: SimObserver | undefined;
   const row: FollowerPaceSeed = { seed, valid: false, companions: [], phases: [] };
   try {
     const run = await runLevel(level, 'complete', seed, undefined, 'auto', campaign, undefined, 0, {
-      quality: tier, passive, beforeBegin: world => { observer = new ThreatObserver(world, level, { paths: false, followersOnly: true }); },
+      quality: tier, passive, beforeBegin: world => { observer = new SimObserver(world, level, { acceptance: false, paths: false, followersOnly: true }); },
       beforeDispose: world => {
-        row.phases = observer!.finish().phases.map(({ key, followerSpeeds, followerMedian }) => ({ key, followerSpeeds, followerMedian }));
+        row.phases = observer!.finishThreat().phases.map(({ key, followerSpeeds, followerMedian }) => ({ key, followerSpeeds, followerMedian }));
         row.nativeStateHash = stateHash(world.getState());
         row.companions = [...world.entities.iterate()].filter(e => e.companion).map(e => e.id);
       },

@@ -12,9 +12,8 @@ import { l5 } from '../../../src/levels/L5/data';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { emptyInput } from '../../../src/input/InputFrame';
-import { ThreatObserver } from '../threat/observer';
 import { L4HoldCensus } from '../threat/l4-hold';
-import { AcceptanceObserver, type AcceptanceObservation } from './observer';
+import { SimObserver, type AcceptanceObservation, type ThreatObservation } from './observer';
 import { l8Of } from '../../../src/levels/L8/access';
 import { l7EncountersOf } from '../../../src/levels/L7/services';
 
@@ -31,7 +30,7 @@ export interface NativeReceipt {
   generatedAt: string;
   run: LevelReport | null;
   observation: AcceptanceObservation | null;
-  threat: ReturnType<ThreatObserver['finish']> | null;
+  threat: ThreatObservation | null;
   highHold?: ReturnType<L4HoldCensus['finish']>;
   nativeStateHash: string | null;
   error: string | null;
@@ -41,7 +40,7 @@ export interface NativeReceipt {
   /** L5 only (PO 2026-11-29: combat/follower/reach rows pass on 2 of 3 seeds): full receipts of seeds 2 and 3 under the same policy. */
   seedReceipts?: NativeReceipt[];
   /** Threat observer step inventory and population tier (the threat view reads them from the shared run). */
-  threatDefinitions?: ThreatObserver['definitions'];
+  threatDefinitions?: SimObserver['definitions'];
   threatQuality?: string;
 }
 const fileDigests = new Map<string, Buffer>();
@@ -84,10 +83,11 @@ export function provenance(revision = sourceRevision(), level?: RunnerLevel, lay
     : sourceFiles;
   const toolFiles = [
     'tools/qa/accept/observer.ts',
+    'tools/qa/accept/census.ts',
     'tools/qa/accept/probe.ts',
     'tools/qa/accept/l5-formation.ts',
     'tools/qa/acceptance/targets.ts',
-    ...['tools/qa/threat', 'tools/sim-runner'].flatMap(dir =>
+    ...['tools/qa/acceptance/levels', 'tools/qa/threat', 'tools/sim-runner'].flatMap(dir =>
       readdirSync(dir)
         .filter(file => file.endsWith('.ts') && !['report.ts', 'criteria.ts', 'verdict.ts'].includes(file))
         .map(file => join(dir, file)),
@@ -214,7 +214,7 @@ export async function probeRun(
   const campaign = level === 'L1' ? newCampaign('female', 1) : preset(`${level}-default` as ProgressionPreset);
   campaign.settings.quality = tier;
   if (seed !== 1) campaign.seed = seed;
-  let acceptance: AcceptanceObserver | undefined, threat: ThreatObserver | undefined, hold: L4HoldCensus | undefined;
+  let observer: SimObserver | undefined, hold: L4HoldCensus | undefined;
   try {
     receipt.run = await runLevel(
       level,
@@ -231,16 +231,15 @@ export async function probeRun(
         passiveHoldSeconds: level === 'L10' ? 240 : undefined,
         beforeBegin: world => {
           if (level === 'L8' && process.env.L8_NATIVE_PROGRESS) logL8Progress(world, policy, tier);
-          threat = new ThreatObserver(world, level);
-          receipt.threatDefinitions = threat.definitions;
-          receipt.threatQuality = threat.quality;
-          acceptance = new AcceptanceObserver(world);
+          observer = new SimObserver(world, level);
+          receipt.threatDefinitions = observer.definitions;
+          receipt.threatQuality = observer.quality;
           if (level === 'L4' && policy === 'stationary') hold = new L4HoldCensus(world);
           if (policy === 'stationary' && level !== 'L9') installStationaryPolicy(world, level);
         },
         beforeDispose: world => {
-          receipt.observation = acceptance?.finish() ?? null;
-          receipt.threat = threat?.finish() ?? null;
+          receipt.observation = observer?.finishAcceptance() ?? null;
+          receipt.threat = observer?.finishThreat() ?? null;
           if (hold) receipt.highHold = hold.finish();
           receipt.nativeStateHash = stateHash(world.getState());
         },

@@ -6,7 +6,9 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { RunnerLevel, LevelReport } from '../../sim-runner/levels';
-import { ThreatObserver, followerCoverageFlags, followerPaceChecks, followerWaitFlags } from './observer';
+import type { ThreatObservation } from '../accept/observer';
+import { followerWaitFlags } from '../accept/census';
+import { followerCoverageFlags, followerPaceChecks } from '../acceptance/levels/registry';
 import { threatSteps } from './phases';
 import { L4HoldCensus } from './l4-hold';
 import { focusedCriteria } from './criteria';
@@ -21,16 +23,16 @@ import { combatTargets, extraThreatWindows, kitingTargets, skilledTargets } from
 export interface LevelReceipt {
   level: RunnerLevel;
   quality: string;
-  definitions: ThreatObserver['definitions'];
+  definitions: { id: string; text: string; type: string }[];
   run: LevelReport | null;
-  observation: ReturnType<ThreatObserver['finish']> | null;
+  observation: ThreatObservation | null;
   flags: string[];
   wallSeconds: number;
   nativeStateHash: string | null;
   passiveRun: LevelReport | null;
-  passiveObservation: ReturnType<ThreatObserver['finish']> | null;
+  passiveObservation: ThreatObservation | null;
   passiveFlags: string[];
-  l6EarlyClose?: { run: LevelReport | null; observation: ReturnType<ThreatObserver['finish']> | null };
+  l6EarlyClose?: { run: LevelReport | null; observation: ThreatObservation | null };
   highHold?: ReturnType<L4HoldCensus['finish']>;
   lowHold?: ReturnType<L4HoldCensus['finish']>;
   highStationary?: ReturnType<L4HoldCensus['finish']>;
@@ -104,7 +106,7 @@ export async function levelReceipts(
     if (level === 'L6' && (earlyStage?.error || !l6EarlyClose?.run?.completed))
       passiveFlags.push(`L6_EARLY_CLOSE_INCOMPLETE:${earlyStage?.error ?? l6EarlyClose?.run?.outcome ?? 'missing'}`);
     if (level === 'L6') {
-      const admissionFlags = (source: ReturnType<ThreatObserver['finish']> | null, label: string): string[] => {
+      const admissionFlags = (source: ThreatObservation | null, label: string): string[] => {
         const trace = source?.l6Admissions;
         if (!trace) return [`${label}:MISSING_L6_ADMISSION_TRACE`];
         const allowed = new Set(l6Entries.map(entry => entry.door)),
