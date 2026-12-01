@@ -455,22 +455,7 @@ export class Hazards {
       for (const cell of this.fieldFire?.cells ?? [])
         if (cell.state === 'burning')
           this.vegetationFire?.ignite(cell, tick, cell.halfX === undefined ? 5 : Math.max(cell.halfX, cell.halfZ ?? 0));
-    if (this.fieldFire && tick % 30 === 0) {
-      for (const entity of this.world.entities.iterate()) {
-        if (entity.health.current <= 0 || (entity.faction !== 'infected' && entity.kind !== 'player')) continue;
-        if (entity.faction === 'infected' && entity.combat?.statuses.some(status => status.kind === 'burning'))
-          this.fieldFire.ignite(entity.transform, tick, 0.5);
-        if (
-          this.fieldFire.cells.some(
-            cell =>
-              cell.state === 'burning' &&
-              Math.abs(cell.x - entity.transform.x) <= (cell.halfX ?? 5) &&
-              Math.abs(cell.z - entity.transform.z) <= (cell.halfZ ?? 5),
-          )
-        )
-          this.world.combat?.status.apply(entity, groundBurn, 1, 'hazard.field-fire');
-      }
-    }
+    if (this.fieldFire && tick % 30 === 0) this.fieldFireContacts(tick);
     const actionZones = this.world.combat?.effects.zones;
     let fireReach = 2;
     let fires = 0;
@@ -504,42 +489,7 @@ export class Hazards {
         }
       if (h?.fuseAt && tick >= h.fuseAt && !h.exploded) this.explode(e);
       if (h?.kind === 'car-alarm' && tick < h.activeUntil) this.lure(e);
-      if (d?.flammable && !d.broken) {
-        if (d.burningUntil && tick >= d.burningUntil) {
-          e.health.current = 0;
-          this.destroy(e);
-        } else if (!d.burningUntil) {
-          let exposed = false;
-          if (actionZones)
-            for (const zone of actionZones) {
-              if (
-                zone.kind === 'fire' &&
-                tick < zone.expires &&
-                (zone.x - e.transform.x) ** 2 + (zone.z - e.transform.z) ** 2 <= zone.radius ** 2
-              ) {
-                exposed = true;
-                break;
-              }
-            }
-          for (const id of this.nearby(e, fireReach)) {
-            const source = this.world.entities.get(id)!;
-            const distance = (source.transform.x - e.transform.x) ** 2 + (source.transform.z - e.transform.z) ** 2;
-            if (
-              source.id !== e.id &&
-              ((source.hazard?.kind === 'fire' && tick < source.hazard.activeUntil && distance <= source.hazard.radius ** 2) ||
-                (source.destructible && !source.destructible.broken && source.destructible.burningUntil > tick && distance <= 4))
-            ) {
-              exposed = true;
-              break;
-            }
-          }
-          d.exposure = exposed ? d.exposure + 1 : 0;
-          if (d.exposure >= 120) {
-            d.burningUntil = tick + ticksCeil(d.burnTime);
-            this.world.events.emit({ type: 'prop.ignited', tick, id: e.id, until: d.burningUntil });
-          }
-        }
-      }
+      if (d?.flammable && !d.broken) this.burnProp(e, d, tick, fireReach, actionZones);
       const burns = d && !d.broken && d.burningUntil > tick;
       const harms = h && tick < h.activeUntil && harmfulKinds.includes(h.kind);
       const fire = !!burns || (h?.kind === 'fire' && !!harms);
@@ -578,5 +528,66 @@ export class Hazards {
       }
     }
     this.debris.update(tick);
+  }
+  /** Burning infected light the field; anything alive standing in a burning cell catches the ground burn. */
+  private fieldFireContacts(tick: number): void {
+    const fieldFire = this.fieldFire!;
+    for (const entity of this.world.entities.iterate()) {
+      if (entity.health.current <= 0 || (entity.faction !== 'infected' && entity.kind !== 'player')) continue;
+      if (entity.faction === 'infected' && entity.combat?.statuses.some(status => status.kind === 'burning'))
+        fieldFire.ignite(entity.transform, tick, 0.5);
+      if (
+        fieldFire.cells.some(
+          cell =>
+            cell.state === 'burning' &&
+            Math.abs(cell.x - entity.transform.x) <= (cell.halfX ?? 5) &&
+            Math.abs(cell.z - entity.transform.z) <= (cell.halfZ ?? 5),
+        )
+      )
+        this.world.combat?.status.apply(entity, groundBurn, 1, 'hazard.field-fire');
+    }
+  }
+  /** A flammable prop catches after 2 s of exposure to fire (action zones, fires, burning props) and is destroyed when it burns out. */
+  private burnProp(
+    e: EntitySnapshot,
+    d: NonNullable<EntitySnapshot['destructible']>,
+    tick: number,
+    fireReach: number,
+    actionZones: NonNullable<SimWorld['combat']>['effects']['zones'] | undefined,
+  ): void {
+    if (d.burningUntil && tick >= d.burningUntil) {
+      e.health.current = 0;
+      this.destroy(e);
+    } else if (!d.burningUntil) {
+      let exposed = false;
+      if (actionZones)
+        for (const zone of actionZones) {
+          if (
+            zone.kind === 'fire' &&
+            tick < zone.expires &&
+            (zone.x - e.transform.x) ** 2 + (zone.z - e.transform.z) ** 2 <= zone.radius ** 2
+          ) {
+            exposed = true;
+            break;
+          }
+        }
+      for (const id of this.nearby(e, fireReach)) {
+        const source = this.world.entities.get(id)!;
+        const distance = (source.transform.x - e.transform.x) ** 2 + (source.transform.z - e.transform.z) ** 2;
+        if (
+          source.id !== e.id &&
+          ((source.hazard?.kind === 'fire' && tick < source.hazard.activeUntil && distance <= source.hazard.radius ** 2) ||
+            (source.destructible && !source.destructible.broken && source.destructible.burningUntil > tick && distance <= 4))
+        ) {
+          exposed = true;
+          break;
+        }
+      }
+      d.exposure = exposed ? d.exposure + 1 : 0;
+      if (d.exposure >= 120) {
+        d.burningUntil = tick + ticksCeil(d.burnTime);
+        this.world.events.emit({ type: 'prop.ignited', tick, id: e.id, until: d.burningUntil });
+      }
+    }
   }
 }

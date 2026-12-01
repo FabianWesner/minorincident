@@ -339,6 +339,45 @@ export class MegaPursuit {
     }
   }
 
+  /** While the courier holds her position, an arena Mega waits at the leash edge on the line to her (undefined: the shared brain fights). */
+  private holdArena(
+    e: EntitySnapshot,
+    player: EntitySnapshot,
+    rule: NonNullable<SimWorld['rules']['mega']['arena']>,
+    arena: { x: number; z: number },
+    leash: number,
+    mission: NonNullable<SimWorld['missions']>,
+  ): boolean | undefined {
+    const s = this.state,
+      b = e.infected!;
+    // While the courier holds her position and the Mega has entered the arena, it belongs to the arena. A courier who leaves the leash disc does not drag it down the cleared road: it waits at the edge on the
+    // line to her (and fights her there if she is within reach), and returns with her. Ongoing specials finish; HP and cooldowns are untouched.
+    const states = mission.state.states,
+      dm = dist(e.transform, arena);
+    if (dm <= leash + 4) states[rule.enteredState] = true;
+    if (states[rule.enteredState] && dist(player.transform, arena) > leash) {
+      const gap = dist(e.transform, player.transform);
+      if (dm > leash + 4 || gap > 8) {
+        b.hidden = false;
+        s.mode = 'detailed';
+        b.state = 'chase';
+        e.combat!.attacking = false;
+        const pd = dist(player.transform, arena),
+          scale = (leash - 3) / pd;
+        const edge = { x: arena.x + (player.transform.x - arena.x) * scale, z: arena.z + (player.transform.z - arena.z) * scale };
+        if (dist(e.transform, edge) > 1.5) {
+          const target = this.grid.clear(edge.x, edge.z, this.radius) ? edge : arena;
+          // The Mega's wide-clearance grid can have no path to the leash edge even when the shared Alpha nav can route or
+          // breach there: hand this tick to the ordinary chase brain so a failed leash search cannot freeze the finale.
+          if (this.steerTo(e, target) === 'no-route') return false;
+        }
+        this.world.spatial.set(e.id, e.transform.x, e.transform.z);
+        return true;
+      }
+      // Within 8 m of the courier at the edge: the shared Alpha brain fights her (below).
+    }
+    return undefined;
+  }
   /**
    * Called by InfectedSystem.update for the pursuit entity. True: this tick's movement is handled here. False: the shared Alpha
    * chase brain runs the entity this tick (close range, its special scheduler, or the breach level of the stuck recovery).
@@ -394,32 +433,8 @@ export class MegaPursuit {
       b.state !== 'attack' &&
       !e.combat!.attacking
     ) {
-      // While the courier holds her position and the Mega has entered the arena, it belongs to the arena. A courier who leaves the leash disc does not drag it down the cleared road: it waits at the edge on the
-      // line to her (and fights her there if she is within reach), and returns with her. Ongoing specials finish; HP and cooldowns are untouched.
-      const states = mission.state.states,
-        dm = dist(e.transform, arena);
-      if (dm <= leash + 4) states[rule.enteredState] = true;
-      if (states[rule.enteredState] && dist(player.transform, arena) > leash) {
-        const gap = dist(e.transform, player.transform);
-        if (dm > leash + 4 || gap > 8) {
-          b.hidden = false;
-          s.mode = 'detailed';
-          b.state = 'chase';
-          e.combat!.attacking = false;
-          const pd = dist(player.transform, arena),
-            scale = (leash - 3) / pd;
-          const edge = { x: arena.x + (player.transform.x - arena.x) * scale, z: arena.z + (player.transform.z - arena.z) * scale };
-          if (dist(e.transform, edge) > 1.5) {
-            const target = this.grid.clear(edge.x, edge.z, this.radius) ? edge : arena;
-            // The Mega's wide-clearance grid can have no path to the leash edge even when the shared Alpha nav can route or
-            // breach there: hand this tick to the ordinary chase brain so a failed leash search cannot freeze the finale.
-            if (this.steerTo(e, target) === 'no-route') return false;
-          }
-          this.world.spatial.set(e.id, e.transform.x, e.transform.z);
-          return true;
-        }
-        // Within 8 m of the courier at the edge: the shared Alpha brain fights her (below).
-      }
+      const held = this.holdArena(e, player, rule, arena, leash, mission);
+      if (held !== undefined) return held;
     }
     const pressure = this.options.route?.pressure;
     // D-CURE progresses east along its authored R6/R7 delivery approach.
