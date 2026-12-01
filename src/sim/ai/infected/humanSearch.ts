@@ -10,7 +10,8 @@ import { Rng } from '../../../core/Rng';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
 import { steerHuman } from './routing';
-import { l1Ticks, hearingReactionTicks, hearingTurnRadS } from './constants';
+import { hearingReactionTicks, hearingTurnRadS } from './constants';
+import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 
 export function startSearch(
@@ -22,7 +23,7 @@ export function startSearch(
 ): void {
   const [low, high] = l1v2.infected.search.durationS,
     rng = sys.l1Rng!;
-  planSearch(brain.search, rng, sys.infectedNav, sys.world.tick, origin, heading, l1Ticks(low + rng.next() * (high - low)));
+  planSearch(brain.search, rng, sys.infectedNav, sys.world.tick, origin, heading, ticks(low + rng.next() * (high - low)));
   brain.mode = 'search';
   b.state = 'search';
   brain.targetId = 0;
@@ -250,7 +251,7 @@ export function rush(
   untilTick: number,
   completeApproach = false,
 ): boolean {
-  if (sys.l1 && sys.flowUntil < 0) sys.flowUntil = sys.world.tick + l1Ticks(90); // the first rush = the accident exits
+  if (sys.l1 && sys.flowUntil < 0) sys.flowUntil = sys.world.tick + ticks(90); // the first rush = the accident exits
   const sent = goTo(sys, id, point, untilTick, 0);
   if (sent) sys.world.entities.get(id)!.infected!.l1!.search.completeApproach = completeApproach;
   return sent;
@@ -344,7 +345,7 @@ export function distraction(sys: InfectedSystem, event: DistractionEvent): void 
     )
       continue;
     if (Math.hypot(e.transform.x - event.position.x, e.transform.z - event.position.z) > event.radius) continue;
-    goTo(sys, e.id, event.position, event.until + l1Ticks(low + rng.next() * (high - low)), event.id);
+    goTo(sys, e.id, event.position, event.until + ticks(low + rng.next() * (high - low)), event.id);
   }
 }
 /** Infected currently holding `civilianId` in a bite grab, or 0. Lane D freezes the victim while this is set. */
