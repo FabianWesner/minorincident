@@ -12,7 +12,7 @@ import {
 } from 'three/webgpu';
 import { attribute, texture, uv } from 'three/tsl';
 import { groundDepth, groundLayers } from '../GroundLayers';
-import type { CureVignetteDecal } from '../../levels/L10/vignettes';
+import type { DistrictDecal as CureVignetteDecal } from '../districtArt';
 
 /** One atlas and one instanced draw for wall paint and spent casings. No per-frame text, actors, lights or new physics. */
 export class CureVignetteDecals extends Group {

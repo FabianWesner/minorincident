@@ -1,4 +1,3 @@
 {
-  "max-lines-per-function": 334,
-  "no-restricted-syntax": 9
+  "max-lines-per-function": 334
 }
