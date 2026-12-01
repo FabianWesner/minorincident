@@ -57,7 +57,7 @@ import { batchPerimeterPosts, type PerimeterBox } from '../PerimeterPosts';
 import { NightAccents, nightAccents } from '../NightAccents';
 import { interiorLiner, linedBuildings } from './InteriorLiner';
 import { DistrictDecals } from './DistrictDecals';
-import { artsOf, districtArt, districtArts, type DistrictArtBuild } from '../districtArt';
+import { artsOf, districtArt, districtArts, type DistrictArt, type DistrictArtBuild } from '../districtArt';
 
 const crownTokens = new Map<string, [PaletteToken, PaletteToken]>(
   Object.values(worldAssets).flatMap(asset =>
@@ -183,6 +183,49 @@ export async function buildDistrict(
   focus?: { x: number; z: number },
   heroAtSpawn = false,
 ): Promise<void> {
+  await buildDecals(parts, deps, focus);
+  buildAtmosphere(parts, deps);
+  buildBackdrop(parts, deps);
+  const lab = deps.world.composition.scene;
+  buildPerimeter(parts, deps, lab);
+  const initialLods = prefetchDistrictAssets(deps, focus, heroAtSpawn);
+  await Promise.all(deps.world.districts.map(d => buildOneDistrict(parts, deps, d, { seed, focus, lab, initialLods })));
+  // Runtime-only emitter placeholders; gameplay damage remains in the fixed-step sim.
+  for (const f of deps.world.fires) {
+    for (let i = 0; i < 3; i++) {
+      const geometry = new ConeGeometry(0.55, 2.4 - i * 0.4, 7),
+        mesh = new Mesh(geometry, deps.materials.get(i === 0 ? 'sirenRed' : 'schoolBusYellow', i === 0 ? 1.4 : 3));
+      mesh.position.set(f.x + (i - 1) * 0.45, 1.2 - i * 0.2, f.z);
+      parts.ownedGeometry.push(geometry);
+      deps.view.add(mesh);
+    }
+    const geometry = new SphereGeometry(1.3, 8, 6),
+      material = new MeshBasicNodeMaterial({
+        color: '#443d54',
+        transparent: true,
+        opacity: 0.55,
+      });
+    parts.ownedMaterials.push(material);
+    for (let i = 0; i < 3; i++) {
+      const mesh = new Mesh(geometry, material);
+      mesh.position.set(f.x + 0.5 * i, 3 + i * 1.2, f.z);
+      deps.view.add(mesh);
+    }
+    parts.ownedGeometry.push(geometry);
+  }
+}
+
+/** What every district of one build shares. */
+interface DistrictBuildPass {
+  readonly seed: number;
+  readonly focus: { x: number; z: number } | undefined;
+  readonly lab: DistrictWorld['composition']['scene'];
+  readonly initialLods: ReadonlyMap<string, ReadonlySet<Lod>>;
+}
+type District = DistrictWorld['districts'][number];
+
+/** Every district art's decals in one atlas draw per art. */
+async function buildDecals(parts: DistrictParts, deps: DistrictBuildDeps, focus: { x: number; z: number } | undefined): Promise<void> {
   for (const [id, art] of districtArts()) {
     const decalDistrict = art.decals && deps.world.districts.find(d => d.id === id);
     if (!decalDistrict) continue;
@@ -200,6 +243,10 @@ export async function buildDistrict(
       deps.view.add(parts.decals);
     }
   }
+}
+
+/** The concrete-boundary height, terrain step edges, ambient life and night accents of the loaded world. */
+function buildAtmosphere(parts: DistrictParts, deps: DistrictBuildDeps): void {
   const config = viewConfigOf(deps.world);
   if (config.district.concreteBoundaries) {
     parts.maxBarTerrainHeight = Math.max(
@@ -226,6 +273,10 @@ export async function buildDistrict(
     parts.accents = new NightAccents(accents, deps.materials.field);
     deps.view.add(parts.accents);
   }
+}
+
+/** The grass backdrop beyond the bounded town (with a district art's sunken stretch left open). */
+function buildBackdrop(parts: DistrictParts, deps: DistrictBuildDeps): void {
   // Backdrop reaches beyond the camera far plane; it is scenery outside the bounded town.
   // A district art's sunken stretch (DistrictArt.backdropHole) must not be covered by it.
   const gully = deps.world.composition.districts.flatMap(d =>
@@ -250,33 +301,15 @@ export async function buildDistrict(
   backdrop.position.y = -0.12;
   backdrop.receiveShadow = true;
   deps.view.add(backdrop);
-  // Bound the slice with a visible fence on the actual terrain perimeter.
-  // Every collider below has matching rails and posts; internal seams stay open.
+}
+
+/** Bound the slice with a visible fence on the actual terrain perimeter (Scene Lab flat ground, boundary rails and posts,
+ * district art aprons and puddles). Every collider has matching rails and posts; internal seams stay open. */
+function buildPerimeter(parts: DistrictParts, deps: DistrictBuildDeps, lab: DistrictBuildPass['lab']): void {
   const perimeter = new Group();
   perimeter.name = 'slice-perimeter';
   deps.view.add(perimeter);
-  const lab = deps.world.composition.scene;
-  if (lab && !lab.glb && lab.ground !== 'grass') {
-    // Scene Lab flat ground: one paved slab over the synthetic bounds (the backdrop stays grass).
-    for (const d of deps.world.districts) {
-      const xs = d.layout.bounds.map(p => p[0]),
-        zs = d.layout.bounds.map(p => p[1]);
-      const plane = new PlaneGeometry(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
-      parts.ownedGeometry.push(plane);
-      const slab = new Mesh(plane, deps.materials.get(lab.ground));
-      slab.name = 'scene-ground';
-      slab.rotation.x = -Math.PI / 2;
-      slab.receiveShadow = true;
-      slab.position.set(
-        d.origin[0] + (Math.max(...xs) + Math.min(...xs)) / 2,
-        0.002,
-        d.origin[1] + (Math.max(...zs) + Math.min(...zs)) / 2,
-      );
-      deps.view.add(slab);
-      slab.updateMatrixWorld(true);
-      parts.ground.add(slab);
-    }
-  }
+  if (lab && !lab.glb && lab.ground !== 'grass') buildLabGround(parts, deps, lab.ground);
   const posts = new Map<number, [number, number, number][]>();
   const rails = new Map<string, { token: PaletteToken; layer: number; row: PerimeterBox[] }>();
   const rail = (token: PaletteToken, size: [number, number, number], p: [number, number, number], layer = 0) => {
@@ -288,61 +321,8 @@ export async function buildDistrict(
     }
     batch.row.push([...p, size]);
   };
-  for (const fence of lab && !lab.perimeter ? [] : deps.world.boundaries) {
-    const x = (fence.min[0] + fence.max[0]) / 2,
-      z = (fence.min[2] + fence.max[2]) / 2;
-    const width = fence.max[0] - fence.min[0],
-      depth = fence.max[2] - fence.min[2];
-    const height = fence.max[1] - fence.min[1],
-      base = fence.min[1];
-    if (viewConfigOf(deps.world).district.concreteBoundaries) {
-      // Military concrete barricades close the ruined city; the Northgate
-      // terrace gets the same visible obstruction as its physics boundary.
-      rail('sidewalk', [width, height, depth], [x, base + height / 2, z]);
-      rail('schoolBusYellow', [width + 0.02, 0.12, depth + 0.02], [x, fence.max[1] - 0.3, z]);
-    } else for (const y of [0.35, height - 0.25]) rail('picketWhite', [width, 0.15, depth], [x, base + y, z]);
-    const length = Math.max(width, depth),
-      count = Math.ceil(length / 2);
-    let row = posts.get(height);
-    if (!row) {
-      row = [];
-      posts.set(height, row);
-    }
-    for (let i = 0; i <= count; i++)
-      row.push([
-        width > depth ? fence.min[0] + (length * i) / count : x,
-        base + height / 2,
-        depth > width ? fence.min[2] + (length * i) / count : z,
-      ]);
-  }
-  for (const district of deps.world.districts) {
-    const art = districtArt(district.id),
-      aprons = art?.aprons;
-    if (!aprons) continue;
-    const [ox, oz] = district.origin;
-    for (const [x, y, z, size] of [...aprons.paving, ...aprons.kerbs]) rail('sidewalk', size, [x + ox, y, z + oz], groundLayers.paving);
-    for (const surface of art.surfaces?.(district.decay.placements) ?? []) {
-      const xs = surface.polygon.map(p => p[0]),
-        zs = surface.polygon.map(p => p[1]),
-        minX = Math.min(...xs),
-        maxX = Math.max(...xs),
-        minZ = Math.min(...zs),
-        maxZ = Math.max(...zs);
-      rail('asphalt', [maxX - minX, 0.008, maxZ - minZ], [(minX + maxX) / 2 + ox, 0, (minZ + maxZ) / 2 + oz], groundLayers.paving);
-    }
-    const geometry = new CircleGeometry(1, 9);
-    geometry.rotateX(-Math.PI / 2);
-    parts.ownedGeometry.push(geometry);
-    const puddleMaterial = groundDepth(deps.materials.world('tealDark', 0, false, FrontSide, 1).frozenCopy(), groundLayers.puddle);
-    parts.ownedMaterials.push(puddleMaterial);
-    const puddles = batchPerimeterPosts(
-      aprons.puddles.map(([x, y, z, size]) => [x + ox, y, z + oz, size]),
-      geometry,
-      puddleMaterial,
-    );
-    parts.perimeterPosts.push(...puddles);
-    perimeter.add(...puddles);
-  }
+  for (const fence of lab && !lab.perimeter ? [] : deps.world.boundaries) fenceRails(deps, fence, rail, posts);
+  for (const district of deps.world.districts) apronRails(parts, deps, perimeter, district, rail);
   for (const [height, row] of posts) {
     const geometry = new BoxGeometry(0.16, height, 0.16);
     parts.ownedGeometry.push(geometry);
@@ -359,8 +339,99 @@ export async function buildDistrict(
     parts.perimeterPosts.push(...batches);
     perimeter.add(...batches);
   }
-  // Placement asset ids are known from the layout JSON: start their downloads now instead of
-  // after each multi-megabyte layout GLB has arrived and been parsed.
+}
+
+/** Scene Lab flat ground: one paved slab over the synthetic bounds (the backdrop stays grass). */
+function buildLabGround(parts: DistrictParts, deps: DistrictBuildDeps, ground: PaletteToken): void {
+  for (const d of deps.world.districts) {
+    const xs = d.layout.bounds.map(p => p[0]),
+      zs = d.layout.bounds.map(p => p[1]);
+    const plane = new PlaneGeometry(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+    parts.ownedGeometry.push(plane);
+    const slab = new Mesh(plane, deps.materials.get(ground));
+    slab.name = 'scene-ground';
+    slab.rotation.x = -Math.PI / 2;
+    slab.receiveShadow = true;
+    slab.position.set(d.origin[0] + (Math.max(...xs) + Math.min(...xs)) / 2, 0.002, d.origin[1] + (Math.max(...zs) + Math.min(...zs)) / 2);
+    deps.view.add(slab);
+    slab.updateMatrixWorld(true);
+    parts.ground.add(slab);
+  }
+}
+
+type PerimeterRail = (token: PaletteToken, size: [number, number, number], p: [number, number, number], layer?: number) => void;
+
+/** One boundary collider's rails (concrete barricades or a picket fence) and its posts. */
+function fenceRails(
+  deps: DistrictBuildDeps,
+  fence: DistrictWorld['boundaries'][number],
+  rail: PerimeterRail,
+  posts: Map<number, [number, number, number][]>,
+): void {
+  const x = (fence.min[0] + fence.max[0]) / 2,
+    z = (fence.min[2] + fence.max[2]) / 2;
+  const width = fence.max[0] - fence.min[0],
+    depth = fence.max[2] - fence.min[2];
+  const height = fence.max[1] - fence.min[1],
+    base = fence.min[1];
+  if (viewConfigOf(deps.world).district.concreteBoundaries) {
+    // Military concrete barricades close the ruined city; the Northgate
+    // terrace gets the same visible obstruction as its physics boundary.
+    rail('sidewalk', [width, height, depth], [x, base + height / 2, z]);
+    rail('schoolBusYellow', [width + 0.02, 0.12, depth + 0.02], [x, fence.max[1] - 0.3, z]);
+  } else for (const y of [0.35, height - 0.25]) rail('picketWhite', [width, 0.15, depth], [x, base + y, z]);
+  const length = Math.max(width, depth),
+    count = Math.ceil(length / 2);
+  let row = posts.get(height);
+  if (!row) {
+    row = [];
+    posts.set(height, row);
+  }
+  for (let i = 0; i <= count; i++)
+    row.push([
+      width > depth ? fence.min[0] + (length * i) / count : x,
+      base + height / 2,
+      depth > width ? fence.min[2] + (length * i) / count : z,
+    ]);
+}
+
+/** A district art's paved aprons, kerbs and extra asphalt surfaces as rails, and its puddles. */
+function apronRails(parts: DistrictParts, deps: DistrictBuildDeps, perimeter: Group, district: District, rail: PerimeterRail): void {
+  const art = districtArt(district.id),
+    aprons = art?.aprons;
+  if (!aprons) return;
+  const [ox, oz] = district.origin;
+  for (const [x, y, z, size] of [...aprons.paving, ...aprons.kerbs]) rail('sidewalk', size, [x + ox, y, z + oz], groundLayers.paving);
+  for (const surface of art.surfaces?.(district.decay.placements) ?? []) {
+    const xs = surface.polygon.map(p => p[0]),
+      zs = surface.polygon.map(p => p[1]),
+      minX = Math.min(...xs),
+      maxX = Math.max(...xs),
+      minZ = Math.min(...zs),
+      maxZ = Math.max(...zs);
+    rail('asphalt', [maxX - minX, 0.008, maxZ - minZ], [(minX + maxX) / 2 + ox, 0, (minZ + maxZ) / 2 + oz], groundLayers.paving);
+  }
+  const geometry = new CircleGeometry(1, 9);
+  geometry.rotateX(-Math.PI / 2);
+  parts.ownedGeometry.push(geometry);
+  const puddleMaterial = groundDepth(deps.materials.world('tealDark', 0, false, FrontSide, 1).frozenCopy(), groundLayers.puddle);
+  parts.ownedMaterials.push(puddleMaterial);
+  const puddles = batchPerimeterPosts(
+    aprons.puddles.map(([x, y, z, size]) => [x + ox, y, z + oz, size]),
+    geometry,
+    puddleMaterial,
+  );
+  parts.perimeterPosts.push(...puddles);
+  perimeter.add(...puddles);
+}
+
+/** Placement asset ids are known from the layout JSON: start their downloads now instead of after each multi-megabyte layout
+ * GLB has arrived and been parsed. Returns the LODs each asset starts with. */
+function prefetchDistrictAssets(
+  deps: DistrictBuildDeps,
+  focus: { x: number; z: number } | undefined,
+  heroAtSpawn: boolean,
+): Map<string, Set<Lod>> {
   const initialLods = new Map<string, Set<Lod>>();
   for (const d of deps.world.districts)
     for (const p of d.layout.placements) {
@@ -387,419 +458,469 @@ export async function buildDistrict(
           deps.registry.prefetch(p.assetId, 'lod0', p.decay);
       }
   for (const [id, lods] of initialLods) for (const lod of lods) deps.registry.prefetch(id, lod);
-  await Promise.all(
-    deps.world.districts.map(async d => {
-      const root = new Group();
-      root.name = d.id;
-      root.position.set(d.origin[0], 0, d.origin[1]);
-      root.updateMatrix();
-      root.matrixAutoUpdate = false;
-      deps.view.add(root);
-      parts.districtRoots.push({
-        root,
-        bounds: new Box3(
-          new Vector3(
-            d.origin[0] + Math.min(...d.layout.bounds.map(p => p[0])),
-            -2,
-            d.origin[1] + Math.min(...d.layout.bounds.map(p => p[1])),
-          ),
-          new Vector3(
-            d.origin[0] + Math.max(...d.layout.bounds.map(p => p[0])),
-            Math.max(0, ...d.layout.placements.map(p => p.visualAabb.max[1])) + 2,
-            d.origin[1] + Math.max(...d.layout.bounds.map(p => p[1])),
-          ),
-        ),
-      });
-      const scenes =
-        lab && !lab.glb
-          ? []
-          : await Promise.all(
-              // Preserve legacy W0–W5 loading; W6 geometry is opt-in by an authored layer.
-              worldTiers
-                .filter(tier => tier <= deps.world.composition.tier && tier <= Math.max(5, ...d.layout.layers.map(layer => layer.tier)))
-                .map(tier =>
-                  deps.registry.glb(
-                    `/assets/layouts/${d.id}.${tier === 0 ? (d.layout.terrainChunks?.length ? 'horizon' : 'base') : `w${tier}`}.glb`,
-                  ),
-                ),
-            );
-      const arts = artsOf(d.id);
-      const build: DistrictArtBuild = {
-        world: deps.world,
-        district: d,
-        materials: deps.materials,
-        ownedMaterials: parts.ownedMaterials,
-        keep: (key, part) => {
-          if (!parts.artParts.has(key)) parts.artParts.set(key, []);
-          parts.artParts.get(key)!.push(part);
-        },
-      };
-      for (const scene of scenes) {
-        const clone = cloneLayoutGeometry(scene);
-        for (const art of arts) if (art.bakedLayout) parts.ownedGeometry.push(...art.bakedLayout(clone, build));
-        // Baked layout nodes never move; avoid recomposing every hidden placement marker each frame.
-        clone.traverse(o => {
-          o.updateMatrix();
-          o.matrixAutoUpdate = false;
-        });
-        clone.traverse(o => {
-          if (d.decay.removed.includes(o.name)) o.visible = false;
-        });
-        // Baked daisies on paths/paving are dropped (shared soil rule with the sim).
-        stripStrayDecorations(clone, d.layout);
-        root.add(clone);
-        if (d.layout.terrainChunks?.length) parts.terrainHorizon = clone;
-      }
-      // Base paving (tier 0): roads top out at 5 cm, road paint and kerbs above them; decay-removed nodes are not ground.
-      root.updateMatrixWorld(true);
-      for (const groundLayer of root.children.slice(-scenes.length)) {
-        groundLayer.traverse(o => {
-          if (o instanceof Mesh && !(o instanceof InstancedMesh) && o.visible && typeof o.userData.assetId !== 'string') {
-            parts.ground.add(o);
-            parts.mergedLayout.push(o);
-          }
-          // Baked ground and placement markers are static in every tier.
-          // Their world transforms were composed above; camera frames need no recomposition.
-          o.matrixWorldAutoUpdate = false;
-        });
-        freezeLayout(groundLayer);
-      }
-      for (const art of arts) if (art.dressing) parts.ownedGeometry.push(...art.dressing(root, build));
-      if (d.layout.terrainChunks?.length && scenes.length) {
-        parts.terrain = new TerrainView(
-          layoutTerrainChunks(d.layout, d.origin),
-          d.layout.terrainChunks[0].size,
-          id => `/assets/layouts/${d.id}.chunks/${id}.glb`,
-          deps.registry,
-          deps.low() ? 'low' : 'high',
-        );
-        deps.view.add(parts.terrain);
-        parts.terrain.update(focus ? [focus.x, focus.z] : deps.world.playerStart);
-        await parts.terrain.ready();
-      }
-      const references = new Map<string, Object3D[]>();
-      const crowns = new Map<string, Object3D[]>();
-      const base = scenes[0];
-      base?.updateMatrixWorld(true);
-      const reference = (o: Pick<Object3D, 'userData' | 'name' | 'matrixWorld'>) => {
-        if (
-          o.userData.foliageColors &&
-          o.userData.minTier <= deps.world.composition.tier &&
-          o.userData.maxTier >= deps.world.composition.tier
-        ) {
-          const key = o.userData.foliageColors.join(':'),
-            ref = new Object3D();
-          o.matrixWorld.decompose(ref.position, ref.quaternion, ref.scale);
-          if (!crowns.has(key)) crowns.set(key, []);
-          crowns.get(key)!.push(ref);
-        }
-        if (
-          typeof o.userData.assetId !== 'string' ||
-          o.userData.minTier > deps.world.composition.tier ||
-          o.userData.maxTier < deps.world.composition.tier
-        )
-          return;
-        const lit = d.decay.lights.includes(o.userData.lightGroup),
-          key = `${o.userData.assetId}:${lit}:`;
-        const reference = new Object3D();
-        reference.userData.placementId = `${d.id}/${o.userData.name ?? o.name}`;
-        const first = anchorsFor(o.userData.assetId)[0];
-        if (first)
-          reference.userData.lightBase = deps.materials.lamps.base(
-            placedLightId(d.id, d.origin, o.userData.name ?? o.name, first.name),
-            anchorsFor(o.userData.assetId),
-          );
-        o.matrixWorld.decompose(reference.position, reference.quaternion, reference.scale);
-        if (typeof o.userData.tint === 'string') reference.userData.tint = o.userData.tint;
-        if (!references.has(key)) references.set(key, []);
-        references.get(key)!.push(reference);
-      };
-      const markers = base?.userData.layoutMarkers as
-        | { extras: Record<string, unknown>[]; records: [string, number, number[] | null, number[] | null, number[] | null][] }
-        | undefined;
-      if (markers) {
-        // Exact exporter TRS values and order, without GLTF's per-marker object
-        // hierarchy/promises. Only the final instance references are allocated.
-        const transform = new Object3D();
-        for (const [name, extras, position, rotation, scale] of markers.records) {
-          transform.position.fromArray(position ?? [0, 0, 0]);
-          transform.quaternion.fromArray(rotation ?? [0, 0, 0, 1]);
-          transform.scale.fromArray(scale ?? [1, 1, 1]);
-          transform.updateMatrix();
-          reference({ name, userData: { name, ...markers.extras[extras] }, matrixWorld: transform.matrix });
-        }
-      } else base?.traverse(reference);
-      // A level that keeps the baked Grove markers draws its few runtime frontage edits (levels/L1/layout.ts) on top:
-      // the added hedge rows, and the courier van turned into its passage.
-      const frontageEdits = viewConfigOf(deps.world).district.runtimeFrontageEdits;
-      if (frontageEdits)
-        for (const p of d.decay.placements) {
-          if (p.assetId === 'veh.courier-van') {
-            for (const [key, refs] of references)
-              if (key.startsWith('veh.courier-van:'))
-                for (const ref of refs) {
-                  ref.position.fromArray(p.position);
-                  ref.rotation.set(0, p.yaw, 0);
-                }
-          } else if (p.id.startsWith(frontageEdits)) {
-            const key = `${p.assetId}:${d.decay.lights.includes(p.lightGroup)}:`,
-              ref = new Object3D();
-            ref.position.fromArray(p.position);
-            ref.rotation.y = p.yaw;
-            ref.scale.fromArray(p.scale);
-            if (!references.has(key)) references.set(key, []);
-            references.get(key)!.push(ref);
-            // Hedge foliage is drawn as crowns, as the placement path does.
-            for (const crown of worldAssets[p.assetId]?.foliage?.crowns ?? []) {
-              const colors = worldAssets[p.assetId].foliage!.colors.join(':'),
-                c = new Object3D(),
-                [cx, cy, cz] = crown.position.map((v, a) => v * p.scale[a]);
-              c.position.set(
-                p.position[0] + cx * Math.cos(p.yaw) + cz * Math.sin(p.yaw),
-                p.position[1] + cy,
-                p.position[2] - cx * Math.sin(p.yaw) + cz * Math.cos(p.yaw),
-              );
-              c.scale.set(crown.radius[0] * p.scale[0], crown.radius[1] * p.scale[1], crown.radius[2] * p.scale[2]);
-              if (!crowns.has(colors)) crowns.set(colors, []);
-              crowns.get(colors)!.push(c);
-            }
-          }
-        }
-      // Crowns need placement identities to follow fire and checkpoint state.
-      // Build them from the resolved placements, including runtime layout edits.
-      {
-        crowns.clear();
-        for (const p of d.decay.placements)
-          for (const crown of worldAssets[p.assetId]?.foliage?.crowns ?? []) {
-            const key = worldAssets[p.assetId].foliage!.colors.join(':'),
-              ref = new Object3D();
-            const [cx, cy, cz] = crown.position.map((v, a) => v * p.scale[a]);
-            ref.position.set(
-              p.position[0] + cx * Math.cos(p.yaw) + cz * Math.sin(p.yaw),
-              p.position[1] + cy,
-              p.position[2] - cx * Math.sin(p.yaw) + cz * Math.cos(p.yaw),
-            );
-            ref.scale.set(crown.radius[0] * p.scale[0], crown.radius[1] * p.scale[1], crown.radius[2] * p.scale[2]);
-            ref.userData.placementId = `${d.id}/${p.id}`;
-            if (!crowns.has(key)) crowns.set(key, []);
-            crowns.get(key)!.push(ref);
-          }
-      }
-      // Author their dressing (and its per-placement decay variants) in the loaded layout copy. Their
-      // references must use those placements, rather than the unchanged baked GLB empties.
-      if (d.layout.terrainChunks?.length || viewConfigOf(deps.world).district.decayReferences || lab) {
-        references.clear();
-        for (const p of d.decay.placements) {
-          const lit = d.decay.lights.includes(p.lightGroup),
-            key = `${p.assetId}:${lit}:${p.decay ?? ''}`;
-          const reference = new Object3D();
-          reference.position.fromArray(p.position);
-          reference.rotation.y = p.yaw;
-          reference.scale.fromArray(p.scale);
-          if (p.highOnly) reference.userData.highOnly = true;
-          reference.userData.placementId = `${d.id}/${p.id}`;
-          const first = anchorsFor(p.assetId)[0];
-          if (first)
-            reference.userData.lightBase = deps.materials.lamps.base(
-              placedLightId(d.id, d.origin, p.id, first.name),
-              anchorsFor(p.assetId),
-            );
-          if (p.tint) reference.userData.tint = p.tint;
-          const scatter = arts.reduce<number | undefined>((index, art) => index ?? art.scatterIndex?.(p.id), undefined);
-          if (scatter !== undefined) reference.userData.scatter = scatter;
-          if (!references.has(key)) references.set(key, []);
-          references.get(key)!.push(reference);
-        }
-      }
-      // Static vehicles (parked cars, wrecks, the APC) are authored on the y = 0 plane: rest them on the drawn road or paving under their wheels.
-      for (const [key, refs] of references)
-        if (/^veh\./.test(key)) for (const ref of refs) restOnGround(parts.ground, ref, key.split(':')[0], d.origin);
-      for (const [colors, refs] of crowns)
-        deps.foliage.addCrowns(refs, crownTokens.get(colors) ?? ['foliageDark', 'foliageLight'], d.origin);
-      await Promise.all(
-        [...references].map(async ([key, refs]) => {
-          const [id, power, variant] = key.split(':'),
-            decay = variant || undefined;
-          if (id === 'prop.hmg-nest') {
-            const prototype = await deps.registry.asset(id, power === 'true', deps.low() ? 'lod2' : 'lod0', decay);
-            for (const ref of refs) {
-              const nest = prototype.clone(true);
-              nest.position.copy(ref.position);
-              nest.quaternion.copy(ref.quaternion);
-              nest.scale.copy(ref.scale);
-              root.add(nest);
-              const gun = nest.getObjectByName('gun'),
-                muzzle = nest.getObjectByName('muzzle');
-              if (gun && muzzle) parts.machineGuns.push({ root: nest, gun, muzzle });
-            }
-            return;
-          }
-          if (!worldAssets[id]) {
-            // Non-world dressing (decals, kits, emergency vehicles) has no LOD bands: the low tier takes its LOD2 when authored.
-            const prototype = await deps.registry.asset(id, power === 'true', deps.low() ? 'lod2' : 'lod0', decay);
-            const batch = new InstancedGroup(prototype, refs.slice(), deps.instanceCapacity ?? refs.length);
-            if (deps.low() && viewConfigOf(deps.world).district.lowBatchShadowsOff)
-              batch.traverse(node => {
-                if (node instanceof Mesh) node.castShadow = false;
-              });
-            const box = new Box3().setFromObject(prototype),
-              bounds = box.getBoundingSphere(new Sphere()),
-              size = box.getSize(new Vector3());
-            parts.dressingEntries.push({
-              id,
-              batch,
-              refs,
-              origin: d.origin,
-              center: bounds.center,
-              radius: bounds.radius,
-              foot: { cx: bounds.center.x, cz: bounds.center.z, hx: size.x / 2, hz: size.z / 2 },
-              height: size.y,
-            });
-            parts.dressingBatches.push(batch);
-            root.add(batch);
-            freezeBatch(batch);
-            return;
-          }
-          const corn = id === 'veg.corn-block';
-          const nearLoaded = corn && deps.low() ? true : (initialLods.get(id)?.has('lod1') ?? true);
-          const farLoaded = initialLods.get(id)?.has('lod2') ?? true;
-          const prototypes = await Promise.all(
-            [nearLoaded ? 'lod1' : 'lod2', farLoaded ? 'lod2' : 'lod1'].map(lod =>
-              deps.registry.asset(id, power === 'true', lod as 'lod1' | 'lod2', decay),
-            ),
-          );
-          // A level uses the shared vertex-attribute instancing path; live counts stay
-          // unchanged while shader code no longer depends on placement capacity.
-          const capacity = Math.max(refs.length, deps.instanceCapacity ?? refs.length);
-          // Corn keeps one visible tier per quality; make it resident before the
-          // first draw so a late placeholder replacement cannot pop an entire field.
-          const cornHero = corn && !deps.low();
-          const heroPrototype = cornHero ? await deps.registry.asset(id, power === 'true', 'lod0', decay) : prototypes[0];
-          const hero = new InstancedGroup(heroPrototype, refs.slice(), capacity),
-            near = new InstancedGroup(prototypes[0], refs.slice(), capacity),
-            far = new InstancedGroup(prototypes[1], refs.slice(), capacity);
-          // Distant low-tier props keep their shaded production art without a shadow draw.
-          if (deps.low())
-            far.traverse(node => {
-              if (node instanceof Mesh) node.castShadow = false;
-            });
-          // Phone tier: a building heavier than 30k triangles per placement would be drawn twice (view + shadow) for little shade.
-          if (deps.low()) {
-            let triangles = 0;
-            prototypes[0].traverse(node => {
-              if (node instanceof Mesh) triangles += (node.geometry.index?.count ?? node.geometry.getAttribute('position').count) / 3;
-            });
-            if (triangles > 30000)
-              for (const batch of [hero, near])
-                batch.traverse(node => {
-                  if (node instanceof Mesh) node.castShadow = false;
-                });
-          }
-          for (const batch of [hero, near, far]) {
-            batch.name = `inst:${id}`;
-            parts.batches.push(batch);
-            root.add(batch);
-            freezeBatch(batch);
-            batch.traverse(o => {
-              if (o instanceof Mesh && o.name === 'window-light') parts.windows.push(o);
-            });
-          }
-          const footBox = new Box3().setFromObject(prototypes[0]),
-            dimensions = footBox.getSize(new Vector3()),
-            footCenter = footBox.getCenter(new Vector3());
-          parts.lodBatches.push({
-            foot: { cx: footCenter.x, cz: footCenter.z, hx: dimensions.x / 2, hz: dimensions.z / 2 },
-            hero,
-            near,
-            far,
-            refs,
-            id,
-            decay,
-            lit: power === 'true',
-            loaded: cornHero,
-            nearLoaded,
-            farLoaded,
-            heroShown: cornHero ? 'lod0' : nearLoaded ? 'lod1' : 'lod2',
-            bands: [],
-            origin: d.origin,
-            height: dimensions.y,
-            radius: Math.hypot(dimensions.x, dimensions.y, dimensions.z) * 0.55,
-            half: Math.max(dimensions.x, dimensions.z) / 2,
-          });
-          if (linedBuildings(id)) {
-            const liner = interiorLiner(id, refs, deps.materials);
-            root.add(liner.mesh);
-            parts.ownedGeometry.push(liner.geometry);
-          }
-        }),
-      );
-      // Dynamic nav-blockers use the same positions/extents as their Rapier colliders.
-      for (const blocker of d.blockers) {
-        const s = blocker.max.map((v, i) => v - blocker.min[i]),
-          p = blocker.min.map((v, i) => (v + blocker.max[i]) / 2);
-        box(parts, deps.materials, root, 'woodWarm', s as [number, number, number], p as [number, number, number]);
-      }
-      const extraSurfaces = districtArt(d.id)?.surfaces;
-      const grassLayout = extraSurfaces
-        ? { ...d.layout, surfaces: [...d.layout.surfaces, ...extraSurfaces(d.decay.placements)] }
-        : d.layout;
-      for (const grass of Grass.tiles(grassLayout, deps.grassMaterial, seed)) {
-        parts.grass.push(grass);
-        root.add(grass);
-      }
-      // A label may outlive its placement in later decay tiers. Only sign buildings
-      // that are actually present in this district load.
-      const present = new Set(d.decay.placements.map(p => p.id));
-      const signPlacements = d.decay.placements.map(p => {
-        if (!d.layout.buildings.some(b => b.id === p.id)) return p;
-        const ref = [...references.entries()]
-          .filter(([key]) => key.startsWith(`${p.assetId}:`))
-          .flatMap(([, refs]) => refs)
-          .find(r => r.position.distanceToSquared(new Vector3().fromArray(p.position)) < 0.0001);
-        return ref ? { ...p, scale: ref.scale.toArray() as [number, number, number], yaw: ref.rotation.y } : p;
-      });
-      buildFacadeSigns(
-        parts,
-        root,
-        d.id,
-        d.origin,
-        d.layout.buildings.filter(b => present.has(b.id) && !d.decay.removed.includes(b.id)),
-        signPlacements,
-        deps.materials,
-      );
-      for (const spot of d.gameplay.photoSpots) {
-        const p = resolvePosition(spot.target, d.layout),
-          target: [number, number, number] = [p[0] + d.origin[0], 0, p[1] + d.origin[1]];
-        for (const tier of worldTiers)
-          parts.spots.set(`${d.id}/W${tier}/${spot.name}`, {
-            target,
-            position: [target[0] + spot.offset[0], spot.offset[1], target[2] + spot.offset[2]],
-          });
-      }
-    }),
+  return initialLods;
+}
+
+/** One district: its root, baked layout, placement references, instanced batches, blockers, grass, signs and photo spots. */
+async function buildOneDistrict(parts: DistrictParts, deps: DistrictBuildDeps, d: District, pass: DistrictBuildPass): Promise<void> {
+  const { seed, lab, initialLods } = pass;
+  const root = districtRoot(parts, deps, d);
+  const { scenes, arts } = await addBakedLayout(parts, deps, d, root, pass);
+  const { references, crowns } = markerReferences(deps, d, scenes[0]);
+  applyFrontageEdits(deps, d, references, crowns);
+  placementCrowns(d, crowns);
+  if (d.layout.terrainChunks?.length || viewConfigOf(deps.world).district.decayReferences || lab)
+    placementReferences(deps, d, arts, references);
+  // Static vehicles (parked cars, wrecks, the APC) are authored on the y = 0 plane: rest them on the drawn road or paving under their wheels.
+  for (const [key, refs] of references)
+    if (/^veh\./.test(key)) for (const ref of refs) restOnGround(parts.ground, ref, key.split(':')[0], d.origin);
+  for (const [colors, refs] of crowns) deps.foliage.addCrowns(refs, crownTokens.get(colors) ?? ['foliageDark', 'foliageLight'], d.origin);
+  await Promise.all([...references].map(([key, refs]) => addInstanceBatch(parts, deps, d, root, key, refs, initialLods)));
+  // Dynamic nav-blockers use the same positions/extents as their Rapier colliders.
+  for (const blocker of d.blockers) {
+    const s = blocker.max.map((v, i) => v - blocker.min[i]),
+      p = blocker.min.map((v, i) => (v + blocker.max[i]) / 2);
+    box(parts, deps.materials, root, 'woodWarm', s as [number, number, number], p as [number, number, number]);
+  }
+  const extraSurfaces = districtArt(d.id)?.surfaces;
+  const grassLayout = extraSurfaces ? { ...d.layout, surfaces: [...d.layout.surfaces, ...extraSurfaces(d.decay.placements)] } : d.layout;
+  for (const grass of Grass.tiles(grassLayout, deps.grassMaterial, seed)) {
+    parts.grass.push(grass);
+    root.add(grass);
+  }
+  // A label may outlive its placement in later decay tiers. Only sign buildings
+  // that are actually present in this district load.
+  const present = new Set(d.decay.placements.map(p => p.id));
+  const signPlacements = d.decay.placements.map(p => {
+    if (!d.layout.buildings.some(b => b.id === p.id)) return p;
+    const ref = [...references.entries()]
+      .filter(([key]) => key.startsWith(`${p.assetId}:`))
+      .flatMap(([, refs]) => refs)
+      .find(r => r.position.distanceToSquared(new Vector3().fromArray(p.position)) < 0.0001);
+    return ref ? { ...p, scale: ref.scale.toArray() as [number, number, number], yaw: ref.rotation.y } : p;
+  });
+  buildFacadeSigns(
+    parts,
+    root,
+    d.id,
+    d.origin,
+    d.layout.buildings.filter(b => present.has(b.id) && !d.decay.removed.includes(b.id)),
+    signPlacements,
+    deps.materials,
   );
-  // Runtime-only emitter placeholders; gameplay damage remains in the fixed-step sim.
-  for (const f of deps.world.fires) {
-    for (let i = 0; i < 3; i++) {
-      const geometry = new ConeGeometry(0.55, 2.4 - i * 0.4, 7),
-        mesh = new Mesh(geometry, deps.materials.get(i === 0 ? 'sirenRed' : 'schoolBusYellow', i === 0 ? 1.4 : 3));
-      mesh.position.set(f.x + (i - 1) * 0.45, 1.2 - i * 0.2, f.z);
-      parts.ownedGeometry.push(geometry);
-      deps.view.add(mesh);
-    }
-    const geometry = new SphereGeometry(1.3, 8, 6),
-      material = new MeshBasicNodeMaterial({
-        color: '#443d54',
-        transparent: true,
-        opacity: 0.55,
+  for (const spot of d.gameplay.photoSpots) {
+    const p = resolvePosition(spot.target, d.layout),
+      target: [number, number, number] = [p[0] + d.origin[0], 0, p[1] + d.origin[1]];
+    for (const tier of worldTiers)
+      parts.spots.set(`${d.id}/W${tier}/${spot.name}`, {
+        target,
+        position: [target[0] + spot.offset[0], spot.offset[1], target[2] + spot.offset[2]],
       });
-    parts.ownedMaterials.push(material);
-    for (let i = 0; i < 3; i++) {
-      const mesh = new Mesh(geometry, material);
-      mesh.position.set(f.x + 0.5 * i, 3 + i * 1.2, f.z);
-      deps.view.add(mesh);
+  }
+}
+
+/** The district's root group and its bounds. */
+function districtRoot(parts: DistrictParts, deps: DistrictBuildDeps, d: District): Group {
+  const root = new Group();
+  root.name = d.id;
+  root.position.set(d.origin[0], 0, d.origin[1]);
+  root.updateMatrix();
+  root.matrixAutoUpdate = false;
+  deps.view.add(root);
+  parts.districtRoots.push({
+    root,
+    bounds: new Box3(
+      new Vector3(d.origin[0] + Math.min(...d.layout.bounds.map(p => p[0])), -2, d.origin[1] + Math.min(...d.layout.bounds.map(p => p[1]))),
+      new Vector3(
+        d.origin[0] + Math.max(...d.layout.bounds.map(p => p[0])),
+        Math.max(0, ...d.layout.placements.map(p => p.visualAabb.max[1])) + 2,
+        d.origin[1] + Math.max(...d.layout.bounds.map(p => p[1])),
+      ),
+    ),
+  });
+  return root;
+}
+
+/** The baked layout GLBs (per world tier) with the district arts' edits, the frozen ground, the arts' dressing and the
+ * terrain chunks. */
+async function addBakedLayout(parts: DistrictParts, deps: DistrictBuildDeps, d: District, root: Group, { lab, focus }: DistrictBuildPass) {
+  const scenes =
+    lab && !lab.glb
+      ? []
+      : await Promise.all(
+          // Preserve legacy W0–W5 loading; W6 geometry is opt-in by an authored layer.
+          worldTiers
+            .filter(tier => tier <= deps.world.composition.tier && tier <= Math.max(5, ...d.layout.layers.map(layer => layer.tier)))
+            .map(tier =>
+              deps.registry.glb(
+                `/assets/layouts/${d.id}.${tier === 0 ? (d.layout.terrainChunks?.length ? 'horizon' : 'base') : `w${tier}`}.glb`,
+              ),
+            ),
+        );
+  const arts = artsOf(d.id);
+  const build: DistrictArtBuild = {
+    world: deps.world,
+    district: d,
+    materials: deps.materials,
+    ownedMaterials: parts.ownedMaterials,
+    keep: (key, part) => {
+      if (!parts.artParts.has(key)) parts.artParts.set(key, []);
+      parts.artParts.get(key)!.push(part);
+    },
+  };
+  for (const scene of scenes) {
+    const clone = cloneLayoutGeometry(scene);
+    for (const art of arts) if (art.bakedLayout) parts.ownedGeometry.push(...art.bakedLayout(clone, build));
+    // Baked layout nodes never move; avoid recomposing every hidden placement marker each frame.
+    clone.traverse(o => {
+      o.updateMatrix();
+      o.matrixAutoUpdate = false;
+    });
+    clone.traverse(o => {
+      if (d.decay.removed.includes(o.name)) o.visible = false;
+    });
+    // Baked daisies on paths/paving are dropped (shared soil rule with the sim).
+    stripStrayDecorations(clone, d.layout);
+    root.add(clone);
+    if (d.layout.terrainChunks?.length) parts.terrainHorizon = clone;
+  }
+  // Base paving (tier 0): roads top out at 5 cm, road paint and kerbs above them; decay-removed nodes are not ground.
+  root.updateMatrixWorld(true);
+  for (const groundLayer of root.children.slice(-scenes.length)) {
+    groundLayer.traverse(o => {
+      if (o instanceof Mesh && !(o instanceof InstancedMesh) && o.visible && typeof o.userData.assetId !== 'string') {
+        parts.ground.add(o);
+        parts.mergedLayout.push(o);
+      }
+      // Baked ground and placement markers are static in every tier.
+      // Their world transforms were composed above; camera frames need no recomposition.
+      o.matrixWorldAutoUpdate = false;
+    });
+    freezeLayout(groundLayer);
+  }
+  for (const art of arts) if (art.dressing) parts.ownedGeometry.push(...art.dressing(root, build));
+  if (d.layout.terrainChunks?.length && scenes.length) {
+    parts.terrain = new TerrainView(
+      layoutTerrainChunks(d.layout, d.origin),
+      d.layout.terrainChunks[0].size,
+      id => `/assets/layouts/${d.id}.chunks/${id}.glb`,
+      deps.registry,
+      deps.low() ? 'low' : 'high',
+    );
+    deps.view.add(parts.terrain);
+    parts.terrain.update(focus ? [focus.x, focus.z] : deps.world.playerStart);
+    await parts.terrain.ready();
+  }
+  return { scenes, arts };
+}
+
+/** Instance references and foliage crowns from the baked layout markers (exporter TRS records, else the GLB empties). */
+function markerReferences(deps: DistrictBuildDeps, d: District, base: Object3D | undefined) {
+  const references = new Map<string, Object3D[]>();
+  const crowns = new Map<string, Object3D[]>();
+  base?.updateMatrixWorld(true);
+  const reference = (o: Pick<Object3D, 'userData' | 'name' | 'matrixWorld'>) => {
+    if (
+      o.userData.foliageColors &&
+      o.userData.minTier <= deps.world.composition.tier &&
+      o.userData.maxTier >= deps.world.composition.tier
+    ) {
+      const key = o.userData.foliageColors.join(':'),
+        ref = new Object3D();
+      o.matrixWorld.decompose(ref.position, ref.quaternion, ref.scale);
+      if (!crowns.has(key)) crowns.set(key, []);
+      crowns.get(key)!.push(ref);
     }
-    parts.ownedGeometry.push(geometry);
+    if (
+      typeof o.userData.assetId !== 'string' ||
+      o.userData.minTier > deps.world.composition.tier ||
+      o.userData.maxTier < deps.world.composition.tier
+    )
+      return;
+    const lit = d.decay.lights.includes(o.userData.lightGroup),
+      key = `${o.userData.assetId}:${lit}:`;
+    const reference = new Object3D();
+    reference.userData.placementId = `${d.id}/${o.userData.name ?? o.name}`;
+    const first = anchorsFor(o.userData.assetId)[0];
+    if (first)
+      reference.userData.lightBase = deps.materials.lamps.base(
+        placedLightId(d.id, d.origin, o.userData.name ?? o.name, first.name),
+        anchorsFor(o.userData.assetId),
+      );
+    o.matrixWorld.decompose(reference.position, reference.quaternion, reference.scale);
+    if (typeof o.userData.tint === 'string') reference.userData.tint = o.userData.tint;
+    if (!references.has(key)) references.set(key, []);
+    references.get(key)!.push(reference);
+  };
+  const markers = base?.userData.layoutMarkers as
+    | { extras: Record<string, unknown>[]; records: [string, number, number[] | null, number[] | null, number[] | null][] }
+    | undefined;
+  if (markers) {
+    // Exact exporter TRS values and order, without GLTF's per-marker object
+    // hierarchy/promises. Only the final instance references are allocated.
+    const transform = new Object3D();
+    for (const [name, extras, position, rotation, scale] of markers.records) {
+      transform.position.fromArray(position ?? [0, 0, 0]);
+      transform.quaternion.fromArray(rotation ?? [0, 0, 0, 1]);
+      transform.scale.fromArray(scale ?? [1, 1, 1]);
+      transform.updateMatrix();
+      reference({ name, userData: { name, ...markers.extras[extras] }, matrixWorld: transform.matrix });
+    }
+  } else base?.traverse(reference);
+  return { references, crowns };
+}
+
+/** A level that keeps the baked Grove markers draws its few runtime frontage edits (levels/L1/layout.ts) on top: the added
+ * hedge rows, and the courier van turned into its passage. */
+function applyFrontageEdits(
+  deps: DistrictBuildDeps,
+  d: District,
+  references: Map<string, Object3D[]>,
+  crowns: Map<string, Object3D[]>,
+): void {
+  const frontageEdits = viewConfigOf(deps.world).district.runtimeFrontageEdits;
+  if (frontageEdits)
+    for (const p of d.decay.placements) {
+      if (p.assetId === 'veh.courier-van') {
+        for (const [key, refs] of references)
+          if (key.startsWith('veh.courier-van:'))
+            for (const ref of refs) {
+              ref.position.fromArray(p.position);
+              ref.rotation.set(0, p.yaw, 0);
+            }
+      } else if (p.id.startsWith(frontageEdits)) {
+        const key = `${p.assetId}:${d.decay.lights.includes(p.lightGroup)}:`,
+          ref = new Object3D();
+        ref.position.fromArray(p.position);
+        ref.rotation.y = p.yaw;
+        ref.scale.fromArray(p.scale);
+        if (!references.has(key)) references.set(key, []);
+        references.get(key)!.push(ref);
+        // Hedge foliage is drawn as crowns, as the placement path does.
+        for (const crown of worldAssets[p.assetId]?.foliage?.crowns ?? []) {
+          const colors = worldAssets[p.assetId].foliage!.colors.join(':'),
+            c = new Object3D(),
+            [cx, cy, cz] = crown.position.map((v, a) => v * p.scale[a]);
+          c.position.set(
+            p.position[0] + cx * Math.cos(p.yaw) + cz * Math.sin(p.yaw),
+            p.position[1] + cy,
+            p.position[2] - cx * Math.sin(p.yaw) + cz * Math.cos(p.yaw),
+          );
+          c.scale.set(crown.radius[0] * p.scale[0], crown.radius[1] * p.scale[1], crown.radius[2] * p.scale[2]);
+          if (!crowns.has(colors)) crowns.set(colors, []);
+          crowns.get(colors)!.push(c);
+        }
+      }
+    }
+}
+
+/** Crowns need placement identities to follow fire and checkpoint state: build them from the resolved placements, including
+ * runtime layout edits. */
+function placementCrowns(d: District, crowns: Map<string, Object3D[]>): void {
+  crowns.clear();
+  for (const p of d.decay.placements)
+    for (const crown of worldAssets[p.assetId]?.foliage?.crowns ?? []) {
+      const key = worldAssets[p.assetId].foliage!.colors.join(':'),
+        ref = new Object3D();
+      const [cx, cy, cz] = crown.position.map((v, a) => v * p.scale[a]);
+      ref.position.set(
+        p.position[0] + cx * Math.cos(p.yaw) + cz * Math.sin(p.yaw),
+        p.position[1] + cy,
+        p.position[2] - cx * Math.sin(p.yaw) + cz * Math.cos(p.yaw),
+      );
+      ref.scale.set(crown.radius[0] * p.scale[0], crown.radius[1] * p.scale[1], crown.radius[2] * p.scale[2]);
+      ref.userData.placementId = `${d.id}/${p.id}`;
+      if (!crowns.has(key)) crowns.set(key, []);
+      crowns.get(key)!.push(ref);
+    }
+}
+
+/** Author their dressing (and its per-placement decay variants) in the loaded layout copy: the references use those
+ * placements, rather than the unchanged baked GLB empties. */
+function placementReferences(
+  deps: DistrictBuildDeps,
+  d: District,
+  arts: readonly DistrictArt[],
+  references: Map<string, Object3D[]>,
+): void {
+  references.clear();
+  for (const p of d.decay.placements) {
+    const lit = d.decay.lights.includes(p.lightGroup),
+      key = `${p.assetId}:${lit}:${p.decay ?? ''}`;
+    const reference = new Object3D();
+    reference.position.fromArray(p.position);
+    reference.rotation.y = p.yaw;
+    reference.scale.fromArray(p.scale);
+    if (p.highOnly) reference.userData.highOnly = true;
+    reference.userData.placementId = `${d.id}/${p.id}`;
+    const first = anchorsFor(p.assetId)[0];
+    if (first)
+      reference.userData.lightBase = deps.materials.lamps.base(placedLightId(d.id, d.origin, p.id, first.name), anchorsFor(p.assetId));
+    if (p.tint) reference.userData.tint = p.tint;
+    const scatter = arts.reduce<number | undefined>((index, art) => index ?? art.scatterIndex?.(p.id), undefined);
+    if (scatter !== undefined) reference.userData.scatter = scatter;
+    if (!references.has(key)) references.set(key, []);
+    references.get(key)!.push(reference);
+  }
+}
+
+/** One instance key's batches: machine-gun nests, non-world dressing, or the hero/near/far LOD batches. */
+async function addInstanceBatch(
+  parts: DistrictParts,
+  deps: DistrictBuildDeps,
+  d: District,
+  root: Group,
+  key: string,
+  refs: Object3D[],
+  initialLods: DistrictBuildPass['initialLods'],
+): Promise<void> {
+  const [id, power, variant] = key.split(':'),
+    decay = variant || undefined;
+  if (id === 'prop.hmg-nest') return addMachineGuns(parts, deps, root, id, power, decay, refs);
+  if (!worldAssets[id]) return addDressingBatch(parts, deps, d, root, id, power, decay, refs);
+  return addLodBatch(parts, deps, d, root, id, power, decay, refs, initialLods);
+}
+
+/** HMG nests keep their authored gun/muzzle hierarchy (one clone per placement). */
+async function addMachineGuns(
+  parts: DistrictParts,
+  deps: DistrictBuildDeps,
+  root: Group,
+  id: string,
+  power: string,
+  decay: string | undefined,
+  refs: Object3D[],
+): Promise<void> {
+  const prototype = await deps.registry.asset(id, power === 'true', deps.low() ? 'lod2' : 'lod0', decay);
+  for (const ref of refs) {
+    const nest = prototype.clone(true);
+    nest.position.copy(ref.position);
+    nest.quaternion.copy(ref.quaternion);
+    nest.scale.copy(ref.scale);
+    root.add(nest);
+    const gun = nest.getObjectByName('gun'),
+      muzzle = nest.getObjectByName('muzzle');
+    if (gun && muzzle) parts.machineGuns.push({ root: nest, gun, muzzle });
+  }
+}
+
+/** Non-world dressing (decals, kits, emergency vehicles) has no LOD bands: the low tier takes its LOD2 when authored. */
+async function addDressingBatch(
+  parts: DistrictParts,
+  deps: DistrictBuildDeps,
+  d: District,
+  root: Group,
+  id: string,
+  power: string,
+  decay: string | undefined,
+  refs: Object3D[],
+): Promise<void> {
+  const prototype = await deps.registry.asset(id, power === 'true', deps.low() ? 'lod2' : 'lod0', decay);
+  const batch = new InstancedGroup(prototype, refs.slice(), deps.instanceCapacity ?? refs.length);
+  if (deps.low() && viewConfigOf(deps.world).district.lowBatchShadowsOff)
+    batch.traverse(node => {
+      if (node instanceof Mesh) node.castShadow = false;
+    });
+  const box = new Box3().setFromObject(prototype),
+    bounds = box.getBoundingSphere(new Sphere()),
+    size = box.getSize(new Vector3());
+  parts.dressingEntries.push({
+    id,
+    batch,
+    refs,
+    origin: d.origin,
+    center: bounds.center,
+    radius: bounds.radius,
+    foot: { cx: bounds.center.x, cz: bounds.center.z, hx: size.x / 2, hz: size.z / 2 },
+    height: size.y,
+  });
+  parts.dressingBatches.push(batch);
+  root.add(batch);
+  freezeBatch(batch);
+}
+
+/** A world asset's hero/near/far batches (initial tiers, corn, phone-tier shadows, windows, interior liners). */
+async function addLodBatch(
+  parts: DistrictParts,
+  deps: DistrictBuildDeps,
+  d: District,
+  root: Group,
+  id: string,
+  power: string,
+  decay: string | undefined,
+  refs: Object3D[],
+  initialLods: DistrictBuildPass['initialLods'],
+): Promise<void> {
+  const corn = id === 'veg.corn-block';
+  const nearLoaded = corn && deps.low() ? true : (initialLods.get(id)?.has('lod1') ?? true);
+  const farLoaded = initialLods.get(id)?.has('lod2') ?? true;
+  const prototypes = await Promise.all(
+    [nearLoaded ? 'lod1' : 'lod2', farLoaded ? 'lod2' : 'lod1'].map(lod =>
+      deps.registry.asset(id, power === 'true', lod as 'lod1' | 'lod2', decay),
+    ),
+  );
+  // A level uses the shared vertex-attribute instancing path; live counts stay
+  // unchanged while shader code no longer depends on placement capacity.
+  const capacity = Math.max(refs.length, deps.instanceCapacity ?? refs.length);
+  // Corn keeps one visible tier per quality; make it resident before the
+  // first draw so a late placeholder replacement cannot pop an entire field.
+  const cornHero = corn && !deps.low();
+  const heroPrototype = cornHero ? await deps.registry.asset(id, power === 'true', 'lod0', decay) : prototypes[0];
+  const hero = new InstancedGroup(heroPrototype, refs.slice(), capacity),
+    near = new InstancedGroup(prototypes[0], refs.slice(), capacity),
+    far = new InstancedGroup(prototypes[1], refs.slice(), capacity);
+  // Distant low-tier props keep their shaded production art without a shadow draw.
+  if (deps.low())
+    far.traverse(node => {
+      if (node instanceof Mesh) node.castShadow = false;
+    });
+  // Phone tier: a building heavier than 30k triangles per placement would be drawn twice (view + shadow) for little shade.
+  if (deps.low()) {
+    let triangles = 0;
+    prototypes[0].traverse(node => {
+      if (node instanceof Mesh) triangles += (node.geometry.index?.count ?? node.geometry.getAttribute('position').count) / 3;
+    });
+    if (triangles > 30000)
+      for (const batch of [hero, near])
+        batch.traverse(node => {
+          if (node instanceof Mesh) node.castShadow = false;
+        });
+  }
+  for (const batch of [hero, near, far]) {
+    batch.name = `inst:${id}`;
+    parts.batches.push(batch);
+    root.add(batch);
+    freezeBatch(batch);
+    batch.traverse(o => {
+      if (o instanceof Mesh && o.name === 'window-light') parts.windows.push(o);
+    });
+  }
+  const footBox = new Box3().setFromObject(prototypes[0]),
+    dimensions = footBox.getSize(new Vector3()),
+    footCenter = footBox.getCenter(new Vector3());
+  parts.lodBatches.push({
+    foot: { cx: footCenter.x, cz: footCenter.z, hx: dimensions.x / 2, hz: dimensions.z / 2 },
+    hero,
+    near,
+    far,
+    refs,
+    id,
+    decay,
+    lit: power === 'true',
+    loaded: cornHero,
+    nearLoaded,
+    farLoaded,
+    heroShown: cornHero ? 'lod0' : nearLoaded ? 'lod1' : 'lod2',
+    bands: [],
+    origin: d.origin,
+    height: dimensions.y,
+    radius: Math.hypot(dimensions.x, dimensions.y, dimensions.z) * 0.55,
+    half: Math.max(dimensions.x, dimensions.z) / 2,
+  });
+  if (linedBuildings(id)) {
+    const liner = interiorLiner(id, refs, deps.materials);
+    root.add(liner.mesh);
+    parts.ownedGeometry.push(liner.geometry);
   }
 }
 
