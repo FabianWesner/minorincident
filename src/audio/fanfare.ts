@@ -193,6 +193,72 @@ function sparkle(notes: string[], gap: number, rate: number, dur: number, vel = 
   notes.forEach((n, index) => mixIn(out, bar(note(n), 0.5, rate, vel * (0.7 + 0.1 * index)), index * gap, rate));
   return out;
 }
+type Add = (part: Buf, at: number, gain?: number) => void;
+/** Bat: stadium organ charge, closed by a referee whistle. */
+function batCharge(add: Add, out: Buf, rate: number, rng: Rng): void {
+  for (const [n, at, len] of [
+    ['C5', 0.12, 0.11],
+    ['E5', 0.25, 0.11],
+    ['G5', 0.38, 0.11],
+    ['E5', 0.58, 0.14],
+    ['G5', 0.76, 0.5],
+  ] as const)
+    add(organ(note(n), len, rate), at);
+  for (const [n, at, len] of [
+    ['C5', 0.12, 0.11],
+    ['E5', 0.25, 0.11],
+    ['G5', 0.38, 0.11],
+    ['E5', 0.58, 0.14],
+    ['G5', 0.76, 0.5],
+  ] as const)
+    add(organ(note(n) / 2, len, rate), at, 0.5);
+  add(whistle(0.32, rate, rng), 1.0, 0.7);
+  room(out, rate, 0.18);
+}
+/** Army MG: snare roll accelerating and swelling into a brass stab; the bolt layers sit at the start and on the stab. */
+function snareRollStab(add: Add, out: Buf, rate: number, rng: Rng): void {
+  let at = 0.28,
+    gap = 0.085,
+    vel = 0.4;
+  while (at < 1.12) {
+    add(snare(rate, rng, vel), at, 2.4);
+    at += gap;
+    gap = Math.max(0.032, gap * 0.93);
+    vel = Math.min(1, vel + 0.04);
+  }
+  for (const [n, w] of [
+    ['D3', 1],
+    ['A3', 0.9],
+    ['D4', 0.8],
+    ['A4', 0.6],
+  ] as const)
+    add(brass(note(n), 0.75, rate, 1, 12), 1.14, w * 0.7);
+  add(snare(rate, rng, 1, 0.3), 1.14, 2.6);
+  room(out, rate, 0.14);
+}
+/** Corgi lure: squeak glides then a bright three-note lift. */
+function corgiSqueaks(add: Add, rate: number): void {
+  for (const [from, to, at] of [
+    [900, 1500, 0.02],
+    [1100, 1800, 0.16],
+  ] as const) {
+    const squeak = new Float32Array(Math.round(0.11 * rate));
+    for (let i = 0, phase = 0; i < squeak.length; i++) {
+      const t = i / rate;
+      phase += (tau * (from + ((to - from) * t) / 0.11)) / rate;
+      squeak[i] = Math.sin(phase) * Math.sin((Math.PI * t) / 0.11) * 0.5;
+    }
+    add(squeak, at);
+  }
+  add(sparkle(['C6', 'E6', 'G6'], 0.1, rate, 0.9), 0.4);
+}
+/** Peak-normalise to 0.5 with a 12 ms fade-out edge. */
+function normalise(out: Float32Array, rate: number): void {
+  let peak = 0;
+  for (const v of out) peak = Math.max(peak, Math.abs(v));
+  const edge = Math.round(0.012 * rate);
+  for (let i = 0; i < out.length; i++) out[i] = (out[i] / (peak || 1)) * 0.5 * Math.min(1, (out.length - 1 - i) / edge);
+}
 /** Synthesised bodies per cue id. Returns a peak-normalised (0.5) mono buffer of `duration` seconds. */
 export function fanfare(id: string, duration: number, rate: number): Float32Array {
   const key = id.replace('pickup.fanfare.', ''),
@@ -201,24 +267,7 @@ export function fanfare(id: string, duration: number, rate: number): Float32Arra
   const add = (part: Buf, at: number, gain = 1) => mixIn(out, part, at, rate, gain);
   switch (key) {
     case 'bat': // stadium organ charge, closed by a referee whistle
-      for (const [n, at, len] of [
-        ['C5', 0.12, 0.11],
-        ['E5', 0.25, 0.11],
-        ['G5', 0.38, 0.11],
-        ['E5', 0.58, 0.14],
-        ['G5', 0.76, 0.5],
-      ] as const)
-        add(organ(note(n), len, rate), at);
-      for (const [n, at, len] of [
-        ['C5', 0.12, 0.11],
-        ['E5', 0.25, 0.11],
-        ['G5', 0.38, 0.11],
-        ['E5', 0.58, 0.14],
-        ['G5', 0.76, 0.5],
-      ] as const)
-        add(organ(note(n) / 2, len, rate), at, 0.5);
-      add(whistle(0.32, rate, rng), 1.0, 0.7);
-      room(out, rate, 0.18);
+      batCharge(add, out, rate, rng);
       break;
     case 'fire-axe': // overdriven E5 power chord, a lower stab under it
       add(powerChord(82.41, 1.7, rate, rng), 0.04);
@@ -233,28 +282,9 @@ export function fanfare(id: string, duration: number, rate: number): Float32Arra
       add(brass(note('Bb4'), 0.5, rate, 1, 11), 0.42, 0.7);
       room(out, rate, 0.12);
       break;
-    case 'army-mg': {
-      // snare roll accelerating and swelling into a brass stab; the bolt layers sit at the start and on the stab
-      let at = 0.28,
-        gap = 0.085,
-        vel = 0.4;
-      while (at < 1.12) {
-        add(snare(rate, rng, vel), at, 2.4);
-        at += gap;
-        gap = Math.max(0.032, gap * 0.93);
-        vel = Math.min(1, vel + 0.04);
-      }
-      for (const [n, w] of [
-        ['D3', 1],
-        ['A3', 0.9],
-        ['D4', 0.8],
-        ['A4', 0.6],
-      ] as const)
-        add(brass(note(n), 0.75, rate, 1, 12), 1.14, w * 0.7);
-      add(snare(rate, rng, 1, 0.3), 1.14, 2.6);
-      room(out, rate, 0.14);
+    case 'army-mg':
+      snareRollStab(add, out, rate, rng);
       break;
-    }
     case 'shotgun': // pump layers first, then a bent western twang phrase
       add(twang(note('B3'), 0.3, rate, 0.88), 0.5, 0.9);
       add(twang(note('E4'), 1.0, rate, 0.9), 0.72);
@@ -269,19 +299,7 @@ export function fanfare(id: string, duration: number, rate: number): Float32Arra
       add(sparkle(['D5', 'A5'], 0.12, rate, 0.9, 0.7), 0.35);
       break;
     case 'corgi-lure': // light, playful: squeak glides then a bright three-note lift
-      for (const [from, to, at] of [
-        [900, 1500, 0.02],
-        [1100, 1800, 0.16],
-      ] as const) {
-        const squeak = new Float32Array(Math.round(0.11 * rate));
-        for (let i = 0, phase = 0; i < squeak.length; i++) {
-          const t = i / rate;
-          phase += (tau * (from + ((to - from) * t) / 0.11)) / rate;
-          squeak[i] = Math.sin(phase) * Math.sin((Math.PI * t) / 0.11) * 0.5;
-        }
-        add(squeak, at);
-      }
-      add(sparkle(['C6', 'E6', 'G6'], 0.1, rate, 0.9), 0.4);
+      corgiSqueaks(add, rate);
       break;
     case 'throwable':
       add(sparkle(['G5', 'C6'], 0.1, rate, 0.85), 0.14);
@@ -304,9 +322,6 @@ export function fanfare(id: string, duration: number, rate: number): Float32Arra
     default:
       throw new Error(`Unknown pickup fanfare: ${id}`);
   }
-  let peak = 0;
-  for (const v of out) peak = Math.max(peak, Math.abs(v));
-  const edge = Math.round(0.012 * rate);
-  for (let i = 0; i < out.length; i++) out[i] = (out[i] / (peak || 1)) * 0.5 * Math.min(1, (out.length - 1 - i) / edge);
+  normalise(out, rate);
   return out;
 }

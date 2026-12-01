@@ -3,7 +3,7 @@ import { AudioEventMapper, animalVoice } from './AudioEventMapper';
 import { isMega } from '../data/megaPresentation';
 import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/world/SimWorld';
-import type { GameEvent } from '../sim/world/types';
+import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
 import { audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, stemBank, defaultScoreLevel } from '../data/audioCues';
 import { AudioGraph, type GraphVoice, type PlayOptions } from './AudioGraph';
@@ -773,8 +773,28 @@ export class AudioService implements Lifecycle {
     const player = this.world.entities.get(1);
     if (!player) return;
     const t = this.context.currentTime;
-    // Hearing boundaries apply on every sim tick, including the five ticks
-    // between spatial-audio polls. Retire the voice so its radar note ends too.
+    this.cullDistantVoices(player, t);
+    this.fieldFireAudio(player, t);
+    const front = this.world.missions?.state.cureFront;
+    this.cureAudio(front);
+    this.weatherAudio(player);
+    this.minigunWhir();
+    this.reloadSounds(player);
+    if (this.world.tick % 6 === 0) this.spatialPoll(player);
+    this.hordeAndMusic(player, t);
+    this.survivorFootsteps();
+    if (this.arc) this.updateArc(player.transform, t);
+    this.levelBeds(player, t, front);
+    this.expireCaptions(t);
+    if (this.rings.length) this.updateRings();
+    this.graph.lowHealth(player.health.current / player.health.max < 0.25);
+    if (player.health.current / player.health.max < 0.25 && t >= this.quietMusicUntil) {
+      this.loop('heartbeat', 'stinger.low-hp', { gain: 0.3 });
+    } else this.stopLoop('heartbeat');
+  }
+  // Hearing boundaries apply on every sim tick, including the five ticks
+  // between spatial-audio polls. Retire the voice so its radar note ends too.
+  private cullDistantVoices(player: EntitySnapshot, t: number): void {
     for (const voice of this.graph.active.values())
       if (
         voice.position &&
@@ -782,6 +802,9 @@ export class AudioService implements Lifecycle {
         Math.hypot(voice.position.x - player.transform.x, voice.position.z - player.transform.z) > voice.distanceCutoffM
       )
         voice.stop(t);
+  }
+  /** Field fire: one roaring loop at the nearest burning cell and a whoosh when a new cell catches. */
+  private fieldFireAudio(player: EntitySnapshot, t: number): void {
     const burning = (this.world.hazards?.fieldFire?.cells ?? []).filter(
       cell => cell.state === 'burning' && Math.hypot(cell.x - player.transform.x, cell.z - player.transform.z) < 50,
     );
@@ -800,13 +823,16 @@ export class AudioService implements Lifecycle {
       }
     } else this.stopLoop('field:fire');
     this.fieldFireIds = new Set(burning.map(cell => cell.id));
-    const front = this.world.missions?.state.cureFront;
+  }
+  private cureAudio(front: NonNullable<SimWorld['missions']>['state']['cureFront']): void {
     if (front && this.levelScore?.cureHymn) {
       this.hymn ??= new CureHymn(this.context, this.graph.buses.music);
       this.hymn.update(front.elapsed / 60);
     }
     if (front) this.loop('cure:ventilation', 'generator.idle', { position: { ...front.fronts[0], y: 2 }, gain: 0.55, lowpass: 1800 });
     else this.stopLoop('cure:ventilation');
+  }
+  private weatherAudio(player: EntitySnapshot): void {
     const weather = this.world.weather;
     if (weather) {
       this.graph.setWeather(weather.kind);
@@ -826,7 +852,9 @@ export class AudioService implements Lifecycle {
       if (nearest) this.loop('weather:rain-metal', 'weather.rain-metal', { position: nearest, gain: weather.rain });
       else this.stopLoop('weather:rain-metal');
     }
-    // Mounted minigun: the barrel whir follows the live spin, so spin-up and spin-down are heard (0.5 s up, 1.2 s down).
+  }
+  // Mounted minigun: the barrel whir follows the live spin, so spin-up and spin-down are heard (0.5 s up, 1.2 s down).
+  private minigunWhir(): void {
     const gun = this.world.mountedGun;
     if (gun && gun.gun.spin > 0.02) {
       const whir = this.loop('minigun:whir', 'weapon.minigun-whir', { position: gun.placement, gain: 0.3 + gun.gun.spin * 0.7 });
@@ -835,7 +863,9 @@ export class AudioService implements Lifecycle {
         whir.gain.gain.value = 0.15 + gun.gun.spin * 0.85;
       }
     } else this.stopLoop('minigun:whir');
-    // Reload: the player's slot starts its reload this tick -> magazine sound (rifles, SMGs and MGs use the long rifle reload).
+  }
+  // Reload: the player's slot starts its reload this tick -> magazine sound (rifles, SMGs and MGs use the long rifle reload).
+  private reloadSounds(player: EntitySnapshot): void {
     for (const side of player.weapons ? [player.weapons.LEFT, player.weapons.RIGHT] : [])
       for (const slot of side.rack) {
         const was = this.reloading.get(slot) ?? 0;
@@ -849,28 +879,32 @@ export class AudioService implements Lifecycle {
         }
         this.reloading.set(slot, slot.reloadUntil);
       }
-    if (this.world.tick % 6 === 0) {
-      const previous = this.world.previousPlayer;
-      if (previous) {
-        this.graph.listenerVelocity.x = (player.transform.x - previous.x) * 60;
-        this.graph.listenerVelocity.z = (player.transform.z - previous.z) * 60;
-      }
-      this.graph.setListener(player.transform);
-      for (const v of this.graph.active.values()) this.graph.updateEmitter(v);
-      for (const p of this.world.combat?.projectiles ?? [])
-        if (p.attack.def.id === 'weapon.rocket-launcher')
-          this.loop(
-            `rocket:${p.attack.id}`,
-            'weapon.rocket-whoosh',
-            {
-              position: p,
-              velocity: { x: p.attack.aim.x * p.attack.def.projectile!.speed, z: p.attack.aim.z * p.attack.def.projectile!.speed },
-            },
-            p.attack.id,
-          );
-      for (const key of this.loops.keys())
-        if (key.startsWith('rocket:') && !this.world.combat?.projectiles.some(p => key === `rocket:${p.attack.id}`)) this.stopLoop(key);
+  }
+  /** Listener and emitter positions, rocket whooshes (every sixth tick). */
+  private spatialPoll(player: EntitySnapshot): void {
+    const previous = this.world.previousPlayer;
+    if (previous) {
+      this.graph.listenerVelocity.x = (player.transform.x - previous.x) * 60;
+      this.graph.listenerVelocity.z = (player.transform.z - previous.z) * 60;
     }
+    this.graph.setListener(player.transform);
+    for (const v of this.graph.active.values()) this.graph.updateEmitter(v);
+    for (const p of this.world.combat?.projectiles ?? [])
+      if (p.attack.def.id === 'weapon.rocket-launcher')
+        this.loop(
+          `rocket:${p.attack.id}`,
+          'weapon.rocket-whoosh',
+          {
+            position: p,
+            velocity: { x: p.attack.aim.x * p.attack.def.projectile!.speed, z: p.attack.aim.z * p.attack.def.projectile!.speed },
+          },
+          p.attack.id,
+        );
+    for (const key of this.loops.keys())
+      if (key.startsWith('rocket:') && !this.world.combat?.projectiles.some(p => key === `rocket:${p.attack.id}`)) this.stopLoop(key);
+  }
+  /** Horde clusters, nearby individual vocals and the music intensity (every twelfth tick). */
+  private hordeAndMusic(player: EntitySnapshot, t: number): void {
     let alerted = 0,
       danger = t < this.eventMapper.attackMusicUntil;
     if (this.world.tick % 12 === 0) {
@@ -931,6 +965,8 @@ export class AudioService implements Lifecycle {
           : { alerted, danger },
       );
     }
+  }
+  private survivorFootsteps(): void {
     for (const e of this.world.entities.iterate())
       if (e.survivor && e.health.current > 0) {
         const p = e.transform;
@@ -948,7 +984,9 @@ export class AudioService implements Lifecycle {
           this.event({ type: 'footstep', tick: this.world.tick, sourceId: e.id, position: p, actor: 'survivor' });
         }
       }
-    if (this.arc) this.updateArc(player.transform, t);
+  }
+  /** Shelter radio, calm bed, the road siren and the ambience one-shots. */
+  private levelBeds(player: EntitySnapshot, t: number, front: NonNullable<SimWorld['missions']>['state']['cureFront']): void {
     const underground = presentationOf(this.world).audio?.underground?.(this.world);
     if (underground?.shelterRadio && this.world.tick - this.shelterRadioAt >= 600) {
       this.shelterRadioAt = this.world.tick;
@@ -977,6 +1015,8 @@ export class AudioService implements Lifecycle {
         position: { x: player.transform.x + ambient.x, z: player.transform.z + ambient.z },
         gain: this.audio.quietDb !== undefined ? dbGain(this.audio.quietDb) : 1,
       });
+  }
+  private expireCaptions(t: number): void {
     let changed = false;
     for (let i = this.captions.length - 1; i >= 0; i--)
       if (this.captions[i].expires <= t) {
@@ -984,11 +1024,6 @@ export class AudioService implements Lifecycle {
         changed = true;
       }
     if (changed) this.showCaptions();
-    if (this.rings.length) this.updateRings();
-    this.graph.lowHealth(player.health.current / player.health.max < 0.25);
-    if (player.health.current / player.health.max < 0.25 && t >= this.quietMusicUntil) {
-      this.loop('heartbeat', 'stinger.low-hp', { gain: 0.3 });
-    } else this.stopLoop('heartbeat');
   }
   /** Sound arc: calm beds fade (-12 dB in 3 s) after the blast, chaos layer follows the infected count. */
   private updateArc(listener: SoundPosition, t: number): void {
