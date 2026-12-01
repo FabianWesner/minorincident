@@ -48,28 +48,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   const survivor = c.survivor?.mode === 'follow',
     a = c.ally;
   if (!survivor && !(world.tick < (c.dangerUntil ?? 0))) return false;
-  const range =
-    a?.gun?.rangeM ??
-    a?.melee?.reachM ??
-    (a ? (a.role === 'firefighter' || a.role === 'civilian' ? civicAllies.firefighter.reachM : civicAllies.officer.rangeM + 4) : 3);
-  let threat: EntitySnapshot | undefined,
-    best = range;
-  for (const o of world.infected!.active) {
-    const d = distance(e, o);
-    if (!a && (o.combat?.staggerUntil ?? 0) > world.tick) continue;
-    if (
-      o.health.current <= 0 ||
-      o.hidden ||
-      o.infected?.hidden ||
-      o.infectionRise ||
-      !combatHeightReachable(e, o) ||
-      d > best ||
-      !world.infected!.nav.visible(e.transform, o.transform, 0)
-    )
-      continue;
-    threat = o;
-    best = d;
-  }
+  let threat = nearestThreat(world, e, a);
   // An escort follower fights inside the shared escort combat state. A distant target alone must not take over its
   // movement: holding fire position there left it standing until 5 m behind, then chasing at the 3.8 m/s combat pace
   // while the formation counted it calm.
@@ -150,4 +129,31 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   if (!world.npcs!.move(e, goal, speed, c, 0.1)) world.npcs!.moveStep(e, (stepX * speed) / 60, (stepZ * speed) / 60);
   world.spatial.set(e.id, p.x, p.z);
   return true;
+}
+
+/** The nearest visible, reachable live infected within the defender's weapon range (staggered ones only for armed allies). */
+function nearestThreat(world: SimWorld, e: EntitySnapshot, a: NonNullable<EntitySnapshot['civilian']>['ally']): EntitySnapshot | undefined {
+  const range =
+    a?.gun?.rangeM ??
+    a?.melee?.reachM ??
+    (a ? (a.role === 'firefighter' || a.role === 'civilian' ? civicAllies.firefighter.reachM : civicAllies.officer.rangeM + 4) : 3);
+  let threat: EntitySnapshot | undefined,
+    best = range;
+  for (const o of world.infected!.active) {
+    const d = distance(e, o);
+    if (!a && (o.combat?.staggerUntil ?? 0) > world.tick) continue;
+    if (
+      o.health.current <= 0 ||
+      o.hidden ||
+      o.infected?.hidden ||
+      o.infectionRise ||
+      !combatHeightReachable(e, o) ||
+      d > best ||
+      !world.infected!.nav.visible(e.transform, o.transform, 0)
+    )
+      continue;
+    threat = o;
+    best = d;
+  }
+  return threat;
 }

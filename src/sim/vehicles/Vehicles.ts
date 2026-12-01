@@ -825,121 +825,163 @@ export class Vehicles {
       this.infectedNeighbors,
     );
     this.hullAttackers.length = 0;
+    const a: ApcTick = {
+      car,
+      tuning,
+      tick,
+      p,
+      speed,
+      state,
+      occupied,
+      boarders,
+      boarderTypes,
+      boarderLimit,
+      throwingBoarders,
+      ledger,
+      c,
+      s,
+    };
     let quadrants = 0;
     for (const id of this.infectedNeighbors) {
       if (!this.operable(car)) break;
-      const target = this.world.entities.get(id)!;
-      // A body in flight (thrown, or a leaper mid-pounce) is not on the road: no ram, contact or grab until it lands.
-      if (
-        target.kind !== 'infected' ||
-        target.hidden ||
-        target.infected?.hidden ||
-        target.infected?.thrownBy !== undefined ||
-        (target.health.current <= 0 && (target.infected?.recoverAt ?? -1) < 0)
-      )
-        continue;
-      const distance = car.physics.hullDistance(target.transform.x, target.transform.z),
-        radius = target.combat?.radius ?? 0.4;
-      const dx = target.transform.x - p.x,
-        dz = target.transform.z - p.z;
-      const alongside =
-        Math.abs(dx * s + dz * c) >= car.physics.def.width / 2 - 0.2 && Math.abs(dx * c - dz * s) < car.physics.def.length / 2 - 0.4;
-      if (
-        state.floor &&
-        occupied &&
-        alongside &&
-        !target.attachedTo &&
-        target.health.current > 0 &&
-        !Status.stunned(target, tick) &&
-        !throwingBoarders &&
-        boarderTypes.includes(target.archetype) &&
-        distance <= radius + 0.2 &&
-        state.attached.length < boarderLimit &&
-        tick >= (state.nextBoardAt ?? 0)
-      ) {
-        state.attached.push(target.id);
-        target.attachedTo = car.entity.id;
-        if (state.boardSpacing) state.nextBoardAt = tick + state.boardSpacing;
-        boarders[target.id] = { startedAt: tick, nextHit: tick + 180, side: dx * s + dz * c >= 0 ? 1 : -1 };
-        const contact = (ledger.infected[id] ??= { contactId: null, separatedAt: null, windupAt: null, attackId: null, cooldownUntil: 0 });
-        if (contact.contactId === null) {
-          contact.contactId = ++ledger.sequence;
-          this.apcHit(car, target, 'contact', contact.contactId, null);
-        }
-        this.world.events.emit({ type: 'vehicle.grabbed', tick, sourceId: car.entity.id, targetId: target.id });
-      }
-      if (target.attachedTo === car.entity.id) continue;
-      let contact = ledger.infected[id];
-      // Shared hull admission leaves a millimetre of skin at an exact contact.
-      if (distance <= radius + 0.002) {
-        if (car.entity.vehicle!.driver !== null && car.physics.intent.throttle > 0 && !car.physics.intent.brake)
-          state.ramImpactUntil = tick + 300;
-        // Clear living bodies and persistent corpses sideways every overlap tick; damage knockback is one-shot and can be
-        // obstructed by a shoulder-to-shoulder horde, while this swept nudge lets the APC keep a lane through the pile.
-        const pushSide = dx * s + dz * c >= 0 ? 1 : -1;
-        const resistantBody = !!infectedTraits(target.archetype)?.vehicleResistant;
-        const runOverContact =
-          occupied &&
-          (speed > 0.25 || (car.physics.intent.throttle !== 0 && !car.physics.intent.brake)) &&
-          target.health.current > 0 &&
-          !resistantBody;
-        if (!runOverContact) this.world.knockback(target, { x: s * pushSide, z: c * pushSide }, 0.12);
-        contact ??= ledger.infected[id] = { contactId: null, separatedAt: null, windupAt: null, attackId: null, cooldownUntil: 0 };
-        contact.separatedAt = null;
-        if (contact.contactId === null) {
-          contact.contactId = ++ledger.sequence;
-          this.apcHit(car, target, 'contact', contact.contactId, null);
-        }
-        // A battering ram cannot be pinned by overlapping bodies. Keep a forward rolling floor while throttle is held;
-        // the ordinary drivetrain still controls acceleration, braking and steering outside contact.
-        if (car.physics.intent.throttle > 0 && !car.physics.intent.brake) {
-          const velocity = car.physics.body.linvel(),
-            rollingFloor = Math.min(car.physics.def.topSpeed * 0.9, car.physics.def.topSpeed * car.physics.speedCap);
-          if (speed < rollingFloor) car.physics.body.setLinvel({ x: c * rollingFloor, y: velocity.y, z: -s * rollingFloor }, true);
-        }
-        // E09 mass damage is independent of contact billing, so accelerating through an overlap still rams.
-        if ((speed >= 4 || runOverContact) && this.operable(car) && tick >= (car.hits.get(id) ?? 0)) {
-          car.hits.set(id, tick + 60);
-          const runOver = runOverContact;
-          if (runOver) this.squashBump(car);
-          this.world.combat?.damage.apply({
-            attackId: contact.contactId!,
-            actionId: car.entity.archetype,
-            sourceId: car.entity.id,
-            targetId: id,
-            origin: p,
-            direction: { x: s * pushSide, z: c * pushSide },
-            base: Math.max(speed, 4) * 30 * car.physics.def.ramStrength,
-            multiplier: 1,
-            type: 'vehicle',
-            knockback: runOver ? 0 : infectedTraits(target.archetype)?.bracesRam ? 5 : 3,
-            stagger: 0.5,
-            ...(runOver ? { permanent: true } : {}),
-          });
-          if (runOver && target.health.current <= 0) {
-            target.squashed = true;
-            target.corpse = true;
-            target.transform.y = (this.world.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
-            if (target.combat?.reaction) target.combat.reaction.groundDeath = true;
-          }
-        }
-      }
-      const brain = target.infected;
-      const aware = brain && ['alerted', 'chase', 'attack', 'attracted', 'bite'].includes(brain.state);
-      // Awareness of a nearby human is not an order to attack an empty hull.
-      // Keep contact damage, but direct attacks pursue the vehicle's occupants.
-      if (
-        !occupied ||
-        target.health.current <= 0 ||
-        !aware ||
-        Status.stunned(target, tick) ||
-        distance > tuning.surroundReach ||
-        !this.world.combat?.query.visible(target.transform, p)
-      )
-        continue;
-      this.hullAttackers.push(target);
-      quadrants |= 1 << ((dx * c - dz * s >= 0 ? 1 : 0) + (dx * s + dz * c >= 0 ? 2 : 0));
+      quadrants |= this.apcNeighbor(a, id);
     }
+    this.apcClimbers(a);
+    let quadrantCount = 0;
+    for (let bits = quadrants; bits; bits >>= 1) quadrantCount += bits & 1;
+    const attackable =
+      speed < tuning.stoppedSpeed || (this.hullAttackers.length >= tuning.surroundCount && quadrantCount >= tuning.surroundQuadrants);
+    this.apcRearm(a, attackable);
+    if (!attackable) return;
+    this.apcAttacks(a);
+  }
+  /** One infected near the APC: boarding, ram/contact billing and the hull-attack candidacy; returns its quadrant bit (0 if none). */
+  private apcNeighbor(a: ApcTick, id: number): number {
+    const { car, tuning, tick, p, occupied, c, s } = a;
+    const target = this.world.entities.get(id)!;
+    // A body in flight (thrown, or a leaper mid-pounce) is not on the road: no ram, contact or grab until it lands.
+    if (
+      target.kind !== 'infected' ||
+      target.hidden ||
+      target.infected?.hidden ||
+      target.infected?.thrownBy !== undefined ||
+      (target.health.current <= 0 && (target.infected?.recoverAt ?? -1) < 0)
+    )
+      return 0;
+    const distance = car.physics.hullDistance(target.transform.x, target.transform.z),
+      radius = target.combat?.radius ?? 0.4;
+    const dx = target.transform.x - p.x,
+      dz = target.transform.z - p.z;
+    this.apcTryBoard(a, target, distance, radius, dx, dz);
+    if (target.attachedTo === car.entity.id) return 0;
+    if (distance <= radius + 0.002) this.apcRam(a, target, dx, dz);
+    const brain = target.infected;
+    const aware = brain && ['alerted', 'chase', 'attack', 'attracted', 'bite'].includes(brain.state);
+    // Awareness of a nearby human is not an order to attack an empty hull.
+    // Keep contact damage, but direct attacks pursue the vehicle's occupants.
+    if (
+      !occupied ||
+      target.health.current <= 0 ||
+      !aware ||
+      Status.stunned(target, tick) ||
+      distance > tuning.surroundReach ||
+      !this.world.combat?.query.visible(target.transform, p)
+    )
+      return 0;
+    this.hullAttackers.push(target);
+    return 1 << ((dx * c - dz * s >= 0 ? 1 : 0) + (dx * s + dz * c >= 0 ? 2 : 0));
+  }
+  /** An infected alongside an occupied armoured floor climbs on (limited boarders, spaced, never while the APC throws them off). */
+  private apcTryBoard(a: ApcTick, target: EntitySnapshot, distance: number, radius: number, dx: number, dz: number): void {
+    const { car, tick, state, occupied, boarders, boarderTypes, boarderLimit, throwingBoarders, ledger, c, s } = a;
+    const id = target.id;
+    const alongside =
+      Math.abs(dx * s + dz * c) >= car.physics.def.width / 2 - 0.2 && Math.abs(dx * c - dz * s) < car.physics.def.length / 2 - 0.4;
+    if (
+      state.floor &&
+      occupied &&
+      alongside &&
+      !target.attachedTo &&
+      target.health.current > 0 &&
+      !Status.stunned(target, tick) &&
+      !throwingBoarders &&
+      boarderTypes.includes(target.archetype) &&
+      distance <= radius + 0.2 &&
+      state.attached.length < boarderLimit &&
+      tick >= (state.nextBoardAt ?? 0)
+    ) {
+      state.attached.push(target.id);
+      target.attachedTo = car.entity.id;
+      if (state.boardSpacing) state.nextBoardAt = tick + state.boardSpacing;
+      boarders[target.id] = { startedAt: tick, nextHit: tick + 180, side: dx * s + dz * c >= 0 ? 1 : -1 };
+      const contact = (ledger.infected[id] ??= { contactId: null, separatedAt: null, windupAt: null, attackId: null, cooldownUntil: 0 });
+      if (contact.contactId === null) {
+        contact.contactId = ++ledger.sequence;
+        this.apcHit(car, target, 'contact', contact.contactId, null);
+      }
+      this.world.events.emit({ type: 'vehicle.grabbed', tick, sourceId: car.entity.id, targetId: target.id });
+    }
+  }
+  /** Exact hull contact: ram timer, sideways nudge, contact billing, the forward rolling floor and E09 mass damage. */
+  private apcRam(a: ApcTick, target: EntitySnapshot, dx: number, dz: number): void {
+    const { car, tick, p, speed, state, occupied, ledger, c, s } = a;
+    const id = target.id;
+    let contact = ledger.infected[id];
+    if (car.entity.vehicle!.driver !== null && car.physics.intent.throttle > 0 && !car.physics.intent.brake)
+      state.ramImpactUntil = tick + 300;
+    // Clear living bodies and persistent corpses sideways every overlap tick; damage knockback is one-shot and can be
+    // obstructed by a shoulder-to-shoulder horde, while this swept nudge lets the APC keep a lane through the pile.
+    const pushSide = dx * s + dz * c >= 0 ? 1 : -1;
+    const resistantBody = !!infectedTraits(target.archetype)?.vehicleResistant;
+    const runOverContact =
+      occupied &&
+      (speed > 0.25 || (car.physics.intent.throttle !== 0 && !car.physics.intent.brake)) &&
+      target.health.current > 0 &&
+      !resistantBody;
+    if (!runOverContact) this.world.knockback(target, { x: s * pushSide, z: c * pushSide }, 0.12);
+    contact ??= ledger.infected[id] = { contactId: null, separatedAt: null, windupAt: null, attackId: null, cooldownUntil: 0 };
+    contact.separatedAt = null;
+    if (contact.contactId === null) {
+      contact.contactId = ++ledger.sequence;
+      this.apcHit(car, target, 'contact', contact.contactId, null);
+    }
+    // A battering ram cannot be pinned by overlapping bodies. Keep a forward rolling floor while throttle is held;
+    // the ordinary drivetrain still controls acceleration, braking and steering outside contact.
+    if (car.physics.intent.throttle > 0 && !car.physics.intent.brake) {
+      const velocity = car.physics.body.linvel(),
+        rollingFloor = Math.min(car.physics.def.topSpeed * 0.9, car.physics.def.topSpeed * car.physics.speedCap);
+      if (speed < rollingFloor) car.physics.body.setLinvel({ x: c * rollingFloor, y: velocity.y, z: -s * rollingFloor }, true);
+    }
+    // E09 mass damage is independent of contact billing, so accelerating through an overlap still rams.
+    if ((speed >= 4 || runOverContact) && this.operable(car) && tick >= (car.hits.get(id) ?? 0)) {
+      car.hits.set(id, tick + 60);
+      const runOver = runOverContact;
+      if (runOver) this.squashBump(car);
+      this.world.combat?.damage.apply({
+        attackId: contact.contactId!,
+        actionId: car.entity.archetype,
+        sourceId: car.entity.id,
+        targetId: id,
+        origin: p,
+        direction: { x: s * pushSide, z: c * pushSide },
+        base: Math.max(speed, 4) * 30 * car.physics.def.ramStrength,
+        multiplier: 1,
+        type: 'vehicle',
+        knockback: runOver ? 0 : infectedTraits(target.archetype)?.bracesRam ? 5 : 3,
+        stagger: 0.5,
+        ...(runOver ? { permanent: true } : {}),
+      });
+      if (runOver && target.health.current <= 0) {
+        target.squashed = true;
+        target.corpse = true;
+        target.transform.y = (this.world.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
+        if (target.combat?.reaction) target.combat.reaction.groundDeath = true;
+      }
+    }
+  }
+  /** Boarders climb the hull side by slot and bite the occupants once a second after the climb. */
+  private apcClimbers(a: ApcTick): void {
+    const { car, tick, p, state, occupied, boarders } = a;
     for (let i = state.attached.length - 1; i >= 0; i--) {
       const id = state.attached[i],
         target = this.world.entities.get(id),
@@ -969,11 +1011,10 @@ export class Vehicles {
         climb.nextHit = tick + 60;
       }
     }
-    let quadrantCount = 0;
-    for (let bits = quadrants; bits; bits >>= 1) quadrantCount += bits & 1;
-    const attackable =
-      speed < tuning.stoppedSpeed || (this.hullAttackers.length >= tuning.surroundCount && quadrantCount >= tuning.surroundQuadrants);
-    // Re-arm only after a full separation window, including targets outside the broad phase.
+  }
+  /** Re-arms contacts only after a full separation window, including targets outside the broad phase. */
+  private apcRearm(a: ApcTick, attackable: boolean): void {
+    const { car, tuning, tick, ledger } = a;
     for (const key of Object.keys(ledger.infected)) {
       const id = Number(key),
         contact = ledger.infected[id],
@@ -992,7 +1033,10 @@ export class Vehicles {
         if (contact.contactId === null && tick >= contact.cooldownUntil) delete ledger.infected[id];
       }
     }
-    if (!attackable) return;
+  }
+  /** Hull attacks of a surrounded or stopped APC: wind-up, then the hit. */
+  private apcAttacks(a: ApcTick): void {
+    const { car, tuning, tick, ledger } = a;
     for (const target of this.hullAttackers) {
       if (!this.operable(car)) break;
       if (car.physics.hullDistance(target.transform.x, target.transform.z) > tuning.reach) continue;
@@ -1610,3 +1654,21 @@ export class Vehicles {
 /** Test-only seam: the same Vehicles typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
 export const testInternals = (target: Vehicles) => target as unknown as { infected: Vehicles['infected'] };
+
+/** One APC tick's infected-contact state (`Vehicles.apcInfected`): the hull pose, occupancy, boarders and the contact ledger. */
+interface ApcTick {
+  car: Car;
+  tuning: typeof apcDurability;
+  tick: number;
+  p: EntitySnapshot['transform'];
+  speed: number;
+  state: VehicleState;
+  occupied: boolean;
+  boarders: NonNullable<VehicleState['apcBoarders']>;
+  boarderTypes: string[];
+  boarderLimit: number;
+  throwingBoarders: boolean | undefined;
+  ledger: NonNullable<VehicleState['apcContacts']>;
+  c: number;
+  s: number;
+}
