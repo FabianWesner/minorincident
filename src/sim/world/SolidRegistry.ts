@@ -1,3 +1,4 @@
+import { infectedTraits } from '../../data/infected';
 import { goldenAngle, onBeat } from '../../core/agent';
 import { keyed } from './AgentKeys';
 import { groundAgent } from '../locomotion/AgentMotion';
@@ -49,12 +50,12 @@ const pursuitRepairStep = 0.3;
 export function actorRadius(e: EntitySnapshot): number {
   // Corgi uses a 0.88 m wide capsule, with fore/aft probes for its longer body.
   if (e.health.current <= 0 && e.infected?.variant?.includes('mega-alpha')) return 1.45;
-  if (e.health.current <= 0 && e.archetype === 'infected.alpha') return 1;
+  if (e.health.current <= 0 && infectedTraits(e.archetype)?.alpha) return 1;
   return e.companion ? 0.44 : e.survivor ? survivor.radius : (e.combat?.radius ?? 0.35);
 }
 export function solidLargeCorpse(e: EntitySnapshot): boolean {
   // The flock's dead birds are small; a pile of them must never wall the courier in (the flights leave 20+ corpses). The zoo flamingo (civilian) stays solid like before.
-  if (e.archetype === 'infected.flamingo') return false;
+  if (infectedTraits(e.archetype)?.smallCorpse) return false;
   // Rage can die across the platform's sole 1.3 m stair. Keep its rendered
   // body, but let the courier step over it like other fallen infected there.
   if (e.infected?.megaPhase && e.transform.y > 2) return false;

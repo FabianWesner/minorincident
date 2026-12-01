@@ -1,3 +1,4 @@
+import { populationWeight } from '../../data/infected';
 import type { Aabb, Point } from '../../content/districts/types';
 import type { ScenarioDefinition } from '../district/loader';
 import { NavGrid } from '../ai/NavGrid';
@@ -261,7 +262,7 @@ export class ChunkResidency {
       for (const e of candidates) {
         if (count <= ai.population.cap - ai.population.reserved - ai.population.pendingTurns) break;
         excess.add(e.id);
-        count -= e.archetype === 'infected.crow' ? e.infected!.birds * 0.25 : 1;
+        count -= populationWeight(e.archetype, e.infected!.birds);
       }
     }
     for (const e of this.world.entities.iterate())
@@ -299,7 +300,7 @@ export class ChunkResidency {
       const waiting: SleepingEntity[] = [];
       for (const record of JSON.parse(saved) as SleepingEntity[]) {
         const e = record.entity;
-        const weight = e.archetype === 'infected.crow' ? (e.infected?.birds ?? 0) * 0.25 : 1;
+        const weight = populationWeight(e.archetype, e.infected?.birds ?? 0);
         if (e.infected && !e.corpse && (!ai || ai.population.room() < weight || !ai.pool.length)) {
           waiting.push(record);
           continue;

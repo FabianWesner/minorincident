@@ -1,3 +1,4 @@
+import { infectedTraits } from '../../data/infected';
 import { actionTicks, type StatusDef, type StatusKind } from '../../data/actions/schema';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
@@ -24,7 +25,7 @@ export class Status {
   readonly water: WaterZone[] = [];
   constructor(private readonly world: SimWorld) {}
   apply(target: EntitySnapshot, def: StatusDef, sourceId: number, actionId: string, attackId = 0): void {
-    if (!target.combat || target.health.current <= 0 || (target.archetype === 'infected.hazmat' && def.kind === 'toxic')) return;
+    if (!target.combat || target.health.current <= 0 || (!!infectedTraits(target.archetype)?.toxicImmune && def.kind === 'toxic')) return;
     if (target.infected?.pursuit && def.kind === 'stunned') {
       this.world.combat!.damage.apply({
         sourceId,

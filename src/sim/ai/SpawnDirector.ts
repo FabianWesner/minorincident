@@ -1,5 +1,5 @@
 import { cameraFraming, rocketZoomLimit } from '../../data/cameraFraming';
-import { infectedDef } from '../../data/infected';
+import { infectedDef, populationWeight } from '../../data/infected';
 import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { CoverWall } from '../combat/HitQuery';
 import { dHypot3, dCos, dSin, dHypot } from '../../core/deterministicMath';
@@ -227,7 +227,7 @@ export class SpawnDirector {
     let count = population.living;
     for (let i = 0; i < this.queue.length; ) {
       const request = this.queue[i],
-        weight = request.archetype === 'infected.crow' ? (request.options.birds ?? 20) * 0.25 : 1;
+        weight = populationWeight(request.archetype, request.options.birds ?? 20);
       if (
         count + weight > population.cap - population.reserved - population.pendingTurns ||
         !(request.turning

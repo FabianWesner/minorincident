@@ -1,3 +1,4 @@
+import { infectedTraits } from '../../data/infected';
 import { SolidRegistry, actorRadius } from './SolidRegistry';
 import { Destruction } from '../destruction/Destruction';
 import { cloneData } from '../../core/clone';
@@ -750,7 +751,7 @@ export class SimWorld implements Lifecycle {
       combat: {
         radius,
         armor,
-        shield: opts.shield ?? archetype === 'infected.riot',
+        shield: opts.shield ?? !!infectedTraits(archetype)?.riotShield,
         staggerUntil: 0,
         attacking: false,
         damageMultiplier: 1,

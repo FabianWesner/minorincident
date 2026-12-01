@@ -4,6 +4,7 @@
  * Context (`HumanSearchContext`): active, hooks, humanPerception, infectedNav, panicFlow, rules, world; plus
  * what routing.ts needs.
  */
+import { infectedTraits } from '../../../data/infected';
 import { dSin, dCos, dAtan2, dHypot, dExp } from '../../../core/deterministicMath';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { DistractionEvent } from '../../outbreak/types';
@@ -332,7 +333,7 @@ export function distraction(sys: HumanSearchContext, event: DistractionEvent): v
     for (const e of sys.active) {
       const b = e.infected!;
       if (
-        e.archetype === 'infected.alpha' &&
+        !!infectedTraits(e.archetype)?.alpha &&
         e.health.current > 0 &&
         !b.specialAttack &&
         ['idle', 'wander', 'attracted'].includes(b.state) &&

@@ -1,4 +1,5 @@
 // Weather keyframes and seeded gusts adapt Bruno Simon Weather/YearCycles/Wind/Lightnings (MIT).
+import { infectedTraits } from '../../data/infected';
 import { dSin, dCos, dHypot, dPow, dAtan2 } from '../../core/deterministicMath';
 import { Rng } from '../../core/Rng';
 import { weatherKinds, weatherPresets, weatherTimelines, type WeatherKey, type WeatherKind, type WeatherPreset } from '../../data/weather';
@@ -227,7 +228,7 @@ export class WeatherSystem {
         last.x = at.x;
         last.z = at.z;
         // perf-w6: the trail break needs neither foot class; the two pattern tests are memoized per string.
-        if (distance > 1 || e.riding !== undefined || e.infected?.vault || e.infected?.perched || e.archetype === 'infected.crow') {
+        if (distance > 1 || e.riding !== undefined || e.infected?.vault || e.infected?.perched || infectedTraits(e.archetype)?.flock) {
           last.distance = 0;
           continue;
         }

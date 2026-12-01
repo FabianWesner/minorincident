@@ -1,3 +1,4 @@
+import { infectedTraits } from '../../data/infected';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
 import { ticksCeil, type Vec2 } from '../../core/maths';
@@ -548,7 +549,7 @@ export class Hazards {
           if (
             target.faction === 'environment' ||
             target.health.current <= 0 ||
-            (h?.kind === 'toxic' && target.archetype === 'infected.hazmat')
+            (h?.kind === 'toxic' && !!infectedTraits(target.archetype)?.toxicImmune)
           )
             continue;
           const weaponFire = !!e.playerDamageSource && (!!burns || h?.kind === 'fire');

@@ -1,3 +1,4 @@
+import { infectedTraits } from '../../data/infected';
 import type { Vec2 } from '../../core/maths';
 /**
  * The infected vision and hearing model: line-of-sight blockers, the human target query and `Perception` (sight cone,
@@ -188,7 +189,7 @@ export class Perception {
   readonly rangeM = campaignTuning.infected.visionRangeM;
   /** PO 10-16: "Alpha awareness: needs to be level independent". Ordinary infected retain their level rules. */
   private closeAwareness(e: EntitySnapshot): boolean {
-    return this.world.rules.perception.closeAwarenessAll || e.archetype === 'infected.alpha';
+    return this.world.rules.perception.closeAwarenessAll || !!infectedTraits(e.archetype)?.alpha;
   }
   get hearingM(): number {
     return this.world.rules.perception.hearingM;

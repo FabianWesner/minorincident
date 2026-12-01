@@ -1,3 +1,4 @@
+import { infectedTraits } from '../../data/infected';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { angleDelta } from '../locomotion/MotionResponse';
 import { leastCrowdedModel, crowdAppearance, shirtTones, regularInfectedModels } from '../../data/crowdAppearance';
@@ -291,7 +292,7 @@ export class Outbreak {
    */
   dressInfected(): void {
     for (const e of this.world.infected!.active) {
-      if (e.appearance?.entityId === e.id || e.health.current <= 0 || e.archetype !== 'infected.runner') continue;
+      if (e.appearance?.entityId === e.id || e.health.current <= 0 || !infectedTraits(e.archetype)?.civilianLook) continue;
       // An arriving horde may share the seven existing infected model batches.
       // Original people already own an appearance and keep it through a turn.
       const variant = e.infected?.variant;
@@ -881,7 +882,7 @@ export class Outbreak {
       )
         continue;
       // Alpha hits a soldier's health/knockdown path rather than starting the civilian bite hold.
-      if (a.archetype === 'infected.alpha' && e.civilian!.ally?.role === 'soldier') continue;
+      if (infectedTraits(a.archetype)?.alpha && e.civilian!.ally?.role === 'soldier') continue;
       if (a.combat && a.combat.staggerUntil > this.world.tick) continue;
       if (
         dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) >

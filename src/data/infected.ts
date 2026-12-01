@@ -56,6 +56,16 @@ export interface InfectedDef {
   vaultsSandbags?: true;
   /** Crawls: never climbs a barricade, even where a level lets the infected climb wire. */
   neverClimbs?: true;
+  /** Toxic damage (hazards, toxic status) never hurts it. */
+  toxicImmune?: true;
+  /** Its large corpse never blocks the courier. */
+  smallCorpse?: true;
+  /** Rams shove it harder (bumper knockback 3 instead of 1, side contact 5 instead of 3) and it damages the rammer by its ramDamage (default 40). */
+  bracesRam?: true;
+  /** Hull contact with the APC: a heavy impact, the elephant's impact, or a burst (heavy impact, releases the hull, dies). */
+  hullImpact?: 'heavy' | 'elephant' | 'burst';
+  /** Wears a pedestrian look (the turned civilian's clothes) instead of a model of its own. */
+  civilianLook?: true;
   /** A heavy hit (20+) from it knocks the courier off the motorbike (the mega alpha always does). */
   unseatsRider?: true;
 }
@@ -92,7 +102,7 @@ function role(
   };
 }
 export const humanInfected: readonly InfectedDef[] = [
-  role('runner', 40, 4.2, 'lunge', 0.35, 0.35, { regular: true, revivable: true, vaultsSandbags: true }),
+  role('runner', 40, 4.2, 'lunge', 0.35, 0.35, { regular: true, revivable: true, vaultsSandbags: true, civilianLook: true }),
   role('crawler', 25, 2, 'grab', 0.35, 0.35, { neverClimbs: true }),
   role('brute', 300, 3, 'charge', 0.6, 0.8, {
     heavyPoise: true,
@@ -100,14 +110,22 @@ export const humanInfected: readonly InfectedDef[] = [
     vehicleResistant: true,
     barricadeFactor: 5,
     unseatsRider: true,
+    bracesRam: true,
+    hullImpact: 'heavy',
   }),
   role('screamer', 60, 3.5, 'scream', 0.35, 0.8, { heavyPoise: true }),
   role('sprinter', 30, 6.5, 'lunge', 0.35, 0.35, { regular: true }),
-  role('riot', 150, 3.2, 'shield', 0.35, 0.35, { riotShield: true, nailPinS: 1, vehicleResistant: true }),
-  role('bloated', 120, 2.5, 'explode', 0.5, 1, { heavyPoise: true, nailPinS: 1 }),
+  role('riot', 150, 3.2, 'shield', 0.35, 0.35, { riotShield: true, nailPinS: 1, vehicleResistant: true, hullImpact: 'heavy' }),
+  role('bloated', 120, 2.5, 'explode', 0.5, 1, { heavyPoise: true, nailPinS: 1, hullImpact: 'burst' }),
   role('firefighter', 140, 3.8, 'fire-immune', 0.35, 0.35, { fireScale: { factor: 0.25, environmental: true }, nailPinS: 1 }),
-  role('hazmat', 120, 3.2, 'aura', 0.35, 0.35, { nailPinS: 1 }),
-  role('armored', 160, 4.5, 'armor', 0.5, 0.35, { heavyPoise: true, nailPinS: 1, vehicleResistant: true, unseatsRider: true }),
+  role('hazmat', 120, 3.2, 'aura', 0.35, 0.35, { nailPinS: 1, toxicImmune: true }),
+  role('armored', 160, 4.5, 'armor', 0.5, 0.35, {
+    heavyPoise: true,
+    nailPinS: 1,
+    vehicleResistant: true,
+    unseatsRider: true,
+    hullImpact: 'heavy',
+  }),
   role('butcher', 900, 4, 'combo-grab', 0.6, 0.35, { heavyPoise: true, fireScale: { factor: 3 }, barricadeFactor: 8, unseatsRider: true }),
   role('nurse', 70, 5, 'revive'),
   {
@@ -168,6 +186,7 @@ export const animalInfected: readonly InfectedDef[] = [
     ...role('elephant', 800, 3.5, 'elephant', 1.2, 0.7, {
       vehicleResistant: true,
       unseatsRider: true,
+      hullImpact: 'elephant',
       zooMoves: [
         { maxM: 3, moves: ['elephant.swipe', 'elephant.charge'] },
         { maxM: 16, moves: ['elephant.charge'] },
@@ -184,7 +203,7 @@ export const animalInfected: readonly InfectedDef[] = [
     }),
     bar: true,
   },
-  { ...role('flamingo', 10, 5, 'peck', 0.25, 0.35, { zooMoves: [{ maxM: 12, moves: ['flamingo.dive'] }] }), bar: true },
+  { ...role('flamingo', 10, 5, 'peck', 0.25, 0.35, { smallCorpse: true, zooMoves: [{ maxM: 12, moves: ['flamingo.dive'] }] }), bar: true },
   { ...role('monkey', 45, 6, 'cling', 0.3, 0.6), asset: 'inf.monkey', bar: true },
 ];
 export const infectedDefinitions = [...humanInfected, ...animalInfected];
@@ -193,6 +212,10 @@ export function infectedDef(id: string): InfectedDef {
   const def = infectedById.get(id);
   if (!def) throw new RangeError(`Unknown infected archetype: ${id}`);
   return def;
+}
+/** Population weight of one infected: a flock counts a quarter per bird. */
+export function populationWeight(archetype: string, birds: number): number {
+  return infectedTraits(archetype)?.flock ? birds * 0.25 : 1;
 }
 /** The archetype's data, or undefined for any other archetype (humans, dummies, props). */
 export function infectedTraits(archetype: string | undefined): InfectedDef | undefined {

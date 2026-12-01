@@ -1,3 +1,4 @@
+import { actionTraits } from '../../data/actions/catalog';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { actorRadius } from '../world/SolidRegistry';
 import { combatHeightReachable } from '../combat/height';
@@ -22,7 +23,7 @@ export class Companion {
       if (!world.entities.get(1)?.hidden) this.respawnNear(true);
     });
     world.events.on('combat.effect', event => {
-      if (event.type !== 'combat.effect' || event.actionId !== 'ability.corgi-lure') return;
+      if (event.type !== 'combat.effect' || !actionTraits(event.actionId)?.companion) return;
       for (const e of world.entities.iterate())
         if (e.companion && e.companion.state !== 'hide') {
           world.combat?.effects.noise(e.transform, event.radius, event.actionId, e.id);

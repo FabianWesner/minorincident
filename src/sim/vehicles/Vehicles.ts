@@ -772,7 +772,7 @@ export class Vehicles {
         base: Math.max(1, speed * 30 * car.physics.def.ramStrength),
         multiplier: 1,
         type: 'vehicle',
-        knockback: runOver ? 0 : target.archetype === 'infected.brute' ? 3 : 1,
+        knockback: runOver ? 0 : infectedTraits(target.archetype)?.bracesRam ? 3 : 1,
         stagger: 0.5,
         ...(runOver ? { permanent: true } : {}),
       });
@@ -782,7 +782,7 @@ export class Vehicles {
         target.transform.y = (this.world.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
         if (target.combat?.reaction) target.combat.reaction.groundDeath = true;
       }
-      if (target.archetype === 'infected.brute') this.damage(car.entity.id, target.ramDamage ?? 40);
+      if (infectedTraits(target.archetype)?.bracesRam) this.damage(car.entity.id, target.ramDamage ?? 40);
     }
     for (const id of state.attached) {
       const target = this.world.entities.get(id);
@@ -913,7 +913,7 @@ export class Vehicles {
             base: Math.max(speed, 4) * 30 * car.physics.def.ramStrength,
             multiplier: 1,
             type: 'vehicle',
-            knockback: runOver ? 0 : target.archetype === 'infected.brute' ? 5 : 3,
+            knockback: runOver ? 0 : infectedTraits(target.archetype)?.bracesRam ? 5 : 3,
             stagger: 0.5,
             ...(runOver ? { permanent: true } : {}),
           });
@@ -1120,13 +1120,14 @@ export class Vehicles {
         runOver: car.entity.vehicle!.driver !== null && moving && !resistant,
       });
     }
-    const heavy = contact && ['infected.brute', 'infected.armored', 'infected.riot', 'infected.elephant'].includes(actor?.archetype ?? '');
-    const bloated = contact && actor?.archetype === 'infected.bloated';
+    const impact = contact ? infectedTraits(actor?.archetype)?.hullImpact : undefined;
+    const heavy = impact === 'heavy' || impact === 'elephant';
+    const bloated = impact === 'burst';
     const amount =
       source === 'attack'
         ? apcDurability.attackDamage
         : heavy
-          ? actor?.archetype === 'infected.elephant'
+          ? impact === 'elephant'
             ? apcDurability.elephantImpactDamage
             : apcDurability.heavyImpactDamage
           : bloated
