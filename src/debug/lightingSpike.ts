@@ -74,7 +74,6 @@ export function lightingSpike(): void {
     scene.add(hero, hero.target);
     const field = mode === 'field' ? new LightField() : null;
     if (field) field.strength.value = 1;
-    const surfaces = new Map<Material, MeshStandardNodeMaterial>();
     const shaded = (color: Color | string, emissive = false) => {
       const material = new MeshStandardNodeMaterial({
         color,
@@ -85,40 +84,7 @@ export function lightingSpike(): void {
       if (field && !emissive) material.emissiveNode = field.sample();
       return material;
     };
-    const ground = new Mesh(new PlaneGeometry(64, 64), shaded('#514460'));
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    for (const [file, x, z] of [
-      ['prop.light-tower-trailer', -10, -7],
-      ['prop.privacy-fence', 8, 0],
-      ['veh.sedan-green', -4, 7],
-    ] as const) {
-      const root = (await loader.loadAsync(`/assets/models/${file}.glb`)).scene;
-      root.position.set(x, 0, z);
-      root.traverse(node => {
-        if (!(node instanceof Mesh)) return;
-        const convert = (source: Material) => {
-          let material = surfaces.get(source);
-          if (!material) {
-            material = shaded((source as Material & { color: Color }).color, source.name.startsWith('emi_'));
-            surfaces.set(source, material);
-          }
-          return material;
-        };
-        node.material = Array.isArray(node.material) ? node.material.map(convert) : convert(node.material);
-        node.castShadow = node.receiveShadow = true;
-      });
-      scene.add(root);
-    }
-    // Fixed occluders expose the field's 2D approximation versus analytic depth.
-    for (let i = 0; i < 12; i++) {
-      const box = new Mesh(new BoxGeometry(2, 2 + (i % 3), 2), shaded(i % 2 ? '#be6b47' : '#5c83a0'));
-      box.position.set(((i % 4) - 1.5) * 8, 1 + (i % 3) / 2, (Math.floor(i / 4) - 1) * 9);
-      box.castShadow = box.receiveShadow = true;
-      scene.add(box);
-    }
+    await populateSpikeScene(scene, shaded);
     const colours = ['light_window_warm', 'light_neon_blue', 'light_fire', 'light_fluorescent'] as const;
     const lamps = Array.from({ length: count }, (_, i) => {
       const side = Math.sqrt(count),
@@ -145,42 +111,7 @@ export function lightingSpike(): void {
       const device = (renderer.backend as unknown as { device: { queue: { onSubmittedWorkDone(): Promise<void> } } }).device;
       await device.queue.onSubmittedWorkDone();
     };
-    measure = async () => {
-      for (let i = 0; i < 30; i++) {
-        draw();
-        await finish();
-      }
-      const samples: LightingSpikeResult['samples'] = [],
-        timestampQuery = renderer.hasFeature('timestamp-query');
-      for (let i = 0; i < 120; i++) {
-        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-        const start = performance.now();
-        draw();
-        const submitted = performance.now();
-        await finish();
-        samples.push({
-          submitMs: submitted - start,
-          completedMs: performance.now() - start,
-          renderGpuMs: timestampQuery ? renderer.info.render.timestamp : null,
-          computeGpuMs: timestampQuery && mode === 'clustered' ? renderer.info.compute.timestamp : null,
-        });
-      }
-      return {
-        mode,
-        lights: count,
-        backend: (renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPUBackend' : 'WebGLBackend',
-        backendConstructor: renderer.backend.constructor.name,
-        timestampQuery,
-        samples,
-        counters: {
-          draws: renderer.info.render.drawCalls,
-          triangles: renderer.info.render.triangles,
-          geometries: renderer.info.memory.geometries,
-          textures: renderer.info.memory.textures,
-          field: field?.snapshot() ?? null,
-        },
-      };
-    };
+    measure = () => measureSpike(renderer, draw, finish, mode, count, field);
     draw();
     await finish();
   })();
@@ -189,6 +120,93 @@ export function lightingSpike(): void {
     measure: async () => {
       await ready;
       return measure();
+    },
+  };
+}
+
+/** The fixed ground, three production assets and twelve occluder boxes, all with the spike's shaded material. */
+async function populateSpikeScene(
+  scene: Scene,
+  shaded: (color: Color | string, emissive?: boolean) => MeshStandardNodeMaterial,
+): Promise<void> {
+  const surfaces = new Map<Material, MeshStandardNodeMaterial>();
+  const ground = new Mesh(new PlaneGeometry(64, 64), shaded('#514460'));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  for (const [file, x, z] of [
+    ['prop.light-tower-trailer', -10, -7],
+    ['prop.privacy-fence', 8, 0],
+    ['veh.sedan-green', -4, 7],
+  ] as const) {
+    const root = (await loader.loadAsync(`/assets/models/${file}.glb`)).scene;
+    root.position.set(x, 0, z);
+    root.traverse(node => {
+      if (!(node instanceof Mesh)) return;
+      const convert = (source: Material) => {
+        let material = surfaces.get(source);
+        if (!material) {
+          material = shaded((source as Material & { color: Color }).color, source.name.startsWith('emi_'));
+          surfaces.set(source, material);
+        }
+        return material;
+      };
+      node.material = Array.isArray(node.material) ? node.material.map(convert) : convert(node.material);
+      node.castShadow = node.receiveShadow = true;
+    });
+    scene.add(root);
+  }
+  // Fixed occluders expose the field's 2D approximation versus analytic depth.
+  for (let i = 0; i < 12; i++) {
+    const box = new Mesh(new BoxGeometry(2, 2 + (i % 3), 2), shaded(i % 2 ? '#be6b47' : '#5c83a0'));
+    box.position.set(((i % 4) - 1.5) * 8, 1 + (i % 3) / 2, (Math.floor(i / 4) - 1) * 9);
+    box.castShadow = box.receiveShadow = true;
+    scene.add(box);
+  }
+}
+
+/** 30 warm-up frames, then 120 timed frames with GPU timestamps when available. */
+async function measureSpike(
+  renderer: WebGPURenderer,
+  draw: () => void,
+  finish: () => Promise<void>,
+  mode: Mode,
+  count: number,
+  field: LightField | null,
+): Promise<LightingSpikeResult> {
+  for (let i = 0; i < 30; i++) {
+    draw();
+    await finish();
+  }
+  const samples: LightingSpikeResult['samples'] = [],
+    timestampQuery = renderer.hasFeature('timestamp-query');
+  for (let i = 0; i < 120; i++) {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const start = performance.now();
+    draw();
+    const submitted = performance.now();
+    await finish();
+    samples.push({
+      submitMs: submitted - start,
+      completedMs: performance.now() - start,
+      renderGpuMs: timestampQuery ? renderer.info.render.timestamp : null,
+      computeGpuMs: timestampQuery && mode === 'clustered' ? renderer.info.compute.timestamp : null,
+    });
+  }
+  return {
+    mode,
+    lights: count,
+    backend: (renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPUBackend' : 'WebGLBackend',
+    backendConstructor: renderer.backend.constructor.name,
+    timestampQuery,
+    samples,
+    counters: {
+      draws: renderer.info.render.drawCalls,
+      triangles: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures,
+      field: field?.snapshot() ?? null,
     },
   };
 }
