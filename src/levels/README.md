@@ -50,7 +50,7 @@ both counted by the lint ratchet). A package reaches its own state through typed
 | `protects(how)` | `'untargeted'` (infected ignore the actor), `'stays-human'` (story protection) | Perception, outbreak/humans, npc/storyProtection |
 | `infected` | `beforeTick`, `stagedStunt`, `scriptedLeg`, `scriptArrivalM`, `retreatLunge`, `swingsHeld`, `authoredSpecial`, `squadMember`, `woundsFollower`, `turnReserve`, `armyRetreating`, `pressAtChasePace`, `crowdSlotsSuspended`, `alphaWave` | src/sim/ai, Outbreak |
 | `companion` | `step`, `goal(kind: lookout/threshold/shoulder)`, `lookoutNav`, `phase`, `flowCatchup` | followers/Followers, Companion, Npcs |
-| `followers` | `step`, `defence`, `ingress`, `navigation`, `crossesNavOnly`, `columnStep` | followers/Followers, npc/defence, followers/survivor, Npcs, SolidRegistry, Allies |
+| `followers` | `plan` (FollowPlan data: slot or formation, pace, nav, reactions), `defence`, `ingress`, `navigation`, `crossesNavOnly` | followers/Followers + controller, npc/defence, followers/survivor, Npcs, SolidRegistry |
 | `civilians` | `step(point)`, `strugglesFree`, `enclosuresOpen`, `turnsInPlace`, `shelterResident` | Outbreak, Allies |
 | `allies` | `rescueFirst`, `officersHoldSteps`, `holdsFireAt`, `coversRetreat`, `stagger` | Allies |
 | `contact` | `queueing`, `courierYields`, `separationExempt`, `singleSeparationPass`, `courierRingDetour`, `passengerHull`, `clearOfConvoy` | CharacterSeparation, AgentMotion, SolidRegistry, infected routing |

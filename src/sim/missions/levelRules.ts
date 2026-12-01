@@ -322,7 +322,7 @@ export interface LevelRules {
     readonly releasesRunAtPost: boolean;
     /** Soldiers guard a resting compound east of `minX`: bodies inside it rank `coverM` closer; null = none. */
     readonly compound: { readonly minX: number; readonly coverM: number } | null;
-    /** A ally column moves following retreating guards (the controller's columnStep). */
+    /** A ally column moves following retreating guards (the follower plan of the guard). */
     readonly column: boolean;
     /** Soldiers rank any infected close to them or the courier above Alphas. */
     readonly closeThreatPriority: boolean;
