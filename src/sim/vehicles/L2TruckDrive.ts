@@ -1,6 +1,6 @@
 import { staticCollision } from '../../assets/staticCollision';
 import * as RAPIER from '@dimforge/rapier3d-compat';
-import { l2, l2TruckPath } from '../../data/l2';
+import { l2, l2TruckPath } from '../../levels/L2/data';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CoverWall } from '../combat/HitQuery';

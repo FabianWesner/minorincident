@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { runLevel, runnerLevels, type CompletionPolicy, type RunnerLevel } from './levels';
 import { measureHorde } from '../performance/sim';
 import { loadL1, runL1, type L1Profile } from './l1Bots';

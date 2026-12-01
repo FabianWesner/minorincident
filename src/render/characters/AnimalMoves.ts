@@ -1,5 +1,5 @@
 import type { EntitySnapshot } from '../../sim/world/types';
-import { l8FlamingoLanding } from '../../data/l8Bosses';
+import { l8FlamingoLanding } from '../../levels/L8/data/bosses';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /**

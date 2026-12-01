@@ -3,7 +3,7 @@
  * investigation searches, panic flow and wander.
  */
 import { deterministicSin, deterministicCos } from '../../../core/deterministicMath';
-import { l1v2 } from '../../../data/l1v2';
+import { campaignTuning } from '../../../data/campaignTuning';
 import type { DistractionEvent } from '../../outbreak/types';
 import { planSearch, wanderGoal, type L1Brain } from '../Search';
 import { Rng } from '../../../core/Rng';
@@ -20,7 +20,7 @@ export function startSearch(
   origin: { x: number; z: number },
   heading: { x: number; z: number },
 ): void {
-  const [low, high] = l1v2.infected.search.durationS,
+  const [low, high] = campaignTuning.infected.search.durationS,
     rng = sys.l1Rng!;
   planSearch(brain.search, rng, sys.infectedNav, sys.world.tick, origin, heading, l1Ticks(low + rng.next() * (high - low)));
   brain.mode = 'search';
@@ -32,7 +32,7 @@ export function startSearch(
 }
 /** Keeps a long search busy: one more probe 4-12 m around the origin. */
 export function extendSearch(sys: InfectedSystem, s: L1Brain['search'], rng: Rng): void {
-  const [low, high] = l1v2.infected.search.probeRadiusM;
+  const [low, high] = campaignTuning.infected.search.probeRadiusM;
   for (let k = 0; k < 6; k++) {
     const n = s.probes.length,
       last = n ? Math.atan2(s.probes[n - 1] - s.originZ, s.probes[n - 2] - s.originX) : 0;
@@ -211,7 +211,7 @@ export function goTo(sys: InfectedSystem, id: number, point: { x: number; z: num
   // Pushed bodies retain Respawn's existing pause; gunfire and director goals must not immediately walk them back into its cleared ring.
   if (brain.ignoreId === 1 && sys.world.tick < brain.ignoreUntil && sys.world.tick < brain.pauseUntil) return false;
   const rng = sys.l1Rng!,
-    radius = l1v2.infected.attracted.pointRadiusM;
+    radius = campaignTuning.infected.attracted.pointRadiusM;
   brain.goalX = point.x;
   brain.goalZ = point.z;
   for (let k = 0; k < 6; k++) {
@@ -330,7 +330,7 @@ export function distraction(sys: InfectedSystem, event: DistractionEvent): void 
       }
     }
   if (!sys.l1) return;
-  const [low, high] = l1v2.infected.attracted.extraS,
+  const [low, high] = campaignTuning.infected.attracted.extraS,
     rng = sys.l1Rng!;
   for (const e of sys.active) {
     const brain = e.infected!.l1;

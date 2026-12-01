@@ -14,7 +14,7 @@ import {
   TorusGeometry,
   Vector3,
 } from 'three/webgpu';
-import { axeStandX, l2, l2Anchors, l2Beacons, l2Station } from '../data/l2';
+import { axeStandX, l2, l2Anchors, l2Beacons, l2Station } from '../levels/L2/data';
 import { l2Dressing } from '../levels/L2/layout';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { Materials } from './Materials';

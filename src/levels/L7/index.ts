@@ -1,0 +1,77 @@
+/**
+ * Level 7 package: mission graph, layout preparation, campaign policy, the world services that exist before the
+ * Mission (encounters, departure; `installWorld`) and the Mission adapter that reaches them.
+ */
+import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { Mission } from '../../sim/missions/Mission';
+import { levelRules } from '../../sim/missions/levelRules';
+import { LevelSevenEncounters } from './LevelSevenEncounters';
+import { LevelSevenDeparture } from './LevelSevenDeparture';
+import type { SimWorld } from '../../sim/world/SimWorld';
+import type { EntitySnapshot } from '../../sim/world/types';
+import { SimPhase, TickSlot } from '../../core/SimPhase';
+import { installL7Dressing } from './dressing';
+import { levelSevenLayouts } from './layout';
+import { levelSevenMission } from './mission';
+import { L7Services, l7Services } from './services';
+import './compat';
+
+/** Encounters first (reserveSlots before the AI, update in the mission phase), then the departure, each with its tick listener. */
+function installWorld(world: SimWorld, carried?: readonly EntitySnapshot[]): void {
+  const services = l7Services(world);
+  installL7Dressing(world);
+  services.encounters = new LevelSevenEncounters(world, carried);
+  world.events.on('sim.tick', () => services.encounters?.reserveSlots(), TickSlot.l7Reservations);
+  world.events.on('sim.tick', () => services.encounters?.update(), SimPhase.missions);
+  services.departure = new LevelSevenDeparture(world);
+  services.departure.install();
+  world.events.on('sim.tick', () => services.departure?.update(), SimPhase.missions);
+}
+
+interface L7Retry {
+  encounters: ReturnType<LevelSevenEncounters['snapshot']>;
+  actors: EntitySnapshot[];
+}
+
+export class L7Controller implements LevelController {
+  readonly id = 'L7';
+  constructor(private readonly mission: Mission) {}
+  private get services(): L7Services | undefined {
+    const s = this.mission.world.levelServices.L7;
+    return s instanceof L7Services ? s : undefined;
+  }
+  prepare(): void {
+    this.services?.encounters?.prepare();
+  }
+  result() {
+    return this.services?.departure?.result() ?? {};
+  }
+  /** A retry keeps the encounter progress and the alpha packs 700-714 as they are. */
+  retainOnRetry(): L7Retry | undefined {
+    const encounters = this.services?.encounters;
+    if (!encounters) return undefined;
+    return {
+      encounters: encounters.snapshot(),
+      actors: [...this.mission.world.entities.iterate()]
+        .filter(e => e.archetype === 'infected.alpha' && e.infected && e.infected.pack >= 700 && e.infected.pack <= 714)
+        .map(e => structuredClone(e)),
+    };
+  }
+  afterSeams(retained: unknown): void {
+    const r = retained as L7Retry | undefined;
+    if (r) this.services?.encounters?.restoreRetry(r.encounters, r.actors);
+  }
+}
+
+export const levelSeven: LevelPackage = {
+  id: 'L7',
+  rules: levelRules({ world: { reservesCarriedIds: true, playerSupportWhenDisabled: true } }),
+  mission: resolve => levelSevenMission(resolve),
+  prepareLayouts: layouts => levelSevenLayouts(layouts),
+  installWorld: (world, carry) => installWorld(world, carry.carriedSurvivors),
+  createController: (mission: Mission) => new L7Controller(mission),
+  campaign: {
+    carryIn: campaign => ({ aftermath: null, carriedSurvivors: campaign?.results?.L6?.escapedSurvivors }),
+    onLoaded: world => world.l7Encounters!.prepare(),
+  },
+};

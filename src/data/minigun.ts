@@ -1,4 +1,4 @@
-import { finale } from './l10Finale';
+import { finale } from '../levels/L10/data/finale';
 
 /**
  * E32 §5.7 / L10-S6: the mounted rotary minigun (`weapon.rotary-minigun` on `wpn.minigun-mounted`). Seconds, metres, fractions.

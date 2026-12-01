@@ -3,7 +3,7 @@ import { crossing, crossingRouteLength } from '../../levels/L9/district';
 import type { Point } from '../../levels/districts/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { downed } from '../../sim/combat/Damage';
-import { l9Course } from '../../data/l9';
+import { l9Course } from '../../levels/L9/data';
 
 /** Ordinary keyboard policy: follow a route, avoid heavy bodies, shake boarders,
  * defend stopped hatches and complete the scripted ending. No simulation writes. */

@@ -1,6 +1,6 @@
 import { groundDepth, groundLayers } from '../GroundLayers';
-import { cureReached } from '../../sim/missions/CureFront';
-import { epiloguePull } from '../../sim/missions/LevelTenEpilogue';
+import { cureReached } from '../../levels/L10/CureFront';
+import { epiloguePull } from '../../levels/L10/LevelTenEpilogue';
 // Fireball: TSL noise-dissolved spheres with a fire gradient, adapted from Bruno Simon folio-2025 World/Fireballs.js (MIT, 41046b5).
 // Roll kick by distance and bullet time ramp: adapted from folio-2025 Explosions.js and Time.js bulletTime (MIT, 41046b5).
 import {
@@ -59,7 +59,7 @@ import { seeThrough, seeThroughHole } from '../SeeThrough';
 import { FxPool, groundShape, particleShape } from './FxPool';
 import type { LightField } from '../LightField';
 import { nightAccents, type AccentFire } from '../NightAccents';
-import { l3SmokePlumes } from '../../data/l3';
+import { l3SmokePlumes } from '../../levels/L3/data';
 import { EntityCache } from '../EntityCache';
 
 type Blast = Extract<GameEvent, { type: 'explosion' }>;

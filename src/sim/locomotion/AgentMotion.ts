@@ -1,8 +1,8 @@
 import { deterministicAtan2 } from '../../core/deterministicMath';
 import { actorRadius, courierFollower, solidLargeCorpse } from '../world/SolidRegistry';
-import { l2 } from '../../data/l2';
-import { l5 } from '../../data/l5';
-import { l7Departure } from '../../data/l7';
+import { civicAllies } from '../../data/allyRoster';
+import { l5 } from '../../levels/L5/data';
+import { l7Departure } from '../../levels/L7/data';
 import { FIXED_DT } from '../../core/Clock';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
 import type { NavGrid } from '../ai/NavGrid';
@@ -288,7 +288,7 @@ export function installAgentMotion(world: SimWorld): void {
           e.civilian?.story?.clip === 'shoot' &&
           world.tick >= (a.reloadUntil ?? 0) &&
           Math.hypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <=
-            (a.gun?.rangeM ?? l2.allies.officer.rangeM + 4);
+            (a.gun?.rangeM ?? civicAllies.officer.rangeM + 4);
         // L3's retreating squad aims continuously while its feet follow the courier.
         if (aiming && world.missions?.def.l3 && a!.follow) continue;
         if (aiming && world.tick >= (a!.aimMoveRestUntil ?? 0)) {

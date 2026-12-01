@@ -1,4 +1,4 @@
-import { l6PhotoSpots } from '../data/l6';
+import { l6PhotoSpots } from './L6/data';
 import {
   districtIds,
   groveDistrictId,
@@ -7,9 +7,9 @@ import {
   type LevelComposition,
   type DistrictId,
 } from './districts/types';
-import { l3PhotoSpots } from '../data/l3';
-import { l4PhotoSpots } from '../data/l4';
-import { l5PhotoSpots } from '../data/l5';
+import { l3PhotoSpots } from './L3/data';
+import { l4PhotoSpots } from './L4/data';
+import { l5PhotoSpots } from './L5/data';
 /** Neighbouring district slabs touch at boundaries; all connected roads are available from load. */
 export const districtOrigins: Record<DistrictId, [number, number]> = Object.fromEntries([
   ...districtIds.map((id, i) => [id, [(i % 2) * 56, Math.floor(i / 2) * 56]]),

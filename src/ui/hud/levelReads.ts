@@ -3,8 +3,8 @@
  * armour, an arena outline, a tracker deadline, a console prompt) and reads the level state that answers it. The
  * planned LevelPresentation interface replaces these bodies without touching the HUD layout code.
  */
-import { inRect, l8BossArenas, l8Route } from '../../data/l8Bosses';
-import { LevelSixSubway } from '../../sim/missions/LevelSixSubway';
+import { inRect, l8BossArenas, l8Route } from '../../levels/L8/data/bosses';
+import { LevelSixSubway } from '../../levels/L6/LevelSixSubway';
 import type { Mission } from '../../sim/missions/Mission';
 import type { ObjectiveDef } from '../../sim/missions/types';
 import type { SimWorld } from '../../sim/world/SimWorld';

@@ -1,5 +1,5 @@
 import type { SimWorld } from '../../sim/world/SimWorld';
-import { cureHangar } from '../../data/l10Story';
+import { cureHangar } from '../../levels/L10/data/story';
 
 const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
   'L10.voss-intro': 'voss',

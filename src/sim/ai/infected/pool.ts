@@ -11,7 +11,7 @@ import { leastCrowdedModel, regularInfectedModels } from '../../../data/crowdApp
 import { isCorgiModel } from '../../npc/storyProtection';
 import { motionResponse } from '../../locomotion/MotionResponse';
 import { INFECTED_TOUGHNESS, infectedDef, l1SpeedTier, type InfectedSpeedTier } from '../../../data/infected';
-import { l3 } from '../../../data/l3';
+import { l3 } from '../../../levels/L3/data';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypeFor, alphaTypes, type AlphaType } from '../../../data/alphaTypes';
 import type { InfectedState } from '../types';

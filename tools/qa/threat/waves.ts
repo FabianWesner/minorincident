@@ -2,9 +2,9 @@ import { observeAttackStarts } from './attackStarts';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import type { RunnerLevel } from '../../sim-runner/levels';
-import { l4BreachApproaches, l4Emergence } from '../../../src/data/l4';
-import { l4BreachSite } from '../../../src/data/l4Perimeter';
-import { l6 } from '../../../src/data/l6';
+import { l4BreachApproaches, l4Emergence } from '../../../src/levels/L4/data';
+import { l4BreachSite } from '../../../src/levels/L4/perimeter';
+import { l6 } from '../../../src/levels/L6/data';
 
 export interface WaveReceipt {
   key: string; source: string; startSeconds: number; observedSeconds: number; expected: number | null;

@@ -11,7 +11,7 @@ import {
   ShapeGeometry,
 } from 'three/webgpu';
 import { l3Dressing } from '../levels/L3/layout';
-import { L3_GATES } from '../sim/missions/LevelThreeCollapse';
+import { L3_GATES } from '../levels/L3/LevelThreeCollapse';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { Materials } from './Materials';
 import { AssetRegistry } from '../assets/registry';

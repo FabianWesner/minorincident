@@ -1,4 +1,4 @@
-import { l2 } from '../../data/l2';
+import { l2 } from '../../levels/L2/data';
 import { leaveSeat } from './MorningRoutines';
 import { updateAlly } from '../outbreak/Allies';
 import { storyProtected } from './storyProtection';

@@ -23,7 +23,7 @@ import { RiderContacts } from './characters/RiderContacts';
 import { tyreProfile, tyreRing, tyreHalfWidth, type Profile } from './TyreContact';
 import { bicycleGeometry } from '../data/bicycleGeometry';
 import { bicycleHandling } from '../data/vehicles';
-import { l1v2 } from '../data/l1v2';
+import { campaignTuning } from '../data/campaignTuning';
 
 /** The delivered cargo bike is courier-sized (2.8 m); the game courier is chibi (1.4 m), so the bike is drawn at toy scale: saddle at the hips, cargo box below the rider's chest. */
 const ASSET = 'veh.courier-bike',
@@ -565,7 +565,7 @@ export class BicycleView extends Group {
       const drawn = !!districts || !!this.ground,
         rR = WHEEL_R.R * SCALE,
         rF = WHEEL_R.F * SCALE;
-      const steering = (ride.steer * bicycleHandling.maxSteering) / (1 + ride.speed / l1v2.bicycle.speedMs),
+      const steering = (ride.steer * bicycleHandling.maxSteering) / (1 + ride.speed / campaignTuning.bicycle.speedMs),
         sx = Math.cos(t.yaw - steering),
         sz = -Math.sin(t.yaw - steering);
       const lean = b.mounted ? ride.lean : 0,

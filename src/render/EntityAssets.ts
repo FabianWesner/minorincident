@@ -1,4 +1,4 @@
-import { l4 } from '../data/l4';
+import { l4 } from '../levels/L4/data';
 import { PaletteMaterial } from './PaletteMaterial';
 import { SubjectOcclusion } from './SubjectOcclusion';
 import { modelLod } from './lodPolicy';

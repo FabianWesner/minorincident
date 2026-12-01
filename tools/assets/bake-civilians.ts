@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import manifest from '../../src/assets/manifest.json';
 import { coreCivilianModels } from '../../src/data/npcs';
-import { l6CastModels } from '../../src/data/l6';
+import { l6CastModels } from '../../src/levels/L6/data';
 import { skinCrowdBakes } from './skin-crowd-bakes';
 import type { AssetDef } from '../../src/assets/types';
 

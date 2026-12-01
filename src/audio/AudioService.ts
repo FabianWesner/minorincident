@@ -1,7 +1,7 @@
 import { CureHymn } from './CureHymn';
 import { AudioEventMapper, animalVoice } from './AudioEventMapper';
 import { isMega } from '../data/megaPresentation';
-import { insideCureHangar } from '../data/l10Story';
+import { insideCureHangar } from '../levels/L10/data/story';
 import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { GameEvent } from '../sim/world/types';
@@ -16,11 +16,11 @@ import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic, scoredLevels } from './StreamedMusic';
 import { l5MusicReady, storyMusic } from '../data/musicBeats';
 import { isMusicThreat } from './MusicThreat';
-import { l5 } from '../data/l5';
+import { l5 } from '../levels/L5/data';
 import { L1ArcDirector } from './L1Arc';
 import { BaseAlarm } from './BaseAlarm';
 import { BusRadio } from './BusRadio';
-import { l4 } from '../data/l4';
+import { l4 } from '../levels/L4/data';
 export interface AudioSettings {
   muted: boolean;
   captions: boolean;

@@ -1,4 +1,4 @@
-import { finale } from '../../src/data/l10Finale';
+import { finale } from '../../src/levels/L10/data/finale';
 import { writePhysicsMetadata } from '../assets/physics-metadata';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';

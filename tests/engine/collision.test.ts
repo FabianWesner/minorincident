@@ -8,7 +8,7 @@ import { placementColliders } from '../../src/levels/districts/staticCollision';
 import { levelFourMission } from '../../src/levels/L4/mission';
 import { objectiveRingRadius } from '../../src/sim/missions/markerAnchor';
 import { compositions } from '../../src/levels/compositions';
-import { spawnSetPiece } from '../../src/sim/missions/L4Spectacle';
+import { spawnSetPiece } from '../../src/sim/missions/kit/setPiece';
 import type { MissionDef } from '../../src/sim/missions/types';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { allyState } from '../../src/sim/outbreak/Allies';

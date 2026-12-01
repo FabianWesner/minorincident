@@ -1,21 +1,14 @@
 import { actorRadius } from '../world/SolidRegistry';
-import { LevelTenFinale } from './LevelTenFinale';
 import { cloneData } from '../../core/clone';
 import { transactArsenal } from '../progression/arsenal';
-import { LevelNineCrash } from './LevelNineCrash';
-import { LevelEightZoo } from './LevelEightZoo';
-import { LevelSixSubway } from './LevelSixSubway';
 import { activeInteractions } from './interaction';
 // Zones enter/leave latching and named respawns adapted from Bruno Simon folio-2025
 // Zones.js / Respawns.js (MIT, 41046b5). State belongs to the fixed-step sim.
-import { LevelOneOutbreak } from './LevelOneOutbreak';
-import { LevelTwoRescue } from './LevelTwoRescue';
-import { LevelThreeCollapse } from './LevelThreeCollapse';
-import { LevelFourWar } from './LevelFourWar';
-import { LevelFiveAftermath } from './LevelFiveAftermath';
-import { captureSeams, restoreSeams } from './l1Seams';
+import { captureSeams, restoreSeams } from './checkpointSeams';
 import { respawnAtCheckpoint, runOutRule } from './Respawn';
 import { dialogue } from '../../data/dialogue';
+import { levelPackage } from './levelRegistry';
+import type { LevelController } from './level';
 import { SimPhase } from '../../core/EventBus';
 import { WorldHumans } from '../ai/Perception';
 import type { InputFrame } from '../../input/InputFrame';
@@ -46,20 +39,8 @@ export class Mission {
   /** Last tick with a swing, shot or explosion (run-out rule). */
   private lastActionTick = -Infinity;
   private prepared = false;
-  private readonly l1: LevelOneOutbreak | null;
-  /** E20 set-piece controller (def.l2). */
-  readonly l2: LevelTwoRescue | null;
-  /** E21 controller (def.l3). */
-  readonly l3: LevelThreeCollapse | null;
-  /** E22 controller (def.l4). */
-  readonly l4: LevelFourWar | null;
-  /** E23 controller (def.l5). */
-  readonly l5: LevelFiveAftermath | null;
-  readonly l6: LevelSixSubway | null;
-  /** E30 sanctuary, internal outbreak and armored escape. */
-  readonly l8: LevelEightZoo | null;
-  readonly l9: LevelNineCrash | null;
-  readonly l10: LevelTenFinale | null;
+  /** The level's controller (src/levels/LN); null for sandboxes and fixtures without a level. */
+  readonly controller: LevelController | null;
   private startTick: number;
   constructor(
     readonly world: SimWorld,
@@ -67,15 +48,8 @@ export class Mission {
   ) {
     const errors = validateMission(def);
     if (errors.length) throw new Error(errors.join('\n'));
-    this.l10 = def.id === 'L10' ? new LevelTenFinale(this) : null;
-    this.l9 = def.l9 ? new LevelNineCrash(this) : null;
-    this.l8 = def.l8 ? new LevelEightZoo(this) : null;
-    this.l1 = def.l1 ? new LevelOneOutbreak(this) : null;
-    this.l2 = def.l2 ? new LevelTwoRescue(this) : null;
-    this.l3 = def.l3 ? new LevelThreeCollapse(this) : null;
-    this.l4 = def.l4 ? new LevelFourWar(this) : null;
-    this.l6 = def.l6 ? new LevelSixSubway(this) : null;
-    this.l5 = def.l5 ? new LevelFiveAftermath(this) : null;
+    // Before MissionState exists: level controllers may only keep references here.
+    this.controller = levelPackage(def.id)?.createController(this) ?? null;
     this.startTick = world.tick;
     this.state = {
       id: def.id,
@@ -101,9 +75,7 @@ export class Mission {
       result: null,
     };
     world.mission = this.state;
-    if (def.id === 'L10' && world.progression?.campaign?.crossingHandover) {
-      this.state.subtitle = { id: 'l10.arsenal-lost', text: dialogue['L10.crash'], until: world.tick + 480 };
-    }
+    this.controller?.init?.();
     this.rebuildGates();
     for (const step of def.steps) {
       this.registerZones(step.complete);
@@ -116,10 +88,11 @@ export class Mission {
         world.events.on(
           type,
           event => {
-            if (event.type === 'civilian.turned') this.l1?.noteTurned(event.id);
-            else if (event.type === 'outbreak.infection' && event.phase === 'infected') this.l1?.noteTurned(event.entityId);
-            else if (event.type === 'outbreak.bite' && event.turns) this.l1?.noteTurned(event.targetId);
-            else if (event.type === 'outbreak.civilian-escaped') this.l1?.noteEscaped(event.id);
+            if (event.type === 'civilian.turned') this.controller?.noteCivilian?.('turned', event.id);
+            else if (event.type === 'outbreak.infection' && event.phase === 'infected')
+              this.controller?.noteCivilian?.('turned', event.entityId);
+            else if (event.type === 'outbreak.bite' && event.turns) this.controller?.noteCivilian?.('turned', event.targetId);
+            else if (event.type === 'outbreak.civilian-escaped') this.controller?.noteCivilian?.('escaped', event.id);
           },
           SimPhase.missions,
         ),
@@ -159,15 +132,7 @@ export class Mission {
   /** Install the initial cast while loading so its assets and shaders are ready at Begin. */
   prepare(): void {
     if (this.prepared || this.state.phase !== 'briefing') return;
-    if (this.def.id === 'L7') this.world.l7Encounters?.prepare();
-    this.l1?.prepare();
-    this.l2?.prepare();
-    this.l3?.prepare();
-    this.l4?.prepare();
-    this.l5?.prepare();
-    this.l6?.prepare();
-    this.l8?.prepare();
-    this.l9?.prepare();
+    this.controller?.prepare?.();
     this.prepared = true;
   }
   /** A briefing is explicit; callers may accept it immediately for deterministic fixtures. */
@@ -179,8 +144,7 @@ export class Mission {
     this.run(this.def.onStart);
     this.activate();
     this.flushCheckpoint();
-    this.l8?.begin();
-    this.l9?.begin();
+    this.controller?.begin?.();
     this.world.solids.reservePlayerStart();
     this.checkpoints.set('start', this.capture());
     this.world.events.emit({ type: 'level.started', tick: this.world.tick, id: this.def.id });
@@ -286,15 +250,7 @@ export class Mission {
   private update(): void {
     for (const id of this.closingGates) this.setGate(id, false);
     if (this.state.phase !== 'playing') return;
-    this.l10?.update();
-    this.l1?.update();
-    this.l2?.update();
-    this.l3?.update();
-    this.l4?.update();
-    this.l5?.update();
-    this.l6?.update();
-    this.l8?.update();
-    this.l9?.update();
+    this.controller?.update?.();
     const alive = this.world.entities.get(1)!.health.current > 0;
     this.state.stats.time = (this.world.tick - this.startTick) / 60;
     if (this.state.deadlineTicks !== null && --this.state.deadlineTicks <= 0) {
@@ -369,15 +325,10 @@ export class Mission {
     }
   }
   private complete(def: ObjectiveDef, cheat = false): void {
-    if (cheat && this.l8 && def.id === 'sanctuary') this.l8.advance();
+    this.controller?.beforeComplete?.(def.id, cheat);
     this.state.steps[def.id].status = 'completed';
     this.state.completedObjectives.push(def.id);
-    this.l1?.completed(def.id);
-    this.l2?.completed(def.id);
-    this.l3?.completed(def.id);
-    this.l4?.completed(def.id);
-    this.l5?.completed(def.id, cheat);
-    this.l6?.completed(def.id);
+    this.controller?.completed?.(def.id, cheat);
     if (def.optional && !this.state.stats.optionalObjectives.includes(def.id)) this.state.stats.optionalObjectives.push(def.id);
     if (def.choice)
       for (const sibling of this.def.steps)
@@ -390,16 +341,7 @@ export class Mission {
   completeObjective(id?: string): void {
     if (this.state.phase !== 'playing') throw new Error('Mission is not playing');
     let def = this.def.steps.find(s => this.state.steps[s.id].status === 'active' && (id === undefined || s.id === id));
-    if (
-      !def &&
-      (this.l1?.advance() ||
-        this.l2?.advance() ||
-        this.l3?.advance() ||
-        this.l4?.advance() ||
-        this.l5?.advance() ||
-        this.l6?.advance() ||
-        this.l8?.advance())
-    ) {
+    if (!def && this.controller?.advance?.()) {
       this.activate();
       def = this.def.steps.find(s => this.state.steps[s.id].status === 'active' && (id === undefined || s.id === id));
     }
@@ -453,19 +395,13 @@ export class Mission {
     // The L10 route timing includes its playable epilogue; title and credits have their own presentation clock.
     if (this.state.epilogue && this.state.cureFront)
       this.state.stats.time -= Math.max(0, this.state.cureFront.elapsed - this.state.counters['epilogue-ticks']) / 60;
-    const l5 = this.l5?.result();
-    this.state.result = {
-      ...structuredClone(this.state.stats),
-      ...this.l1?.result(),
-      ...l5,
-      ...this.l6?.result(),
-      ...(this.def.id === 'L7' ? this.world.l7Departure?.result() : {}),
-      ...this.l8?.result(),
-    };
-    this.l9?.end();
+    // Before the stats are cloned: a level result may write them (L5 sets stats.rescued).
+    const extra = this.controller?.result?.();
+    this.state.result = { ...structuredClone(this.state.stats), ...extra };
+    this.controller?.end?.();
     this.emit({ type: 'level.completed', id: this.def.id, result: this.state.result });
     // E20/E21: no caption card or reward screen after L2 and L3; the campaign continues straight into the next level.
-    if (this.def.l2 || this.def.l3 || this.def.l4 || this.def.l5 || this.def.l8 || this.state.epilogue) this.continue();
+    if (this.controller?.autoContinue || this.state.epilogue) this.continue();
   }
   continue(): void {
     if (this.state.phase === 'result') {
@@ -474,9 +410,8 @@ export class Mission {
     }
   }
   private fail(reason: FailReason, def?: ObjectiveDef): void {
-    // A destroyed escape vehicle cannot be recovered by retrying a damaged
-    // boarding snapshot. Return to the last pre-assault transport snapshot.
-    if (this.def.l8 && reason === 'target-destroyed') this.state.checkpoint = this.checkpoints.has('breach') ? 'breach' : 'sanctuary';
+    const checkpoint = this.controller?.failCheckpoint?.(reason, id => this.checkpoints.has(id));
+    if (checkpoint !== undefined) this.state.checkpoint = checkpoint;
     this.state.failure = reason;
     this.state.phase = 'retry';
     this.emit({ type: 'mission.failed', reason });
@@ -484,19 +419,18 @@ export class Mission {
   }
   private event(event: GameEvent): void {
     if (event.type === 'player.respawned') {
-      // L1 and L4 war/collapse retries keep the live world (E19 PO 10-07 / E22-AC17).
-      // Other levels restore their last checkpoint snapshot;
-      // shared Respawn then places the courier at that checkpoint and clears its immediate threats.
+      // Some levels keep the live world on a death (L1, L4 war/collapse); the others restore their last checkpoint snapshot.
+      // Shared Respawn then places the courier at that checkpoint and clears its immediate threats.
       if (this.state.phase === 'playing') {
         const cp = this.world.entities.get(1)!.survivor!.checkpoint,
           anchor = { x: cp.x, z: cp.z };
-        const l4Kept = this.state.l4?.phase === 'war' || this.state.l4?.phase === 'collapse';
-        if (this.l1 || l4Kept) {
+        const kept = this.controller?.keepsWorldOnDeath?.() ?? false;
+        if (kept) {
           this.world.controls.reset();
           this.world.player!.restoreVitals(this.world.tick);
-          if (l4Kept) this.l4!.respawn();
+          this.controller!.onKeptWorldRespawn?.();
         } else this.restore(this.state.checkpoint ?? 'start');
-        respawnAtCheckpoint(this.world, anchor, !!this.l1 || l4Kept);
+        respawnAtCheckpoint(this.world, anchor, kept);
       }
       return;
     }
@@ -683,7 +617,7 @@ export class Mission {
           this.state.subtitle = {
             id: action.id,
             text: dialogue[action.id],
-            until: this.world.tick + (action.id === 'L10.research' ? 840 : this.def.id === 'L1' ? 240 : 300),
+            until: this.world.tick + (this.controller?.radioTicks?.(action.id) ?? 300),
           };
           this.emit({ type: 'dialogue.line', id: action.id, text: dialogue[action.id] });
           break;
@@ -779,24 +713,8 @@ export class Mission {
       arsenal.racks = { LEFT: weapons.LEFT.rack.map(s => s.id), RIGHT: weapons.RIGHT.rack.map(s => s.id) };
       arsenal.ownedActions = [...new Set([...arsenal.ownedActions, ...arsenal.racks.LEFT, ...arsenal.racks.RIGHT])];
     }
-    // The dispersal console is a retry point inside the final assault. Do not
-    // serialize a living ordinary pack on its doorstep: restoring that pack
-    // after every death recreated the same lethal camp. Keep the live encounter
-    // and corpses untouched; only this checkpoint's retry snapshot gets cleared.
     const entities = this.world.entities.values();
-    const checkpointEntities =
-      this.def.id === 'L10' && ['cure-complex', 'cure-disperse-ready'].includes(this.state.checkpoint ?? '')
-        ? entities.filter(
-            entity =>
-              !entity.infected ||
-              entity.infected.pursuit ||
-              entity.health.current <= 0 ||
-              Math.hypot(
-                entity.transform.x - this.world.entities.get(1)!.transform.x,
-                entity.transform.z - this.world.entities.get(1)!.transform.z,
-              ) > 30,
-          )
-        : entities;
+    const checkpointEntities = this.controller?.filterCaptured?.(entities, this.state.checkpoint) ?? entities;
     // perf-w5d: the same snapshot as query({}) (structuredClone of every entity), copied about 3x faster.
     return {
       tick: this.world.tick,
@@ -861,8 +779,12 @@ export class Mission {
       if (this.state.phase === 'cinematic')
         for (let frame = 0; frame < 30; frame++) this.advanceCinematic({ ...this.world.inputFrame, interact: true });
       if (this.state.phase !== 'playing') break;
-      // L1 v2: the scripted gap before the infected exit has no objective; fast-forward it to reach the accident checkpoint.
-      if (this.l1 && !this.def.steps.some(s => this.state.steps[s.id].status === 'active') && this.l1.advance()) {
+      // A scripted gap without an objective (L1 before the infected exit) is fast-forwarded to reach the checkpoint.
+      if (
+        this.controller?.fastForwardGap &&
+        !this.def.steps.some(s => this.state.steps[s.id].status === 'active') &&
+        this.controller.fastForwardGap()
+      ) {
         this.activate();
         this.flushCheckpoint();
         continue;
@@ -874,49 +796,12 @@ export class Mission {
   /** Restore mission/actors/racks, retain run totals and permanently killed scripted bosses. */
   restore(id = this.state.checkpoint ?? 'start', resume = false): void {
     this.closingGates.clear();
-    const l7Retry =
-      !resume && this.def.id === 'L7' && this.world.l7Encounters
-        ? {
-            encounters: this.world.l7Encounters.snapshot(),
-            actors: [...this.world.entities.iterate()]
-              .filter(e => e.archetype === 'infected.alpha' && e.infected && e.infected.pack >= 700 && e.infected.pack <= 714)
-              .map(e => structuredClone(e)),
-          }
-        : undefined;
-    if (!resume && this.state.cureFront) {
-      this.l10?.cure.apply();
-      return;
-    }
+    // What the level keeps from the failed attempt (read-only, before anything is restored).
+    const retained = resume ? undefined : this.controller?.retainOnRetry?.(id);
+    if (!resume && this.controller?.interceptRetry?.()) return;
     this.world.controls.reset();
     const checkpoint = this.checkpoints.get(id);
     if (!checkpoint) throw new Error(`Unknown checkpoint: ${id}`);
-    const liveMega = !resume && this.def.id === 'L10' && this.world.megaPursuit?.alive() ? this.world.megaPursuit.entity() : null;
-    const retainedMegaPosition = liveMega && { id: liveMega.id, transform: { ...liveMega.transform } };
-    const retainedCharge =
-      !resume && this.def.id === 'L10' && this.state.states['cure-installed'] ? this.state.counters['charge-ticks'] : null;
-    const retainedOverpass = !resume && this.def.id === 'L10' && !!this.state.states['l10-overpass-mega'];
-    // Radio beats are one-shots across a checkpoint retry. Rewinding their
-    // flags could replay several lines at once or stretch the L10 cadence.
-    const retainedFinaleRadio =
-      !resume && this.def.id === 'L10' && this.state.states['l10-finale-beat-0']
-        ? {
-            beats: Array.from({ length: 10 }, (_, i) => !!this.state.states[`l10-finale-beat-${i}`]),
-            nextBeat: this.state.counters['l10-finale-next-beat-tick'] ?? 0,
-            reyesLoop: this.state.counters['l10-reyes-loop-ticks'] ?? 0,
-            sinkholeWarning: !!this.state.states['l10-sinkhole-warning'],
-          }
-        : undefined;
-    const retainedCharging = !!this.state.states['charge-active'];
-    // v3-D1 fail forward (review: 'the courier dies 3 to 5 times; no finish in 8 minutes'): a courier who dies in the gorilla house
-    // retries against the wounded gorilla. The first attempt is the full boss; the retry keeps the damage she already dealt.
-    // L8-11 (PO: 'the player must have a fair chance'): the same holds in every L8 arena: a retry keeps each living animal's wounds.
-    // (An animal she killed comes back at its checkpoint HP; keeping its live body was dropped as a suspect in a zebra softlock, see docs/reports/l8-11-fair.)
-    const arenaRetry = !resume && id.startsWith('arena-') ? this.l8?.state.arenas.find(a => `arena-${a.id}` === id) : undefined;
-    const wounds = new Map<number, number>();
-    for (const animal of arenaRetry?.ids ?? []) {
-      const e = this.world.entities.get(animal);
-      if (e && e.health.current > 0) wounds.set(animal, e.health.current);
-    }
     const timeout = this.state.failure === 'timeout';
     const stats = this.state.stats,
       bosses = this.state.killedBosses,
@@ -932,26 +817,7 @@ export class Mission {
     this.state.phase = 'playing';
     this.state.cinematic = null;
     this.state.result = null;
-    if (retainedOverpass) this.state.states['l10-overpass-mega'] = true;
-    if (retainedFinaleRadio) {
-      retainedFinaleRadio.beats.forEach((seen, i) => {
-        if (seen) this.state.states[`l10-finale-beat-${i}`] = true;
-      });
-      this.state.counters['l10-finale-next-beat-tick'] = Math.max(
-        this.state.counters['l10-finale-next-beat-tick'] ?? 0,
-        retainedFinaleRadio.nextBeat,
-      );
-      this.state.counters['l10-reyes-loop-ticks'] = Math.max(
-        this.state.counters['l10-reyes-loop-ticks'] ?? 0,
-        retainedFinaleRadio.reyesLoop,
-      );
-      if (retainedFinaleRadio.sinkholeWarning) this.state.states['l10-sinkhole-warning'] = true;
-    }
-    if (retainedCharge !== null) {
-      this.state.counters['charge-ticks'] = Math.max(this.state.counters['charge-ticks'], retainedCharge);
-      this.state.states['charge-active'] = retainedCharging;
-      this.state.states['charge-ready'] = this.state.counters['charge-ticks'] >= 3600;
-    }
+    this.controller?.patchRestoredState?.(retained);
     if (timeout && this.state.deadlineTicks !== null)
       this.state.deadlineTicks += Math.ceil((this.def.deadline?.retryGraceSeconds ?? 0) * 60);
     this.finishApplied = false;
@@ -962,17 +828,7 @@ export class Mission {
     if (checkpoint.arsenal && this.world.progression?.campaign)
       Object.assign(this.world.progression.campaign, structuredClone(checkpoint.arsenal));
     const entities = structuredClone(checkpoint.entities);
-    // The persistent pursuer keeps distance already walked on a failed attempt.
-    // HP/timers still use the checkpoint; restoreSeams retains the usual fairness gap.
-    if (retainedMegaPosition) {
-      const mega = entities.find(e => e.id === retainedMegaPosition.id && e.infected?.pursuit);
-      if (mega) Object.assign(mega.transform, retainedMegaPosition.transform);
-    }
-    for (const [animal, wound] of wounds) {
-      const index = entities.findIndex(e => e.id === animal);
-      if (index < 0) continue;
-      entities[index].health.current = Math.min(entities[index].health.current, wound);
-    }
+    this.controller?.patchRestoredEntities?.(entities, retained);
     // Combat timers are absolute ticks. A live-save resume restarts the clock, so a Mega staggered at capture (tick ~50000) stayed stunned
     // for minutes after loading. Keep the remaining time instead (the player's own vitals are reset separately).
     for (const e of entities)
@@ -1079,7 +935,7 @@ export class Mission {
     }
     if (!live.weapons) this.world.combat?.clearLoadout();
     this.world.npcs?.restore(delta);
-    this.l1?.restore(delta);
+    this.controller?.onEntitiesRestored?.(delta);
     const field = this.world.hazards?.fieldFire;
     if (field) {
       const scorched = resume ? [] : field.snapshot().filter(cell => cell.state === 'scorched');
@@ -1103,8 +959,7 @@ export class Mission {
       vegetation.restore(charred);
     }
     restoreSeams(this.world, checkpoint.seams, !resume);
-    if (l7Retry) this.world.l7Encounters?.restoreRetry(l7Retry.encounters, l7Retry.actors);
-    this.l10?.cure.apply();
+    this.controller?.afterSeams?.(retained, resume);
     for (const [actor, entityId] of Object.entries(this.state.actors))
       if (this.deadBosses.has(actor))
         for (const step of Object.values(this.state.steps))
@@ -1120,12 +975,7 @@ export class Mission {
       zone.inside = this.state.volumes[zone.index];
       zone.entered = zone.exited = false;
     });
-    this.l2?.restore(delta);
-    this.l3?.restore(delta);
-    this.l4?.restore(delta);
-    this.l5?.restore(delta);
-    this.l6?.restore(delta);
-    this.l9?.rebuild();
+    this.controller?.onRestored?.(delta);
     if (resume) {
       player.health.current = checkpoint.entities.find(e => e.id === 1)!.health.current;
       this.state.failure = checkpoint.state.failure;
@@ -1136,9 +986,7 @@ export class Mission {
     if (!resume) this.emit({ type: 'checkpoint.restored', id });
   }
   dispose(): void {
-    this.l2?.dispose();
-    this.l3?.dispose();
-    this.l8?.dispose();
+    this.controller?.dispose?.();
     this.stops.forEach(stop => stop());
     for (const handle of this.gateHandles.values()) {
       const collider = this.world.physics.world?.getCollider(handle);

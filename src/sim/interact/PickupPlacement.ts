@@ -1,7 +1,7 @@
 import { worldAssets } from '../../assets/worldDefinitions';
 import { vehicleDef } from '../../data/vehicles';
-import { l2TruckPath } from '../../data/l2';
-import { l4, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyPose } from '../../data/l4';
+import { l2TruckPath } from '../../levels/L2/data';
+import { l4, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyPose } from '../../levels/L4/data';
 import type { Vec2 } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
 import { ringSearch } from '../../core/maths';

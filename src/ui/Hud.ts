@@ -1,9 +1,9 @@
 import { interactionPromptPosition, type PromptRect } from './promptPosition';
 import { survivorName } from '../sim/missions/survivorName';
 import { objectiveText, l8SanctuaryResting } from '../sim/missions/objectiveText';
-import { LevelSixSubway } from '../sim/missions/LevelSixSubway';
+import { LevelSixSubway } from '../levels/L6/LevelSixSubway';
 import { devicePrompt } from './devicePrompt';
-import { l5, l5Survivors } from '../data/l5';
+import { l5, l5Survivors } from '../levels/L5/data';
 import { isMega } from '../data/megaPresentation';
 import { SurvivorRadar } from './SurvivorRadar';
 import { healthFraction } from './health';

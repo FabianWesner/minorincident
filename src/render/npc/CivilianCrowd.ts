@@ -10,7 +10,7 @@ import {
   zooGateGuard,
 } from './talkingNpc';
 import { l10ClosingPose } from '../characters/l10Closing';
-import { cureHangar } from '../../data/l10Story';
+import { cureHangar } from '../../levels/L10/data/story';
 import {
   resolveCrowdAppearance,
   markCrowdAppearance,
@@ -29,7 +29,7 @@ import { corpseLayout, corpsePose, corpsePoses } from '../characters/CorpseLayou
 import { CrowdFootwork, CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { InfectedMoves, getUpSpan } from '../characters/InfectedMoves';
 import { infectedDefinitions } from '../../data/infected';
-import { l6CastModels } from '../../data/l6';
+import { l6CastModels } from '../../levels/L6/data';
 import { GaitPhase } from '../characters/GaitPhase';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
 import {

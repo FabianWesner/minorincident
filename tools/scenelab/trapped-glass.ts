@@ -4,9 +4,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { SceneSession, stopServer } from './session';
 import type { ActorSpec } from '../../src/debug/scenelab/spec';
-import { l2 } from '../../src/data/l2';
+import { l2 } from '../../src/levels/L2/data';
 
-import { GLASS_EAST_X, GLASS_SOUTH_Z, HAND_MARGIN_M, ROLE_CLIPS } from '../../src/data/l2Glass';
+import { GLASS_EAST_X, GLASS_SOUTH_Z, HAND_MARGIN_M, ROLE_CLIPS } from '../../src/levels/L2/glass';
 
 const out = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'test-results/trapped-glass';
 const probeOnly = process.argv.includes('--probe');

@@ -3,7 +3,7 @@ import type { CureRegion } from './alphaContracts';
 import type { Point } from '../districts/types';
 import type { NavGrid } from '../../sim/ai/NavGrid';
 import { infectedDef } from '../../data/infected';
-import { finale } from '../../data/l10Finale';
+import { finale } from './data/finale';
 
 /** Survival-horror encounters for the PO 2026-11-08 fifteen-minute route.
  * Small moving groups punctuate quiet travel; the final console assault remains the only crowd fight.

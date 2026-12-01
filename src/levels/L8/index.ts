@@ -1,0 +1,89 @@
+/**
+ * Level 8 zoo package: mission graph, layout preparation, campaign policy and the Mission adapter around the L8
+ * controller (LevelEightZoo: sanctuary, boss arenas, internal outbreak, armored escape).
+ */
+import type { LevelController, LevelPackage, SnapshotSeam } from '../../sim/missions/level';
+import type { Mission } from '../../sim/missions/Mission';
+import type { FailReason } from '../../sim/missions/types';
+import type { EntitySnapshot } from '../../sim/world/types';
+import { levelRules } from '../../sim/missions/levelRules';
+import { LevelEightZoo } from './LevelEightZoo';
+import { levelEightLayouts } from './layout';
+import { levelEightMission } from './mission';
+import './compat';
+
+export class L8Controller implements LevelController {
+  readonly id = 'L8';
+  readonly autoContinue = true;
+  constructor(
+    readonly level: LevelEightZoo,
+    private readonly mission: Mission,
+  ) {}
+  prepare(): void {
+    this.level.prepare();
+  }
+  begin(): void {
+    this.level.begin();
+  }
+  update(): void {
+    this.level.update();
+  }
+  /** A cheat-completed sanctuary advances the zoo story first. */
+  beforeComplete(id: string, cheat: boolean): void {
+    if (cheat && id === 'sanctuary') this.level.advance();
+  }
+  advance(): boolean {
+    return this.level.advance();
+  }
+  result() {
+    return this.level.result();
+  }
+  /** A destroyed escape vehicle cannot be recovered by retrying a damaged boarding snapshot: return to the last pre-assault transport snapshot. */
+  failCheckpoint(reason: FailReason, reached: (id: string) => boolean): string | undefined {
+    return reason === 'target-destroyed' ? (reached('breach') ? 'breach' : 'sanctuary') : undefined;
+  }
+  /**
+   * v3-D1 fail forward: a courier who dies in an arena retries against the wounded animals; each living animal keeps its wounds
+   * (L8-11, PO: 'the player must have a fair chance'). An animal she killed comes back at its checkpoint HP.
+   */
+  retainOnRetry(checkpointId: string): Map<number, number> {
+    const arena = checkpointId.startsWith('arena-') ? this.level.state.arenas.find(a => `arena-${a.id}` === checkpointId) : undefined;
+    const wounds = new Map<number, number>();
+    for (const animal of arena?.ids ?? []) {
+      const e = this.mission.world.entities.get(animal);
+      if (e && e.health.current > 0) wounds.set(animal, e.health.current);
+    }
+    return wounds;
+  }
+  patchRestoredEntities(entities: EntitySnapshot[], retained: unknown): void {
+    for (const [animal, wound] of (retained as Map<number, number> | undefined) ?? []) {
+      const index = entities.findIndex(e => e.id === animal);
+      if (index < 0) continue;
+      entities[index].health.current = Math.min(entities[index].health.current, wound);
+    }
+  }
+  seams(): Record<string, SnapshotSeam> {
+    return { l8: this.level };
+  }
+  stateSnapshot(): Record<string, unknown> {
+    return { l8: structuredClone(this.level.state) };
+  }
+  dispose(): void {
+    this.level.dispose();
+  }
+}
+
+export const levelEight: LevelPackage = {
+  id: 'L8',
+  rules: levelRules({ world: { reservesCarriedIds: true } }),
+  mission: resolve => levelEightMission(resolve),
+  prepareLayouts: layouts => levelEightLayouts(layouts),
+  createController: (mission: Mission) => (mission.def.l8 ? new L8Controller(new LevelEightZoo(mission), mission) : null),
+  campaign: {
+    carryIn: campaign => ({
+      aftermath: null,
+      carriedSurvivors: campaign?.results?.L7?.escapedSurvivors,
+      carriedCompanion: campaign?.results?.L7?.companion,
+    }),
+  },
+};

@@ -2,7 +2,7 @@ import { FIXED_DT } from '../../core/Clock';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { bicycleGeometry as geometry } from '../../data/bicycleGeometry';
 import { inside } from '../../levels/districts/validate';
-import { l1v2 } from '../../data/l1v2';
+import { campaignTuning } from '../../data/campaignTuning';
 import { survivor } from '../../data/survivor';
 import { bicycleHandling } from '../../data/vehicles';
 import type { InputFrame } from '../../input/InputFrame';
@@ -40,7 +40,7 @@ export interface BicycleState {
   fallen?: { at: number; side: number };
 }
 const ARCHETYPE = 'veh.courier-bike';
-const { speedMs, accelToMs, accelS, mountInteractS } = l1v2.bicycle;
+const { speedMs, accelToMs, accelS, mountInteractS } = campaignTuning.bicycle;
 const MOUNT_RANGE = 1.5,
   MOTORBIKE_MOUNT_RANGE = 1.7,
   BUMP_RANGE = 1.15;

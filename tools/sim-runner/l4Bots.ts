@@ -1,5 +1,6 @@
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
-import { l4 } from '../../src/data/l4';
+import { l4 } from '../../src/levels/L4/data';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';
 import { preset } from '../../src/sim/progression/Campaign';

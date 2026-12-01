@@ -1,6 +1,6 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { infectedDef } from '../../data/infected';
-import { l4InfectedArchetypes } from '../../data/l4';
+import { l4InfectedArchetypes } from '../../levels/L4/data';
 import type { CoverWall } from '../combat/HitQuery';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';

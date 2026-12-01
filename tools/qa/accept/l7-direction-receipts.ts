@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { l7Encounters } from '../../../src/data/l7';
+import { l7Encounters } from '../../../src/levels/L7/data';
 import type { FixtureReceipt } from './fixtures';
 
 type Point = { x: number; z: number };

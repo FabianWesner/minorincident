@@ -5,7 +5,7 @@ import { loadLevel } from '../../sim-runner/levels';
 import { LevelNineBot } from '../../../src/debug/bot/LevelNineBot';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { crossing } from '../../../src/levels/L9/district';
-import { l9Groups } from '../../../src/data/l9';
+import { l9Groups } from '../../../src/levels/L9/data';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { provenance, type NativeReceipt } from './probe';
 import { atomicJson } from './report';

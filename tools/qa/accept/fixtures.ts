@@ -12,7 +12,7 @@ import { survivor } from '../../../src/data/survivor';
 import { loadLevel, type RunnerLevel } from '../../sim-runner/levels';
 import { runL1 } from '../../sim-runner/l1Bots';
 import { loadL2 } from '../../sim-runner/l2Bots';
-import { l1v2 } from '../../../src/data/l1v2';
+import { campaignTuning } from '../../../src/data/campaignTuning';
 import type { Clause } from './evaluate';
 import type { Tier } from './probe';
 import { finaleFixtures } from './finale-fixtures';
@@ -27,7 +27,7 @@ import { shotgunStart, shotgunDamage } from './fix53-shotgun';
 import { l5Alphas, l5AlphasPass } from './fix53-l5-alphas';
 import { l6Trajectories, firstBreachPass } from './fix53-l6-trajectories';
 import { l3PressureProbe } from './l3-pressure';
-import { l3 } from '../../../src/data/l3';
+import { l3 } from '../../../src/levels/L3/data';
 
 export const fixtureHash = () => createHash('sha256').update(readFileSync(new URL('./fix53-l6-trajectories.ts', import.meta.url))).update(readFileSync(new URL('./fix53-l5-alphas.ts', import.meta.url))).update(readFileSync(new URL('./fix53-fists.ts', import.meta.url))).update(readFileSync(new URL('./fix53-shotgun.ts', import.meta.url))).update(readFileSync(new URL('./pickup-approach-fixture.ts', import.meta.url))).update(readFileSync(new URL('./fixtures.ts', import.meta.url))).update(readFileSync(new URL('./l1-spread.ts', import.meta.url))).update(readFileSync(new URL('./l3-fallback.ts', import.meta.url))).update(readFileSync(new URL('./l3-pressure.ts', import.meta.url))).update(readFileSync(new URL('./l4-fixtures.ts', import.meta.url))).update(readFileSync(new URL('./finale-fixtures.ts', import.meta.url))).update(readFileSync(new URL('./axe-fixture.ts', import.meta.url))).update(readFileSync(new URL('./battery-fixtures.ts', import.meta.url))).update(readFileSync(new URL('./edge-fixtures.ts', import.meta.url))).update(readFileSync('tools/sim-runner/l2Bots.ts')).update(readFileSync('tools/sim-runner/l3Bots.ts')).update(readFileSync('tools/sim-runner/l6Bots.ts')).update(readFileSync('tests/fixtures/scenarios/infected.ts')).update(readFileSync('tests/fixtures/scenarios/combat-arena.ts')).update(readFileSync('tools/qa/fix55-l2-visibility.ts')).update(existsSync('docs/reports/fix55-a/L2-06-visibility.json') ? readFileSync('docs/reports/fix55-a/L2-06-visibility.json') : 'missing-visibility-evidence').digest('hex');
 export interface FixtureReceipt { version: 1; level: RunnerLevel; tier: Tier; sourceHash: string; fixtureHash: string; checks: Clause[]; errors: string[]; observations?: Record<string, unknown> }
@@ -62,7 +62,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
             if (id === runner.id || exposed.has(id) || e.civilian?.state !== 'calm' || e.civilian.story || !runner.motion || runner.motion.speed < 2) continue;
             const dx = p.x - e.transform.x, dz = p.z - e.transform.z, distance = Math.hypot(dx, dz);
             const facing = (dx * Math.cos(e.transform.yaw) - dz * Math.sin(e.transform.yaw)) / (distance || 1);
-            if (distance <= l1v2.civilians.noticeRangeM && facing >= Math.cos(l1v2.civilians.noticeConeDeg * Math.PI / 360) &&
+            if (distance <= campaignTuning.civilians.noticeRangeM && facing >= Math.cos(campaignTuning.civilians.noticeConeDeg * Math.PI / 360) &&
               world.combat!.query.visible(e.transform, p, runner.id) && (!outbreak.blockers || outbreak.blockers.clear(e.transform, p))) {
               exposed.set(id, { firstSeen: world.tick, reacted: null });
             }

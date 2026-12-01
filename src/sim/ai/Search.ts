@@ -1,6 +1,6 @@
 import type { Rng } from '../../core/Rng';
 import type { InfectedSpeedTier } from '../../data/infected';
-import { l1v2 } from '../../data/l1v2';
+import { campaignTuning } from '../../data/campaignTuning';
 
 type L1Mode = 'wander' | 'chase' | 'search' | 'attracted' | 'bite';
 /**
@@ -124,9 +124,9 @@ export function planSearch(
   origin: { x: number; z: number },
   heading: { x: number; z: number },
   durationTicks: number,
-  radius: readonly [number, number] = l1v2.infected.search.probeRadiusM,
+  radius: readonly [number, number] = campaignTuning.infected.search.probeRadiusM,
 ): void {
-  const tuning = l1v2.infected.search;
+  const tuning = campaignTuning.infected.search;
   plan.completeApproach = false;
   plan.startTick = tick;
   plan.until = tick + durationTicks;

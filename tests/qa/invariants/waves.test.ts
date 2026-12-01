@@ -1,15 +1,15 @@
 import { expect, test, vi } from 'vitest';
 import { loadLevel } from './world';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
-import { l2, l2TruckPath } from '../../../src/data/l2';
-import { l3 } from '../../../src/data/l3';
-import { l6, l6Entries, l6Doors, l6SpawnCandidates } from '../../../src/data/l6';
-import { LevelSevenEncounters } from '../../../src/sim/missions/LevelSevenEncounters';
-import { l7Encounters } from '../../../src/data/l7';
+import { l2, l2TruckPath } from '../../../src/levels/L2/data';
+import { l3 } from '../../../src/levels/L3/data';
+import { l6, l6Entries, l6Doors, l6SpawnCandidates } from '../../../src/levels/L6/data';
+import { LevelSevenEncounters } from '../../../src/levels/L7/LevelSevenEncounters';
+import { l7Encounters } from '../../../src/levels/L7/data';
 import { cureEncounters, cureEncounterSlots } from '../../../src/levels/L10/encounters';
 import { followFrustum } from '../../../tools/sim-runner/l3Bots';
-import { l4, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/data/l4';
-import { l4BreachSite } from '../../../src/data/l4Perimeter';
+import { l4, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/levels/L4/data';
+import { l4BreachSite } from '../../../src/levels/L4/perimeter';
 
 const failure = (authored: number, ids: number[]) => ids.length !== authored || ids.some(id => id <= 0);
 function observed(world: SimWorld, ids: number[]) {

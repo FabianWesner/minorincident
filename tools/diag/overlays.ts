@@ -2,8 +2,8 @@
  * Level-specific layers for `npm run diag -- map --png`: each entry draws authored data of one level on top of the
  * walkability map and returns text notes. Shared map code stays level-agnostic; add a level here, never in cli.ts.
  */
-import { l8ConnectorGates, l8EncounterGates, l8PathWalls, l8PlazaGates, l8Route, l8YardGates, l8YardWalls } from '../../src/data/l8Bosses';
-import type { MissionId } from '../../src/levels/missions';
+import { l8ConnectorGates, l8EncounterGates, l8PathWalls, l8PlazaGates, l8Route, l8YardGates, l8YardWalls } from '../../src/levels/L8/data/bosses';
+import type { LevelId } from '../../src/sim/missions/level';
 
 type Xz = { x: number; z: number };
 export interface Canvas {
@@ -62,4 +62,4 @@ function l8(canvas: Canvas): string[] {
   return notes;
 }
 
-export const overlays: Partial<Record<MissionId, (canvas: Canvas) => string[]>> = { L8: l8 };
+export const overlays: Partial<Record<LevelId, (canvas: Canvas) => string[]>> = { L8: l8 };

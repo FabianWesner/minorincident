@@ -2,7 +2,7 @@
 import { readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import manifest from '../../src/assets/manifest.json';
-import { l3, l3ArmyOffset, l3Anchors } from '../../src/data/l3';
+import { l3, l3ArmyOffset, l3Anchors } from '../../src/levels/L3/data';
 import type { SceneSpec } from '../../src/debug/scenelab/spec';
 import { SceneSession, stopServer, writeJson } from '../scenelab/session';
 import { runSpec } from '../scenelab/run';

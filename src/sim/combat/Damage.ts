@@ -1,10 +1,10 @@
 import { megaAlpha } from '../../data/megaAlpha';
-import { insideCureHangar } from '../../data/l10Story';
+import { insideCureHangar } from '../../levels/L10/data/story';
 import { alphaDamageMultiplier, infectedDef, riotShieldResponse } from '../../data/infected';
 import { cureCanKill, storyProtected } from '../npc/storyProtection';
 import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';
 import { Status } from './Status';
-import { l1v2 } from '../../data/l1v2';
+import { l1v2 } from '../../levels/L1/data';
 import { combatHeightReachable } from './height';
 // Splash falloff/impulse adapted from Bruno Simon folio-2025 Explosions.js (MIT, 41046b5).
 import type { Vec2 } from '../../input/InputFrame';

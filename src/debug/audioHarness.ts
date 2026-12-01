@@ -4,7 +4,7 @@ import { type AudioBus, audioCues, resolvedAudioCue, ambienceTiers, explosionBea
 import { dbGain, reverbPresets, type ReverbPreset } from '../audio/acoustics';
 import { wave } from '../audio/synthesis';
 import { MusicDirector } from '../audio/MusicDirector';
-import { l4 } from '../data/l4';
+import { l4 } from '../levels/L4/data';
 export interface AudioRenderRequest {
   scenario:
     | 'shot'

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
-import { l7Encounters } from '../../../src/data/l7';
+import { l7Encounters } from '../../../src/levels/L7/data';
 import { provenance,type NativeReceipt } from './probe';
 import { atomicJson } from './report';
 const identity=provenance(),rows=[];

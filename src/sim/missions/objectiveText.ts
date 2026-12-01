@@ -1,8 +1,8 @@
 import type { Mission } from './Mission';
-import { l3EvacuationText } from './LevelThreeCollapse';
-import { cureFinaleText } from './LevelTenFinale';
-import { LevelSixSubway } from './LevelSixSubway';
-import { l4 } from '../../data/l4';
+import { l3EvacuationText } from '../../levels/L3/LevelThreeCollapse';
+import { cureFinaleText } from '../../levels/L10/LevelTenFinale';
+import { LevelSixSubway } from '../../levels/L6/LevelSixSubway';
+import { l4 } from '../../levels/L4/data';
 import { survivorName } from './survivorName';
 
 const clock = (ticks: number) => {

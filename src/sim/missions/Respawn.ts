@@ -1,5 +1,5 @@
 import type { SimWorld } from '../world/SimWorld';
-import { l3 } from '../../data/l3';
+import { l3 } from '../../levels/L3/data';
 import { dist, ticks } from '../../core/maths';
 
 /**

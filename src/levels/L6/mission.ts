@@ -1,5 +1,5 @@
 import { dialogue } from '../../data/dialogue';
-import { l6, l6PhotoSpots } from '../../data/l6';
+import { l6, l6PhotoSpots } from './data';
 import type { Anchor, MissionDef } from '../../sim/missions/types';
 import type { DistrictId } from '../districts/types';
 export function levelSixMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {

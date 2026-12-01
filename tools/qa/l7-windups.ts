@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { runLevel } from '../sim-runner/levels';
 import { preset } from '../../src/sim/progression/Campaign';
-import { l7Encounters } from '../../src/data/l7';
+import { l7Encounters } from '../../src/levels/L7/data';
 import { provenance } from './accept/probe';
 
 type Hit = {

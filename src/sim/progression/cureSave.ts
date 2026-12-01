@@ -1,6 +1,6 @@
 import { cureRadius } from '../../data/cureDust';
 import { catalog } from '../../data/actions/catalog';
-import { cureRackCapacity } from '../../data/l10Story';
+import { cureRackCapacity } from '../../levels/L10/data/story';
 import { cureCheckpoints, cureStates, cureCounters, levelTenMission } from '../../levels/L10/mission';
 import type { MissionCheckpoint } from '../missions/types';
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

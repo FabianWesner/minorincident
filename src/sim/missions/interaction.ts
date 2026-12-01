@@ -1,4 +1,4 @@
-import { LevelSixSubway } from './LevelSixSubway';
+import { LevelSixSubway } from '../../levels/L6/LevelSixSubway';
 import type { MissionDef, MissionState, ObjectiveDef, Trigger } from './types';
 
 /**

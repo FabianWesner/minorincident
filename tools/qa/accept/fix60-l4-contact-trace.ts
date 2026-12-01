@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { runLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
-import { l4BreachApproaches, l4Emergence } from '../../../src/data/l4';
+import { l4BreachApproaches, l4Emergence } from '../../../src/levels/L4/data';
 import { observeAttackStarts } from '../threat/attackStarts';
 import { PathProbe, ThreatObserver } from '../threat/observer';
 import { provenance } from './probe';

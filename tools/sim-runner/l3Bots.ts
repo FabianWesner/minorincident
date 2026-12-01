@@ -1,6 +1,7 @@
+import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
-import { l3, l3AttackView, l3Segment, l3Street } from '../../src/data/l3';
+import { l3, l3AttackView, l3Segment, l3Street } from '../../src/levels/L3/data';
 import { compositions } from '../../src/levels/compositions';
 import { resolveCampaignMission } from '../../src/levels/missions';
 import { preset } from '../../src/sim/progression/Campaign';

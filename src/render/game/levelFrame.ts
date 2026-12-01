@@ -4,8 +4,8 @@
  * them at the same points of its frame as before; the planned LevelPresentation interface replaces the bodies here
  * without touching the frame order.
  */
-import { l2Station } from '../../data/l2';
-import { l8BossArenas } from '../../data/l8Bosses';
+import { l2Station } from '../../levels/L2/data';
+import { l8BossArenas } from '../../levels/L8/data/bosses';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { DistrictView } from '../DistrictView';

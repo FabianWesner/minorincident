@@ -2,7 +2,7 @@
  * Per-tick gates that may consume an infected before its brain runs: held or dead bodies, mega pursuit and vaults,
  * far crowd slots, scripted walks, roar/pin holds, and the level boundary set pieces.
  */
-import { cureHangar, insideCureHangar } from '../../../data/l10Story';
+import { cureHangar, insideCureHangar } from '../../../levels/L10/data/story';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { resetResponse } from '../../locomotion/MotionResponse';
 import { Status } from '../../combat/Status';

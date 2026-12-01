@@ -1,4 +1,4 @@
-import { l7DefaultArsenal, l7Rocket } from '../../data/l7';
+import { l7DefaultArsenal, l7Rocket } from './data';
 import { action } from '../../data/actions/catalog';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { Vec2 } from '../../input/InputFrame';

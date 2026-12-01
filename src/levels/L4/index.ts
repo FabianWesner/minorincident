@@ -1,0 +1,52 @@
+/**
+ * Level 4 "The Safe City Falls" package: mission graph, layout preparation, campaign policy and the Mission adapter
+ * around the L4 controller (LevelFourWar).
+ */
+import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { Mission } from '../../sim/missions/Mission';
+import { defaultLevelRules } from '../../sim/missions/levelRules';
+import { LevelFourWar } from './LevelFourWar';
+import { levelFourLayouts } from './layout';
+import { levelFourMission } from './mission';
+import './compat';
+
+export class L4Controller implements LevelController {
+  readonly id = 'L4';
+  readonly autoContinue = true;
+  constructor(
+    readonly level: LevelFourWar,
+    private readonly mission: Mission,
+  ) {}
+  prepare(): void {
+    this.level.prepare();
+  }
+  update(): void {
+    this.level.update();
+  }
+  completed(id: string): void {
+    this.level.completed(id);
+  }
+  advance(): boolean {
+    return this.level.advance();
+  }
+  /** E22-AC17: a death during the war or the collapse keeps the live world. */
+  keepsWorldOnDeath(): boolean {
+    const phase = this.mission.state.l4?.phase;
+    return phase === 'war' || phase === 'collapse';
+  }
+  onKeptWorldRespawn(): void {
+    this.level.respawn();
+  }
+  onRestored(delta: number): void {
+    this.level.restore(delta);
+  }
+}
+
+export const levelFour: LevelPackage = {
+  id: 'L4',
+  rules: defaultLevelRules,
+  mission: resolve => levelFourMission(resolve),
+  prepareLayouts: layouts => levelFourLayouts(layouts),
+  createController: (mission: Mission) => (mission.def.l4 ? new L4Controller(new LevelFourWar(mission), mission) : null),
+  campaign: {},
+};

@@ -1,5 +1,5 @@
 import { highwayPoint } from './highway';
-import { l3Anchors, l3ArmyOffset, l3Street } from '../../data/l3';
+import { l3Anchors, l3ArmyOffset, l3Street } from './data';
 import { FootprintIndex, findClearSpot, firstOverlap, footprints, obstaclesOf } from '../placementClearance';
 import type { DistrictLayout, Placement } from '../districts/types';
 

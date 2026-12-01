@@ -16,7 +16,7 @@ import { staticBatchAsync } from '../assets/staticBatch';
 import { InstancedGroup } from './InstancedGroup';
 import { loadGate } from '../assets/loadGate';
 import { retargetClip } from './characters/clips';
-import { epiloguePull } from '../sim/missions/LevelTenEpilogue';
+import { epiloguePull } from '../levels/L10/LevelTenEpilogue';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { Materials } from './Materials';
 import type { View } from './View';

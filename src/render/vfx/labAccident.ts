@@ -1,5 +1,5 @@
 import { Rng } from '../../core/Rng';
-import { l1v2 } from '../../data/l1v2';
+import { l1v2 } from '../../levels/L1/data';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { GameEvent } from '../../sim/world/types';
 import type { FxPool } from './FxPool';

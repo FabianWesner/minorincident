@@ -1,5 +1,5 @@
 import { deterministicAtan2, deterministicAngleDelta } from '../../core/deterministicMath';
-import { l5 } from '../../data/l5';
+import { l5 } from '../../levels/L5/data';
 import { corpseDetour, formationBack, formationSlot } from '../missions/missionHelpers';
 import { idleEligible, looseSlotOffset, swayOffset } from './groupNature';
 import type { SimWorld } from '../world/SimWorld';

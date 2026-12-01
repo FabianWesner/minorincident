@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { l4 } from '../../src/data/l4';
-import { l4PerimeterWalls } from '../../src/data/l4Perimeter';
+import { l4 } from '../../src/levels/L4/data';
+import { l4PerimeterWalls } from '../../src/levels/L4/perimeter';
 import physicsAssets from '../../src/data/physicsAssets';
 import { obbHitsAabb } from '../../tests/qa/invariants/oracles';
 import type { DistrictLayout } from '../../src/levels/districts/types';

@@ -1,13 +1,13 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
-import { missionIds } from '../../../src/levels/missions';
+import { levelIds } from '../../../src/sim/missions/level';
 import { preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import physicsAssets from '../../../src/data/physicsAssets';
-import { l4, l4Route, l4ConvoyStations, l4ConvoyPose } from '../../../src/data/l4';
-import { l7Departure } from '../../../src/data/l7';
+import { l4, l4Route, l4ConvoyStations, l4ConvoyPose } from '../../../src/levels/L4/data';
+import { l7Departure } from '../../../src/levels/L7/data';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { bicycleGeometry } from '../../../src/data/bicycleGeometry';
-import { l4PerimeterWalls } from '../../../src/data/l4Perimeter';
+import { l4PerimeterWalls } from '../../../src/levels/L4/perimeter';
 import { oracle, obbHitsAabb } from './oracles';
 import { markerAnchor } from '../../../src/sim/missions/markerAnchor';
 import { loadLevel } from './world';
@@ -17,9 +17,9 @@ import { highwayPoint } from '../../../src/levels/L3/highway';
 import { inside } from '../../../src/levels/districts/validate';
 import { ObjectiveMarker } from '../../../src/render/ObjectiveMarker';
 import { objectiveText } from '../../../src/sim/missions/objectiveText';
-import { l2TruckPath } from '../../../src/data/l2';
+import { l2TruckPath } from '../../../src/levels/L2/data';
 import { vehicleDef } from '../../../src/data/vehicles';
-import { findDoorway } from '../../../src/sim/missions/doorRoute';
+import { findDoorway } from '../../../src/levels/L1/doorRoute';
 
 const layouts = new Map(
   readdirSync('public/assets/layouts')
@@ -83,7 +83,7 @@ function l7BusStaticHits(world: Awaited<ReturnType<typeof loadLevel>>): string[]
 describe('automatic regression invariants', () => {
   test('3 @nightly scripted actors: all initial cast, depot clerk and lab technician persist until their scripted exits', async () => {
     // Keep the low-tier sweep in this existing actor fixture; the high tier runs in its own worker file.
-    for (const level of missionIds) {
+    for (const level of levelIds) {
       const result = await morningSweep(level, 'low');
       expect(result.seats, `${level}/low: every seated pose has authored support`).toEqual([]);
       expect(result.actors, `${level}/low: scripted cast persists: ${JSON.stringify(result.cast)}`).toEqual([]);
@@ -392,7 +392,7 @@ describe('automatic regression invariants', () => {
 
   test('6 objectives: every mission step has a visible destination marker or explicit HUD-only rule', async () => {
     const violations: string[] = [];
-    for (const id of missionIds) {
+    for (const id of levelIds) {
       const world = await loadLevel(id, 1),
         mission = world.missions!;
       const marker = new ObjectiveMarker(world);
@@ -489,7 +489,7 @@ describe('automatic regression invariants', () => {
 
   test('7 walkable ground: every authored raised walkable surface edge follows sim ground within 20 cm', async () => {
     const errors: string[] = [];
-    for (const level of missionIds) {
+    for (const level of levelIds) {
       const world = await loadLevel(level, 1);
       for (const district of world.districts!.districts)
         for (const col of district.decay.colliders) {

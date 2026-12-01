@@ -1,7 +1,7 @@
 import { moveFairhavenCellar } from '../fairhavenCellar';
 import { freestanding, moveOffSolids } from '../placementClearance';
-import { l4, l4Anchors, l4CollapseGroups, l4Edges, l4Line } from '../../data/l4';
-import { l4BreachSides, l4BreachSite, l4Breaches } from '../../data/l4Perimeter';
+import { l4, l4Anchors, l4CollapseGroups, l4Edges, l4Line } from './data';
+import { l4BreachSides, l4BreachSite, l4Breaches } from './perimeter';
 import type { DistrictLayout, Placement } from '../districts/types';
 
 /** Kinds of the W0 "clean, intact, alive" dressing and the army's orderly reception (E22 section 5.2); counted by the static AC05 test. */
@@ -104,7 +104,7 @@ export const l4Dressing: readonly L4Dressing[] = [
 
 /**
  * The Alphas (PO 10-13: "add more alphas. The current one has zero chance."), in spawn order: when (seconds after the turn), from which
- * street mouth or door (`at`, or an `l4Edges` id), and their job (src/sim/missions/L4Collapse.ts): `line` goes for the standing soldiers of
+ * street mouth or door (`at`, or an `l4Edges` id), and their job (src/levels/L4/L4Collapse.ts): `line` goes for the standing soldiers of
  * the line that holds now, `west` / `north` / `south` charge through that authored E26 slot first (the north and south ones wait for the
  * gun-nest beat), `armor` waits for the armour beat. `high`: high tier only (the low tier has four). No actor is spawned by the layout.
  */

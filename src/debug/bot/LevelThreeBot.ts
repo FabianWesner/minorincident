@@ -1,6 +1,6 @@
 import { l3RouteDirection } from '../../levels/L3/navigation';
 import { Rng } from '../../core/Rng';
-import { l3, l3Street } from '../../data/l3';
+import { l3, l3Street } from '../../levels/L3/data';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';

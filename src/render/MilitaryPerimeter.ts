@@ -12,7 +12,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three/webgpu';
-import { l4PerimeterSegments, l4Wall, l4WallSlots } from '../data/l4Perimeter';
+import { l4PerimeterSegments, l4Wall, l4WallSlots } from '../levels/L4/perimeter';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { SimWorld } from '../sim/world/SimWorld';
 

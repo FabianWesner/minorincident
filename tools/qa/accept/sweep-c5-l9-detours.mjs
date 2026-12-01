@@ -1,4 +1,4 @@
-import { l9Groups } from '../../../src/data/l9.ts';
+import { l9Groups } from '../../../src/levels/L9/data.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';

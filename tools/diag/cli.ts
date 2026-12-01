@@ -13,7 +13,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import { missionIds, type MissionId } from '../../src/levels/missions';
+import { levelIds, type LevelId } from '../../src/sim/missions/level';
 import { NavGrid } from '../../src/sim/ai/NavGrid';
 import type { SimWorld } from '../../src/sim/world/SimWorld';
 import { LevelRunStopped, loadLevel, runLevel, type CompletionPolicy } from '../sim-runner/levels';
@@ -29,8 +29,8 @@ const num = (name: string, fallback?: number): number => {
   if (!Number.isFinite(value)) throw new Error(`--${name} must be a number`);
   return value;
 };
-const level = option('level') as MissionId | undefined;
-if (!command || !level || !missionIds.includes(level)) {
+const level = option('level') as LevelId | undefined;
+if (!command || !level || !levelIds.includes(level)) {
   console.error('Usage: npm run diag -- <probe|map|at|bot|actor> --level L1..L10 [options] (see tools/diag/cli.ts)');
   process.exit(2);
 }

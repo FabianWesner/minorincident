@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { loadLevel, runLevel } from '../sim-runner/levels';
 import { followTenFrustum } from '../sim-runner/l10';
 import { provenance } from './accept/probe';
-import { cureCorgiToy, cureEscapeGaps, cureHangar, cureHangarConversation } from '../../src/data/l10Story';
+import { cureCorgiToy, cureEscapeGaps, cureHangar, cureHangarConversation } from '../../src/levels/L10/data/story';
 import { cureHangarWeapons } from '../../src/levels/L10/mission';
 import { cureWeaponPickups } from '../../src/levels/L10/encounters';
 import { cure } from '../../src/levels/L10/district';

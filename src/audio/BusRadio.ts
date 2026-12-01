@@ -1,5 +1,5 @@
 import { assetUrl } from '../assets/assetUrl';
-import { l4 } from '../data/l4';
+import { l4 } from '../levels/L4/data';
 
 /**
  * The L4 evacuation-bus radio (PO 2026-10-12: "maybe even music"). Diegetic: a licensed recording that is already part of the score set

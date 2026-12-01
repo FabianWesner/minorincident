@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { l9Groups } from '../../../src/data/l9';
+import { l9Groups } from '../../../src/levels/L9/data';
 import type { FixtureReceipt } from './fixtures';
 import { atomicJson, reportRoot } from './report';
 type Point = { x: number; z: number };
