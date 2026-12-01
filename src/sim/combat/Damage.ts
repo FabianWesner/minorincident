@@ -2,7 +2,8 @@ import { phaseOf } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
 import { ticksCeil, type Vec2 } from '../../core/maths';
 import { megaAlpha } from '../../data/megaAlpha';
-import { alphaDamageMultiplier, infectedDef, riotShieldResponse } from '../../data/infected';
+import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse } from '../../data/infected';
+import { actionTraits, environmentalFireIds } from '../../data/actions/catalog';
 import { cureCanKill, storyProtected } from '../npc/storyProtection';
 import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';
 import { Status } from './Status';
@@ -57,15 +58,14 @@ export function damageAmount(
   hardFullExplosive = false,
 ): number {
   let amount = hit.base * hit.multiplier;
+  const act = actionTraits(hit.actionId),
+    traits = infectedTraits(target.archetype);
   // Preserve the old 4.5 direct tick against the campaign Mega and arena bosses.
-  if (hit.actionId === 'weapon.flamethrower' && hit.type === 'bullet' && (target.infected?.pursuit || target.infected?.arenaBoss))
-    amount *= 0.3;
-  if (
-    (hit.fire || hit.actionId === 'weapon.flamethrower' || hit.actionId === 'hazard.fire' || hit.actionId === 'environment.fire') &&
-    target.archetype === 'infected.firefighter'
-  )
-    amount *= 0.25;
-  if ((hit.fire || hit.actionId === 'weapon.flamethrower') && target.archetype === 'infected.butcher') amount *= 3;
+  if (act?.bossDirectScale !== undefined && hit.type === 'bullet' && (target.infected?.pursuit || target.infected?.arenaBoss))
+    amount *= act.bossDirectScale;
+  const fireScale = traits?.fireScale;
+  if (fireScale && (hit.fire || !!act?.fire || (!!fireScale.environmental && environmentalFireIds.has(hit.actionId))))
+    amount *= fireScale.factor;
   // E11 environmental blasts retain 30% player damage; E07 enemy bursts keep their authored damage.
   // s178 Hard: friendly fire hurts me — the courier's own explosives and allied fire deal their normal damage.
   if (
@@ -83,7 +83,7 @@ export function damageAmount(
     if (dot >= shieldFaceDot - 1e-8) return 0;
   }
   if (target.infected?.pursuit) {
-    if (hit.actionId === 'weapon.rocket-launcher' && hit.type === 'explosive')
+    if (act?.rocket && hit.type === 'explosive')
       amount = target.health.max * (hit.direct ? megaAlpha.directRocketFraction : megaAlpha.splashRocketFraction);
     if (megaVulnerable) return Math.max(0, amount);
     // PO 2026-11-12/11-20: before the cure every hit hurts but less the lower it is (headroom² above the floor),
@@ -92,8 +92,8 @@ export function damageAmount(
       headroom = Math.max(0, Math.min(1, (target.health.current - floor) / Math.max(1e-6, target.health.max - floor)));
     return Math.min(Math.max(0, amount) * headroom * headroom, Math.max(0, target.health.current - floor));
   }
-  if (target.archetype === 'infected.alpha') {
-    let multiplier = alphaDamageMultiplier(hit.actionId, hit.type);
+  if (traits?.alpha) {
+    let multiplier = alphaDamageMultiplier(act?.vsAlpha, hit.type);
     if (target.infected?.alphaType === 'armoured' && hit.type === 'bullet') {
       const dx = hit.origin.x - target.transform.x,
         dz = hit.origin.z - target.transform.z,
@@ -107,7 +107,7 @@ export function damageAmount(
   // PO 2026-11-11 ("almost unlimited health"): the armored plate is the armor. Front hits take half damage, flank/rear
   // hits full; the plate no longer stacks with the generic armor factor (it was 25 % × 50 % = 12.5 % from the front).
   if (target.infected?.special === 'armor') {
-    if (hit.actionId !== 'weapon.flamethrower' && hit.type !== 'explosive' && hit.type !== 'status') {
+    if (!act?.fire && hit.type !== 'explosive' && hit.type !== 'status') {
       const dx = hit.origin.x - target.transform.x,
         dz = hit.origin.z - target.transform.z,
         distance = dHypot(dx, dz);
@@ -134,7 +134,7 @@ export class Damage {
         Status.stunned(target, this.world.tick) ||
         this.world.tick < (target.combat.shieldBrokenUntil ?? 0) ||
         dHypot(origin.x - target.transform.x, origin.z - target.transform.z) <= target.combat.radius + 0.8);
-    const faceDot = target.archetype === 'infected.riot' ? dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) : 0.5;
+    const faceDot = infectedTraits(target.archetype)?.riotShield ? dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) : 0.5;
     const directionalHit = target.combat?.shield && hit.shotOrigin ? { ...hit, origin } : hit;
     let amount = damageAmount(
       directionalHit,
@@ -172,7 +172,7 @@ export class Damage {
   /** True only for an actual frontal riot shield firearm hit outside contact and break windows. */
   private shieldGlance(hit: DamageEvent, target: EntitySnapshot): boolean {
     if (
-      target.archetype !== 'infected.riot' ||
+      !infectedTraits(target.archetype)?.riotShield ||
       !target.combat?.shield ||
       hit.type !== 'bullet' ||
       Status.stunned(target, this.world.tick) ||
@@ -226,7 +226,7 @@ export class Damage {
       target.locomotion.vx = 0;
       target.locomotion.vz = 0;
     }
-    if (target.archetype === 'infected.crow') {
+    if (infectedTraits(target.archetype)?.flock) {
       for (let i = 0; i < 20; i++) if (b.birdAlive[i]) b.birdDeadMask = (b.birdDeadMask ?? 0) | (1 << i);
       b.birds = 0;
       b.birdAlive.fill(0);
@@ -255,7 +255,9 @@ export class Damage {
     const target = this.world.entities.get(hit.targetId),
       source = this.world.entities.get(hit.sourceId);
     if (!target || !source) return 0;
-    const playerLitFire = (hit.actionId === 'hazard.fire' || hit.actionId === 'environment.fire') && !!source.playerDamageSource;
+    const act = actionTraits(hit.actionId),
+      traits = infectedTraits(target.archetype);
+    const playerLitFire = environmentalFireIds.has(hit.actionId) && !!source.playerDamageSource;
     if (target.combat?.statuses.some(status => status.kind === 'burning') || playerLitFire) hit = { ...hit, permanent: true, fire: true };
     // s178 Hard friendly fire: a friendly source (the courier or an allied fighter) hitting the courier
     // or a living human. The flag only relaxes existing guards; every other damage rule is unchanged.
@@ -263,15 +265,15 @@ export class Damage {
     if (target.environmentObject) return 0; // placement parts own this prop's durability
     if (target.infected?.arenaBoss)
       hit = { ...hit, permanent: true, knockback: 0, stagger: 0, knockdown: false, knockdownTicks: 0, part: undefined };
-    else if (hit.actionId === 'weapon.rocket-launcher' && target.faction === 'infected')
-      hit = { ...hit, knockdownTicks: Math.max(hit.knockdownTicks ?? 0, 90) };
+    else if (act?.infectedKnockdownTicks !== undefined && target.faction === 'infected')
+      hit = { ...hit, knockdownTicks: Math.max(hit.knockdownTicks ?? 0, act.infectedKnockdownTicks) };
     if (hit.type === 'melee' && !combatHeightReachable(source, target)) return 0;
     if (this.world.hooks.damage?.immune?.(this.world, hit, source, target)) return 0;
     // A level's authored courier melee values (fists, bat, bat finisher) replace the weapon roster's at the damage seam.
     const melee = this.world.rules.combat.playerMelee;
     if (melee && source.id === 1 && hit.type === 'melee') {
-      if (hit.actionId === 'weapon.fists') hit = { ...hit, base: melee.fists };
-      else if (hit.actionId === 'weapon.bat') hit = { ...hit, base: hit.base >= melee.finisherFromBase ? melee.batFinisher : melee.bat };
+      if (act?.courierMelee === 'fists') hit = { ...hit, base: melee.fists };
+      else if (act?.courierMelee === 'bat') hit = { ...hit, base: hit.base >= melee.finisherFromBase ? melee.batFinisher : melee.bat };
     }
     if (worldFlag(this.world, 'hostilesCalmed') && (source.infected || target.id === 1 || target.companion)) return 0;
     if (this.world.mountedGun?.placement.shielded && target.id === 1 && source.infected && this.world.mountedGun?.mounted) {
@@ -314,7 +316,7 @@ export class Damage {
           this.world.infected!.down(target, false);
           return 0;
         }
-        if (hit.fire || hit.actionId === 'weapon.flamethrower')
+        if (hit.fire || act?.fire)
           target.ashDeath = {
             at: this.world.tick,
             x: target.transform.x,
@@ -350,22 +352,9 @@ export class Damage {
     // longer shared poise window; ordinary infected can flinch at most once
     // every 0.8 s. Their final half-windup is committed even on the first hit.
     const brain = target.infected;
-    const lightFirearmHit =
-      (hit.type === 'bullet' || hit.type === 'projectile') &&
-      hit.actionId !== 'weapon.shotgun' &&
-      hit.actionId !== 'weapon.rocket-launcher';
+    const lightFirearmHit = (hit.type === 'bullet' || hit.type === 'projectile') && !act?.heavyFirearm;
     if (brain && lightFirearmHit && hit.stagger > 0 && !brain.pursuit) {
-      const heavy =
-        !!brain.arenaBoss ||
-        target.archetype === 'infected.alpha' ||
-        [
-          'infected.brute',
-          'infected.butcher',
-          'infected.armored',
-          'infected.armoured-football',
-          'infected.bloated',
-          'infected.screamer',
-        ].includes(target.archetype ?? '');
+      const heavy = !!brain.arenaBoss || !!traits?.heavyPoise;
       const attack = brain.state === 'attack' || (!!brain.specialAttack && brain.specialAttack.stage === 'telegraph');
       const committed =
         brain.state === 'attack' && brain.until - this.world.tick <= Math.ceil(infectedDef(target.archetype ?? '').windup * 30);
@@ -375,7 +364,7 @@ export class Damage {
     }
     // PO 11-29: a human already turning is one of them; an infected blow must not "finish" the body on the ground.
     if (target.infection && source.infected) return 0;
-    const alphaSoldierHit = source.archetype === 'infected.alpha' && target.civilian?.ally?.role === 'soldier';
+    const alphaSoldierHit = !!infectedTraits(source.archetype)?.alpha && target.civilian?.ally?.role === 'soldier';
     if (
       target.civilian &&
       !alphaSoldierHit &&
@@ -399,13 +388,14 @@ export class Damage {
       return 0;
     }
     const mega = target.infected?.pursuit;
+    const floors = act?.floors;
     const pipeDown =
-      hit.actionId === 'weapon.pipe-bomb' &&
+      !!floors &&
       hit.type === 'explosive' &&
       !!target.infected &&
       target.health.current > 0 &&
       (!mega || this.world.tick >= (target.infected.pipeBombReady ?? 0));
-    if (mega && hit.actionId === 'weapon.rocket-launcher' && hit.type === 'explosive') {
+    if (mega && act?.rocket && hit.type === 'explosive') {
       const ids = (target.infected!.megaRocketIds ??= []);
       if (ids.includes(hit.attackId)) return 0;
       ids.push(hit.attackId);
@@ -465,7 +455,7 @@ export class Damage {
     let amount = this.amount(hit, target, hardHit);
     const shieldBlocked = hit.type === 'bullet' && target.combat?.shield && amount === 0;
     if (target.combat?.allyResist !== undefined && hit.sourceId !== 1) amount *= target.combat.allyResist;
-    if (amount > 0 && target.archetype === 'infected.crow' && this.world.infected)
+    if (amount > 0 && traits?.flock && this.world.infected)
       amount = this.world.infected.hitFlock(
         target,
         hit.origin,
@@ -488,7 +478,7 @@ export class Damage {
     }
     // Keep ordinary player melee in reach even after knockback upgrades. Special
     // kicks/ground slam retain their authored shove; raw damage is never a finisher.
-    const special = hit.knockdown || hit.actionId === 'weapon.kick' || hit.actionId === 'ability.ground-slam';
+    const special = hit.knockdown || !!act?.shove;
     const normal = source.id === 1 && hit.type === 'melee' && !special && !hit.sweep;
     const knockback = normal ? Math.min(0.4, hit.knockback) : hit.knockback;
     const stagger = megaReact ? (target.combat!.staggerUntil - this.world.tick) / 60 : normal ? Math.min(0.25, hit.stagger) : hit.stagger;
@@ -548,14 +538,13 @@ export class Damage {
       }
       const from = { x: target.transform.x, z: target.transform.z };
       if (knockback > 0 && target.faction !== 'environment')
-        this.world.knockback(target, hit.direction, knockback, hit.actionId === 'weapon.shotgun' ? 8 : 1);
+        this.world.knockback(target, hit.direction, knockback, act?.knockbackTicks ?? 1);
       if (target.combat && target.faction === 'infected' && (!mega || megaReact || target.health.current === 0)) {
         const heavy =
           target.health.current === 0 ||
           (!target.infected?.arenaBoss &&
             !mega &&
-            ((!!special && target.archetype !== 'infected.alpha') ||
-              (!normal && ((hit.type === 'explosive' && hit.actionId !== 'weapon.molotov') || hit.type === 'vehicle'))));
+            ((!!special && !traits?.alpha) || (!normal && ((hit.type === 'explosive' && !act?.lightBlast) || hit.type === 'vehicle'))));
         const downed = target.combat.reaction?.heavy && target.combat.reaction.until > this.world.tick;
         const previous = target.combat.reaction?.index ?? phaseOf(keyed(target), 3);
         if (downed && target.health.current === 0) target.combat.reaction!.groundDeath = true;
@@ -614,9 +603,9 @@ export class Damage {
         }
       }
       if (pipeDown && !authoredOverpassWindup && target.health.current > 0 && target.combat && target.infected) {
-        const until = this.world.tick + 150,
+        const until = this.world.tick + floors!.ticks,
           from = { x: target.transform.x, z: target.transform.z };
-        if (mega) target.infected.pipeBombReady = until + 600;
+        if (mega) target.infected.pipeBombReady = until + floors!.megaRearmTicks;
         this.world.infected?.cancelSpecial(target.id);
         target.infected.specialRecoveryUntil = Math.max(target.infected.specialRecoveryUntil ?? 0, until);
         target.combat.staggerUntil = Math.max(target.combat.staggerUntil, until);
@@ -643,7 +632,7 @@ export class Damage {
     if (wasAlive && target.health.current === 0) {
       if (target.infected) target.infected.knockdowns = (target.infected.knockdowns ?? 0) + 1;
       // Default hits down infected; explosions and explicit permanent counters leave a corpse.
-      const fireDeath = lethal(hit) && (hit.fire || hit.actionId === 'weapon.flamethrower');
+      const fireDeath = lethal(hit) && (hit.fire || !!act?.fire);
       if (fireDeath && target.infected)
         target.ashDeath = {
           at: this.world.tick,

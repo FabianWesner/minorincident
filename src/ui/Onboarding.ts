@@ -1,5 +1,6 @@
 // Pattern from folio-2025 InputFlag.js / World/Intro.js (Bruno Simon, MIT, 41046b5):
 // persistent prompt identity and active input-mode glyphs. Completion uses sim events.
+import { actionTraits } from '../data/actions/catalog';
 import { presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import type { Bindings } from '../input/Bindings';
 import type { InputFrame, Scheme } from '../input/InputFrame';
@@ -24,8 +25,7 @@ const descriptions: Record<Lesson, string> = {
 export function carriedWeapons(state: { LEFT: { rack: { id: string }[] }; RIGHT: { rack: { id: string }[] } } | undefined): number {
   if (!state) return 0;
   const ids = new Set<string>();
-  for (const side of [state.LEFT, state.RIGHT])
-    for (const slot of side.rack) if (!['ability.corgi-lure', 'weapon.kick', 'weapon.fists'].includes(slot.id)) ids.add(slot.id);
+  for (const side of [state.LEFT, state.RIGHT]) for (const slot of side.rack) if (!actionTraits(slot.id)?.innate) ids.add(slot.id);
   return ids.size;
 }
 export class Onboarding {

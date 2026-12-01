@@ -46,8 +46,12 @@ export interface InfectedDef {
   flock?: true;
   /** Ambusher: spawns hidden on the nearest authored perch. */
   percher?: true;
-  /** Ordinary infected: sprinter cadence, the least crowded regular model, nurse revives. */
+  /** Ordinary infected: sprinter cadence and the least crowded regular model. */
   regular?: true;
+  /** A nurse can revive it; a lost leg turns it into a crawler. */
+  revivable?: true;
+  /** Without an authored variant its look is a seeded dog model. */
+  dogLook?: true;
 }
 const assetIds: Record<string, string> = {
   runner: 'inf.common-worker',
@@ -82,7 +86,7 @@ function role(
   };
 }
 export const humanInfected: readonly InfectedDef[] = [
-  role('runner', 40, 4.2, 'lunge', 0.35, 0.35, { regular: true }),
+  role('runner', 40, 4.2, 'lunge', 0.35, 0.35, { regular: true, revivable: true }),
   role('crawler', 25, 2, 'grab'),
   role('brute', 300, 3, 'charge', 0.6, 0.8, { heavyPoise: true, nailPinS: 1, vehicleResistant: true, barricadeFactor: 5 }),
   role('screamer', 60, 3.5, 'scream', 0.35, 0.8, { heavyPoise: true }),
@@ -116,7 +120,7 @@ export const humanInfected: readonly InfectedDef[] = [
 export const dogTuning = { runFactor: 1.65, windupS: 0.65, cooldownS: 2, damage: 10, reachM: 1.1 } as const;
 function dogDef(): InfectedDef {
   return {
-    ...role('dog', 30, campaignTuning.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS),
+    ...role('dog', 30, campaignTuning.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS, { dogLook: true }),
     damage: dogTuning.damage,
     range: dogTuning.reachM,
     attackInterval: dogTuning.windupS + dogTuning.cooldownS,
@@ -231,8 +235,8 @@ export function humanReactionS(u: number): number {
 export const infectedRecovery = { downS: [10, 20] as const, getUpS: 1.3 };
 
 /** Applied after pellet/blast falloff. Alpha never stacks generic armor on these multipliers. */
-export function alphaDamageMultiplier(actionId: string, type: string): number {
-  if (actionId === 'weapon.shotgun') return 0.8;
+export function alphaDamageMultiplier(vsAlpha: number | undefined, type: string): number {
+  if (vsAlpha !== undefined) return vsAlpha;
   return type === 'bullet' ? 0.5 : 1;
 }
 /** A special move's area strike: every visible human within `radius` metres (inside the cone when `coneCos` is set) takes `damage` once. */
