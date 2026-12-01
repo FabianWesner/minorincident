@@ -134,15 +134,14 @@ test('pickups: exact one-time effects with caps, rack join, dead players wait, i
   pickups.spawn('throwable', { x: 0, z: 0 });
   step(w, 1);
   expect(grenade.charges).toBe(1);
-  // The convoy crate supplies a molotov charge only, leaving other throwables alone.
+  // A molotov crate leaves other throwables alone; the molotov itself is unlimited (PO 2026-12-01).
   w.combat!.setLoadout(['weapon.bat'], ['weapon.grenade', 'weapon.molotov']);
   const [spareGrenade, molotov] = w.combat!.runner.loadout.state.RIGHT.rack;
   spareGrenade.charges = 0;
-  molotov.charges = 0;
-  spareGrenade.nextCharge = molotov.nextCharge = w.tick + 600;
+  spareGrenade.nextCharge = w.tick + 600;
   pickups.spawn('throwable', { x: 0, z: 0 }, 'weapon.molotov');
   step(w, 1);
-  expect(molotov.charges).toBe(1);
+  expect(w.combat!.runner.loadout.hasAmmo(molotov)).toBe(true);
   expect(spareGrenade.charges).toBe(0);
 
   pickups.spawn('weapon', { x: 0, z: 0 }, 'weapon.pistol');

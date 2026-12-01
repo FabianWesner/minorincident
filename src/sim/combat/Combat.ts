@@ -141,7 +141,6 @@ export class Combat {
         actionId: loadout.current(emptySide).id,
         position: { ...player.transform },
       });
-      loadout.fallback(this.world.tick);
       this.world.controls.reset();
       frame = { ...frame, left: { down: false, held: false, up: false }, right: { down: false, held: false, up: false } };
     }

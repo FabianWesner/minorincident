@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../core/maths';
-import { weaponFallbackPriority, weaponKey, weaponLegacyKey } from '../../data/weaponKeys';
+import { weaponKey, weaponLegacyKey } from '../../data/weaponKeys';
 import { compareWeapons } from '../../data/weaponOrder';
 import { action } from '../../data/actions/catalog';
 import { actionTicks, type ActionDef, type Side } from '../../data/actions/schema';
@@ -203,29 +203,6 @@ export class Loadout {
     }
     this.cycleActive(1, tick);
   }
-  /** Return to the last selection only if that same slot is still usable. */
-  returnToPrevious(tick: number): boolean {
-    const previous = this.state.previous;
-    if (!previous) return false;
-    const state = this.state[previous.side];
-    const slot = previous.index === -1 ? state.unarmed : state.rack[previous.index];
-    if (!slot || slot.id !== previous.id || !this.hasAmmo(slot)) return false;
-    delete this.state.previous;
-    this.state.selectedSide = previous.side;
-    state.index = previous.index;
-    state.swapUntil = tick + 15;
-    return true;
-  }
-  fallback(tick: number): void {
-    if (this.returnToPrevious(tick)) return;
-    const best = this.activeEntries()
-      .filter(e => weaponFallbackPriority(e.id) !== undefined && (e.index === -1 || this.hasAmmo(this.state[e.side].rack[e.index])))
-      .sort((a, b) => weaponFallbackPriority(b.id)! - weaponFallbackPriority(a.id)!)[0] ?? { side: 'LEFT' as const, index: -1 };
-    this.state.selectedSide = best.side;
-    this.state[best.side].index = best.index;
-    this.state[best.side].swapUntil = tick + 15;
-    delete this.state.previous;
-  }
   /** Adds an owned action to the rack; only throwable variants intentionally share key 0. */
   collect(side: Side, id: string, _retain = false): string | null {
     void _retain;
@@ -308,9 +285,6 @@ export class Loadout {
       slot.charges--;
       if (!slot.nextCharge) slot.nextCharge = tick + actionTicks(def.recharge);
     }
-    // PO 2026-11-20: a weapon that recovers by itself stays in hand — recharging throwables ("!" until a charge is back),
-    // flamethrower fuel (refills when idle; "it flips back to the previous weapon. Super annoying") and reloading magazines.
-    const recovers = !!(def.charges && slot.nextCharge) || def.id === 'weapon.flamethrower' || slot.reloadUntil > 0;
-    if (!this.hasAmmo(slot) && this.state.selectedSide === side && !recovers) this.fallback(tick);
+    // The weapon in hand never changes by itself: an empty weapon stays selected until the player switches (PO 2026-12-01).
   }
 }

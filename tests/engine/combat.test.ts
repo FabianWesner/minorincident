@@ -707,14 +707,14 @@ test('loadout: both sides keep independent aims, racks wrap both ways with a swi
     throwable.clearInput();
     const loadout = throwable.combat!.runner.loadout,
       molotov = loadout.state.RIGHT.rack[0];
-    expect(molotov.charges).toBe(1);
+    // PO 2026-12-01: the molotov is unlimited (no charges) and never switches the weapon by itself.
+    expect(loadout.hasAmmo(molotov)).toBe(true);
     expect(loadout.current(loadout.state.selectedSide).id).toBe('weapon.molotov');
     step(throwable, 20);
     throwable.setInput({ aim: { x: 1, z: 0 }, right: { down: true, held: false, up: true } });
     step(throwable, 1);
     throwable.clearInput();
-    expect(molotov.charges).toBe(0);
-    // PO 2026-11-19/20: a recharging throwable stays selected after its last charge (no switch back to melee).
+    expect(loadout.hasAmmo(molotov)).toBe(true);
     expect(loadout.current(loadout.state.selectedSide).id, `not back to ${previousWeapon}`).toBe('weapon.molotov');
   }
   const sameRack = await arena();
