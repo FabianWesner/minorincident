@@ -282,321 +282,337 @@ export function commerceFrontages(layout: DistrictLayout): { x: number; z: numbe
 export function levelThreeLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
   return structuredClone(layouts).map(layout => {
     if (layout.district !== 'D-CORRIDOR') return layout;
-    // The north Commerce row uses yaw +90°: the rebuilt checkout moved +0.7 m along local X,
-    // which moves its world collision toward -Z. Move those placements +0.7 m in Z so the
-    // current model and collider keep the previous north-side passage open as one aligned unit.
-    for (const p of layout.placements)
-      if (p.assetId === 'bld.supermarket' && p.position[2] > 0 && p.position[0] > 0) {
-        p.position[2] += 0.7;
-        p.visualAabb.min[2] += 0.7;
-        p.visualAabb.max[2] += 0.7;
-      }
-    for (const p of layout.placements) if (p.assetId === 'kit.highway-onramp') p.lightGroup = 'l3-highway';
-    const ramps = layout.placements.filter(p => p.assetId === 'kit.highway-onramp');
-    if (ramps.length === 2) {
-      const points: [number, number][] = [[133, 0]];
-      for (const p of ramps) {
-        for (let i = 0; i <= 24; i++) {
-          const v = highwayPoint(p, p.yaw > 1 ? 1 - i / 24 : i / 24);
-          points.push([v[0], v[2]]);
-        }
-      }
-      points.push([216, 0]);
-      const entry = layout.roads.nodes.find(n => n.point[0] === 133 && n.point[1] === 0)!;
-      layout.roads.nodes.push({ id: 'l3-highway-exit', point: points.at(-1)! });
-      layout.roads.edges.push({ id: 'l3-highway', start: entry.id, end: 'l3-highway-exit', points, laneWidth: 4.62 });
+    l3Highway(layout);
+    for (const [name, [x, z]] of Object.entries(l3Anchors)) layout.anchors[name] = { position: [x, 0, z], yaw: 0 };
+    const walls = l3ClearFences(layout);
+    l3Dress(layout);
+    l3DecksAndRoadblocks(layout, walls);
+    l3RampBarriers(layout);
+    return layout;
+  });
+}
+
+/** The highway: ramp lights and strip supports, the central span, the filled joint wedges and the sealing rails at deck height. */
+function l3Highway(layout: DistrictLayout): void {
+  // The north Commerce row uses yaw +90°: the rebuilt checkout moved +0.7 m along local X,
+  // which moves its world collision toward -Z. Move those placements +0.7 m in Z so the
+  // current model and collider keep the previous north-side passage open as one aligned unit.
+  for (const p of layout.placements)
+    if (p.assetId === 'bld.supermarket' && p.position[2] > 0 && p.position[0] > 0) {
+      p.position[2] += 0.7;
+      p.visualAabb.min[2] += 0.7;
+      p.visualAabb.max[2] += 0.7;
     }
-    for (const c of layout.colliders) {
-      if (c.id.startsWith('dressing:highway-lip') || c.id.startsWith('dressing:highway-deck')) c.walkable = true;
-      if (c.id.startsWith('dressing:highway-jersey')) c.aabb.navBlocker = true;
+  for (const p of layout.placements) if (p.assetId === 'kit.highway-onramp') p.lightGroup = 'l3-highway';
+  const ramps = layout.placements.filter(p => p.assetId === 'kit.highway-onramp');
+  if (ramps.length === 2) {
+    const points: [number, number][] = [[133, 0]];
+    for (const p of ramps) {
+      for (let i = 0; i <= 24; i++) {
+        const v = highwayPoint(p, p.yaw > 1 ? 1 - i / 24 : i / 24);
+        points.push([v[0], v[2]]);
+      }
     }
-    // The central elevated span and entry lips support every walker just like the ramp strips.
+    points.push([216, 0]);
+    const entry = layout.roads.nodes.find(n => n.point[0] === 133 && n.point[1] === 0)!;
+    layout.roads.nodes.push({ id: 'l3-highway-exit', point: points.at(-1)! });
+    layout.roads.edges.push({ id: 'l3-highway', start: entry.id, end: 'l3-highway-exit', points, laneWidth: 4.62 });
+  }
+  for (const c of layout.colliders) {
+    if (c.id.startsWith('dressing:highway-lip') || c.id.startsWith('dressing:highway-deck')) c.walkable = true;
+    if (c.id.startsWith('dressing:highway-jersey')) c.aabb.navBlocker = true;
+  }
+  // The central elevated span and entry lips support every walker just like the ramp strips.
+  layout.colliders.push({
+    id: 'l3-highway-deck',
+    aabb: { min: [167.5, 5.2, -2.31], max: [179.5, 5.7, 2.31] },
+    walkable: true,
+    minTier: 0,
+    maxTier: 5,
+  });
+  // P1-113: the road ends of both ramps are tilted against the square span; the wedge beside each joint rail is filled (layout.py) and walkable.
+  for (const [x, z] of [
+    [180.25, -0.95],
+    [166.75, 0.95],
+  ])
     layout.colliders.push({
-      id: 'l3-highway-deck',
-      aabb: { min: [167.5, 5.2, -2.31], max: [179.5, 5.7, 2.31] },
+      id: `l3-highway-wedge-${x}`,
+      aabb: { min: [x - 0.75, 5.2, z - 0.95], max: [x + 0.75, 5.7, z + 0.95] },
       walkable: true,
       minTier: 0,
       maxTier: 5,
     });
-    // P1-113: the road ends of both ramps are tilted against the square span; the wedge beside each joint rail is filled (layout.py) and walkable.
-    for (const [x, z] of [
-      [180.25, -0.95],
-      [166.75, 0.95],
-    ])
+  for (let i = 0; i < 14; i++)
+    for (const x of [139.3 + i * 0.3, 207.7 - i * 0.3])
       layout.colliders.push({
-        id: `l3-highway-wedge-${x}`,
-        aabb: { min: [x - 0.75, 5.2, z - 0.95], max: [x + 0.75, 5.7, z + 0.95] },
+        id: `l3-highway-lip-${x}`,
+        aabb: { min: [x - 0.155, 0, -2.31], max: [x + 0.155, (i + 1) * 0.05, 2.31] },
         walkable: true,
         minTier: 0,
         maxTier: 5,
       });
-    for (let i = 0; i < 14; i++)
-      for (const x of [139.3 + i * 0.3, 207.7 - i * 0.3])
-        layout.colliders.push({
-          id: `l3-highway-lip-${x}`,
-          aabb: { min: [x - 0.155, 0, -2.31], max: [x + 0.155, (i + 1) * 0.05, 2.31] },
-          walkable: true,
-          minTier: 0,
-          maxTier: 5,
-        });
-    // PO 10-12: the ramp jersey rails stop at x 167.5 / 179.5 while the central span has none on the far side of each junction, leaving a
-    // 1.3 m slot where actors stepped off the deck onto the lower road. Close each with a solid, nav-blocking rail at deck height.
-    // Merge fix (batch13j): with the ramp deck cut into fine strips (P1-113) a sliver of ground-level cells opened between each ramp-foot lip
-    // and the first jersey rail; the nav grid saw a 0.7 m drop there (L3-bridge "no deck cell links to the lower road"). Seal the slivers.
-    for (const [x0, x1, z0, z1] of [
-      [143.4, 144.3, -1.05, -0.45],
-      [202.8, 203.7, 0.4, 1.1],
-    ])
-      layout.colliders.push({
-        id: `l3-ramp-foot-seal-${x0}`,
-        aabb: { min: [x0, 0, z0], max: [x1, 1.2, z1], navBlocker: true, navOnly: true },
-        minTier: 0,
-        maxTier: 5,
+  // PO 10-12: the ramp jersey rails stop at x 167.5 / 179.5 while the central span has none on the far side of each junction, leaving a
+  // 1.3 m slot where actors stepped off the deck onto the lower road. Close each with a solid, nav-blocking rail at deck height.
+  // Merge fix (batch13j): with the ramp deck cut into fine strips (P1-113) a sliver of ground-level cells opened between each ramp-foot lip
+  // and the first jersey rail; the nav grid saw a 0.7 m drop there (L3-bridge "no deck cell links to the lower road"). Seal the slivers.
+  for (const [x0, x1, z0, z1] of [
+    [143.4, 144.3, -1.05, -0.45],
+    [202.8, 203.7, 0.4, 1.1],
+  ])
+    layout.colliders.push({
+      id: `l3-ramp-foot-seal-${x0}`,
+      aabb: { min: [x0, 0, z0], max: [x1, 1.2, z1], navBlocker: true, navOnly: true },
+      minTier: 0,
+      maxTier: 5,
+    });
+  for (const [x0, x1, z0, z1] of [
+    [163, 167.6, 1.6, 2.9],
+    [179.4, 184, -2.9, -1.6],
+  ])
+    layout.colliders.push({
+      id: `l3-highway-seal-${x0}`,
+      aabb: { min: [x0, 5.0, z0], max: [x1, 6.7, z1], navBlocker: true },
+      minTier: 0,
+      maxTier: 5,
+    });
+}
+
+/** Fence runs never end inside a building, and dressing stays out of fences, walls and gardens; returns the building walls. */
+function l3ClearFences(layout: DistrictLayout) {
+  // Placement rule shared with L2: dressing never cuts into a fence, wall, lamp, tree or another prop and stays out of
+  // gardens; a piece that would moves to the nearest clear spot (cars slide along their own axis first, bumper to obstacle).
+  // A fence run never ends inside a building: base panels that cut into one are dropped (the fence simply stops at the wall).
+  const walls = layout.placements.filter(p => p.assetId.startsWith('bld.') || p.assetId.startsWith('kit.')).flatMap(p => footprints(p));
+  const through = new Set(
+    layout.placements.filter(p => /fence/.test(p.assetId) && firstOverlap(p, walls, 0.2) !== undefined).map(p => p.id),
+  );
+  layout.placements = layout.placements.filter(p => !through.has(p.id));
+  layout.colliders = layout.colliders.filter(c => !through.has(c.id.split('/')[0]));
+  for (const p of layout.placements) {
+    if (p.assetId.startsWith('kit.')) p.allowRoad = true;
+    if (p.assetId === 'kit.army-checkpoint') p.boomOpen = true;
+    if (
+      p.assetId === 'prop.street-lamp' &&
+      l3Roadblocks.some(b => Math.abs(p.position[0] - b.x) < 4 && Math.abs(p.position[2] - b.z) < b.halfWidth + 1)
+    ) {
+      p.position[0] += 7;
+      p.visualAabb.min[0] += 7;
+      p.visualAabb.max[0] += 7;
+    }
+    // The Oak gate fits a .35 m body, but this lamp closed four .5 m crowd cells
+    // beside the reviewed wreck footprint. Keep that passage open at full clearance.
+    if (p.assetId === 'prop.street-lamp' && p.position[0] === -68 && p.position[2] === 25) {
+      p.position[2] += 0.1;
+      p.visualAabb.min[2] += 0.1;
+      p.visualAabb.max[2] += 0.1;
+    }
+    // Mount the span's lamp on the elevated deck, so its night pool lights the walking surface.
+    if (p.assetId === 'prop.street-lamp' && p.position[0] === 174) {
+      p.navBlocker = true;
+      p.allowRoad = true;
+      const dy = 5.7 - p.position[1],
+        dz = -2.1 - p.position[2];
+      p.position[1] += dy;
+      p.position[2] += dz;
+      p.visualAabb.min[1] += dy;
+      p.visualAabb.max[1] += dy;
+      p.visualAabb.min[2] += dz;
+      p.visualAabb.max[2] += dz;
+    }
+    if (p.assetId === 'prop.street-lamp' && p.position[0] === 136) {
+      p.position[2] -= 4;
+      p.visualAabb.min[2] -= 4;
+      p.visualAabb.max[2] -= 4;
+    }
+  }
+  return walls;
+}
+
+/** The W2/W3 dressing manifest, the alarm cover truck and broken glass at every Commerce shop frontage. */
+function l3Dress(layout: DistrictLayout): void {
+  const obstacles = obstaclesOf(layout, 2);
+  const index = new FootprintIndex(obstacles);
+  const add = (id: string, assetId: string, x: number, z: number, yaw = 0, scale = 1, decay?: string, orientedFootprint = false) => {
+    const decal = assetId.startsWith('decal.');
+    const p: Placement = {
+      id,
+      assetId,
+      position: [x, decal ? 0.06 : 0, z],
+      yaw,
+      scale: decal ? [1.4, 1, 2.6] : [scale, scale, scale],
+      minTier: 0,
+      maxTier: 5,
+      allowRoad: true,
+      lightGroup: 'l3',
+      visualAabb: { min: [x - 1, 0, z - 1], max: [x + 1, 1.5, z + 1] },
+    };
+    if (decay) p.decay = decay;
+    if (orientedFootprint) p.orientedFootprint = true;
+    if (!decal && footprints(p, 0, true).length) {
+      const spot = findClearSpot(layout, p, obstacles, {
+        index,
+        slide: assetId.startsWith('veh.'),
+        margin: assetId.startsWith('veh.') ? 0.1 : 0.3,
+        maxRadius: 8,
       });
-    for (const [x0, x1, z0, z1] of [
-      [163, 167.6, 1.6, 2.9],
-      [179.4, 184, -2.9, -1.6],
-    ])
-      layout.colliders.push({
-        id: `l3-highway-seal-${x0}`,
-        aabb: { min: [x0, 5.0, z0], max: [x1, 6.7, z1], navBlocker: true },
-        minTier: 0,
-        maxTier: 5,
-      });
-    for (const [name, [x, z]] of Object.entries(l3Anchors)) layout.anchors[name] = { position: [x, 0, z], yaw: 0 };
-    // Placement rule shared with L2: dressing never cuts into a fence, wall, lamp, tree or another prop and stays out of
-    // gardens; a piece that would moves to the nearest clear spot (cars slide along their own axis first, bumper to obstacle).
-    // A fence run never ends inside a building: base panels that cut into one are dropped (the fence simply stops at the wall).
-    const walls = layout.placements.filter(p => p.assetId.startsWith('bld.') || p.assetId.startsWith('kit.')).flatMap(p => footprints(p));
-    const through = new Set(
-      layout.placements.filter(p => /fence/.test(p.assetId) && firstOverlap(p, walls, 0.2) !== undefined).map(p => p.id),
-    );
-    layout.placements = layout.placements.filter(p => !through.has(p.id));
-    layout.colliders = layout.colliders.filter(c => !through.has(c.id.split('/')[0]));
-    for (const p of layout.placements) {
-      if (p.assetId.startsWith('kit.')) p.allowRoad = true;
-      if (p.assetId === 'kit.army-checkpoint') p.boomOpen = true;
-      if (
-        p.assetId === 'prop.street-lamp' &&
-        l3Roadblocks.some(b => Math.abs(p.position[0] - b.x) < 4 && Math.abs(p.position[2] - b.z) < b.halfWidth + 1)
-      ) {
-        p.position[0] += 7;
-        p.visualAabb.min[0] += 7;
-        p.visualAabb.max[0] += 7;
-      }
-      // The Oak gate fits a .35 m body, but this lamp closed four .5 m crowd cells
-      // beside the reviewed wreck footprint. Keep that passage open at full clearance.
-      if (p.assetId === 'prop.street-lamp' && p.position[0] === -68 && p.position[2] === 25) {
-        p.position[2] += 0.1;
-        p.visualAabb.min[2] += 0.1;
-        p.visualAabb.max[2] += 0.1;
-      }
-      // Mount the span's lamp on the elevated deck, so its night pool lights the walking surface.
-      if (p.assetId === 'prop.street-lamp' && p.position[0] === 174) {
-        p.navBlocker = true;
-        p.allowRoad = true;
-        const dy = 5.7 - p.position[1],
-          dz = -2.1 - p.position[2];
-        p.position[1] += dy;
-        p.position[2] += dz;
-        p.visualAabb.min[1] += dy;
-        p.visualAabb.max[1] += dy;
-        p.visualAabb.min[2] += dz;
-        p.visualAabb.max[2] += dz;
-      }
-      if (p.assetId === 'prop.street-lamp' && p.position[0] === 136) {
-        p.position[2] -= 4;
-        p.visualAabb.min[2] -= 4;
-        p.visualAabb.max[2] -= 4;
+      if (!spot) throw new Error(`No clear spot for ${id} (${assetId}) near ${x}, ${z}`);
+      const [dx, dz] = [spot[0] - x, spot[1] - z];
+      p.position = [spot[0], 0, spot[1]];
+      p.visualAabb = { min: [x + dx - 1, 0, z + dz - 1], max: [x + dx + 1, 1.5, z + dz + 1] };
+      {
+        const added = footprints(p, 0, true);
+        obstacles.push(...added);
+        index.add(added);
       }
     }
-    const obstacles = obstaclesOf(layout, 2);
-    const index = new FootprintIndex(obstacles);
-    const add = (id: string, assetId: string, x: number, z: number, yaw = 0, scale = 1, decay?: string, orientedFootprint = false) => {
-      const decal = assetId.startsWith('decal.');
-      const p: Placement = {
-        id,
-        assetId,
-        position: [x, decal ? 0.06 : 0, z],
-        yaw,
-        scale: decal ? [1.4, 1, 2.6] : [scale, scale, scale],
+    layout.placements.push(p);
+    return p;
+  };
+  for (const [i, entry] of l3Dressing.entries())
+    if (!entry.entity)
+      add(`l3-${entry.kind}-${i}`, entry.assetId, entry.x, entry.z, entry.yaw ?? 0, entry.scale ?? 1, entry.decay, entry.orientedFootprint);
+  const cover = add(l3AlarmCoverId, 'veh.military-truck', -131.5, 5),
+    box = l3AlarmCoverBox;
+  layout.colliders.push({
+    id: `${l3AlarmCoverId}/cargo`,
+    minTier: 0,
+    maxTier: 5,
+    aabb: {
+      min: [cover.position[0] + box.x - box.halfX, box.y - box.halfY, cover.position[2] + box.z - box.halfZ],
+      max: [cover.position[0] + box.x + box.halfX, box.y + box.halfY, cover.position[2] + box.z + box.halfZ],
+    },
+  });
+  for (const [i, f] of commerceFrontages(layout).entries())
+    add(`l3-broken-window-${i}`, 'decay.broken-glass', f.x, f.z, f.facing > 0 ? 0 : Math.PI);
+}
+
+/** Authored army decks at exact posts and the deliberate roadblock pile-ups (bumper overlaps seal both pavements). */
+function l3DecksAndRoadblocks(layout: DistrictLayout, walls: ReturnType<typeof l3ClearFences>): void {
+  // Authored decks stay at exact posts; automatic dressing clearance must not move the support away from its guards.
+  for (const [i, z] of [-18, -7.6, 7.6, 18].entries()) {
+    layout.placements.push({
+      id: `l3-watchtower-${i}`,
+      assetId: 'kit.guard-tower',
+      position: [138.5 + l3ArmyOffset, 0, z],
+      yaw: 0,
+      scale: [1, 1, 1],
+      minTier: 0,
+      maxTier: 5,
+      allowRoad: false,
+      lightGroup: 'l3',
+      visualAabb: { min: [137.1 + l3ArmyOffset, 0, z - 1.4], max: [140.18 + l3ArmyOffset, 4.9, z + 1.4] },
+    });
+  }
+  // Deliberate pile-ups bypass the ordinary clearance relocation: bumper overlaps seal both pavements.
+  for (const [i, block] of l3Roadblocks.entries()) {
+    for (const [j, z] of [-(block.halfWidth - 2), 0, block.halfWidth - 2].entries()) {
+      const x = block.x + (j === 1 ? 1 : 0);
+      const wreck: Placement = {
+        id: `l3-roadblock-${i}-${j}`,
+        assetId: j === 1 ? l3RoadblockHulls[i] : 'veh.sedan-blue',
+        position: [x, 0, block.z + z],
+        yaw: Math.PI / 2 + (j - 1) * 0.08,
+        scale: j === 1 ? [1, 1, 1] : [0.65, 0.65, 0.65],
+        decay: 'wrecked',
         minTier: 0,
         maxTier: 5,
         allowRoad: true,
         lightGroup: 'l3',
-        visualAabb: { min: [x - 1, 0, z - 1], max: [x + 1, 1.5, z + 1] },
+        visualAabb: { min: [x - 1.7, 0, block.z + z - 4], max: [x + 1.7, 3.4, block.z + z + 4] },
       };
-      if (decay) p.decay = decay;
-      if (orientedFootprint) p.orientedFootprint = true;
-      if (!decal && footprints(p, 0, true).length) {
-        const spot = findClearSpot(layout, p, obstacles, {
-          index,
-          slide: assetId.startsWith('veh.'),
-          margin: assetId.startsWith('veh.') ? 0.1 : 0.3,
-          maxRadius: 8,
-        });
-        if (!spot) throw new Error(`No clear spot for ${id} (${assetId}) near ${x}, ${z}`);
-        const [dx, dz] = [spot[0] - x, spot[1] - z];
-        p.position = [spot[0], 0, spot[1]];
-        p.visualAabb = { min: [x + dx - 1, 0, z + dz - 1], max: [x + dx + 1, 1.5, z + dz + 1] };
-        {
-          const added = footprints(p, 0, true);
-          obstacles.push(...added);
-          index.add(added);
-        }
-      }
-      layout.placements.push(p);
-      return p;
-    };
-    for (const [i, entry] of l3Dressing.entries())
-      if (!entry.entity)
-        add(
-          `l3-${entry.kind}-${i}`,
-          entry.assetId,
-          entry.x,
-          entry.z,
-          entry.yaw ?? 0,
-          entry.scale ?? 1,
-          entry.decay,
-          entry.orientedFootprint,
-        );
-    const cover = add(l3AlarmCoverId, 'veh.military-truck', -131.5, 5),
-      box = l3AlarmCoverBox;
+      if (j !== 1) for (let k = 0; k < 15 && firstOverlap(wreck, walls, 0) !== undefined; k++) wreck.position[2] += j === 0 ? 0.1 : -0.1;
+      layout.placements.push(wreck);
+    }
+    // The compacted bodywork closes seams between the three overlapping wreck silhouettes.
     layout.colliders.push({
-      id: `${l3AlarmCoverId}/cargo`,
+      id: `l3-roadblock-${i}`,
+      aabb: { min: [block.x - 1.55, 0, block.z - block.halfWidth], max: [block.x + 2.55, 2.2, block.z + block.halfWidth] },
       minTier: 0,
       maxTier: 5,
-      aabb: {
-        min: [cover.position[0] + box.x - box.halfX, box.y - box.halfY, cover.position[2] + box.z - box.halfZ],
-        max: [cover.position[0] + box.x + box.halfX, box.y + box.halfY, cover.position[2] + box.z + box.halfZ],
-      },
     });
-    for (const [i, f] of commerceFrontages(layout).entries())
-      add(`l3-broken-window-${i}`, 'decay.broken-glass', f.x, f.z, f.facing > 0 ? 0 : Math.PI);
-    // Authored decks stay at exact posts; automatic dressing clearance must not move the support away from its guards.
-    for (const [i, z] of [-18, -7.6, 7.6, 18].entries()) {
-      layout.placements.push({
-        id: `l3-watchtower-${i}`,
-        assetId: 'kit.guard-tower',
-        position: [138.5 + l3ArmyOffset, 0, z],
-        yaw: 0,
-        scale: [1, 1, 1],
-        minTier: 0,
-        maxTier: 5,
-        allowRoad: false,
-        lightGroup: 'l3',
-        visualAabb: { min: [137.1 + l3ArmyOffset, 0, z - 1.4], max: [140.18 + l3ArmyOffset, 4.9, z + 1.4] },
-      });
-    }
-    // Deliberate pile-ups bypass the ordinary clearance relocation: bumper overlaps seal both pavements.
-    for (const [i, block] of l3Roadblocks.entries()) {
-      for (const [j, z] of [-(block.halfWidth - 2), 0, block.halfWidth - 2].entries()) {
-        const x = block.x + (j === 1 ? 1 : 0);
-        const wreck: Placement = {
-          id: `l3-roadblock-${i}-${j}`,
-          assetId: j === 1 ? l3RoadblockHulls[i] : 'veh.sedan-blue',
-          position: [x, 0, block.z + z],
-          yaw: Math.PI / 2 + (j - 1) * 0.08,
-          scale: j === 1 ? [1, 1, 1] : [0.65, 0.65, 0.65],
-          decay: 'wrecked',
-          minTier: 0,
-          maxTier: 5,
-          allowRoad: true,
-          lightGroup: 'l3',
-          visualAabb: { min: [x - 1.7, 0, block.z + z - 4], max: [x + 1.7, 3.4, block.z + z + 4] },
-        };
-        if (j !== 1) for (let k = 0; k < 15 && firstOverlap(wreck, walls, 0) !== undefined; k++) wreck.position[2] += j === 0 ? 0.1 : -0.1;
-        layout.placements.push(wreck);
-      }
-      // The compacted bodywork closes seams between the three overlapping wreck silhouettes.
-      layout.colliders.push({
-        id: `l3-roadblock-${i}`,
-        aabb: { min: [block.x - 1.55, 0, block.z - block.halfWidth], max: [block.x + 2.55, 2.2, block.z + block.halfWidth] },
-        minTier: 0,
-        maxTier: 5,
-      });
-    }
-    // Join each low ramp end to the city/base gate with visible jersey barriers, sealing ground-level bypasses.
-    for (const p of layout.placements.filter(p => p.assetId === 'kit.highway-onramp')) {
-      for (const side of [-1, 1]) {
-        const end = highwayPoint(p, 1, side * 2.6),
-          entry = p.yaw > 1 ? [132.7, side * 4.5] : [212, -side * 4];
-        const dx = end[0] - entry[0],
-          dz = end[2] - entry[1],
-          length = dHypot(dx, dz),
-          n = Math.ceil(length / 2.8);
-        for (let i = 0; i < n; i++) {
-          const x = entry[0] + (dx * (i + 0.5)) / n,
-            z = entry[1] + (dz * (i + 0.5)) / n;
-          layout.placements.push({
-            id: `l3-highway-edge-${p.id}-${side}-${i}`,
-            assetId: 'prop.jersey-barrier',
-            position: [x, 0, z],
-            yaw: -dAtan2(dz, dx),
-            scale: [length / n / 3, 1, 1],
-            minTier: 0,
-            maxTier: 5,
-            allowRoad: true,
-            lightGroup: 'l3',
-            visualAabb: { min: [x - 2, 0, z - 2], max: [x + 2, 1, z + 2] },
-          });
-        }
-      }
-    }
-    for (const z of [-45.6, 45.6]) {
-      const n = Math.ceil((212 - 132.6) / 2.6),
-        step = (212 - 132.6) / n;
+  }
+}
+
+/** Jersey barriers from each low ramp end to the city/base gate, the end caps and the L3 light groups. */
+function l3RampBarriers(layout: DistrictLayout): void {
+  // Join each low ramp end to the city/base gate with visible jersey barriers, sealing ground-level bypasses.
+  for (const p of layout.placements.filter(p => p.assetId === 'kit.highway-onramp')) {
+    for (const side of [-1, 1]) {
+      const end = highwayPoint(p, 1, side * 2.6),
+        entry = p.yaw > 1 ? [132.7, side * 4.5] : [212, -side * 4];
+      const dx = end[0] - entry[0],
+        dz = end[2] - entry[1],
+        length = dHypot(dx, dz),
+        n = Math.ceil(length / 2.8);
       for (let i = 0; i < n; i++) {
-        const x = 132.6 + (i + 0.5) * step;
+        const x = entry[0] + (dx * (i + 0.5)) / n,
+          z = entry[1] + (dz * (i + 0.5)) / n;
         layout.placements.push({
-          id: `l3-outskirts-fence-${z}-${i}`,
-          assetId: 'prop.privacy-fence',
+          id: `l3-highway-edge-${p.id}-${side}-${i}`,
+          assetId: 'prop.jersey-barrier',
           position: [x, 0, z],
-          yaw: Math.PI / 2,
-          scale: [1, 1, step / 2.6],
+          yaw: -dAtan2(dz, dx),
+          scale: [length / n / 3, 1, 1],
           minTier: 0,
           maxTier: 5,
           allowRoad: true,
           lightGroup: 'l3',
-          visualAabb: { min: [x - step / 2 - 0.05, 0, z - 0.135], max: [x + step / 2 + 0.05, 1.8, z + 0.135] },
+          visualAabb: { min: [x - 2, 0, z - 2], max: [x + 2, 1, z + 2] },
         });
       }
     }
-    layout.placements.push({
-      id: 'l3-highway-train',
-      assetId: 'veh.train-freight',
-      position: [175, 0, 17],
-      yaw: 0,
-      scale: [1, 1, 1],
-      minTier: 0,
-      maxTier: 5,
-      allowRoad: true,
-      lightGroup: 'l3',
-      visualAabb: { min: [162.6, 0, 15], max: [187.4, 4.9, 19] },
-    });
-    layout.placements.push({
-      id: 'l3-highway-car',
-      navBlocker: true,
-      assetId: 'veh.sedan-blue',
-      position: [173, 5.7, 1.1],
-      yaw: 0,
-      scale: [1, 1, 1],
-      decay: 'wrecked',
-      minTier: 0,
-      maxTier: 5,
-      allowRoad: true,
-      lightGroup: 'l3',
-      visualAabb: { min: [170.7, 5.7, 0], max: [175.3, 7.4, 2.2] },
-    });
-    layout.lightGroups.push({ id: 'l3-highway', offAt: 5 }, { id: 'l3', offAt: 5 });
-    for (const p of layout.placements) {
-      if (p.assetId.startsWith('bld.')) p.destruction = { class: 'masonry', indestructible: true };
-      if (p.assetId.startsWith('veh.')) p.destruction = { class: 'vehicle', indestructible: true };
-      // Oak Avenue's ordinary houses and nearby abandoned cars: no mission actor, gate or support route.
-      if (['bld.house-a:407', 'bld.house-a:457'].includes(p.id)) p.destruction = { class: 'timber' };
-      if (p.id.startsWith('l3-abandoned-') && ['veh.sedan-blue', 'veh.sedan-green'].includes(p.assetId))
-        p.destruction = { class: 'vehicle' };
+  }
+  for (const z of [-45.6, 45.6]) {
+    const n = Math.ceil((212 - 132.6) / 2.6),
+      step = (212 - 132.6) / n;
+    for (let i = 0; i < n; i++) {
+      const x = 132.6 + (i + 0.5) * step;
+      layout.placements.push({
+        id: `l3-outskirts-fence-${z}-${i}`,
+        assetId: 'prop.privacy-fence',
+        position: [x, 0, z],
+        yaw: Math.PI / 2,
+        scale: [1, 1, step / 2.6],
+        minTier: 0,
+        maxTier: 5,
+        allowRoad: true,
+        lightGroup: 'l3',
+        visualAabb: { min: [x - step / 2 - 0.05, 0, z - 0.135], max: [x + step / 2 + 0.05, 1.8, z + 0.135] },
+      });
     }
-    return layout;
+  }
+  layout.placements.push({
+    id: 'l3-highway-train',
+    assetId: 'veh.train-freight',
+    position: [175, 0, 17],
+    yaw: 0,
+    scale: [1, 1, 1],
+    minTier: 0,
+    maxTier: 5,
+    allowRoad: true,
+    lightGroup: 'l3',
+    visualAabb: { min: [162.6, 0, 15], max: [187.4, 4.9, 19] },
   });
+  layout.placements.push({
+    id: 'l3-highway-car',
+    navBlocker: true,
+    assetId: 'veh.sedan-blue',
+    position: [173, 5.7, 1.1],
+    yaw: 0,
+    scale: [1, 1, 1],
+    decay: 'wrecked',
+    minTier: 0,
+    maxTier: 5,
+    allowRoad: true,
+    lightGroup: 'l3',
+    visualAabb: { min: [170.7, 5.7, 0], max: [175.3, 7.4, 2.2] },
+  });
+  layout.lightGroups.push({ id: 'l3-highway', offAt: 5 }, { id: 'l3', offAt: 5 });
+  for (const p of layout.placements) {
+    if (p.assetId.startsWith('bld.')) p.destruction = { class: 'masonry', indestructible: true };
+    if (p.assetId.startsWith('veh.')) p.destruction = { class: 'vehicle', indestructible: true };
+    // Oak Avenue's ordinary houses and nearby abandoned cars: no mission actor, gate or support route.
+    if (['bld.house-a:407', 'bld.house-a:457'].includes(p.id)) p.destruction = { class: 'timber' };
+    if (p.id.startsWith('l3-abandoned-') && ['veh.sedan-blue', 'veh.sedan-green'].includes(p.assetId)) p.destruction = { class: 'vehicle' };
+  }
 }
