@@ -9,6 +9,7 @@ const clock = (ticks: number) => {
 
 export const levelFourPresentation: LevelPresentation = {
   view: {
+    decayReferences: true,
     flatCorpsePiles: true,
     staticNpcMatrices: true,
     onboardingLessons: [7, 8],

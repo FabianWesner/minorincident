@@ -7,6 +7,7 @@ import { l5 as l5Rescue, l5Survivors } from './data';
 
 export const levelFivePresentation: LevelPresentation = {
   view: {
+    decayReferences: true,
     onboardingLessons: [7, 8],
     fullShaderWarmUp: true,
     groveInstancing: true,

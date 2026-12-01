@@ -1,3 +1,4 @@
+import { levelViewConfig } from '../../sim/missions/levelPresentation';
 import { groundDepth, groundLayers } from '../GroundLayers';
 import { texture as sampleTexture } from 'three/tsl';
 import { worldTiers } from '../../levels/districts/types';
@@ -197,7 +198,8 @@ export async function buildDistrict(
       deps.view.add(parts.cureDecals);
     }
   }
-  if (deps.world.composition.id === 'L7') {
+  const config = levelViewConfig(deps.world.composition.id);
+  if (config.concreteBoundaries) {
     parts.maxBarTerrainHeight = Math.max(
       0,
       ...deps.world.districts.flatMap(d => [
@@ -285,7 +287,7 @@ export async function buildDistrict(
       depth = fence.max[2] - fence.min[2];
     const height = fence.max[1] - fence.min[1],
       base = fence.min[1];
-    if (deps.world.composition.id === 'L7') {
+    if (levelViewConfig(deps.world.composition.id).concreteBoundaries) {
       // Military concrete barricades close the ruined city; the Northgate
       // terrace gets the same visible obstruction as its physics boundary.
       rail('sidewalk', [width, height, depth], [x, base + height / 2, z]);
@@ -360,9 +362,9 @@ export async function buildDistrict(
       initialLods.set(p.assetId, lods);
       // These tiers are required by prepare() before revealing phone/L6 play.
       // Start their decode beside the layout GLB, rather than after it finishes.
-      if (deps.low() && worldAssets[p.assetId]?.category !== 'prop' && (deps.world.composition.id !== 'L7' || distance <= 16))
+      if (deps.low() && worldAssets[p.assetId]?.category !== 'prop' && distance <= levelViewConfig(deps.world.composition.id).routeLodCap)
         deps.registry.prefetch(p.assetId, 'lod1', p.decay);
-      if (deps.world.composition.id === 'L6' && !deps.low()) {
+      if (levelViewConfig(deps.world.composition.id).routeLodPrepare && !deps.low()) {
         deps.registry.prefetch(p.assetId, 'lod0', p.decay);
         deps.registry.prefetch(p.assetId, 'lod1', p.decay);
       }
@@ -526,7 +528,7 @@ export async function buildDistrict(
       } else base?.traverse(reference);
       // fix65-a (L1-16): L1 keeps the baked Grove markers, so draw its few runtime frontage edits (levels/L1/layout.ts) on top:
       // the added hedge rows, and the courier van turned into its passage.
-      if (deps.world.composition.id === 'L1' && d.id === 'D-GROVE')
+      if (levelViewConfig(deps.world.composition.id).runtimeFrontageEdits && d.id === 'D-GROVE')
         for (const p of d.decay.placements) {
           if (p.assetId === 'veh.courier-van') {
             for (const [key, refs] of references)
@@ -581,17 +583,7 @@ export async function buildDistrict(
       }
       // L2/L3 author their dressing (and L3 its per-placement decay variants) in the loaded layout copy. Their
       // references must use those placements, rather than the unchanged baked GLB empties.
-      if (
-        d.layout.terrainChunks?.length ||
-        deps.world.composition.id === 'L8' ||
-        deps.world.composition.id === 'L7' ||
-        deps.world.composition.id === 'L6' ||
-        deps.world.composition.id === 'L5' ||
-        deps.world.composition.id === 'L4' ||
-        deps.world.composition.id === 'L3' ||
-        deps.world.composition.id === 'L2' ||
-        lab
-      ) {
+      if (d.layout.terrainChunks?.length || levelViewConfig(deps.world.composition.id).decayReferences || lab) {
         references.clear();
         for (const p of d.decay.placements) {
           const lit = d.decay.lights.includes(p.lightGroup),
@@ -641,7 +633,7 @@ export async function buildDistrict(
             // Non-world dressing (decals, kits, emergency vehicles) has no LOD bands: the low tier takes its LOD2 when authored.
             const prototype = await deps.registry.asset(id, power === 'true', deps.low() ? 'lod2' : 'lod0', decay);
             const batch = new InstancedGroup(prototype, refs.slice(), deps.instanceCapacity ?? refs.length);
-            if (deps.low() && ['L3', 'L7'].includes(deps.world.composition.id))
+            if (deps.low() && levelViewConfig(deps.world.composition.id).lowBatchShadowsOff)
               batch.traverse(node => {
                 if (node instanceof Mesh) node.castShadow = false;
               });

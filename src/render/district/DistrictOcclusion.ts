@@ -650,7 +650,8 @@ export class DistrictOcclusion {
             this.roofPoint.y >= -0.1 &&
             this.roofPoint.y < y;
         }
-        if (this.marketRescueCutaway && this.world.composition.id === 'L2' && entry.id === 'bld.supermarket') inside = true;
+        // Only the market rescue sets the cutaway.
+        if (this.marketRescueCutaway && entry.id === 'bld.supermarket') inside = true;
         if (entry.id === this.keepRoof) inside = false;
         if (Boolean(ref.userData.roofHidden) === inside) continue;
         for (const group of [entry.hero, entry.near, entry.far]) group.roofVisible(!inside, ref);

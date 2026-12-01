@@ -3,6 +3,7 @@ import type { LevelPresentation } from '../../sim/missions/levelPresentation';
 
 export const levelOnePresentation: LevelPresentation = {
   view: {
+    runtimeFrontageEdits: true,
     guidedOnboarding: true,
     meleePrototypes: true,
     adultEscortOnDemand: true,

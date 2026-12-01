@@ -134,6 +134,20 @@ export interface LevelViewConfig {
   readonly onboardingLessons?: readonly [number, number];
   /** The guided first level: lessons complete from its steps and each prompt times out (keyed by mission). */
   readonly guidedOnboarding: boolean;
+  /** The cloud and fog branches compile at load (a scripted exterior fog outside the weather timeline; keyed by scenario). */
+  readonly scriptedCloudFog: boolean;
+  /** LOW uses a quarter-size ash/snow track mask (keyed by scenario). */
+  readonly smallSnowTracks: boolean;
+  /** The slice boundaries draw as military concrete barricades on the terrace (keyed by composition). */
+  readonly concreteBoundaries: boolean;
+  /** Runtime frontage edits are drawn on top of the baked district markers (keyed by composition). */
+  readonly runtimeFrontageEdits: boolean;
+  /** Every decay placement gets its own reference node (keyed by composition). */
+  readonly decayReferences: boolean;
+  /** LOW instanced batches cast no shadows (keyed by composition). */
+  readonly lowBatchShadowsOff: boolean;
+  /** Merged rail/fence slabs drop their low-tier shadow submission (keyed by composition). */
+  readonly mergedSlabShadows: boolean;
   /** Foreground compile lanes by backend; undefined = the default. */
   readonly compileLanes?: { readonly webgpu: number; readonly webgl: number };
 }
@@ -167,6 +181,13 @@ export const defaultViewConfig: LevelViewConfig = {
   groundFocus: false,
   markerInStoryShots: false,
   metroSeeThrough: false,
+  mergedSlabShadows: false,
+  lowBatchShadowsOff: false,
+  decayReferences: false,
+  runtimeFrontageEdits: false,
+  concreteBoundaries: false,
+  smallSnowTracks: false,
+  scriptedCloudFog: false,
   guidedOnboarding: false,
   livingMissileTrails: false,
   closeMeleeVfx: false,

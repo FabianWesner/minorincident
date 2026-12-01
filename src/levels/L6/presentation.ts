@@ -13,6 +13,8 @@ const clock = (ticks: number) => {
 
 export const levelSixPresentation: LevelPresentation = {
   view: {
+    decayReferences: true,
+    scriptedCloudFog: true,
     companionFill: 8,
     onboardingLessons: [7, 8],
     fullShaderWarmUp: true,

@@ -55,7 +55,14 @@ function zooSoldier(world: SimWorld, line: string, until: number): number {
 }
 
 export const levelEightPresentation: LevelPresentation = {
-  view: { hidesTrackerWithoutObjective: true, announcesStepText: true, hidesHomePin: true, cooperativeLoad: true, soloPreRender: true },
+  view: {
+    decayReferences: true,
+    hidesTrackerWithoutObjective: true,
+    announcesStepText: true,
+    hidesHomePin: true,
+    cooperativeLoad: true,
+    soloPreRender: true,
+  },
   cameraPose: world => world.missions?.l8?.cameraPose() ?? null,
   canopyThinning: (world, at) => {
     if (world.scenario !== 'L8') return undefined;
