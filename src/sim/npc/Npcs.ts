@@ -14,6 +14,7 @@ import type { NavGrid } from '../ai/NavGrid';
 import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
 import { dHypot } from '../../core/deterministicMath';
 import { steerRoute } from '../steering/steer';
+import { followerNav } from '../steering/grids';
 /** E08 composition and reused E07 navigation. Public authoring hooks are also headless test hooks. */
 export class Npcs {
   readonly civilians: Civilians;
@@ -281,7 +282,7 @@ export class Npcs {
   }
   /** The grid an NPC routes on: the level's own (subway) or the infected grid. */
   private navigationFor(e: EntitySnapshot): NavGrid {
-    return this.world.hooks.followers?.navigation?.(this.world, e) ?? this.world.infected!.nav;
+    return followerNav(this.world, e);
   }
   moveStep(e: EntitySnapshot, dx: number, dz: number, nav = this.navigationFor(e)): void {
     if (e.passengerOf !== undefined || e.pendingAdmission) return;

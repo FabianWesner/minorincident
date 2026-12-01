@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { NavGrid } from '../../src/sim/ai/NavGrid';
-import { steerHuman } from '../../src/sim/ai/infected/routing';
+import { steerHuman } from '../../src/sim/steering/route';
 import { infectedDef } from '../../src/data/infected';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { loadLevel } from '../../tools/sim-runner/levels';
