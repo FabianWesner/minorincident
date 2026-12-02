@@ -1,3 +1,4 @@
+import { seatHidden } from '../../sim/vehicles/Boarding';
 import { onBeat, phaseOf } from '../../core/agent';
 import { keyed, keyedId } from '../../sim/world/AgentKeys';
 import { angleDelta } from '../../sim/locomotion/MotionResponse';
@@ -515,9 +516,7 @@ export class LevelFourWar {
       const id = o.spawnPedestrian(at, { tier: 'average', schedule: this.queueSchedule(slots[i % slots.length]) });
       const e = this.world.entities.get(id)!;
       // Inside the buses until they stop (hidden, parked at the bus, no routine).
-      e.hidden = true;
-      e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-      this.world.spatial.delete(id);
+      seatHidden(this.world, e);
       e.appearance!.origin = 'L3-bus';
       s.evacueeIds.push(id);
     }

@@ -410,6 +410,45 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   survivor formation (survivor.ts for levels without a plan) are not yet plans; scripted level walks (L1/L2/L9 beats,
   L7 departure, L8 guards/keeper/boarding) stay with their owners.
 
+## Wave 3 F6 outcome (one boarding service, 2026-12-02)
+
+- `src/sim/vehicles/Boarding.ts` (next to Vehicles, whose passenger primitives it uses; an agent looking for "who puts
+  the group into the bus/APC" looks in vehicles, the follower controller only sees the plan mode 'boarding'). One
+  `Boarding` per boarding order (`{ vehicleId, handover: 'hide' | 'seat', door, queue, signals?, config? }`), owned by the
+  level that starts it: `walk(e)` from the follower plan / companion takeover (queue spot, walk-in through
+  `Followers.move`, admission), `advance()` (door step of `hide` members, visible walk-throughs), `watch(roster)` (the one
+  stall detector: closing window `stallTicks` → re-route once → visible step-through or hidden move-in; authored `jam`
+  window → `nudge` (Unstick); authored `idleTicks` guard), `admitAll` (a level's story fallback), `status(roster)` (HUD),
+  `snapshot`/`restore` (ticks rebased). `defaultBoarding` = the L7 cadence (gap 15, door step 36, 6.5 m/s, 1.6 m admit,
+  20 s stall). Queue spots: rows from `queue.at` along `queue.back`, `columns` across, the survivor roster slot as the
+  stable spot (else the next free one), a spot off the grid falls back to the queue head. `seat` hand-over =
+  `Vehicles.boardPassenger` (seat clip), with `approachBesideHull` for the last metres beside a parked transport.
+  `seatHidden(world, e, vehicleId?)` is the one "park aboard hidden" primitive. No level identity in the module.
+- L7: LevelSevenDeparture keeps the bus ring trigger, guard clearance, departure shot and result; claims/update/queue/
+  recover/boardingStatus counting moved. The boarding corpse detour (`corpseDetour` every 15 ticks) is deleted: the
+  follower walk's corpse approach covers following survivors. Mission signals stay `l7.survivor-*` (order `signals`).
+  Tools read `departure.boarded` / `departure.boarding.state.entering`.
+- L8: boardFollower (queue block), unjamBoarding, boardingTarget (corpse detour), approachBoardingSpot, the 5 s stall
+  guard and its three clocks, the companion door approach and `l8BoardingPace` are deleted. The zoo supplies a four-abreast
+  queue from 1.7 m outside the passenger door, the 90-tick jam window and the 5 s idle guard (authored), and keeps
+  `boarding()` and the 10 s driver-seat `admitAll`. Admission at the L7 cadence (15 ticks, was 12 from 2.6 m round the
+  door). Marker/anchor writers go through `Mission.setMarker`/`placeAnchor` (neutral, L8 high 3/3 identical).
+- L2/L4/L9: their hand-overs (crew and corgi into the fire engine, L4 evacuees inside the convoy buses, L9 APC seating,
+  APC→truck transfer, walkers sitting into a truck) use `seatHidden` (L2/L4/L9 high 9/9 identical).
+- Not moved (open): the L2 crew walk-in (ally `run` to authored flank spots, sit-down stagger, rear-door lerp) and corgi
+  boarding, and the L9 truck walk-in (`walkers`: per-truck spots with far-side fallbacks, the gate detour, spot skipping,
+  the 10 s visible fallback walk, the 45-tick sit-down) still have their own walk-in code; L4 boards nobody on foot (the
+  courier is seated at spawn, arrival is a scripted unload). Folding them needs per-member queue spots across several
+  vehicles (`assign`) and an in-place `hide` step (sit-down clip at the spot, no door lerp); estimate one more lane.
+- Measured (merged on main 2559fc61): fingerprint 60/60 cases core-identical to the ST base, tiers equal (L7 boarding
+  runs inside the 240 s window and is identical; L8 boarding starts at ~362 s, after it); base.json re-recorded on the Mac
+  (only the L7 full-state digests change: departure state shape). Complete bot HIGH, long budget, seed 1 (main → F6):
+  L2 155 s / 0, L4 319 s / 6, L7 222 s / 2, L9 178 s / 0 (all same); L8 seeds 1/2/3 383.7/382.5/386.5 s → 381.5/383.4/
+  387.2 s, 0 deaths; L8 boarding (first boarding tick → whole group seated) 12.9/12.1/11.8 s → 10.7/13.0/12.5 s.
+  qa:accept HIGH --skip-browser (pre-ST tree): L7 0, L8 0, L9 0 fresh failing rows; L2 1 (L2-13, P3 list), L4 1 (L4-07,
+  P3 list); L8 globals G-13 (followers 16/41 at 0.91/0.93 in step/escape) and G-22 (tunnel cohort before boarding) were
+  FAIL before F6 too (acceptance-status.md).
+
 ## Wave 3 F5c outcome (follower controller finished, 2026-12-02)
 
 - Every follow move is a FollowPlan run by `runPlan` (src/sim/followers/controller.ts): the shared survivor band is the

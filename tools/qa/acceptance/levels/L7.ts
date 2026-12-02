@@ -22,7 +22,9 @@ export class L7Probe implements LevelProbe {
   capture(world: SimWorld) {
     return {
       l7: structuredClone(l7EncountersOf(world)?.state ?? null),
-      departure: structuredClone(l7DepartureOf(world)?.state ?? null),
+      departure: l7DepartureOf(world)
+        ? { ...structuredClone(l7DepartureOf(world)!.state), boarded: [...l7DepartureOf(world)!.boarded] }
+        : null,
     };
   }
 

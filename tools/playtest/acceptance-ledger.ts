@@ -565,7 +565,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
               ? undefined
               : {
                   roster: structuredClone(l7EncountersOf(world)!.state.roster),
-                  boarded: [...l7DepartureOf(world)!.state.boarded],
+                  boarded: [...l7DepartureOf(world)!.boarded],
                   phase: l7DepartureOf(world)!.state.phase,
                   status: l7DepartureOf(world)!.boardingStatus(),
                 },

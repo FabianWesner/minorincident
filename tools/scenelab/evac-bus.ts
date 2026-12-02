@@ -266,11 +266,11 @@ async function audit() {
       const count = await session.page.evaluate(async target => {
         const api = window.__SS__!,
           w = window.__EVAC_GAME__!.world;
-        for (let tick = 0; tick < 3600 && l7DepartureOf(w)!.state.boarded.length < target; tick++) {
+        for (let tick = 0; tick < 3600 && l7DepartureOf(w)!.boarded.length < target; tick++) {
           api.pause();
           await api.step(1);
         }
-        return l7DepartureOf(w)!.state.boarded.length;
+        return l7DepartureOf(w)!.boarded.length;
       }, target);
       assert.equal(count, target, 'production boarding reaches requested count');
       await capture(`l7-boarded${target}`, at, target, l7.busId);

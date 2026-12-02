@@ -225,7 +225,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               player: actor(1),
               stats: { ...m.state.stats },
               roster: roster?.map(r => ({ status: r.status, actor: actor(r.id) })),
-              boarded: l7DepartureOf(w)?.state.boarded,
+              boarded: l7DepartureOf(w)?.boarded,
               gun: w.mountedGun && { mounted: w.mountedGun.mounted, heat: w.mountedGun.heat },
               charge: m.state.counters['charge-ticks'],
             });
@@ -821,7 +821,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                 tick: w.tick,
                 seconds: d.phase === 'departing' ? (w.tick - d.startedAt) / 60 : 0,
                 bus: { ...w.entities.get(d.busId)!.transform },
-                boarded: [...d.boarded],
+                boarded: [...l7DepartureOf(w)!.boarded],
               }
             : null;
         });
@@ -3578,7 +3578,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                     const f = w.entities.get(r.id);
                     return f && Math.hypot(f.transform.x - p.x, f.transform.z - p.z) <= 18;
                   }).length,
-                  boarded: l7DepartureOf(w)?.state.boarded.length ?? 0,
+                  boarded: l7DepartureOf(w)?.boarded.length ?? 0,
                   departure: l7DepartureOf(w)?.state.phase,
                   blockedBy: w.solids.blockingBody(1)?.id,
                   move: { ...w.inputFrame.move },

@@ -1,3 +1,4 @@
+import { seatHidden } from '../../sim/vehicles/Boarding';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l9Course as cfg, l9SetPieceTuning } from './data';
@@ -352,10 +353,7 @@ export class LevelNineDriving {
       from: { ...e.transform },
       pauseUntil: 0,
     });
-    e.passengerOf = car.entity.id;
-    e.hidden = true;
-    e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-    this.w.spatial.delete(e.id);
+    seatHidden(this.w, e, car.entity.id);
   }
   /** Restored native fixtures share the ordinary entity state and checkpoint. */
   rebuild(): void {
@@ -1421,13 +1419,7 @@ export class LevelNineDriving {
       const e = w.entities.get(id);
       if (id === s.samId || !alive(e) || s.evacuated.includes(id) || e.passengerOf !== car.entity.id) continue;
       vehicle.passengers = (vehicle.passengers ?? []).filter(p => p.id !== id);
-      const slot = s.roster.filter(other => other !== s.samId).indexOf(id);
-      e.hidden = true;
-      e.passengerOf = s.trucks[Math.max(0, slot) % 3];
-      w.spatial.delete(id);
-      s.evacuated.push(id);
-      s.evacuating = s.evacuating.filter(other => other !== id);
-      this.signal('survivor-evacuated', id);
+      this.toTruck(e);
     }
     if (!s.hugDone) {
       s.hugDone = true;
@@ -1552,11 +1544,13 @@ export class LevelNineDriving {
         }
         if (w.tick - s.truckEntering[id] < 45) continue;
         s.evacuated.push(id);
-        e.hidden = true;
-        e.passengerOf = s.trucks.reduce((best, truck) =>
-          dist(w.entities.get(truck)!.transform, e.transform) < dist(w.entities.get(best)!.transform, e.transform) ? truck : best,
+        seatHidden(
+          w,
+          e,
+          s.trucks.reduce((best, truck) =>
+            dist(w.entities.get(truck)!.transform, e.transform) < dist(w.entities.get(best)!.transform, e.transform) ? truck : best,
+          ),
         );
-        w.spatial.delete(id);
         this.signal('survivor-evacuated', id);
         if (e.civilian?.survivor?.key === 'okafor') this.line('L9.okafor');
       }
@@ -1601,6 +1595,15 @@ export class LevelNineDriving {
     this.spotFail.set(id, 0);
     return rescueTarget;
   }
+  /** A seated APC evacuee moves straight into its truck (slot by roster order). */
+  private toTruck(e: EntitySnapshot): void {
+    const s = this.state,
+      slot = s.roster.filter(other => other !== s.samId).indexOf(e.id);
+    seatHidden(this.w, e, s.trucks[Math.max(0, slot) % 3]);
+    s.evacuated.push(e.id);
+    s.evacuating = s.evacuating.filter(other => other !== e.id);
+    this.signal('survivor-evacuated', e.id);
+  }
   private keepSaved(): void {
     const w = this.w,
       s = this.state;
@@ -1612,13 +1615,7 @@ export class LevelNineDriving {
       const e = w.entities.get(id);
       if (!alive(e) || s.evacuated.includes(id)) continue;
       vehicle.passengers = (vehicle.passengers ?? []).filter(p => p.id !== id);
-      const slot = s.roster.filter(other => other !== s.samId).indexOf(id);
-      e.hidden = true;
-      e.passengerOf = s.trucks[Math.max(0, slot) % 3];
-      w.spatial.delete(id);
-      s.evacuated.push(id);
-      s.evacuating = s.evacuating.filter(other => other !== id);
-      this.signal('survivor-evacuated', id);
+      this.toTruck(e);
     }
   }
   /**

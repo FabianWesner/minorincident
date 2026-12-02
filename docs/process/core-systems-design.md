@@ -563,6 +563,14 @@ export class Boarding {
 - It owns queue slots (follower `slotIndex`), approach (through `steer`), admission cadence, enter/exit lerp, `hidden`/`passengerOf`/spatial bookkeeping, the stall recovery and the HUD status (`boardingStatus` and the L8 "aboard n/m" text).
 - `Vehicles.boardPassenger/disembarkPassenger/groupBoarded/updatePassengers` (`:1279-1480`) become its primitives. The `policy.exitOffsets/exitFinishes` hooks stay.
 
+**As built (F6, src/sim/vehicles/Boarding.ts).** No world-level registry: a level creates one `Boarding(world, order)`
+per order (`{ vehicleId, handover: 'hide' | 'seat', door, queue: { at, back, columns, rowM, colM }, signals?, config? }`)
+and calls `walk(e)` from its follower plan (mode 'boarding') or companion takeover, `advance()` and `watch(roster)` from
+its mission tick, `admitAll(roster)` as a story fallback and `status(roster)` for the HUD. `playerRole` stays with the
+level (the courier's seat is story). `seat` hands over through `Vehicles.boardPassenger` (the seat clip is the door
+step); `hide` lerps the member to the door in `enterTicks` and parks it with `seatHidden`. Moved: L7 bus, L8 APC; L2/L4/L9
+use `seatHidden` only (their walk-ins are open, cleanup-program.md F6 outcome).
+
 Per-level use (each level keeps only its story trigger):
 
 | Level           | Today                                                                                                                         | After                                                                               |
