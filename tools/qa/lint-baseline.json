@@ -1,3 +1,4 @@
 {
+  "max-lines": 2,
   "max-lines-per-function": 117
 }

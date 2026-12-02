@@ -83,6 +83,7 @@ export function provenance(revision = sourceRevision(), level?: RunnerLevel, lay
     : sourceFiles;
   const toolFiles = [
     'tools/qa/accept/observer.ts',
+    'tools/qa/accept/acceptance-ledger.ts',
     'tools/qa/accept/census.ts',
     'tools/qa/accept/probe.ts',
     'tools/qa/acceptance/targets.ts',

@@ -1,9 +1,10 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { get } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { Issue, LevelRun, SessionOptions } from './session';
+import type { Issue, LevelRun, SessionOptions } from './types';
+import { writePlaytestReport } from './report';
 
 /**
  * Playtest driver: plays the campaign by real keyboard/mouse input on the QA preview build, headless.
@@ -213,7 +214,7 @@ const segments = checkpointList
       steps: r.steps.map(s => s.id),
     }))
   : undefined;
-const summary = {
+const summary = writePlaytestReport(out, {
   mode,
   checkpointIds,
   segments,
@@ -225,10 +226,8 @@ const summary = {
   zoom: base.zoom,
   levels,
   runs,
-  issues: issues.length,
-  bySeverity: Object.fromEntries(['P0', 'P1', 'P2', 'P3'].map(s => [s, issues.filter(x => x.severity === s).length])),
-};
-writeFileSync(join(out, 'summary.json'), JSON.stringify(summary, null, 2));
+  issues,
+});
 if (!values['keep-profile']) rmSync(profile, { recursive: true, force: true });
 console.log(
   `playtest ${mode}: ${runs.filter(r => r.finished).length}/${levels.length} levels finished; issues ${JSON.stringify(summary.bySeverity)} → ${out}`,
