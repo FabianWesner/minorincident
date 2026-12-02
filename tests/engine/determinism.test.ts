@@ -69,7 +69,7 @@ test('render rate does not change the simulation: 600 ticks hash the same at 30,
           world.applyInput(scripted(world.tick), 'keyboard');
           world.update();
         });
-      expect(world.tick).toBe(600);
+      expect(world.tick).toBe(601); // the clock starts at tick 1
       hashes.push(stateHash(world.getState()));
     } finally {
       world.dispose();

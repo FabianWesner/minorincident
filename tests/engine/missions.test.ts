@@ -231,9 +231,9 @@ test('graph timing: parallel tasks join in any order; a timeout fires exactly at
   step(7199);
   expect(api.state()!.phase).toBe('playing');
   step();
-  expect(world!.events.events()).toContainEqual({ type: 'mission.failed', tick: 7200, reason: 'timeout' });
+  expect(world!.events.events()).toContainEqual({ type: 'mission.failed', tick: 7201, reason: 'timeout' });
   api.retry();
-  expect(api.state()!.steps.reach.started).toBe(7200);
+  expect(api.state()!.steps.reach.started).toBe(7201);
   step(7199);
   expect(api.state()!.phase).toBe('playing');
   api.retry();
