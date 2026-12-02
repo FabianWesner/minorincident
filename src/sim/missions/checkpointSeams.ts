@@ -4,10 +4,12 @@
  */
 import type { SimWorld } from '../world/SimWorld';
 import { cloneData } from '../../core/clone';
+import { rebaseTicks, type TickFields } from '../../core/ticks';
 import { levelIds, type SnapshotSeam } from './level';
 
 const headNames = ['outbreak', 'infected', 'props', 'destruction', 'chunks'] as const;
 const tailNames = ['megaPursuit', 'mountedGun'] as const;
+const outbreakTicks = { started: 'tick' } as const;
 /** The world systems a checkpoint carries (infected: speed tiers and route queue; the outbreak layer is `world.npcs.civilians.outbreak`, its state snapshot()/load()). */
 function resolve(world: SimWorld, name: (typeof headNames)[number] | (typeof tailNames)[number]): SnapshotSeam | undefined {
   if (name === 'destruction') return world.destruction ?? undefined;
@@ -21,10 +23,10 @@ function resolve(world: SimWorld, name: (typeof headNames)[number] | (typeof tai
     return ai ? { snapshot: () => ({}), restore: () => ai.paths.clear() } : undefined;
   }
   const o = world.npcs?.civilians.outbreak;
-  return o ? { snapshot: () => o.snapshot(), restore: s => o.load(s as ReturnType<typeof o.snapshot>) } : undefined;
+  return o ? { snapshot: () => o.snapshot(), restore: s => o.load(s as ReturnType<typeof o.snapshot>), ticks: outbreakTicks } : undefined;
 }
 /** Every seam in checkpoint order: world systems, the level's world services (in level order), the level controller, then the pursuit and the minigun. */
-function seams(world: SimWorld): [string, SnapshotSeam][] {
+export function checkpointSeams(world: SimWorld): [string, SnapshotSeam][] {
   const out: [string, SnapshotSeam][] = [];
   const add = (name: string, seam: SnapshotSeam | undefined) => {
     if (seam) out.push([name, seam]);
@@ -37,14 +39,16 @@ function seams(world: SimWorld): [string, SnapshotSeam][] {
 }
 export function captureSeams(world: SimWorld): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [name, seam] of seams(world)) out[name] = cloneData(seam.snapshot());
+  for (const [name, seam] of checkpointSeams(world)) out[name] = cloneData(seam.snapshot());
   return out;
 }
-/** Live save resume retains the Mega position; checkpoint retries apply its respawn fairness gap. */
-export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | undefined, respawn = true): void {
-  for (const [name, seam] of seams(world)) {
+/** Restores every seam saved `delta` ticks ago (tick fields rebased first). Live save resume retains the Mega position;
+ * checkpoint retries apply its respawn fairness gap. */
+export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | undefined, delta: number, respawn = true): void {
+  for (const [name, seam] of checkpointSeams(world)) {
     if (!saved || !(name in saved)) continue;
-    const snapshot = structuredClone(saved[name]);
+    const snapshot = seam.migrate ? seam.migrate(structuredClone(saved[name])) : structuredClone(saved[name]);
+    if (seam.ticks) rebaseTicks(snapshot, seam.ticks as TickFields<unknown>, delta);
     if (name === 'megaPursuit') {
       const kept = world.rules.mega.keptAtCheckpoint,
         ready = kept !== null && world.missions?.state.checkpoint === kept;

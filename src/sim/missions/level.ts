@@ -7,7 +7,8 @@ import type { LevelPrefetch, LevelShell } from './levelShell';
 import type { SimWorld } from '../world/SimWorld';
 import type { Mission } from './Mission';
 import type { EntitySnapshot } from '../world/types';
-import type { Anchor, FailReason, MissionCheckpoint, MissionDef, MissionResult, ObjectiveDef, Trigger } from './types';
+import type { Anchor, FailReason, MissionCheckpoint, MissionDef, MissionResult, MissionState, ObjectiveDef, Trigger } from './types';
+import type { TickFields } from '../../core/ticks';
 import type { DistrictId, DistrictLayout, Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { TownAftermath } from '../district/continuity';
@@ -36,8 +37,12 @@ export function controlledLevel<T>(mission: Mission | null | undefined, id: Leve
 export interface SnapshotSeam {
   /** Serializable state, structured-cloneable; called when a checkpoint is captured. */
   snapshot(): unknown;
-  /** Restores a value returned by `snapshot`; called after the entity restore of a checkpoint. */
+  /** Restores a value returned by `snapshot` (its `ticks` already rebased); called after the entity restore of a checkpoint. */
   restore(snapshot: unknown): void;
+  /** Tick fields of the snapshot value (a `TickFields` of its type), rebased by `restoreSeams` before `restore` (src/core/ticks.ts). */
+  readonly ticks?: object;
+  /** Upgrades a snapshot of an older shape to the current one; `restoreSeams` applies it before the rebase. */
+  migrate?(snapshot: unknown): unknown;
 }
 
 /** Inputs a level may need while the world assembles (the extra loadComposition arguments). */
@@ -86,8 +91,9 @@ export interface FollowerDefence {
   readonly group?: Vec2;
   /** An injured straggler the story protects (it limps to its protector instead of fleeing). */
   readonly straggler?: boolean;
-  /** The level's own travel for this follower: the follower tick result, or undefined when the level does not take over. */
-  travel?(armed: boolean, group: Vec2): boolean | undefined;
+  /** The level's FollowPlan owns this follower's travel now (no self-defence flight or regroup run); 'disengage' = an
+   *  armed follower drops its target first. */
+  readonly planned?: 'keep' | 'disengage';
 }
 
 /**
@@ -422,12 +428,14 @@ export interface LevelController {
   patchRestoredState?(retained: unknown): void;
   /** On the cloned checkpoint entities before EntityStore.restore. */
   patchRestoredEntities?(entities: EntitySnapshot[], retained: unknown): void;
-  /** Right after world.npcs.restore(delta). */
-  onEntitiesRestored?(delta: number): void;
+  /** Tick fields of the level's own mission state (`l1`...), rebased by Mission.restore right after the state is assigned. */
+  readonly stateTicks?: TickFields<MissionState>;
+  /** Right after world.npcs.restore(). */
+  onEntitiesRestored?(): void;
   /** Right after the checkpoint seams are restored. */
   afterSeams?(retained: unknown, resume: boolean): void;
   /** After vehicles/gates/zones are rebuilt. */
-  onRestored?(delta: number): void;
+  onRestored?(): void;
   /** Checkpoint seams of the controller, keyed by their saved names. */
   seams?(): Readonly<Record<string, SnapshotSeam>>;
   /** Extra getState() keys. */

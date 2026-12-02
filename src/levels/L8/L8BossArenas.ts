@@ -21,7 +21,7 @@ import { Status } from '../../sim/combat/Status';
 import { resetResponse } from '../../sim/locomotion/MotionResponse';
 import { animalSpine, infectedContactDistance } from '../../sim/ai/CharacterSeparation';
 import type { EntitySnapshot } from '../../sim/world/types';
-import { rebaseTicks, tickFields } from '../../core/ticks';
+import { tickFields } from '../../core/ticks';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import type { Mission } from '../../sim/missions/Mission';
 import { requireClearPoint } from '../../sim/missions/kit/placement';
@@ -58,19 +58,19 @@ export interface L8ArenaState {
   /** First tick the courier stood inside the enclosure while no animal had turned yet. */
   zoneAt?: number;
 }
-/** Checkpoint rebase of one boss arena (`restore`, after the retry grace on a live arena). */
-const arenaTicks = tickFields<L8ArenaState>({
-  startedAt: 'truthy',
-  endedAt: 'truthy',
-  nextAt: 'truthy',
-  track: { obj: { at: 'always' } },
-  carrierRetryAt: 'truthy',
-  breachAt: 'truthy',
-  graceAt: 'truthy',
-  ledgeAt: 'truthy',
-  lane: { obj: { startedAt: 'defined' } },
-  diveAt: 'skip',
-  zoneAt: 'skip',
+/** Tick fields of one boss arena (rebased with the L8 seam). */
+export const arenaTicks = tickFields<L8ArenaState>({
+  startedAt: 'tick',
+  endedAt: 'tick',
+  nextAt: 'tick',
+  track: { obj: { at: 'tick' } },
+  carrierRetryAt: 'tick',
+  breachAt: 'tick',
+  graceAt: 'tick',
+  ledgeAt: 'tick',
+  lane: { obj: { startedAt: 'tick' } },
+  diveAt: 'tick',
+  zoneAt: 'tick',
 });
 /** Arena state belongs to the L8 checkpoint seam. Turns retain the original healthy animal's entity ID. */
 export class L8BossArenas {
@@ -1933,17 +1933,17 @@ export class L8BossArenas {
       e => e.health.current > 0 && e.infected!.arenaBoss?.arena === 'monkey' && e.infected!.grabUntil > this.w.tick,
     );
   }
-  restore(delta: number): void {
+  /** After the seam restored (and rebased) the arenas: stray clocks of the discarded timeline go; a live arena opens with
+   * 3 s before the next move (the gorilla used to pound her 0.3 s after the restore). */
+  restore(): void {
     this.gateStates.clear();
+    this.strays.clear();
     this.updateGates();
-    for (const a of this.state) {
-      // A retry inside a live arena opens with 3 s before the next move (the gorilla used to pound her 0.3 s after the restore).
+    for (const a of this.state)
       if (a.phase === 1 || a.phase === 2) {
-        a.nextAt = Math.max(a.nextAt + delta, this.w.tick + 180) - delta;
-        a.graceAt = Math.max((a.graceAt ?? 0) + delta, this.w.tick + 180) - delta;
+        a.nextAt = Math.max(a.nextAt, this.w.tick + 180);
+        a.graceAt = Math.max(a.graceAt ?? 0, this.w.tick + 180);
       }
-      rebaseTicks(a, arenaTicks, delta);
-    }
   }
 }
 

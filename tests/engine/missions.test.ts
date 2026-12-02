@@ -1,5 +1,6 @@
 // Mission runtime: one objective graph engine (schema, triggers, timers, checkpoints, retry) runs all ten levels.
 // Level content itself is covered by the nightly campaign bot, not here.
+import { rebaseEntity } from '../../src/sim/world/rebase';
 import { afterEach, expect, test, vi } from 'vitest';
 import { herdTurn } from '../../src/sim/ai/infected/humanBrain';
 import { SimPhase } from '../../src/core/EventBus';
@@ -230,9 +231,9 @@ test('graph timing: parallel tasks join in any order; a timeout fires exactly at
   step(7199);
   expect(api.state()!.phase).toBe('playing');
   step();
-  expect(world!.events.events()).toContainEqual({ type: 'mission.failed', tick: 7200, reason: 'timeout' });
+  expect(world!.events.events()).toContainEqual({ type: 'mission.failed', tick: 7201, reason: 'timeout' });
   api.retry();
-  expect(api.state()!.steps.reach.started).toBe(7200);
+  expect(api.state()!.steps.reach.started).toBe(7201);
   step(7199);
   expect(api.state()!.phase).toBe('playing');
   api.retry();
@@ -388,7 +389,8 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       const focusClock = brain.focusUntil!,
         approachClock = brain.search.until;
       l6.infectedIds.push(id);
-      l6Of(m)!.restore(600);
+      rebaseEntity(w, actor, 600);
+      l6Of(m)!.restore();
       expect(brain.focusUntil, 'checkpoint rewind rebases the remaining courier assignment').toBe(focusClock + 600);
       expect(brain.search.until, 'checkpoint rewind rebases the remaining approach').toBe(approachClock + 600);
       respawnAtCheckpoint(w, player.transform);

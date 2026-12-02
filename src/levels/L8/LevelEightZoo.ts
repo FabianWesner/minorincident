@@ -17,11 +17,12 @@ import { readyCarriedAlly, allyState } from '../../sim/outbreak/Allies';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { requireClearPoint } from '../../sim/missions/kit/placement';
 import type { FollowPlan, PaceRule } from '../../sim/followers/types';
-import { L8BossArenas, type L8ArenaState } from './L8BossArenas';
+import { L8BossArenas, arenaTicks, type L8ArenaState } from './L8BossArenas';
+import { tickFields } from '../../core/ticks';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 import { dist as distance } from '../../core/maths';
 import { findClear } from '../../sim/steering/findClear';
-import { Boarding, approachBesideHull } from '../../sim/vehicles/Boarding';
+import { Boarding, approachBesideHull, boardingTicks } from '../../sim/vehicles/Boarding';
 /** Boarding and escort jams: under 0.25 m of travel in 1.5 s (the one stall detector, one window). */
 const jamWindow = { mode: 'moved', ticks: 90, minM: 0.25, strikes: 1 } as const;
 
@@ -93,6 +94,31 @@ export interface L8ZooState {
   /** Ordinary infected returned to the pool while stranded out of view behind the sealed route gates. */
   strandedRecycled?: number;
 }
+/** Tick fields of the zoo state (`departureRun`, `protectAway` are durations). */
+const l8ZooTicks = tickFields<L8ZooState>({
+  arenas: { each: { obj: arenaTicks } },
+  startedAt: 'tick',
+  breachedAt: 'tick',
+  nextWave: 'tick',
+  arrivals: { each: { obj: { tick: 'tick' } } },
+  broadcastAt: 'tick',
+  greetingAt: 'tick',
+  haleGreetingAt: 'tick',
+  gateToastAt: 'tick',
+  departureAt: 'tick',
+  chaseAt: 'tick',
+  haleFallAt: 'tick',
+  guideArrivedAt: 'tick',
+  lionUntil: 'tick',
+  infectionSetupAt: 'tick',
+  infectionFeedLineAt: 'tick',
+  lastJoinCue: 'tick',
+  perimeterGateBreaks: { each: 'tick' },
+  gateBreachLineAt: 'tick',
+  sealedAt: 'tick',
+  plazaWaveAt: 'tick',
+  driverAt: 'tick',
+});
 /** One-way perimeter loop on the public lanes, ending at the ticket-gate approach. */
 const guideRoute: Point[] = [
   { x: -24, z: 64 },
@@ -117,11 +143,9 @@ const perimeterGates = [
   { x: -116, z: 0, halfX: 0.4, halfZ: 2.7, spawn: { x: -126.8, z: 0 } },
   { x: 116, z: 80, halfX: 0.4, halfZ: 2.7, spawn: { x: 126.8, z: 80 } },
 ];
-/** The breached party's walked trail (FollowPlan formation): points every 0.5 m, three columns 1.2 m apart from 2.3 m back. */
+/** The breached party's walked trail (FollowPlan formation; level8Rules.followers.trail records a point every 0.5 m):
+ * three columns 1.2 m apart from 2.3 m back. */
 const l8Trail = {
-  stepM: 0.5,
-  resetM: 4,
-  cap: 160,
   firstM: 2.3,
   rowM: 1.2,
   sideM: 1.2,
@@ -1670,10 +1694,8 @@ export class LevelEightZoo {
   /** The corgi's escort spot: on the walked trail 1.2 m behind the courier, 1.4 m to her left (ahead of the survivors' first row). */
   escortShoulder(): Point | null {
     if (!this.breached) return null;
-    const p = this.w.entities.get(1)!.transform,
-      trail = this.w.followers.trail;
-    trail.record(p, l8Trail);
-    return trail.point(p, 1.2, -1.4);
+    const p = this.w.entities.get(1)!.transform;
+    return this.w.followers.trail.point(p, 1.2, -1.4);
   }
   /** Survivor-body (0.4 m) route grid (the corgi's cage lookout). */
   followerNav(): NavGrid {
@@ -1702,14 +1724,18 @@ export class LevelEightZoo {
     return {
       state: structuredClone(this.state),
       prepared: this.prepared,
-      doors: [...this.w.openDoors].map(([id, door]) => [id, { ...door }] as const),
+      doors: [...this.w.openDoors].map(([id, door]) => ({ id, door: { ...door } })),
       boarding: this.boardingService?.snapshot(),
-      tick: this.w.tick,
     };
   }
+  /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`). */
+  readonly ticks = tickFields<ReturnType<LevelEightZoo['snapshot']>>({
+    state: { obj: l8ZooTicks },
+    doors: { each: { obj: { door: { obj: { at: 'tick' } } } } },
+    boarding: { obj: boardingTicks },
+  });
   restore(saved: unknown): void {
-    const data = saved as ReturnType<LevelEightZoo['snapshot']>,
-      delta = this.w.tick - data.tick;
+    const data = saved as ReturnType<LevelEightZoo['snapshot']>;
     this.state = structuredClone(data.state);
     this.state.arenas ??= [];
     this.prepared = data.prepared;
@@ -1719,7 +1745,7 @@ export class LevelEightZoo {
         for (const id of arena.ids)
           if (this.w.entities.get(id)?.infected && this.w.entities.get(id)!.health.current > 0) this.bosses.turned(id);
     }
-    this.bosses.restore(delta);
+    this.bosses.restore();
     this.boardingService = undefined;
     if (data.boarding) this.apcBoarding().restore(data.boarding);
     if (!this.breached) {
@@ -1728,24 +1754,13 @@ export class LevelEightZoo {
       this.mission.setMarker('l8-route');
     }
     this.w.openDoors.clear();
-    for (const [id, door] of data.doors) this.w.openDoors.set(id, { ...door, at: door.at + delta });
-    // A checkpoint restored on tick zero can have a legitimate breach time of zero.
-    this.state.startedAt += delta;
-    if (this.state.infectionSetupAt) this.state.infectionSetupAt += delta;
-    if (this.state.infectionFeedLineAt) this.state.infectionFeedLineAt += delta;
-    if (this.breached) this.state.breachedAt += delta;
-    if (this.state.nextWave) this.state.nextWave += delta;
-    if (this.state.gateBreachLineAt) this.state.gateBreachLineAt += delta;
-    if (this.state.perimeterGateBreaks)
-      this.state.perimeterGateBreaks = this.state.perimeterGateBreaks.map(at => (at === null ? null : at + delta));
+    for (const { id, door } of data.doors) this.w.openDoors.set(id, { ...door });
     this.state.plazaBursts ??= 0;
     this.state.plazaWaveAt ??= 0;
-    if (this.state.plazaWaveAt) this.state.plazaWaveAt += delta;
     this.state.sealedAt ??= 0;
     this.state.routeStage ??= -1;
     this.state.routeNode ??= 0;
     this.state.legWaves ??= 0;
-    if (this.state.sealedAt) this.state.sealedAt += delta;
     this.state.guideDone ??= 0;
     this.state.guideLeg ??= 0;
     this.state.guideArrivedAt ??= 0;
@@ -1761,19 +1776,6 @@ export class LevelEightZoo {
       this.state.guideRouteVersion = 6;
     }
     if (!this.breached) this.moveAnchor('l8-route', this.mission.def.anchors['zoo-gate']);
-    for (const key of [
-      'broadcastAt',
-      'greetingAt',
-      'haleGreetingAt',
-      'gateToastAt',
-      'departureAt',
-      'haleFallAt',
-      'guideArrivedAt',
-      'lionUntil',
-    ] as const)
-      if (this.state[key]) this.state[key] += delta;
-    if (this.state.departureFrom) this.state.chaseAt += delta;
-    for (const arrival of this.state.arrivals) arrival.tick += delta;
     this.state.outlets = [];
     this.state.perimeterOutlets = perimeterGates.map(({ x, z }) => ({ x, z }));
     this.syncPerimeterGates();

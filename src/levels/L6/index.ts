@@ -4,6 +4,7 @@
  */
 import { level6Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import { l6Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level6Rules } from './rules';
 import { level6Hooks } from './hooks';
@@ -14,6 +15,7 @@ import { levelSixPresentation } from './presentation';
 import { levelSixDialogue } from './dialogue';
 
 export class L6Controller implements LevelController {
+  readonly stateTicks = { l6: { obj: l6Ticks } } as const;
   readonly id = 'L6';
   constructor(
     readonly level: LevelSixSubway,
@@ -39,8 +41,8 @@ export class L6Controller implements LevelController {
   result() {
     return this.level.result();
   }
-  onRestored(delta: number): void {
-    this.level.restore(delta);
+  onRestored(): void {
+    this.level.restore();
   }
   worldFlags() {
     return this.level.worldFlags();

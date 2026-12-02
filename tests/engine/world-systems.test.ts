@@ -664,6 +664,8 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   encounterClock.state.hospitalOpenAt = 985;
   const encounterSnapshot = encounterClock.snapshot();
   clockWorld.tick = 1600;
+  const { rebaseTicks } = await import('../../src/core/ticks');
+  rebaseTicks(encounterSnapshot, encounterClock.ticks, 600); // what restoreSeams does with the seam's descriptor
   encounterClock.restore(encounterSnapshot);
   expect(encounterClock.state.billboardFallAt).toBe(1570);
   expect(encounterClock.state.hospitalOpenAt).toBe(1585);

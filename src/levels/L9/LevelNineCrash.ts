@@ -2,14 +2,13 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { stopEngine } from '../../sim/vehicles/ConvoySound';
 import { survivor } from '../../data/survivor';
-import { retryEntityTicks, type Transform } from '../../sim/world/types';
-import { infectedRetryTicks } from '../../sim/ai/types';
-import { rebaseRecovery } from '../../sim/ai/infected/restore';
-import { rebaseTicks } from '../../core/ticks';
+import type { Transform } from '../../sim/world/types';
+import { rebaseEntity } from '../../sim/world/rebase';
+import { rebaseTicks, tickFields } from '../../core/ticks';
 import type { Mission } from '../../sim/missions/Mission';
 import { deriveStoryLock, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { emptyEncounters, updateEncounters, type L9EncounterState } from './LevelNineEncounters';
-import { LevelNineDriving, type L9DrivingState } from './LevelNineDriving';
+import { LevelNineDriving, l9DrivingTicks, type L9DrivingState } from './LevelNineDriving';
 import { l9Course } from './data';
 import { levelNineDialogue as dialogue } from './dialogue';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
@@ -112,23 +111,19 @@ export class LevelNineCrash {
       Object.assign(w.entities.get(1)!, structuredClone(saved.player));
       w.entities.replace(structuredClone(saved.vehicle));
       for (const actor of saved.actors ?? []) w.entities.replace(structuredClone(actor));
-      this.restore(saved);
+      // A resumed world starts a fresh clock but the saved record carries absolute ticks (the APC's impact stall alone
+      // froze it for 2.5 min after Continue): the record's entities and state are rebased once, as a retry does.
+      const delta = w.tick - saved.tick,
+        restored = [1, saved.vehicle.id, ...(saved.actors ?? []).map(e => e.id)];
+      for (const id of restored) rebaseEntity(w, w.entities.get(id)!, delta);
+      const record = structuredClone(saved);
+      rebaseTicks(record, this.ticks, delta);
+      this.restore(record);
       if (saved.chunks) w.chunks?.load(saved.chunks);
-      // A resumed world starts at tick 0 but the saved entities carry absolute ticks (the APC's impact stall alone
-      // froze it for 2.5 min after Continue). Rebase them as Mission.restore does for a retry.
-      const delta = w.tick - saved.tick;
-      for (const e of w.entities.iterate()) {
-        rebaseTicks(e, retryEntityTicks, delta);
-        if (e.infected) {
-          w.infected?.restoreSpecialTimers(e.infected, delta);
-          rebaseTicks(e.infected, infectedRetryTicks, delta);
-          rebaseRecovery(e.infected, delta);
-        }
-      }
-      w.vehicles!.rebuild(false, delta);
+      w.vehicles!.rebuild(false);
       this.rebuild();
       this.driving.safeBridgeStart(false);
-      w.npcs!.restore(w.tick - saved.tick);
+      w.npcs!.restore();
       const p = w.entities.get(1)!;
       w.physics.playerBody!.setTranslation(p.transform, true);
       w.physics.playerBody!.setNextKinematicTranslation(p.transform);
@@ -600,6 +595,7 @@ export class LevelNineCrash {
       .map(e => structuredClone(e));
     return {
       ...this.snapshot(),
+      tick: this.w.tick,
       ...(this.w.chunks ? { chunks: this.w.chunks.save() } : {}),
       actors,
       player: this.w.getEntity(1)!,
@@ -607,16 +603,24 @@ export class LevelNineCrash {
     };
   }
   snapshot() {
-    return { state: structuredClone(this.state), tick: this.w.tick };
+    return { state: structuredClone(this.state) };
   }
+  /** Tick fields of the snapshot (the checkpoint seam and the live-save resume rebase them before `restore`). */
+  readonly ticks = tickFields<ReturnType<LevelNineCrash['snapshot']>>({
+    state: {
+      obj: {
+        startedAt: 'tick',
+        megaLandedAt: 'tick',
+        dazedAt: 'tick',
+        encounters: { obj: { patrol: { obj: { nextAt: 'tick' } } } },
+        driving: { obj: l9DrivingTicks },
+      },
+    },
+  });
   restore(saved: unknown): void {
     const data = saved as ReturnType<LevelNineCrash['snapshot']>;
     this.state = structuredClone(data.state);
-    this.state.startedAt += this.w.tick - data.tick;
-    if (this.state.megaLandedAt !== undefined) this.state.megaLandedAt += this.w.tick - data.tick;
-    if (this.state.dazedAt !== undefined) this.state.dazedAt += this.w.tick - data.tick;
-    if (this.state.encounters?.patrol) this.state.encounters.patrol.nextAt += this.w.tick - data.tick;
-    if (this.state.driving) this.driving.restore(this.w.tick - data.tick);
+    if (this.state.driving) this.driving.restore();
   }
   /** Called after vehicle bodies rebuild; no impact/audio/event is replayed. */
   rebuild(): void {

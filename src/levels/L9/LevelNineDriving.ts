@@ -1,4 +1,4 @@
-import { Boarding, emptyBoarding, rebaseBoarding, seatHidden, type BoardingSpot, type BoardingState } from '../../sim/vehicles/Boarding';
+import { Boarding, boardingTicks, emptyBoarding, seatHidden, type BoardingSpot, type BoardingState } from '../../sim/vehicles/Boarding';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l9Course as cfg, l9SetPieceTuning } from './data';
@@ -12,7 +12,8 @@ import type { DriveIntent, VehicleBody } from '../../sim/vehicles/VehicleBody';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { clearThreat } from '../../sim/missions/Respawn';
-import { LevelNineSetPieces, emptySetPieces, type L9SetPieceState } from './LevelNineSetPieces';
+import { LevelNineSetPieces, emptySetPieces, setPieceTicks, type L9SetPieceState } from './LevelNineSetPieces';
+import { tickFields } from '../../core/ticks';
 import { crossing } from '../../content/districts/crossing';
 import { dist } from '../../core/maths';
 import { l9Of } from './access';
@@ -82,6 +83,27 @@ export interface L9DrivingState {
   airtime?: { id: string; ticks: number; speed: number; hard: boolean }[];
   takeoffAt?: number | null;
 }
+/** Tick fields of the crossing state (`repairTicks` is a duration). */
+export const l9DrivingTicks = tickFields<L9DrivingState>({
+  megaSighting: { obj: { startedAt: 'tick' } },
+  stallAt: 'tick',
+  gateAt: 'tick',
+  evacuationAt: 'tick',
+  hugAt: 'tick',
+  walk: { obj: boardingTicks },
+  busHitAt: 'tick',
+  busStoppedAt: 'tick',
+  busLineAt: 'tick',
+  busRamAt: 'tick',
+  busStunUntil: 'tick',
+  tankerFuseAt: 'tick',
+  fireAt: 'tick',
+  nextWave: 'tick',
+  lines: { each: { obj: { at: 'tick' } } },
+  setPieces: { obj: setPieceTicks },
+  boostUntil: 'tick',
+  takeoffAt: 'tick',
+});
 const emptyDriving = (): L9DrivingState => ({
   prepared: false,
   roster: [],
@@ -1730,7 +1752,8 @@ export class LevelNineDriving {
       return `Reach the evacuation gate · ${s.gateClosed ? 'Gate shut · ram the side fence' : `${Math.max(0, Math.ceil(cfg.gate.seconds - (tick - s.gateAt) / 60))} s`}`;
     return 'Drive to the evacuation point';
   }
-  restore(delta: number): void {
+  /** After the seam restored (and rebased, `l9DrivingTicks`) the state: the evacuation fail-forward ledger. */
+  restore(): void {
     const s = this.state;
     if (s.evacuationAt !== null && !s.evacuationDone) {
       // A death at the evacuation checkpoint. The 1st reload starts the hold over; from the 2nd on it keeps the progress (fail forward).
@@ -1747,18 +1770,7 @@ export class LevelNineDriving {
       this.evacProgress = 0;
       this.evacSaved = [];
     }
-    for (const key of ['stallAt', 'gateAt', 'evacuationAt', 'busStoppedAt', 'busLineAt', 'tankerFuseAt', 'fireAt', 'hugAt'] as const)
-      if (s[key] !== null) s[key]! += delta;
-    if (s.megaSighting) s.megaSighting.startedAt += delta;
-    if (s.setPieces) this.setPieces.restore(s.setPieces, delta);
-    if (s.takeoffAt != null) s.takeoffAt += delta;
-    if (s.boostUntil !== undefined) s.boostUntil += delta;
-    s.busHitAt += delta;
-    if (s.busRamAt) s.busRamAt += delta;
-    if (s.busStunUntil) s.busStunUntil += delta;
-    s.nextWave += delta;
-    for (const l of s.lines) l.at += delta;
-    if (s.walk) rebaseBoarding(s.walk, delta);
+    if (s.setPieces) this.setPieces.restore(s.setPieces);
   }
 }
 

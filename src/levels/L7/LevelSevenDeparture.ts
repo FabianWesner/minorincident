@@ -13,8 +13,9 @@ import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
 import { deriveStoryLock } from '../../sim/missions/worldFlags';
 import { dHypot } from '../../core/deterministicMath';
-import { Boarding, type BoardingState } from '../../sim/vehicles/Boarding';
+import { Boarding, boardingTicks, type BoardingState } from '../../sim/vehicles/Boarding';
 import type { StallMark } from '../../sim/steering/route';
+import { tickFields } from '../../core/ticks';
 
 export interface L7DepartureState {
   phase: 'waiting' | 'boarding' | 'departing' | 'done';
@@ -350,17 +351,22 @@ export class LevelSevenDeparture {
       clearingGuards: [...this.clearingGuards],
       evacuatedGuards: [...this.evacuatedGuards],
       handedOver: this.handedOver,
-      tick: this.world.tick,
     };
   }
+  /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`). */
+  readonly ticks = tickFields<ReturnType<LevelSevenDeparture['snapshot']>>({
+    state: { obj: { startedAt: 'tick', readyAt: 'tick' } },
+    boarding: { obj: boardingTicks },
+  });
+  /** A pre-F6 checkpoint is upgraded before its ticks are rebased. */
+  migrate(saved: unknown): DepartureSnapshot {
+    return migrateDeparture(saved as LegacyDepartureSnapshot);
+  }
   restore(saved: unknown): void {
-    const record = migrateDeparture(saved as LegacyDepartureSnapshot),
-      w = this.world,
-      delta = w.tick - record.tick;
+    const record = saved as DepartureSnapshot,
+      w = this.world;
     this.state = structuredClone(record.state);
     this.handedOver = record.handedOver;
-    if (this.cinematic) this.state.startedAt += delta;
-    this.state.readyAt = record.state.readyAt == null ? null : record.state.readyAt + delta;
     this.boarding.restore(record.boarding);
     this.clearingGuards.clear();
     for (const id of record.clearingGuards ?? []) this.clearingGuards.add(id);
@@ -381,6 +387,7 @@ type DepartureSnapshot = ReturnType<LevelSevenDeparture['snapshot']>;
 /** A checkpoint taken before the boarding service (F6) kept the boarding inside the departure state. */
 type LegacyDepartureSnapshot = Omit<DepartureSnapshot, 'boarding'> & {
   boarding?: DepartureSnapshot['boarding'];
+  tick?: number;
   state: L7DepartureState & { boarded?: number[]; entering?: Record<number, number>; assisting?: number[]; lastEnterAt?: number };
   from?: [number, { x: number; z: number }][];
   progress?: [number, { stall?: StallMark; repathed?: boolean }][];
@@ -400,7 +407,7 @@ export function migrateDeparture(saved: LegacyDepartureSnapshot): DepartureSnaps
     spots: {},
     progress: Object.fromEntries((saved.progress ?? []).map(([id, progress]) => [id, structuredClone(progress)])),
   };
-  return { ...saved, state, boarding: { state: boarding, tick: saved.tick } };
+  return { ...saved, state, boarding };
 }
 
 declare module '../../sim/world/types' {

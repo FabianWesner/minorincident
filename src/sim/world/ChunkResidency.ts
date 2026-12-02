@@ -4,9 +4,8 @@ import type { ScenarioDefinition } from '../district/loader';
 import { NavGrid } from '../ai/NavGrid';
 import { DistrictNavigation } from '../ai/DistrictNavigation';
 import { selectTerrainChunks, type TerrainChunk } from './TerrainChunks';
-import { sleepEntityTicks, type EntitySnapshot } from './types';
-import { rebaseTicks } from '../../core/ticks';
-import { rebaseRecovery } from '../ai/infected/restore';
+import type { EntitySnapshot } from './types';
+import { rebaseEntity } from './rebase';
 import type { SimWorld } from './SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -305,7 +304,7 @@ export class ChunkResidency {
           waiting.push(record);
           continue;
         }
-        this.shiftTimers(e, w.tick - record.tick);
+        rebaseEntity(w, e, w.tick - record.tick);
         w.entities.replace(e);
         w.spatial.set(e.id, e.transform.x, e.transform.z);
         if (record.prop) w.props!.loadChunk(e.id, record.prop);
@@ -323,13 +322,6 @@ export class ChunkResidency {
         this.inactiveLiving.delete(id);
         this.waiting.delete(id);
       }
-    }
-  }
-  private shiftTimers(e: EntitySnapshot, delta: number): void {
-    rebaseTicks(e, sleepEntityTicks, delta);
-    if (e.infected) {
-      rebaseRecovery(e.infected, delta);
-      this.world.infected?.restoreSpecialTimers(e.infected, delta);
     }
   }
   /** Compact inactive records are counted only for authored spawn admission, never every AI tick. */
@@ -388,7 +380,7 @@ export class ChunkResidency {
         w.spatial.delete(e.id);
       }
     for (const e of structuredClone(saved.entities)) {
-      this.shiftTimers(e, w.tick - saved.state.tick);
+      rebaseEntity(w, e, w.tick - saved.state.tick);
       w.entities.replace(e);
       w.spatial.set(e.id, e.transform.x, e.transform.z);
       if (e.infected && !e.corpse) {
@@ -399,6 +391,8 @@ export class ChunkResidency {
     for (const [id, prop] of saved.props ?? []) w.props?.loadChunk(id, prop);
     this.restore(saved.state);
   }
+  /** The snapshot's sleep records keep their own clock (rebased from their sleep tick on wake-up), so nothing moves here. */
+  readonly ticks = { tick: 'notTick' } as const;
   snapshot(): ChunkSnapshot {
     return { tick: this.world.tick, resident: [...this.loaded].sort(), inactive: [...this.inactive] };
   }

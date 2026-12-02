@@ -68,19 +68,19 @@ export interface L1State {
   techRoute?: { x: number; z: number }[] | null;
 }
 
-/** Checkpoint rebase of the L1 story timeline (`LevelOneOutbreak.restore`). */
+/** Tick fields of the L1 state (rebased by Mission.restore through the controller's `stateTicks`). */
 export const l1Ticks = tickFields<L1State>({
-  handoverAt: 'truthy',
-  deliveredAt: 'truthy',
-  flickerAt: 'truthy',
-  exitAt: 'truthy',
-  graceUntil: 'truthy',
-  beat: { obj: { start: 'always', until: 'always' } },
-  say: { obj: { at: 'always', until: 'always' } },
-  house: { obj: { next: 'truthy', walking: { each: { obj: { until: 'always' } } } } },
-  labExit: { obj: { walking: { each: { obj: { until: 'always' } } }, next: 'skip' } },
-  runs: { each: { obj: { until: 'always', rushAt: 'skip' } } },
-  firefighterNext: 'skip',
+  handoverAt: 'tick',
+  deliveredAt: 'tick',
+  flickerAt: 'tick',
+  exitAt: 'tick',
+  graceUntil: 'tick',
+  beat: { obj: { start: 'tick', until: 'tick' } },
+  say: { obj: { at: 'tick', until: 'tick' } },
+  house: { obj: { next: 'tick', walking: { each: { obj: { until: 'tick' } } } } },
+  labExit: { obj: { walking: { each: { obj: { until: 'tick' } } }, next: 'tick' } },
+  runs: { each: { obj: { until: 'tick', rushAt: 'tick' } } },
+  firefighterNext: 'tick',
 });
 
 declare module '../../sim/missions/types' {

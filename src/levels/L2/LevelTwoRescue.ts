@@ -1,4 +1,4 @@
-import { Boarding, emptyBoarding, rebaseBoarding, seatHidden, type BoardingSpot } from '../../sim/vehicles/Boarding';
+import { Boarding, emptyBoarding, seatHidden, type BoardingSpot } from '../../sim/vehicles/Boarding';
 import { ordinalOf } from '../../sim/world/AgentKeys';
 import { L2TruckDrive } from './L2TruckDrive';
 import { Rng } from '../../core/Rng';
@@ -12,8 +12,7 @@ import { clearOfL2Script } from './continuity';
 import type { Mission } from '../../sim/missions/Mission';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
 import { relocatePlayer, snapToClear } from '../../sim/missions/kit/placement';
-import { l2Ticks, type L2State } from './state';
-import { rebaseTicks } from '../../core/ticks';
+import type { L2State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
@@ -1495,14 +1494,12 @@ export class LevelTwoRescue {
     );
   }
   /** Checkpoint restore: shift the timeline, re-seat or re-park the truck, rebuild the walls from state. */
-  restore(delta: number): void {
+  restore(): void {
     const s = this.mission.state.l2;
     if (!s) return;
     this.reserveArrivals();
     this.mercyDue = true;
     this.respawnRelief.count(this.mission.state.checkpoint ?? 'start');
-    rebaseTicks(s, l2Ticks, delta);
-    if (s.boarding) rebaseBoarding(s.boarding, delta);
     s.say = null;
     this.kinematic();
     for (const id of Object.keys(WALLS)) {

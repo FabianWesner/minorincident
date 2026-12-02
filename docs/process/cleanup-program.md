@@ -43,17 +43,18 @@ forbidden in shared folders; `max-lines-per-function`; Prettier formatting.
 
 ## Waves
 
-| Wave | Kind | Lanes (parallel unless noted) |
-|---|---|---|
-| 0 | neutral, orchestrator alone | land the last game batches; fingerprint baseline; Prettier format of src/tests/tools in one commit; lint ratchet infra |
-| 1 | neutral | A tooling (gate command, delete one-off tools, test budget = time only, split mega cases, scripts); B sim dead code + test fixtures out of SimWorld + shared helpers + comment history; C split InfectedSystem; D render dead code + GameView/Hud split + QA hooks from outside + EntityCache/restoreEpoch |
-| 2 | neutral (except tiers) | E LevelController interface + registry + move level code to `src/levels/LN` (first, alone); then F LevelRules (numbers) + lint ban; G acceptance targets single source + merge accept/threat + per-level receipts; H PopulationBudget + NavSet fan-out + derived world flags (storyLock, caps); I LevelPresentation + level-view registry + one objective tracker + one vehicle occupant store; J tiers: one gameplay simulation (LOW fingerprint must equal HIGH) |
-| 3 | one re-baseline | K per-entity RNG, stable stagger keys, fair path queue, per-request A* search state, platform-identical math (Mac = Linux fingerprint; one deterministic trig/hypot path, no `Math.cos` vs `deterministicCos` split); L one steering core (merge steerL1/seek/Npcs.move). Then re-measure all levels |
-| 4 | per level, measured | M one follower controller; N one boarding service; O unstick service + findClear; P relative timers + factory reset; Q encounter kit; R level set pieces (group B/C) into level packages via hooks; S trim mission-graph engine, one cinematic + one marker mechanism |
-| 2b | after F2 + I | T contract consolidation (review M1–M5: controller methods instead of mission hooks, delete compat, ~12 hook concepts, one world.level binding, rules without level identity, district infra out of src/levels, lint selector); U infected context narrowing (M8: module-private scratch, narrow context types, no intra-package cycles); V progression + objective/marker policy through level packages (M6); W EntityCache gaps + AudioService/side maps (review minor) |
-| 5 | review loop | Opus code reviews of the whole tree against this document; fix every major finding; repeat until clean |
+| Wave | Kind                        | Lanes (parallel unless noted)                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | neutral, orchestrator alone | land the last game batches; fingerprint baseline; Prettier format of src/tests/tools in one commit; lint ratchet infra                                                                                                                                                                                                                                                                                                                                                    |
+| 1    | neutral                     | A tooling (gate command, delete one-off tools, test budget = time only, split mega cases, scripts); B sim dead code + test fixtures out of SimWorld + shared helpers + comment history; C split InfectedSystem; D render dead code + GameView/Hud split + QA hooks from outside + EntityCache/restoreEpoch                                                                                                                                                                |
+| 2    | neutral (except tiers)      | E LevelController interface + registry + move level code to `src/levels/LN` (first, alone); then F LevelRules (numbers) + lint ban; G acceptance targets single source + merge accept/threat + per-level receipts; H PopulationBudget + NavSet fan-out + derived world flags (storyLock, caps); I LevelPresentation + level-view registry + one objective tracker + one vehicle occupant store; J tiers: one gameplay simulation (LOW fingerprint must equal HIGH)        |
+| 3    | one re-baseline             | K per-entity RNG, stable stagger keys, fair path queue, per-request A\* search state, platform-identical math (Mac = Linux fingerprint; one deterministic trig/hypot path, no `Math.cos` vs `deterministicCos` split); L one steering core (merge steerL1/seek/Npcs.move). Then re-measure all levels                                                                                                                                                                     |
+| 4    | per level, measured         | M one follower controller; N one boarding service; O unstick service + findClear; P relative timers + factory reset; Q encounter kit; R level set pieces (group B/C) into level packages via hooks; S trim mission-graph engine, one cinematic + one marker mechanism                                                                                                                                                                                                     |
+| 2b   | after F2 + I                | T contract consolidation (review M1–M5: controller methods instead of mission hooks, delete compat, ~12 hook concepts, one world.level binding, rules without level identity, district infra out of src/levels, lint selector); U infected context narrowing (M8: module-private scratch, narrow context types, no intra-package cycles); V progression + objective/marker policy through level packages (M6); W EntityCache gaps + AudioService/side maps (review minor) |
+| 5    | review loop                 | Opus code reviews of the whole tree against this document; fix every major finding; repeat until clean                                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Known pre-existing failures (exist on b2c3f1e9, before the cleanup; not caused by refactors)
+
 - `tests/qa/invariants/contract.test.ts` nightly: "L6/low/32: no seat (npc-sit)" (LOW-only seated pose without support) → tier-unification lane J.
 - Native vehicle motion `l4-tank` LOW: hull-ground foot slide 18.3 cm (actors 358/219) → wave 3/4 steering + foot contact.
 - qa:threat: L4-07 first attack 10.33 s (LOW standing courier), L8 SLOW_FOLLOWER 356/392 → follower controller (wave 4 M) / tier unification.
@@ -63,17 +64,20 @@ forbidden in shared folders; `max-lines-per-function`; Prettier formatting.
 - `tests/qa/invariants/waves.test.ts` nightly "authored wave census" high+low (L6 breach-1, L7 cohorts, L8 south/east gate, L10 dispersal) fails on b2c3f1e9 too → P3 acceptance re-baseline (re-derive census after the wave-3 flips).
 
 ## Wave 3 L (steering core): routing scratch aliasing (found by lane U, recorded by lane T2)
+
 `src/sim/ai/infected/routing.ts` exports the scratch points `waypoint` and `ringPoint`; the brains also pass them as the
 goal (`seek(…, waypoint)` for archetype pack slots, `steerHuman(…, ringPoint)` for human ring slots), and routing
 overwrites the same object mid-call while it steers, so the goal can change under the call. Fixing it (a copy of the goal
 or per-call scratch) changes behaviour: do it in the steering-core lane at the wave-3 re-baseline, not in a neutral lane.
 
 ## Wave-3 re-baseline: per-level bug-fix flags to make unconditional (review M4, lane T)
+
 These `LevelRules` switches only gate fixes that would be right everywhere; at the wave-3 re-baseline make each
 unconditional and delete the switch: `followers.corpseDetour`, `followers.corpsePathSearch`, `followers.sweptEscapeStep`,
 `world.playerSupportWhenDisabled`, `contact.emergingSolid`, `contact.column`.
 
 ## Lane T outcome (contract consolidation, 2026-12-01)
+
 - One decision home: `LevelSimHooks` (15 concepts, see src/levels/README.md); the controller keeps lifecycle, checkpoints,
   vehicles/interactions. One binding: `world.level` (`world.rules`, `world.hooks`; `DistrictWorld.level` while assembling).
   Compat layer deleted; typed accessors `lNOf(mission)`, `l7EncountersOf/l7DepartureOf/l10EncountersOf(world)`.
@@ -84,6 +88,7 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
 - Lane T2 closed the M4/M5 leftovers (see "Lane T2 outcome").
 
 ## Lane T2 outcome (level-separation review leftovers, 2026-12-01)
+
 - M4: rules carry no level identity: `weather.fogZones`, `props.clearExitAnchor`, `mega.arena` / `mega.reducedGap` hold
   anchor and state names as level data; `mega.profile` (`MegaProfile`/`megaProfiles` in src/data/megaAlpha.ts) replaces
   the Mega combat flags and `finalePursuit`; the mounted gun shield is a `GunPlacement` property; `world.npcTable`
@@ -101,6 +106,7 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   placedLights, checkpointNames) - data tables keyed by level still to move into the packages.
 
 ## Lane X outcome (last level knowledge in shared code, 2026-12-01)
+
 - `level/no-level-id-literal` 28 -> 0 and the rule now covers src/data (0 there too). Audio: `LevelAudio`
   (src/audio/levelAudio.ts) per package in `LN/views/audio.ts`, installed by src/levels/audio.ts (own sprite banks, event
   cues of the level's own events, reactions to its events and lines); shared `eventCues` hold shared events only; pursuit
@@ -118,12 +124,14 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   events at construction, so a Scene Lab spec must set the scenario before the world builds them. A lazy read (subscribe to
   every package's events, check `world.rules` when one fires) is behaviour-neutral but adds bus listeners, which the
   full-state fingerprint counts (`listeners`); do it at the wave-3 re-baseline if a spec needs it.
+
 ## Wave 3 K0 outcome (platform-identical math, 2026-12-01)
+
 - Cause: V8 hands Math.sin/cos/tan/atan/atan2/asin/acos/exp/log/pow and `**` with exponents other than 2 to the host
   libm; a probe over 4e5 arguments differed between macOS arm64 and Linux x64 (same Node v26.0.0) for every one of them,
   including `x ** 3` and `x ** 0.25`. Math.hypot, `x ** 2`, `x ** 0.5`, sqrt and fround were already identical.
 - `src/core/deterministicMath.ts`: dSin, dCos, dTan, dAtan, dAtan2, dAsin, dAcos, dExp, dLog, dPow, dHypot, dHypot3,
-  dAngleDelta (fdlibm/openlibm polynomials, only + - * / sqrt and exact bit access; accuracy in the header, pinned
+  dAngleDelta (fdlibm/openlibm polynomials, only + - \* / sqrt and exact bit access; accuracy in the header, pinned
   output digest in tests/engine/deterministic-math.test.ts, green on both hosts). The deterministicSin/Cos/Atan2/
   AngleDelta names are gone (one name per function).
 - Codemod `tools/codemod/deterministic-math.ts` (TypeScript AST, idempotent, `--check`) over src/sim, src/levels (not
@@ -141,6 +149,7 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   are one-sample minimums of the bounded-path measure; the L7 high complete bot was already marginal on main.
 
 ## Lane I3 outcome (review round 2 N5 + N6 + N11 render, 2026-12-01)
+
 - N5: level render code moved into the packages. `DistrictArt` (registered by district in src/levels/views.ts, several
   packages may dress one district, so single-district sandboxes keep their art) gained `bakedLayout` (L7 lake wall, D-ZOO
   gate leaves, Grove alley), `dressing` (Fairhaven cellar yard / metro stairwell, L5/views), `backdropHole` (L9 gully),
@@ -167,6 +176,7 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   CivilianCrowd.place 173, CivilianCrowd.init 113).
 
 ## Lane X2 outcome (review round 2 N7, N9, minors, 2026-12-01)
+
 - N7 one music home: `LevelAudio.music` (`LevelMusic`: streams, finaleStreams, `beat(mission)`, `ready`, `released`,
   `pursuit` {heartbeat, sanctuary}, `cureHymn`) in each package's `views/audio.ts` (L8 and L9 got an audio part);
   `installLevelAudio` takes the parts keyed by level id; `levelMusic(level)` / `storyBeat(level, mission)` in
@@ -191,6 +201,7 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   last level is L10, so the final summary counts the L10 result under L6's key.
 
 ## Lane U2 outcome (review round 2 N8, level-identity ratchet, 2026-12-01)
+
 - N8: the civilian panic layer is `CivilianState.panic` (was `l1`; 118 sites, renamed with the TypeScript language
   service, locals holding it renamed too); data/npcs `pedestrianLooks` (was `l1Pedestrians`), data/infected
   `humanSpeedTier` / `humanTierSpeed` / `humanReactionS`, Search.ts `HumanMode`, sim/outbreak `installGroveOutbreak` /
@@ -209,7 +220,9 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   `'l1/flowers'` (sim/outbreak; stored in civilian schedules, so a rename moves the digest), the `l1` test API
   (`l1Outbreak`, `l1Stats`, `l1Bot`) and Scene Lab `l1Placement` (debug), CrowdView local `l1Roles` and ViewQa
   `l10Camera` (render, I3), `mission.state.l1` (the L1 package's own state slot).
+
 ## Lane A2 outcome (review round 2 N12 + test hygiene, 2026-12-01)
+
 - One sim observer: `SimObserver` (tools/qa/accept/observer.ts) produces the acceptance and the threat observation from
   one hook set (`finishAcceptance`, `finishThreat`; options `acceptance`, `threat`, `paths`, `followersOnly`). Level code
   lives in probes `tools/qa/acceptance/levels/LN.ts` (contract `probe.ts`, registry `registry.ts`, which also owns
@@ -218,7 +231,7 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
 - 81 unreferenced one-off scripts deleted (tools/qa, perf, playtest, scenelab, sim-runner). Kept because a doc names them as a
   procedure: release-ab-handover/mouse/effects and visual-p1-bounds/captures (acceptance-status NEXT steps), r6-l3-kite
   (L3-11 method), lod-pop-probe, lod-standins-negative, l10-q2-negative, probe-baseline, cold-load-time, l8-apc,
-  trapped-glass, make-checkpoint/r28-* (save fixtures README), fix55-l2-visibility (hashed by the fixtures).
+  trapped-glass, make-checkpoint/r28-\* (save fixtures README), fix55-l2-visibility (hashed by the fixtures).
 - Tests call 49 former private members (20 src files) directly (private modifier dropped, no runtime change); 52 -> 16
   `as unknown as {` casts in tests (left: browser globals, data shapes, GameView view internals).
   Lane S4 restored `private` on all 49 (none is used by production code or tools); tests reach them through one
@@ -228,19 +241,20 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   checkpointProbe and runL3 (ratchet 333 -> 330 overall).
 
 ## Wave 3 F4 outcome (lane B, steering + Unstick, 2026-12-01)
+
 - Bug fixed (own commit): routing scratch aliasing. `seek`/`steerHuman` copy the goal on entry, the scratch points are
   module-private, pack/ring slots are fresh points, `DistrictNavigation.target(position, goal, out)` writes into the
   caller's `out` (tools/qa/accept/observer.ts compares by value now).
 - One pocket escape: `Unstick.tryEscape(world, e, nav, reason, policy)` (src/sim/steering/Unstick.ts) replaces every
   direct `escapeCell` walk-out (watchStuck, noRoute, archetype pocket, humanSearch wander walk-out, moveNpc escape cache
   and swept step, Mega Alpha escalation levels 1/2). Reasons pick the window: no-cell / no-route 8 m, no-progress 6 m at
-  >= 1.5 m, no-goal 8 m at >= 2.5 m (the wander walk-out kept its window: routing it through no-progress took L7 retry
-  from 2 deaths / 169 s to 8 deaths / 506 s). The 14-entry descriptive strategy table is deleted.
+  > = 1.5 m, no-goal 8 m at >= 2.5 m (the wander walk-out kept its window: routing it through no-progress took L7 retry
+  > from 2 deaths / 169 s to 8 deaths / 506 s). The 14-entry descriptive strategy table is deleted.
 - One failed-route back-off: `Unstick.retryAt(e, tick, strikes)` = 15 + phaseOf(agent, 15), doubled per strike, cap 60.
   Human routes (15 / 30 + 2·phase), archetype routes (every failed request backs off now, not only army approaches),
-  moveNpc immediate solves start at the cap (a 15-tick start raised L4 A* mean 2962 -> 3892, p95 10002 -> 24048).
+  moveNpc immediate solves start at the cap (a 15-tick start raised L4 A\* mean 2962 -> 3892, p95 10002 -> 24048).
 - Flags read as true (fields stay for F8): `infected.pocketEscape`, `followers.sweptEscapeStep`,
-  `followers.corpsePathSearch` (the quarter-circle arc detour is deleted; one bounded swept A* search), and
+  `followers.corpsePathSearch` (the quarter-circle arc detour is deleted; one bounded swept A\* search), and
   `infected.yieldsFailedRoutes` (now unread). Guards: L8 corgi/door rows and tests/engine/npcs.test.ts (swept step,
   trail walk), L7-05/L7-10 and L5 follower rows (corpse detour), tests/engine/l4-contact.test.ts outside-wire (cached
   route before the pocket escape).
@@ -258,10 +272,11 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   perimeter Alpha, different actor), L1-06 and L1-08 (bounded-path share 80 %) FAIL in qa:accept.
 
 ## Wave 3 F4b outcome (lane B2, one steering driver, 2026-12-01)
+
 - One route record: `RouteState` (src/sim/steering/route.ts) is the walking state of every actor component (InfectedState,
   Civilian, Companion, Escort extend it; the Mega keeps one per grid): path/goal/pathIndex/hold/grid, the one back-off
   `retry`, the one stall mark `stall`, the one walk-out `escape`, the straight-view cache `direct`; `routeTicks` rebases
-  it on every restore path. Deleted: HumanBrain direct*/stuck*/escape*/routeAt, InfectedState pathGrid/pathRetryAt/
+  it on every restore path. Deleted: HumanBrain direct*/stuck*/escape\*/routeAt, InfectedState pathGrid/pathRetryAt/
   wideStuck, EntitySnapshot.steering + steering/memory.ts, the Npcs waypoint scratch.
 - One driver: `steer(world, e, route, gx, gz, options)` (steering/steer.ts): escape walk → straight view (cached for
   crowds) → flow field (`only` crowds / `first` far followers) → queued (PathQueue) or immediate bounded route → one path
@@ -300,10 +315,11 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   L7 and L8 0 fresh failures (as main); L10 0 fresh failures after the escape fix (as main; before it L10-02/L10-03
   failed), L10-02 close Mega sections 4, credits at 1293 s. qa:threat for L1/L4/L7/L8/L10 hit the 600 s test budget on one runner on both main and F4b (run
   it sharded in P3).
-- A* expansions (all searches, 240 s complete bot, HIGH): L4 40.4 M (70 k slices, p95 3000) → 17.1 M (43 k, p95 500);
+- A\* expansions (all searches, 240 s complete bot, HIGH): L4 40.4 M (70 k slices, p95 3000) → 17.1 M (43 k, p95 500);
   L8 20.7 M → 27.2 M (immediate NPC solves 12.8 M → 18.5 M: the ally/arena/follower solves in a different fight).
 
 ## Wave 3 F5 outcome (lane C, one follower walk, 2026-12-01)
+
 - One follower walk: `world.followers.move(e, target, speed, route, stop, budget, nav)` (src/sim/followers/Followers.ts)
   replaces the `Npcs.move` facade for every follower caller (Allies, Companion, Escorts, defence, survivors, Pickups,
   L1/L2/L6/L7/L8/L9 followers). Goal selection runs in one place, `followerGoal` (src/sim/followers/goal.ts): corpse
@@ -336,10 +352,13 @@ unconditional and delete the switch: `followers.corpseDetour`, `followers.corpse
   L7 revert).
 
 ## Lane AD + AD2 outcome (N10, 2026-12-01)
+
 Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/vehicle/move data via infectedTraits/actionTraits/vehicleTraits); lint rule catalogIds/no-id-branch ratchet 2. Open: Interactables 'device.l10-roadblock' reach (→ block() option set by L10, F7 lane), route.ts 'infected.alpha' breach (closed by F4b: `infectedTraits(...)?.alpha`, ratchet 1), Damage substring/prefix id matches, Barricades.dps gorilla factor (latent, only runner calls it).
 
 ## Lane X3 outcome (review round 2 N7/N9 leftovers, 2026-12-01)
+
 `level/no-level-identity` 13 → 0 and `catalogIds/no-id-branch` 1 → 0; both rules are errors now (baseline entries removed).
+
 - Music: the stem tempos (`data/audioCues.musicLevels`) are `LevelMusic.stems.bpm` in each L1–L6 `views/audio.ts`;
   `installLevelAudio` registers the stem cues (`stemCues(level, bpm)`, bank `music-LN`); `stemBank` lives in
   src/audio/levelAudio.ts and MusicDirector reads the tempo from the level's score (default 120). `stemLevels` deleted.
@@ -359,6 +378,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
 - Left (not counted by the rule): AudioService loads the `'music-L6'` bank by name for a Mega-pursuit sandbox; `defaultScoreLevel = 'L1'`.
 
 ## Wave 3 F5b outcome (one follower controller, 2026-12-02)
+
 - `LevelFollowerHooks.plan(world, e)` returns a `FollowPlan` (data); `followers.step` and `columnStep` are deleted. The
   controller (src/sim/followers/controller.ts, `Followers.follow`) computes slot, pace and target: formation slots on the
   courier's walked trail (`Followers.trail`, CourierTrail) or rows (natural/compressed, walked heading, forward shift,
@@ -384,13 +404,14 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   fixture runners 25/27 expose neighbours who react 11 and 23 ticks after first sight (the neighbour turns its head out
   of the cone between polls while the runner accelerates through 2 m/s on the walkNpc motion response); runners 26/28
   stall after 5.8/12.3 m and expose nobody. L5 G-13 unchanged (L5 sim identical to main).
-- S6: followers/**, Npcs.ts and LevelSevenEncounters.ts leave the max-lines exception list (updateSurvivor and
+- S6: followers/\*\*, Npcs.ts and LevelSevenEncounters.ts leave the max-lines exception list (updateSurvivor and
   Encounters.update split); lint ratchet 153 -> 151.
 - Open: the companion follow band/lead/shoulder (npc/Companion.ts), Escorts and defence follow moves, and the shared
   survivor formation (survivor.ts for levels without a plan) are not yet plans; scripted level walks (L1/L2/L9 beats,
   L7 departure, L8 guards/keeper/boarding) stay with their owners.
 
 ## Wave 3 F6 outcome (one boarding service, 2026-12-02)
+
 - `src/sim/vehicles/Boarding.ts` (next to Vehicles, whose passenger primitives it uses; an agent looking for "who puts
   the group into the bus/APC" looks in vehicles, the follower controller only sees the plan mode 'boarding'). One
   `Boarding` per boarding order (`{ vehicleId, handover: 'hide' | 'seat', door, queue, signals?, config? }`), owned by the
@@ -436,7 +457,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   `config.fallback` (`walk(e, { fallback: true })`: a visible walk to the open spot with the shortest route, admitted
   within `admitM`, sliding the rest while it sits down), `walk(e, { admit: false })` (walk and wait: the level opens
   admission), a `jam` window that takes the next open authored spot (a single spot is nudged as before), `onAboard`
-  (the level's receipt), `attach(state)` / `rebaseBoarding(state, delta)` / `emptyBoarding()` for levels that keep the
+  (the level's receipt), `attach(state)` / `emptyBoarding()` for levels that keep the
   boarding state inside their own snapshot. `status()` counts members already riding the vehicle.
 - L2: the crew and the corgi board Engine 3 through one order held in `state.l2.boarding` (from the alarm): flank spots
   (crew by seat order, the corgi after them), 24-tick admission gap, 24-tick sit-down + rear-sill step (lift 0.65 m); the
@@ -458,7 +479,34 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   178.3 s → same (the countdown ends the hold); L9 walkers evacuated at +706..972 ticks → +536..865 (seed 1). On the
   final merged tree: L2 152.7 s / 0, L9 178.1 s / 0.
 
+## Wave 3 F5c outcome (follower controller finished, 2026-12-02)
+
+- Every follow move is a FollowPlan run by `runPlan` (src/sim/followers/controller.ts): the shared survivor band is the
+  default plan (`sharedPlan`, band.ts; `Followers.follow(e, true)`), the companion's follow is mode `companion` with
+  `CompanionFollow` data (band, beside, threshold, shoulder, rider heading, lead, pace; followers/companion.ts), its
+  lookout/hide/contact-yield moves, hero escorts (`escort`, cover `hold`) and the defence flight (`scripted`) go through
+  `Followers.run`. One PaceRule (`courierK`, `rampFrom`), defence paces as data (`defencePace`), `FollowerDefence.travel`
+  → `planned: 'keep' | 'disengage'`. One courier trail: `Followers.observeCourier` (Npcs.update, before any follower)
+  records it per `LevelRules.followers.trail` (default 0.5/6/800; L7 0.4 m, L8 reset 4 m); `Companion.trailPoint` and
+  the per-plan trail recording are deleted (`CourierTrail.ahead`, 2 m look-ahead).
+- Fingerprint (merged on main 04546573, Mac, tiers equal): 52/60 identical to main; L1-L6, L9, L10 identical (companion,
+  escort, defence and band moves are sim-neutral). L7 complete/retry diverge from tick 120, L8 from 5640/5760: the one
+  continuous trail (L7's formation trail was recorded only while its plan ran, the companion's separately at 0.5 m; L8
+  only while its plan ran). 240 s: L7 complete 108 s → tick-budget, L7 retry 102 s → 122 s; L8 tick-budget (same).
+- Long complete bot (HIGH, merged tree): L8 seeds 1/2/3 383.7/383.9/386.3 s / 0 deaths → 388.4/377.4/376.4 s, deaths
+  1/0/0. L7 seeds 1/2/3/4 109/145/133/145 s, deaths 0/1/1/1 → 279/147/167/145 s, deaths 4/1/2/1: seed 1 and 3 slower.
+  A 0.5 m L7 trail gave 159/crash/312/120 s and broke the L7 pharmacy no-pop check (6.7 m/s step), so L7 keeps 0.4 m.
+  Open: L7 seed-1 regression (candidate: L7 trail slots read only points recorded since its formation became active).
+- qa:accept HIGH --skip-browser (pre-F6 tree, same F5c code): L7 0, L8 0 fresh failing rows; L1 2, L3 3, L5 2 (those
+  sims are identical to main, so the rows are main's); L10 run cut (sim identical to main).
+- Found: `PropThrows.positionSpecial` (src/sim/ai/PropThrows.ts ~516) writes `spatial.set(f.objectId)` for a thrown
+  object entity that was already deleted; `HitQuery.melee` then reads an undefined entity (TypeError, L7 seed 2 with a
+  0.5 m trail). Not fixed here.
+- Still outside the controller: scripted level walks (L1/L2/L9 beats, L7 departure, boarding), ally tactics (Allies.ts
+  `a.run`/`a.follow`), the companion's fetch.
+
 ## P3 re-measure list (collected 2026-12-02)
+
 - Complete bot: L3 4 deaths / tick-budget (since F4b), L7 retry tick-budget at 240 s (since F5).
 - L5 G-13 follower pace (survivor 12 seeds 2/3: 0.94/0.905; survivor 28 already failed) and L5-05 bounded reach 1/3 seeds.
 - L2-13 panic propagation (controlled fixture: runners 26 and 28 have no reacting neighbours) — fresh FAIL on F5 (outbreak flight/activity now walkNpc).
@@ -467,6 +515,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
 - vehicle-contact ram fixture: fixed by VR (drive start frame 40; jitter fix 450611eb changed runner speeds).
 
 ## Lane ST outcome (solid-pinned stalls, 2026-12-02)
+
 - Bug (lane VR diagnosis): an L4 crawler on an army route stood 15 s wedged between a solid Alpha corpse (actor radius 1)
   and the parked convoy bus. Its grid route does not know the corpse, the solid registry rolled every step back, and
   archetype `seek` had a stall window only on the wide grid.
@@ -492,3 +541,46 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
 - qa:accept `--skip-browser --tier high`: L4 1 fresh failing row, L4-07 (known since F4b: bounded-path share 51.2 %, committed
   main report 50 %; stationary first attack 11.48 s, P3 list 11.5 s), 17 incomplete; L8 0 fresh failing rows, 11
   incomplete; checkpoints control identical (L4 6, L8 15 clauses). tests/engine + tests/shared 187/187 (l4-contact green).
+
+## Wave 3 F7 outcome (one tick rebase rule + factory reset, 2026-12-02)
+- One rule (src/core/ticks.ts): a field declared `tick` moves by the restore delta iff `0 < v < MAX_SAFE_INTEGER`;
+  `notTick` marks a tick-named field that is not a sim tick (search probe indices, chunk sleep bookkeeping, the L10
+  assault clock `nextAssaultAt`/`lastAssaultAdmission`, Mega `tick`). The guard zoo (always/truthy/defined/gt0/gte0/
+  belowMax/manual/skip) is gone. The sim clock starts at tick 1 (`SimWorld.tick`), so a stamp is never 0 (the L8 "breach
+  at tick 0" special case and the active-step-only `started` shift are gone).
+- Declared once: `entityTicks` (src/sim/world/types.ts, every component; human brain `humanBrainTicks`), applied by
+  `rebaseEntity` (src/sim/world/rebase.ts) on every path: Mission.restore (once, on the checkpoint clones), chunk
+  wake-up and chunk load, transport handover, L9 crash resume. Mission state: `missionStateTicks` + the controller's
+  `stateTicks` (L1-L6 level states), rebased when the state is assigned. Seams: `SnapshotSeam.ticks`, rebased by
+  `restoreSeams(delta)` (outbreak, Mega pursuit, chunks, L7 departure/encounters, L8 zoo + arenas + open doors +
+  boarding, L9 crash/driving/set pieces, L10 encounters; `Boarding.snapshot` is the state, `boardingTicks`).
+- Bugs fixed (leaked / omitted / double): previously unshifted on a retry: combat reaction + shield break, vehicle
+  explode/recover/impact stall on rebuild, slot `lastFuelUse`, ashDeath, noiseTarget, speedBuff, hearing lure, barricade
+  hit, bicycle lock/bump, hazard fuse/active/spread, burning, toy until/rearm, locomotion, player survivor vitals timers,
+  traffic yield, the whole human brain (seen, pause, cue, ignore, search) except L6's two hand shifts, civilian survivor
+  found/brisk/pace, story start, zoo animal activity, ally follow spacing, companion contact/let-pass/warn, infected
+  chargeStep/vault/spearhead/provoked/downedAt, mission subtitle + run-out, outbreak `started` (shifted, then overwritten
+  unshifted by the seam load), L1 rushAt/firefighterNext/labExit.next, L2 keep-back/run-kid/companion enter/say, L3
+  lost/alpha, L4 breach announce/open, L6 say/stray/wait flips/spawn log, L8 arena dive/zone + lastJoinCue + driverAt,
+  L10 pacedPress/farm scare due/roadblock foot fights/finale entry next. Double shifts: L9 crash resume (retry list +
+  Npcs.restore again; it now rebases only the saved record's entities once), L10 encounters (live retained values were
+  merged before the rebase). Discarded-timeline transients dropped: L4 `breakRadioAt`, L8 arena strays; L7 arrivals keep
+  the restored (rebased) record.
+- Factory reset: `resetInfectedState` turns a pooled record into exactly a fresh `pooledInfected()` (no transient key
+  lists; a reused human brain is rebuilt). Dead revive fields (directTick/stuckTick/stuckCount/routeAt/escapeUntil) deleted.
+- Tests: tests/engine/tick-fields.test.ts covers entities, mission/level states and every seam snapshot (fails on an
+  undeclared tick-named field), plus a per-level round trip (checkpoint at 600, restore 301 ticks later: every set tick
+  field of the restored entities, mission state and seams keeps its age; 10/10).
+- Measured: base.json re-recorded on the Mac, `--tiers-equal` all equal; every case moves from its first sample (clock
+  phase). 240 s outcomes (high; low identical): L3 retry complete -> tick-budget; L7 retry complete at 202 s (was 102 s);
+  L1 retry 142 s (116 s); other cases keep their outcome (times move with the clock shift: L2 complete 148 s (172 s),
+  L5 complete 226 s (238 s)).
+- qa:accept `--level L3 --skip-browser --tier high` (L3 retry outcome changed): 3 fresh failing rows L3-02 (wave 2
+  admissions 34/35), L3-07 (segment-1 officers fixture: player damage/deaths now > 0), L3-11 (attack rate 47-53/min on
+  seeds 1-3, target 3-40), plus G-13; 13 incomplete; checkpoints control identical (6 clauses PASS). The committed
+  comparison report is LOW, so the rows need a main HIGH run to attribute (open, orchestrator).
+- Open: tests/engine/l4-contact.test.ts "outside-wire routing" fails again: 3 bodies (ids 351/356/369) stand still 5 s
+  inside the west breach mouth (x ≈ -36.3, z 3.8-6.8). It passes with the old hand reset lists; keeping only the keys
+  initRecord re-sets (heardTargetId, hitByPlayer, pathGrid, armyApproach, downedAt) also passes, i.e. the trajectory
+  is sensitive to the record's key order, not to a leaked value (a fragile row, see "Known pre-existing failures").
+  save-progression "L1-L10 starts clamp" timed out remotely (31.7 s > 30 s); green locally.

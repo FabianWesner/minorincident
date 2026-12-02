@@ -7,8 +7,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { emitBlocker } from '../../sim/missions/kit/blockers';
 import { snapToClear } from '../../sim/missions/kit/placement';
-import { l5Ticks, type L5State } from './state';
-import { rebaseTicks } from '../../core/ticks';
+import type { L5State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
@@ -824,12 +823,11 @@ export class LevelFiveAftermath {
   worldFlags(): LevelWorldFlags {
     return { population: { levelCap: l5.infected.cap, strict: true } };
   }
-  restore(delta: number): void {
+  restore(): void {
     const s = this.mission.state.l5;
     if (!s) return;
     this.shutterNavigation(!!s.shutterAt || !this.mission.state.gates['l5-metro-shutter']);
     delete s.idleAnchor;
-    rebaseTicks(s, l5Ticks, delta);
     s.gloom = Math.min(s.gloom, this.lowest);
     this.outbreak()?.humans.invalidate();
   }

@@ -22,28 +22,19 @@ export const level7Hooks: LevelSimHooks = {
     defence(world, e) {
       const encounters = l7EncountersOf(world);
       if (!encounters) return undefined;
+      const p = world.entities.get(1)!.transform,
+        s = e.civilian?.survivor;
       return {
         column: false,
         injured: encounters.state.roster.find(r => r.id === e.id)?.injured,
-        travel(armed, group) {
-          const c = e.civilian!,
-            a = c.ally;
-          if (
-            armed &&
+        // An armed follower near its slot outside the departure keeps self defence; otherwise the escape plan walks it.
+        planned:
+          !s ||
+          (!!e.civilian!.ally &&
             world.missions!.state.steps.departure.status !== 'active' &&
-            dHypot(e.transform.x - group.x, e.transform.z - group.z) <= formationBack(c.survivor!.slot) + 3
-          )
-            return undefined;
-          c.dangerUntil = 0;
-          if (a) {
-            a.targetId = 0;
-            a.strikeAt = 0;
-            a.step = undefined;
-            a.run = null;
-            a.engaged = false;
-          }
-          return world.followers.follow(e);
-        },
+            dHypot(e.transform.x - p.x, e.transform.z - p.z) <= formationBack(s.slot) + 3)
+            ? undefined
+            : 'disengage',
       };
     },
   },

@@ -7,16 +7,13 @@ import { campaignTuning } from '../../data/campaignTuning';
 import { npcs, corgiArchetype } from '../../data/npcs';
 import { angleDelta, motionLimits } from '../locomotion/MotionResponse';
 import { companionYieldTicks } from '../locomotion/AgentMotion';
+import type { CompanionFollow } from '../followers/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 const doorSides = [0, 0.5, -0.5, 0.25, -0.25, ...Array.from({ length: 56 }, (_, i) => Math.ceil((i + 1) / 2) * 0.15 * (i % 2 ? -1 : 1))];
 const approaching = new Set(['chase', 'attack', 'alerted', 'migration']);
 /** Immune hero: courage replaces HP, path seeking is shared with E07, with no player collider. */
 export class Companion {
-  private readonly target = { x: 0, z: 0 };
-  private readonly courierProgress = { x: NaN, z: NaN, tick: 0 };
-  private yieldUntil = 0;
-  private readonly idleNearby: number[] = [];
   private readonly rejoinProgress = new WeakMap<EntitySnapshot, { distance: number; tick: number; attempt: number; farAt?: number }>();
   constructor(readonly world: SimWorld) {
     world.events.on('cinematic.completed', () => {
@@ -37,17 +34,12 @@ export class Companion {
     for (const e of this.world.entities.iterate()) if (e.companion) return e.id;
     const p = this.world.entities.get(1)!.transform,
       nav = this.world.infected!.nav;
-    this.target.x = p.x;
-    this.target.z = p.z + 2;
-    if (!nav.clear(this.target.x, this.target.z, 0.35)) {
-      this.target.x = p.x;
-      this.target.z = p.z;
-    }
+    const at = nav.clear(p.x, p.z + 2, 0.35) ? { x: p.x, z: p.z + 2 } : { x: p.x, z: p.z };
     const e = this.world.entities.create({
       kind: 'companion',
       archetype: corgiArchetype,
       faction: 'survivor',
-      transform: { ...this.target, y: 0.3 + (this.world.districts?.groundBelow(this.target.x, this.target.z, p.y - 0.7) ?? 0), yaw: 0 },
+      transform: { ...at, y: 0.3 + (this.world.districts?.groundBelow(at.x, at.z, p.y - 0.7) ?? 0), yaw: 0 },
       health: { current: 100, max: 100 },
       companion: { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0, pickup: null, path: [], goal: -1, pathIndex: 0 },
     });
@@ -77,8 +69,7 @@ export class Companion {
    * toward the courier facing away). Snap it next to her, facing her, with a clean motion state.
    */
   respawnNear(preserveArenaWait = false): void {
-    this.courierProgress.x = NaN;
-    this.yieldUntil = 0;
+    this.world.followers.resetCompanion();
     const player = this.world.entities.get(1)!.transform;
     for (const e of this.world.entities.iterate()) {
       const c = e.companion;
@@ -179,7 +170,7 @@ export class Companion {
           delete e.locomotion;
           delete e.motion;
           c.transitionUntil = this.world.tick + 12;
-          this.yieldUntil = 0;
+          this.world.followers.resetCompanion(false);
           e.hidden = true;
           placed = true;
           break;
@@ -209,80 +200,8 @@ export class Companion {
     // fetching them dropped each one under the courier's feet, where she can't take it and the next follower grabbed it.
     return pickup.armed && !pickup.interactTicks && !pickup.retain && !pickup.survivorOnly;
   }
-  /** Loot has no collision body. Choose a clear resting spot instead of holding a warning pose inside a medkit or the courier. */
-  private clearRestingSpot(e: EntitySnapshot, player: EntitySnapshot): boolean {
-    const w = this.world;
-    // The arrival formations need this clearance; other levels retain their established idle following.
-    if (!w.rules.companion.clearRestingSpot) return false;
-    const p = player.transform,
-      radius = actorRadius(e);
-    const kits = w.spatial
-      .query({ x: e.transform.x, z: e.transform.z, r: 1.2 }, this.idleNearby)
-      .map(id => w.entities.get(id))
-      .filter(
-        (item): item is EntitySnapshot =>
-          !!item && !item.hidden && !!item.pickup && 'kind' in item.pickup && item.pickup.kind === 'medkit' && !item.pickup.collected,
-      );
-    if (!kits.length && dHypot(e.transform.x - p.x, e.transform.z - p.z) >= 1.2) return false;
-    let best: { x: number; z: number } | null = null,
-      nearest = Infinity;
-    for (let i = 0; i < 16; i++) {
-      const angle = (i * Math.PI) / 8,
-        at = { x: p.x + dCos(angle) * 2, y: e.transform.y, z: p.z + dSin(angle) * 2 };
-      const distance = dHypot(at.x - e.transform.x, at.z - e.transform.z);
-      if (
-        distance >= nearest ||
-        kits.some(kit => dHypot(at.x - kit.transform.x, at.z - kit.transform.z) < 1.2) ||
-        !w.solids.clear(at, radius, e.id, false, 0) ||
-        !w.infected!.nav.visible(e.transform, at, radius)
-      )
-        continue;
-      best = at;
-      nearest = distance;
-    }
-    if (!best) return false;
-    w.followers.move(e, best, 3, e.companion!, 0.1);
-    return true;
-  }
-  /** Where the courier actually walked (0.5 m spacing, last ~400 m). Only read when grid routing fails. */
-  private readonly trail: { x: number; z: number }[] = [];
-  private recordTrail(p: { x: number; z: number }): void {
-    const last = this.trail[this.trail.length - 1];
-    if (last && dHypot(p.x - last.x, p.z - last.z) > 6)
-      this.trail.length = 0; // respawn, restore or a ride: a new trail
-    else if (last && dHypot(p.x - last.x, p.z - last.z) < 0.5) return;
-    this.trail.push({ x: p.x, z: p.z });
-    if (this.trail.length > 800) this.trail.shift();
-  }
-  /** The courier's own trail ~2 m past the point nearest the dog (she fit through there), or null when the dog is off it. */
-  trailPoint(e: EntitySnapshot): { x: number; z: number } | null {
-    let best = -1,
-      distance = 3;
-    for (let i = 0; i < this.trail.length; i++) {
-      const d = dHypot(this.trail[i].x - e.transform.x, this.trail[i].z - e.transform.z);
-      if (d < distance) {
-        best = i;
-        distance = d;
-      }
-    }
-    return best < 0 ? null : this.trail[Math.min(this.trail.length - 1, best + 4)];
-  }
   update(): void {
-    const player = this.world.entities.get(1)!,
-      progress = this.courierProgress;
-    if (player.health.current > 0 && !player.hidden) this.recordTrail(player.transform);
-    const speed = dHypot(player.survivor?.velocity.x ?? 0, player.survivor?.velocity.z ?? 0);
-    if (this.world.tick < progress.tick) this.yieldUntil = 0;
-    if (
-      speed <= 0.5 ||
-      this.world.tick < progress.tick ||
-      !Number.isFinite(progress.x) ||
-      dHypot(player.transform.x - progress.x, player.transform.z - progress.z) > 0.05
-    ) {
-      progress.x = player.transform.x;
-      progress.z = player.transform.z;
-      progress.tick = this.world.tick;
-    }
+    const player = this.world.entities.get(1)!;
     for (const e of this.world.entities.iterate()) {
       const c = e.companion;
       if (!c) continue;
@@ -313,7 +232,11 @@ export class Companion {
     if (!this.safe && c.state !== 'hide' && this.world.tick >= c.hurtAt) this.contactHurt(e, c);
     if (c.state === 'hide') {
       // Hiding follows at the player's heels without collision; recovery uses sim time.
-      this.world.followers.move(e, player.transform, 9, c, 1.5);
+      this.world.followers.run(e, {
+        mode: 'companion',
+        slot: { x: player.transform.x, z: player.transform.z, reachM: 1.5 },
+        pace: { baseMs: 9 },
+      });
       if (this.world.tick >= c.until) {
         // Hidden travel has no collision history. Recovery starts a new
         // contact transaction at the current pose, never at the pre-hide one.
@@ -327,7 +250,11 @@ export class Companion {
     // rejected route crosses its body; ordinary follow hysteresis may supply no move at all.
     const rules = this.world.rules.companion;
     if (rules.contactYield && ((c.contactRejected ?? 0) >= companionYieldTicks(this.world) || c.contactYield)) {
-      this.world.followers.move(e, player.transform, 4.5, c, 2);
+      this.world.followers.run(e, {
+        mode: 'companion',
+        slot: { x: player.transform.x, z: player.transform.z, reachM: 2 },
+        pace: { baseMs: 4.5 },
+      });
       if (c.contactYield) {
         c.following = true;
         return;
@@ -374,21 +301,17 @@ export class Companion {
     c.pickup = null;
     c.following = false;
     const away = dHypot(e.transform.x - arenaWait.x, e.transform.z - arenaWait.z);
-    if (away > 0.5) {
-      // PO 2026-11-30 (threat G-13 passive, corgi #354): a dog more than 10 m from its lookout spot stood still for the rest of
-      // the level when its own route search failed (seed 1 low: parked at (15, -1.3), 22 m from the courier at the pond gate).
-      // Cause: the 0.65 m infected bake closes the pond-side doors the 0.35 m dog walks through (no route at all from there).
-      // Far from the spot it routes on the survivors' 0.4 m follower grid, like separated followers.
-      this.world.followers.move(
-        e,
-        arenaWait,
-        6,
-        c,
-        0.3,
-        16000,
-        away > 10 ? this.world.hooks.companion?.lookoutNav?.(this.world) : undefined,
-      );
-    } else {
+    // PO 2026-11-30 (threat G-13 passive, corgi #354): far from its spot (the 0.65 m infected bake closes the pond-side
+    // doors the 0.35 m dog walks through) it routes on the survivors' 0.4 m follower grid, like separated followers.
+    const held =
+      this.world.followers.run(e, {
+        mode: 'hold',
+        slot: { x: arenaWait.x, z: arenaWait.z, reachM: 0.3, startM: 0.5 },
+        pace: { baseMs: 6 },
+        budget: 16000,
+        nav: away > 10 ? this.world.hooks.companion?.lookoutNav?.(this.world) : undefined,
+      }) === 'held';
+    if (held) {
       if (c.velocity) c.velocity.x = c.velocity.z = 0;
       // A quiet lookout: hold at the fence and keep its attention on the
       // courier and the fight instead of presenting a frozen travel pose.
@@ -458,153 +381,46 @@ export class Companion {
       this.follow(e, c, player);
     }
   }
-  /** Follow the survivor's position with a distance band (escort side spot, threshold, resting spot, threat warning). */
+  /** Follow the courier: the follow plan (band, beside/threshold/shoulder/rider spots, lead, pace) the follower
+   * controller runs, built from the level's rules and hooks; a warning hold faces the threat. */
   private follow(e: EntitySnapshot, c: CompanionState, player: EntitySnapshot): void {
-    const ai = this.world.infected!,
-      rules = this.world.rules.companion;
-    // Follow the survivor's position with a distance band. Never flip a
-    // trailing offset to a world-axis offset when velocity falls to zero.
-    const distance = dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z);
-    // The normal follow band can stop the corgi across the hangar
-    // threshold when the courier pauses just inside. Continue until the
-    // dog's full elongated footprint clears the boundary.
-    const threshold = this.world.hooks.companion?.goal?.(this.world, 'threshold', player, e) ?? null;
-    const velocity = player.survivor?.velocity,
-      playerSpeed = dHypot(velocity?.x ?? 0, velocity?.z ?? 0);
-    // Park beside an escort, including at stops. Following the courier's
-    // centre leaves the dog in the survivors' lane at the next start.
+    const world = this.world,
+      rules = world.rules.companion,
+      goal = world.hooks.companion?.goal,
+      bicycle = world.vehicles?.bicycle;
+    // Park beside an escort, including at stops. Following the courier's centre leaves the dog in the survivors' lane at the next start.
     const escort =
-      rules.contactYield &&
-      this.world.entities
-        .values()
-        .some(follower => follower.civilian?.survivor?.mode === 'follow' && !follower.hidden && follower.health.current > 0);
-    const hx = playerSpeed > 0.5 ? velocity!.x / playerSpeed : dCos(-player.transform.yaw);
-    const hz = playerSpeed > 0.5 ? velocity!.z / playerSpeed : dSin(-player.transform.yaw);
-    const beside = escort
-      ? [-1.6, 1.6]
-          .map(side => ({
-            x: player.transform.x - hz * side + (velocity?.x ?? 0) * 0.25,
-            z: player.transform.z + hx * side + (velocity?.z ?? 0) * 0.25,
-          }))
-          .filter(at => ai.nav.clear(at.x, at.z, 0.35) && ai.nav.visible(player.transform, at, 0.35))
-          .sort((a, b) => dHypot(a.x - e.transform.x, a.z - e.transform.z) - dHypot(b.x - e.transform.x, b.z - e.transform.z))[0]
-      : undefined;
-    if (threshold || playerSpeed > 0.5 || distance > 3.2 || !ai.nav.visible(e.transform, player.transform, 0.35)) c.following = true;
-    if (!threshold && playerSpeed <= 0.5 && distance < 2.05 && ai.nav.visible(e.transform, player.transform, 0.35)) c.following = false;
-    if (beside && dHypot(beside.x - e.transform.x, beside.z - e.transform.z) > 0.6) c.following = true;
-    const riding = this.world.vehicles?.bicycle.riding === true,
-      warning = this.safe && this.warn(e, c, player.transform);
-    // A warning may hold a standing companion; a departing courier takes priority over the warning.
-    const frozen = warning && !c.rejoining && playerSpeed < 0.5 && distance < 6;
-    if (!riding && playerSpeed < 0.5 && this.clearRestingSpot(e, player)) {
-      // Ordinary swept movement keeps the full dog capsule clear of fences.
-    } else if (frozen) {
-      if (c.velocity) c.velocity.x = c.velocity.z = 0;
-      // Only a standing corgi looks at the threat; a moving one always faces its travel direction. Freezing does not stop it
-      // dead: it brakes (motion response) for ~0.7 s and up to 2.5 m, so it keeps facing that slide and turns to the threat
-      // (bounded, like a step-around) once it stands. Snapping toward the threat here made it trot backwards to the courier.
-      const threat = this.world.entities.get(c.warn!.threat),
-        l = e.locomotion;
-      if (l && dHypot(l.vx, l.vz) > 0.5) this.faceTravel(e, l.vx, l.vz);
-      else if (threat) {
-        const look = -dAtan2(threat.transform.z - e.transform.z, threat.transform.x - e.transform.x),
-          delta = angleDelta(e.transform.yaw, look);
-        e.transform.yaw += Math.sign(delta) * Math.min(Math.abs(delta), motionLimits.turnSpeed / 60);
-        if (l) l.omega = 0;
-      }
+      rules.contactYield && world.entities.values().some(f => f.civilian?.survivor?.mode === 'follow' && !f.hidden && f.health.current > 0);
+    // The normal follow band can stop the corgi across a threshold when the courier pauses just inside: it continues
+    // until the dog's full elongated footprint clears the boundary.
+    const threshold = goal?.(world, 'threshold', player, e) ?? null;
+    const plan: CompanionFollow = {
+      band: { startM: 3.2, stopM: 2.05 },
+      besideM: escort ? 1.6 : undefined,
+      threshold,
+      shoulder: goal?.(world, 'shoulder', player, e) ?? null,
+      rider: bicycle?.riding === true ? bicycle.entity!.bicycle!.heading : null,
+      riderCapMs: campaignTuning.corgi.riderSpeedCapMs,
+      lead: { underThreatS: rules.leadUnderThreatS, movingS: rules.leadMovingS, baseS: 0.25 },
+      phase: world.hooks.companion?.phase?.(world),
+      minPaceMs: rules.minPaceMs,
+      farBudget: rules.farRouteBudget,
+      rest: rules.clearRestingSpot,
+      warning: this.safe && this.warn(e, c, player.transform),
+    };
+    if (world.followers.run(e, { mode: 'companion', companion: plan }) !== 'frozen') return;
+    // Only a standing corgi looks at the threat; a moving one always faces its travel direction. Freezing does not stop it
+    // dead: it brakes (motion response) for ~0.7 s and up to 2.5 m, so it keeps facing that slide and turns to the threat
+    // (bounded, like a step-around) once it stands. Snapping toward the threat here made it trot backwards to the courier.
+    const threat = world.entities.get(c.warn!.threat),
+      l = e.locomotion;
+    if (l && dHypot(l.vx, l.vz) > 0.5) this.faceTravel(e, l.vx, l.vz);
+    else if (threat) {
+      const look = -dAtan2(threat.transform.z - e.transform.z, threat.transform.x - e.transform.x),
+        delta = angleDelta(e.transform.yaw, look);
+      e.transform.yaw += Math.sign(delta) * Math.min(Math.abs(delta), motionLimits.turnSpeed / 60);
+      if (l) l.omega = 0;
     }
-    // While the player rides, the corgi's speed cap rises to 7.5 m/s (a short 15 % catch-up when it falls > 4 m behind) and it runs alongside (spec 5.10).
-    else if (c.following) this.followMove(e, c, player, { distance, threshold, beside, riding, velocity, playerSpeed });
-    else if (c.velocity) c.velocity.x = c.velocity.z = 0;
-  }
-  /** Following: lead the courier by the response time (escort shoulder trot, rider side, threshold, yielding ahead). */
-  private followMove(
-    e: EntitySnapshot,
-    c: CompanionState,
-    player: EntitySnapshot,
-    f: {
-      distance: number;
-      threshold: { x: number; z: number } | null;
-      beside: { x: number; z: number } | undefined;
-      riding: boolean;
-      velocity: { x: number; z: number } | undefined;
-      playerSpeed: number;
-    },
-  ): void {
-    const ai = this.world.infected!,
-      rules = this.world.rules.companion,
-      progress = this.courierProgress;
-    const { distance, threshold, beside, riding, velocity, playerSpeed } = f;
-    // Lead by the response time: waiting for the courier to be far away before accelerating loses her at a run.
-    // With infected at its heels it runs at the courier's
-    // side, a little ahead, instead of trailing into the pursuers behind her.
-    // A pet in front must walk on, rather than stop within its usual follow band
-    // and seal the departing courier's physical route.
-    const ahead =
-      !riding &&
-      playerSpeed > 0.5 &&
-      distance < 2.5 &&
-      (e.transform.x - player.transform.x) * velocity!.x + (e.transform.z - player.transform.z) * velocity!.z >
-        distance * playerSpeed * 0.5;
-    // Change the normal following route only after actual courier progress stalls.
-    if (ahead && this.world.tick - progress.tick >= 6) this.yieldUntil = this.world.tick + 30;
-    const yielding = ahead && this.world.tick < this.yieldUntil;
-    const phase = this.world.hooks.companion?.phase?.(this.world);
-    const lead = yielding
-      ? (distance + 1.5) / playerSpeed
-      : rules.leadUnderThreatS !== null &&
-          playerSpeed > 2 &&
-          ai.active.some(
-            en => en.health.current > 0 && !en.hidden && dHypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 4,
-          )
-        ? rules.leadUnderThreatS
-        : phase
-          ? phase.leadS
-          : rules.leadMovingS !== null && playerSpeed > 0.5
-            ? rules.leadMovingS
-            : 0.25;
-    if (beside) {
-      this.target.x = beside.x;
-      this.target.z = beside.z;
-    } else if (threshold) {
-      this.target.x = threshold.x;
-      this.target.z = threshold.z;
-    } else {
-      this.target.x = player.transform.x + (velocity?.x ?? 0) * lead;
-      this.target.z = player.transform.z + (velocity?.z ?? 0) * lead;
-    }
-    const followPace =
-      phase && distance < phase.paceWithinM ? phase.paceMs : Math.max(rules.minPaceMs, playerSpeed + Math.max(0, distance - 2) * 3);
-    // A separated dog can need a long detour around the zoo's fixed
-    // fences; the ordinary short search otherwise leaves it stationary.
-    const budget = rules.farRouteBudget !== null && distance > 6 ? rules.farRouteBudget : 1600;
-    // On the breached zoo escort the dog trots the courier's trail at her shoulder in short bursts: it
-    // stops to sniff for 2/3 s every 3 1/3 s while nothing infected is near, then catches up at the survivors' 1.2x
-    // catch-up pace. Gliding at exactly her pace it read as the one slow member of the group.
-    const goal = this.world.hooks.companion?.goal;
-    const escort =
-      goal && !riding && !yielding && !beside && playerSpeed > 0.8 && distance <= 10 ? goal(this.world, 'shoulder', player, e) : null;
-    if (escort && ai.nav.clear(escort.x, escort.z, actorRadius(e))) {
-      const calm = !ai.active.some(
-        en => en.health.current > 0 && !en.hidden && dHypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 12,
-      );
-      if (calm && distance < 4 && (this.world.tick + e.id * 37) % 200 < 40) {
-        if (c.velocity) c.velocity.x = c.velocity.z = 0;
-      } else this.world.followers.move(e, escort, playerSpeed * 1.2, c, 0, budget);
-    } else
-      this.world.followers.move(
-        e,
-        riding ? this.riderSide(player.transform) : this.target,
-        riding
-          ? Math.min(
-              campaignTuning.corgi.riderSpeedCapMs * (distance > 4 ? 1.15 : 1),
-              campaignTuning.corgi.riderSpeedCapMs * 0.9 + Math.max(0, distance - 3) * 2,
-            )
-          : Math.min(8, followPace),
-        c,
-        riding ? 1.5 : threshold ? 0.1 : beside || yielding ? 0.5 : 2,
-        budget,
-      );
   }
   /** Reposition only unseen silhouettes, then let ordinary visible movement bring the companion back. */
   private rejoin(e: EntitySnapshot, player: EntitySnapshot): void {
@@ -696,14 +512,6 @@ export class Companion {
       e.transform.yaw = heading - Math.sign(error) * 0.3;
       if (e.locomotion) e.locomotion.omega = 0;
     }
-  }
-  /** While riding, the corgi runs alongside at a fixed lateral offset (right of the heading, slightly behind), never in the cargo box. */
-  private readonly side = { x: 0, z: 0 };
-  private riderSide(p: { x: number; z: number }): { x: number; z: number } {
-    const h = this.world.vehicles!.bicycle.entity!.bicycle!.heading;
-    this.side.x = p.x + dSin(h) * -1.5 - dCos(h) * 0.6;
-    this.side.z = p.z + dCos(h) * 1.5 - dSin(h) * 0.6;
-    return this.side;
   }
   /**
    * Warning ladder against the nearest live infected that is off screen (or behind cover): stop + stiffen + look within 20 m,
