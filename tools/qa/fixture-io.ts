@@ -6,6 +6,7 @@
 import { brotliCompressSync, brotliDecompressSync, constants, gunzipSync, gzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { CampaignSave } from '../../src/sim/progression/Campaign';
+import { migrateResumeSeams } from '../../src/sim/progression/Save';
 
 export interface QaFixture {
   kind: 'campaign-save' | 'mission-resume';
@@ -49,5 +50,7 @@ export function readFixture(path: string): QaFixture {
   };
   expand(f.resume);
   expand(f.campaign?.cureResume);
+  // A mission-resume record is not a campaign save (no decodeSave): bring older seam shapes to the current one here.
+  if (f.resume) f.resume = migrateResumeSeams(f.resume);
   return f as QaFixture;
 }
