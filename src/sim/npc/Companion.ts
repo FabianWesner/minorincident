@@ -6,7 +6,7 @@ import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { npcs, corgiArchetype } from '../../data/npcs';
 import { angleDelta, motionLimits } from '../locomotion/MotionResponse';
-import { companionYieldTicks } from '../locomotion/AgentMotion';
+import { contactYieldTicks } from '../locomotion/AgentMotion';
 import type { CompanionFollow } from '../followers/types';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
@@ -248,8 +248,8 @@ export class Companion {
     }
     // A stopped companion must yield too when a follower's (or the courier's)
     // rejected route crosses its body; ordinary follow hysteresis may supply no move at all.
-    const rules = this.world.rules.companion;
-    if (rules.contactYield && ((c.contactRejected ?? 0) >= companionYieldTicks(this.world) || c.contactYield)) {
+    const yieldTicks = contactYieldTicks(this.world);
+    if (yieldTicks !== undefined && ((c.contactRejected ?? 0) >= yieldTicks || c.contactYield)) {
       this.world.followers.run(e, {
         mode: 'companion',
         slot: { x: player.transform.x, z: player.transform.z, reachM: 2 },
@@ -394,7 +394,8 @@ export class Companion {
       bicycle = world.vehicles?.bicycle;
     // Park beside an escort, including at stops. Following the courier's centre leaves the dog in the survivors' lane at the next start.
     const escort =
-      rules.contactYield && world.entities.values().some(f => f.civilian?.survivor?.mode === 'follow' && !f.hidden && f.health.current > 0);
+      contactYieldTicks(world) !== undefined &&
+      world.entities.values().some(f => f.civilian?.survivor?.mode === 'follow' && !f.hidden && f.health.current > 0);
     // The normal follow band can stop the corgi across a threshold when the courier pauses just inside: it continues
     // until the dog's full elongated footprint clears the boundary.
     const threshold = goal?.(world, 'threshold', player, e) ?? null;
@@ -405,7 +406,7 @@ export class Companion {
       shoulder: goal?.(world, 'shoulder', player, e) ?? null,
       rider: bicycle?.riding === true ? bicycle.entity!.bicycle!.heading : null,
       riderCapMs: campaignTuning.corgi.riderSpeedCapMs,
-      lead: { underThreatS: rules.leadUnderThreatS, movingS: rules.leadMovingS, baseS: 0.25 },
+      lead: { underThreatS: world.hooks.companion?.leadUnderThreatS?.(world) ?? null, movingS: rules.leadMovingS, baseS: 0.25 },
       phase: world.hooks.companion?.phase?.(world),
       minPaceMs: rules.minPaceMs,
       farBudget: rules.farRouteBudget,
