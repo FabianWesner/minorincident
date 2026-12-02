@@ -832,3 +832,5 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   car-traffic (wheelFloatMaxCm 28.8) and l10-cure-mist (infected actors never spawn: health NaN, 0 corpses; the mist
   itself emits 228 puffs). area-grove-depot fails clipping 1 (static pair bld.house-e × prop.broken-chair, authored
   placement; not checked on main). Smoke 6 + 1 passed (pre-merge tree).
+- Legacy-key proof, L1–L5 (merged tree e9e3c9be): 30/30 cases identical, core and full digest, with the two keys named back.
+  L6–L10 was still running at the time of writing (test-results/fp/lb.log).
