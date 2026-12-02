@@ -5,7 +5,7 @@ import { megaProfiles } from '../../data/megaAlpha';
 
 export const level10Rules = levelRules({
   director: { rocketZoomFrame: true },
-  world: { noAmbientCast: true, safeCompanionCast: 'unarmed' },
+  world: { safeCompanionCast: 'unarmed' },
   companion: { rejoinNeedsSight: true },
   respawn: {
     retryMercy: {
@@ -14,7 +14,6 @@ export const level10Rules = levelRules({
       pursueM: 160,
       delayS: 15,
     },
-    megaKillPersistsAcrossRetry: false,
   },
   mega: {
     profile: megaProfiles.armouredTrail,
@@ -28,7 +27,6 @@ export const level10Rules = levelRules({
     concealedSightM: 3,
     strictDirector: true,
     clearedInfectionCures: false,
-    yieldsFailedRoutes: true,
     authoredAssaultCharges: true,
     // The pounce telegraph starts earlier; the bite keeps its strike reach, windup and cooldown.
     pounceRangeM: 8,

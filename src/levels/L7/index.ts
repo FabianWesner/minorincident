@@ -9,6 +9,7 @@ import { level7Rules } from './rules';
 import { level7Hooks } from './hooks';
 import { LevelSevenEncounters, l7Population } from './LevelSevenEncounters';
 import type { LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { LevelSevenDeparture } from './LevelSevenDeparture';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -62,10 +63,14 @@ export class L7Controller implements LevelController {
         .map(e => structuredClone(e)),
     };
   }
-  /** The departure shot holds the courier's input; the encounters' concurrent cap. */
+  /** The encounters' concurrent cap. */
   worldFlags(): LevelWorldFlags {
+    return { population: l7Population };
+  }
+  /** The departure shot: the camera rides ahead of the bus, the courier's input and the HUD are held, the score resolves. */
+  story(): StoryShot | null {
     const departure = this.services?.departure;
-    return { ...(departure ? { storyLock: departure.cinematic } : {}), population: l7Population };
+    return departure?.cinematic ? { ...storyBeat('l7-departure'), camera: departure.cameraPose(), ending: true } : null;
   }
   afterSeams(retained: unknown): void {
     const r = retained as L7Retry | undefined;

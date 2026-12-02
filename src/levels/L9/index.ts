@@ -55,8 +55,8 @@ export class L9Controller implements LevelController {
   onRestored(): void {
     this.level.rebuild();
   }
-  worldFlags() {
-    return this.level.worldFlags();
+  story() {
+    return this.level.story();
   }
   seams(): Record<string, SnapshotSeam> {
     return { l9: this.level };

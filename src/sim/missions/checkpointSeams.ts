@@ -54,7 +54,7 @@ export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | u
         ready = kept !== null && world.missions?.state.checkpoint === kept;
       // A level restores the Mega's exact checkpoint alive/dead state. Other
       // pursuits keep their existing post-checkpoint kill persistence rule.
-      world.megaPursuit!.restore(snapshot, respawn && !ready, world.rules.respawn.megaKillPersistsAcrossRetry && (respawn || !ready));
+      world.megaPursuit!.restore(snapshot, respawn && !ready, world.rules.mega.profile.killSurvivesRetry && (respawn || !ready));
     } else seam.restore(snapshot);
   }
 }

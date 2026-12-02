@@ -69,6 +69,7 @@ export interface LevelReport {
 }
 /** Optional observation/configuration for sim audits; the native input policies stay shared. */
 export interface LevelRunHooks {
+  /** The tier label of the run (reports, fingerprint cases); the simulation has no tier, so it changes nothing. */
   quality?: 'high' | 'low';
   l9Route?: string;
   l9Detour?: boolean;
@@ -123,11 +124,6 @@ export async function loadLevel(
       carry.carriedCompanion,
       reservedCampaignIds(level, campaign),
     );
-    if (hooks?.quality) {
-      // The simulation has no quality tier; these are the refreshes the game applies on a quality change.
-      world.npcs!.resetAmbient();
-      world.chunks?.update();
-    }
     if (hooks?.passive) {
       const applyInput = world.applyInput.bind(world);
       world.applyInput = (frame, scheme) => {

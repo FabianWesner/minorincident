@@ -98,6 +98,7 @@ import {
   syncCanopyThinning,
   syncDistrictDoors,
 } from './game/levelFrame';
+import { storyShot } from '../sim/missions/story';
 
 /** Presentation composition: E01 fixture or E02 lookdev, with state flowing only from sim to view. */
 export class GameView implements Lifecycle {
@@ -105,8 +106,8 @@ export class GameView implements Lifecycle {
   readonly scene = Object.assign(new Scene(), { matrixAutoUpdate: false });
   private missionUI: MissionUI | null = null;
   private marker: ObjectiveMarker | null = null;
-  private cinematicId: string | null = null;
-  private departureShot = false;
+  /** A story shot holds the camera (src/sim/missions/story.ts). */
+  private storyCamera = false;
   private storyFraming = false;
   private courierForeground = false;
   private readonly reveal = new RevealSubject();
@@ -1293,12 +1294,12 @@ export class GameView implements Lifecycle {
       const steering = playerSteers(this.world.vehicles);
       this.view.driving = steering || !!presentationOf(this.world).camera?.ridesAsPassenger?.(this.world);
       this.view.driverWide = steering;
-      const shot = presentationOf(this.world).camera?.shot?.(this.world) ?? undefined;
+      const shot = storyShot(this.world)?.camera;
       if (shot) {
         this.view.cinematic(shot);
-        this.departureShot = true;
-      } else if (this.departureShot) {
-        this.departureShot = false;
+        this.storyCamera = true;
+      } else if (this.storyCamera) {
+        this.storyCamera = false;
         this.view.follow();
       }
       const beat = presentationOf(this.world).camera?.storyBeat?.(this.world) ?? undefined;
@@ -1666,22 +1667,7 @@ export class GameView implements Lifecycle {
     };
   }
   private syncMission(): void {
-    const mission = this.world.missions,
-      cinematic = mission?.state.cinematic;
-    if (cinematic && this.cinematicId !== cinematic.id) {
-      this.cinematicId = cinematic.id;
-      const pose = mission!.def.cinematics![cinematic.id],
-        player = this.world.entities.get(1);
-      // Keep the authored closing angle while framing the courier where she stopped (escaped residents are hidden).
-      if (!!presentationOf(this.world).camera?.cinematicFollowsCourier?.(this.world, cinematic.id) && player) {
-        const p = player.transform,
-          target: [number, number, number] = [p.x, p.y + 0.3, p.z];
-        this.view.cinematic({ position: pose.position.map((v, i) => v + target[i] - pose.target[i]) as [number, number, number], target });
-      } else this.view.cinematic(pose);
-    } else if (!cinematic && this.cinematicId) {
-      this.cinematicId = null;
-      this.view.follow();
-    }
+    const mission = this.world.missions;
     if (mission?.state.timeOfDay && this.lighting?.preset !== mission.state.timeOfDay) this.lighting?.set(mission.state.timeOfDay);
     // E23: the sunset fades with the story (the sim owns the target; the picture eases toward it).
     const target =
@@ -2269,7 +2255,7 @@ export class GameView implements Lifecycle {
       this.vehicleFeedback = null;
     }
     this.missionUI?.reset();
-    this.cinematicId = null;
+    this.storyCamera = false;
     if (this.marker) {
       this.scene.remove(this.marker);
       this.marker.dispose();

@@ -41,6 +41,9 @@ export class L2Controller implements LevelController {
   worldFlags() {
     return this.level.worldFlags();
   }
+  story() {
+    return this.level.story();
+  }
   dispose(): void {
     this.level.dispose();
   }

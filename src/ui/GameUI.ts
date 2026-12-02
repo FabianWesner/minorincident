@@ -502,7 +502,6 @@ export class GameUI {
       slowMotion: value.slowMotion,
       quality,
     });
-    this.game.world.npcs?.resetAmbient();
     this.game.audio.set({ muted: value.muted || this.game.params.get('audio') === 'muted', gore: value.gore }, persist);
     if (this.game.world.combat) this.game.world.combat.assist.setting = value.aimAssist;
     if (persist) this.game.campaignSettings(value);

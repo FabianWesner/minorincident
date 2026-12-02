@@ -30,8 +30,6 @@ export class KinematicController {
   /** Solid props without a static collider (the parked bicycle): always pushed out of, at up to 4 m/s. */
   props: readonly CrowdObstacle[] = [];
   groundHeight: ((x: number, z: number) => number) | null = null;
-  /** Raised Northgate road must continue supporting the courier during Alpha stun. */
-  supportWhenDisabled = false;
   /**
    * Keyboard/joystick corner slip: a head-on push into the edge of a static box or post that ends within
    * `cornerSlipReach` sidesteps along the face at walking pace until the way ahead is clear, so the courier rounds lot
@@ -63,7 +61,7 @@ export class KinematicController {
     // console several metres away; the same Rapier sweep still owns landing.
     this.fallSpeed -= this.physics.world!.gravity.y * FIXED_DT;
     this.displacement.y = -Math.max(0.02, this.fallSpeed * FIXED_DT);
-    const hover = this.hover(transform, x, z, magnitude, enabled, navigation);
+    const hover = this.hover(transform, x, z, magnitude, navigation);
     this.pushOut(input, transform, x, z, magnitude, enabled);
     if (
       navigation &&
@@ -156,31 +154,29 @@ export class KinematicController {
       }
     }
   }
-  /** Thin paving edges defeat Rapier autostep: lift toward the leading footprint's support with a slowly settling hover. Returns the hover. */
-  private hover(transform: Transform, x: number, z: number, magnitude: number, enabled: boolean, navigation: boolean): number {
-    let hover = -Infinity;
-    if (enabled || this.supportWhenDisabled) {
-      // Thin paving edges can defeat Rapier autostep at low joystick speeds.
-      // Start a bounded upward sweep at the capsule's leading foot, using the
-      // same GLB support tops as NPC grounding. The sweep still tests all solids.
-      const supportX = transform.x + this.displacement.x + x * (survivor.radius + 0.02),
-        supportZ = transform.z + this.displacement.z + z * (survivor.radius + 0.02);
-      const support = (px: number, pz: number) => this.groundHeight?.(px, pz) ?? this.physics.floorHeight(px, pz);
-      // Probe the whole leading footprint: a thin raised curb can lie between
-      // the centre and the leading toe, above the paving sampled at the toe.
-      const ground = Math.max(
-        support(supportX, supportZ),
-        support(transform.x + this.displacement.x, transform.z + this.displacement.z),
-        support((supportX + transform.x) / 2, (supportZ + transform.z) / 2),
-      );
-      // The wanted hover flips with the input mode (a held target-attack alternates navigation on and off per tick): it
-      // rises at once but settles back slowly, so the capsule never follows it up and down.
-      const wanted = ground > 0.01 || navigation ? 0.02 : magnitude > 0 ? 0.01 : 0.005;
-      this.clearance = wanted > this.clearance ? wanted : Math.max(wanted, this.clearance - 0.06 * FIXED_DT);
-      hover = ground + survivor.height / 2 + this.clearance - transform.y;
-      this.displacement.y = Math.max(this.displacement.y, Math.min(0.06, hover));
-      if (hover >= -0.02) this.fallSpeed = 0;
-    }
+  /** Thin paving edges defeat Rapier autostep: lift toward the leading footprint's support with a slowly settling hover.
+   *  The support also holds while locomotion is disabled (a stunned courier on a raised road keeps her floor). Returns
+   *  the hover. */
+  private hover(transform: Transform, x: number, z: number, magnitude: number, navigation: boolean): number {
+    // A bounded upward sweep at the capsule's leading foot, using the same GLB support tops as NPC grounding. The sweep
+    // still tests all solids.
+    const supportX = transform.x + this.displacement.x + x * (survivor.radius + 0.02),
+      supportZ = transform.z + this.displacement.z + z * (survivor.radius + 0.02);
+    const support = (px: number, pz: number) => this.groundHeight?.(px, pz) ?? this.physics.floorHeight(px, pz);
+    // Probe the whole leading footprint: a thin raised curb can lie between the centre and the leading toe, above the
+    // paving sampled at the toe.
+    const ground = Math.max(
+      support(supportX, supportZ),
+      support(transform.x + this.displacement.x, transform.z + this.displacement.z),
+      support((supportX + transform.x) / 2, (supportZ + transform.z) / 2),
+    );
+    // The wanted hover flips with the input mode (a held target-attack alternates navigation on and off per tick): it
+    // rises at once but settles back slowly, so the capsule never follows it up and down.
+    const wanted = ground > 0.01 || navigation ? 0.02 : magnitude > 0 ? 0.01 : 0.005;
+    this.clearance = wanted > this.clearance ? wanted : Math.max(wanted, this.clearance - 0.06 * FIXED_DT);
+    const hover = ground + survivor.height / 2 + this.clearance - transform.y;
+    this.displacement.y = Math.max(this.displacement.y, Math.min(0.06, hover));
+    if (hover >= -0.02) this.fallSpeed = 0;
     return hover;
   }
   /** Pushed props and the crowd press the capsule out; the crowd may take at most 75 % of forward intent. */

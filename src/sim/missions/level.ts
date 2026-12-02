@@ -16,6 +16,7 @@ import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import type { LevelFlag, LevelWorldFlags } from './worldFlags';
+import type { StoryShot } from './story';
 import type { NavGrid } from '../ai/NavGrid';
 import type { FollowPlan } from '../followers/types';
 import type { BarricadeSlot } from '../interact/Barricades';
@@ -289,6 +290,9 @@ export interface LevelContactHooks {
   queueing?(world: SimWorld): boolean;
   /** The stationary courier yields to her own followers (boarding doors). */
   courierYields?(world: SimWorld): boolean;
+  /** A follower whose step the final collision pass rejects at a solid corpse or another follower keeps its resolved motion
+   *  (no pushing into the same body again). */
+  keepsResolvedMomentum?(world: SimWorld): boolean;
   /** This body is exempt from crowd separation (a timed escort crossing a crowd). */
   separationExempt?(world: SimWorld, e: EntitySnapshot): boolean;
   /** This civilian takes a single separation pass in a large crowd. */
@@ -440,8 +444,11 @@ export interface LevelController {
   seams?(): Readonly<Record<string, SnapshotSeam>>;
   /** Extra getState() keys. */
   stateSnapshot?(): Record<string, unknown>;
-  /** The world flags the level's state implies (story input lock, population policy); see src/sim/missions/worldFlags.ts. */
+  /** The population policy the level's state implies; see src/sim/missions/worldFlags.ts. */
   worldFlags?(): LevelWorldFlags;
+  /** The scripted story beat playing now (while the sim runs), from the level's own state; see src/sim/missions/story.ts.
+   *  A level that has it derives the story input lock from it. */
+  story?(): StoryShot | null;
   /** A live world flag from the level's own state, answered on every read (`worldFlag` in src/sim/missions/worldFlags.ts). */
   flag?(flag: LevelFlag): boolean;
   /** Mission.dispose. */

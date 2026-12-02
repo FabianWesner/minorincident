@@ -107,7 +107,6 @@ export function validCureCheckpoint(v: unknown): v is MissionCheckpoint {
     !record(s.gates) ||
     !strings(s.items) ||
     s.items.some(id => !definition.items.includes(id)) ||
-    !strings(s.killedBosses) ||
     !strings(s.completedObjectives) ||
     s.completedObjectives.some(id => !definition.steps.some(step => step.id === id)) ||
     !Array.isArray(s.volumes) ||
@@ -127,7 +126,6 @@ export function validCureCheckpoint(v: unknown): v is MissionCheckpoint {
       !['pending', 'active', 'completed', 'cancelled'].includes(String(value.status)) ||
       !Number.isSafeInteger(value.started) ||
       !Number.isFinite(value.interaction) ||
-      !Array.isArray(value.kills) ||
       !record(value.events)
     )
       return false;
@@ -182,6 +180,10 @@ export function migrateCureResume(raw: unknown): unknown {
   for (const name of ['current', 'checkpoint']) {
     const checkpoint = copy[name];
     if (!record(checkpoint) || !record(checkpoint.state) || !record(checkpoint.state.states)) continue;
+    // Mission state fields deleted in F8 (always null / [] / unread).
+    delete checkpoint.state.deadlineTicks;
+    delete checkpoint.state.killedBosses;
+    if (record(checkpoint.state.steps)) for (const step of Object.values(checkpoint.state.steps)) if (record(step)) delete step.kills;
     const states = checkpoint.state.states;
     const savedCheckpoint = String(checkpoint.state.checkpoint ?? '');
     const player = Array.isArray(checkpoint.entities) ? checkpoint.entities.find(e => record(e) && e.id === 1) : undefined;
@@ -213,7 +215,7 @@ export function migrateCureResume(raw: unknown): unknown {
       // The former hold objective also required the boss's death. A completed
       // old hold therefore already completed the new boss step.
       const completed = steps.hold.status === 'completed';
-      steps.mega = { status: completed ? 'completed' : 'pending', started: 0, interaction: 0, kills: [], events: {} };
+      steps.mega = { status: completed ? 'completed' : 'pending', started: 0, interaction: 0, events: {} };
       const objectives = checkpoint.state.completedObjectives;
       if (completed && Array.isArray(objectives) && !objectives.includes('mega'))
         objectives.splice(objectives.indexOf('hold') + 1, 0, 'mega');

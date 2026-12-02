@@ -662,3 +662,55 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
 - L7 complete bot is chaotic after F7 (seeds 1–24: 3823 s / 31 deaths on 6535d188): courier dies on the corridor run, restarts at x≈270 with 100–190 infected chasing, dies again → judge fairness of the corridor restart after death.
 - `l7.bus-clearance` writer: 0.64 m penetration (actors 584/583) seen on seed 16 (window variant) — check on main.
 - L3 HIGH: 2 fresh FAIL rows remain after F7b (pre-F7 main also failed) — name and fix.
+## Wave 3 F8 outcome (bug-fix flags, story mechanism, quality/sim split, 2026-12-02)
+
+- Deleted bug-fix flags: `infected.pocketEscape`, `infected.yieldsFailedRoutes`, `infected.strictHumanRoutes`,
+  `contact.emergingSolid`, `contact.column` (the whole `contact` group; all unread since F2/F4/F4b),
+  `world.playerSupportWhenDisabled` (the courier's ground support now holds while her locomotion is disabled in every
+  level; `KinematicController.supportWhenDisabled` deleted). `followers.rejectedMomentumStep` (the L7 `'departure'` step
+  id) became the contact hook `keepsResolvedMomentum` (L7).
+- Mission state: `deadlineTicks`, `killedBosses` and `StepState.kills` deleted (the L10 cure resume migration drops them
+  from older saves); `step.events` counts only the `type:actor` keys the graph's event triggers name.
+- Quality change (orchestrator decision 2026-12-01): `Game.applyQuality` / `GameUI.applySettings` no longer call
+  `chunks.update()` / `npcs.resetAmbient()`; the sim-runner quality hook, the invariants world, l6Bots, the performance
+  fixture and the player test dropped the same calls. `Npcs.resetAmbient` and `world.noAmbientCast` (its only reader)
+  deleted. Before, an auto-quality change mid-level re-raised the ambient target to the table density after a level had
+  set it to 0 (e.g. L9 without an outbreak).
+- One story mechanism (src/sim/missions/story.ts): `storyShot(world)` returns the running mission cinematic
+  (`MissionDef.cinematics`, pauses the sim; `followsCourier` is cinematic data now) or the controller's live `story()`
+  shot (L1 beat, L2/L4 ride, L7 departure with camera and closing score, L8 departure, L9 crash with camera, L10
+  epilogue). Input lock (`deriveStoryLock`), HUD hiding (`storyHidesHud`), the story camera (GameView, one path), the
+  caption (MissionUI) and the closing music (AudioService) read it. Deleted: `LevelWorldFlags.storyLock`, presentation
+  `camera.shot` / `camera.cinematic` / `cinematicFollowsCourier`, `ShotPose`, `LevelEightZoo.cameraPose`.
+- M4 leftovers: `respawn.megaKillPersistsAcrossRetry` -> `MegaProfile.killSurvivesRetry`; timeOfDay shadow filter value
+  `'crossing'` -> `'soft-open-ground'`. The other M4 items were already closed by T2 (npcTable, fogZones,
+  clearExitAnchor, mega.profile/arena, GunPlacement shield, FollowerTracking values).
+- Open (item 6, single-level LevelRules fields): LevelRules has 108 fields; 88 are set by exactly one level
+  (L1 6, L2 3, L3 10, L4 17, L5 13, L6 7, L7 8, L8 7, L9 3, L10 14), `followers.flowBeyondM` by none (a follower
+  constant). Not moved in F8: many readers sit in steering/followers/allies files owned by the concurrent ST2/F5d lanes,
+  and each move needs a hook or package-owned behaviour per field. Follow-up lane per level group after ST2/F5d merge.
+  L4 (17): director.characterCaps/frameMarginM, props.wireGroup/wireClimbers, infected.wideClearanceM/authoredApproach/
+  pressMarksArmyApproach/contactBiteOnMove/courierRingSlots/nativeContactArchetypes, outbreak.nativeInfectedModels/
+  clearsStaleCower/refugeDoors/keepsDownedHorde, allies.perimeter/civiliansGuardHaven/releasesRunAtPost. L10 (14):
+  director.rocketZoomFrame, companion.rejoinNeedsSight, mega.profile/arena/reducedGap/keptAtCheckpoint,
+  infected.concealedPathCost/concealedSightM/strictDirector/clearedInfectionCures/authoredAssaultCharges/pounceRangeM/
+  releasesOutrunChasers, respawn.retryMercy. L5 (13): perception.closeAwarenessAll/hearingM/hearingFloor,
+  followers.startDelayScale/temperament/swayM/briskSkipsSway/escortCombat, companion.contactYield/yieldTicks,
+  infected.shotRushM/alphaRetargetsByHearing, outbreak.armsSurvivors. L3 (10): squad.catchUpCapMs/aimsWhileFollowing,
+  companion.leadUnderThreatS, infected.sprinterEvery/farCrowdSlots, allies.escortSquad/tracksCourierStep/restingDeck/
+  compound, respawn.threatDelayS. L7 (8): world.districtWallThicknessM, followers.brakeTracking/groupNature,
+  infected.alphaHpScale/shotHearingM, outbreak.knockedFollowersWait, allies.runsWithLeader/closeThreatPriority. L6 (7):
+  world.anchorPowerGroups, perception.playerPriorityM, weather.fogZones, props.serviceGate/raisedSlots, allies.column,
+  respawn.keepsFocus. L8 (7): perception.shotAwareness, companion.leadMovingS/minPaceMs/farRouteBudget,
+  infected.gatePress/answersCourierShots, outbreak.animalActivities. L1 (6): props.clearExitAnchor/alarmsArmOn,
+  combat.playerMelee, outbreak.infectedCrowdModels/noiseEvents/retiresFarInfected. L2 (3): world.keepsAftermath,
+  props.rejectsDisplacedOnRoads, outbreak.contagiousPanic. L9 (3): props.keepsUnknownPushables, infected.routeBudget,
+  vehicles.offRoad.
+- Fingerprint (Mac, 60 cases, vs base.json of 6535d188): the flag + quality commits (e25c61ad) moved 22 cases (L1–L5 22/30,
+  L6–L10 16/30 identical). Attribution: the flags-only commit (b3912ea3) already moves L6/L8/L9 retry and L8 complete
+  (first tick after the scripted retry death at 3000 or a stun: a dead, stunned or pinned courier now keeps the ground
+  hover in every level; L2/L3/L4 complete move the same way); L9/L10 empty from tick 1 and L9 complete at 360 come from
+  dropping the extra load-time `chunks.update()` (D-CROSSING/D-CURE are the streamed districts). Mission state shape,
+  story mechanism and M4 commits are neutral: with deadlineTicks/killedBosses/step kills+events projected out of the hash
+  on both sides, e25c61ad and c4b14760 are 60/60 identical (core and full digest). base.json re-recorded on the Mac
+  (--tiers-equal: all cases equal); every case keeps its 240 s outcome.

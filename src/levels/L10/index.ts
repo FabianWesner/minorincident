@@ -24,7 +24,8 @@ import { levelTenMission } from './mission';
 import { l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
-import type { LevelFlag, LevelWorldFlags } from '../../sim/missions/worldFlags';
+import type { LevelFlag } from '../../sim/missions/worldFlags';
+import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { levelTenDialogue } from './dialogue';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -70,9 +71,9 @@ export class L10Controller implements LevelController {
     private readonly mission: Mission,
   ) {}
   /** From 8 s into the cure front the epilogue holds the courier's input (credits skip through it) until it is done. */
-  worldFlags(): LevelWorldFlags {
+  story(): StoryShot | null {
     const { cureFront, epilogue } = this.mission.state;
-    return { storyLock: !!cureFront && cureFront.elapsed >= 8 * 60 && epilogue?.phase !== 'done' };
+    return cureFront && cureFront.elapsed >= 8 * 60 && epilogue?.phase !== 'done' ? storyBeat('l10-epilogue') : null;
   }
   /** The finale's states as level-neutral world flags: the released cure calms every hostile, the installed cure makes the
    *  Mega mortal, the console charge is the held position, the arena gate switch is the trap. */

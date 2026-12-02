@@ -19,6 +19,7 @@ import type { CoverWall } from '../../sim/combat/HitQuery';
 import { ticks } from '../../core/maths';
 import { emitGunfire, spawnCorpse } from '../../sim/missions/kit/props';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 import { dCos, dSin, dHypot, dAtan2 } from '../../core/deterministicMath';
@@ -141,16 +142,16 @@ export class LevelTwoRescue {
     if (this.s.escapeSpawned) for (const q of this.s.pending) if (q.id === -2) count++;
     this.world.infected!.population.reserve('L2.arrivals', count);
   }
-  /** The ride holds the courier's input from boarding until the dismount pose ends; the escape caps (E20 §5.5: 30 low / 60
-   * high, the population budget halves levelCap on the low tier) with get-ups holding their living slot. */
-  worldFlags(): LevelWorldFlags {
+  /** The ride holds the courier's input from boarding until the dismount pose ends. */
+  story(): StoryShot | null {
     const s = this.mission.state.l2;
+    const held = !!s && (s.seated || (s.phase === 'arrived' && this.world.entities.get(1)?.survivor?.scriptedClip === 'dismount'));
+    return held ? storyBeat('l2-ride') : null;
+  }
+  /** The escape caps (E20 §5.5: 30 low / 60 high, the population budget halves levelCap on the low tier) with get-ups
+   * holding their living slot. */
+  worldFlags(): LevelWorldFlags {
     return {
-      ...(s
-        ? {
-            storyLock: s.seated || (s.phase === 'arrived' && this.world.entities.get(1)?.survivor?.scriptedClip === 'dismount'),
-          }
-        : {}),
       population: {
         levelCap: l2.escape.cap,
         strict: true,

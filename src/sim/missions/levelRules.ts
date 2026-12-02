@@ -41,10 +41,6 @@ export interface LevelRules {
     readonly reservesCarriedIds: boolean;
     /** Keep the aftermath (props, toys) passed in by the campaign. */
     readonly keepsAftermath: boolean;
-    /** The courier's ground support stays active while her locomotion is disabled. */
-    readonly playerSupportWhenDisabled: boolean;
-    /** No ambient civilian population: quality changes only set the director tier. */
-    readonly noAmbientCast: boolean;
     /** The civilian density/cap table row of this level (NPC install); null = no ambient NPC tables. */
     readonly npcTable: NpcTable | null;
     /** A level without ambient NPCs still gets the NPC systems and a safe corgi: 'unarmed' starts with fists only and
@@ -87,9 +83,6 @@ export interface LevelRules {
     readonly speedClamp: FollowerSpeedClamp | null;
     /** Group nature: resting followers look around and fidget, set off on a personal beat and sway while walking. */
     readonly groupNature: boolean;
-    /** While this mission step is active, a follower whose step the final collision pass rejects keeps its resolved
-     *  motion (no pushing into the same body again); null = never. */
-    readonly rejectedMomentumStep: string | null;
     /** Scale of the personal reaction delay before a resting follower sets off. */
     readonly startDelayScale: number;
     /** Followers' tracking response carries individual temperament. */
@@ -134,13 +127,6 @@ export interface LevelRules {
     readonly clearRestingSpot: boolean;
     /** A catch-up relocation needs a straight line of sight to the courier (railings are scene boundaries). */
     readonly rejoinNeedsSight: boolean;
-  };
-  /** Body contact and crowd separation (CharacterSeparation). */
-  readonly contact: {
-    /** Bodies emerging from cover are fixed in separation and keep their spacing (refuge rises). */
-    readonly emergingSolid: boolean;
-    /** Followers walking in a column behind the moving courier never shove each other backwards. */
-    readonly column: boolean;
   };
   /** Weather (WeatherSystem). */
   readonly weather: {
@@ -258,13 +244,6 @@ export interface LevelRules {
     readonly contactBiteOnMove: boolean;
     /** Infected chasing a standing courier take ring slots round her. */
     readonly courierRingSlots: boolean;
-    /** Unused since F4 (the pocket escape is unconditional); deleted with the bug-fix flags in F8. */
-    readonly pocketEscape: boolean;
-    /** Unused since F4 (every failed route request backs off); deleted with the bug-fix flags in F8. */
-    readonly yieldsFailedRoutes: boolean;
-    /** Unused since F4b (every route starts on a full-radius visible cell, keeps it and advances only to a visible next
-     * cell: the one path follower in steering/steer.ts); deleted with the bug-fix flags in F8. */
-    readonly strictHumanRoutes: boolean;
     /** Native archetypes that share the outbreak contact hold on civilians. */
     readonly nativeContactArchetypes: readonly string[];
     /** Pounce telegraph range (m). */
@@ -342,8 +321,6 @@ export interface LevelRules {
       readonly pursueM: number;
       readonly delayS: number;
     } | null;
-    /** A killed pursuing Mega stays dead across a death retry. */
-    readonly megaKillPersistsAcrossRetry: boolean;
   };
 }
 
@@ -351,8 +328,6 @@ export const defaultLevelRules: LevelRules = {
   world: {
     reservesCarriedIds: false,
     keepsAftermath: false,
-    playerSupportWhenDisabled: false,
-    noAmbientCast: false,
     npcTable: null,
     safeCompanionCast: null,
     districtWallThicknessM: 0.08,
@@ -371,7 +346,6 @@ export const defaultLevelRules: LevelRules = {
     brakeTracking: true,
     speedClamp: null,
     groupNature: true,
-    rejectedMomentumStep: null,
     startDelayScale: 1,
     temperament: true,
     swayM: 0.28,
@@ -392,7 +366,6 @@ export const defaultLevelRules: LevelRules = {
     clearRestingSpot: false,
     rejoinNeedsSight: false,
   },
-  contact: { emergingSolid: false, column: false },
   weather: { timeline: null, fogZones: [] },
   props: {
     rejectsDisplacedOnRoads: false,
@@ -436,9 +409,6 @@ export const defaultLevelRules: LevelRules = {
     pressMarksArmyApproach: false,
     contactBiteOnMove: false,
     courierRingSlots: false,
-    pocketEscape: false,
-    yieldsFailedRoutes: false,
-    strictHumanRoutes: false,
     nativeContactArchetypes: [],
     pounceRangeM: 4,
     releasesOutrunChasers: false,
@@ -469,7 +439,7 @@ export const defaultLevelRules: LevelRules = {
     column: false,
     closeThreatPriority: false,
   },
-  respawn: { threatDelayS: null, keepsFocus: false, retryMercy: null, megaKillPersistsAcrossRetry: true },
+  respawn: { threatDelayS: null, keepsFocus: false, retryMercy: null },
 };
 
 type RulesOverrides = { readonly [G in keyof LevelRules]?: Partial<LevelRules[G]> };

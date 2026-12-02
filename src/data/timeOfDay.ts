@@ -39,8 +39,8 @@ export interface TimeOfDayPreset {
   storyGloom?: boolean;
   /** Underground: the spot lamp replaces the sun (its own shadow source, off on the low tier) and the emergency-darkness grade applies. */
   underground?: boolean;
-  /** Shadow filter: 'crossing' (soft open-ground moonlight), 'active' (moving-light night); default the stable filter. */
-  shadowFilter?: 'crossing' | 'active';
+  /** Shadow filter: 'soft-open-ground' (soft open-ground moonlight), 'active' (moving-light night); default the stable filter. */
+  shadowFilter?: 'soft-open-ground' | 'active';
   /** Grass keeps the live look value on every palette sheet. */
   liveGrass?: boolean;
   /** City night: health bars use their night gain. */
@@ -300,7 +300,7 @@ const presets = {
   },
   /** Open crossing: retain the journey's moonlight, with air clear enough for 150 m sight lines. `roadLift`: E31-AC16 night route read (the asphalt road is a pale moonlit band, 3:1 against the verge). */
   'moonlit-crossing': {
-    shadowFilter: 'crossing',
+    shadowFilter: 'soft-open-ground',
     stableShadows: true,
     nightThreat: true,
     sun: '#c6d3f2',

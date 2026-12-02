@@ -12,7 +12,6 @@ export async function loadL6(seed = 1, keys?: string[]) {
   await world.init();
   const c = compositions.L6;
   world.loadComposition(c, [JSON.parse(readFileSync('public/assets/layouts/D-SUBWAY.layout.json', 'utf8'))], seed);
-  world.npcs!.resetAmbient();
   const save = preset('L6-default');
   if (keys) save.survivors = keys;
   applyCampaign(world, save);

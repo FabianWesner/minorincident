@@ -62,12 +62,10 @@ test('movement: fast acceleration and stop, capped diagonal speed, 720°/s turni
   expect(Math.abs(p.transform.yaw)).toBeCloseTo(Math.PI);
   await campaignRampTraversal();
 
-  // L7's logical road remains solid throughout Alpha stun, including when
+  // A raised road remains solid throughout an Alpha stun, including when
   // the stun blocks held movement. Removing the support still permits a fall.
   const raised = await setup(),
     courier = raised.entities.get(1)!;
-  expect(raised.player!.locomotion.supportWhenDisabled).toBe(false);
-  raised.player!.locomotion.supportWhenDisabled = true;
   courier.transform.y = 3.9 + survivor.height / 2 + 0.005;
   raised.physics.playerBody!.setTranslation(courier.transform, true);
   raised.solids.remember(courier, 'test.raised-stun');
@@ -329,9 +327,8 @@ async function slopeWorld(level: 'L3' | 'L5' | 'L6' | 'L7' | 'L10'): Promise<Sim
   );
   if (world.levelServices.L7) Object.assign(l7Services(world), { encounters: null, departure: null });
   if (world.levelServices.L10) l10Services(world).encounters = null;
-  world.npcs!.resetAmbient();
-  // resetAmbient enables ambient spawning. Keep this collider fixture empty;
-  // restored crowds and followers are exercised by the native/browser audit.
+  // Keep this collider fixture free of ambient arrivals; restored crowds and followers are exercised by the
+  // native/browser audit.
   world.npcs!.setAmbient(0);
   world.player!.locomotion.crowd = [];
   world.player!.locomotion.props = [];

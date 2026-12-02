@@ -48,6 +48,14 @@ export function levelSixMission(resolve: (district: DistrictId, name: string) =>
     complete: { kind: 'state', key: states[i], equals: true },
     fail: [],
   }));
-  (def.cinematics ??= {}).night = { seconds: 6, caption: l6.caption, position: [259, 14, 31], target: [272, 4.9, 16], actions: [] };
+  (def.cinematics ??= {}).night = {
+    seconds: 6,
+    caption: l6.caption,
+    position: [259, 14, 31],
+    target: [272, 4.9, 16],
+    // Escaped residents are hidden; the courier may stop anywhere beyond the stairs.
+    followsCourier: true,
+    actions: [],
+  };
   return def;
 }

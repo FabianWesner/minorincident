@@ -49,6 +49,9 @@ export class L4Controller implements LevelController {
   worldFlags() {
     return this.level.worldFlags();
   }
+  story() {
+    return this.level.story();
+  }
 }
 
 export const levelFour: LevelPackage = {

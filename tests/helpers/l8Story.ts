@@ -241,7 +241,6 @@ export async function checkL8Story(): Promise<void> {
     world.vehicles!.active = carId;
     zoo.update();
     expect(lines).toContain('L8.departure');
-    expect(zoo.cameraPose()).toBeNull();
     expect([...world.entities.iterate()].some(e => e.archetype === 'infected.mega-alpha' || e.infected?.variant === 'inf.mega-alpha')).toBe(
       false,
     );

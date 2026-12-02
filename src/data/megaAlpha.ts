@@ -89,6 +89,8 @@ export interface MegaProfile {
   /** It follows the ordered trail (west to east): it starts `walkStartBehindM` behind on the trail and a restore keeps at least
    *  `respawnGapM` (never less than the shared gap) behind the courier along it; null = it roams the route graph. */
   readonly trail: { readonly respawnGapM: number } | null;
+  /** Once killed while pursuing it stays dead across a death retry (false = a retry brings it back). */
+  readonly killSurvivesRetry: boolean;
 }
 
 export const megaProfiles = {
@@ -102,6 +104,7 @@ export const megaProfiles = {
     entersOffscreen: false,
     ragePhase: false,
     trail: null,
+    killSurvivesRetry: true,
   },
   /** The armoured trail pursuer: every behaviour above, a 0.5 s stagger floor and a 500 m respawn gap. */
   armouredTrail: {
@@ -113,5 +116,6 @@ export const megaProfiles = {
     entersOffscreen: true,
     ragePhase: true,
     trail: { respawnGapM: 500 },
+    killSurvivesRetry: false,
   },
 } as const satisfies Record<string, MegaProfile>;

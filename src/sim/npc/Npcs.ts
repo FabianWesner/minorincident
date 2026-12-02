@@ -66,12 +66,6 @@ export class Npcs {
   setAmbient(count: number): void {
     this.ambientTarget = count;
   }
-  /** Reset the ambient target to the table density (no ambient cast on an empty-journey level; an outbreak owns its own). */
-  resetAmbient(): void {
-    // A level authored as an empty journey (until its bounded epilogue cast emerges) keeps no ambient population.
-    if (this.world.rules.world.noAmbientCast) this.ambientTarget = 0;
-    else if (!this.civilians.outbreak) this.ambientTarget = Math.round(this.civilians.table.density);
-  }
   private density(): void {
     if (!this.ambientTarget || this.world.tick % 60 !== 0) return;
     // Fractional low-tier targets (e.g. 3.6) alternate counts over ten seconds, preserving the average.

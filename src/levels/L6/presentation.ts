@@ -60,10 +60,6 @@ export const levelSixPresentation: LevelPresentation = {
     },
     audio: { beds: ['hum'], extractionStinger: 'stinger.dawn', warpedDiegetics: ['jukebox', 'ice-cream'] },
   },
-  camera: {
-    // Escaped residents are hidden; the courier may stop anywhere beyond the stairs.
-    cinematicFollowsCourier: (world, id) => world.missions?.def.id === 'L6' && id === 'night',
-  },
   courier: {
     headlamp: world => {
       const metro = world.missions?.state.l6;

@@ -59,6 +59,8 @@ interface CinematicDef {
   caption: string;
   position: [number, number, number];
   target: [number, number, number];
+  /** Keep the authored angle but frame the courier wherever she stopped (story.ts). */
+  followsCourier?: boolean;
   /** Applied once at the end, identically for a skip or full playback. */
   actions: ScriptAction[];
 }
@@ -104,7 +106,7 @@ export interface MissionResult {
 export interface StepState {
   status: 'pending' | 'active' | 'completed' | 'cancelled';
   started: number;
-  kills: number[];
+  /** While active: counts of the `type:actor` events that the graph's event triggers name. */
   events: Record<string, number>;
   interaction: number;
 }
@@ -131,10 +133,7 @@ export interface MissionState extends LevelStates {
   };
   id: string;
   phase: 'briefing' | 'playing' | 'cinematic' | 'retry' | 'result' | 'progression';
-  /** Always null and [] (the global deadline and scripted bosses are gone); kept so the state hash stays identical until the next re-baseline. */
-  deadlineTicks: null;
   volumes: boolean[];
-  killedBosses: string[];
   completedObjectives: string[];
   steps: Record<string, StepState>;
   /** Named level entities (registered by level controllers; `event` triggers and signals can filter by these names). */

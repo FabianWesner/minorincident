@@ -854,11 +854,8 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
       gates: {},
       items: [],
       volumes: [],
-      killedBosses: [],
       completedObjectives: [],
-      steps: Object.fromEntries(
-        definition.steps.map(s => [s.id, { status: 'pending', started: 0, interaction: 0, kills: [], events: {} }]),
-      ),
+      steps: Object.fromEntries(definition.steps.map(s => [s.id, { status: 'pending', started: 0, interaction: 0, events: {} }])),
       states: Object.fromEntries(definition.states.map(s => [s, false])),
       counters: Object.fromEntries(definition.counters.map(s => [s, 0])),
       stats: { ...result, optionalObjectives: large.results!.L9!.optionalObjectives },

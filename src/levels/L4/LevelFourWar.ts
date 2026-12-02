@@ -55,6 +55,7 @@ import type { CoverWall } from '../../sim/combat/HitQuery';
 import { dist, ticks } from '../../core/maths';
 import { emitGunfire, spawnMedkits } from '../../sim/missions/kit/props';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { steerRoute } from '../../sim/steering/steer';
 import { findClear } from '../../sim/steering/findClear';
@@ -366,11 +367,14 @@ export class LevelFourWar {
   }
   /** PO 2026-11-30 (binding): "Low and high should not make any difference to the gameplay." L4 plays the one (former high-tier) war
    * on both quality tiers; the tier only changes rendering. Kept as a getter so the old tier branches read as one path. */
-  /** The convoy ride holds the courier's input while she is seated; the war caps (L4-04 amendment: a tier may exclude
-   * recovering bodies from its living cap, get-ups stay bounded by admission). */
+  /** The convoy ride holds the courier's input while she is seated. */
+  story(): StoryShot | null {
+    return this.mission.state.l4?.seated ? storyBeat('l4-convoy-ride') : null;
+  }
+  /** The war caps (L4-04 amendment: a tier may exclude recovering bodies from its living cap, get-ups stay bounded by
+   * admission). */
   worldFlags(): LevelWorldFlags {
     return {
-      storyLock: !!this.mission.state.l4?.seated,
       population: {
         levelCap: l4.war.caps.infected,
         strict: true,
