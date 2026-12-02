@@ -99,7 +99,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
       brain.ignoreUntil = tick + delay;
       // Alarm pressure ends with the death. A finite arrival assignment
       // survives the delay so a retry does not redirect the breach into the column.
-      if (brain.focusId === 1 && !world.rules.respawn.keepsFocus) {
+      if (brain.focusId === 1 && !world.hooks.respawn?.keepsFocus?.(world)) {
         brain.focusId = 0;
         brain.focusUntil = 0;
       }
@@ -140,12 +140,8 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
 /** `worldKept`: the level keeps its world on death, so escorts are brought back; elsewhere the checkpoint snapshot restored them in formation. */
 export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = true): void {
   const player = world.entities.get(1)!;
-  const checkpoint = world.missions?.state.checkpoint;
-  const mercyRule = world.rules.respawn.retryMercy;
-  const retryMercy =
-    mercyRule && mercyRule.checkpoints.includes(checkpoint ?? '')
-      ? { clearM: mercyRule.clearM, pursueM: mercyRule.pursueM, delayS: mercyRule.delayS }
-      : undefined;
+  const mercyRule = world.hooks.respawn?.mercy?.(world);
+  const retryMercy = mercyRule ? { clearM: mercyRule.clearM, pursueM: mercyRule.pursueM, delayS: mercyRule.delayS } : undefined;
   clearThreat(world, anchor, retryMercy);
   // Level actors re-admitted after this clear (death-retry survivors) must respect the same ring and delay.
   world.hooks.respawn?.afterClear?.(

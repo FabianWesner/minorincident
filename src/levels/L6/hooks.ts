@@ -3,8 +3,27 @@ import type { LevelSimHooks } from '../../sim/missions/level';
 import { l6Of } from './access';
 import { subwayDistrictDecor } from './decor';
 
+const nightExitFog = [{ anchor: 'night-exit', radiusM: 20 }];
+
 export const level6Hooks: LevelSimHooks = {
-  layout: { decor: district => subwayDistrictDecor(district) },
+  layout: {
+    decor: district => subwayDistrictDecor(district),
+    /** Metro and shelter lamps follow their own power circuits, not their placement's light group. */
+    anchorPowered: group => group === 'metro-main' || group === 'metro-emergency' || group === 'shelter-camp',
+  },
+  props: {
+    /** The night-exit gate stands on the raised street level above the stairs. */
+    raisedSlotY: (_world, slot) => (slot === 'l6-night-exit' ? 3.9 : undefined),
+    serviceGate: () => 'l6.service-gate',
+  },
+  /** The escort stays the threat's centre of gravity: target choice counts the courier 6 m closer. */
+  perception: { courierPriorityM: () => -6 },
+  /** No snow or rain near the night exit. */
+  weather: { fogZones: () => nightExitFog },
+  /** Retreating guards walk the subway column. */
+  allies: { columnRetreat: () => true },
+  /** An infected's courier focus survives her respawn (finite arrival assignments keep their breach). */
+  respawn: { keepsFocus: () => true },
   followers: {
     plan: (world, e) => l6Of(world.missions)?.plan(e),
     navigation: (world, e) => l6Of(world.missions)?.navigationFor(e),
