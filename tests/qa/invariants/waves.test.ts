@@ -20,7 +20,8 @@ import { l10EncountersOf } from '../../../src/levels/L10/services';
 import { l4Of } from '../../../src/levels/L4/access';
 import { testInternals as l2Internals } from '../../../src/levels/L2/LevelTwoRescue';
 import { testInternals as l3Internals } from '../../../src/levels/L3/LevelThreeCollapse';
-import { testInternals as l4Internals } from '../../../src/levels/L4/LevelFourWar';
+import { arrive } from '../../../src/levels/L4/war/convoy';
+import { turn } from '../../../src/levels/L4/war/population';
 import { testInternals as l6Internals } from '../../../src/levels/L6/LevelSixSubway';
 import { testInternals as l7Internals } from '../../../src/levels/L7/LevelSevenEncounters';
 
@@ -587,11 +588,11 @@ for (const tier of ['high', 'low'] as const)
     try {
       const m = w.missions!,
         s = m.state.l4!;
-      const c = l4Internals(l4Of(m)!);
+      const c = l4Of(m)!;
       const route = l4Route(),
         stations = l4ConvoyStations(route.length);
       for (const [i, id] of s.convoyIds.entries()) Object.assign(w.entities.get(id)!.transform, l4RoutePose(route, stations.end[i]));
-      c.arrive();
+      arrive(c);
       const p = w.entities.get(1)!;
       Object.assign(p.transform, { x: -27, z: 4 });
       w.physics.playerBody!.setTranslation(p.transform, true);
@@ -602,7 +603,7 @@ for (const tier of ['high', 'low'] as const)
       w.events.on('l4.firstTurn', e => {
         if (e.type === 'l4.firstTurn') ids = [...e.ids];
       });
-      c.turn();
+      turn(c);
       // Q-192 moves the whole alarm cohort from interior tents to distant streets.
       // Isolate its route from unrelated waves and exterior human interceptions,
       // as in war-waves: an immortal arrival must not be pinned by gunfire stagger.
