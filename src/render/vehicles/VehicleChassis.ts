@@ -1,0 +1,147 @@
+/** Wheel sampling, suspension interpolation and chassis settling on the rendered ground. */
+import { Matrix4, Vector3, Group, Mesh, type SphereGeometry, type MeshBasicNodeMaterial, type Object3D } from 'three/webgpu';
+import type { VehicleDef } from '../../data/vehicles';
+import type { SimWorld } from '../../sim/root/SimWorld';
+import { lerp } from '../../core/maths';
+import { tyreSurface, updateTyreMatrices } from '../TyreContact';
+import type { Car, VehicleRecord as Record, GroundHeight } from './types';
+export class VehicleChassis {
+  private readonly tyreContacts = new Map<string, Vector3[]>();
+  private readonly contact = new Vector3();
+  constructor(private readonly world: SimWorld) {}
+  clear(): void {
+    this.tyreContacts.clear();
+  }
+  carWheels(model: Object3D, def: VehicleDef, contactPrefix: string): Record['wheels'] {
+    return ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR', ...(def.transport ? ['wheelML', 'wheelMR'] : [])]
+      .filter(name => model.getObjectByName(name))
+      .map(name => {
+        const node = model.getObjectByName(name)!;
+        node.rotation.order = 'YXZ';
+        const contactKey = `${contactPrefix}:${name}`;
+        let contacts = this.tyreContacts.get(contactKey);
+        if (!contacts) {
+          contacts = tyreSurface(node);
+          this.tyreContacts.set(contactKey, contacts);
+        }
+        return {
+          node,
+          y: node.position.y,
+          steer: node.rotation.y,
+          spin: node.rotation.z,
+          contacts,
+          contactPose: new Matrix4(),
+          contactOffset: 0,
+          contactGround: null,
+        };
+      });
+  }
+  rideFeel(record: Record, body: Car['physics'], state: NonNullable<Car['entity']['vehicle']>): void {
+    const feel = record.feel,
+      elapsed = (this.world.tick - feel.tick) / 60;
+    if (elapsed > 0) {
+      feel.accel = (state.speed - feel.speed) / elapsed;
+      feel.speed = state.speed;
+      feel.tick = this.world.tick;
+    }
+    // Small suspension response on the passenger ride; tyres still settle independently on drawn ground below.
+    const roll = Math.max(-0.02, Math.min(0.02, ((state.speed ** 2 * Math.tan(state.steer)) / body.def.wheelbase) * 0.008));
+    const pitch = Math.max(-0.016, Math.min(0.016, feel.accel * 0.004));
+    const response = 1 - Math.exp(-6 / 60);
+    feel.roll += (roll - feel.roll) * response;
+    feel.pitch += (pitch - feel.pitch) * response;
+    record.model.rotation.x = feel.restRoll + feel.roll;
+    record.model.rotation.z = feel.restPitch + feel.pitch;
+  }
+  poseWheels(record: Record, body: Car['physics'], alpha: number): void {
+    for (let i = 0; i < record.wheels.length; i++) {
+      const index = i < 4 ? i : i - 2;
+      const wheel = record.wheels[i],
+        physics = body.wheels[index],
+        previous = body.previousWheels[index];
+      wheel.node.rotation.y = wheel.steer + lerp(previous.steer, physics.steer, alpha);
+      wheel.node.rotation.z = wheel.spin + lerp(previous.rotation, physics.rotation, alpha);
+      wheel.node.position.y = wheel.y + body.def.suspension - lerp(previous.suspension, physics.suspension, alpha);
+    }
+  }
+  /** Rapier drives on the flat y = 0 plane while the district draws its roads above it: rest each supported wheel on its drawn ground. */
+  settleOnGround(record: Record, body: Car['physics'], drawnGround: NonNullable<GroundHeight>): void {
+    // Terrain fitting is a visual correction for supported tyres. Applying it to
+    // airborne wheels snaps them down to the road below a ramp, hiding the tyres
+    // inside the ramp while the chassis is still in the air.
+    const supported = record.wheels.map((_, i) => {
+      const index = i < 4 ? i : i - 2;
+      return body.previousWheels[index].contact || body.wheels[index].contact;
+    });
+    const supportedCount = supported.filter(Boolean).length;
+    if (supportedCount > 0) {
+      updateTyreMatrices(record.wheels);
+      const heights = record.wheels.map((w, i) => (supported[i] ? (drawnGround(...this.wheelSpot(w.node)) ?? 0) : 0));
+      const mean = heights.reduce((sum, height, i) => sum + (supported[i] ? height : 0), 0) / supportedCount;
+      record.parent.position.y += mean;
+      for (let i = 0; i < record.wheels.length; i++) if (supported[i]) record.wheels[i].node.position.y += heights[i] - mean;
+      // Tyre faces can meet a paving edge between mesh vertices, especially with steering and body lean.
+      updateTyreMatrices(record.wheels);
+      for (let i = 0; i < record.wheels.length; i++) {
+        if (!supported[i]) continue;
+        const wheel = record.wheels[i];
+        // Parked wheels meet the same immutable ground every frame. Reuse their correction until the pose changes;
+        // the matrix tolerance is below a micron, so this also covers sleeping physics jitter without visible sink.
+        if (
+          wheel.contactGround === drawnGround &&
+          wheel.contactPose.elements.every((v, i) => Math.abs(v - wheel.node.matrixWorld.elements[i]) < 1e-7)
+        ) {
+          wheel.node.position.y += wheel.contactOffset;
+          continue;
+        }
+        wheel.contactPose.copy(wheel.node.matrixWorld);
+        wheel.contactGround = drawnGround;
+        const baseY = wheel.node.position.y;
+        // Moving a wheel along a leaning chassis also moves its tread sideways. Recheck the contact after settling:
+        // at the station's paving boundary that small shift can put a face over a different ground triangle.
+        for (let pass = 0; pass < 3; pass++) {
+          if (pass > 0) wheel.node.updateWorldMatrix(false, false);
+          let gap = Infinity;
+          for (const local of wheel.contacts) {
+            this.contact.copy(local).applyMatrix4(wheel.node.matrixWorld);
+            const ground = drawnGround(this.contact.x, this.contact.z);
+            if (ground !== null) gap = Math.min(gap, this.contact.y - ground);
+          }
+          // Only resolve penetration. A positive gap can be a real ramp or
+          // airborne pose above the road sampled by drawnGround.
+          if (!Number.isFinite(gap) || gap >= 0) break;
+          const vertical = wheel.node.parent!.matrixWorld.elements[5];
+          if (vertical > 0.1) wheel.node.position.y -= (gap - 0.001) / vertical;
+        }
+        wheel.contactOffset = wheel.node.position.y - baseY;
+      }
+    }
+  }
+  private readonly spot = new Vector3();
+  private wheelSpot(node: Object3D): [number, number] {
+    this.spot.setFromMatrixPosition(node.matrixWorld);
+    return [this.spot.x, this.spot.z];
+  }
+  /** Damage smoke puffs and the engine fire. */
+  carEffects(
+    parent: Group,
+    def: VehicleDef,
+    puffGeometry: SphereGeometry,
+    smokeMaterial: MeshBasicNodeMaterial,
+    fireMaterial: MeshBasicNodeMaterial,
+  ): { smoke: Group; fire: Mesh } {
+    const smoke = new Group();
+    parent.add(smoke);
+    for (let i = 0; i < 5; i++) {
+      const mesh = new Mesh(puffGeometry, smokeMaterial);
+      mesh.position.set(def.length * 0.3, 1 + i * 0.32, (i % 2 ? 1 : -1) * 0.12);
+      mesh.scale.setScalar(1 + i * 0.25);
+      smoke.add(mesh);
+    }
+    const fire = new Mesh(puffGeometry, fireMaterial);
+    fire.position.set(def.length * 0.3, 0.9, 0);
+    fire.scale.set(1.8, 2.8, 1.3);
+    parent.add(fire);
+    return { smoke, fire };
+  }
+}
