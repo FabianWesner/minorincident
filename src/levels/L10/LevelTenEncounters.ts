@@ -727,16 +727,6 @@ export class LevelTenEncounters {
     this.state.nextAssaultAt = Math.min(this.state.nextAssaultAt ?? earliest, earliest);
     this.world.events.emit({ type: 'mission.signal', tick: this.world.tick, name: 'mega-escort-called' });
   }
-  /** The authored group that owns a spawned slot key (finale assault waves excluded). */
-  /** Keep living members of an unresolved roadblock in the active simulation. */
-  holdsRoadblockMember(id: number): boolean {
-    for (const group of curePaceEncounters) {
-      const gateId = this.state.roadblockGates?.[group.id];
-      if (gateId === undefined || this.world.entities.get(gateId)?.interactable?.open) continue;
-      if (cureEncounterSlots(group).some(slot => this.state.spawned[`${slot.key}:0`] === id)) return true;
-    }
-    return false;
-  }
   /** Open once the admitted cohort is down; recovering bodies remain in play. */
   private updateRoadblockClearance(): void {
     const w = this.world;

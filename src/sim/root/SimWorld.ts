@@ -1,3 +1,4 @@
+import { concealedAt } from '../targeting/concealment';
 /**
  * The simulation's composition root: SimWorld owns one world's entity store, physics and every sim system, installs
  * them in their tick phases and is the object every system receives. It sits above all other sim packages (it imports
@@ -337,7 +338,7 @@ export class SimWorld implements Lifecycle {
             (this.systems.combat?.effects.speedMultiplier ?? 1) *
             (this.systems.infected?.playerSpeedScale() ?? 1) *
             // Concealing cover (crops) slows the courier.
-            (this.hooks.sight?.concealedAt?.(this, player.transform.x, player.transform.z) ? 0.85 : 1) *
+            (concealedAt(this, player.transform.x, player.transform.z) ? 0.85 : 1) *
             (player.speedBuff && this.tick < player.speedBuff.until ? player.speedBuff.multiplier : 1);
           this.systems.player.locomotion.cornerSlip = !(this.systems.vehicles?.bicycle.riding ?? false);
           this.systems.player.prePhysics(

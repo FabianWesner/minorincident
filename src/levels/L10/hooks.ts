@@ -31,10 +31,8 @@ function crossesRoad(a: { x: number; z: number }, b: { x: number; z: number }): 
     }),
   );
 }
-import { cornBlocksSight, inCorn } from './farm';
 import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from './alphaContracts';
 import { hangarBoundary } from './hangarBoundary';
-import { l10EncountersOf } from './services';
 
 /** The cure site's parked stock, ruins, guard posts and the dispersal plant are destructible. */
 function cureStock(p: Placement): void {
@@ -76,13 +74,8 @@ export const level10Hooks: LevelSimHooks = {
       Object.entries(s.actors).some(([key, actor]) => key.startsWith('hangar-') && actor === e.id)
     );
   },
-  sight: {
-    concealedAt: (world, x, z) => inCorn(world, [x, z]),
-    blocked: (world, from, to) => cornBlocksSight(world, [from.x, from.z], [to.x, to.z]),
-  },
   drivesActor: (world, e, point) => point === 'infected' && hangarBoundary(world, e, world.entities.get(1)!),
   infected: {
-    alphaWave: world => l10EncountersOf(world)?.callWave(),
     staging: {
       /** During the short scripted Mega reveal nobody starts a new swing at the courier. */
       swingsHeld: world => !!world.systems.missions?.state.states['mega-reveal-active'],
@@ -116,20 +109,6 @@ export const level10Hooks: LevelSimHooks = {
     if (cureRegularAlphaCount(cureAlphaPopulation(world), region) >= cureAlphaCap(region))
       throw new Error('L10 regular Alpha region cap reached');
     return 'ok';
-  },
-  residency: {
-    holds: (world, id) => !!l10EncountersOf(world)?.holdsRoadblockMember(id),
-    /** The finale's reservation belongs to its admitted assault actors as well as its still-unfilled wave slots. */
-    pinned(world) {
-      const finale = world.systems.missions?.state.states['cure-installed'] && !world.systems.missions.state.states['cure-released'];
-      return new Set(
-        finale
-          ? Object.entries(l10EncountersOf(world)?.state.spawned ?? {})
-              .filter(([key]) => key.startsWith('dispersal-assault:'))
-              .map(([, id]) => id)
-          : [],
-      );
-    },
   },
   damage: {
     /** Nothing hurts the courier inside the cure hangar. */

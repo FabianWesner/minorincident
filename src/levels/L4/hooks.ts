@@ -2,7 +2,7 @@ import { perimeterDefence } from './allyTactics';
 /** Level 4 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import type { SimWorld } from '../../sim/root/SimWorld';
-import { l4BreakableLine, levelFourLayouts } from './layout';
+import { levelFourLayouts } from './layout';
 import { worldAssets } from '../../assets/worldDefinitions';
 import { overlaps, type Hull } from '../../sim/steering/PickupPlacement';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
@@ -24,8 +24,6 @@ const convoyLane: Hull[] = Array.from({ length: Math.ceil(route.length / 2) + 1 
   width: 4,
 }));
 
-const breakableLine = new Set(l4BreakableLine.map(line => line.placementId));
-
 /** The L4 mission state while the L4 story runs. */
 const story = (world: SimWorld) => (l4Of(world.systems.missions) ? world.systems.missions!.state.l4 : undefined);
 
@@ -35,8 +33,6 @@ export const level4Hooks: LevelSimHooks = {
       /** The neighbourhood stock is destructible; the war's own combat dressing ('l4-*') stays intact. */
       prepare: layouts => markDestructible(levelFourLayouts(layouts), neighbourhoodStock('l4-')),
       barricades: l4BarricadeSlots,
-      /** The fairground's breakable perimeter line replaces the authored fence placements. */
-      replacedPlacements: districtId => (districtId === 'D-FAIR' ? breakableLine : undefined),
     },
     placement: {
       pickupBlocked(at, radius) {

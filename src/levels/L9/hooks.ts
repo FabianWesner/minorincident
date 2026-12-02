@@ -39,7 +39,6 @@ export const level9Hooks: LevelSimHooks = {
     if (mode === 'hatch') return !!l9?.driving.hatch;
     return mode === 'held' && crashPhases.includes(l9?.state.phase ?? '');
   },
-  residency: { support: world => l9Of(world.systems.missions)?.driving.busSupport() },
   drivesActor(world, e, point) {
     const l9 = l9Of(world.systems.missions);
     if (point === 'pose') return !!l9?.driving.ownsPose(e);

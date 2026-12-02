@@ -138,8 +138,7 @@ export class AlphaSupportMoves {
     spec: (typeof infectedSpecialMoves)[keyof typeof infectedSpecialMoves],
   ): void {
     const roar = spec.roar!;
-    // The encounter wave belongs to the existing rage phase, not every pursuit roar.
-    if (e.infected!.pursuit && e.infected!.megaPhase === 2) this.ai.world.hooks.infected?.alphaWave?.(this.ai.world);
+    this.ai.events.emit({ type: 'alpha.roar', tick: this.ai.world.tick, actorId: e.id });
     const mega = !!e.infected!.pursuit,
       screamer = e.infected!.alphaType === 'screamer',
       radius = mega ? 30 : roar.callM;

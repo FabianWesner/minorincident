@@ -1,14 +1,14 @@
 import { evacuationRescue } from './allyTactics';
 /** Level 7 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
-import { l7Contains, levelSevenLayouts } from './layout';
+import { levelSevenLayouts } from './layout';
 import { northgateDecor } from './decor';
 import { formationBack } from '../../sim/followers/formations';
 import { l7DepartureOf, l7EncountersOf } from './services';
 import { dHypot } from '../../core/deterministicMath';
 
 export const level7Hooks: LevelSimHooks = {
-  layout: { geometry: { prepare: layouts => levelSevenLayouts(layouts), contains: l7Contains, decor: northgateDecor } },
+  layout: { geometry: { prepare: layouts => levelSevenLayouts(layouts), decor: northgateDecor } },
   /** The evacuation detail rescues a grabbed following evacuee before its Alpha target. */
   allies: {
     tactics: evacuationRescue,

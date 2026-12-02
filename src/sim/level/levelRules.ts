@@ -37,6 +37,10 @@ export interface FollowerSpeedClamp {
 export interface LevelRules {
   /** World assembly (SimWorld.loadComposition, DistrictWorld, NPC install). */
   readonly world: {
+    /** Authored local walkable rectangles; empty uses each district's bounds polygon. */
+    readonly walkableAreas: readonly { readonly min: readonly [number, number]; readonly max: readonly [number, number] }[];
+    /** Static placements replaced by dynamic geometry, keyed by district; missing entries retain every placement. */
+    readonly replacedPlacements: Readonly<Record<string, readonly string[]>>;
     /** Keep this district exit anchor clear of displaced props; null = none. */
     readonly clearExitAnchor: string | null;
     /** Lamp anchors in these circuits follow their anchor power group instead of the placement group. */
@@ -53,6 +57,13 @@ export interface LevelRules {
   };
   /** Infected perception (Perception). */
   readonly perception: {
+    /** Placement models providing concealing cover in authored world-space strips; empty adds none. */
+    readonly concealingAreas: readonly {
+      readonly district: string;
+      readonly models: readonly string[];
+      readonly minX: number;
+      readonly maxX: number;
+    }[];
     /** Radius of the close awareness (m). */
     readonly hearingM: number;
     /** Courier-shot awareness radii (m) in sight and through cover; 0 disables the respective radius. */
@@ -289,6 +300,8 @@ export interface LevelRules {
 
 export const defaultLevelRules: LevelRules = {
   world: {
+    walkableAreas: [],
+    replacedPlacements: {},
     clearExitAnchor: null,
     anchorPowerGroups: [],
     reservesCarriedIds: false,
@@ -297,6 +310,7 @@ export const defaultLevelRules: LevelRules = {
     districtWallThicknessM: 0.08,
   },
   perception: {
+    concealingAreas: [],
     hearingM: 2,
     shotAwareness: { visibleM: 12, occludedM: 0 },
     shotHearingM: null,

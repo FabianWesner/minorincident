@@ -15,14 +15,6 @@ export const l7Areas = [
   { min: [-85, -65], max: [94, 65] },
   { min: [94, -15], max: [290, 45] },
 ] as const;
-export function l7Contains(x: number, z: number): boolean {
-  const [city, strip] = l7Areas;
-  return (
-    (x >= city.min[0] && x < city.max[0] && z >= city.min[1] && z < city.max[1]) ||
-    (x >= strip.min[0] && x < strip.max[0] && z >= strip.min[1] && z < strip.max[1])
-  );
-}
-
 /** Exact L6 world-space handover; neither the exit nor Fairhaven's landmarks move. */
 export const l7Exit = structuredClone(subway.anchors['night-exit']) as PlacementTransform;
 export const l7Fires = [

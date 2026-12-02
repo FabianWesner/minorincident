@@ -2,6 +2,7 @@
 import { levelRules } from '../../sim/level/levelRules';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { npcTable } from '../../data/npcs';
+import { l4BreakableLine } from './layout';
 import { l4, l4InfectedArchetypes } from './data';
 
 export const level4Rules = levelRules({
@@ -10,7 +11,7 @@ export const level4Rules = levelRules({
   civilians: { clearsStaleCower: true, nativeInfectedModels: regularInfectedModels, refugeDoors: true },
   allies: { civilianGuardM: 8, runReleaseM: 0.35, finishAreas: [{ ...l4.perimeter, reachM: 6 }] },
   director: { characterCaps: l4.war.caps.characters, frameMarginM: 6 },
-  world: { npcTable: npcTable(4) },
+  world: { npcTable: npcTable(4), replacedPlacements: { 'D-FAIR': l4BreakableLine.map(line => line.placementId) } },
   infected: {
     nativeContactArchetypes: l4InfectedArchetypes,
     alphaMix: ['brute', 'thrower', 'armoured'],

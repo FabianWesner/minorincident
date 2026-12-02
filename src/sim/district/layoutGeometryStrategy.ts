@@ -11,10 +11,6 @@ export interface LayoutGeometryStrategy {
   prepare?(layouts: DistrictLayout[], carry: LevelCarryIn['aftermath']): DistrictLayout[];
   /** Adjust one district's layout after its decor joined and before it is decayed and baked (farm landscape, extra solids). */
   district?(districtId: string, layout: DistrictLayout): void;
-  /** Placement ids of a district that the level replaces with its own breakable geometry (no static collider). */
-  replacedPlacements?(districtId: string): ReadonlySet<string> | undefined;
-  /** The walkable area of a district in district-local coordinates, instead of its bounds polygon. */
-  contains?(x: number, z: number): boolean;
   /** Render-only decor this level authors for a district (`src/sim/district/decor.ts`); undefined = not this level's district.
    *  Asked of every package, so sandbox compositions of the district get it too. */
   decor?(districtId: DistrictId, placements: readonly Placement[]): Placement[] | undefined;

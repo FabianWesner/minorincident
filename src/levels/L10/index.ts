@@ -3,6 +3,7 @@
  * before the Mission (evac motorbike, Mega pursuit, mounted gun, encounters) and the Mission adapter around the finale
  * controller (LevelTenFinale), including what a death retry keeps.
  */
+import { publishEncounterResidency } from './encounters/residency';
 import { cureRackCapacity, cureRackPickups } from './data/story';
 import { adoptLiveArsenal } from '../../sim/progression/Campaign';
 import { level10Preset } from './preset';
@@ -60,6 +61,12 @@ function installWorld(world: SimWorld): void {
   const at = d?.layout.anchors['dispersal-origin'];
   if (d && at) world.installMountedGun(finaleGunPlacement({ x: at.position[0] + d.origin[0], z: at.position[2] + d.origin[1] }));
   services.encounters = new LevelTenEncounters(world);
+  world.systems.chunks?.events.on('preparing', () => publishEncounterResidency(world, services.encounters));
+  world.systems.infected!.events.on('alpha.roar', event => {
+    if (event.type !== 'alpha.roar') return;
+    const actor = world.entities.get(event.actorId);
+    if (actor?.infected?.pursuit && actor.infected.megaPhase === 2) services.encounters?.callWave();
+  });
   world.events.on('sim.tick', () => services.encounters?.update(), TickSlot.encounterDirector);
 }
 

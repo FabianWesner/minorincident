@@ -16,7 +16,7 @@ export const l10MegaArena = { anchor: 'cure-console', radiusM: finale.leashRadiu
 
 export const level10Rules = levelRules({
   companion: { rejoinPathBudget: 0 },
-  perception: { concealedSightM: 3 },
+  perception: { concealedSightM: 3, concealingAreas: [{ district: 'D-CURE', models: ['veg.corn-block'], minX: 500, maxX: 1240 }] },
   director: { frameRadiusM: cameraFraming.radiusM * rocketZoomLimit, fallbackFrameScale: 3 },
   world: { safeCompanionCast: 'unarmed' },
   mega: {

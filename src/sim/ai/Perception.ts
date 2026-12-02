@@ -1,3 +1,4 @@
+import { concealedAt, coverBlocksSight } from '../targeting/concealment';
 import { infectedTraits } from '../../data/infected';
 import type { Vec2 } from '../../core/maths';
 /**
@@ -232,14 +233,15 @@ export class Perception {
       (this.world.systems.weather?.modifiers.infectedSight ?? 1) *
       (this.world.systems.lightPower?.sightMultiplier(target) ?? 1);
     // Concealing cover (crops) limits sight to 3 m when either end stands in it.
-    const concealed = this.world.hooks.sight?.concealedAt;
-    const crop = !!concealed && (concealed(this.world, e.transform.x, e.transform.z) || concealed(this.world, target.x, target.z));
+    const crop = concealedAt(this.world, e.transform.x, e.transform.z) || concealedAt(this.world, target.x, target.z);
     return distance <= (crop ? Math.min(3, range) : range);
   }
   /** Detection: inside the cone and range with clear line of sight. */
   sees(e: EntitySnapshot, target: Vec2): boolean {
     return (
-      this.inCone(e, target) && !this.world.hooks.sight?.blocked?.(this.world, e.transform, target) && this.lineOfSight(e.transform, target)
+      this.inCone(e, target) &&
+      !coverBlocksSight(this.world, [e.transform.x, e.transform.z], [target.x, target.z]) &&
+      this.lineOfSight(e.transform, target)
     );
   }
   /** A chased target stays tracked inside this range in any direction while line of sight is clear (PO 10-09: "walking
@@ -250,7 +252,7 @@ export class Perception {
   /** Keeps an already chased target: the wide tracking cone, or within `chaseKeepM` with line of sight. */
   tracks(e: EntitySnapshot, target: Vec2, targetId?: number): boolean {
     if (this.closeAwareness(e) && this.hears(e, target, targetId)) return true;
-    if (this.world.hooks.sight?.blocked?.(this.world, e.transform, target)) return false;
+    if (coverBlocksSight(this.world, [e.transform.x, e.transform.z], [target.x, target.z])) return false;
     const dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
       distance = dHypot(dx, dz);

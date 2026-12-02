@@ -1,5 +1,6 @@
 /** Level 7 values for the shared systems (src/sim/level/levelRules.ts lists every field and its default). */
 import { levelRules } from '../../sim/level/levelRules';
+import { l7Areas } from './layout';
 import { l7Departure } from './data';
 
 export const level7Rules = levelRules({
@@ -7,7 +8,7 @@ export const level7Rules = levelRules({
   weather: { timeline: [{ tick: 0, kind: 'ash' }] },
   allies: { runsWithLeader: true, closeThreatM: { self: 2.5, leader: 4 } },
   perception: { shotHearingM: 35 },
-  world: { reservesCarriedIds: true, districtWallThicknessM: 0.35 },
+  world: { walkableAreas: l7Areas, reservesCarriedIds: true, districtWallThicknessM: 0.35 },
   followers: {
     startDelayScale: 0,
     swayM: 0,

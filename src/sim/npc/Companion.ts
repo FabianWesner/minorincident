@@ -1,3 +1,4 @@
+import { concealedAt } from '../targeting/concealment';
 import { actionTraits } from '../../data/actions/catalog';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { actorRadius, type SolidRegistry } from '../world/SolidRegistry';
@@ -528,7 +529,7 @@ export class Companion {
     for (const enemy of ai.active) {
       if (enemy.health.current <= 0 || enemy.infected?.hidden) continue;
       const d = dHypot(enemy.transform.x - player.x, enemy.transform.z - player.z);
-      const concealed = d > 3 && !!this.world.hooks.sight?.concealedAt?.(this.world, enemy.transform.x, enemy.transform.z);
+      const concealed = d > 3 && concealedAt(this.world, enemy.transform.x, enemy.transform.z);
       if (ai.director.visible(enemy.transform) && !concealed) continue;
       if (d <= best) {
         best = d;

@@ -8,8 +8,6 @@ import type { FireSpreadStrategy } from '../district/fireSpreadStrategy';
 import type { PlacementStrategy } from '../district/placementStrategy';
 import type { FollowerMotionStrategy } from '../followers/motionStrategy';
 import type { CompanionGuide } from '../npc/companionGuide';
-import type { ConcealmentStrategy } from '../ai/concealmentStrategy';
-import type { ResidencyStrategy } from '../world/residencyStrategy';
 import type { DamageStrategy } from '../combat/damageStrategy';
 /**
  * The contract between the mission engine / shared systems and a level package (src/levels/LN). Shared code knows a
@@ -145,9 +143,6 @@ export interface FollowerDefence {
 export interface LevelSimHooks {
   /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */
   readonly layout?: LevelLayoutHooks;
-  /** Sight and concealment (crops, corn): infected perception, the corgi's warnings, the courier's noise. */
-  /** @singleLevel Concealing crops need paired point and segment queries over the same authored landscape. */
-  readonly sight?: ConcealmentStrategy;
   /** Authored spawn quotas: 'request' validates a queued request, 'queue' may defer it this tick, 'make' validates an Alpha as
    *  it is made. Throws on an authoring error (or a full authored quota at 'make'). */
   /** @singleLevel Authored region caps validate and defer spawns at three admission stages; shared population caps cannot express these quotas. */
@@ -173,8 +168,6 @@ export interface LevelSimHooks {
   /** The courier's mode in a scripted phase: 'hatch' = she fights from the vehicle's hatch; 'held' = no locomotion and no
    *  carried weapons; 'swap-locked' = weapon swaps are blocked. */
   courierMode?(world: SimWorld, mode: 'hatch' | 'held' | 'swap-locked'): boolean;
-  /** Chunk residency (ChunkResidency). */
-  readonly residency?: ResidencyStrategy;
   /** Damage (Damage, the Mega). */
   readonly damage?: DamageStrategy;
 }
@@ -222,14 +215,8 @@ export interface LevelInfectedHooks {
   /** @singleLevel A scripted reveal, stunt actor and its protected special attack share one staging contract. */
   readonly staging?: CombatStaging;
 
-  /** Once per infected tick, before any body moves (per-tick level state the brains read). */
-  /** @singleLevel Forecourt preparation runs before any brain moves and requires the authored door-release state. */
-  beforeTick?(world: SimWorld): void;
   /** Turn slots kept free for authored arrivals, given the director's reservation. */
   turnReserve?(world: SimWorld, victim: EntitySnapshot, reserved: number): number;
-  /** The Mega's rage roar calls the level's encounter wave. */
-  /** @singleLevel A rage roar delegates wave creation to the level encounter service. */
-  alphaWave?(world: SimWorld): void;
 }
 
 /** Civilian decisions in the outbreak (Outbreak, Npcs). */

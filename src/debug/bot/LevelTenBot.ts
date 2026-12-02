@@ -1,5 +1,5 @@
 import { emptyInput, type InputFrame } from '../../core/InputFrame';
-import { cornBlocksSight } from '../../levels/L10/farm';
+import { coverBlocksSight } from '../../sim/targeting/concealment';
 import { cure } from '../../levels/L10/district';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -461,7 +461,7 @@ export class LevelTenBot {
           !e.emerging &&
           !e.infectionRise &&
           distance(e.transform) < 30 &&
-          (isMega(e) || !cornBlocksSight(w, [p.x, p.z], [e.transform.x, e.transform.z])) &&
+          (isMega(e) || !coverBlocksSight(w, [p.x, p.z], [e.transform.x, e.transform.z])) &&
           w.systems.infected!.director.inPlayerView(e.transform, 30, 1, 5) &&
           (p.y > 2
             ? w.systems.combat!.query.visible({ ...p, y: p.y + 0.45 }, e.transform)

@@ -73,6 +73,14 @@ export const levelNine: LevelPackage = {
   title: 'The Crossing',
   rules: level9Rules,
   hooks: level9Hooks,
+  installWorld(world) {
+    const chunks = world.systems.chunks;
+    chunks?.events.on('preparing', () => {
+      const point = l9Of(world.systems.missions)?.driving.busSupport();
+      if (point) chunks.supportPoints.set('bus', point);
+      else chunks.supportPoints.delete('bus');
+    });
+  },
   mission: resolve => levelNineMission(resolve),
   createController: (mission: Mission) => new L9Controller(new LevelNineCrash(mission), mission),
   /** The APC repair is an interact action outside the shared interactables. */

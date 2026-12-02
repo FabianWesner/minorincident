@@ -98,6 +98,14 @@ Off-screen brain work uses `InfectedSystem.farBrainEveryTicks`: 1 means full rat
 and restores that cadence from its state; its finale command switches back to full rate directly. The shared brain
 never queries a level callback to decide its scheduling period.
 
+Authored walkable rectangles and replaced static IDs are data in `world.walkableAreas` and `replacedPlacements`.
+Concealing placement models and their world-space strips live in `perception.concealingAreas`; point, segment,
+movement and navigation queries share that data.
+
+Owners observe `InfectedSystem.events` (`brains.ready`, `alpha.roar`) and issue their own preparation or wave commands.
+`ChunkResidency.events` announces `preparing` before selection, saving and restoration; owners publish moving `supportPoints`,
+`heldActors` and `pinnedActors` rosters there. The shared systems never query the level for these decisions.
+
 Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes, then run high-tier acceptance for
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
 identical full fingerprints.

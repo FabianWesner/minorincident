@@ -5,6 +5,8 @@
  * documented state; per-module scratch is module-private and per-module state objects are declared by their module.
  * Callers outside src/sim/ai/infected use the methods (and the read-only grids, director and perception).
  */
+import { EventBus } from '../../../core/EventBus';
+import { concealedAt } from '../../targeting/concealment';
 import { onBeat } from '../../../core/agent';
 import { keyed } from '../../world/AgentKeys';
 import { catalog as actionCatalog, mountedActions } from '../../../data/actions/catalog';
@@ -46,6 +48,10 @@ export { type InfectedSpawn } from './pool';
 export { heightRouteWaypoint } from './routing';
 /** Fixed-step infected brain. Entities and path storage are prewarmed and reused, without Rapier bodies. */
 export class InfectedSystem {
+  /** Synchronous observations: owners issue commands before brains move or when an Alpha roars. */
+  readonly events = new EventBus<{ type: 'brains.ready'; tick: number } | { type: 'alpha.roar'; tick: number; actorId: number }>(event => ({
+    ...event,
+  }));
   // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
   /** Gore setting the Damage system passes to `loseLeg`. */
   gore: 'Full' | 'Reduced' | 'Off' = 'Full';
@@ -133,10 +139,9 @@ export class InfectedSystem {
   get hooks(): LevelSimHooks {
     return this.world.hooks;
   }
-  /** Concealing cover (the level's `sight.concealedAt`) costs `factor` on every infected grid. */
+  /** Concealing cover costs `factor` on every infected grid. */
   private concealedPathCost(factor: number): void {
-    const concealed = this.hooks.sight?.concealedAt;
-    const cost = (x: number, z: number) => (concealed?.(this.world, x, z) ? factor : 1);
+    const cost = (x: number, z: number) => (concealedAt(this.world, x, z) ? factor : 1);
     this.nav.movementCost = cost;
     for (const district of this.navigation.districts) district.grid.movementCost = cost;
   }
@@ -282,7 +287,7 @@ export class InfectedSystem {
         if (human.hidden || human.health.current <= 0 || human.infection || human.infected) continue;
         if (partyMember(human)) this.approachParty.push(human);
       }
-    this.hooks.infected?.beforeTick?.(this.world);
+    this.events.emit({ type: 'brains.ready', tick: this.world.tick });
     this.barricades.length = 0;
     for (const e of this.world.entities.iterate()) if (e.kind === 'barricade' && e.health.current > 0) this.barricades.push(e);
     this.navigation.flow(courier.transform, 1500);

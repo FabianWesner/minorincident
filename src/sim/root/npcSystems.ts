@@ -12,7 +12,7 @@ import { Npcs } from '../npc/Npcs';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import { inside } from '../../content/districts/validate';
 import { isOutbreakDistrict } from '../../content/districts/types';
-import { hooksOf, rulesOf } from '../level/levelRules';
+import { rulesOf } from '../level/levelRules';
 /** Minimal campaign integration: assemble navigation from the loaded, decayed district colliders. */
 export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySnapshot): void {
   const districts = world.systems.districts!;
@@ -84,10 +84,18 @@ export function installNpcSystems(world: SimWorld): void {
   if (world.systems.chunks) definition.ground = world.systems.chunks.bounds();
   // Steering samples this boundary every 20 cm. Authored rectangular districts
   // need only range checks, preserving inside()'s inclusive minimum/exclusive maximum.
-  const contains = hooksOf(districts.level).layout?.geometry?.contains;
+  const areas = rulesOf(districts.level).world.walkableAreas;
   const masks = districts.districts.map(d => {
     const p = d.layout.bounds;
-    if (contains) return (x: number, z: number) => contains(x - d.origin[0], z - d.origin[1]);
+    if (areas.length)
+      return (x: number, z: number) =>
+        areas.some(
+          area =>
+            x - d.origin[0] >= area.min[0] &&
+            x - d.origin[0] < area.max[0] &&
+            z - d.origin[1] >= area.min[1] &&
+            z - d.origin[1] < area.max[1],
+        );
     const rectangle =
       p.length === 5 &&
       p[0][0] === p[4][0] &&
@@ -114,7 +122,7 @@ export function installNpcSystems(world: SimWorld): void {
   world.systems.infected = new InfectedSystem(
     world,
     definition,
-    world.systems.chunks ? null : contains && masks.length === 1 ? masks[0] : mask,
+    world.systems.chunks ? null : areas.length && masks.length === 1 ? masks[0] : mask,
   );
   world.systems.npcs = new Npcs(world);
   if (world.systems.chunks) world.systems.infected.population.strict = true;
