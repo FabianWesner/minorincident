@@ -63,7 +63,7 @@ export class LevelSevenEncounters {
    * group range) and off screen. A loss inside the column next to her is not a straggler, even off a close-zoom frame. */
   private behind(e: EntitySnapshot): boolean {
     const p = this.world.entities.get(1)!.transform;
-    return distance(e.transform, p) > l7FollowerRangeM && !this.world.infected!.director.inFrame(e.transform);
+    return distance(e.transform, p) > l7FollowerRangeM && !this.world.systems.infected!.director.inFrame(e.transform);
   }
   private warn(e: EntitySnapshot, kind: 'wait' | 'attack' | 'lost'): void {
     const w = this.world,
@@ -93,16 +93,16 @@ export class LevelSevenEncounters {
     if (this.prepared) return;
     this.prepared = true;
     const w = this.world,
-      ai = w.infected!,
+      ai = w.systems.infected!,
       population = ai.population;
     applyPopulationPolicy(population, l7Population);
     population.release('L7.downed');
-    w.npcs!.setAmbient(0);
-    const outbreak = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [] });
-    w.npcs!.civilians.outbreak = outbreak;
+    w.systems.npcs!.setAmbient(0);
+    const outbreak = w.systems.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [] });
+    w.systems.npcs!.civilians.outbreak = outbreak;
     // Outbreak initialization can configure the shared director; the level owns its cap.
     applyPopulationPolicy(population, l7Population);
-    const roster = carried ?? this.carried ?? w.progression?.campaign?.results?.L6?.escapedSurvivors;
+    const roster = carried ?? this.carried ?? w.systems.progression?.campaign?.results?.L6?.escapedSurvivors;
     // Quality thins infected, never the community that escaped L6. Standalone
     // entries have the same 24-person shelter group on every quality/path.
     const count = roster?.length ?? 24;
@@ -131,7 +131,7 @@ export class LevelSevenEncounters {
         if (w.entities.get(e.id)) throw new Error(`L7 incoming survivor id collision: ${e.id}`);
         w.entities.replace(e);
       }
-      Object.assign(e.transform, { ...at, y: w.districts!.groundHeight(at.x, at.z) + 0.7 });
+      Object.assign(e.transform, { ...at, y: w.systems.districts!.groundHeight(at.x, at.z) + 0.7 });
       e.hidden = false;
       e.health.current = e.health.max;
       const c = e.civilian!;
@@ -206,7 +206,7 @@ export class LevelSevenEncounters {
    * Lakeshore promenade) is a trapped stand-in that never engages and tanks the
    * L7-05 reachable share; pull such spawns toward the road until connected. */
   private roadConnected(at: Point, centre: Point, radius: number): Point {
-    const nav = this.world.infected!.nav,
+    const nav = this.world.systems.infected!.nav,
       road = nav.nearestCell(centre.x, centre.z, radius);
     let p = at;
     for (let step = 0; step < 8 && road >= 0; step++) {
@@ -224,14 +224,14 @@ export class LevelSevenEncounters {
     return mix[slot % mix.length]!;
   }
   private group(group: number, centre: Point, count: number, alphas: number, resident = false): void {
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     const admit = resident ? ai.spawn.bind(ai) : ai.director.request.bind(ai.director);
     // These authored groups occupy the street, including Northgate's raised
     // terraces. Supply their layer explicitly; the generic spawn defaults to
     // ground level so actors beneath an overhead deck remain beneath it.
     const streetPoint = (at: Point, radius: number) => {
       const p = this.roadConnected(this.clearPoint(at, radius), centre, radius);
-      return { ...p, y: 0.7 + this.world.districts!.pavingHeight(p.x, p.z) };
+      return { ...p, y: 0.7 + this.world.systems.districts!.pavingHeight(p.x, p.z) };
     };
     const finalAlphaSpots = [
       { x: -64, z: 50 },
@@ -317,7 +317,7 @@ export class LevelSevenEncounters {
     // Engage a readable advance party; the remaining ranks acquire humans
     // naturally as the courier clears westward through their road positions.
     const player = this.world.entities.get(1)!;
-    const opening = this.world
+    const opening = this.world.systems
       .infected!.active.filter(e => e.infected!.pack === l7Encounters.firstStreetGroup && e.health.current > 0)
       .sort((a, b) => distance(a.transform, player.transform) - distance(b.transform, player.transform));
     // Start runners across all four approaches together, then fill the advance
@@ -336,8 +336,9 @@ export class LevelSevenEncounters {
       if (selected.length >= 16) break;
       if (!selected.includes(e)) selected.push(e);
     }
-    for (const e of selected) this.world.infected!.press(e.id, 1, this.world.tick + 20 * 60);
-    for (const e of opening.filter(e => e.archetype === 'infected.alpha')) this.world.infected!.press(e.id, 1, this.world.tick + 20 * 60);
+    for (const e of selected) this.world.systems.infected!.press(e.id, 1, this.world.tick + 20 * 60);
+    for (const e of opening.filter(e => e.archetype === 'infected.alpha'))
+      this.world.systems.infected!.press(e.id, 1, this.world.tick + 20 * 60);
   }
   /** Admit each offscreen block ahead of the column, preserving the total authored population. */
   private advanceEncounters(): void {
@@ -378,21 +379,21 @@ export class LevelSevenEncounters {
   }
   /** Run before AI so external explosion fixtures and combat ticks share the same active-pool cap. */
   reserveSlots(): void {
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     ai.population.reserve('L7.downed', ai.population.downedRecords);
   }
   update(): void {
     this.prepare();
     const w = this.world,
       s = this.state,
-      ai = w.infected!;
+      ai = w.systems.infected!;
     const speaker = s.alarm && w.entities.get(s.alarm.id);
     if (speaker && s.alarm && s.alarm.kind !== 'lost') {
       s.alarm.x = speaker.transform.x;
       s.alarm.z = speaker.transform.z;
     }
     this.reserveSlots();
-    if (!s.started && w.combat!.runner.loadout.activeEntries().some(e => e.id === 'weapon.rocket-launcher')) this.start();
+    if (!s.started && w.systems.combat!.runner.loadout.activeEntries().some(e => e.id === 'weapon.rocket-launcher')) this.start();
     this.advanceEncounters();
     this.recordArrivals();
     const finals = s.finalReady ? [] : s.arrivals.filter(a => a.group === l7Encounters.finalGroup);
@@ -422,7 +423,7 @@ export class LevelSevenEncounters {
       p.x <= l7Encounters.passage.x &&
       Math.abs(p.z - l7Encounters.passage.z) < 7 &&
       s.roster.every(r => r.status !== 'following' || r.passed);
-    const m = w.missions;
+    const m = w.systems.missions;
     if (m?.state.steps.corridor?.status === 'active') {
       const entrances = ['l7-corridor-east', 'l7-corridor-west'];
       m.setMarker('l7-corridor-east');
@@ -437,7 +438,7 @@ export class LevelSevenEncounters {
   private recordArrivals(): void {
     const w = this.world,
       s = this.state,
-      ai = w.infected!;
+      ai = w.systems.infected!;
     for (const e of ai.active)
       if (
         e.infected!.pack >= l7Encounters.finalGroup &&
@@ -467,7 +468,7 @@ export class LevelSevenEncounters {
   private pressAndRecycle(p: Point): void {
     const w = this.world,
       s = this.state,
-      ai = w.infected!;
+      ai = w.systems.infected!;
     // Opening residents can otherwise occupy director slots after the column
     // has left them far behind, delaying the later authored approaches.
     if (p.x < 80 && w.tick % 10 === 0 && ai.director.queue.length) {
@@ -487,7 +488,7 @@ export class LevelSevenEncounters {
     }
     // Give the armed escort wider lanes while the civilian column turns
     // toward the bus, reducing competition for the same narrow route.
-    if (w.missions?.state.steps.departure?.status === 'active') {
+    if (w.systems.missions?.state.steps.departure?.status === 'active') {
       for (const e of w.entities.values()) {
         const follow = e.civilian?.ally?.follow;
         if (follow && follow.slot < 8) follow.slot += 12;
@@ -604,7 +605,7 @@ export class LevelSevenEncounters {
           sideM: 0.8,
           natural: false,
           centreFallback: true,
-          active: this.state.started || w.missions?.state.steps.departure?.status === 'active',
+          active: this.state.started || w.systems.missions?.state.steps.departure?.status === 'active',
         },
         natural: false,
         walkedHeading: true,
@@ -622,7 +623,7 @@ export class LevelSevenEncounters {
     return {
       state: structuredClone(this.state),
       prepared: this.prepared,
-      queue: structuredClone(this.world.infected!.director.queue),
+      queue: structuredClone(this.world.systems.infected!.director.queue),
       seen: [...this.seen],
       trail: structuredClone(this.world.followers.trail.points),
     };
@@ -638,7 +639,7 @@ export class LevelSevenEncounters {
     this.world.followers.reset();
     this.world.followers.trail.points.push(...(record.trail ?? []));
     this.seen = new Set(this.state.arrivals.map(arrival => `${arrival.group}:${arrival.id}`));
-    const director = this.world.infected!.director;
+    const director = this.world.systems.infected!.director;
     director.queue.splice(0, director.queue.length, ...structuredClone(record.queue));
     this.reserveSlots();
   }
@@ -654,9 +655,9 @@ export class LevelSevenEncounters {
       if (!current || current.archetype !== actor.archetype || current.infected?.pack !== actor.infected?.pack) {
         const restored = structuredClone(actor);
         this.world.entities.replace(restored);
-        const activeIndex = this.world.infected!.active.findIndex(e => e.id === restored.id);
-        if (activeIndex >= 0) this.world.infected!.active.splice(activeIndex, 1);
-        if (!restored.corpse) this.world.infected!.active.push(restored);
+        const activeIndex = this.world.systems.infected!.active.findIndex(e => e.id === restored.id);
+        if (activeIndex >= 0) this.world.systems.infected!.active.splice(activeIndex, 1);
+        if (!restored.corpse) this.world.systems.infected!.active.push(restored);
         this.world.spatial.set(restored.id, restored.transform.x, restored.transform.z);
       }
     }

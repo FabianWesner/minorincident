@@ -20,7 +20,7 @@ export class BlastFlames {
   writeGlow(x: number, z: number, radius: number, color: number, intensity: number, ground?: number): void {
     const slot = this.state.frameGlows;
     if (slot >= GLOWS) return;
-    this.state.gl.gOrigin.setXYZW(slot, x, (ground ?? this.state.world.districts?.groundHeight(x, z) ?? 0) + 0.03, z, radius);
+    this.state.gl.gOrigin.setXYZW(slot, x, (ground ?? this.state.world.systems.districts?.groundHeight(x, z) ?? 0) + 0.03, z, radius);
     this.state.gl.gColor.setXYZW(slot, ((color >> 16) & 255) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255, intensity);
     this.state.frameGlows++;
   }
@@ -103,7 +103,7 @@ export class BlastFlames {
           true,
         );
       }
-      this.writeGlow(ix, iz, 1.05, 0xff5a1e, 0.8 * fade, this.state.world.districts?.groundHeight(ix, iz));
+      this.writeGlow(ix, iz, 1.05, 0xff5a1e, 0.8 * fade, this.state.world.systems.districts?.groundHeight(ix, iz));
     }
     for (let i = this.state.glowList.length - 1; i >= 0; i--) {
       const g = this.state.glowList[i],

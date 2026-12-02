@@ -65,7 +65,7 @@ export class LevelRunStopped extends Error {
 function makePassive(world: SimWorld, level: LevelId): void {
   const applyInput = world.applyInput.bind(world);
   world.applyInput = (frame, scheme) => {
-    const m = world.missions?.state;
+    const m = world.systems.missions?.state;
     // Hold at the native defence position. The skilled policy otherwise
     // dodges during L4 and flees L3 before its later waves can be observed.
     const hold = (level === 'L3' && !!m?.l3?.attackAt) || (level === 'L4' && m?.l4?.phase === 'war');
@@ -90,7 +90,7 @@ function makePassive(world: SimWorld, level: LevelId): void {
       scheme,
     );
   };
-  world.player!.damage = () => 0;
+  world.systems.player!.damage = () => 0;
 }
 /** Loads `level` headless with `campaign` (else the level's default preset; L1 starts without a save) and begins it. */
 export async function loadLevel(
@@ -123,5 +123,5 @@ export async function loadLevel(
 /** `loadLevel` for callers that drive the mission directly. */
 export async function loadMission(level: LevelId, seed: number, campaign?: CampaignSave): Promise<{ world: SimWorld; mission: Mission }> {
   const world = await loadLevel(level, seed, campaign);
-  return { world, mission: world.missions! };
+  return { world, mission: world.systems.missions! };
 }

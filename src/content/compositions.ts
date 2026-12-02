@@ -16,26 +16,7 @@ export const districtOrigins: Record<DistrictId, [number, number]> = Object.from
   ['D-CROSSING', [0, 0]],
   ['D-CURE', [0, 0]],
 ]) as Record<DistrictId, [number, number]>;
-const ids = [
-  ['D-RES', 'D-MAIN', 'D-SHOP'],
-  ['D-RES', 'D-SCHOOL', 'D-SHOP', 'D-PARK'],
-  ['D-MAIN', 'D-SHOP', 'D-PARK', 'D-CIVIC'],
-  ['D-CIVIC', 'D-ZOO', 'D-EDGE'],
-  ['D-RES', 'D-MAIN', 'D-SCHOOL', 'D-CIVIC', 'D-PARK', 'D-EDGE'],
-  [...districtIds],
-] as DistrictId[][];
-export const compositions: Record<string, LevelComposition> = Object.fromEntries(
-  ids.map((districts, i) => [
-    `L${i + 1}`,
-    {
-      id: `L${i + 1}`,
-      tier: i as LevelComposition['tier'],
-      // E25 level moods (specs/06 §2): morning, midday, afternoon (below), golden hour, dusk, night.
-      timeOfDay: (['morning', 'midday', 'morning', 'clear-afternoon', 'sunset', 'city-night'] as const)[i],
-      districts: districts.map(id => ({ id, origin: districtOrigins[id] })),
-    },
-  ]),
-);
+export const compositions: Record<string, LevelComposition> = {};
 /** Isolated district compositions for authoring/photo/perf probes; campaign composition stays unchanged. */
 for (const id of districtIds)
   compositions[id] = {

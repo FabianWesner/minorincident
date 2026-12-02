@@ -9,15 +9,15 @@ import type { LevelProbe } from './probe';
 export class L9Probe implements LevelProbe {
   /** Drive controller state (null on other levels). */
   capture(world: SimWorld) {
-    return { l9: structuredClone(l9Of(world.missions!)?.state ?? null) };
+    return { l9: structuredClone(l9Of(world.systems.missions!)?.state ?? null) };
   }
   controllerPhase(world: SimWorld): string | undefined {
-    return l9Of(world.missions!)?.state.phase;
+    return l9Of(world.systems.missions!)?.state.phase;
   }
   /** A chaser within the occupied vehicle's real hull-attack envelope is engaging it, not standing in a safe pocket. */
   vehicleHullAttacker(world: SimWorld, e: EntitySnapshot): boolean {
-    const vehicleId = world.vehicles?.active;
-    const car = vehicleId == null ? undefined : world.vehicles?.cars.get(vehicleId);
+    const vehicleId = world.systems.vehicles?.active;
+    const car = vehicleId == null ? undefined : world.systems.vehicles?.cars.get(vehicleId);
     if (!car) return false;
     const vehicle = car.entity.vehicle!,
       driver = vehicle.driver == null ? undefined : world.entities.get(vehicle.driver);
@@ -29,7 +29,7 @@ export class L9Probe implements LevelProbe {
       }) === true;
     const aware = ['alerted', 'chase', 'attack', 'attracted', 'bite'].includes(e.infected!.state);
     const hullDistance = car.physics.hullDistance(e.transform.x, e.transform.z);
-    const visible = world.combat?.query.visible(e.transform, car.entity.transform) ?? false;
+    const visible = world.systems.combat?.query.visible(e.transform, car.entity.transform) ?? false;
     return isVehicleHullAttacker(occupied, hullDistance, aware, visible, Status.stunned(e, world.tick));
   }
 }

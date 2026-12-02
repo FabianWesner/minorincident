@@ -165,7 +165,7 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
     courier = world.entities.get(1)!.transform;
   const armyApproach = !!b.armyApproach || (rules.authoredApproach && !!b.breachApproach);
   const nav = navFor(world, e, 'brain'),
-    heightGoal = world.districts ? heightRouteWaypoint(world.districts, e, goal) : undefined;
+    heightGoal = world.systems.districts ? heightRouteWaypoint(world.systems.districts, e, goal) : undefined;
   const at = sys.navigation.target(e.transform, heightGoal ?? goal, target);
   const wide = !!sys.wideNav && nav === sys.wideNav;
   const breachApproach = rules.authoredApproach && !!b.scripted && !!infectedTraits(e.archetype)?.alpha;
@@ -206,7 +206,7 @@ function seekUsesFlow(sys: RoutingContext, e: EntitySnapshot, at: { x: number; z
   return !b.roar && !b.specialAttack && sharedGoal && atCourier && !b.investigate && (courierApproach || (b.heardTargetId ?? 1) <= 1);
 }
 
-export type DistrictSet = NonNullable<SimWorld['districts']>;
+export type DistrictSet = NonNullable<SimWorld['systems']['districts']>;
 export type WalkableCollider = DistrictSet['districts'][number]['decay']['colliders'][number];
 export type HeightSupport = { district: DistrictSet['districts'][number]; collider: WalkableCollider; group: string };
 export const heightSupportIndexes = new WeakMap<
@@ -243,7 +243,7 @@ export function heightSupportIndex(districts: DistrictSet) {
 }
 /** One support at a time, the way an actor can actually climb authored stair treads. */
 export function heightRouteWaypoint(
-  districts: NonNullable<SimWorld['districts']>,
+  districts: NonNullable<SimWorld['systems']['districts']>,
   actor: EntitySnapshot,
   goal: { x: number; y?: number; z: number },
 ): { x: number; z: number } | undefined {

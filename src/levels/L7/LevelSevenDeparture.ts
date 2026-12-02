@@ -76,7 +76,7 @@ export class LevelSevenDeparture {
     const bus = spawnSetPiece(w, l7Bus.asset, {
       x: l7Bus.x,
       z: cfg.lane.z,
-      y: w.districts!.groundHeight(l7Bus.x, cfg.lane.z) + 0.7,
+      y: w.systems.districts!.groundHeight(l7Bus.x, cfg.lane.z) + 0.7,
       yaw: l7Bus.yaw,
     });
     this.state.busId = bus.id;
@@ -301,7 +301,7 @@ export class LevelSevenDeparture {
     tr.x = x;
     tr.z = cfg.lane.z;
     tr.yaw = 0;
-    tr.y = w.districts!.groundHeight(x, cfg.lane.z) + 0.7;
+    tr.y = w.systems.districts!.groundHeight(x, cfg.lane.z) + 0.7;
     if ((w.tick - s.startedAt) % 6 === 0) emitEngine(w, s.busId, speed, true);
     const player = w.entities.get(1)!.transform;
     Object.assign(player, { x, z: cfg.lane.z });
@@ -316,7 +316,7 @@ export class LevelSevenDeparture {
     const w = this.world;
     this.state.phase = 'done';
     stopEngine(w, this.state.busId);
-    if (w.missions?.def.id === 'L7') w.missions.signal('l7.departed');
+    if (w.systems.missions?.def.id === 'L7') w.systems.missions.signal('l7.departed');
     else w.events.emit({ type: 'level.completed', tick: w.tick, id: 'L7', result: this.result() });
   }
   /** Exact identities and loadout are consumed by the ordinary mission/campaign completion path. */
@@ -337,7 +337,7 @@ export class LevelSevenDeparture {
       damage: 0,
       deaths: 0,
       optionalObjectives: [],
-      ...w.missions?.state.stats,
+      ...w.systems.missions?.state.stats,
       rescued: escaped.length,
       companion: structuredClone([...w.entities.iterate()].find(e => e.companion)),
       survivors: escaped.map(e => e.civilian?.survivor?.key ?? `survivor-${e.id}`),

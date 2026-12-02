@@ -10,10 +10,10 @@ export class Driver {
     this.frame.drive = this.drive;
   }
   sample() {
-    const active = this.world.vehicles?.active;
+    const active = this.world.systems.vehicles?.active;
     this.drive.throttle = this.drive.steer = 0;
     if (active == null) return this.frame; // Standing at the start door naturally enters.
-    const car = this.world.vehicles!.cars.get(active)!,
+    const car = this.world.systems.vehicles!.cars.get(active)!,
       p = car.entity.transform;
     this.finished = p.x >= 600;
     const lookahead = 8,

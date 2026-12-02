@@ -120,7 +120,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         try {
           const ids = mission.state.l2!.benchIds,
             runner = world.entities.get(ids[index])!;
-          const outbreak = world.npcs!.civilians.outbreak!;
+          const outbreak = world.systems.npcs!.civilians.outbreak!;
           for (let tick = 0; tick < 30; tick++) {
             world.applyInput(emptyInput(), 'keyboard');
             world.update();
@@ -147,7 +147,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
               if (
                 distance <= campaignTuning.civilians.noticeRangeM &&
                 facing >= Math.cos((campaignTuning.civilians.noticeConeDeg * Math.PI) / 360) &&
-                world.combat!.query.visible(e.transform, p, runner.id) &&
+                world.systems.combat!.query.visible(e.transform, p, runner.id) &&
                 (!outbreak.blockers || outbreak.blockers.clear(e.transform, p))
               ) {
                 exposed.set(id, { firstSeen: world.tick, reacted: null });
@@ -323,7 +323,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
     await fixture('L1 ordinary bat acquisition', async () => {
       const world = await loadLevel('L1', 1, undefined, 0, { quality: tier });
       try {
-        const mission = world.missions!,
+        const mission = world.systems.missions!,
           garage = mission.def.anchors['garage-bat'];
         const ownsBat = () => world.entities.get(1)!.weapons?.LEFT.rack.some(slot => slot.id === 'weapon.bat') ?? false;
         const initialBat = ownsBat(),
@@ -408,7 +408,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
       const world = await arena(tier);
       try {
         world.scenario = 'L1';
-        world.infected!.configureHumanBrain();
+        world.systems.infected!.configureHumanBrain();
         const cells: { id: number; tier: string; speed: number; upper: number }[] = [];
         // Absolute E19/acceptance bounds, independent of the production tuning.
         for (const [speedTier, base] of [
@@ -417,10 +417,10 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
           ['athletic', 5.6],
         ] as const) {
           for (let i = 0; i < 100; i++) {
-            const id = world.infected!.spawn('infected.runner', { x: 10, z: 0 }, { tier: speedTier });
+            const id = world.systems.infected!.spawn('infected.runner', { x: 10, z: 0 }, { tier: speedTier });
             const entity = world.entities.get(id)!;
             cells.push({ id, tier: speedTier, speed: entity.infected!.human!.runSpeed, upper: base * 1.04 });
-            world.infected!.release(entity);
+            world.systems.infected!.release(entity);
           }
         }
         add(
@@ -454,7 +454,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
       for (const shelf of [false, true]) {
         const world = await arena(tier);
         try {
-          const id = world.combat!.pickups.spawn('weapon.bat', { x: 3.5, z: 0 }, false, {
+          const id = world.systems.combat!.pickups.spawn('weapon.bat', { x: 3.5, z: 0 }, false, {
             retain: true,
             interactTicks: 60,
             ...(shelf ? { surfaceY: 0.8 } : {}),
@@ -605,7 +605,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
           const world = await arena(tier);
           try {
             world.scenario = level;
-            const ai = world.infected!,
+            const ai = world.systems.infected!,
               player = world.entities.get(1)!;
             const ranged = !['weapon.fists', 'weapon.bat'].includes(weapon),
               at = { x: ranged ? 6 : 1.3, z: 0 };
@@ -617,7 +617,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
             if (level === 'L3') enemy.health.current = enemy.health.max = 40;
             const initialHp = enemy.health.current;
             ai.update = () => {}; // Isolate weapon mechanics; this is not a mortal fight policy.
-            world.combat!.setLoadout([weapon], ['weapon.kick']);
+            world.systems.combat!.setLoadout([weapon], ['weapon.kick']);
             for (let tick = 0; tick < 1200 && enemy.health.current > 0; tick++) {
               const dx = enemy.transform.x - player.transform.x,
                 dz = enemy.transform.z - player.transform.z,
@@ -681,7 +681,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
       await fixture('dog attacks', async () => {
         const world = await arena(tier);
         try {
-          const id = world.infected!.spawn('infected.dog', { x: 1, z: 0 }, { state: 'chase' }),
+          const id = world.systems.infected!.spawn('infected.dog', { x: 1, z: 0 }, { state: 'chase' }),
             dog = world.entities.get(id)!;
           const hits: { tick: number; amount: number; reach: number; attackId: number }[] = [];
           world.events.on('combat.hit', event => {
@@ -763,13 +763,13 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
       await fixture('Mega damage thresholds', async () => {
         const world = await loadLevel('L10', 1, undefined, 0, { quality: tier });
         try {
-          const boss = world.megaPursuit!,
+          const boss = world.systems.megaPursuit!,
             id = boss.introduce({ x: 580, z: -12.5 }),
             entity = world.entities.get(id)!;
           const hp = entity.health.max,
             rockets: number[] = [];
           const courier = world.entities.get(1)!.transform;
-          const barBeforeCure = barEligible(entity, courier, true, !!world.missions!.state.states['cure-installed']);
+          const barBeforeCure = barEligible(entity, courier, true, !!world.systems.missions!.state.states['cure-installed']);
           add(
             'L10-02',
             'Mega world bar hidden before cure installation',
@@ -779,7 +779,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
           );
           let hitSequence = 0;
           const hit = (actionId: string, base: number, rocket = false) =>
-            world.combat!.damage.apply({
+            world.systems.combat!.damage.apply({
               attackId: ++hitSequence,
               actionId,
               sourceId: 1,
@@ -799,7 +799,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
           const afterRockets = entity.health.current;
           for (let i = 0; i < 200; i++) hit('weapon.rocket-launcher', 99999, true);
           const floorHp = entity.health.current,
-            alive = floorHp > 0 && !world.missions!.state.states['mega-dead'];
+            alive = floorHp > 0 && !world.systems.missions!.state.states['mega-dead'];
           step(world, 20 * 60);
           const recovered = entity.health.current;
           add(
@@ -810,8 +810,8 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
             alive && floorHp >= hp * 0.5 && recovered >= hp,
           );
           entity.health.current = hp;
-          world.missions!.state.states['cure-installed'] = true;
-          const barAfterCure = barEligible(entity, courier, true, !!world.missions!.state.states['cure-installed']);
+          world.systems.missions!.state.states['cure-installed'] = true;
+          const barAfterCure = barEligible(entity, courier, true, !!world.systems.missions!.state.states['cure-installed']);
           add('L10-12', 'Mega world bar shown after cure installation', barAfterCure, 'pursuing Mega bar shown after cure', barAfterCure);
           const damage = cureHangarWeapons
             .filter(id => catalog[id].damage > 0)

@@ -102,7 +102,7 @@ export function hearNoise(
         b.state === 'attack' ||
         Status.stunned(e, sys.world.tick) ||
         dHypot(e.transform.x - position.x, e.transform.z - position.z) > radius ||
-        sys.world.combat?.effects.inSmoke(e.transform)
+        sys.world.systems.combat?.effects.inSmoke(e.transform)
       )
         continue;
       // A breach cohort routed to the courier keeps its wire, vault or inside leg when she fires
@@ -132,7 +132,7 @@ export function hearNoise(
     heard = hearingM === null ? radius : Math.min(radius, hearingM);
   for (const e of sys.active)
     if (e.health.current > 0 && dHypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
-      if (sourceId !== undefined && sys.world.combat?.effects.inSmoke(e.transform)) continue;
+      if (sourceId !== undefined && sys.world.systems.combat?.effects.inSmoke(e.transform)) continue;
       if (sourceId !== undefined && (e.infected!.state === 'idle' || e.infected!.state === 'wander')) alerted(sys, e, sourceId, 'noise');
       if (loud && infectedTraits(e.archetype)?.flock) {
         e.infected!.state = 'scatter';
@@ -197,7 +197,7 @@ export function noticeDuringApproach(sys: ReactionsContext, e: EntitySnapshot, c
     sys.rules.authoredApproach &&
     b.breachApproach &&
     b.scripted &&
-    (courierDistance > 3 || !sys.world.combat!.query.visible(e.transform, courier.transform))
+    (courierDistance > 3 || !sys.world.systems.combat!.query.visible(e.transform, courier.transform))
   )
     return;
   if (sys.rules.authoredApproach && b.breachApproach && b.scripted) {
@@ -206,7 +206,7 @@ export function noticeDuringApproach(sys: ReactionsContext, e: EntitySnapshot, c
     // routed breach leg and strand this body in the shared direct chase flow.
     if (
       dHypot(e.transform.x - assigned.transform.x, e.transform.z - assigned.transform.z) > 3 ||
-      !sys.world.combat!.query.visible(e.transform, assigned.transform)
+      !sys.world.systems.combat!.query.visible(e.transform, assigned.transform)
     )
       return;
   }
@@ -229,7 +229,7 @@ function approachNoticeTarget(
     !courier.hidden &&
     courier.health.current > 0 &&
     courierDistance <= SCRIPTED_WALKER_NOTICE_M &&
-    (!sys.rules.authoredApproach || sys.world.combat!.query.visible(e.transform, courier.transform));
+    (!sys.rules.authoredApproach || sys.world.systems.combat!.query.visible(e.transform, courier.transform));
   if (courierNotice) return courier;
   let target: EntitySnapshot | undefined,
     nearest = Infinity;

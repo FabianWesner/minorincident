@@ -28,7 +28,7 @@ function forecourtOf(sys: InfectedSystem): Forecourt {
 /** The human brain's L1 take-overs: respawn's cleared ring lasts for the full pause (forecourt diversion and noticing
  *  another human must not replace that pause with a new approach), then the forecourt diversion. */
 export function forecourtHumanBrain(world: SimWorld, e: EntitySnapshot): boolean {
-  const sys = world.infected!,
+  const sys = world.systems.infected!,
     b = e.infected!,
     brain = b.human!,
     tick = world.tick;
@@ -47,7 +47,7 @@ export function prepareForecourt(sys: InfectedSystem, player: { x: number; z: nu
   state.at = null;
   state.pursuers.clear();
   if (sys.world.scenario !== 'L1') return;
-  const district = sys.world.districts?.districts[0],
+  const district = sys.world.systems.districts?.districts[0],
     anchor = district?.layout.anchors['garage-door']?.position;
   if (!district || !anchor) return;
   const garage = { x: anchor[0] + district.origin[0], z: anchor[2] + district.origin[1] };
@@ -76,7 +76,7 @@ export function divertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: I
     garage = state.at,
     cfg = l1v2.forecourt;
   if (!garage || state.pursuers.has(e.id)) return false;
-  const houseIds = sys.world.missions?.state.l1?.house?.ids,
+  const houseIds = sys.world.systems.missions?.state.l1?.house?.ids,
     residentIndex = houseIds?.indexOf(e.id) ?? -1;
   const resident = residentIndex >= 0;
   const away = dHypot(e.transform.x - garage.x, e.transform.z - garage.z);
@@ -96,7 +96,7 @@ export function divertFromForecourt(sys: InfectedSystem, e: EntitySnapshot, b: I
   b.targetId = 0;
   b.grabUntil = 0;
   e.combat!.attacking = false;
-  const station = sys.world.missions?.def.anchors['fire-bay-trigger'];
+  const station = sys.world.systems.missions?.def.anchors['fire-bay-trigger'];
   const bx = station ? garage.x - station.x : 1,
     bz = station ? garage.z - station.z : 0,
     bl = dHypot(bx, bz) || 1;

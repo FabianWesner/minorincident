@@ -58,7 +58,7 @@ function resolveFlank(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack)
 
 /** Slams, bashes, pounds, swipes and kicks hit every visible human in their area (or cone) once. */
 function resolveAreaStrike(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, strike: InfectedAreaStrike, mega: boolean): void {
-  const q = sys.world.combat!.query;
+  const q = sys.world.systems.combat!.query;
   const radius = strike.radius;
   scratchQuery.x = a.area.x;
   scratchQuery.z = a.area.z;
@@ -103,7 +103,7 @@ function resolveTravel(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack
   p.x += a.area.dx * Math.max(0, distance - (distance < step ? 0.001 : 0));
   p.z += a.area.dz * Math.max(0, distance - (distance < step ? 0.001 : 0));
   p.y =
-    (sys.world.districts?.supportBelow(p.x, p.z, p.y - 0.7) ?? 0) +
+    (sys.world.systems.districts?.supportBelow(p.x, p.z, p.y - 0.7) ?? 0) +
     0.7 +
     (leap && range > 0 ? dSin(Math.PI * Math.min(1, (travelled + distance) / range)) * 0.65 : 0);
   p.yaw = -dAtan2(a.area.dz, a.area.dx);
@@ -153,7 +153,7 @@ function breakBlockers(
   step: number,
   distance: number,
 ): number {
-  const q = sys.world.combat!.query,
+  const q = sys.world.systems.combat!.query,
     p = e.transform,
     direction = scratchDirection;
   for (let tries = 0; distance < step && tries < 8; tries++) {
@@ -163,14 +163,14 @@ function breakBlockers(
         q.wallDistance(w, p, direction, step, t.breakWithHitRadius ? hitRadius : e.combat!.radius) <= distance + 1e-8,
     );
     if (!wall)
-      for (const propWall of sys.world.props?.navWalls.values() ?? [])
+      for (const propWall of sys.world.systems.props?.navWalls.values() ?? [])
         if (q.wallDistance(propWall, p, direction, step, t.breakWithHitRadius ? hitRadius : e.combat!.radius) <= distance + 1e-8) {
           wall = propWall;
           break;
         }
     const target = wall && sys.world.entities.get(wall.entityId!);
     if (!target || (!target.barricade?.intact && target.kind !== 'physics-prop') || !specialHit(sys, e.id, target.id)) break;
-    sys.world.combat!.damage.apply({
+    sys.world.systems.combat!.damage.apply({
       sourceId: e.id,
       targetId: target.id,
       attackId: a.attackId,
@@ -199,7 +199,7 @@ function hitAlongPath(
   distance: number,
   hitRadius: number,
 ): void {
-  const q = sys.world.combat!.query,
+  const q = sys.world.systems.combat!.query,
     x = e.transform.x,
     z = e.transform.z;
   scratchQuery.x = x;
@@ -226,7 +226,7 @@ function hitAlongPath(
 
 /** Solid sweep for this tick's step; a stampede hits the humans it brushes past. */
 function sweepTravel(sys: PhysicalContext, e: EntitySnapshot, t: InfectedTravel, distance: number): number {
-  const q = sys.world.combat!.query;
+  const q = sys.world.systems.combat!.query;
   return sys.world.solids.sweep(
     e,
     scratchDirection,
@@ -283,7 +283,8 @@ export function resolveMegaLeapImpact(sys: PhysicalContext, e: EntitySnapshot): 
     const dx = target.transform.x - p.x,
       dz = target.transform.z - p.z,
       distance = dHypot(dx, dz);
-    if (distance > 4 || !sys.world.combat!.query.visible(p, target.transform) || !physicalPropVisible(sys, p, target.transform)) continue;
+    if (distance > 4 || !sys.world.systems.combat!.query.visible(p, target.transform) || !physicalPropVisible(sys, p, target.transform))
+      continue;
     if (distance <= 2) physicalHit(sys, e, target, megaAlpha.moves['alpha.pounce'].damage);
     else if (specialHit(sys, e.id, target.id)) sys.world.knockback.apply(target, { x: dx / (distance || 1), z: dz / (distance || 1) }, 6);
   }
@@ -302,11 +303,11 @@ export function resolveFlockDive(sys: PhysicalContext, e: EntitySnapshot): void 
   }
   const impactAge = leaderAttack.impactTick === undefined ? undefined : sys.world.tick - leaderAttack.impactTick;
   if (age >= 180 || (impactAge !== undefined && impactAge >= 24)) {
-    e.transform.y = (sys.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
+    e.transform.y = (sys.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
     finishSpecial(sys, e.id);
     return;
   }
-  steerFlockDive(e, a.area, age, sys.world.tick, impactAge, a.members?.indexOf(e.id) ?? 0, sys.world.combat!.query);
+  steerFlockDive(e, a.area, age, sys.world.tick, impactAge, a.members?.indexOf(e.id) ?? 0, sys.world.systems.combat!.query);
   place(sys, e);
   if (a.leaderId !== e.id || age < 24 || a.impactTick !== undefined) return;
   const birds = (a.members ?? [])
@@ -317,7 +318,7 @@ export function resolveFlockDive(sys: PhysicalContext, e: EntitySnapshot): void 
     !birds.some(
       member =>
         dHypot(member!.transform.x - a.area.x, member!.transform.z - a.area.z) <= 3 &&
-        sys.world.combat!.query.visible(member!.transform, a.area) &&
+        sys.world.systems.combat!.query.visible(member!.transform, a.area) &&
         physicalPropVisible(sys, member!.transform, a.area),
     )
   )
@@ -333,11 +334,11 @@ export function resolveFlockDive(sys: PhysicalContext, e: EntitySnapshot): void 
       !target ||
       !physicalHuman(sys, target) ||
       dHypot(target.transform.x - a.area.x, target.transform.z - a.area.z) > 3 + 1e-8 ||
-      !sys.world.combat!.query.visible(a.area, target.transform) ||
+      !sys.world.systems.combat!.query.visible(a.area, target.transform) ||
       !physicalPropVisible(sys, a.area, target.transform) ||
       !birds.some(
         member =>
-          sys.world.combat!.query.visible(member!.transform, target.transform) &&
+          sys.world.systems.combat!.query.visible(member!.transform, target.transform) &&
           physicalPropVisible(sys, member!.transform, target.transform),
       )
     )
@@ -349,8 +350,8 @@ export function resolveFlockDive(sys: PhysicalContext, e: EntitySnapshot): void 
 /** Swept chassis contact borrows E09's Rapier body; heavy/armored vehicles stay put. */
 export function elephantVehicles(sys: PhysicalContext, e: EntitySnapshot, direction: { x: number; z: number }, step: number): void {
   const a = e.infected!.specialAttack!,
-    q = sys.world.combat!.query;
-  for (const car of sys.world.vehicles?.cars.values() ?? []) {
+    q = sys.world.systems.combat!.query;
+  for (const car of sys.world.systems.vehicles?.cars.values() ?? []) {
     const { entity, physics } = car,
       p = entity.transform,
       def = physics.def;
@@ -369,7 +370,7 @@ export function elephantVehicles(sys: PhysicalContext, e: EntitySnapshot, direct
       !specialHit(sys, e.id, entity.id)
     )
       continue;
-    sys.world.vehicles!.damage(entity.id, 80);
+    sys.world.systems.vehicles!.damage(entity.id, 80);
     // Eight m/s sideways clears parked tyre friction without teleporting the chassis.
     const side = local.z <= 0 ? 1 : -1;
     physics.body.applyImpulse({ x: s * def.mass * 8 * side, y: 0, z: c * def.mass * 8 * side }, true);
@@ -385,13 +386,13 @@ export function elephantVehicles(sys: PhysicalContext, e: EntitySnapshot, direct
   }
 }
 export function physicalClearDistance(sys: PhysicalContext, e: EntitySnapshot, direction: { x: number; z: number }, step: number): number {
-  const q = sys.world.combat!.query;
+  const q = sys.world.systems.combat!.query;
   const move = e.infected?.specialAttack?.move;
   const radius = e.infected?.pursuit
     ? megaAlpha.specialClearance
     : ((move && infectedSpecialMoves[move].travel?.clearRadius) ?? e.combat!.radius);
   let distance = q.clearDistance(e.transform, direction, step, undefined, radius);
-  for (const wall of sys.world.props?.navWalls.values() ?? [])
+  for (const wall of sys.world.systems.props?.navWalls.values() ?? [])
     distance = Math.min(distance, q.wallDistance(wall, e.transform, direction, step, radius));
   return Math.min(distance, sys.world.solids.sweep(e, direction, step, radius, false, false));
 }
@@ -401,8 +402,8 @@ export function megaSpecialClear(sys: PhysicalContext, e: EntitySnapshot): boole
     r = megaAlpha.specialClearance;
   const clear = (w: { x: number; z: number; y: number; halfX: number; halfZ: number; halfY: number }) =>
     w.y - w.halfY > 5.5 || w.y + w.halfY < 0.1 || Math.abs(p.x - w.x) > w.halfX + r || Math.abs(p.z - w.z) > w.halfZ + r;
-  const q = sys.world.combat!.query;
-  return q.walls.every(clear) && q.dynamicWalls.every(clear) && [...(sys.world.props?.navWalls.values() ?? [])].every(clear);
+  const q = sys.world.systems.combat!.query;
+  return q.walls.every(clear) && q.dynamicWalls.every(clear) && [...(sys.world.systems.props?.navWalls.values() ?? [])].every(clear);
 }
 export function resolveMegaGrab(sys: PhysicalContext, e: EntitySnapshot): void {
   const a = e.infected!.specialAttack!,
@@ -415,7 +416,7 @@ export function resolveMegaGrab(sys: PhysicalContext, e: EntitySnapshot): void {
       !physicalHuman(sys, target) ||
       (target.survivor?.knockdown?.until ?? 0) > tick ||
       dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) > megaAlpha.moves['alpha.grab-throw'].radius ||
-      !sys.world.combat!.query.visible(e.transform, target.transform) ||
+      !sys.world.systems.combat!.query.visible(e.transform, target.transform) ||
       !physicalPropVisible(sys, e.transform, target.transform)
     ) {
       finishSpecial(sys, e.id);
@@ -443,7 +444,7 @@ export function resolveAlphaHumanGrab(sys: PhysicalContext, e: EntitySnapshot): 
       !target ||
       !physicalHuman(sys, target) ||
       dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) > 2.5 ||
-      !sys.world.combat!.query.visible(e.transform, target.transform) ||
+      !sys.world.systems.combat!.query.visible(e.transform, target.transform) ||
       !physicalPropVisible(sys, e.transform, target.transform)
     ) {
       finishSpecial(sys, e.id);
@@ -472,8 +473,9 @@ export function physicalPropVisible(sys: PhysicalContext, origin: { x: number; z
     dz = target.z - origin.z,
     length = dHypot(dx, dz);
   if (!length) return true;
-  for (const wall of sys.world.props?.navWalls.values() ?? [])
-    if (sys.world.combat!.query.wallDistance(wall, origin, { x: dx / length, z: dz / length }, length) < length - 1e-8) return false;
+  for (const wall of sys.world.systems.props?.navWalls.values() ?? [])
+    if (sys.world.systems.combat!.query.wallDistance(wall, origin, { x: dx / length, z: dz / length }, length) < length - 1e-8)
+      return false;
   return true;
 }
 export function physicalHuman(sys: PhysicalContext, target: EntitySnapshot): boolean {
@@ -500,7 +502,7 @@ export function physicalHit(sys: PhysicalContext, source: EntitySnapshot, target
   const dx = target.transform.x - source.transform.x,
     dz = target.transform.z - source.transform.z,
     length = dHypot(dx, dz);
-  const amount = sys.world.combat!.damage.apply({
+  const amount = sys.world.systems.combat!.damage.apply({
     sourceId: source.id,
     targetId: target.id,
     attackId: a.attackId,

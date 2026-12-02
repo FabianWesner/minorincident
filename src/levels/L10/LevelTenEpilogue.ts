@@ -49,7 +49,7 @@ export class LevelTenEpilogue {
       }
       if (elapsed >= 30 * 60 && !state.states['epilogue-rosa']) {
         state.states['epilogue-rosa'] = true;
-        const save = this.mission.world.progression?.campaign;
+        const save = this.mission.world.systems.progression?.campaign;
         const roster = save?.crossingHandover?.shelteredPassengers ?? save?.results?.L8?.escapedSurvivors ?? [];
         if (roster.some(e => e.civilian?.survivor?.key === 'rosa' && e.health.current > 0 && !e.infected && !e.infection))
           this.mission.radio('L10.epilogue-rosa');
@@ -85,8 +85,8 @@ export class LevelTenEpilogue {
   gatherCured(): void {
     const { world: w, state } = this.mission,
       front = state.cureFront,
-      npcs = w.npcs,
-      nav = w.infected?.nav;
+      npcs = w.systems.npcs,
+      nav = w.systems.infected?.nav;
     if (!front || !npcs || !nav) return;
     const p = w.entities.get(1)!.transform,
       desired = 7;
@@ -96,7 +96,7 @@ export class LevelTenEpilogue {
       return !!e?.civilian && e.health.current > 0 && near(e, 14);
     }).length;
     if (present >= desired) return;
-    const megaId = w.megaPursuit?.state.id ?? 0;
+    const megaId = w.systems.megaPursuit?.state.id ?? 0;
     const bodies = [...w.entities.iterate()].filter(e => e.corpse || (e.health.current <= 0 && e.id !== 1)).filter(e => near(e, 20));
     const placed: { x: number; z: number }[] = [];
     const models = [
@@ -129,12 +129,12 @@ export class LevelTenEpilogue {
     }
   }
   get canSkip(): boolean {
-    return !!this.mission.world.progression?.campaign?.world?.infectionCleared?.epilogueSeen;
+    return !!this.mission.world.systems.progression?.campaign?.world?.infectionCleared?.epilogueSeen;
   }
   private phase(phase: 'title' | 'credits' | 'thanks' | 'done'): void {
     const { state, world } = this.mission;
     if (phase === 'title') {
-      const cleared = world.progression?.campaign?.world?.infectionCleared;
+      const cleared = world.systems.progression?.campaign?.world?.infectionCleared;
       if (cleared) cleared.epilogueSeen = true;
     }
     state.epilogue!.phase = phase;
@@ -144,7 +144,7 @@ export class LevelTenEpilogue {
   /** Existing credits skip/return controls complete the same once-only mission transaction. */
   finish(): void {
     if (!['credits', 'thanks'].includes(this.mission.state.epilogue?.phase ?? '')) return;
-    const cleared = this.mission.world.progression?.campaign?.world?.infectionCleared;
+    const cleared = this.mission.world.systems.progression?.campaign?.world?.infectionCleared;
     if (cleared) cleared.epilogueSeen = true;
     this.mission.state.states['credits-finished'] = true;
     this.phase('done');
@@ -160,8 +160,8 @@ export class LevelTenEpilogue {
   private cast(): void {
     const { world: w, state, def } = this.mission;
     const ending = state.epilogue!,
-      ai = w.infected,
-      npcs = w.npcs;
+      ai = w.systems.infected,
+      npcs = w.systems.npcs;
     if (!ai || !npcs) return;
     const refuge = def.anchors['epilogue-survivors'],
       walk = def.anchors['epilogue-walk'];
@@ -176,7 +176,7 @@ export class LevelTenEpilogue {
     ) {
       const desired = Math.min(6, 1 + Math.floor((state.cureFront!.elapsed - 12 * 60) / (6 * 60)));
       const healthy = [...w.entities.iterate()].filter(e => e.civilian && !e.corpse && !e.hidden).length;
-      if (ending.survivors.length < desired && healthy < 24 && (!w.chunks || w.chunks.resident(refuge.x, refuge.z))) {
+      if (ending.survivors.length < desired && healthy < 24 && (!w.systems.chunks || w.systems.chunks.resident(refuge.x, refuge.z))) {
         const i = ending.survivors.length,
           [dx, dz] = survivorSpread[i];
         const cell = ai.nav.nearestCell(refuge.x + dx, refuge.z + dz, 0.35);
@@ -196,7 +196,7 @@ export class LevelTenEpilogue {
       ai.population.admits() &&
       dHypot(approach.x - state.cureFront!.fronts[0].x, approach.z - state.cureFront!.fronts[0].z) > 25
     ) {
-      if (w.chunks && !w.chunks.resident(approach.x, approach.z)) return;
+      if (w.systems.chunks && !w.systems.chunks.resident(approach.x, approach.z)) return;
       ending.groupsAuthored = true;
       const kinds = ['infected.runner', 'infected.runner', 'infected.dog', 'infected.alpha', 'infected.runner', 'infected.dog'];
       for (const [i, kind] of kinds.entries()) {

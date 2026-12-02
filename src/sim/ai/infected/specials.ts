@@ -170,7 +170,7 @@ function leadMovingTarget(sys: SpecialsContext, e: EntitySnapshot, target: Speci
     victim &&
     !victim.hidden &&
     dHypot(target.x - victim.transform.x, target.z - victim.transform.z) < 0.05 &&
-    sys.world.combat!.query.visible(e.transform, victim.transform)
+    sys.world.systems.combat!.query.visible(e.transform, victim.transform)
   )
     return { id: target.id, x: target.x + (velocity.x * windup) / 60, z: target.z + (velocity.z * windup) / 60 };
   return target;
@@ -201,7 +201,7 @@ function gatherHerd(
       tick + timing.windup < (ob.specialCooldowns?.[move] ?? 0) ||
       Status.stunned(other, tick) ||
       dHypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) > 12 ||
-      !sys.world.combat!.query.visible(e.transform, other.transform) ||
+      !sys.world.systems.combat!.query.visible(e.transform, other.transform) ||
       !physicalPropVisible(sys, e.transform, other.transform)
     )
       continue;

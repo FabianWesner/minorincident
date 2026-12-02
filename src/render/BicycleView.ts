@@ -295,7 +295,7 @@ export class BicycleView extends Group {
   private async build(): Promise<void> {
     if (this.rig || this.loading) return;
     this.loading = true;
-    const bike = this.world.vehicles?.bicycle.entity;
+    const bike = this.world.systems.vehicles?.bicycle.entity;
     let model = await this.registry.loadAsset(
       bike?.bicycle?.motorbike ? 'veh.courier-motorbike' : ASSET,
       bike?.bicycle?.motorbike && this.low ? 'lod1' : 'lod0',
@@ -457,7 +457,7 @@ export class BicycleView extends Group {
   /** Drawn ground height (GameView: the district's baked roads and paving); null where it draws none. */
   ground: ((x: number, z: number) => number | null) | null = null;
   private groundAt(x: number, z: number): number {
-    return this.ground?.(x, z) ?? this.world.districts?.pavingHeight(x, z) ?? 0;
+    return this.ground?.(x, z) ?? this.world.systems.districts?.pavingHeight(x, z) ?? 0;
   }
   /** Where the bottom of a wheel of radius r rests with its hub above (x, z), rolling along (fx, fz): a circle on the drawn
    * ground, sampled along the wheel's centre line and both tyre shoulders, so it rolls up kerbs and over road paint instead
@@ -521,11 +521,11 @@ export class BicycleView extends Group {
     steer: number;
     pedal: number;
     speed: number;
-    ground: SimWorld['districts'];
+    ground: SimWorld['systems']['districts'];
     sampler: BicycleView['ground'];
   } | null = null;
   update(camera?: Camera, alpha = 1): void {
-    const bike = this.world.vehicles?.bicycle.entity;
+    const bike = this.world.systems.vehicles?.bicycle.entity;
     if (!bike?.bicycle) return;
     if (!this.rig) {
       void this.build();
@@ -563,7 +563,7 @@ export class BicycleView extends Group {
       cached.steer === ride.steer &&
       cached.pedal === ride.pedal &&
       cached.speed === ride.speed &&
-      cached.ground === this.world.districts &&
+      cached.ground === this.world.systems.districts &&
       cached.sampler === this.ground;
     // Parked wheels have the same ground/tyre contacts until their pose changes.
     // Keep the glint and camera-facing prompt live below the cached geometry solve.
@@ -627,7 +627,7 @@ export class BicycleView extends Group {
             steer: ride.steer,
             pedal: ride.pedal,
             speed: ride.speed,
-            ground: this.world.districts,
+            ground: this.world.systems.districts,
             sampler: this.ground,
           }
         : null;
@@ -636,7 +636,7 @@ export class BicycleView extends Group {
   private bikeContacts(rig: Rig, b: Bike, t: Presented, ride: Ride) {
     rig.model.position.x = b.mounted ? rig.offset : 0;
     // Each wheel rests on the paving under its own contact point (kerbs, crosswalk slabs): the frame pitches between them.
-    const districts = this.world.districts,
+    const districts = this.world.systems.districts,
       fx = Math.cos(t.yaw),
       fz = -Math.sin(t.yaw);
     const xR = rig.model.position.x + bicycleGeometry.rearWheel,
@@ -703,7 +703,7 @@ export class BicycleView extends Group {
         exhaust.scale.setScalar(scale);
       }
     }
-    if (rig.headlight) rig.headlight.intensity = this.world.lightPower?.night ? 8 : 0;
+    if (rig.headlight) rig.headlight.intensity = this.world.systems.lightPower?.night ? 8 : 0;
     const carrying = !!this.world.entities.get(1)?.survivor?.carrying;
     rig.placed = riding && carrying ? Math.min(1, rig.placed + 1 / 21) : 0;
     rig.parcel.visible = rig.placed > 0;

@@ -143,7 +143,7 @@ export async function guardFirst(
   if (process.env.PLAYTEST_L5_GUARD_FIRST === '1' && !state.done && e.player) {
     const guard = await page.evaluate(() => {
       const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
-      const row = w.missions?.state.l5?.survivors.filter(r => r.foundAt > 0).sort((a, b) => a.foundAt - b.foundAt)[0];
+      const row = w.systems.missions?.state.l5?.survivors.filter(r => r.foundAt > 0).sort((a, b) => a.foundAt - b.foundAt)[0];
       const actor = row && w.entities.get(row.id);
       return row && actor
         ? {
@@ -154,8 +154,8 @@ export async function guardFirst(
             hp: actor.health.current,
             at: { ...actor.transform },
             playerHp: w.entities.get(1)!.health.current,
-            deaths: w.missions!.state.stats.deaths,
-            god: w.combat!.damage.god,
+            deaths: w.systems.missions!.state.stats.deaths,
+            god: w.systems.combat!.damage.god,
           }
         : null;
     });
@@ -201,15 +201,15 @@ export async function auditMetro(ctx: {
     const metro = await page.evaluate(() => {
       const g = (window.__SCENE__ as unknown as { game: Game }).game,
         w = g.world,
-        s = w.missions!.state.l5!;
+        s = w.systems.missions!.state.l5!;
       const audit = window as unknown as { __metroTicks?: unknown[] };
       if (!audit.__metroTicks) {
         audit.__metroTicks = [];
-        const mission = w.missions!;
+        const mission = w.systems.missions!;
         w.events.on(
           'sim.tick',
           () => {
-            if (w.missions !== mission || !s.metroAt) return;
+            if (w.systems.missions !== mission || !s.metroAt) return;
             const door = mission.def.anchors['l5-metro-shutter'];
             audit.__metroTicks!.push({
               tick: w.tick,
@@ -246,7 +246,7 @@ export async function auditMetro(ctx: {
         phase: s.phase,
         metroAt: s.metroAt,
         shutterAt: s.shutterAt,
-        text: l5Of(w.missions!)!.metroStatus(),
+        text: l5Of(w.systems.missions!)!.metroStatus(),
         input: { effective: w.inputFrame, device: w.deviceInput },
         player: { ...w.entities.get(1)!.transform },
         companion: [...w.entities.iterate()]
@@ -258,7 +258,7 @@ export async function auditMetro(ctx: {
             key: r.key,
             status: r.status,
             transform: { ...actor.transform },
-            ingress: l5Of(w.missions!)!.ingress(actor),
+            ingress: l5Of(w.systems.missions!)!.ingress(actor),
             civilian: actor.civilian,
             locomotion: actor.locomotion,
           };
@@ -337,7 +337,7 @@ export async function search(
             ({ player, goal }) => {
               const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
                 radius = w.entities.get(1)!.combat!.radius;
-              const nav = w.infected!.nav.forPlayer(radius).withClearance(radius),
+              const nav = w.systems.infected!.nav.forPlayer(radius).withClearance(radius),
                 path: number[] = [];
               const from = nav.nearestCell(player.x, player.z, radius);
               if (!nav.reachPath(from, goal, path, Infinity)) return null;
@@ -510,7 +510,7 @@ export async function visibleCuePin(
 ): Promise<{ handled: boolean; pin: { x: number; y: number; z: number; from: string } | null }> {
   return page.evaluate(() => {
     const game = (window.__SCENE__ as unknown as { game?: Game }).game;
-    const mission = game?.world.missions;
+    const mission = game?.world.systems.missions;
     if (!mission?.state.l5 || !game?.world.entities.get(1)) return { handled: false, pin: null };
     const cue = document.querySelector<HTMLElement>('[data-survivor]:not([hidden])');
     if (!cue) return { handled: false, pin: null };

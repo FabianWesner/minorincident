@@ -77,7 +77,7 @@ export const levelSevenPresentation: LevelPresentation = {
   hud: {
     alarm: world => l7EncountersOf(world)?.state.alarm,
     survivorPanel: world => {
-      const mission = world.missions;
+      const mission = world.systems.missions;
       if (l7EncountersOf(world) && mission?.state.steps.corridor?.status === 'active') {
         const missing = l7EncountersOf(world)!.corridorGroup().missing[0];
         // The shared objective line already includes this person's name and distance.

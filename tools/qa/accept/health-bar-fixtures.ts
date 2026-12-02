@@ -187,7 +187,7 @@ function followerBarCheck(specimen: EntitySnapshot, add: Add): void {
 export async function healthBarFixture(tier: Tier, add: Add): Promise<void> {
   const world = await arena(tier);
   try {
-    const id = world.infected!.spawn('infected.runner', { x: 10, z: 0 }),
+    const id = world.systems.infected!.spawn('infected.runner', { x: 10, z: 0 }),
       specimen = world.entities.get(id)!;
     const cells = [...enemyBarCells(specimen), ...megaBarCells(specimen)];
     add(

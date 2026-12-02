@@ -73,40 +73,40 @@ export class LevelNineCrash {
     if (this.state.carId) return;
     const w = this.w,
       at = this.anchor('crossing-start'),
-      payload = w.progression?.campaign?.transport;
-    const active = w.vehicles!.active;
+      payload = w.systems.progression?.campaign?.transport;
+    const active = w.systems.vehicles!.active;
     if (active !== null && w.entities.get(active)?.archetype === 'vehicle.military-apc') this.state.carId = active;
-    else if (payload) this.state.carId = w.vehicles!.restoreTransfer(payload, at);
+    else if (payload) this.state.carId = w.systems.vehicles!.restoreTransfer(payload, at);
     else {
-      const id = w.vehicles!.spawn('vehicle.military-apc', at);
+      const id = w.systems.vehicles!.spawn('vehicle.military-apc', at);
       const car = w.entities.get(id)!;
       car.vehicle!.driver = 1;
-      w.vehicles!.rebuild();
+      w.systems.vehicles!.rebuild();
       this.state.carId = id;
     }
     // Restore occupants before spawning: their IDs belong to the incoming transport.
-    const corgi = w.npcs!.companion.spawn();
+    const corgi = w.systems.npcs!.companion.spawn();
     if (!payload?.occupants.some(e => e.companion)) {
-      const car = w.vehicles!.cars.get(this.state.carId)!;
+      const car = w.systems.vehicles!.cars.get(this.state.carId)!;
       const dog = w.entities.get(corgi)!;
       // The standalone L9 start boards the companion through the authored passenger entry. The driver door can
       // differ on transports (APC doorX vs passenger entry), leaving the dog outside when boarding is attempted.
-      Object.assign(dog.transform, w.vehicles!.passengerDoor(this.state.carId));
+      Object.assign(dog.transform, w.systems.vehicles!.passengerDoor(this.state.carId));
       w.spatial.set(corgi, dog.transform.x, dog.transform.z);
-      if (w.vehicles!.boardPassenger(this.state.carId, corgi)) {
+      if (w.systems.vehicles!.boardPassenger(this.state.carId, corgi)) {
         // L9 starts with the courier driving: the companion has already boarded too.
         car.entity.vehicle!.passengers!.find(p => p.id === corgi)!.phase = 'seated';
         dog.hidden = true;
         w.spatial.delete(corgi);
       }
     }
-    w.vehicles!.setFloorPolicy(this.state.carId);
+    w.systems.vehicles!.setFloorPolicy(this.state.carId);
     for (const actor of payload?.occupants ?? []) {
       const live = w.entities.get(actor.id);
       if (live && (live.civilian || live.companion) && live.health.current > 0 && !live.infection && !live.infected)
         live.health.current = live.health.max;
     }
-    const saved = w.progression?.campaign?.l9Crash;
+    const saved = w.systems.progression?.campaign?.l9Crash;
     if (saved) {
       if (this.state.carId !== saved.state.carId) w.entities.delete(this.state.carId);
       Object.assign(w.entities.get(1)!, structuredClone(saved.player));
@@ -120,11 +120,11 @@ export class LevelNineCrash {
       const record = structuredClone(saved);
       rebaseTicks(record, this.ticks, delta);
       this.restore(record);
-      if (saved.chunks) w.chunks?.load(saved.chunks);
-      w.vehicles!.rebuild(false);
+      if (saved.chunks) w.systems.chunks?.load(saved.chunks);
+      w.systems.vehicles!.rebuild(false);
       this.rebuild();
       this.driving.safeBridgeStart(false);
-      w.npcs!.restore();
+      w.systems.npcs!.restore();
       const p = w.entities.get(1)!;
       w.physics.playerBody!.setTranslation(p.transform, true);
       w.physics.playerBody!.setNextKinematicTranslation(p.transform);
@@ -135,7 +135,7 @@ export class LevelNineCrash {
       this.mission.setState('crash-finished', this.state.finished);
       if (this.state.ended) {
         this.mission.state.phase = 'progression';
-        this.mission.state.result = w.progression?.campaign?.results?.L9 ?? null;
+        this.mission.state.result = w.systems.progression?.campaign?.results?.L9 ?? null;
       }
     }
     this.driving.prepare();
@@ -145,11 +145,11 @@ export class LevelNineCrash {
    * onto the far bank or be mistaken for the APC wreck. */
   private hidePursuitBus(): void {
     const id = this.driving.state.busId,
-      bus = this.w.vehicles!.cars.get(id);
+      bus = this.w.systems.vehicles!.cars.get(id);
     if (!bus) return;
     bus.entity.hidden = true;
     bus.physics.body.setEnabled(false);
-    this.w.vehicles!.autopilot.delete(id);
+    this.w.systems.vehicles!.autopilot.delete(id);
     stopEngine(this.w, id);
   }
   begin(): void {
@@ -189,7 +189,7 @@ export class LevelNineCrash {
       s.phase === 'impact'
     )
       this.lock();
-    const def = w.vehicles!.cars.get(s.carId)!.physics.def,
+    const def = w.systems.vehicles!.cars.get(s.carId)!.physics.def,
       height = def.suspension + def.wheelRadius + 0.15;
     const approachTicks = s.approachTicks ?? 180,
       t = w.tick - s.startedAt,
@@ -224,7 +224,7 @@ export class LevelNineCrash {
       return;
     }
     if (t < approachTicks) {
-      w.vehicles!.scriptPose(s.carId, approachPose());
+      w.systems.vehicles!.scriptPose(s.carId, approachPose());
     } else if (t < approachTicks + FALL) {
       if (s.phase === 'approach') {
         s.phase = 'fall';
@@ -247,10 +247,10 @@ export class LevelNineCrash {
         });
         w.spatial.set(sam.id, sam.transform.x, sam.transform.z);
       }
-      w.vehicles!.scriptPose(s.carId, { x, y, z: lerp(start.z, wreck.z, f), yaw: start.yaw }, 0, rotation(0));
+      w.systems.vehicles!.scriptPose(s.carId, { x, y, z: lerp(start.z, wreck.z, f), yaw: start.yaw }, 0, rotation(0));
     } else {
       const landed = { ...car.transform, y: height + wreck.y };
-      w.vehicles!.scriptPose(s.carId, landed, 0, rotation(0));
+      w.systems.vehicles!.scriptPose(s.carId, landed, 0, rotation(0));
       if (s.phase === 'fall' || s.phase === 'approach') {
         this.impact(car, wreck);
       }
@@ -260,7 +260,7 @@ export class LevelNineCrash {
         s.dazedAt = w.tick;
         const p = w.entities.get(1)!;
         p.transform.y = survivor.height / 2 + 0.02;
-        w.player?.resetPose(w.tick);
+        w.systems.player?.resetPose(w.tick);
         p.survivor!.animation = 'knockdown';
         if (mega) {
           Object.assign(mega.transform, { x: car.transform.x, y: car.transform.y + 1, z: car.transform.z, yaw: car.transform.yaw });
@@ -298,9 +298,9 @@ export class LevelNineCrash {
     const s = this.state,
       w = this.w;
     // Equipment ownership changes at its visible loss, before the prone courier can be drawn with weapons.
-    w.combat!.setLoadout(['weapon.fire-axe'], ['weapon.fire-axe']);
+    w.systems.combat!.setLoadout(['weapon.fire-axe'], ['weapon.fire-axe']);
     s.weaponFireIds = [0, 2].map(offset => {
-      const id = w.hazards!.spawn('fire', { x: 516 + offset, z: 4 }, { radius: 2, duration: 60 });
+      const id = w.systems.hazards!.spawn('fire', { x: 516 + offset, z: 4 }, { radius: 2, duration: 60 });
       w.entities.get(id)!.transform.y = -4.8;
       return id;
     });
@@ -344,7 +344,7 @@ export class LevelNineCrash {
     s.from = { ...car.transform };
     s.preCrashDurability = car.health.current;
     const lip = this.anchor('crash-impact'),
-      velocity = w.vehicles!.cars.get(s.carId)!.physics.body.linvel();
+      velocity = w.systems.vehicles!.cars.get(s.carId)!.physics.body.linvel();
     const driven = dHypot(velocity.x, velocity.z),
       eastward = velocity.x >= 1;
     s.impactSpeed = Math.max(eastward ? 1 : 8, driven);
@@ -369,7 +369,7 @@ export class LevelNineCrash {
     this.mission.setState('crash-impacted', true);
     const safe = this.anchor(s.safeAnchor);
     safe.y += survivor.height / 2 + 0.02;
-    w.vehicles!.destroyScripted(s.carId, safe, 'l9.bridge-collapse');
+    w.systems.vehicles!.destroyScripted(s.carId, safe, 'l9.bridge-collapse');
     stopEngine(w, s.carId);
     for (const passenger of car.vehicle!.passengers ?? []) {
       const e = w.entities.get(passenger.id);
@@ -422,7 +422,7 @@ export class LevelNineCrash {
     if (s.phase === 'dazed' && w.tick - (s.dazedAt ?? w.tick) >= DAZED) {
       s.phase = 'rise';
       s.startedAt = w.tick;
-      w.player?.resetPose(w.tick);
+      w.systems.player?.resetPose(w.tick);
       p.survivor!.scriptedClip = 'get-up-prone';
       w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.rise' });
     } else if (s.phase === 'rise' && w.tick - s.startedAt >= RISE) {
@@ -511,13 +511,13 @@ export class LevelNineCrash {
    */
   private collapseCull(): void {
     const w = this.w,
-      ai = w.infected;
+      ai = w.systems.infected;
     if (!ai) return;
     const head = l9Course.bridge.x + 2;
     for (const e of ai.active) {
       if (!e.infected || e.infected.pursuit || e.hidden || e.id === this.driving.state.megaId || e.transform.x <= head) continue;
       if (e.health.current > 0) {
-        w.combat?.damage.apply({
+        w.systems.combat?.damage.apply({
           attackId: w.tick,
           actionId: 'l9.bridge-collapse',
           sourceId: this.state.carId,
@@ -546,7 +546,7 @@ export class LevelNineCrash {
     for (const name of ['crawl-start', 'crawl-fallback']) {
       const start = this.anchor(name);
       const blocked =
-        !w.districts!.nav.walkable([start.x, start.z]) ||
+        !w.systems.districts!.nav.walkable([start.x, start.z]) ||
         w.physics.world!.intersectionWithShape(
           { x: start.x, y: survivor.height / 2 + 0.02, z: start.z },
           { x: 0, y: 0, z: 0, w: 1 },
@@ -597,7 +597,7 @@ export class LevelNineCrash {
     return {
       ...this.snapshot(),
       tick: this.w.tick,
-      ...(this.w.chunks ? { chunks: this.w.chunks.save() } : {}),
+      ...(this.w.systems.chunks ? { chunks: this.w.systems.chunks.save() } : {}),
       actors,
       player: this.w.getEntity(1)!,
       vehicle: this.w.getEntity(this.state.carId)!,
@@ -629,12 +629,12 @@ export class LevelNineCrash {
       car = this.w.entities.get(s.carId)!;
     if (s.driving) this.driving.rebuild();
     if (s.phase === 'driving') {
-      this.w.vehicles!.setFloorPolicy(s.carId);
+      this.w.systems.vehicles!.setFloorPolicy(s.carId);
       this.driving.poseHatch();
       return;
     }
     const yaw = car.transform.yaw;
-    this.w.vehicles!.scriptPose(s.carId, car.transform, 0, { x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) });
+    this.w.systems.vehicles!.scriptPose(s.carId, car.transform, 0, { x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) });
     if (s.phase !== 'done') this.lock();
   }
 }

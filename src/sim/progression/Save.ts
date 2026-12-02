@@ -256,6 +256,8 @@ export function migrate(raw: unknown): unknown {
   if (record(raw) && raw.version === 1) raw = { ...raw, version: 2 };
   if (record(raw) && raw.version === 2)
     raw = { ...raw, version: 3, ...(raw.cureResume === undefined ? {} : { cureResume: migrateResumeSeams(raw.cureResume) }) };
+  if (record(raw) && raw.version === 3)
+    raw = { ...raw, version: 3, unlockedLevel: raw.completedLevels === 6 && raw.unlockedLevel === 6 ? 7 : raw.unlockedLevel };
   raw = dropLegacyL3Weapons(raw);
   if (record(raw) && raw.cureResume !== undefined) {
     let resume = raw.cureResume;
@@ -318,9 +320,7 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     Number(raw.unlockedLevel) > lastLevelNumber ||
     !Number.isInteger(raw.completedLevels) ||
     Number(raw.completedLevels) < 0 ||
-    Number(raw.completedLevels) > lastLevelNumber ||
-    (Number(raw.completedLevels) >= Number(raw.unlockedLevel) &&
-      !(Number(raw.completedLevels) >= 6 && Number(raw.unlockedLevel) >= Number(raw.completedLevels)))
+    Number(raw.completedLevels) > lastLevelNumber
   )
     return false;
   if (raw.difficulty !== undefined && !['simple', 'hard'].includes(String(raw.difficulty))) return false;
@@ -347,9 +347,7 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   )
     return false;
   const expectedLevel = save.completedLevels + (save.pending?.phase === 'unlock' || save.pending?.phase === 'cards' ? 2 : 1);
-  // A finished save written before the later levels existed keeps unlockedLevel 6; every later completion unlocks the next level.
-  if (save.unlockedLevel !== Math.min(lastLevelNumber, expectedLevel) && !(save.completedLevels === 6 && save.unlockedLevel === 6))
-    return false;
+  if (save.unlockedLevel !== Math.min(lastLevelNumber, expectedLevel)) return false;
   if (!validSettings(save) || !validProgressRecords(save)) return false;
   if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;
   if (save.transport !== undefined && !validTransport(save.transport)) return false;

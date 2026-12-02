@@ -86,7 +86,7 @@ export class L1Story {
     deriveStoryLock(world);
     // A pending routed movement command must not resume after the beat.
     world.controls.reset();
-    world.player?.locomotion.reset();
+    world.systems.player?.locomotion.reset();
   }
   /** Speaker 0 is the narration caption. The bubble stays up for its reading time and the beat holds meanwhile. */
   say(id: number, key: string): void {
@@ -115,10 +115,10 @@ export class L1Story {
     deriveStoryLock(this.world);
   }
   private pedestrian(at: { x: number; z: number }, model: string, role: string, tint: string, range = 0): number {
-    const outbreak = this.world.npcs?.civilians.outbreak;
+    const outbreak = this.world.systems.npcs?.civilians.outbreak;
     if (!outbreak) return 0;
     // Story actors appear from doorways/interiors that are off the walk grid: spawn on the nearest walkable cell, then place.
-    const nav = this.world.infected?.nav,
+    const nav = this.world.systems.infected?.nav,
       p = this.world.entities.get(1)!.transform;
     let spot = { x: p.x, z: p.z };
     if (nav) {
@@ -162,7 +162,7 @@ export class L1Story {
     const world = this.world,
       player = world.entities.get(1)!,
       counter = this.anchor('parcel-counter');
-    const nav = world.infected?.nav,
+    const nav = world.systems.infected?.nav,
       way = findDoorway(world, 'bld.courier-depot', counter);
     let route: { x: number; z: number }[];
     if (nav && way) {
@@ -236,7 +236,7 @@ export class L1Story {
   /** Beat 3: reach up to the wall rack, lift the bat off, test swing. */
   garage(): void {
     this.start('garage', 1, this.anchor('garage-bat'));
-    this.world.player?.act('rack-grab', this.world.tick);
+    this.world.systems.player?.act('rack-grab', this.world.tick);
     this.say(1, 'garage.courier');
   }
 
@@ -301,7 +301,7 @@ export class L1Story {
       this.present(clerk, 'npc-carry', 'parcel');
     } else if (t < bye) {
       this.place(clerk, meet.x, meet.z, player.transform);
-      if (t === give) world.player?.act('receive', world.tick);
+      if (t === give) world.systems.player?.act('receive', world.tick);
       this.present(clerk, 'npc-give', t < contact ? 'parcel' : undefined);
       if (t >= contact) l1.carrying = true;
     } else if (t < back) {

@@ -31,7 +31,7 @@ export const levelNinePresentation: LevelPresentation = {
   courier: {
     // Weapons stay stowed for the whole forced-crash ending.
     crash: world => {
-      const phase = String(l9Of(world.missions)?.state.phase);
+      const phase = String(l9Of(world.systems.missions)?.state.phase);
       return {
         stowed: ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(phase),
         downed: ['fall', 'impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(phase),
@@ -42,7 +42,7 @@ export const levelNinePresentation: LevelPresentation = {
     // The bus and crash lines name their live speaker (Sam, or Private Reyes when he drives).
     caption: (world, id, text) => {
       if (world.scenario !== 'L9') return undefined;
-      const driving = l9Of(world.missions)?.driving.state;
+      const driving = l9Of(world.systems.missions)?.driving.state;
       const samName = world.entities.get(driving?.samId ?? 0)?.civilian?.survivor?.key === 'reyes' ? 'Private Reyes' : 'Sam';
       if (id === 'L9.mega-drive') return text.replace(/^Sam:/, `${samName}:`);
       const name = ['L9.briefing', 'L9.stall.sam', 'L9.sam-stays'].includes(id)
@@ -57,9 +57,9 @@ export const levelNinePresentation: LevelPresentation = {
       return name ? `${name}: ${text}` : text;
     },
     speaking: (world, id) => {
-      const subtitle = world.missions?.state.subtitle;
+      const subtitle = world.systems.missions?.state.subtitle;
       if (world.scenario !== 'L9' || !subtitle) return false;
-      const driving = l9Of(world.missions)?.driving.state;
+      const driving = l9Of(world.systems.missions)?.driving.state;
       if (['L9.briefing', 'L9.mega-drive', 'L9.stall.sam', 'L9.sam-stays'].includes(subtitle.id)) return driving?.samId === id;
       const key = ['L9.mega-what', 'L9.clingers'].includes(subtitle.id)
         ? 'mia'
@@ -92,7 +92,7 @@ export const levelNinePresentation: LevelPresentation = {
   hud: {
     // E only climbs out of the open hatch during a hold.
     drivingHold: (world, carId) => {
-      const mission = world.missions;
+      const mission = world.systems.missions;
       return !!(
         l9Of(mission) &&
         l9Of(mission)!.state.carId === carId &&
@@ -101,11 +101,11 @@ export const levelNinePresentation: LevelPresentation = {
       );
     },
     vehicleRamWarning: (world, vehicleId) => {
-      const bus = l9Of(world.missions)?.driving.state;
+      const bus = l9Of(world.systems.missions)?.driving.state;
       return bus?.busId === vehicleId && (bus.busRamAt ?? 0) > world.tick;
     },
   },
   vehicle: {
-    crashId: world => l9Of(world.missions)?.state.carId,
+    crashId: world => l9Of(world.systems.missions)?.state.carId,
   },
 };

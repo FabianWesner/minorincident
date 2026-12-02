@@ -13,11 +13,11 @@ export async function l10MegaResumeCheck(): Promise<void> {
   if (decoded.status !== 'ok') throw new Error('decode');
   const world = await loadLevel('L10', 1, decoded.save);
   try {
-    const m = world.missions!;
+    const m = world.systems.missions!;
     m.loadResume(decoded.save.cureResume!);
     const player = world.entities.get(1)!,
       console_ = m.def.anchors['cure-console'];
-    const mega = world.megaPursuit!.entity()!;
+    const mega = world.systems.megaPursuit!.entity()!;
     expect(mega.combat!.staggerUntil - world.tick, 'rebased stagger, not an absolute tick from the old clock').toBeLessThan(600);
     let near = -1,
       guide: ReturnType<typeof markerAnchor> = null;
@@ -29,7 +29,7 @@ export async function l10MegaResumeCheck(): Promise<void> {
       fr.interact = t % 60 < 45 && pc <= console_.radius;
       world.applyInput(fr, 'keyboard');
       world.update();
-      const e = world.megaPursuit!.entity()!;
+      const e = world.systems.megaPursuit!.entity()!;
       if (near < 0 && Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 15) near = t;
       if (!guide && m.state.steps.mega.status === 'active') guide = markerAnchor(m);
     }

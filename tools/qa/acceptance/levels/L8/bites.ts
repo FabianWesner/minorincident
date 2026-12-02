@@ -13,7 +13,7 @@ for (const tier of ['low', 'high'] as const) {
   campaign.settings.quality = tier;
   const world = await loadLevel('L8', 1, campaign, 0, { quality: tier });
   try {
-    world.combat!.damage.god = true; // Courier only; every measured target keeps ordinary HP/AI/faction.
+    world.systems.combat!.damage.god = true; // Courier only; every measured target keeps ordinary HP/AI/faction.
     while (world.tick < 3600) {
       world.applyInput(emptyInput(), 'keyboard');
       world.update();
@@ -43,7 +43,7 @@ for (const tier of ['low', 'high'] as const) {
           2,
           'L8 bite capability fixture',
         );
-        const id = world.infected!.spawn('infected.runner', point, { state: 'chase', yaw: 0 });
+        const id = world.systems.infected!.spawn('infected.runner', point, { state: 'chase', yaw: 0 });
         attackers.push({ id, position: { ...world.entities.get(id)!.transform }, hp: world.entities.get(id)!.health.current });
       }
       return {
@@ -92,7 +92,7 @@ for (const tier of ['low', 'high'] as const) {
     for (let i = 0; i < 1500; i++) {
       world.applyInput(emptyInput(), 'keyboard');
       world.update();
-      peak = Math.max(peak, world.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.pendingAdmission).length);
+      peak = Math.max(peak, world.systems.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.pendingAdmission).length);
     }
     rows.push({
       tier,
@@ -102,7 +102,7 @@ for (const tier of ['low', 'high'] as const) {
       hits,
       turns: [...turns.values()],
       peak,
-      cap: world.infected!.population.cap,
+      cap: world.systems.infected!.population.cap,
     });
     console.log(tier, hits, turns);
   } finally {

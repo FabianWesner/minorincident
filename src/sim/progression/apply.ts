@@ -37,40 +37,40 @@ function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
   return defs;
 }
 export function applyCampaign(world: SimWorld, save: CampaignSave): void {
-  const campaign = levelPackage(world.scenario)?.campaign;
+  const campaign = world.level?.campaign;
   campaign?.normalizeSave?.(save);
-  if (!world.player) throw new Error('Progression needs a survivor');
+  if (!world.systems.player) throw new Error('Progression needs a survivor');
   // The campaign's difficulty owns the live world (level select, checkpoint restore and restart keep it).
   world.difficulty = save.difficulty === 'hard' ? 'hard' : 'simple';
   campaign?.applyCarried?.(world, save);
   const m = modifiers(save),
-    player = world.player;
-  world.progression = { pickups: [], campaign: structuredClone(save), powerScore: powerScore(save) };
+    player = world.systems.player;
+  world.systems.progression = { pickups: [], campaign: structuredClone(save), powerScore: powerScore(save) };
   player.entity.health.max = 100 + m.health;
   player.entity.health.current = player.entity.health.max;
   player.progressionSpeed = (4.5 + m.speed) / 4.5;
   player.select(save.character, gearTier(save));
-  if (world.vehicles) {
-    world.vehicles.progressionArmor = m.ramArmor;
-    world.vehicles.progressionBoost = 1 + m.boost;
+  if (world.systems.vehicles) {
+    world.systems.vehicles.progressionArmor = m.ramArmor;
+    world.systems.vehicles.progressionBoost = 1 + m.boost;
   }
-  if (world.combat) {
+  if (world.systems.combat) {
     const startLevel = isLevelId(world.scenario) ? world.scenario : levelAt(save.unlockedLevel);
     if (!startLevel) throw new RangeError(`Invalid campaign level ${save.unlockedLevel}`);
     const { size, LEFT, RIGHT } = campaignLoadout(save, startLevel);
     save.racks = { LEFT: [...LEFT], RIGHT: [...RIGHT] };
-    world.progression.campaign!.racks = { LEFT: [...LEFT], RIGHT: [...RIGHT] };
+    world.systems.progression.campaign!.racks = { LEFT: [...LEFT], RIGHT: [...RIGHT] };
     for (const id of [...LEFT, ...RIGHT]) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
-    world.progression.campaign!.ownedActions = [...save.ownedActions];
-    world.combat.rackCapacity = size;
-    world.combat.actionDefinitions = modifiedActions(save);
-    world.combat.setLoadout(LEFT, RIGHT);
+    world.systems.progression.campaign!.ownedActions = [...save.ownedActions];
+    world.systems.combat.rackCapacity = size;
+    world.systems.combat.actionDefinitions = modifiedActions(save);
+    world.systems.combat.setLoadout(LEFT, RIGHT);
     const ranged = RIGHT.find(id => catalog[id]?.category === 'ranged');
     const melee = [...LEFT].filter(id => catalog[id]?.category === 'melee' && !catalog[id].bareHands);
     const preferred = ranged ?? melee.sort((a, b) => catalog[b].tier - catalog[a].tier)[0] ?? 'weapon.fists';
-    save.selectedAction = restoreSelectedAction(world.combat.runner.loadout, { ...save, selectedAction: preferred });
-    world.progression.campaign!.selectedAction = save.selectedAction;
-    if (save.settings.aimAssist) world.combat.assist.setting = save.settings.aimAssist;
+    save.selectedAction = restoreSelectedAction(world.systems.combat.runner.loadout, { ...save, selectedAction: preferred });
+    world.systems.progression.campaign!.selectedAction = save.selectedAction;
+    if (save.settings.aimAssist) world.systems.combat.assist.setting = save.settings.aimAssist;
   }
 }
 /** Materialize the authored start racks; carried weapons and save selection do not change a level's opening set. */

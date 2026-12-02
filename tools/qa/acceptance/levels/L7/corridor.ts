@@ -34,7 +34,7 @@ for (const tier of ['low', 'high'] as const) {
       const update = world.update.bind(world);
       world.update = () => {
         if (!initial) {
-          const actors = world.infected!.active.filter(e => e.infected!.pack === l7Encounters.finalGroup);
+          const actors = world.systems.infected!.active.filter(e => e.infected!.pack === l7Encounters.finalGroup);
           if (actors.length) {
             initial = actors.map(e => ({
               id: e.id,

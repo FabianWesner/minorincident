@@ -4,6 +4,6 @@ import { l9Of } from './access';
 export const evacuationRescue: AllyCombatStrategy = {
   rankTarget(world, _ally, target, rank) {
     const brain = target.infected?.human;
-    return brain?.mode === 'bite' && l9Of(world.missions)?.driving.state.evacuating.includes(brain.biteTargetId) ? 4 : rank;
+    return brain?.mode === 'bite' && l9Of(world.systems.missions)?.driving.state.evacuating.includes(brain.biteTargetId) ? 4 : rank;
   },
 };

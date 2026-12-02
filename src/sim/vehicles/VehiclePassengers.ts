@@ -99,13 +99,13 @@ export class VehiclePassengers {
       passenger = car?.entity.vehicle!.passengers?.find(p => p.id === actorId),
       actor = this.world.entities.get(actorId);
     if (!car || !passenger || !actor || passenger.phase !== 'seated') return false;
-    const exitOffsets = this.world.missions?.controller?.vehicles?.exitOffsets?.() ?? 4;
+    const exitOffsets = this.world.systems.missions?.controller?.vehicles?.exitOffsets?.() ?? 4;
     for (const side of [1, -1])
       for (let offset = 0; offset <= exitOffsets; offset++) {
         const entry = car.physics.def.transport?.entry;
         if (entry) this.localPoint(car, entry.x - 0.8 - offset * 0.8, entry.z + side * 0.9);
         else this.localPoint(car, car.physics.def.doorX - offset * 0.8, side * (car.physics.def.width / 2 + 0.65));
-        const nav = this.world.infected?.nav;
+        const nav = this.world.systems.infected?.nav;
         if (nav && !nav.contains(this.position.x, this.position.z, actor.combat?.radius ?? survivor.radius)) continue;
         if (!this.world.solids.clear(this.position, actor.combat?.radius ?? survivor.radius, actorId)) continue;
         if (
@@ -202,7 +202,7 @@ export class VehiclePassengers {
           // door spot. Finish at that clear, already reached position instead
           // of pulling them back into the APC and replaying the exit forever.
           if (
-            this.world.missions?.controller?.vehicles?.exitFinishes?.(actor.id) &&
+            this.world.systems.missions?.controller?.vehicles?.exitFinishes?.(actor.id) &&
             !actor.hidden &&
             dHypot(reached.x - p.to!.x, reached.z - p.to!.z) <= 1.2 &&
             this.world.solids.clear(reached, actor.combat?.radius ?? survivor.radius, actor.id)

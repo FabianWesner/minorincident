@@ -29,7 +29,7 @@ for (const tier of ['low', 'high'] as const)
         contact.listen();
         if (policy === 'stationary') {
           const apply = world.applyInput.bind(world);
-          world.applyInput = (frame, scheme) => apply(l8Of(world.missions!)!.state.breachedAt ? emptyInput() : frame, scheme);
+          world.applyInput = (frame, scheme) => apply(l8Of(world.systems.missions!)!.state.breachedAt ? emptyInput() : frame, scheme);
         }
         new SimObserver(world, 'L8', {
           acceptance: false,

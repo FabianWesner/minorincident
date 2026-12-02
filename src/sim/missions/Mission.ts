@@ -1,5 +1,6 @@
 import { ticksCeil } from '../../core/maths';
 import { actorRadius } from '../world/SolidRegistry';
+import { captureRouteSearches } from '../steering/steer';
 import { cloneData } from '../../core/clone';
 import { transactArsenal } from '../progression/arsenal';
 import { activeInteractions } from './interaction';
@@ -80,7 +81,7 @@ export class Mission {
       gates: Object.fromEntries(Object.entries(def.gates).map(([id, gate]) => [id, gate.open])),
       marker: null,
       checkpoint: null,
-      tier: world.districts?.composition.tier ?? null,
+      tier: world.systems.districts?.composition.tier ?? null,
       timeOfDay: null,
       subtitle: null,
       cinematic: null,
@@ -319,7 +320,7 @@ export class Mission {
       tick = world.tick;
     if (state.runOutUntil === undefined) {
       const p = world.entities.get(1)!.transform,
-        ai = world.infected;
+        ai = world.systems.infected;
       const engaged =
         !!ai &&
         ai.active.some(
@@ -377,7 +378,7 @@ export class Mission {
         const kept = this.controller?.keepsWorldOnDeath?.() ?? false;
         if (kept) {
           this.world.controls.reset();
-          this.world.player!.restoreVitals(this.world.tick);
+          this.world.systems.player!.restoreVitals(this.world.tick);
           this.controller!.onKeptWorldRespawn?.();
         } else this.restore(this.state.checkpoint ?? 'start');
         respawnAtCheckpoint(this.world, anchor, kept);
@@ -495,16 +496,20 @@ export class Mission {
         const trigger = this.def.anchors['fire-bay-trigger'];
         const side = Math.sign(player[axis] - wall[axis]) || Math.sign(trigger[axis] - wall[axis]);
         const at = { ...player, [axis]: wall[axis] + side * (half + radius + 0.02) };
-        at.y = 0.7 + (this.world.districts?.groundHeight(at.x, at.z) ?? 0);
+        at.y = 0.7 + (this.world.systems.districts?.groundHeight(at.x, at.z) ?? 0);
         if (!this.world.solids.relocate(courier, at, 'shutter.close-clearance', 0, false)) {
           this.closingGates.add(id);
           return;
         }
-        this.world.player!.locomotion.reset();
+        this.world.systems.player!.locomotion.reset();
       }
     }
     const inside = wall.halfX >= wall.halfZ ? { x: door.x, z: player.z } : { x: player.x, z: door.z };
-    if (!open && this.world.npcs && !this.world.npcs.companion.insideBeforeClosing(door, inside, Math.min(wall.halfX, wall.halfZ))) {
+    if (
+      !open &&
+      this.world.systems.npcs &&
+      !this.world.systems.npcs.companion.insideBeforeClosing(door, inside, Math.min(wall.halfX, wall.halfZ))
+    ) {
       this.closingGates.add(id);
       return;
     }
@@ -613,12 +618,12 @@ export class Mission {
   checkpoint(id: string, anchor: { x: number; z: number } = this.world.entities.get(1)!.transform): void {
     if (!this.def.checkpoints.includes(id)) throw new Error(`Unknown checkpoint: ${id}`);
     this.state.checkpoint = id;
-    this.world.player!.setCheckpoint({ ...this.world.entities.get(1)!.transform, ...anchor });
+    this.world.systems.player!.setCheckpoint({ ...this.world.entities.get(1)!.transform, ...anchor });
     this.checkpoints.set(id, this.capture());
     this.emit({ type: 'checkpoint.set', id });
   }
   private capture(): MissionCheckpoint {
-    const campaign = this.world.progression?.campaign,
+    const campaign = this.world.systems.progression?.campaign,
       weapons = this.world.entities.get(1)?.weapons;
     const arsenal = campaign && weapons ? structuredClone({ ownedActions: campaign.ownedActions, racks: campaign.racks }) : undefined;
     // The live rack is authoritative at a checkpoint: retained pickups and scripted grants/losses
@@ -629,16 +634,18 @@ export class Mission {
     }
     const entities = this.world.entities.values();
     const checkpointEntities = this.controller?.filterCaptured?.(entities, this.state.checkpoint) ?? entities;
+    const savedEntities = cloneData(checkpointEntities);
+    captureRouteSearches(checkpointEntities, savedEntities);
     // perf-w5d: the same snapshot as query({}) (structuredClone of every entity), copied about 3x faster.
     return {
       tick: this.world.tick,
       state: cloneData(this.state),
-      entities: cloneData(checkpointEntities),
+      entities: savedEntities,
       agentKeys: this.world.entities.agentKeys.snapshot(),
-      ...(arsenal ? { combatSequence: this.world.combat?.runner.lastAttackId ?? 0, arsenal } : {}),
+      ...(arsenal ? { combatSequence: this.world.systems.combat?.runner.lastAttackId ?? 0, arsenal } : {}),
       seams: captureSeams(this.world),
-      ...(this.world.hazards?.fieldFire ? { fieldFire: this.world.hazards.fieldFire.snapshot() } : {}),
-      ...(this.world.hazards?.vegetationFire ? { vegetationFire: this.world.hazards.vegetationFire.snapshot() } : {}),
+      ...(this.world.systems.hazards?.fieldFire ? { fieldFire: this.world.systems.hazards.fieldFire.snapshot() } : {}),
+      ...(this.world.systems.hazards?.vegetationFire ? { vegetationFire: this.world.systems.hazards.vegetationFire.snapshot() } : {}),
     };
   }
   /** Serializable live progress plus the last reached retry checkpoint, for the existing SaveStore. */
@@ -736,14 +743,14 @@ export class Mission {
     this.pendingCheckpoints.length = 0;
     this.markerObjective = this.def.steps.find(s => this.state.steps[s.id].status === 'active')?.id ?? null;
     this.pendingMarker = null;
-    if (checkpoint.arsenal && this.world.progression?.campaign)
-      Object.assign(this.world.progression.campaign, structuredClone(checkpoint.arsenal));
+    if (checkpoint.arsenal && this.world.systems.progression?.campaign)
+      Object.assign(this.world.systems.progression.campaign, structuredClone(checkpoint.arsenal));
     const entities = structuredClone(checkpoint.entities);
     this.controller?.patchRestoredEntities?.(entities, retained);
     // Every tick field keeps its age or remaining time (a live-save resume continues the saved clock: delta 0).
     for (const e of entities) rebaseEntity(this.world, e, delta);
     // Consumed health pickups stay consumed (00 §6.2: a respawn keeps the level's pickups; PO 2026-10-07 med packs never respawn).
-    const consumed = new Set<number>(this.world.chunks?.consumedPickups());
+    const consumed = new Set<number>(this.world.systems.chunks?.consumedPickups());
     for (const e of this.world.entities.iterate())
       if (e.pickup && 'kind' in e.pickup && e.pickup.collected && e.pickup.kind !== 'item' && e.pickup.kind !== 'throwable')
         consumed.add(e.id);
@@ -762,35 +769,35 @@ export class Mission {
     player.survivor!.diedAt = null;
     if (player.pendingAdmission) this.world.physics.playerCollider!.setEnabled(false);
     else if (pendingCollider !== undefined) this.world.physics.playerCollider!.setEnabled(pendingCollider);
-    if (!this.world.npcs && this.world.infected) {
-      this.world.infected.pool.push(...this.world.infected.active);
-      this.world.infected.active.length = 0;
+    if (!this.world.systems.npcs && this.world.systems.infected) {
+      this.world.systems.infected.pool.push(...this.world.systems.infected.active);
+      this.world.systems.infected.active.length = 0;
     }
     for (const entity of entities) if (entity.interactable) entity.interactable.interruptedAt = -1;
     this.world.entities.restore(entities, player);
     if (checkpoint.agentKeys) this.world.entities.agentKeys.restore(checkpoint.agentKeys);
     // Healthy checkpoint victims can be bitten again; the old bite exclusion belongs to the discarded timeline.
-    if (this.world.infected?.hearing.humans instanceof WorldHumans) this.world.infected.hearing.humans.bitten.clear();
-    if (!this.world.npcs && this.world.infected) this.restoreInfected();
+    if (this.world.systems.infected?.hearing.humans instanceof WorldHumans) this.world.systems.infected.hearing.humans.bitten.clear();
+    if (!this.world.systems.npcs && this.world.systems.infected) this.restoreInfected();
     this.world.spatial.reset();
     for (const entity of this.world.entities.iterate()) this.world.spatial.set(entity.id, entity.transform.x, entity.transform.z);
     this.world.physics.playerBody!.setTranslation(player.transform, true);
-    this.world.player!.restoreVitals(this.world.tick);
+    this.world.systems.player!.restoreVitals(this.world.tick);
     this.world.previousPlayer = { ...player.transform };
     const live: EntitySnapshot = player;
-    if (live.weapons && this.world.combat) this.restoreLoadout(live.weapons, entities, checkpoint);
-    if (!live.weapons) this.world.combat?.clearLoadout();
-    this.world.npcs?.restore();
+    if (live.weapons && this.world.systems.combat) this.restoreLoadout(live.weapons, entities, checkpoint);
+    if (!live.weapons) this.world.systems.combat?.clearLoadout();
+    this.world.systems.npcs?.restore();
     this.controller?.onEntitiesRestored?.();
     this.restoreFires(checkpoint, delta, resume);
     restoreSeams(this.world, checkpoint.seams, delta, !resume);
     this.controller?.afterSeams?.(retained, resume);
     if (this.state.tier !== null) this.world.setTier(this.state.tier);
-    this.world.vehicles?.rebuild(false);
-    this.world.hazards?.debris.reset();
-    this.world.interactables?.rebuildBlockers();
-    this.world.barricades?.rebuild();
-    this.world.destruction?.rebuild();
+    this.world.systems.vehicles?.rebuild(false);
+    this.world.systems.hazards?.debris.reset();
+    this.world.systems.interactables?.rebuildBlockers();
+    this.world.systems.barricades?.rebuild();
+    this.world.systems.destruction?.rebuild();
     for (const gate of this.gateHandles.keys()) this.syncGate(gate);
     this.zones.forEach(zone => {
       zone.inside = this.state.volumes[zone.index];
@@ -803,13 +810,13 @@ export class Mission {
       this.state.failure = checkpoint.state.failure;
     }
     this.world.solids.restore();
-    this.world.npcs?.companion.respawnNear();
+    this.world.systems.npcs?.companion.respawnNear();
     this.world.solids.reservePlayerStart();
     if (!resume) this.emit({ type: 'checkpoint.restored', id });
   }
   /** Fixture worlds without NPCs: the restored infected rejoin the active list with no path. */
   private restoreInfected(): void {
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     ai.active.length = 0;
     ai.director.queue.length = 0;
     for (const entity of this.world.entities.iterate())
@@ -817,11 +824,11 @@ export class Mission {
         entity.infected.path.length = 0;
         if (!entity.corpse) ai.active.push(entity);
       }
-    this.world.player!.locomotion.crowd = [];
+    this.world.systems.player!.locomotion.crowd = [];
   }
   /** Re-applies the checkpoint's weapon racks (combat sequence, rack capacity, no companion slot selected; timers already rebased). */
   private restoreLoadout(saved: NonNullable<EntitySnapshot['weapons']>, entities: EntitySnapshot[], checkpoint: MissionCheckpoint): void {
-    const combat = this.world.combat!;
+    const combat = this.world.systems.combat!;
     const sequence = Math.max(checkpoint.combatSequence ?? 0, ...(entities.find(e => e.infected?.pursuit)?.infected?.megaRocketIds ?? []));
     // A rack grown past the campaign size (rocket: five right-hand weapons) must fit when the retry record is applied to a fresh load (Continue).
     combat.rackCapacity = Math.max(combat.rackCapacity, saved.LEFT.rack.length, saved.RIGHT.rack.length);
@@ -839,7 +846,7 @@ export class Mission {
   }
   /** Field and vegetation fires return to the checkpoint (burn timers rebased); a retry keeps what already burned out. */
   private restoreFires(checkpoint: MissionCheckpoint, delta: number, resume: boolean): void {
-    const field = this.world.hazards?.fieldFire;
+    const field = this.world.systems.hazards?.fieldFire;
     if (field) {
       const scorched = resume ? [] : field.snapshot().filter(cell => cell.state === 'scorched');
       field.restore(
@@ -850,7 +857,7 @@ export class Mission {
       );
       field.restore(scorched);
     }
-    const vegetation = this.world.hazards?.vegetationFire;
+    const vegetation = this.world.systems.hazards?.vegetationFire;
     if (vegetation) {
       const charred = resume ? [] : vegetation.snapshot().filter(o => o.state === 'charred');
       vegetation.restore(

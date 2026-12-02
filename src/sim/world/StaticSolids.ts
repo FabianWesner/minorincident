@@ -167,7 +167,7 @@ export class StaticSolids {
     const e = h.entity,
       id = -e.id,
       p = e.transform,
-      nav = this.world.infected?.nav;
+      nav = this.world.systems.infected?.nav;
     if (!nav || (!blocked && !h.nav)) return;
     if (blocked && h.nav && h.navGrid === nav && dHypot(h.nav.x - p.x, h.nav.z - p.z) < 0.25 && Math.abs((h.navYaw ?? 0) - p.yaw) < 0.1)
       return;
@@ -224,8 +224,8 @@ export class StaticSolids {
         visit(box, id);
     const owner = e?.passengerOf ?? e?.attachedTo;
     const activity = e?.civilian?.schedule?.[e.civilian.scheduleStep ?? 0];
-    const seatOwner = activity?.seatProp ? this.world.props?.items.find(p => p.id === activity.seatProp)?.entityId : undefined;
-    const nav = e?.infected ? this.world.infected?.infectedNav : this.world.infected?.nav;
+    const seatOwner = activity?.seatProp ? this.world.systems.props?.items.find(p => p.id === activity.seatProp)?.entityId : undefined;
+    const nav = e?.infected ? this.world.systems.infected?.infectedNav : this.world.systems.infected?.nav;
     // A scripted door walk crosses the open aperture on its bounded authored lane.
     const lane = e?.doorLane,
       along = lane ? (at.x - lane.x) * lane.ox + (at.z - lane.z) * lane.oz : 0;
@@ -320,7 +320,7 @@ export class StaticSolids {
     return moved;
   }
   sweepSolids(p: Point, radius: number, e: EntitySnapshot | undefined, direction: { x: number; z: number }, distance: number): number {
-    const q = this.world.combat!.query;
+    const q = this.world.systems.combat!.query;
     this.solids(p, radius + distance, e, box => {
       const contact = boxContact(box, p.x, p.z, radius, this.contact);
       // A clear/touching circle may leave or slide along this convex wall.

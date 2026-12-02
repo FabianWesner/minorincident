@@ -20,7 +20,7 @@ export class LevelSixBot {
   ) {}
   sample(): InputFrame {
     const w = this.w,
-      m = w.missions!,
+      m = w.systems.missions!,
       s = m.state.l6,
       f = emptyInput(),
       p = w.entities.get(1)!.transform;
@@ -122,13 +122,13 @@ export class LevelSixBot {
       exposed.some(v => dHypot(e.transform.x - v.transform.x, e.transform.z - v.transform.z) < 1.6) ? 0 : 1;
     // A visible bite on the group is an immediate rescue even beyond the newbie's normal 16 m threat scan.
     // The existing bite-priority ordering was ineffective there despite the machine gun reaching the victim.
-    return w
+    return w.systems
       .infected!.active.filter(
         e =>
           e.health.current > 0 &&
           !e.infectionRise &&
           !e.hidden &&
-          w.combat!.query.shotVisible(p, e.transform, e.id) &&
+          w.systems.combat!.query.shotVisible(p, e.transform, e.id) &&
           dHypot(e.transform.x - p.x, e.transform.z - p.z) < (this.profile === 'newbie' && biteRisk(e) > 0 ? 16 : typical ? 21 : 22),
       )
       .sort(
@@ -149,7 +149,7 @@ export class LevelSixBot {
   /** Shoot the nearest enemy (shotgun against close armour, MG or handgun at range); true when the courier should hold still. */
   private shootNearest(f: InputFrame, e: EntitySnapshot, p: EntitySnapshot['transform'], typical: boolean): boolean {
     const w = this.w,
-      s = w.missions!.state.l6!;
+      s = w.systems.missions!.state.l6!;
     const d = dHypot(e.transform.x - p.x, e.transform.z - p.z);
     const rack = w.entities.get(1)!.weapons?.RIGHT.rack ?? [],
       shotgun = rack.findIndex(slot => slot.id === 'weapon.shotgun');
@@ -181,14 +181,14 @@ export class LevelSixBot {
     go: (target: { x: number; z: number }, stop: number, key: string) => boolean,
   ): boolean {
     const w = this.w,
-      s = w.missions!.state.l6!;
+      s = w.systems.missions!.state.l6!;
     // Only turn back for an actual attack on a straggler. Distance alone
     // used to send the courier repeatedly across the tunnel to fetch a
     // follower whose catch-up route was already closing the gap.
     const lag = friends
       .filter(r => r.straggler && !r.rejoined)
       .find(r =>
-        w.infected!.active.some(e => {
+        w.systems.infected!.active.some(e => {
           const brain = e.infected!;
           return (
             e.health.current > 0 &&
@@ -226,7 +226,7 @@ export class LevelSixBot {
     go: (target: { x: number; z: number }, stop: number, key: string) => boolean,
   ): boolean {
     const w = this.w,
-      s = w.missions!.state.l6!;
+      s = w.systems.missions!.state.l6!;
     // Close a cleared gate from the valid interaction spot before pursuing another distant target.
     const closeGate =
       fights &&
@@ -260,4 +260,4 @@ export class LevelSixBot {
   }
 }
 
-type Survivors = NonNullable<NonNullable<SimWorld['missions']>['state']['l6']>['survivors'];
+type Survivors = NonNullable<NonNullable<SimWorld['systems']['missions']>['state']['l6']>['survivors'];

@@ -9,16 +9,16 @@ for (const tier of ['high', 'low'] as const)
   test(`5 L2 escape ${tier}: every street batch and bridge cluster admits its quota and reaches its authored home; the checkpoint ring registers the crossing`, async () => {
     const w = await loadLevel('L2', 1, tier);
     try {
-      const s = w.missions!.state.l2!,
-        c = l2Internals(l2Of(w.missions!)!);
-      w.combat!.damage.god = true;
+      const s = w.systems.missions!.state.l2!,
+        c = l2Internals(l2Of(w.systems.missions!)!);
+      w.systems.combat!.damage.god = true;
       w.update();
       s.pending.length = 0;
       c.spawnEscape();
       // Move between valid town approaches so every queued entrance gets a turn outside the exclusion radius.
       // Never place the courier outside the authored walkable map merely to force admission.
       const player = w.entities.get(1)!,
-        nav = w.infected!.nav;
+        nav = w.systems.infected!.nav;
       const viewpoints = [
         [70, 40],
         [70, -40],
@@ -41,7 +41,7 @@ for (const tier of ['high', 'low'] as const)
       for (let i = 0; i < 90 * 60 && reached.size < expected; i++) {
         if (i % 1200 === 0) {
           const at = viewpoints[Math.floor(i / 1200) % viewpoints.length];
-          Object.assign(player.transform, at, { y: w.districts!.groundHeight(at.x, at.z) + 0.7 });
+          Object.assign(player.transform, at, { y: w.systems.districts!.groundHeight(at.x, at.z) + 0.7 });
           w.spatial.set(1, at.x, at.z);
           w.physics.playerBody!.setTranslation(player.transform, true);
           w.physics.playerBody!.setNextKinematicTranslation(player.transform);
@@ -59,7 +59,7 @@ for (const tier of ['high', 'low'] as const)
           admitted.add(q.id);
           if (!e.emerging && Math.hypot(e.transform.x - q.home.x, e.transform.z - q.home.z) <= 10) {
             reached.add(q.id);
-            w.infected!.release(e);
+            w.systems.infected!.release(e);
           }
         }
       }
@@ -76,8 +76,8 @@ for (const tier of ['high', 'low'] as const)
     {
       const w = await loadLevel('L2', 1, tier);
       try {
-        const s = w.missions!.state.l2!;
-        w.combat!.damage.god = true;
+        const s = w.systems.missions!.state.l2!;
+        w.systems.combat!.damage.god = true;
         w.update();
         s.phase = 'collapse';
         s.doorsOpenAt = w.tick;
@@ -86,7 +86,7 @@ for (const tier of ['high', 'low'] as const)
         s.radioAt = 0;
         const player = w.entities.get(1)!,
           at = { x: 78.2, z: 30.9 };
-        Object.assign(player.transform, at, { y: w.districts!.groundHeight(at.x, at.z) + 0.7 });
+        Object.assign(player.transform, at, { y: w.systems.districts!.groundHeight(at.x, at.z) + 0.7 });
         w.spatial.set(1, at.x, at.z);
         w.physics.playerBody!.setTranslation(player.transform, true);
         w.physics.playerBody!.setNextKinematicTranslation(player.transform);

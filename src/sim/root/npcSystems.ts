@@ -15,25 +15,25 @@ import { isOutbreakDistrict } from '../../content/districts/types';
 import { hooksOf, rulesOf } from '../level/levelRules';
 /** Minimal campaign integration: assemble navigation from the loaded, decayed district colliders. */
 export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySnapshot): void {
-  const districts = world.districts!;
+  const districts = world.systems.districts!;
   // Outbreak districts: systems + corgi only; the level's controller adds the people (its table row still sets the turn chain).
   const rules = rulesOf(districts.level).world;
   if (districts.districts.some(d => isOutbreakDistrict(d.id))) {
     installNpcSystems(world);
-    if (rules.npcTable !== null) world.npcs!.civilians.table = rules.npcTable;
-    world.npcs!.companion.spawn();
+    if (rules.npcTable !== null) world.systems.npcs!.civilians.table = rules.npcTable;
+    world.systems.npcs!.companion.spawn();
     return;
   }
   if (rules.safeCompanionCast === 'unarmed') {
     installNpcSystems(world);
-    world.combat!.setLoadout(['weapon.fists'], ['weapon.fists']);
-    world.npcs!.companion.forceSafe = true;
-    world.npcs!.companion.spawn();
+    world.systems.combat!.setLoadout(['weapon.fists'], ['weapon.fists']);
+    world.systems.npcs!.companion.forceSafe = true;
+    world.systems.npcs!.companion.spawn();
     return;
   }
   if (rules.safeCompanionCast) {
     installNpcSystems(world);
-    world.npcs!.companion.forceSafe = true;
+    world.systems.npcs!.companion.forceSafe = true;
     // 'restored': the level restores its vehicle occupants first, then supplies a corgi for standalone starts.
     if (rules.safeCompanionCast === 'carried') {
       if (carriedCompanion?.companion) {
@@ -43,23 +43,23 @@ export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySn
         corgi.health.current = corgi.health.max;
         Object.assign(corgi.companion!, { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0 });
         world.entities.replace(corgi);
-        world.npcs!.companion.respawnNear();
-      } else world.npcs!.companion.spawn();
+        world.systems.npcs!.companion.respawnNear();
+      } else world.systems.npcs!.companion.spawn();
     }
     return;
   }
   if (rules.npcTable === null) return;
   installNpcSystems(world);
   const { min, max } = districts.nav;
-  world.npcs!.configure(rules.npcTable);
-  world.npcs!.companion.spawn();
+  world.systems.npcs!.configure(rules.npcTable);
+  world.systems.npcs!.companion.spawn();
   // W0/W1 ambient traffic is authored only on collision-safe street lanes.
   if (districts.composition.tier <= 1) {
     for (let z = min[1] + 5; z < max[1] - 5; z += 10) {
       const a = { x: min[0] + 5, z },
         b = { x: min[0] + 25, z };
-      if (world.infected!.nav.visible(a, b, 2) && !world.npcs!.traffic.overlaps(a)) {
-        world.npcs!.traffic.spawn([a, b], districts.composition.tier === 1);
+      if (world.systems.infected!.nav.visible(a, b, 2) && !world.systems.npcs!.traffic.overlaps(a)) {
+        world.systems.npcs!.traffic.spawn([a, b], districts.composition.tier === 1);
         break;
       }
     }
@@ -67,9 +67,9 @@ export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySn
 }
 /** Combat, infected brains and NPC systems on the loaded district colliders, without any population. */
 export function installNpcSystems(world: SimWorld): void {
-  const districts = world.districts!;
+  const districts = world.systems.districts!;
   const { min, max } = districts.nav,
-    walls = world.chunks?.walls ?? campaignWalls(world);
+    walls = world.systems.chunks?.walls ?? campaignWalls(world);
   // Grid cells need room for the survivor's .45 m corner-steering clearance.
   const definition: ScenarioDefinition = {
     name: districts.composition.id,
@@ -81,7 +81,7 @@ export function installNpcSystems(world: SimWorld): void {
     player: { ...world.entities.get(1)!.transform },
     walls,
   };
-  if (world.chunks) definition.ground = world.chunks.bounds();
+  if (world.systems.chunks) definition.ground = world.systems.chunks.bounds();
   // Steering samples this boundary every 20 cm. Authored rectangular districts
   // need only range checks, preserving inside()'s inclusive minimum/exclusive maximum.
   const contains = hooksOf(districts.level).layout?.geometry?.contains;
@@ -110,15 +110,19 @@ export function installNpcSystems(world: SimWorld): void {
     return false;
   };
   // Bake the final footprint once. No navigation queries run in these constructors.
-  world.combat = new Combat(world, definition);
-  world.infected = new InfectedSystem(world, definition, world.chunks ? null : contains && masks.length === 1 ? masks[0] : mask);
-  world.npcs = new Npcs(world);
-  if (world.chunks) world.infected.population.strict = true;
-  world.events.on('sim.tick', () => world.infected?.update(), SimPhase.ai);
-  world.events.on('sim.tick', () => world.npcs?.update(), SimPhase.ai);
+  world.systems.combat = new Combat(world, definition);
+  world.systems.infected = new InfectedSystem(
+    world,
+    definition,
+    world.systems.chunks ? null : contains && masks.length === 1 ? masks[0] : mask,
+  );
+  world.systems.npcs = new Npcs(world);
+  if (world.systems.chunks) world.systems.infected.population.strict = true;
+  world.events.on('sim.tick', () => world.systems.infected?.update(), SimPhase.ai);
+  world.events.on('sim.tick', () => world.systems.npcs?.update(), SimPhase.ai);
 }
 
-function campaignWalls(world: SimWorld, districts: DistrictWorld = world.districts!): NonNullable<ScenarioDefinition['walls']> {
+function campaignWalls(world: SimWorld, districts: DistrictWorld = world.systems.districts!): NonNullable<ScenarioDefinition['walls']> {
   const walls: NonNullable<ScenarioDefinition['walls']> = [];
   for (const d of districts.districts)
     for (const c of d.decay.colliders
@@ -159,12 +163,12 @@ function campaignWalls(world: SimWorld, districts: DistrictWorld = world.distric
 }
 /** Refresh collision and paths after E10 swaps decay; W2+ parks ambient traffic. */
 export function rebuildNpcNavigation(world: SimWorld): void {
-  if (!world.npcs || !world.infected || !world.districts) return;
-  const walls = world.combat!.definition.walls!;
+  if (!world.systems.npcs || !world.systems.infected || !world.systems.districts) return;
+  const walls = world.systems.combat!.definition.walls!;
   walls.splice(0, walls.length, ...campaignWalls(world));
-  world.combat!.query.invalidate();
-  world.infected.nav.rebake();
-  if (world.infected.infectedNav !== world.infected.nav) world.infected.infectedNav.rebake();
+  world.systems.combat!.query.invalidate();
+  world.systems.infected.nav.rebake();
+  if (world.systems.infected.infectedNav !== world.systems.infected.nav) world.systems.infected.infectedNav.rebake();
   for (const e of world.entities.iterate()) {
     const brain = e.civilian ?? e.escort ?? e.companion ?? e.infected;
     if (brain) {
@@ -172,12 +176,12 @@ export function rebuildNpcNavigation(world: SimWorld): void {
       brain.goal = -1;
     }
     if (e.traffic) {
-      if (world.districts.composition.tier > 1) {
+      if (world.systems.districts.composition.tier > 1) {
         e.traffic.speed = e.traffic.desired = 0;
         e.traffic.stopped = true;
         e.traffic.panic = false;
       } else {
-        e.traffic.panic = world.districts.composition.tier === 1;
+        e.traffic.panic = world.systems.districts.composition.tier === 1;
         e.traffic.desired = e.traffic.panic ? 9 : 6;
       }
     }

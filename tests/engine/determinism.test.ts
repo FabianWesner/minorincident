@@ -238,7 +238,7 @@ test('locality: route requests of a far agent do not change infected decisions (
       samples: string[] = [];
     let routes = 0;
     try {
-      const ai = world.infected!,
+      const ai = world.systems.infected!,
         courier = world.entities.get(1)!.transform,
         nav = ai.navigation.grid(courier);
       // Two walkable cells at least 90 m from the courier, 24 m apart and connected.
@@ -291,7 +291,7 @@ test('locality: a far live infected does not change other infected decisions (L8
     const world = await loadLevel('L8', 1),
       samples: string[] = [];
     try {
-      const ai = world.infected!,
+      const ai = world.systems.infected!,
         courier = world.entities.get(1)!.transform,
         nav = ai.navigation.grid(courier);
       if (extra)

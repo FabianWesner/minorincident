@@ -150,7 +150,7 @@ export async function auditEvacuation(page: Page, log: (entry: object) => void):
 
 function evacuationCensus(defendTicks: number) {
   const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
-    l9 = l9Of(w.missions),
+    l9 = l9Of(w.systems.missions),
     s = l9?.driving.state;
   if (!l9 || !s) return null;
   const auditWindow = window as unknown as {
@@ -208,7 +208,7 @@ function evacuationCensus(defendTicks: number) {
     evacuated: [...s.evacuated],
     evacuating: [...s.evacuating],
     truckEntering: { ...s.walk?.entering },
-    infected: w
+    infected: w.systems
       .infected!.active.filter(
         a =>
           a.health.current > 0 &&
@@ -286,13 +286,13 @@ export async function observeTilt(page: Page): Promise<void> {
       if (scope.__apcTiltWorld === w || w.scenario !== 'L9') return;
       scope.__apcTiltWorld = w;
       if (disableTilt) {
-        const car = l9Of(w.missions) && w.vehicles?.cars.get(l9Of(w.missions)!.state.carId);
+        const car = l9Of(w.systems.missions) && w.systems.vehicles?.cars.get(l9Of(w.systems.missions)!.state.carId);
         if (car) car.physics.stabilizeTilt = () => {};
       }
       const audit = (scope.__apcTilt ??= { samples: 0, maxRoll: 0, maxPitch: 0, firstOver20: null, wheelTravel: 0 });
       w.events.on('sim.tick', () => {
-        const l9 = l9Of(w.missions),
-          car = l9 && w.vehicles?.cars.get(l9.state.carId);
+        const l9 = l9Of(w.systems.missions),
+          car = l9 && w.systems.vehicles?.cars.get(l9.state.carId);
         if (!car || l9!.state.phase !== 'driving') return;
         const q = car.physics.body.rotation();
         const roll = Math.atan2(2 * (q.w * q.x - q.y * q.z), 1 - 2 * (q.x * q.x + q.z * q.z));
@@ -330,14 +330,14 @@ export async function installStallDeath(page: Page): Promise<void> {
       (window as unknown as { __qaL9StallDeath: unknown[] }).__qaL9StallDeath = log;
       window.__SS__!.cheats.god(false);
       let killed = false,
-        checkpoint = w.missions?.state.checkpoint;
+        checkpoint = w.systems.missions?.state.checkpoint;
       w.events.on('sim.tick', () => {
-        const next = w.missions?.state.checkpoint;
+        const next = w.systems.missions?.state.checkpoint;
         if (next !== checkpoint) {
           checkpoint = next;
           log.push({ type: 'checkpoint', tick: w.tick, checkpoint });
         }
-        const l9 = l9Of(w.missions);
+        const l9 = l9Of(w.systems.missions);
         if (
           !killed &&
           l9 &&
@@ -347,16 +347,16 @@ export async function installStallDeath(page: Page): Promise<void> {
         ) {
           killed = true;
           log.push({ type: 'rail-stall-death', tick: w.tick, checkpoint, player: { ...w.entities.get(1)!.transform } });
-          w.player!.damage(1000, w.tick, true);
+          w.systems.player!.damage(1000, w.tick, true);
         }
       });
       w.events.on('player.respawned', () =>
         log.push({
           type: 'respawn',
           tick: w.tick,
-          checkpoint: w.missions?.state.checkpoint,
+          checkpoint: w.systems.missions?.state.checkpoint,
           player: { ...w.entities.get(1)!.transform },
-          activeVehicle: w.vehicles?.active,
+          activeVehicle: w.systems.vehicles?.active,
         }),
       );
     });

@@ -17,7 +17,7 @@ export async function listCheckpoints(
     await runLevel(level as RunnerLevel, 'complete', 1, 1, 'auto', undefined, undefined, 0, {
       quality: 'low',
       beforeBegin: w => {
-        ids.push(...w.missions!.def.checkpoints);
+        ids.push(...w.systems.missions!.def.checkpoints);
       },
     });
     out[level] = { ids };
@@ -28,7 +28,7 @@ export async function listCheckpoints(
         quality: 'low',
         beforeBegin: w => {
           try {
-            w.missions!.loadCheckpoint(id);
+            w.systems.missions!.loadCheckpoint(id);
           } catch {
             unreachable.push(id);
           }

@@ -92,7 +92,7 @@ export function storyTour(
   if (controller.breached && (s.zebraStoryAttackers?.length ?? 0) < 2) {
     const arena = s.arenas.find(a => a.id === 'zebra');
     const target = arena?.ids.map(id => w.entities.get(id)).find(e => e?.civilian && !e.infection && e.health.current > 0);
-    const ai = w.infected!;
+    const ai = w.systems.infected!;
     const index = s.zebraStoryAttackers?.length ?? 0;
     const at = [
       { x: 70, z: 39 },
@@ -203,7 +203,7 @@ export function storyAnimals(
     victim.health.current > 0 &&
     distance(dog.transform, victim.transform) <= 2
   ) {
-    w.npcs!.civilians.outbreak!.grab(victim, dog);
+    w.systems.npcs!.civilians.outbreak!.grab(victim, dog);
     s.keeperAttacked = true;
   }
   const elephantArena = s.arenas.find(a => a.id === 'elephant');
@@ -273,12 +273,12 @@ export function storyEnding(
     s.arenas.every(arena => arena.phase === 3) &&
     (controller.mission.state.steps.escape.status === 'active' || controller.mission.state.steps.depart.status === 'active') &&
     controller.passengersSeated() &&
-    w.vehicles!.active === s.carId &&
+    w.systems.vehicles!.active === s.carId &&
     !s.departureFrom
   ) {
     s.departureAt = t;
   }
-  if ((s.departureAt || s.departureFrom) && controller.passengersSeated() && w.vehicles!.active === s.carId) {
+  if ((s.departureAt || s.departureFrom) && controller.passengersSeated() && w.systems.vehicles!.active === s.carId) {
     if (!s.departureFrom) {
       s.chaseAt = t;
       s.departureFrom = { ...w.entities.get(s.carId)!.transform };
@@ -295,7 +295,7 @@ export function storyEnding(
     if (s.departureRun === undefined) {
       let clear = 0;
       for (let d = 1; d <= 42; d++) {
-        if (!w.districts?.nav.walkable([from.x + fx * (d + 3), from.z + fz * (d + 3)])) break;
+        if (!w.systems.districts?.nav.walkable([from.x + fx * (d + 3), from.z + fz * (d + 3)])) break;
         clear = d;
       }
       s.departureRun = clear;
@@ -306,7 +306,7 @@ export function storyEnding(
       z = from.z + fz * s.departureRun * run;
     const previous = w.entities.get(s.carId)!.transform;
     const speed = dHypot(x - previous.x, z - previous.z) * 60;
-    w.vehicles!.scriptPose(s.carId, { x, y: from.y, z, yaw: from.yaw }, speed);
+    w.systems.vehicles!.scriptPose(s.carId, { x, y: from.y, z, yaw: from.yaw }, speed);
     const car = w.entities.get(s.carId)!;
     car.vehicle!.braking = false;
     if (elapsed % 6 === 0) emitEngine(w, s.carId, speed, true);

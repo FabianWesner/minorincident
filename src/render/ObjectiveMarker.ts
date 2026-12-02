@@ -8,7 +8,7 @@ export function markerSurfaceY(world: SimWorld, anchor: { x: number; z: number; 
   if (anchor.y !== undefined && anchor.y < 0) return anchor.y;
   const feet = (world.entities?.get(1)?.transform.y ?? 0.7) - 0.7;
   const layer = anchor.y && Math.abs(anchor.y) > 0.05 ? anchor.y : feet;
-  return Math.max(anchor.y ?? 0, world.districts?.supportBelow(anchor.x, anchor.z, layer) ?? 0);
+  return Math.max(anchor.y ?? 0, world.systems.districts?.supportBelow(anchor.x, anchor.z, layer) ?? 0);
 }
 /** Shared geometries; no per-frame marker allocation or renderer state read by sim. */
 export class ObjectiveMarker extends Group {
@@ -42,7 +42,7 @@ export class ObjectiveMarker extends Group {
   // G-08: no ring or ground cue moves with the player and nothing steers the route; only fixed destination markers.
   // This marker draws the single current objective at the ring anchor of the objective view.
   update(_storyShot?: boolean, zoomScale = 1): void {
-    const mission = this.world.missions,
+    const mission = this.world.systems.missions,
       presentation = presentationOf(mission?.world).objective,
       { anchor, reached } = objectiveView(mission, undefined).ring;
     this.ringMaterial.depthTest = !(mission && anchor && presentation?.ringThroughWalls?.(mission, anchor));

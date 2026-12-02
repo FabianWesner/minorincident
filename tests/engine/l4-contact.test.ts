@@ -54,7 +54,7 @@ async function checkMortalCellarEscape(): Promise<void> {
   try {
     mission.loadCheckpoint('line-break');
     expect(l4.director.escape.route).toEqual(l4.finale.route);
-    const nav = world.infected!.nav,
+    const nav = world.systems.infected!.nav,
       door = mission.def.anchors['l4-cellar-door'];
     const westHarbor = nav.nearestCell(-44, -37.4, 0.45),
       cellar = nav.nearestCell(door.x, door.z, 0.45);
@@ -98,6 +98,7 @@ function checkCompactFollowerOverlap(): void {
   const all = [player, ...followers];
   const world = {
     scenario: 'L6',
+    systems: { missions: null },
     events: { on: () => () => {} },
     entities: { iterate: () => all.values(), get: (id: number) => all.find(e => e.id === id) },
     physics: { world: null },
@@ -150,9 +151,9 @@ async function scriptedPartyEngagement() {
   for (const level of ['L3', 'L4', 'L5', 'L6', 'L7'] as const) {
     const w = await loadLevel(level, 1);
     try {
-      if (level === 'L4') w.missions!.loadCheckpoint('turn');
+      if (level === 'L4') w.systems.missions!.loadCheckpoint('turn');
       if (level === 'L3') {
-        const m = w.missions!,
+        const m = w.systems.missions!,
           s = m.state.l3!,
           armory = m.def.anchors['l3-armory'];
         const sergeant = w.entities.get(s.squadIds[0])!;
@@ -181,17 +182,17 @@ async function scriptedPartyEngagement() {
         const courier = w.entities.get(1)!,
           at = { ...sergeant.transform },
           facing = courier.transform.yaw;
-        const targetId = w.infected!.spawn('infected.runner', { x: courier.transform.x + 8, z: courier.transform.z });
+        const targetId = w.systems.infected!.spawn('infected.runner', { x: courier.transform.x + 8, z: courier.transform.z });
         Object.assign(sergeant.transform, { x: courier.transform.x - 4, z: courier.transform.z });
         courier.survivor!.velocity.x = 4;
         courier.transform.yaw = Math.PI;
         sergeant.civilian!.ally!.targetId = targetId;
         sergeant.civilian!.ally!.nextAttack = w.tick + 120;
         sergeant.civilian!.ally!.follow!.breakoutUntil = w.tick - 1;
-        const sight = vi.spyOn(w.combat!.query, 'shotVisible').mockReturnValue(true);
+        const sight = vi.spyOn(w.systems.combat!.query, 'shotVisible').mockReturnValue(true);
         const movement = vi.spyOn(w.followers, 'move').mockReturnValue(true);
-        const clear = vi.spyOn(w.infected!.nav, 'clear').mockReturnValue(true);
-        const visible = vi.spyOn(w.infected!.nav, 'visible').mockReturnValue(true);
+        const clear = vi.spyOn(w.systems.infected!.nav, 'clear').mockReturnValue(true);
+        const visible = vi.spyOn(w.systems.infected!.nav, 'visible').mockReturnValue(true);
         try {
           updateAlly(w, sergeant, () => true);
           expect(movement, 'firing inside the follow band must keep the formation walking at its follow pace').toHaveBeenCalledWith(
@@ -228,9 +229,9 @@ async function scriptedPartyEngagement() {
           expect(retreating.strikeAt).toBeGreaterThan(w.tick);
           const retreat = l3Internals(l3Of(m)!);
           const saved = { phase: s.phase, pending: s.pending, spillIds: s.spillIds, spills: s.spills, courier: { ...courier.transform } };
-          const hidden = vi.spyOn(w.infected!.director, 'offscreen').mockReturnValue(true);
+          const hidden = vi.spyOn(w.systems.infected!.director, 'offscreen').mockReturnValue(true);
           const admission = vi.spyOn(retreat, 'emerge').mockReturnValue(targetId);
-          const pursuit = vi.spyOn(w.infected!, 'press').mockReturnValue(true);
+          const pursuit = vi.spyOn(w.systems.infected!, 'press').mockReturnValue(true);
           try {
             s.phase = 'corridor';
             s.pending = [];
@@ -269,12 +270,12 @@ async function scriptedPartyEngagement() {
           courier.transform.yaw = facing;
           courier.survivor!.velocity.x = 0;
           Object.assign(sergeant.transform, at);
-          w.infected!.release(w.entities.get(targetId)!);
+          w.systems.infected!.release(w.entities.get(targetId)!);
         }
-        const biter = w.infected!.spawn('infected.runner', { x: sergeant.transform.x + 1, z: sergeant.transform.z });
+        const biter = w.systems.infected!.spawn('infected.runner', { x: sergeant.transform.x + 1, z: sergeant.transform.z });
         const wave = s.waves.find(q => q.dir === 'station')!;
         wave.id = biter;
-        w.infected!.press(biter, courier.id, w.tick + 1800, 4);
+        w.systems.infected!.press(biter, courier.id, w.tick + 1800, 4);
         const brain = w.entities.get(biter)!.infected!.human!;
         brain.search.completeApproach = true;
         expect(brain.focusId).toBe(courier.id);
@@ -285,9 +286,9 @@ async function scriptedPartyEngagement() {
         expect(brain.search.completeApproach, 'ordinary senses may interrupt the released approach').toBe(false);
         expect(brain.search.until).toBeLessThanOrEqual(w.tick);
         const beforeRefresh = w.tick;
-        const focus = vi.spyOn(w.infected!, 'press');
-        const exit = vi.spyOn(w.infected!, 'rush');
-        const outside = vi.spyOn(w.infected!.director, 'offscreen').mockReturnValue(true);
+        const focus = vi.spyOn(w.systems.infected!, 'press');
+        const exit = vi.spyOn(w.systems.infected!, 'rush');
+        const outside = vi.spyOn(w.systems.infected!.director, 'offscreen').mockReturnValue(true);
         try {
           w.tick = Math.ceil((w.tick + 1) / 120) * 120;
           l3Of(m)!.update();
@@ -320,7 +321,7 @@ async function scriptedPartyEngagement() {
       }
 
       w.storyLock = null;
-      const ai = w.infected!,
+      const ai = w.systems.infected!,
         p = w.entities.get(1)!;
       vi.spyOn(ai.director, 'update').mockImplementation(() => {});
       for (const e of [...ai.active]) ai.release(e);
@@ -348,11 +349,11 @@ async function scriptedPartyEngagement() {
       expect(cell, `${level} open approach lane`).toBeGreaterThanOrEqual(0);
       const start = { x: nav.x(cell), z: nav.z(cell) };
       for (const route of ['script', 'rush'] as const) {
-        Object.assign(p.transform, { ...start, y: 0.7 + (w.districts?.pavingHeight(start.x, start.z) ?? 0) });
+        Object.assign(p.transform, { ...start, y: 0.7 + (w.systems.districts?.pavingHeight(start.x, start.z) ?? 0) });
         w.physics.playerBody!.setTranslation(p.transform, true);
         w.physics.playerBody!.setNextKinematicTranslation(p.transform);
         p.health.current = p.health.max;
-        w.player!.locomotion.reset();
+        w.systems.player!.locomotion.reset();
         const group = [-1, 0, 1].map(z => {
           const e = w.entities.get(ai.spawn('infected.runner', { x: start.x + 5, z: start.z + z }, { yaw: Math.PI }))!;
           if (route === 'script') e.infected!.scripted = { x: start.x + 12, z: start.z + z };
@@ -384,14 +385,14 @@ async function scriptedPartyEngagement() {
       ai.release(noisy);
       if (level === 'L3' || level === 'L4' || level === 'L6') {
         Object.assign(p.transform, start);
-        const bystanderId = w.npcs!.escorts.spawn({ x: start.x + 2, z: start.z });
+        const bystanderId = w.systems.npcs!.escorts.spawn({ x: start.x + 2, z: start.z });
         const bystander = w.entities.get(bystanderId)!;
         bystander.escort!.order = bystander.escort!.state = 'wait';
         for (const archetype of level === 'L4' ? l4InfectedArchetypes : ['infected.runner']) {
           const arrival = w.entities.get(ai.spawn(archetype, { x: start.x + 3, z: start.z }, { yaw: Math.PI }))!;
           ai.press(arrival.id, 1, w.tick + 600, 1);
           if (arrival.infected!.human) arrival.infected!.human.search.completeApproach = true;
-          w.combat!.damage.apply({
+          w.systems.combat!.damage.apply({
             sourceId: bystanderId,
             targetId: arrival.id,
             attackId: 0,
@@ -449,7 +450,7 @@ async function scriptedPartyEngagement() {
         }
       }
       Object.assign(p.transform, { x: start.x - 30, z: start.z });
-      const escortId = w.npcs!.escorts.spawn(start),
+      const escortId = w.systems.npcs!.escorts.spawn(start),
         escort = w.entities.get(escortId)!;
       escort.escort!.order = escort.escort!.state = 'wait';
       const pursuer = w.entities.get(ai.spawn('infected.runner', { x: start.x + 1, z: start.z }, { yaw: Math.PI }))!;
@@ -495,8 +496,8 @@ test('health bars: only the nearest healthy attackers show; damaged infected kee
 test('L4 mission has no level cinematics and keeps the west breach anchor', async () => {
   const cameraCheck = await loadLevel('L4', 1);
   try {
-    expect(Object.keys(cameraCheck.missions!.def.cinematics ?? {}).filter(id => id.startsWith('l4-'))).toEqual([]);
-    expect(cameraCheck.missions!.def.anchors['l4-breach-west']).toBeDefined();
+    expect(Object.keys(cameraCheck.systems.missions!.def.cinematics ?? {}).filter(id => id.startsWith('l4-'))).toEqual([]);
+    expect(cameraCheck.systems.missions!.def.anchors['l4-breach-west']).toBeDefined();
   } finally {
     cameraCheck.dispose();
   }
@@ -576,7 +577,7 @@ test('L4: a progressed tier-2 courier survives a close-range riot duel', async (
   const duel = await loadMission('L4', 1);
   try {
     duel.mission.loadCheckpoint('turn');
-    const dAI = duel.world.infected!,
+    const dAI = duel.world.systems.infected!,
       player = duel.world.entities.get(1)!;
     expect(player.survivor!.gearTier).toBeGreaterThanOrEqual(2);
     expect(player.weapons?.RIGHT?.rack.some(slot => slot.id === 'weapon.army-mg')).toBe(true);
@@ -627,7 +628,7 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
   try {
     occlusion.mission.loadCheckpoint('line-break');
     const w = occlusion.world;
-    for (const e of [...w.infected!.active]) w.infected!.release(e);
+    for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
     // Alarm, street-edge waves, collapse/perimeter pressure and street/door
     // groups all use LevelFourWar.emerge -> this pool. Alpha has its own
     // mission caller; re-routed stragglers retain the same entity and health.
@@ -637,7 +638,7 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
     Object.assign(player.transform, { x: -60.6, z: 51.5 });
     for (const archetype of [...l4InfectedArchetypes, 'infected.alpha'])
       for (const scripted of [false, true]) {
-        const e = w.entities.get(w.infected!.spawn(archetype, { x: -61.5, z: 51.5 }, { yaw: 0 }))!;
+        const e = w.entities.get(w.systems.infected!.spawn(archetype, { x: -61.5, z: 51.5 }, { yaw: 0 }))!;
         if (scripted) e.infected!.scripted = { x: -62, z: 52 };
         expect(e.health.current, `${archetype} street arrival: positive HP`).toBeGreaterThan(0);
         e.infected!.heardTargetId = 1;
@@ -645,7 +646,7 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
           true,
         );
         expect(
-          w.combat!.damage.apply({
+          w.systems.combat!.damage.apply({
             attackId: e.id + w.tick,
             actionId: 'weapon.army-mg',
             sourceId: 1,
@@ -661,9 +662,9 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
           }),
           `${archetype} street arrival: flank damage`,
         ).toBeGreaterThan(0);
-        w.infected!.release(e);
+        w.systems.infected!.release(e);
       }
-    const id = w.infected!.spawn('infected.riot', { x: -61.5, z: 51.5 });
+    const id = w.systems.infected!.spawn('infected.riot', { x: -61.5, z: 51.5 });
     for (const e of w.entities.iterate()) if (e.id !== id && e.id !== 1) e.hidden = true;
     Object.assign(w.entities.get(1)!.transform, { x: -58.5, z: 51.5 });
     const box = new Box3(new Vector3(-61.765522, 0.130002, 50.727024), new Vector3(-60.728104, 1.425033, 52.141804));
@@ -703,7 +704,7 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
       // L6's production hatch front keeps the existing armored 600 HP while
       // carrying the real riot shield. A 14-damage MG round chips just 2.52.
       w.entities.get(id)!.health.current = w.entities.get(id)!.health.max = 600;
-      w.combat!.damage.apply({
+      w.systems.combat!.damage.apply({
         attackId: 910_001,
         actionId: 'weapon.army-mg',
         sourceId: 1,
@@ -721,10 +722,10 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
       expect(enemyLayers[3].count, 'a tiny shield chip stays visible when red-fill movement is subpixel').toBe(1);
       // A first hit can reveal a previously hidden armored bar. The hit
       // event must seed its chip before the first eligible render.
-      const armored = w.entities.get(w.infected!.spawn('infected.armored', { x: -61.5, z: 51.5 }, { yaw: 0 }))!;
+      const armored = w.entities.get(w.systems.infected!.spawn('infected.armored', { x: -61.5, z: 51.5 }, { yaw: 0 }))!;
       const armorBars = new HealthBars(w);
       try {
-        w.combat!.damage.apply({
+        w.systems.combat!.damage.apply({
           attackId: 910_002,
           actionId: 'weapon.army-mg',
           sourceId: 1,
@@ -742,7 +743,7 @@ test("health bars: a lamp that blocks the torso ray keeps a cop's bar when the d
         expect(chips.get(armored.id)!.last).toBeLessThan(1);
       } finally {
         armorBars.dispose();
-        w.infected!.release(armored);
+        w.systems.infected!.release(armored);
       }
       w.physics.world!.createCollider(ColliderDesc.cuboid(0.7, 2, 0.7).setTranslation(-60.7, 2, 52.3));
       w.physics.world!.step();
@@ -762,7 +763,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
   const { world, mission } = await loadMission('L4', 1);
   try {
     mission.loadCheckpoint('turn');
-    const ai = world.infected!,
+    const ai = world.systems.infected!,
       courier = world.entities.get(1)!;
     vi.spyOn(ai.director, 'update').mockImplementation(() => {});
     for (const e of [...ai.active]) ai.release(e);
@@ -773,17 +774,17 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       const climber = world.entities.get(ai.spawn(archetype, { x: railAt.x, z: railAt.z - 1.1 }))!;
       const occupiedLanding = { x: railAt.x, z: railAt.z + 0.9, y: 1, halfY: 1, halfX: 1, halfZ: 0.6 };
       ai.infectedNav.setBlocker(990_401, occupiedLanding, true);
-      expect(world.barricades!.vault(climber, rail), `${archetype}: occupied landing cannot start a vault`).toBe(false);
+      expect(world.systems.barricades!.vault(climber, rail), `${archetype}: occupied landing cannot start a vault`).toBe(false);
       expect(climber.infected!.vault).toBeUndefined();
       ai.infectedNav.setBlocker(990_401, occupiedLanding, false);
-      expect(world.barricades!.vault(climber, rail), `${archetype}: enters the authored wire vault`).toBe(true);
+      expect(world.systems.barricades!.vault(climber, rail), `${archetype}: enters the authored wire vault`).toBe(true);
       const vault = climber.infected!.vault!;
       world.tick = vault.started + 18;
-      world.barricades!.vault(climber);
+      world.systems.barricades!.vault(climber);
       expect(climber.transform.z, 'lift before crossing the full-height wire').toBeCloseTo(vault.from.z);
       expect(climber.transform.y).toBeGreaterThan(1.12 + 0.35);
       world.tick = vault.started + 60;
-      world.barricades!.vault(climber);
+      world.systems.barricades!.vault(climber);
       expect(climber.transform.z).toBeGreaterThan(railAt.z);
       expect(climber.infected!.vault).toBeUndefined();
       ai.release(climber);
@@ -792,7 +793,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     const distraction = spawnDummy(world, 'test.noise-source', { x: -27, z: 3 }, { faction: 'environment' });
     // Bite/script conversion keeps the person's identity but must receive the
     // same health/bar/damage contract as pooled, scripted and director spawns.
-    const outbreak = world.npcs!.civilians.outbreak!;
+    const outbreak = world.systems.npcs!.civilians.outbreak!;
     for (const model of ['npc.national-guard', 'npc.firefighter-alive', 'npc.civilian-man-a']) {
       const e = world.entities.get(outbreak.spawnPedestrian({ x: -16, z: 3 }, { model }))!;
       outbreak.turnNow(e);
@@ -800,7 +801,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       e.infected!.heardTargetId = 1;
       expect(barEligible(e, courier.transform, infectedDef(e.archetype).bar === true), `converted ${model} has a bar`).toBe(true);
       expect(
-        world.combat!.damage.apply({
+        world.systems.combat!.damage.apply({
           attackId: e.id,
           actionId: 'weapon.army-mg',
           sourceId: 1,
@@ -824,7 +825,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       const brute = world.entities.get(ai.spawn('infected.brute', { x: -18, z: 3 }))!;
       const tick0 = world.tick;
       human.health.current = 5;
-      world.combat!.damage.apply({
+      world.systems.combat!.damage.apply({
         attackId: 912_001,
         actionId: 'infected.charge',
         sourceId: brute.id,
@@ -896,7 +897,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     expect(barEligible(distantRunner, courier.transform, true), 'ally-only damage does not reveal a bar').toBe(false);
     for (const type of ['bullet', 'melee', 'explosive', 'status'] as const) {
       delete distantRunner.infected!.hitByPlayer;
-      world.combat!.damage.apply({
+      world.systems.combat!.damage.apply({
         attackId: 7,
         actionId: 'weapon.test',
         sourceId: 1,
@@ -922,13 +923,13 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       [0, 16],
       [0, -16],
     ]) {
-      fireId = world.hazards!.ignitePatch({ x: distantRunner.transform.x + x, z: distantRunner.transform.z + z }, 1, 2);
+      fireId = world.systems.hazards!.ignitePatch({ x: distantRunner.transform.x + x, z: distantRunner.transform.z + z }, 1, 2);
       if (fireId !== null) break;
     }
     expect(fireId, 'a nearby unpaved fuel patch is available').not.toBeNull();
     const fire = world.entities.get(fireId!)!;
     delete distantRunner.infected!.hitByPlayer;
-    world.combat!.damage.apply({
+    world.systems.combat!.damage.apply({
       attackId: 8,
       actionId: 'hazard.fire',
       sourceId: fire.id,
@@ -976,7 +977,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
           `${archetype}: hostile live L4 spawn has a bar`,
         ).toBe(true);
         expect(e.health.max, `${archetype}: positive health`).toBeGreaterThan(0);
-        const flankDamage = world.combat!.damage.apply({
+        const flankDamage = world.systems.combat!.damage.apply({
           attackId: world.tick + e.id,
           actionId: 'weapon.army-mg',
           sourceId: 1,
@@ -1141,7 +1142,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       expect(e.pendingAdmission, `${archetype}: shed-side probe is admitted`).toBeUndefined();
       const corgi = [...world.entities.iterate()].find(actor => actor.companion)!;
       corgi.hidden = true;
-      expect(world.combat!.query.visible(e.transform, courier.transform), `${archetype}: shed-side probe is occluded`).toBe(false);
+      expect(world.systems.combat!.query.visible(e.transform, courier.transform), `${archetype}: shed-side probe is occluded`).toBe(false);
       e.infected!.state = 'attracted';
       e.infected!.scripted = { x: -27, z: -8.5 };
       if (e.infected!.human) {
@@ -1163,7 +1164,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     for (const level of ['L3', 'L5'] as const) {
       const other = await loadLevel(level, 1);
       try {
-        const ai = other.infected!,
+        const ai = other.systems.infected!,
           p = other.entities.get(1)!;
         vi.spyOn(ai.director, 'update').mockImplementation(() => {});
         for (const e of [...ai.active]) ai.release(e);
@@ -1187,7 +1188,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
         Object.assign(p.transform, {
           x: nav.x(cell),
           z: nav.z(cell),
-          y: 0.7 + (other.districts?.pavingHeight(nav.x(cell), nav.z(cell)) ?? 0),
+          y: 0.7 + (other.systems.districts?.pavingHeight(nav.x(cell), nav.z(cell)) ?? 0),
         });
         for (const archetype of l4InfectedArchetypes) {
           p.health.current = p.health.max;
@@ -1208,7 +1209,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       }
     }
     // Refuge groups at a full door must spread to distinct spots or choose another door.
-    const refugeOutbreak = world.npcs!.civilians.outbreak!,
+    const refugeOutbreak = world.systems.npcs!.civilians.outbreak!,
       door = refugeOutbreak.refuges.find(r => r.id === 'refuge-door-22')!;
     const ids = mission.state.l4!.residentIds.slice(0, 10),
       people = ids.map(id => world.entities.get(id)!);
@@ -1261,7 +1262,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
     const queued = people.slice(0, assigned.length);
     for (let tick = 0; tick < 1200 && queued.some(e => !e.hidden); tick++) {
       world.tick++;
-      world.npcs!.update();
+      world.systems.npcs!.update();
       const idle = queued.filter(
         e =>
           !e.hidden && e.civilian!.state === 'calm' && e.civilian!.schedule?.[e.civilian!.scheduleStep ?? 0]?.anchor === 'refuge/shelter',
@@ -1287,7 +1288,7 @@ async function checkOutsideWireRouting(): Promise<void> {
   try {
     mission.loadCheckpoint('turn');
     const state = mission.state.l4!,
-      ai = world.infected!;
+      ai = world.systems.infected!;
     expect(state.phase).toBe('war');
     for (const e of [...ai.active]) ai.release(e);
     // Keep the route test focused on perimeter navigation rather than the camp's soldiers killing the test actor.
@@ -1297,7 +1298,7 @@ async function checkOutsideWireRouting(): Promise<void> {
     const wall = [...world.entities.iterate()].find(e => e.barricade?.slot.id === `l4-wall-${opened}`)!;
     expect(wall.barricade?.intact).toBe(true);
     wall.health.current = 0;
-    world.barricades!.update();
+    world.systems.barricades!.update();
     expect(wall.barricade!.intact).toBe(false);
     world.solids.setBarrier(`l4-wall-${opened}`, null);
     state.breaches = { north: { announcedAt: world.tick, openAt: world.tick } };
@@ -1333,7 +1334,7 @@ async function checkOutsideWireRouting(): Promise<void> {
   // exterior waypoint after a breach opens (including a hull-blocked approach).
   const { world: replay, mission: campaign } = await loadMission('L4', 1);
   try {
-    const nav = replay.infected!.nav;
+    const nav = replay.systems.infected!.nav;
     const streetEntry = nav.nearestCell(-64, -39.5, 0.45);
     for (const index of [20, 22]) {
       const [x, z] = l4CollapseGroups[index];
@@ -1373,7 +1374,7 @@ async function checkOutsideWireRouting(): Promise<void> {
           breachState = breaches;
         }
         const seen = new Set<number>();
-        for (const e of replay.infected!.active) {
+        for (const e of replay.systems.infected!.active) {
           if (e.health.current <= 0 || e.hidden || e.emerging) continue;
           const { x, z } = e.transform,
             p = l4.perimeter;

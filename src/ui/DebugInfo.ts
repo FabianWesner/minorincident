@@ -9,11 +9,11 @@ export class DebugInfo {
   update(game: Game, performanceInfo: string): void {
     const world = game.world,
       player = world.entities.get(1),
-      mission = world.missions;
+      mission = world.systems.missions;
     const active = mission?.def.steps.find(step => mission.state.steps[step.id]?.status === 'active');
     const nearest: { id: string; distance: number }[] = [];
-    if (player && world.districts)
-      for (const district of world.districts.districts) {
+    if (player && world.systems.districts)
+      for (const district of world.systems.districts.districts) {
         const [ox, oz] = district.origin;
         for (const [id, point] of Object.entries(district.layout.anchors))
           nearest.push({
@@ -38,13 +38,13 @@ export class DebugInfo {
     const entities = [...world.entities.iterate()],
       counts = debugEntityCounts(entities);
     const loadout = player?.weapons
-      ? world
+      ? world.systems
           .combat!.runner.loadout.activeEntries()
           .map(entry => entry.id)
           .join(', ')
       : 'none';
     const district =
-      world.districts?.districts
+      world.systems.districts?.districts
         .map(d => {
           const bounds = d.layout.bounds;
           const center = bounds.reduce((sum, point) => [sum[0] + point[0] / bounds.length, sum[1] + point[1] / bounds.length], [

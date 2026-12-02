@@ -15,7 +15,7 @@ export async function l4TimingFixtures(
   campaign.settings.quality = tier;
   const world = await loadLevel('L4', 1, campaign, 0, { quality: tier });
   try {
-    const mission = world.missions!;
+    const mission = world.systems.missions!;
     // An uninterrupted ordinary convoy ride, before the isolated timer setup.
     let readyAt: number | null = null;
     let maxTruckStep = 0;

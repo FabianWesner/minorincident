@@ -78,7 +78,7 @@ export class ReplayRun {
 
   private apply(kind: string, value: number): void {
     const { game } = this,
-      mission = game.world.missions;
+      mission = game.world.systems.missions;
     if (kind === 'zoom') game.view.view.zoom(value);
     else if (kind === 'tier') game.setQuality(tierNames[value]);
     else if (kind === 'view') game.view.view.resize(Math.floor(value / 65536), value % 65536);
@@ -132,7 +132,7 @@ export class ReplayRun {
       build: typeof this.meta.build === 'string' ? this.meta.build : null,
       samples: this.index,
       ticks: world.tick,
-      endPhase: world.missions?.state.phase ?? null,
+      endPhase: world.systems.missions?.state.phase ?? null,
       deaths: probe.deaths.map(d => ({ ...d, x: Math.round(d.x * 100) / 100, z: Math.round(d.z * 100) / 100 })),
       objectives: probe.objectives,
       checkpoints: probe.checkpoints,

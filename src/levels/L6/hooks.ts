@@ -10,13 +10,13 @@ export const level6Hooks: LevelSimHooks = {
     },
   },
   followers: {
-    plan: (world, e) => l6Of(world.missions)?.plan(e),
-    navigation: (world, e) => l6Of(world.missions)?.navigationFor(e),
+    plan: (world, e) => l6Of(world.systems.missions)?.plan(e),
+    navigation: (world, e) => l6Of(world.systems.missions)?.navigationFor(e),
     /** Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column. */
-    crossesNavOnly: (world, e) => !!world.missions?.state.l6?.survivors.some(r => r.id === e.id && r.status === 'following'),
+    crossesNavOnly: (world, e) => !!world.systems.missions?.state.l6?.survivors.some(r => r.id === e.id && r.status === 'following'),
     /** The subway column regroups on its leader until collected and owns unarmed travel (and travel once out). */
     defence(world, e) {
-      const subway = world.missions?.state.l6;
+      const subway = world.systems.missions?.state.l6;
       if (!subway) return undefined;
       const row = subway.survivors.find(r => r.id === e.id);
       return {
@@ -31,26 +31,26 @@ export const level6Hooks: LevelSimHooks = {
   },
   /** Leaving the subway the dog keeps close and slow. */
   companion: {
-    phase: world => (world.missions?.state.l6?.phase === 'exit' ? { leadS: 0.65, paceMs: 2.2, paceWithinM: 10 } : undefined),
+    phase: world => (world.systems.missions?.state.l6?.phase === 'exit' ? { leadS: 0.65, paceMs: 2.2, paceWithinM: 10 } : undefined),
   },
   civilians: {
     /** The retreat and exit own the following column: guards walk it as allies, the rest as survivors. */
     step(world, e, point) {
-      if (!l6Of(world.missions)) return undefined;
-      const l6 = world.missions!.state.l6,
+      if (!l6Of(world.systems.missions)) return undefined;
+      const l6 = world.systems.missions!.state.l6,
         c = e.civilian!;
       if (point !== 'column' || !l6 || (l6.phase !== 'retreat' && l6.phase !== 'exit')) return undefined;
       if (c.survivor && c.ally && c.ally.run && l6.survivors.some(r => r.id === e.id && r.status === 'following')) return 'ally';
       return 'survivor';
     },
-    shelterResident: (world, id) => !!l6Of(world.missions) && !!world.missions!.state.l6?.survivors.some(r => r.id === id),
+    shelterResident: (world, id) => !!l6Of(world.systems.missions) && !!world.systems.missions!.state.l6?.survivors.some(r => r.id === id),
   },
   /**
    * Rescued actors past Northgate (they stay drawn on the night street, but crossing ends their exposure), the first
    * survivor until the gate, and the medic until the first breach.
    */
   protects(world, e, how, playing) {
-    const s = world.missions?.state.l6;
+    const s = world.systems.missions?.state.l6;
     if (how !== 'stays-human' || !playing || !s) return false;
     const id = e.id;
     if (s.survivors.some(r => r.id === id && r.status === 'out')) return true;

@@ -23,14 +23,14 @@ export class L8FlamingoLandings extends Group {
     for (let slot = 0; slot < l8FlamingoLandingCount; slot++) {
       const at = l8FlamingoLanding(slot);
       this.pose.makeRotationX(-Math.PI / 2);
-      this.pose.setPosition(at.x, (world.districts?.groundHeight(at.x, at.z) ?? 0) + 0.065, at.z);
+      this.pose.setPosition(at.x, (world.systems.districts?.groundHeight(at.x, at.z) ?? 0) + 0.065, at.z);
       this.pads.setMatrixAt(slot, this.pose);
       this.pads.setColorAt(slot, this.dim);
     }
     this.add(this.pads);
   }
   update(world: SimWorld): void {
-    const arena = l8Of(world.missions)?.state.arenas.find(row => row.id === 'flamingo');
+    const arena = l8Of(world.systems.missions)?.state.arenas.find(row => row.id === 'flamingo');
     const active = !!arena && (arena.phase === 1 || arena.phase === 2);
     this.visible = active;
     if (!active || !arena) return;
@@ -50,7 +50,7 @@ export class L8FlamingoLandings extends Group {
       this.pose.makeRotationX(-Math.PI / 2);
       this.padScale.setScalar(scale ? 0.46 * scale : 0.46);
       this.pose.scale(this.padScale);
-      this.pose.setPosition(at.x, (world.districts?.groundHeight(at.x, at.z) ?? 0) + 0.065, at.z);
+      this.pose.setPosition(at.x, (world.systems.districts?.groundHeight(at.x, at.z) ?? 0) + 0.065, at.z);
       this.pads.setMatrixAt(slot, this.pose);
       this.pads.setColorAt(slot, scale ? this.bright : this.dim);
     }

@@ -54,8 +54,8 @@ export const levelThreePresentation: LevelPresentation = {
   },
   district: {
     barrierBoom: world => {
-      const at = world.missions?.state.l3?.barrierClosedAt;
-      if (!world.missions?.state.l3) return undefined;
+      const at = world.systems.missions?.state.l3?.barrierClosedAt;
+      if (!world.systems.missions?.state.l3) return undefined;
       return at ? Math.max(0, 1 - (world.tick - at) / 42) : 1;
     },
   },
@@ -69,7 +69,7 @@ export const levelThreePresentation: LevelPresentation = {
           : undefined,
     // The sergeant is the first squad officer, spawned at the armory briefing post.
     speaking: (world, id) => {
-      const state = world.missions?.state;
+      const state = world.systems.missions?.state;
       return (
         world.scenario === 'L3' &&
         (state?.subtitle?.id === 'L3.sergeant' || state?.subtitle?.id === 'L3.handgun') &&
@@ -78,7 +78,7 @@ export const levelThreePresentation: LevelPresentation = {
     },
     // The station sergeant can approach during the narrated opening before his line.
     approachingBriefing: (world, id) => {
-      const state = world.missions?.state;
+      const state = world.systems.missions?.state;
       return world.scenario === 'L3' && state?.l3?.phase === 'yard' && state.subtitle?.id === 'L3.briefing' && state.l3.squadIds[0] === id;
     },
   },
@@ -95,6 +95,6 @@ export const levelThreePresentation: LevelPresentation = {
   },
   hud: {
     // The squad uses the follower bars ("show a health bar for 'my' police officers").
-    allyBarIds: world => world.missions?.state.l3?.squadIds,
+    allyBarIds: world => world.systems.missions?.state.l3?.squadIds,
   },
 };

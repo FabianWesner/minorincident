@@ -57,7 +57,7 @@ function reach(
       const e = w.entities.get(id)!;
       if (!e.emerging && goal(id, e.transform.x, e.transform.z)) {
         reached.add(id);
-        if (retire) w.infected!.release(e);
+        if (retire) w.systems.infected!.release(e);
       }
     }
   }
@@ -88,7 +88,7 @@ function reach(
 async function withWorld(id: Parameters<typeof loadLevel>[0], tier: 'high' | 'low', action: (world: SimWorld) => void) {
   const w = await loadLevel(id, 1, tier);
   try {
-    w.combat!.damage.god = true;
+    w.systems.combat!.damage.god = true;
     followFrustum(w);
     action(w);
   } finally {
@@ -116,9 +116,9 @@ for (const tier of ['high', 'low'] as const)
     };
     await withWorld('L1', tier, w => {
       w.update();
-      l1Of(w.missions)!.advance();
+      l1Of(w.systems.missions)!.advance();
       for (let i = 0; i < 600; i++) w.update();
-      const ids = w.missions!.state.l1!.exitIds;
+      const ids = w.systems.missions!.state.l1!.exitIds;
       record(
         'L1/lab-exits',
         5,
@@ -128,17 +128,17 @@ for (const tier of ['high', 'low'] as const)
       );
     });
     await withWorld('L2', tier, w => {
-      const c = l2Internals(l2Of(w.missions!)!);
+      const c = l2Internals(l2Of(w.systems.missions!)!);
       w.update();
-      const s = w.missions!.state.l2!;
+      const s = w.systems.missions!.state.l2!;
       // Open the market after the real arrival/disembark lifecycle, rather than with the whole crew still at the fire station.
       const truck = w.entities.get(s.truckId)!,
-        stop = w.missions!.def.anchors['l2-truck-stop'];
+        stop = w.systems.missions!.def.anchors['l2-truck-stop'];
       Object.assign(truck.transform, { x: stop.x, z: stop.z, yaw: l2TruckPath.at(-1)!.yaw });
       c.arrive();
       c.crewExit();
       const player = w.entities.get(1)!,
-        forecourt = w.missions!.def.anchors['l2-forecourt'];
+        forecourt = w.systems.missions!.def.anchors['l2-forecourt'];
       Object.assign(player.transform, forecourt);
       w.physics.playerBody!.setTranslation(player.transform, true);
       w.physics.playerBody!.setNextKinematicTranslation(player.transform);
@@ -147,7 +147,7 @@ for (const tier of ['high', 'low'] as const)
       // This is a routing census, already isolated from damage. An immortal fleeing human outside the market
       // can legitimately intercept an ambusher forever; keep perception targets in the measured goal area.
       // Movement, obstacles, the cap, stagger and the exact authored quota remain the production paths.
-      const humans = w.infected!.humanPerception!.humans,
+      const humans = w.systems.infected!.humanPerception!.humans,
         all = humans.all.bind(humans),
         get = humans.get.bind(humans),
         within = humans.within.bind(humans);
@@ -176,9 +176,9 @@ for (const tier of ['high', 'low'] as const)
       );
     });
     await withWorld('L3', tier, w => {
-      const c = l3Internals(l3Of(w.missions!)!);
+      const c = l3Internals(l3Of(w.systems.missions!)!);
       c.startAttack();
-      const s = w.missions!.state.l3!,
+      const s = w.systems.missions!.state.l3!,
         all = s.waves.slice();
       s.pending.length = 0;
       s.populated.fill(true);
@@ -187,7 +187,7 @@ for (const tier of ['high', 'low'] as const)
       for (let wave = 0; wave < l3.attack.waves.length; wave++) {
         const entries = all.filter(q => q.wave === wave),
           earliest = Math.min(...entries.map(q => q.at));
-        for (const e of [...w.infected!.active]) w.infected!.release(e);
+        for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
         for (const q of entries) q.at = w.tick + q.at - earliest;
         s.waves = entries;
         const yard = l3.map.yard,
@@ -215,7 +215,7 @@ for (const tier of ['high', 'low'] as const)
             admitted.add(id);
             if (p.x > yard.x0 - 3 && p.x < yard.x1 + 3 && p.z > yard.z0 - 3 && p.z < yard.z1 + 3) {
               reached.add(id);
-              w.infected!.release(e);
+              w.systems.infected!.release(e);
             }
           }
         }
@@ -229,10 +229,10 @@ for (const tier of ['high', 'low'] as const)
       }
     });
     await withWorld('L6', tier, w => {
-      const c = l6Internals(l6Of(w.missions!)!);
-      const state = w.missions!.state.l6!;
-      const humanNav = w.infected!.nav,
-        infectedNav = w.infected!.infectedNav;
+      const c = l6Internals(l6Of(w.systems.missions!)!);
+      const state = w.systems.missions!.state.l6!;
+      const humanNav = w.systems.infected!.nav,
+        infectedNav = w.systems.infected!.infectedNav;
       expect(infectedNav).not.toBe(humanNav);
       expect(infectedNav.walls.some(wall => (wall as { navOnly?: boolean }).navOnly)).toBe(true);
       expect(humanNav.walls.some(wall => (wall as { navOnly?: boolean }).navOnly)).toBe(false);
@@ -242,15 +242,15 @@ for (const tier of ['high', 'low'] as const)
       }
       const hatchWall = { x: 54, y: 1, z: 11.8, halfX: 1.55, halfY: 1, halfZ: 0.18 };
       expect(infectedNav.clear(54, 12.3, 0.35), 'an open side door is a real aperture in the infected wall').toBe(true);
-      w.infected!.setInfectedBlocker(920_002, hatchWall, true);
+      w.systems.infected!.setInfectedBlocker(920_002, hatchWall, true);
       expect(infectedNav.clear(54, 12.3, 0.35), 'a closed side hatch blocks infected passage').toBe(false);
       expect(humanNav.clear(54, 12.3, 0.35), 'the hatch wall does not strand the friendly escort route').toBe(true);
-      w.infected!.setInfectedBlocker(920_002, hatchWall, false);
+      w.systems.infected!.setInfectedBlocker(920_002, hatchWall, false);
       expect(infectedNav.clear(54, 12.3, 0.35), 'breaking the hatch reopens its infected route').toBe(true);
       state.breach1At = state.breach2At = Infinity;
       // Shelter breaches may engage any resident; hatch routing probes require courier contact across the tracks.
       let courierOnly = false;
-      const humans = w.infected!.humanPerception!.humans,
+      const humans = w.systems.infected!.humanPerception!.humans,
         all = humans.all.bind(humans),
         get = humans.get.bind(humans),
         within = humans.within.bind(humans);
@@ -258,9 +258,11 @@ for (const tier of ['high', 'low'] as const)
       vi.spyOn(humans, 'get').mockImplementation(id => (!courierOnly || id === 1 ? get(id) : undefined));
       vi.spyOn(humans, 'within').mockImplementation((p, r) => within(p, r).filter(h => !courierOnly || h.id === 1));
       const measured = new Set<number>(),
-        apply = w.combat!.damage.apply.bind(w.combat!.damage);
+        apply = w.systems.combat!.damage.apply.bind(w.systems.combat!.damage);
       // An immortal route probe must also be protected from repeated gunfire stagger.
-      vi.spyOn(w.combat!.damage, 'apply').mockImplementation(hit => (hit.targetId === 1 || measured.has(hit.targetId) ? 0 : apply(hit)));
+      vi.spyOn(w.systems.combat!.damage, 'apply').mockImplementation(hit =>
+        hit.targetId === 1 || measured.has(hit.targetId) ? 0 : apply(hit),
+      );
       // Four at the first breach, five at the second, and one per maintenance entry.
       for (const [name, count, doors, wave] of [
         ['breach-1', 4, [0, 1], 1],
@@ -269,7 +271,7 @@ for (const tier of ['high', 'low'] as const)
         ...l6Entries.map((entry, i) => [`entry-${i}`, entry.count, [entry.door], 4]),
       ] as [string, number, number[], number][]) {
         courierOnly = wave === 4;
-        for (const e of [...w.infected!.active]) w.infected!.release(e);
+        for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
         if (wave === 4) {
           const door = l6Doors[doors[0]],
             p = w.entities.get(1)!;
@@ -283,9 +285,9 @@ for (const tier of ['high', 'low'] as const)
           expect(c.spawn(count, doors, wave), 'a locked hatch cannot be bypassed by another spawn caller').toBe(0);
           entry.closedAt = 0;
         }
-        const before = w.missions!.state.l6!.spawnLog.length;
+        const before = w.systems.missions!.state.l6!.spawnLog.length;
         c.spawn(count, doors, wave);
-        const ids = w.missions!.state.l6!.spawnLog.slice(before).map(q => q.id);
+        const ids = w.systems.missions!.state.l6!.spawnLog.slice(before).map(q => q.id);
         if (wave === 4) {
           // Q-327: admission beside the platform is insufficient. Put the courier
           // on the track opposite this actual spawn and require both arrivals to
@@ -320,8 +322,8 @@ for (const tier of ['high', 'low'] as const)
                 }
               if (courierOnly)
                 for (const id of ids) {
-                  w.infected!.press(id, 1, w.tick + 120);
-                  w.infected!.rush(id, w.entities.get(1)!.transform, w.tick + 120, true);
+                  w.systems.infected!.press(id, 1, w.tick + 120);
+                  w.systems.infected!.rush(id, w.entities.get(1)!.transform, w.tick + 120, true);
                 }
             },
             true,
@@ -330,7 +332,7 @@ for (const tier of ['high', 'low'] as const)
       }
       // Hold knockdowns retain their pool slots. Leave all six side arrivals
       // available even after the hold budget is full, on both quality tiers.
-      for (const e of [...w.infected!.active]) w.infected!.release(e);
+      for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
       const player = w.entities.get(1)!;
       Object.assign(player.transform, { x: 3, z: 0 });
       w.spatial.set(1, 3, 0);
@@ -344,7 +346,7 @@ for (const tier of ['high', 'low'] as const)
         entry.closedAt = 0;
         delete entry.brokenAt;
         const door = l6Doors[entry.door];
-        w.infected!.setInfectedBlocker(
+        w.systems.infected!.setInfectedBlocker(
           920_000 + entry.door,
           { x: door.x, y: 1, z: door.z < 15 ? 11.8 : 18.2, halfX: 1.55, halfY: 1, halfZ: 0.18 },
           false,
@@ -363,7 +365,7 @@ for (const tier of ['high', 'low'] as const)
         expect(c.spawn(entry.remaining, [entry.door], 4), 'dedicated entries retain their slots after a full hold').toBe(entry.remaining);
         entry.remaining = 0;
       }
-      for (const e of [...w.infected!.active]) w.infected!.release(e);
+      for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
       for (const entry of state.entries!) {
         entry.closedAt = w.tick || 1;
         delete entry.brokenAt;
@@ -381,13 +383,13 @@ for (const tier of ['high', 'low'] as const)
       expect(c.spawn(2, reopened, 3), 'the broken hatch admits the next cohort').toBe(2);
     });
     await withWorld('L6', tier, w => {
-      const m = w.missions!;
+      const m = w.systems.missions!;
       m.completeObjective('shelter');
       m.completeObjective('stop');
       const s = m.state.l6!;
       delete s.arrivals;
       s.nextWave = Infinity;
-      for (const e of [...w.infected!.active]) w.infected!.release(e);
+      for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
       for (let i = 0; i < 30; i++) w.update();
       s.leaderX = 150;
       s.leaderZ = 15;
@@ -400,7 +402,7 @@ for (const tier of ['high', 'low'] as const)
       w.physics.playerBody!.setNextKinematicTranslation(p.transform);
       const pair = [s.survivors.find(r => r.injured)!, s.survivors[1]].map(r => w.entities.get(r.id)!);
       pair.forEach((e, i) => w.solids.relocate(e, { x: 130, z: i ? 16 : 14, y: 1.3 }, 'test.l6-pace', 1.5));
-      const outbreak = w.npcs!.civilians.outbreak!;
+      const outbreak = w.systems.npcs!.civilians.outbreak!;
       outbreak.turnNow(w.entities.get(outbreak.spawnPedestrian({ x: 132, z: 15 }, { model: 'npc.civilian-man-a.aftermath' }))!);
       const before = pair.map(e => ({ ...e.transform }));
       followFrustum(w);
@@ -437,7 +439,7 @@ for (const tier of ['high', 'low'] as const)
     });
     await withWorld('L7', tier, w => {
       const c = l7EncountersOf(w)!,
-        ai = w.infected!,
+        ai = w.systems.infected!,
         low = tier === 'low';
       c.start();
       // Drive the authored road thresholds through the mission controller. The opening pack is spawned directly by
@@ -499,7 +501,7 @@ for (const tier of ['high', 'low'] as const)
       ).toBe(14);
     });
     await withWorld('L8', tier, w => {
-      const c = l8Of(w.missions!)!;
+      const c = l8Of(w.systems.missions!)!;
       // This fixture represents the guide-aborted branch: the production calm gate is 60 s there, but waits 120 s
       // while the guide is still unresolved. Keep the breach gate and real outlet admission in the census path.
       c.state.guideDone = 1;
@@ -527,7 +529,7 @@ for (const tier of ['high', 'low'] as const)
           reached: ids.filter(id => firstMovement.reachedIds.includes(id)).length,
         });
       }
-      for (const e of [...w.infected!.active]) w.infected!.release(e);
+      for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
       // Seal the plaza, then cross every production leg. Entering a leg releases its gate's authored cohort once.
       c.state.sealedAt = w.tick || 1;
       c.state.breachedAt = (w.tick || 1) - 2000;
@@ -538,7 +540,7 @@ for (const tier of ['high', 'low'] as const)
         { name: 'east', at: { x: 90, z: 0 }, gate: 3 },
       ];
       for (const region of regions) {
-        for (const e of [...w.infected!.active]) w.infected!.release(e);
+        for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
         const p = w.entities.get(1)!;
         Object.assign(p.transform, region.at);
         w.spatial.set(1, p.transform.x, p.transform.z);
@@ -559,12 +561,12 @@ for (const tier of ['high', 'low'] as const)
       }
     });
     await withWorld('L10', tier, w => {
-      const m = w.missions!;
+      const m = w.systems.missions!;
       m.loadCheckpoint('cure-disperse-ready');
       const p = w.entities.get(1)!;
       Object.assign(p.transform, { x: 4002, z: -27 });
       w.physics.playerBody!.setTranslation(p.transform, true);
-      w.chunks!.update();
+      w.systems.chunks!.update();
       m.setState('charge-active', true);
       w.tick += 10 - (w.tick % 10);
       l10EncountersOf(w)!.update();
@@ -586,7 +588,7 @@ for (const tier of ['high', 'low'] as const)
   test(`5 @nightly L4 alarm ${tier}: every authored identity is admitted and reaches the hold area`, async () => {
     const w = await loadLevel('L4', 1, tier);
     try {
-      const m = w.missions!,
+      const m = w.systems.missions!,
         s = m.state.l4!;
       const c = l4Of(m)!;
       const route = l4Route(),
@@ -597,7 +599,7 @@ for (const tier of ['high', 'low'] as const)
       Object.assign(p.transform, { x: -27, z: 4 });
       w.physics.playerBody!.setTranslation(p.transform, true);
       w.physics.playerBody!.setNextKinematicTranslation(p.transform);
-      w.combat!.damage.god = true;
+      w.systems.combat!.damage.god = true;
       followFrustum(w);
       let ids: number[] = [];
       w.events.on('l4.firstTurn', e => {
@@ -608,7 +610,7 @@ for (const tier of ['high', 'low'] as const)
       // Isolate its route from unrelated waves and exterior human interceptions,
       // as in war-waves: an immortal arrival must not be pinned by gunfire stagger.
       s.waveAt = s.perimeterAt = Infinity;
-      const humans = w.infected!.humanPerception!.humans,
+      const humans = w.systems.infected!.humanPerception!.humans,
         all = humans.all.bind(humans),
         get = humans.get.bind(humans),
         within = humans.within.bind(humans);
@@ -620,8 +622,8 @@ for (const tier of ['high', 'low'] as const)
       vi.spyOn(humans, 'all').mockImplementation(() => all().filter(h => inCamp(h.id)));
       vi.spyOn(humans, 'get').mockImplementation(id => (inCamp(id) ? get(id) : undefined));
       vi.spyOn(humans, 'within').mockImplementation((p, r) => within(p, r).filter(h => inCamp(h.id)));
-      const apply = w.combat!.damage.apply.bind(w.combat!.damage);
-      vi.spyOn(w.combat!.damage, 'apply').mockImplementation(hit => (ids.includes(hit.targetId) ? 0 : apply(hit)));
+      const apply = w.systems.combat!.damage.apply.bind(w.systems.combat!.damage);
+      vi.spyOn(w.systems.combat!.damage, 'apply').mockImplementation(hit => (ids.includes(hit.targetId) ? 0 : apply(hit)));
       // Two walking legs allow the street detour to the first gap; include the
       // announced wall attack and admission margin, rather than the old tent's 60 s.
       const gap = l4BreachSite('west').centre;

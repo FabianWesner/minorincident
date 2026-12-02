@@ -18,7 +18,7 @@ export class LevelTenStory {
     this.previous = { ...mission.world.entities.get(1)!.transform };
   }
   private savedSam(): EntitySnapshot | undefined {
-    const save = this.mission.world.progression?.campaign;
+    const save = this.mission.world.systems.progression?.campaign;
     const research = save?.crossingHandover?.researchCompanion;
     if (research)
       return research.civilian?.survivor?.key === 'sam' && research.health.current > 0 && !research.infection && !research.infected
@@ -44,13 +44,13 @@ export class LevelTenStory {
     const stuntId = state.actors['l10-overpass-stunt'];
     if (stuntId && world.tick >= (state.counters['l10-overpass-stunt-cleanup'] ?? Infinity)) {
       const stunt = world.entities.get(stuntId);
-      if (stunt) world.infected?.release(stunt);
+      if (stunt) world.systems.infected?.release(stunt);
       delete state.actors['l10-overpass-stunt'];
       delete state.counters['l10-overpass-stunt-cleanup'];
     }
     const sameTick = this.lastUpdateTick === world.tick;
     this.lastUpdateTick = world.tick;
-    const mega = world.megaPursuit?.entity();
+    const mega = world.systems.megaPursuit?.entity();
     // The reveal is keyed to the first actual camera sighting, not the offscreen spawn.
     // Its complete/duration flags live in MissionState, so later checkpoint restores cannot replay it.
     if (
@@ -59,13 +59,13 @@ export class LevelTenStory {
       mega.health.current > 0 &&
       !mega.infected?.hidden &&
       dHypot(mega.transform.x - p.transform.x, mega.transform.z - p.transform.z) <= 40 &&
-      world.infected?.director.inFrame(mega.transform, 1, true)
+      world.systems.infected?.director.inFrame(mega.transform, 1, true)
     ) {
       state.states['mega-reveal-seen'] = true;
       state.states['mega-reveal-active'] = true;
       state.counters['mega-reveal-ticks'] = 0;
       this.say('L10.mega-roar', 120);
-      world.events.emit({ type: 'mega.cue', tick: world.tick, sourceId: mega.id, kind: 'roar', band: world.megaPursuit!.band()! });
+      world.events.emit({ type: 'mega.cue', tick: world.tick, sourceId: mega.id, kind: 'roar', band: world.systems.megaPursuit!.band()! });
     }
     if (state.states['mega-reveal-active']) {
       const elapsed = ++state.counters['mega-reveal-ticks'];
@@ -109,7 +109,7 @@ export class LevelTenStory {
     if (
       !state.states['hangar-cast'] &&
       Math.abs(p.transform.x - cureHangar.centre.x) < 120 &&
-      world.chunks?.resident(cureHangar.centre.x, cureHangar.centre.z)
+      world.systems.chunks?.resident(cureHangar.centre.x, cureHangar.centre.z)
     )
       this.spawnCast();
     if (state.steps.research?.status !== 'active' || !insideCureHangar(p.transform)) return;
@@ -221,7 +221,7 @@ export class LevelTenStory {
   /** The overpass spectacle: the Mega is introduced and throws from the underpass until the authored throw starts (true ends the tick). */
   private overpassThrow(p: EntitySnapshot): boolean {
     const { state, world } = this.mission;
-    const pursuit = world.megaPursuit;
+    const pursuit = world.systems.megaPursuit;
     const id = pursuit?.state.id ? pursuit.state.id : pursuit?.introduce({ x: 3330, z: 111 });
     const pursuer = id ? world.entities.get(id) : undefined;
     let alpha = pursuer;
@@ -230,7 +230,7 @@ export class LevelTenStory {
       const separation = dHypot(p.transform.x - pursuer.transform.x, p.transform.z - pursuer.transform.z);
       // Hand off this one camera-side stunt only while the actual Mega is
       // far away and offscreen. MegaPursuit retains the persistent actor.
-      if (separation > 35 && world.infected!.director.offscreen(pursuer.transform, pursuer.transform.y - 0.7)) {
+      if (separation > 35 && world.systems.infected!.director.offscreen(pursuer.transform, pursuer.transform.y - 0.7)) {
         const existing = state.actors['l10-overpass-stunt'];
         alpha = existing ? world.entities.get(existing) : undefined;
         if (!alpha?.infected) {
@@ -247,9 +247,9 @@ export class LevelTenStory {
           ] as const;
           const spawn = offsets
             .map(([x, z]) => ({ x: crate.x + x, z: crate.z + z }))
-            .find(at => dHypot(at.x - crate.x, at.z - crate.z) <= 2.8 && world.infected!.nav.clear(at.x, at.z, 0.35));
+            .find(at => dHypot(at.x - crate.x, at.z - crate.z) <= 2.8 && world.systems.infected!.nav.clear(at.x, at.z, 0.35));
           if (!spawn) return true;
-          const stuntId = world.infected!.spawn('infected.alpha', spawn, {
+          const stuntId = world.systems.infected!.spawn('infected.alpha', spawn, {
             state: 'chase',
             variant: megaAlpha.asset,
             alphaType: 'thrower',
@@ -287,7 +287,7 @@ export class LevelTenStory {
         }
       }
       const distance = dHypot(dx, dz) || 1;
-      const thrown = world.infected!.startSpecial(
+      const thrown = world.systems.infected!.startSpecial(
         alpha.id,
         'alpha.grab-throw',
         { id: p.id, x: p.transform.x, z: p.transform.z },
@@ -310,7 +310,7 @@ export class LevelTenStory {
   }
   private spawnCast(): void {
     const { world, state } = this.mission;
-    if (!world.npcs || !world.infected) return;
+    if (!world.systems.npcs || !world.systems.infected) return;
     const cast = [
       ['voss', 'npc.lab-tech-b', 2699, 69],
       ['ruiz', 'npc.national-guard', 2717, 64],
@@ -322,11 +322,11 @@ export class LevelTenStory {
     // Chunk residency can precede the navigation rebuild by a tick. Wait for
     // every position before spawning so a streaming transition cannot leave
     // a partial cast or abort the level.
-    if (cast.some(([, , x, z]) => !world.infected!.nav.clear(x, z, 0.35))) return;
+    if (cast.some(([, , x, z]) => !world.systems.infected!.nav.clear(x, z, 0.35))) return;
     for (const [key, model, x, z] of cast) {
       if (state.actors[`hangar-${key}`]) continue;
       const at = { x, z };
-      const id = world.npcs.civilians.spawn('resident', at, { model, waypoints: [at] });
+      const id = world.systems.npcs.civilians.spawn('resident', at, { model, waypoints: [at] });
       state.actors[`hangar-${key}`] = id;
       const e = world.entities.get(id)!;
       if (key === 'sam') e.health.current = Math.max(1, Math.round(e.health.max * 0.4));

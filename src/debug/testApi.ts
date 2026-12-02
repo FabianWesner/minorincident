@@ -279,16 +279,16 @@ function pending(epic: string, method: string): never {
 /** E08 NPC authoring hooks on the production NPC systems. */
 function npcApi(game: Game): SSTestApi['npcs'] {
   return {
-    civilian: (role, pos, opts) => game.world.npcs!.civilians.spawn(role, pos, opts),
-    escort: (pos, child) => game.world.npcs!.escorts.spawn(pos, child),
-    grab: (id, attacker) => game.world.npcs!.civilians.grab(id, attacker, true),
+    civilian: (role, pos, opts) => game.world.systems.npcs!.civilians.spawn(role, pos, opts),
+    escort: (pos, child) => game.world.systems.npcs!.escorts.spawn(pos, child),
+    grab: (id, attacker) => game.world.systems.npcs!.civilians.grab(id, attacker, true),
     finish: id => {
       const e = game.world.entities.get(id);
       if (!e?.civilian) throw new Error(`No civilian fixture ${id}`);
-      game.world.npcs!.civilians.state(e, 'finished');
+      game.world.systems.npcs!.civilians.state(e, 'finished');
     },
     courage: amount => {
-      for (const e of game.world.entities.iterate()) if (e.companion) game.world.npcs!.companion.hit(e, amount);
+      for (const e of game.world.entities.iterate()) if (e.companion) game.world.systems.npcs!.companion.hit(e, amount);
     },
     health: (id, current) => {
       const e = game.world.entities.get(id);
@@ -298,9 +298,12 @@ function npcApi(game: Game): SSTestApi['npcs'] {
     },
     l1Outbreak: setup => {
       installGroveOutbreak(game.world, setup);
-      return { civilians: game.world.npcs!.civilians.outbreak!.liveCivilians() };
+      return { civilians: game.world.systems.npcs!.civilians.outbreak!.liveCivilians() };
     },
-    l1Stats: () => ({ ...game.world.npcs?.civilians.outbreak?.stats, live: game.world.npcs?.civilians.outbreak?.liveCivilians() ?? 0 }),
+    l1Stats: () => ({
+      ...game.world.systems.npcs?.civilians.outbreak?.stats,
+      live: game.world.systems.npcs?.civilians.outbreak?.liveCivilians() ?? 0,
+    }),
   };
 }
 /** Input injection, bindings, picking and recording. */
@@ -319,13 +322,13 @@ function inputApi(game: Game): SSTestApi['input'] {
     lastPick: () => structuredClone(game.input.picker.last),
     visible: pos => {
       const p = game.world.entities.get(1);
-      return !!p && !!game.world.infected?.nav.visible(p.transform, pos, 0);
+      return !!p && !!game.world.systems.infected?.nav.visible(p.transform, pos, 0);
     },
     project: (pos, plane = 'destination') => {
       game.view.camera.updateMatrixWorld();
       const floor = plane === 'player' ? (game.world.entities.get(1)?.transform ?? pos) : pos;
       // Match RayCursor's walkable paving surface, including raised camp paving.
-      const point = new Vector3(pos.x, game.world.districts?.pavingHeight(floor.x, floor.z) ?? 0, pos.z).project(game.view.camera);
+      const point = new Vector3(pos.x, game.world.systems.districts?.pavingHeight(floor.x, floor.z) ?? 0, pos.z).project(game.view.camera);
       const rect = game.view.renderer.domElement.getBoundingClientRect();
       return { x: rect.left + ((point.x + 1) / 2) * rect.width, y: rect.top + ((1 - point.y) / 2) * rect.height };
     },
@@ -345,28 +348,28 @@ function inputApi(game: Game): SSTestApi['input'] {
 function survivorApi(game: Game): SSTestApi['survivor'] {
   return {
     select: async (variant, tier = 0) => {
-      if (!game.world.player) throw new Error('Load a survivor scenario first');
-      game.world.player.select(variant, tier);
+      if (!game.world.systems.player) throw new Error('Load a survivor scenario first');
+      game.world.systems.player.select(variant, tier);
       await game.view.prepareCharacterVariant();
       game.view.update(1);
     },
     damage: amount => {
-      if (!game.world.player) throw new Error('Load a survivor scenario first');
-      const taken = game.world.player.damage(amount, game.world.tick);
+      if (!game.world.systems.player) throw new Error('Load a survivor scenario first');
+      const taken = game.world.systems.player.damage(amount, game.world.tick);
       game.view.update(1);
       return taken;
     },
     act: action => {
-      if (!game.world.player) throw new Error('Load a survivor scenario first');
-      game.world.player.act(action, game.world.tick);
+      if (!game.world.systems.player) throw new Error('Load a survivor scenario first');
+      game.world.systems.player.act(action, game.world.tick);
       game.view.update(1);
     },
     checkpoint: pos => {
-      if (!game.world.player) throw new Error('Load a survivor scenario first');
-      game.world.player.setCheckpoint(pos);
+      if (!game.world.systems.player) throw new Error('Load a survivor scenario first');
+      game.world.systems.player.setCheckpoint(pos);
     },
     present: patch => {
-      const pose = game.world.player?.entity.survivor;
+      const pose = game.world.systems.player?.entity.survivor;
       if (!pose) throw new Error('Load a survivor scenario first');
       const player = game.world.entities.get(1) as { riding?: number } | undefined;
       if (patch.riding !== undefined && player) {
@@ -384,15 +387,15 @@ function survivorApi(game: Game): SSTestApi['survivor'] {
 function testFixturesApi(game: Game, teleport: SSTestApi['teleport']): SSTestApi['testFixtures'] {
   return {
     l8Boarding: () => {
-      const zoo = l8Of(game.world.missions),
-        vehicles = game.world.vehicles;
+      const zoo = l8Of(game.world.systems.missions),
+        vehicles = game.world.systems.vehicles;
       if (!zoo || !vehicles) throw new Error('Load L8 before preparing its boarding fixture');
       if (!zoo.advance()) throw new Error('Could not advance L8 to the breach');
       // This isolated shader fixture starts after the gate walk and Hale's
       // key handover/death. Ordinary play and the native story test own that beat.
-      game.world.missions!.completeObjective('sanctuary');
-      game.world.missions!.setState('hale-keys', true);
-      game.world.missions!.setState('hale-fallen', true);
+      game.world.systems.missions!.completeObjective('sanctuary');
+      game.world.systems.missions!.setState('hale-keys', true);
+      game.world.systems.missions!.setState('hale-fallen', true);
       zoo.state.departureAt = 0;
       // p1-l8rework: the driver unlocks only after every arena boss (incl. the elephant) is defeated.
       for (const arena of zoo.state.arenas) arena.phase = 3;
@@ -418,25 +421,25 @@ function testFixturesApi(game: Game, teleport: SSTestApi['teleport']): SSTestApi
 /** God mode, charges and kill/complete shortcuts. */
 function cheatsApi(game: Game): SSTestApi['cheats'] {
   return {
-    godAbsorbed: () => game.world.combat?.damage.godAbsorbed ?? 0,
+    godAbsorbed: () => game.world.systems.combat?.damage.godAbsorbed ?? 0,
     god: on => {
-      if (game.world.combat) game.world.combat.damage.god = on;
+      game.world.debug.god = on;
     },
     infiniteCharges: on => {
-      if (game.world.combat) game.world.combat.runner.infiniteCharges = on;
+      if (game.world.systems.combat) game.world.systems.combat.runner.infiniteCharges = on;
     },
     killAll: () => {
-      if (game.world.infected)
-        for (const e of game.world.infected.active) {
+      if (game.world.systems.infected)
+        for (const e of game.world.systems.infected.active) {
           e.health.current = 0;
           e.infected!.recoverAt = -1;
         }
     },
     downAll: () => {
-      const damage = game.world.combat?.damage,
+      const damage = game.world.systems.combat?.damage,
         player = game.world.entities.get(1);
-      if (game.world.infected && damage && player)
-        for (const e of [...game.world.infected.active])
+      if (game.world.systems.infected && damage && player)
+        for (const e of [...game.world.systems.infected.active])
           if (e.health.current > 0 && !e.hidden && e.archetype !== 'infected.crow')
             damage.apply({
               attackId: 0,
@@ -453,8 +456,8 @@ function cheatsApi(game: Game): SSTestApi['cheats'] {
             });
     },
     completeObjective: id => {
-      if (!game.world.missions) throw new Error('No mission loaded');
-      game.world.missions.completeObjective(id);
+      if (!game.world.systems.missions) throw new Error('No mission loaded');
+      game.world.systems.missions.completeObjective(id);
       game.view.update(1);
     },
   };
@@ -478,7 +481,7 @@ function botApi(game: Game): SSTestApi['bot'] {
       }
       const frame = physicalPlanner.sample(),
         target = frame.attackTarget ? game.world.entities.get(frame.attackTarget.id) : undefined;
-      const loadout = game.world.combat!.runner.loadout,
+      const loadout = game.world.systems.combat!.runner.loadout,
         side = frame.selectedSlot?.side ?? frame.attackTarget?.side;
       const slot = side
         ? loadout
@@ -512,7 +515,7 @@ function settingsApi(game: Game): SSTestApi['settings'] {
       }
       if (patch.aimAssist !== undefined) {
         if (!['Off', 'Low', 'Default', 'High'].includes(patch.aimAssist)) throw new RangeError('Invalid aim assist');
-        if (game.world.combat) game.world.combat.assist.setting = patch.aimAssist;
+        if (game.world.systems.combat) game.world.systems.combat.assist.setting = patch.aimAssist;
       }
       game.audio.set(patch);
       if (patch.quality !== undefined) game.setQuality(patch.quality);
@@ -615,27 +618,28 @@ function audioApi(game: Game): SSTestApi['audio'] {
 /** Spawns a vehicle, device, hazard, pickup, weapon or infected fixture by catalog id. */
 function spawnEntity(game: Game, ...[id, pos, opts]: Parameters<SSTestApi['spawn']>): number {
   if (id.startsWith('vehicle.')) {
-    if (!game.world.vehicles) throw new Error('Load a survivor scenario');
-    const entityId = game.world.vehicles.spawn(id, pos);
+    if (!game.world.systems.vehicles) throw new Error('Load a survivor scenario');
+    const entityId = game.world.systems.vehicles.spawn(id, pos);
     game.view.update(1);
     return entityId;
   }
   const [prefix, kind] = id.split('.');
-  if (prefix === 'device' && (deviceKinds as readonly string[]).includes(kind) && game.world.interactables)
-    return game.world.interactables.spawn(kind as DeviceKind, pos, opts as DeviceOptions);
+  if (prefix === 'device' && (deviceKinds as readonly string[]).includes(kind) && game.world.systems.interactables)
+    return game.world.systems.interactables.spawn(kind as DeviceKind, pos, opts as DeviceOptions);
   if (
     ((prefix === 'hazard' && (hazardKinds as readonly string[]).includes(kind)) ||
       (prefix === 'prop' && (destructibleKinds as readonly string[]).includes(kind))) &&
-    game.world.hazards
+    game.world.systems.hazards
   )
-    return game.world.hazards.spawn(kind as HazardKind | DestructibleKind, pos, opts as HazardOptions);
-  if (prefix === 'pickup' && (pickupKinds as readonly string[]).includes(kind) && game.world.pickups)
-    return game.world.pickups.spawn(kind as PickupKind, pos, (opts as { item?: string } | undefined)?.item);
-  if (game.world.combat && (id.startsWith('weapon.') || id.startsWith('ability.'))) return game.world.combat.pickups.spawn(id, pos);
+    return game.world.systems.hazards.spawn(kind as HazardKind | DestructibleKind, pos, opts as HazardOptions);
+  if (prefix === 'pickup' && (pickupKinds as readonly string[]).includes(kind) && game.world.systems.pickups)
+    return game.world.systems.pickups.spawn(kind as PickupKind, pos, (opts as { item?: string } | undefined)?.item);
+  if (game.world.systems.combat && (id.startsWith('weapon.') || id.startsWith('ability.')))
+    return game.world.systems.combat.pickups.spawn(id, pos);
   // Patient Zero is a mission combat actor, outside the pooled E07 archetype catalog.
-  if (id === 'infected.patient-zero' && game.world.combat) return spawnDummy(game.world, id, pos, opts);
-  if (game.world.infected) return game.world.infected.spawn(id, pos, opts);
-  if (game.world.combat) return spawnDummy(game.world, id, pos, opts);
+  if (id === 'infected.patient-zero' && game.world.systems.combat) return spawnDummy(game.world, id, pos, opts);
+  if (game.world.systems.infected) return game.world.systems.infected.spawn(id, pos, opts);
+  if (game.world.systems.combat) return spawnDummy(game.world, id, pos, opts);
   throw new Error('Load an infected or combat scenario before spawning');
 }
 /** World look (grading/palette) probes. */
@@ -676,16 +680,16 @@ function campaignApi(game: Game): SSTestApi['campaign'] {
 /** Explosion and wreck probes. */
 function explosionsApi(game: Game): SSTestApi['explosions'] {
   return {
-    blast: (id, pos) => game.world.explosions!.blast(id, pos),
-    wreck: id => game.world.vehicles!.damage(id, 1e6),
-    state: () => structuredClone(game.world.explosions?.snapshot() ?? null),
+    blast: (id, pos) => game.world.systems.explosions!.blast(id, pos),
+    wreck: id => game.world.systems.vehicles!.damage(id, 1e6),
+    state: () => structuredClone(game.world.systems.explosions?.snapshot() ?? null),
   };
 }
 /** Barricade slot state. */
 function barricadesApi(game: Game): SSTestApi['barricades'] {
   return {
-    intact: id => game.world.barricades?.barricadeIntact(id) ?? false,
-    all: id => game.world.barricades?.allBarricaded(id) ?? false,
+    intact: id => game.world.systems.barricades?.barricadeIntact(id) ?? false,
+    all: id => game.world.systems.barricades?.allBarricaded(id) ?? false,
     slots: () =>
       game.world.entities
         .values()
@@ -696,10 +700,10 @@ function barricadesApi(game: Game): SSTestApi['barricades'] {
 /** Device and hazard interaction fixtures. */
 function interactApi(game: Game): SSTestApi['interact'] {
   return {
-    giveItem: id => game.world.interactables!.giveItem(id),
-    refuel: (id, seconds) => game.world.interactables!.refuel(id, seconds),
-    barricade: (id, on) => game.world.interactables!.barricade(id, on),
-    hit: (id, amount, type) => game.world.hazards!.hit(id, amount, type),
+    giveItem: id => game.world.systems.interactables!.giveItem(id),
+    refuel: (id, seconds) => game.world.systems.interactables!.refuel(id, seconds),
+    barricade: (id, on) => game.world.systems.interactables!.barricade(id, on),
+    hit: (id, amount, type) => game.world.systems.hazards!.hit(id, amount, type),
   };
 }
 /** Camera presets, zoom, shake and cinematic poses. */
@@ -738,10 +742,10 @@ function weatherApi(game: Game): SSTestApi['weather'] {
       game.view.update(1);
     },
     override: (kind, intensity) => {
-      game.world.weather?.setOverride(kind, intensity);
+      game.world.systems.weather?.setOverride(kind, intensity);
       game.view.update(1);
     },
-    strike: at => game.world.weather?.strike(at),
+    strike: at => game.world.systems.weather?.strike(at),
   };
 }
 /** Render and CPU debug probes. */
@@ -807,7 +811,7 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
     crowdFigures: () => game.view.crowdFigures(),
     getState: () => ({
       ...game.world.getState(),
-      ...(game.world.districts ? { districts: game.world.districts.getState() } : {}),
+      ...(game.world.systems.districts ? { districts: game.world.systems.districts.getState() } : {}),
       render: game.view.getState(),
     }),
     getEntity: id => game.world.getEntity(id),
@@ -821,8 +825,8 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
     teleport,
     survivor: survivorApi(game),
     setLoadout: (left, right) => {
-      if (!game.world.combat) throw new Error('Load combat-arena before setting loadout');
-      game.world.combat.setLoadout(left, right);
+      if (!game.world.systems.combat) throw new Error('Load combat-arena before setting loadout');
+      game.world.systems.combat.setLoadout(left, right);
     },
     physicsProps: {
       scriptedSequence: () => {

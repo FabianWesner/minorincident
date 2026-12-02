@@ -37,7 +37,9 @@ export class LevelSevenBot {
       p = w.entities.get(1)!,
       f = emptyInput();
     this.finished =
-      l7DepartureOf(w)?.state.phase === 'done' || w.missions?.state.phase === 'result' || w.missions?.state.phase === 'progression';
+      l7DepartureOf(w)?.state.phase === 'done' ||
+      w.systems.missions?.state.phase === 'result' ||
+      w.systems.missions?.state.phase === 'progression';
     if (this.finished || w.storyLock || this.profile === 'idle' || p.health.current <= 0) return f;
     const blocker = w.solids.blockingBody(1);
     if (blocker && solidLargeCorpse(blocker)) this.avoidCorpses = true;
@@ -53,7 +55,7 @@ export class LevelSevenBot {
     )
       this.waypoint++;
     const goal = pickup?.transform ?? this.route[this.waypoint];
-    if (!this.avoidCorpses && !pickup && this.waypoint >= 3 && w.infected!.nav.visible(p.transform, goal, 0.35)) {
+    if (!this.avoidCorpses && !pickup && this.waypoint >= 3 && w.systems.infected!.nav.visible(p.transform, goal, 0.35)) {
       const dx = goal.x - p.transform.x,
         dz = goal.z - p.transform.z,
         d = dHypot(dx, dz);
@@ -73,7 +75,7 @@ export class LevelSevenBot {
     }
     const rocket = p.weapons!.RIGHT.rack.findIndex(s => s.id === l7Rocket.action);
     if (rocket >= 0) f.selectedSlot = { side: 'RIGHT', index: rocket };
-    const enemies = w
+    const enemies = w.systems
       .infected!.active.filter(
         e =>
           e.health.current > 0 &&
@@ -81,7 +83,7 @@ export class LevelSevenBot {
           !e.emerging &&
           !e.infectionRise &&
           distance(e.transform, p.transform) < 24 &&
-          w.infected!.nav.visible(p.transform, e.transform, 0),
+          w.systems.infected!.nav.visible(p.transform, e.transform, 0),
       )
       .sort((a, b) => distance(a.transform, p.transform) - distance(b.transform, p.transform));
     if (enemies[0] && this.profile !== 'evade-only') {

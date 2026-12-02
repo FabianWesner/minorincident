@@ -38,11 +38,11 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
   };
   const root = window as unknown as { __SCENE__?: { game: Game }; __acceptanceInputLedger?: Record[] };
   const records: Record[] = (root.__acceptanceInputLedger = []);
-  let bound: Game['world']['missions'];
+  let bound: Game['world']['systems']['missions'];
   const bind = () => {
     requestAnimationFrame(bind);
     const world = root.__SCENE__?.game.world,
-      mission = world?.missions;
+      mission = world?.systems.missions;
     if (!world || !mission) return;
     if (mission === bound) {
       // Passive rendered-frame observation also runs while a photo pauses the
@@ -143,7 +143,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
       const cache = new WeakMap<import('three/webgpu').BufferGeometry, Map<string, number>>();
       let lastTick = -Infinity;
       const rendered = () => {
-        if (world.missions !== mission) return;
+        if (world.systems.missions !== mission) return;
         requestAnimationFrame(rendered);
         if (world.tick - lastTick < 60) return;
         lastTick = world.tick;
@@ -218,10 +218,10 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
     world.events.on(
       'sim.tick',
       () => {
-        if (world.missions !== mission || world.tick % 120) return;
+        if (world.systems.missions !== mission || world.tick % 120) return;
         const entities = new Map([...world.entities.iterate()].map(e => [e.id, e]));
         const sleeping = new Set<number>();
-        for (const entity of world.chunks?.inactiveEntities() ?? []) {
+        for (const entity of world.systems.chunks?.inactiveEntities() ?? []) {
           entities.set(entity.id, entity);
           sleeping.add(entity.id);
         }
@@ -279,7 +279,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
         anchor: { ...at },
         entry: { ...(mission.def.anchors['l4-cellar-door'] ?? mission.def.anchors['l5-cellar-door']) },
         player: { ...world.entities.get(1)!.transform },
-        doorway: structuredClone(world.progression?.campaign?.shelterEntry),
+        doorway: structuredClone(world.systems.progression?.campaign?.shelterEntry),
         actors: [...world.entities.iterate()]
           .filter(
             e =>
@@ -300,7 +300,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
       };
     };
     world.events.on('l4.descended', event => {
-      if (world.missions === mission) record.events.push({ ...event, roster: cellarRoster() });
+      if (world.systems.missions === mission) record.events.push({ ...event, roster: cellarRoster() });
     });
     if (mission.def.id === 'L5') record.events.push({ type: 'cellar-level-loaded', tick: world.tick, roster: cellarRoster() });
     if (mission.def.id === 'L4') {
@@ -309,7 +309,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
       for (const type of ['l4.gun', 'l4.firstTurn', 'pickup.collected'] as const)
         world.events.on(type, event => {
           if (
-            world.missions === mission &&
+            world.systems.missions === mission &&
             (event.type !== 'pickup.collected' || (event as { actionId?: string }).actionId === 'weapon.army-mg')
           )
             record.events.push(structuredClone(event));
@@ -317,7 +317,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
       const onAlarm = audio.alarm.onEvent.bind(audio.alarm);
       audio.alarm.onEvent = (event, time) => {
         const handled = onAlarm(event, time);
-        if (world.missions === mission && event.type === 'l4.firstTurn')
+        if (world.systems.missions === mission && event.type === 'l4.firstTurn')
           record.events.push({
             type: 'actual-klaxon-start',
             tick: event.tick,
@@ -335,7 +335,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
       world.events.on(
         'sim.tick',
         () => {
-          if (world.missions !== mission) return;
+          if (world.systems.missions !== mission) return;
           const ids = mission.state.l4?.emergedIds ?? [];
           if (ids.length <= observedAdmissions) return;
           record.events.push({
@@ -362,7 +362,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
         connected = new Set<number>();
       const evidence = (record.cellarAudio = { voices: [] as unknown[], samples: [] as unknown[] });
       const sample = () => {
-        if (world.missions !== mission) {
+        if (world.systems.missions !== mission) {
           analyser.disconnect();
           return;
         }
@@ -399,7 +399,7 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
     }
     const breachSites = new Set<string>();
     world.events.on('barricade.broken', event => {
-      if (world.missions !== mission || event.type !== 'barricade.broken' || event.groupId !== 'l4-wall') return;
+      if (world.systems.missions !== mission || event.type !== 'barricade.broken' || event.groupId !== 'l4-wall') return;
       for (const [side, breach] of Object.entries(mission.state.l4?.breaches ?? {})) {
         if (!breach?.openAt || breachSites.has(side)) continue;
         breachSites.add(side);
@@ -409,25 +409,26 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
           tick: event.tick,
           levelSeconds: event.tick / 60,
           afterAlarmSeconds: (event.tick - mission.state.l4!.warAt) / 60,
-          alive: world.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.pendingAdmission).length,
+          alive: world.systems.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.pendingAdmission).length,
         });
       }
     });
     world.events.on('l4.doorBarred', event => {
-      if (world.missions === mission) record.events.push({ ...event });
+      if (world.systems.missions === mission) record.events.push({ ...event });
     });
     world.events.on('l4.battle', event => {
-      if (world.missions === mission) record.events.push({ ...event });
+      if (world.systems.missions === mission) record.events.push({ ...event });
     });
     world.events.on('mission.signal', event => {
-      if (world.missions === mission && event.type === 'mission.signal' && event.name.startsWith('l7.')) record.events.push({ ...event });
+      if (world.systems.missions === mission && event.type === 'mission.signal' && event.name.startsWith('l7.'))
+        record.events.push({ ...event });
     });
     world.events.on('l7.follower-alarm', event => {
-      if (world.missions === mission) record.events.push(structuredClone(event));
+      if (world.systems.missions === mission) record.events.push(structuredClone(event));
     });
     world.events.on('combat.hit', event => {
       if (
-        world.missions === mission &&
+        world.systems.missions === mission &&
         mission.def.id === 'L6' &&
         event.type === 'combat.hit' &&
         world.entities.get(event.targetId)?.archetype === 'infected.riot'
@@ -436,17 +437,17 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
       }
     });
     world.events.on('vehicle.durability-hit', event => {
-      if (world.missions === mission && mission.def.id === 'L9') record.events.push(structuredClone(event));
+      if (world.systems.missions === mission && mission.def.id === 'L9') record.events.push(structuredClone(event));
     });
     world.events.on('combat.kill', event => {
-      if (world.missions === mission && mission.def.id === 'L9') record.events.push(structuredClone(event));
+      if (world.systems.missions === mission && mission.def.id === 'L9') record.events.push(structuredClone(event));
     });
     const row = () => {
       const step = mission.def.steps.find(s => mission.state.steps[s.id]?.status === 'active');
       return step && (record.steps[step.id] ??= { ticks: 0, playerWindups: 0, groupWindups: 0, playerDamage: 0, peakAlive: 0 });
     };
     observeStarts(world, (source, target) => {
-      if (world.missions !== mission || mission.state.phase !== 'playing') return;
+      if (world.systems.missions !== mission || mission.state.phase !== 'playing') return;
       if (
         (mission.def.id === 'L4' || mission.def.id === 'L5') &&
         !record.events.some(e => (e as { type?: string }).type === 'cellar-level-start')
@@ -475,18 +476,18 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
         });
     });
     world.events.on('player.damaged', e => {
-      if (world.missions !== mission || e.type !== 'player.damaged') return;
+      if (world.systems.missions !== mission || e.type !== 'player.damaged') return;
       const step = row();
       if (step) step.playerDamage += e.amount;
     });
     world.events.on(
       'sim.tick',
       () => {
-        if (world.missions !== mission || mission.state.phase !== 'playing') return;
+        if (world.systems.missions !== mission || mission.state.phase !== 'playing') return;
         const step = row();
         if (!step) return;
         step.ticks++;
-        const living = world.infected!.active.filter(e => e.health.current > 0 && !e.corpse);
+        const living = world.systems.infected!.active.filter(e => e.health.current > 0 && !e.corpse);
         step.peakAlive = Math.max(step.peakAlive, living.length);
         if (world.tick % 30) return;
         if (mission.def.id === 'L4' && !mission.state.l4?.gunAt) {
@@ -529,8 +530,9 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
             record.audioCues.push({ ...cue });
           }
         const player = world.entities.get(1)!;
-        const nav = world.infected!.nav;
-        const car = mission.def.id === 'L9' && world.vehicles?.active != null ? world.entities.get(world.vehicles.active) : undefined;
+        const nav = world.systems.infected!.nav;
+        const car =
+          mission.def.id === 'L9' && world.systems.vehicles?.active != null ? world.entities.get(world.systems.vehicles.active) : undefined;
         const followers = [...world.entities.iterate()].filter(
           e => e.id !== 1 && e.health.current > 0 && !e.infected && !e.hidden && e.civilian?.survivor?.mode === 'follow',
         );
@@ -548,14 +550,14 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
               : {
                   charge: mission.state.counters['charge-ticks'],
                   active: !!mission.state.states['charge-active'],
-                  mega: world.megaPursuit?.entity()
+                  mega: world.systems.megaPursuit?.entity()
                     ? {
-                        id: world.megaPursuit.state.id,
-                        mode: world.megaPursuit.state.mode,
-                        ...world.megaPursuit.entity()!.transform,
+                        id: world.systems.megaPursuit.state.id,
+                        mode: world.systems.megaPursuit.state.mode,
+                        ...world.systems.megaPursuit.entity()!.transform,
                         arenaDistance: Math.hypot(
-                          world.megaPursuit.entity()!.transform.x - mission.def.anchors['cure-console'].x,
-                          world.megaPursuit.entity()!.transform.z - mission.def.anchors['cure-console'].z,
+                          world.systems.megaPursuit.entity()!.transform.x - mission.def.anchors['cure-console'].x,
+                          world.systems.megaPursuit.entity()!.transform.z - mission.def.anchors['cure-console'].z,
                         ),
                       }
                     : null,
@@ -599,15 +601,15 @@ export function installAcceptanceLedger(observeStarts: typeof observeAttackStart
                   archetype: e.archetype,
                   x: e.transform.x,
                   z: e.transform.z,
-                  onScreen: world.infected!.director.inFrame(e.transform),
+                  onScreen: world.systems.infected!.director.inFrame(e.transform),
                 })),
           director: !['L9', 'L10'].includes(mission.def.id)
             ? undefined
             : {
-                count: world.infected!.population.living,
-                cap: world.infected!.population.cap,
-                reserved: world.infected!.population.reserved,
-                pending: world.infected!.population.pendingTurns,
+                count: world.systems.infected!.population.living,
+                cap: world.systems.infected!.population.cap,
+                reserved: world.systems.infected!.population.reserved,
+                pending: world.systems.infected!.population.pendingTurns,
               },
           transport: car?.vehicle
             ? { id: car.id, hp: car.health.current, max: car.health.max, speed: car.vehicle.forwardSpeed }

@@ -80,22 +80,22 @@ export class L8Gates extends Group {
     this.update();
   }
   update(): void {
-    const arenas = l8Of(this.world.missions)?.state.arenas;
+    const arenas = l8Of(this.world.systems.missions)?.state.arenas;
     const closed = !arenas || l8Route.some(stage => stage.id !== 'elephant' && arenas.find(a => a.id === stage.id)?.phase !== 3);
     const finalApproachOpen = !!arenas && arenas.filter(a => a.id !== 'elephant').every(a => a.phase === 3);
-    const eastBreakAt = l8Of(this.world.missions)?.state.perimeterGateBreaks?.[3];
+    const eastBreakAt = l8Of(this.world.systems.missions)?.state.perimeterGateBreaks?.[3];
     const eastBreachOpen = eastBreakAt != null && this.world.tick >= eastBreakAt;
-    const ctx = { arenas: arenas ?? [], sealed: !!l8Of(this.world.missions)?.state.sealedAt };
+    const ctx = { arenas: arenas ?? [], sealed: !!l8Of(this.world.systems.missions)?.state.sealedAt };
     this.rods.forEach((rod, i) => {
       const outerIndex = rod.key?.startsWith('perimeter.') ? Number(rod.key.slice('perimeter.'.length)) : -1;
-      const breakAt = outerIndex >= 0 ? l8Of(this.world.missions)?.state.perimeterGateBreaks?.[outerIndex] : undefined;
+      const breakAt = outerIndex >= 0 ? l8Of(this.world.systems.missions)?.state.perimeterGateBreaks?.[outerIndex] : undefined;
       const elapsed = breakAt == null ? -1 : this.world.tick - breakAt;
       const collapsing = elapsed >= 0 && elapsed < 24;
       const hidden =
         outerIndex >= 0
           ? elapsed >= 24
           : rod.key === 'elephant'
-            ? !this.world.missions?.state.states.breached || arenas?.find(a => a.id === 'elephant')?.phase === 3 || eastBreachOpen
+            ? !this.world.systems.missions?.state.states.breached || arenas?.find(a => a.id === 'elephant')?.phase === 3 || eastBreachOpen
             : rod.key === 'elephantEntry'
               ? finalApproachOpen && !arenas?.some(a => a.id === 'elephant' && a.phase > 0 && a.phase < 3 && a.armed)
               : rod.key === 'elephantExit'

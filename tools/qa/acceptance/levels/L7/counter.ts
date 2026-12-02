@@ -33,12 +33,12 @@ for (const tier of ['low', 'high'] as const) {
   const run = await runLevel('L7', 'complete', 1, undefined, 'auto', campaign, undefined, 0, {
     quality: tier,
     beforeBegin: world => {
-      const anchor = world.missions!.def.anchors['l7-corridor-east'];
+      const anchor = world.systems.missions!.def.anchors['l7-corridor-east'];
       expectedAnchor = { x: anchor.x, y: anchor.y, z: anchor.z };
       const update = world.update.bind(world);
       world.update = () => {
         update();
-        const mission = world.missions!;
+        const mission = world.systems.missions!;
         if (mission.state.steps.corridor?.status !== 'active' || mission.state.phase !== 'playing') return;
         const player = world.entities.get(1)!;
         const live = l7EncountersOf(world)!.state.roster.filter(person => {

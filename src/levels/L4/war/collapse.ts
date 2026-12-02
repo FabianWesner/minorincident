@@ -16,7 +16,7 @@ import { inGap } from './line';
 /** One car per call (staggered after the break, l4-collapse perf: the fuel-truck chain and three car blasts used to land in one frame). */
 export function burnCars(war: LevelFourWar): void {
   const s = war.s,
-    v = war.world.vehicles;
+    v = war.world.systems.vehicles;
   if (!v) {
     s.director.burnAt = 0;
     return;
@@ -258,8 +258,8 @@ export function descend(war: LevelFourWar): void {
     player = world.entities.get(1)!;
   if (s.phase === 'cellar' || s.phase === 'done') return;
   const entry = war.anchor('l4-cellar-door');
-  if (world.progression?.campaign)
-    world.progression.campaign.shelterEntry = { x: entry.x, z: entry.z, yaw: entry.yaw ?? l4.cellar.outwardYaw };
+  if (world.systems.progression?.campaign)
+    world.systems.progression.campaign.shelterEntry = { x: entry.x, z: entry.z, yaw: entry.yaw ?? l4.cellar.outwardYaw };
   s.phase = 'cellar';
   s.descendAt = tick;
   s.soldiersAtCellar = war.liveSoldiers().length;
@@ -270,13 +270,13 @@ export function descend(war: LevelFourWar): void {
   world.physics.playerBody!.setNextKinematicTranslation(player.transform);
   Object.assign(world.previousPlayer!, player.transform);
   world.spatial.set(1, inn.x, inn.z);
-  world.player!.locomotion.reset();
-  world.player!.setCheckpoint(player.transform);
+  world.systems.player!.locomotion.reset();
+  world.systems.player!.setCheckpoint(player.transform);
   world.clearInput();
   for (const e of world.entities.iterate())
     if (e.companion) {
       const p = { x: inn.x + 1.2, z: inn.z - 0.6 };
-      Object.assign(e.transform, p, { y: 0.3 + (world.districts?.groundHeight(p.x, p.z) ?? 0) });
+      Object.assign(e.transform, p, { y: 0.3 + (world.systems.districts?.groundHeight(p.x, p.z) ?? 0) });
       e.hidden = false;
       world.solids.admit(e, 'l4.cellar');
       world.spatial.set(e.id, e.transform.x, e.transform.z);

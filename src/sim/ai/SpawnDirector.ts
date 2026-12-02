@@ -136,7 +136,7 @@ export class SpawnDirector {
       z1 = Math.max(origin.z, position.z + 0.5);
     const y0 = Math.min(origin.y, 0.1),
       y1 = Math.max(origin.y, 1.9);
-    for (const district of this.ai.world.districts?.districts ?? [])
+    for (const district of this.ai.world.systems.districts?.districts ?? [])
       for (const building of district.layout.buildings) {
         const aabb = building.aabb,
           wall: CoverWall = {

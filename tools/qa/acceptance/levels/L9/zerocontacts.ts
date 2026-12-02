@@ -14,10 +14,10 @@ const save = preset('L9-default');
 save.settings.quality = 'low';
 const world = await loadLevel('L9', 1, save, 0, { quality: 'low' });
 try {
-  const l9 = l9Of(world.missions!)!,
+  const l9 = l9Of(world.systems.missions!)!,
     bot = new LevelNineBot(world, 'road', true),
-    car = world.vehicles!.cars.get(l9.state.carId)!;
-  world.vehicles!.damage(car.entity.id, car.entity.health.max);
+    car = world.systems.vehicles!.cars.get(l9.state.carId)!;
+  world.systems.vehicles!.damage(car.entity.id, car.entity.health.max);
   while (world.tick < at) {
     world.applyInput(bot.sample(), 'keyboard');
     world.update();
@@ -45,7 +45,7 @@ try {
       );
     });
   });
-  for (const other of world.vehicles!.cars.values())
+  for (const other of world.systems.vehicles!.cars.values())
     if (other !== car && Math.hypot(other.entity.transform.x - p.x, other.entity.transform.z - p.z) < 15)
       console.log(
         'car',
@@ -56,9 +56,9 @@ try {
         car.physics.hullDistance(other.entity.transform.x, other.entity.transform.z).toFixed(2),
         other.entity.hidden,
       );
-  for (const [id, boxes] of world.vehicles!.wrecks)
+  for (const [id, boxes] of world.systems.vehicles!.wrecks)
     for (const b of boxes) if (Math.hypot(b.x - p.x, b.z - p.z) < 8) console.log('wreck', id, JSON.stringify(b));
-  for (const o of world.vehicles!.obstacles.items)
+  for (const o of world.systems.vehicles!.obstacles.items)
     if (Math.hypot(o.entity.transform.x - p.x, o.entity.transform.z - p.z) < 8)
       console.log('obstacle', o.entity.id, o.entity.archetype, JSON.stringify(o.entity.transform), o.halfX, o.halfZ, o.broken);
 } finally {

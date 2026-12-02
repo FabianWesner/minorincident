@@ -117,7 +117,7 @@ export class Followers {
   }
   /** The companion's and the hero escorts' ticks (SimPhase.ai, from Npcs.update). */
   update(): void {
-    const npcs = this.world.npcs!;
+    const npcs = this.world.systems.npcs!;
     npcs.companion.update();
     npcs.escorts.update();
   }

@@ -120,23 +120,23 @@ export function runL4(
   const bot = new LevelFourBot(world, profile, opts.route ?? 'auto'),
     maxTicks = (opts.maxSeconds ?? 600) * 60,
     start = world.tick;
-  if (opts.god) world.combat!.damage.god = true;
+  if (opts.god) world.systems.combat!.damage.god = true;
   const { r, offs } = recordL4(world, mission, start);
   let maxConcurrent = 0,
     maxCharacters = 0;
   for (let tick = 0; tick < maxTicks && !bot.finished; tick++) {
     if (opts.stopWhen?.(mission)) break;
-    maxConcurrent = Math.max(maxConcurrent, world.infected!.population.living);
+    maxConcurrent = Math.max(maxConcurrent, world.systems.infected!.population.living);
     let humans = 0;
     for (const e of world.entities.iterate()) if (e.civilian && !e.infection && e.health.current > 0 && !e.hidden) humans++;
-    maxCharacters = Math.max(maxCharacters, humans + world.infected!.active.filter(e => e.health.current > 0).length);
+    maxCharacters = Math.max(maxCharacters, humans + world.systems.infected!.active.filter(e => e.health.current > 0).length);
     followFrustum(world, opts.zoom ?? 1);
     world.applyInput(bot.sample(), 'keyboard');
     world.update();
   }
   offs.forEach(off => off());
   world.clearInput();
-  world.combat!.damage.god = false;
+  world.systems.combat!.damage.god = false;
   const s = mission.state.l4!,
     hazards = [...world.entities.iterate()].filter(e => e.hazard?.kind === 'fire').length;
   // From the arrival event: a checkpoint restore shifts `arrivedAt` by the retry delta, so the stored tick overstates the ride after a death.

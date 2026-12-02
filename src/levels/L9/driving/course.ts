@@ -52,7 +52,7 @@ export function spawnSetPieces(controller: LevelNineDriving): void {
     [cfg.gate.x, cfg.gate.sideZ, 'fence'],
     [cfg.gate.x, -cfg.gate.sideZ, 'fence'],
   ] as const)
-    s.obstacleIds.push(w.vehicles!.obstacles.spawn(kind, { x, z }));
+    s.obstacleIds.push(w.systems.vehicles!.obstacles.spawn(kind, { x, z }));
 }
 
 export function seat(controller: LevelNineDriving, e: EntitySnapshot): void {
@@ -80,8 +80,8 @@ export function coverDoor(controller: LevelNineDriving): void {
     w = controller.w;
   if (s.evacuationAt === null || s.evacuationDone) return;
   const c = controller.car.entity.transform,
-    door = w.vehicles!.passengerDoor(controller.car.entity.id),
-    nav = w.infected!.nav;
+    door = w.systems.vehicles!.passengerDoor(controller.car.entity.id),
+    nav = w.systems.infected!.nav;
   const dx = door.x - c.x,
     dz = door.z - c.z,
     len = dHypot(dx, dz) || 1,
@@ -130,7 +130,9 @@ export function breakFree(controller: LevelNineDriving): void {
     if (state.recoveringUntil > tick) controller.recoveryAt = [...controller.recoveryAt.filter(t => tick - t < 1200), tick];
   }
   const driving =
-    w.vehicles!.active === car.entity.id && !controller.holding(car.entity.id) && l9Of(controller.mission)!.state.phase === 'driving';
+    w.systems.vehicles!.active === car.entity.id &&
+    !controller.holding(car.entity.id) &&
+    l9Of(controller.mission)!.state.phase === 'driving';
   // r42-l9pin (r41-vqa P1-1: APC frozen 330 s at the bay with the gas held, no recovery ever counted). The recovery count depends on
   // the stuck window, which a held brake, an impact stall or the handbrake keep clearing or pausing. Watch the driver's own input
   // instead: gas held (W, stick, or LMB in mouse-only) and the hull not `pin.moveM` from where it stood `pin.ticks` ago = pinned.
@@ -147,11 +149,11 @@ export function breakFree(controller: LevelNineDriving): void {
   // The whole hull (rear bumper to nose) plus an 8 m lane ahead must be clear; r41 put the rear half inside the shut gate. `bodies`
   // false on the second pass: a pile around the hull must not veto every pose (boarders ride along, the rest are shoved by the hull).
   const fits = (x: number, z: number, yaw: number, bodies: boolean) => {
-    if (!w.chunks?.resident(x, z)) return false;
+    if (!w.systems.chunks?.resident(x, z)) return false;
     for (let d = -def.length / 2 - 0.3; d <= def.length / 2 + 8; d += 1) {
       const px = x + dCos(yaw) * d,
         pz = z - dSin(yaw) * d;
-      if (!w.infected!.nav.clear(px, pz, r) || !w.solids.clear({ x: px, y: p.y, z: pz }, r, car.entity.id, bodies)) return false;
+      if (!w.systems.infected!.nav.clear(px, pz, r) || !w.solids.clear({ x: px, y: p.y, z: pz }, r, car.entity.id, bodies)) return false;
     }
     return true;
   };
@@ -247,18 +249,18 @@ export function course(controller: LevelNineDriving): void {
       tanker.health.current = 0;
       tanker.hidden = true;
       w.entities.get(s.tankerWreckId)!.hidden = false;
-      w.interactables!.unblock(s.tankerId);
-      w.explosions!.blast('explosion.gas-tanks', tanker.transform, { sourceId: tanker.id });
+      w.systems.interactables!.unblock(s.tankerId);
+      w.systems.explosions!.blast('explosion.gas-tanks', tanker.transform, { sourceId: tanker.id });
       controller.signal('tanker-exploded', tanker.id);
     }
   }
   if (!s.stampede.length && s.route === 'dry-shortcut' && p.x > -210 && p.x < -110) {
     const at = { x: -80, z: -115 };
-    if (dist(at, p) >= 105 && w.chunks?.resident(at.x, at.z)) {
-      for (let i = 0; i < 5 && w.infected!.population.admits(1, 'reserved'); i++) {
+    if (dist(at, p) >= 105 && w.systems.chunks?.resident(at.x, at.z)) {
+      for (let i = 0; i < 5 && w.systems.infected!.population.admits(1, 'reserved'); i++) {
         const start = { x: at.x + (i - 2) * 4, z: at.z - (i % 2) * 5 };
-        if (dist(start, p) < 105 || !w.infected!.director.safe('infected.zebra', start)) continue;
-        const id = w.infected!.spawn('infected.zebra', start, { state: 'chase', yaw: -Math.PI / 2 });
+        if (dist(start, p) < 105 || !w.systems.infected!.director.safe('infected.zebra', start)) continue;
+        const id = w.systems.infected!.spawn('infected.zebra', start, { state: 'chase', yaw: -Math.PI / 2 });
         w.entities.get(id)!.infected!.scripted = { x: start.x, z: 100 };
         s.stampede.push(id);
       }
@@ -273,11 +275,12 @@ export function course(controller: LevelNineDriving): void {
     controller.signal('fire-countdown');
   }
   if (s.fireAt !== null && !s.fireIds.length && w.tick - s.fireAt >= cfg.fire.closeTicks) {
-    for (let z = 232; z <= 248; z += 3) s.fireIds.push(w.hazards!.spawn('fire', { x: cfg.fire.x, z }, { radius: 3, duration: 3600 }));
+    for (let z = 232; z <= 248; z += 3)
+      s.fireIds.push(w.systems.hazards!.spawn('fire', { x: cfg.fire.x, z }, { radius: 3, duration: 3600 }));
     controller.signal('fire-closed');
   }
   if (s.fireIds.length && Math.abs(p.x - cfg.fire.x) < 5 && Math.abs(p.z - cfg.fire.z) < 12 && w.tick % 30 === 0)
-    w.vehicles!.damage(car.entity.id, 20);
+    w.systems.vehicles!.damage(car.entity.id, 20);
   // r32-l9fun boost strips: crossing one at speed gives a 4 s engine boost (Vehicles reads boosting()).
   for (const b of cfg.boosts)
     if (
@@ -307,7 +310,7 @@ export function course(controller: LevelNineDriving): void {
       s.jump = null;
       s.takeoffAt = null;
       controller.signal(`jump.${ramp.id}`);
-      if (hard) w.vehicles!.damage(car.entity.id, 40);
+      if (hard) w.systems.vehicles!.damage(car.entity.id, 40);
     }
   }
 }
@@ -328,13 +331,13 @@ export function waves(controller: LevelNineDriving): void {
     s.nextWave = s.evacuationAt! + handoffWaves[due].at + 1;
   } else if (w.tick < s.nextWave || !controller.holding(controller.car.entity.id)) return;
   const at = controller.car.entity.transform,
-    ai = w.infected!;
+    ai = w.systems.infected!;
   // One slot stays spare.
   for (let i = 0; i < size && ai.population.admits(1, 'reserved', { cap: ai.population.cap - 1 }); i++) {
     const angle = Math.PI + (i - 3.5) * 0.13,
       p = { x: at.x + dCos(angle) * 105, z: at.z + dSin(angle) * 105 },
       archetype = ['infected.sprinter', 'infected.dog', 'infected.runner', 'infected.armored'][i % 4];
-    if (!w.chunks?.resident(p.x, p.z) || !ai.director.safe(archetype, p)) continue;
+    if (!w.systems.chunks?.resident(p.x, p.z) || !ai.director.safe(archetype, p)) continue;
     const id = ai.spawn(archetype, p, { state: 'chase' });
     ai.pursueTarget(id, 1);
     pursueCrossingVehicle(w, id);

@@ -50,7 +50,7 @@ for (const f of files) {
       const level = `L${save.unlockedLevel}` as RunnerLevel;
       const world = await loadLevel(level, 1, save);
       try {
-        if (save.cureResume) world.missions!.loadResume(save.cureResume);
+        if (save.cureResume) world.systems.missions!.loadResume(save.cureResume);
         const before = world.tick;
         for (let i = 0; i < 120; i++) world.update();
         const player = world.entities.get(1)!;
@@ -58,10 +58,10 @@ for (const f of files) {
           resume: 'ok',
           ticks: world.tick - before,
           playerHp: player.health.current,
-          checkpointAfter: world.missions!.state.checkpoint,
-          phase: world.missions!.state.phase,
+          checkpointAfter: world.systems.missions!.state.checkpoint,
+          phase: world.systems.missions!.state.phase,
         });
-        if (save.cureResume && world.missions!.state.checkpoint !== save.cureResume.current.state.checkpoint) {
+        if (save.cureResume && world.systems.missions!.state.checkpoint !== save.cureResume.current.state.checkpoint) {
           row.resume = 'checkpoint-mismatch';
           failed++;
         }

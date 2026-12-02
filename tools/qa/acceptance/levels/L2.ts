@@ -17,16 +17,16 @@ export class L2Probe implements LevelProbe {
   private contact = { ticks: 0, playerAttacks: 0, groupAttacks: 0, firstAttackSeconds: null as number | null };
 
   calm(world: SimWorld): boolean {
-    return world.missions?.state.l2?.phase === 'calm';
+    return world.systems.missions?.state.l2?.phase === 'calm';
   }
   storyPhase(world: SimWorld): string | undefined {
-    return world.missions!.state.l2?.phase;
+    return world.systems.missions!.state.l2?.phase;
   }
   controllerPhase(world: SimWorld): string | undefined {
-    return world.missions!.state.l2?.phase;
+    return world.systems.missions!.state.l2?.phase;
   }
   onEvent(world: SimWorld, event: GameEvent): void {
-    const m = world.missions?.state;
+    const m = world.systems.missions?.state;
     if (event.type !== 'infected.attack' || !m?.l2?.doorsOpenAt || event.tick - m.l2.doorsOpenAt > 120 * 60) return;
     if (event.targetId === 1) {
       this.contact.playerAttacks++;
@@ -34,7 +34,7 @@ export class L2Probe implements LevelProbe {
     } else if (world.entities.get(event.targetId)?.civilian?.ally?.role === 'firefighter') this.contact.groupAttacks++;
   }
   observe(world: SimWorld, alive: EntitySnapshot[]): void {
-    const m = world.missions!,
+    const m = world.systems.missions!,
       s = m.state,
       player = world.entities.get(1)!;
     if (!s.l2) return;
@@ -53,7 +53,7 @@ export class L2Probe implements LevelProbe {
           !e.pendingAdmission &&
           !e.emerging &&
           distance(e.transform, player.transform) <= 15 &&
-          world.combat!.query.visible(player.transform, e.transform, e.id),
+          world.systems.combat!.query.visible(player.transform, e.transform, e.id),
       );
       for (const e of nearby) this.encounterIds.add(e.id);
       this.route.maxEncounterGapM = Math.max(this.route.maxEncounterGapM, this.encounterGap);

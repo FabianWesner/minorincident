@@ -236,7 +236,7 @@ export class WeatherView extends Group {
     });
   }
   update(view: View, tier: 'high' | 'low', reduced: boolean): void {
-    const w = this.world.weather;
+    const w = this.world.systems.weather;
     if (!w) return;
     this.reducedFlash = reduced;
     weatherSurface.windStrength.value = w.kind === 'none' ? 0 : 1 + Math.max(0, w.windStrength - 0.12) * 1.5 + w.gust;
@@ -296,7 +296,7 @@ export class WeatherView extends Group {
     this.breathMaterial.opacity = 0.18 * (1 - cycle) * snow;
   }
   /** Sun intensity, shadow softness and fog colours under clouds and snow. */
-  private applyWeatherLight(w: NonNullable<SimWorld['weather']>): void {
+  private applyWeatherLight(w: NonNullable<SimWorld['systems']['weather']>): void {
     // Reapply from authored intensity rather than multiplying the previous frame;
     // Scene Lab and live look controls can reset the lighting after assembly.
     const look = this.lighting.look,
@@ -332,7 +332,7 @@ export class WeatherView extends Group {
       .lerp(this.cloudSky, w.clouds * 0.2);
   }
   /** The weather shader branches: the scripted timeline's union compiled at level load, plus the live state. */
-  private applyWeatherMode(w: NonNullable<SimWorld['weather']>): void {
+  private applyWeatherMode(w: NonNullable<SimWorld['systems']['weather']>): void {
     const flags = weatherMaterialFlags;
     // Compile the union at level load, so a scripted blend changes uniforms only.
     let scriptedFeatures = 0;
@@ -360,7 +360,7 @@ export class WeatherView extends Group {
     );
   }
   /** Ash/snow footprint mask around the camera focus, uploaded by changed rows only. */
-  private updateTracks(view: View, tier: 'high' | 'low', w: NonNullable<SimWorld['weather']>): void {
+  private updateTracks(view: View, tier: 'high' | 'low', w: NonNullable<SimWorld['systems']['weather']>): void {
     // A snapped camera window retains stable texels without increasing upload memory.
     const cx = Math.round(view.focus.x / 4) * 4,
       cz = Math.round(view.focus.z / 4) * 4;
@@ -413,7 +413,7 @@ export class WeatherView extends Group {
       rayDitherRadius: 6,
       wetness: weatherSurface.wetness.value,
       accumulation: weatherSurface.accumulation.value,
-      tracks: this.world.weather?.tracks.length ?? 0,
+      tracks: this.world.systems.weather?.tracks.length ?? 0,
       trackPixels: this.trackPixels,
     };
   }

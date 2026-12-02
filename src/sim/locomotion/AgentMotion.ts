@@ -72,7 +72,7 @@ function actor(e: EntitySnapshot): boolean {
 // Corgi hiding still follows at the survivor's heels; it must retain its response.
 function forced(e: EntitySnapshot, tick: number, world: SimWorld): boolean {
   return !!(
-    world.npcs?.civilians.holds(e.id) ||
+    world.systems.npcs?.civilians.holds(e.id) ||
     e.hidden ||
     e.health.current <= 0 ||
     e.attachedTo !== undefined ||
@@ -117,7 +117,7 @@ function recordPrevious(world: SimWorld, previous: Previous): void {
 }
 /** Brakes actors whose behaviour supplied no movement this tick. */
 function brakeIdle(world: SimWorld): void {
-  const nav = world.infected!.nav;
+  const nav = world.systems.infected!.nav;
   for (const e of world.entities.iterate())
     if (actor(e) && !forced(e, world.tick, world) && e.locomotion && e.locomotion.updatedAt !== world.tick) {
       const yaw = e.transform.yaw;
@@ -125,7 +125,7 @@ function brakeIdle(world: SimWorld): void {
         e,
         0,
         0,
-        e.infected ? world.infected!.infectedNav : nav,
+        e.infected ? world.systems.infected!.infectedNav : nav,
         world.tick,
         actorRadius(e),
         false,

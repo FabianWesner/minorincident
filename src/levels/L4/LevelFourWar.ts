@@ -219,7 +219,7 @@ export class LevelFourWar {
     return this.mission.def.anchors[name];
   }
   outbreak(): Outbreak {
-    return this.world.npcs!.civilians.outbreak!;
+    return this.world.systems.npcs!.civilians.outbreak!;
   }
   /** PO 2026-11-30 (binding): "Low and high should not make any difference to the gameplay." L4 plays the one (former high-tier) war
    * on both quality tiers; the tier only changes rendering. Kept as a getter so the old tier branches read as one path. */
@@ -277,14 +277,14 @@ export class LevelFourWar {
   prepare(): void {
     const { world, state } = this.mission;
     state.l4 = fresh();
-    if (!world.infected || !world.npcs) return;
+    if (!world.systems.infected || !world.systems.npcs) return;
     const edges = Object.keys(this.mission.def.anchors)
       .filter(n => n.startsWith('edge-in-'))
       .map(id => ({ id, ...this.anchor(id) }));
     // PO 10-13: at the alarm the people "panik and try to hide": the shop and house doors are refuges as well as the street edges.
     const refuges = [...edges, ...this.doors().map(d => ({ id: d.name, x: d.x, z: d.z }))];
-    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges });
-    world.npcs.civilians.outbreak = outbreak;
+    const outbreak = world.systems.npcs.civilians.outbreak ?? new Outbreak(world, { refuges });
+    world.systems.npcs.civilians.outbreak = outbreak;
     // PO #119 ("Why are all peds here?"): the solid perimeter cuts the camp off from every street refuge, so panicking civilians inside it
     // ran at the wall and piled up with the soldiers. During the war they only flee to shelter spots inside the camp (spread by refugeSpot).
     const per = l4.perimeter,
@@ -295,11 +295,11 @@ export class LevelFourWar {
     outbreak.options.reachable = (from, r) => this.s.phase !== 'war' || within(from) === within(r);
     derivePopulationPolicy(world);
     reserveSlots(this);
-    world.npcs.setAmbient(0);
+    world.systems.npcs.setAmbient(0);
     // L4-default progression (bat, axe, handgun) unless a campaign load already applied its racks.
-    if (!world.progression || !world.entities.get(1)!.weapons)
-      world.combat?.setLoadout(['weapon.fire-axe', 'weapon.bat'], ['weapon.handgun', 'weapon.kick']);
-    world.combat?.withholdPickups(l4.machineGun.id);
+    if (!world.systems.progression || !world.entities.get(1)!.weapons)
+      world.systems.combat?.setLoadout(['weapon.fire-axe', 'weapon.bat'], ['weapon.handgun', 'weapon.kick']);
+    world.systems.combat?.withholdPickups(l4.machineGun.id);
     spawnConvoy(this);
     spawnPeople(this);
     spawnSoldiers(this);
@@ -327,7 +327,7 @@ export class LevelFourWar {
     });
     this.director.listen();
     // Build the small-capsule route grid while loading, before the first click can hitch.
-    world.infected.nav.forPlayer(survivor.radius + 0.02, 0.25);
+    world.systems.infected.nav.forPlayer(survivor.radius + 0.02, 0.25);
   }
   alarmInfected(): number {
     return l4.calm.alarmInfected;
@@ -700,7 +700,7 @@ export class LevelFourWar {
   private gunshot(sourceId: number, at: Point, radius: number): void {
     const s = this.mission.state.l4,
       world = this.world;
-    if (!s || !world.infected) return;
+    if (!s || !world.systems.infected) return;
     emitGunfire(world, s.lastShot, sourceId, at, { idBase: 400_000, radius, minGapS: 0.5, holdS: 6 });
   }
   private hmgShot(sourceId: number): void {

@@ -39,7 +39,7 @@ export class ControlIntent {
         right: side === 'RIGHT' ? { ...raw.left } : { down: false, held: false, up: false },
       };
     }
-    if (this.world.vehicles?.active != null || player.health.current <= 0) {
+    if (this.world.systems.vehicles?.active != null || player.health.current <= 0) {
       this.reset(false);
       return raw;
     }
@@ -48,7 +48,7 @@ export class ControlIntent {
       return raw;
     }
     const frame: InputFrame = { ...raw, move: { ...raw.move }, left: { ...raw.left }, right: { ...raw.right } };
-    const combat = player.weapons ? this.world.combat : null;
+    const combat = player.weapons ? this.world.systems.combat : null;
     if (raw.aimSource === 'assist' && combat) {
       const p = player.transform,
         length = dHypot(frame.move.x, frame.move.z);

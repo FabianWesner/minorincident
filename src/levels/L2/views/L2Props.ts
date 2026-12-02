@@ -167,7 +167,7 @@ export class L2Props extends Group {
     }
     this.axeRing.rotation.x = Math.PI / 2;
     this.axeRing.renderOrder = 94;
-    this.axeRing.position.set(rx, markerSurfaceY(world, world.missions!.def.anchors['l2-axe-rack']) + 0.08, rz);
+    this.axeRing.position.set(rx, markerSurfaceY(world, world.systems.missions!.def.anchors['l2-axe-rack']) + 0.08, rz);
     this.add(this.axeRing);
     const part = (
       material: ReturnType<Materials['get']> | MeshBasicNodeMaterial,
@@ -294,7 +294,7 @@ export class L2Props extends Group {
     mesh.instanceMatrix.needsUpdate = true;
   }
   update(): void {
-    const s = this.world.missions?.state.l2,
+    const s = this.world.systems.missions?.state.l2,
       tick = this.world.tick;
     if (!s) return;
     this.rescue.update();
@@ -312,9 +312,10 @@ export class L2Props extends Group {
     this.bars[0].mesh.visible = phase === 0;
     this.bars[1].mesh.visible = phase === 1;
     this.axe.children[2].visible = this.axe.children[3].visible = !s.axe;
-    const hint = this.world.missions?.state.steps.axe?.status === 'active' && !s.axe;
+    const hint = this.world.systems.missions?.state.steps.axe?.status === 'active' && !s.axe;
     this.glint.visible = hint;
-    this.axeRing.visible = hint && this.world.missions?.state.phase === 'playing' && this.world.missions.state.marker !== 'l2-axe-rack';
+    this.axeRing.visible =
+      hint && this.world.systems.missions?.state.phase === 'playing' && this.world.systems.missions.state.marker !== 'l2-axe-rack';
     if (hint) this.gold.opacity = 0.55 + 0.15 * Math.sin(tick * 0.1);
     const closing = s.crossedAt > 0 ? Math.min(1, (tick - s.crossedAt) / 36) : 0;
     for (const { mesh, boxes } of this.stripes)

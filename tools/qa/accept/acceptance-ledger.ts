@@ -52,13 +52,13 @@ export class AcceptanceLedger {
 
   capture() {
     const w = this.world,
-      mission = w.missions!,
+      mission = w.systems.missions!,
       entities = [...w.entities.iterate()],
       weapons = w.entities.get(1)!.weapons;
     return {
       tick: w.tick,
       mission: structuredClone(mission.state),
-      arsenal: [...(w.progression?.campaign?.ownedActions ?? [])],
+      arsenal: [...(w.systems.progression?.campaign?.ownedActions ?? [])],
       racks: weapons ? { LEFT: weapons.LEFT.rack.map(slot => slot.id), RIGHT: weapons.RIGHT.rack.map(slot => slot.id) } : null,
       player: structuredClone(w.entities.get(1)!),
       census: entities
@@ -153,10 +153,10 @@ export class AcceptanceLedger {
 
   observe(): void {
     const w = this.world,
-      m = w.missions!,
+      m = w.systems.missions!,
       s = m.state,
       player = w.entities.get(1)!;
-    const alive = w.infected!.active.filter(e => e.health.current > 0 && !e.corpse);
+    const alive = w.systems.infected!.active.filter(e => e.health.current > 0 && !e.corpse);
     this.peakAlive = Math.max(this.peakAlive, alive.length);
     let civilians = 0;
     for (const e of w.entities.iterate()) {
@@ -198,11 +198,11 @@ export class AcceptanceLedger {
         if (e.infected!.speed > 4) this.speed.sprinters++;
       }
     }
-    this.maxDetailedChunks = Math.max(this.maxDetailedChunks, w.chunks?.stats().resident ?? 0);
+    this.maxDetailedChunks = Math.max(this.maxDetailedChunks, w.systems.chunks?.stats().resident ?? 0);
   }
 
   private observeMarker(): void {
-    const m = this.world.missions!,
+    const m = this.world.systems.missions!,
       s = m.state;
     const active = m.def.steps
       .filter(def => s.steps[def.id].status === 'active')

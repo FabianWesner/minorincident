@@ -51,7 +51,7 @@ export function assembleLevel(world: SimWorld | null, options: AssembleLevelOpti
     pkg ? reservedCampaignIds(id, campaign ?? undefined) : undefined,
   );
   worldOptions.afterComposition?.(world);
-  world.combat ??= new Combat(world, {
+  world.systems.combat ??= new Combat(world, {
     name: id,
     survivor: true,
     combat: true,
@@ -61,8 +61,8 @@ export function assembleLevel(world: SimWorld | null, options: AssembleLevelOpti
   if (campaign) (worldOptions.applyCampaign ?? applyCampaign)(world, campaign);
   else if (pkg && !pkg.campaign.startsUnarmed) {
     const { size, LEFT, RIGHT } = campaignLoadout(preset(`${id}-default`), id);
-    world.combat.rackCapacity = size;
-    world.combat.setLoadout(LEFT, RIGHT);
+    world.systems.combat.rackCapacity = size;
+    world.systems.combat.setLoadout(LEFT, RIGHT);
   }
   applyStartingRack(world, id);
   if (!pkg) {
@@ -70,13 +70,13 @@ export function assembleLevel(world: SimWorld | null, options: AssembleLevelOpti
     return;
   }
   pkg.campaign.onLoaded?.(world);
-  const mission = world.loadMission(resolveCampaignMission(id, world.districts!));
+  const mission = world.loadMission(resolveCampaignMission(id, world.systems.districts!));
   if (worldOptions.checkpoint) mission.loadCheckpoint(worldOptions.checkpoint);
   worldOptions.beforeBegin?.(world);
-  if (worldOptions.begin !== false || pkg.campaign.onLoaded) world.missions!.begin();
+  if (worldOptions.begin !== false || pkg.campaign.onLoaded) world.systems.missions!.begin();
 }
 
 /** Enforces the one package-owned starting rack rule after any campaign reapplication. */
 export function applyStartingRack(world: SimWorld, id: LevelId): void {
-  if (levelPackage(id)?.campaign.startsUnarmed) world.combat?.clearLoadout();
+  if (levelPackage(id)?.campaign.startsUnarmed) world.systems.combat?.clearLoadout();
 }

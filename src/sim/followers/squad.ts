@@ -29,10 +29,10 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     unthreatened &&
     calm &&
     f.targetId === 1 &&
-    !!world.player &&
+    !!world.systems.player &&
     leader.locomotion?.updatedAt === world.tick;
   const velocity = tracking
-    ? { x: world.player!.locomotion.displacement.x * 60, z: world.player!.locomotion.displacement.z * 60 }
+    ? { x: world.systems.player!.locomotion.displacement.x * 60, z: world.systems.player!.locomotion.displacement.z * 60 }
     : leader.survivor?.velocity;
   const moving = dHypot(velocity?.x ?? 0, velocity?.z ?? 0) > 0.5;
   // A resting officer can be ahead of a newly moving courier. Going straight
@@ -63,7 +63,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
   }
   // A stop or a tight turn can leave a follower inside the band. Step into nearby clear space, never onto the courier.
   if (d < f.minM && !spread) {
-    const nav = world.infected!.nav,
+    const nav = world.systems.infected!.nav,
       angle = dAtan2(e.transform.z - p.z, e.transform.x - p.x);
     for (let i = 0; i < 16; i++) {
       const a = angle + (i * Math.PI) / 8,
@@ -93,7 +93,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
       x: p.x - dCos(forward) * b + dSin(forward) * s,
       z: p.z + dSin(forward) * b + dCos(forward) * s,
     });
-    const nav = world.infected!.nav;
+    const nav = world.systems.infected!.nav;
     const usable = (q: Point) => d <= 10 && nav.clear(q.x, q.z, 0.4) && nav.visible(e.transform, q, 0.4) && nav.visible(q, p, 0.4);
     // Settle into individual spots even after the courier stops. Sending every
     // blocked slot to her feet left the pull-back squad packed over the van.

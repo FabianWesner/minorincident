@@ -19,7 +19,7 @@ export class Npcs {
   }
   /** Place collision-safe rectangular routines from authored navigation, never inside buildings. */
   populate(count: number, offscreen = false): void {
-    const nav = this.world.infected!.nav;
+    const nav = this.world.systems.infected!.nav;
     let placed = 0;
     for (let z = nav.center.z - nav.ground.depth / 2 + 3; z < nav.center.z + nav.ground.depth / 2 - 6 && placed < count; z += 6) {
       for (let x = nav.center.x - nav.ground.width / 2 + 3; x < nav.center.x + nav.ground.width / 2 - 6 && placed < count; x += 6) {
@@ -29,7 +29,7 @@ export class Npcs {
           { x: x + 3, z: z + 3 },
           { x, z: z + 3 },
         ];
-        if (offscreen && !this.world.infected!.director.offscreen(points[0])) continue;
+        if (offscreen && !this.world.systems.infected!.director.offscreen(points[0])) continue;
         if (!points.every((p, i) => nav.visible(p, points[(i + 1) % 4], 0.65))) continue;
         const role = civilianRoles[placed % civilianRoles.length];
         const id = this.civilians.spawn(role.role, points[0], { waypoints: points, ambient: true });
@@ -43,13 +43,13 @@ export class Npcs {
   /** Per-level campaign authoring entry point; pets are separate. */
   configure(table: NpcTable, count = Math.round(table.density)): void {
     this.civilians.table = table;
-    this.world.infected!.population.levelCap = table.cap;
+    this.world.systems.infected!.population.levelCap = table.cap;
     this.ambientTarget = count;
     this.populate(Math.floor(count));
   }
   /** Checkpoint restoration rebinds E07's pooled brains (entity timers were rebased by `rebaseEntity`). */
   restore(): void {
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     for (const e of ai.active) ai.pool.push(e);
     ai.active.length = 0;
     ai.director.queue.length = 0;

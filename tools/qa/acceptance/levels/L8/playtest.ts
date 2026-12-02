@@ -44,10 +44,10 @@ export async function installHandover(page: Page): Promise<void> {
     let sawL7=false,start=null,done=false;
     const visible=e=>!!e&&!e.hidden&&e.offsetParent!==null,q=id=>document.querySelector('[data-testid="'+id+'"]');
     const frame=now=>{const g=window.__SCENE__?.game;
-      if(g?.world.scenario==='L7'&&g.world.missions?.state.phase==='playing') sawL7=true;
-      if(sawL7&&!done&&g?.world.scenario==='L8'&&!g.loading&&!g.clock.paused&&g.world.missions?.state.phase==='playing'){
+      if(g?.world.scenario==='L7'&&g.world.systems.missions?.state.phase==='playing') sawL7=true;
+      if(sawL7&&!done&&g?.world.scenario==='L8'&&!g.loading&&!g.clock.paused&&g.world.systems.missions?.state.phase==='playing'){
         start??=now;const text=q('objective-text')?.textContent??'',pin=visible(q('minimap-objective')),marker=visible(q('mission-marker'));
-        const breached=!!g.world.missions.state.states.breached;
+        const breached=!!g.world.systems.missions.state.states.breached;
         const sample={elapsedMs:now-start,tick:g.world.tick,text,pin,marker,breached};
         const previous=window.__playtestHandoverAudit.at(-1);
         if(!previous||now-start-previous.elapsedMs>=500||breached){window.__playtestHandoverAudit.push(sample);if(breached)done=true;}

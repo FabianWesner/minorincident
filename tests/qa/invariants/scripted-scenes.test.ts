@@ -9,7 +9,7 @@ for (const tier of ['low', 'high'] as const)
     const errors = new Set<string>();
     const fire = await loadLevel('L1', 1, tier);
     try {
-      const m = fire.missions!,
+      const m = fire.systems.missions!,
         state = m.state.l1!;
       for (const [id, step] of Object.entries(m.state.steps)) step.status = id === 'firestation' ? 'active' : 'completed';
       // The actor must already be visible on the approach, before the invitation bark range.
@@ -30,12 +30,12 @@ for (const tier of ['low', 'high'] as const)
     }
     const metro = await loadLevel('L5', 1, tier);
     try {
-      const m = metro.missions!,
+      const m = metro.systems.missions!,
         s = m.state.l5!;
       // Isolate the authored reveal lifecycle from a random resident biting the stationary lookout.
       // Combat loss is a valid story exit and is covered by the campaign suites, not this visibility probe.
-      for (const e of [...metro.infected!.active]) metro.infected!.release(e);
-      metro.combat!.damage.god = true;
+      for (const e of [...metro.systems.infected!.active]) metro.systems.infected!.release(e);
+      metro.systems.combat!.damage.god = true;
       // The production search completion reveals the hidden lookout; the initial-cast sweep cannot reach this beat.
       l5Internals(l5Of(m)!).findAll();
       const id = s.lookoutId;

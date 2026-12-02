@@ -26,7 +26,7 @@ export function shelterPhase(controller: LevelSixSubway, k: L6Tick): void {
           : 0),
       0,
     ) + (s.arrivals?.remaining ?? (s.phase === 'shelter' || s.phase === 'first' ? l6.breach.secondCount : 0));
-  w.infected!.population.reserve('L6.arrivals', announced + (s.phase === 'retreat' || s.phase === 'exit' ? l6.pressure.group : 0));
+  w.systems.infected!.population.reserve('L6.arrivals', announced + (s.phase === 'retreat' || s.phase === 'exit' ? l6.pressure.group : 0));
   // A retry can restore a checkpoint captured on the transition tick. Keep the
   // phase and roster invariant aligned: once retreat has begun, no survivor is
   // allowed to remain in the shelter-only follower state.
@@ -110,7 +110,7 @@ export function retreatPause(controller: LevelSixSubway, k: L6Tick) {
       ? Math.min(...healthy.map(e => e.transform.x))
       : s.leaderX;
   const head = column.length ? Math.max(s.leaderX, ...column.map(e => e.transform.x)) : s.leaderX;
-  const hot = w.infected!.active.some(e => e.health.current > 0 && dist(e.transform, { x: tail, z: 15 }) < 20);
+  const hot = w.systems.infected!.active.some(e => e.health.current > 0 && dist(e.transform, { x: tail, z: 15 }) < 20);
   const atGate = l6.gates.some(x => Math.abs(s.leaderX - x) < 2);
   const rear = hot && dist(p, { x: tail, z: 15 }) > 12,
     behind = live.find(r => r.straggler && !r.rejoined && w.entities.get(r.id)!.transform.x < tail - 4);
@@ -250,7 +250,7 @@ export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
   }
   if (
     !s.pushHintShown &&
-    w.props?.items.some(q => q.assetId === 'prop.crates' && q.awake && dist(p, { x: q.pose.p[0], z: q.pose.p[2] }) < 2)
+    w.systems.props?.items.some(q => q.assetId === 'prop.crates' && q.awake && dist(p, { x: q.pose.p[0], z: q.pose.p[2] }) < 2)
   ) {
     s.pushHintShown = true;
     controller.say(1, 'Push the glowing crates onto the line, then press E to brace the gate.');
@@ -272,12 +272,12 @@ export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
       (!!gate.requested && p.x > gate.x + 0.6 && p.x < gate.x + 3.4 && Math.abs(p.z - 15) < 2.6);
     e.interactable!.label = gate.closedAt ? 'Brace service gate' : 'Close service gate';
     e.interactable!.enabled = false;
-    if (gate.closedAt && near && w.inputFrame.interact) w.barricades!.braceServiceGate(gate.id);
+    if (gate.closedAt && near && w.inputFrame.interact) w.systems.barricades!.braceServiceGate(gate.id);
     if (!gate.closedAt && crossed && near && (gate.hold > 0 || gate.requested || w.inputFrame.interact)) {
       gate.hold++;
-      if (gate.hold >= 60 && w.npcs!.companion.insideBeforeClosing({ x: gate.x, z: 15 }, { x: gate.x + 2, z: 15 })) {
+      if (gate.hold >= 60 && w.systems.npcs!.companion.insideBeforeClosing({ x: gate.x, z: 15 }, { x: gate.x + 2, z: 15 })) {
         gate.closedAt = t;
-        w.barricades!.closeServiceGate(gate.id, Math.round(w.barricades!.dps('infected.runner') * 5 * 10));
+        w.systems.barricades!.closeServiceGate(gate.id, Math.round(w.systems.barricades!.dps('infected.runner') * 5 * 10));
         w.events.emit({ type: 'l6.gate-closed', tick: t, id: gate.id });
       }
     } else gate.hold = 0;
@@ -344,7 +344,7 @@ export function retreatCheckpoints(
     const streetClear = s.survivors.filter(r => r.status === 'out').every(r => w.entities.get(r.id)!.transform.x >= 266);
     if (live.length === 0 && streetClear) {
       s.gateAt = t;
-      const gate = w.barricades!.spawn({
+      const gate = w.systems.barricades!.spawn({
         id: 'l6-night-exit',
         groupId: 'l6-exit',
         a: { x: 258, z: l6.exit.centerZ - 2.15 },

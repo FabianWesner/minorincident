@@ -21,7 +21,7 @@ export function prepareNav(controller: LevelSixSubway): void {
   // The courier needs the authored floor boundary for physical/click routes.
   // Applying it to the shared crowd grid changes pursuit and strands the
   // retreat; keep the existing actor domain and its maintenance approaches.
-  const nav = w.infected!.nav,
+  const nav = w.systems.infected!.nav,
     previousMask = nav.mask;
   // Track-edge walls divide the side passages from the rail corridor. Cut
   // only the six authored door apertures; infected routing and collision
@@ -49,14 +49,14 @@ export function prepareNav(controller: LevelSixSubway): void {
   }
   // The exit remains open to the courier and escort, while infected cannot enter from beyond the eastern tunnel end.
   infectedWalls.push({ x: l6.tunnel.end, y: 1, z: nav.center.z, halfX: 0.25, halfY: 1, halfZ: nav.ground.depth / 2 });
-  w.infected!.setInfectedWalls(infectedWalls);
+  w.systems.infected!.setInfectedWalls(infectedWalls);
   const crowdWalls = nav.walls as import('../../../sim/nav/NavGrid').Wall[];
   for (let i = crowdWalls.length - 1; i >= 0; i--) if ((crowdWalls[i] as { navOnly?: boolean }).navOnly) crowdWalls.splice(i, 1);
   nav.rebake();
   // Subway exclusions are axis-aligned rectangles. Index their exact bounds
   // by x so every 20 cm steering sample checks only its neighbouring strips.
   const excluded = new Map<number, { x0: number; x1: number; z0: number; z1: number }[]>();
-  for (const d of w.districts!.districts)
+  for (const d of w.systems.districts!.districts)
     for (const area of d.layout.walkable.excluded) {
       const x0 = Math.min(...area.map(p => p[0])) + d.origin[0],
         x1 = Math.max(...area.map(p => p[0])) + d.origin[0];
@@ -74,7 +74,7 @@ export function prepareNav(controller: LevelSixSubway): void {
     return true;
   };
   nav.setPlayerMask(playerMask);
-  w.player!.locomotion.movementMask = playerMask;
+  w.systems.player!.locomotion.movementMask = playerMask;
 }
 
 /** One shelter survivor (carried or new): routine spot, model, follower state, story clip, bench seat and Marcus's pistol. */
@@ -230,7 +230,7 @@ export function placeSurvivor(
 /** A sitting survivor takes the next bench seat of the shelter. */
 export function seatSurvivor(controller: LevelSixSubway, e: EntitySnapshot, i: number, start: number): void {
   const w = controller.w;
-  const district = w.districts!.districts[0],
+  const district = w.systems.districts!.districts[0],
     bench = district.layout.placements.filter(p => p.assetId === 'prop.bench')[Math.floor((i - 1) / 5)];
   const seat = bench && seatAnchor(bench.assetId, bench.position, bench.yaw, bench.scale, { x: district.origin[0], z: district.origin[1] });
   if (seat) {
@@ -259,7 +259,7 @@ export function seatSurvivor(controller: LevelSixSubway, e: EntitySnapshot, i: n
 /** The headlamp pickup on the shelter floor (fixed for the companion, no prompt). */
 export function spawnHeadlamp(controller: LevelSixSubway): void {
   const w = controller.w;
-  const lampId = w.interactables!.spawn('switch', { x: 1.5, z: -2 }, { radius: 2, holdTime: 0.3, label: 'Pick up headlamp' });
+  const lampId = w.systems.interactables!.spawn('switch', { x: 1.5, z: -2 }, { radius: 2, holdTime: 0.3, label: 'Pick up headlamp' });
   const lamp = w.entities.get(lampId)!;
   lamp.archetype = 'pickup.headlamp';
   lamp.transform.y = 0.9;

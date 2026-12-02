@@ -66,7 +66,6 @@ export const l8BossArenas = [
   },
 ] as const;
 export type L8BossId = (typeof l8BossArenas)[number]['id'];
-export const l8ArenaKeys = l8BossArenas.map(a => `arena-${a.id}`);
 
 /** The service yard has two public approaches. Its keeper gates hold the
  * vehicle route until the five enclosure fights are cleared. */

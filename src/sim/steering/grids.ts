@@ -12,7 +12,7 @@ import type { EntitySnapshot } from '../world/types';
 const wideBodyRadius = 0.4;
 
 export function navFor(world: SimWorld, e: EntitySnapshot, purpose: 'brain' | 'follower'): NavGrid {
-  const ai = world.infected!;
+  const ai = world.systems.infected!;
   if (purpose === 'follower' || !e.infected) return world.hooks.followers?.navigation?.(world, e) ?? ai.nav;
   const districtNav = ai.navigation.grid(e.transform);
   return ai.wideNav &&

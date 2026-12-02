@@ -9,7 +9,7 @@ export const compoundDefence: AllyCombatStrategy = {
     return score - (breach ? l3.soldiers.coverM : 0);
   },
   retreat(world, ally, player) {
-    if (!l3Of(world.missions) || player.transform.x <= l3.finale.passX || ally.transform.x >= l3.map.zoneX) return;
+    if (!l3Of(world.systems.missions) || player.transform.x <= l3.finale.passX || ally.transform.x >= l3.map.zoneX) return;
     const c = ally.civilian!,
       a = c.ally!;
     world.followers.move(ally, a.run!, a.follow!.moveMs, c, 0.5);

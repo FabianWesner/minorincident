@@ -56,7 +56,8 @@ export function seesPlayer(sys: AwarenessContext, e: EntitySnapshot, player: Ent
   const dx = player.transform.x - e.transform.x,
     dz = player.transform.z - e.transform.z,
     distance = dHypot(dx, dz);
-  const range = 14 * (sys.world.weather?.modifiers.infectedSight ?? 1) * (sys.world.lightPower?.sightMultiplier(player.transform) ?? 1);
+  const range =
+    14 * (sys.world.systems.weather?.modifiers.infectedSight ?? 1) * (sys.world.systems.lightPower?.sightMultiplier(player.transform) ?? 1);
   const hooks = sys.hooks,
     concealedM = sys.world.rules.perception.concealedSightM ?? undefined;
   const concealed = (p: { x: number; z: number }) => !!hooks.sight?.concealedAt?.(sys.world, p.x, p.z);
@@ -65,8 +66,8 @@ export function seesPlayer(sys: AwarenessContext, e: EntitySnapshot, player: Ent
       (concealedM === undefined ? range : Math.min(range, concealed(e.transform) || concealed(player.transform) ? concealedM : 14)) &&
     !(concealedM !== undefined && hooks.sight?.blocked?.(sys.world, e.transform, player.transform)) &&
     (distance === 0 || (dx * dCos(e.transform.yaw) - dz * dSin(e.transform.yaw)) / distance >= dCos((55 * Math.PI) / 180)) &&
-    sys.world.combat!.query.visible(e.transform, player.transform) &&
-    !sys.world.combat!.effects.smokeBlocks(e.transform, player.transform)
+    sys.world.systems.combat!.query.visible(e.transform, player.transform) &&
+    !sys.world.systems.combat!.effects.smokeBlocks(e.transform, player.transform)
   );
 }
 /** Re-evaluates the closest visible human (0.25 s cadence); losing every human while chasing starts a search. */
@@ -179,7 +180,7 @@ export function sight(sys: AwarenessContext, e: EntitySnapshot, b: InfectedState
 /** The courier moved less than 1 m/s this tick. */
 export function courierStill(sys: AwarenessContext): boolean {
   // AI runs before physics: use the controller's prepared step, not the previous pose.
-  const step = sys.world.player?.locomotion.displacement;
+  const step = sys.world.systems.player?.locomotion.displacement;
   return !!step && dHypot(step.x, step.z) * 60 < 1;
 }
 export function startSearch(

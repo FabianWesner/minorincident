@@ -7,8 +7,7 @@ import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 /** Radius cuts (m) `move` tries, smallest first, for a body that already stands inside the baked wall margin. */
 const marginSteps = [0.002, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1];
-// Morning population has more than sixteen simultaneous route targets.
-// Retain those exact answers between ticks instead of evicting an entire round.
+// Retain exact answers between ticks.
 const nearestMemoCapacity = 64;
 /** Collider-baked district grid (0.5 m by default). Fixed workspaces serve budgeted A* and shared reverse flow fields. */
 export class NavGrid {
@@ -856,7 +855,6 @@ export class NavGrid {
     }
   }
 
-  /** Start a fresh workspace search at `from`. */
   private begin(from: number): void {
     this.evict();
     this.searchSize = 0;
@@ -872,7 +870,6 @@ export class NavGrid {
     this.parent[from] = -1;
     this.open[from] = 1;
   }
-  /** Copy the live workspace frontier into `saved`. */
   private park(saved: PathSearch, from: number, to: number): void {
     saved.from = from;
     saved.to = to;
@@ -891,7 +888,6 @@ export class NavGrid {
       saved.states.push(this.open[cell]);
     }
   }
-  /** Load a parked frontier back into the workspace under a fresh visit stamp. */
   private rehydrate(saved: PathSearch): void {
     this.evict();
     this.searchRevision = saved.revision;
@@ -959,6 +955,13 @@ export class NavGrid {
    * unfinished search for the same (from, to) on this grid revision, else starts fresh; parks the frontier in `s` when
    * the budget runs out, and keeps the explored cells of a failed search there (for `escapeCell`).
    */
+  checkpointSearch(s: PathSearch): PathSearch {
+    if (this.resident !== s) return s;
+    const saved = new PathSearch();
+    this.park(saved, s.from, s.to);
+    saved.state = s.state;
+    return saved;
+  }
   search(s: PathSearch, from: number, to: number, budget: number, out: number[]): 'found' | 'failed' | 'partial' {
     out.length = 0;
     this.expansions = 0;
@@ -992,6 +995,5 @@ export class NavGrid {
   }
 }
 
-/** Test-only seam: the same NavGrid typed with its private members exposed, so tests can drive them directly.
- * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+/** Test-only workspace seam. */
 export const testInternals = (target: NavGrid) => target as unknown as { blockers: NavGrid['blockers'] };

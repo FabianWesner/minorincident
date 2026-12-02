@@ -15,7 +15,7 @@ export class Walker {
   /** Pick an actual connected grid destination, rather than a point across a fence. */
   detour(world: SimWorld, goal: { x: number; z: number }, away?: { x: number; z: number }): { x: number; z: number } | null {
     const p = world.entities.get(1)!.transform,
-      nav = world.infected!.nav;
+      nav = world.systems.infected!.nav;
     const from = nav.nearestCell(p.x, p.z, 0.45),
       path: number[] = [];
     let best: { x: number; z: number } | null = null,
@@ -54,7 +54,7 @@ export class Walker {
     // Player navigation is streamed around the courier. Story waypoints can be
     // several hundred metres away and therefore have no cell yet. Walk toward
     // a short, straight intermediate point until the next chunk streams in.
-    let nav = world.infected!.nav;
+    let nav = world.systems.infected!.nav;
     if (avoidCorpses) {
       const source = nav,
         bodies = [...world.entities.iterate()].filter(
@@ -69,7 +69,7 @@ export class Walker {
         this.bodyGrid.signature !== signature
       ) {
         // Private planning data only. Production nav, bodies and collision are untouched.
-        const console = world.missions!.def.anchors['cure-console'];
+        const console = world.systems.missions!.def.anchors['cure-console'];
         // A ground-plane shortcut can run into the platform rail instead of
         // going around a corpse. Plan on the supported deck until its stair.
         const grid = elevated
@@ -85,7 +85,7 @@ export class Walker {
                   [0.35, 0],
                   [0, -0.35],
                   [0, 0.35],
-                ].every(([dx, dz]) => world.districts!.supportBelow(x + dx, z + dz, 3.1) >= 2.2),
+                ].every(([dx, dz]) => world.systems.districts!.supportBelow(x + dx, z + dz, 3.1) >= 2.2),
               0.2,
             )
           : source.forPlayer(0.35).withClearance(0.35);

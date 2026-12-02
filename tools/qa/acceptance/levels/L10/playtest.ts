@@ -42,7 +42,7 @@ export async function fightTravel(
             w = (window.__SCENE__ as unknown as { game: Game }).game.world;
           const out = { ...goal };
           window.__SS__!.steering.route(
-            w.infected!.nav.forPlayer(0.45),
+            w.systems.infected!.nav.forPlayer(0.45),
             p,
             goal,
             { path: [], goal: -1, pathIndex: 0 },
@@ -113,7 +113,7 @@ export async function travelEscapeKeys(
         radius = w.entities.get(1)!.combat?.radius ?? 0.3;
       if (
         !window.__SS__!.steering.route(
-          w.infected!.nav.forPlayer(radius),
+          w.systems.infected!.nav.forPlayer(radius),
           p,
           goal,
           { path: [], goal: -1, pathIndex: 0 },
@@ -262,7 +262,7 @@ export async function consoleWalk(
                 out = { ...goal };
               if (approach)
                 a.steering.route(
-                  (window.__SCENE__ as unknown as { game: Game }).game.world.infected!.nav.forPlayer(0.45),
+                  (window.__SCENE__ as unknown as { game: Game }).game.world.systems.infected!.nav.forPlayer(0.45),
                   p,
                   goal,
                   { path: [], goal: -1, pathIndex: 0 },
@@ -588,7 +588,7 @@ export async function consoleLandmark(
   if (e.step === 'hold' && ring) state.console = { x: ring.x, z: ring.z };
   if (['mega', 'release'].includes(e.step ?? '') && !state.console) {
     const console = await page.evaluate(
-      () => (window.__SCENE__ as unknown as { game: Game }).game.world.missions!.def.anchors['cure-console'],
+      () => (window.__SCENE__ as unknown as { game: Game }).game.world.systems.missions!.def.anchors['cure-console'],
     );
     state.console = { x: console.x, z: console.z };
     run.assists++;

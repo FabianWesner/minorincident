@@ -26,6 +26,21 @@ const classes = (layouts: DistrictLayout[]) =>
       return counts;
     }, {});
 
+function rolloutWorld(layouts: DistrictLayout[]) {
+  return {
+    systems: {
+      districts: {
+        districts: layouts.map(layout => ({ id: layout.district, origin: [0, 0], decay: { placements: layout.placements } })),
+        nav: { block() {}, unblock() {} },
+      },
+      interactables: { walls: [] },
+    },
+    physics: { addStatic: () => 1, removeBlocker() {} },
+    events: { emit() {} },
+    tick: 0,
+  };
+}
+
 /** Native authored-level counts, hit-shape construction and collision/route invariants for the rollout. */
 export function verifyDestructionRollout(): void {
   const counts = Object.fromEntries(['L1', 'L2', 'L3', 'L4', 'L5', 'L9', 'L10'].map(level => [level, classes(layoutsFor(level))]));
@@ -71,17 +86,7 @@ export function verifyDestructionRollout(): void {
 
   for (const level of ['L9', 'L10']) {
     const layouts = layoutsFor(level);
-    const fakeWorld = {
-      districts: {
-        districts: layouts.map(layout => ({ id: layout.district, origin: [0, 0], decay: { placements: layout.placements } })),
-        nav: { block() {}, unblock() {} },
-      },
-      physics: { addStatic: () => 1, removeBlocker() {} },
-      interactables: { walls: [] },
-      events: { emit() {} },
-      tick: 0,
-    };
-    const live = new Destruction(fakeWorld as never);
+    const live = new Destruction(rolloutWorld(layouts) as never);
     const repeated = live.objects.find((object, i, all) =>
       all
         .slice(i + 1)

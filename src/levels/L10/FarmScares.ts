@@ -71,9 +71,9 @@ export function farmScareSites(placements: readonly Placement[]) {
 }
 /** The scare ledger is checkpointed with LevelTenEncounters; nothing is spawned waiting in view. */
 export function updateFarmScares(world: SimWorld, ledger: FarmScareState): void {
-  const ai = world.infected,
+  const ai = world.systems.infected,
     hero = world.entities.get(1),
-    layout = world.districts?.districts.find(d => d.id === 'D-CURE')?.layout;
+    layout = world.systems.districts?.districts.find(d => d.id === 'D-CURE')?.layout;
   if (!ai || !hero || !layout || hero.health.current <= 0) return;
   for (const site of farmScareSites(layout.placements)) {
     let entry = ledger[site.id];
@@ -105,7 +105,7 @@ export function updateFarmScares(world: SimWorld, ledger: FarmScareState): void 
     }
     if (world.tick < entry.due) continue;
     // A delayed admission needs a fresh warning, rather than a burst long after its sting.
-    if (!available || !safe || !world.chunks?.resident(at.x, at.z) || !ai.nav.clear(at.x, at.z, 0.65)) {
+    if (!available || !safe || !world.systems.chunks?.resident(at.x, at.z) || !ai.nav.clear(at.x, at.z, 0.65)) {
       delete ledger[site.id];
       continue;
     }

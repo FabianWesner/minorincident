@@ -43,8 +43,8 @@ export function runBand(world: SimWorld, e: EntitySnapshot, f: BandPlan): Follow
   // A threat causes one brief cower, then the survivor regroups behind the protector.
   // Keep the reaction latched until the threat leaves so proximity cannot restart it every tick.
   let threat: EntitySnapshot | undefined;
-  for (const o of world.infected!.active)
-    if (isLiveInfected(o) && dist(o.transform, me) <= f.coverM && world.infected!.nav.visible(me, o.transform, 0)) {
+  for (const o of world.systems.infected!.active)
+    if (isLiveInfected(o) && dist(o.transform, me) <= f.coverM && world.systems.infected!.nav.visible(me, o.transform, 0)) {
       if (!threat || dist(o.transform, me) < dist(threat.transform, me)) threat = o;
     }
   if (!threat) delete s.fearUntil;
@@ -95,7 +95,7 @@ function bandSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, threat: Entit
     // Three columns reuse the later campaign formation. The old last slot
     // sat 1.9 m off the route and repeatedly braked/slid against street cover.
     const target = formationSlot(p, { x: toward.x / length, z: toward.z / length }, slot);
-    const nav = world.infected!.nav;
+    const nav = world.systems.infected!.nav;
     // Match allied followers: a clear slot beyond a wreck is not a reachable
     // formation slot. Follow the courier's line until both segments are clear.
     // A turning leader can swing one slot behind its follower. Keep travelling
@@ -146,7 +146,7 @@ function trackMovingSlot(world: SimWorld, e: EntitySnapshot, pace: Point, paceSp
   // perceived pace rides through a courier's momentary stops, and beside a
   // wall the side slot falls back to single file on the courier's line.
   const heading = { x: pace.x / paceSpeed, z: pace.z / paceSpeed },
-    nav = world.infected!.nav;
+    nav = world.systems.infected!.nav;
   // Keep both moving rows inside the 2-5 m band with room on each side for
   // the resolved body's turning and braking error (2.7 m and 3.4 m back; the
   // shared slots sit 2.3 m back, 0.3 m from the band's near edge). The rear

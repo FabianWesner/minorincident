@@ -33,7 +33,7 @@ export type GatesContext = Pick<InfectedSystem, 'alphaSupport' | 'director' | 'h
 
 /** Phase 1: civilian holds, death, rising, attachment and the cure release leave no brain tick. */
 export function heldOrDead(sys: GatesContext, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
-  if (sys.world.npcs?.civilians.holds(e.id)) {
+  if (sys.world.systems.npcs?.civilians.holds(e.id)) {
     e.combat!.attacking = false;
     return true;
   }
@@ -98,8 +98,8 @@ export function pursuitOrVault(sys: GatesContext, e: EntitySnapshot, b: Infected
   }
   // Mega Alpha: global pursuit owns its movement; close range and recovery hand the tick to the Alpha brain below.
   if (b.pursuit && !Status.stunned(e, sys.world.tick) && sys.alphaSupport.tryStart(e, sys.world.entities.get(1)!)) return false;
-  if (b.pursuit && sys.world.megaPursuit?.drive(e)) return true;
-  return sys.world.barricades?.vault(e) ?? false;
+  if (b.pursuit && sys.world.systems.megaPursuit?.drive(e)) return true;
+  return sys.world.systems.barricades?.vault(e) ?? false;
 }
 /** Far crowds (where the level asks for it) keep swept motion every tick, with decision work spread over six stable slots.
  * Nearby humans, reactions and the rescue fight retain the full-rate brain. */
@@ -118,7 +118,7 @@ export function farCrowdSlot(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
   )
     return false;
   if (!b.human.looking) moveAgent(e, e.locomotion.vx, e.locomotion.vz, sys.infectedNav, sys.world.tick, e.combat!.radius, true);
-  e.transform.y = (sys.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
+  e.transform.y = (sys.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
   place(sys, e);
   return true;
 }

@@ -29,10 +29,10 @@ test('the sim stores no tier field', async () => {
   await world.init();
   try {
     world.loadScenario('horde-arena', 1);
-    const director = world.infected!.director as unknown as Record<string, unknown>;
+    const director = world.systems.infected!.director as unknown as Record<string, unknown>;
     expect('tier' in director).toBe(false);
     expect('setTier' in director).toBe(false);
-    expect('setQuality' in Object.getPrototypeOf(world.npcs ?? {})).toBe(false);
+    expect('setQuality' in Object.getPrototypeOf(world.systems.npcs ?? {})).toBe(false);
   } finally {
     world.dispose();
   }

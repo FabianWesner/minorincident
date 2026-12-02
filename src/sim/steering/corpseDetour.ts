@@ -81,7 +81,7 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
         // the queue and ordinary separation sorts it out); only statics and the
         // large corpses (checked explicitly) can veto a detour cell.
         if (
-          !world.infected!.nav.contains(at.x, at.z, actorRadius(e)) ||
+          !world.systems.infected!.nav.contains(at.x, at.z, actorRadius(e)) ||
           !(clearOfCorpses(from, at) || leavesCorpses(from, at)) ||
           !world.solids.clear({ ...at, y: e.transform.y }, actorRadius(e), e.id, false) ||
           world.solids.sweep(probe, { x: (x * 0.75) / leg, z: (z * 0.75) / leg }, leg, actorRadius(e), false, false) < leg - 0.001

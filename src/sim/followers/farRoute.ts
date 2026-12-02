@@ -52,7 +52,7 @@ export class FarRoutes {
    * back to the connected flow, keeping every collider and the follower's complete capsule footprint. */
   private escapePocket(e: EntitySnapshot, speed: number): void {
     const w = this.world,
-      nav = w.infected!.nav,
+      nav = w.systems.infected!.nav,
       radius = actorRadius(e) + 0.01,
       origin = e.transform;
     const grid = new NavGrid({ width: 12, depth: 12 }, [], 0, { x: origin.x, z: origin.z }, null, 0.1);
@@ -62,7 +62,7 @@ export class FarRoutes {
     for (let cell = 0; cell < grid.blocked.length; cell++) {
       const x = grid.x(cell),
         z = grid.z(cell),
-        y = w.districts!.groundHeight(x, z) + 0.7;
+        y = w.systems.districts!.groundHeight(x, z) + 0.7;
       grid.blocked[cell] = Number(
         !nav.contains(x, z, radius) ||
           Math.abs(y - origin.y) > 0.45 ||
@@ -100,7 +100,7 @@ export class FarRoutes {
     const route = this.pockets.get(e.id);
     if (!route) return false;
     const w = this.world;
-    if (route.revision !== w.infected!.nav.revision) {
+    if (route.revision !== w.systems.infected!.nav.revision) {
       this.pockets.delete(e.id);
       return false;
     }

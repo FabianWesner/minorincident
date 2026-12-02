@@ -16,7 +16,7 @@ export class FollowerNavs {
   /** The infected grid with solid large corpses closed and its flow field on the courier (rebuilt once per tick at most). */
   corpses(): NavGrid {
     const w = this.world,
-      source = w.infected!.nav;
+      source = w.systems.infected!.nav;
     if (this.corpseTick === w.tick && this.corpseNav) return this.corpseNav;
     this.corpseTick = w.tick;
     const bodies = [...w.entities.iterate()].filter(body => !body.hidden && solidLargeCorpse(body));
@@ -47,7 +47,7 @@ export class FollowerNavs {
   /** Survivor-body (0.4 m) variant of the infected grid, rebuilt from the live grid at most once a second after it
    * changed; a separated follower's long route tolerates that lag. */
   body(): NavGrid {
-    const source = this.world.infected!.nav,
+    const source = this.world.systems.infected!.nav,
       cached = this.bodyCache,
       tick = this.world.tick;
     if (cached && cached.source === source && (cached.revision === source.revision || (tick - cached.tick < 60 && tick >= cached.tick)))

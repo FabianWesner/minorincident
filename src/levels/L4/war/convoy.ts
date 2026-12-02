@@ -40,7 +40,7 @@ export function board(war: LevelFourWar): void {
   s.seated = true;
   player.hidden = true;
   world.physics.playerCollider!.setEnabled(false);
-  world.player!.locomotion.reset();
+  world.systems.player!.locomotion.reset();
   deriveStoryLock(world);
   world.events.emit({
     type: 'vehicle.entered',
@@ -72,7 +72,7 @@ export function spawnEvacuees(war: LevelFourWar): void {
 }
 
 export function spawnCars(war: LevelFourWar): void {
-  const v = war.world.vehicles;
+  const v = war.world.systems.vehicles;
   if (!v) return;
   for (const c of l4Cars) {
     const id = v.spawn(c.def, { x: c.at[0], z: c.at[1] }, c.yaw);
@@ -220,10 +220,10 @@ export function arrive(war: LevelFourWar): void {
   world.physics.playerBody!.setTranslation(player.transform, true);
   world.physics.playerBody!.setNextKinematicTranslation(player.transform);
   world.physics.playerCollider!.setEnabled(true);
-  world.player!.locomotion.reset();
+  world.systems.player!.locomotion.reset();
   Object.assign(world.previousPlayer!, player.transform);
   world.spatial.set(1, out.x, out.z);
-  world.player!.setCheckpoint(player.transform);
+  world.systems.player!.setCheckpoint(player.transform);
   deriveStoryLock(world);
   world.clearInput();
   world.events.emit({ type: 'vehicle.exited', tick, sourceId: s.convoyIds[playerBus()], targetId: 1, role: 'passenger' });

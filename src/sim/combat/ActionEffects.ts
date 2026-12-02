@@ -25,7 +25,7 @@ export class ActionEffects {
   constructor(private readonly world: SimWorld) {}
   noise(position: Vec2, radius: number, actionId: string, sourceId = 1, kind?: string): void {
     if (!radius) return;
-    radius *= this.world.weather?.modifiers.noiseRadius ?? 1;
+    radius *= this.world.systems.weather?.modifiers.noiseRadius ?? 1;
     this.world.events.emit({
       type: 'noise',
       tick: this.world.tick,
@@ -69,12 +69,13 @@ export class ActionEffects {
       z: position.z,
       created: this.world.tick,
       expires:
-        this.world.tick + actionTicks(effect.duration * (effect.kind === 'fire' ? (this.world.weather?.modifiers.fireDuration ?? 1) : 1)),
+        this.world.tick +
+        actionTicks(effect.duration * (effect.kind === 'fire' ? (this.world.systems.weather?.modifiers.fireDuration ?? 1) : 1)),
       nextPulse: this.world.tick,
       attack,
     };
     this.zones.push(zone);
-    if (effect.kind === 'fire') this.world.hazards?.igniteFlammables(position, effect.radius);
+    if (effect.kind === 'fire') this.world.systems.hazards?.igniteFlammables(position, effect.radius);
     this.world.events.emit({
       type: 'combat.effect',
       tick: this.world.tick,
@@ -140,7 +141,7 @@ export class ActionEffects {
       } else if (zone.kind === 'fire') {
         if (!zone.spreadDone && this.world.tick >= zone.created + (zone.expires - zone.created) / 2) {
           zone.spreadDone = true;
-          this.world.hazards?.spreadFire(
+          this.world.systems.hazards?.spreadFire(
             zone,
             zone.radius,
             (zone.expires - this.world.tick) / 60,
@@ -157,10 +158,10 @@ export class ActionEffects {
             this.contains(zone, entity.transform) &&
             (pulse || !entity.combat?.statuses.some(s => s.kind === 'burning' && s.def.dps >= groundBurn.dps))
           )
-            this.world.combat!.status.apply(entity, groundBurn, zone.attack.sourceId, zone.attack.def.id);
+            this.world.systems.combat!.status.apply(entity, groundBurn, zone.attack.sourceId, zone.attack.def.id);
         if (pulse) zone.nextPulse += 60;
       } else if (zone.kind === 'turret' && this.world.tick >= zone.nextPulse) {
-        const combat = this.world.combat!;
+        const combat = this.world.systems.combat!;
         let target: import('../world/types').EntitySnapshot | undefined,
           nearest = zone.radius;
         for (const entity of this.world.entities.iterate()) {
@@ -237,7 +238,7 @@ export class ActionEffects {
       this.direction.x = dx / distance;
       this.direction.z = dz / distance;
       const move = Math.min(distance, (2.4 / 60) * Status.speed(entity)),
-        clear = this.world.combat!.query.clearDistance(entity.transform, this.direction, move + 0.4);
+        clear = this.world.systems.combat!.query.clearDistance(entity.transform, this.direction, move + 0.4);
       const step = Math.max(0, Math.min(move, clear - 0.4));
       entity.transform.x += this.direction.x * step;
       entity.transform.z += this.direction.z * step;

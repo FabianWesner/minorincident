@@ -216,7 +216,7 @@ export class Perception {
   }
   /** Clear line of sight between two ground points (static cover walls + active dynamic blockers). */
   lineOfSight(from: Vec2, to: Vec2): boolean {
-    return (this.world.combat?.query.visible(from, to) ?? true) && this.los.clear(from, to);
+    return (this.world.systems.combat?.query.visible(from, to) ?? true) && this.los.clear(from, to);
   }
   inCone(e: EntitySnapshot, target: Vec2): boolean {
     const dx = target.x - e.transform.x,
@@ -224,7 +224,10 @@ export class Perception {
       distance = dHypot(dx, dz);
     // Facing rejects most peripheral herd cues before the night lamp scan.
     if (!(distance === 0 || (dx * dCos(e.transform.yaw) - dz * dSin(e.transform.yaw)) / distance >= this.cosHalf - 1e-9)) return false;
-    const range = this.rangeM * (this.world.weather?.modifiers.infectedSight ?? 1) * (this.world.lightPower?.sightMultiplier(target) ?? 1);
+    const range =
+      this.rangeM *
+      (this.world.systems.weather?.modifiers.infectedSight ?? 1) *
+      (this.world.systems.lightPower?.sightMultiplier(target) ?? 1);
     // Concealing cover (crops) limits sight to 3 m when either end stands in it.
     const concealed = this.world.hooks.sight?.concealedAt;
     const crop = !!concealed && (concealed(this.world, e.transform.x, e.transform.z) || concealed(this.world, target.x, target.z));
@@ -248,7 +251,12 @@ export class Perception {
     const dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
       distance = dHypot(dx, dz);
-    if (distance > this.rangeM * (this.world.weather?.modifiers.infectedSight ?? 1) * (this.world.lightPower?.sightMultiplier(target) ?? 1))
+    if (
+      distance >
+      this.rangeM *
+        (this.world.systems.weather?.modifiers.infectedSight ?? 1) *
+        (this.world.systems.lightPower?.sightMultiplier(target) ?? 1)
+    )
       return false;
     const near = distance <= this.chaseKeepM || (dx * dCos(e.transform.yaw) - dz * dSin(e.transform.yaw)) / distance >= this.trackCos;
     return near && this.lineOfSight(e.transform, target);

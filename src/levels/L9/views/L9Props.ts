@@ -370,7 +370,7 @@ export class L9Props extends Group {
     }
   }
   update(alpha = 1): void {
-    const crash = l9Of(this.world.missions),
+    const crash = l9Of(this.world.systems.missions),
       s = crash?.state,
       driving = s?.driving;
     if (!s || !driving) return;
@@ -388,7 +388,7 @@ export class L9Props extends Group {
       fall = Math.max(0, (t - approach) / 60),
       loose = ['fall', 'impact', 'crawl', 'done'].includes(s.phase);
     if (!loose) {
-      const body = this.world.vehicles?.cars.get(s.carId)?.physics;
+      const body = this.world.systems.vehicles?.cars.get(s.carId)?.physics;
       if (body) {
         // Match VehicleView's interpolated chassis, including ramp pitch/roll.
         // A tick-pose rack slid through the interpolated roof between sim ticks.

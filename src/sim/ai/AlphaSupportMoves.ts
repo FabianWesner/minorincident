@@ -71,7 +71,7 @@ export class AlphaSupportMoves {
       distance >= (mega ? 10 : 0) &&
       distance <= (mega ? 35 : 25) &&
       ready('alpha.grab-throw') &&
-      ((mega && !!this.ai.world.hazards) || this.ai.props.nearestObject(e, mega ? 3 : rage ? 6 : 2)) &&
+      ((mega && !!this.ai.world.systems.hazards) || this.ai.props.nearestObject(e, mega ? 3 : rage ? 6 : 2)) &&
       start('alpha.grab-throw')
     )
       return true;
@@ -154,7 +154,7 @@ export class AlphaSupportMoves {
           target.health.current > 0 &&
           this.ai.hearing.lineOfSight(e.transform, target.transform)
         ) {
-          this.ai.world.combat!.status.apply(
+          this.ai.world.systems.combat!.status.apply(
             target,
             { kind: 'stunned', duration: 1, maxStacks: 1, dps: 0, slow: 0 },
             e.id,

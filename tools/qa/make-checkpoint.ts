@@ -94,8 +94,8 @@ if (what.has('l9')) {
       const update = world.update.bind(world);
       world.update = () => {
         update();
-        const l9 = l9Of(world.missions),
-          live = world.progression?.campaign;
+        const l9 = l9Of(world.systems.missions),
+          live = world.systems.progression?.campaign;
         if (!l9 || !live || live.crossingHandover) return;
         const phase = (l9 as unknown as { state?: { phase?: string } }).state?.phase ?? 'driving';
         const key = phase === 'crawl' ? 'crawl' : phase === 'driving' && world.tick >= 1800 ? 'driving' : '';
@@ -117,22 +117,22 @@ if (what.has('l10')) {
   await runLevel('L10', 'complete', seed, Number(values['max-l10']), 'auto', preset('L10-default'), undefined, 0, {
     beforeBegin: world => {
       world.events.on('checkpoint.set', e => {
-        if (e.type !== 'checkpoint.set' || seen.has(e.id) || !world.missions || !world.progression?.campaign) return;
+        if (e.type !== 'checkpoint.set' || seen.has(e.id) || !world.systems.missions || !world.systems.progression?.campaign) return;
         seen.add(e.id);
         n++;
-        const save = structuredClone(world.progression.campaign) as CampaignSave;
-        save.cureResume = { ...world.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['cureResume'];
+        const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
+        save.cureResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['cureResume'];
         emit(`l10-${String(n).padStart(2, '0')}-${e.id}`, save, 'cureResume', { tick: world.tick, checkpoint: e.id });
         pendingLive = { id: e.id, at: world.tick + 1200 };
       });
       const update = world.update.bind(world);
       world.update = () => {
         update();
-        if (!pendingLive || world.tick < pendingLive.at || !world.missions || !world.progression?.campaign) return;
+        if (!pendingLive || world.tick < pendingLive.at || !world.systems.missions || !world.systems.progression?.campaign) return;
         const { id } = pendingLive;
         pendingLive = null;
-        const save = structuredClone(world.progression.campaign) as CampaignSave;
-        save.cureResume = { ...world.missions.saveResume(false), cameraZoom: 1 } as CampaignSave['cureResume'];
+        const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
+        save.cureResume = { ...world.systems.missions.saveResume(false), cameraZoom: 1 } as CampaignSave['cureResume'];
         try {
           emit(`l10-${String(n).padStart(2, '0')}-${id}-live`, save, 'cureResume-live', { tick: world.tick, checkpoint: id });
         } catch (err) {
@@ -185,8 +185,8 @@ if (what.has('qa')) {
               'mission-resume',
               'L8',
               'Elephant arena just engaged: the old elephant breaks into the vehicle yard; APC and survivors present.',
-              structuredClone(world.progression!.campaign!) as CampaignSave,
-              world.missions!.saveResume(true),
+              structuredClone(world.systems.progression!.campaign!) as CampaignSave,
+              world.systems.missions!.saveResume(true),
               { progression: 'L8-default', checkpoint: e.id },
             );
           }
@@ -195,13 +195,13 @@ if (what.has('qa')) {
         world.update = () => {
           update();
           const p = world.entities.get(1);
-          if (!p || !world.missions || !world.progression?.campaign) return;
+          if (!p || !world.systems.missions || !world.systems.progression?.campaign) return;
           for (const a of l8BossArenas) {
             if (!wanted.has(a.id) || done.has(a.id) || engaged.has(`arena-${a.id}`)) continue;
             // r34-l8qa: after the breach, with the previous arena of the linear route cleared, right before this arena's gate.
             const route = ['flamingo', 'lion', 'monkey', 'zebra', 'gorilla', 'elephant'],
               before = route[route.indexOf(a.id) - 1];
-            if (!world.missions.state.states.breached || (before && !engaged.has(`cleared-${before}`))) continue;
+            if (!world.systems.missions.state.states.breached || (before && !engaged.has(`cleared-${before}`))) continue;
             if (Math.hypot(p.transform.x - a.entry.x, p.transform.z - a.entry.z) > 5) continue;
             done.add(a.id);
             fixture(
@@ -209,8 +209,8 @@ if (what.has('qa')) {
               'mission-resume',
               'L8',
               `Player within 5 m of the ${a.id} arena entry after the breach and the previous arena's clear, arena not yet engaged.`,
-              structuredClone(world.progression.campaign) as CampaignSave,
-              world.missions.saveResume(false),
+              structuredClone(world.systems.progression.campaign) as CampaignSave,
+              world.systems.missions.saveResume(false),
               { progression: 'L8-default', arena: a.id },
             );
           }
@@ -229,8 +229,8 @@ if (what.has('qa')) {
         const update = world.update.bind(world);
         world.update = () => {
           update();
-          const l9 = l9Of(world.missions),
-            live = world.progression?.campaign,
+          const l9 = l9Of(world.systems.missions),
+            live = world.systems.progression?.campaign,
             drv = l9?.state.driving;
           if (!l9 || !live || !drv || live.crossingHandover || l9.state.phase !== 'driving') return;
           const snap = (): CampaignSave => {
@@ -278,16 +278,22 @@ if (what.has('qa')) {
     await runLevel('L10', 'complete', seed, Number(values['max-l10']), 'auto', preset('L10-default'), undefined, 0, {
       beforeBegin: world => {
         world.events.on('checkpoint.set', e => {
-          if (e.type !== 'checkpoint.set' || e.id !== 'cure-disperse-ready' || taken || !world.missions || !world.progression?.campaign)
+          if (
+            e.type !== 'checkpoint.set' ||
+            e.id !== 'cure-disperse-ready' ||
+            taken ||
+            !world.systems.missions ||
+            !world.systems.progression?.campaign
+          )
             return;
           taken = true;
-          const save = structuredClone(world.progression.campaign) as CampaignSave;
-          save.cureResume = { ...world.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['cureResume'];
+          const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
+          save.cureResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['cureResume'];
           fixture(
             'l10-dispersal-console',
             'campaign-save',
             'L10',
-            `Checkpoint ${e.id}: cure installed (states cure-installed=${world.missions.state.states['cure-installed']}), at the dispersal console.`,
+            `Checkpoint ${e.id}: cure installed (states cure-installed=${world.systems.missions.state.states['cure-installed']}), at the dispersal console.`,
             save,
             undefined,
             { tick: world.tick },

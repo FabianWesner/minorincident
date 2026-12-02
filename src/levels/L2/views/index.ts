@@ -16,7 +16,7 @@ class LevelTwoCamera implements LevelView {
   /** Ride focus: a little behind the truck's nose while the courier sits in it on the alarm run. */
   rideFocus(out: Vector3): boolean {
     const { world } = this.host;
-    const l2 = world.missions?.state.l2;
+    const l2 = world.systems.missions?.state.l2;
     const truck = l2?.phase === 'alarm' && l2.seated ? world.entities.get(l2.truckId) : undefined;
     if (!truck) return false;
     const player = world.entities.get(1)!;

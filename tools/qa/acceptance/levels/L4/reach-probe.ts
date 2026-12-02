@@ -7,7 +7,7 @@ const { world: w, mission: m } = await loadMission('L4', 1);
 runL4(w, m, 'complete', { seed: 1, stopWhen: () => w.tick >= stopTick, maxSeconds: stopTick / 60 + 5 });
 const p = w.entities.get(1)!.transform,
   probe = new PathProbe(),
-  nav = w.infected!.navigation;
+  nav = w.systems.infected!.navigation;
 console.log(
   'tick',
   w.tick,
@@ -17,7 +17,7 @@ console.log(
   'step',
   Object.entries(m.state.steps).find(([, s]) => s.status === 'active')?.[0],
 );
-for (const e of w.infected!.active) {
+for (const e of w.systems.infected!.active) {
   if (e.health.current <= 0) continue;
   const d = Math.hypot(e.transform.x - p.x, e.transform.z - p.z);
   if (d > 30) continue;

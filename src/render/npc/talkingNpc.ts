@@ -18,7 +18,7 @@ export function bubbleSpeaker(world: SimWorld, id: number): boolean {
 
 /** Resolve authored in-person lines to their existing actor; radio and narration have no actor. */
 export function speakingNpc(world: SimWorld, id: number): boolean {
-  const mission = world.missions,
+  const mission = world.systems.missions,
     subtitle = mission?.state.subtitle;
   if (!subtitle || subtitle.until <= world.tick || !mission) return false;
   return !!presentationOf(world).story?.speaking?.(world, id);

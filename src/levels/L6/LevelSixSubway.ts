@@ -52,7 +52,7 @@ export class LevelSixSubway {
   }
   /** Nearest clear crowd point; `toward` breaks ties within a ring (a tunnel entry opens on the courier's side of its pier). */
   snap(p: Point, toward?: Point): Point {
-    const nav = this.w.infected!.nav,
+    const nav = this.w.systems.infected!.nav,
       ring = { from: 0, to: 8, step: 0.5 };
     if (!toward) {
       const at = findClear(p, ring, clearOnNav(nav, 0.4));
@@ -80,7 +80,7 @@ export class LevelSixSubway {
     const w = this.w,
       rng = new Rng(w.seed, 'l6-story'),
       start = w.tick;
-    for (const door of this.hatchBlockers) w.infected!.setInfectedBlocker(920_000 + door, this.hatchWall(door), false);
+    for (const door of this.hatchBlockers) w.systems.infected!.setInfectedBlocker(920_000 + door, this.hatchWall(door), false);
     this.hatchBlockers.clear();
     prepareNav(this);
     const breach1 = start + ticks(30 + rng.next() * 10),
@@ -113,22 +113,22 @@ export class LevelSixSubway {
       mid: false,
       platform: false,
     };
-    w.npcs!.setAmbient(0);
-    const o = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [] });
-    w.npcs!.civilians.outbreak = o;
+    w.systems.npcs!.setAmbient(0);
+    const o = w.systems.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [] });
+    w.systems.npcs!.civilians.outbreak = o;
     // Outbreak construction restores L1's cap, so apply L6's quality-scaled
     // pressure after creating/reusing it.
     derivePopulationPolicy(w);
-    const keys = w.progression?.campaign?.survivors ?? [];
-    const carried = w.progression?.campaign?.stationOccupants;
+    const keys = w.systems.progression?.campaign?.survivors ?? [];
+    const carried = w.systems.progression?.campaign?.stationOccupants;
     const count = carried?.length ?? l6.shelter;
     const all = [...Array.from({ length: count }, (_, i) => `shelter-${i}`), ...keys];
     const residents = all.map(
-      (key, i) => carried?.[i] ?? w.progression?.campaign?.rescuedSurvivors?.find(e => e.civilian?.survivor?.key === key),
+      (key, i) => carried?.[i] ?? w.systems.progression?.campaign?.rescuedSurvivors?.find(e => e.civilian?.survivor?.key === key),
     );
     all.forEach((key, i) => shelterSurvivor(this, key, i, keys, all, residents, o, start));
     for (const x of l6.gates) {
-      const id = w.barricades!.spawn({
+      const id = w.systems.barricades!.spawn({
         id: `l6-gate-${x}`,
         groupId: 'l6-service',
         a: { x, z: 13.9 },
@@ -145,7 +145,7 @@ export class LevelSixSubway {
     // PO 10-20 #64 "let me be able to close them to lock Zombies out": every tunnel entry hatch has a close prompt.
     for (const entry of this.s.entries ?? []) {
       const door = l6Doors[entry.door],
-        id = w.interactables!.spawn(
+        id = w.systems.interactables!.spawn(
           'switch',
           { x: door.x, z: door.z < 15 ? 11.65 + l6.hatch.standM : 18.35 - l6.hatch.standM },
           { radius: l6.hatch.promptM, holdTime: 0.3, label: 'Close the hatch' },
@@ -160,14 +160,14 @@ export class LevelSixSubway {
       { x: 281, z: 24 },
       { x: 286, z: 5 },
     ]) {
-      const id = w.hazards!.spawn('fire', at, { radius: 1.3, duration: 7200 });
+      const id = w.systems.hazards!.spawn('fire', at, { radius: 1.3, duration: 7200 });
       w.entities.get(id)!.transform.y = 3.95;
     }
     spawnHeadlamp(this);
     // Initial shelter power (emergency off until the second breach) is level setup, not a failure: apply it silently
     // (as a tier change does) so the first LightPower sync emits no power.off / lamp.power-off cue at tick 1.
     this.power();
-    this.w.lightPower?.install(this.w.districts!);
+    this.w.systems.lightPower?.install(this.w.systems.districts!);
     this.mission.requestCheckpoint('shelter');
     this.say(this.s.survivors.find(r => r.key === 'rosa' || r.routine === 'treat')!.id, l6InjuryLines.treatment);
     w.events.on('combat.attack', e => {
@@ -185,10 +185,10 @@ export class LevelSixSubway {
     const id = 920_000 + door,
       already = this.hatchBlockers.has(door);
     if (blocked && !already) {
-      this.w.infected!.setInfectedBlocker(id, this.hatchWall(door), true);
+      this.w.systems.infected!.setInfectedBlocker(id, this.hatchWall(door), true);
       this.hatchBlockers.add(door);
     } else if (!blocked && already) {
-      this.w.infected!.setInfectedBlocker(id, this.hatchWall(door), false);
+      this.w.systems.infected!.setInfectedBlocker(id, this.hatchWall(door), false);
       this.hatchBlockers.delete(door);
     }
   }
@@ -200,22 +200,22 @@ export class LevelSixSubway {
     }
   }
   power(): void {
-    const d = this.w.districts!.districts[0];
+    const d = this.w.systems.districts!.districts[0];
     d.decay.lights = [
       'shelter-camp',
       'self',
       ...(this.s.mainPower ? ['metro-main'] : []),
       ...(this.s.emergency ? ['metro-emergency'] : []),
     ];
-    if (this.w.weather) this.w.weather.powerRevision++;
+    if (this.w.systems.weather) this.w.systems.weather.powerRevision++;
   }
   bang(second: boolean): void {
     this.w.events.emit({ type: 'l6.bang', tick: this.w.tick, breach: second ? 2 : 1, position: l6Doors[second ? 1 : 0] });
   }
   spawn(n: number, doors: number[], wave: number): number {
     const w = this.w,
-      ai = w.infected!,
-      o = w.npcs!.civilians.outbreak!;
+      ai = w.systems.infected!,
+      o = w.systems.npcs!.civilians.outbreak!;
     let spawned = 0;
     // Saves from before the hold telemetry do not contain this optional ledger.
     this.s.spawnRefusals ??= { cap: 0, offscreen: 0, snap: 0 };
@@ -400,7 +400,7 @@ export class LevelSixSubway {
   }
   /** Every movement mode must be able to bring a displaced follower off the walkable side floor. */
   navigationFor(e: EntitySnapshot) {
-    const base = this.w.infected!.nav,
+    const base = this.w.systems.infected!.nav,
       r = this.s.survivors.find(r => r.id === e.id),
       radius = actorRadius(e);
     if (r?.status !== 'following' || e.transform.x < l6.tunnel.start || Math.abs(e.transform.z - l6.tunnel.z) <= 1.8) return base;
@@ -473,7 +473,7 @@ export class LevelSixSubway {
     // walkers return to the nearby track and the unfetched group keeps its authored mouth approach.
     const side = Math.abs(e.transform.z - l6.tunnel.z),
       nav = this.navigationFor(e),
-      returning = side > 1.8 && nav !== this.w.infected!.nav;
+      returning = side > 1.8 && nav !== this.w.systems.infected!.nav;
     return {
       mode: 'column',
       slot: { ...goal, reachM: reach, startM: reach + 0.15 },

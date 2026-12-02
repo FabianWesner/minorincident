@@ -307,12 +307,12 @@ for (const [name, point] of Object.entries(l3Anchors))
 /** Keep the station framing through the retreat out of the yard, so the escort remains visible while covering the exit. */
 export function l3AttackView(world: {
   scenario?: string | null;
-  missions?: { state: { l3?: { phase: string } | null } } | null;
+  systems: { missions?: { state: { l3?: { phase: string } | null } } | null };
   entities: { get(id: number): { transform: { x: number } } | undefined };
 }): boolean {
   return (
     world.scenario === 'L3' &&
-    ['attack', 'fallback', 'corridor'].includes(world.missions?.state.l3?.phase ?? '') &&
+    ['attack', 'fallback', 'corridor'].includes(world.systems.missions?.state.l3?.phase ?? '') &&
     (world.entities.get(1)?.transform.x ?? 0) < l3.map.yard.x1 + 12
   );
 }

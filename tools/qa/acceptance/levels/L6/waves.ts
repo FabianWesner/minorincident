@@ -18,12 +18,12 @@ export const l6WaveHooks: LevelWaveHook = {
       });
     world.events.on('l6.hatch-broken', event => {
       if (event.type !== 'l6.hatch-broken') return;
-      const entry = world.missions!.state.l6?.entries?.find(row => row.door === event.door);
+      const entry = world.systems.missions!.state.l6?.entries?.find(row => row.door === event.door);
       if (entry?.reopenRemaining) wave(`hatch-reopen-${event.door}@${event.tick}`, event.tick, 'L6 hatch break after original arrivals', 1);
     });
   },
   afterTick({ world, wave: ensureWave, findWave, add, cursors }: WaveHookContext): void {
-    const subway = world.missions!.state.l6;
+    const subway = world.systems.missions!.state.l6;
     if (!subway) return;
     for (const entry of subway.entries ?? [])
       if (entry.warnedAt && entry.remaining > 0)
@@ -46,7 +46,7 @@ export const l6WaveHooks: LevelWaveHook = {
   finish({ world }: WaveHookContext, receipt: WaveReceipt): string[] | undefined {
     const cancelled =
       receipt.key.startsWith('entry-') &&
-      (world.missions!.state.l6?.entries ?? []).some(
+      (world.systems.missions!.state.l6?.entries ?? []).some(
         entry => receipt.key.startsWith(`entry-${entry.door}@`) && !!entry.closedAt && receipt.spawned < (receipt.expected ?? 0),
       );
     if (receipt.key.startsWith('entry-')) return cancelled ? [] : l6EntryFlags(receipt);

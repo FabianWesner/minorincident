@@ -38,7 +38,7 @@ const keeperLines = [
 function zooSoldier(world: SimWorld, line: string, until: number): number {
   const previous = soldierSpeakers.get(world);
   if (previous?.line === line && previous.until === until && world.tick >= previous.at) return previous.id;
-  const zoo = l8Of(world.missions)?.state,
+  const zoo = l8Of(world.systems.missions)?.state,
     player = world.entities.get(1)?.transform;
   const guards =
     zoo && player
@@ -110,11 +110,11 @@ export const levelEightPresentation: LevelPresentation = {
   story: {
     // Hale gives the keys while injured; keep that authored pose and location.
     holdsStoryClip: (world, e) =>
-      world.missions?.state.subtitle?.id === 'L8.hale-dying' && e.civilian?.story?.clip === 'npc-give' && e.health.current > 0,
+      world.systems.missions?.state.subtitle?.id === 'L8.hale-dying' && e.civilian?.story?.clip === 'npc-give' && e.health.current > 0,
     /** The broadcast is a radio line. */
     caption: (_world, id, text) => (id === 'L8.broadcast' ? `Radio: ${text}` : undefined),
     speaking: (world, id) => {
-      const mission = world.missions,
+      const mission = world.systems.missions,
         subtitle = mission?.state.subtitle;
       if (world.scenario !== 'L8' || !subtitle) return false;
       const zoo = l8Of(mission)?.state;
@@ -128,7 +128,7 @@ export const levelEightPresentation: LevelPresentation = {
     },
     // The gate guard is staged while the opening briefing is visible.
     gateGuard: (world, id) => {
-      const state = world.missions?.state;
+      const state = world.systems.missions?.state;
       if (world.scenario !== 'L8' || !state) return false;
       if (state.phase === 'briefing') return zooSoldier(world, 'L8.gate-soldier', 0) === id;
       return state.subtitle?.id === 'L8.gate-soldier' && zooSoldier(world, state.subtitle.id, state.subtitle.until) === id;
@@ -141,7 +141,7 @@ export const levelEightPresentation: LevelPresentation = {
       const w = mission.world,
         s = mission.state;
       const zoo = l8Of(mission)!,
-        seated = w.vehicles!.active === zoo.state.carId;
+        seated = w.systems.vehicles!.active === zoo.state.carId;
       // One stable message for the whole hold (it used to flip with the nearest-infected distance every 5-7 s).
       if (zoo.protecting()) return 'Protect the group!';
       if (sanctuaryResting(mission)) return 'Rest at the plaza with the group';
@@ -154,13 +154,13 @@ export const levelEightPresentation: LevelPresentation = {
       }
       if (!seated && zoo.boarding() && !zoo.canBoardDriver()) {
         const ids = zoo.passengers(),
-          car = w.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
+          car = w.systems.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
         const aboard = ids.filter(id => car.passengers?.some(p => p.id === id && p.phase === 'seated')).length;
         return `Cover the survivors while they board · ${aboard}/${ids.length} aboard`;
       }
       if (s.steps.depart?.status === 'active') {
         const ids = zoo.passengers(),
-          car = w.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
+          car = w.systems.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
         const aboard = ids.filter(id => car.passengers?.some(p => p.id === id && p.phase === 'seated')).length;
         return `Cover the survivors while they board · ${aboard}/${ids.length} aboard`;
       }
@@ -172,7 +172,7 @@ export const levelEightPresentation: LevelPresentation = {
   hud: {
     // The APC during the escape (once the vehicle yard is open, or while departing), so its armour shows before boarding.
     escapeVehicle: world => {
-      const mission = world.missions;
+      const mission = world.systems.missions;
       const yardOpen = (l8Of(mission)?.state.arenas ?? []).every(a => a.id === 'elephant' || a.phase === 3);
       const escape =
         mission?.def.id === 'L8' &&
@@ -181,31 +181,33 @@ export const levelEightPresentation: LevelPresentation = {
       return carId ? world.entities.get(carId) : undefined;
     },
     arenaZone: world => {
-      const mission = world.missions;
+      const mission = world.systems.missions;
       const active = mission?.def.id === 'L8' ? l8Of(mission)?.state.arenas.find(a => a.phase > 0 && a.phase < 3) : undefined;
       const arena = active && l8BossArenas.find(a => a.id === active.id);
       return arena ? l8Route.find(stage => stage.id === arena.id)!.zone : undefined;
     },
-    threatPinsInArena: world => world.missions?.def.id === 'L8',
+    threatPinsInArena: world => world.systems.missions?.def.id === 'L8',
     // The objective line already shows the exact aboard count. The remaining passengers are escorted by the boarding AI,
     // so a nearest-person "Find" cue would send the player away from the APC while they queue there.
     survivorPanel: world => {
-      const mission = world.missions;
+      const mission = world.systems.missions;
       return mission?.def.id === 'L8' && (mission.state.steps.depart?.status === 'active' || l8Of(mission)!.boarding())
         ? { kind: 'none', clear: true }
         : undefined;
     },
   },
   vehicle: {
-    escapeId: world => l8Of(world.missions)?.state.carId,
+    escapeId: world => l8Of(world.systems.missions)?.state.carId,
     // The armored vehicle opens to the driver only once the passengers may board it.
     driverDoorOpen: (world, carId) => {
-      const zoo = l8Of(world.missions);
+      const zoo = l8Of(world.systems.missions);
       return zoo?.state.carId !== carId || !!zoo?.canBoardDriver();
     },
   },
   audio: {
     calmBed: world =>
-      world.missions?.state.id === 'L8' && !world.missions.state.states.breached ? { cue: 'bed.zoo-animals', gain: 0.65 } : undefined,
+      world.systems.missions?.state.id === 'L8' && !world.systems.missions.state.states.breached
+        ? { cue: 'bed.zoo-animals', gain: 0.65 }
+        : undefined,
   },
 };

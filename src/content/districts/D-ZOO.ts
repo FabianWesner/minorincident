@@ -48,4 +48,3 @@ export const gameplay: DistrictGameplay = {
  * in src/data/buildingDoors.ts with `emerge` data, so HouseEmergence opens them and walks the infected out of the
  * occluded L-shaped vestibule). `anchor` is the paved apron in front of the door, on the path network.
  */
-export const tunnelOutlets = [1, 2, 3, 4].map(n => ({ id: `tunnel-outlet-${n}`, anchor: `tunnel-outlet-${n}` }));

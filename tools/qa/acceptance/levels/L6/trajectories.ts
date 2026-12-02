@@ -57,7 +57,7 @@ export async function l6Trajectories(tier: 'low' | 'high') {
       world.events.on(
         'sim.tick',
         () => {
-          const state = world.missions!.state.l6!,
+          const state = world.systems.missions!.state.l6!,
             player = world.entities.get(1)!;
           samples++;
           for (const entry of state.spawnLog.slice(cursor)) {
@@ -71,7 +71,7 @@ export async function l6Trajectories(tier: 'low' | 'high') {
               firstShelterFloor: null,
               firstTrack: null,
               end: null,
-              pathAtBirth: paths.query(world.infected!.nav, e, player.transform, 2.5),
+              pathAtBirth: paths.query(world.systems.infected!.nav, e, player.transform, 2.5),
               pathSamples: 0,
               pathFailures: 0,
             });
@@ -84,10 +84,10 @@ export async function l6Trajectories(tier: 'low' | 'high') {
               continue;
             }
             if (inside(shelter, e)) actor.firstShelterFloor ??= world.tick;
-            if (inside(tracks, e, world.districts!.groundHeight(e.transform.x, e.transform.z))) actor.firstTrack ??= world.tick;
+            if (inside(tracks, e, world.systems.districts!.groundHeight(e.transform.x, e.transform.z))) actor.firstTrack ??= world.tick;
             if (world.tick % 30 === 0 && Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 30) {
               actor.pathSamples++;
-              if (!paths.query(world.infected!.nav, e, player.transform, 2.5)) actor.pathFailures++;
+              if (!paths.query(world.systems.infected!.nav, e, player.transform, 2.5)) actor.pathFailures++;
             }
           }
           if (state.phase === 'fails' && power.length < 2)
@@ -95,7 +95,7 @@ export async function l6Trajectories(tier: 'low' | 'high') {
               tick: world.tick,
               main: state.mainPower,
               emergency: state.emergency,
-              lightGroups: [...world.districts!.districts[0].decay.lights],
+              lightGroups: [...world.systems.districts!.districts[0].decay.lights],
             });
         },
         8,

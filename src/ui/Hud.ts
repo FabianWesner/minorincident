@@ -484,7 +484,7 @@ export class Hud {
   }
   private readonly weatherIcon = node('output', 'weather-icon');
   update(preparing = false): void {
-    const weather = this.game.world.weather;
+    const weather = this.game.world.systems.weather;
     setHidden(this.weatherIcon, !weather);
     if (weather) {
       text(this.weatherIcon, weatherLabels[weather.kind]);
@@ -492,7 +492,7 @@ export class Hud {
     }
     const world = this.game.world,
       player = world.entities.get(1),
-      mission = world.missions;
+      mission = world.systems.missions;
     if (this.checkpointToastUntil >= 0 && world.tick >= this.checkpointToastUntil) {
       this.checkpointToast.hidden = true;
       this.checkpointToastUntil = -1;
@@ -573,8 +573,8 @@ export class Hud {
       if (
         entity.faction !== 'infected' ||
         entity.health.current <= 0 ||
-        ((entity.hidden || entity.infected?.hidden) && !world.weather?.reveals.has(entity.id)) ||
-        Math.hypot(entity.transform.x - px, entity.transform.z - pz) > (world.weather?.reveals.has(entity.id) ? 40 : 30)
+        ((entity.hidden || entity.infected?.hidden) && !world.systems.weather?.reveals.has(entity.id)) ||
+        Math.hypot(entity.transform.x - px, entity.transform.z - pz) > (world.systems.weather?.reveals.has(entity.id) ? 40 : 30)
       )
         continue;
       if (!threatPinShown(world, arenaZone, entity.transform)) continue;
@@ -676,9 +676,9 @@ export class Hud {
   /** Active weapon panel, touch weapon buttons, weapon rack and corgi lure tile. */
   /** Interaction ring prompt: device progress, roadblock dismount and back-on-the-bike cues. */
   private updateInteractionPrompt(world: SimWorld, player: EntitySnapshot): void {
-    const id = world.interactables?.activeId,
+    const id = world.systems.interactables?.activeId,
       device = id != null ? world.entities.get(id)?.interactable : null;
-    const bike = world.vehicles?.bicycle,
+    const bike = world.systems.vehicles?.bicycle,
       bikeEntity = bike?.entity;
     const roadblockAhead =
       !!bike?.riding &&

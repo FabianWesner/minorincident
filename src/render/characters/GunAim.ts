@@ -44,7 +44,6 @@ export const crowdGunHolds: Record<string, LongGunHold> = Object.fromEntries(
     },
   ),
 );
-export const crowdLongGunHold = crowdGunHolds.rifle;
 
 /** Two-handed low ready keeps the barrel forward, clear of the road. */
 export const gunCarryElevation = (assetId: string): number => (longGunHolds[assetId] ? -0.18 : -0.75);

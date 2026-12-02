@@ -24,14 +24,14 @@ export class LevelEightBot {
   }
   sample(): InputFrame {
     const w = this.w,
-      m = w.missions!,
+      m = w.systems.missions!,
       zoo = l8Of(m)!,
       f = emptyInput(),
       player = w.entities.get(1)!;
     this.finished = m.state.phase === 'result' || m.state.phase === 'progression';
     if (this.finished || this.profile === 'idle' || player.health.current <= 0) return f;
     const p = player.transform;
-    if (w.vehicles!.active !== null) {
+    if (w.systems.vehicles!.active !== null) {
       f.brake = true;
       return f;
     }
@@ -55,8 +55,8 @@ export class LevelEightBot {
       if (arena && this.profile === 'arena-tour') return this.arenas.sample(arena.id);
     }
     const door = zoo.door(),
-      car = w.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
-    const passengerDoor = w.vehicles!.passengerDoor(zoo.state.carId);
+      car = w.systems.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
+    const passengerDoor = w.systems.vehicles!.passengerDoor(zoo.state.carId);
     const boarded = zoo.passengers().every(id => car.passengers?.some(p => p.id === id && p.phase === 'seated'));
     // Cover the rear passenger queue on foot; the APC has no gun. Using the
     // driver's side door as this origin leaves the rear evacuees >10 m away
@@ -104,7 +104,7 @@ export class LevelEightBot {
     if (!calm && boarded) target = corpseDetour(w, player, target)?.[0] ?? target;
     f.move = this.walker.step(w, target, calm ? 1 : 0.35, calm ? 'explore' : `apc-${this.escapeLeg}`) ?? f.move;
     if (!calm) {
-      const cue = w.infected!.active.find(
+      const cue = w.systems.infected!.active.find(
         e =>
           e.health.current > 0 &&
           e.infected!.state === 'attack' &&
@@ -128,7 +128,7 @@ export class LevelEightBot {
   private fireAtNearest(f: InputFrame, player: EntitySnapshot): void {
     const w = this.w,
       p = player.transform;
-    const enemies = w
+    const enemies = w.systems
       .infected!.active.filter(
         e =>
           e.health.current > 0 &&
@@ -137,13 +137,13 @@ export class LevelEightBot {
           !e.emerging &&
           !e.infectionRise &&
           dHypot(e.transform.x - p.x, e.transform.z - p.z) < 16 &&
-          w.infected!.director.inPlayerView(e.transform, 16, 1, 5) &&
-          w.infected!.nav.visible(p, e.transform, 0),
+          w.systems.infected!.director.inPlayerView(e.transform, 16, 1, 5) &&
+          w.systems.infected!.nav.visible(p, e.transform, 0),
       )
       .sort((a, b) => dHypot(a.transform.x - p.x, a.transform.z - p.z) - dHypot(b.transform.x - p.x, b.transform.z - p.z));
     const enemy = enemies[0];
     if (enemy && this.profile !== 'evade-only' && this.profile !== 'runner') {
-      const gun = w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
+      const gun = w.systems.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
       if (gun) {
         f.selectedSlot = { side: gun.side, index: gun.index };
         strikeAt(f, enemy, gun.side, p, false);

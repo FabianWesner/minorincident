@@ -335,7 +335,7 @@ export function physicalPathEntry(world: SimWorld, entity: EntitySnapshot, grid:
     entity.infected?.perched ||
     entity.infected?.arenaBoss?.traversal ||
     grid.clear(p.x, p.z, radius) ||
-    Math.abs(p.y - 0.7 - (world.districts?.groundHeight(p.x, p.z) ?? 0)) > 0.2 ||
+    Math.abs(p.y - 0.7 - (world.systems.districts?.groundHeight(p.x, p.z) ?? 0)) > 0.2 ||
     !world.solids.clear(p, radius, entity.id, false, 0.02)
   )
     return undefined;
@@ -351,7 +351,7 @@ export function physicalPathEntry(world: SimWorld, entity: EntitySnapshot, grid:
       if (
         distance < 0.001 ||
         distance >= length ||
-        Math.abs((world.districts?.groundHeight(x, z) ?? 0) + 0.7 - p.y) > 0.2 ||
+        Math.abs((world.systems.districts?.groundHeight(x, z) ?? 0) + 0.7 - p.y) > 0.2 ||
         !world.solids.clear({ x, z, y: p.y }, radius, entity.id, false, 0.02) ||
         world.solids.sweep(entity, { x: (x - p.x) / distance, z: (z - p.z) / distance }, distance, radius, false, false) < distance - 0.001
       )

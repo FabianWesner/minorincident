@@ -104,8 +104,8 @@ export class VehicleView extends Group {
     const missionVehicleId = presentationOf(this.world).vehicle?.escapeId?.(this.world);
     const car =
       (truckId ?? missionVehicleId)
-        ? this.world.vehicles!.cars.get(truckId ?? missionVehicleId!)
-        : this.world.vehicles!.cars.values().next().value;
+        ? this.world.systems.vehicles!.cars.get(truckId ?? missionVehicleId!)
+        : this.world.systems.vehicles!.cars.values().next().value;
     const record = car && this.records.get(car.entity.id);
     if (!record) return;
     // Warming disposable prototypes still rebuilt geometry and skinned
@@ -174,7 +174,7 @@ export class VehicleView extends Group {
   /** The mandatory wreck is loaded and compiled before driving, through the existing registry. */
   async prewarmCrash(): Promise<(() => void) | undefined> {
     const id = presentationOf(this.world).vehicle?.crashId?.(this.world),
-      car = id === undefined ? undefined : this.world.vehicles!.cars.get(id);
+      car = id === undefined ? undefined : this.world.systems.vehicles!.cars.get(id);
     if (!car) return;
     for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) {
       await this.addCar(id!, lod, false, 'wrecked');
@@ -182,7 +182,7 @@ export class VehicleView extends Group {
   }
   async load(): Promise<void> {
     await Promise.all(
-      [...this.world.vehicles!.cars.values()].map(async car => {
+      [...this.world.systems.vehicles!.cars.values()].map(async car => {
         await this.addCar(car.entity.id);
         for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const))
           await this.addCar(car.entity.id, lod, false);
@@ -262,7 +262,7 @@ export class VehicleView extends Group {
     return paint;
   }
   private async addCar(id: number, requestedLod?: AssetQuality, activate = true, decayOverride?: string): Promise<void> {
-    const car = this.world.vehicles!.cars.get(id)!,
+    const car = this.world.systems.vehicles!.cars.get(id)!,
       def = car.physics.def;
     const distance = Math.hypot(car.entity.transform.x - this.view.cameraTarget.x, car.entity.transform.z - this.view.cameraTarget.z);
     const lod = requestedLod ?? modelLod(distance, this.records.get(id)?.lod, this.low);
@@ -391,7 +391,7 @@ export class VehicleView extends Group {
     for (const material of state.paintCopies.values()) material.dispose();
   }
   update(alpha: number): void {
-    const cars = this.world.vehicles!.cars;
+    const cars = this.world.systems.vehicles!.cars;
     for (const [id, record] of this.records) {
       const car = cars.get(id);
       if (!car || record.model.userData.assetId !== car.physics.def.asset) this.dropCar(id);
@@ -448,8 +448,8 @@ export class VehicleView extends Group {
   /** Door leaves open through enter/exit transitions and while an exiting courier stands in the sweep. */
   private updateDoors(id: number, record: Record, body: Car['physics'], alpha: number): void {
     const p = body.transform,
-      state = this.world.vehicles!.cars.get(id)!.entity.vehicle!;
-    const transition = this.world.vehicles!.transition;
+      state = this.world.systems.vehicles!.cars.get(id)!.entity.vehicle!;
+    const transition = this.world.systems.vehicles!.transition;
     const storyApproach = transition?.kind === 'enter' && presentationOf(this.world).vehicle?.storyVehicle?.(this.world)?.id === id;
     const driverElapsed =
       transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick - (storyApproach ? 60 : 0) : carTransitionTicks;
@@ -497,7 +497,7 @@ export class VehicleView extends Group {
       state = car.entity.vehicle!;
     record.apc?.update(state.stage ?? 0, this.world.tick + alpha, state.braking);
     // Night readability (specs/06 §6): the survivor's rim moves to the hull she drives; she is hidden inside it.
-    const rim = this.world.vehicles!.active === id ? 1 : 0;
+    const rim = this.world.systems.vehicles!.active === id ? 1 : 0;
     for (const material of record.paint) if (material instanceof PaletteMaterial) material.figureRim.value = rim;
     record.brake.color.set('#ff2d2d').multiplyScalar(record.decay || (record.apc && !record.apc.lightsOn) ? 0 : state.braking ? 4 : 0.15);
     for (let i = 0; i < record.sirens.length; i++)
@@ -508,7 +508,7 @@ export class VehicleView extends Group {
     record.door.visible =
       presentationOf(this.world).vehicle?.driverDoorOpen?.(this.world, id) !== false &&
       !state.floor &&
-      this.world.vehicles!.active === null &&
+      this.world.systems.vehicles!.active === null &&
       car.entity.health.current > 0 &&
       this.world.tick >= car.noEnterUntil;
     // E27 burned variant: an exploded car chars to soot once (shared paint copies, no new materials).
@@ -523,7 +523,7 @@ export class VehicleView extends Group {
   /** Placeholder obstacle props and pooled obstacle debris. */
   private updateObstacles(): void {
     const stamp = ++this.propStamp;
-    for (const item of this.world.vehicles!.obstacles.items) {
+    for (const item of this.world.systems.vehicles!.obstacles.items) {
       if (productionObstacleAssets[item.entity.archetype]) continue;
       let mesh = this.props.get(item.entity.id, item.entity.archetype);
       if (!mesh) {
@@ -543,8 +543,8 @@ export class VehicleView extends Group {
         mesh.removeFromParent();
         this.props.delete(id);
       }
-    for (let i = 0; i < this.world.vehicles!.obstacles.debris.length; i++) {
-      const d = this.world.vehicles!.obstacles.debris[i];
+    for (let i = 0; i < this.world.systems.vehicles!.obstacles.debris.length; i++) {
+      const d = this.world.systems.vehicles!.obstacles.debris[i];
       let mesh = this.debris[i];
       if (!mesh) {
         mesh = new Mesh(this.propGeometry, this.materials.get('woodWarm'));
@@ -561,9 +561,9 @@ export class VehicleView extends Group {
   }
   /** Hidden seated actors own occupants. Exits transfer their copy to a short door-opening transition. */
   private updateOccupants(id: number, record: Record, alpha: number): void {
-    const car = this.world.vehicles!.cars.get(id)!,
+    const car = this.world.systems.vehicles!.cars.get(id)!,
       storyCar = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
-    const transition = this.world.vehicles!.transition,
+    const transition = this.world.systems.vehicles!.transition,
       elapsed = transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick : carTransitionTicks;
     const wanted = this.wantedOccupants(id, car, transition, elapsed, storyCar);
     const ids = new Set(wanted.map(o => o.actorId));
@@ -622,7 +622,7 @@ export class VehicleView extends Group {
   private wantedOccupants(
     id: number,
     car: Car,
-    transition: NonNullable<SimWorld['vehicles']>['transition'],
+    transition: NonNullable<SimWorld['systems']['vehicles']>['transition'],
     elapsed: number,
     storyCar: ReturnType<NonNullable<NonNullable<ReturnType<typeof presentationOf>['vehicle']>['storyVehicle']>>,
   ): Occupancy[] {
@@ -692,12 +692,12 @@ export class VehicleView extends Group {
     aura = 0,
     beam?: (position: Vector3, direction: Vector3, length: number, angleDeg: number, color: Color) => void,
   ): void {
-    for (const [id, car] of this.world.vehicles!.cars) {
+    for (const [id, car] of this.world.systems.vehicles!.cars) {
       const record = this.records.get(id),
-        driven = this.world.vehicles!.active === id;
+        driven = this.world.systems.vehicles!.active === id;
       if (record && driven && aura > 0) {
         const p = car.entity.transform,
-          ground = this.world.districts?.groundHeight(p.x, p.z) ?? 0;
+          ground = this.world.systems.districts?.groundHeight(p.x, p.z) ?? 0;
         field.push(
           footprint(
             {
@@ -733,7 +733,7 @@ export class VehicleView extends Group {
             position: lampPosition.toArray(),
             direction: lampDirection.toArray(),
           },
-          this.world.districts?.groundHeight(lampPosition.x, lampPosition.z) ?? 0,
+          this.world.systems.districts?.groundHeight(lampPosition.x, lampPosition.z) ?? 0,
           id * 3.1,
         );
         // A moving driven headlight can promote the single nearby shadow map.
@@ -768,7 +768,7 @@ export class VehicleView extends Group {
   }
   /** Whether this vehicle's lamps shine now (driven or emergency, intact, powered); Scene Lab gates on it. */
   lit(id: number): boolean {
-    const car = this.world.vehicles!.cars.get(id),
+    const car = this.world.systems.vehicles!.cars.get(id),
       record = this.records.get(id);
     if (!car || !record) return false;
     return (
@@ -778,7 +778,7 @@ export class VehicleView extends Group {
         car.entity.health.current <= 0 ||
         record.model.getObjectByName('lightsFront')?.userData.damagedLightOff
       ) &&
-      (this.world.vehicles!.active === id || car.physics.def.emergency)
+      (this.world.systems.vehicles!.active === id || car.physics.def.emergency)
     );
   }
   feedback(event: VehicleFeedbackEvent, enabled: boolean): void {
@@ -808,7 +808,7 @@ export class VehicleView extends Group {
   /** Wheel nodes per vehicle entity (Scene Lab tyre-vs-ground probe). */
   private playerVehicle(): number | undefined {
     const rescue = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
-    return this.world.vehicles?.active ?? (rescue?.seated ? rescue.id : undefined);
+    return this.world.systems.vehicles?.active ?? (rescue?.seated ? rescue.id : undefined);
   }
   /** The scripted ride carries the hidden sim actor at chassis centre. Frame
    * the delivered crew seat instead, so close zoom keeps the courier in view. */
@@ -816,7 +816,7 @@ export class VehicleView extends Group {
     const storyCar = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
     const record = storyCar?.seated ? this.records.get(storyCar.id) : undefined;
     const seat = record?.model.getObjectByName('crewSeat0');
-    const car = storyCar && this.world.vehicles?.cars.get(storyCar.id);
+    const car = storyCar && this.world.systems.vehicles?.cars.get(storyCar.id);
     if (!record || !seat || !car) return false;
     seat.getWorldPosition(out);
     record.parent.worldToLocal(out);
@@ -875,7 +875,7 @@ export class VehicleView extends Group {
       const reveal = this.cars.get(id)!.reveal!,
         full = this.silhouette?.id === id && this.silhouette.mode === 'full';
       reveal.on.value = +(enabled && !onFoot && !full);
-      const apc = !!this.world.vehicles?.cars.get(id)?.physics.def.armoured;
+      const apc = !!this.world.systems.vehicles?.cars.get(id)?.physics.def.armoured;
       const transportRoof = record.model.getObjectByName('transportRoof');
       if (transportRoof && apc) transportRoof.visible = true;
       if (hidesHer && vehicle) this.courierOccluded = true;

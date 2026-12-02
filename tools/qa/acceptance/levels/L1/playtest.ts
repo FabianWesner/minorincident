@@ -82,7 +82,7 @@ export async function captureHandover(
         const state = await page.evaluate(({ id, actor }) => {
           const game = (window.__SCENE__ as unknown as { game: Game }).game,
             world = game.world;
-          const l1 = world.missions!.state.l1!,
+          const l1 = world.systems.missions!.state.l1!,
             entity = world.entities.get(actor);
           return {
             tick: world.tick,

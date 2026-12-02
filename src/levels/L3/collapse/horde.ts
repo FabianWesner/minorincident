@@ -27,7 +27,7 @@ export function emergenceSources(dir: Dir): Point[] {
 
 /** Returning bodies hold S1 arrival slots too; later streets retain the E18 cap. */
 export function emergenceCap(controller: LevelThreeCollapse, s1 = false, pressure = false, announced = false): number {
-  const ai = controller.world.infected!,
+  const ai = controller.world.systems.infected!,
     s = controller.s;
   const x = controller.world.entities.get(1)!.transform.x;
   const opening = (s.phase === 'fallback' || s.phase === 'corridor') && x >= l3.map.corridor[0] && (s1 || x < l3.map.segments[0][1]);
@@ -145,14 +145,14 @@ export function rushPursuer(controller: LevelThreeCollapse, id: number, home?: P
     b.search.until = w.tick + ticks(l3.finale.chaseS);
     return;
   }
-  w.infected!.rush(id, goal, w.tick + ticks(l3.finale.chaseS));
+  w.systems.infected!.rush(id, goal, w.tick + ticks(l3.finale.chaseS));
 }
 
 /** The route Alphas. Admitted out of view ahead of the courier on her street (retried every call until the point is unseen), then pressed at her. */
 export function alphas(controller: LevelThreeCollapse): void {
   const { world } = controller.mission,
     s = controller.s,
-    ai = world.infected!,
+    ai = world.systems.infected!,
     tick = world.tick,
     player = world.entities.get(1)!.transform;
   const at = (s.alphaAt ??= l3.density.alphas.map(() => 0)),
@@ -163,7 +163,7 @@ export function alphas(controller: LevelThreeCollapse): void {
       // On the street the courier is walking (nearest of the three E-W lines), so the Alpha is met on her route.
       const lineZ = Object.values(l3.map.streets).sort((u, v) => Math.abs(u - player.z) - Math.abs(v - player.z))[0];
       const home = controller.snap({ x: a.x, z: lineZ }, 0.8);
-      if (!ai.director.offscreen(home, world.districts?.groundHeight(home.x, home.z) ?? 0)) continue;
+      if (!ai.director.offscreen(home, world.systems.districts?.groundHeight(home.x, home.z) ?? 0)) continue;
       const id = ai.spawn('infected.alpha', home, { state: 'idle', alphaType: a.type, yaw: Math.PI });
       at[i] = tick;
       ids[i] = id;
@@ -179,7 +179,7 @@ export function alphas(controller: LevelThreeCollapse): void {
 export function retirePressureFillers(controller: LevelThreeCollapse): void {
   const { world } = controller.mission,
     s = controller.s,
-    ai = world.infected!,
+    ai = world.systems.infected!,
     player = world.entities.get(1)!.transform;
   if (ai.population.room('reserved') > 0) return;
   const authored = new Set([
@@ -219,7 +219,7 @@ export function pressureUpdate(controller: LevelThreeCollapse): void {
     s = controller.s,
     tick = world.tick,
     p = world.entities.get(1)!.transform,
-    ai = world.infected!;
+    ai = world.systems.infected!;
   if (p.x > s.furthest + 0.5) s.furthest = p.x;
   // Pressure is for idling behind the frontier. Waiting at the newly reached
   // line (including the army rendezvous) must not restart rear emergence.
@@ -260,7 +260,7 @@ export function pressureUpdate(controller: LevelThreeCollapse): void {
 export function retire(controller: LevelThreeCollapse): void {
   const { world } = controller.mission,
     s = controller.s,
-    ai = world.infected!;
+    ai = world.systems.infected!;
   // Only while the planned population ahead still waits for slots, or the cap is nearly reached.
   if (world.tick % 30 !== 0 || (ai.population.room('reserved') > 6 && !s.pending.some(q => q.id === 0) && !s.finaleAt)) return;
   const finalIds = new Set(s.finaleIds ?? []);

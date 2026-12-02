@@ -24,7 +24,7 @@ export class CureMist implements LevelView {
       this.blasts = blasts;
       this.remove = blasts?.addPuffSource(now => this.emit(blasts, now));
     }
-    blasts?.softGroundMist(this.host.world.missions?.state.epilogue?.phase === 'playable');
+    blasts?.softGroundMist(this.host.world.systems.missions?.state.epilogue?.phase === 'playable');
   }
   dispose(): void {
     this.remove?.();
@@ -33,13 +33,13 @@ export class CureMist implements LevelView {
   /** Only the local camera neighbourhood is sampled. */
   private emit(blasts: Blasts, now: number): void {
     const world = this.host.world,
-      state = world.missions?.state,
+      state = world.systems.missions?.state,
       front = state?.cureFront;
     if (!front) return;
     const low = blasts.quality === 'low';
     if (front.elapsed < 8 * 60) {
       const origin = front.fronts[0],
-        ground = world.districts?.groundHeight(origin.x, origin.z) ?? 0;
+        ground = world.systems.districts?.groundHeight(origin.x, origin.z) ?? 0;
       // The opening vent column feeds the low tide.
       if (blasts.sourceVisible(origin.x, origin.z, 10))
         for (let i = 0; i < (low ? 2 : 4); i++)
@@ -70,7 +70,7 @@ export class CureMist implements LevelView {
       const x = focus.x + Math.cos(angle) * distance,
         z = focus.z + Math.sin(angle) * distance;
       if (!cureReached(front, { x, z }) || !blasts.sourceVisible(x, z, 6)) continue;
-      const ground = world.districts?.groundHeight(x, z) ?? 0;
+      const ground = world.systems.districts?.groundHeight(x, z) ?? 0;
       blasts.puff(x, ground + 0.3, z, 0.3, 0.08, 0.15, 3, 2.2 + 6 * pull, 4 + 12 * pull, -2, 0.75, now);
     }
   }

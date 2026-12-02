@@ -143,7 +143,7 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
     if (b.special === 'cling') {
       b.hidden = false;
       b.perched = false;
-      e.transform.y = (sys.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
+      e.transform.y = (sys.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
     }
     if (infectedTraits(e.archetype)?.flock) {
       for (let i = 0; i < 20; i++) if (b.birdAlive[i]) b.birdDeadMask = (b.birdDeadMask ?? 0) | (1 << i);
@@ -171,10 +171,10 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
         target === e ||
         target.health.current <= 0 ||
         dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) > 3 ||
-        !sys.world.combat!.query.visible(e.transform, target.transform)
+        !sys.world.systems.combat!.query.visible(e.transform, target.transform)
       )
         continue;
-      const amount = sys.world.combat!.damage.apply({
+      const amount = sys.world.systems.combat!.damage.apply({
         attackId: b.attackId,
         actionId: e.archetype,
         sourceId: e.id,

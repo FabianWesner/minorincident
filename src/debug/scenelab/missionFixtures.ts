@@ -25,7 +25,7 @@ export function setupL2Release(world: SimWorld, spec: SceneSpec, host: FixtureHo
   if (spec.l2Release) {
     world.scenario = 'L2';
     applyCampaign(world, preset('L2-default'));
-    const mission = world.loadMission(resolveCampaignMission('L2', world.districts!));
+    const mission = world.loadMission(resolveCampaignMission('L2', world.systems.districts!));
     mission.begin();
     if (!world.tick) world.update(); // The production release clock uses zero for "not opened".
     if (spec.l2Release !== 'start') l2Of(mission)!.completed('doors');
@@ -82,7 +82,7 @@ export function setupL6Subway(world: SimWorld, spec: SceneSpec): void {
     if (l6Model === 'male' || l6Model === 'female') l6.character = l6Model;
     world.scenario = 'L6';
     applyCampaign(world, l6);
-    const mission = world.loadMission(resolveCampaignMission('L6', world.districts!));
+    const mission = world.loadMission(resolveCampaignMission('L6', world.systems.districts!));
     mission.begin();
     if (spec.l6Subway !== 'pickup') {
       const lamp = world.entities.values().find(e => e.archetype === 'pickup.headlamp')!;
@@ -132,7 +132,7 @@ export function setupL3Rendezvous(world: SimWorld, spec: SceneSpec): void {
     world.scenario = 'L3';
     world.requireInfected().excludeInfected(l3BaseCollision);
     applyCampaign(world, preset('L3-default'));
-    const mission = world.loadMission(resolveCampaignMission('L3', world.districts!));
+    const mission = world.loadMission(resolveCampaignMission('L3', world.systems.districts!));
     mission.begin();
     mission.completeObjective('armory');
     mission.completeObjective('defend');
@@ -148,7 +148,7 @@ export function setupL3Rendezvous(world: SimWorld, spec: SceneSpec): void {
       api.teleport(id, { x: l3.map.zoneX + 5 + Math.floor(i / 3) * 1.4, z: ((i % 3) - 1) * 1.4 });
     for (const e of world.entities.iterate()) if (e.companion) api.teleport(e.id, { x: l3.map.zoneX + 3, z: 2 });
     api.teleport('player', { x: l3Anchors['l3-zone'][0], z: 0 });
-    const ai = world.infected!,
+    const ai = world.systems.infected!,
       cap = ai.population.cap;
     for (let x = l3.finale.barrierX - 0.8; x > l3.finale.barrierX - 30 && ai.population.living < cap; x -= 0.8) {
       for (let z = -9; z <= 9 && ai.population.living < cap; z += 0.8) {
@@ -163,7 +163,7 @@ export function setupL3Rendezvous(world: SimWorld, spec: SceneSpec): void {
 export function setupL4Convoy(world: SimWorld, spec: SceneSpec, host: FixtureHost): void {
   if (spec.l4Convoy) {
     applyCampaign(world, preset('L4-default'));
-    const mission = world.loadMission(resolveCampaignMission('L4', world.districts!));
+    const mission = world.loadMission(resolveCampaignMission('L4', world.systems.districts!));
     mission.begin();
     if (
       spec.l4Convoy === 'parked' ||

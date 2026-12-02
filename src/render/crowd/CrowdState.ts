@@ -115,7 +115,7 @@ export class CrowdState extends Group {
   /** Scene Lab probe: frozen corpses as drawn (feet position). */
   readonly deadFeet = new EntityCache<{ id: number; x: number; y: number; z: number }>(this.epoch);
   get staged(): boolean {
-    return /^L(?:[1-9]|10)$/.test(this.world.scenario ?? '') && !!this.world.missions;
+    return /^L(?:[1-9]|10)$/.test(this.world.scenario ?? '') && !!this.world.systems.missions;
   }
   /** Corpses persist until a level/checkpoint resets their sim IDs. */
   get corpseTicks(): number {

@@ -69,7 +69,7 @@ export const level10Hooks: LevelSimHooks = {
   },
   /** The hangar crew. */
   protects(world, e, how, playing) {
-    const s = world.missions?.state;
+    const s = world.systems.missions?.state;
     return (
       how === 'stays-human' &&
       playing &&
@@ -86,12 +86,12 @@ export const level10Hooks: LevelSimHooks = {
     alphaWave: world => l10EncountersOf(world)?.callWave(),
     staging: {
       /** During the short scripted Mega reveal nobody starts a new swing at the courier. */
-      swingsHeld: world => !!world.missions?.state.states['mega-reveal-active'],
+      swingsHeld: world => !!world.systems.missions?.state.states['mega-reveal-active'],
       /** The overpass stunt actor (the Mega's special-move presentation while its pursuit keeps the route). */
-      stagedStunt: (world, e) => world.missions?.state.actors['l10-overpass-stunt'] === e.id,
+      stagedStunt: (world, e) => world.systems.missions?.state.actors['l10-overpass-stunt'] === e.id,
       /** The staged overpass grab-throw: hits and stuns never cancel it. */
       authoredSpecial(world, attack) {
-        const s = world.missions?.state;
+        const s = world.systems.missions?.state;
         return (
           !!s?.states['l10-overpass-mega-staged'] &&
           s.counters['l10-overpass-mega-attack'] === attack.attackId &&
@@ -122,7 +122,7 @@ export const level10Hooks: LevelSimHooks = {
     holds: (world, id) => !!l10EncountersOf(world)?.holdsRoadblockMember(id),
     /** The finale's reservation belongs to its admitted assault actors as well as its still-unfilled wave slots. */
     pinned(world) {
-      const finale = world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released'];
+      const finale = world.systems.missions?.state.states['cure-installed'] && !world.systems.missions.state.states['cure-released'];
       return new Set(
         finale
           ? Object.entries(l10EncountersOf(world)?.state.spawned ?? {})
@@ -135,19 +135,19 @@ export const level10Hooks: LevelSimHooks = {
   /** Death-retry survivors are re-admitted after the respawn clear and respect its ring and delay. */
   respawn: {
     afterClear: (world, anchor, pursueM, delayTicks) => l10EncountersOf(world)?.holdCarried(anchor, pursueM, delayTicks),
-    mercy: world => (l10RetryMercy.checkpoints.includes(world.missions?.state.checkpoint ?? '') ? l10RetryMercy : undefined),
+    mercy: world => (l10RetryMercy.checkpoints.includes(world.systems.missions?.state.checkpoint ?? '') ? l10RetryMercy : undefined),
   },
   mega: {
     /** Once the cure is installed a retry should not add minutes of empty waiting: the trail gap shrinks to 300 m. */
-    trailGapM: world => (world.missions?.state.states['cure-installed'] ? 300 : undefined),
+    trailGapM: world => (world.systems.missions?.state.states['cure-installed'] ? 300 : undefined),
     /** A restore at the dispersal checkpoint keeps the living Mega where it was. */
-    keptOnRestore: world => world.missions?.state.checkpoint === 'cure-disperse-ready',
+    keptOnRestore: world => world.systems.missions?.state.checkpoint === 'cure-disperse-ready',
   },
   damage: {
     /** Nothing hurts the courier inside the cure hangar. */
     immune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),
     /** The installed cure makes the final Mega mortal with every returned weapon. */
-    megaVulnerable: world => !!world.missions?.state.states['cure-installed'],
+    megaVulnerable: world => !!world.systems.missions?.state.states['cure-installed'],
   },
   companion: {
     /** The follow band could stop the corgi across the hangar threshold when the courier pauses just inside: it continues

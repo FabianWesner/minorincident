@@ -16,7 +16,7 @@ export function observeWaves(
     const sites = (['west', 'north', 'south'] as const)
       .filter(s => war.breaches?.[s]?.openAt)
       .map(s => ({ side: s, centre: l4BreachSite(s).centre }));
-    for (const e of world.infected!.active) {
+    for (const e of world.systems.infected!.active) {
       const body = e.infected!;
       if (e.health.current <= 0 || e.hidden || body.breachApproach !== 'outside' || !body.scripted) continue;
       const routed = sites
@@ -50,7 +50,7 @@ export const l4WaveHooks = {
   bind({ world, wave, edgeQueues }: WaveHookContext): void {
     world.events.on('l4.wave', event => {
       if (event.type !== 'l4.wave') return;
-      const state = world.missions!.state.l4!,
+      const state = world.systems.missions!.state.l4!,
         key = `${state.phase}-${event.wave}@${event.tick}`;
       const cohort = wave(key, event.tick, 'l4.wave', event.count);
       for (const edge of event.edges) {
@@ -65,7 +65,7 @@ export const l4WaveHooks = {
     });
   },
   afterTick(context: WaveHookContext): void {
-    const state = context.world.missions!.state.l4;
+    const state = context.world.systems.missions!.state.l4;
     if (state) observeWaves(context, state, context.world.tick);
   },
 };

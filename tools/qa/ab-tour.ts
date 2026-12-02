@@ -243,7 +243,7 @@ export async function prepareStop({
           frame.move = { x: 0, z: 0 };
           return frame;
         }
-        const ok = steerRoute(g.world.infected!.nav.forPlayer(0.35), p, target, route, 0.35, waypoint, Infinity, true);
+        const ok = steerRoute(g.world.systems.infected!.nav.forPlayer(0.35), p, target, route, 0.35, waypoint, Infinity, true);
         if (!ok) throw new Error(`No connected walk route from ${p.x},${p.z} to ${target.x},${target.z}`);
         const dx = waypoint.x - p.x,
           dz = waypoint.z - p.z,
@@ -283,7 +283,7 @@ export async function prepareStop({
     a.pause();
     a.cheats.god(true);
     a.bot.start('complete');
-    const door = g.world.missions!.def.anchors['fire-bay-door'];
+    const door = g.world.systems.missions!.def.anchors['fire-bay-door'];
     await seek(() => {
       const p = a.getState().player!.transform;
       return Math.hypot(p.x - door.x, p.z - door.z) < 9;
@@ -301,7 +301,7 @@ export async function prepareStop({
     a.bot.start('complete');
     if (stop.setup === 'l5-survivor') await seek(() => a.missions.state()!.l5!.found > 0, 60000);
     else {
-      const at = g.world.missions!.def.anchors['l5-metro-in'];
+      const at = g.world.systems.missions!.def.anchors['l5-metro-in'];
       await seek(() => {
         const p = a.getState().player!.transform;
         return Math.hypot(p.x - at.x, p.z - at.z) < 7;
@@ -324,7 +324,7 @@ export async function prepareStop({
         [-30, 47.5],
       ])
         await walkTo({ x, z }, 2);
-    await walkTo(g.world.missions!.def.anchors[name], stop.setup === 'l7-bus' ? 3 : 1.2);
+    await walkTo(g.world.systems.missions!.def.anchors[name], stop.setup === 'l7-bus' ? 3 : 1.2);
     if (stop.setup === 'l7-rocket') {
       a.input.set({ interact: true });
       await a.step(45);
@@ -332,7 +332,7 @@ export async function prepareStop({
     }
   }
   if (stop.setup === 'l2-benches') {
-    const start = g.world.missions!.def.anchors['l2-start'];
+    const start = g.world.systems.missions!.def.anchors['l2-start'];
     // Walk off the station apron: remaining inside its broad bounds reveals the accidentally culled benches.
     await walkTo({ x: start.x + 10, z: start.z }, 1.2);
     await a.step(300);
@@ -347,16 +347,16 @@ export async function prepareStop({
     a.input.clear();
   }
   if (stop.setup?.startsWith('l8-')) {
-    await seek(() => l8Of(g.world.missions!)!.state.breachedAt > 0, 6000);
+    await seek(() => l8Of(g.world.systems.missions!)!.state.breachedAt > 0, 6000);
     if (stop.setup !== 'l8-breach') {
       a.bot.start('complete');
-      await seek(() => l8Of(g.world.missions!)!.state.escapeCheckpoint, 60000);
+      await seek(() => l8Of(g.world.systems.missions!)!.state.escapeCheckpoint, 60000);
       a.bot.stop();
       a.input.clear();
     }
     if (stop.setup === 'l8-departure') {
       a.bot.start('complete');
-      await seek(() => g.world.vehicles!.active !== null, 60000);
+      await seek(() => g.world.systems.vehicles!.active !== null, 60000);
       a.bot.stop();
       a.input.clear();
     }
@@ -377,11 +377,11 @@ export async function prepareStop({
     g.input.feed = {
       scheme: 'keyboard',
       next: () => {
-        if (l9Of(g.world.missions!)!.state.phase !== 'driving') {
+        if (l9Of(g.world.systems.missions!)!.state.phase !== 'driving') {
           frame.drive = { throttle: 0, steer: 0 };
           return frame;
         }
-        const p = a.getEntity(l9Of(g.world.missions!)!.state.carId)!.transform;
+        const p = a.getEntity(l9Of(g.world.systems.missions!)!.state.carId)!.transform;
         while (index < driveRoute.length - 1 && Math.hypot(driveRoute[index][0] - p.x, driveRoute[index][1] - p.z) < switchRadius(index))
           index++;
         const want = -Math.atan2(driveRoute[index][1] - p.z, driveRoute[index][0] - p.x),
@@ -391,8 +391,8 @@ export async function prepareStop({
       },
     };
     try {
-      while (l9Of(g.world.missions!)!.state.phase === 'driving') {
-        const p = a.getEntity(l9Of(g.world.missions!)!.state.carId)!.transform;
+      while (l9Of(g.world.systems.missions!)!.state.phase === 'driving') {
+        const p = a.getEntity(l9Of(g.world.systems.missions!)!.state.carId)!.transform;
         if (a.tick() - started > 90000)
           throw new Error(`L9 driving tour did not reach the outskirts: ${JSON.stringify({ car: p, waypoint: index })}`);
         await a.step(60);
@@ -401,8 +401,8 @@ export async function prepareStop({
       g.input.feed = null;
       a.input.clear();
     }
-    if (stop.setup === 'l9-fall') await seek(() => l9Of(g.world.missions!)!.state.phase === 'fall', 2000);
-    if (stop.setup === 'l9-crawl') await seek(() => l9Of(g.world.missions!)!.state.phase === 'dazed', 2000);
+    if (stop.setup === 'l9-fall') await seek(() => l9Of(g.world.systems.missions!)!.state.phase === 'fall', 2000);
+    if (stop.setup === 'l9-crawl') await seek(() => l9Of(g.world.systems.missions!)!.state.phase === 'dazed', 2000);
   }
   if (stop.level === 'L10' && stop.checkpoint) {
     // Graph-prefix loading reconstructs inventory/objectives, but does not move the courier to a later region.
@@ -412,7 +412,7 @@ export async function prepareStop({
       console.log(`[qa-ab] ${stop.id}: walking to ${x},${z} at tick ${a.tick()}`);
       await walkTo({ x, z }, 3);
     }
-    const anchors = g.world.missions!.def.anchors;
+    const anchors = g.world.systems.missions!.def.anchors;
     if (stop.setup === 'l10-research') {
       for (const [x, z] of [
         [2527, -5],
@@ -455,7 +455,7 @@ export async function prepareStop({
     }
   }
   if (stop.wait) await a.step(stop.wait);
-  const anchor = stop.anchor ? g.world.missions!.def.anchors[stop.anchor] : null;
+  const anchor = stop.anchor ? g.world.systems.missions!.def.anchors[stop.anchor] : null;
   if (stop.anchor && !anchor) throw new Error(`Unknown tour anchor ${stop.level}/${stop.anchor}`);
   const target = stop.target ?? (anchor ? ([anchor.x, anchor.y ?? 0, anchor.z] as [number, number, number]) : null);
   const state = a.missions.state()!;
@@ -501,15 +501,15 @@ export async function prepareStop({
         }
       : null,
     l7: l7DepartureOf(g.world) ? { phase: l7DepartureOf(g.world)!.state.phase, boarded: l7DepartureOf(g.world)!.boarded.length } : null,
-    l8: l8Of(g.world.missions)
+    l8: l8Of(g.world.systems.missions)
       ? {
-          breachedAt: l8Of(g.world.missions)!.state.breachedAt,
-          escapeCheckpoint: l8Of(g.world.missions)!.state.escapeCheckpoint,
-          boarded: g.world.vehicles!.active !== null,
+          breachedAt: l8Of(g.world.systems.missions)!.state.breachedAt,
+          escapeCheckpoint: l8Of(g.world.systems.missions)!.state.escapeCheckpoint,
+          boarded: g.world.systems.vehicles!.active !== null,
         }
       : null,
-    l9: l9Of(g.world.missions)
-      ? { phase: l9Of(g.world.missions)!.state.phase, car: a.getEntity(l9Of(g.world.missions)!.state.carId)?.transform }
+    l9: l9Of(g.world.systems.missions)
+      ? { phase: l9Of(g.world.systems.missions)!.state.phase, car: a.getEntity(l9Of(g.world.systems.missions)!.state.carId)?.transform }
       : null,
     l10:
       stop.level === 'L10'
@@ -588,7 +588,7 @@ export async function readyFrame({
       far: InstancedGroup;
     };
     const district = (g.view as unknown as { districts: { lodBatches: Entry[] } }).districts;
-    const at = g.world.missions!.def.anchors['l2-bench-2'];
+    const at = g.world.systems.missions!.def.anchors['l2-bench-2'];
     const benches = district.lodBatches
       .filter(e => e.id.includes('bench'))
       .flatMap(entry =>

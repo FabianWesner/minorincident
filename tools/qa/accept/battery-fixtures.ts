@@ -376,7 +376,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
           [];
         if (profile === 'complete') {
           const spawnMetadata = new Map<number, { archetype: string; appearance: string | null }>();
-          const outbreak = world.npcs!.civilians.outbreak!;
+          const outbreak = world.systems.npcs!.civilians.outbreak!;
           const originalSpawn = outbreak.spawnPedestrian.bind(outbreak);
           outbreak.spawnPedestrian = (...args: Parameters<typeof originalSpawn>) => {
             const id = originalSpawn(...args),
@@ -410,9 +410,9 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
           if (e?.infected && ['infected.runner', 'infected.sprinter'].includes(e.archetype))
             humans.push({ archetype: e.archetype, speed: e.infected.speed });
         };
-        for (const e of world.infected!.active) inspect(e.id);
-        const spawn = world.infected!.spawn.bind(world.infected!);
-        world.infected!.spawn = (...args: Parameters<typeof spawn>) => {
+        for (const e of world.systems.infected!.active) inspect(e.id);
+        const spawn = world.systems.infected!.spawn.bind(world.systems.infected!);
+        world.systems.infected!.spawn = (...args: Parameters<typeof spawn>) => {
           const id = spawn(...args);
           inspect(id);
           return id;
@@ -440,7 +440,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
             }
             const station = new Set(state.waves.filter(wave => wave.dir === 'station' && wave.id).map(wave => wave.id));
             const yard = l3.map.yard;
-            const inside = world.infected!.active.filter(
+            const inside = world.systems.infected!.active.filter(
               e =>
                 e.health.current > 0 &&
                 !e.hidden &&

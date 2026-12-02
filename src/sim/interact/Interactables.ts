@@ -156,7 +156,7 @@ export class Interactables {
     const handle = this.world.physics.addBlocker(wall);
     this.blockers.set(id, { wall, handle });
     this.walls.push(wall);
-    this.world.combat?.query.invalidate();
+    this.world.systems.combat?.query.invalidate();
     this.nav?.block(id, wall);
     this.world.events.emit({ type: 'world.blocker.changed', tick: this.world.tick, id, blocked: true, wall });
   }
@@ -167,7 +167,7 @@ export class Interactables {
     this.walls.splice(this.walls.indexOf(b.wall), 1);
     this.blockers.delete(id);
     this.nav?.unblock(id);
-    this.world.combat?.query.invalidate();
+    this.world.systems.combat?.query.invalidate();
     this.world.events.emit({ type: 'world.blocker.changed', tick: this.world.tick, id, blocked: false, wall: b.wall });
   }
   /** E12 checkpoints and tier rebuilds reconcile collider/nav state with restored components. */
@@ -188,11 +188,11 @@ export class Interactables {
   private complete(id: number): void {
     const entity = this.world.entities.get(id)!,
       c = entity.interactable!;
-    if (isDoor(c.kind) && c.open && this.world.npcs) {
+    if (isDoor(c.kind) && c.open && this.world.systems.npcs) {
       const wall = this.doorWalls.get(id) ?? this.authoredWalls.get(id)!,
         p = this.world.entities.get(1)!.transform;
       const inside = wall.halfX >= wall.halfZ ? { x: entity.transform.x, z: p.z } : { x: p.x, z: entity.transform.z };
-      if (!this.world.npcs.companion.insideBeforeClosing(entity.transform, inside, Math.min(wall.halfX, wall.halfZ))) {
+      if (!this.world.systems.npcs.companion.insideBeforeClosing(entity.transform, inside, Math.min(wall.halfX, wall.halfZ))) {
         c.hint = 'Waiting for companion';
         return;
       }
@@ -244,7 +244,7 @@ export class Interactables {
         c.cycle++;
       }
       if (
-        this.world.vehicles?.active == null &&
+        this.world.systems.vehicles?.active == null &&
         p.health.current > 0 &&
         c.enabled &&
         !c.completed &&

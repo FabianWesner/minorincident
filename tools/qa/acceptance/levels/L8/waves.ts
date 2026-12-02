@@ -5,12 +5,12 @@ import type { WaveReceipt } from '../../../threat/waves';
 /** L8 wave hooks follow the breach timestamp and each authored outlet admission. */
 export const l8WaveHooks: LevelWaveHook = {
   beforeTick({ world, wave }: WaveHookContext): void {
-    const zoo = l8Of(world.missions!)?.state;
+    const zoo = l8Of(world.systems.missions!)?.state;
     if (zoo?.breachedAt && world.tick + 1 >= zoo.nextWave)
       wave(`tunnel-reinforcement@${zoo.nextWave}`, zoo.nextWave, 'L8 nextWave clock', zoo.outlets.length * 4);
   },
   afterTick({ world, wave, findWave, add, cursors }: WaveHookContext): void {
-    const zoo = l8Of(world.missions!)?.state;
+    const zoo = l8Of(world.systems.missions!)?.state;
     if (!zoo?.breachedAt) return;
     const perimeterOutlets = zoo.perimeterOutlets ?? [];
     wave('tunnel-breach', zoo.breachedAt, 'L8 breachedAt/story.say', perimeterOutlets.length * 6);
@@ -25,7 +25,7 @@ export const l8WaveHooks: LevelWaveHook = {
   },
   finish({ world }: WaveHookContext, receipt: WaveReceipt, baseFlags: string[]): string[] | undefined {
     if (receipt.key !== 'tunnel-breach') return undefined;
-    const zoo = l8Of(world.missions!)?.state;
+    const zoo = l8Of(world.systems.missions!)?.state;
     if (!zoo) return baseFlags;
     const outlets = zoo.perimeterOutlets ?? [];
     receipt.outletCohorts = outlets.map((_, outlet) => ({

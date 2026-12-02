@@ -139,7 +139,7 @@ export class GameUI {
         button(`character-${variant}`, variant === 'female' ? 'Female survivor' : 'Male survivor', () => {
           this.levelsBack = 'character';
           this.variant = variant;
-          this.game.world.player?.select(variant, 0);
+          this.game.world.systems.player?.select(variant, 0);
           this.game.campaign = newCampaign(variant, Number(this.game.params.get('seed') ?? 1));
           this.game.campaign.difficulty = this.difficulty;
           this.game.campaign.settings = { ...this.game.audio.settings };
@@ -506,7 +506,7 @@ export class GameUI {
       quality,
     });
     this.game.audio.set({ muted: value.muted || this.game.params.get('audio') === 'muted', gore: value.gore }, persist);
-    if (this.game.world.combat) this.game.world.combat.assist.setting = value.aimAssist;
+    if (this.game.world.systems.combat) this.game.world.systems.combat.assist.setting = value.aimAssist;
     if (persist) this.game.campaignSettings(value);
   }
   private async load(id: LevelId, racks = false, resume = false): Promise<void> {
@@ -524,12 +524,12 @@ export class GameUI {
       if (this.game.campaign) await this.game.continueCampaign(this.game.campaign, resume ? undefined : id);
       else {
         await this.game.loadLevel(id);
-        this.game.world.player?.select(this.variant, 0);
+        this.game.world.systems.player?.select(this.variant, 0);
       }
-      if (racks && left.length && right.length && this.game.world.combat) {
+      if (racks && left.length && right.length && this.game.world.systems.combat) {
         const loadout = campaignLoadout({ ...(this.game.campaign ?? newCampaign()), racks: { LEFT: left, RIGHT: right } }, id);
-        this.game.world.combat.rackCapacity = loadout.size;
-        this.game.world.combat.setLoadout(loadout.LEFT, loadout.RIGHT);
+        this.game.world.systems.combat.rackCapacity = loadout.size;
+        this.game.world.systems.combat.setLoadout(loadout.LEFT, loadout.RIGHT);
       }
       this.applySettings(false);
       this.show(null);
@@ -612,7 +612,7 @@ export class GameUI {
   }
   private askRestart(): void {
     if (!this.game.canRestartLevel) return;
-    const id = this.game.world.missions?.def.id ?? levelIds[0];
+    const id = this.game.world.systems.missions?.def.id ?? levelIds[0];
     this.root.querySelector('[data-testid=restart-confirm-text]')!.textContent =
       `Restart Level ${id.slice(1)}? Progress since the level start is lost.`;
     this.setRestartConfirm(true);
@@ -643,7 +643,10 @@ export class GameUI {
   }
   pause(): void {
     if (!this.enabled || !this.game.campaignUI.root.hidden) return;
-    if (this.screen === null && (!this.game.world.missions || ['playing', 'cinematic'].includes(this.game.world.missions.state.phase)))
+    if (
+      this.screen === null &&
+      (!this.game.world.systems.missions || ['playing', 'cinematic'].includes(this.game.world.systems.missions.state.phase))
+    )
       this.show('pause');
   }
   resume(): void {
@@ -677,7 +680,7 @@ export class GameUI {
   update(): void {
     if (!this.enabled) return;
     const start = performance.now();
-    const mission = this.game.world.missions;
+    const mission = this.game.world.systems.missions;
     if (mission?.state.phase !== this.missionPhase) {
       this.missionPhase = mission?.state.phase ?? '';
       if (mission?.state.phase === 'progression' && !this.game.campaign) {
@@ -727,11 +730,11 @@ export class GameUI {
   }
   private readonly missionAccept = (event: MouseEvent): void => {
     if (!(event.target as HTMLElement).closest('[data-testid=mission-button]')) return;
-    if (this.game.world.missions?.state.phase === 'progression') {
+    if (this.game.world.systems.missions?.state.phase === 'progression') {
       // A paused result click must hand off without waiting for the next render frame.
       this.game.campaignUI.update();
       this.update();
-    } else if (this.game.world.missions?.state.phase === 'playing' && !this.game.audio.snapshot().background) {
+    } else if (this.game.world.systems.missions?.state.phase === 'playing' && !this.game.audio.snapshot().background) {
       this.game.input.clear();
       this.game.clock.resume();
       this.game.ticker.reset();

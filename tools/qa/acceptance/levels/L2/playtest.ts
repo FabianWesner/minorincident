@@ -61,8 +61,8 @@ export async function walkBridge(
           w = (window.__SCENE__ as unknown as { game: Game }).game.world;
         const out = { x: goal.x, z: goal.z };
         // The same player navigation used by routed movement locates the street around parked cars.
-        if (w.infected)
-          window.__SS__!.steering.route(w.infected.nav, p, goal, { path: [], goal: -1, pathIndex: 0 }, 0.45, out, Infinity, true);
+        if (w.systems.infected)
+          window.__SS__!.steering.route(w.systems.infected.nav, p, goal, { path: [], goal: -1, pathIndex: 0 }, 0.45, out, Infinity, true);
         // A distant point behind the close camera reverses its projection.
         // Preserve the route bearing using a nearby point, as nav-follow does.
         const scale = Math.min(1, 4 / (Math.hypot(out.x - p.x, out.z - p.z) || 1));

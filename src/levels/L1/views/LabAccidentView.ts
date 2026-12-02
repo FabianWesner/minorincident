@@ -21,7 +21,7 @@ export class LabAccidentView implements LevelView {
       s => view.shake(s),
       (x, z, w) => view.pull(x, z, w),
     );
-    this.fx = new LabAccidentFx(this.host.world, vfx, this.windows, anchorLookup(this.host.world));
+    this.fx = new LabAccidentFx(this.host.world, vfx, this.windows, anchorLookup(this.host.world.systems));
     this.fx.flashReduction = this.host.flashReduction();
     this.fx.facing = camera.quaternion;
     this.fx.column.camera = camera;

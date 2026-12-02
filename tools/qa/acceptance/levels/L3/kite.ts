@@ -42,7 +42,7 @@ for (const seed of seeds) {
     world.dispose();
     continue;
   }
-  world.combat!.damage.god = !mortal;
+  world.systems.combat!.damage.god = !mortal;
   const route = { path: [] as number[], goal: -1, pathIndex: 0 },
     wp = { x: 0, z: 0 };
   const bot = policy === 'complete' ? new LevelThreeBot(world, 'complete') : null;
@@ -63,7 +63,7 @@ for (const seed of seeds) {
     startSquad = s.squad.length;
   let prev = { ...world.entities.get(1)!.transform };
   for (let t = 0; t < seconds * 60; t++) {
-    const m = world.missions!;
+    const m = world.systems.missions!;
     if (m.state.phase === 'result' || m.state.phase === 'progression' || s.crossedAt) break;
     if (m.state.phase === 'retry') m.restore();
     const p = world.entities.get(1)!.transform;
@@ -75,7 +75,7 @@ for (const seed of seeds) {
         dz = wp.z - p.z,
         d = Math.hypot(dx, dz) || 1;
       frame.move = { x: dx / d, z: dz / d };
-      const target = visibleThreats(world, p, 15).find(e => world.combat!.query.shotVisible(p, e.transform, e.id));
+      const target = visibleThreats(world, p, 15).find(e => world.systems.combat!.query.shotVisible(p, e.transform, e.id));
       if (target) {
         const ax = target.transform.x - p.x,
           az = target.transform.z - p.z,
@@ -96,7 +96,7 @@ for (const seed of seeds) {
     row.ticks++;
     row.speed += Math.hypot(q.x - prev.x, q.z - prev.z) * 60;
     prev = { ...q };
-    for (const e of world.infected!.active)
+    for (const e of world.systems.infected!.active)
       if (e.health.current > 0 && !e.hidden) {
         const d = Math.hypot(e.transform.x - q.x, e.transform.z - q.z);
         if (d <= 6) row.near6++;

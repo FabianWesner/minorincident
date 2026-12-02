@@ -42,7 +42,7 @@ interface L1Context {
   profile: L1Profile;
   rng: Rng;
   walker: Walker;
-  bike: NonNullable<SimWorld['vehicles']>['bicycle'] | undefined;
+  bike: NonNullable<SimWorld['systems']['vehicles']>['bicycle'] | undefined;
   useBike: boolean;
   newbie: boolean;
   fights: boolean;
@@ -80,7 +80,7 @@ export function* l1Frames(
     seen = new Set<string>(),
     timeline: L1Report['timeline'] = [];
   const infectedAfterExit: Record<number, number> = {};
-  const bike = world.vehicles?.bicycle,
+  const bike = world.systems.vehicles?.bicycle,
     useBike = profile === 'complete' && !!bike?.entity;
   const state: L1State = {
     stuck: { at: null, n: 0 },
@@ -102,7 +102,7 @@ export function* l1Frames(
     bites++;
   });
   const anchor = (name: string) => mission.def.anchors[name];
-  const alive = () => world.infected?.active.filter(e => e.health.current > 0) ?? [];
+  const alive = () => world.systems.infected?.active.filter(e => e.health.current > 0) ?? [];
   const newbie = profile === 'newbie',
     fights = profile === 'complete' || profile === 'newbie';
   const c: L1Context = { world, mission, profile, rng, walker, bike, useBike, newbie, fights, anchor, alive };
@@ -192,7 +192,7 @@ function l1Decide(c: L1Context, s: L1State, player: EntitySnapshot, l1: NonNulla
     stuck = s.stuck;
   const step = mission.def.steps.find(s => mission.state.steps[s.id].status === 'active');
   const threats = alive()
-    .filter(e => !e.hidden && !e.infected?.hidden && dist(e.transform, p) <= 9 && world.infected!.nav.visible(p, e.transform, 0))
+    .filter(e => !e.hidden && !e.infected?.hidden && dist(e.transform, p) <= 9 && world.systems.infected!.nav.visible(p, e.transform, 0))
     .sort((a, b) => dist(a.transform, p) - dist(b.transform, p));
   const nearest = threats[0];
   s.fight = fights && nearest && dist(nearest.transform, p) <= 2.6 && (!newbie || rng.next() > 0.15) ? nearest : null;
@@ -335,7 +335,7 @@ export class LevelOneBot {
     world: SimWorld,
     readonly profile: L1Profile = 'complete',
   ) {
-    this.frames = l1Frames(world, world.missions!, profile);
+    this.frames = l1Frames(world, world.systems.missions!, profile);
   }
   sample(): InputFrame {
     const next = this.frames.next();

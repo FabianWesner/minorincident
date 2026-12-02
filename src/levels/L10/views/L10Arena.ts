@@ -88,7 +88,7 @@ export class L10Arena extends Group {
     root.add(beacon);
     const rings: { id: number; mesh: Mesh }[] = [];
     for (const key of ['arena-fuel-0', 'arena-fuel-1']) {
-      const id = this.world.missions!.state.actors[key];
+      const id = this.world.systems.missions!.state.actors[key];
       if (id == null) continue;
       const geometry = new RingGeometry(4.7, 5, 48);
       this.ringGeometries.push(geometry);
@@ -101,7 +101,7 @@ export class L10Arena extends Group {
     this.arena = { root, wires, sparks, lamps, rings, beacon };
   }
   update(): void {
-    const mission = this.world.missions,
+    const mission = this.world.systems.missions,
       c = mission?.def.anchors['cure-console'];
     if (!mission || !c || !mission.state.states['arena-equipped']) {
       if (this.arena) this.arena.root.visible = false;
@@ -139,7 +139,7 @@ export class L10Arena extends Group {
       if (t)
         ring.mesh.position.set(
           t.transform.x,
-          (this.world.districts?.pavingHeight(t.transform.x, t.transform.z) ?? 0) + 0.07,
+          (this.world.systems.districts?.pavingHeight(t.transform.x, t.transform.z) ?? 0) + 0.07,
           t.transform.z,
         );
     }

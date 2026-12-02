@@ -37,7 +37,7 @@ export function backdropHaze(world: SimWorld): number {
 /** A district art with a solid reveal (DistrictArt.solidReveal) cuts with the clean silhouette and keeps a wide band,
  * except west of its plain-cut line; every other world uses the ordinary noise feather. */
 export function applySolidReveal(world: SimWorld, current: Transform | undefined): void {
-  const solid = loadedArts(world.districts).find(art => art.solidReveal)?.solidReveal;
+  const solid = loadedArts(world.systems.districts).find(art => art.solidReveal)?.solidReveal;
   const plain = !!solid && !!current && current.x < solid.plainBelowX;
   seeThrough.solidSilhouette.value = solid && !plain ? 1 : 0;
   seeThrough.keepBand.value = solid ? 0.42 : 0.22;

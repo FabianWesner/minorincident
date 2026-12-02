@@ -111,7 +111,7 @@ export class Barricades {
       throw new RangeError('Invalid barricade slot');
     const x = (slot.a.x + slot.b.x) / 2,
       z = (slot.a.z + slot.b.z) / 2;
-    const id = this.world.interactables!.spawn(
+    const id = this.world.systems.interactables!.spawn(
       'barricade',
       { x, z },
       { radius: 1.6, holdTime: slot.boardUp ? 2 : 1.5, instant: !slot.boardUp, label: slot.boardUp ? 'Board up' : 'Brace' },
@@ -179,7 +179,7 @@ export class Barricades {
       nz = dz / width;
     const intervals: [number, number][] = [],
       items: PushProp[] = [];
-    for (const p of this.world.props?.items ?? []) {
+    for (const p of this.world.systems.props?.items ?? []) {
       if (p.fixed || p.braced || !p.body.isEnabled()) continue;
       const x = p.pose.p[0] - s.a.x,
         z = p.pose.p[2] - s.a.z;
@@ -210,7 +210,7 @@ export class Barricades {
       dx = s.b.x - s.a.x,
       dz = s.b.z - s.a.z,
       width = dHypot(dx, dz);
-    for (const car of this.world.vehicles?.cars.values() ?? []) {
+    for (const car of this.world.systems.vehicles?.cars.values() ?? []) {
       const t = car.entity.transform,
         v = car.entity.vehicle!;
       if (v.driver !== null || v.braced || car.entity.health.current <= 0 || car.physics.speed >= 0.5) continue;
@@ -264,7 +264,7 @@ export class Barricades {
       const hp = p.metadata.barricadeHP ?? 80;
       e.health.max += hp;
       e.health.current += hp;
-      this.world.props!.brace(p, true);
+      this.world.systems.props!.brace(p, true);
     }
     if (items.length) this.sound(e, 'brace');
   }
@@ -288,9 +288,9 @@ export class Barricades {
       car.entity.vehicle!.braced = true;
       car.physics.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, false);
     }
-    for (const p of items) this.world.props!.brace(p, true);
+    for (const p of items) this.world.systems.props!.brace(p, true);
     this.world.spatial.set(e.id, e.transform.x, e.transform.z);
-    this.world.interactables!.block(e.id, this.wall(e));
+    this.world.systems.interactables!.block(e.id, this.wall(e));
     this.sound(e, 'brace');
     this.emit(e, 'barricade.built');
   }
@@ -301,14 +301,14 @@ export class Barricades {
     b.breaks++;
     e.kind = 'device';
     e.health.current = 0;
-    this.world.interactables!.unblock(e.id);
+    this.world.systems.interactables!.unblock(e.id);
     this.world.spatial.delete(e.id);
     for (const id of b.props) {
-      const p = this.world.props?.items.find(p => p.id === id);
-      if (p) this.world.props!.brace(p, false, b.slot.inward);
+      const p = this.world.systems.props?.items.find(p => p.id === id);
+      if (p) this.world.systems.props!.brace(p, false, b.slot.inward);
     }
     if (b.carId !== undefined) {
-      const car = this.world.vehicles?.cars.get(b.carId);
+      const car = this.world.systems.vehicles?.cars.get(b.carId);
       if (car) {
         car.entity.vehicle!.braced = false;
         car.physics.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
@@ -342,7 +342,7 @@ export class Barricades {
   }
   /** Restore after entity/prop checkpoint load or a physics world rebuild. */
   rebuild(): void {
-    for (const p of this.world.props?.items ?? [])
+    for (const p of this.world.systems.props?.items ?? [])
       if (p.braced) {
         p.braced = false;
         p.body.setBodyType(RAPIER.RigidBodyType.Dynamic, false);
@@ -352,13 +352,13 @@ export class Barricades {
       if (e.barricade) {
         if (e.barricade.intact) {
           for (const id of e.barricade.props) {
-            const p = this.world.props?.items.find(p => p.id === id);
-            if (p) this.world.props!.brace(p, true);
+            const p = this.world.systems.props?.items.find(p => p.id === id);
+            if (p) this.world.systems.props!.brace(p, true);
           }
-          this.world.interactables!.block(e.id, this.wall(e));
-        } else this.world.interactables!.unblock(e.id);
+          this.world.systems.interactables!.block(e.id, this.wall(e));
+        } else this.world.systems.interactables!.unblock(e.id);
       }
-    for (const car of this.world.vehicles?.cars.values() ?? []) {
+    for (const car of this.world.systems.vehicles?.cars.values() ?? []) {
       const intact = this.world.entities.values().some(e => e.barricade?.intact && e.barricade.carId === car.entity.id);
       car.entity.vehicle!.braced = intact;
       car.physics.body.setBodyType(intact ? RAPIER.RigidBodyType.KinematicPositionBased : RAPIER.RigidBodyType.Dynamic, false);
@@ -375,7 +375,7 @@ export class Barricades {
           const wall = this.wall(e);
           this.obstacles.push([e, wall, dHypot(wall.halfX, wall.halfZ)]);
         }
-      for (const [id, wall] of this.world.props?.navWalls ?? []) {
+      for (const [id, wall] of this.world.systems.props?.navWalls ?? []) {
         const e = this.world.entities.get(id);
         if (e && e.health.current > 0) this.obstacles.push([e, wall, dHypot(wall.halfX, wall.halfZ)]);
       }
@@ -411,7 +411,7 @@ export class Barricades {
         if (cache.attack) return e;
         continue;
       }
-      const nav = this.world.infected!.navigation.grid(attacker.transform);
+      const nav = this.world.systems.infected!.navigation.grid(attacker.transform);
       const found = nav.path(
         nav.nearestCell(attacker.transform.x, attacker.transform.z),
         nav.nearestCell(goal.x, goal.z),
@@ -455,7 +455,7 @@ export class Barricades {
       const to = { x: alongX ? wall.x + sign * (wall.halfX + 0.7) : from.x, z: alongX ? from.z : wall.z + sign * (wall.halfZ + 0.7) };
       // Parked convoy hulls occupy some of the far rail faces. A vault must
       // land on clear ground; otherwise the existing breach approach owns it.
-      if (militaryWire && !this.world.infected!.infectedNav.clear(to.x, to.z, attacker.combat!.radius)) return false;
+      if (militaryWire && !this.world.systems.infected!.infectedNav.clear(to.x, to.z, attacker.combat!.radius)) return false;
       brain.vault = { started: this.world.tick, from, to, height: slot.height };
     }
     const vault = brain.vault;
@@ -507,7 +507,7 @@ export class Barricades {
   private readonly landingScratch: number[] = [];
   /** Combat distance to the rail face, rather than its midpoint (wide gates remain attackable). */
   withinReach(attacker: EntitySnapshot, target: EntitySnapshot): boolean {
-    const w = target.barricade ? this.wall(target) : this.world.props?.navWalls.get(target.id);
+    const w = target.barricade ? this.wall(target) : this.world.systems.props?.navWalls.get(target.id);
     if (!w) return dHypot(attacker.transform.x - target.transform.x, attacker.transform.z - target.transform.z) <= 2;
     return (
       dHypot(Math.max(0, Math.abs(attacker.transform.x - w.x) - w.halfX), Math.max(0, Math.abs(attacker.transform.z - w.z) - w.halfZ)) <=
@@ -516,9 +516,9 @@ export class Barricades {
   }
   /** Approach the near face when crowd spacing pushes an attacker out of reach. */
   approach(attacker: EntitySnapshot, target: EntitySnapshot): { x: number; z: number } {
-    const w = target.barricade ? this.wall(target) : this.world.props?.navWalls.get(target.id);
+    const w = target.barricade ? this.wall(target) : this.world.systems.props?.navWalls.get(target.id);
     if (!w) return { x: target.transform.x, z: target.transform.z };
-    const pad = (this.world.infected?.nav.clearance ?? 0.65) + 0.4;
+    const pad = (this.world.systems.infected?.nav.clearance ?? 0.65) + 0.4;
     const x = Math.max(w.x - w.halfX, Math.min(w.x + w.halfX, attacker.transform.x));
     const z = Math.max(w.z - w.halfZ, Math.min(w.z + w.halfZ, attacker.transform.z));
     const dx = attacker.transform.x - x,

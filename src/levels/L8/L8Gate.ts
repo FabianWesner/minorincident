@@ -19,20 +19,20 @@ export function surrenderHeavyWeapons(w: SimWorld, mission: Mission): string[] {
     ...new Set([
       ...(loadout?.LEFT.rack.map(s => s.id) ?? []),
       ...(loadout?.RIGHT.rack.map(s => s.id) ?? []),
-      ...(w.progression?.campaign?.ownedActions ?? []),
+      ...(w.systems.progression?.campaign?.ownedActions ?? []),
     ]),
   ].filter(isSanctuaryHeavy);
   mission.radio('L8.gate-soldier');
   if (!carried.length) return [];
-  if (w.progression?.campaign) {
-    const save = w.progression.campaign;
+  if (w.systems.progression?.campaign) {
+    const save = w.systems.progression.campaign;
     transactArsenal(w, [], carried);
-    save.selectedAction = restoreSelectedAction(w.combat!.runner.loadout, save);
-  } else if (w.combat && loadout) {
+    save.selectedAction = restoreSelectedAction(w.systems.combat!.runner.loadout, save);
+  } else if (w.systems.combat && loadout) {
     const keep = (side: 'LEFT' | 'RIGHT') => loadout[side].rack.map(s => s.id).filter(id => !isSanctuaryHeavy(id));
     const left = keep('LEFT'),
       right = keep('RIGHT');
-    w.combat.setLoadout(left.length ? left : ['weapon.fists'], right.length ? right : ['weapon.kick']);
+    w.systems.combat.setLoadout(left.length ? left : ['weapon.fists'], right.length ? right : ['weapon.kick']);
   }
   return carried;
 }

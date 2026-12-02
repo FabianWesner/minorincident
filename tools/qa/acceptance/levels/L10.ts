@@ -74,11 +74,11 @@ export class L10Probe implements LevelProbe {
 
   /** Mega pursuit state (null when there is none). */
   capture(world: SimWorld) {
-    return { mega: structuredClone(world.megaPursuit?.state ?? null) };
+    return { mega: structuredClone(world.systems.megaPursuit?.state ?? null) };
   }
   installAcceptance(world: SimWorld): void {
     observeAttackStarts(world, (_sourceId, targetId) => {
-      if (world.missions?.state.phase !== 'playing' || world.missions.state.states['cure-released']) return;
+      if (world.systems.missions?.state.phase !== 'playing' || world.systems.missions.state.states['cure-released']) return;
       const p = world.entities.get(1)!.transform;
       const region = cure.regions.find(r => p.x >= r.envelope[0][0] && p.x <= r.envelope[1][0]);
       if (!region) return;
@@ -91,9 +91,9 @@ export class L10Probe implements LevelProbe {
     world.events.on(
       'sim.tick',
       () => {
-        const state = world.missions!.state,
+        const state = world.systems.missions!.state,
           player = world.entities.get(1)!;
-        const console = world.missions!.def.anchors['cure-console'];
+        const console = world.systems.missions!.def.anchors['cure-console'];
         const inside = !!console && distance(player.transform, console) <= finale.holdRadius;
         const charging = !!state.states['charge-active'] && state.steps.hold?.status === 'active';
         this.chargeFrame = {
@@ -107,10 +107,10 @@ export class L10Probe implements LevelProbe {
     );
   }
   beforeTick(world: SimWorld): void {
-    this.beforeCharge = world.missions!.state.counters['charge-ticks'] ?? 0;
+    this.beforeCharge = world.systems.missions!.state.counters['charge-ticks'] ?? 0;
   }
   afterTick(world: SimWorld): void {
-    const afterCharge = world.missions!.state.counters['charge-ticks'] ?? 0,
+    const afterCharge = world.systems.missions!.state.counters['charge-ticks'] ?? 0,
       beforeCharge = this.beforeCharge;
     const { charging, outside, dead, eligible } = this.chargeFrame;
     if (charging) {
@@ -128,8 +128,8 @@ export class L10Probe implements LevelProbe {
   onEvent(world: SimWorld, event: GameEvent): void {
     if (event.type === 'checkpoint.restored') this.megaPrevious = null;
     if (event.type === 'mission.signal' && event.name === 'cure-released') {
-      const m = world.missions!.state,
-        console = world.missions!.def.anchors['cure-console'];
+      const m = world.systems.missions!.state,
+        console = world.systems.missions!.def.anchors['cure-console'];
       this.release = {
         tick: event.tick,
         charge: m.counters['charge-ticks'],
@@ -140,7 +140,7 @@ export class L10Probe implements LevelProbe {
     }
   }
   observe(w: SimWorld, alive: EntitySnapshot[]): void {
-    const s = w.missions!.state,
+    const s = w.systems.missions!.state,
       player = w.entities.get(1)!;
     this.observeStory(w, alive);
     if (s.states['cure-carried']) {
@@ -167,8 +167,8 @@ export class L10Probe implements LevelProbe {
         alive.filter(e => e.archetype.includes('alpha') && !e.infected?.pursuit).length,
       );
     }
-    const boss = w.megaPursuit?.state,
-      entity = w.megaPursuit?.entity();
+    const boss = w.systems.megaPursuit?.state,
+      entity = w.systems.megaPursuit?.entity();
     if (boss?.id && entity && boss.mode !== 'dead') {
       this.megaIntroduction ??= { tick: boss.introducedAt, distance: distance(entity.transform, player.transform), route: [...boss.route] };
       if (this.megaPrevious?.id === boss.id && this.megaPrevious.tick === w.tick - 1)
@@ -178,13 +178,13 @@ export class L10Probe implements LevelProbe {
   }
   /** Assault peaks, the longest encounter gap and first sightings. */
   private observeStory(w: SimWorld, alive: EntitySnapshot[]): void {
-    const s = w.missions!.state,
+    const s = w.systems.missions!.state,
       player = w.entities.get(1)!,
       story = this.story;
     const ordinary = alive.filter(e => !e.infected?.pursuit).length;
     // L10-04 "finale is the only crowd fight": the finale starts on the cure installation's apron (within holdRadius - 20 of the
     // console), where the assault's opening wave pre-stages, not only once the charge runs (orchestrator 2026-11-29).
-    const consoleAt = w.missions?.def.anchors['cure-console'],
+    const consoleAt = w.systems.missions?.def.anchors['cure-console'],
       courierAt = w.entities.get(1)?.transform;
     const onApron =
       !!consoleAt && !!courierAt && Math.hypot(courierAt.x - consoleAt.x, courierAt.z - consoleAt.z) <= finale.holdRadius - 20;
@@ -207,8 +207,8 @@ export class L10Probe implements LevelProbe {
       if (
         e.hidden ||
         e.infected?.hidden ||
-        !w.infected!.director.inFrame(e.transform, 1, true) ||
-        w.infected!.director.occluded(e.transform)
+        !w.systems.infected!.director.inFrame(e.transform, 1, true) ||
+        w.systems.infected!.director.occluded(e.transform)
       )
         continue;
       if (e.infected?.pursuit) {
@@ -305,7 +305,7 @@ export class L10Probe implements LevelProbe {
       ledger: Object.entries(l10EncountersOf(w)?.state.spawned ?? {})
         .filter(([, id]) => id === e.id)
         .map(([key]) => key),
-      ground: w.districts?.groundHeight(e.transform.x, e.transform.z),
+      ground: w.systems.districts?.groundHeight(e.transform.x, e.transform.z),
       gridClear: source.clear(e.transform.x, e.transform.z, e.combat?.radius ?? 0.35),
       physicalClear: w.solids.clear(e.transform, e.combat?.radius ?? 0.35, e.id, false, 0.02),
       entry: physicalPathEntry(w, e, source) ?? null,

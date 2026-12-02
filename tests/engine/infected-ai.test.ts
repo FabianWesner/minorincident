@@ -49,16 +49,16 @@ async function arena(seed = 1, god = true) {
   worlds.push(w);
   await w.init();
   w.loadScenario('horde-arena', seed);
-  w.combat!.damage.god = god;
+  w.systems.combat!.damage.god = god;
   return w;
 }
 const step = (w: SimWorld, n: number) => {
   for (let i = 0; i < n; i++) w.update();
 };
 const spawn = (w: SimWorld, role: string, x: number, z = 0, state: 'chase' | 'idle' = 'chase') =>
-  w.entities.get(w.infected!.spawn(`infected.${role}`, { x, z }, { state }))!;
+  w.entities.get(w.systems.infected!.spawn(`infected.${role}`, { x, z }, { state }))!;
 function hit(w: SimWorld, e: EntitySnapshot, type: DamageEvent['type'] = 'melee', base = 999, origin = { x: 0, z: 0 }): number {
-  return w.combat!.damage.apply({
+  return w.systems.combat!.damage.apply({
     attackId: 1,
     actionId: type === 'explosive' ? 'weapon.grenade' : 'weapon.bat',
     sourceId: 1,
@@ -100,13 +100,17 @@ async function alphaTypeContracts() {
       for (const move of definition.moves) {
         const moveWorld = await arena(),
           alpha = moveWorld.entities.get(
-            moveWorld.infected!.spawn('infected.alpha', { x: 8, z: 0 }, { alphaType: type as keyof typeof alphaTypes, state: 'chase' }),
+            moveWorld.systems.infected!.spawn(
+              'infected.alpha',
+              { x: 8, z: 0 },
+              { alphaType: type as keyof typeof alphaTypes, state: 'chase' },
+            ),
           )!;
         const player = moveWorld.entities.get(1)!;
         Object.assign(player.survivor!.velocity, { x: 3, z: 1.5 });
         const target = { id: 1, x: player.transform.x, z: player.transform.z },
           area = { x: 8, z: 0, radius: 2, dx: -1, dz: 0 };
-        expect(moveWorld.infected!.startSpecial(alpha.id, move, target, area), `${type}.${move}`).toBe(true);
+        expect(moveWorld.systems.infected!.startSpecial(alpha.id, move, target, area), `${type}.${move}`).toBe(true);
         const locked = {
           id: 1,
           x: target.x + (3 * infectedSpecialMoves[move].windup) / 60,
@@ -118,7 +122,7 @@ async function alphaTypeContracts() {
         expect(alpha.infected!.specialAttack!.target, `${type}.${move}: target stays locked`).toEqual(locked);
         if (move === 'alpha.roar' || move === 'alpha.grab-human')
           expect(alpha.infected!.specialAttack!.area.radius).toBe(move === 'alpha.roar' ? 8 : 2.5);
-        expect(moveWorld.infected!.startSpecial(alpha.id, move, target, area), `${type}.${move}: overlap`).toBe(false);
+        expect(moveWorld.systems.infected!.startSpecial(alpha.id, move, target, area), `${type}.${move}: overlap`).toBe(false);
         expect(
           moveWorld.events.events().some(event => event.type === 'telegraph' && event.sourceId === alpha.id && event.special === move),
           `${type}.${move}`,
@@ -130,7 +134,7 @@ async function alphaTypeContracts() {
     for (const [type, definition] of Object.entries(alphaTypes))
       for (const move of definition.moves) {
         const w = await arena(1, false),
-          ai = w.infected!,
+          ai = w.systems.infected!,
           player = w.entities.get(1)!;
         player.health.current = player.health.max = 1000;
         const x =
@@ -147,8 +151,8 @@ async function alphaTypeContracts() {
           ai.spawn('infected.alpha', { x, z: 0 }, { alphaType: type as keyof typeof alphaTypes, state: 'chase' }),
         )!;
         const addProp = (i: number) => {
-          w.props ??= new PropSystem(w);
-          return w.props.spawn({
+          w.systems.props ??= new PropSystem(w);
+          return w.systems.props.spawn({
             id: `alpha-debris-${i}`,
             assetId: 'prop.traffic-cone',
             position: [x + 0.8, 0, i * 0.55 - 0.55],
@@ -173,9 +177,9 @@ async function alphaTypeContracts() {
         if (move === 'alpha.roar') for (let i = 0; i < 12; i++) spawn(w, 'runner', 4 + (i % 3), 3 + Math.floor(i / 3), 'idle');
         const advance = (n: number) => {
           for (let i = 0; i < n; i++) {
-            w.props?.prePhysics();
+            w.systems.props?.prePhysics();
             step(w, 1);
-            w.props?.postPhysics();
+            w.systems.props?.postPhysics();
           }
         };
         // Close Brute moves overlap: put the other move on cooldown to probe each available AI choice.
@@ -210,7 +214,7 @@ async function alphaTypeContracts() {
           expect(missile!.combat!.staggerUntil - w.tick).toBeGreaterThanOrEqual(35);
         } else if (move === 'alpha.barrage') {
           expect(w.events.events().filter(e => e.type === 'infected.prop-thrown' && e.attackId === attackId)).toHaveLength(3);
-          expect(w.props!.items.every(p => p.body.translation().x < x - 1)).toBe(true);
+          expect(w.systems.props!.items.every(p => p.body.translation().x < x - 1)).toBe(true);
         } else {
           expect(
             w.events.events().some(e => e.type === 'infected.attack' && e.sourceId === alpha.id && e.targetId === 1 && e.amount > 0),
@@ -230,7 +234,7 @@ async function alphaTypeContracts() {
     // Interrupt/counter controls use the same resolver, including a zero-stagger hit during the inhale.
     for (const type of ['brute', 'screamer', 'leaper', 'armoured'] as const) {
       const w = await arena(1, false),
-        ai = w.infected!,
+        ai = w.systems.infected!,
         x = type === 'armoured' ? 1.8 : type === 'leaper' ? 10 : 6,
         alpha = w.entities.get(ai.spawn('infected.alpha', { x, z: 0 }, { alphaType: type, state: 'chase' }))!;
       const move = type === 'brute' ? 'alpha.charge' : alphaTypes[type].moves[0];
@@ -249,7 +253,7 @@ async function alphaTypeContracts() {
     }
     {
       const w = await arena(),
-        armour = w.entities.get(w.infected!.spawn('infected.alpha', { x: 8, z: 0 }, { alphaType: 'armoured' }))!;
+        armour = w.entities.get(w.systems.infected!.spawn('infected.alpha', { x: 8, z: 0 }, { alphaType: 'armoured' }))!;
       const bullet: DamageEvent = {
         attackId: 8,
         actionId: 'weapon.handgun',
@@ -269,7 +273,7 @@ async function alphaTypeContracts() {
     }
     {
       const w = await arena(),
-        ai = w.infected!,
+        ai = w.systems.infected!,
         alpha = w.entities.get(ai.spawn('infected.alpha', { x: 10, z: 0 }, { alphaType: 'armoured' }))!;
       const target = w.entities.get(spawnDummy(w, 'test.brace', { x: 11, z: 0 }, { hp: 300, faction: 'environment' }))!;
       target.kind = 'physics-prop';
@@ -281,10 +285,10 @@ async function alphaTypeContracts() {
     // Big wrecks are reached at their surface; the actor cannot stand inside their hull to pick them up.
     {
       const w = await arena(),
-        ai = w.infected!,
+        ai = w.systems.infected!,
         alpha = w.entities.get(ai.spawn('infected.alpha', { x: 10, z: 0 }, { alphaType: 'thrower', state: 'chase' }))!;
-      w.props = new PropSystem(w);
-      const wreck = w.props.spawn({
+      w.systems.props = new PropSystem(w);
+      const wreck = w.systems.props.spawn({
         id: 'alpha-wreck',
         assetId: 'veh.wreck',
         position: [14, 0, 0],
@@ -314,11 +318,11 @@ async function alphaTypeContracts() {
     }
     {
       const w = await arena(1, false),
-        ai = w.infected!,
+        ai = w.systems.infected!,
         brute = w.entities.get(ai.spawn('infected.alpha', { x: 8, z: 0 }, { alphaType: 'brute', state: 'chase' }))!;
       ai.startSpecial(brute.id, 'alpha.charge', { id: 1, x: 0, z: 0 }, { x: 8, z: 0, radius: 1, dx: -1, dz: 0 });
-      (w.combat!.query.dynamicWalls as CoverWall[]).push({ x: 5, z: 0, y: 1, halfX: 0.2, halfY: 2, halfZ: 3 });
-      w.combat!.query.invalidate();
+      (w.systems.combat!.query.dynamicWalls as CoverWall[]).push({ x: 5, z: 0, y: 1, halfX: 0.2, halfY: 2, halfZ: 3 });
+      w.systems.combat!.query.invalidate();
       for (let i = 0; i < 120 && brute.infected!.specialAttack?.stage !== 'recovery'; i++) step(w, 1);
       expect(brute.infected!.specialAttack?.stage).toBe('recovery');
       expect(brute.combat!.staggerUntil - w.tick).toBe(90);
@@ -330,13 +334,13 @@ async function alphaTypeContracts() {
         alphas = [0, 1, 2].map(
           i =>
             rateWorld.entities.get(
-              rateWorld.infected!.spawn('infected.alpha', { x: 12 + i * 2, z: 0 }, { alphaType: 'brute', state: 'chase' }),
+              rateWorld.systems.infected!.spawn('infected.alpha', { x: 12 + i * 2, z: 0 }, { alphaType: 'brute', state: 'chase' }),
             )!,
         );
       alphas[1]!.infected!.pursuit = true;
       alphas[1]!.transform.x = 2; // The Mega shares the same admission slots.
       const start = (alpha: EntitySnapshot, follower = false) =>
-        rateWorld.infected!.startSpecial(
+        rateWorld.systems.infected!.startSpecial(
           alpha.id,
           'alpha.charge',
           { id: 1, x: 0, z: 0 },
@@ -353,13 +357,18 @@ async function alphaTypeContracts() {
     {
       const effectWorld = await arena(1, false),
         player = effectWorld.entities.get(1)!;
-      const civilian = effectWorld.entities.get(effectWorld.npcs!.civilians.spawn('civilian', { x: 1, z: 2 }))!;
+      const civilian = effectWorld.entities.get(effectWorld.systems.npcs!.civilians.spawn('civilian', { x: 1, z: 2 }))!;
       civilian.combat!.staggerUntil = effectWorld.tick + 60;
       const screamer = effectWorld.entities.get(
-        effectWorld.infected!.spawn('infected.alpha', { x: 4, z: 0 }, { alphaType: 'screamer', state: 'chase' }),
+        effectWorld.systems.infected!.spawn('infected.alpha', { x: 4, z: 0 }, { alphaType: 'screamer', state: 'chase' }),
       )!;
       expect(
-        effectWorld.infected!.startSpecial(screamer.id, 'alpha.roar', { id: 1, x: 0, z: 0 }, { x: 4, z: 0, radius: 8, dx: -1, dz: 0 }),
+        effectWorld.systems.infected!.startSpecial(
+          screamer.id,
+          'alpha.roar',
+          { id: 1, x: 0, z: 0 },
+          { x: 4, z: 0, radius: 8, dx: -1, dz: 0 },
+        ),
       ).toBe(true);
       step(effectWorld, 60);
       expect(player.combat!.statuses.some(status => status.kind === 'stunned' && status.expires > effectWorld.tick)).toBe(true);
@@ -371,14 +380,19 @@ async function alphaTypeContracts() {
       player.combat!.staggerUntil = effectWorld.tick;
       player.combat!.statuses.length = 0;
       const brute = effectWorld.entities.get(
-        effectWorld.infected!.spawn('infected.alpha', { x: 8, z: 0 }, { alphaType: 'brute', state: 'chase' }),
+        effectWorld.systems.infected!.spawn('infected.alpha', { x: 8, z: 0 }, { alphaType: 'brute', state: 'chase' }),
       )!;
       expect(
-        effectWorld.infected!.startSpecial(brute.id, 'alpha.ground-slam', { id: 1, x: 0, z: 0 }, { x: 8, z: 0, radius: 4, dx: -1, dz: 0 }),
+        effectWorld.systems.infected!.startSpecial(
+          brute.id,
+          'alpha.ground-slam',
+          { id: 1, x: 0, z: 0 },
+          { x: 8, z: 0, radius: 4, dx: -1, dz: 0 },
+        ),
       ).toBe(true);
       step(effectWorld, 61);
       expect(brute.infected!.specialAttack?.stage).toBe('recovery');
-      const amount = effectWorld.combat!.damage.apply({
+      const amount = effectWorld.systems.combat!.damage.apply({
         attackId: 88,
         actionId: 'weapon.bat',
         sourceId: 1,
@@ -395,13 +409,15 @@ async function alphaTypeContracts() {
     }
     {
       const missileWorld = await arena(1, false);
-      missileWorld.infected!.configureHumanBrain();
+      missileWorld.systems.infected!.configureHumanBrain();
       const thrower = missileWorld.entities.get(
-        missileWorld.infected!.spawn('infected.alpha', { x: 10, z: 0 }, { alphaType: 'thrower', state: 'chase' }),
+        missileWorld.systems.infected!.spawn('infected.alpha', { x: 10, z: 0 }, { alphaType: 'thrower', state: 'chase' }),
       )!;
-      const missile = missileWorld.entities.get(missileWorld.infected!.spawn('infected.runner', { x: 9, z: 0 }, { state: 'idle' }))!;
+      const missile = missileWorld.entities.get(
+        missileWorld.systems.infected!.spawn('infected.runner', { x: 9, z: 0 }, { state: 'idle' }),
+      )!;
       expect(
-        missileWorld.infected!.startSpecial(
+        missileWorld.systems.infected!.startSpecial(
           thrower.id,
           'alpha.living-missile',
           { id: 1, x: 0, z: 0 },
@@ -449,7 +465,7 @@ async function alphaTypeContracts() {
       expect(player.survivor!.knockdown?.until).toBeGreaterThan(thrownWorld.tick);
       const existingDown = { started: thrownWorld.tick - 10, until: thrownWorld.tick + 10 };
       player.survivor!.knockdown = { ...existingDown };
-      thrownWorld.combat!.damage.apply({
+      thrownWorld.systems.combat!.damage.apply({
         sourceId: mega.id,
         targetId: player.id,
         attackId: 999999,
@@ -471,8 +487,8 @@ async function alphaTypeContracts() {
       const debrisPursuit = installMegaPursuit(debrisWorld, { introduceTick: null, resident: () => true });
       const debrisMega = debrisWorld.entities.get(debrisPursuit.introduce({ x: 20, z: 0 }))!;
       debrisMega.infected!.specialCooldowns = { 'alpha.roar': Infinity, 'alpha.living-missile': Infinity };
-      debrisWorld.props = new PropSystem(debrisWorld);
-      debrisWorld.props.spawn({
+      debrisWorld.systems.props = new PropSystem(debrisWorld);
+      debrisWorld.systems.props.spawn({
         id: 'mega-test-debris',
         assetId: 'prop.traffic-cone',
         position: [21, 0, 0],
@@ -498,9 +514,9 @@ async function alphaTypeContracts() {
           ),
       ).toBe(true);
       for (let i = 0; i < 190; i++) {
-        debrisWorld.props.prePhysics();
+        debrisWorld.systems.props.prePhysics();
         step(debrisWorld, 1);
-        debrisWorld.props.postPhysics();
+        debrisWorld.systems.props.postPhysics();
       }
       expect(debrisWorld.events.events().some(event => event.type === 'infected.prop-thrown' && event.sourceId === debrisMega.id)).toBe(
         true,
@@ -528,7 +544,7 @@ async function alphaTypeContracts() {
       const leapPursuit = installMegaPursuit(leapWorld, { introduceTick: null, resident: () => true });
       const leaper = leapWorld.entities.get(leapPursuit.introduce({ x: 20, z: 0 }))!;
       expect(
-        leapWorld.infected!.startSpecial(
+        leapWorld.systems.infected!.startSpecial(
           leaper.id,
           'alpha.pounce',
           { id: courier.id, x: 0, z: 0 },
@@ -558,9 +574,9 @@ async function alphaTypeContracts() {
       leaper.infected!.alphaSpecialStarted = leapWorld.tick - 179;
       const target = { id: courier.id, x: courier.transform.x, z: courier.transform.z };
       const area = { x: leaper.transform.x, z: leaper.transform.z, radius: 30, dx: 1, dz: 0 };
-      expect(leapWorld.infected!.startSpecial(leaper.id, 'alpha.roar', target, area)).toBe(false);
+      expect(leapWorld.systems.infected!.startSpecial(leaper.id, 'alpha.roar', target, area)).toBe(false);
       leaper.infected!.alphaSpecialStarted = leapWorld.tick - 180;
-      expect(leapWorld.infected!.startSpecial(leaper.id, 'alpha.roar', target, area)).toBe(true);
+      expect(leapWorld.systems.infected!.startSpecial(leaper.id, 'alpha.roar', target, area)).toBe(true);
 
       const rangedWorld = await arena(60, false);
       const rangedPursuit = installMegaPursuit(rangedWorld, { introduceTick: null, resident: () => true });
@@ -572,21 +588,21 @@ async function alphaTypeContracts() {
       const roarWorld = await arena(63, false);
       const roarPursuit = installMegaPursuit(roarWorld, { introduceTick: null, resident: () => true });
       const roaringMega = roarWorld.entities.get(roarPursuit.introduce({ x: 20, z: 0 }))!;
-      roarWorld.infected!.hearing.lineOfSight = () => false;
-      roarWorld.infected!.director.inPlayerView = () => false;
-      expect(roarWorld.infected!.alphaSupport.tryStart(roaringMega, roarWorld.entities.get(1)!)).toBe(true);
+      roarWorld.systems.infected!.hearing.lineOfSight = () => false;
+      roarWorld.systems.infected!.director.inPlayerView = () => false;
+      expect(roarWorld.systems.infected!.alphaSupport.tryStart(roaringMega, roarWorld.entities.get(1)!)).toBe(true);
       expect(roaringMega.infected!.specialAttack?.move).toBe('alpha.roar');
 
       const rubbleWorld = await arena(61, false);
-      for (let i = 0; i < 4; i++) rubbleWorld.hazards!.debris.spawn(i, { x: 50, z: 50 }, rubbleWorld.tick);
-      expect(rubbleWorld.hazards!.debris.pieces).toHaveLength(32);
+      for (let i = 0; i < 4; i++) rubbleWorld.systems.hazards!.debris.spawn(i, { x: 50, z: 50 }, rubbleWorld.tick);
+      expect(rubbleWorld.systems.hazards!.debris.pieces).toHaveLength(32);
       const rubblePursuit = installMegaPursuit(rubbleWorld, { introduceTick: null, resident: () => true });
       const rubbleMega = rubbleWorld.entities.get(rubblePursuit.introduce({ x: 20, z: 0 }))!;
       rubbleMega.infected!.specialCooldowns = { 'alpha.roar': Infinity };
       step(rubbleWorld, 1);
       expect(rubbleMega.infected!.specialAttack?.move).toBe('alpha.grab-throw');
-      const chunk = rubbleWorld.hazards!.debris.pieces.find(piece => piece.material === 'concrete');
-      expect(rubbleWorld.hazards!.debris.pieces).toHaveLength(33);
+      const chunk = rubbleWorld.systems.hazards!.debris.pieces.find(piece => piece.material === 'concrete');
+      expect(rubbleWorld.systems.hazards!.debris.pieces).toHaveLength(33);
       expect(chunk?.body.collider(0).collisionGroups()).toBe(0x00010001);
       step(rubbleWorld, 120);
       expect(rubbleWorld.events.events().some(event => event.type === 'infected.prop-thrown' && event.sourceId === rubbleMega.id)).toBe(
@@ -618,7 +634,7 @@ async function alphaTypeContracts() {
       const aimingMega = aimWorld.entities.get(aimPursuit.introduce({ x: 20, z: 0 }))!;
       movingCourier.survivor!.velocity = { x: 0, z: 3 };
       expect(
-        aimWorld.infected!.startSpecial(
+        aimWorld.systems.infected!.startSpecial(
           aimingMega.id,
           'alpha.grab-throw',
           { id: movingCourier.id, x: 0, z: 0 },
@@ -635,7 +651,12 @@ async function alphaTypeContracts() {
       const wallPursuit = installMegaPursuit(wallWorld, { introduceTick: null, resident: () => true });
       const chargingMega = wallWorld.entities.get(wallPursuit.introduce({ x: 20, z: 0 }))!;
       expect(
-        wallWorld.infected!.startSpecial(chargingMega.id, 'alpha.charge', { id: 1, x: 0, z: 0 }, { x: 20, z: 0, radius: 1, dx: -1, dz: 0 }),
+        wallWorld.systems.infected!.startSpecial(
+          chargingMega.id,
+          'alpha.charge',
+          { id: 1, x: 0, z: 0 },
+          { x: 20, z: 0, radius: 1, dx: -1, dz: 0 },
+        ),
       ).toBe(true);
       const wall = { x: 10, z: 0, y: 1, halfX: 0.3, halfZ: 5, halfY: 1 };
       wallWorld.solids.setBarrier('mega-charge-test', wall);
@@ -654,7 +675,7 @@ test('every human and animal role validates and spawns with its catalog health a
   for (const level of Array.from({ length: 10 }, (_, i) => `L${i + 1}`)) {
     const w = await arena();
     w.scenario = level;
-    w.infected!.configureHumanBrain();
+    w.systems.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 2),
       brain = e.infected!.human!;
     brain.mode = 'chase';
@@ -671,7 +692,7 @@ test('every human and animal role validates and spawns with its catalog health a
   {
     const w = await arena();
     w.scenario = 'L3';
-    w.infected!.configureHumanBrain();
+    w.systems.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 1.8),
       b = e.infected!,
       brain = b.human!;
@@ -683,7 +704,7 @@ test('every human and animal role validates and spawns with its catalog health a
     expect(first).toBeDefined();
     // Interrupt a real windup with a nonlethal hit. The original attack cycle
     // still owns recovery; a short flinch must not grant an immediate retry.
-    w.combat!.damage.apply({
+    w.systems.combat!.damage.apply({
       attackId: 999,
       actionId: 'weapon.handgun',
       sourceId: 1,
@@ -704,7 +725,7 @@ test('every human and animal role validates and spawns with its catalog health a
   {
     const w = await arena(1, false);
     w.scenario = 'L5';
-    w.infected!.configureHumanBrain();
+    w.systems.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 9),
       brain = e.infected!.human!;
     brain.mode = 'chase';
@@ -736,7 +757,7 @@ test('every human and animal role validates and spawns with its catalog health a
 
     const resting = await arena();
     resting.scenario = 'L5';
-    resting.infected!.configureHumanBrain();
+    resting.systems.infected!.configureHumanBrain();
     const stopped = spawn(resting, 'runner', 6),
       stoppedBrain = stopped.infected!.human!;
     stoppedBrain.mode = 'chase';
@@ -833,7 +854,7 @@ test('every human and animal role validates and spawns with its catalog health a
   {
     const w = await arena();
     w.scenario = 'L6';
-    w.infected!.configureHumanBrain();
+    w.systems.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 1.8),
       decoy = spawnDummy(w, 'human.decoy', { x: 24, z: 0 }, { faction: 'civilian' });
     const b = e.infected!,
@@ -851,7 +872,7 @@ test('every human and animal role validates and spawns with its catalog health a
   expect(() => validateInfected([{ ...humanInfected[0], windup: 0.1 }])).toThrow();
   const w = await arena();
   for (const [i, def] of [...humanInfected, ...animalInfected].entries()) {
-    const e = w.entities.get(w.infected!.spawn(def.id, { x: i * 2 - 12, z: 10 }, { perched: false }))!;
+    const e = w.entities.get(w.systems.infected!.spawn(def.id, { x: i * 2 - 12, z: 10 }, { perched: false }))!;
     expect(e.health.max, def.id).toBe(def.hp * INFECTED_TOUGHNESS);
     expect(e.infected!.speed, def.id).toBe(def.speed);
     if (e.infected!.hidden) {
@@ -860,12 +881,12 @@ test('every human and animal role validates and spawns with its catalog health a
     }
     expect(e.combat!.radius, def.id).toBe(def.radius);
     expect(clickable(e), def.id).toBe(true);
-    expect(w.combat!.query.nearby(e.transform, 0.001), def.id).toContain(e.id);
+    expect(w.systems.combat!.query.nearby(e.transform, 0.001), def.id).toContain(e.id);
     expect(
-      w.combat!.query.melee(1, e.transform, { x: 1, z: 0 }, 0.001, 360, 100).map(t => t.id),
+      w.systems.combat!.query.melee(1, e.transform, { x: 1, z: 0 }, 0.001, 360, 100).map(t => t.id),
       def.id,
     ).toContain(e.id);
-    expect(w.combat!.query.ray(1, e.transform, { x: 1, z: 0 }, 0.001)?.id, def.id).toBe(e.id);
+    expect(w.systems.combat!.query.ray(1, e.transform, { x: 1, z: 0 }, 0.001)?.id, def.id).toBe(e.id);
     expect(hit(w, e, 'melee', 0.01, e.transform), def.id).toBeGreaterThan(0);
   }
   for (const def of infectedDefinitions) {
@@ -954,7 +975,7 @@ test('every human and animal role validates and spawns with its catalog health a
   }
   // Light firearm hits keep a visible reaction while preserving heavy/Alpha windups.
   const fire = (w: SimWorld, target: EntitySnapshot) =>
-    w.combat!.damage.apply({
+    w.systems.combat!.damage.apply({
       attackId: w.tick + 1,
       actionId: 'weapon.flamethrower',
       sourceId: 1,
@@ -1041,7 +1062,7 @@ test('every human and animal role validates and spawns with its catalog health a
       gun = action('weapon.army-mg');
     for (let i = 0; i < 600 && e.health.current > 0; i++) {
       if (i % Math.ceil(60 / gun.fireRate!) === 0)
-        w.combat!.damage.apply({
+        w.systems.combat!.damage.apply({
           attackId: i + 1,
           actionId: gun.id,
           sourceId: 1,
@@ -1080,7 +1101,7 @@ test('every human and animal role validates and spawns with its catalog health a
       if (role === 'alpha') e.infected!.alphaType = 'brute';
       for (let i = 0; i < 600 && e.health.current > 0; i++) {
         if (i % weapon.every === 0)
-          w.combat!.damage.apply({
+          w.systems.combat!.damage.apply({
             attackId: i + 1,
             actionId: weapon.id,
             sourceId: 1,
@@ -1121,16 +1142,16 @@ test('every human and animal role validates and spawns with its catalog health a
     const w = await loadLevel('L10', 1, undefined, 0, { quality: 'low' });
     worlds.push(w);
     // The courier must not die here: a death retry restores the checkpoint (new Mega record and pursuit state).
-    w.combat!.damage.god = true;
+    w.systems.combat!.damage.god = true;
     const courier = w.entities.get(1)!;
     Object.assign(courier.transform, { x: 4002, z: -30 });
     w.physics.playerBody!.setTranslation({ x: 4002, y: courier.transform.y, z: -30 }, true);
     w.spatial.set(courier.id, 4002, -30);
-    w.chunks!.update();
-    w.player!.locomotion.reset();
-    const pursuit = w.megaPursuit!,
+    w.systems.chunks!.update();
+    w.systems.player!.locomotion.reset();
+    const pursuit = w.systems.megaPursuit!,
       mega = w.entities.get(pursuit.introduce({ x: 2179.9, z: -98.285 }))!;
-    expect(w.chunks!.resident(mega.transform.x, mega.transform.z)).toBe(false);
+    expect(w.systems.chunks!.resident(mega.transform.x, mega.transform.z)).toBe(false);
     Object.assign(pursuit.state, { passed: 'cure-route-23', route: ['cure-route-24', 'cure-route-25'], routeAt: -Infinity });
     const start = { x: mega.transform.x, z: mega.transform.z };
     for (let i = 0; i < 1200; i++) {
@@ -1149,10 +1170,10 @@ test('every human and animal role validates and spawns with its catalog health a
     const courier = w.entities.get(1)!;
     Object.assign(courier.transform, { x: 3998, z: -20 });
     w.physics.playerBody!.setTranslation({ x: 3998, y: courier.transform.y, z: -20 }, true);
-    w.combat!.damage.god = true;
-    const pursuit = w.megaPursuit!,
+    w.systems.combat!.damage.god = true;
+    const pursuit = w.systems.megaPursuit!,
       mega = w.entities.get(pursuit.introduce({ x: 3314, z: 43 }))!;
-    const barricades = w.districts!.districts.flatMap(d =>
+    const barricades = w.systems.districts!.districts.flatMap(d =>
       d.decay.colliders
         .filter(c => c.id.startsWith('decay.makeshift-barricade') && !c.walkable)
         .map(c => ({
@@ -1189,20 +1210,23 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
   {
     const w = await loadLevel('L10', 0, undefined, 0, { quality: 'high' });
     worlds.push(w);
-    const ai = w.infected!,
+    const ai = w.systems.infected!,
       player = w.entities.get(1)!;
     const x = player.transform.x,
       z = player.transform.z;
     const assault = ai.spawn('infected.dog', { x: x + 12, z }, { state: 'chase' });
     const ambient = ai.spawn('infected.runner', { x: x + 4, z }, { state: 'chase' });
-    w.missions!.state.states['cure-installed'] = true;
+    w.systems.missions!.state.states['cure-installed'] = true;
     l10EncountersOf(w)!.state.spawned['dispersal-assault:service:test'] = assault;
     ai.population.reserve('test', ai.population.cap - 1);
-    w.chunks!.update();
+    w.systems.chunks!.update();
     expect(w.entities.get(assault), 'the reserved assault member stays simulated').toBeDefined();
     expect(w.entities.get(ambient), 'excess ambient pressure yields its slot').toBeUndefined();
     // L10-04: the route budget counts that sleeper, since it wakes as soon as the count allows.
-    expect(w.chunks!.sleepingInfectedNear(player.transform), 'a trimmed sleeper near the courier still counts').toBeGreaterThanOrEqual(1);
+    expect(
+      w.systems.chunks!.sleepingInfectedNear(player.transform),
+      'a trimmed sleeper near the courier still counts',
+    ).toBeGreaterThanOrEqual(1);
   }
 
   const w = await arena();
@@ -1213,9 +1237,13 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
   const assaultCourier = assault.entities.get(1)!;
   assaultCourier.transform.x = 0;
   assaultCourier.transform.z = 0;
-  const entrant = assault.infected!.spawn('infected.runner', { x: -30, z: 0 }, { state: 'chase', encounterRegion: 'dispersal-complex' });
+  const entrant = assault.systems.infected!.spawn(
+    'infected.runner',
+    { x: -30, z: 0 },
+    { state: 'chase', encounterRegion: 'dispersal-complex' },
+  );
   const entrantEntity = assault.entities.get(entrant)!;
-  assault.infected!.pursueTarget(entrant, 1, undefined, true);
+  assault.systems.infected!.pursueTarget(entrant, 1, undefined, true);
   const startX = entrantEntity.transform.x;
   step(assault, 90);
   expect(entrantEntity.transform.x, 'a pressed finale entrant closes from outside hearing range').toBeGreaterThan(startX + 1);
@@ -1229,18 +1257,21 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
     { x: 4, z: 0, halfX: 0.5, halfZ: 4.5 },
     { x: -4, z: 0, halfX: 0.5, halfZ: 4.5 },
   ].entries())
-    assault.infected!.setInfectedBlocker(990_000 + i, { ...wall, y: 1, halfY: 1 }, true);
-  const walled = assault.entities.get(assault.infected!.spawn('infected.firefighter', { x: 25, z: 0 }, { state: 'chase' }))!;
+    assault.systems.infected!.setInfectedBlocker(990_000 + i, { ...wall, y: 1, halfY: 1 }, true);
+  const walled = assault.entities.get(assault.systems.infected!.spawn('infected.firefighter', { x: 25, z: 0 }, { state: 'chase' }))!;
   walled.infected!.heardTargetId = 1;
   step(assault, 2);
-  expect(assault.infected!.paths.get(walled.agent!.key, assault.tick), 'an unreachable courier chase queues no A* search').toBeUndefined();
+  expect(
+    assault.systems.infected!.paths.get(walled.agent!.key, assault.tick),
+    'an unreachable courier chase queues no A* search',
+  ).toBeUndefined();
   // r31-aggro (PO 11-10): a courier hit outranks a director assignment (it used to be ignored while the infected was pressed at a survivor).
   const pressed = spawn(w, 'runner', 4);
   pressed.infected!.pressureTarget = { id: 999, until: w.tick + 600 };
   hit(w, pressed, 'bullet', 1);
   expect(pressed.infected!.provoked?.id).toBe(1);
   expect(pressed.infected!.pressureTarget).toBeUndefined();
-  w.infected!.release(pressed);
+  w.systems.infected!.release(pressed);
   const noticedScript = spawn(w, 'runner', 8, 0, 'chase');
   noticedScript.infected!.scripted = { x: 40, z: 0 };
   step(w, 1);
@@ -1252,14 +1283,14 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
   step(w, 1);
   expect(hurtScript.infected!.scripted, 'a hit hands a scripted walker over to its attacker').toBeUndefined();
   expect(hurtScript.infected!.heardTargetId).toBe(1);
-  const inside = w.infected!.spawn('infected.runner', { x: -10, z: 0 }),
-    outside = w.infected!.spawn('infected.runner', { x: 10, z: 0 });
-  const far = w.infected!.spawn('infected.runner', { x: -15, z: 0 }),
-    angle = w.infected!.spawn('infected.runner', { x: -5, z: 10 });
+  const inside = w.systems.infected!.spawn('infected.runner', { x: -10, z: 0 }),
+    outside = w.systems.infected!.spawn('infected.runner', { x: 10, z: 0 });
+  const far = w.systems.infected!.spawn('infected.runner', { x: -15, z: 0 }),
+    angle = w.systems.infected!.spawn('infected.runner', { x: -5, z: 10 });
   step(w, 18);
   expect(w.entities.get(inside)!.infected!.state).toBe('chase');
   for (const id of [outside, far, angle]) expect(w.entities.get(id)!.infected!.state).toBe('idle');
-  w.combat!.setLoadout(['weapon.pistol'], ['weapon.grenade']);
+  w.systems.combat!.setLoadout(['weapon.pistol'], ['weapon.grenade']);
   w.setInput({ left: { down: true, held: true, up: false }, aim: { x: 1, z: 0 } });
   step(w, 1);
   w.clearInput();
@@ -1267,19 +1298,19 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
   for (const id of [outside, far, angle]) expect(w.entities.get(id)!.infected!.state).toBe('chase');
 
   const n = await arena();
-  const near = n.entities.get(n.infected!.spawn('infected.runner', { x: 0, z: 5 }))!,
-    beyond = n.entities.get(n.infected!.spawn('infected.runner', { x: 0, z: 7 }))!;
+  const near = n.entities.get(n.systems.infected!.spawn('infected.runner', { x: 0, z: 5 }))!,
+    beyond = n.entities.get(n.systems.infected!.spawn('infected.runner', { x: 0, z: 7 }))!;
   const swing = () => {
     n.setInput({ left: { down: true, held: true, up: false }, aim: { x: 1, z: 0 } });
     step(n, 1);
     n.clearInput();
     step(n, 30);
   };
-  n.combat!.setLoadout(['weapon.bat'], ['weapon.grenade']);
+  n.systems.combat!.setLoadout(['weapon.bat'], ['weapon.grenade']);
   swing();
   expect(near.infected!.state).toBe('idle');
   expect(n.events.events().filter(e => e.type === 'noise')).toHaveLength(0);
-  const victim = n.entities.get(n.infected!.spawn('infected.runner', { x: 1, z: 0 }))!;
+  const victim = n.entities.get(n.systems.infected!.spawn('infected.runner', { x: 1, z: 0 }))!;
   victim.health.current = 1;
   swing();
   expect(near.infected!.state).not.toBe('idle');
@@ -1301,7 +1332,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
   const player = retreat.entities.get(1)!;
   Object.assign(player.transform, { x: 120, z: 0 });
   followFrustum(retreat);
-  for (const e of [...retreat.infected!.active]) retreat.infected!.release(e);
+  for (const e of [...retreat.systems.infected!.active]) retreat.systems.infected!.release(e);
   const state = mission.state.l3!,
     home = { x: -15, z: 0 };
   state.phase = 'corridor';
@@ -1326,22 +1357,22 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
       brain = e.infected!.human!;
     expect(brain.focusId, 'noise must not reveal the courier at her new position').not.toBe(1);
     expect([brain.search.originX, brain.search.originZ]).toEqual([home.x, home.z]);
-    retreat.infected!.release(e);
+    retreat.systems.infected!.release(e);
   }
 
   // PO 2026-11-10 ("L3 police team doesn't loose any health"): infected that reach a following squad officer land their normal
   // melee hit (runner damage, no bite), wear his shown health down and kill him with the last hit.
   const { world: duel } = await loadMission('L3', 1);
   worlds.push(duel);
-  for (const e of [...duel.infected!.active]) duel.infected!.release(e);
-  const ds = duel.missions!.state.l3!,
+  for (const e of [...duel.systems.infected!.active]) duel.systems.infected!.release(e);
+  const ds = duel.systems.missions!.state.l3!,
     cop = duel.entities.get(ds.squadIds[0])!;
   ds.squad = [{ id: cop.id, farSince: 0 }];
   let dmg = 0;
   for (let k = 0; k < 6; k++) {
     const a = (k * Math.PI) / 3,
       r = duel.entities.get(
-        duel.infected!.spawn(
+        duel.systems.infected!.spawn(
           'infected.runner',
           { x: cop.transform.x + Math.cos(a) * 1.4, z: cop.transform.z + Math.sin(a) * 1.4 },
           { state: 'chase' },
@@ -1371,8 +1402,8 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
   const downTicks: number[] = [];
   for (const seed of [1, 2, 3, 1]) {
     const w = await arena(seed);
-    w.infected!.configureHumanBrain();
-    const e = w.entities.get(w.infected!.spawn('infected.runner', { x: 6, z: 0 }, { yaw: 0, variant: 'inf.cashier' }))!;
+    w.systems.infected!.configureHumanBrain();
+    const e = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: 6, z: 0 }, { yaw: 0, variant: 'inf.cashier' }))!;
     step(w, 2);
     hit(w, e);
     const downAt = w.tick,
@@ -1398,17 +1429,17 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
     expect(e.corpse).toBeFalsy();
     hit(w, e);
     expect(e.infected!.knockdowns).toBe(2);
-    w.infected!.release(e);
-    const replacement = w.entities.get(w.infected!.spawn('infected.runner', { x: 6, z: 0 }))!;
+    w.systems.infected!.release(e);
+    const replacement = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: 6, z: 0 }))!;
     expect(replacement.infected!.knockdowns, 'a pooled brain must not inherit the policy counter').toBeUndefined();
   }
   expect(downTicks[3]).toBe(downTicks[0]);
   expect(new Set(downTicks.slice(0, 3)).size).toBeGreaterThan(1);
 
   const w = await arena(3);
-  w.infected!.configureHumanBrain();
+  w.systems.infected!.configureHumanBrain();
   const z = (x: number, zz: number) =>
-    w.entities.get(w.infected!.spawn('infected.runner', { x, z: zz }, { yaw: 0, variant: 'inf.cashier' }))!;
+    w.entities.get(w.systems.infected!.spawn('infected.runner', { x, z: zz }, { yaw: 0, variant: 'inf.cashier' }))!;
   const blasted = z(6, 0),
     downed = z(-6, 0),
     burned = z(0, 6);
@@ -1418,7 +1449,7 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
   hit(w, downed);
   step(w, 30);
   hit(w, w.entities.get(downed.id)!, 'explosive', 40);
-  w.combat!.status.apply(burned, { kind: 'burning', duration: 10, maxStacks: 1, dps: 15, slow: 0 }, 1, 'throw.molotov');
+  w.systems.combat!.status.apply(burned, { kind: 'burning', duration: 10, maxStacks: 1, dps: 15, slow: 0 }, 1, 'throw.molotov');
   step(w, 60 * highS + 300);
   for (const e of [blasted, downed, burned]) {
     expect(w.entities.get(e.id)!.health.current).toBe(0);
@@ -1444,11 +1475,11 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
   for (const level of Array.from({ length: 10 }, (_, i) => `L${i + 1}`)) {
     const w = await arena(1);
     w.scenario = level;
-    w.infected!.population.strict = true;
-    w.infected!.population.levelCap = 60;
+    w.systems.infected!.population.strict = true;
+    w.systems.infected!.population.levelCap = 60;
     const bodies = Array.from({ length: 13 }, (_, i) => spawn(w, 'runner', -12 + i * 2, 8));
     const rocketVictim = spawn(w, 'runner', 15, 8);
-    w.combat!.damage.apply({
+    w.systems.combat!.damage.apply({
       attackId: 1000,
       actionId: 'weapon.rocket-launcher',
       sourceId: 1,
@@ -1468,7 +1499,7 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
     });
     for (const [i, body] of bodies.entries()) {
       const actionId = ['weapon.fire-axe', 'weapon.handgun', 'weapon.shotgun'][i % 3];
-      w.combat!.damage.apply({
+      w.systems.combat!.damage.apply({
         attackId: i + 1,
         actionId,
         sourceId: 1,
@@ -1484,7 +1515,7 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
       expect(body.infected!.recoverAt - w.tick, `${level}/${actionId}`).toBeGreaterThanOrEqual(lowS * 60);
       expect(body.infected!.recoverAt - w.tick, `${level}/${actionId}`).toBeLessThanOrEqual(highS * 60);
     }
-    expect(w.infected!.population.living, level).toBe(13);
+    expect(w.systems.infected!.population.living, level).toBe(13);
     step(w, highS * 60 + 2);
     for (const body of bodies) {
       expect(body.health.current, `${level}/${body.id}`).toBe(body.health.max);
@@ -1504,7 +1535,7 @@ test('bodies: a pile-up holds the melee ring yet keeps landing hits; large roles
     start = player.health.current;
   for (let i = 0; i < 5; i++) {
     const a = (i * Math.PI * 2) / 5;
-    w.infected!.spawn(
+    w.systems.infected!.spawn(
       'infected.runner',
       { x: player.transform.x + Math.cos(a) * 3, z: player.transform.z + Math.sin(a) * 3 },
       { state: 'chase' },
@@ -1515,7 +1546,7 @@ test('bodies: a pile-up holds the melee ring yet keeps landing hits; large roles
   for (let tick = 0; tick < 300; tick++) {
     w.update();
     if (tick < 120) continue;
-    for (const e of w.infected!.active) {
+    for (const e of w.systems.infected!.active) {
       closest = Math.min(closest, Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z));
       if (e.infected!.state === 'attack') attacking++;
     }
@@ -1529,7 +1560,7 @@ test('bodies: a pile-up holds the melee ring yet keeps landing hits; large roles
     const b = await arena(1, false),
       p = b.entities.get(1)!,
       hp = p.health.current;
-    const e = b.entities.get(b.infected!.spawn(role, { x: p.transform.x + 3, z: p.transform.z }, { state: 'chase' }))!;
+    const e = b.entities.get(b.systems.infected!.spawn(role, { x: p.transform.x + 3, z: p.transform.z }, { state: 'chase' }))!;
     for (let tick = 0; tick < 240; tick++) {
       b.update();
       expect(Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z), role).toBeGreaterThanOrEqual(
@@ -1547,16 +1578,20 @@ test('bodies: a pile-up holds the melee ring yet keeps landing hits; large roles
     corpse.health.current = 0;
   }
   step(c, 121);
-  expect(c.infected!.active).toHaveLength(0);
+  expect(c.systems.infected!.active).toHaveLength(0);
   for (const id of ids) expect(c.entities.get(id)?.corpse).toBe(true);
 });
 
 test('recovered infected forget the chase: re-acquisition needs sight, not memory', async () => {
   const w = await arena(4);
-  w.infected!.configureHumanBrain();
+  w.systems.infected!.configureHumanBrain();
   const player = w.entities.get(1)!;
   const e = w.entities.get(
-    w.infected!.spawn('infected.runner', { x: player.transform.x + 6, z: player.transform.z }, { yaw: Math.PI, variant: 'inf.cashier' }),
+    w.systems.infected!.spawn(
+      'infected.runner',
+      { x: player.transform.x + 6, z: player.transform.z },
+      { yaw: Math.PI, variant: 'inf.cashier' },
+    ),
   )!;
   const alerts: GameEvent[] = [];
   w.events.on('ai.alerted', ev => {
@@ -1579,7 +1614,7 @@ async function checkPipeBombMega(): Promise<void> {
   const blast = () => {
     const tick = w.tick,
       def = action('weapon.pipe-bomb');
-    combatInternals(w.combat!).splash(
+    combatInternals(w.systems.combat!).splash(
       {
         id: tick + 1,
         sourceId: 1,
@@ -1621,7 +1656,7 @@ async function checkPipeBombMega(): Promise<void> {
   boss.health.current = boss.health.max = 5000;
   const tick = w.tick,
     def = action('weapon.pipe-bomb');
-  combatInternals(w.combat!).splash(
+  combatInternals(w.systems.combat!).splash(
     {
       id: tick + 2,
       sourceId: 1,
@@ -1645,7 +1680,7 @@ async function checkPipeBombMega(): Promise<void> {
   const ordinary = spawn(w, 'runner', -5, 5);
   ordinary.health.current = ordinary.health.max = 1000;
   const molotov = action('weapon.molotov');
-  combatInternals(w.combat!).splash(
+  combatInternals(w.systems.combat!).splash(
     {
       id: tick + 3,
       sourceId: 1,

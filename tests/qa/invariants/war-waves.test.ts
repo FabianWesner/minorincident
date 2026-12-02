@@ -17,9 +17,9 @@ async function assertL5Population() {
   for (const tier of ['high', 'low'] as const) {
     const world = await loadTieredLevel('L5', 1, tier);
     try {
-      const ids = world.missions!.state.l5!.infectedIds,
+      const ids = world.systems.missions!.state.l5!.infectedIds,
         alphas = ids.filter(id => world.entities.get(id)?.archetype === 'infected.alpha');
-      expect(world.infected!.population.cap).toBe(l5.infected.cap);
+      expect(world.systems.infected!.population.cap).toBe(l5.infected.cap);
       expect(l5Wanderers.every(g => g.n <= l5.infected.maxGroup && (!g.spread || g.n === 1))).toBe(true);
       expect(ids.length, `${tier} start population`).toBeLessThanOrEqual(l5.infected.start);
       expect(ids.length, `${tier} start population keeps most of the quota`).toBeGreaterThanOrEqual(l5.infected.start * 0.65);
@@ -28,18 +28,18 @@ async function assertL5Population() {
       const firstSpread = l5Wanderers.findIndex(g => g.spread),
         spreadStart = l5Wanderers.slice(0, firstSpread).reduce((n, g) => n + g.n, 0);
       const spread = ids.slice(spreadStart).map(id => world.entities.get(id)!.transform);
-      const nav = world.infected!.nav,
-        reachable = nav.reachableFrom(nav.startCell(world.missions!.def.anchors['l5-out'], 0.45));
+      const nav = world.systems.infected!.nav,
+        reachable = nav.reachableFrom(nav.startCell(world.systems.missions!.def.anchors['l5-out'], 0.45));
       expect(ids.every(id => reachable[nav.startCell(world.entities.get(id)!.transform, 0.45)])).toBe(true);
       for (const point of spread)
-        for (const survivor of world.missions!.state.l5!.survivors) {
-          const ring = world.missions!.def.anchors[`l5-ring-${survivor.key}`];
+        for (const survivor of world.systems.missions!.state.l5!.survivors) {
+          const ring = world.systems.missions!.def.anchors[`l5-ring-${survivor.key}`];
           // PO rescue-street singles now stand 4.5 m from hiding places; production keeps a four-metre exclusion.
           expect(Math.hypot(point.x - ring.x, point.z - ring.z), `${tier} survivor exclusion`).toBeGreaterThanOrEqual(4);
         }
       // PO 11-10 ("I cannot rescue my 1st survivor"): no street infected stand round the first survivor (Mia) or on the way to her
       // and to the second one; the quota moves to the rest of the level (the total above stays 150 / 100).
-      const anchors = world.missions!.def.anchors,
+      const anchors = world.systems.missions!.def.anchors,
         mia = anchors['l5-ring-mia'],
         okafor = anchors['l5-ring-okafor'],
         out = anchors['l5-out'];
@@ -83,7 +83,7 @@ for (const tier of ['high', 'low'] as const)
       for (let wave = 0; wave < (collapse ? 1 : l4.war.waveSize.length); wave++) {
         const w = await loadLevel('L4', 1, tier);
         try {
-          const m = w.missions!,
+          const m = w.systems.missions!,
             s = m.state.l4!;
           const c = l4Internals(l4Of(m)!);
           const war = l4Of(m)!;
@@ -95,7 +95,7 @@ for (const tier of ['high', 'low'] as const)
           Object.assign(player.transform, { x: -27, z: 4 });
           w.physics.playerBody!.setTranslation(player.transform, true);
           w.physics.playerBody!.setNextKinematicTranslation(player.transform);
-          w.combat!.damage.god = true;
+          w.systems.combat!.damage.god = true;
           followFrustum(w);
           turn(war);
           // This fixture isolates each wave's full lifetime from the story's first-of line-break cancellation.
@@ -104,7 +104,7 @@ for (const tier of ['high', 'low'] as const)
           vi.spyOn(c, 'lineBreak').mockImplementation(() => {});
           // Immortal targets that flee or tactically step out of the camp can hold a whole wave outside the goal forever.
           // Isolate this navigation census from that valid combat interception, as we already isolate it from damage.
-          const humans = w.infected!.humanPerception!.humans,
+          const humans = w.systems.infected!.humanPerception!.humans,
             all = humans.all.bind(humans),
             get = humans.get.bind(humans),
             within = humans.within.bind(humans);
@@ -117,7 +117,7 @@ for (const tier of ['high', 'low'] as const)
           vi.spyOn(humans, 'get').mockImplementation(id => (inCamp(id) ? get(id) : undefined));
           vi.spyOn(humans, 'within').mockImplementation((p, r) => within(p, r).filter(h => inCamp(h.id)));
 
-          for (const e of [...w.infected!.active]) w.infected!.release(e);
+          for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
           s.pend.fill(0);
           s.emergedIds.length = 0;
           s.collapseIds.length = 0;
@@ -166,10 +166,10 @@ for (const tier of ['high', 'low'] as const)
             }
           };
           collect();
-          const applyDamage = w.combat!.damage.apply.bind(w.combat!.damage);
+          const applyDamage = w.systems.combat!.damage.apply.bind(w.systems.combat!.damage);
           // An immortal body can be stagger-locked by gunfire forever before crossing the line. Suppress the hit
           // transaction for the measured identities, including its stagger/knockback, rather than only raising HP.
-          vi.spyOn(w.combat!.damage, 'apply').mockImplementation(hit => (liveIds.has(hit.targetId) ? 0 : applyDamage(hit)));
+          vi.spyOn(w.systems.combat!.damage, 'apply').mockImplementation(hit => (liveIds.has(hit.targetId) ? 0 : applyDamage(hit)));
           for (let tick = 0; tick < deadlineTicks && (ids.length < expected || reached.size < expected); tick++) {
             // Keep the authored target roster alive; this measures arrival routes rather than combat outcomes.
             for (const e of w.entities.iterate())
@@ -197,7 +197,7 @@ for (const tier of ['high', 'low'] as const)
               if (at.x > p.x0 - band && at.x < p.x1 + band && at.z > p.z0 - band && at.z < p.z1 + band) {
                 reached.add(arrival);
                 liveIds.delete(id);
-                w.infected!.release(e); // Free the real cap for the remainder of this wave.
+                w.systems.infected!.release(e); // Free the real cap for the remainder of this wave.
               }
             }
           }
@@ -215,7 +215,7 @@ for (const tier of ['high', 'low'] as const)
           );
           if (ids.length !== expected)
             console.log(
-              `[qa:invariants] ${name} queued: ${JSON.stringify({ pend: s.pend, perimeterPending: s.perimeterPending, active: w.infected!.active.filter(e => e.health.current > 0).map(e => ({ id: e.id, origin: s.origin[e.id], pending: e.pendingAdmission, emerging: e.emerging, at: e.transform })), deadlineTicks })}`,
+              `[qa:invariants] ${name} queued: ${JSON.stringify({ pend: s.pend, perimeterPending: s.perimeterPending, active: w.systems.infected!.active.filter(e => e.health.current > 0).map(e => ({ id: e.id, origin: s.origin[e.id], pending: e.pendingAdmission, emerging: e.emerging, at: e.transform })), deadlineTicks })}`,
             );
           if (reached.size !== ids.length)
             console.log(

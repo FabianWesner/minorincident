@@ -207,13 +207,13 @@ export class SceneLab extends LabState {
     const outbreak = installGroveOutbreak(world, { civilians: 0 });
     // Simulation ownership follows the authored actor/vehicle, independently of the shot camera.
     const focus = spec.actors?.find(a => a.kind === 'courier')?.at ?? spec.vehicles?.[0]?.at;
-    if (focus) world.chunks?.update(focus);
+    if (focus) world.systems.chunks?.update(focus);
     if (spec.infectedCap !== undefined) world.requireInfected().population.levelCap = spec.infectedCap;
     // An L2 layout scene plays with the L2 infected toughness (the mission sets it in LevelTwoRescue; scenes have no mission).
     // Hand-overs move in the missions phase, like the L1 story beats, so AgentMotion publishes their walking speed.
     world.events.on('sim.tick', () => this.services.actors.driveHandovers(), SimPhase.missions);
     const combat = world.requireCombat();
-    combat.damage.god = true;
+    world.debug.god = true;
     combat.assist.setting = spec.aimAssist ?? 'Default';
     this.listenLabEvents(world, combat);
     const player = world.entities.get(1)!;
@@ -248,17 +248,17 @@ export class SceneLab extends LabState {
 
   /** Weather override/timeline/warm-up and authored pushable rotations. */
   private setupWeatherAndProps(world: SimWorld, spec: SceneSpec): void {
-    if (spec.weather) world.weather?.setOverride(spec.weather);
-    if (spec.weatherTimeline) world.weather?.setTimeline(spec.weatherTimeline);
+    if (spec.weather) world.systems.weather?.setOverride(spec.weather);
+    if (spec.weatherTimeline) world.systems.weather?.setTimeline(spec.weatherTimeline);
     for (let i = 0; i < Math.round((spec.weatherWarmup ?? 0) * 60); i++) {
       world.tick++;
-      world.weather?.update();
+      world.systems.weather?.update();
     }
     for (const prop of spec.props ?? [])
       if (prop.rotation) {
-        const item = world.props?.items.find(p => p.id.endsWith(`/${prop.id}`));
+        const item = world.systems.props?.items.find(p => p.id.endsWith(`/${prop.id}`));
         if (!item) throw new Error(`Rotation fixture needs a pushable id: ${prop.id}`);
-        world.props!.place(item, { p: [...item.pose.p], q: prop.rotation });
+        world.systems.props!.place(item, { p: [...item.pose.p], q: prop.rotation });
       }
   }
   /** Aim, special-move, pursuit, hull and bite counters fed by world events. */
@@ -326,25 +326,25 @@ export class SceneLab extends LabState {
         v.panic,
       );
       if (v.decay) world.entities.get(entity)!.vehicle!.decay = v.decay;
-      if (v.floor) world.vehicles!.setFloorPolicy(entity, true);
+      if (v.floor) world.systems.vehicles!.setFloorPolicy(entity, true);
       if (v.health !== undefined) {
         const car = world.entities.get(entity)!;
-        world.vehicles!.damage(entity, Math.max(0, car.health.current - v.health));
+        world.systems.vehicles!.damage(entity, Math.max(0, car.health.current - v.health));
       }
       if (v.driven) {
         // The courier drives (L9: the APC is always the player's): her inputs steer the real active-vehicle path, so the
         // view shows what the player sees (headlights, hull rim, aura). The authored path's autopilot supplies the inputs.
-        world.vehicles!.active = entity;
+        world.systems.vehicles!.active = entity;
         world.entities.get(entity)!.vehicle!.driver = 1;
-        world.vehicles!.rebuild();
+        world.systems.vehicles!.rebuild();
         const frame = emptyInput(),
           drive = { throttle: 0, steer: 0, brake: true, boost: false };
         world.events.on(
           'sim.tick',
           () => {
             const car = world.entities.get(entity),
-              pilot = world.vehicles!.autopilot.get(entity);
-            if (!car || world.vehicles!.active !== entity) return;
+              pilot = world.systems.vehicles!.autopilot.get(entity);
+            if (!car || world.systems.vehicles!.active !== entity) return;
             drive.throttle = drive.steer = 0;
             drive.brake = true;
             pilot?.(drive, car);
@@ -409,7 +409,7 @@ export class SceneLab extends LabState {
           else if ('camera' in s) {
             this.camera = s.camera;
             this.services.controls.applyCamera();
-          } else if ('weather' in s) this.game.world.weather?.setOverride(s.weather);
+          } else if ('weather' in s) this.game.world.systems.weather?.setOverride(s.weather);
           else if ('time' in s) this.services.controls.setTime(s.time);
         }
       this.services.controls.drivePlayer();

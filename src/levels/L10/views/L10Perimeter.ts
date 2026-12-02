@@ -17,7 +17,7 @@ export class L10Perimeter extends Group {
   ) {
     super();
     this.name = 'l10-perimeter';
-    const c = world.missions?.def.anchors['cure-console'];
+    const c = world.systems.missions?.def.anchors['cure-console'];
     if (!c) return;
     for (const box of perimeterBoxes(c)) {
       const horizontal = box.halfX > box.halfZ,
@@ -62,7 +62,7 @@ export class L10Perimeter extends Group {
     this.update();
   }
   update(): void {
-    const up = !!this.world.missions?.state.states['perimeter-up'];
+    const up = !!this.world.systems.missions?.state.states['perimeter-up'];
     if (!this.mesh || up === this.shown) return;
     this.shown = up;
     const matrix = new Matrix4(),

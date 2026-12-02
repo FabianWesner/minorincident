@@ -32,7 +32,7 @@ let startAt = 0,
 const texts = new Set<string>();
 /** Records evacuation-complete and the APC's travel after it; every 2 s prints the HUD objective and the bay state. */
 function logStatus(w: SimWorld, d: Driving, s: DrivingState, p: EntitySnapshot): void {
-  const car = w.vehicles!.cars.get(l9Of(w.missions!)!.state.carId)!,
+  const car = w.systems.vehicles!.cars.get(l9Of(w.systems.missions!)!.state.carId)!,
     c = car.entity.transform;
   if (s.evacuationDone && !doneAt) {
     doneAt = w.tick;
@@ -42,14 +42,14 @@ function logStatus(w: SimWorld, d: Driving, s: DrivingState, p: EntitySnapshot):
   if (doneAt) maxX = Math.max(maxX, c.x);
   let text = '';
   try {
-    text = objectiveText(w.missions!, '');
+    text = objectiveText(w.systems.missions!, '');
   } catch (e) {
     text = `? ${(e as Error).message}`;
   }
   texts.add(text.replace(/\d+/g, '#'));
   if ((w.tick - startAt) % 120 === 0) {
-    const bus = w.vehicles!.cars.get(s.busId),
-      live = w.infected!.active.filter(
+    const bus = w.systems.vehicles!.cars.get(s.busId),
+      live = w.systems.infected!.active.filter(
         e => e.health.current > 0 && !e.hidden && Math.hypot(e.transform.x - c.x, e.transform.z - c.z) < 15,
       ).length;
     console.log(
@@ -61,7 +61,7 @@ function logStatus(w: SimWorld, d: Driving, s: DrivingState, p: EntitySnapshot):
       'v',
       car.physics.speed.toFixed(1),
       'active',
-      w.vehicles!.active,
+      w.systems.vehicles!.active,
       'hatch',
       d!.hatch,
       'hp',
@@ -84,7 +84,7 @@ function traceRoster(w: SimWorld, s: DrivingState): void {
   for (const id of s.roster) {
     const e = w.entities.get(id);
     if (!e) continue;
-    const near = w
+    const near = w.systems
       .infected!.active.filter(i => i.health.current > 0 && !i.hidden)
       .map(i => ({
         id: i.id,
@@ -119,10 +119,10 @@ function traceRoster(w: SimWorld, s: DrivingState): void {
 /** The on-foot policy: climb out, walk away for 8 s, return to the APC's rear and hold E, then drive on. */
 function onFootInput(w: SimWorld, p: EntitySnapshot, f: InputFrame): void {
   const t = w.tick - startAt,
-    car = w.vehicles!.cars.get(l9Of(w.missions!)!.state.carId)!,
+    car = w.systems.vehicles!.cars.get(l9Of(w.systems.missions!)!.state.carId)!,
     c = car.entity.transform;
   if (t === 2) f.interact = true;
-  else if (w.vehicles!.active === null) {
+  else if (w.systems.vehicles!.active === null) {
     const rear = {
       x: c.x - Math.cos(c.yaw) * (car.physics.def.length / 2 + 1.2),
       z: c.z + Math.sin(c.yaw) * (car.physics.def.length / 2 + 1.2),
@@ -148,12 +148,12 @@ try {
     beforeBegin: w => {
       const apply = w.applyInput.bind(w);
       w.applyInput = (frame, scheme) => {
-        const d = l9Of(w.missions!)?.driving,
+        const d = l9Of(w.systems.missions!)?.driving,
           s = d?.state,
           p = w.entities.get(1)!;
         if (process.env.SETUP === 'wall' && s && s.evacuationAt === null && !placed) {
-          const car = w.vehicles!.cars.get(l9Of(w.missions!)!.state.carId)!;
-          if (car.entity.transform.x > 400 && w.chunks?.resident(468, -20)) {
+          const car = w.systems.vehicles!.cars.get(l9Of(w.systems.missions!)!.state.carId)!;
+          if (car.entity.transform.x > 400 && w.systems.chunks?.resident(468, -20)) {
             placed = true;
             (d as unknown as { placeCar(c: unknown, x: number, z: number, yaw: number): void }).placeCar(car, 467.5, -20, 0);
             Object.assign(p.transform, { x: 467.5, z: -20 });

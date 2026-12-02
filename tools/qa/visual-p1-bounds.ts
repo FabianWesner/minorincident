@@ -17,9 +17,16 @@ const tier = process.env.BOUNDS_TIER ?? 'low';
 if (tier !== 'low' && tier !== 'high') throw new Error('BOUNDS_TIER must be low or high');
 for (const level of levels) {
   const w = await loadLevel(level, 1, tier);
-  const row = { level, runs: w.districts!.boundaries.length, walked: 0, driven: 0, failures: [] as unknown[], probes: [] as unknown[] };
+  const row = {
+    level,
+    runs: w.systems.districts!.boundaries.length,
+    walked: 0,
+    driven: 0,
+    failures: [] as unknown[],
+    probes: [] as unknown[],
+  };
   try {
-    const districts = w.districts!;
+    const districts = w.systems.districts!;
     if (counterproof) {
       // Deliberately reproduce the original y=0..1.05 perimeter. Do not write
       // this fixture into production sources or the acceptance sweep artifact.
@@ -68,7 +75,7 @@ for (const level of levels) {
         }
         const start = { x: x - nx * 1.5, z: z - nz * 1.5 };
         const floor = districts.pavingHeight(start.x, start.z);
-        w.chunks?.update([start.x, start.z]);
+        w.systems.chunks?.update([start.x, start.z]);
         collider.setEnabled(true);
         body.setTranslation({ ...start, y: floor + 0.705 }, true);
         body.setNextKinematicTranslation({ ...start, y: floor + 0.705 });
@@ -103,7 +110,7 @@ for (const level of levels) {
           row.probes.push({ edge, fraction, x, z, outward: [nx, nz], maxWalk, drive: 'no clear car-sized approach: authored solids' });
           continue;
         }
-        w.chunks?.update([at.x, at.z]);
+        w.systems.chunks?.update([at.x, at.z]);
         const car = new VehicleBody(def, w.physics.world!, at, Math.atan2(-nz, nx));
         const y = districts.pavingHeight(at.x, at.z) + def.suspension + def.wheelRadius + 0.15;
         car.body.setTranslation({ ...at, y }, true);

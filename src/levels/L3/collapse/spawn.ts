@@ -140,12 +140,12 @@ export function spawnCorpses(controller: LevelThreeCollapse): void {
 export function spawnFires(controller: LevelThreeCollapse): void {
   for (const d of l3Dressing)
     if (d.entity && (d.kind === 'fire' || d.kind === 'smoke'))
-      controller.world.hazards?.spawn('fire', { x: d.x, z: d.z }, { radius: 1.1 * (d.scale ?? 1), duration: 3600 });
+      controller.world.systems.hazards?.spawn('fire', { x: d.x, z: d.z }, { radius: 1.1 * (d.scale ?? 1), duration: 3600 });
 }
 
 /** The handgun joins the carried weapons (RIGHT rack) and is selected: no magazine, no reload, the fire rate is the limit. */
 export function takeHandgun(controller: LevelThreeCollapse): void {
-  const combat = controller.world.combat,
+  const combat = controller.world.systems.combat,
     s = controller.s;
   if (!combat || s.handgunAt) return;
   s.handgunAt = Math.max(1, controller.world.tick);

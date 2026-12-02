@@ -27,7 +27,7 @@ try {
             // Exhaust the presentation budget, never actor stats or physics.
             footwork.cap = 0;
           }
-          for (const e of w.infected!.active) {
+          for (const e of w.systems.infected!.active) {
             delete e.infected!.human;
             e.infected!.state = 'chase';
           }
@@ -40,7 +40,7 @@ try {
           probe.__s83Shoves = [];
           probe.__s83PropImpulses = [];
           probe.__s83Rams = [];
-          for (const prop of w.props?.items ?? []) {
+          for (const prop of w.systems.props?.items ?? []) {
             const applyImpulse = prop.body.applyImpulse.bind(prop.body);
             prop.body.applyImpulse = (impulse, wake) => {
               const magnitude = Math.hypot(impulse.x, impulse.z);
@@ -49,7 +49,7 @@ try {
                   tick: w.tick,
                   prop: prop.id,
                   magnitude,
-                  nearbyInfected: w
+                  nearbyInfected: w.systems
                     .infected!.active.filter(
                       e =>
                         e.health.current > 0 &&
@@ -95,8 +95,9 @@ try {
           if (name === 'prop-momentum' && frame === 1)
             await session.page.evaluate(() => {
               const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
-              const prop = w.props!.items[0];
-              if (!prop || !w.props!.kick(prop.entityId, { x: 1, z: 0 })) throw new Error('Momentum fixture must launch a kickable prop');
+              const prop = w.systems.props!.items[0];
+              if (!prop || !w.systems.props!.kick(prop.entityId, { x: 1, z: 0 }))
+                throw new Error('Momentum fixture must launch a kickable prop');
             });
           await session.step(1);
           if (name === 'ram-survivor')
@@ -105,7 +106,7 @@ try {
                 const game = (window.__SCENE__ as unknown as { game: Game }).game,
                   w = game.world;
                 const hits = w.events.events().filter(e => e.type === 'combat.hit' && e.actionId === 'vehicle.military-apc');
-                return w
+                return w.systems
                   .infected!.active.filter(e => e.health.current > 0 && hits.some(h => h.type === 'combat.hit' && h.targetId === e.id))
                   .map(e => ({
                     tick: w.tick,
@@ -131,14 +132,14 @@ try {
             attachmentTrack.push(
               await session.page.evaluate(() => {
                 const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
-                const car = [...w.vehicles!.cars.values()][0].entity,
+                const car = [...w.systems.vehicles!.cars.values()][0].entity,
                   p = car.transform;
                 const c = Math.cos(p.yaw),
                   s = Math.sin(p.yaw);
                 return {
                   tick: w.tick,
                   car: { x: p.x, y: p.y, z: p.z, yaw: p.yaw },
-                  actors: w.infected!.active.map(e => ({
+                  actors: w.systems.infected!.active.map(e => ({
                     id: e.id,
                     attached: e.attachedTo === car.id,
                     along: (e.transform.x - p.x) * c - (e.transform.z - p.z) * s,
@@ -164,7 +165,10 @@ try {
         const metrics = await session.metrics();
         const propMotion = await session.page.evaluate(() => {
           const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
-          return (w.props?.items ?? []).map(p => ({ id: p.id, travelM: Math.hypot(p.pose.p[0] - p.home.p[0], p.pose.p[2] - p.home.p[2]) }));
+          return (w.systems.props?.items ?? []).map(p => ({
+            id: p.id,
+            travelM: Math.hypot(p.pose.p[0] - p.home.p[0], p.pose.p[2] - p.home.p[2]),
+          }));
         });
         const shoves = await session.page.evaluate(
           () => (window as unknown as { __s83Shoves: { tick: number; id: number; distance: number }[] }).__s83Shoves,

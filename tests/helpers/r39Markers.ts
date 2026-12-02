@@ -28,7 +28,7 @@ export async function checkL9BridgeMarker(): Promise<void> {
   if (decoded.status !== 'ok') throw new Error('fixture does not decode');
   const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
   try {
-    const m = world.missions!,
+    const m = world.systems.missions!,
       l9 = l9Of(m)!;
     expect(l9.driving.state.evacuationDone).toBe(true);
     const marker = markerAnchor(m)!;
@@ -40,7 +40,7 @@ export async function checkL9BridgeMarker(): Promise<void> {
     Object.assign(player.transform, { x: player.transform.x + 7, z: player.transform.z + 5 });
     expect(markerAnchor(m)).toMatchObject(fixed);
     Object.assign(player.transform, playerStart);
-    const car = world.vehicles!.cars.get(l9.state.carId)!,
+    const car = world.systems.vehicles!.cars.get(l9.state.carId)!,
       pose = { x: 490, y: car.entity.transform.y, z: 0 };
     car.physics.body.setTranslation(pose, true);
     car.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -63,8 +63,8 @@ export async function checkL9ApcPocket(): Promise<void> {
   for (const variant of ['gas', 'gas+handbrake', 'frozen'] as const) {
     const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
     try {
-      const l9 = l9Of(world.missions!)!,
-        car = () => world.vehicles!.cars.get(l9.state.carId)!;
+      const l9 = l9Of(world.systems.missions!)!,
+        car = () => world.systems.vehicles!.cars.get(l9.state.carId)!;
       const { x, z } = car().entity.transform;
       for (const [bx, bz, hx, hz, name] of [
         [x + 6, z, 0.5, 7, 'front'],
@@ -92,7 +92,7 @@ export async function checkL9ApcPocket(): Promise<void> {
         def = car().physics.def;
       for (let d = -def.length / 2; d <= def.length / 2; d += 1)
         expect(
-          world.infected!.nav.clear(t.x + Math.cos(t.yaw) * d, t.z - Math.sin(t.yaw) * d, def.width / 2),
+          world.systems.infected!.nav.clear(t.x + Math.cos(t.yaw) * d, t.z - Math.sin(t.yaw) * d, def.width / 2),
           `${variant}: hull clear of walls at ${d} m`,
         ).toBe(true);
     } finally {
@@ -110,7 +110,7 @@ export async function checkL9EvacFailForward(): Promise<void> {
   if (decoded.status !== 'ok') throw new Error('fixture does not decode');
   const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
   try {
-    const m = world.missions!,
+    const m = world.systems.missions!,
       l9 = l9Of(m)!,
       run = 720;
     l9.driving.state.evacuationDone = false;

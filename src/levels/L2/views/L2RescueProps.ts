@@ -96,7 +96,7 @@ export class L2RescueProps extends Group {
     target.setMatrixAt(i, this.m4);
   }
   update(): void {
-    const s = this.world.missions?.state.l2,
+    const s = this.world.systems.missions?.state.l2,
       tick = this.world.tick;
     this.visible = !!s;
     if (!s) return;
@@ -177,7 +177,7 @@ export class L2RescueProps extends Group {
     for (const m of [this.frames, this.chains, this.locks, this.sparks, this.bars]) m.instanceMatrix.needsUpdate = true;
   }
   /** Halligan bars: from each heaving firefighter's hands to the chain at their door; returns the bar count. */
-  private halliganBars(s: NonNullable<NonNullable<SimWorld['missions']>['state']['l2']>, tick: number): number {
+  private halliganBars(s: NonNullable<NonNullable<SimWorld['systems']['missions']>['state']['l2']>, tick: number): number {
     let b = 0;
     for (const id of s.crewIds) {
       const e = this.world.entities.get(id);
@@ -196,7 +196,7 @@ export class L2RescueProps extends Group {
     return b;
   }
   /** Smoke from a side street behind the market, from the ride on: two shades of rising, growing puffs. */
-  private marketSmoke(s: NonNullable<NonNullable<SimWorld['missions']>['state']['l2']>, tick: number): void {
+  private marketSmoke(s: NonNullable<NonNullable<SimWorld['systems']['missions']>['state']['l2']>, tick: number): void {
     const smokeOn = s.departAt > 0 || s.arrivedAt > 0,
       [sx, sz] = l2.rescue.danger.smoke;
     for (const [m, mesh] of this.smoke.entries()) {

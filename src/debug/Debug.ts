@@ -111,7 +111,7 @@ export class Debug {
     });
     for (const spot of lookViewpoints)
       views.addButton({ title: `${spot.id} ${spot.name}` }).on('click', () => {
-        if (!game.world.districts) {
+        if (!game.world.systems.districts) {
           status.textContent = 'Load L1 first';
           return;
         }

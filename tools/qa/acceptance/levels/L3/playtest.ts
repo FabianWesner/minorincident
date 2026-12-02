@@ -47,7 +47,7 @@ export async function captureScenes(
   if (process.env.PLAYTEST_L3_EVAC_CAPTURES === '1') {
     const s = await page.evaluate(() => {
       const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
-        l = w.missions?.state.l3;
+        l = w.systems.missions?.state.l3;
       return l?.barrierClosedAt
         ? {
             tick: w.tick,

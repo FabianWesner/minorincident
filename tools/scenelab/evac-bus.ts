@@ -203,7 +203,7 @@ async function auditL4() {
   await load('L4');
   const buses = await session.page.evaluate(() => {
     const game = window.__EVAC_GAME__!,
-      s = game.world.missions!.state.l4!;
+      s = game.world.systems.missions!.state.l4!;
     return s.convoyIds
       .filter(id => game.world.entities.get(id)!.archetype === 'veh.evac-bus')
       .map(id => ({ id, position: game.world.entities.get(id)!.transform, count: s.evacueeIds.length / 2 }));
@@ -236,7 +236,7 @@ async function audit() {
         d = l7DepartureOf(w)!.state;
       const base = w.entities.get(l7EncountersOf(w)!.state.roster[0].id)!;
       for (let slot = l7EncountersOf(w)!.state.roster.length; slot < rosterSize; slot++) {
-        const id = w.npcs!.civilians.outbreak!.spawnPedestrian(base.transform, { model: base.appearance!.asset });
+        const id = w.systems.npcs!.civilians.outbreak!.spawnPedestrian(base.transform, { model: base.appearance!.asset });
         const key = `capacity-${slot}`,
           entity = w.entities.get(id)!;
         entity.civilian!.survivor = { ...base.civilian!.survivor!, slot, key };
@@ -251,7 +251,7 @@ async function audit() {
     // existing identities, move the real group to the queue and step the existing sim.
     await session.page.evaluate(() => {
       const w = window.__EVAC_GAME__!.world;
-      for (const e of w.infected!.active) {
+      for (const e of w.systems.infected!.active) {
         e.hidden = true;
         e.health.current = 0;
       }
@@ -289,11 +289,11 @@ async function audit() {
     await load('L8');
     const l8 = await session.page.evaluate(() => {
       const w = window.__EVAC_GAME__!.world,
-        id = l8Of(w.missions!)!.state.busId;
+        id = l8Of(w.systems.missions!)!.state.busId;
       return {
         id,
         at: w.entities.get(id)!.transform,
-        roster: l8Of(w.missions!)!.state.roster.map(id => ({ id, hidden: w.entities.get(id)!.hidden })),
+        roster: l8Of(w.systems.missions!)!.state.roster.map(id => ({ id, hidden: w.entities.get(id)!.hidden })),
       };
     });
     assert.ok(

@@ -23,7 +23,7 @@ export function departure(controller: LevelEightZoo): void {
   // PO 2026-11-21: "The level is not ending. I'm standing in the final yellow circle and nothing happens." A follower that
   // never reaches the door (guards on their own escort AI, a jammed queue) held the departure forever. Once the courier
   // has sat in the driver's seat for 10 s, every living group member still outside climbs in.
-  if (w.vehicles!.active === s.carId && s.arenas.every(arena => arena.phase === 3) && !s.departureAt) {
+  if (w.systems.vehicles!.active === s.carId && s.arenas.every(arena => arena.phase === 3) && !s.departureAt) {
     s.driverAt ||= t;
     if (t - s.driverAt >= 600) apcBoarding(controller).admitAll(controller.passengers());
   } else if (!s.departureAt) s.driverAt = 0;
@@ -36,7 +36,7 @@ export function departure(controller: LevelEightZoo): void {
 export function breachWhenDue(controller: LevelEightZoo): void {
   const w = controller.w,
     s = controller.state,
-    ai = w.infected!,
+    ai = w.systems.infected!,
     t = w.tick;
   if (!controller.breached && t - s.startedAt >= controller.calmTicks()) {
     s.breachedAt = t;
@@ -74,7 +74,7 @@ export function breachWhenDue(controller: LevelEightZoo): void {
     // same finished-civilian representation as the authored L5 bodies so the
     // scene survives the breach checkpoint and later animal fights.
     const bodyAt = controller.point({ x: -68, z: -26 }, 0.35);
-    s.lionStoryKeeperId = spawnCorpse(w, w.npcs!.civilians.outbreak!, bodyAt, { ...zooStaffLook(0), waypoints: [bodyAt] }, true);
+    s.lionStoryKeeperId = spawnCorpse(w, w.systems.npcs!.civilians.outbreak!, bodyAt, { ...zooStaffLook(0), waypoints: [bodyAt] }, true);
     controller.mission.checkpoint('breach', controller.mission.def.anchors['zoo-entrance']);
     controller.mission.radio('L8.nadia-safe');
     s.gateBreachLineAt = t + 60;
@@ -199,7 +199,7 @@ export function escapeMarker(controller: LevelEightZoo): void {
         controller.boardingService || boarding ? apcBoarding(controller).status(ids) : { aboard: 0, total: ids.length };
       const allAboard = count === total;
       // PO 2026-11-30: name the farthest member still away from the APC (like L3's 'Waiting for your squad').
-      const door = w.vehicles!.passengerDoor(s.carId);
+      const door = w.systems.vehicles!.passengerDoor(s.carId);
       const away = boarding
         ? ids
             .map(id => w.entities.get(id))
@@ -223,7 +223,7 @@ export function escapeMarker(controller: LevelEightZoo): void {
 export function tunnelPressure(controller: LevelEightZoo): void {
   const w = controller.w,
     s = controller.state,
-    ai = w.infected!,
+    ai = w.systems.infected!,
     t = w.tick;
   // The first time the courier crosses a region with tunnels (after the seal), a small cohort walks in from its outlets.
   const here = s.sealedAt ? controller.region(w.entities.get(1)!.transform) : 0;
@@ -285,8 +285,8 @@ export function pickupNearbyResidents(controller: LevelEightZoo): void {
     if (id === s.keeperId && s.guideDone !== 2) continue;
     if (
       dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 8 ||
-      !w.infected!.nav.visible(player.transform, e.transform, 0.2) ||
-      !w.combat?.query.visible(player.transform, e.transform, id)
+      !w.systems.infected!.nav.visible(player.transform, e.transform, 0.2) ||
+      !w.systems.combat?.query.visible(player.transform, e.transform, id)
     )
       continue;
     c.survivor = {

@@ -117,33 +117,33 @@ export class TrapRescue {
     private readonly world: SimWorld,
     goals: { x: number; z: number }[],
   ) {
-    const d = world.districts;
+    const d = world.systems.districts;
     this.flood = d && goals.length ? new GoalFlood(d.nav, (x, z) => d.groundHeight(x, z), goals, d.groundHeights()) : null;
   }
   /** True when (x, z) is an open nav cell from which an objective can be reached on foot (never rescued from there). */
   reachable(x: number, z: number): boolean {
-    const d = this.world.districts;
+    const d = this.world.systems.districts;
     if (!d || !this.can.length) return true;
     const i = d.nav.index(x, z);
     return i >= 0 && !!d.nav.cells[i] && !!this.can[i];
   }
   /** The nearest open nav cell centre (within `radius`, 0.5 m steps) from which the objective is reachable; `at` itself when none is. Pickups use it so none lies on a pocket the route never visits. */
   nearestReachable(at: { x: number; z: number }, radius = 8, clearance = 0.3): { x: number; z: number } {
-    const d = this.world.districts;
+    const d = this.world.systems.districts;
     if (!d || !this.can.length) return at;
     return (
       findClear(
         at,
         { from: 0, to: radius, step: 0.5 },
-        p => this.world.infected!.nav.clear(p.x, p.z, clearance) && this.reachable(p.x, p.z),
+        p => this.world.systems.infected!.nav.clear(p.x, p.z, clearance) && this.reachable(p.x, p.z),
       ) ?? at
     );
   }
   update(): void {
     const world = this.world,
-      d = world.districts,
+      d = world.systems.districts,
       player = world.entities.get(1);
-    if (!d || !player || !this.flood || world.vehicles?.active != null || player.health.current <= 0) {
+    if (!d || !player || !this.flood || world.systems.vehicles?.active != null || player.health.current <= 0) {
       this.stuck = 0;
       return;
     }
@@ -176,7 +176,7 @@ export class TrapRescue {
   }
   private relocate(player: EntitySnapshot): void {
     const world = this.world,
-      nav = world.districts!.nav,
+      nav = world.systems.districts!.nav,
       w = nav.width,
       px = player.transform.x,
       pz = player.transform.z;
@@ -209,7 +209,7 @@ export class TrapRescue {
     const place = (e: EntitySnapshot, ox: number, oz: number, id: number) => {
       const px2 = nav.walkable([x + ox, z + oz]) ? x + ox : x,
         pz2 = nav.walkable([x + ox, z + oz]) ? z + oz : z;
-      const feet = world.districts!.groundHeight(px2, pz2);
+      const feet = world.systems.districts!.groundHeight(px2, pz2);
       Object.assign(e.transform, { x: px2, z: pz2, y: feet + (id === 1 ? 0.72 : e.companion || e.civilian?.pet ? 0.3 : 0.7) });
       world.spatial.set(e.id, px2, pz2);
     };

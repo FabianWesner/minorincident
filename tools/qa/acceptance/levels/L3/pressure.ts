@@ -53,7 +53,7 @@ function pressureLedger(world: SimWorld, mission: Mission) {
               x: at.x,
               z: at.z,
               behindLineM: state.furthest - at.x,
-              offscreen: world.infected!.director.offscreen(at),
+              offscreen: world.systems.infected!.director.offscreen(at),
             };
           }),
       });
@@ -70,7 +70,7 @@ function pressureLedger(world: SimWorld, mission: Mission) {
           seen: !!q.seen,
           behindLineM: state.furthest - q.x!,
           pending: state.pending.filter(p => p.kind === 'pressure' && !p.id).length,
-          live: world.infected!.population.living,
+          live: world.systems.infected!.population.living,
         });
       }
   };
@@ -81,7 +81,7 @@ function pressureLedger(world: SimWorld, mission: Mission) {
 export async function l3PressureProbe(tier: Tier) {
   const { world, mission } = await loadMission('L3', 1);
   try {
-    world.combat!.damage.god = true;
+    world.systems.combat!.damage.god = true;
     const bot = new LevelThreeBot(world, 'complete', 'auto');
     const tick = (frame: InputFrame) => {
       followFrustum(world);
@@ -131,7 +131,7 @@ export async function l3PressureProbe(tier: Tier) {
         };
         break;
       }
-      const clear = steerRoute(world.infected!.nav.forPlayer(0.35), p, target, route, 0.35, next, Infinity, true);
+      const clear = steerRoute(world.systems.infected!.nav.forPlayer(0.35), p, target, route, 0.35, next, Infinity, true);
       const dx = next.x - p.x,
         dz = next.z - p.z,
         d = Math.hypot(dx, dz) || 1;

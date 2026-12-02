@@ -9,7 +9,7 @@ import { l8Of } from '../../../src/levels/L8/access';
 import { l9Of } from '../../../src/levels/L9/access';
 
 function structuralSolids(w: SimWorld) {
-  return w.districts!.districts.flatMap(d =>
+  return w.systems.districts!.districts.flatMap(d =>
     d.decay.colliders
       .filter(c => !c.walkable && /bld\.|wall|fence|barrier/.test(c.id) && !/hedge/.test(c.id))
       .map(c => ({
@@ -37,7 +37,7 @@ test('4 vehicles: all level start poses, L8 evacuation vehicles and L9 scripted 
             : e.appearance?.asset;
         const authored = asset ? physicsAssets[asset as keyof typeof physicsAssets] : undefined;
         const def = e.archetype.startsWith('vehicle.') ? vehicleDef(e.archetype) : null;
-        const prop = w.props?.items.find(item => item.entityId === e.id);
+        const prop = w.systems.props?.items.find(item => item.entityId === e.id);
         // Decorative vehicles have authored scale; validate the installed hull rather than an unscaled catalogue box.
         const installed = prop && [{ min: prop.center.map((v, i) => v - prop.half[i]), max: prop.center.map((v, i) => v + prop.half[i]) }];
         const boxes =
@@ -71,17 +71,17 @@ test('4 vehicles: all level start poses, L8 evacuation vehicles and L9 scripted 
       for (const e of w.entities.iterate())
         if (e.vehicle || e.archetype.startsWith('veh.') || e.appearance?.asset?.startsWith('veh.')) check(e, `start-${e.id}`);
       if (level === 'L8') {
-        const s = l8Of(w.missions!)!.state;
+        const s = l8Of(w.systems.missions!)!.state;
         check(w.entities.get(s.busId)!, 'parked-bus');
         check(w.entities.get(s.carId)!, 'parked-apc');
       }
       if (level === 'L9') {
-        const m = w.missions!,
+        const m = w.systems.missions!,
           c = l9Of(m)!,
           car = w.entities.get(c.state.carId)!,
           start = m.def.anchors['crash-approach'];
         Object.assign(car.transform, start);
-        w.vehicles!.scriptPose(car.id, car.transform);
+        w.systems.vehicles!.scriptPose(car.id, car.transform);
         // PO's forced crash begins after the convoy reaches the outskirts bridge; seed that phase directly here
         // so this geometry fixture exercises its fall/impact poses without replaying the full drive.
         c.state.phase = 'approach';
@@ -110,7 +110,7 @@ test('4 vehicles: all level start poses, L8 evacuation vehicles and L9 scripted 
           c.update();
           endingPhases.add(c.state.phase);
           if (['impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(c.state.phase))
-            expect(w.player!.damage(2, w.tick), 'crash protection lasts through the scripted ending').toBe(0);
+            expect(w.systems.player!.damage(2, w.tick), 'crash protection lasts through the scripted ending').toBe(0);
         }
         expect(c.state.finished).toBe(true);
         expect(player.health.current).toBe(1);

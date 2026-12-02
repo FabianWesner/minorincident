@@ -137,7 +137,7 @@ export async function captureRail(
   if (process.env.PLAYTEST_L6_RAIL_CAPTURES === '1' && !eyes.loading) {
     const escape = await page.evaluate(() => {
       const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
-        m = w.missions!.state,
+        m = w.systems.missions!.state,
         s = m.l6!;
       return {
         pending: (window as unknown as { __qaL6Photo?: { stage: string } }).__qaL6Photo,
@@ -254,7 +254,7 @@ function railAudit(): void {
   const observe = () => {
     const g = (window.__SCENE__ as unknown as { game?: Game })?.game,
       w = g?.world,
-      m = w?.missions?.state,
+      m = w?.systems.missions?.state,
       s = m?.l6;
     if (w?.scenario === 'L6' && s && !scope.__qaL6Photo) {
       if (m && m.stats.deaths !== deaths) {

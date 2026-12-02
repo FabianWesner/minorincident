@@ -29,7 +29,7 @@ declare module '../../sim/progression/Campaign' {
 /** S7: commit once after the completed crawl, before saving or requesting navigation. */
 export function commitCrossingHandover(save: CampaignSave, world: SimWorld): void {
   if (save.crossingHandover) return;
-  const crash = l9Of(world.missions);
+  const crash = l9Of(world.systems.missions);
   if (!crash?.state.finished) throw new Error('Crossing handover requires completed crawl');
   const player = world.entities.get(1)!;
   // PO 2026-11-19: the crash takes the axe too. L10 starts on foot with no weapon (fists);
@@ -70,22 +70,22 @@ export function commitCrossingHandover(save: CampaignSave, world: SimWorld): voi
   delete save.pending;
   delete save.transport;
   delete save.l9Crash;
-  if (world.combat) {
-    world.combat.projectiles.length = 0;
-    world.combat.setLoadout(save.racks.LEFT, save.racks.RIGHT);
+  if (world.systems.combat) {
+    world.systems.combat.projectiles.length = 0;
+    world.systems.combat.setLoadout(save.racks.LEFT, save.racks.RIGHT);
   }
   for (const e of [...world.entities.iterate()])
     if (e.pickup && 'actionId' in e.pickup) {
       world.entities.remove(e.id);
       world.spatial.delete(e.id);
     }
-  if (world.progression) {
-    world.progression.pickups = [];
-    world.progression.campaign = structuredClone(save);
+  if (world.systems.progression) {
+    world.systems.progression.pickups = [];
+    world.systems.progression.campaign = structuredClone(save);
   }
   // The L9 crawl clip is render-only state. Clear it with the other transient
   // player pose layers before L10 starts on foot.
-  if (world.player) world.player.resetPose(world.tick);
+  if (world.systems.player) world.systems.player.resetPose(world.tick);
   else if (player.survivor) {
     delete player.survivor.scriptedClip;
     delete player.survivor.knockdown;

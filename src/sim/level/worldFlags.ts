@@ -48,8 +48,8 @@ export type WorldFlag = LevelFlag | 'infectionCleared';
 
 /** Reads a live world flag (see the header); false without a level answer. */
 export function worldFlag(world: SimWorld, flag: WorldFlag): boolean {
-  if (flag === 'infectionCleared') return !!world.progression?.campaign?.world?.infectionCleared;
-  return world.missions?.controller?.flag?.(flag) ?? false;
+  if (flag === 'infectionCleared') return !!world.systems.progression?.campaign?.world?.infectionCleared;
+  return world.systems.missions?.controller?.flag?.(flag) ?? false;
 }
 
 /** Applies every flag the controller derives (Mission: after begin and after each restore or resume). */
@@ -62,15 +62,15 @@ export function deriveWorldFlags(world: SimWorld): void {
  * otherwise a lock that is already held keeps its record. A controller without story shots leaves the world as is.
  */
 export function deriveStoryLock(world: SimWorld, fresh = true): void {
-  const controller = world.missions?.controller;
+  const controller = world.systems.missions?.controller;
   if (!controller?.story) return;
   if (!controller.story()?.lockInput) world.storyLock = null;
   else if (fresh || !world.storyLock) world.storyLock = { scripted: null, skip: false };
 }
 /** Applies the controller's population policy to the infected budget (omitted members stay as they are). */
 export function derivePopulationPolicy(world: SimWorld): void {
-  const policy = world.missions?.controller?.worldFlags?.().population,
-    budget = world.infected?.population;
+  const policy = world.systems.missions?.controller?.worldFlags?.().population,
+    budget = world.systems.infected?.population;
   if (policy && budget) applyPopulationPolicy(budget, policy);
 }
 /** Sets the policy's members on the budget (a level service that installs before its mission uses it directly). */

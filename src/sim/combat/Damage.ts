@@ -125,7 +125,12 @@ export function damageAmount(
   return Math.max(0, amount);
 }
 export class Damage {
-  god = false;
+  get god(): boolean {
+    return this.world.debug.god;
+  }
+  set god(enabled: boolean) {
+    this.world.debug.god = enabled;
+  }
   /** QA: damage the god cheat absorbed from the courier (before armour), so immortal playtests can judge fairness. Never read by the sim. */
   godAbsorbed = 0;
   private amount(hit: DamageEvent, target: EntitySnapshot, hardFullExplosive = false): number {
@@ -199,10 +204,10 @@ export class Damage {
       return;
     const amount = Math.max(0, target.health.current),
       b = target.infected!;
-    if (resident) this.world.infected?.down(target, true);
+    if (resident) this.world.systems.infected?.down(target, true);
     if (b.perched || b.special === 'cling')
       target.transform.y =
-        (this.world.districts?.supportBelow(target.transform.x, target.transform.z, target.transform.y - 0.7) ?? 0) + 0.7;
+        (this.world.systems.districts?.supportBelow(target.transform.x, target.transform.z, target.transform.y - 0.7) ?? 0) + 0.7;
     delete target.hidden;
     delete target.attachedTo;
     target.health.current = 0;
@@ -238,9 +243,9 @@ export class Damage {
       b.birds = 0;
       b.birdAlive.fill(0);
     }
-    if (b.pursuit && this.world.megaPursuit) {
-      this.world.megaPursuit.state.hp = 0;
-      this.world.megaPursuit.state.mode = 'dead';
+    if (b.pursuit && this.world.systems.megaPursuit) {
+      this.world.systems.megaPursuit.state.hp = 0;
+      this.world.systems.megaPursuit.state.mode = 'dead';
     }
     if (resident)
       this.world.events.emit({
@@ -321,9 +326,9 @@ export class Damage {
       };
       this.react(reaction);
     }
-    if (hit.part === 'leg' && amount.dealt > 0) this.world.infected?.loseLeg(target.id, this.world.infected.gore);
+    if (hit.part === 'leg' && amount.dealt > 0) this.world.systems.infected?.loseLeg(target.id, this.world.systems.infected.gore);
     if (target.escort && target.health.current === 0) {
-      this.world.npcs?.escorts.down(target);
+      this.world.systems.npcs?.escorts.down(target);
       return amount.dealt;
     }
     if (wasAlive && target.health.current === 0) {
@@ -338,7 +343,7 @@ export class Damage {
           z: target.transform.z,
           yaw: target.transform.yaw,
         };
-      const up = target.infected && this.world.infected ? this.world.infected.down(target, lethal(hit)) : -1;
+      const up = target.infected && this.world.systems.infected ? this.world.systems.infected.down(target, lethal(hit)) : -1;
       this.world.events.emit({ ...event, type: 'combat.kill', ...(up >= 0 ? { downed: up } : {}) } satisfies GameEvent);
     }
     return amount.dealt;
@@ -364,8 +369,8 @@ export class Damage {
       else if (act?.courierMelee === 'bat') hit = { ...hit, base: hit.base >= melee.finisherFromBase ? melee.batFinisher : melee.bat };
     }
     if (worldFlag(this.world, 'hostilesCalmed') && (source.infected || target.id === 1 || target.companion)) return null;
-    if (this.world.mountedGun?.placement.shielded && target.id === 1 && source.infected && this.world.mountedGun?.mounted) {
-      const gun = this.world.mountedGun,
+    if (this.world.systems.mountedGun?.placement.shielded && target.id === 1 && source.infected && this.world.systems.mountedGun?.mounted) {
+      const gun = this.world.systems.mountedGun,
         dx = source.transform.x - target.transform.x,
         dz = source.transform.z - target.transform.z;
       const distance = dHypot(dx, dz) || 1;
@@ -376,7 +381,7 @@ export class Damage {
       hit = { ...hit, base: hit.base * 0.25, knockback: 0, stagger: 0, knockdown: false, knockdownTicks: 0 };
     }
     // E31 hull attacks own infected melee against the APC; seated people are inside its armor.
-    const transportId = target.id === 1 ? this.world.vehicles?.active : target.passengerOf;
+    const transportId = target.id === 1 ? this.world.systems.vehicles?.active : target.passengerOf;
     if (
       target.hidden &&
       transportId != null &&
@@ -392,7 +397,7 @@ export class Damage {
     if (
       target.id === 1 &&
       (hit.type === 'bullet' || hit.type === 'projectile') &&
-      !this.world.combat!.query.visible(hit.origin, target.transform)
+      !this.world.systems.combat!.query.visible(hit.origin, target.transform)
     )
       return null;
     // The installed cure makes the final Mega mortal with every returned weapon.
@@ -401,7 +406,7 @@ export class Damage {
       // Explosives and lethal fire finish a downed infected in every level.
       if (downed(target) && this.amount(hit, target) > 0) {
         if (!lethal(hit)) {
-          this.world.infected!.down(target, false);
+          this.world.systems.infected!.down(target, false);
           return null;
         }
         if (hit.fire || act?.fire)
@@ -412,7 +417,7 @@ export class Damage {
             z: target.transform.z,
             yaw: target.transform.yaw,
           };
-        this.world.infected!.down(target, true);
+        this.world.systems.infected!.down(target, true);
         this.world.events.emit({
           type: 'combat.kill',
           tick: this.world.tick,
@@ -471,19 +476,19 @@ export class Damage {
       !hit.knockdownTicks &&
       !(hit.stagger > 0 && hit.actionId.startsWith('infected.'))
     ) {
-      this.world.npcs?.civilians.hit(target, hit.type);
+      this.world.systems.npcs?.civilians.hit(target, hit.type);
       if (hit.type === 'explosive' && hit.knockback > 0)
         npcStep(this.world, target, hit.direction.x * hit.knockback, hit.direction.z * hit.knockback);
       return null;
     }
     if (target.companion) {
-      this.world.npcs?.companion.hit(target, hit.base * hit.multiplier);
+      this.world.systems.npcs?.companion.hit(target, hit.base * hit.multiplier);
       return null;
     }
     if (target.escort?.state === 'downed' || target.escort?.state === 'dead') return null;
     if (target.escort?.child) {
       target.health.current = Math.max(0, target.health.current - hit.base * hit.multiplier);
-      if (!target.health.current) this.world.npcs?.escorts.down(target);
+      if (!target.health.current) this.world.systems.npcs?.escorts.down(target);
       return null;
     }
     return { hit, alphaSoldierHit };
@@ -538,7 +543,7 @@ export class Damage {
       megaReact = true;
       target.infected!.megaStaggerReady = this.world.tick + megaAlpha.staggerCooldownTicks;
       const recovery = target.infected!.specialRecoveryUntil ?? 0;
-      this.world.infected?.cancelSpecial(target.id);
+      this.world.systems.infected?.cancelSpecial(target.id);
       // An interrupt must not turn a 0.5 s stagger into the completed move's 1.2 s immobilization.
       target.infected!.specialRecoveryUntil = Math.max(recovery, this.world.tick + megaAlpha.staggerTicks);
       target.combat!.staggerUntil = Math.max(
@@ -569,19 +574,19 @@ export class Damage {
     let amount = this.amount(hit, target, hardHit);
     const shieldBlocked = hit.type === 'bullet' && target.combat?.shield && amount === 0;
     if (target.combat?.allyResist !== undefined && hit.sourceId !== 1) amount *= target.combat.allyResist;
-    if (amount > 0 && traits?.flock && this.world.infected)
-      amount = this.world.infected.hitFlock(
+    if (amount > 0 && traits?.flock && this.world.systems.infected)
+      amount = this.world.systems.infected.hitFlock(
         target,
         hit.origin,
         hit.direction,
         hit.radius ?? 30,
         hit.type === 'explosive' ? 360 : (hit.spread ?? 0),
       );
-    if (target.id === 1 && this.world.combat?.effects.shielded(target.transform)) amount = 0;
+    if (target.id === 1 && this.world.systems.combat?.effects.shielded(target.transform)) amount = 0;
     if (target.id === 1 && this.god && amount > 0) this.godAbsorbed += amount;
     if (target.id === 1 && (this.god || this.world.debug.inspectionGhost)) amount = 0;
-    if (target.id === 1 && this.world.player)
-      amount = this.world.player.damage(amount, this.world.tick, !!specialMoveOfAction(hit.actionId)?.independentHits);
+    if (target.id === 1 && this.world.systems.player)
+      amount = this.world.systems.player.damage(amount, this.world.tick, !!specialMoveOfAction(hit.actionId)?.independentHits);
     else {
       amount = Math.min(amount, target.health.current);
       target.health.current -= amount;
@@ -598,7 +603,7 @@ export class Damage {
     // PO 11-29: a human an infected hits to 0 HP turns (same entity, ~3 s) instead of dying; fatalByInfected
     // leaves it at 1 HP, so none of the 'finished' branches below apply.
     if (target.civilian && target.health.current === 0 && source.infected)
-      this.world.npcs?.civilians.outbreak?.fatalByInfected(target, source.id);
+      this.world.systems.npcs?.civilians.outbreak?.fatalByInfected(target, source.id);
     const megaDowned = !!source.infected?.pursuit && (target.survivor?.knockdown?.until ?? 0) > this.world.tick;
     if (hit.knockdownTicks && target.survivor && !megaDowned)
       target.survivor.knockdown = {
@@ -638,7 +643,7 @@ export class Damage {
       const until = this.world.tick + floors!.ticks,
         from = { x: target.transform.x, z: target.transform.z };
       if (mega) target.infected.pipeBombReady = until + floors!.megaRearmTicks;
-      this.world.infected?.cancelSpecial(target.id);
+      this.world.systems.infected?.cancelSpecial(target.id);
       target.infected.specialRecoveryUntil = Math.max(target.infected.specialRecoveryUntil ?? 0, until);
       target.combat.staggerUntil = Math.max(target.combat.staggerUntil, until);
       target.combat.attacking = false;

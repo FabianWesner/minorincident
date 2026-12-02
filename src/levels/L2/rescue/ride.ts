@@ -52,7 +52,7 @@ export function seatCrew(controller: LevelTwoRescue, i: number): Point {
 }
 
 export function takeAxe(controller: LevelTwoRescue): void {
-  const combat = controller.world.combat;
+  const combat = controller.world.systems.combat;
   if (!combat || controller.s.axe) return;
   controller.s.axe = true;
   const left = combat.runner.loadout.state.LEFT.rack.map(s => s.id).filter(id => id !== l2WeaponPickup && id !== 'weapon.kick');
@@ -76,15 +76,15 @@ export function board(controller: LevelTwoRescue): void {
     tick = world.tick;
   if (controller.s.seated || controller.s.phase !== 'alarm') return;
   if (!controller.s.axe) controller.mission.state.steps.axe.status = 'cancelled';
-  if (world.vehicles)
-    world.vehicles.transition = { carId: controller.s.truckId, kind: 'enter', tick, side: 1, from: { ...player.transform } };
+  if (world.systems.vehicles)
+    world.systems.vehicles.transition = { carId: controller.s.truckId, kind: 'enter', tick, side: 1, from: { ...player.transform } };
   controller.s.seated = true;
   controller.s.boardingAt = tick;
   player.hidden = false;
   player.survivor!.scriptedClip = 'enter-car';
   player.survivor!.animationTick = tick;
   world.physics.playerCollider!.setEnabled(false);
-  world.player!.locomotion.reset();
+  world.systems.player!.locomotion.reset();
   controller.mission.setState('boarded', true);
   deriveStoryLock(world);
   world.events.emit({ type: 'vehicle.entered', tick, sourceId: controller.s.truckId, targetId: 1, role: 'passenger' });
@@ -117,13 +117,13 @@ export function nearRoute(controller: LevelTwoRescue, p: Point, m = 5): boolean 
 /** The nearest clear point at least 5 m from the route (the point itself when it already is). */
 export function offRoute(controller: LevelTwoRescue, p: Point): Point {
   if (!nearRoute(controller, p)) return p;
-  const nav = controller.world.infected!.nav;
+  const nav = controller.world.systems.infected!.nav;
   return findClear(p, { from: 1, to: 14, step: 1 }, q => !nearRoute(controller, q) && nav.clear(q.x, q.z, 0.4)) ?? p;
 }
 
 /** Continuous, right-lane curved motion shared with the isolated Scene Lab QA. */
 export function ride(controller: LevelTwoRescue): void {
-  const car = controller.world.vehicles!.cars.get(controller.s.truckId);
+  const car = controller.world.systems.vehicles!.cars.get(controller.s.truckId);
   if (!car) return;
   controller.driver ??= new L2TruckDrive(controller.world, controller.s);
   const arrived = controller.driver.step(),

@@ -40,7 +40,7 @@ const seed = num('seed', 1);
 const f1 = (v: number) => v.toFixed(1);
 
 function missionPhase(world: SimWorld): string | undefined {
-  const state = world.missions?.state as unknown as Record<string, { phase?: string } | undefined> | undefined;
+  const state = world.systems.missions?.state as unknown as Record<string, { phase?: string } | undefined> | undefined;
   return state?.[level!.toLowerCase()]?.phase;
 }
 
@@ -55,7 +55,7 @@ function population(world: SimWorld): string {
       else if (e.hidden) hidden++;
       else humans++;
     }
-  const ai = world.infected!;
+  const ai = world.systems.infected!;
   return `player (${f1(player.transform.x)},${f1(player.transform.z)}) hp=${player.health.current.toFixed(0)} infected=${ai.population.living}/${ai.active.length} humans=${humans} hidden=${hidden} corpses=${corpses}`;
 }
 
@@ -64,7 +64,7 @@ async function probe(): Promise<void> {
     every = num('every', 10);
   const started = performance.now();
   const world = await loadLevel(level!, seed, undefined, 0, tier ? { quality: tier } : undefined);
-  console.log('load ms', Math.round(performance.now() - started), 'warnings', world.districts!.warnings.length);
+  console.log('load ms', Math.round(performance.now() - started), 'warnings', world.systems.districts!.warnings.length);
   const prefix = `${level!.toLowerCase()}.`;
   const shown = (type: string) =>
     type.startsWith(prefix) || type.startsWith('objective.') || type.startsWith('checkpoint.') || type === 'player.died';
@@ -111,7 +111,7 @@ function writePng(path: string, width: number, height: number, rgb: Buffer): voi
 
 async function map(): Promise<void> {
   const world = await loadLevel(level!, seed);
-  const dw = world.districts!,
+  const dw = world.systems.districts!,
     nav = dw.nav,
     reached = nav.flood(dw.playerStart);
   const [x0, x1, z0, z1] = (option('bounds') ?? `${nav.min[0]},${nav.max[0]},${nav.min[1]},${nav.max[1]}`).split(',').map(Number);
@@ -188,7 +188,7 @@ async function at(): Promise<void> {
     z = num('z'),
     m = num('margin', 0.9);
   const world = await loadLevel(level!, seed);
-  for (const d of world.districts!.districts)
+  for (const d of world.systems.districts!.districts)
     for (const c of d.decay.colliders) {
       if (c.walkable) continue;
       const min = [c.aabb.min[0] + d.origin[0], c.aabb.min[2] + d.origin[1]],
@@ -250,7 +250,7 @@ async function actor(): Promise<void> {
           path: e.infected.path.length,
           goal: e.infected.goal,
           heard: e.infected.heardTargetId,
-          active: world.infected!.active.length,
+          active: world.systems.infected!.active.length,
           pathCalls: pathCalls.splice(0),
         }),
       );

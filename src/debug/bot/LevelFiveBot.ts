@@ -76,7 +76,7 @@ export class LevelFiveBot {
   }
   /** Followers alive right now, as entities. */
   private group(): EntitySnapshot[] {
-    const s = this.world.missions!.state.l5!;
+    const s = this.world.systems.missions!.state.l5!;
     return s.survivors
       .filter(r => r.status === 'following')
       .map(r => this.world.entities.get(r.id))
@@ -84,7 +84,7 @@ export class LevelFiveBot {
   }
   sample(): InputFrame {
     const w = this.world,
-      m = w.missions!,
+      m = w.systems.missions!,
       s = m.state.l5;
     this.finished = m.state.phase === 'result' || m.state.phase === 'progression';
     if (this.finished || !s) return emptyInput();
@@ -117,7 +117,7 @@ export class LevelFiveBot {
     if (this.profile === 'idle') return frame;
     const fights = this.profile !== 'evade-only',
       skip = newbie && this.rng.next() < 0.15;
-    const gun = w.combat?.runner.loadout.state.RIGHT.rack.some(r => r.id === 'weapon.army-mg') ?? false;
+    const gun = w.systems.combat?.runner.loadout.state.RIGHT.rack.some(r => r.id === 'weapon.army-mg') ?? false;
     const near = this.threats(p, 2.4),
       friends = this.group();
     // Fight: the axe for what is at arm's length; the machine gun for what chases the courier or any of the group (before contact).
@@ -131,11 +131,11 @@ export class LevelFiveBot {
       const grabbed = friends.find(f => f.civilian?.state === 'grabbed');
       const hot =
         grabbed &&
-        (w.infected?.active ?? [])
+        (w.systems.infected?.active ?? [])
           .filter(e => e.health.current > 0 && !e.hidden && dist(e.transform, grabbed.transform) < 2)
           .sort((x, y) => dist(x.transform, grabbed!.transform) - dist(y.transform, grabbed!.transform))[0];
       if (grabbed && hot) {
-        if (!w.infected!.nav.visible(p, hot.transform, 0)) go(hot.transform, 1.6, `grab-visible-${hot.id}`);
+        if (!w.systems.infected!.nav.visible(p, hot.transform, 0)) go(hot.transform, 1.6, `grab-visible-${hot.id}`);
         else if (dist(p, hot.transform) > 2.4) go(hot.transform, 1.6, `grab-${grabbed.id}`);
         else strike(hot, 'LEFT');
         return frame;
@@ -200,12 +200,12 @@ export class LevelFiveBot {
     strike: (target: EntitySnapshot, side: 'LEFT' | 'RIGHT') => void,
   ): boolean {
     const w = this.world;
-    const hot = (w.infected?.active ?? [])
+    const hot = (w.systems.infected?.active ?? [])
       .filter(e => e.health.current > 0 && !e.hidden && !e.infectionRise && dist(e.transform, f.transform) < 10)
       .sort((x, y) => dist(x.transform, f.transform) - dist(y.transform, f.transform))[0];
     // The station rails can separate a protector from an Alpha attacking the group.
     // Walk around the obstruction before firing, using the same connected route as a grab rescue.
-    if (hot && !w.infected!.nav.visible(p, hot.transform, 0)) {
+    if (hot && !w.systems.infected!.nav.visible(p, hot.transform, 0)) {
       go(hot.transform, 1.6, `help-visible-${hot.id}`);
       return true;
     }
@@ -256,7 +256,7 @@ export class LevelFiveBot {
   }
   /** The search: the cheapest tour of the five hiding places (nearest-first for the newbie); true while a ring is being visited. */
   private searchTour(frame: InputFrame, p: EntitySnapshot['transform'], go: ReturnType<typeof walkTo>, newbie: boolean): boolean {
-    const m = this.world.missions!,
+    const m = this.world.systems.missions!,
       s = m.state.l5!,
       a = m.def.anchors;
     if (!this.order) {

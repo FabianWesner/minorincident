@@ -4,7 +4,7 @@ import { MilitaryPerimeter } from './MilitaryPerimeter';
 
 export const levelFourViews: LevelViews = {
   create: (host, stage) => {
-    if (stage !== 'early' || !host.world.missions?.state.l4) return [];
+    if (stage !== 'early' || !host.world.systems.missions?.state.l4) return [];
     const perimeter = new MilitaryPerimeter(host.world);
     return [{ object: perimeter, stage: 'early', update: () => perimeter.update(), dispose: () => perimeter.dispose() }];
   },

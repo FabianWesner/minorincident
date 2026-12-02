@@ -101,7 +101,7 @@ export class Game {
   private loading = false;
   private prefetchedMission: object | null = null;
   private completedAt: { target: string; at: number } | null = null;
-  private renderedDistricts: SimWorld['districts'] = null;
+  private renderedDistricts: SimWorld['systems']['districts'] = null;
   private levelQueue: Promise<void> = Promise.resolve();
   /** A heavy next level's immutable layout/nav assembly (LevelShell.heavyLoad), prepared behind the previous level's
    * loading card, then consumed once by the default handover. */
@@ -149,7 +149,7 @@ export class Game {
       // Begin/retry is a UI handoff. Its synchronous work is not elapsed play
       // time, and the active ticker will render the changed scene next frame.
       this.ticker.reset();
-      if (this.world.missions?.state.phase === 'playing') this.view.refreshMissionUI();
+      if (this.world.systems.missions?.state.phase === 'playing') this.view.refreshMissionUI();
       else this.view.update(1);
     };
     this.input = this.services.add(
@@ -163,7 +163,7 @@ export class Game {
         () => this.view.view.azimuth,
       ),
     );
-    this.input.cursor.setHeightField((x, z) => this.world.districts?.pavingHeight(x, z) ?? 0);
+    this.input.cursor.setHeightField((x, z) => this.world.systems.districts?.pavingHeight(x, z) ?? 0);
     this.audio = this.services.add(
       new AudioService(
         this.world,
@@ -218,7 +218,7 @@ export class Game {
     // The title backdrop does not wait for sound banks: they stream while the player reads the menu.
     const testMode = __QA_HOOKS__ && this.params.get('test') === '1';
     await this.loadScenario(testMode ? 'empty' : 'survivor', Number(this.params.get('seed') ?? 1), !testMode);
-    this.world.player?.select(this.params.get('survivor') === 'male' ? 'male' : 'female', 0);
+    this.world.systems.player?.select(this.params.get('survivor') === 'male' ? 'male' : 'female', 0);
     this.view.update(1);
     this.ui.init();
     const saved = this.saves.load();
@@ -226,7 +226,7 @@ export class Game {
     this.ticker.events.on('frame', ({ seconds }) => {
       this.frameMs = seconds * 1000;
       if (!this.loading) this.campaignUI.update();
-      if (!this.loading && this.renderedDistricts !== this.world.districts) this.refreshView();
+      if (!this.loading && this.renderedDistricts !== this.world.systems.districts) this.refreshView();
       // While the warm-up runs behind the briefing only the mission UI updates; the clock waits.
       if (!this.loading && !this.view.contextLost && this.view.warming) this.view.update(1);
       else if (!this.loading && !this.view.contextLost) {
@@ -234,7 +234,11 @@ export class Game {
         if (!this.clock.paused) this.awayPaused = false;
         else if (this.awayPaused) this.ui.pause();
         if (!this.clock.paused && !this.inspect?.enabled)
-          this.quality.observe(Math.max(this.frameMs, this.simulatedFrameMs), seconds, Boolean(this.world.missions?.state.cinematic));
+          this.quality.observe(
+            Math.max(this.frameMs, this.simulatedFrameMs),
+            seconds,
+            Boolean(this.world.systems.missions?.state.cinematic),
+          );
         // E27 bullet time: big blasts near the player slow the presentation and the fixed-step clock together.
         const slow = this.clock.paused ? 1 : (this.view.vfx?.blasts.timeScale(seconds) ?? 1);
         if (!this.clock.paused) this.view.frame(seconds * slow);
@@ -255,7 +259,7 @@ export class Game {
       if (!this.loading) {
         const level = this.world.level;
         if (level && level.shell?.takeHandOver?.(this.world)) void this.handOver(level.id);
-        const mission = this.world.missions,
+        const mission = this.world.systems.missions,
           next = mission && this.prefetchedMission !== mission ? nextLevel(mission.def.id) : undefined;
         if (
           mission &&
@@ -274,8 +278,7 @@ export class Game {
     if (__QA_HOOKS__ && this.params.has('perf')) this.overlay = new PerfOverlay(this);
     this.ticker.init();
     // While the player reads the menus, warm the HTTP cache with the level they will most likely start.
-    // While the player reads the menus, load the level they will most likely start (a new or continuing
-    // campaign) behind the title; other levels only warm the HTTP cache.
+    // Load the likely new or continuing campaign behind the title; other levels only warm the HTTP cache.
     const first = levelIds[0],
       next = (saved.status === 'ok' && levelAt(saved.save.unlockedLevel)) || first;
     if (!(__QA_HOOKS__ && this.params.get('test') === '1'))
@@ -319,14 +322,14 @@ export class Game {
         this.clock.reset();
         if (name !== null) {
           this.world.loadScenario(name, seed);
-          if (name === 'survivor') this.world.player?.select(this.params.get('survivor') === 'male' ? 'male' : 'female', 0);
+          if (name === 'survivor') this.world.systems.player?.select(this.params.get('survivor') === 'male' ? 'male' : 'female', 0);
           this.quality.startLevel();
           this.applyQuality();
           const mission = this.qaScenarios?.mission(name);
           if (mission) this.world.loadMission(mission);
           await this.view.load();
         } else this.view.update();
-        this.renderedDistricts = this.world.districts;
+        this.renderedDistricts = this.world.systems.districts;
         if (deferAudio) this.audioLoad = this.audio.load().catch(error => console.error(error));
         else await this.audio.load();
         this.ui.loaded();
@@ -400,7 +403,7 @@ export class Game {
         !opts?.checkpoint &&
         !opts?.progression &&
         !performanceScenario &&
-        this.world.missions?.def.id === id
+        this.world.systems.missions?.def.id === id
       ) {
         await this.enterPreparedLevel(id, opts);
         return;
@@ -428,7 +431,7 @@ export class Game {
         if (heavy) await transitionPaint();
         await this.view.load();
         await warming;
-        this.renderedDistricts = this.world.districts;
+        this.renderedDistricts = this.world.systems.districts;
         this.lastLoad = { dataMs: data - start, simMs: sim - data, viewMs: loadMeasure('level:view', sim) - sim };
         if (speculative) {
           this.speculative = { id, seed: opts?.seed ?? 1 };
@@ -491,12 +494,11 @@ export class Game {
   ): void {
     const spot = performanceScenario ? this.qaScenarios?.levelProbe(performanceScenario)?.spot : undefined;
     if (spot) this.view.preset(spot);
-    if (level?.campaign.autoBegin === 'view') this.world.missions?.begin();
-    // QA fixtures (tests/fixtures/saves/qa): resume a captured mission snapshot at an arbitrary point (arenas). A level with a
-    // live resume record restores that one instead.
-    if (opts?.resume && !liveResume && this.world.missions) {
-      this.world.missions.begin();
-      this.world.missions.loadResume(opts.resume);
+    if (level?.campaign.autoBegin === 'view') this.world.systems.missions?.begin();
+    // QA fixtures resume captured mission snapshots at arbitrary points; a live resume record takes precedence.
+    if (opts?.resume && !liveResume && this.world.systems.missions) {
+      this.world.systems.missions.begin();
+      this.world.systems.missions.loadResume(opts.resume);
     }
     if (liveResume && this.campaign?.cureResume?.cameraZoom !== undefined && !opts?.checkpoint) {
       this.view.advance(0); // Apply the restored held weapon's cap before restoring its zoom.
@@ -548,8 +550,8 @@ export class Game {
     if (opts?.progression) this.campaign = preset(opts.progression, this.campaign);
     if (liveResume && !this.campaign) this.campaign = preset(`${id}-default` as ProgressionPreset);
     if (!speculative && !(opts?.checkpoint && this.levelStart?.id === id)) this.noteLevelStart(id, opts, !!performanceScenario);
-    if (opts?.checkpoint && this.world.missions?.def.id === id) {
-      this.world.missions.loadCheckpoint(opts.checkpoint);
+    if (opts?.checkpoint && this.world.systems.missions?.def.id === id) {
+      this.world.systems.missions.loadCheckpoint(opts.checkpoint);
       // Restoring can reveal different actors/LODs. A GPU fence does not
       // wait for their queued asset loads; settle them behind the card.
       await this.view.ready();
@@ -607,20 +609,18 @@ export class Game {
     const missionStart = loadMeasure('level:world+nav', worldStart);
     if (heavy) await transitionPaint();
     const quality = this.campaign?.settings.quality ?? this.params.get('quality');
-    // Restore the carried tier before assets and pipelines warm up. ui.loaded()
-    // reapplies these settings after loading; a tier change there leaves the
-    // actual gameplay graph cold (low warmed with the high-tier moon).
+    // Restore the carried tier before warm-up; changing it in ui.loaded() leaves the gameplay graph cold.
     if (quality === 'low' || quality === 'high' || quality === 'auto') this.quality.set(quality);
-    if (cosmetic) this.world.player!.select(cosmetic.variant, cosmetic.gearTier);
+    if (cosmetic) this.world.systems.player!.select(cosmetic.variant, cosmetic.gearTier);
     opts?.setup?.(this.world);
     if (this.campaign && !liveResume) this.watchCampaign();
     this.quality.startLevel();
     this.applyQuality();
     if (performanceScenario) this.qaScenarios?.installLevelProbe(this.world, this.quality.tier, performanceScenario);
-    this.world.missions?.prepare();
+    this.world.systems.missions?.prepare();
     // Restore actors/chunks before asset loading and shader warmup see the resident population.
-    if (level?.campaign.autoBegin === 'world') this.world.missions?.begin();
-    if (liveResume && this.campaign?.cureResume && !opts?.checkpoint) this.world.missions?.loadResume(this.campaign.cureResume);
+    if (level?.campaign.autoBegin === 'world') this.world.systems.missions?.begin();
+    if (liveResume && this.campaign?.cureResume && !opts?.checkpoint) this.world.systems.missions?.loadResume(this.campaign.cureResume);
     const physicsStart = loadMeasure('level:mission+cast', missionStart);
     this.world.physics.prepare();
     loadMeasure('level:physics-prepare', physicsStart);
@@ -713,7 +713,7 @@ export class Game {
     this.view.settings(settings);
   }
   applyCampaign(): void {
-    if (this.campaign && this.world.player) {
+    if (this.campaign && this.world.systems.player) {
       applyCampaign(this.world, this.campaign);
       this.appliedCampaign = this.campaign;
       this.view.update(1);
@@ -722,9 +722,9 @@ export class Game {
   saveCampaign(atCheckpoint = false): boolean {
     if (!this.campaign) return false;
     try {
-      const liveCampaign = this.appliedCampaign === this.campaign && !!this.world.progression?.campaign;
+      const liveCampaign = this.appliedCampaign === this.campaign && !!this.world.systems.progression?.campaign;
       const held = this.world.entities.get(1)?.weapons,
-        phase = this.world.missions?.state.phase;
+        phase = this.world.systems.missions?.state.phase;
       // New-game and Continue settings may save before their campaign owns the live world.
       if (
         liveCampaign &&
@@ -739,12 +739,12 @@ export class Game {
           if (!this.campaign.ownedActions.includes(id)) this.campaign.ownedActions.push(id);
       }
       if (liveCampaign)
-        levelPackage(this.world.scenario)?.campaign.liveSave?.(this.campaign, this.world, {
+        this.world.level?.campaign.liveSave?.(this.campaign, this.world, {
           atCheckpoint,
           cameraZoom: () => this.view.view.getState().targetZoom,
         });
       if (liveCampaign) {
-        this.world.progression!.campaign = cloneData(this.campaign);
+        this.world.systems.progression!.campaign = cloneData(this.campaign);
       }
       const saved = this.saves.write(this.campaign);
       if (!saved) console.error('Campaign save failed; continuing with the current game.');
@@ -765,7 +765,7 @@ export class Game {
   }
   private watchCampaign(): void {
     const save = this.campaign!;
-    const autosave = levelPackage(this.world.scenario)?.campaign.autosave;
+    const autosave = this.world.level?.campaign.autosave;
     this.world.events.on('level.completed', event => {
       if (event.type !== 'level.completed' || !levelIds.includes(event.id as LevelId)) return;
       completeCampaignLevel(save, event.id as LevelId, event.result, this.world);
@@ -780,8 +780,8 @@ export class Game {
     this.world.events.on('checkpoint.restored', () => {
       const restored = autosave?.checkpointRestored;
       if (restored === true) this.saveCampaign();
-      else if (restored && this.world.progression?.campaign) {
-        restored(save, this.world.progression.campaign);
+      else if (restored && this.world.systems.progression?.campaign) {
+        restored(save, this.world.systems.progression.campaign);
         this.saveCampaign();
       }
     });
@@ -798,16 +798,16 @@ export class Game {
   }
   /** Queue one presentation rebuild when a mission script changes decay. */
   private refreshView(): Promise<void> {
-    if (this.loading || this.renderedDistricts === this.world.districts) return this.levelQueue;
+    if (this.loading || this.renderedDistricts === this.world.systems.districts) return this.levelQueue;
     if (this.view.switchPreparedDistrict()) {
-      this.renderedDistricts = this.world.districts;
+      this.renderedDistricts = this.world.systems.districts;
       return this.levelQueue;
     }
     this.loading = true;
     const refresh = this.levelQueue.then(async () => {
       try {
         await this.view.load();
-        this.renderedDistricts = this.world.districts;
+        this.renderedDistricts = this.world.systems.districts;
         this.audio.refreshAcoustics();
       } finally {
         this.loading = false;
@@ -830,9 +830,9 @@ export class Game {
   }
   private wasDead = false;
   private simTick(): void {
-    this.input.setDriving(this.world.vehicles?.active != null && !this.world.hooks.courierMode?.(this.world, 'hatch'));
-    this.input.setMountedGun(this.world.mountedGun?.mounted === true);
-    const mission = this.world.missions,
+    this.input.setDriving(this.world.systems.vehicles?.active != null && !this.world.hooks.courierMode?.(this.world, 'hatch'));
+    this.input.setMountedGun(this.world.systems.mountedGun?.mounted === true);
+    const mission = this.world.systems.missions,
       at = this.world.entities.get(1)?.transform;
     const missionInteract =
       !!mission &&
@@ -844,7 +844,7 @@ export class Game {
           Math.hypot(at.x - mission.def.anchors[step.anchor].x, at.z - mission.def.anchors[step.anchor].z) <=
             mission.def.anchors[step.anchor].radius,
       );
-    const gun = this.world.mountedGun;
+    const gun = this.world.systems.mountedGun;
     const gunInteract = !!gun && (gun.mounted || gun.canMount());
     // Retained campaign weapons use Pickups' stand-to-interact hold rather than
     // an Interactable entity. Offer the same action on touch within its 1.5 m reach.
@@ -864,9 +864,9 @@ export class Game {
         }
       }
     this.input.touch.setInteractable(
-      this.world.vehicles?.canInteract() === true ||
+      this.world.systems.vehicles?.canInteract() === true ||
         this.world.level?.shell?.touchInteract?.(this.world) === true ||
-        this.world.interactables?.activeId != null ||
+        this.world.systems.interactables?.activeId != null ||
         missionInteract ||
         gunInteract ||
         pickupInteract,
@@ -885,7 +885,7 @@ export class Game {
       this.world.applyInput(frame, 'keyboard');
     } else if (this.inspect?.enabled) this.world.clearInput();
     else if (player) {
-      this.input.cursor.setGroundHeight(this.world.districts?.groundHeight(player.x, player.z) ?? 0);
+      this.input.cursor.setGroundHeight(this.world.systems.districts?.groundHeight(player.x, player.z) ?? 0);
       const frame = this.input.sample(player, 1 / 60, this.world.entities.iterate());
       if (frame.pause && this.ui.enabled) {
         this.ui.pause();
@@ -893,12 +893,11 @@ export class Game {
       }
       this.world.applyInput(frame, this.input.feed?.scheme ?? this.input.scheme);
     }
-    if (this.world.infected) {
-      // The director sees the tick pose of the follow rig, never a render-rate interpolated one and never presentation kicks
-      // (pull/shake/roll): spawns must be a function of the recorded inputs alone (telemetry replays).
+    if (this.world.systems.infected) {
+      // Spawns use the tick pose, not render interpolation or presentation kicks, so telemetry replays stay deterministic.
       const sim = this.view.view.simCamera;
       this.spawnFrustum.multiplyMatrices(sim.projectionMatrix, sim.matrixWorldInverse);
-      this.world.infected.director.setFrustum(this.spawnFrustum.elements, sim.position);
+      this.world.systems.infected.director.setFrustum(this.spawnFrustum.elements, sim.position);
     }
     const simStart = performance.now();
     this.world.update();

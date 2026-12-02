@@ -44,9 +44,9 @@ function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undef
 /** One reusable ride for the evac road trial, the Mega pursuit, the finale minigun, then the encounters with their tick. */
 function installWorld(world: SimWorld): void {
   const services = l10Services(world);
-  if (![...world.entities.iterate()].some(e => e.bicycle)) world.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
+  if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
   installMegaPursuit(world, { route: curePursuitRoute });
-  const d = world.districts!.districts.find(d => d.id === 'D-CURE');
+  const d = world.systems.districts!.districts.find(d => d.id === 'D-CURE');
   const at = d?.layout.anchors['dispersal-origin'];
   if (d && at) world.installMountedGun(finaleGunPlacement({ x: at.position[0] + d.origin[0], z: at.position[2] + d.origin[1] }));
   services.encounters = new LevelTenEncounters(world);
@@ -119,7 +119,7 @@ export class L10Controller implements LevelController {
   /** After a crossing hand-over the arsenal is gone; say so as the level opens. */
   init(): void {
     const { world, state } = this.mission;
-    if (world.progression?.campaign?.crossingHandover)
+    if (world.systems.progression?.campaign?.crossingHandover)
       state.subtitle = { id: 'l10.arsenal-lost', text: levelTenDialogue['L10.crash'], until: world.tick + 480 };
   }
   update(): void {
@@ -146,7 +146,7 @@ export class L10Controller implements LevelController {
   }
   retainOnRetry(): L10Retained {
     const { world, state } = this.mission;
-    const liveMega = world.megaPursuit?.alive() ? world.megaPursuit.entity() : null;
+    const liveMega = world.systems.megaPursuit?.alive() ? world.systems.megaPursuit.entity() : null;
     return {
       megaPosition: liveMega && { id: liveMega.id, transform: { ...liveMega.transform } },
       charge: state.states['cure-installed'] ? state.counters['charge-ticks'] : null,
@@ -245,15 +245,15 @@ export const levelTen: LevelPackage = {
     validSave: save => save.cureResume === undefined || !!save.crossingHandover,
     /** A finished run keeps no resume point; otherwise every checkpointed save refreshes it with the live arsenal. */
     liveSave(save, world, live) {
-      const phase = world.missions?.state.phase;
-      if (phase === 'result' || phase === 'progression' || !!world.missions?.state.result) delete save.cureResume;
-      else if (save.unlockedLevel === 10 && save.crossingHandover && world.missions?.state.checkpoint) {
-        const progress = world.progression?.campaign;
+      const phase = world.systems.missions?.state.phase;
+      if (phase === 'result' || phase === 'progression' || !!world.systems.missions?.state.result) delete save.cureResume;
+      else if (save.unlockedLevel === 10 && save.crossingHandover && world.systems.missions?.state.checkpoint) {
+        const progress = world.systems.progression?.campaign;
         if (progress) {
           adoptLiveArsenal(save, progress);
           save.world = structuredClone(progress.world);
         }
-        save.cureResume = { ...world.missions.saveResume(live.atCheckpoint), cameraZoom: live.cameraZoom() };
+        save.cureResume = { ...world.systems.missions.saveResume(live.atCheckpoint), cameraZoom: live.cameraZoom() };
       }
     },
   },

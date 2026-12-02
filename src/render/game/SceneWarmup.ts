@@ -261,9 +261,9 @@ export class SceneWarmup {
       // boarding vehicle/ground that would otherwise hide its first fragments.
       const corgiFocus = this.host.camera.getWorldDirection(new Vector3()).multiplyScalar(12).add(this.host.camera.position);
       prewarmed.vehicleDebris = this.host.actors.vehicles?.prewarmDebris(corgiFocus);
-      if (this.host.world.destruction) prewarmed.debris = this.host.actors.interactions?.prewarmDebris(corgiFocus);
-      if (this.host.world.destruction && this.host.config().loading.prewarmDestruction)
-        await this.host.districts?.prewarmDestruction(this.host.world.destruction);
+      if (this.host.world.systems.destruction) prewarmed.debris = this.host.actors.interactions?.prewarmDebris(corgiFocus);
+      if (this.host.world.systems.destruction && this.host.config().loading.prewarmDestruction)
+        await this.host.districts?.prewarmDestruction(this.host.world.systems.destruction);
       prewarmed.corgi = this.host.actors.npcs?.prewarmCorgi(corgiFocus);
       corgiPrewarmed = !!prewarmed.corgi;
       // Issued and racked weapons the courier is not holding yet: their held (courier-fill) materials.
@@ -286,7 +286,7 @@ export class SceneWarmup {
     this.host.actors.crowd?.update(this.host.view);
     this.host.actors.npcs?.update(this.host.camera, 1, this.host.view.lodCamera);
     this.host.actors.accessories?.finish();
-    if (this.host.world.destruction) this.host.districts?.syncDestruction(this.host.world.destruction);
+    if (this.host.world.systems.destruction) this.host.districts?.syncDestruction(this.host.world.systems.destruction);
     await Promise.all([
       this.host.districts?.ready(),
       this.host.actors.crowd?.ready(),
@@ -296,7 +296,7 @@ export class SceneWarmup {
       this.host.actors.interactions?.synchronize(),
       this.host.actors.syncMountedGun(),
     ]);
-    if (this.host.world.destruction) this.host.districts?.syncDestruction(this.host.world.destruction);
+    if (this.host.world.systems.destruction) this.host.districts?.syncDestruction(this.host.world.systems.destruction);
     while (this.host.panoramaWarmup && !this.host.panoramaWarmup.done) {
       this.host.panoramaWarmup.step();
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));

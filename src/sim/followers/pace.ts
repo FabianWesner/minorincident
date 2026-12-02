@@ -17,11 +17,11 @@ export function followerInCombat(world: SimWorld, follower: EntitySnapshot): boo
   const player = world.entities.get(1);
   if (!player) return false;
   const f = survivorFollow;
-  return world.infected!.active.some(
+  return world.systems.infected!.active.some(
     o =>
       isLiveInfected(o) &&
-      ((dist(o.transform, follower.transform) <= f.coverM && world.infected!.nav.visible(follower.transform, o.transform, 0)) ||
-        (dist(o.transform, player.transform) <= f.waitCallM && world.infected!.nav.visible(player.transform, o.transform, 0))),
+      ((dist(o.transform, follower.transform) <= f.coverM && world.systems.infected!.nav.visible(follower.transform, o.transform, 0)) ||
+        (dist(o.transform, player.transform) <= f.waitCallM && world.systems.infected!.nav.visible(player.transform, o.transform, 0))),
   );
 }
 /** Per-tick easing of the perceived courier pace (time constant 0.6 s). */

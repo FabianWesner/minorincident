@@ -73,7 +73,7 @@ export class LevelTenBot {
   }
   sample(): InputFrame {
     const w = this.w,
-      mission = w.missions!,
+      mission = w.systems.missions!,
       player = w.entities.get(1)!,
       f = emptyInput();
     this.finished = mission.state.phase === 'result' || mission.state.phase === 'progression';
@@ -119,7 +119,7 @@ export class LevelTenBot {
     // omnidirectional scan shot unseen arrivals before they could enter view,
     // making the native route incomparable to real-input play.
     const threats = this.visibleThreats(p);
-    const bike = w.vehicles?.bicycle,
+    const bike = w.systems.vehicles?.bicycle,
       bikeEntity = bike?.entity;
     let roadblockFight = false;
     // A player gets off the motorbike for the console fight: riding only allows the handgun,
@@ -137,7 +137,7 @@ export class LevelTenBot {
     // dog while the ground telegraph is live instead of continuing to shoot
     // whichever ordinary infected happens to be a fraction closer.
     const pouncingDog = threats.find(e => e.archetype === 'infected.dog' && e.infected?.state === 'attack' && e.infected.until > w.tick);
-    const gun = w.mountedGun;
+    const gun = w.systems.mountedGun;
     const approachGun = active.id === 'hold' && mission.state.states['charge-active'] && gun && w.tick >= this.clearStairsUntil;
     if (approachGun && this.approachGun(f, gun!, threats, pouncingDog, tick)) return f;
     if (active.id !== 'hold' && gun?.mounted) {
@@ -148,13 +148,13 @@ export class LevelTenBot {
     // uninterrupted boss target leaves the courier surrounded on the stairs.
     const closeAttacker = active.id === 'mega' ? threats.find(e => !isMega(e) && distance(e.transform) < 8) : undefined;
     const downedRoadblockThreat = roadblockFight
-      ? w.infected!.active.find(
+      ? w.systems.infected!.active.find(
           e =>
             e.health.current <= 0 &&
             (e.infected?.recoverAt ?? -1) >= 0 &&
             distance(e.transform) < 28 &&
-            w.infected!.director.inPlayerView(e.transform, 30, 1, 5) &&
-            w.infected!.nav.visible(p, e.transform, 0),
+            w.systems.infected!.director.inPlayerView(e.transform, 30, 1, 5) &&
+            w.systems.infected!.nav.visible(p, e.transform, 0),
         )
       : undefined;
     const rack = player.weapons!.RIGHT.rack,
@@ -193,7 +193,7 @@ export class LevelTenBot {
   /** The motorbike leg between the corridor and the complex: roadblocks are fought on foot (dismount, fight, remount). */
   private motorbikeRun(
     f: InputFrame,
-    bike: NonNullable<SimWorld['vehicles']>['bicycle'],
+    bike: NonNullable<SimWorld['systems']['vehicles']>['bicycle'],
     threats: EntitySnapshot[],
     tick: number,
   ): { roadblockFight: boolean; done: boolean } {
@@ -221,14 +221,15 @@ export class LevelTenBot {
       // A cohort member that hangs back (the nurse) beyond the 30 m scan keeps the barrier shut; a player walks up to it.
       // Only after 15 s with nothing within 25 m: the normal gate fight is unchanged.
       this.gateWait =
-        this.gateWaitAt === tick - 1 && !w.infected!.active.some(e => e.health.current > 0 && !e.hidden && distance(e.transform) < 25)
+        this.gateWaitAt === tick - 1 &&
+        !w.systems.infected!.active.some(e => e.health.current > 0 && !e.hidden && distance(e.transform) < 25)
           ? this.gateWait + 1
           : 0;
       this.gateWaitAt = tick;
       const straggler =
         this.gateWait < 900
           ? undefined
-          : w
+          : w.systems
               .infected!.active.filter(
                 e =>
                   e.health.current > 0 &&
@@ -238,7 +239,7 @@ export class LevelTenBot {
                   e.transform.x < closedGate.entity!.transform.x &&
                   closedGate.entity!.transform.x - e.transform.x < 60 &&
                   distance(e.transform) < 60 &&
-                  w.infected!.nav.visible(p, e.transform, 0.35),
+                  w.systems.infected!.nav.visible(p, e.transform, 0.35),
               )
               .sort((m, n) => distance(m.transform) - distance(n.transform))[0];
       const approach =
@@ -278,7 +279,7 @@ export class LevelTenBot {
   /** The hold: clear climbers off the gun deck, then walk to the stair foot and mount the gun (true ends the tick). */
   private approachGun(
     f: InputFrame,
-    gun: NonNullable<SimWorld['mountedGun']>,
+    gun: NonNullable<SimWorld['systems']['mountedGun']>,
     threats: EntitySnapshot[],
     pouncingDog: EntitySnapshot | undefined,
     tick: number,
@@ -392,13 +393,13 @@ export class LevelTenBot {
       'weapon.fire-axe',
     ].find(id => rack.some(slot => slot.id === id));
     const targetDistance = target ? distance(target.transform) : 0;
-    const mega = w.megaPursuit?.entity();
+    const mega = w.systems.megaPursuit?.entity();
     const rocket =
       target &&
       ((isMega(target) && targetDistance >= 18) || (roadblockFight && targetDistance >= 14)) &&
       (!mega || mega.health.current <= 0 || distance(mega.transform) >= 16) &&
       rack.some(slot => slot.id === 'weapon.rocket-launcher') &&
-      w.combat!.query.clearDistance(
+      w.systems.combat!.query.clearDistance(
         { ...p, y: p.y + 0.45 },
         { x: (target.transform.x - p.x) / targetDistance, z: (target.transform.z - p.z) / targetDistance },
         targetDistance,
@@ -445,13 +446,14 @@ export class LevelTenBot {
       dz += z / d;
     }
     const d = dHypot(dx, dz);
-    if (d > 0 && w.infected!.nav.visible(p, { x: p.x + (dx / d) * 2, z: p.z + (dz / d) * 2 }, 0.35)) f.move = { x: dx / d, z: dz / d };
+    if (d > 0 && w.systems.infected!.nav.visible(p, { x: p.x + (dx / d) * 2, z: p.z + (dz / d) * 2 }, 0.35))
+      f.move = { x: dx / d, z: dz / d };
   }
   /** Infected in the documented camera view (30 m plus the 5 m perception contract, corn blocks sight), nearest first. */
   private visibleThreats(p: EntitySnapshot['transform']): EntitySnapshot[] {
     const w = this.w;
     const distance = (a: { x: number; z: number }) => dHypot(a.x - p.x, a.z - p.z);
-    return w
+    return w.systems
       .infected!.active.filter(
         e =>
           e.health.current > 0 &&
@@ -460,8 +462,10 @@ export class LevelTenBot {
           !e.infectionRise &&
           distance(e.transform) < 30 &&
           (isMega(e) || !cornBlocksSight(w, [p.x, p.z], [e.transform.x, e.transform.z])) &&
-          w.infected!.director.inPlayerView(e.transform, 30, 1, 5) &&
-          (p.y > 2 ? w.combat!.query.visible({ ...p, y: p.y + 0.45 }, e.transform) : w.infected!.nav.visible(p, e.transform, 0)),
+          w.systems.infected!.director.inPlayerView(e.transform, 30, 1, 5) &&
+          (p.y > 2
+            ? w.systems.combat!.query.visible({ ...p, y: p.y + 0.45 }, e.transform)
+            : w.systems.infected!.nav.visible(p, e.transform, 0)),
       )
       .sort((a, b) => distance(a.transform) - distance(b.transform));
   }
@@ -479,7 +483,7 @@ export class LevelTenBot {
     },
   ): void {
     const w = this.w,
-      mission = w.missions!,
+      mission = w.systems.missions!,
       p = w.entities.get(1)!.transform,
       active = mission.def.steps.find(s => mission.state.steps[s.id].status === 'active')!;
     const { side, index, finale, anchor, approachGun, gunMounted } = c;
@@ -498,7 +502,7 @@ export class LevelTenBot {
       f.move = this.walker.step(w, { x: anchor.x + dCos(angle) * 18, z: anchor.z + dSin(angle) * 18 }, 1, 'dodge') ?? f.move;
       if (d < 8) {
         const away = { x: p.x - (dx / d) * 3, z: p.z - (dz / d) * 3 };
-        if (dHypot(away.x - anchor.x, away.z - anchor.z) < arena.holdRadius - 1 && w.infected!.nav.visible(p, away, 0.35))
+        if (dHypot(away.x - anchor.x, away.z - anchor.z) < arena.holdRadius - 1 && w.systems.infected!.nav.visible(p, away, 0.35))
           f.move = { x: -dx / d, z: -dz / d };
       }
     }
@@ -522,7 +526,7 @@ export class LevelTenBot {
   /** The passive finale profile activates the native console with E, then stands through the assault. */
   private activateAssault(f: InputFrame, p: EntitySnapshot['transform']): InputFrame {
     const w = this.w,
-      mission = w.missions!;
+      mission = w.systems.missions!;
     const distance = (a: { x: number; z: number }) => dHypot(a.x - p.x, a.z - p.z);
     // Activate the native console with E before standing through the assault.
     if (mission.state.states['charge-active']) return f;

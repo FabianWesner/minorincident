@@ -11,7 +11,7 @@ export const routeRadius = 0.3;
 export function findDoorway(world: SimWorld, assetId: string, near: P): Doorway | null {
   let best: Doorway | null = null,
     distance = Infinity;
-  for (const d of world.districts?.districts ?? [])
+  for (const d of world.systems.districts?.districts ?? [])
     for (const p of d.decay.placements) {
       if (p.assetId !== assetId) continue;
       const way = doorwayOf(p, d.origin);

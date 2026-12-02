@@ -83,7 +83,7 @@ export class L8BossArenas {
   prepare(): void {
     const w = this.w,
       zoo = l8Of(this.mission)!,
-      civilians = w.npcs!.civilians;
+      civilians = w.systems.npcs!.civilians;
     for (const def of l8BossArenas) {
       this.mission.placeAnchor(`arena-${def.id}`, { x: def.entry.x, z: def.entry.z, radius: 2 });
       const ids = zoo.state.animals.filter(
@@ -291,9 +291,9 @@ export class L8BossArenas {
     if (
       dist(e.transform, target.transform) < 1.8 &&
       target.civilian.state !== 'grabbed' &&
-      this.w.combat!.query.visible(e.transform, target.transform, target.id)
+      this.w.systems.combat!.query.visible(e.transform, target.transform, target.id)
     ) {
-      this.w.npcs!.civilians.outbreak!.grab(target, e);
+      this.w.systems.npcs!.civilians.outbreak!.grab(target, e);
       return true;
     }
     walkNpc(this.w, e, target.transform, 4.8, b, 0.8, 48000, undefined, { routed: true });
@@ -330,7 +330,7 @@ export class L8BossArenas {
     return `${name} · Phase ${arena.phase}`;
   }
   swapBlocked(): boolean {
-    return this.w.infected!.active.some(
+    return this.w.systems.infected!.active.some(
       e => e.health.current > 0 && e.infected!.arenaBoss?.arena === 'monkey' && e.infected!.grabUntil > this.w.tick,
     );
   }

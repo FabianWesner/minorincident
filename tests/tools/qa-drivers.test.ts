@@ -33,7 +33,7 @@ test('playtest stuck detection: following a moving ring is progress; a parked co
   const receipts: unknown[] = [];
   const listeners = new Map<string, ((event: unknown) => void)[]>();
   const world = {
-    missions: {},
+    systems: { missions: {} },
     scenario: 'L6',
     events: {
       on: (name: string, fn: (event: unknown) => void) => {
@@ -58,7 +58,7 @@ test('playtest stuck detection: following a moving ring is progress; a parked co
     for (const level of ['L6', 'L7', 'L9', 'L10']) {
       if (level !== 'L6') {
         world.scenario = level;
-        world.missions = {};
+        world.systems.missions = {};
         listeners.clear();
         frame(0);
       }

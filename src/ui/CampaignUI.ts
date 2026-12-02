@@ -99,7 +99,7 @@ export class CampaignUI {
   }
   /** A paused result screen can still hand off to progression; no sim polling/allocation when idle. */
   update(): void {
-    const mission = this.game.world.missions,
+    const mission = this.game.world.systems.missions,
       save = this.game.campaign;
     const ending = presentationOf(this.game.world).story?.ending?.(this.game.world);
     if (save && ending && ending.phase !== 'playable') {

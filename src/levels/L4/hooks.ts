@@ -27,7 +27,7 @@ const convoyLane: Hull[] = Array.from({ length: Math.ceil(route.length / 2) + 1 
 const breakableLine = new Set(l4BreakableLine.map(line => line.placementId));
 
 /** The L4 mission state while the L4 story runs. */
-const story = (world: SimWorld) => (l4Of(world.missions) ? world.missions!.state.l4 : undefined);
+const story = (world: SimWorld) => (l4Of(world.systems.missions) ? world.systems.missions!.state.l4 : undefined);
 
 export const level4Hooks: LevelSimHooks = {
   layout: {
@@ -53,8 +53,8 @@ export const level4Hooks: LevelSimHooks = {
   },
   contact: {
     convoy: {
-      passengerHull: (world, e) => l4Of(world.missions)?.passengerHull(e),
-      clearOfMovingVehicles: (world, at, e, radius) => l4Of(world.missions)?.clearOfMovingVehicles(at, e, radius),
+      passengerHull: (world, e) => l4Of(world.systems.missions)?.passengerHull(e),
+      clearOfMovingVehicles: (world, at, e, radius) => l4Of(world.systems.missions)?.clearOfMovingVehicles(at, e, radius),
     },
     /** Traffic detours round the standing courier's combat rings during the war and the collapse. */
     courierRingDetour(world) {
@@ -64,15 +64,15 @@ export const level4Hooks: LevelSimHooks = {
   },
   /** The quartermaster until he hands over the gun. */
   protects(world, e, how, playing) {
-    const l4s = world.missions?.state.l4;
+    const l4s = world.systems.missions?.state.l4;
     return how === 'stays-human' && playing && !!l4s && !l4s.gunAt && e.id === l4s.qmId;
   },
   infected: {
     approach: {
       /** A breach Alpha stops right at a rail that is not open yet (the generic arrival band can stop just beyond its reach). */
       scriptArrivalM(world, e) {
-        if (!l4Of(world.missions) || !e.infected?.alphaType) return undefined;
-        const line = world.missions!.state.l4;
+        if (!l4Of(world.systems.missions) || !e.infected?.alphaType) return undefined;
+        const line = world.systems.missions!.state.l4;
         const breach = line?.director.alphaJobs.find(job => job.alphaId === e.id)?.breach;
         return breach && !line?.breaches?.[breach]?.openAt ? 0.1 : undefined;
       },
@@ -85,7 +85,7 @@ export const level4Hooks: LevelSimHooks = {
     tactics: perimeterDefence,
     /** Arrivals pressing the courier (the plaza cohort) shrug off allied rifle stagger. */
     stagger(world, victim) {
-      if (!l4Of(world.missions)) return undefined;
+      if (!l4Of(world.systems.missions)) return undefined;
       const pressure = victim.infected?.pressureTarget;
       return pressure?.id === 1 && world.tick < pressure.until ? 0 : undefined;
     },

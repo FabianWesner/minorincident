@@ -21,7 +21,7 @@ export function spawnMedkits(
   for (const [x, z] of medkits.positions) {
     const snapped = snap({ x, z }, 0.3),
       p = reachable ? (world.trapRescue?.nearestReachable(snapped) ?? snapped) : snapped,
-      id = world.pickups!.spawn('medkit', p);
+      id = world.systems.pickups!.spawn('medkit', p);
     const e = world.entities.get(id)!;
     if (medkits.heal !== undefined && e.pickup && 'kind' in e.pickup) e.pickup.amount = medkits.heal;
     ids?.push(id);

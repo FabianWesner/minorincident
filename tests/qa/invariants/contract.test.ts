@@ -34,7 +34,7 @@ const layouts = new Map(
 function l7BusStaticHits(world: Awaited<ReturnType<typeof loadLevel>>): string[] {
   const bus = physicsAssets['veh.evac-bus'].boxes[0]!,
     hits = new Set<string>();
-  for (const district of world.districts!.districts)
+  for (const district of world.systems.districts!.districts)
     for (const p of district.decay.placements) {
       if (p.decor) continue;
       const boxes = physicsAssets[(p.collisionId ?? p.assetId) as keyof typeof physicsAssets]?.boxes;
@@ -94,7 +94,7 @@ describe('automatic regression invariants', () => {
       console.log(`[qa:invariants] morning ${level}/low: 5400 frames, seats and actors PASS`);
     }
     const world = await loadLevel('L1', 1),
-      mission = world.missions!;
+      mission = world.systems.missions!;
     // Run the same L1 story controller used by the depot trigger.
     l1Of(mission)!.story.pickup();
     const clerkId = mission.state.l1!.clerkId!,
@@ -103,7 +103,7 @@ describe('automatic regression invariants', () => {
     let seen = false;
     for (let i = 0; i < 180 * 60; i++) {
       world.update();
-      const state = world.missions?.state.l1,
+      const state = world.systems.missions?.state.l1,
         id = state?.clerkId;
       if (state?.beat?.id === 'pickup') {
         const actor = world.entities.get(id ?? 0);
@@ -132,7 +132,7 @@ describe('automatic regression invariants', () => {
     expect(mission.def.steps.length).toBeGreaterThan(0);
     const lab = await loadLevel('L1', 1);
     try {
-      const m = lab.missions!,
+      const m = lab.systems.missions!,
         state = m.state.l1!,
         player = lab.entities.get(1)!;
       for (const [id, step] of Object.entries(m.state.steps))
@@ -263,9 +263,9 @@ describe('automatic regression invariants', () => {
     ).toEqual([]);
     const world = await loadLevel('L1', 1);
     try {
-      const bike = world.vehicles!.bicycle.entity!,
+      const bike = world.systems.vehicles!.bicycle.entity!,
         player = world.entities.get(1)!;
-      const obstacles = world.districts!.districts.flatMap(d =>
+      const obstacles = world.systems.districts!.districts.flatMap(d =>
         d.decay.colliders
           .filter(c => !c.walkable && /bld\.|fence|barrier/.test(c.id) && !/hedge/.test(c.id))
           .map(c => ({
@@ -278,21 +278,22 @@ describe('automatic regression invariants', () => {
       );
       const points = [
         [-70.5, 46.99],
-        ...world.vehicles!.bicycle.parkPoints.map(p => [p.x, p.z]),
-        ...world.vehicles!.bicycle.noBikeZones.flatMap(zone => zone.polygon.map(p => [p.x, p.z])),
+        ...world.systems.vehicles!.bicycle.parkPoints.map(p => [p.x, p.z]),
+        ...world.systems.vehicles!.bicycle.noBikeZones.flatMap(zone => zone.polygon.map(p => [p.x, p.z])),
       ];
       for (const [x, z] of points)
         for (let a = 0; a < 8; a++) {
           const heading = (a * Math.PI) / 4;
-          if (!world.infected!.nav.clear(x, z, 0.35, false, bike.id) || world.vehicles!.bicycle.inNoBikeZone({ x, z })) continue;
+          if (!world.systems.infected!.nav.clear(x, z, 0.35, false, bike.id) || world.systems.vehicles!.bicycle.inNoBikeZone({ x, z }))
+            continue;
           Object.assign(player.transform, { x, z });
           Object.assign(bike.bicycle!, { heading, mounted: true, lockUntil: 0 });
-          Object.assign(bike.transform, { x, z, y: world.districts!.pavingHeight(x, z), yaw: -heading });
-          Object.assign(bicycleInternals(world.vehicles!.bicycle!), {
+          Object.assign(bike.transform, { x, z, y: world.systems.districts!.pavingHeight(x, z), yaw: -heading });
+          Object.assign(bicycleInternals(world.systems.vehicles!.bicycle!), {
             lastOutside: { x, z },
             mountedInPark: false,
           });
-          world.vehicles!.bicycle.filter({ ...emptyInput(), interact: true });
+          world.systems.vehicles!.bicycle.filter({ ...emptyInput(), interact: true });
           if (bike.bicycle!.mounted) {
             conflicts.add(`bike at ${x},${z}: dismount failed`);
             continue;
@@ -328,7 +329,7 @@ describe('automatic regression invariants', () => {
     const l7world = await loadLevel('L7', 1);
     try {
       const box = physicsAssets['veh.evac-bus'].boxes[0];
-      for (const district of l7world.districts!.districts)
+      for (const district of l7world.systems.districts!.districts)
         for (const solid of district.decay.colliders.filter(c => !c.walkable && /bld\.|fence|barrier/.test(c.id) && !/hedge/.test(c.id))) {
           const aabb = {
             min: [solid.aabb.min[0] + district.origin[0], solid.aabb.min[1], solid.aabb.min[2] + district.origin[1]],
@@ -365,7 +366,7 @@ describe('automatic regression invariants', () => {
     try {
       const truck = vehicleDef('vehicle.fire-engine'),
         shape = { min: [-truck.length / 2, -0.3, -truck.width / 2], max: [truck.length / 2, 0.3, truck.width / 2] };
-      for (const district of l2world.districts!.districts)
+      for (const district of l2world.systems.districts!.districts)
         for (const solid of district.decay.colliders.filter(c => !c.walkable && /bld\.|fence|barrier/.test(c.id) && !/hedge/.test(c.id))) {
           const aabb = {
             min: [solid.aabb.min[0] + district.origin[0], solid.aabb.min[1], solid.aabb.min[2] + district.origin[1]],
@@ -398,7 +399,7 @@ describe('automatic regression invariants', () => {
     const violations: string[] = [];
     for (const id of levelIds) {
       const world = await loadLevel(id, 1),
-        mission = world.missions!;
+        mission = world.systems.missions!;
       const marker = new ObjectiveMarker(world);
       for (const step of mission.def.steps) {
         // Select this step independently; a convoy's initial lock is not the quartermaster/bar step's state.
@@ -455,7 +456,7 @@ describe('automatic regression invariants', () => {
       world.dispose();
     }
     const l5world = await loadLevel('L5', 1),
-      l5mission = l5world.missions!;
+      l5mission = l5world.systems.missions!;
     try {
       l5mission.completeObjective('emerge');
       for (let tick = 0; tick < 11 * 60; tick++) l5world.update();
@@ -494,7 +495,7 @@ describe('automatic regression invariants', () => {
     const errors: string[] = [];
     for (const level of levelIds) {
       const world = await loadLevel(level, 1);
-      for (const district of world.districts!.districts)
+      for (const district of world.systems.districts!.districts)
         for (const col of district.decay.colliders) {
           if (!col.walkable || col.aabb.max[1] < 0.05 || col.id.includes('/highway-')) continue;
           const x = (col.aabb.min[0] + col.aabb.max[0]) / 2 + district.origin[0],
@@ -515,10 +516,10 @@ describe('automatic regression invariants', () => {
               .map(c => c.aabb.max[1]),
             ...district.layout.surfaces.filter(s => inside(local, s.polygon)).map(s => s.height ?? 0),
           );
-          const simY = world.districts!.pavingHeight(x, z);
+          const simY = world.systems.districts!.pavingHeight(x, z);
           if (oracle.ground({ drawnY, simY })) errors.push(`${level}/${district.id}/${col.id}: ${simY.toFixed(2)} vs ${drawnY.toFixed(2)}`);
         }
-      for (const district of world.districts!.districts) {
+      for (const district of world.systems.districts!.districts) {
         // Sample every drawn surface route: 0.5 m around its boundary and through its centroid.
         for (const surface of district.layout.surfaces)
           for (let i = 0; i < surface.polygon.length; i++) {
@@ -533,9 +534,9 @@ describe('automatic regression invariants', () => {
               const x = edgeX + (cx - edgeX) * 0.01,
                 z = edgeZ + (cz - edgeZ) * 0.01;
               // A material surface on a bench/roof is not an authored walkable route.
-              if (!world.infected!.nav.clear(x + district.origin[0], z + district.origin[1], 0.2)) continue;
+              if (!world.systems.infected!.nav.clear(x + district.origin[0], z + district.origin[1], 0.2)) continue;
               const expected = surface.height ?? 0,
-                got = world.districts!.pavingHeight(x + district.origin[0], z + district.origin[1]);
+                got = world.systems.districts!.pavingHeight(x + district.origin[0], z + district.origin[1]);
               if (got < expected - 0.2) errors.push(`${level}/${district.id}/${surface.surface}: unsupported drawn paving at ${x},${z}`);
             }
           }
@@ -545,13 +546,13 @@ describe('automatic regression invariants', () => {
             const t = i / 96;
             for (const offset of [-2.2, -1.1, 0, 1.1, 2.2]) {
               const [x, drawnY, z] = highwayPoint(p, t, offset),
-                simY = world.districts!.groundHeight(x + district.origin[0], z + district.origin[1]);
+                simY = world.systems.districts!.groundHeight(x + district.origin[0], z + district.origin[1]);
               if (oracle.ground({ drawnY, simY }))
                 errors.push(`${level}/${p.id}: deck t=${t.toFixed(2)} offset=${offset} walk=${simY.toFixed(2)} drawn=${drawnY.toFixed(2)}`);
             }
             for (const offset of [-4.5, -3.3, 3.3, 4.5]) {
               const [x, y, z] = highwayPoint(p, t, offset),
-                h = world.districts!.groundHeight(x + district.origin[0], z + district.origin[1]);
+                h = world.systems.districts!.groundHeight(x + district.origin[0], z + district.origin[1]);
               if (t > 0.06 && y > 1 && h > 1 && h > y - 1)
                 errors.push(`${level}/${p.id}: phantom support outside rail t=${t.toFixed(2)} offset=${offset}`);
             }
@@ -565,7 +566,7 @@ describe('automatic regression invariants', () => {
             [166.1, 0.5],
           ]) {
             const drawnY = 5.7,
-              simY = world.districts!.groundHeight(x + district.origin[0], z + district.origin[1]);
+              simY = world.systems.districts!.groundHeight(x + district.origin[0], z + district.origin[1]);
             if (oracle.ground({ drawnY, simY }))
               errors.push(`${level}: deck joint wedge (${x}, ${z}) walk=${simY.toFixed(2)} drawn=${drawnY}`);
           }

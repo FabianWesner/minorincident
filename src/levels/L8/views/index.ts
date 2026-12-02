@@ -12,7 +12,7 @@ function zooExitView(host: LevelViewHost): LevelView {
   return {
     scenery() {
       const world = host.world,
-        departure = l8Of(world.missions)?.state;
+        departure = l8Of(world.systems.missions)?.state;
       const escapeOpen = departure?.departureFrom ? Math.min(1, (world.tick - departure.chaseAt) / 90) : 0;
       let open: number | undefined = departure ? escapeOpen : undefined;
       if (world.scenario === 'L8') {

@@ -11,7 +11,7 @@ try {
     stopWhen: w => w.tick > to,
     onTick: w => {
       if (w.tick < from || w.tick % Number(process.env.EVERY ?? 20)) return;
-      const id = idArg === 'elephant' ? l8Of(w.missions!)!.state.animals[2] : Number(idArg),
+      const id = idArg === 'elephant' ? l8Of(w.systems.missions!)!.state.animals[2] : Number(idArg),
         e = w.entities.get(id),
         p = w.entities.get(1)!;
       const b = e?.infected?.arenaBoss;

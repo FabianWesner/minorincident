@@ -38,13 +38,13 @@ export const blastScenarios: Record<string, ScenarioDefinition> = {
   },
 };
 export function installBlastScenario(world: SimWorld): void {
-  if (world.scenario === 'blast-lab') world.vehicles!.spawn('vehicle.sedan', { x: 7, z: -3 }, 0.4);
+  if (world.scenario === 'blast-lab') world.systems.vehicles!.spawn('vehicle.sedan', { x: 7, z: -3 }, 0.4);
   if (world.scenario === 'blast-stress') {
-    world.vehicles!.spawn('vehicle.sedan', { x: 0, z: 0 }, 0.4);
+    world.systems.vehicles!.spawn('vehicle.sedan', { x: 0, z: 0 }, 0.4);
     for (let i = 0; i < 30; i++) {
       const a = (i / 30) * Math.PI * 2,
         r = 9 + (i % 3) * 1.6;
-      world.infected!.spawn('infected.runner', { x: Math.cos(a) * r, z: Math.sin(a) * r - 2 }, { state: 'chase' });
+      world.systems.infected!.spawn('infected.runner', { x: Math.cos(a) * r, z: Math.sin(a) * r - 2 }, { state: 'chase' });
     }
   }
 }

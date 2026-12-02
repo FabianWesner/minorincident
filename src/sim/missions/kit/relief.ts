@@ -44,7 +44,7 @@ export function takeCalmCheckpoints(
   const p = player.transform;
   if (
     player.health.current < player.health.max * calm.calmHealth ||
-    world.infected!.active.some(e => e.health.current > 0 && dist(e.transform, p) < calm.calmM)
+    world.systems.infected!.active.some(e => e.health.current > 0 && dist(e.transform, p) < calm.calmM)
   )
     return;
   const ids = state.cpWait;

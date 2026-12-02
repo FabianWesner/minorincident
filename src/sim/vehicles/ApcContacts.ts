@@ -109,7 +109,7 @@ export class ApcContacts {
       !aware ||
       Status.stunned(target, tick) ||
       distance > tuning.surroundReach ||
-      !this.world.combat?.query.visible(target.transform, p)
+      !this.world.systems.combat?.query.visible(target.transform, p)
     )
       return 0;
     this.hullAttackers.push(target);
@@ -181,7 +181,7 @@ export class ApcContacts {
       car.hits.set(id, tick + 60);
       const runOver = runOverContact;
       if (runOver) this.controls.squashBump(car);
-      this.world.combat?.damage.apply({
+      this.world.systems.combat?.damage.apply({
         attackId: contact.contactId!,
         actionId: car.entity.archetype,
         sourceId: car.entity.id,
@@ -198,7 +198,7 @@ export class ApcContacts {
       if (runOver && target.health.current <= 0) {
         target.squashed = true;
         target.corpse = true;
-        target.transform.y = (this.world.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
+        target.transform.y = (this.world.systems.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
         if (target.combat?.reaction) target.combat.reaction.groundDeath = true;
       }
     }
@@ -230,8 +230,8 @@ export class ApcContacts {
       if (occupied && tick >= climb.nextHit) {
         const player = this.world.entities.get(1)!;
         // Hatch boarders bypassed Damage.apply, so the god cheat (and the inspection ghost) did not protect the courier.
-        if (player.health.current > 0 && !player.hidden && !this.world.combat?.damage.god && !this.world.debug.inspectionGhost)
-          this.world.player?.damage(10, tick, true);
+        if (player.health.current > 0 && !player.hidden && !this.world.systems.combat?.damage.god && !this.world.debug.inspectionGhost)
+          this.world.systems.player?.damage(10, tick, true);
         climb.nextHit = tick + 60;
       }
     }
@@ -329,7 +329,7 @@ export class ApcContacts {
       if ((item.broken && !book[item.entity.id]) || item.airborne) continue;
       note(item.entity.id, item.broken ? Infinity : boxGap(item.entity.transform.x, item.entity.transform.z, item.halfX, item.halfZ));
     }
-    for (const wall of this.world.interactables?.walls ?? []) {
+    for (const wall of this.world.systems.interactables?.walls ?? []) {
       const entity = wall.entityId === undefined ? undefined : this.world.entities.get(wall.entityId);
       if (
         entity?.destructible &&
@@ -346,7 +346,7 @@ export class ApcContacts {
     // Parked or abandoned cars are wrecks too: sample the hull outline against their chassis.
     for (const other of this.vehicles.cars.values()) {
       if (other === car) continue;
-      if (this.world.missions?.controller?.vehicles?.scriptedRam?.(other.entity.id)) continue; // The chase owns its 40-point ram, once.
+      if (this.world.systems.missions?.controller?.vehicles?.scriptedRam?.(other.entity.id)) continue; // The chase owns its 40-point ram, once.
       let gap = Infinity;
       for (const [lx, lz] of [
         [0, 0],
@@ -406,7 +406,7 @@ export class ApcContacts {
     // On the bridge run (evacuation done) heavies cost durability but never stop the hull, so the approach cannot become a stall wall.
     if (bloated) {
       this.controls.release(car);
-      this.world.combat?.damage.apply({
+      this.world.systems.combat?.damage.apply({
         attackId: this.world.tick,
         actionId: 'vehicle.military-apc',
         sourceId: car.entity.id,

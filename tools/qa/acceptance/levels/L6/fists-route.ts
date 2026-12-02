@@ -28,9 +28,9 @@ function evadeAndPunch(world: SimWorld, p: EntitySnapshot, enemies: EntitySnapsh
       z = Math.sin((k * Math.PI) / 8),
       at = { x: p.transform.x + x, z: p.transform.z + z };
     if (
-      !world.infected!.nav.visible(p.transform, at, 0.35) ||
-      !world.infected!.nav.clear(at.x, at.z, 0.35) ||
-      (world.player!.locomotion.movementMask && !world.player!.locomotion.movementMask(at.x, at.z))
+      !world.systems.infected!.nav.visible(p.transform, at, 0.35) ||
+      !world.systems.infected!.nav.clear(at.x, at.z, 0.35) ||
+      (world.systems.player!.locomotion.movementMask && !world.systems.player!.locomotion.movementMask(at.x, at.z))
     )
       continue;
     const separation = Math.min(...enemies.map(e => Math.hypot(at.x - e.transform.x, at.z - e.transform.z)));
@@ -92,9 +92,10 @@ export async function fistsOnlyRoute(tier: Tier) {
       followFrustum(world, 1.5);
       let f = bot.sample();
       const p = world.entities.get(1)!,
-        s = world.missions!.state.l6!;
-      for (const side of ['LEFT', 'RIGHT'] as const) for (const slot of world.combat!.runner.loadout.state[side].rack) offered.add(slot.id);
-      if (p.health.current > 0 && world.missions!.state.phase === 'playing') {
+        s = world.systems.missions!.state.l6!;
+      for (const side of ['LEFT', 'RIGHT'] as const)
+        for (const slot of world.systems.combat!.runner.loadout.state[side].rack) offered.add(slot.id);
+      if (p.health.current > 0 && world.systems.missions!.state.phase === 'playing') {
         if (['shelter', 'first', 'fails'].includes(s.phase)) {
           if (Math.hypot(p.transform.x - points[orbit].x, p.transform.z - points[orbit].z) < 1.2) {
             orbit = (orbit + 1) % points.length;
@@ -103,12 +104,12 @@ export async function fistsOnlyRoute(tier: Tier) {
           const move = walker.step(world, points[orbit], 0.8, `orbit-${orbit}`);
           f = { ...emptyInput(), move: move ?? { x: 0, z: 0 } };
         }
-        const enemies = world.infected!.active.filter(
+        const enemies = world.systems.infected!.active.filter(
           e =>
             e.health.current > 0 &&
             !e.hidden &&
             !e.pendingAdmission &&
-            world.infected!.nav.visible(p.transform, e.transform, 0) &&
+            world.systems.infected!.nav.visible(p.transform, e.transform, 0) &&
             Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z) < 7,
         );
         if (enemies.length) evadeAndPunch(world, p, enemies, f);
@@ -118,14 +119,14 @@ export async function fistsOnlyRoute(tier: Tier) {
       if (world.tick % 120 === 0)
         samples.push({
           tick: world.tick,
-          phase: world.missions!.state.l6?.phase,
+          phase: world.systems.missions!.state.l6?.phase,
           hp: p.health.current,
           at: { ...p.transform },
           leader: [s.leaderX, s.leaderZ],
           alive: s.survivors.filter(r => r.status === 'shelter' || r.status === 'following').length,
         });
     }
-    const m = world.missions!,
+    const m = world.systems.missions!,
       result = {
         ...provenance(undefined, 'L6'),
         tier,

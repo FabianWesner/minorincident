@@ -71,8 +71,8 @@ export class LabActors {
     const world = this.world,
       tick = world.tick,
       courier = world.entities.get(1)!.transform;
-    for (const id of walkResidents(world, em, tick)) world.infected!.rush(id, { x: courier.x, z: courier.z }, tick + 600);
-    if (this.state.frame < em.start || em.ids.length >= em.count || tick < em.next || !world.infected!.pool.length) return;
+    for (const id of walkResidents(world, em, tick)) world.systems.infected!.rush(id, { x: courier.x, z: courier.z }, tick + 600);
+    if (this.state.frame < em.start || em.ids.length >= em.count || tick < em.next || !world.systems.infected!.pool.length) return;
     const entity = emergeResident(world, em, tick),
       k = em.ids.length;
     if (em.openFrame === null) em.openFrame = this.state.frame;
@@ -124,7 +124,7 @@ export class LabActors {
       if (a.kind === 'courier') {
         entity = this.spawnCourier(a, at, yaw);
       } else if (a.kind === 'pedestrian') {
-        const o = world.npcs!.civilians.outbreak!;
+        const o = world.systems.npcs!.civilians.outbreak!;
         entity = o.spawnPedestrian(at, {
           model: a.look?.model,
           tint: a.look?.tint,
@@ -137,7 +137,7 @@ export class LabActors {
         });
       } else if (a.kind === 'animal') {
         if (!a.species && !a.pet) throw new Error('Animal fixture requires a zoo species or pet');
-        entity = world.npcs!.civilians.spawn(a.species ?? 'dog', at, {
+        entity = world.systems.npcs!.civilians.spawn(a.species ?? 'dog', at, {
           ...(a.pet ? { pet: a.pet } : { enclosureAnimal: a.species }),
           waypoints: [at],
         });
@@ -145,7 +145,7 @@ export class LabActors {
       } else if (a.kind === 'infected') {
         entity = this.spawnInfected(a, at, yaw);
       } else {
-        entity = world.npcs!.companion.spawn();
+        entity = world.systems.npcs!.companion.spawn();
         const dog = world.entities.get(entity)!;
         if (a.at) this.teleport(dog, at);
         dog.transform.yaw = yaw;
@@ -197,17 +197,17 @@ export class LabActors {
           : 'female';
     const tier = a.look?.gearTier ?? 0;
     if (![0, 1, 2, 3, 4].includes(tier)) throw new Error('Courier gear tier must be 0–4');
-    world.player!.select(variant, tier as import('../../data/survivor').GearTier);
+    world.systems.player!.select(variant, tier as import('../../data/survivor').GearTier);
     // L1 parity: the courier starts empty-handed (Game.loadLevel clears the L1 loadout); `loadout` arms her.
-    if (a.loadout) world.combat!.setLoadout([a.loadout[0]].flat(), [a.loadout[1]].flat());
-    else world.combat!.clearLoadout();
-    world.combat!.damage.god = a.god ?? true;
+    if (a.loadout) world.systems.combat!.setLoadout([a.loadout[0]].flat(), [a.loadout[1]].flat());
+    else world.systems.combat!.clearLoadout();
+    world.debug.god = a.god ?? true;
     return 1;
   }
   /** An infected fixture with its archetype, Alpha type and an exact named look when one is given. */
   spawnInfected(a: ActorSpec, at: { x: number; z: number }, yaw: number): number {
     const world = this.world;
-    const entity = world.infected!.spawn(a.archetype ?? 'infected.runner', at, {
+    const entity = world.systems.infected!.spawn(a.archetype ?? 'infected.runner', at, {
       yaw,
       state: 'idle',
       ...(a.alphaType ? { alphaType: a.alphaType } : {}),
@@ -234,13 +234,13 @@ export class LabActors {
   teleport(e: EntitySnapshot, p: { x: number; z: number }): void {
     this.world.solids.relocate(
       e,
-      { ...p, y: (this.world.districts?.groundHeight(p.x, p.z) ?? 0) + (e.companion ? 0.305 : 0.705) },
+      { ...p, y: (this.world.systems.districts?.groundHeight(p.x, p.z) ?? 0) + (e.companion ? 0.305 : 0.705) },
       'scene.teleport',
     );
     if (e.id === 1) {
       this.world.physics.playerBody!.setTranslation(e.transform, true);
       this.world.physics.playerBody!.setNextKinematicTranslation(e.transform);
-      this.world.player!.setCheckpoint(e.transform);
+      this.world.systems.player!.setCheckpoint(e.transform);
     }
   }
   stand(at: { x: number; z: number }, yaw: number): CivilianActivity {
@@ -256,11 +256,11 @@ export class LabActors {
     const world = this.world,
       yaw = rad(yawDeg);
     let entity: number;
-    if (asset === 'vehicle.bicycle') entity = world.vehicles!.bicycle.spawn(toPoint(at), -yaw);
+    if (asset === 'vehicle.bicycle') entity = world.systems.vehicles!.bicycle.spawn(toPoint(at), -yaw);
     else if (asset.startsWith('veh.')) entity = spawnSetPiece(world, asset, { ...toPoint(at), yaw }).id;
-    else if (asset === 'traffic') entity = world.npcs!.traffic.spawn([toPoint(at), ...(path ?? []).map(toPoint)], panic);
+    else if (asset === 'traffic') entity = world.systems.npcs!.traffic.spawn([toPoint(at), ...(path ?? []).map(toPoint)], panic);
     else {
-      entity = world.vehicles!.spawn(asset, toPoint(at), yaw);
+      entity = world.systems.vehicles!.spawn(asset, toPoint(at), yaw);
       if (path?.length) this.drive(entity, path.map(toPoint));
     }
     this.state.vehicles.set(id, entity);
@@ -269,7 +269,7 @@ export class LabActors {
   /** Pure-pursuit autopilot on the real vehicle physics (Vehicles.autopilot); brakes at the last point. */
   drive(entity: number, route: { x: number; z: number }[]): void {
     let index = 0;
-    this.world.vehicles!.autopilot.set(entity, (intent, e) => {
+    this.world.systems.vehicles!.autopilot.set(entity, (intent, e) => {
       while (index < route.length - 1 && Math.hypot(route[index].x - e.transform.x, route[index].z - e.transform.z) < 3) index++;
       const target = route[index],
         dx = target.x - e.transform.x,
@@ -305,7 +305,10 @@ export class LabActors {
     actor.plan = null;
     if ('boardCar' in a || 'exitCar' in a) {
       const id = this.state.vehicles.get('boardCar' in a ? a.boardCar : a.exitCar);
-      if (id === undefined || !('boardCar' in a ? world.vehicles!.boardPassenger(id, e.id) : world.vehicles!.disembarkPassenger(id, e.id)))
+      if (
+        id === undefined ||
+        !('boardCar' in a ? world.systems.vehicles!.boardPassenger(id, e.id) : world.systems.vehicles!.disembarkPassenger(id, e.id))
+      )
         throw new Error(`Transport doorway unavailable: ${actor.kind} ${'boardCar' in a ? 'board' : 'exit'} at frame ${this.state.frame}`);
       return;
     }
@@ -330,7 +333,7 @@ export class LabActors {
   corpseInfected(e: EntitySnapshot, a: Extract<Exclude<Action, string>, { corpse: unknown }>): void {
     const world = this.world;
     if (a.ash) {
-      world.combat!.damage.apply({
+      world.systems.combat!.damage.apply({
         attackId: 0,
         actionId: 'weapon.flamethrower',
         sourceId: 1,
@@ -355,7 +358,7 @@ export class LabActors {
   /** Courier plans: walk/run/moveTo/turn, aiming and attacks, bike, driving, guns and hits. */
   commandCourier(actor: LabActor, a: Exclude<Action, string>): void {
     const world = this.world;
-    if ('god' in a) world.combat!.damage.god = a.god;
+    if ('god' in a) world.debug.god = a.god;
     else if ('walk' in a || 'run' in a)
       actor.plan = { type: 'path', points: 'walk' in a ? a.walk : a.run, index: 0, run: 'run' in a, loop: !!a.loop };
     else if ('moveTo' in a) actor.plan = { type: 'moveTo', point: a.moveTo, run: a.pace !== 'walk' };
@@ -377,7 +380,7 @@ export class LabActors {
         type: 'attack',
         target: a.aim,
         until: this.state.frame + ticks(a.seconds ?? 2),
-        side: world.combat!.runner.loadout.state.selectedSide,
+        side: world.systems.combat!.runner.loadout.state.selectedSide,
         move: a.move ?? [0, 0],
         aiming: true,
         strafe: a.strafe,
@@ -391,7 +394,7 @@ export class LabActors {
         move: a.move,
       };
     else if ('select' in a) {
-      const l = world.combat!.runner.loadout.state;
+      const l = world.systems.combat!.runner.loadout.state;
       l.selectedSide = a.select;
       if (a.index !== undefined) l[a.select].index = a.index;
     } else if ('click' in a) this.services.controls.click(a.click, a.part ?? 'chest');
@@ -409,13 +412,14 @@ export class LabActors {
     else if ('mountGun' in a || 'dismountGun' in a) actor.plan = { type: 'interact' };
     else if ('fireGun' in a)
       actor.plan = { type: 'gun', at: a.fireGun.at ?? null, until: this.state.frame + ticks(a.fireGun.seconds ?? 2) };
-    else if ('hit' in a) world.player!.damage(a.hit.amount ?? 5, world.tick);
+    else if ('hit' in a) world.systems.player!.damage(a.hit.amount ?? 5, world.tick);
     return;
   }
   /** Animal fixtures: infection, or a pet walking/running its loop or fleeing. */
   commandAnimal(e: EntitySnapshot, a: Exclude<Action, string>): void {
     const world = this.world;
-    if ('infect' in a) world.npcs!.civilians.outbreak!.infect(e, a.infect.by ? (this.state.actors.get(a.infect.by)?.entity ?? 0) : 0);
+    if ('infect' in a)
+      world.systems.npcs!.civilians.outbreak!.infect(e, a.infect.by ? (this.state.actors.get(a.infect.by)?.entity ?? 0) : 0);
     // Pets on the shipped pet routine: walk (1.5 m/s) or run (jog routine, 2.5 m/s, trot) a waypoint loop, or flee (4.8 m/s).
     else if (e.civilian?.pet && ('walk' in a || 'run' in a)) {
       const c = e.civilian;
@@ -482,8 +486,8 @@ export class LabActors {
       c.entered = world.tick;
     } else if ('infect' in a) {
       const by = a.infect.by ? (this.state.actors.get(a.infect.by)?.entity ?? 0) : 0;
-      if (a.infect.instant) world.npcs!.civilians.outbreak!.turnNow(e);
-      else world.npcs!.civilians.outbreak!.infect(e, by);
+      if (a.infect.instant) world.systems.npcs!.civilians.outbreak!.turnNow(e);
+      else world.systems.npcs!.civilians.outbreak!.infect(e, by);
     } else if ('hit' in a) this.hit(e, a.hit);
     else if ('ally' in a) this.commandAlly(e, c, a.ally);
     else if ('survivor' in a) {
@@ -583,7 +587,7 @@ export class LabActors {
       const dx = t.transform.x - e.transform.x,
         dz = t.transform.z - e.transform.z,
         d = Math.hypot(dx, dz) || 1;
-      world.infected!.startSpecial(
+      world.systems.infected!.startSpecial(
         e.id,
         a.special,
         { id: t.id, x: t.transform.x, z: t.transform.z },
@@ -598,7 +602,7 @@ export class LabActors {
       if (target && target.entity !== 1) e.noiseTarget = { id: target.entity, until: world.tick + 1e6 };
     } else if ('grab' in a) {
       const target = this.world.entities.get(this.state.actors.get(a.grab)?.entity ?? 0);
-      if (target?.civilian) world.npcs!.civilians.outbreak!.grab(target, e);
+      if (target?.civilian) world.systems.npcs!.civilians.outbreak!.grab(target, e);
     } else if ('attack' in a) {
       b.state = 'chase';
     } else if ('turn' in a) e.transform.yaw = rad(a.turn);
@@ -622,7 +626,7 @@ export class LabActors {
       const p = toPoint('moveTo' in a ? a.moveTo : a.run.slice(-1)[0]);
       b.state = 'attracted' as typeof b.state;
       e.noiseTarget = undefined;
-      world.infected!.noise(p, 30, true);
+      world.systems.infected!.noise(p, 30, true);
     }
     return;
   }
@@ -645,7 +649,7 @@ export class LabActors {
         d = Math.hypot(dx, dz) || 1;
       meet = { x: t.transform.x + (dx / d) * (h.standoff ?? 1.05), z: t.transform.z + (dz / d) * (h.standoff ?? 1.05) };
     } else meet = toPoint(h.meet);
-    let route = doorRoute(this.world.infected!.nav, way, meet);
+    let route = doorRoute(this.world.systems.infected!.nav, way, meet);
     if (h.legacy && typeof h.meet === 'string') {
       // Pre-fix geometry (A/B evidence; run with `--query doors=0`): the depot clerk from "behind the counter" on the
       // courier's line (L1Story before 2026-10-08), the technician spawn -> lab-exit-front -> meeting point in straight lines.
@@ -760,7 +764,7 @@ export class LabActors {
   }
   waterSchedule(target: string, seconds = 600): CivilianActivity[] {
     const placements = this.state.built!.placements,
-      nav = this.world.infected!.nav;
+      nav = this.world.systems.infected!.nav;
     const bed =
       placements.find(p => p.id === target) ??
       placements
@@ -782,7 +786,7 @@ export class LabActors {
     const dx = e.transform.x - from.x,
       dz = e.transform.z - from.z,
       d = Math.hypot(dx, dz) || 1;
-    this.world.combat!.damage.apply({
+    this.world.systems.combat!.damage.apply({
       attackId: 9000 + this.world.tick,
       actionId: hit.heavy ? 'weapon.kick' : 'weapon.fists',
       sourceId: 1,

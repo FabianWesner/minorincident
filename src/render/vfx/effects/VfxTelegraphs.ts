@@ -70,7 +70,7 @@ export class VfxTelegraphs {
       return;
     }
     const { shape, width } = this.tellShape(kind, lane, source, animalShape);
-    const ground = this.state.world.districts?.groundHeight(position.x, position.z) ?? 0;
+    const ground = this.state.world.systems.districts?.groundHeight(position.x, position.z) ?? 0;
     if (move === 'zebra.stampede' && source) this.stampedeDust(source);
     const tellLift = source?.infected?.arenaBoss ? 0.2 : 0.065;
     const slot = this.state.telegraphs.spawn(
@@ -212,7 +212,7 @@ export class VfxTelegraphs {
   ): void {
     const ring = move === 'monkey.grab' ? 0.9 : 1.3,
       at = destination && move !== 'lion.pounce' && !lionOrdinary ? destination : target;
-    const ringGround = this.state.world.districts?.groundHeight(at.x, at.z) ?? 0,
+    const ringGround = this.state.world.systems.districts?.groundHeight(at.x, at.z) ?? 0,
       duration = 'duration' in event ? event.duration : 0.6;
     // Visual habitat slabs sit above the physics ground. The ring must
     // clear those slabs as well as the collision surface.
@@ -270,7 +270,7 @@ export class VfxTelegraphs {
   updateSpecialState(): void {
     if (this.state.screamBearing) this.updateScreamBearing(this.state.screamBearing);
     let remaining = 0;
-    for (const e of this.state.world.infected?.active ?? []) {
+    for (const e of this.state.world.systems.infected?.active ?? []) {
       if (e.health.current <= 0 || e.corpse) continue;
       const a = e.infected?.specialAttack;
       // Checkpoint/resume restores windups without replaying their consumed
@@ -299,7 +299,7 @@ export class VfxTelegraphs {
     if ((this.state.thrownBodyTrails?.size ?? 0) > 64)
       for (const id of this.state.thrownBodyTrails!.keys()) {
         if (
-          !this.state.world.infected?.active.some(
+          !this.state.world.systems.infected?.active.some(
             e => e.infected?.specialAttack?.attackId === id && e.infected.specialAttack.stage === 'active',
           )
         )
@@ -307,7 +307,8 @@ export class VfxTelegraphs {
       }
     if (this.state.animalCues?.size > 64)
       for (const id of this.state.animalCues.keys())
-        if (!this.state.world.infected?.active.some(e => e.infected?.specialAttack?.attackId === id)) this.state.animalCues.delete(id);
+        if (!this.state.world.systems.infected?.active.some(e => e.infected?.specialAttack?.attackId === id))
+          this.state.animalCues.delete(id);
     this.retireTells();
     this.prioritizeTelegraphs();
     this.state.obstruction.remainingTicks = Math.max(0, Math.min(48, remaining));
@@ -406,7 +407,7 @@ export class VfxTelegraphs {
       u = (tick - a.startTick) / span;
     const last = state.animalCues.get(a.attackId) ?? -1,
       low = state.quality === 'low';
-    const ground = (x: number, z: number) => state.world.districts?.groundHeight(x, z) ?? 0;
+    const ground = (x: number, z: number) => state.world.systems.districts?.groundHeight(x, z) ?? 0;
     const p = e.transform,
       fx = Math.cos(p.yaw),
       fz = -Math.sin(p.yaw);

@@ -124,9 +124,9 @@ test('enter, drive and exit: door dwell, input ownership (no attacks while drivi
   world.loadScenario('drive-course');
   try {
     for (let i = 0; i < 35; i++) world.update();
-    expect(world.vehicles!.active).toBeNull();
+    expect(world.systems.vehicles!.active).toBeNull();
     world.update();
-    expect(world.vehicles!.active).toBe(2);
+    expect(world.systems.vehicles!.active).toBe(2);
     expect(world.getEntity(1)!.hidden).toBe(true);
     expect(world.physics.playerCollider!.isEnabled()).toBe(false);
     const frame = emptyInput();
@@ -135,7 +135,7 @@ test('enter, drive and exit: door dwell, input ownership (no attacks while drivi
     frame.left.down = frame.left.held = true;
     world.applyInput(frame, 'keyboard');
     for (let i = 0; i < 240; i++) world.update();
-    const vehicle = world.vehicles!.cars.get(2)!;
+    const vehicle = world.systems.vehicles!.cars.get(2)!;
     expect(vehicle.physics.speed).toBeGreaterThan(14.4);
     expect(world.entities.get(1)!.transform.x).toBe(vehicle.entity.transform.x);
     expect(world.events.events().some(e => e.type === 'combat.attack')).toBe(false);
@@ -147,7 +147,7 @@ test('enter, drive and exit: door dwell, input ownership (no attacks while drivi
       knockdown: { started: 0, until: 120 },
       attack: { started: 0, endsAt: 120 },
     });
-    expect(world.vehicles!.exit()).toBe(true);
+    expect(world.systems.vehicles!.exit()).toBe(true);
     const exit = world.getEntity(1)!;
     expect(exit.survivor!.scriptedClip, 'vehicle exit releases any scripted pose before on-foot movement').toBeUndefined();
     expect(exit.survivor!.knockdown).toBeUndefined();
@@ -229,10 +229,10 @@ async function l9InterruptedBoarding(): Promise<void> {
   ] as const) {
     const world = await loadLevel('L9', seed, preset('L9-default'), 0, { quality });
     try {
-      const l9 = l9Of(world.missions!)!,
-        car = world.vehicles!.cars.get(l9.state.carId)!;
+      const l9 = l9Of(world.systems.missions!)!,
+        car = world.systems.vehicles!.cars.get(l9.state.carId)!;
       let s = l9.driving.state;
-      expect(world.missions!.state.phase).toBe('playing');
+      expect(world.systems.missions!.state.phase).toBe('playing');
       Object.assign(car.entity.transform, { x: l9Course.evacuation.x, z: 0 });
       car.physics.body.setTranslation(car.entity.transform, true);
       car.physics.previous.x = car.entity.transform.x;
@@ -270,7 +270,7 @@ async function l9InterruptedBoarding(): Promise<void> {
             separated(truck, obstacle),
             `truck ${i + 1} at ${truck.x},${truck.z} clears bridgehead obstacle ${obstacle.x},${obstacle.z}`,
           ).toBe(true);
-        for (const obstacle of world.vehicles!.obstacles.items.filter(item => !item.broken)) {
+        for (const obstacle of world.systems.vehicles!.obstacles.items.filter(item => !item.broken)) {
           expect(
             separated(truck, { ...obstacle.entity.transform, halfX: obstacle.halfX, halfZ: obstacle.halfZ }),
             `truck ${i + 1} at ${truck.x},${truck.z} clears collision obstacle ${obstacle.entity.id}`,
@@ -282,7 +282,7 @@ async function l9InterruptedBoarding(): Promise<void> {
       expect(evacuees).toHaveLength(4);
       const last = evacuees[3]!;
       if (seed === 42) {
-        world.player!.damage(1000, world.tick, true);
+        world.systems.player!.damage(1000, world.tick, true);
         for (let i = 0; i < 360 && world.entities.get(1)!.health.current <= 0; i++) world.update();
         for (let i = 0; i < 3; i++) world.update();
         s = l9.driving.state;
@@ -293,7 +293,9 @@ async function l9InterruptedBoarding(): Promise<void> {
         const actor = world.entities.get(id)!;
         actor.hidden = true;
         actor.passengerOf = s.trucks[i % 3];
-        world.vehicles!.cars.get(car.entity.id)!.entity.vehicle!.passengers = car.entity.vehicle!.passengers!.filter(p => p.id !== id);
+        world.systems.vehicles!.cars.get(car.entity.id)!.entity.vehicle!.passengers = car.entity.vehicle!.passengers!.filter(
+          p => p.id !== id,
+        );
         world.spatial.delete(id);
         s.evacuated.push(id);
       }
@@ -310,14 +312,14 @@ async function l9InterruptedBoarding(): Promise<void> {
       s.evacuationAt = world.tick - l9Course.evacuation.fallbackTicks - 30;
       // Interrupted disembark has not entered the walking roster yet.
       s.evacuating = s.evacuating.filter(id => id !== last);
-      const grabber = world.infected!.spawn('infected.runner', { x: actor.transform.x, z: actor.transform.z }, { state: 'chase' });
+      const grabber = world.systems.infected!.spawn('infected.runner', { x: actor.transform.x, z: actor.transform.z }, { state: 'chase' });
       actor.civilian!.state = 'grabbed';
       actor.civilian!.attacker = grabber;
       actor.civilian!.entered = world.tick;
       actor.civilian!.until = world.tick + 90;
-      world.npcs!.civilians.release(grabber);
+      world.systems.npcs!.civilians.release(grabber);
       Object.assign(world.entities.get(grabber)!.infected!.human!, { mode: 'bite', biteTargetId: last });
-      const outbreak = world.npcs!.civilians.outbreak!;
+      const outbreak = world.systems.npcs!.civilians.outbreak!;
       // Exercise the production hold handler at both sides of the deadline;
       // ordinary AI movement or guard fire must not make this pass early.
       actor.civilian!.until = world.tick + 1000;
@@ -340,7 +342,7 @@ async function l9InterruptedBoarding(): Promise<void> {
       for (let i = 0; i < 1200 && !(s.evacuationDone && s.evacuated.includes(last)); i++) world.update();
       expect(s.evacuated, `seed ${seed} ${quality}: fallback survivor reaches a truck`).toContain(last);
       expect(s.evacuationDone, `seed ${seed} ${quality}: the gate opens when the countdown ends`).toBe(true);
-      expect(world.missions!.state.checkpoint, 'the gate opening records the bridge checkpoint').toBe('bridge');
+      expect(world.systems.missions!.state.checkpoint, 'the gate opening records the bridge checkpoint').toBe('bridge');
     } finally {
       world.dispose();
     }
@@ -355,14 +357,14 @@ async function vehicleRunOver(): Promise<void> {
     const player = world.entities.get(1)!;
     const targetId = spawnDummy(world, 'infected.dummy', { x: player.transform.x, z: player.transform.z }, { hp: 100 });
     const target = world.entities.get(targetId)!;
-    const carId = world.vehicles!.spawn('vehicle.sedan', { x: target.transform.x, z: target.transform.z });
-    const car = world.vehicles!.cars.get(carId)!;
+    const carId = world.systems.vehicles!.spawn('vehicle.sedan', { x: target.transform.x, z: target.transform.z });
+    const car = world.systems.vehicles!.cars.get(carId)!;
     Object.assign(car.entity.transform, { yaw: 0 });
     car.entity.vehicle!.driver = 1;
     car.physics.speed = 15;
     car.physics.intent.throttle = 1;
     car.physics.intent.brake = false;
-    vehiclesInternals(world.vehicles!).infected(car);
+    vehiclesInternals(world.systems.vehicles!).infected(car);
     expect(target.health.current, 'driving-speed contact kills a regular infected').toBe(0);
     expect(target.squashed && target.corpse, 'the run-over leaves a persistent squashed corpse').toBe(true);
     expect(
@@ -378,27 +380,27 @@ async function vehicleRunOver(): Promise<void> {
 async function l9ThrowerUsesRoadObstacle(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'));
   try {
-    world.missions!.begin();
-    const l9 = l9Of(world.missions!)!,
-      car = world.vehicles!.cars.get(l9.state.carId)!;
+    world.systems.missions!.begin();
+    const l9 = l9Of(world.systems.missions!)!,
+      car = world.systems.vehicles!.cars.get(l9.state.carId)!;
     const p = car.entity.transform,
       x = p.x + 20;
-    const id = world.infected!.spawn('infected.alpha', { x, z: 12 }, { alphaType: 'thrower', state: 'chase' });
+    const id = world.systems.infected!.spawn('infected.alpha', { x, z: 12 }, { alphaType: 'thrower', state: 'chase' });
     const alpha = world.entities.get(id)!;
-    const road = world.vehicles!.obstacles.spawn('barricade', { x, z: 0 });
-    const offRoad = world.vehicles!.obstacles.spawn('trash-can', { x, z: 12 });
+    const road = world.systems.vehicles!.obstacles.spawn('barricade', { x, z: 0 });
+    const offRoad = world.systems.vehicles!.obstacles.spawn('trash-can', { x, z: 12 });
     const state = emptySetPieces(),
       actor: L9ScriptedAlpha = { id, role: 'thrower', piece: 'test', phase: 'cool', at: world.tick, post: { x, z: 12 }, uses: 0 };
     state.alphas.push(actor);
-    const originalVisible = world.combat!.query.visible;
-    world.combat!.query.visible = () => true;
+    const originalVisible = world.systems.combat!.query.visible;
+    world.systems.combat!.query.visible = () => true;
     try {
       l9.driving.setPieces['alpha'](state, actor);
     } finally {
-      world.combat!.query.visible = originalVisible;
+      world.systems.combat!.query.visible = originalVisible;
     }
     expect(actor.throwPropId).toBe(road);
-    expect(world.vehicles!.obstacles.items.find(o => o.entity.id === offRoad)?.airborne).toBeFalsy();
+    expect(world.systems.vehicles!.obstacles.items.find(o => o.entity.id === offRoad)?.airborne).toBeFalsy();
     expect(world.entities.get(road)!.transform.y).toBe(0.5);
     expect(alpha.infected!.specialAttack?.stage).toBe('telegraph');
     rebaseTicks(state, setPieceTicks, 7);
@@ -421,7 +423,7 @@ async function roadblockFaceInteraction(): Promise<void> {
   await world.init();
   world.loadScenario('combat-arena', 1);
   try {
-    const devices = world.interactables!,
+    const devices = world.systems.interactables!,
       player = world.entities.get(1)!;
     const gate = devices.spawn('gate', { x: 0, z: 0 }, { halfX: 0.2, halfZ: 40, radius: 2 });
     devices.block(gate, { x: 0, y: 0.7, z: 0, halfX: 0.2, halfY: 1.2, halfZ: 40 }, { faceReach: true });
@@ -446,7 +448,7 @@ async function l9CrowdedEvacuationFixtures(): Promise<void> {
     if (decoded.status !== 'ok') throw new Error(`${name} does not decode`);
     const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'high' });
     try {
-      const l9 = l9Of(world.missions!)!,
+      const l9 = l9Of(world.systems.missions!)!,
         s = l9.driving.state;
       expect(s.evacuationAt, `${name}: fixture is inside its evacuation`).not.toBeNull();
       // The archived batch-110 save was written after its boarding wait. It
@@ -476,23 +478,23 @@ async function l9CrowdedEvacuationFixtures(): Promise<void> {
 async function l9HatchCheckpointAndEvacuation(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
   try {
-    const l9 = l9Of(world.missions!)!;
+    const l9 = l9Of(world.systems.missions!)!;
     let s = l9.driving.state,
-      car = world.vehicles!.cars.get(l9.state.carId)!;
-    world.missions!.begin();
+      car = world.systems.vehicles!.cars.get(l9.state.carId)!;
+    world.systems.missions!.begin();
     Object.assign(car.entity.transform, { x: l9Course.railX - 2, z: 0 });
     car.physics.body.setTranslation(car.entity.transform, true);
     car.physics.previous.x = car.entity.transform.x;
     world.update();
-    expect(world.missions!.state.checkpoint, 'rail stall records the mid-crossing retry point').toBe('mid-crossing');
+    expect(world.systems.missions!.state.checkpoint, 'rail stall records the mid-crossing retry point').toBe('mid-crossing');
     expect(l9.driving.hatch, 'stall opens the hatch while the courier remains the driver').toBe(true);
     expect(world.entities.get(1)!.passengerOf, 'hatch pose retains APC ownership').toBe(car.entity.id);
 
-    world.player!.damage(1000, world.tick, true);
+    world.systems.player!.damage(1000, world.tick, true);
     for (let i = 0; i < 360 && world.entities.get(1)!.survivor!.diedAt !== null; i++) world.update();
     for (let i = 0; i < 3; i++) world.update();
-    expect(world.vehicles!.active, 'checkpoint retry restores driver seat').toBe(car.entity.id);
-    car = world.vehicles!.cars.get(l9.state.carId)!;
+    expect(world.systems.vehicles!.active, 'checkpoint retry restores driver seat').toBe(car.entity.id);
+    car = world.systems.vehicles!.cars.get(l9.state.carId)!;
     s = l9.driving.state;
     expect(l9.driving.hatch, 'checkpoint retry restores a visible hatch defense').toBe(true);
     expect(world.entities.get(1)!.passengerOf, 'restored courier is never on foot in the hatch').toBe(car.entity.id);
@@ -508,7 +510,7 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
       world.update();
       toggle(false);
       world.update();
-      expect(world.vehicles!.active, `E climbs out of the hatch at stall age ${age}`).toBe(null);
+      expect(world.systems.vehicles!.active, `E climbs out of the hatch at stall age ${age}`).toBe(null);
       expect(world.entities.get(1)!.passengerOf, 'on foot beside the APC').toBeUndefined();
       // l9-evac-redesign (PO 2026-11-30: "I also cannot re-enter the car easily"): E works from behind the hull, not only at the door.
       const c = car.entity.transform,
@@ -523,14 +525,14 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
       goBehind();
       for (let i = 0; i < 125; i++) world.update();
       goBehind();
-      expect(world.vehicles!.canInteract(), 'the E prompt shows behind the hull').toBe(true);
-      for (let i = 0; i < 240 && world.vehicles!.active === null; i++) {
+      expect(world.systems.vehicles!.canInteract(), 'the E prompt shows behind the hull').toBe(true);
+      for (let i = 0; i < 240 && world.systems.vehicles!.active === null; i++) {
         toggle(true);
         world.update();
       }
       toggle(false);
       world.update();
-      expect(world.vehicles!.active, `E at the door gets back in at stall age ${age}`).toBe(car.entity.id);
+      expect(world.systems.vehicles!.active, `E at the door gets back in at stall age ${age}`).toBe(car.entity.id);
       for (let i = 0; i < 30 && !l9.driving.hatch && !s.restarted; i++) world.update();
       if (!s.restarted) expect(l9.driving.hatch, `the hatch is open again at stall age ${age}`).toBe(true);
     }
@@ -605,13 +607,13 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
 async function l9BayAndHatch(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
   try {
-    const l9 = l9Of(world.missions!)!,
-      vehicles = world.vehicles!,
+    const l9 = l9Of(world.systems.missions!)!,
+      vehicles = world.systems.vehicles!,
       car = vehicles.cars.get(l9.state.carId)!,
       s = l9.driving.state;
-    world.missions!.begin();
+    world.systems.missions!.begin();
     for (let i = 0; i < 5; i++) world.update();
-    const wall = world.interactables!.walls.find(w => w.entityId === s.bridgeGateId);
+    const wall = world.systems.interactables!.walls.find(w => w.entityId === s.bridgeGateId);
     expect(wall?.halfZ, 'bridge-gate wall reaches +-34 m').toBeGreaterThanOrEqual(34);
     const pose = { x: 452, z: 30, y: car.physics.def.suspension + car.physics.def.wheelRadius + 0.15, yaw: 0 };
     Object.assign(car.entity.transform, pose);
@@ -646,7 +648,7 @@ async function l9CheckpointLanes(): Promise<void> {
     if (decoded.status !== 'ok') throw new Error(`${name} does not decode`);
     const world = await loadLevel('L9', 1, decoded.save, 0, { quality: 'low' });
     try {
-      const l9 = l9Of(world.missions!)!,
+      const l9 = l9Of(world.systems.missions!)!,
         s = l9.driving.state;
       const live = structuredClone(decoded.save);
       live.l9Crash = l9.save();
@@ -660,8 +662,8 @@ async function l9CheckpointLanes(): Promise<void> {
       expect(l9.driving.laneClear(8), 'bridge resume: clear along the APC heading too').toBe(true);
       // A restore rebuilds the vehicle bodies, so look the cars up each time.
       const gap = () => {
-        const bus = world.vehicles!.cars.get(s.busId)!,
-          apc = world.vehicles!.cars.get(l9.state.carId)!;
+        const bus = world.systems.vehicles!.cars.get(s.busId)!,
+          apc = world.systems.vehicles!.cars.get(l9.state.carId)!;
         return Math.hypot(bus.entity.transform.x - apc.entity.transform.x, bus.entity.transform.z - apc.entity.transform.z);
       };
       expect(gap(), 'bridge resume: the bus starts well behind the APC').toBeGreaterThanOrEqual(30);
@@ -670,7 +672,7 @@ async function l9CheckpointLanes(): Promise<void> {
         respawned = true;
       });
       for (let i = 0; i < 400; i++) world.update();
-      world.player!.damage(1000, world.tick, true);
+      world.systems.player!.damage(1000, world.tick, true);
       for (let i = 0; i < 900 && !respawned; i++) world.update();
       expect(respawned, 'the courier respawns at the bridge checkpoint').toBe(true);
       for (let i = 0; i < 5; i++) world.update();
@@ -678,7 +680,7 @@ async function l9CheckpointLanes(): Promise<void> {
       expect(validateSave(live), `${name}: live retry snapshot validates after death`).toBe(true);
       expect(l9.driving.laneClear(8), 'bridge retry: clear lane ahead').toBe(true);
       expect(gap(), 'bridge retry: the bus starts well behind the APC').toBeGreaterThanOrEqual(30);
-      expect(world.vehicles!.active, 'bridge retry: the courier is still driving the APC').toBe(l9.state.carId);
+      expect(world.systems.vehicles!.active, 'bridge retry: the courier is still driving the APC').toBe(l9.state.carId);
     } finally {
       world.dispose();
     }
@@ -690,10 +692,10 @@ async function l9CheckpointLanes(): Promise<void> {
 async function l9BusVsParkedApc(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
   try {
-    const l9 = l9Of(world.missions!)!,
+    const l9 = l9Of(world.systems.missions!)!,
       s = l9.driving.state,
-      apc = world.vehicles!.cars.get(l9.state.carId)!;
-    world.missions!.begin();
+      apc = world.systems.vehicles!.cars.get(l9.state.carId)!;
+    world.systems.missions!.begin();
     const put = (v: typeof apc, x: number, z: number) => {
       const pose = { x, z, y: v.physics.def.suspension + v.physics.def.wheelRadius + 0.15, yaw: 0 };
       Object.assign(v.entity.transform, pose);
@@ -703,14 +705,14 @@ async function l9BusVsParkedApc(): Promise<void> {
       v.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       v.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     };
-    const bus = world.vehicles!.cars.get(s.busId)!;
+    const bus = world.systems.vehicles!.cars.get(s.busId)!;
     put(apc, 450, 0);
     put(bus, 390, 0);
     // Same activation the mission performs once the bus reaches the road behind the APC.
     bus.physics.body.setEnabled(true);
     bus.entity.hidden = false;
     bus.entity.vehicle!.braced = false;
-    world.vehicles!.autopilot.set(s.busId, l9Internals(l9.driving).busIntent);
+    world.systems.vehicles!.autopilot.set(s.busId, l9Internals(l9.driving).busIntent);
     s.busLineAt = world.tick;
     for (let i = 0; i < 90; i++) world.update();
     expect(s.evacuationAt, 'evacuation hold started').not.toBeNull();
@@ -739,11 +741,11 @@ async function l9BusVsParkedApc(): Promise<void> {
 async function l9BusTelegraphAndWreck(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
   try {
-    const l9 = l9Of(world.missions!)!,
+    const l9 = l9Of(world.systems.missions!)!,
       s = l9.driving.state,
-      apc = world.vehicles!.cars.get(l9.state.carId)!,
-      bus = world.vehicles!.cars.get(s.busId)!;
-    world.missions!.begin();
+      apc = world.systems.vehicles!.cars.get(l9.state.carId)!,
+      bus = world.systems.vehicles!.cars.get(s.busId)!;
+    world.systems.missions!.begin();
     world.update();
     s.busLineAt = world.tick;
     bus.entity.hidden = false;
@@ -811,10 +813,10 @@ async function l9BusTelegraphAndWreck(): Promise<void> {
 async function l9FloorApcThroughPile(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
   try {
-    const l9 = l9Of(world.missions!)!,
-      vehicles = world.vehicles!,
+    const l9 = l9Of(world.systems.missions!)!,
+      vehicles = world.systems.vehicles!,
       car = vehicles.cars.get(l9.state.carId)!;
-    world.missions!.begin();
+    world.systems.missions!.begin();
     for (let i = 0; i < 5; i++) world.update();
     // The asphalt now bends; start on its long shallow segment and point
     // along it so the cruise-speed assertion measures ramming on road.
@@ -834,7 +836,7 @@ async function l9FloorApcThroughPile(): Promise<void> {
     car.physics.postPhysics();
     const types = ['infected.brute', 'infected.runner', 'infected.armored', 'infected.sprinter', 'infected.crawler', 'infected.dog'];
     for (let i = 0; i < types.length; i++)
-      world.infected!.spawn(types[i], { x: x0 + car.physics.def.length / 2 + 1, z: z0 + (i - 2.5) * 0.65 }, { state: 'chase' });
+      world.systems.infected!.spawn(types[i], { x: x0 + car.physics.def.length / 2 + 1, z: z0 + (i - 2.5) * 0.65 }, { state: 'chase' });
     const contacts: { before: number; after: number; target: string | undefined }[] = [];
     let contactSeen = false,
       clearSince = -1,
@@ -897,10 +899,10 @@ async function l9FloorApcPackAtFence(): Promise<void> {
   for (const steer of [0, 1]) {
     const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
     try {
-      const l9 = l9Of(world.missions!)!,
-        vehicles = world.vehicles!,
+      const l9 = l9Of(world.systems.missions!)!,
+        vehicles = world.systems.vehicles!,
         car = vehicles.cars.get(l9.state.carId)!;
-      world.missions!.begin();
+      world.systems.missions!.begin();
       for (let i = 0; i < 5; i++) world.update();
       vehicles.damage(car.entity.id, car.entity.health.max);
       // The regenerated curved route moved the former yard and its fence;
@@ -948,11 +950,11 @@ async function l9FloorApcPackAtFence(): Promise<void> {
                 : t < 4 * hx + 2 * hz
                   ? at(hx - (t - 2 * hx - 2 * hz), -hz)
                   : at(-hx, -hz + (t - 4 * hx - 2 * hz));
-          world.infected!.spawn(mix[n % mix.length], p, { state: 'chase' });
+          world.systems.infected!.spawn(mix[n % mix.length], p, { state: 'chase' });
         }
       }
       for (let i = 0; i < 4; i++)
-        world.infected!.spawn('infected.runner', at(-L * 0.5 + (i >> 1) * 0.8, (i % 2 ? 1 : -1) * (W + 0.35)), { state: 'chase' });
+        world.systems.infected!.spawn('infected.runner', at(-L * 0.5 + (i >> 1) * 0.8, (i % 2 ? 1 : -1) * (W + 0.35)), { state: 'chase' });
       const drive = emptyInput();
       drive.drive = { throttle: 1, steer };
       drive.brake = false;
@@ -991,10 +993,10 @@ async function l9CompanionsBoardDiagonalApc(): Promise<void> {
   for (const yaw of [-0.85, 0.85]) {
     const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
     try {
-      const l9 = l9Of(world.missions!)!,
+      const l9 = l9Of(world.systems.missions!)!,
         s = l9.driving.state,
-        apc = world.vehicles!.cars.get(l9.state.carId)!;
-      world.missions!.begin();
+        apc = world.systems.vehicles!.cars.get(l9.state.carId)!;
+      world.systems.missions!.begin();
       const pose = { x: 451, z: 1, y: apc.physics.def.suspension + apc.physics.def.wheelRadius + 0.15, yaw };
       Object.assign(apc.entity.transform, pose);
       Object.assign(apc.physics.previous, pose);
@@ -1032,9 +1034,9 @@ async function l9CompanionsBoardDiagonalApc(): Promise<void> {
 async function apcBoarders(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'));
   try {
-    const id = l9Of(world.missions!)!.state.carId,
-      car = world.vehicles!.cars.get(id)!;
-    const dogId = world.infected!.spawn(
+    const id = l9Of(world.systems.missions!)!.state.carId,
+      car = world.systems.vehicles!.cars.get(id)!;
+    const dogId = world.systems.infected!.spawn(
       'infected.dog',
       { x: car.entity.transform.x, z: car.entity.transform.z + car.physics.def.width / 2 + 0.4 },
       { state: 'chase' },
@@ -1054,8 +1056,8 @@ async function apcBoarders(): Promise<void> {
     expect(car.entity.vehicle!.apcBoarders![dogId].startedAt, 'overlap does not restart the climb').toBe(climbAt);
     for (let i = 0; i < 240; i++) world.update();
     expect(world.entities.get(1)!.health.current, 'the closed cab protects its driver').toBe(world.entities.get(1)!.health.max);
-    l9Of(world.missions!)!.driving.state.stallAt = world.tick;
-    l9Of(world.missions!)!.driving.state.hatchOpen = true;
+    l9Of(world.systems.missions!)!.driving.state.stallAt = world.tick;
+    l9Of(world.systems.missions!)!.driving.state.hatchOpen = true;
     for (let i = 0; i < 120 && world.entities.get(1)!.health.current === world.entities.get(1)!.health.max; i++) world.update();
     expect(world.entities.get(1)!.health.current, 'a climbed boarder bites an exposed hatch occupant').toBeLessThan(
       world.entities.get(1)!.health.max,
@@ -1071,9 +1073,9 @@ async function apcBoarders(): Promise<void> {
     car.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     car.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     car.physics.postPhysics();
-    l9Of(world.missions!)!.driving.state.stallAt = world.tick;
-    l9Of(world.missions!)!.driving.state.hatchOpen = true;
-    const targetId = world.infected!.spawn(
+    l9Of(world.systems.missions!)!.driving.state.stallAt = world.tick;
+    l9Of(world.systems.missions!)!.driving.state.hatchOpen = true;
+    const targetId = world.systems.infected!.spawn(
       'infected.runner',
       { x: car.entity.transform.x + 12, z: car.entity.transform.z },
       { state: 'chase' },
@@ -1101,11 +1103,11 @@ async function apcBoarders(): Promise<void> {
     expect(target.health.current, 'carried hatch fire actually reaches ground enemies').toBeLessThan(target.health.max);
     const wheelRotation = car.physics.wheels[0].rotation;
     const roll = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
-    world.vehicles!.scriptPose(id, { ...car.entity.transform, yaw: 0 }, 3, roll);
+    world.systems.vehicles!.scriptPose(id, { ...car.entity.transform, yaw: 0 }, 3, roll);
     expect(car.physics.speed, 'scripted departure retains its speed').toBe(3);
     expect(car.physics.wheels[0].rotation, 'scripted departure turns its wheels').toBeGreaterThan(wheelRotation);
     expect(car.physics.rotation, 'scripted crash retains the whole-hull roll').toEqual(roll);
-    const boarderId = world.infected!.spawn(
+    const boarderId = world.systems.infected!.spawn(
       'infected.runner',
       { x: car.entity.transform.x, z: car.entity.transform.z },
       { state: 'chase', offNav: true },
@@ -1113,7 +1115,7 @@ async function apcBoarders(): Promise<void> {
     const boarder = world.entities.get(boarderId)!;
     boarder.attachedTo = id;
     car.entity.vehicle!.attached.push(boarderId);
-    world.vehicles!.destroyScripted(id, { x: 527.5, y: 0.72, z: 2.6, yaw: 0 }, 'l9.bridge-collapse');
+    world.systems.vehicles!.destroyScripted(id, { x: 527.5, y: 0.72, z: 2.6, yaw: 0 }, 'l9.bridge-collapse');
     expect(boarder.corpse, 'crash preserves the boarder as a corpse').toBe(true);
     expect(boarder.hidden, 'crash does not hide the corpse').toBe(false);
     expect(world.entities.get(boarderId), 'crash retains the same entity').toBe(boarder);
@@ -1130,7 +1132,7 @@ async function screenRelativeSteering(): Promise<void> {
   world.loadScenario('drive-course');
   try {
     for (let i = 0; i < 36; i++) world.update();
-    const car = world.vehicles!.cars.get(2)!;
+    const car = world.systems.vehicles!.cars.get(2)!;
     // A turns the vehicle to its own left at speed in every heading; D to its right. The screen/camera has no say.
     for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
       for (const side of [1, -1]) {
@@ -1189,26 +1191,26 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
   await world.init();
   world.loadScenario('prop-yard');
   try {
-    const barrierId = world.vehicles!.obstacles.spawn('jersey-barrier', { x: 60, z: 20 });
-    const barrier = world.vehicles!.obstacles.items.find(item => item.entity.id === barrierId)!;
-    world.vehicles!.obstacles.ram(barrier, { x: 12, y: 0, z: 0 }, world.tick);
+    const barrierId = world.systems.vehicles!.obstacles.spawn('jersey-barrier', { x: 60, z: 20 });
+    const barrier = world.systems.vehicles!.obstacles.items.find(item => item.entity.id === barrierId)!;
+    world.systems.vehicles!.obstacles.ram(barrier, { x: 12, y: 0, z: 0 }, world.tick);
     for (let i = 0; i < 60; i++) world.update();
     expect(world.entities.get(barrierId)?.health.current, 'rammed barriers keep their identity and remain in the world').toBeGreaterThan(0);
     expect(barrier.body?.isDynamic(), 'rammed barriers become physics bodies').toBe(true);
     expect(barrier.entity.transform.x, 'the barrier tumbles away from the bumper').toBeGreaterThan(61);
-    const coneId = world.hazards!.spawn('cone', { x: 65, z: 20 });
+    const coneId = world.systems.hazards!.spawn('cone', { x: 65, z: 20 });
     const cone = world.entities.get(coneId)!;
-    world.vehicles!.obstacles.ramDestructible(cone, 0.5, 0.15, { x: 10, y: 0, z: 0 }, world.tick);
+    world.systems.vehicles!.obstacles.ramDestructible(cone, 0.5, 0.15, { x: 10, y: 0, z: 0 }, world.tick);
     expect(cone.health.current, 'map cone retains health after a vehicle ram').toBe(cone.health.max);
-    expect(world.interactables!.walls.some(w => w.entityId === coneId)).toBe(false);
+    expect(world.systems.interactables!.walls.some(w => w.entityId === coneId)).toBe(false);
     for (let i = 0; i < 60; i++) world.update();
     const movedX = cone.transform.x;
-    world.vehicles!.obstacles.rebuild();
-    const restoredCone = world.vehicles!.obstacles.items.find(o => o.entity.id === coneId)!;
+    world.systems.vehicles!.obstacles.rebuild();
+    const restoredCone = world.systems.vehicles!.obstacles.items.find(o => o.entity.id === coneId)!;
     expect(restoredCone.entity.transform.x, 'collider rebuild retains displaced map prop pose').toBe(movedX);
     expect(restoredCone.body!.linvel().y, 'rebuild does not launch the cone again').toBe(0);
     expect(cone.destructible!.broken).toBe(false);
-    const prop = world.props!.spawn({
+    const prop = world.systems.props!.spawn({
       id: 'ram-test-wreck',
       assetId: 'veh.wreck',
       position: [0, 0, 0],
@@ -1220,29 +1222,29 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
       lightGroup: '',
       visualAabb: { min: [-2.2, 0, -0.9], max: [2.2, 1.8, 0.9] },
     });
-    world.props!.updateNavigation();
-    const id = world.vehicles!.spawn('vehicle.military-apc', { x: -4.9, z: 0 });
-    const car = world.vehicles!.cars.get(id)!;
-    world.vehicles!.active = id;
-    world.props!.prePhysics();
+    world.systems.props!.updateNavigation();
+    const id = world.systems.vehicles!.spawn('vehicle.military-apc', { x: -4.9, z: 0 });
+    const car = world.systems.vehicles!.cars.get(id)!;
+    world.systems.vehicles!.active = id;
+    world.systems.props!.prePhysics();
     expect(prop.body.linvel().x, 'released throttle does not move a resting prop').toBe(0);
     car.entity.vehicle!.floor = true;
     Object.assign(car.physics.intent, { throttle: 1, brake: false });
-    world.props!.prePhysics();
+    world.systems.props!.prePhysics();
     expect(prop.body.linvel().x, 'held APC throttle pushes an authored prop from rest').toBeGreaterThan(0);
     expect(world.entities.get(prop.entityId)?.health.current, 'pushing preserves the prop').toBeGreaterThan(0);
     car.entity.vehicle!.floor = false;
     prop.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     car.physics.body.setLinvel({ x: 18, y: 0, z: 0 }, true);
     car.physics.postPhysics();
-    world.props!.prePhysics();
+    world.systems.props!.prePhysics();
     expect(prop.body.isSleeping()).toBe(false);
     expect(prop.body.linvel().x).toBeGreaterThan(0);
-    expect(world.props!.navWalls.has(prop.entityId)).toBe(false);
+    expect(world.systems.props!.navWalls.has(prop.entityId)).toBe(false);
     prop.body.setLinvel({ x: 30, y: 0, z: 0 }, true);
-    world.props!.prePhysics();
+    world.systems.props!.prePhysics();
     expect(prop.body.linvel().x, 'a prop already escaping the bumper gets no additional impulse').toBe(30);
-    const drums = world.props!.spawn({
+    const drums = world.systems.props!.spawn({
       id: 'ram-test-drum-stack',
       assetId: 'prop.cure-drum-stack',
       position: [10, 0, 0],
@@ -1254,17 +1256,17 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
       lightGroup: '',
       visualAabb: { min: [-0.65, 0, -0.55], max: [0.65, 2.2, 0.55] },
     });
-    world.props!.updateNavigation();
-    const secondId = world.vehicles!.spawn('vehicle.military-apc', { x: 6.5, z: 0 });
-    const secondCar = world.vehicles!.cars.get(secondId)!;
-    world.vehicles!.active = secondId;
+    world.systems.props!.updateNavigation();
+    const secondId = world.systems.vehicles!.spawn('vehicle.military-apc', { x: 6.5, z: 0 });
+    const secondCar = world.systems.vehicles!.cars.get(secondId)!;
+    world.systems.vehicles!.active = secondId;
     secondCar.physics.body.setLinvel({ x: 18, y: 0, z: 0 }, true);
     secondCar.physics.postPhysics();
-    world.props!.prePhysics();
+    world.systems.props!.prePhysics();
     expect(drums.body.isSleeping()).toBe(false);
     expect(drums.body.linvel().x).toBeGreaterThan(0);
-    expect(world.props!.navWalls.has(drums.entityId)).toBe(false);
-    const reverseProp = world.props!.spawn({
+    expect(world.systems.props!.navWalls.has(drums.entityId)).toBe(false);
+    const reverseProp = world.systems.props!.spawn({
       id: 'ram-test-parked-sedan',
       assetId: 'veh.sedan-blue',
       position: [20, 0, 0],
@@ -1278,21 +1280,21 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
     });
     const player = world.entities.get(1)!,
       playerPose = { ...player.transform };
-    world.vehicles!.active = null;
-    world.props!.shoulderPush = true;
+    world.systems.vehicles!.active = null;
+    world.systems.props!.shoulderPush = true;
     Object.assign(player.transform, { x: 18, z: 0 });
-    world.props!.pushSpeed({ ...emptyInput(), move: { x: 1, z: 0 } });
+    world.systems.props!.pushSpeed({ ...emptyInput(), move: { x: 1, z: 0 } });
     expect(reverseProp.body.isFixed(), 'vehicle-only props retain their authored on-foot restriction').toBe(true);
     Object.assign(player.transform, playerPose);
-    world.props!.shoulderPush = false;
-    const reverseId = world.vehicles!.spawn('vehicle.military-apc', { x: 24.95, z: 0 });
-    const reverseCar = world.vehicles!.cars.get(reverseId)!;
-    world.vehicles!.active = reverseId;
+    world.systems.props!.shoulderPush = false;
+    const reverseId = world.systems.vehicles!.spawn('vehicle.military-apc', { x: 24.95, z: 0 });
+    const reverseCar = world.systems.vehicles!.cars.get(reverseId)!;
+    world.systems.vehicles!.active = reverseId;
     reverseCar.physics.body.setLinvel({ x: -18, y: 0, z: 0 }, true);
     reverseCar.physics.postPhysics();
-    world.props!.prePhysics();
+    world.systems.props!.prePhysics();
     expect(reverseProp.body.linvel().x, 'reverse contact pushes a parked car behind the APC').toBeLessThan(0);
-    const near = world.props!.spawn({
+    const near = world.systems.props!.spawn({
       id: 'ram-test-nearby',
       assetId: 'veh.wreck',
       position: [40, 0, 0],
@@ -1304,18 +1306,18 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
       lightGroup: '',
       visualAabb: { min: [-0.9, 0, -2.2], max: [0.9, 1.8, 2.2] },
     });
-    const nearbyId = world.vehicles!.spawn('vehicle.military-apc', { x: 35.5, z: 0 });
-    const nearbyCar = world.vehicles!.cars.get(nearbyId)!;
-    world.vehicles!.active = nearbyId;
+    const nearbyId = world.systems.vehicles!.spawn('vehicle.military-apc', { x: 35.5, z: 0 });
+    const nearbyCar = world.systems.vehicles!.cars.get(nearbyId)!;
+    world.systems.vehicles!.active = nearbyId;
     nearbyCar.physics.body.setLinvel({ x: 18, y: 0, z: 0 }, true);
     nearbyCar.physics.postPhysics();
-    world.props!.prePhysics();
+    world.systems.props!.prePhysics();
     expect(near.body.isSleeping(), 'a nearby elongated prop stays asleep before hull contact').toBe(true);
     for (const [assetId, x, halfX] of [
       ['prop.traffic-cone', 0, 0.24],
       ['prop.folding-chair', 10, 0.33],
     ] as const) {
-      const small = world.props!.spawn({
+      const small = world.systems.props!.spawn({
         id: `ram-test-${assetId}`,
         assetId,
         position: [x, 0, 10],
@@ -1327,12 +1329,15 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
         lightGroup: '',
         visualAabb: { min: [x - halfX, 0, 9.5], max: [x + halfX, 1.1, 10.5] },
       });
-      const sedanId = world.vehicles!.spawn('vehicle.sedan', { x: x - vehicleDef('vehicle.sedan').length / 2 - halfX + 0.05, z: 10 });
-      const sedan = world.vehicles!.cars.get(sedanId)!;
-      world.vehicles!.active = sedanId;
+      const sedanId = world.systems.vehicles!.spawn('vehicle.sedan', {
+        x: x - vehicleDef('vehicle.sedan').length / 2 - halfX + 0.05,
+        z: 10,
+      });
+      const sedan = world.systems.vehicles!.cars.get(sedanId)!;
+      world.systems.vehicles!.active = sedanId;
       sedan.physics.body.setLinvel({ x: 8, y: 0, z: 0 }, true);
       sedan.physics.postPhysics();
-      world.props!.prePhysics();
+      world.systems.props!.prePhysics();
       expect(small.body.linvel().x, `${assetId} moves when the lower sedan bumper reaches it`).toBeGreaterThan(0);
     }
     for (const [index, yaw, direction, lateral] of [
@@ -1345,7 +1350,7 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
       await world.init();
       world.loadScenario('prop-yard');
       try {
-        for (const item of world.props!.items) item.body.setEnabled(false);
+        for (const item of world.systems.props!.items) item.body.setEnabled(false);
         world.physics.playerCollider!.setEnabled(false);
         const x = -30 + index * 20,
           z = 35,
@@ -1353,7 +1358,7 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
           s = Math.sin(yaw);
         const px = x + c * direction * 5 + s * lateral,
           pz = z - s * direction * 5 + c * lateral;
-        const item = world.props!.spawn({
+        const item = world.systems.props!.spawn({
           id: `l9-heading-${index}`,
           assetId: 'prop.trash-bin',
           position: [px, 0, pz],
@@ -1365,11 +1370,11 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
           lightGroup: '',
           visualAabb: { min: [px - 0.5, 0, pz - 0.5], max: [px + 0.5, 1.5, pz + 0.5] },
         });
-        const id = world.vehicles!.spawn('vehicle.military-apc', { x, z }, yaw),
-          car = world.vehicles!.cars.get(id)!;
+        const id = world.systems.vehicles!.spawn('vehicle.military-apc', { x, z }, yaw),
+          car = world.systems.vehicles!.cars.get(id)!;
         const hullShape = new RAPIER.Cuboid(car.physics.def.length / 2, 1.05, car.physics.def.width / 2);
         car.entity.vehicle!.floor = true;
-        world.vehicles!.active = id;
+        world.systems.vehicles!.active = id;
         car.physics.body.setLinvel({ x: c * direction * 18, y: 0, z: -s * direction * 18 }, true);
         car.physics.postPhysics();
         for (let tick = 0; tick < 45; tick++) {
@@ -1403,11 +1408,11 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
     }
     // L9 speed contact fixture: repeatedly assert that a pushable never crosses
     // the oriented APC hull, including the first tick when Rapier wakes it.
-    for (const car of world.vehicles!.cars.values()) car.physics.body.setEnabled(false);
-    for (const item of world.props!.items) item.body.setEnabled(false);
+    for (const car of world.systems.vehicles!.cars.values()) car.physics.body.setEnabled(false);
+    for (const item of world.systems.props!.items) item.body.setEnabled(false);
     const cluster = ['prop.traffic-cone', 'prop.trash-bin', 'prop.recycling-bin'] as const;
     const clusterItems = cluster.map((assetId, i) =>
-      world.props!.spawn({
+      world.systems.props!.spawn({
         id: `l9-hull-${i}`,
         assetId,
         position: [-15, 0, -30 + (i - 1) * 0.7],
@@ -1420,13 +1425,13 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
         visualAabb: { min: [-15.5, 0, -30 + (i - 1) * 0.7 - 0.35], max: [-14.5, 1.2, -30 + (i - 1) * 0.7 + 0.35] },
       }),
     );
-    const fixtureId = world.vehicles!.spawn('vehicle.military-apc', { x: -20, z: -30 });
-    const fixture = world.vehicles!.cars.get(fixtureId)!;
-    world.vehicles!.active = fixtureId;
+    const fixtureId = world.systems.vehicles!.spawn('vehicle.military-apc', { x: -20, z: -30 });
+    const fixture = world.systems.vehicles!.cars.get(fixtureId)!;
+    world.systems.vehicles!.active = fixtureId;
     fixture.entity.vehicle!.floor = true;
-    const barricadeId = world.vehicles!.obstacles.spawn('barricade', { x: -13, z: -30 });
-    const barricade = world.vehicles!.obstacles.items.find(item => item.entity.id === barricadeId)!;
-    const authoredId = world.hazards!.spawn('barricade', { x: -9, z: -30 });
+    const barricadeId = world.systems.vehicles!.obstacles.spawn('barricade', { x: -13, z: -30 });
+    const barricade = world.systems.vehicles!.obstacles.items.find(item => item.entity.id === barricadeId)!;
+    const authoredId = world.systems.hazards!.spawn('barricade', { x: -9, z: -30 });
     const hullShape = new RAPIER.Cuboid(fixture.physics.def.length / 2, 1.05, fixture.physics.def.width / 2);
     fixture.physics.body.setLinvel({ x: 18, y: 0, z: 0 }, true);
     fixture.physics.postPhysics();
@@ -1474,7 +1479,7 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
         Math.abs(dx * c - dz * s) <= fixture.physics.def.length / 2 && Math.abs(dx * s + dz * c) <= fixture.physics.def.width / 2,
         `tick ${tick}: barricade stays outside the APC hull`,
       ).toBe(false);
-      const authored = world.vehicles!.obstacles.items.find(item => item.entity.id === authoredId);
+      const authored = world.systems.vehicles!.obstacles.items.find(item => item.entity.id === authoredId);
       if (authored?.body) {
         const q = authored.body.translation(),
           ax = q.x - p.x,
@@ -1488,12 +1493,12 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
     expect(fixture.entity.transform.x, 'APC passes the barricade starting position').toBeGreaterThan(-13);
     expect(barricade.body, 'APC contact releases the barricade').toBeDefined();
     expect(
-      world.vehicles!.obstacles.items.find(item => item.entity.id === authoredId)?.body,
+      world.systems.vehicles!.obstacles.items.find(item => item.entity.id === authoredId)?.body,
       'APC contact releases the authored barricade',
     ).toBeDefined();
     for (let i = 0; i < 60; i++) world.update();
-    expect(world.props!.items.filter(p => p.awake).length).toBeLessThanOrEqual(world.props!.awakeBudget);
-    return world.props!.snapshot();
+    expect(world.systems.props!.items.filter(p => p.awake).length).toBeLessThanOrEqual(world.systems.props!.awakeBudget);
+    return world.systems.props!.snapshot();
   } finally {
     world.dispose();
   }
@@ -1504,9 +1509,9 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
 async function zooParkedBoarding(): Promise<void> {
   const world = await loadLevel('L8', 1);
   try {
-    const mission = world.missions!,
+    const mission = world.systems.missions!,
       zoo = l8Of(mission)!,
-      vehicles = world.vehicles!;
+      vehicles = world.systems.vehicles!;
     mission.begin();
     const advance = (ticks: number) => {
       for (let i = 0; i < ticks; i++) world.update();
@@ -1665,7 +1670,7 @@ async function zooParkedBoarding(): Promise<void> {
     save.transport = vehicles.transfer(car.entity.id);
     const next = await loadLevel('L9', 1, save);
     try {
-      const arrived = next.vehicles!.cars.get(car.entity.id)!,
+      const arrived = next.systems.vehicles!.cars.get(car.entity.id)!,
         start = { ...arrived.entity.transform };
       expect(arrived.entity.vehicle!.scripted, 'L9 releases the scripted departure and restores driving').toBeUndefined();
       expect(arrived.entity.health.current).toBe(car.entity.health.current);
@@ -1691,12 +1696,12 @@ async function zooCheckpointHandoff(): Promise<void> {
     for (const fallen of [false, true]) {
       const world = await loadLevel('L8', 1, fixture.campaign, 0, { quality });
       try {
-        const mission = world.missions!;
+        const mission = world.systems.missions!;
         mission.loadResume(fixture.resume as Parameters<typeof mission.loadResume>[0]);
         const zoo = l8Of(mission)!,
-          vehicles = world.vehicles!,
+          vehicles = world.systems.vehicles!,
           car = world.entities.get(zoo.state.carId)!;
-        world.combat!.damage.god = true;
+        world.systems.combat!.damage.god = true;
         for (const arena of zoo.state.arenas) arena.phase = 3;
         zoo.bosses.updateGates();
         const elephant = zoo.state.arenas.find(arena => arena.id === 'elephant')!;
@@ -1755,7 +1760,7 @@ async function bikeMountIntent(): Promise<void> {
   await world.init();
   world.loadScenario('survivor', 1);
   try {
-    const bike = world.vehicles!.bicycle,
+    const bike = world.systems.vehicles!.bicycle,
       player = world.entities.get(1)!;
     bike.spawn({ x: player.transform.x + 1, z: player.transform.z }, Math.PI / 2);
     const still = () => {
@@ -1793,9 +1798,9 @@ async function motorbikeRackReplacedWhileRiding(): Promise<void> {
   await world.init();
   world.loadScenario('combat-arena', 1);
   try {
-    const bike = world.vehicles!.bicycle,
+    const bike = world.systems.vehicles!.bicycle,
       player = world.entities.get(1)!;
-    world.combat!.setLoadout(['weapon.bat', 'weapon.shotgun', 'weapon.handgun'], ['weapon.kick', 'weapon.crowbar']);
+    world.systems.combat!.setLoadout(['weapon.bat', 'weapon.shotgun', 'weapon.handgun'], ['weapon.kick', 'weapon.crowbar']);
     player.weapons!.LEFT.index = 1;
     player.weapons!.RIGHT.index = 1;
     player.weapons!.selectedSide = 'RIGHT';
@@ -1805,7 +1810,7 @@ async function motorbikeRackReplacedWhileRiding(): Promise<void> {
     world.setInput({ interact: false });
     expect(bike.riding).toBe(true);
     expect(player.weapons!.LEFT.index, 'mounting selects the handgun').toBe(2);
-    world.combat!.setLoadout(['weapon.fists'], ['weapon.kick']);
+    world.systems.combat!.setLoadout(['weapon.fists'], ['weapon.kick']);
     world.setInput({ interact: true });
     world.update();
     world.setInput({ interact: false });
@@ -1819,7 +1824,7 @@ async function motorbikeRackReplacedWhileRiding(): Promise<void> {
       }
     }).not.toThrow();
     // An unchanged rack still gets the pre-ride selection back.
-    world.combat!.setLoadout(['weapon.bat', 'weapon.shotgun', 'weapon.handgun'], ['weapon.kick', 'weapon.crowbar']);
+    world.systems.combat!.setLoadout(['weapon.bat', 'weapon.shotgun', 'weapon.handgun'], ['weapon.kick', 'weapon.crowbar']);
     player.weapons!.LEFT.index = 1;
     player.weapons!.RIGHT.index = 1;
     player.weapons!.selectedSide = 'RIGHT';
@@ -1845,9 +1850,9 @@ async function motorbikeRide(): Promise<void> {
   await world.init();
   world.loadScenario('combat-arena', 1);
   try {
-    const bike = world.vehicles!.bicycle,
+    const bike = world.systems.vehicles!.bicycle,
       player = world.entities.get(1)!;
-    world.combat!.setLoadout(['weapon.handgun'], ['weapon.shotgun']);
+    world.systems.combat!.setLoadout(['weapon.handgun'], ['weapon.shotgun']);
     const dogEntity = world.entities.create({
       kind: 'companion',
       archetype: 'char.corgi',
@@ -1962,7 +1967,7 @@ async function motorbikeRide(): Promise<void> {
     const motorbike = bike.entity!;
     Object.assign(motorbike.bicycle!, { mounted: true, speed: 8, heading: 0 });
     player.riding = motorbike.id;
-    world.player!.locomotion.reset();
+    world.systems.player!.locomotion.reset();
     bike.filter(emptyInput());
     expect(bike.riding, 'slow movement without a solid ahead does not cause a crash dismount').toBe(true);
     world.physics.world!.createCollider(RAPIER.ColliderDesc.cuboid(3, 1, 3).setTranslation(impactAt.x, 0.7, impactAt.z));
@@ -1972,7 +1977,7 @@ async function motorbikeRide(): Promise<void> {
     Object.assign(motorbike.transform, impactAt);
     Object.assign(motorbike.bicycle!, { mounted: true, speed: 8, heading: 0 });
     player.riding = motorbike.id;
-    world.player!.locomotion.reset();
+    world.systems.player!.locomotion.reset();
     bike.filter(emptyInput());
     expect(bike.riding, 'a motorbike crash into a solid at speed dismounts the rider').toBe(false);
   } finally {

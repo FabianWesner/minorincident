@@ -607,10 +607,6 @@ export const l4BreachApproaches = [
   ...[-22, -18.6, -15].map(x => ({ side: 'north' as const, at: [x, l4.perimeter.z0 - 3] as P })),
   ...[-32, -24, -16].map(x => ({ side: 'south' as const, at: [x, l4.perimeter.z1 + 3] as P })),
 ];
-/** Tent flap geometry retained for level dressing and nav checks only; no infected emergence uses these points. */
-export const l4TentEntrances: readonly { at: P; out: P; step: P; route: readonly P[]; floor: number }[] = [
-  ...[-30.65, -26.8, -22.8].map(x => ({ at: [x, 11.15] as P, out: [0, -1] as P, step: [x, 9.55] as P, route: [], floor: 0 })),
-];
 /** Fairhaven's own parked cars that are real vehicles (E09): the war sets some of them alight (never drivable: the courier is on foot in L4). */
 /** Shop frontages whose glass the shockwaves of the line break shatter (live damage): x, z, yaw of the broken-glass decal at the kerb. */
 export const l4Glass: readonly (readonly [number, number, number])[] = [

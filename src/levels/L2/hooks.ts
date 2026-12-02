@@ -27,22 +27,22 @@ export const level2Hooks: LevelSimHooks = {
       displacedBlocked: at => !clearOfL2Script(at),
     },
   },
-  drivesActor: (world, e, point) => point === 'companion-boarding' && !!l2Of(world.missions)?.boardCompanion(e),
+  drivesActor: (world, e, point) => point === 'companion-boarding' && !!l2Of(world.systems.missions)?.boardCompanion(e),
   /** The crew walks to Engine 3 and boards through the boarding service during the alarm. */
   civilians: {
-    step: (world, e, point) => (point === 'free' && l2Of(world.missions)?.boardCrew(e) ? 'skip' : undefined),
+    step: (world, e, point) => (point === 'free' && l2Of(world.systems.missions)?.boardCrew(e) ? 'skip' : undefined),
   },
   /** The truck crew (the driver is part of it) and the trapped civilians until the doors open. */
   protects(world, e, how, playing) {
-    const l2 = world.missions?.state.l2;
+    const l2 = world.systems.missions?.state.l2;
     return how === 'stays-human' && playing && !!l2 && !l2.doorsOpenAt && (l2.crewIds.includes(e.id) || l2.trappedIds.includes(e.id));
   },
   infected: {
     /** Two of the authored rescue arrivals stay reserved for firefighter conversions during the rescue window (other
      *  pedestrians cannot take that headroom first); the firefighters themselves may use every slot. */
     turnReserve(world, victim, reserved) {
-      if (!l2Of(world.missions)) return reserved;
-      const l2 = world.missions!.state.l2;
+      if (!l2Of(world.systems.missions)) return reserved;
+      const l2 = world.systems.missions!.state.l2;
       const rescueTurns = !!l2?.doorsOpenAt && world.tick - l2.doorsOpenAt <= 90 * 60;
       if (!rescueTurns) return reserved;
       if (l2!.crewIds.includes(victim.id)) return 0;

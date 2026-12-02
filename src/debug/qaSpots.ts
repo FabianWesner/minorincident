@@ -44,18 +44,18 @@ export function qaSpot(name: string, { world, crowd, npcs }: QaSpotScene): QaSpo
     return { pose: { position: name === 'corgi' ? [5, 3, 6] : [8, 5, 8], target: name === 'corgi' ? [0, 0.4, 2] : [5, 0.6, 0] } };
   if (name === 'perf-horde' && crowd) return { pose: { position: [24, 28, 18], target: [0, 0.5, -5] } };
   if (name === 'horde-readability' && crowd) return { pose: { position: [15, 15, 19], target: [0, 0.5, -1] } };
-  if (name === 'interact-ui' && world.interactables) {
+  if (name === 'interact-ui' && world.systems.interactables) {
     const p = world.entities.get(1)!.transform;
     return { pose: { position: [p.x + 15, 18, p.z + 15], target: [p.x, 0.4, p.z] } };
   }
-  if (world.vehicles && name === 'vehicle') return { pose: { position: [-9, 6, 21], target: [0, 0.8, 12] } };
+  if (world.systems.vehicles && name === 'vehicle') return { pose: { position: [-9, 6, 21], target: [0, 0.8, 12] } };
   // E27 labs: the game camera geometry (radius 19, default player zoom) centred on the blast origin.
   if ((scenario?.startsWith('blast') || scenario === 'smoke-lab') && (name === 'blast' || name === 'blast-wide' || name === 'blast-car')) {
     const k = name === 'blast-wide' ? 1.45 : 1,
       [x, z] = name === 'blast-car' ? [7, -3] : [0, 0];
     return { pose: { position: [x + 10.9 * k, 11.2 * k, z + 10.9 * k], target: [x, 0, z] } };
   }
-  if (world.combat && name === 'aim') return { pose: combatPhotoSpots.aim };
+  if (world.systems.combat && name === 'aim') return { pose: combatPhotoSpots.aim };
   if (scenario?.startsWith('vfx') || scenario === 'blood-probe' || scenario === 'gore-probe') {
     const lit = vfxLitSpots.find(spot => spot === name);
     if (!lit && !vfxPhotoSpots.includes(name)) throw new Error(`Unknown VFX photo spot: ${name}`);

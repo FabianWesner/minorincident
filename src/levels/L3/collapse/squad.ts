@@ -74,7 +74,7 @@ export function squadUpdate(controller: LevelThreeCollapse): void {
 export function gunshot(controller: LevelThreeCollapse, sourceId: number, at: Point): void {
   const s = controller.mission.state.l3,
     world = controller.world;
-  if (!s || !world.infected) return;
+  if (!s || !world.systems.infected) return;
   const fired = emitGunfire(world, s.lastShot, sourceId, at, {
     idBase: 300_000,
     radius: l3.gunfire.radiusM,

@@ -17,10 +17,10 @@ export class Pickups {
   ): number {
     action(actionId);
     if (!Number.isFinite(position.x) || !Number.isFinite(position.z)) throw new RangeError('Invalid pickup position');
-    const support = this.world.districts?.groundHeight(position.x, position.z) ?? 0;
+    const support = this.world.systems.districts?.groundHeight(position.x, position.z) ?? 0;
     if (!dropped && (options.surfaceY === undefined || Math.abs(options.surfaceY - support) < 0.05)) {
       position = clearPickupPosition(this.world, position);
-      options = { ...options, surfaceY: this.world.districts?.groundHeight(position.x, position.z) ?? 0 };
+      options = { ...options, surfaceY: this.world.systems.districts?.groundHeight(position.x, position.z) ?? 0 };
     }
     const entity = this.world.entities.create({
       kind: 'pickup',
@@ -62,7 +62,7 @@ export class Pickups {
       if (
         dHypot(e.transform.x - item.transform.x, e.transform.z - item.transform.z) > 2 ||
         Math.abs(e.transform.y - 0.7 - (p.surfaceY ?? 0)) > 0.6 ||
-        !this.world.infected!.nav.visible(e.transform, item.transform, 0.2)
+        !this.world.systems.infected!.nav.visible(e.transform, item.transform, 0.2)
       )
         continue;
       const arms = action(p.actionId).armedCivilian;
@@ -97,7 +97,7 @@ export class Pickups {
         if (pickup.interactTicks) pickup.progress = 0;
         continue;
       }
-      const combat = this.world.combat!,
+      const combat = this.world.systems.combat!,
         side = pickup.retain ? 'RIGHT' : combat.runner.loadout.state.selectedSide;
       const loadout = combat.runner.loadout;
       let replaced: string | null = null;
@@ -111,7 +111,7 @@ export class Pickups {
         }
         combat.runner.loadout.state.selectedSide = side;
         combat.runner.loadout.state[side].index = index;
-        const campaign = this.world.progression?.campaign;
+        const campaign = this.world.systems.progression?.campaign;
         if (campaign) {
           if (!campaign.ownedActions.includes(pickup.actionId)) campaign.ownedActions.push(pickup.actionId);
           campaign.racks = { LEFT: loadout.state.LEFT.rack.map(slot => slot.id), RIGHT: loadout.state.RIGHT.rack.map(slot => slot.id) };

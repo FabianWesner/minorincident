@@ -13,7 +13,7 @@ import type { EntitySnapshot } from '../world/types';
  */
 export function storyProtected(world: SimWorld, entity: EntitySnapshot): boolean {
   if (!entity.civilian && !entity.escort) return false;
-  const s = world.missions?.state;
+  const s = world.systems.missions?.state;
   const playing = !!s && s.phase !== 'result' && s.phase !== 'progression';
   return !!world.hooks.protects?.(world, entity, 'stays-human', playing);
 }

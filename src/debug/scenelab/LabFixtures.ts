@@ -79,7 +79,7 @@ export class LabFixtures {
   } | null = null;
   setupL1Placement(world: SimWorld, placement: NonNullable<SceneSpec['l1Placement']>): void {
     world.scenario = 'L1';
-    const mission = world.loadMission(resolveCampaignMission('L1', world.districts!));
+    const mission = world.loadMission(resolveCampaignMission('L1', world.systems.districts!));
     mission.begin();
     if (placement === 'shutter') {
       const door = mission.def.anchors['fire-bay-door'],
@@ -113,7 +113,7 @@ export class LabFixtures {
   ): void {
     world.scenario = 'L5';
     applyCampaign(world, preset('L5-default'));
-    const mission = world.loadMission(resolveCampaignMission('L5', world.districts!));
+    const mission = world.loadMission(resolveCampaignMission('L5', world.systems.districts!));
     mission.begin();
     mission.completeObjective('emerge');
     l5Of(mission)!.advance();
@@ -151,7 +151,14 @@ export class LabFixtures {
       }
       const x = player.transform.x - (l5.alphaAt ? 4 : 2) - i,
         z = player.transform.z + (l5.alphaAt ? 2 : 0);
-      if (!world.solids.relocate(e, { x, z, y: world.districts!.groundHeight(x, z) + 0.7, yaw: e.transform.yaw }, 'scene.l5-followers', 6))
+      if (
+        !world.solids.relocate(
+          e,
+          { x, z, y: world.systems.districts!.groundHeight(x, z) + 0.7, yaw: e.transform.yaw },
+          'scene.l5-followers',
+          6,
+        )
+      )
         throw new Error(`Cannot stage L5 follower ${r.key}`);
       this.actors.set(r.key, {
         id: r.key,
@@ -185,11 +192,11 @@ export class LabFixtures {
       delete e.locomotion;
       world.spatial.set(e.id, e.transform.x, e.transform.z);
     });
-    player.transform.y = world.districts!.groundHeight(player.transform.x, player.transform.z) + 0.72;
+    player.transform.y = world.systems.districts!.groundHeight(player.transform.x, player.transform.z) + 0.72;
     world.physics.playerBody!.setTranslation(player.transform, true);
     world.physics.playerBody!.setNextKinematicTranslation(player.transform);
     Object.assign(world.previousPlayer!, player.transform);
-    const dog = world.entities.get(world.npcs!.companion.spawn())!;
+    const dog = world.entities.get(world.systems.npcs!.companion.spawn())!;
     Object.assign(dog.transform, { x: 37.77191, z: -49.34055, y: 0.975 });
     delete dog.locomotion;
     Object.assign(dog.companion!, { state: 'follow', following: false, velocity: { x: 0, z: 0 }, pickup: null });
@@ -219,16 +226,16 @@ export class LabFixtures {
   /** L9 crossing: the crash approach (or the full drive from the start) with the APC at the authored health. */
   setupCrossingCrash(world: SimWorld, crash: NonNullable<SceneSpec['crossingCrash']>): void {
     const def = levelNineMission((_district, name) => {
-      const a = world.districts!.districts[0].layout.anchors[name];
+      const a = world.systems.districts!.districts[0].layout.anchors[name];
       if (!a) throw new Error(`Crash fixture missing anchor ${name}`);
       return { x: a.position[0], y: a.position[1], z: a.position[2], radius: 2 };
     });
     if (crash.driveFromStart) {
       const id = this.vehicles.get('apc');
       if (id === undefined) throw new Error('Full crossing needs an authored APC');
-      world.vehicles!.active = id;
+      world.systems.vehicles!.active = id;
       world.entities.get(id)!.vehicle!.driver = 1;
-      world.vehicles!.rebuild();
+      world.systems.vehicles!.rebuild();
     } else def.anchors['crossing-start'] = { ...def.anchors['crash-approach'] };
     if (crash.handover) {
       const save = preset('L8-default');
@@ -249,7 +256,7 @@ export class LabFixtures {
           if (l9Of(mission)!.state.phase !== 'driving') return;
           const id = l9Of(mission)!.state.carId,
             car = world.entities.get(id)!;
-          world.vehicles!.autopilot.get(id)?.(drive, car);
+          world.systems.vehicles!.autopilot.get(id)?.(drive, car);
           frame.drive = { throttle: drive.throttle, steer: drive.steer };
           frame.brake = drive.brake;
           world.applyInput(frame, 'keyboard');
@@ -259,7 +266,7 @@ export class LabFixtures {
     }
     mission.begin();
     const id = l9Of(mission)!.state.carId;
-    world.vehicles!.damage(id, 1000 - crash.health);
+    world.systems.vehicles!.damage(id, 1000 - crash.health);
     this.vehicles.set('apc', id);
   }
   /** Mounted minigun fixture and its round counter. */

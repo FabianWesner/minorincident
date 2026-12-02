@@ -131,6 +131,13 @@ export class PopulationBudget {
   admitsGroup(n: number, kind: RoomKind = 'ordinary', share?: RoomShare): boolean {
     return this.host.pool.length >= n && this.room(kind, share) >= n;
   }
+  /** Number of unit-weight admissions the living cap and free entity records can both admit. */
+  get hasRecord(): boolean {
+    return this.host.pool.length > 0;
+  }
+  admissionRoom(kind: RoomKind = 'ordinary', share?: RoomShare): number {
+    return Math.max(0, Math.min(this.host.pool.length, this.room(kind, share)));
+  }
   /** Living weight over the room of `kind` (0 when within it): what a trim must retire. */
   excess(kind: RoomKind = 'ordinary', share?: RoomShare): number {
     return Math.max(0, -this.room(kind, share));

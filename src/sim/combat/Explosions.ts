@@ -98,19 +98,19 @@ export class Explosions {
     );
     this.damage(d, at, r, sourceId, opts.damage !== false, opts);
     if (opts.damage !== false || opts.actionId)
-      this.world.destruction?.blast(opts.actionId ?? id, at, r, d.damage * (opts.multiplier ?? 1), d.impulse);
+      this.world.systems.destruction?.blast(opts.actionId ?? id, at, r, d.damage * (opts.multiplier ?? 1), d.impulse);
     this.queueImpulses(d, at, r);
-    if (d.class === 'large' && this.world.vehicles?.cars.has(sourceId)) this.detachParts(sourceId);
+    if (d.class === 'large' && this.world.systems.vehicles?.cars.has(sourceId)) this.detachParts(sourceId);
     if (opts.fires !== false) this.ignite(d, at, r, sourceId);
-    if (d.gas) this.world.hazards?.spawn(d.gas.kind, at, { radius: r, duration: d.gas.seconds });
+    if (d.gas) this.world.systems.hazards?.spawn(d.gas.kind, at, { radius: r, duration: d.gas.seconds });
     const player = this.world.entities.get(1);
     if (d.slowMo && player && player.health.current > 0 && dHypot(player.transform.x - at.x, player.transform.z - at.z) <= d.slowMo.within)
       this.world.events.emit({ type: 'explosion.slowmo', tick, defId: id, scale: d.slowMo.scale, seconds: d.slowMo.seconds });
   }
   private damage(d: ExplosionDef, at: { x: number; z: number }, r: number, sourceId: number, apply: boolean, opts: BlastOptions): void {
     const world = this.world,
-      damage = world.combat?.damage,
-      query = world.combat?.query;
+      damage = world.systems.combat?.damage,
+      query = world.systems.combat?.query;
     this.area.x = at.x;
     this.area.z = at.z;
     this.area.r = r;
@@ -139,11 +139,11 @@ export class Explosions {
       // ensuring a boarding-ring salvo can never fail the run.
       if (target.vehicle) {
         const ownRocket = !!vehicleTraits(target.archetype)?.armoured && sourceId === 1 && !!actionTraits(opts.actionId ?? '')?.rocket;
-        if (!ownRocket) world.vehicles?.damage(id, apply ? amount * d.vehicle : 0);
+        if (!ownRocket) world.systems.vehicles?.damage(id, apply ? amount * d.vehicle : 0);
         continue;
       }
       // Unbreakable movable props (cones, carts, benches) are launched by the impulse instead of vanishing at 0 HP.
-      if (target.kind === 'physics-prop' && !world.props?.items.find(i => i.entityId === id)?.metadata.breakable) continue;
+      if (target.kind === 'physics-prop' && !world.systems.props?.items.find(i => i.entityId === id)?.metadata.breakable) continue;
       if (!apply || !damage || amount <= 0) continue;
       damage.apply({
         attackId: opts.attackId ?? 0,
@@ -290,7 +290,7 @@ export class Explosions {
     });
   }
   private queueImpulses(d: ExplosionDef, at: { x: number; z: number }, r: number): void {
-    const props = this.world.props;
+    const props = this.world.systems.props;
     if (props) {
       let woken = 0;
       for (const item of props.items)
@@ -301,19 +301,19 @@ export class Explosions {
         }
       if (woken) props.burst(this.world.tick + 300);
     }
-    for (const piece of this.world.hazards?.debris.pieces ?? []) if (piece.until) this.push(d, at, r, piece.body);
-    for (const car of this.world.vehicles?.cars.values() ?? []) this.push(d, at, r, car.physics.body);
+    for (const piece of this.world.systems.hazards?.debris.pieces ?? []) if (piece.until) this.push(d, at, r, piece.body);
+    for (const car of this.world.systems.vehicles?.cars.values() ?? []) this.push(d, at, r, car.physics.body);
     for (const part of this.parts) if (part.until) this.push(d, at, r, part.body);
     // Retained death poses use the existing thrown-body presentation path.
     // They have no colliders/brains and never deal contact damage. A 70 kg
     // cosmetic body follows the same radial/upward impulse curve as the props.
-    const query = this.world.combat?.query,
+    const query = this.world.systems.combat?.query,
       candidates = query ? this.candidates(query, at, r) : [];
     if (d.impulse > 0)
       for (const e of this.world.entities.iterate()) {
         if (e.ashDeath || !e.corpse || !e.infected || e.hidden || e.attachedTo !== undefined || !this.corpseClear(e, e.transform)) continue;
         if (
-          this.world.infected?.active.some(
+          this.world.systems.infected?.active.some(
             source => source.infected?.specialAttack?.projectile?.objectId === e.id && source.infected.specialAttack.stage === 'active',
           )
         )
@@ -355,13 +355,13 @@ export class Explosions {
       if (--flight.delay > 0) continue;
       e.corpseThrown = true;
       const next = { x: e.transform.x + flight.x / 60, y: e.transform.y + flight.y / 60 - 9.81 / 7200, z: e.transform.z + flight.z / 60 };
-      if (!this.corpseClear(e, next) || (this.world.combat && !this.world.combat.query.visible(e.transform, next))) {
+      if (!this.corpseClear(e, next) || (this.world.systems.combat && !this.world.systems.combat.query.visible(e.transform, next))) {
         next.x = e.transform.x;
         next.z = e.transform.z;
         flight.x = flight.z = 0;
       }
       flight.y -= 9.81 / 60;
-      const floor = (this.world.districts?.supportBelow(next.x, next.z, Math.max(e.transform.y, next.y) - 0.7) ?? 0) + 0.7;
+      const floor = (this.world.systems.districts?.supportBelow(next.x, next.z, Math.max(e.transform.y, next.y) - 0.7) ?? 0) + 0.7;
       if (next.y <= floor && flight.y < 0) {
         next.y = floor;
         delete e.corpseBlast;
@@ -373,12 +373,12 @@ export class Explosions {
   /** Match the frozen death pose's feet/head strip (CrowdView.corpsePosition).
    * Conservatively stop before walls instead of settling a body through one. */
   private corpseClear(e: EntitySnapshot, at: { x: number; z: number }): boolean {
-    const nav = this.world.infected?.nav;
+    const nav = this.world.systems.infected?.nav;
     return !nav || (nav.clear(at.x, at.z, 0.38) && nav.clear(at.x - dCos(e.transform.yaw) * 0.9, at.z + dSin(e.transform.yaw) * 0.9, 0.38));
   }
   /** Doors and hood fly off the wreck as cosmetic bodies (pooled, never more than 12). */
   private detachParts(carId: number): void {
-    const car = this.world.vehicles!.cars.get(carId)!,
+    const car = this.world.systems.vehicles!.cars.get(carId)!,
       physics = this.world.physics.world!,
       t = car.physics.transform,
       def = car.physics.def;
@@ -418,7 +418,7 @@ export class Explosions {
   }
   /** Aftermath fires: E11 fire hazards that damage, ignite flammables, spread once and burn out. */
   private ignite(d: ExplosionDef, at: { x: number; z: number }, r: number, sourceId: number): void {
-    const hazards = this.world.hazards;
+    const hazards = this.world.systems.hazards;
     if (!hazards || !d.fires.count) return;
     let active = 0;
     for (const e of this.world.entities.iterate()) if (e.hazard?.kind === 'fire' && this.world.tick < e.hazard.activeUntil) active++;

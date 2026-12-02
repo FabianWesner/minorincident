@@ -146,7 +146,7 @@ export class Vfx extends VfxState {
       const dx = contact.transform.x - car.transform.x,
         dz = contact.transform.z - car.transform.z,
         distance = Math.max(0.001, Math.hypot(dx, dz));
-      const def = this.world.vehicles?.cars.get(event.sourceId)?.physics.def,
+      const def = this.world.systems.vehicles?.cars.get(event.sourceId)?.physics.def,
         c = Math.cos(car.transform.yaw),
         s = Math.sin(car.transform.yaw);
       const edge = def
@@ -220,7 +220,7 @@ export class Vfx extends VfxState {
           0xffed9b,
           this.flashReduction ? 0.35 : 1.2,
           0.16,
-          this.world.districts?.supportBelow(x, z, y) ?? 0,
+          this.world.systems.districts?.supportBelow(x, z, y) ?? 0,
         );
       this.services.gore.pulse(event.targetId);
       return;
@@ -270,7 +270,7 @@ export class Vfx extends VfxState {
       ) <= 3;
     const vehicle = event.cause === 'vehicle';
     if (vehicle) {
-      const car = this.world.vehicles?.cars.get(event.sourceId);
+      const car = this.world.systems.vehicles?.cars.get(event.sourceId);
       if (car) this.updateVehicle(car.entity.id, Math.min(1, (this.vehicles.get(car.entity.id)?.blood ?? 0) + 0.08));
     }
     // Draw on every eligible kill, independent of the gore toggle; never consume the sim RNG.
@@ -466,7 +466,7 @@ export class Vfx extends VfxState {
   };
   private readonly onVehicleExploded = (event: GameEvent): void => {
     if (!(event.type === 'vehicle.exploded')) return;
-    const car = this.world.vehicles?.cars.get(event.sourceId),
+    const car = this.world.systems.vehicles?.cars.get(event.sourceId),
       p = this.world.entities.get(event.sourceId)?.transform,
       def = car?.physics.def;
     const height = car?.entity.vehicle?.scripted && def && p ? p.y - (def.suspension + def.wheelRadius + 0.15) + 0.7 : undefined;
@@ -497,7 +497,7 @@ export class Vfx extends VfxState {
     const source = this.world.entities.get(event.sourceId);
     if (source?.infected?.specialAttack?.move !== 'alpha.pounce') return;
     const { x, z } = event.position,
-      ground = this.world.districts?.groundHeight(x, z) ?? 0,
+      ground = this.world.systems.districts?.groundHeight(x, z) ?? 0,
       low = this.quality === 'low';
     this.waves.spawn(this.time, 0.48, x, ground + 0.045, z, 0, 0, 0, 8, groundShape.pressure, 0xc4a67b, 0.72);
     this.decals.spawn(this.time, 1.35, x, ground + 0.022, z, this.rng.next() * Math.PI, 0, 0, 3.2, groundShape.cracks, 0x28231e);
@@ -657,7 +657,7 @@ export class Vfx extends VfxState {
       // Put a brief, local warning above the crowd where it reads as a source cue.
       // Both rings use the existing fixed wave pool; the distant ring remains a
       // faint ground mark for the scream's actual hearing radius.
-      const ground = this.world.districts?.groundHeight(x, z) ?? 0;
+      const ground = this.world.systems.districts?.groundHeight(x, z) ?? 0;
       this.screamAt.x = x;
       this.screamAt.z = z;
       this.screamUntil = this.time + 1.1;
@@ -668,7 +668,7 @@ export class Vfx extends VfxState {
       const slot = this.waves.spawn(this.time, 1, x, 0.03, z, 0, 0, 0, radius * 2, 8, 0xef92ff, 1);
       this.waves.opacity(slot, 0.25);
     } else if (kind === 'smoke-column') {
-      const ground = this.world.districts?.groundHeight(x, z) ?? 0;
+      const ground = this.world.systems.districts?.groundHeight(x, z) ?? 0;
       // Seed the whole plume at once so it remains legible when fixed-step
       // simulation advances several ticks between presented frames.
       for (let i = 0; i < 8; i++)
@@ -693,7 +693,7 @@ export class Vfx extends VfxState {
       const smoke = kind.includes('smoke') || kind === 'toxic',
         sparkle = kind === 'objective' || kind === 'pickup',
         fire = kind.includes('fire');
-      const ground = this.world.districts?.groundHeight(x, z) ?? 0;
+      const ground = this.world.systems.districts?.groundHeight(x, z) ?? 0;
       // Fire tongues are the Blasts flame cards. Their old large orange dots become small rising ember trails.
       this.services.gore.burst(
         x,
@@ -733,7 +733,7 @@ export class Vfx extends VfxState {
       }
     this.services.telegraphs.prioritizeTelegraphs();
     this.visible = this.enabled || this.tells.size > 0;
-    for (const id of this.world.vehicles?.cars.keys() ?? []) this.updateVehicle(id);
+    for (const id of this.world.systems.vehicles?.cars.keys() ?? []) this.updateVehicle(id);
     if (this.enabled) this.services.environment.waterStreams(seconds);
     for (const pool of this.pools) pool.advance(this.time);
     if (this.enabled) this.blasts.advance(this.time, seconds);
@@ -758,7 +758,7 @@ export class Vfx extends VfxState {
           this.effect(h.kind === 'live-wire' ? 'electric' : (h.kind as 'fire' | 'toxic'), e.transform.x, e.transform.z, h.radius);
       }
       // Smoke-grenade clouds are E27 puff volumes (Blasts); fire zones keep the E15 ember bursts.
-      for (const zone of this.world.combat?.effects.zones ?? [])
+      for (const zone of this.world.systems.combat?.effects.zones ?? [])
         if (zone.kind === 'fire') this.effect(zone.kind, zone.x, zone.z, zone.radius);
     }
     // Wounded-infected droplets are based on visual time, never extra sim events or damage.
@@ -770,7 +770,7 @@ export class Vfx extends VfxState {
             this.time,
             120,
             e.transform.x,
-            (this.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.016,
+            (this.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.016,
             e.transform.z,
             0,
             0,

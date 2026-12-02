@@ -16,7 +16,7 @@ export const l10Closing = {
   seat(world: SimWorld): Point | undefined {
     // The platform stair comes from the finale prop layout (its anchors are not mission anchors): origin = console prop,
     // two metres west of the console's operator anchor.
-    const anchors = world.missions?.def.anchors,
+    const anchors = world.systems.missions?.def.anchors,
       console = anchors?.['cure-console'];
     if (!console) return undefined;
     const origin = anchors['dispersal-origin'] ?? { x: console.x - finale.console.operator[0] * 2, z: console.z },
@@ -39,14 +39,14 @@ export const l10Closing = {
   },
   /** Mega Alpha body, which the closing group must never stand in. */
   megaBody(world: SimWorld): Point | undefined {
-    const id = world.megaPursuit?.state.id,
+    const id = world.systems.megaPursuit?.state.id,
       e = id ? world.entities.get(id) : undefined;
     return e && e.health.current <= 0 ? e.transform : undefined;
   },
 };
 /** The closing shot gathers the cured near her, clear of the battle's bodies. */
 export function l10ClosingPose(world: SimWorld, e: EntitySnapshot): EntitySnapshot['transform'] | undefined {
-  const mission = world.missions,
+  const mission = world.systems.missions,
     state = mission?.state;
   if (world.scenario !== 'L10' || !state?.epilogue || state.counters['epilogue-ticks'] < 45 * 60 || e.health.current <= 0 || e.infected)
     return;

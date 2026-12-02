@@ -23,9 +23,9 @@ export function overlaps(p: Vec2, h: Hull, radius: number): boolean {
 }
 /** Shared placement check, including scripted convoy stop poses which have no physics vehicle. */
 function pickupPlacementClear(world: SimWorld, at: Vec2, radius = pickupFootprint): boolean {
-  if (world.infected && !world.infected.nav.clear(at.x, at.z, radius)) return false;
+  if (world.systems.infected && !world.systems.infected.nav.clear(at.x, at.z, radius)) return false;
   if (world.trapRescue && !world.trapRescue.reachable(at.x, at.z)) return false;
-  for (const car of world.vehicles?.cars.values() ?? []) {
+  for (const car of world.systems.vehicles?.cars.values() ?? []) {
     const t = car.entity.transform,
       d = car.physics.def;
     if (overlaps(at, { ...t, length: d.length, width: d.width }, radius + 0.3)) return false;
@@ -39,8 +39,8 @@ function pickupPlacementClear(world: SimWorld, at: Vec2, radius = pickupFootprin
 }
 /** Deterministic nearest clear pavement. Runs at spawn, never every frame or on collected packs. */
 export function clearPickupPosition(world: SimWorld, at: Vec2): Vec2 {
-  if (!world.districts || pickupPlacementClear(world, at)) return at;
+  if (!world.systems.districts || pickupPlacementClear(world, at)) return at;
   const p = findClear(at, { from: 0.5, to: 16, step: 0.5, rays: 32 }, q => pickupPlacementClear(world, q));
   if (p) return p;
-  throw new Error(`No clear pickup placement near (${at.x}, ${at.z}) in ${world.districts.composition.id}`);
+  throw new Error(`No clear pickup placement near (${at.x}, ${at.z}) in ${world.systems.districts.composition.id}`);
 }

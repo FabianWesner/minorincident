@@ -63,7 +63,7 @@ export const levelFive: LevelPackage = {
   createController: (mission: Mission) => new L5Controller(new LevelFiveAftermath(mission), mission),
   shell: {
     /** The cellar exit dips to black (slow fade out) and clears on the street (slow fade in). */
-    fade: world => ({ dark: l5Of(world.missions)?.fading ?? false, outS: l5.emerge.fadeOutS, inS: l5.emerge.fadeInS }),
+    fade: world => ({ dark: l5Of(world.systems.missions)?.fading ?? false, outS: l5.emerge.fadeOutS, inS: l5.emerge.fadeInS }),
   },
   campaign: {
     rackSize: 3,

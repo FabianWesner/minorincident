@@ -8,8 +8,8 @@ const out = 'test-results/l8-contact';
 mkdirSync(out, { recursive: true });
 const w = await loadLevel('L8', 1, undefined, 0, { quality: 'low' }),
   bot = new LevelEightBot(w, 'story-only'),
-  zoo = l8Of(w.missions!)!;
-w.combat!.damage.god = true;
+  zoo = l8Of(w.systems.missions!)!;
+w.systems.combat!.damage.god = true;
 const attacks: unknown[] = [],
   samples: unknown[] = [];
 observeAttackStarts(w, (id, target, tick) => {

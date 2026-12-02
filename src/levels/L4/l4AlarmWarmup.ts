@@ -17,7 +17,7 @@ export async function warmL4Alarm(composition: LevelComposition, layouts: readon
     await world.init();
     world.loadComposition(composition, structuredClone(layouts) as DistrictLayout[], seed);
     applyCampaign(world, preset('L4-default'));
-    const mission = world.loadMission(resolveCampaignMission('L4', world.districts!));
+    const mission = world.loadMission(resolveCampaignMission('L4', world.systems.districts!));
     mission.begin();
     mission.completeObjective('ride');
     world.update();

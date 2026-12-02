@@ -39,11 +39,11 @@ async function load(def = missionSandbox()) {
 async function l6FollowersCatchUpOnRoute(): Promise<void> {
   const w = await loadMissionLevel('L6', 1);
   try {
-    const mission = w.missions!,
+    const mission = w.systems.missions!,
       state = mission.state.l6!;
     mission.completeObjective('shelter');
     mission.completeObjective('stop');
-    for (const infected of [...w.infected!.active]) w.infected!.release(infected);
+    for (const infected of [...w.systems.infected!.active]) w.systems.infected!.release(infected);
     const row = state.survivors.find(r => r.status === 'following')!;
     const follower = w.entities.get(row.id)!;
     for (const other of state.survivors) if (other.id !== row.id) other.status = 'dead';
@@ -297,7 +297,7 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
   {
     const w = await loadMissionLevel('L6', 1);
     try {
-      const m = w.missions!;
+      const m = w.systems.missions!;
       m.completeObjective('shelter');
       m.completeObjective('stop');
       const l6 = m.state.l6!,
@@ -361,9 +361,9 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       expect([m.def.anchors['l6-next'].x, m.def.anchors['l6-next'].z]).toEqual([exit.x, exit.z]);
       // A fresh pursuer that never saw the courier must bash this player-closed
       // gate, break through, then attack her rather than remain harmless behind it.
-      w.combat!.damage.god = true;
-      const outbreak = w.npcs!.civilians.outbreak!,
-        ai = w.infected!;
+      w.systems.combat!.damage.god = true;
+      const outbreak = w.systems.npcs!.civilians.outbreak!,
+        ai = w.systems.infected!;
       for (const e of [...ai.active]) ai.release(e);
       const id = outbreak.spawnPedestrian({ x: 87.5, z: 15 }, { model: 'npc.civilian-man-a.aftermath' });
       outbreak.turnNow(w.entities.get(id)!);
@@ -434,10 +434,10 @@ test('checkpoints: death restores objectives, HP, charges and rebased weapon tim
   api.checkpoint('C');
   const saved = api.state()!;
   step(30);
-  world!.missions!.restore('C');
+  world!.systems.missions!.restore('C');
   expect(world!.entities.get(1)!.weapons!.corgiReady! - world!.tick).toBe(500);
   world!.entities.get(1)!.weapons!.RIGHT.rack[0].charges = 0;
-  world!.player!.damage(1000, world!.tick);
+  world!.systems.player!.damage(1000, world!.tick);
   step(120);
   expect(api.state()!.completedObjectives).toEqual(saved.completedObjectives);
   expect(world!.entities.get(1)!.health.current).toBe(100);
@@ -445,12 +445,12 @@ test('checkpoints: death restores objectives, HP, charges and rebased weapon tim
   expect(api.state()!.stats.deaths).toBe(1);
   const w = await loadMissionLevel('L6', 1);
   try {
-    const mission = w.missions!;
+    const mission = w.systems.missions!;
     const hatch = mission.state.l6!.entries!.find(entry => entry.door === 2)!;
-    expect(w.infected!.infectedNav.clear(54, 12.3, 0.35)).toBe(true);
+    expect(w.systems.infected!.infectedNav.clear(54, 12.3, 0.35)).toBe(true);
     w.entities.get(hatch.switchId!)!.interactable!.completed = true;
     w.update();
-    expect(w.infected!.infectedNav.clear(54, 12.3, 0.35), 'closing installs the infected blocker').toBe(false);
+    expect(w.systems.infected!.infectedNav.clear(54, 12.3, 0.35), 'closing installs the infected blocker').toBe(false);
     mission.checkpoint('abandon');
     mission.state.l6!.phase = 'retreat';
     hatch.warnedAt = w.tick;
@@ -458,11 +458,11 @@ test('checkpoints: death restores objectives, HP, charges and rebased weapon tim
     hatch.nextAt = w.tick + 1;
     w.update();
     expect(hatch.brokenAt, 'the final bash breaks the hatch').toBeGreaterThan(0);
-    expect(w.infected!.infectedNav.clear(54, 12.3, 0.35), 'breaking removes the infected blocker').toBe(true);
+    expect(w.systems.infected!.infectedNav.clear(54, 12.3, 0.35), 'breaking removes the infected blocker').toBe(true);
     mission.restore('abandon');
-    expect(w.infected!.infectedNav.clear(54, 12.3, 0.35), 'restoring a closed hatch reinstalls the blocker').toBe(false);
+    expect(w.systems.infected!.infectedNav.clear(54, 12.3, 0.35), 'restoring a closed hatch reinstalls the blocker').toBe(false);
     mission.restore('shelter');
-    expect(w.infected!.infectedNav.clear(54, 12.3, 0.35), 'restoring an open hatch removes the blocker').toBe(true);
+    expect(w.systems.infected!.infectedNav.clear(54, 12.3, 0.35), 'restoring an open hatch removes the blocker').toBe(true);
     mission.completeObjective('shelter');
     mission.completeObjective('stop');
     w.update();
@@ -498,7 +498,7 @@ test('checkpoints: death restores objectives, HP, charges and rebased weapon tim
       SimPhase.cleanup,
     );
     const deaths = w.events.events().filter(e => e.type === 'player.respawned').length;
-    w.player!.damage(1000, w.tick, true);
+    w.systems.player!.damage(1000, w.tick, true);
     for (let i = 0; i < 360; i++) w.update();
     stop();
     expect(snapshotRestored, 'death restores survivor health/position, leader, gates and power').toBe(true);
@@ -528,11 +528,11 @@ test('checkpoints: death restores objectives, HP, charges and rebased weapon tim
 async function northgateSurvivorsStayVisible(): Promise<void> {
   const w = await loadMissionLevel('L6', 1);
   try {
-    const m = w.missions!;
+    const m = w.systems.missions!;
     m.completeObjective('shelter');
     m.completeObjective('stop');
     m.completeObjective('retreat');
-    for (const e of [...w.infected!.active]) w.infected!.release(e);
+    for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
     const s = m.state.l6!;
     for (const [i, row] of s.survivors.entries()) {
       row.status = 'following';
@@ -567,10 +567,10 @@ async function northgateSurvivorsStayVisible(): Promise<void> {
 async function shelterRecoveryIsShared(): Promise<void> {
   const w = await loadMissionLevel('L6', 1);
   try {
-    const m = w.missions!,
-      ai = w.infected!,
+    const m = w.systems.missions!,
+      ai = w.systems.infected!,
       s = m.state.l6!;
-    w.combat!.damage.god = true;
+    w.systems.combat!.damage.god = true;
     const old = w.entities.get(ai.spawn('infected.runner', { x: 40, z: 15 }))!;
     const hatch = w.entities.get(ai.spawn('infected.runner', { x: 44, z: 15 }))!;
     for (const [e, wave] of [
@@ -580,7 +580,7 @@ async function shelterRecoveryIsShared(): Promise<void> {
       s.spawnLog.push({ id: e.id, wave, door: wave === 1 ? 0 : 2, tick: w.tick, x: e.transform.x, z: e.transform.z, offscreen: true });
     let attackId = 10000;
     const hit = (e: typeof old) =>
-      w.combat!.damage.apply({
+      w.systems.combat!.damage.apply({
         attackId: ++attackId,
         actionId: 'weapon.bat',
         sourceId: 1,
@@ -647,7 +647,7 @@ async function shelterRecoveryIsShared(): Promise<void> {
     expect(bot.sample().selectedSlot).toBeUndefined();
     heavy.health.current = heavy.health.max;
     heavy.infected!.state = 'attack';
-    w.combat!.setLoadout(['weapon.fire-axe'], ['weapon.army-mg']);
+    w.systems.combat!.setLoadout(['weapon.fire-axe'], ['weapon.army-mg']);
     expect(bot.sample().selectedSlot, 'the policy cannot select or grant a missing weapon').toEqual({ side: 'RIGHT', index: 0 });
   } finally {
     w.dispose();

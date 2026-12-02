@@ -726,8 +726,7 @@ async function checkSeatedBodyFrame(): Promise<void> {
     ]);
     const world = {
       entities: { get: (id: number) => cast.get(id), iterate: () => cast.values() },
-      vehicles: { cars: new Map([[7, { entity: { id: 7 } }]]) },
-      missions: { state: {}, l8: { state: { carId: 7 } } },
+      systems: { vehicles: { cars: new Map([[7, { entity: { id: 7 } }]]) }, missions: { state: {}, l8: { state: { carId: 7 } } } },
     } as unknown as SimWorld;
     const view = new VehicleView(world, materials, {} as ConstructorParameters<typeof VehicleView>[2]);
     vehicleViewInternals(view).records.set(7, { model: hull } as never);
@@ -764,8 +763,7 @@ async function checkSeatedBodyFrame(): Promise<void> {
       const l2 = { truckId: 9, phase, seated: phase === 'ride', crewIds: [2] };
       const rideWorld = {
         entities: { get: (id: number) => crewAboard.get(id) },
-        vehicles: { cars: new Map() },
-        missions: { state: { l2 } },
+        systems: { vehicles: { cars: new Map() }, missions: { state: { l2 } } },
         scenario: 'L2',
       } as unknown as SimWorld;
       const rideView = new VehicleView(rideWorld, materials, {} as ConstructorParameters<typeof VehicleView>[2]);
@@ -1584,6 +1582,10 @@ test('corpse layout: L8 flight deaths keep separate ground footprints across all
   const records = new Map<number, EntitySnapshot>();
   const world = {
     scenario: 'L8',
+    systems: {
+      districts: { districts: [], supportBelow: () => 0 },
+      infected: { nav: { clear: () => true, move: (p: { x: number; z: number }, dx: number, dz: number) => { p.x += dx; p.z += dz; } } },
+    },
     entities: {
       revision: 0,
       get: (id: number) => records.get(id),
@@ -1642,6 +1644,10 @@ test('corpse pages: bodies persist past the old cap, bounds stay conservative, c
       const floor = (_x: number, z: number) => (z > 0 ? stepHeight : 0);
       const world = {
         scenario: 'L1',
+        systems: {
+          districts: { districts: [], supportBelow: floor },
+          infected: { nav: { clear: () => !doorway, move: (p: { x: number; z: number }, dx: number, dz: number) => { p.x += dx; p.z += dz; } } },
+        },
         entities: { revision: 0, get: () => undefined, *iterate() {} },
         districts: { districts: [], supportBelow: floor },
         infected: {
@@ -1673,6 +1679,10 @@ test('corpse pages: bodies persist past the old cap, bounds stay conservative, c
   // the root, so a humanoid radius can leave the visible body through bars.
   const fenceWorld = {
     scenario: 'L8',
+    systems: {
+      districts: { districts: [], supportBelow: () => 0 },
+      infected: { nav: { clear: (x: number, _z: number, radius: number) => x - radius > 38.025, move: (p: { x: number; z: number }, dx: number, dz: number) => { p.x += dx; p.z += dz; } } },
+    },
     entities: { revision: 0, get: () => undefined, *iterate() {} },
     districts: { districts: [], supportBelow: () => 0 },
     infected: {
@@ -1699,6 +1709,10 @@ test('corpse pages: bodies persist past the old cap, bounds stay conservative, c
   // still needs to clear the raised part of its footprint.
   const pinnedWorld = {
     scenario: 'L1',
+    systems: {
+      districts: { districts: [], supportBelow: (_x: number, z: number) => (z > 0 ? 0.35 : 0) },
+      infected: { nav: { clear: () => true, move: () => {} } },
+    },
     entities: { revision: 0, get: () => undefined, *iterate() {} },
     districts: { districts: [], supportBelow: (_x: number, z: number) => (z > 0 ? 0.35 : 0) },
     infected: { nav: { clear: () => true, move: () => {} } },
@@ -1750,6 +1764,7 @@ test('corpse pages: bodies persist past the old cap, bounds stay conservative, c
   ]);
   const supportWorld = {
     ...pinnedWorld,
+    systems: { ...pinnedWorld.systems, districts: { districts: [], supportBelow: () => 0 } },
     districts: { districts: [], supportBelow: () => 0 },
     entities: { revision: 0, get: (id: number) => supportBodies.get(id), *iterate() {} },
   } as unknown as SimWorld;
@@ -1984,7 +1999,7 @@ test('materials: palette program keys match Three through weather and node chang
     transform: { x: 0, z: 0 },
     infected: { state: 'dead', attackId: 7, special: 'charge', until: 30, specialAttack: { stage: 'telegraph' } },
   } as EntitySnapshot;
-  const world = { tick: 20, entities: { get: (id: number) => (id === 2 ? source : undefined) } } as unknown as SimWorld;
+  const world = { tick: 20, entities: { get: (id: number) => (id === 2 ? source : undefined) }, systems: { infected: { active: [] } } } as unknown as SimWorld;
   const tells = new Map<number, { sourceId: number; slot: number; kind: string }>();
   const fx = Object.assign(Object.create(Vfx.prototype) as object, {
     world,

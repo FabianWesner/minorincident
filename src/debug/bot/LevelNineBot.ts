@@ -73,11 +73,11 @@ export class LevelNineBot {
     this.length = crossingRouteLength(this.path);
   }
   get finished(): boolean {
-    return l9Of(this.w.missions)?.state.finished ?? false;
+    return l9Of(this.w.systems.missions)?.state.finished ?? false;
   }
   /** Share of the route length passed (0..1): finished segments plus the car's projection on the current one. */
   progress(): number {
-    const car = l9Of(this.w.missions) && this.w.entities.get(l9Of(this.w.missions)!.state.carId),
+    const car = l9Of(this.w.systems.missions) && this.w.entities.get(l9Of(this.w.systems.missions)!.state.carId),
       a = this.path[this.index - 1],
       b = this.path[this.index];
     const done = crossingRouteLength(this.path.slice(0, this.index)),
@@ -102,7 +102,7 @@ export class LevelNineBot {
   sample(): InputFrame {
     const w = this.w,
       f = emptyInput(),
-      l9 = l9Of(w.missions);
+      l9 = l9Of(w.systems.missions);
     const car = l9 && w.entities.get(l9.state.carId);
     if (!car || this.profile === 'idle' || this.finished) return f;
     if (this.previousPosition && dHypot(car.transform.x - this.previousPosition.x, car.transform.z - this.previousPosition.z) > 25) {
@@ -203,7 +203,7 @@ export class LevelNineBot {
       s = dSin(p.yaw);
     const heavy =
       p.x < 405
-        ? w.infected!.active.find(e => {
+        ? w.systems.infected!.active.find(e => {
             const dx = e.transform.x - p.x,
               dz = e.transform.z - p.z,
               ahead = dx * c - dz * s;
@@ -225,7 +225,7 @@ export class LevelNineBot {
     // A thrown concrete block is a wall: read it like a brute. Light debris is ploughed through.
     const block =
       p.x < 405
-        ? w.vehicles!.obstacles.items.find(o => {
+        ? w.systems.vehicles!.obstacles.items.find(o => {
             const ox = o.entity.transform.x - p.x,
               oz = o.entity.transform.z - p.z,
               oa = ox * c - oz * s;
@@ -261,7 +261,7 @@ export class LevelNineBot {
     const risk = (p: { x: number; z: number }) => Math.min(...humans.map(h => dHypot(p.x - h.x, p.z - h.z)));
     // A climbing body will bite the courier even after the hatch closes.
     // Clear those visible hull attackers before covering the walking crew.
-    const target = w
+    const target = w.systems
       .infected!.active.filter(
         e =>
           !e.hidden &&

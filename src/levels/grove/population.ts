@@ -28,7 +28,7 @@ export function populateGrove(outbreak: Outbreak, count = 60): number[] {
 }
 
 type GroveSeat = { seat: Point; seatLift: number | undefined; target: Point; facing: Point; used: boolean };
-type GroveLayout = NonNullable<Outbreak['world']['districts']>['districts'][number]['layout'];
+type GroveLayout = NonNullable<Outbreak['world']['systems']['districts']>['districts'][number]['layout'];
 type BedBox = { x0: number; z0: number; x1: number; z1: number };
 /** The morning-town plan under construction: layout helpers, sidewalk runs, beds, doors, seats and the authoring stream. */
 interface GroveContext {
@@ -55,8 +55,8 @@ interface GroveContext {
 /** The district, the authoring stream and the plan helpers of `populateGrove`. */
 function groveContext(outbreak: Outbreak): GroveContext {
   const world = outbreak.world,
-    nav = world.infected!.nav;
-  const district = world.districts!.districts.find(d => d.gameplay.morningTown) ?? world.districts!.districts[0];
+    nav = world.systems.infected!.nav;
+  const district = world.systems.districts!.districts.find(d => d.gameplay.morningTown) ?? world.systems.districts!.districts[0];
   // Load-time authoring stream of its own: the plan does not depend on draws made by earlier ticks or spawns.
   const rng = new Rng(world.seed, `population:${district.id}`);
   const [ox, oz] = district.origin,
@@ -478,7 +478,7 @@ function groveSpawn(g: GroveContext, outbreak: Outbreak, count: number): number[
     // Dog walk: the healthy pet follows its owner (E08 pet path; never in the infection chain, leaves with the owner).
     if (plan.dog) {
       const p = snap({ x: plan.at.x + 0.8, z: plan.at.z + 0.6 }, 1.5);
-      if (p) world.npcs!.civilians.spawn('dog', p, { pet: 'dog', owner: id, waypoints: [p] });
+      if (p) world.systems.npcs!.civilians.spawn('dog', p, { pet: 'dog', owner: id, waypoints: [p] });
     }
     ids.push(id);
   }
@@ -492,7 +492,7 @@ export function groveRefuges(outbreak: { world: Outbreak['world'] }): {
   anchors: Record<string, Vec2>;
 } {
   const world = outbreak.world,
-    district = world.districts!.districts.find(d => d.gameplay.morningTown) ?? world.districts!.districts[0];
+    district = world.systems.districts!.districts.find(d => d.gameplay.morningTown) ?? world.systems.districts!.districts[0];
   const anchors: Record<string, Vec2> = {};
   for (const [name, a] of Object.entries(district.layout.anchors))
     anchors[name] = { x: a.position[0] + district.origin[0], z: a.position[2] + district.origin[1] };

@@ -16,13 +16,13 @@ export class L6Probe implements LevelProbe {
   private retreatDamage = 0;
 
   storyPhase(world: SimWorld): string | undefined {
-    return world.missions!.state.l6?.phase;
+    return world.systems.missions!.state.l6?.phase;
   }
   controllerPhase(world: SimWorld): string | undefined {
-    return world.missions!.state.l6?.phase;
+    return world.systems.missions!.state.l6?.phase;
   }
   onEvent(world: SimWorld, event: GameEvent): void {
-    if (event.type === 'player.damaged' && world.missions?.state.l6?.phase === 'retreat') this.retreatDamage += event.amount;
+    if (event.type === 'player.damaged' && world.systems.missions?.state.l6?.phase === 'retreat') this.retreatDamage += event.amount;
   }
   acceptance() {
     return { l6RetreatDamage: this.retreatDamage };
@@ -35,11 +35,11 @@ export class L6Probe implements LevelProbe {
   }
   /** A shelter resident that is not following is outside the escort. */
   followerExcluded(world: SimWorld, e: EntitySnapshot): boolean {
-    const shelterResident = world.missions!.state.l6?.survivors.find(r => r.id === e.id);
+    const shelterResident = world.systems.missions!.state.l6?.survivors.find(r => r.id === e.id);
     return !!shelterResident && shelterResident.status !== 'following';
   }
   threatReceipt(world: SimWorld): { l6Admissions?: { spawns: L6State['spawnLog']; hatches: NonNullable<L6State['entries']> } } {
-    const l6 = world.missions!.state.l6;
+    const l6 = world.systems.missions!.state.l6;
     return l6 ? { l6Admissions: { spawns: structuredClone(l6.spawnLog), hatches: structuredClone(l6.entries ?? []) } } : {};
   }
 }

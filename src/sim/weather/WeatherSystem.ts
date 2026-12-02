@@ -113,7 +113,7 @@ export class WeatherSystem {
     const player = this.world.entities.get(1)?.transform;
     if (!this.override && player)
       for (const zone of this.world.rules.weather.fogZones) {
-        const district = this.world.districts?.districts.find(d => d.layout.anchors[zone.anchor]);
+        const district = this.world.systems.districts?.districts.find(d => d.layout.anchors[zone.anchor]);
         const local = district?.layout.anchors[zone.anchor];
         if (
           local &&
@@ -177,8 +177,8 @@ export class WeatherSystem {
       this.wind.z = dSin(angle);
       if (this.windStrength > 0.1) this.world.events.emit({ type: 'weather.gust', tick, wind: { ...this.wind }, strength: this.gust });
     }
-    if (this.gust > 0.5 && this.world.props)
-      for (const prop of this.world.props.items) {
+    if (this.gust > 0.5 && this.world.systems.props)
+      for (const prop of this.world.systems.props.items) {
         if (prop.metadata.class !== 'light' || prop.body.isFixed()) continue;
         const force = prop.body.mass() * this.gust * 0.12;
         prop.body.applyImpulse({ x: this.wind.x * force, y: 0, z: this.wind.z * force }, true);
@@ -239,7 +239,7 @@ export class WeatherSystem {
         }
         const y = at.y - (e.companion || e.civilian?.pet ? 0.3 : 0.7);
         // District ground is static per DistrictWorld: a body standing on the same spot reuses its exact support height.
-        const districts = this.world.districts;
+        const districts = this.world.systems.districts;
         let support: number;
         if (districts && last.supportOf === districts && last.supportX === at.x && last.supportZ === at.z) support = last.support!;
         else {
@@ -267,7 +267,7 @@ export class WeatherSystem {
           lateral = last.side * (paw ? 0.045 : child ? 0.065 : 0.085);
         const x = at.x + dSin(yaw) * lateral,
           z = at.z + dCos(yaw) * lateral;
-        const footSupport = this.world.districts?.groundHeight(x, z) ?? this.world.physics.floorHeight(x, z);
+        const footSupport = this.world.systems.districts?.groundHeight(x, z) ?? this.world.physics.floorHeight(x, z);
         // The alternating foot may straddle a bridge edge/barrier even when the body is supported.
         if (Math.abs(footSupport - support) > 0.08) continue;
         this.tracks.push({ id: e.id, x, y: support, z, yaw, tick, length, paw, side: last.side });
@@ -289,9 +289,9 @@ export class WeatherSystem {
     this.flashUntil = tick + 8;
     this.lightning = { ...position };
     this.thunder.push({ at: thunderAt, position: { ...position }, strikeTick: tick });
-    if (consequence === 'fire') this.world.hazards?.spawn('fire', position);
+    if (consequence === 'fire') this.world.systems.hazards?.spawn('fire', position);
     if (consequence === 'blackout') {
-      this.world.districts?.districts.forEach(d => d.decay.lights.splice(0));
+      this.world.systems.districts?.districts.forEach(d => d.decay.lights.splice(0));
       this.powerRevision++;
     }
     this.world.events.emit({ type: 'weather.lightning', tick, position: { ...position }, thunderAt, revealed });

@@ -13,15 +13,15 @@ export interface GroveOutbreakSetup {
  * 57 morning pedestrians plus the three scripted opening civilians (60 total), within section 5.1's 50-60 census.
  */
 export function installGroveOutbreak(world: SimWorld, setup: GroveOutbreakSetup = {}): Outbreak {
-  if (!world.infected || !world.npcs) installNpcSystems(world);
+  if (!world.systems.infected || !world.systems.npcs) installNpcSystems(world);
   for (const e of [...world.entities.iterate()])
     if (e.civilian?.ambient || e.traffic) {
       world.entities.delete(e.id);
       world.spatial.delete(e.id);
     }
-  world.npcs!.setAmbient(0);
+  world.systems.npcs!.setAmbient(0);
   const outbreak = new Outbreak(world, groveRefuges({ world }));
-  world.npcs!.civilians.outbreak = outbreak;
+  world.systems.npcs!.civilians.outbreak = outbreak;
   populateGrove(outbreak, setup.civilians ?? 57);
   return outbreak;
 }

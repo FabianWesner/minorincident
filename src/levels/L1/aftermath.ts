@@ -22,10 +22,10 @@ const r2 = (v: number) => Math.round(v * 100) / 100 + 0,
  * applies it.
  */
 export function captureL1Aftermath(world: SimWorld): TownAftermath {
-  const props = (world.props?.snapshot() ?? [])
+  const props = (world.systems.props?.snapshot() ?? [])
     .filter(p => p.id.startsWith('D-GROVE/'))
     .map(p => ({ id: p.id, p: p.p.map(r4) as [number, number, number], q: p.q.map(r4) as [number, number, number, number] }));
-  const toys = world.toys?.carried() ?? { dumpsters: [], gatesClosed: [] };
+  const toys = world.systems.toys?.carried() ?? { dumpsters: [], gatesClosed: [] };
   const bodies: TownAftermath['bodies'] = [];
   for (const e of [...world.entities.iterate()].sort((a, b) => a.id - b.id)) {
     if (bodies.length >= MAX_BODIES) break;
@@ -40,7 +40,7 @@ export function captureL1Aftermath(world: SimWorld): TownAftermath {
       tint: e.appearance.tint,
     });
   }
-  const bike = world.vehicles?.bicycle.entity?.transform;
+  const bike = world.systems.vehicles?.bicycle.entity?.transform;
   return {
     version: 1,
     props,

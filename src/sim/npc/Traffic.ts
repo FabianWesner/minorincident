@@ -92,8 +92,8 @@ export class Traffic {
         e.transform.z += this.target.z * move;
         e.transform.yaw = -dAtan2(dz, dx);
         // Where the table allows it, player cars may hit ambient cars; reaction is cosmetic kinematic knockback/HP.
-        if (this.world.npcs!.civilians.table.carsHitTraffic)
-          for (const car of this.world.vehicles?.cars.values() ?? [])
+        if (this.world.systems.npcs!.civilians.table.carsHitTraffic)
+          for (const car of this.world.systems.vehicles?.cars.values() ?? [])
             if (
               dHypot(car.entity.transform.x - e.transform.x, car.entity.transform.z - e.transform.z) < 3 &&
               car.entity.vehicle!.speed > 4

@@ -187,10 +187,10 @@ function strikeAssignedTarget(sys: MeleeContext, e: EntitySnapshot, damage: numb
     target &&
     target.health.current > 0 &&
     (target.barricade || target.kind === 'physics-prop'
-      ? sys.world.barricades!.withinReach(e, target)
+      ? sys.world.systems.barricades!.withinReach(e, target)
       : combatHeightReachable(e, target) && dHypot(e.transform.x - target.transform.x, e.transform.z - target.transform.z) <= 2)
   ) {
-    const amount = sys.world.combat!.damage.apply({
+    const amount = sys.world.systems.combat!.damage.apply({
       sourceId: e.id,
       targetId: target.id,
       attackId: b.attackId,
@@ -291,13 +291,19 @@ function landStrike(sys: MeleeContext, e: EntitySnapshot, player: EntitySnapshot
   if (
     dHypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) >
       (b.special === 'aura' ? 3 : strikeRange(sys, e, player)) + 0.15 ||
-    !sys.world.combat!.query.visible(e.transform, player.transform) ||
+    !sys.world.systems.combat!.query.visible(e.transform, player.transform) ||
     !physicalPropVisible(sys, e.transform, player.transform)
   )
     return true;
   attackVictim(sys, e, damage);
   if (b.special === 'aura')
-    sys.world.combat!.status.apply(player, { kind: 'toxic', duration: 2, dps: 3, maxStacks: 1, slow: 0.25 }, e.id, e.archetype, b.attackId);
+    sys.world.systems.combat!.status.apply(
+      player,
+      { kind: 'toxic', duration: 2, dps: 3, maxStacks: 1, slow: 0.25 },
+      e.id,
+      e.archetype,
+      b.attackId,
+    );
   if (
     b.special === 'grab' ||
     b.special === 'combo-grab' ||
@@ -335,7 +341,7 @@ export function attackVictim(sys: MeleeContext, e: EntitySnapshot, damage: numbe
     hitSquadMember(sys, e, target, damage * e.combat!.damageMultiplier);
     return;
   }
-  const amount = sys.world.combat!.damage.apply({
+  const amount = sys.world.systems.combat!.damage.apply({
     attackId: b.attackId,
     actionId: e.archetype,
     sourceId: e.id,
@@ -377,10 +383,10 @@ export function nativeCivilianContact(sys: MeleeContext, e: EntitySnapshot, targ
     sys.world.tick < (c.panic.graceUntil ?? 0) ||
     !['calm', 'alarmed', 'flee'].includes(c.state) ||
     distance > strikeRange(sys, e, target) ||
-    !sys.world.combat!.query.visible(e.transform, target.transform)
+    !sys.world.systems.combat!.query.visible(e.transform, target.transform)
   )
     return false;
-  sys.world.npcs?.civilians.outbreak?.grab(target, e);
+  sys.world.systems.npcs?.civilians.outbreak?.grab(target, e);
   return true;
 }
 /** E26 uses the same authored attack damage when resolving barricades. */
@@ -394,7 +400,7 @@ export function hitSquadMember(sys: MeleeContext, e: EntitySnapshot, target: Ent
   target.health.current = Math.max(0, prev - amount);
   const amountDealt = prev - target.health.current;
   // The last hit turns him like a bite (fatalByInfected); he only stays dead where turning is impossible.
-  if (target.health.current <= 0 && target.civilian && !sys.world.npcs?.civilians.outbreak?.fatalByInfected(target, e.id)) {
+  if (target.health.current <= 0 && target.civilian && !sys.world.systems.npcs?.civilians.outbreak?.fatalByInfected(target, e.id)) {
     target.civilian.state = 'finished';
     target.civilian.entered = sys.world.tick;
     target.civilian.story = null;

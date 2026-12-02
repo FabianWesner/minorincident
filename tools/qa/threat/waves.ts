@@ -92,13 +92,13 @@ export class WaveObserver {
     return true;
   }
   beforeTick(): void {
-    if (!this.enabled || this.world.missions!.state.phase !== 'playing') return;
+    if (!this.enabled || this.world.systems.missions!.state.phase !== 'playing') return;
     levelWaveHooks[this.level]?.beforeTick?.(this.hookContext());
   }
   afterTick(): void {
     if (!this.enabled) return;
     const w = this.world,
-      state = w.missions!.state,
+      state = w.systems.missions!.state,
       t = w.tick;
     const rescue = state.l2;
     if (rescue?.doorsOpenAt) {
@@ -128,7 +128,7 @@ export class WaveObserver {
           e.health.current > 0 &&
           !e.hidden &&
           !e.pendingAdmission &&
-          w.infected!.director.inFrame(e.transform)
+          w.systems.infected!.director.inFrame(e.transform)
         )
           wave.visible.add(token);
       }

@@ -14,12 +14,12 @@ class FireShutter implements LevelView {
   constructor(private readonly host: LevelViewHost) {}
   story(): void {
     const { world, materials, scene } = this.host;
-    const mission = world.missions,
+    const mission = world.systems.missions,
       door = mission?.def.anchors['fire-bay-door'];
     const closed = mission?.def.id === 'L1' && mission.state.gates['fire-shutter'] === false;
     if (mission?.def.id !== 'L1' || !door || !materials) return;
     if (!this.shutter) {
-      const ground = world.districts?.groundHeight(door.x, door.z) ?? 0;
+      const ground = world.systems.districts?.groundHeight(door.x, door.z) ?? 0;
       const group = new Group();
       group.position.set(door.x, ground, door.z);
       // The closing leaf must remain a solid, readable surface in the follow camera's

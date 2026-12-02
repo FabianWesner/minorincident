@@ -15,7 +15,7 @@ export class LevelSceneViews {
   ) {}
   /** The level views of the scenario and the loaded mission (each factory keeps its own guard). */
   private levelViewsFor(): LevelViews[] {
-    const ids = [this.world.scenario, this.world.missions?.def.id].filter((id, i, all) => all.indexOf(id) === i);
+    const ids = [this.world.scenario, this.world.systems.missions?.def.id].filter((id, i, all) => all.indexOf(id) === i);
     return ids.flatMap(id => (isLevelId(id) && this.registry[id] ? [this.registry[id]!] : []));
   }
   /** Create the level views of one stage and add them to the scene, in registry order. */

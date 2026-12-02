@@ -27,7 +27,7 @@ export function cadence(world: SimWorld, e: EntitySnapshot, a: AllyState, shotS:
 }
 /** The player's view rule (SpawnDirector.inPlayerView); bare test worlds without a spawn director see everything. */
 export function playerSees(world: SimWorld, p: { x: number; z: number; y?: number }, inset?: number): boolean {
-  const director = world.infected?.director as SpawnDirector | undefined;
+  const director = world.systems.infected?.director as SpawnDirector | undefined;
   return director ? director.inPlayerView(p, allyViewM, inset) : true;
 }
 /** An ally the view rule binds: inside the player's sim-camera frame and within `allyViewM` of the courier. (A plain 22 m circle bound
@@ -36,27 +36,21 @@ export function playerSees(world: SimWorld, p: { x: number; z: number; y?: numbe
 export function allyOnScreen(world: SimWorld, p: { x: number; z: number; y?: number }): boolean {
   const player = world.entities.get(1)?.transform;
   if (player && dHypot(p.x - player.x, p.z - player.z) > allyViewM) return false;
-  return (world.infected?.director as SpawnDirector | undefined)?.inFrame(p) ?? false;
+  return (world.systems.infected?.director as SpawnDirector | undefined)?.inFrame(p) ?? false;
 }
-const lastCallout = new WeakMap<SimWorld, number>();
-const lastLine = new WeakMap<SimWorld, Map<string, number>>();
 /** A short shout (speech bubble + bark) from a fighter the player can see; one at a time, each fighter rarely. */
 export function callout(world: SimWorld, e: EntitySnapshot, text: 'Reloading!' | "They're inside!" | 'Behind us!'): void {
   const a = e.civilian!.ally!,
     tick = world.tick;
-  if (tick - (a.calloutAt ?? -1e9) < ticks(allyCallout.perAllyS) || tick - (lastCallout.get(world) ?? -1e9) < ticks(allyCallout.globalS))
+  if (tick - (a.calloutAt ?? -1e9) < ticks(allyCallout.perAllyS) || tick - (world.allyCallouts.last ?? -1e9) < ticks(allyCallout.globalS))
     return;
-  let lines = lastLine.get(world);
-  if (!lines) {
-    lines = new Map();
-    lastLine.set(world, lines);
-  }
+  const lines = world.allyCallouts.lines;
   // A level load restarts the clock: a stamp from the previous world tick range is not a recent line.
   const said = lines.get(text) ?? -1e9;
   if (said <= tick && tick - said < ticks(allyCallout.sameLineS)) return;
   if (!playerSees(world, e.transform, 0.85)) return;
   a.calloutAt = tick;
-  lastCallout.set(world, tick);
+  world.allyCallouts.last = tick;
   lines.set(text, tick);
   world.events.emit({ type: 'ally.callout', tick, id: e.id, text, position: { x: e.transform.x, z: e.transform.z } });
 }
@@ -85,7 +79,7 @@ export function tactics(
     c = e.civilian!,
     nx = dx / (d || 1),
     nz = dz / (d || 1),
-    nav = world.infected!.nav,
+    nav = world.systems.infected!.nav,
     pt = tacticFor(a);
   const face = () => {
     e.transform.yaw = -dAtan2(dz, dx);
@@ -226,7 +220,7 @@ function tacticsSpacing(
 export function clearLine(world: SimWorld, e: EntitySnapshot, a: AllyState, target: EntitySnapshot, nx: number, nz: number): void {
   const tick = world.tick,
     pt = tacticFor(a),
-    nav = world.infected!.nav,
+    nav = world.systems.infected!.nav,
     here = e.transform,
     post = a.post ?? here,
     hx = here.x,
@@ -242,7 +236,7 @@ export function clearLine(world: SimWorld, e: EntitySnapshot, a: AllyState, targ
         continue;
       here.x = x;
       here.z = z;
-      const clear = world.combat!.query.alliedShotClear(e, target, tick);
+      const clear = world.systems.combat!.query.alliedShotClear(e, target, tick);
       here.x = hx;
       here.z = hz;
       if (clear) {
@@ -269,8 +263,8 @@ function firingSpot(
   side: number,
   pt: AllyTactic,
 ): { x: number; z: number } | null {
-  const q = world.combat!.query,
-    nav = world.infected!.nav,
+  const q = world.systems.combat!.query,
+    nav = world.systems.infected!.nav,
     here = e.transform,
     base = dAtan2(nz, nx),
     r = pt.stepM;

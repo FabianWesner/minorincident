@@ -34,7 +34,7 @@ export function installThreatObserver(
     const frame = (now: number) => {
       const g = root.__SCENE__?.game,
         w = g?.world,
-        m = w?.missions,
+        m = w?.systems.missions,
         s = m?.state.l6;
       const loading = (g as unknown as { loading: boolean } | undefined)?.loading;
       const hold =
@@ -79,12 +79,12 @@ export function installThreatObserver(
         const c = (m.controller as unknown as { level: { spawn(n: number, doors: number[], wave: number): number } }).level;
         const spawn = c.spawn.bind(c);
         c.spawn = (n, doors, wave) => {
-          const state = w.missions!.state.l6!,
+          const state = w.systems.missions!.state.l6!,
             start = state.spawnLog.length;
-          const cap = w.infected!.population.living >= w.infected!.population.cap;
+          const cap = w.systems.infected!.population.living >= w.systems.infected!.population.cap;
           const reserved =
             wave <= 3 &&
-            w.infected!.population.living >= w.infected!.population.cap - (state.entries ?? []).reduce((sum, e) => sum + e.remaining, 0);
+            w.systems.infected!.population.living >= w.systems.infected!.population.cap - (state.entries ?? []).reduce((sum, e) => sum + e.remaining, 0);
           const result = spawn(n, doors, wave);
           if (wave <= 2) for (const row of state.spawnLog.slice(start)) arrivals.add(row.id);
           attempts.push({
@@ -112,10 +112,10 @@ export function installThreatObserver(
           }
         });
         w.events.on('sim.tick', () => {
-          if (w.scenario !== 'L6' || !w.missions?.state.l6) return;
-          const state = w.missions.state.l6,
+          if (w.scenario !== 'L6' || !w.systems.missions?.state.l6) return;
+          const state = w.systems.missions.state.l6,
             p = w.entities.get(1)!,
-            active = w.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.infected?.hidden);
+            active = w.systems.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.infected?.hidden);
           for (const e of active) {
             const d = Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z);
             if (d <= 15) near.add(e.id);
@@ -135,7 +135,7 @@ export function installThreatObserver(
             leaderX: state.leaderX,
             leaderZ: state.leaderZ,
             paused: state.paused,
-            checkpoint: w.missions.state.checkpoint,
+            checkpoint: w.systems.missions.state.checkpoint,
             spawned: state.spawnLog.length,
             alive: active.length,
             shelterAlive: active.filter(e => e.transform.x >= -18 && e.transform.x <= 24 && e.transform.z >= -14 && e.transform.z <= 8)
@@ -152,7 +152,7 @@ export function installThreatObserver(
             reached3: contact.size,
             shelterArrivals: shelter.size,
             player: { x: p.transform.x, z: p.transform.z, hp: p.health.current },
-            deaths: w.missions.state.stats.deaths,
+            deaths: w.systems.missions.state.stats.deaths,
             survivors: state.survivors.reduce(
               (counts, r) => {
                 counts[r.status] = (counts[r.status] ?? 0) + 1;
@@ -183,8 +183,8 @@ export function installThreatObserver(
     let bound: unknown;
     const bind = () => {
       const w = (window.__SCENE__ as unknown as { game?: Game })?.game?.world;
-      if (!w?.missions || bound === w.missions) return;
-      bound = w.missions;
+      if (!w?.systems.missions || bound === w.systems.missions) return;
+      bound = w.systems.missions;
       w.events.on('sim.tick', () => {
         if (w.tick % 120) return;
         const actors = [...w.entities.iterate()]
@@ -246,7 +246,7 @@ export function installThreatObserver(
     const frame = (now: number) => {
       const g = root.__SCENE__?.game,
         w = g?.world,
-        m = w?.missions,
+        m = w?.systems.missions,
         level = w?.scenario;
       const loading = (g as unknown as { loading: boolean } | undefined)?.loading;
       const activeWindow = windows[level ?? ''];
@@ -283,7 +283,7 @@ export function installThreatObserver(
             () => {
               if (w.tick % 30) return;
               const p = w.entities.get(1)!,
-                alive = w.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.pendingAdmission);
+                alive = w.systems.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.pendingAdmission);
               row.samples.push({
                 tick: w.tick,
                 phase: m.state.l3?.phase ?? m.state.l4?.phase,
@@ -357,13 +357,13 @@ export function installThreatObserver(
   const frame = (now: number) => {
     const g = root.__SCENE__?.game,
       w = g?.world,
-      m = w?.missions,
+      m = w?.systems.missions,
       api = window.__SS__;
     if (!g || !w || !m || !api) return;
     const loading = (g as unknown as { loading: boolean }).loading;
     const p = w.entities.get(1),
       playing = !loading && !g.clock.paused && m.state.phase === 'playing';
-    const enemies = w.infected?.active.filter(e => e.health.current > 0 && !e.hidden && !e.infected?.hidden) ?? [];
+    const enemies = w?.systems.infected?.active.filter(e => e.health.current > 0 && !e.hidden && !e.infected?.hidden) ?? [];
     const step = m.def.steps.find(s => m.state.steps[s.id].status === 'active')?.id;
     const activeWindow = windows[w.scenario ?? ''];
     const controllerPhase = (m.state as unknown as Record<string, { phase?: string }>)[(w.scenario ?? '').toLowerCase()]?.phase;
@@ -417,7 +417,7 @@ export function installThreatObserver(
           leanDegrees: lean,
         };
       });
-    const vehicleId = w.vehicles?.active,
+    const vehicleId = w.systems.vehicles?.active,
       vehicle = vehicleId == null ? undefined : w.entities.get(vehicleId);
     // L9's objective bearing can cross the open ground between the dressed
     // lanes. Count actual projected content there, rather than minimap dots.
@@ -441,7 +441,7 @@ export function installThreatObserver(
       const practicals = accents?.points.filter(a => a.kind !== 'stud' && inView(a)).length ?? 0;
       const fires = accents?.fires.filter(a => inView({ ...a, y: 0.6 })).length ?? 0;
       const landmarks =
-        w.districts?.districts.flatMap(d =>
+        w.systems.districts?.districts.flatMap(d =>
           d.decay.placements.filter(
             a =>
               /^(veh\.|bld\.|kit\.)/.test(a.assetId) &&
@@ -477,7 +477,7 @@ export function installThreatObserver(
       step,
       crossingContent,
       player: { ...p.transform },
-      mega: w.megaPursuit ? structuredClone({ ...w.megaPursuit.state, entity: w.megaPursuit.entity()?.transform }) : null,
+      mega: w.systems.megaPursuit ? structuredClone({ ...w.systems.megaPursuit.state, entity: w.systems.megaPursuit.entity()?.transform }) : null,
       followerAlarm: (w.levelServices.L7 as unknown as { encounters?: { state?: { alarm?: unknown } } } | undefined)?.encounters?.state
         ?.alarm,
       group: (

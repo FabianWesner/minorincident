@@ -242,7 +242,7 @@ export function enforceCureArsenal(save: CampaignSave): void {
 
 /** The crossing's corgi replaces any companion the world spawned (L10 starts with the handed-over dog). */
 export function restoreHandoverCorgi(world: SimWorld, save: CampaignSave): void {
-  if (!save.crossingHandover?.corgi || !world.npcs) return;
+  if (!save.crossingHandover?.corgi || !world.systems.npcs) return;
   for (const e of [...world.entities.iterate()])
     if (e.companion) {
       world.entities.remove(e.id);
@@ -255,6 +255,6 @@ export function restoreHandoverCorgi(world: SimWorld, save: CampaignSave): void 
   Object.assign(corgi.companion!, { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0 });
   world.entities.reserveIds([corgi.id]);
   world.entities.replace(corgi);
-  world.npcs.companion.forceSafe = true;
-  world.npcs.companion.respawnNear();
+  world.systems.npcs.companion.forceSafe = true;
+  world.systems.npcs.companion.respawnNear();
 }

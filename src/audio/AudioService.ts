@@ -206,8 +206,8 @@ export class AudioService implements Lifecycle {
     if (!this.world.scenario) return;
     this.level = levelMusic(this.world.scenario) ? this.world.scenario : defaultScoreLevel;
     this.score.level = this.level;
-    this.tier = this.world.districts?.composition.tier ?? 0;
-    this.graph.map = fromDistricts(this.world.districts);
+    this.tier = this.world.systems.districts?.composition.tier ?? 0;
+    this.graph.map = fromDistricts(this.world.systems.districts);
     this.registry.reset(this.world.seed);
     const generation = this.generation;
     await this.registry.prepare(this.level, false);
@@ -215,7 +215,7 @@ export class AudioService implements Lifecycle {
     // demand can hitch that action or drop the tell while the background bank queue still runs.
     const audio = this.audio;
     if (audio.levelBanks.length) await Promise.all(audio.levelBanks.map(bank => this.registry.load(bank)));
-    if (!this.levelScore?.pursuit && this.world.megaPursuit)
+    if (!this.levelScore?.pursuit && this.world.systems.megaPursuit)
       await Promise.all(['telegraph', 'music-L6'].map(bank => this.registry.load(bank)));
     // reset() or dispose() ran while the banks were loading: this world is gone, bind nothing.
     if (generation !== this.generation || this.disposed || !this.world.entities.get(1)) return;
@@ -233,8 +233,8 @@ export class AudioService implements Lifecycle {
   }
   /** Decay rebuilds presentation/acoustics in the same world; keep mission cues and score. */
   refreshAcoustics(): void {
-    this.graph.map = fromDistricts(this.world.districts);
-    const tier = this.world.districts?.composition.tier ?? 0;
+    this.graph.map = fromDistricts(this.world.systems.districts);
+    const tier = this.world.systems.districts?.composition.tier ?? 0;
     if (tier === this.tier) return;
     this.tier = tier;
     this.ambience = new AmbienceSchedule(tier, this.world.seed, this.context.currentTime);
@@ -521,12 +521,12 @@ export class AudioService implements Lifecycle {
     if (score?.ready) return;
     const t = this.context.currentTime;
     this.score.update();
-    const mission = this.world.missions?.state;
+    const mission = this.world.systems.missions?.state;
     const story = storyBeat(this.level, mission);
     const hunt = score?.pursuit,
       hunter = !!hunt && !!story.hunted;
     const sanctuary = !!hunt?.sanctuary?.(this.world);
-    const band = sanctuary ? null : this.world.megaPursuit?.band();
+    const band = sanctuary ? null : this.world.systems.megaPursuit?.band();
     if (hunt) {
       if (this.score.setFinale(!!story.finale)) this.scheduledTransition = null;
       if (hunt.heartbeat && !sanctuary && !story.over && (input.danger || band === 'near' || band === 'approaching'))
@@ -663,7 +663,7 @@ export class AudioService implements Lifecycle {
   }
   /** Field fire: one roaring loop at the nearest burning cell and a whoosh when a new cell catches. */
   private fieldFireAudio(player: EntitySnapshot, t: number): void {
-    const burning = (this.world.hazards?.fieldFire?.cells ?? []).filter(
+    const burning = (this.world.systems.hazards?.fieldFire?.cells ?? []).filter(
       cell => cell.state === 'burning' && Math.hypot(cell.x - player.transform.x, cell.z - player.transform.z) < 50,
     );
     if (burning.length) {
@@ -691,7 +691,7 @@ export class AudioService implements Lifecycle {
     else this.stopLoop('tide:vent');
   }
   private weatherAudio(player: EntitySnapshot): void {
-    const weather = this.world.weather;
+    const weather = this.world.systems.weather;
     if (weather) {
       this.graph.setWeather(weather.kind);
       if (weather.rain > 0) this.loop('weather:rain', 'weather.rain', { gain: weather.rain });
@@ -699,7 +699,7 @@ export class AudioService implements Lifecycle {
       let nearest: { x: number; y: number; z: number } | null = null,
         distance = 15;
       if (weather.rain)
-        for (const car of this.world.vehicles?.cars.values() ?? []) {
+        for (const car of this.world.systems.vehicles?.cars.values() ?? []) {
           const at = car.entity.transform,
             d = Math.hypot(at.x - player.transform.x, at.z - player.transform.z);
           if (d < distance) {
@@ -713,7 +713,7 @@ export class AudioService implements Lifecycle {
   }
   // Mounted minigun: the barrel whir follows the live spin, so spin-up and spin-down are heard (0.5 s up, 1.2 s down).
   private minigunWhir(): void {
-    const gun = this.world.mountedGun;
+    const gun = this.world.systems.mountedGun;
     if (gun && gun.gun.spin > 0.02) {
       const whir = this.loop('minigun:whir', 'weapon.minigun-whir', { position: gun.placement, gain: 0.3 + gun.gun.spin * 0.7 });
       if (whir) {
@@ -747,7 +747,7 @@ export class AudioService implements Lifecycle {
     }
     this.graph.setListener(player.transform);
     for (const v of this.graph.active.values()) this.graph.updateEmitter(v);
-    for (const p of this.world.combat?.projectiles ?? [])
+    for (const p of this.world.systems.combat?.projectiles ?? [])
       if (p.attack.def.rocket)
         this.loop(
           `rocket:${p.attack.id}`,
@@ -759,7 +759,8 @@ export class AudioService implements Lifecycle {
           p.attack.id,
         );
     for (const key of this.loops.keys())
-      if (key.startsWith('rocket:') && !this.world.combat?.projectiles.some(p => key === `rocket:${p.attack.id}`)) this.stopLoop(key);
+      if (key.startsWith('rocket:') && !this.world.systems.combat?.projectiles.some(p => key === `rocket:${p.attack.id}`))
+        this.stopLoop(key);
   }
   /** Horde clusters, nearby individual vocals and the music intensity (every twelfth tick). */
   private hordeAndMusic(player: EntitySnapshot, t: number): void {
@@ -785,7 +786,8 @@ export class AudioService implements Lifecycle {
               e,
               player.transform,
               p => !this.host.offscreen(p),
-              (a, b) => this.world.infected?.humanPerception?.lineOfSight(a, b) ?? this.world.combat?.query.visible(a, b) ?? true,
+              (a, b) =>
+                this.world.systems.infected?.humanPerception?.lineOfSight(a, b) ?? this.world.systems.combat?.query.visible(a, b) ?? true,
             )
           ) {
             danger = true;
@@ -922,7 +924,7 @@ export class AudioService implements Lifecycle {
       voiceLimit: this.graph.limiter.limit,
       music: {
         level: this.level,
-        story: storyBeat(this.level, this.world.missions?.state),
+        story: storyBeat(this.level, this.world.systems.missions?.state),
         state: this.music.state,
         streamed: this.score.snapshot(),
         radio: { level: this.radio.level, playing: this.radio.playing },

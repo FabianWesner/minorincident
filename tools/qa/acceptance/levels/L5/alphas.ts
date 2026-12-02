@@ -21,15 +21,15 @@ export async function l5Alphas(tier: Tier) {
       world.events.on(
         'sim.tick',
         () => {
-          if (observed || world.missions!.state.l5?.phase !== 'search') return;
+          if (observed || world.systems.missions!.state.l5?.phase !== 'search') return;
           const p = world.entities.get(1)!.transform;
           observed = {
             tick: world.tick,
             player: { x: p.x, z: p.z },
-            alphas: world
+            alphas: world.systems
               .infected!.active.filter(e => e.archetype === 'infected.alpha' && e.health.current > 0 && !e.hidden && !e.pendingAdmission)
               .map(e => {
-                const length = paths.distance(world.infected!.nav, e, p);
+                const length = paths.distance(world.systems.infected!.nav, e, p);
                 return {
                   id: e.id,
                   hp: e.health.current,

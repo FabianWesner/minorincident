@@ -18,7 +18,7 @@ export function holdWaveInterval(): number {
 /** Announced L6 cohorts outrank distant, idle ambient fillers when the authored cap is full. */
 export function retireIdleFillers(controller: LevelSixSubway, capacity: number): void {
   const w = controller.w,
-    ai = w.infected!,
+    ai = w.systems.infected!,
     player = w.entities.get(1)!.transform,
     group = controller.s.survivors
       .filter(r => r.status === 'shelter' || r.status === 'following')
@@ -64,7 +64,7 @@ export function retireIdleFillers(controller: LevelSixSubway, capacity: number):
  */
 export function recycleFallenBehind(controller: LevelSixSubway, tail: number): void {
   const w = controller.w,
-    ai = w.infected!,
+    ai = w.systems.infected!,
     p = w.entities.get(1)!.transform,
     group = controller
       .living()
@@ -98,7 +98,7 @@ export function recycleFallenBehind(controller: LevelSixSubway, tail: number): v
 
 /** Population slots for one more arrival: announced cohorts keep their reservations; null (refusal counted) when none is free. */
 export function spawnReservation(controller: LevelSixSubway, n: number, i: number, doors: number[], wave: number) {
-  const ai = controller.w.infected!;
+  const ai = controller.w.systems.infected!;
   // Reserve the authored side arrivals even while defending the shelter.
   // Downed infected retain their pool slots while waiting to recover.
   // An announced maintenance cohort owns its own reserved slots. Count the
@@ -136,7 +136,7 @@ export function spawnReservation(controller: LevelSixSubway, n: number, i: numbe
 /** The first off-screen snapped mouth among the candidate doors (shelter breaches enter in view after 1.5 s of refusals). */
 export function spawnSite(controller: LevelSixSubway, wave: number, i: number, requested: number, candidates: number[]) {
   const w = controller.w,
-    ai = w.infected!;
+    ai = w.systems.infected!;
   const mouth = (index: number, breachOffset = 20) => {
     const original = l6Doors[index];
     // Breach two enters through the watched shelter doors and approaches

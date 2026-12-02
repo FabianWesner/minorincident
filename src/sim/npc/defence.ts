@@ -33,7 +33,7 @@ export function alarmVictim(world: SimWorld, e: EntitySnapshot, source: EntitySn
     c.ally.engaged = true;
     if (fresh || !c.ally.targetId) c.ally.targetId = source.id;
     if (fresh) c.ally.nextAttack = Math.min(c.ally.nextAttack, world.tick + 15);
-  } else world.npcs!.civilians.state(e, 'flee');
+  } else world.systems.npcs!.civilians.state(e, 'flee');
 }
 
 /** Self defence runs before level-specific formation/routine handlers, on every campaign level. */
@@ -89,7 +89,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
       if (column && a.run) a.step = undefined;
       a.runSpeed = defencePace(column, injured);
     }
-    return world.followers.step('ally', e, { sees: (from, to) => world.infected!.nav.visible(from, to, 0) });
+    return world.followers.step('ally', e, { sees: (from, to) => world.systems.infected!.nav.visible(from, to, 0) });
   }
   if (survivor && a) {
     a.targetId = 0;
@@ -108,7 +108,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   if (!(world.tick < (c.dangerUntil ?? 0))) return false;
   c.story = null;
   if (c.survivor) c.survivor.cover = false;
-  if (c.state !== 'flee') world.npcs!.civilians.state(e, 'flee');
+  if (c.state !== 'flee') world.systems.npcs!.civilians.state(e, 'flee');
   const p = e.transform,
     player = group;
   let dx = p.x - c.threat.x,
@@ -153,7 +153,7 @@ function nearestThreat(world: SimWorld, e: EntitySnapshot, a: NonNullable<Entity
     (a ? (a.role === 'firefighter' || a.role === 'civilian' ? civicAllies.firefighter.reachM : civicAllies.officer.rangeM + 4) : 3);
   let threat: EntitySnapshot | undefined,
     best = range;
-  for (const o of world.infected!.active) {
+  for (const o of world.systems.infected!.active) {
     const d = distance(e, o);
     if (!a && (o.combat?.staggerUntil ?? 0) > world.tick) continue;
     if (
@@ -163,7 +163,7 @@ function nearestThreat(world: SimWorld, e: EntitySnapshot, a: NonNullable<Entity
       o.infectionRise ||
       !combatHeightReachable(e, o) ||
       d > best ||
-      !world.infected!.nav.visible(e.transform, o.transform, 0)
+      !world.systems.infected!.nav.visible(e.transform, o.transform, 0)
     )
       continue;
     threat = o;

@@ -19,9 +19,9 @@ export function transactArsenal(world: SimWorld, add: string[], remove: string[]
     remove.some(id => catalog[id]?.requiredArsenal)
   )
     throw new Error('Invalid arsenal transaction');
-  const save = world.progression?.campaign;
-  if (!save || !world.combat) throw new Error('Arsenal transaction needs campaign progression and combat');
-  const resetGrant = levelPackage(world.scenario)?.campaign.rackResetGrant;
+  const save = world.systems.progression?.campaign;
+  if (!save || !world.systems.combat) throw new Error('Arsenal transaction needs campaign progression and combat');
+  const resetGrant = world.level?.campaign.rackResetGrant;
   const cureHangar = !!resetGrant && add.includes(resetGrant);
   const acquired = add.filter(id => !save.ownedActions.includes(id));
   const owned = [...new Set([...save.ownedActions.filter(id => !remove.includes(id)), ...add])];
@@ -35,14 +35,14 @@ export function transactArsenal(world: SimWorld, add: string[], remove: string[]
   }
   for (const side of ['LEFT', 'RIGHT'] as const) if (!racks[side].length) racks[side] = ['weapon.fists'];
   Object.assign(save, { ownedActions: owned, racks });
-  world.combat.rackCapacity = Math.max(world.combat.rackCapacity, size);
-  world.combat.setLoadout(racks.LEFT, racks.RIGHT);
+  world.systems.combat.rackCapacity = Math.max(world.systems.combat.rackCapacity, size);
+  world.systems.combat.setLoadout(racks.LEFT, racks.RIGHT);
   // Match existing mission pickups: select the newly recovered weapon before snapshotting.
   const equipped = add.at(-1);
   if (equipped) {
     const side = catalog[equipped].category === 'melee' ? 'LEFT' : 'RIGHT';
-    world.combat.runner.loadout.state.selectedSide = side;
-    world.combat.runner.loadout.state[side].index = racks[side].indexOf(equipped);
+    world.systems.combat.runner.loadout.state.selectedSide = side;
+    world.systems.combat.runner.loadout.state[side].index = racks[side].indexOf(equipped);
   }
   for (const actionId of acquired)
     world.events.emit({

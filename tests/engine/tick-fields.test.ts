@@ -49,7 +49,7 @@ function uncovered(value: unknown, fields: AnyTickFields | undefined, path: stri
 
 const stateFields = (world: SimWorld): AnyTickFields => ({
   ...(missionStateTicks as AnyTickFields),
-  ...((world.missions?.controller?.stateTicks ?? {}) as AnyTickFields),
+  ...((world.systems.missions?.controller?.stateTicks ?? {}) as AnyTickFields),
 });
 
 /** Tick-named fields the descriptors mark `notTick` (search probe indices). */
@@ -137,7 +137,7 @@ describe('tick descriptors', () => {
             if (i % 150 === 0) {
               const state = world.getState();
               for (const e of state.entities) uncovered(e, entityTicks as AnyTickFields, 'entity', missing);
-              if (world.missions) uncovered(world.missions.state, stateFields(world), 'mission', missing);
+              if (world.systems.missions) uncovered(world.systems.missions.state, stateFields(world), 'mission', missing);
               for (const [name, seam] of checkpointSeams(world))
                 uncovered(structuredClone(seam.snapshot()), seam.ticks as AnyTickFields | undefined, `seam:${name}`, missing);
             }
@@ -167,7 +167,7 @@ describe('checkpoint restore round trip', () => {
           }
         };
         step(600);
-        const mission = world.missions!,
+        const mission = world.systems.missions!,
           internals = testInternals(mission);
         internals.checkpoints.set('f7-probe', internals.capture());
         const before = new Map<string, number>();
@@ -221,14 +221,14 @@ describe('live-save resume round trip', () => {
       let saved;
       try {
         play(world, 900);
-        saved = JSON.parse(JSON.stringify(world.missions!.saveResume()));
+        saved = JSON.parse(JSON.stringify(world.systems.missions!.saveResume()));
       } finally {
         world.dispose();
       }
       const before = allAges(saved.current.entities, saved.current.state, Object.entries(saved.current.seams ?? {}), saved.current.tick);
       const resumed = await loadLevel(level, 1);
       try {
-        const mission = resumed.missions!;
+        const mission = resumed.systems.missions!;
         mission.loadResume(saved);
         expect(resumed.tick, 'the resumed clock continues at the saved tick').toBe(saved.current.tick);
         const restored = new Set(saved.current.entities.map((e: { id: number }) => e.id));
@@ -251,7 +251,7 @@ describe('live-save resume round trip', () => {
     let crash;
     try {
       play(world, 2400);
-      crash = JSON.parse(JSON.stringify(l9Of(world.missions!)!.save()));
+      crash = JSON.parse(JSON.stringify(l9Of(world.systems.missions!)!.save()));
     } finally {
       world.dispose();
     }
@@ -297,7 +297,7 @@ describe('boarding state held inside a level snapshot', () => {
         world.applyInput(emptyInput(), 'keyboard');
         world.update();
       }
-      const mission = world.missions!,
+      const mission = world.systems.missions!,
         internals = testInternals(mission);
       mission.state.l2!.boarding = filledBoarding(world.tick, 40);
       internals.checkpoints.set('m6b-probe', internals.capture());

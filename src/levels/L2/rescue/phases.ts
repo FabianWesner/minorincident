@@ -116,7 +116,7 @@ export function doorsOpenPhase(controller: LevelTwoRescue, tick: number, player:
   if (!s.escapeSpawned && (preparing || prepareDue || s.radioAt || radioDue)) controller.spawnEscape();
   if (!s.radioAt) {
     const forecourt = controller.anchor('l2-forecourt'),
-      living = world.infected!.active.filter(e => e.health.current > 0);
+      living = world.systems.infected!.active.filter(e => e.health.current > 0);
     // An early break-away must wait for actual street admissions under
     // the shared cap, rather than announce the next encounter half-filled.
     const escapeReady =
@@ -175,7 +175,7 @@ export function release(controller: LevelTwoRescue, tick: number): void {
     for (let d = 0; d <= 4; d += 0.25) {
       const x = at.x + (front ? d : 0),
         z = at.z + (front ? 0 : d);
-      const y = 0.7 + (controller.world.districts?.groundHeight(x, z) ?? 0);
+      const y = 0.7 + (controller.world.systems.districts?.groundHeight(x, z) ?? 0);
       if (controller.world.solids.clear({ x, y, z }, 0.35, id)) {
         at.x = x;
         at.z = z;
@@ -186,7 +186,7 @@ export function release(controller: LevelTwoRescue, tick: number): void {
     e.transform.yaw = front ? 0 : -Math.PI / 2;
     e.hidden = false;
     controller.world.spatial.set(id, at.x, at.z);
-    e.transform.y = 0.7 + (controller.world.districts?.groundHeight(at.x, at.z) ?? 0);
+    e.transform.y = 0.7 + (controller.world.systems.districts?.groundHeight(at.x, at.z) ?? 0);
     // This is a release through the door, rather than motion from the old
     // glass pose. Admit it so congestion cannot roll the civilian back inside.
     controller.world.solids.admit(e, 'l2.rescue.release', 0);

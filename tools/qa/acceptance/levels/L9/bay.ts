@@ -14,9 +14,9 @@ const from = Number(arg('--from', '150')),
   to = Number(arg('--to', '190'));
 const world = await loadLevel('L9', Number(arg('--seed', '1')), preset('L9-default'), 0, { quality: 'low' });
 try {
-  const l9 = l9Of(world.missions!)!,
+  const l9 = l9Of(world.systems.missions!)!,
     bot = new LevelNineBot(world, route, true),
-    car = world.vehicles!.cars.get(l9.state.carId)!;
+    car = world.systems.vehicles!.cars.get(l9.state.carId)!;
   for (let t = 0; t < to * 60; t++) {
     const f = bot.sample();
     world.applyInput(f, 'keyboard');
@@ -27,7 +27,7 @@ try {
       bus = world.entities.get(s.busId)?.transform;
     console.log(
       (world.tick / 60).toFixed(2),
-      `apc ${p.x.toFixed(1)},${p.z.toFixed(1)} y${p.y.toFixed(2)} yaw${p.yaw.toFixed(2)} v${car.physics.speed.toFixed(1)} in=${JSON.stringify(f.drive)} brake=${f.brake ?? ''} bus ${bus ? `${bus.x.toFixed(1)},${bus.z.toFixed(1)}` : '-'} gate=${s.gateClosed} evac=${s.evacuationAt} bridgeBlocked=${world.interactables!.walls.some(w => w.entityId === s.bridgeGateId)}`,
+      `apc ${p.x.toFixed(1)},${p.z.toFixed(1)} y${p.y.toFixed(2)} yaw${p.yaw.toFixed(2)} v${car.physics.speed.toFixed(1)} in=${JSON.stringify(f.drive)} brake=${f.brake ?? ''} bus ${bus ? `${bus.x.toFixed(1)},${bus.z.toFixed(1)}` : '-'} gate=${s.gateClosed} evac=${s.evacuationAt} bridgeBlocked=${world.systems.interactables!.walls.some(w => w.entityId === s.bridgeGateId)}`,
     );
   }
 } finally {

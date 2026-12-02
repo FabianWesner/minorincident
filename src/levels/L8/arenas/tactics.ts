@@ -43,7 +43,7 @@ export function gorillaCover(arenas: L8BossArenas, e: EntitySnapshot, arena: L8A
   if (arena.phase < 1 || w.tick < (boss.coverAt ?? 0) || gap <= 6 || !mark || mark.hp - e.health.current < 90 || w.tick - mark.at > 90)
     return false;
   // Hide spot: a point beside a standing pillar that the courier's rifle line does not reach (the pillars are thin in x and long in z, so the spot depends on where she stands).
-  const spots = (w.destruction?.objects.filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed) ?? [])
+  const spots = (w.systems.destruction?.objects.filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed) ?? [])
     .flatMap(o =>
       [
         [-2.4, -2.4],
@@ -56,7 +56,7 @@ export function gorillaCover(arenas: L8BossArenas, e: EntitySnapshot, arena: L8A
         [0, 3.2],
       ].map(([ox, oz]) => ({ x: o.home.p[0] + ox, z: o.home.p[2] + oz })),
     )
-    .filter(c => !w.combat!.query.shotVisible(p.transform, { ...c, y: 0.7 }) && dist(c, p.transform) > 5)
+    .filter(c => !w.systems.combat!.query.shotVisible(p.transform, { ...c, y: 0.7 }) && dist(c, p.transform) > 5)
     .sort((a, c) => dist(p.transform, a) + 0.3 * dist(e.transform, a) - dist(p.transform, c) - 0.3 * dist(e.transform, c));
   if (!spots.length) {
     boss.coverAt = w.tick + 240;
@@ -77,7 +77,7 @@ export function observeMotion(arenas: L8BossArenas, arena: L8ArenaState, p: Enti
       e?.infected &&
       e.health.current > 0 &&
       dist(e.transform, p.transform) <= 32 &&
-      (w.combat!.query.visible(e.transform, p.transform) || w.infected!.hearing.hears(e, p.transform, 1))
+      (w.systems.combat!.query.visible(e.transform, p.transform) || w.systems.infected!.hearing.hears(e, p.transform, 1))
     );
   });
   if (!observed) return;
@@ -99,7 +99,7 @@ export function predict(arenas: L8BossArenas, e: EntitySnapshot, seconds: number
   const p = arenas.w.entities.get(1)!.transform,
     t = arena.track;
   if (!t)
-    return arenas.w.combat!.query.visible(e.transform, p) && dist(e.transform, p) <= 32
+    return arenas.w.systems.combat!.query.visible(e.transform, p) && dist(e.transform, p) <= 32
       ? { x: p.x, z: p.z }
       : { x: e.transform.x + dCos(e.transform.yaw) * 6, z: e.transform.z - dSin(e.transform.yaw) * 6 };
   if (arenas.w.tick - t.at > 2) return { x: t.x, z: t.z };
@@ -150,7 +150,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
   } else if (arena.id === 'gorilla') {
     const pillar =
       arena.phase === 2 && arena.cycle % 2 === 0
-        ? arenas.w.destruction?.objects
+        ? arenas.w.systems.destruction?.objects
             .filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed)
             .sort(
               (a, b) => dist(e.transform, { x: a.home.p[0], z: a.home.p[2] }) - dist(e.transform, { x: b.home.p[0], z: b.home.p[2] }),
@@ -163,7 +163,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
       e.infected!.arenaBoss!.ledgeThrow = true;
       e.infected!.arenaBoss!.barrage = 2;
     } else if (dist(e.transform, arenas.w.entities.get(1)!.transform) < 3.8) start(arenas, e, 'gorilla.grab-slam', 42, 0, 2.8);
-    else if (dist(e.transform, arenas.w.entities.get(1)!.transform) < 5 && arenas.w.infected!.props.nearestObject(e, 25, true)) {
+    else if (dist(e.transform, arenas.w.entities.get(1)!.transform) < 5 && arenas.w.systems.infected!.props.nearestObject(e, 25, true)) {
       e.infected!.arenaBoss!.barrage = 3;
       scavenge(arenas, e);
     } else if (pillar) e.infected!.arenaBoss!.smashId = pillar.id;
@@ -220,7 +220,7 @@ export function lobAtGroup(arenas: L8BossArenas, arena: L8ArenaState, candidates
     )
     .sort((a, b) => dist(a.transform, gate) - dist(b.transform, gate) || a.id - b.id);
   const thrower = candidates
-    .filter(c => !c.infected!.arenaBoss!.scavengeId && w.infected!.props.nearestObject(c, 25))
+    .filter(c => !c.infected!.arenaBoss!.scavengeId && w.systems.infected!.props.nearestObject(c, 25))
     .sort((a, b) => dist(a.transform, gate) - dist(b.transform, gate) || a.id - b.id)[0];
   if (!group.length || !thrower) return undefined;
   thrower.infected!.arenaBoss!.throwAt = { id: group[0].id, x: group[0].transform.x, z: group[0].transform.z };
@@ -318,7 +318,7 @@ export function unwedge(arenas: L8BossArenas, e: EntitySnapshot, goal: { x: numb
 }
 
 export function scavenge(arenas: L8BossArenas, e: EntitySnapshot): void {
-  const object = arenas.w.infected!.props.nearestObject(e, 25, (e.infected!.arenaBoss!.barrage ?? 0) > 0);
+  const object = arenas.w.systems.infected!.props.nearestObject(e, 25, (e.infected!.arenaBoss!.barrage ?? 0) > 0);
   if (object) {
     e.infected!.arenaBoss!.scavengeId = object.id;
     delete e.infected!.arenaBoss!.scavengeProgress;

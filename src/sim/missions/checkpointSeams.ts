@@ -12,17 +12,17 @@ const tailNames = ['megaPursuit', 'mountedGun'] as const;
 const outbreakTicks = { started: 'tick' } as const;
 /** The world systems a checkpoint carries (infected: speed tiers and route queue; the outbreak layer is `world.npcs.civilians.outbreak`, its state snapshot()/load()). */
 function resolve(world: SimWorld, name: (typeof headNames)[number] | (typeof tailNames)[number]): SnapshotSeam | undefined {
-  if (name === 'destruction') return world.destruction ?? undefined;
-  if (name === 'chunks') return world.chunks ?? undefined;
-  if (name === 'megaPursuit') return world.megaPursuit ?? undefined;
-  if (name === 'mountedGun') return world.mountedGun ?? undefined;
-  if (name === 'props') return world.props ?? undefined;
+  if (name === 'destruction') return world.systems.destruction ?? undefined;
+  if (name === 'chunks') return world.systems.chunks ?? undefined;
+  if (name === 'megaPursuit') return world.systems.megaPursuit ?? undefined;
+  if (name === 'mountedGun') return world.systems.mountedGun ?? undefined;
+  if (name === 'props') return world.systems.props ?? undefined;
   if (name === 'infected') {
     // The route queue: requests of the discarded timeline are dropped.
-    const ai = world.infected;
+    const ai = world.systems.infected;
     return ai ? { snapshot: () => ({}), restore: () => ai.paths.clear() } : undefined;
   }
-  const o = world.npcs?.civilians.outbreak;
+  const o = world.systems.npcs?.civilians.outbreak;
   return o ? { snapshot: () => o.snapshot(), restore: s => o.load(s as ReturnType<typeof o.snapshot>), ticks: outbreakTicks } : undefined;
 }
 /** Every seam in checkpoint order: world systems, the level's world services (in level order), the level controller, then the pursuit and the minigun. */
@@ -33,7 +33,7 @@ export function checkpointSeams(world: SimWorld): [string, SnapshotSeam][] {
   };
   for (const name of headNames) add(name, resolve(world, name));
   for (const id of levelIds) for (const [name, seam] of Object.entries(world.levelServices[id]?.seams() ?? {})) add(name, seam);
-  for (const [name, seam] of Object.entries(world.missions?.controller?.seams?.() ?? {})) add(name, seam);
+  for (const [name, seam] of Object.entries(world.systems.missions?.controller?.seams?.() ?? {})) add(name, seam);
   for (const name of tailNames) add(name, resolve(world, name));
   return out;
 }
@@ -53,7 +53,7 @@ export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | u
       const ready = !!world.hooks.mega?.keptOnRestore?.(world);
       // A level restores the Mega's exact checkpoint alive/dead state. Other
       // pursuits keep their existing post-checkpoint kill persistence rule.
-      world.megaPursuit!.restore(snapshot, respawn && !ready, world.rules.mega.profile.killSurvivesRetry && (respawn || !ready));
+      world.systems.megaPursuit!.restore(snapshot, respawn && !ready, world.rules.mega.profile.killSurvivesRetry && (respawn || !ready));
     } else seam.restore(snapshot);
   }
 }

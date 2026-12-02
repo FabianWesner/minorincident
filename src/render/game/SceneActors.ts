@@ -122,7 +122,7 @@ export class SceneActors {
     // A level begins its mission before loading actors. Its initial batches still
     // belong to the full scene warm-up below, rather than the serialized
     // gameplay streaming queue (which otherwise compiles them twice).
-    if (this.host.world.npcs && this.host.materials) {
+    if (this.host.world.systems.npcs && this.host.materials) {
       this.npcs = new NpcView(
         this.host.world,
         this.host.materials,
@@ -133,29 +133,29 @@ export class SceneActors {
       );
     }
     if (this.character) this.entityAssets = new EntityAssets(this.host.world, this.host.quality === 'low', this.host.materials!);
-    if (this.host.world.combat && this.character) {
+    if (this.host.world.systems.combat && this.character) {
       this.actions = new ActionView(this.host.world, this.character, this.host.materials!, this.host.renderer);
       this.actions.ground = this.host.ground;
       this.actions.showCone = this.host.aimCone;
     }
-    if (this.character && this.host.world.combat) {
+    if (this.character && this.host.world.systems.combat) {
       this.crowd = new CrowdView(this.host.world, this.host.quality === 'low', this.host.materials!, this.accessories, registry);
       this.healthBars = new HealthBars(this.host.world, bounds => this.character?.healthBarBounds(bounds) ?? false);
       this.host.barScene.add(this.healthBars);
     }
-    if (this.host.world.props && !this.host.world.districts && this.host.materials) {
+    if (this.host.world.systems.props && !this.host.world.systems.districts && this.host.materials) {
       this.fixtureProps = new PropFixtureView(this.host.world, this.host.materials);
       this.host.scene.add(this.fixtureProps);
     }
-    if (this.host.world.interactables && this.host.materials) {
+    if (this.host.world.systems.interactables && this.host.materials) {
       this.interactions = new InteractionView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low');
       this.host.scene.add(this.interactions);
     }
-    if (this.host.world.vehicles?.cars.size && this.host.materials) {
+    if (this.host.world.systems.vehicles?.cars.size && this.host.materials) {
       this.vehicles = new VehicleView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low');
       this.vehicles.ground = this.host.ground;
     }
-    if (this.host.world.vehicles?.bicycle.entity && this.host.materials) {
+    if (this.host.world.systems.vehicles?.bicycle.entity && this.host.materials) {
       this.bicycle = new BicycleView(this.host.world, this.host.materials, this.host.quality === 'low');
       this.bicycle.ground = this.host.ground;
     }
@@ -256,7 +256,7 @@ export class SceneActors {
       this.actions.update();
       this.host.scene.add(this.actions);
     }
-    if (this.host.world.missions) {
+    if (this.host.world.systems.missions) {
       this.marker = new ObjectiveMarker(this.host.world);
       this.host.scene.add(this.marker); /* Survivors are found by their sounds; the search spots keep their trigger but draw no ring. */
     }
@@ -266,9 +266,9 @@ export class SceneActors {
     await this.host.levelScene.add('actors');
   }
   syncMountedGun(): Promise<void> | undefined {
-    const gun = this.host.world.mountedGun;
+    const gun = this.host.world.systems.mountedGun;
     // The finale gun follows the existing predictive chunk ring; R1 does not fetch an R7 weapon mesh.
-    if (!gun || (this.host.world.chunks && !this.host.world.chunks.resident(gun.placement.x, gun.placement.z))) {
+    if (!gun || (this.host.world.systems.chunks && !this.host.world.systems.chunks.resident(gun.placement.x, gun.placement.z))) {
       if (this.mountedGunView) {
         this.mountedGunView.dispose();
         this.mountedGunView = null;
@@ -293,7 +293,7 @@ export class SceneActors {
     const current = this.host.world.entities.get(1)?.transform,
       previous = this.host.world.previousPlayer;
     const survivor = this.host.world.entities.get(1)?.survivor;
-    if (!this.bicycle && this.host.world.vehicles?.bicycle.entity && this.host.materials) {
+    if (!this.bicycle && this.host.world.systems.vehicles?.bicycle.entity && this.host.materials) {
       this.bicycle = new BicycleView(this.host.world, this.host.materials, this.host.quality === 'low');
       this.bicycle.ground = this.host.ground;
       this.host.scene.add(this.bicycle);
@@ -340,7 +340,7 @@ export class SceneActors {
   /** Vehicles, level props views, markers, crowds, pickups, interactions and NPCs. */
   updateEntityViews(alpha: number): void {
     if (this.crowd) this.crowd.visible = !this.host.hideCrowd;
-    if (!this.vehicles && this.host.world.vehicles?.cars.size && this.host.materials) {
+    if (!this.vehicles && this.host.world.systems.vehicles?.cars.size && this.host.materials) {
       this.vehicles = new VehicleView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low');
       this.vehicles.ground = this.host.ground;
       this.host.scene.add(this.vehicles);
@@ -374,8 +374,8 @@ export class SceneActors {
       new Vfx(this.host.world, {
         muzzle: (id, direction) => {
           const e = this.host.world.entities.get(id);
-          if (id === 1 && this.host.world.mountedGun?.mounted)
-            return this.mountedGunView?.muzzle(direction) ?? this.host.world.mountedGun.muzzle();
+          if (id === 1 && this.host.world.systems.mountedGun?.mounted)
+            return this.mountedGunView?.muzzle(direction) ?? this.host.world.systems.mountedGun.muzzle();
           if (id === 1 && e?.survivor && this.character && this.actions) {
             // Events precede the survivor action state; evaluate gait at this tick, then aim.
             this.character.position.set(e.transform.x, e.transform.y - 0.7, e.transform.z);
@@ -407,7 +407,7 @@ export class SceneActors {
           this.actions?.setBlood(coverage);
         },
         vehicle: (event, enabled) => {
-          if (this.host.world.vehicles?.cars.has(event.id)) this.vehicles?.feedback(event, enabled);
+          if (this.host.world.systems.vehicles?.cars.has(event.id)) this.vehicles?.feedback(event, enabled);
           else this.vehicleFeedback?.update(event, enabled);
         },
         vehicleBloodEnabled: enabled => {

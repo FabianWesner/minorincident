@@ -94,7 +94,7 @@ export class LevelTwoBot {
   }
   sample(): InputFrame {
     const w = this.world,
-      m = w.missions!,
+      m = w.systems.missions!,
       s = m.state.l2;
     this.finished = m.state.phase === 'result' || m.state.phase === 'progression';
     if (this.finished || !s) return emptyInput();
@@ -172,7 +172,7 @@ export class LevelTwoBot {
     // Closing the gate with pursuers beside it hides them without clearing the
     // calm-save radius. Let the nearby officers clear them before crossing.
     if (this.profile === 'complete' && !s.crossedAt && this.waypoint >= route.length - 2 && dist(p, route[route.length - 2]) < 1.2) {
-      const pursued = (w.infected?.active ?? []).some(
+      const pursued = (w.systems.infected?.active ?? []).some(
         e => e.health.current > 0 && !e.hidden && !e.infected?.hidden && dist(p, e.transform) < 10,
       );
       if (pursued || player.health.current < 70) {
@@ -194,7 +194,7 @@ export class LevelTwoBot {
       target &&
       !skip &&
       (this.profile !== 'complete' ||
-        dist(p, target.transform) <= w.combat!.runner.loadout.definition(w.combat!.runner.loadout.current('LEFT').id).range)
+        dist(p, target.transform) <= w.systems.combat!.runner.loadout.definition(w.systems.combat!.runner.loadout.current('LEFT').id).range)
     )
       aimStrike(target);
     go(route[this.waypoint], 0.6, `route-${this.waypoint}`);
@@ -236,7 +236,7 @@ export class LevelTwoBot {
     go: ReturnType<typeof walkTo>,
     strike: (target: EntitySnapshot) => void,
   ): InputFrame {
-    const a = this.world.missions!.def.anchors;
+    const a = this.world.systems.missions!.def.anchors;
     // Stays within 15 m of the doors and fights everything that comes at it (and whatever it sees close by).
     const door = a['l2-door-front'];
     if (near[0]) {
@@ -251,7 +251,7 @@ export class LevelTwoBot {
   /** Calm and alarm: the no-axe route leaves the optional rack untouched and boards on the dispatch call. */
   private boardTruck(frame: InputFrame, go: ReturnType<typeof walkTo>, newbie: boolean): InputFrame {
     const w = this.world,
-      m = w.missions!,
+      m = w.systems.missions!,
       s = m.state.l2!,
       a = m.def.anchors;
     if (s.phase === 'calm') {
@@ -286,7 +286,7 @@ export class LevelTwoBot {
   }
   /** Set the car alarm off (interact at the car), then double back while the cluster runs to it. */
   private setOffAlarm(frame: InputFrame, p: EntitySnapshot['transform'], go: ReturnType<typeof walkTo>): InputFrame {
-    const a = this.world.missions!.def.anchors;
+    const a = this.world.systems.missions!.def.anchors;
     // Set the car alarm off (interact at the car), then double back while the cluster runs to it.
     const car = a['l2-cluster-alarm'];
     if (dist(p, car) > 2.6) {

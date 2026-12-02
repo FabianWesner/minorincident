@@ -97,7 +97,7 @@ export async function captureCorpses(
   if (process.env.PLAYTEST_L4_CORPSE_CAPTURES === '1' && eyes.phase === 'playing' && !eyes.loading && !eyes.menu) {
     const sample = await page.evaluate(() => {
       const g = (window.__SCENE__ as unknown as { game: Game }).game,
-        state = g.world.missions!.state.l4!;
+        state = g.world.systems.missions!.state.l4!;
       const records = (
         window as unknown as {
           __acceptanceInputLedger: {

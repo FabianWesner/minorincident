@@ -30,7 +30,7 @@ const rows: Record<string, unknown>[] = existsSync(`${out}/matrix.json`) ? JSON.
 async function arrowProbe(s: SceneSession, phase: string) {
   const saved = await s.page.evaluate(() => {
     const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game,
-      m = game.world.missions!;
+      m = game.world.systems.missions!;
     return { id: m.state.marker!, anchor: { ...m.def.anchors[m.state.marker!] } };
   });
   const evidence = [];
@@ -40,7 +40,7 @@ async function arrowProbe(s: SceneSession, phase: string) {
         const info = await s.page.evaluate(
           async ({ distance, direction, id }) => {
             const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game,
-              m = game.world.missions!,
+              m = game.world.systems.missions!,
               p = game.world.entities.get(1)!.transform;
             const anchor = m.def.anchors[id];
             anchor.x = p.x + Math.cos((direction * Math.PI) / 4) * distance;
@@ -100,7 +100,7 @@ async function arrowProbe(s: SceneSession, phase: string) {
   } finally {
     await s.page.evaluate(saved => {
       const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
-      Object.assign(game.world.missions!.def.anchors[saved.id], saved.anchor);
+      Object.assign(game.world.systems.missions!.def.anchors[saved.id], saved.anchor);
       game.view.refreshMissionUI();
     }, saved);
   }
@@ -163,7 +163,7 @@ try {
                   a.teleport(1, p);
                   if (item === 'benches-l2') {
                     // Include a child on the same authored seat path as the adults.
-                    const child = game.world.entities.get(game.world.missions!.state.l2!.benchIds[0])!;
+                    const child = game.world.entities.get(game.world.systems.missions!.state.l2!.benchIds[0])!;
                     child.civilian!.adult = false;
                     child.civilian!.model = 'npc.civilian-kid';
                     child.appearance!.asset = 'npc.civilian-kid';
@@ -177,7 +177,7 @@ try {
                   // Clear the seated figures' sightline for this geometry inspection;
                   // crews participated in the preceding physical shoulder-push run.
                   if (item === 'benches-l2')
-                    for (const id of game.world.missions!.state.l2!.crewIds) game.world.entities.get(id)!.hidden = true;
+                    for (const id of game.world.systems.missions!.state.l2!.crewIds) game.world.entities.get(id)!.hidden = true;
                 },
                 { level, item, tier },
               );

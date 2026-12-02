@@ -11,13 +11,13 @@ test('infected: an archetype that heard a noise walks to the heard point, then i
   worlds.push(w);
   await w.init();
   w.loadScenario('horde-arena', 1);
-  for (const enemy of [...w.infected!.active]) w.infected!.release(enemy);
-  w.combat!.damage.god = true;
+  for (const enemy of [...w.systems.infected!.active]) w.systems.infected!.release(enemy);
+  w.systems.combat!.damage.god = true;
   const player = w.entities.get(1)!;
   Object.assign(player.transform, { x: 14, z: -14 });
   w.physics.playerBody!.setTranslation(player.transform, true);
   w.spatial.set(1, 14, -14);
-  const riot = w.entities.get(w.infected!.spawn('infected.riot', { x: -6, z: 0 }, { state: 'idle' }))!,
+  const riot = w.entities.get(w.systems.infected!.spawn('infected.riot', { x: -6, z: 0 }, { state: 'idle' }))!,
     b = riot.infected!,
     heard = { x: 2, z: 0 };
   // The noise answer of `reactions` (no human brain): investigate the heard point for 6 s.

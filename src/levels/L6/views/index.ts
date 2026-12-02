@@ -57,7 +57,7 @@ class LevelSixHatches extends Group {
       this.hatches.push({ door: entry.door, leaf, bar });
       this.add(hatch);
     }
-    for (const prop of world.props?.items ?? [])
+    for (const prop of world.systems.props?.items ?? [])
       if (prop.assetId === 'prop.crates' && l6.gates.some(x => Math.abs(prop.pose.p[0] - x) < 5)) {
         const ring = new Mesh(this.box, materials.get('schoolBusYellow'));
         ring.scale.set(1.1, 0.012, 0.14);
@@ -76,10 +76,10 @@ class LevelSixHatches extends Group {
   }
   update(): void {
     const player = this.world.entities.get(1),
-      state = this.world.missions?.state.l6,
+      state = this.world.systems.missions?.state.l6,
       tick = this.world.tick;
     for (const guide of this.crateGuides) {
-      const prop = this.world.props?.items.find(p => p.id === guide.id);
+      const prop = this.world.systems.props?.items.find(p => p.id === guide.id);
       const gate = prop && state?.gates.find(g => Math.abs(g.x - prop.home.p[0]) < 5);
       const distance = prop && player ? Math.hypot(player.transform.x - prop.pose.p[0], player.transform.z - prop.pose.p[2]) : Infinity;
       guide.ring.visible = !!prop && !!gate && !prop.braced && distance < 9;
@@ -124,7 +124,7 @@ class LevelSixPower implements LevelView {
       ?.powerCircuits(id => (id === 'prop.emergency-light' ? emergency : id === 'kit.shelter-camp' || id === 'util.radio' ? true : main));
   }
   power(): boolean {
-    const metro = this.host.world.missions?.state.l6;
+    const metro = this.host.world.systems.missions?.state.l6;
     if (!metro) return false;
     this.apply(metro.mainPower, metro.emergency);
     return true;

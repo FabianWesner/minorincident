@@ -32,6 +32,7 @@ import { recordL8Transport } from '../../src/levels/L8/transport';
 import { commitCrossingHandover } from '../../src/levels/L9/crossingHandover';
 import { decodeSave, encodeSave, migrate, SaveStore, validateSave } from '../../src/sim/progression/Save';
 import { migrateCureResume } from '../../src/levels/L10/cureSave';
+import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { l1Of } from '../../src/levels/L1/access';
 import { debugFlagEnabled } from '../../src/ui/debugFlag';
 import { loadLevel } from '../../tools/sim-runner/load';
@@ -81,6 +82,30 @@ function legacyL10PaceCheckpointsMigrate(): void {
 /** The slice of a world that completeCampaignLevel reads: the player's two racks and the selected action. */
 const fakeWorld = (racks: CampaignSave['racks'], selectedAction = 'weapon.handgun') =>
   ({
+    systems: {
+      missions: null,
+      progression: null,
+      combat: null,
+      player: null,
+      vehicles: null,
+      districts: null,
+      infected: null,
+      npcs: null,
+      interactables: null,
+      hazards: null,
+      props: null,
+      chunks: null,
+      weather: null,
+      megaPursuit: null,
+      aftermath: null,
+      toys: null,
+      lightPower: null,
+      pickups: null,
+      explosions: null,
+      mountedGun: null,
+      destruction: null,
+      barricades: null,
+    },
     entities: {
       get: (id: number) =>
         id === 1
@@ -113,7 +138,13 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
       this.runner.loadout = new Loadout(left, right, undefined, 32);
     },
   };
-  const hangarWorld = { scenario: 'L10', progression: { campaign: hangarSave }, combat, events: { emit() {} }, tick: 0 };
+  const hangarWorld = {
+    scenario: 'L10',
+    level: levelPackage('L10'),
+    systems: { progression: { campaign: hangarSave }, combat },
+    events: { emit() {} },
+    tick: 0,
+  };
   transactArsenal(hangarWorld as never, cureHangarWeapons, ['weapon.bat', 'weapon.army-mg', 'weapon.flashbang']);
   expect(
     combat.runner.loadout
@@ -249,9 +280,11 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
           get: () => ({ weapons: held, health: { current: 100, max: 100 }, transform: { x: 0, y: 0.7, z: 0, yaw: 0 } }),
           iterate: () => [][Symbol.iterator](),
         },
-        missions: { controller: { id: 'L9', level: { state: { finished: true, preCrashDurability: 0 } } } },
-        combat: { projectiles: [], setLoadout: vi.fn() },
-        progression: { pickups: [], campaign: fresh },
+        systems: {
+          missions: { controller: { id: 'L9', level: { state: { finished: true, preCrashDurability: 0 } } } },
+          combat: { projectiles: [], setLoadout: vi.fn() },
+          progression: { pickups: [], campaign: fresh },
+        },
       };
       completeCampaignLevel(fresh, 'L9', result, world as never);
     } else completeCampaignLevel(fresh, levelAt(level)!, result, fakeWorld(holding, selected));
@@ -275,7 +308,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   finishedL6.selectedAction = rocket;
   const replay = await loadLevel('L6', 1, finishedL6, 0, { quality: 'low' });
   try {
-    const actual = replay.combat!.runner.loadout.state;
+    const actual = replay.systems.combat!.runner.loadout.state;
     expect(actual.LEFT.rack.map(slot => slot.id)).toEqual([axe]);
     expect(actual.RIGHT.rack.map(slot => slot.id)).toEqual([handgun, mg, shotgun]);
     expect(actual.RIGHT.rack[actual.RIGHT.index].id).toBe(handgun);
@@ -288,7 +321,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     const save = level === 1 ? newCampaign() : preset(`L${level}-default` as `L${2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}-default`);
     const world = await loadLevel(`L${level}` as `L${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`, 1, save, 0, { quality: 'low' });
     try {
-      const checkpointWeapons = world.combat!.runner.loadout.state;
+      const checkpointWeapons = world.systems.combat!.runner.loadout.state;
       expect(
         {
           LEFT: checkpointWeapons.LEFT.rack.map(slot => slot.id).filter(id => catalog[id].category !== 'ability'),
@@ -301,15 +334,15 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
         expectedSides[level - 1].LEFT.filter(id => id !== 'weapon.fists').sort((a, b) => action(b).tier - action(a).tier)[0] ??
         'weapon.fists';
       expect(save.selectedAction, `L${level} authored selected weapon`).toBe(defaultSelected);
-      expect(world.combat!.runner.loadout.current(checkpointWeapons.selectedSide).id, `L${level} live selected weapon`).toBe(
+      expect(world.systems.combat!.runner.loadout.current(checkpointWeapons.selectedSide).id, `L${level} live selected weapon`).toBe(
         defaultSelected,
       );
-      const checkpoints = world.missions!.def.checkpoints;
+      const checkpoints = world.systems.missions!.def.checkpoints;
       for (const checkpoint of checkpoints) {
-        world.missions!.checkpoint(checkpoint);
+        world.systems.missions!.checkpoint(checkpoint);
         const candidate = structuredClone(save);
-        if (level === 9) candidate.l9Crash = l9Of(world.missions!)!.save();
-        if (level === 10) candidate.cureResume = { ...world.missions!.saveResume(true), cameraZoom: 1 };
+        if (level === 9) candidate.l9Crash = l9Of(world.systems.missions!)!.save();
+        if (level === 10) candidate.cureResume = { ...world.systems.missions!.saveResume(true), cameraZoom: 1 };
         expect(validateSave(candidate), `L${level} checkpoint ${checkpoint}`).toBe(true);
         const context = {
           campaign: structuredClone(save),
@@ -323,9 +356,9 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
         expect(Game.prototype.saveCampaign.call(context as never), `L${level} actual saveCampaign at ${checkpoint}`).toBe(true);
       }
       if (level === 9) {
-        const l9 = l9Of(world.missions!)!;
+        const l9 = l9Of(world.systems.missions!)!;
         const living = l9.save();
-        world.player!.damage(100000, world.tick, true);
+        world.systems.player!.damage(100000, world.tick, true);
         const dead = structuredClone(save);
         dead.l9Crash = l9.save();
         expect(dead.l9Crash.player.health.current).toBe(0);
@@ -391,8 +424,8 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
 /** Checkpoint restore keeps the rack reached at L8 and L10, including authored arsenal changes. */
 async function checkCheckpointRacks() {
   const ids = (world: Awaited<ReturnType<typeof loadLevel>>) => ({
-    LEFT: world.combat!.runner.loadout.state.LEFT.rack.map(slot => slot.id),
-    RIGHT: world.combat!.runner.loadout.state.RIGHT.rack.map(slot => slot.id),
+    LEFT: world.systems.combat!.runner.loadout.state.LEFT.rack.map(slot => slot.id),
+    RIGHT: world.systems.combat!.runner.loadout.state.RIGHT.rack.map(slot => slot.id),
   });
   const l8Save = preset('L8-default');
   const l8 = await loadLevel('L8', 1, l8Save, 0, { quality: 'low' });
@@ -402,32 +435,32 @@ async function checkCheckpointRacks() {
       RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle', 'weapon.rocket-launcher'],
     };
     expect(ids(l8), 'the L8 opening keeps the authored launcher until the gate surrender').toEqual(opening);
-    surrenderHeavyWeapons(l8, l8.missions!);
-    l8.missions!.checkpoint('sanctuary');
+    surrenderHeavyWeapons(l8, l8.systems.missions!);
+    l8.systems.missions!.checkpoint('sanctuary');
     const expected = { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] };
     expect(ids(l8)).toEqual(expected);
-    l8.combat!.setLoadout(['weapon.bat'], ['weapon.rocket-launcher']);
-    l8.missions!.restore('sanctuary');
+    l8.systems.combat!.setLoadout(['weapon.bat'], ['weapon.rocket-launcher']);
+    l8.systems.missions!.restore('sanctuary');
     expect(ids(l8)).toEqual(expected);
-    expect(l8.progression!.campaign!.racks).toEqual(expected);
+    expect(l8.systems.progression!.campaign!.racks).toEqual(expected);
     // v3-D1 fail forward: a death in the gorilla house retries against the wounded gorilla; other checkpoints restore it whole.
-    const gorilla = l8.entities.get(l8Of(l8.missions!)!.state.arenas.find(a => a.id === 'gorilla')!.ids[0])!,
+    const gorilla = l8.entities.get(l8Of(l8.systems.missions!)!.state.arenas.find(a => a.id === 'gorilla')!.ids[0])!,
       full = gorilla.health.current;
-    l8.missions!.checkpoint('arena-gorilla');
+    l8.systems.missions!.checkpoint('arena-gorilla');
     gorilla.health.current = 37;
-    l8.missions!.restore('arena-gorilla');
+    l8.systems.missions!.restore('arena-gorilla');
     expect(l8.entities.get(gorilla.id)!.health.current, 'the retry keeps the gorilla wounds').toBe(37);
     l8.entities.get(gorilla.id)!.health.current = 12;
-    l8.missions!.restore('sanctuary');
+    l8.systems.missions!.restore('sanctuary');
     expect(l8.entities.get(gorilla.id)!.health.current, 'an earlier checkpoint restores the whole animal').toBe(full);
     // L8-11: every arena retries against the wounded animals (zebra herd, lion pair), not only the gorilla.
-    const zebras = l8Of(l8.missions!)!
+    const zebras = l8Of(l8.systems.missions!)!
       .state.arenas.find(a => a.id === 'zebra')!
       .ids.map(id => l8.entities.get(id)!);
     const herd = zebras.map(z => z.health.current);
-    l8.missions!.checkpoint('arena-zebra');
+    l8.systems.missions!.checkpoint('arena-zebra');
     zebras[1].health.current = 9;
-    l8.missions!.restore('arena-zebra');
+    l8.systems.missions!.restore('arena-zebra');
     expect(
       zebras.map(z => l8.entities.get(z.id)!.health.current),
       'the zebra retry keeps the herd wounds',
@@ -441,14 +474,14 @@ async function checkCheckpointRacks() {
   try {
     const expectedBase = { LEFT: ['weapon.fists', 'weapon.machete'], RIGHT: ['weapon.kick'] };
     transactArsenal(l10, ['weapon.machete'], []);
-    const field = l10.hazards!.fieldFire!,
+    const field = l10.systems.hazards!.fieldFire!,
       cell = field.cells[0];
     expect(cell).toBeDefined();
-    const roadDistrict = l10.districts!.districts.find(d => d.layout.roads.edges.some(e => e.points.length > 1))!;
+    const roadDistrict = l10.systems.districts!.districts.find(d => d.layout.roads.edges.some(e => e.points.length > 1))!;
     const road = roadDistrict.layout.roads.edges.find(e => e.points.length > 1)!;
     const roadPoint = { x: road.points[0][0] + roadDistrict.origin[0], z: road.points[0][1] + roadDistrict.origin[1] };
-    expect(l10.hazards!.ignitePatch(roadPoint, 0.65, 5)).toBeNull();
-    const cure = l10.districts!.districts.find(d => d.id === 'D-CURE')!;
+    expect(l10.systems.hazards!.ignitePatch(roadPoint, 0.65, 5)).toBeNull();
+    const cure = l10.systems.districts!.districts.find(d => d.id === 'D-CURE')!;
     const evacuation = cureEvacuationLane(cure.decay.placements);
     expect(evacuation.length).toBeGreaterThan(0);
     const polygon = evacuation[0].polygon;
@@ -456,8 +489,8 @@ async function checkCheckpointRacks() {
       x: polygon.reduce((n, p) => n + p[0], 0) / polygon.length + cure.origin[0],
       z: polygon.reduce((n, p) => n + p[1], 0) / polygon.length + cure.origin[1],
     };
-    expect(l10.hazards!.ignitePatch(evacuationPoint, 0.65, 5)).toBeNull();
-    for (const district of l10.districts!.districts)
+    expect(l10.systems.hazards!.ignitePatch(evacuationPoint, 0.65, 5)).toBeNull();
+    for (const district of l10.systems.districts!.districts)
       for (const c of field.cells.filter(c => c.id.startsWith(`${district.id}/`))) {
         const x = c.x - district.origin[0],
           z = c.z - district.origin[1];
@@ -469,32 +502,32 @@ async function checkCheckpointRacks() {
       }
     field.ignite(cell, l10.tick);
     field.update(l10.tick + 420);
-    const vegetation = l10.hazards!.vegetationFire!,
+    const vegetation = l10.systems.hazards!.vegetationFire!,
       tree = vegetation.objects[0];
     expect(tree).toBeDefined();
-    l10.hazards!.ignitePatch(tree, 0.65, 5);
+    l10.systems.hazards!.ignitePatch(tree, 0.65, 5);
     expect(tree.state).toBe('burning');
     vegetation.update(l10.tick + 600);
-    l10.missions!.checkpoint('cure-crash');
-    l10.progression!.campaign!.cureResume = l10.missions!.saveResume(true);
-    expect(validateSave(l10.progression!.campaign!), 'burned ground checkpoint remains a valid campaign save').toBe(true);
-    const savedFire = decodeSave(encodeSave(l10.progression!.campaign!));
+    l10.systems.missions!.checkpoint('cure-crash');
+    l10.systems.progression!.campaign!.cureResume = l10.systems.missions!.saveResume(true);
+    expect(validateSave(l10.systems.progression!.campaign!), 'burned ground checkpoint remains a valid campaign save').toBe(true);
+    const savedFire = decodeSave(encodeSave(l10.systems.progression!.campaign!));
     expect(savedFire.status).toBe('ok');
     if (savedFire.status === 'ok')
       expect(savedFire.save.cureResume?.checkpoint.fieldFire?.find(c => c.id === cell.id)?.state).toBe('scorched');
     cell.state = 'intact';
     tree.state = 'intact';
-    l10.combat!.setLoadout(['weapon.fire-axe'], ['weapon.rocket-launcher']);
-    l10.missions!.state.states['l10-overpass-mega'] = true;
-    l10.missions!.restore('cure-crash');
-    expect(l10.missions!.state.states['l10-overpass-mega'], 'a retry before the overpass does not replay the beat').toBe(true);
+    l10.systems.combat!.setLoadout(['weapon.fire-axe'], ['weapon.rocket-launcher']);
+    l10.systems.missions!.state.states['l10-overpass-mega'] = true;
+    l10.systems.missions!.restore('cure-crash');
+    expect(l10.systems.missions!.state.states['l10-overpass-mega'], 'a retry before the overpass does not replay the beat').toBe(true);
     expect(cell.state).toBe('scorched');
     expect(tree.state).toBe('charred');
     expect(ids(l10)).toEqual(expectedBase);
-    expect(l10.progression!.campaign!.racks).toEqual(expectedBase);
+    expect(l10.systems.progression!.campaign!.racks).toEqual(expectedBase);
 
     transactArsenal(l10, cureHangarWeapons, ['weapon.bat', 'weapon.army-mg', 'weapon.flashbang']);
-    l10.missions!.checkpoint('cure-research');
+    l10.systems.missions!.checkpoint('cure-research');
     const expectedHangar = {
       LEFT: ['weapon.fists', 'weapon.machete'],
       RIGHT: [
@@ -512,83 +545,88 @@ async function checkCheckpointRacks() {
     // The fists/kick fallback is removed when a melee weapon is granted, as in the live L10 arsenal transaction.
     expectedHangar.LEFT = ['weapon.machete'];
     expect(ids(l10)).toEqual(expectedHangar);
-    l10.combat!.setLoadout(['weapon.fire-axe'], ['weapon.bat']);
-    l10.missions!.restore('cure-research');
+    l10.systems.combat!.setLoadout(['weapon.fire-axe'], ['weapon.bat']);
+    l10.systems.missions!.restore('cure-research');
     expect(ids(l10)).toEqual(expectedHangar);
-    expect(l10.progression!.campaign!.racks).toEqual(expectedHangar);
-    const megaId = l10.megaPursuit!.introduce({ x: 620, z: 0 });
-    const checkpointHp = l10.megaPursuit!.entity()!.health.current;
-    l10.missions!.checkpoint('cure-disperse-ready');
+    expect(l10.systems.progression!.campaign!.racks).toEqual(expectedHangar);
+    const megaId = l10.systems.megaPursuit!.introduce({ x: 620, z: 0 });
+    const checkpointHp = l10.systems.megaPursuit!.entity()!.health.current;
+    l10.systems.missions!.checkpoint('cure-disperse-ready');
     l10.entities.get(megaId)!.health.current = 0;
-    l10.megaPursuit!.state.mode = 'dead';
-    l10.missions!.restore('cure-disperse-ready');
-    expect(l10.megaPursuit!.state.mode, 'a later Mega kill is rolled back to the arena checkpoint').not.toBe('dead');
-    expect(l10.megaPursuit!.entity()!.health.current).toBe(checkpointHp);
+    l10.systems.megaPursuit!.state.mode = 'dead';
+    l10.systems.missions!.restore('cure-disperse-ready');
+    expect(l10.systems.megaPursuit!.state.mode, 'a later Mega kill is rolled back to the arena checkpoint').not.toBe('dead');
+    expect(l10.systems.megaPursuit!.entity()!.health.current).toBe(checkpointHp);
     const group = curePaceEncounters.find(g => g.id === 'setpiece-quarantine-gate')!;
     const slots = cureEncounterSlots(group),
       ledger = l10EncountersOf(l10)!.state.spawned;
-    const defender = l10.entities.get(l10.infected!.spawn('infected.runner', { x: 620, z: 0 }))!;
+    const defender = l10.entities.get(l10.systems.infected!.spawn('infected.runner', { x: 620, z: 0 }))!;
     const player = l10.entities.get(1)!;
     player.transform.x = 3031;
     for (const slot of slots.slice(0, -1)) ledger[`${slot.key}:0`] = defender.id;
-    l10Of(l10.missions!)!.story.update();
-    expect(l10.missions!.state.states['l10-gate-checkpoint'], 'unadmitted wave prevents checkpoint').toBe(false);
+    l10Of(l10.systems.missions!)!.story.update();
+    expect(l10.systems.missions!.state.states['l10-gate-checkpoint'], 'unadmitted wave prevents checkpoint').toBe(false);
     ledger[`${slots.at(-1)!.key}:0`] = defender.id;
-    l10Of(l10.missions!)!.story.update();
-    expect(l10.missions!.state.states['l10-gate-checkpoint'], 'standing defender prevents checkpoint').toBe(false);
+    l10Of(l10.systems.missions!)!.story.update();
+    expect(l10.systems.missions!.state.states['l10-gate-checkpoint'], 'standing defender prevents checkpoint').toBe(false);
     defender.health.current = 0;
     defender.infected!.recoverAt = l10.tick + 600;
-    l10Of(l10.missions!)!.story.update();
-    expect(l10.missions!.state.states['l10-gate-checkpoint'], 'unadmitted corridor line prevents checkpoint').toBe(false);
+    l10Of(l10.systems.missions!)!.story.update();
+    expect(l10.systems.missions!.state.states['l10-gate-checkpoint'], 'unadmitted corridor line prevents checkpoint').toBe(false);
     const line = cureEncounters.find(g => g.id === 'corridor-line')!;
     for (const slot of cureEncounterSlots(line)) ledger[`${slot.key}:0`] = defender.id;
-    l10Of(l10.missions!)!.story.update();
-    expect(l10.missions!.state.states['l10-gate-checkpoint'], 'downed cohort permits checkpoint').toBe(true);
+    l10Of(l10.systems.missions!)!.story.update();
+    expect(l10.systems.missions!.state.states['l10-gate-checkpoint'], 'downed cohort permits checkpoint').toBe(true);
     expect(defender.infected!.recoverAt, 'checkpoint does not remove recovery').toBe(l10.tick + 600);
     player.transform.x = 2707;
-    const resident = vi.spyOn(l10.chunks!, 'resident').mockReturnValue(true);
-    const navClear = vi.spyOn(l10.infected!.nav, 'clear').mockReturnValue(false);
-    const navCell = vi.spyOn(l10.infected!.nav, 'cell').mockReturnValue(0);
-    l10Of(l10.missions!)!.story.update();
-    expect(l10.missions!.state.states['hangar-cast'], 'cast waits for navigation').toBe(false);
-    expect(l10.missions!.state.actors['hangar-voss']).toBeUndefined();
+    const resident = vi.spyOn(l10.systems.chunks!, 'resident').mockReturnValue(true);
+    const navClear = vi.spyOn(l10.systems.infected!.nav, 'clear').mockReturnValue(false);
+    const navCell = vi.spyOn(l10.systems.infected!.nav, 'cell').mockReturnValue(0);
+    l10Of(l10.systems.missions!)!.story.update();
+    expect(l10.systems.missions!.state.states['hangar-cast'], 'cast waits for navigation').toBe(false);
+    expect(l10.systems.missions!.state.actors['hangar-voss']).toBeUndefined();
     navClear.mockReturnValue(true);
-    l10Of(l10.missions!)!.story.update();
-    expect(l10.missions!.state.states['hangar-cast']).toBe(true);
-    expect(l10.entities.get(l10.missions!.state.actors['hangar-voss'])).toBeDefined();
+    l10Of(l10.systems.missions!)!.story.update();
+    expect(l10.systems.missions!.state.states['hangar-cast']).toBe(true);
+    expect(l10.entities.get(l10.systems.missions!.state.actors['hangar-voss'])).toBeDefined();
     navCell.mockRestore();
     navClear.mockRestore();
     resident.mockRestore();
-    const closedGate = l10.interactables!.spawn('gate', { x: 3010, z: 95 }, { halfX: 0.2, halfZ: 40, radius: 2 });
-    const openGate = l10.interactables!.spawn('gate', { x: 3260, z: 95 }, { halfX: 0.2, halfZ: 40, radius: 2 });
-    const collapseGate = l10.interactables!.spawn('gate', { x: 3390, z: 95 }, { halfX: 0.2, halfZ: 17, radius: 2 });
+    const closedGate = l10.systems.interactables!.spawn('gate', { x: 3010, z: 95 }, { halfX: 0.2, halfZ: 40, radius: 2 });
+    const openGate = l10.systems.interactables!.spawn('gate', { x: 3260, z: 95 }, { halfX: 0.2, halfZ: 40, radius: 2 });
+    const collapseGate = l10.systems.interactables!.spawn('gate', { x: 3390, z: 95 }, { halfX: 0.2, halfZ: 17, radius: 2 });
     for (const id of [closedGate, openGate, collapseGate]) l10.entities.get(id)!.archetype = 'device.l10-roadblock';
     l10.entities.get(openGate)!.interactable!.open = true;
-    l10.interactables!.unblock(openGate);
+    l10.systems.interactables!.unblock(openGate);
     l10EncountersOf(l10)!.state.roadblockGates = {
       'setpiece-quarantine-gate': closedGate,
       'setpiece-burning-convoy': openGate,
       'setpiece-dark-underpass': collapseGate,
     };
-    l10.missions!.checkpoint('cure-research');
-    const resume = l10.missions!.saveResume();
+    l10.systems.missions!.checkpoint('cure-research');
+    const resume = l10.systems.missions!.saveResume();
     const fresh = await loadLevel('L10', 1, l10Save, 0, { quality: 'low' });
     try {
-      fresh.missions!.loadResume(resume);
+      fresh.systems.missions!.loadResume(resume);
       expect(fresh.entities.get(closedGate)?.interactable?.open, 'closed roadblock survives cold resume').toBe(false);
       expect(
-        fresh.interactables!.walls.some(w => w.entityId === closedGate),
+        fresh.systems.interactables!.walls.some(w => w.entityId === closedGate),
         'closed roadblock collider is rebuilt',
       ).toBe(true);
-      expect(fresh.interactables!.walls.find(w => w.entityId === collapseGate)?.halfZ, 'cold resume blocks the district width').toBe(396);
+      expect(
+        fresh.systems.interactables!.walls.find(w => w.entityId === collapseGate)?.halfZ,
+        'cold resume blocks the district width',
+      ).toBe(396);
       expect(fresh.entities.get(openGate)?.interactable?.open, 'opened roadblock survives cold resume').toBe(true);
       expect(
-        fresh.interactables!.walls.some(w => w.entityId === openGate),
+        fresh.systems.interactables!.walls.some(w => w.entityId === openGate),
         'opened roadblock leaves a gap',
       ).toBe(false);
       Object.assign(fresh.entities.get(1)!.transform, { x: 3011, z: 135 });
-      fresh.interactables!.update(emptyInput());
-      expect(fresh.interactables!.activeId, 'a cold-resumed roadblock is reached along its face, 40 m from its centre').toBe(closedGate);
+      fresh.systems.interactables!.update(emptyInput());
+      expect(fresh.systems.interactables!.activeId, 'a cold-resumed roadblock is reached along its face, 40 m from its centre').toBe(
+        closedGate,
+      );
     } finally {
       fresh.dispose();
     }
@@ -597,14 +635,14 @@ async function checkCheckpointRacks() {
     const l4Save = preset('L4-default'),
       l4 = await loadLevel('L4', 1, l4Save, 0, { quality: 'low' });
     try {
-      l4.missions!.state.l4!.seated = false;
+      l4.systems.missions!.state.l4!.seated = false;
       l4.storyLock = null;
-      l4.missions!.checkpoint('line-1');
-      const l4Resume = l4.missions!.saveResume(),
+      l4.systems.missions!.checkpoint('line-1');
+      const l4Resume = l4.systems.missions!.saveResume(),
         l4Fresh = await loadLevel('L4', 1, l4Save, 0, { quality: 'low' });
       try {
         expect(l4Fresh.storyLock, 'a fresh L4 load starts on the bus').not.toBeNull();
-        l4Fresh.missions!.loadResume(l4Resume);
+        l4Fresh.systems.missions!.loadResume(l4Resume);
         expect(l4Fresh.storyLock, 'L4 cold resume off the bus keeps no story lock (HUD hidden, input dead)').toBeNull();
       } finally {
         l4Fresh.dispose();
@@ -620,15 +658,15 @@ async function checkCheckpointRacks() {
 test('L1 cold resume in the middle of a story beat keeps the derived story lock', async () => {
   const l1 = await loadLevel('L1', 1, undefined, 0, { quality: 'low' });
   try {
-    l1Of(l1.missions)!.story.start('garage', 1);
+    l1Of(l1.systems.missions)!.story.start('garage', 1);
     expect(l1.storyLock, 'a running beat holds the input').not.toBeNull();
-    l1.missions!.checkpoint(l1.missions!.def.checkpoints[0]);
-    const l1Resume = l1.missions!.saveResume(),
+    l1.systems.missions!.checkpoint(l1.systems.missions!.def.checkpoints[0]);
+    const l1Resume = l1.systems.missions!.saveResume(),
       l1Fresh = await loadLevel('L1', 1, undefined, 0, { quality: 'low' });
     try {
       expect(l1Fresh.storyLock, 'a fresh L1 load has no beat').toBeNull();
-      l1Fresh.missions!.loadResume(l1Resume);
-      expect(l1Fresh.missions!.state.l1!.beat?.id).toBe('garage');
+      l1Fresh.systems.missions!.loadResume(l1Resume);
+      expect(l1Fresh.systems.missions!.state.l1!.beat?.id).toBe('garage');
       expect(l1Fresh.storyLock, 'L1 cold resume mid-beat keeps the story lock').not.toBeNull();
     } finally {
       l1Fresh.dispose();
@@ -707,7 +745,7 @@ test('bare hands are innate and hidden while carrying melee; L8 keeps the launch
     lines: string[] = [];
   try {
     expect(world.entities.get(1)!.weapons!.RIGHT.rack.map(s => s.id)).toContain(rocket);
-    expect(world.missions!.state.subtitle?.id).not.toBe('L8.gate-soldier');
+    expect(world.systems.missions!.state.subtitle?.id).not.toBe('L8.gate-soldier');
     world.events.on('dialogue.line', event => {
       if (event.type === 'dialogue.line') lines.push(event.id);
     });
@@ -719,7 +757,7 @@ test('bare hands are innate and hidden while carrying melee; L8 keeps the launch
         .filter(id => !['weapon.fists', 'weapon.kick'].includes(id))
         .sort(),
     ).toEqual(['weapon.fire-axe', 'weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'].sort());
-    expect(world.progression!.campaign!.ownedActions).not.toContain(rocket);
+    expect(world.systems.progression!.campaign!.ownedActions).not.toContain(rocket);
     expect(lines).toContain('L8.gate-soldier');
     expect(lines).toContain('L8.gate-toast');
   } finally {
@@ -770,6 +808,10 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   const save = preset('L5-default');
   const { unlockedLevel, ...rest } = save;
   expect(decodeSave(JSON.stringify({ ...rest, version: 0, level: unlockedLevel }))).toEqual({ status: 'ok', save });
+  const completedSix = preset('L7-default');
+  const migratedSix = decodeSave(JSON.stringify({ ...completedSix, version: 3, unlockedLevel: 6 }));
+  expect(migratedSix.status).toBe('ok');
+  if (migratedSix.status === 'ok') expect(migratedSix.save.unlockedLevel).toBe(7);
   for (const data of [
     '{',
     'null',
@@ -993,7 +1035,12 @@ test('crossing handover: needs the finished ending, commits once, drops weapons 
       removed: number[] = [];
     const world = {
       tick: 120,
-      missions: { controller: { id: 'L9', level: { state: { finished, preCrashDurability: 55 } } } },
+      systems: {
+        missions: { controller: { id: 'L9', level: { state: { finished, preCrashDurability: 55 } } } },
+        combat: { projectiles, setLoadout },
+        progression: { pickups: [{}], campaign: undefined as unknown },
+        player: null,
+      },
       entities: {
         get: (id: number) => entities.get(id),
         iterate: () => entities.values(),
@@ -1004,8 +1051,6 @@ test('crossing handover: needs the finished ending, commits once, drops weapons 
       },
       getEntity: (id: number) => entities.get(id),
       spatial: new Map<number, unknown>(),
-      combat: { projectiles, setLoadout },
-      progression: { pickups: [{}], campaign: undefined as unknown },
     };
     const save = preset('L8-default');
     save.transport = { occupants: [{ id: 1 }, corgi, rider, dead] } as never;
@@ -1040,7 +1085,7 @@ test('crossing handover: needs the finished ending, commits once, drops weapons 
   expect([save.completedLevels, save.unlockedLevel]).toEqual([9, 10]);
   expect([save.transport, save.pending, save.l9Crash], 'transport and L9 state are removed').toEqual([undefined, undefined, undefined]);
   expect(
-    [projectiles.length, removed, world.progression.pickups],
+    [projectiles.length, removed, world.systems.progression.pickups],
     'projectiles and weapon pickups are cleared (other pickups stay)',
   ).toEqual([0, [20], []]);
   expect(setLoadout).toHaveBeenCalledWith(['weapon.fists'], ['weapon.fists']);
@@ -1110,19 +1155,23 @@ test('L10 roadblocks open when the admitted cohort is down on both tiers; death-
       for (const groupId of groups) {
         const group = curePaceEncounters.find(g => g.id === groupId)!;
         const slots = cureEncounterSlots(group);
-        const gateId = world.interactables!.spawn('gate', { x: group.at[0], z: 95 }, { halfX: 0.2, halfZ: 50, radius: 2 });
+        const gateId = world.systems.interactables!.spawn('gate', { x: group.at[0], z: 95 }, { halfX: 0.2, halfZ: 50, radius: 2 });
         const gate = world.entities.get(gateId)!;
         gate.archetype = 'device.l10-roadblock';
-        world.interactables!.block(gateId, { x: group.at[0], y: 0.7, z: 95, halfX: 0.2, halfY: 1.2, halfZ: 50 }, { faceReach: true });
+        world.systems.interactables!.block(
+          gateId,
+          { x: group.at[0], y: 0.7, z: 95, halfX: 0.2, halfY: 1.2, halfZ: 50 },
+          { faceReach: true },
+        );
         (encounters.state.roadblockGates ??= {})[groupId] = gateId;
         (encounters.state.roadblockMountedApproach ??= {})[groupId] = true;
         (encounters.state.roadblockDismounted ??= {})[groupId] = true;
         for (const slot of slots) encounters.state.spawned[`${slot.key}:0`] = -1;
         delete encounters.state.spawned[`${slots[2].key}:0`];
-        const actorId = world.infected!.spawn('infected.runner', { x: 5, z: 0 }, { offNav: true });
+        const actorId = world.systems.infected!.spawn('infected.runner', { x: 5, z: 0 }, { offNav: true });
         encounters.state.spawned[`${slots[0].key}:0`] = actorId;
         const actor = world.entities.get(actorId)!;
-        const survivorId = world.infected!.spawn('infected.runner', { x: 6, z: 0 }, { offNav: true });
+        const survivorId = world.systems.infected!.spawn('infected.runner', { x: 6, z: 0 }, { offNav: true });
         encounters.state.spawned[`${slots[1].key}:0`] = survivorId;
         const survivor = world.entities.get(survivorId)!;
         const hit = {
@@ -1138,17 +1187,17 @@ test('L10 roadblocks open when the admitted cohort is down on both tiers; death-
           knockback: 0,
           stagger: 0,
         };
-        world.combat!.damage.apply(hit);
+        world.systems.combat!.damage.apply(hit);
         expect(actor.infected!.recoverAt, `${tier}/${groupId} knockdown`).toBeGreaterThan(world.tick);
         expect(gate.interactable!.open, `${tier}/${groupId} recoverable actor`).toBe(false);
         const tick = world.tick;
-        world.combat!.damage.apply({ ...hit, actionId: 'weapon.rocket-launcher', type: 'explosive' });
+        world.systems.combat!.damage.apply({ ...hit, actionId: 'weapon.rocket-launcher', type: 'explosive' });
         expect(gate.interactable!.open, `${tier}/${groupId} surviving member`).toBe(false);
-        world.combat!.damage.apply({ ...hit, targetId: survivorId, base: survivor.health.current });
+        world.systems.combat!.damage.apply({ ...hit, targetId: survivorId, base: survivor.health.current });
         world.update();
         expect(world.tick).toBe(tick + 1);
         expect(gate.interactable!.open, `${tier}/${groupId} final admitted knockdown with an unfilled slot`).toBe(true);
-        expect(world.interactables!.walls.some(w => w.entityId === gateId)).toBe(false);
+        expect(world.systems.interactables!.walls.some(w => w.entityId === gateId)).toBe(false);
         expect(world.entities.get(actorId)).toBeDefined();
         expect(world.entities.get(survivorId)?.infected?.recoverAt).toBeGreaterThan(world.tick);
       }
@@ -1166,9 +1215,9 @@ async function l10CarriedRetry(): Promise<void> {
   const world = await loadLevel('L10', 1, undefined, 0, { quality: 'high' });
   try {
     const encounters = l10EncountersOf(world)!,
-      ai = world.infected!,
+      ai = world.systems.infected!,
       player = world.entities.get(1)!;
-    vi.spyOn(world.chunks!, 'resident').mockReturnValue(true);
+    vi.spyOn(world.systems.chunks!, 'resident').mockReturnValue(true);
     vi.spyOn(ai.director, 'safe').mockImplementation((_id, at) => Math.hypot(at.x - player.transform.x, at.z - player.transform.z) >= 18);
     // Nav is resident only near the crash site at load, so the rule is exercised on the first road group.
     const group = cureEncounters.find(g => g.id === 'crash-bend')!;
@@ -1299,10 +1348,10 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
   expect(JSON.stringify(decoded.save.cureResume)).not.toContain('pressureTick');
   const world = await loadLevel('L10', 1, decoded.save);
   try {
-    world.missions!.loadResume(decoded.save.cureResume!);
+    world.systems.missions!.loadResume(decoded.save.cureResume!);
     expect(world.tick).toBe(decoded.save.cureResume!.current.tick);
     for (let i = 0; i < 120; i++) world.update();
-    expect(world.missions!.state.phase).toBe('playing');
+    expect(world.systems.missions!.state.phase).toBe('playing');
   } finally {
     world.dispose();
   }

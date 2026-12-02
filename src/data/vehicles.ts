@@ -256,26 +256,6 @@ export const vehicles: readonly VehicleDef[] = [
     ramStrength: 5,
   },
 ];
-export const vehicleNodes = [
-  'body',
-  'wheelFL',
-  'wheelFR',
-  'wheelRL',
-  'wheelRR',
-  'lightsFront',
-  'lightsBrake',
-  'driverSeat',
-  'exitL',
-  'exitR',
-] as const;
-export function requiredVehicleNodes(def: VehicleDef): string[] {
-  return [
-    ...vehicleNodes,
-    ...(def.emergency ? ['sirenL', 'sirenR'] : []),
-    ...(def.id === 'vehicle.fire-engine' ? ['ladder'] : []),
-    ...(def.transport ? def.transport.seats.map((_, i) => `passenger${i}`) : []),
-  ];
-}
 export function validateVehicle(def: VehicleDef): void {
   if (!def.id.startsWith('vehicle.') || !def.asset.startsWith('veh.') || typeof def.emergency !== 'boolean')
     throw new Error('Invalid vehicle identity');

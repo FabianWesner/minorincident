@@ -18,7 +18,7 @@ import { type LevelFourWar, NAV_GATE } from '../LevelFourWar';
  */
 export function perimeter(war: LevelFourWar, on: boolean): void {
   const physics = war.world.physics,
-    barricades = war.world.barricades;
+    barricades = war.world.systems.barricades;
   if (war.fenceWorld !== physics.world) {
     war.fence = [];
     war.fenceWorld = physics.world;
@@ -35,7 +35,7 @@ export function perimeter(war: LevelFourWar, on: boolean): void {
       if (!e?.barricade?.intact) continue;
       e.barricade.intact = false;
       e.kind = 'device';
-      war.world.interactables!.unblock(e.id);
+      war.world.systems.interactables!.unblock(e.id);
       war.world.spatial.delete(e.id);
     }
     war.fence = [];
@@ -228,10 +228,10 @@ export function funnel(war: LevelFourWar): void {
         // not vault back outward across the rail just crossed.
         return (
           (e.transform.x - w!.transform.x) * inward.x + (e.transform.z - w!.transform.z) * inward.z < 0 &&
-          war.world.barricades!.withinReach(e, w!)
+          war.world.systems.barricades!.withinReach(e, w!)
         );
       });
-      if (wall && war.world.barricades!.vault(e, wall)) continue;
+      if (wall && war.world.systems.barricades!.vault(e, wall)) continue;
       // l4-contact LOW perimeter clause (from the parked l4-door-killzone lane): a body that reached its vault approach but cannot
       // vault there (the landing is clear for the slot sampler's clearance but not for its own radius) picks another one, else drops it;
       // before, it stood at the rail for good.

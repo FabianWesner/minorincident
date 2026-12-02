@@ -32,7 +32,7 @@ export async function l10MegaFightCheck(): Promise<MegaFightReport> {
   // 1. a fight with a courier who holds the console, runs 70 m west (20-50 s) and comes back.
   const world = await loadLevel('L10', 1, decoded.save);
   try {
-    const m = world.missions!;
+    const m = world.systems.missions!;
     m.loadResume(decoded.save.cureResume!);
     const player = world.entities.get(1)!,
       c = m.def.anchors['cure-console'];
@@ -46,7 +46,7 @@ export async function l10MegaFightCheck(): Promise<MegaFightReport> {
       fr.interact = t % 60 < 45 && Math.hypot(c.x - player.transform.x, c.z - player.transform.z) <= c.radius;
       world.applyInput(fr, 'keyboard');
       world.update();
-      const e = world.megaPursuit!.entity()!;
+      const e = world.systems.megaPursuit!.entity()!;
       if (e.health.current <= 0) break;
       out.maxMegaM = Math.max(out.maxMegaM, Math.hypot(e.transform.x - c.x, e.transform.z - c.z));
       out.maxCourierM = Math.max(out.maxCourierM, Math.hypot(player.transform.x - c.x, player.transform.z - c.z));
@@ -62,7 +62,7 @@ export async function l10MegaFightCheck(): Promise<MegaFightReport> {
   // 2. switch by interact, a tank next to the Mega, the electric gate.
   const w2 = await loadLevel('L10', 1, decoded.save);
   try {
-    const m = w2.missions!;
+    const m = w2.systems.missions!;
     m.loadResume(decoded.save.cureResume!);
     const player = w2.entities.get(1)!,
       c = m.def.anchors['cure-console'];
@@ -81,7 +81,7 @@ export async function l10MegaFightCheck(): Promise<MegaFightReport> {
       w2.update();
     }
     out.switchDone = !!sw.interactable?.completed;
-    const mega = w2.megaPursuit!.entity()!,
+    const mega = w2.systems.megaPursuit!.entity()!,
       tank = w2.entities.get(m.state.actors['arena-fuel-0'])!;
     mega.transform.x = tank.transform.x + 2.5;
     mega.transform.z = tank.transform.z;
@@ -90,7 +90,7 @@ export async function l10MegaFightCheck(): Promise<MegaFightReport> {
     player.transform.x = tank.transform.x + 12;
     player.transform.z = tank.transform.z;
     const hp0 = mega.health.current;
-    w2.combat!.damage.apply({
+    w2.systems.combat!.damage.apply({
       attackId: 0,
       actionId: 'weapon.army-mg',
       sourceId: 1,
