@@ -28,9 +28,10 @@ import type { FollowNav, FollowPlan, FollowResult, FormationPlan } from './types
 /** The per-world state the controller keeps between ticks (transient). */
 export interface ControllerParts {
   trail: CourierTrail;
-  /** The trail formations' window: they read the courier trail from sequence `since`, set when a trail formation runs
-   * after a tick without one (a formation starts on the courier's walk from then, not on her walk before it). */
-  window: { since: number; tick: number };
+  /** The trail formations' window: they read the courier trail from sequence `since`. A formation starts on her walk
+   * from where she stood when it first ran, not on her walk before it; it starts over when she moved more than the
+   * trail's `resetM` from `at` (where she stood when a trail formation last ran). */
+  window: { since: number; at: Point | null };
   navs: FollowerNavs;
   far: FarRoutes;
   around: Map<number, Point>;
@@ -43,11 +44,13 @@ function resolveNav(world: SimWorld, e: EntitySnapshot, nav: FollowNav | undefin
   return nav === 'corpses' ? parts.navs.corpses() : nav === 'body' ? parts.navs.body() : nav;
 }
 
-/** The first trail sequence a trail formation reads this tick (opens a new window after a tick without one). */
+/** The first trail sequence a trail formation reads this tick (see `ControllerParts.window`). */
 function trailWindow(world: SimWorld, parts: ControllerParts): number {
-  const w = parts.window;
-  if (w.tick < world.tick - 1) w.since = parts.trail.newest();
-  w.tick = world.tick;
+  const w = parts.window,
+    p = world.entities.get(1)!.transform,
+    spec = world.rules.followers.trail;
+  if (!w.at || dist(w.at, p) > spec.resetM) w.since = parts.trail.mark(p, spec);
+  w.at = { x: p.x, z: p.z };
   return w.since;
 }
 

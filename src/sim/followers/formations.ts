@@ -64,8 +64,20 @@ export class CourierTrail {
       d = last ? dHypot(at.x - last.x, at.z - last.z) : Infinity;
     if (last && d < spec.stepM) return;
     if (last && d > spec.resetM) this.clear();
+    this.push(at, spec.cap);
+  }
+  /** Starts a reader's window at `at` (the courier now): records her exact position as a point (clearing the trail
+   * after a jump of more than `resetM`) and returns its sequence number, so later points are spaced from it. */
+  mark(at: Point, spec: { resetM: number; cap: number }): number {
+    const last = this.points.at(-1),
+      d = last ? dHypot(at.x - last.x, at.z - last.z) : Infinity;
+    if (last && d > spec.resetM) this.clear();
+    if (!last || d > 1e-9) this.push(at, spec.cap);
+    return this.newest();
+  }
+  private push(at: Point, cap: number): void {
     this.points.push({ x: at.x, z: at.z });
-    if (this.points.length > spec.cap) {
+    if (this.points.length > cap) {
       this.points.shift();
       this.dropped++;
     }
