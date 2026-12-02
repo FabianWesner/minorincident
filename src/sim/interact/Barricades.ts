@@ -436,17 +436,15 @@ export class Barricades {
       delete brain.vault.pausedAt;
     }
     const slot = target?.barricade?.slot;
-    const props = this.world.rules.props;
-    const militaryWire = props.wireGroup !== null && slot?.groupId === props.wireGroup && slot.height <= 1.12;
+    const wire = this.world.hooks.props?.wire?.(this.world);
+    const militaryWire = !!wire && slot?.groupId === wire.group && slot.height <= 1.12;
     const traits = infectedTraits(attacker.archetype);
     const leaperClimb = !!traits?.alpha && brain.alphaType === 'leaper' && !!slot && slot.height <= 1.2;
     if (
       !brain.vault &&
       slot &&
       ((slot.sandbag && slot.height < 0.9) || militaryWire || leaperClimb) &&
-      (!!traits?.vaultsSandbags ||
-        leaperClimb ||
-        (militaryWire && !traits?.neverClimbs && props.wireClimbers.includes(attacker.archetype))) &&
+      (!!traits?.vaultsSandbags || leaperClimb || (militaryWire && !traits?.neverClimbs && wire.climbers.includes(attacker.archetype))) &&
       this.withinReach(attacker, target!)
     ) {
       const wall = this.wall(target),

@@ -5,7 +5,7 @@ import { pushableProps } from '../../data/pushableProps';
 import type { Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { SimWorld } from '../world/SimWorld';
-import { hooksOf, rulesOf } from '../missions/levelRules';
+import { hooksOf } from '../missions/levelRules';
 import { dSin, dCos, dHypot, dHypot3, dAtan2 } from '../../core/deterministicMath';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
@@ -81,7 +81,7 @@ export class PropSystem {
         const id = `${d.id}/${placement.id}`,
           savedPose = poses.get(id);
         // Level assembly rejects displaced furniture on roads. Checkpoint restore below keeps gameplay poses.
-        if (savedPose && rulesOf(districts.level).props.rejectsDisplacedOnRoads && !preserveDisplaced) {
+        if (savedPose && hooksOf(districts.level).layout?.rejectsDisplacedOnRoads?.() && !preserveDisplaced) {
           const dx = savedPose.p[0] - d.origin[0] - placement.position[0],
             dz = savedPose.p[2] - d.origin[1] - placement.position[2];
           const box = {
@@ -562,7 +562,7 @@ export class PropSystem {
    * The authored home is outside this strip; returning a displaced prop there also repairs old checkpoints. */
   private clearGarageExit(item: PushProp): void {
     const districts = this.world.districts;
-    const anchor = districts && rulesOf(districts.level).props.clearExitAnchor;
+    const anchor = districts && hooksOf(districts.level).layout?.clearExitAnchor?.();
     if (!districts || !anchor) return;
     const district = districts.districts[0],
       door = district.layout.anchors[anchor]?.position;

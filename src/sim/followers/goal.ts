@@ -1,6 +1,6 @@
 import { dHypot } from '../../core/deterministicMath';
 import type { NavGrid } from '../ai/NavGrid';
-import { companionYieldTicks, yieldsTo } from '../locomotion/AgentMotion';
+import { contactYieldTicks, yieldsTo } from '../locomotion/AgentMotion';
 import { avoidFieldFire } from '../npc/avoidFieldFire';
 import { corpseDetour } from '../steering/corpseDetour';
 import type { Point } from '../npc/types';
@@ -16,6 +16,9 @@ import type { EntitySnapshot } from '../world/types';
  * catch-up headroom, the resting reaction delay, walking sway, field-fire detours and the route policy (corner routing,
  * far flow field) are applied here; `Followers.move` then walks the result.
  */
+
+/** A routed follower whose goal is farther than this (m) takes the courier's reverse flow field first. */
+const FLOW_BEYOND_M = 30;
 
 export interface FollowerGoal {
   x: number;
@@ -39,7 +42,7 @@ export function followerGoal(
     stop = 0;
   }
   const c = e.companion;
-  if (world.rules.companion.contactYield && c && c.state !== 'hide') {
+  if (contactYieldTicks(world) !== undefined && c && c.state !== 'hide') {
     contactYield(world, e, nav);
     // Keep the leg through its first successful step: the 2 m follow stop would swallow this local 1.5 m yielding goal.
     if (c.contactYield) {
@@ -52,14 +55,10 @@ export function followerGoal(
   if (follow && leader) {
     // Match nearby formation travel to the courier; a calm officer behind his slot gets headroom over her pace in
     // proportion to the slot error (capped at exactly her pace he could never close a gap once it opened).
-    const squad = world.rules.squad;
+    const capMs = world.hooks.followers?.squadCatchUpCapMs?.(world);
     const leaderSpeed = dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0);
     const slotError = Math.max(0, dHypot(target.x - e.transform.x, target.z - e.transform.z) - stop);
-    const catchUp = e.civilian!.ally!.targetId
-      ? squad.catchUpCapMs !== null
-        ? Math.min(squad.catchUpCapMs, slotError)
-        : 0
-      : slotError * 2;
+    const catchUp = e.civilian!.ally!.targetId ? (capMs !== undefined ? Math.min(capMs, slotError) : 0) : slotError * 2;
     if (leaderSpeed > 0.5 && dHypot(e.transform.x - leader.transform.x, e.transform.z - leader.transform.z) <= follow.maxM + 2)
       speed = Math.min(speed, leaderSpeed + catchUp);
   }
@@ -120,7 +119,7 @@ export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Point, n
   // lookouts route on their own.
   const distance = dHypot(goal.x - e.transform.x, goal.z - e.transform.z);
   const breachCatchup = !!e.companion && !!world.hooks.companion?.flowCatchup?.(world) && distance > 6;
-  const flow = routed && !e.companion?.arenaWait && (distance > world.rules.followers.flowBeyondM || breachCatchup);
+  const flow = routed && !e.companion?.arenaWait && (distance > FLOW_BEYOND_M || breachCatchup);
   // Reserve the full body around posts when the actual goal has that room (a goal beside a bench needs the narrow approach).
   const wide = footprint + 0.4;
   const routeRadius = e.companion && !routed && nav.clear(goal.x, goal.z, wide, true) ? wide : undefined;
@@ -144,7 +143,7 @@ function contactYield(world: SimWorld, e: EntitySnapshot, nav: NavGrid): void {
     (world.tick >= c.contactYield.until || dHypot(c.contactYield.x - e.transform.x, c.contactYield.z - e.transform.z) < 0.2)
   )
     delete c.contactYield;
-  if (c.contactYield || (c.contactRejected ?? 0) < companionYieldTicks(world)) return;
+  if (c.contactYield || (c.contactRejected ?? 0) < contactYieldTicks(world)!) return;
   const blocker = world.entities.get(c.contactFrom?.blocker ?? -1);
   if (!blocker || !yieldsTo(blocker)) return;
   // Step off the held body's route: perpendicular to where it is trying to go (its route, not just the line between the
@@ -191,7 +190,7 @@ function sway(world: SimWorld, e: EntitySnapshot, target: Point, nav: NavGrid): 
     speed = v ? dHypot(v.x, v.z) : 0;
   // Calm already includes slot wander in its bounded tracking velocity.
   const followers = world.rules.followers;
-  if (!v || speed <= 0.8 || (followers.briskSkipsSway && e.civilian?.survivor?.briskAt === world.tick)) return target;
+  if (!v || speed <= 0.8 || (world.hooks.followers?.briskSkipsSway?.(world) && e.civilian?.survivor?.briskAt === world.tick)) return target;
   const offset = swayOffset(e.id, world.tick, followers.swayM);
   const swayed = { x: target.x - (v.z / speed) * offset, z: target.z + (v.x / speed) * offset };
   return nav.clear(swayed.x, swayed.z, 0.4) && nav.visible(e.transform, swayed, 0.35) ? swayed : target;

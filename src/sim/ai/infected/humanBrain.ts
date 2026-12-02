@@ -276,7 +276,7 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   steerHuman(sys, e, brain, target.position, distance <= lunge ? Math.min(7, brain.runSpeed * 1.25) : brain.runSpeed, false, true);
   // The level may also resolve contact reached during this move (separation runs afterwards).
   if (
-    sys.rules.contactBiteOnMove &&
+    sys.world.hooks.infected?.contactBiteOnMove?.(sys.world) &&
     dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= contact &&
     victimEntity &&
     combatHeightReachable(e, victimEntity) &&
@@ -311,7 +311,7 @@ function chaseCourier(
   if (
     distance > 1.7 &&
     distance < 7 &&
-    sys.world.rules.infected.courierRingSlots &&
+    sys.world.hooks.infected?.courierRingSlots?.(sys.world) &&
     courierStill(sys) &&
     takeRingSlot(sys, e, brain, target, distance)
   )

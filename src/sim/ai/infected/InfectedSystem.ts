@@ -71,7 +71,7 @@ export class InfectedSystem {
   sequence = 0;
   /** Human brain: shared campaign vision, LOS blockers and human query (null in isolated arenas), and its random stream. */
   humanPerception: Perception | null = null;
-  /** Runner/sprinter spawns so far (the level's sprinter cadence, `rules.sprinterEvery`). */
+  /** Runner/sprinter spawns so far (the level's sprinter cadence, the `sprinterEvery` hook). */
   humanSpawns = 0;
   // ---- Module-owned state (each object is declared, read and written by the named module)
   /** steering/route.ts: the fair A* request queue (crowd lane from `rules.routeBudget`, see `routeBudget`; wide bodies
@@ -248,8 +248,9 @@ export class InfectedSystem {
       rules = this.rules;
     const admission = (this.grids.admission = n.withClearance(rules.admissionClearanceM ?? n.clearance));
     for (const [i, wall] of walls.entries()) admission.setBlocker(910_300 + i, wall, true);
-    if (rules.wideClearanceM !== null) {
-      const wide = (this.grids.wide = n.withClearance(rules.wideClearanceM));
+    const wideClearanceM = this.world.hooks.infected?.wideClearanceM?.(this.world);
+    if (wideClearanceM !== undefined) {
+      const wide = (this.grids.wide = n.withClearance(wideClearanceM));
       for (const [i, wall] of walls.entries()) wide.setBlocker(910_300 + i, wall, true);
     }
     this.navigation = new DistrictNavigation(
