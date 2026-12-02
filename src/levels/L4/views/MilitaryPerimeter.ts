@@ -14,7 +14,7 @@ import {
 } from 'three/webgpu';
 import { l4PerimeterSegments, l4Wall, l4WallSlots } from '../perimeter';
 import type { EntitySnapshot } from '../../../sim/world/types';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 
 /** Three batched draws at both tiers. Geometry shares l4PerimeterSegments with the wall's E26 slots: each segment shows its
  * damage stage (intact, cracked, sagging inward, fallen) and shakes when hit. */

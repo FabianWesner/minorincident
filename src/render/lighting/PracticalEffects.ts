@@ -38,7 +38,8 @@ import {
   vec3,
 } from 'three/tsl';
 import { Rng } from '../../core/Rng';
-import { placedLights, type PlacedLight } from '../../data/placedLights';
+import type { PlacedLight } from '../../data/placedLights';
+import { placedLights } from '../../sim/lighting/placedLights';
 import { districtArts, type DistrictArt } from '../districtArt';
 import { lightPalette } from '../../data/lights';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';

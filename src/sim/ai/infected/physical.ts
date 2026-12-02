@@ -5,9 +5,9 @@
  */
 import { megaAlpha } from '../../../data/megaAlpha';
 import { infectedSpecialMoves, type InfectedAreaStrike, type InfectedTravel } from '../../../data/infected';
-import { storyProtected } from '../../npc/storyProtection';
+import { storyProtected } from '../../targeting/storyProtection';
 import { infectedContactDistance } from '../CharacterSeparation';
-import { combatHeightReachable } from '../../combat/height';
+import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
 import { steerFlockDive } from '../Flock';
 import { place, type BodiesContext } from './bodies';
@@ -15,7 +15,7 @@ import { specialHit, finishSpecial, cancelSpecial, releaseMegaGrab, type Special
 import { seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dSin, dAtan2, dCos } from '../../../core/deterministicMath';
-import { worldFlag } from '../../missions/worldFlags';
+import { worldFlag } from '../../level/worldFlags';
 
 export type PhysicalContext = Pick<InfectedSystem, 'world'> & BodiesContext & RoutingContext & SpecialLifecycleContext;
 

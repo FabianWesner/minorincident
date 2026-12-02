@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {

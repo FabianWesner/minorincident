@@ -8,7 +8,7 @@ import { agentRng, keyed } from '../../world/AgentKeys';
 import { sideOf } from '../../../core/agent';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { planSearch, type HumanBrain } from '../Search';
-import type { SimWorld } from '../../world/SimWorld';
+import type { SimWorld } from '../../root/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
 import { courierStill, startSearch, type AwarenessContext } from './awareness';
 import { ticks } from '../../../core/maths';

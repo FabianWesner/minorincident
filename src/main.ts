@@ -1,8 +1,8 @@
 // Adapted from folio-2025 by Bruno Simon (MIT): staged boot, without a singleton.
 import './levels/install';
 import { Game } from './Game';
-import { installAssetVersions } from './assets/assetUrl';
-import { levelIds } from './sim/missions/level';
+import { installAssetVersions } from './render/assets/assetUrl';
+import { levelIds } from './sim/level/level';
 
 installAssetVersions();
 

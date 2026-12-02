@@ -2,8 +2,8 @@
  * Only the damage arena disables AI; it does not qualify difficulty. */
 import { writeFileSync } from 'node:fs';
 import { loadLevel } from '../../sim-runner/levels';
-import { SimWorld } from '../../../src/sim/world/SimWorld';
-import { emptyInput } from '../../../src/input/InputFrame';
+import { SimWorld } from '../../../src/sim/root/SimWorld';
+import { emptyInput } from '../../../src/core/InputFrame';
 import { provenance, type Tier } from './probe';
 
 export async function shotgunStart(tier: Tier) {

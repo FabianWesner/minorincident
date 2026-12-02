@@ -18,7 +18,7 @@ function blocksCell(a: Aabb, x: number, z: number): boolean {
   return ox * ox + oz * oz <= 0.4 * 0.4;
 }
 /** District-layout walk grid (`DistrictWorld.nav`): dense 1m occupancy baked once at load from the layouts, used by layout
- * validation, interactables and trap rescue. Not the agent pathfinding grid (`src/sim/ai/NavGrid.ts`). The occupancy/hash contains no wall time or render data. */
+ * validation, interactables and trap rescue. Not the agent pathfinding grid (`src/sim/nav/NavGrid.ts`). The occupancy/hash contains no wall time or render data. */
 export class WalkGrid {
   readonly width: number;
   readonly height: number;

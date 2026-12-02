@@ -8,7 +8,7 @@
  *   only) when the save has no record.
  */
 import type { DistrictLayout, Placement, StaticCollider } from '../../content/districts/types';
-import { findClearSpot, obstaclesOf } from '../../sim/district/placementClearance';
+import { findClearSpot, obstaclesOf } from '../../content/districts/placementClearance';
 import { inside } from '../../content/districts/validate';
 import type { TownAftermath } from '../../sim/district/continuity';
 import { l2Station, l2TruckRoute } from './data';

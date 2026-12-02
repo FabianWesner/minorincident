@@ -1,7 +1,7 @@
 import { catalog } from '../../data/actions/catalog';
 import { rackSize } from './Campaign';
-import type { SimWorld } from '../world/SimWorld';
-import { levelPackage } from '../missions/levelRegistry';
+import type { SimWorld } from '../root/SimWorld';
+import { levelPackage } from '../level/levelRegistry';
 import { byWeaponKey } from '../../data/weaponSlots';
 
 /** A level's rack weapon set, ordered by number key: its start racks plus its authored pickups (the HUD's fixed slots);

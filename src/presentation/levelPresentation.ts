@@ -6,11 +6,11 @@
  * L7/L10 world services or a level id themselves. It is headless: every member reads sim state only, so unit tests can
  * call it. Views resolve it through the world's one level binding, `world.level` (`presentationOf`, `viewConfigOf`).
  */
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { Anchor, ObjectiveDef } from '../sim/missions/types';
 import type { Mission } from '../sim/missions/Mission';
-import type { LevelPackage } from '../sim/missions/level';
+import type { LevelPackage } from '../sim/level/level';
 import type { LightAnchor } from '../data/lights';
 
 type Point = { x: number; z: number };
@@ -779,6 +779,13 @@ export interface LevelPresentation {
   readonly vehicle?: VehiclePresentation;
   readonly effects?: EffectsPresentation;
   readonly audio?: AudioPresentation;
+}
+
+declare module '../sim/level/level' {
+  interface LevelPackageViews {
+    /** What shared views may ask about this level (this file). */
+    readonly presentation?: LevelPresentation;
+  }
 }
 
 const none: LevelPresentation = {};

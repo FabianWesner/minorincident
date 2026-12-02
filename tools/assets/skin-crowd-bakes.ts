@@ -5,12 +5,12 @@ import { DataTexture, type Group } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { AssetDef } from '../../src/assets/types';
-import { encodeCivilianBake } from '../../src/assets/civilianBakeData';
+import { encodeCivilianBake } from '../../src/render/assets/civilianBakeData';
 import { bakeInfected } from '../../src/render/characters/bakeInfected';
 import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
 import { alphaLooks } from '../../src/data/alphaLooks';
 import { prepareCivilianGeometry, prepareCivilianRig, restoreStanding } from '../../src/render/npc/prepareCivilianGeometry';
-import { AssetRegistry } from '../../src/assets/registry';
+import { AssetRegistry } from '../../src/render/assets/registry';
 import { deinterleaveGeometry } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeCrowdVertices } from '../../src/render/characters/mergeCrowdVertices';
 

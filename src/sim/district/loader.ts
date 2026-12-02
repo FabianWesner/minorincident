@@ -18,7 +18,7 @@ export interface ScenarioDefinition extends InteractionPlacements {
   physicsProps?: { assetId: string; x: number; z: number; yaw?: number }[];
   barricadeSlots?: import('../interact/Barricades').BarricadeSlot[];
   navigationClearance?: number;
-  navigation?: import('../ai/DistrictNavigation').NavDistrict[];
+  navigation?: import('../nav/DistrictNavigation').NavDistrict[];
   perches?: { x: number; z: number; y: number }[];
   walls?: {
     playerHalfX?: number;

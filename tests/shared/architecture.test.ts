@@ -1,10 +1,12 @@
 // Architecture contract: the deterministic sim (src/sim) is shared by the browser, bots, replays and every test.
-// It must stay free of renderer/DOM code and unseeded randomness.
+// It must stay free of renderer/DOM code and unseeded randomness. The packages of src (src/<pkg>, and src/sim/<pkg>
+// inside the sim) form a layered graph without value-import cycles (tests/helpers/packageGraph.ts).
 import { expect, test } from 'vitest';
 import ts from 'typescript';
 import { ESLint } from 'eslint';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { describeCycle, packageCycles, packageGraph, packageOf, srcImportEdges, type ImportEdge } from '../helpers/packageGraph';
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
@@ -77,4 +79,27 @@ test('lint rejects unseeded randomness, DOM and renderer imports in the sim', as
     const [result] = await eslint.lintText(code, { filePath: 'src/sim/probe.ts' });
     expect(result.errorCount, code).toBeGreaterThan(0);
   }
+});
+
+test('no value-import cycle between packages', () => {
+  const graph = packageGraph(srcImportEdges());
+  const cycles = packageCycles(graph).map(cycle => [`cycle: ${cycle.join(', ')}`, ...describeCycle(graph, cycle)].join('\n'));
+  expect(cycles, 'move the shared piece to the lower package (or a new one below both), never a re-export shim').toEqual([]);
+});
+
+/** Edges no package may have: [from package, to package, which imports count, why]. */
+const forbiddenEdges: [RegExp, RegExp, 'all' | 'value', string][] = [
+  [/^sim\//, /^(render|ui|audio)$/, 'all', 'the sim is headless: views read it, never the reverse'],
+  [/^data$/, /^sim\//, 'value', 'data tables sit below the sim (type references only)'],
+  [/./, /^tests$/, 'value', 'shipped code never imports test code'],
+];
+test('no forbidden package edge (sim to views, data to sim, src to tests)', () => {
+  const offenders = (edges: ImportEdge[]) =>
+    edges.filter(edge => {
+      const from = packageOf(edge.from),
+        to = packageOf(edge.to);
+      return forbiddenEdges.some(([a, b, kind]) => a.test(from) && b.test(to) && (kind === 'all' || !edge.typeOnly));
+    });
+  const found = offenders(srcImportEdges(process.cwd(), true));
+  expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
 });

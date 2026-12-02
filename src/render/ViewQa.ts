@@ -4,14 +4,14 @@
  * only read these fields; none of them reads the URL or the QA build flag itself.
  */
 import type { Physics } from '../physics/Physics';
-import type { Lookdev } from './Lookdev';
+import type { Lookdev } from '../debug/Lookdev';
 import type { Materials } from './Materials';
 import type { Occlusion } from './Occlusion';
 import type { PhysicsWireframe } from './PhysicsWireframe';
 import type { ProbeTargets, RenderProbes } from './RenderProbes';
 import type { Renderer } from './Renderer';
 import type { CameraPose } from './View';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { TimeOfDay } from '../data/timeOfDay';
 
 export interface RendererQa {

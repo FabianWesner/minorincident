@@ -2,14 +2,14 @@ import { FIXED_DT } from '../../core/Clock';
 import { tickFields } from '../../core/ticks';
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
 import { vehicleDef } from '../../data/vehicles';
-import { Status } from '../combat/Status';
-import { faceMotion, motionResponse, respond } from '../locomotion/MotionResponse';
+import { Status } from '../status/Status';
+import { faceMotion, motionResponse, respond } from '../../core/MotionResponse';
 import { dist as distance } from '../../core/maths';
 import type { Point } from '../npc/types';
 import { dropPath, watchStall, type StallMark, type StallWindow } from '../steering/route';
 import type { RouteState } from '../steering/route';
 import { nudge } from '../steering/Unstick';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { actorRadius } from '../world/SolidRegistry';
 import type { EntitySnapshot } from '../world/types';
 

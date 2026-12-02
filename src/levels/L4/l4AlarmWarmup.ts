@@ -2,7 +2,7 @@ import { resolveCampaignMission } from '../../sim/missions/campaignMission';
 import type { DistrictLayout, LevelComposition } from '../../content/districts/types';
 import { preset } from '../../sim/progression/Campaign';
 import { applyCampaign } from '../../sim/progression/apply';
-import { SimWorld } from '../../sim/world/SimWorld';
+import { SimWorld } from '../../sim/root/SimWorld';
 
 /**
  * perf-w6: the L4 alarm (the quartermaster's gun, the turn, the crowd's flight, the first wave groups) runs code that nothing

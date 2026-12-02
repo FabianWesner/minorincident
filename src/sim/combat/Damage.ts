@@ -5,16 +5,16 @@ import { ticksCeil, type Vec2 } from '../../core/maths';
 import { megaAlpha } from '../../data/megaAlpha';
 import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse, specialMoveOfAction } from '../../data/infected';
 import { actionTraits, calmingHitSource, environmentalFireIds } from '../../data/actions/catalog';
-import { infectedOnlyTarget, storyProtected } from '../npc/storyProtection';
+import { infectedOnlyTarget, storyProtected } from '../targeting/storyProtection';
 import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';
-import { Status } from './Status';
-import { combatHeightReachable } from './height';
+import { Status } from '../status/Status';
+import { combatHeightReachable } from '../targeting/height';
 // Splash falloff/impulse adapted from Bruno Simon folio-2025 Explosions.js (MIT, 41046b5).
 import type { EntitySnapshot, GameEvent } from '../world/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
-import { worldFlag } from '../missions/worldFlags';
-import { npcStep } from '../npc/walk';
+import { worldFlag } from '../level/worldFlags';
+import { npcStep } from '../locomotion/walk';
 export interface DamageEvent {
   attackId: number;
   actionId: string;

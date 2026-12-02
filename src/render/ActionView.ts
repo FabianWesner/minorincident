@@ -30,8 +30,8 @@ import {
 import { actionIconUrl } from '../assets/icons';
 import { catalog, action, actionTraits } from '../data/actions/catalog';
 import { lightPalette } from '../data/lights';
-import { AssetRegistry, type PlaceholderLog } from '../assets/registry';
-import type { SimWorld } from '../sim/world/SimWorld';
+import { AssetRegistry, type PlaceholderLog } from './assets/registry';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import type { CharacterView } from './characters/CharacterView';

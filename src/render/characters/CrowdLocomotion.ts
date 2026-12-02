@@ -1,5 +1,5 @@
 import { Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
-import type { CrowdClip } from '../../assets/crowd';
+import type { CrowdClip } from '../assets/crowd';
 import { GroundContacts } from './GroundContacts';
 import { updateWorldTranslation } from './updateWorldTranslation';
 import type { CharacterRig } from './rig';

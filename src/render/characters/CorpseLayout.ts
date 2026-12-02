@@ -1,6 +1,6 @@
 import { presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
 import { SpatialHash } from '../../sim/spatial/SpatialHash';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { staticCollision } from '../../assets/staticCollision';
 import type { Aabb } from '../../content/districts/types';

@@ -14,11 +14,11 @@ import {
   Vector3,
   type Material,
 } from 'three/webgpu';
-import { AssetRegistry } from '../../../assets/registry';
+import { AssetRegistry } from '../../../render/assets/registry';
 import { catalog } from '../../../data/actions/catalog';
 import { l9Course as cfg } from '../data';
 import type { Materials } from '../../../render/Materials';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import { l9Of } from '../access';
 
 type Fixed = (mat: Material, p: number[], s: number[], angle?: number, yaw?: number) => void;

@@ -4,15 +4,15 @@
  */
 import { l7DefaultArsenal, l7ExitRocket } from './data';
 import { level7Preset } from './preset';
-import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { LevelController, LevelPackage } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level7Rules } from './rules';
 import { level7Hooks } from './hooks';
 import { LevelSevenEncounters, l7Population } from './LevelSevenEncounters';
-import type { LevelWorldFlags } from '../../sim/missions/worldFlags';
+import type { LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { LevelSevenDeparture } from './LevelSevenDeparture';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
 import { installL7Dressing } from './dressing';

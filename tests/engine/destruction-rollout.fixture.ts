@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect } from 'vitest';
 import type { DistrictLayout } from '../../src/content/districts/types';
 import { compositions } from '../../src/content/compositions';
-import { levelPackage } from '../../src/sim/missions/levelRegistry';
+import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { Destruction } from '../../src/sim/destruction/Destruction';
 
 const sourceLayouts = (level: string): DistrictLayout[] =>

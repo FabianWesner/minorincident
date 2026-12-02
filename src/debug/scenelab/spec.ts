@@ -1,7 +1,7 @@
 import { infectedDefinitions } from '../../data/infected';
 import { isWorldTier } from '../../content/districts/types';
 import { districtGameplay } from '../../content/districts';
-import { vehicleDecayFallback } from '../../assets/vehicleDecay';
+import { vehicleDecayFallback } from '../../render/assets/vehicleDecay';
 import { districtDecor } from '../../sim/district/decor';
 import { currentTimeOfDay, type TimeOfDay } from '../../data/timeOfDay';
 import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition, Placement, Point, Tier } from '../../content/districts/types';

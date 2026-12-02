@@ -3,7 +3,7 @@ import { weaponFallbackPriority, weaponKey, weaponLegacyKey } from '../../data/w
 import { compareWeapons } from '../../data/weaponOrder';
 import { action } from '../../data/actions/catalog';
 import { actionTicks, type ActionDef, type Side } from '../../data/actions/schema';
-import type { InputFrame } from '../../input/InputFrame';
+import type { InputFrame } from '../../core/InputFrame';
 import { dHypot } from '../../core/deterministicMath';
 interface ActionSlot {
   id: string;

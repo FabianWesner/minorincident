@@ -8,7 +8,7 @@ import { cureRackCapacity } from './data/story';
 import { cureCheckpoints, cureStates, cureCounters, levelTenMission } from './mission';
 import type { MissionCheckpoint } from '../../sim/missions/types';
 import type { CampaignSave } from '../../sim/progression/Campaign';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string') && new Set(v).size === v.length;
 const definition = levelTenMission(() => ({ x: 0, z: 0, radius: 2 }));

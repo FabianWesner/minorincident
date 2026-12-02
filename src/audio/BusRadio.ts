@@ -1,4 +1,4 @@
-import { assetUrl } from '../assets/assetUrl';
+import { assetUrl } from '../render/assets/assetUrl';
 import type { RadioTuning } from '../presentation/levelPresentation';
 
 /**

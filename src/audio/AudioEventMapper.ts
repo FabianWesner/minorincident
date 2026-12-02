@@ -1,7 +1,7 @@
 import { megaBands, isMega } from '../data/megaPresentation';
 import { apcEngineStages, apcDamageCaptions } from './apcEngine';
 import { action, actionTraits, silentHitSources } from '../data/actions/catalog';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
 import { audioCues, noiseCues, eventCues, telegraphCues, megaCueRates } from '../data/audioCues';
@@ -10,11 +10,11 @@ import { surfaceAt, zoneAt, dbGain } from './acoustics';
 import type { MusicIntensity } from './MusicDirector';
 import { campaignTuning } from '../data/campaignTuning';
 import { humanInfected } from '../data/infected';
-import type { SoundArc } from './soundArc';
+import type { SoundArc } from '../presentation/soundArc';
 import type { BaseAlarm } from './BaseAlarm';
 import { levelAudios, levelMusic } from './levelAudio';
 import { levelConfig } from '../presentation/levelPresentation';
-import { levelPackage } from '../sim/missions/levelRegistry';
+import { levelPackage } from '../sim/level/levelRegistry';
 
 /** What every cue handler of one event shares: the audio clock, the source entity and the sound position. */
 interface CueContext {

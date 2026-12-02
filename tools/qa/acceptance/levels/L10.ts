@@ -3,9 +3,9 @@
  * peaks), the console charge, the cure release, the Mega's introduction and step, spawn records and blocked-path
  * diagnostics. */
 import { SimPhase } from '../../../../src/core/EventBus';
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../../../src/sim/world/types';
-import type { NavGrid } from '../../../../src/sim/ai/NavGrid';
+import type { NavGrid } from '../../../../src/sim/nav/NavGrid';
 import { cure } from '../../../../src/levels/L10/district';
 import { cureEncounters } from '../../../../src/levels/L10/encounters';
 import { finale } from '../../../../src/levels/L10/data/finale';

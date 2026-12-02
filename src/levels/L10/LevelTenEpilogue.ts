@@ -5,7 +5,7 @@ import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount } from './alph
 import type { Mission } from '../../sim/missions/Mission';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { l10Of } from './access';
-import { deriveStoryLock } from '../../sim/missions/worldFlags';
+import { deriveStoryLock } from '../../sim/level/worldFlags';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 export const epilogueTicks = 65 * 60;

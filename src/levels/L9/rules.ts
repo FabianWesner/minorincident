@@ -1,5 +1,5 @@
-/** Level 9 values for the shared systems (src/sim/missions/levelRules.ts lists every field and its default). */
-import { levelRules } from '../../sim/missions/levelRules';
+/** Level 9 values for the shared systems (src/sim/level/levelRules.ts lists every field and its default). */
+import { levelRules } from '../../sim/level/levelRules';
 
 export const level9Rules = levelRules({
   // E31 dry night: light wind/dust without rain, dawn or sightline-obscuring fog.

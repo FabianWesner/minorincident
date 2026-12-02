@@ -1,7 +1,7 @@
 import { cureRadius } from '../../data/cureDust';
 import { curedPerson, recoverCuredPeople } from './CuredPeople';
 import { curePursuitRoute } from './district';
-import { infectedOnlyTarget } from '../../sim/npc/storyProtection';
+import { infectedOnlyTarget } from '../../sim/targeting/storyProtection';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';
 import type { CureFrontState } from './state';

@@ -3,7 +3,7 @@
  * navigation blocker that a level toggles by key.
  */
 import type { CoverWall } from '../../combat/HitQuery';
-import type { SimWorld } from '../../world/SimWorld';
+import type { SimWorld } from '../../root/SimWorld';
 
 export function emitBlocker(world: SimWorld, id: number, blocked: boolean, wall: CoverWall): void {
   world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id, blocked, wall });

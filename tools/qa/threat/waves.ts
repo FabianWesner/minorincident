@@ -1,5 +1,5 @@
 import { observeAttackStarts } from './attackStarts';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import { l4BreachApproaches, l4Emergence } from '../../../src/levels/L4/data';

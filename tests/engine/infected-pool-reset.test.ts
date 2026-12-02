@@ -1,6 +1,6 @@
 // Pool reuse must not leak a previous life or the record's key order into the simulation (wave 3 F7b).
 import { afterEach, expect, test } from 'vitest';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { canonicalJson } from '../../src/sim/world/stateHash';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 

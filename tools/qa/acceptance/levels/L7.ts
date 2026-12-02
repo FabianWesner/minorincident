@@ -1,6 +1,6 @@
 /** L7 sim-observer probe: the departure/encounter controller phase, follower alarm prompts, the escort route and the
  * evacuees whose pace is reported. */
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import { l7DepartureOf, l7EncountersOf } from '../../../../src/levels/L7/services';
 import { countFollowerAlarms, type LevelProbe, type ProbeContext } from './probe';
 

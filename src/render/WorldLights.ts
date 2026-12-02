@@ -1,4 +1,4 @@
-import { placedLights } from '../data/placedLights';
+import { placedLights } from '../sim/lighting/placedLights';
 import { visibilityPolygon } from './lighting/visibility';
 export { anchorsFor } from '../data/placedLights';
 import { footprint, type FieldLight } from './LightField';

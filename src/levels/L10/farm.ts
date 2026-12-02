@@ -1,4 +1,4 @@
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { DistrictLayout, Placement, Point } from '../../content/districts/types';
 import { dHypot } from '../../core/deterministicMath';
 

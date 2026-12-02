@@ -5,7 +5,7 @@
 import { ticks } from '../../../core/maths';
 import type { Outbreak, PedestrianOptions } from '../../outbreak/Outbreak';
 import type { Point } from '../../npc/types';
-import type { SimWorld } from '../../world/SimWorld';
+import type { SimWorld } from '../../root/SimWorld';
 
 /**
  * Medkits at authored positions, snapped to clear ground and (unless `reachable` is false) to a reachable cell. `heal`

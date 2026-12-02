@@ -11,10 +11,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { createHash } from 'node:crypto';
 import { canonicalJson, stateHash } from '../../src/sim/world/stateHash';
-import type { SimWorld } from '../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { loadLevel, runLevel, type RunnerLevel } from './levels';
 
 type Row = { tick: number; hash: string; full?: string };

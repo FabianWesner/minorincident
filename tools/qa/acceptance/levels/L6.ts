@@ -1,6 +1,6 @@
 /** L6 sim-observer probe: damage taken in the retreat, straggler prompts, shelter residents outside the escort, the
  * escort route and the admission/hatch ledgers. */
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../../../src/sim/world/types';
 import type { L6State } from '../../../../src/levels/L6/state';
 import { countFollowerAlarms, type LevelProbe, type ProbeContext } from './probe';

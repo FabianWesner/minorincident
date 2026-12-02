@@ -7,9 +7,9 @@
 import { sideOf } from '../../../core/agent';
 import { keyed } from '../../world/AgentKeys';
 import { megaAlpha } from '../../../data/megaAlpha';
-import { resetResponse } from '../../locomotion/MotionResponse';
+import { resetResponse } from '../../../core/MotionResponse';
 import { infectedSpecialMoves, infectedTraits, type InfectedSpecialMove } from '../../../data/infected';
-import { Status } from '../../combat/Status';
+import { Status } from '../../status/Status';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypes } from '../../../data/alphaTypes';
 import {

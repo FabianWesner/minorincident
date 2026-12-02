@@ -4,9 +4,9 @@ import { l5, l5DroppedWeapons, l5Fires, l5Loadout, l5SearchRunner, l5Survivors, 
 import { l5Dressing } from '../../content/districts/fairhaven/aftermathLayout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
-import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker } from '../../sim/missions/kit/blockers';
-import { snapToClear } from '../../sim/missions/kit/placement';
+import { snapToClear } from '../../sim/steering/findClear';
 import type { L5State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';

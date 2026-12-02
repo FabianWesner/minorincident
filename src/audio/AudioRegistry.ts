@@ -1,7 +1,7 @@
 // Registry, anti-spam, distance fade and rate variation adapted from Bruno Simon Audio.js (MIT, 41046b5).
 import { audioCues, resolvedAudioCue, audioFile, audioVariationPools, defaultScoreLevel, type AudioCue } from '../data/audioCues';
 import { Rng } from '../core/Rng';
-import { assetUrl } from '../assets/assetUrl';
+import { assetUrl } from '../render/assets/assetUrl';
 /** Plain Web Audio loader (09 §9 escape hatch): Howler's private node graph would conflict with
  * our offline/live graph. Sprite metadata and native codec fallback stay in this small registry. */
 export class AudioRegistry {

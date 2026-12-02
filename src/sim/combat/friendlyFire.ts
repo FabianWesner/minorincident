@@ -2,7 +2,7 @@
  * PO quote: "Hard - with only two changes: * friendly fire hurts them and me * auto-healing is off".
  * Every predicate here returns false unless `world.difficulty === 'hard'`, so a Simple run stays byte-identical. */
 import type { EntitySnapshot } from '../world/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 
 /** A living human friendly fire may hit: civilians (incl. allied fighters and survivor followers) and escorts.
  * The corgi (`companion`), owner pets and zoo animals are never targets (campaign rule "corgi safe"). */

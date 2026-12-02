@@ -4,7 +4,7 @@
  */
 import { heldByLaterSetPiece, MAX_BODIES, type TownAftermath } from '../../sim/district/continuity';
 import type { CampaignSave } from '../../sim/progression/Campaign';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 
 declare module '../../sim/progression/Campaign' {
   interface CampaignWorldRecords {

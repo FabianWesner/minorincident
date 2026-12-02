@@ -2,10 +2,10 @@
  * Checkpoint seams: the world systems, level world services and level controller state a checkpoint snapshots and
  * restores, in one fixed order (the Mission captures and restores them).
  */
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { cloneData } from '../../core/clone';
 import { rebaseTicks, type TickFields } from '../../core/ticks';
-import { levelIds, type SnapshotSeam } from './level';
+import { levelIds, type SnapshotSeam } from '../level/level';
 
 const headNames = ['outbreak', 'infected', 'props', 'destruction', 'chunks'] as const;
 const tailNames = ['megaPursuit', 'mountedGun'] as const;

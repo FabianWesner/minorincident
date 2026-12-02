@@ -3,7 +3,7 @@ import { actionTraits } from '../../data/actions/catalog';
 import { transactArsenal } from '../../sim/progression/arsenal';
 import { restoreSelectedAction } from '../../sim/progression/selection';
 import type { CampaignSave } from '../../sim/progression/Campaign';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { Mission } from '../../sim/missions/Mission';
 
 /** Ticks between the soldier's line and the HUD line that names what was handed over. */

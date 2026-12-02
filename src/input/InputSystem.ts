@@ -6,7 +6,7 @@ import type { Lifecycle } from '../core/Lifecycle';
 import { defaultBindings, type Action } from '../data/bindings';
 import { Bindings } from './Bindings';
 import { Buttons } from './Buttons';
-import { emptyInput, type InputFrame, type Scheme } from './InputFrame';
+import { emptyInput, type InputFrame, type Scheme } from '../core/InputFrame';
 import type { Vec2 } from '../core/maths';
 import { Recorder } from './Recorder';
 import { ClickPick } from './ClickPick';

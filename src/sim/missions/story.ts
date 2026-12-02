@@ -6,7 +6,7 @@
  * (`world.storyLock`, derived in worldFlags.ts), the hidden HUD (objectiveView.storyHidesHud), the camera (GameView), the
  * caption (MissionUI) and the closing music (AudioService) all ask it.
  */
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 
 /** A camera pose in world metres. */
 export interface StoryCamera {

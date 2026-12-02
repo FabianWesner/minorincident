@@ -9,15 +9,15 @@ import { Damage } from '../combat/Damage';
 import { explosionDef, hazardExplosions } from '../../data/explosions';
 import { Explosions } from '../combat/Explosions';
 import type { DamageEvent } from '../combat/Damage';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { FieldFire, fieldCropAssetId } from './FieldFire';
 import { VegetationFire } from './VegetationFire';
-import { groundBurn } from '../combat/Status';
+import { groundBurn } from '../status/Status';
 import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../content/districts/validate';
 import { lawnFireCells } from '../district/lawnFire';
 import type { DistrictLayout } from '../../content/districts/types';
-import { hooksOf } from '../missions/levelRules';
+import { hooksOf } from '../level/levelRules';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 export const hazardKinds = [
   'propane',

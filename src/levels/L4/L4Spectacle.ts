@@ -2,7 +2,7 @@ import { allyOnScreen } from '../../sim/outbreak/Allies';
 import { Rng } from '../../core/Rng';
 import { l4, l4FuelCrater, l4Edges, l4Emergence, l4Glass } from './data';
 import type { EntitySnapshot } from '../../sim/world/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { L4State } from './state';
 import type { Point } from '../../sim/npc/types';
 import { dist, ticks, ticksCeil } from '../../core/maths';

@@ -1,8 +1,9 @@
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
 import { dist } from '../../core/maths';
 import type { Point } from '../npc/types';
-import { npcStep } from '../npc/walk';
-import type { SimWorld } from '../world/SimWorld';
+import { npcStep } from '../locomotion/walk';
+import { rampPullback } from '../outbreak/Allies';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
 /**
@@ -13,16 +14,6 @@ import type { EntitySnapshot } from '../world/types';
  */
 
 /** Squad: stay 3-8 m from the player on an own slot around it; regroup when the player moves on (E21 §5.4). Never teleports. */
-export function rampPullback(world: SimWorld, leader: EntitySnapshot): boolean {
-  // The level's narrow resting deck; ordinary street pursuit keeps its existing band.
-  const deck = world.hooks.allies?.restingDeck?.(world);
-  return (
-    !!deck &&
-    leader.transform.x >= deck.x0 &&
-    leader.transform.x <= deck.x1 &&
-    dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) <= 0.5
-  );
-}
 export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthreatened: boolean): boolean {
   const a = e.civilian!.ally!,
     f = a.follow!,

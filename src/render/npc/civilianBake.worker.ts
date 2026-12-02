@@ -6,7 +6,7 @@ import files from '../../assets/civilianBakes.json';
 import { assetView } from '../../assets/viewTraits';
 
 // Fetch the CPU modules alongside the delivered buffers, once per worker.
-const bakeData = import('../../assets/civilianBakeData');
+const bakeData = import('../assets/civilianBakeData');
 const deathPoses = import('../characters/deathPose');
 
 /** Death-pose floor searches belong beside the worker bake, before ownership transfers. */
@@ -59,11 +59,7 @@ worker.onmessage = async ({ data }) => {
     // The animation library is needed only by the source fallback. Shipped bakes
     // repair their delivered pose rows without loading the authored clips.
     const [{ loadCivilianSource, disposeCivilianSource }, { prepareCivilianGeometry, prepareCivilianRig }, { encodeCivilianBake }] =
-      await Promise.all([
-        import('../../assets/civilianSource'),
-        import('./prepareCivilianGeometry'),
-        import('../../assets/civilianBakeData'),
-      ]);
+      await Promise.all([import('../assets/civilianSource'), import('./prepareCivilianGeometry'), import('../assets/civilianBakeData')]);
     dispose = disposeCivilianSource;
     root = await loadCivilianSource(data.model, data.lod, async url => {
       const before = performance.now();

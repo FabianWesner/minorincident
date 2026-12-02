@@ -25,9 +25,9 @@ import {
 import { fract, normalWorld, positionWorld, uv, vec2, vec4 } from 'three/tsl';
 import type { View } from './View';
 import type { AssetQuality } from '../assets/types';
-import { staticBatch } from '../assets/staticBatch';
-import { AssetRegistry } from '../assets/registry';
-import type { SimWorld } from '../sim/world/SimWorld';
+import { staticBatch } from './assets/staticBatch';
+import { AssetRegistry } from './assets/registry';
+import type { SimWorld } from '../sim/root/SimWorld';
 
 import { isDoor } from '../sim/interact/Interactables';
 import type { EntitySnapshot } from '../sim/world/types';
@@ -35,7 +35,7 @@ import type { Materials } from './Materials';
 import './interaction.css';
 import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { EntityCache } from './EntityCache';
-import { worldFlag } from '../sim/missions/worldFlags';
+import { worldFlag } from '../sim/level/worldFlags';
 import { assetView } from '../assets/viewTraits';
 import { actionTraits } from '../data/actions/catalog';
 const assetIds: Record<string, string> = {

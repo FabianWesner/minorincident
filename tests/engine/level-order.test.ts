@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { levelIds, levelNumber, nextLevel } from '../../src/sim/missions/level';
+import { levelIds, levelNumber, nextLevel } from '../../src/sim/level/level';
 
 describe('campaign level order (the one "next level" rule)', () => {
   it('continues with the following level after every level but the last, also after L6-L9', () => {

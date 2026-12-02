@@ -5,7 +5,7 @@
  */
 import { worldAssets } from '../../assets/worldDefinitions';
 import type { DistrictId, Placement } from '../../content/districts/types';
-import { levelPackages } from '../missions/levelRegistry';
+import { levelPackages } from '../level/levelRegistry';
 import { dCos, dSin } from '../../core/deterministicMath';
 
 /** One decor piece in district-local coordinates. */

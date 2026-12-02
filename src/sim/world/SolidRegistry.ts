@@ -1,13 +1,13 @@
 import { infectedTraits } from '../../data/infected';
 import { goldenAngle, onBeat } from '../../core/agent';
 import { keyed } from './AgentKeys';
-import { groundAgent } from '../locomotion/AgentMotion';
-import { resetResponse } from '../locomotion/MotionResponse';
+import { groundAgent } from './grounding';
+import { resetResponse } from '../../core/MotionResponse';
 import { staticCollision } from '../../assets/staticCollision';
 import { vehicleDef } from '../../data/vehicles';
 import { survivor } from '../../data/survivor';
 import { SpatialHash, type ContactCells } from '../spatial/SpatialHash';
-import type { SimWorld } from './SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { boxContact, type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
@@ -31,7 +31,7 @@ interface Hull {
   quietTick: number;
   nav?: SolidBox;
   navYaw?: number;
-  navGrid?: import('../ai/NavGrid').NavGrid;
+  navGrid?: import('../nav/NavGrid').NavGrid;
 }
 interface CollisionOffender {
   tick: number;
@@ -331,9 +331,9 @@ export class SolidRegistry {
   private readonly changedHulls = new Set<number>();
   private changedTick = -1;
   private navRevision = -1;
-  private nav: import('../ai/NavGrid').NavGrid | undefined;
+  private nav: import('../nav/NavGrid').NavGrid | undefined;
   private infectedNavRevision = -1;
-  private infectedNav: import('../ai/NavGrid').NavGrid | undefined;
+  private infectedNav: import('../nav/NavGrid').NavGrid | undefined;
   constructor(private readonly world: SimWorld) {}
   /** Low vaultable barriers are physical for everyone while AI retains its authored approach routes. */
   setBarrier(id: string, wall: SolidBox | null): void {

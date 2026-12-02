@@ -1,5 +1,5 @@
 import type { Game } from '../Game';
-import type { InputFrame } from '../input/InputFrame';
+import type { InputFrame } from '../core/InputFrame';
 import type { CampaignSave } from '../sim/progression/Campaign';
 import type { Tier } from '../content/districts/types';
 import { stateHash, canonicalJson } from '../sim/world/stateHash';

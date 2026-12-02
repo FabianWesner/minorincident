@@ -1,6 +1,6 @@
 import { Color, DoubleSide, Group, InstancedMesh, Matrix4, MeshBasicNodeMaterial, RingGeometry, Vector3 } from 'three/webgpu';
 import { l8FlamingoLanding, l8FlamingoLandingCount } from '../data/bosses';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import { l8Of } from '../access';
 
 /** The flock destinations stay authored in the sim; this is only their fight telegraph. */

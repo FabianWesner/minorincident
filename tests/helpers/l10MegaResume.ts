@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { markerAnchor } from '../../src/presentation/markerAnchor';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { readFixture } from '../../tools/qa/fixture-io';
 
 // r29-l10mega (called from tests/engine/missions.test.ts; the test budget forbids a new case): a resumed L10 console save kept the Mega stunned until the old absolute tick (minutes), so "Kill the Mega Alpha"

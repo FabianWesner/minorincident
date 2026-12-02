@@ -2,7 +2,7 @@
 import { FIXED_DT } from '../../core/Clock';
 import { actionTicks, survivor, type ActionState, type AnimationState, type GearTier, type SurvivorVariant } from '../../data/survivor';
 import type { EventBus } from '../../core/EventBus';
-import type { InputFrame } from '../../input/InputFrame';
+import type { InputFrame } from '../../core/InputFrame';
 import type { Physics } from '../../physics/Physics';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import { KinematicController } from '../locomotion/KinematicController';

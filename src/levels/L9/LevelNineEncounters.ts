@@ -1,5 +1,5 @@
 import { l9Groups, l9Encounters, l9SetPieceTuning } from './data';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 export interface L9EncounterState {

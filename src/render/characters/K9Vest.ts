@@ -1,7 +1,7 @@
 import { Box3, Group, InstancedMesh, Matrix4, Mesh, Vector3, type Material, type Object3D } from 'three/webgpu';
-import { staticBatch } from '../../assets/staticBatch';
-import type { AssetRegistry } from '../../assets/registry';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import { staticBatch } from '../assets/staticBatch';
+import type { AssetRegistry } from '../assets/registry';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Materials } from '../Materials';
 import type { CrowdPosePalette } from './CrowdPosePalette';

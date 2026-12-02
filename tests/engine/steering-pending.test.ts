@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { SimWorld } from '../../src/sim/world/SimWorld';
-import { walkNpc } from '../../src/sim/npc/walk';
+import { SimWorld } from '../../src/sim/root/SimWorld';
+import { walkNpc } from '../../src/sim/locomotion/walk';
 import { freshRoute } from '../../src/sim/steering/route';
 
 const worlds: SimWorld[] = [];

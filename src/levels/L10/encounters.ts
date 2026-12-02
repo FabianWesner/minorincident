@@ -1,7 +1,7 @@
 import { cure } from './district';
 import type { CureRegion } from './alphaContracts';
 import type { Point } from '../../content/districts/types';
-import type { NavGrid } from '../../sim/ai/NavGrid';
+import type { NavGrid } from '../../sim/nav/NavGrid';
 import { infectedDef } from '../../data/infected';
 import { finale } from './data/finale';
 import { dCos, dSin } from '../../core/deterministicMath';

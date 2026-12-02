@@ -1,6 +1,6 @@
 import { dCos, dHypot, dSin } from '../../core/deterministicMath';
 import type { Point } from '../npc/types';
-import { looseSlotOffset } from '../outbreak/groupNature';
+import { looseSlotOffset } from '../group/groupNature';
 import type { FormationPlan, TrailFormation } from './types';
 
 /**

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { LevelEightBot } from '../../src/debug/bot/LevelEightBot';
 import { zooExitGate, poseZooExitGate } from '../../src/levels/L8/views/zooExitGate';
 import { k9VestModel } from '../../src/render/characters/K9Vest';

@@ -5,7 +5,7 @@
 import { loadLevel } from '../sim-runner/levels';
 import { readFixture } from '../qa/fixture-io';
 import { decodeSave } from '../../src/sim/progression/Save';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 const fx: any = readFixture('tests/fixtures/saves/qa/l8-before-gorilla.json.br'),
   decoded = decodeSave(JSON.stringify(fx.campaign));
 if (decoded.status !== 'ok') throw new Error('decode');

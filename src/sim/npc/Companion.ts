@@ -1,14 +1,14 @@
 import { actionTraits } from '../../data/actions/catalog';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { actorRadius } from '../world/SolidRegistry';
-import { combatHeightReachable } from '../combat/height';
+import { combatHeightReachable } from '../targeting/height';
 import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { npcs, corgiArchetype } from '../../data/npcs';
-import { angleDelta, motionLimits } from '../locomotion/MotionResponse';
+import { angleDelta, motionLimits } from '../../core/MotionResponse';
 import { contactYieldTicks } from '../locomotion/AgentMotion';
 import type { CompanionFollow } from '../followers/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 const doorSides = [0, 0.5, -0.5, 0.25, -0.25, ...Array.from({ length: 56 }, (_, i) => Math.ceil((i + 1) / 2) * 0.15 * (i % 2 ? -1 : 1))];
 const approaching = new Set(['chase', 'attack', 'alerted', 'migration']);

@@ -1,4 +1,4 @@
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { civilianRoles, type NpcTable } from '../../data/npcs';
 import { Traffic } from './Traffic';
 import { Companion } from './Companion';

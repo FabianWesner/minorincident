@@ -7,15 +7,15 @@
 import type { QualityTier } from '../core/Quality';
 import type { Object3D, PerspectiveCamera, Scene, Vector3 } from 'three/webgpu';
 import type { Vfx } from './vfx/Vfx';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import type { View } from './View';
 import type { DistrictView } from './DistrictView';
 import type { Lighting } from './Lighting';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
-import type { LevelId } from '../sim/missions/level';
-import type { SoundArc } from '../audio/soundArc';
+import type { LevelId } from '../sim/level/level';
+import type { SoundArc } from '../presentation/soundArc';
 
 /** What GameView lends a level view. */
 export interface LevelViewHost {

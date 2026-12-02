@@ -1,5 +1,5 @@
 /** L3 sim-observer probe: the squad at the fallback and at the army line, and its losses. */
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import { l3 } from '../../../../src/levels/L3/data';
 import type { LevelProbe, ProbeContext } from './probe';
 

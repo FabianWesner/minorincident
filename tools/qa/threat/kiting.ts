@@ -1,11 +1,11 @@
-import type { InputFrame } from '../../../src/input/InputFrame';
+import type { InputFrame } from '../../../src/core/InputFrame';
 import { Walker } from '../../../src/debug/bot/Walker';
 import { phases } from './phases';
 import type { RunnerLevel } from '../../sim-runner/levels';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { observeAttackStarts } from './attackStarts';
 import { SimPhase } from '../../../src/core/EventBus';
-import { Status } from '../../../src/sim/combat/Status';
+import { Status } from '../../../src/sim/status/Status';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 
 export interface KitingReceipt {

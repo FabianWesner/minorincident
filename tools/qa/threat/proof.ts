@@ -1,11 +1,11 @@
 import { installKitingPolicy, finishKitingReceipt } from './kiting';
 import { ControlIntent } from '../../../src/sim/entities/ControlIntent';
-import { emptyInput, type InputFrame } from '../../../src/input/InputFrame';
+import { emptyInput, type InputFrame } from '../../../src/core/InputFrame';
 import { observeAttackStarts } from './attackStarts';
 import { loadLevel } from '../../sim-runner/levels';
 import { SimObserver } from '../accept/observer';
 import assert from 'node:assert/strict';
-import { NavGrid } from '../../../src/sim/ai/NavGrid';
+import { NavGrid } from '../../../src/sim/nav/NavGrid';
 import type { EntitySnapshot, GameEvent } from '../../../src/sim/world/types';
 import {
   median,
@@ -23,7 +23,7 @@ import { followerCoverageFlags } from '../acceptance/levels/registry';
 import { isConfinedInClosedL8Pen, isSealedInL8Enclosure } from '../acceptance/levels/L8';
 import { WaveObserver, l6EntryFlags, l6HatchReopenFlags, waveFlags } from './waves';
 import { EventBus } from '../../../src/core/EventBus';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';

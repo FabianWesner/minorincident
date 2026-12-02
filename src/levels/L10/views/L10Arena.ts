@@ -6,7 +6,7 @@
  */
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicNodeMaterial, RingGeometry, SphereGeometry } from 'three/webgpu';
 import type { Materials } from '../../../render/Materials';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 
 export class L10Arena extends Group {
   private readonly box = new BoxGeometry(1, 1, 1);

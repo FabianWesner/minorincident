@@ -2,7 +2,7 @@ import { BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, Color, 
 import { deinterleaveGeometry, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bakeInfected, civilianClips } from '../characters/bakeInfected';
 import { prepareGrip, removeAuthoredCane, handTriangles, gripReach } from './civilianGrip';
-import { packCrowdParts } from '../../assets/crowdParts';
+import { packCrowdParts } from '../assets/crowdParts';
 import { fitCivilianHeight } from './figureHeight';
 import { assetView } from '../../assets/viewTraits';
 

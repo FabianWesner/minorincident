@@ -1,6 +1,6 @@
 import { doorwayOf, type Doorway } from '../../data/buildingDoors';
-import type { NavGrid } from '../../sim/ai/NavGrid';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { NavGrid } from '../../sim/nav/NavGrid';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 
 type P = { x: number; z: number };

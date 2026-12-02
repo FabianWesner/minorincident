@@ -3,7 +3,7 @@
  * DODGE=1 sidesteps telegraphs). Reports deaths (with the arena's HP left), damage per source move, and the clear time.
  * Usage: ARENA=lion TIER=high node --import tsx/esm tools/diag/l8-arena-standshoot.ts [seed] */
 import { runLevel } from '../sim-runner/levels';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { l8Of } from '../../src/levels/L8/access';
 const seed = Number(process.argv[2] ?? 1808),
   tier = (process.env.TIER ?? 'low') as 'low' | 'high',

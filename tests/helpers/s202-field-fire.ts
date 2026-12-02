@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { FieldFire } from '../../src/sim/interact/FieldFire';
 import { VegetationFire } from '../../src/sim/interact/VegetationFire';
-import { avoidFieldFire } from '../../src/sim/npc/avoidFieldFire';
+import { avoidFieldFire } from '../../src/sim/steering/avoidFieldFire';
 import type { Placement } from '../../src/content/districts/types';
 import { overlapsPaving } from '../../src/content/districts/validate';
 import { lawnFireCells } from '../../src/sim/district/lawnFire';

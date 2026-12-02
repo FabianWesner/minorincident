@@ -1,6 +1,6 @@
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
-import { NavGrid } from '../../sim/ai/NavGrid';
+import { NavGrid } from '../../sim/nav/NavGrid';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { steerRoute } from '../../sim/steering/steer';
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);

@@ -4,7 +4,7 @@ import { worldAssets } from '../../assets/worldDefinitions';
 import { destructionDamage } from '../../data/destruction';
 import { destructionClasses, destructionParts, partColliders, type DestructionPart } from '../../data/destructionModel';
 import type { Aabb, Placement } from '../../content/districts/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { CoverWall } from '../combat/HitQuery';
 import type { PushProp, PropPose } from '../interact/PropSystem';
 import { dSin, dCos, dHypot } from '../../core/deterministicMath';
