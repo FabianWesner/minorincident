@@ -479,6 +479,18 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   178.3 s → same (the countdown ends the hold); L9 walkers evacuated at +706..972 ticks → +536..865 (seed 1). On the
   final merged tree: L2 152.7 s / 0, L9 178.1 s / 0.
 
+## Wave 3 M6b merge (F6b onto F7/F5c, 2026-12-02)
+- One rebase mechanism: `rebaseBoarding` and the L2/L9 hand rebases are deleted. The boarding state's ticks are
+  `boardingTicks` only; L2 names `state.l2.boarding` in `l2Ticks`, L9 `driving.state.walk` in `l9DrivingTicks`
+  (`{ obj: boardingTicks }`), so Mission.restore (L2), the l9 seam and the L9 crash resume rebase it; L7/L8 seams as
+  on F7. `Boarding.restore(state)` takes the rebased record. `SnapshotSeam.migrate` (applied by `restoreSeams` before
+  the rebase) lets L7 upgrade a pre-F6 departure checkpoint (`migrateDeparture` returns the plain boarding state).
+- tests/engine/tick-fields.test.ts: L2 boarding round trip through a checkpoint restore (every stamp keeps its age),
+  L9 walk via the l9 seam descriptor (both fail without the descriptor entry).
+- Fingerprint (Mac, tiers equal) vs main 7b311469: 50/60 identical; L2 all six cases from 1440, L9 complete from 8280,
+  retry from 12360, L9 empty full digest only (state shape). base.json re-recorded. 240 s outcomes: L2 complete 148 s →
+  150 s, L2 retry 170 s → 156 s, L9 complete 176 s (same), L9 retry tick-budget (same).
+
 ## Wave 3 F5c outcome (follower controller finished, 2026-12-02)
 
 - Every follow move is a FollowPlan run by `runPlan` (src/sim/followers/controller.ts): the shared survivor band is the
