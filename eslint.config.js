@@ -387,10 +387,8 @@ export default tseslint.config(
     rules: { 'testSeams/no-test-internals': 'error' },
   },
   {
-    // All of src holds the 100-line limit (no function over 100 lines; cleanup S5-S7). Steering stays on the
-    // repo-wide warning until lane ST splits it.
+    // All of src holds the 100-line limit (no function over 100 lines; cleanup S5-S7, ST).
     files: ['src/**/*.ts'],
-    ignores: ['src/sim/steering/**'],
     rules: { 'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }] },
   },
   {

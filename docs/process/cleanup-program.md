@@ -397,3 +397,30 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
 - L1-06/L1-08 bounded-path share 80 % (since wave 1/2), L4-07 first attack (11.5 s after F4b).
 - L4 outside-wire: real stall of a crawler between a solid large corpse and the convoy bus (lane VR diagnosis) → lane ST.
 - vehicle-contact ram fixture: fixed by VR (drive start frame 40; jitter fix 450611eb changed runner speeds).
+
+## Lane ST outcome (solid-pinned stalls, 2026-12-02)
+- Bug (lane VR diagnosis): an L4 crawler on an army route stood 15 s wedged between a solid Alpha corpse (actor radius 1)
+  and the parked convoy bus. Its grid route does not know the corpse, the solid registry rolled every step back, and
+  archetype `seek` had a stall window only on the wide grid.
+- Fix in the one steering core: `SolidRegistry.pinned(id)` (the last commit rolled the step back against a solid large
+  corpse) and `steer` samples a pinned stall window (`pinnedStall`: 2 × 30 ticks under 0.2 m) for every caller without
+  its own window while it walks a grid route (a body pressing toward a goal in straight view is at a fight's front, not
+  lost). On a fire Unstick walks it out; `tryEscape` now also asks the solid registry (`SolidRegistry.clearLeg`: statics,
+  hulls and solid corpses; a body touching a corpse may walk along or away from it, never deeper) and prefers an exit from
+  which the route waypoint lies past the corpse. The Mega passes `stall: null` (its own monitor). Wide bodies switch to
+  the admission grid only on their own wide window, not on a pinned stall.
+- Not done: solid corpses as NavSet blockers. A walk-out is enough to stop the stand-still, but a route through a wedge
+  stays a route through a wedge: the body can walk back into it and stall again (unit fixture: wall end + corpse). Real
+  corpse-aware routing would need blockers set when a large body dies, re-announced after checkpoint restores and chunk
+  rebuilds, and a clearance-inflated 2 × 2 m box that also closes gaps the round body leaves open (breach mouths). Open
+  for a routing lane if the PO sees loops.
+- Tried and dropped: the pinned window for every steering caller (also straight-view goals, also static rejections).
+  509 pinned stalls in one L4 run, crowds churned round the corpses at the line and jammed the god-mode complete bot at
+  the collapse (timeout at 520 s); counting statics also turned pressing on closed barriers into walk-outs.
+- Measured: fingerprint re-recorded on the Mac (tiers equal on all cases). Diverging cases (first tick): L1 retry 5640;
+  L2 complete 5520 / retry 4680; L3 complete and retry 2280; L4 complete 4440 / retry 4200; L6 retry 13440; L7 empty
+  1440, complete and retry 1920; L9 complete 7080 / retry 11400. L5, L8, L10 identical. 240 s outcomes: L3 retry and L7
+  retry tick-budget → complete; every other case unchanged.
+- qa:accept `--skip-browser --tier high`: L4 1 fresh failing row, L4-07 (known since F4b: bounded-path share 51.2 %, committed
+  main report 50 %; stationary first attack 11.48 s, P3 list 11.5 s), 17 incomplete; L8 0 fresh failing rows, 11
+  incomplete; checkpoints control identical (L4 6, L8 15 clauses). tests/engine + tests/shared 187/187 (l4-contact green).
