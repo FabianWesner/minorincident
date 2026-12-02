@@ -342,9 +342,7 @@ export class CivilianRoutine {
         (c.state === 'calm' && (!performing || activity?.activity === 'chat' || (activity?.activity === 'stand' && elapsed >= 0.6)))) &&
       !c.ally &&
       !activity?.prop &&
-      // Keyed by the time-of-day preset (a district sandbox in a level's look idles like that level).
-      (levelConfig(levelPackage(this.state.world.systems.districts?.composition.timeOfDay ?? this.state.world.scenario)).crowd
-        .waitingIdles ||
+      (levelConfig(this.state.world.level ?? levelPackage(this.state.world.scenario)).crowd.waitingIdles ||
         hangarCastMember(this.state.world, e.id))
     )
       clip = waitingIdle(e.id, e.appearance?.handProp, c.state === 'hide' || c.state === 'flee');
