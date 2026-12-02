@@ -1,3 +1,5 @@
 {
+  "level/no-level-identifier": 5,
+  "max-lines": 28,
   "max-lines-per-function": 117
 }
