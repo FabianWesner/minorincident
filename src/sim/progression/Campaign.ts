@@ -62,7 +62,7 @@ export interface CampaignSave extends CampaignLevelRecords {
     cameraZoom?: number;
   };
   /** E31: the same unarmed APC and its complete living roster, retained across handover/save. */
-  transport?: import('../vehicles/Vehicles').VehicleTransfer;
+  transport?: import('../vehicles/types').VehicleTransfer;
   stationOccupants?: import('../world/types').EntitySnapshot[];
   rescuedSurvivors?: import('../world/types').EntitySnapshot[];
   results?: Record<string, import('../missions/types').MissionResult>;

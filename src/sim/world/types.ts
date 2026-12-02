@@ -89,7 +89,7 @@ export interface EntitySnapshot {
   doorLane?: { x: number; z: number; ox: number; oz: number; half: number; start?: number; end: number };
   /** Retaliation HP cost for vehicle ramming; supplied by infected definitions. */
   ramDamage?: number;
-  vehicle?: import('../vehicles/Vehicles').VehicleState;
+  vehicle?: import('../vehicles/types').VehicleState;
   /** The courier bicycle (entity) and the id of the bicycle the player is riding (player entity). */
   bicycle?: import('../vehicles/Bicycle').BicycleState;
   riding?: number;
