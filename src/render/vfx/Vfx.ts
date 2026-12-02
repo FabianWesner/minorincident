@@ -6,7 +6,7 @@ import { Group, Vector3, type BufferGeometry, type Node } from 'three/webgpu';
 import { Rng } from '../../core/Rng';
 import { infectedDef } from '../../data/infected';
 import type { ActionDef } from '../../data/actions/schema';
-import { catalog, mountedActions } from '../../data/actions/catalog';
+import { catalog, mountedActions, silentHitSources } from '../../data/actions/catalog';
 import type { EffectKind, TelegraphKind, GameEvent } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { FxPool, groundShape, particleShape, tracerLaunchS } from './FxPool';
@@ -1461,7 +1461,7 @@ export class Vfx extends Group {
       return;
     }
 
-    if ((event.type === 'combat.hit' || event.type === 'combat.kill') && event.actionId === 'cure') return;
+    if ((event.type === 'combat.hit' || event.type === 'combat.kill') && silentHitSources.has(event.actionId)) return;
     if (event.type === 'combat.hit' || event.type === 'combat.kill') {
       const target = this.world.entities.get(event.targetId);
       if (target?.faction === 'environment' || target?.vehicle) return;

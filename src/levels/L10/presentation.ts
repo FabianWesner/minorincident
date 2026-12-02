@@ -30,6 +30,13 @@ const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
   'L10.sam-delivery.reyes': 'sam',
 };
 
+/** The dispersal console steps: the finale action and whether the ring asks for an explicit press. */
+const consoleActions: Readonly<Record<string, { label: string; explicitPress: boolean }>> = {
+  install: { label: 'Install cure', explicitPress: false },
+  hold: { label: 'Activate dispersal console', explicitPress: true },
+  release: { label: 'Release cure', explicitPress: true },
+};
+
 export const levelTenPresentation: LevelPresentation = {
   config: {
     loading: {
@@ -48,7 +55,7 @@ export const levelTenPresentation: LevelPresentation = {
       revealRadiusM: 18,
     },
     courier: {
-      storyPropModel: true,
+      storyProp: 'prop.cure-canister',
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
@@ -223,6 +230,7 @@ export const levelTenPresentation: LevelPresentation = {
     text: mission => cureFinaleText(mission) ?? undefined,
     checkpointToast: (world, id) => (world.scenario === 'L10' ? `Checkpoint — ${checkpointName(world.level, id)}` : undefined),
     skipCredits: world => l10Of(world.missions)?.epilogue.skip(),
+    consoleAction: (mission, step) => (mission.def.id === 'L10' ? consoleActions[step.id] : undefined),
   },
   hud: {
     drawsAsCrates: (world, id) => !!l10EncountersOf(world)?.state.convoyCrates?.includes(id),

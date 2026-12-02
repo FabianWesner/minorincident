@@ -336,6 +336,8 @@ export function actionTraits(id: string): ActionDef | undefined {
 }
 /** Fire spreading through the world (burning objects): scorches world objects like an igniting action, but never re-ignites them. */
 export const spreadingFireId = 'environment.fire';
+/** Non-action hit sources that draw no hit effect and play no hit sound (the released cure calming an infected). */
+export const silentHitSources: ReadonlySet<string> = new Set(['cure']);
 /** Non-action fire sources: burning hazards and environment fire. */
 export const environmentalFireIds: ReadonlySet<string> = new Set(['hazard.fire', spreadingFireId]);
 /** Fixture-only projectile remains available for E05 regression, outside the player roster. */

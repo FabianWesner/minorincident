@@ -27,7 +27,7 @@ import {
   drivingHold,
   escapeVehicle,
   explicitConsolePrompt,
-  finaleConsoleStep,
+  finaleConsoleAction,
   hidesHomePin,
   roadblockGates,
   showsDiscoveries,
@@ -766,13 +766,9 @@ export class Hud {
     if (!objective && !done) text(this.trackerText, '');
     const distance = view.regrouping ? null : view.distance;
     if (objective) text(this.trackerText, `${view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
-    const finaleStep = finaleConsoleStep(mission);
-    setHidden(this.finaleAction, !finaleStep);
-    if (finaleStep)
-      text(
-        this.finaleAction,
-        finaleStep.id === 'install' ? 'Install cure' : finaleStep.id === 'hold' ? 'Activate dispersal console' : 'Release cure',
-      );
+    const finaleAction = finaleConsoleAction(mission);
+    setHidden(this.finaleAction, !finaleAction);
+    if (finaleAction) text(this.finaleAction, finaleAction);
     // Explain standing interactions in their ring; optional objectives remain visible alongside the main task.
     if (objective && mission) {
       const optional = mission.def.steps.filter(

@@ -8,7 +8,7 @@
  */
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
-import type { Anchor } from '../sim/missions/types';
+import type { Anchor, ObjectiveDef } from '../sim/missions/types';
 import type { Mission } from '../sim/missions/Mission';
 import type { LevelPackage } from '../sim/missions/level';
 import type { LightAnchor } from '../data/lights';
@@ -253,8 +253,8 @@ export interface CourierViewConfig {
   readonly variantFromSurvivor: boolean;
   /** The courier wears a headlamp. */
   readonly headlamp: boolean;
-  /** The courier model carries the cure props (keyed by mission state id). */
-  readonly storyPropModel?: boolean;
+  /** Asset id of the story prop the courier model carries on her backpack (courier.carriesStoryProp shows it). */
+  readonly storyProp?: string;
 }
 
 /** HUD, objective tracker, minimap, onboarding and retry texts. */
@@ -271,7 +271,7 @@ export interface HudViewConfig {
   readonly showsEmptyWeaponPanel: boolean;
   /** With no active step the tracker shows the last completed one with a tick (keyed by mission). */
   readonly showsLastCompletedStep: boolean;
-  /** Console steps (install, hold, release) get a finale action and explicit press prompts (keyed by mission). */
+  /** Console steps (objective.consoleAction) get a finale action and explicit press prompts (keyed by mission). */
   readonly consoleSteps: boolean;
   /** The minimap marks optional discoveries (keyed by scenario). */
   readonly minimapDiscoveries: boolean;
@@ -694,6 +694,8 @@ export interface ObjectivePresentation {
   completedLessons?(world: SimWorld): readonly string[];
   /** The onboarding death card: where the courier returns to. */
   respawnPlace?(world: SimWorld): string | undefined;
+  /** A console step: its finale action label and whether its ring asks for an explicit press; undefined = not a console step. */
+  consoleAction?(mission: Mission, step: ObjectiveDef): { label: string; explicitPress: boolean } | undefined;
   /** Skip the credits of the epilogue. */
   skipCredits?(world: SimWorld): void;
 }

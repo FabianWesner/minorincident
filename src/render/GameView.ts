@@ -477,7 +477,7 @@ export class GameView implements Lifecycle {
         this.quality === 'low',
         'survivor',
         false,
-        false,
+        undefined,
         this.world.scenario === 'survivor' ? player?.survivor?.variant : undefined,
       );
       this.scene.add(this.character);
@@ -725,7 +725,7 @@ export class GameView implements Lifecycle {
       this.quality === 'low',
       isLevelId(this.world.districts!.composition.id) || this.world.districts!.composition.scene?.courier ? 'courier' : 'survivor',
       this.qa?.skinnedCourier ?? true,
-      viewConfigOf(this.world).courier.storyPropModel,
+      viewConfigOf(this.world).courier.storyProp,
       this.config().courier.variantFromSurvivor ? (this.missionHidden ? null : player?.survivor?.variant) : undefined,
       this.config().courier.headlamp,
     );

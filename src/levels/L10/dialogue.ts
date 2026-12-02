@@ -1,4 +1,6 @@
-import { cureRecordingText } from '../../data/megaPresentation';
+/** Voss's research recording (the cure handover), also the caption when the line arrives without text. */
+export const cureRecordingText =
+  'Dr. Elena Voss: “You’re the courier. The one from the Annex.” “The sample you carried that morning came from here. We sent it to the Annex for testing. The container failed. That’s on us. Not on you.” Courier: “I carried it.” Voss: “Then carry this one.” (She hands over the cure canister.) “It’s airborne. It only kills the infected. The dispersal complex is two kilometres east. Plug it into the main console, hold it while it charges, and release it.”';
 
 /** Level 10's subtitle lines by stable line id (registered into the shared table with the package). */
 export const levelTenDialogue: Record<string, string> = {
