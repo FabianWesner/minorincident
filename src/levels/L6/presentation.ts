@@ -5,7 +5,7 @@
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l6Doors, l6Entries, l6CastModels } from './data';
 import { pedestrianLooks } from '../../data/npcs';
-import { l6GateIsCurrent } from '../../sim/missions/interaction';
+import { gateIsCurrent } from '../../sim/missions/interaction';
 import { LevelSixSubway } from './LevelSixSubway';
 import { l6Of } from './access';
 import { dHypot } from '../../core/deterministicMath';
@@ -134,7 +134,7 @@ export const levelSixPresentation: LevelPresentation = {
             closed: !!gate.closedAt,
             stand: LevelSixSubway.gateWait(gate.x),
             progress: gate.hold / 60,
-            status: () => (l6GateIsCurrent(world.missions, id) ? l6Of(world.missions)?.gateStatus(id) : undefined),
+            status: () => (gateIsCurrent(world.missions, id) ? l6Of(world.missions)?.gateStatus(id) : undefined),
           }
         : undefined;
     },

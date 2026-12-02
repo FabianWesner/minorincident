@@ -615,9 +615,9 @@ export class VehicleView extends Group {
     const p = body.transform,
       state = this.world.vehicles!.cars.get(id)!.entity.vehicle!;
     const transition = this.world.vehicles!.transition;
-    const l2Approach = transition?.kind === 'enter' && presentationOf(this.world).vehicle?.storyVehicle?.(this.world)?.id === id;
+    const storyApproach = transition?.kind === 'enter' && presentationOf(this.world).vehicle?.storyVehicle?.(this.world)?.id === id;
     const driverElapsed =
-      transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick - (l2Approach ? 60 : 0) : carTransitionTicks;
+      transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick - (storyApproach ? 60 : 0) : carTransitionTicks;
     const passenger = state.passengers?.find(p => p.phase !== 'seated');
     const elapsed =
       driverElapsed < carTransitionTicks ? driverElapsed : passenger ? this.world.tick + alpha - 1 - passenger.started : carTransitionTicks;
@@ -727,10 +727,10 @@ export class VehicleView extends Group {
   /** Hidden seated actors own occupants. Exits transfer their copy to a short door-opening transition. */
   private updateOccupants(id: number, record: Record, alpha: number): void {
     const car = this.world.vehicles!.cars.get(id)!,
-      l2 = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
+      storyCar = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
     const transition = this.world.vehicles!.transition,
       elapsed = transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick : carTransitionTicks;
-    const wanted = this.wantedOccupants(id, car, transition, elapsed, l2);
+    const wanted = this.wantedOccupants(id, car, transition, elapsed, storyCar);
     const ids = new Set(wanted.map(o => o.actorId));
     for (const occupant of this.occupants.values())
       if ((occupant.parent === record.model || occupant.parent === record.parent) && !ids.has(occupant.actorId)) occupant.visible = false;
@@ -799,11 +799,11 @@ export class VehicleView extends Group {
     car: Car,
     transition: NonNullable<SimWorld['vehicles']>['transition'],
     elapsed: number,
-    l2: ReturnType<NonNullable<NonNullable<ReturnType<typeof presentationOf>['vehicle']>['storyVehicle']>>,
+    storyCar: ReturnType<NonNullable<NonNullable<ReturnType<typeof presentationOf>['vehicle']>['storyVehicle']>>,
   ): Occupancy[] {
     const wanted: { actorId: number; seat: string; driver: boolean }[] = [];
     if (transition?.carId === id && transition.kind === 'exit' && elapsed < 12)
-      wanted.push({ actorId: 1, seat: l2?.id === id ? 'crewSeat0' : 'driverSeat', driver: l2?.id !== id });
+      wanted.push({ actorId: 1, seat: storyCar?.id === id ? 'crewSeat0' : 'driverSeat', driver: storyCar?.id !== id });
     if (car.entity.vehicle!.driver !== null) wanted.push({ actorId: car.entity.vehicle!.driver!, seat: 'driverSeat', driver: true });
     for (const [i, passenger] of (car.entity.vehicle!.passengers ?? []).slice(0, car.physics.def.transport?.seats.length ?? 0).entries()) {
       if (this.world.entities.get(passenger.id)?.companion) continue; // Retained in the closed troop bay.
@@ -812,9 +812,9 @@ export class VehicleView extends Group {
     }
     // The scripted rescue ride owns its passengers outside the vehicle roster.
     // Add their seated copies explicitly while the world actors are hidden.
-    if (l2?.id === id) {
-      if (l2.seated && this.world.entities.get(1)?.hidden) wanted.push({ actorId: 1, seat: 'crewSeat0', driver: false });
-      for (const [i, actorId] of l2.crewIds.entries()) {
+    if (storyCar?.id === id) {
+      if (storyCar.seated && this.world.entities.get(1)?.hidden) wanted.push({ actorId: 1, seat: 'crewSeat0', driver: false });
+      for (const [i, actorId] of storyCar.crewIds.entries()) {
         const actor = this.world.entities.get(actorId);
         if (actor?.hidden && actor.passengerOf === id)
           wanted.push({ actorId, seat: i === 0 ? 'driverSeat' : `crewSeat${i}`, driver: false });
@@ -992,10 +992,10 @@ export class VehicleView extends Group {
   /** The scripted ride carries the hidden sim actor at chassis centre. Frame
    * the delivered crew seat instead, so close zoom keeps the courier in view. */
   rideFocus(out: Vector3): boolean {
-    const l2 = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
-    const record = l2?.seated ? this.records.get(l2.id) : undefined;
+    const storyCar = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
+    const record = storyCar?.seated ? this.records.get(storyCar.id) : undefined;
     const seat = record?.model.getObjectByName('crewSeat0');
-    const car = l2 && this.world.vehicles?.cars.get(l2.id);
+    const car = storyCar && this.world.vehicles?.cars.get(storyCar.id);
     if (!record || !seat || !car) return false;
     seat.getWorldPosition(out);
     record.parent.worldToLocal(out);

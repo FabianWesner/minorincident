@@ -1926,11 +1926,11 @@ export class GameView implements Lifecycle {
     // Bulky riot/firefighter bodies overlap her well before five centres enter the usual 3 m band.
     // Tall static props already clear their foreground through the placement lens; proximity to that cut is not x-ray cover.
     const courier = this.world.entities.get(1);
-    const l2Dismount = scriptedDismount(this.world, courier);
+    const storyDismount = scriptedDismount(this.world, courier);
     const behindHull =
       !!current &&
       !!(
-        l2Dismount ||
+        storyDismount ||
         this.vehicles?.courierOccluded ||
         this.entityAssets?.courierOccluded ||
         (courier && !courier.hidden && this.levelViewList.some(view => view.courierOccluded?.(this.camera.position, courier.transform)))
