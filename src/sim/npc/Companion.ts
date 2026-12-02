@@ -91,12 +91,14 @@ export class Companion {
       const nav = this.world.infected?.nav,
         radius = actorRadius(e);
       const connectedSpot = (origin: typeof at, range: number) => {
-        let clear: ReturnType<SolidRegistry['find']> = null;
+        let spot: ReturnType<SolidRegistry['find']> = null;
         findClear(origin, { from: 0, to: range, step: 0.25, arc: 0.4 }, q => {
-          clear = this.world.solids.find({ ...q, y: origin.y }, radius, e.id, 0, true, 0.8);
-          return !!clear && (!nav || nav.visible(player, clear, radius));
+          const clear = this.world.solids.find({ ...q, y: origin.y }, radius, e.id, 0, true, 0.8);
+          if (!clear || (nav && !nav.visible(player, clear, radius))) return false;
+          spot = clear;
+          return true;
         });
-        return clear;
+        return spot;
       };
       const spot = connectedSpot({ ...at, z: at.z + 2 }, 1.5) ?? connectedSpot(at, 4);
       if (!spot || !this.world.solids.relocate(e, spot, 'companion.respawn', 0)) {
