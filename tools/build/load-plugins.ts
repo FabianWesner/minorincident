@@ -69,3 +69,26 @@ export function assetVersions(root = 'public'): Record<string, string> {
 export function assetVersionsDefine(): Plugin {
   return { name: 'mi:asset-versions', apply: 'build', config: () => ({ define: { __ASSET_VERSIONS__: JSON.stringify(assetVersions()) } }) };
 }
+
+/** Source modules a public bundle must never contain: test code, QA tooling (src/debug) and fixtures. */
+export const qaOnlyModule = (id: string): boolean => /^(tests\/|src\/debug\/)|(^|\/)fixtures?\//.test(id);
+
+/** Public builds record which source modules their chunks actually render (tree-shaken modules excluded) and which of them
+ * are QA-only, in `.public-build.json` beside index.html; tools/qa/assert-public-build.mjs fails the build on any. Only the
+ * count and the offenders are written, never the module list itself. */
+export function publicModuleReport(): Plugin {
+  return {
+    name: 'mi:public-module-report',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const modules = new Set<string>();
+      for (const file of Object.values(bundle))
+        if (file.type === 'chunk')
+          for (const [id, info] of Object.entries(file.modules))
+            if (info.renderedLength > 0 && !id.startsWith('\0') && !id.includes('/node_modules/'))
+              modules.add(relative(process.cwd(), id.split('?')[0]).split('\\').join('/'));
+      const forbidden = [...modules].filter(qaOnlyModule).sort();
+      this.emitFile({ type: 'asset', fileName: '.public-build.json', source: JSON.stringify({ modules: modules.size, forbidden }) });
+    },
+  };
+}

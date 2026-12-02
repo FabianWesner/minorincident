@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
-import { assetVersionsDefine, rapierWasmFile } from './tools/build/load-plugins';
+import { assetVersionsDefine, publicModuleReport, rapierWasmFile } from './tools/build/load-plugins';
 let buildCommit = 'unknown';
 try { buildCommit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* Source archives may not include Git metadata. */ }
 const qaHooks = process.env.NODE_ENV !== 'production' || process.env.BRANCH === 'qa' || process.env.VITE_QA_HOOKS === '1';
@@ -22,7 +22,7 @@ try {
 export default defineConfig({
   define: { __BUILD_COMMIT__: JSON.stringify(buildCommit), __QA_HOOKS__: JSON.stringify(qaHooks) },
   cacheDir,
-  plugins: [rapierWasmFile(), assetVersionsDefine(), ...(!qaHooks ? [stripQaPublicFiles()] : [])],
+  plugins: [rapierWasmFile(), assetVersionsDefine(), ...(!qaHooks ? [stripQaPublicFiles(), publicModuleReport()] : [])],
   resolve: { dedupe: ['three'] },
   optimizeDeps: { entries: ['index.html', 'preview/*.html'] },
   server: { host: '127.0.0.1', port: 3300, strictPort: true },
