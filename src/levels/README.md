@@ -1,6 +1,8 @@
 # Level packages
 
-`src/levels` holds only the level packages (`L1` … `L10`) and their registries: `registry.ts` (every package by id),
+`src/levels` holds the level packages (`L1` … `L10`), their registries and `grove/` (the D-GROVE morning town that L1 and L4 both
+populate: `population.ts` places the morning pedestrians on the district's anchors, `outbreak.ts` installs the outbreak
+layer with them; packages import it, it imports no package). The registries: `registry.ts` (every package by id),
 `install.ts` (registers them with the mission engine; imported by the composition roots) and `views.ts` (every package's
 views and district art; imported by Game.ts) and `audio.ts` (every package's audio part; imported by views.ts and the audio
 build). A package never imports another package (ESLint `level/no-cross-package-import`, ratcheted); what two levels share

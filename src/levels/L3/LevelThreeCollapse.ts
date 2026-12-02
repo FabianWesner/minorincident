@@ -8,7 +8,7 @@ import { allyState } from '../../sim/npc/types';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
-import { snapToClear } from '../../sim/missions/kit/placement';
+import { snapToClear } from '../../sim/steering/findClear';
 import type { L3State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';

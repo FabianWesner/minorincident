@@ -54,8 +54,3 @@ export function planPace(rule: PaceRule, gapToSlot: number, courierSpeed: number
   const extra = ramp && gap > ramp.fromM ? (gap - ramp.fromM) * ramp.perM : 0;
   return Math.min(cap, rule.courierK !== undefined ? Math.max(rule.baseMs, courierSpeed * rule.courierK + extra) : rule.baseMs + extra);
 }
-
-/** A defending survivor's run pace (m/s): the level's column pace, a limp when injured, else the survivors' run. */
-export function defencePace(column: boolean, injured: boolean): number {
-  return column ? survivorFollow.columnMs : injured ? survivorFollow.limpMs : survivorFollow.runMs;
-}

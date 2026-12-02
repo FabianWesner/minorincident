@@ -144,7 +144,7 @@ export interface DistrictGameplay {
   id: DistrictId;
   /** The corgi is safe here: it cannot be hurt, has no courage bar and warns instead of fighting (spec 5.8). */
   companionSafe?: boolean;
-  /** The town of the living morning population and its refuge doors (src/sim/outbreak/Population.ts). */
+  /** The town of the living morning population and its refuge doors (src/levels/grove/population.ts). */
   morningTown?: boolean;
   playerStart: PositionRef;
   spawns: PositionRef[];

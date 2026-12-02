@@ -48,7 +48,7 @@ import { levelTwoLayouts } from '../../levels/L2/layout';
 import { levelEightLayouts } from '../../levels/L8/layout';
 import { levelTenLayouts } from '../../levels/L10/layout';
 import { L2TruckDrive, truckPoseAt, truckBodyOverlap, truckWallOverlap, type TruckRideState } from '../../levels/L2/L2TruckDrive';
-import { installGroveOutbreak } from '../../sim/outbreak/install';
+import { installGroveOutbreak } from '../../levels/grove/outbreak';
 import { doorExit, emergeResident, layoutHouseDoors, walkResidents, type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { standNear } from '../../sim/npc/gardening';
 import { seatAnchor } from '../../sim/npc/seats';

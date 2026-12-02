@@ -1,7 +1,7 @@
 import { dHypot } from '../../core/deterministicMath';
 import { dist } from '../../core/maths';
 import type { NavGrid } from '../nav/NavGrid';
-import { snapToClear } from '../missions/kit/placement';
+import { snapToClear } from '../steering/findClear';
 import type { Point } from '../npc/types';
 import { navFor } from '../steering/grids';
 import { watchStall } from '../steering/route';

@@ -15,7 +15,7 @@ import { LevelFourBot, type L4Profile, type L4RouteChoice } from './bot/LevelFou
 import { LevelFiveBot, type L5Profile } from './bot/LevelFiveBot';
 import { LevelTwoBot, type L2Opening } from './bot/LevelTwoBot';
 import { missionControls } from '../sim/missions/controls';
-import { installGroveOutbreak } from '../sim/outbreak/install';
+import { installGroveOutbreak } from '../levels/grove/outbreak';
 import { BarricadeBot } from './bot/BarricadeBot';
 import { stateHash } from '../sim/world/stateHash';
 import { propSequence } from './scenarios/propSequence';
@@ -81,7 +81,7 @@ export interface SSTestApi {
     /** Fixture health, like teleport: prepares an injured/dead civilian without changing friendly-fire rules. */
     health(id: number, current: number): void;
     /** L1 v2 (lane D): install the outbreak layer + morning population on the loaded D-GROVE; returns stats. */
-    l1Outbreak(setup?: import('../sim/outbreak/install').GroveOutbreakSetup): { civilians: number };
+    l1Outbreak(setup?: import('../levels/grove/outbreak').GroveOutbreakSetup): { civilians: number };
     l1Stats(): Record<string, number>;
   };
   ready: Promise<void>;

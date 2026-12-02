@@ -39,7 +39,7 @@ import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { l4AlphaEmergence } from './layout';
 import { infectedDef } from '../../data/infected';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
-import { populateGrove } from '../../sim/outbreak/Population';
+import { populateGrove } from '../grove/population';
 import { allyState } from '../../sim/npc/types';
 import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
 import { L4Spectacle } from './L4Spectacle';
