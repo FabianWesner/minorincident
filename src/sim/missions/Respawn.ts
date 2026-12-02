@@ -129,7 +129,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
         e.infected.heardTargetId = 0;
         if (e.health.current > 0) e.infected.state = 'idle';
       }
-      e.infected.path.length = 0;
+      dropPath(e.infected);
       e.infected.goal = -1;
       e.infected.cooldown = Math.max(e.infected.cooldown, tick + delay);
     }

@@ -132,7 +132,7 @@ compositions[fairDistrictId] = {
 compositions['night-street'] = { ...compositions[groveDistrictId], id: 'night-street', timeOfDay: 'night' };
 /** The retired M1 map (diner, hardware store, gas forecourt): kept only for its geometry/physics regression suites. */
 compositions['L1-M1'] = {
-  id: 'L1',
+  id: 'L1-M1',
   tier: 0,
   timeOfDay: 'morning',
   districts: ['D-RES', 'D-MAIN', 'D-SHOP'].map(id => ({ id: id as DistrictId, origin: districtOrigins[id as DistrictId] })),

@@ -112,6 +112,7 @@ export const levelSeven: LevelPackage = {
     preset: level7Preset,
     carryIn: campaign => ({ aftermath: null, carriedSurvivors: campaign?.results?.L6?.escapedSurvivors }),
     directHandover: true,
+    autoBegin: 'world',
     /** L8 receives the exact acquired arsenal (E29-AC13 / E30-AC03); the rocket launcher stays in the racks. */
     exactRacks: true,
     onLoaded: world => l7EncountersOf(world)!.prepare(),

@@ -1,3 +1,4 @@
+import { dropPath } from '../../steering/route';
 /**
  * Per-tick gates that may consume an infected before its brain runs: held or dead bodies, mega pursuit and vaults,
  * far crowd slots, scripted walks, roar/pin holds, and the level boundary set pieces.
@@ -167,7 +168,7 @@ export function roarOrPinHold(sys: GatesContext, e: EntitySnapshot, b: InfectedS
         until: roar.until,
       });
       delete b.roar;
-      b.path.length = 0;
+      dropPath(b);
       b.goal = -1;
     } else if (!Status.stunned(e, sys.world.tick)) {
       e.combat!.attacking = false;

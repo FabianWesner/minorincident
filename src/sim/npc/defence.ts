@@ -1,3 +1,4 @@
+import { dropPath } from '../steering/route';
 import { civicAllies } from '../../data/allyRoster';
 import { survivorFollow } from '../../data/survivorRoster';
 import { leaveSeat } from './MorningRoutines';
@@ -25,7 +26,7 @@ export function alarmVictim(world: SimWorld, e: EntitySnapshot, source: EntitySn
   leaveSeat(e);
   if (!c.ally || !c.ally.engaged) {
     c.story = null;
-    c.path.length = 0;
+    dropPath(c);
     c.goal = -1;
   }
   if (c.ally) {

@@ -16,6 +16,7 @@ import { weaponKey } from '../../src/data/weaponKeys';
 import { testInternals as l10Internals } from '../../src/levels/L10/LevelTenEncounters';
 import { spawnDummy } from '../../src/debug/dummies';
 import { loadMission } from '../../tools/sim-runner/load';
+import { callout } from '../../src/sim/outbreak/AllyTactics';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -34,6 +35,29 @@ const step = (w: SimWorld, n: number) => {
 };
 const events = <T extends GameEvent['type']>(w: SimWorld, type: T) =>
   w.events.events().filter((e): e is Extract<GameEvent, { type: T }> => e.type === type);
+test('world reset clears ally callout cooldowns before a level reload', async () => {
+  const w = await world();
+  const ally = {
+    id: 2,
+    transform: { x: 1, y: 0.7, z: 0, yaw: 0 },
+    civilian: { ally: { role: 'soldier' } },
+  } as never;
+  w.allyCallouts.last = 2400;
+  w.allyCallouts.lines.set('guard', 2380);
+  w.tick = 1;
+  callout(w, ally, 'Reloading!');
+  expect(events(w, 'ally.callout')).toHaveLength(0);
+
+  w.reset();
+  w.events.reset();
+  w.tick = 1;
+  expect(w.allyCallouts.last).toBe(-1e9);
+  expect(w.allyCallouts.lines.size).toBe(0);
+  callout(w, ally, 'Reloading!');
+
+  expect(w.allyCallouts.last).toBe(1);
+  expect(events(w, 'ally.callout')).toHaveLength(1);
+});
 function move(w: SimWorld, x: number, z = 0) {
   const p = w.entities.get(1)!;
   Object.assign(p.transform, { x, z });
@@ -669,7 +693,11 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   // A checkpoint captured during the billboard fall must preserve its phase
   // when the simulation clock has advanced before restore.
   const { LevelTenEncounters } = await import('../../src/levels/L10/LevelTenEncounters');
-  const clockWorld = { tick: 1000, events: { on: () => {} }, systems: { infected: null } } as unknown as import('../../src/sim/root/SimWorld').SimWorld;
+  const clockWorld = {
+    tick: 1000,
+    events: { on: () => {} },
+    systems: { infected: null },
+  } as unknown as import('../../src/sim/root/SimWorld').SimWorld;
   const encounterClock = new LevelTenEncounters(clockWorld);
   encounterClock.state.billboardFallAt = 970;
   encounterClock.state.hospitalOpenAt = 985;

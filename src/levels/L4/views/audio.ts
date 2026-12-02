@@ -31,7 +31,7 @@ export const levelFourAudio: LevelAudio = {
   eventCues,
   music: {
     streams: { calm: 'calm-L4', tension: 'tension-L4' },
-    stems: { bpm: 96 },
+    stems: { bpm: 96, transpose: -12 },
     beat: mission => {
       const beat = mission.l4?.phase ?? 'safe';
       return { beat, minimum: beats[beat] ?? 0 };

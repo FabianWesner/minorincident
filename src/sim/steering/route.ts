@@ -8,6 +8,7 @@
  */
 import type { PathSearchSnapshot } from '../nav/SearchState';
 import { dHypot } from '../../core/deterministicMath';
+export { dropPath } from '../../core/dropPath';
 
 type Point = { x: number; z: number };
 
@@ -58,15 +59,6 @@ export interface StallWindow {
 
 export function freshRoute(): RouteState {
   return { path: [], goal: -1, pathIndex: 0 };
-}
-
-/** Drop the cached path, the unfinished search and the straight-view cache (the next steer looks and searches again). */
-export function dropPath(route: RouteState): void {
-  route.path.length = 0;
-  route.goal = -1;
-  route.pathIndex = 0;
-  delete route.pending;
-  delete route.direct;
 }
 
 /** True while a failed search toward a goal within `sameM` (Manhattan) of (x, z) still backs off. */

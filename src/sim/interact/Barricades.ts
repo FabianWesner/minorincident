@@ -1,3 +1,4 @@
+import { dropPath } from '../steering/route';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { infectedDef, infectedTraits } from '../../data/infected';
 import { isLevelId } from '../level/levelRegistry';
@@ -469,7 +470,7 @@ export class Barricades {
         vault.landingHeld = (vault.landingHeld ?? 0) + 1;
         if (vault.landingHeld > 60) {
           delete brain.vault;
-          brain.path.length = 0;
+          dropPath(brain);
           brain.goal = -1;
           return false;
         }
@@ -488,7 +489,7 @@ export class Barricades {
     this.world.spatial.set(attacker.id, attacker.transform.x, attacker.transform.z);
     if (t === 1) {
       delete brain.vault;
-      brain.path.length = 0;
+      dropPath(brain);
       brain.goal = -1;
     }
     return true;

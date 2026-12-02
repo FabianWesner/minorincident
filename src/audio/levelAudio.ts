@@ -46,7 +46,7 @@ export interface LevelMusic {
   /** A procedural layer that plays over the level's spreading tide (presentation `effects.tide`), on the music bus. */
   readonly tideLayer?: (context: AudioContext, bus: AudioNode) => TideLayer;
   /** Layered stems at this tempo (the `music-<level>` bank, `stemCues`); a level without them plays only its streamed score. */
-  readonly stems?: { readonly bpm: number };
+  readonly stems?: { readonly bpm: number; readonly transpose?: number; readonly flatEvery?: number };
 }
 
 /** A procedural music layer driven by the tide's age. */
@@ -76,7 +76,7 @@ export function installLevelAudio(byLevel: Readonly<Record<string, LevelAudio>>)
   installed = byLevel;
   for (const [level, audio] of Object.entries(byLevel)) {
     if (audio.cues) registerCues(audio.cues);
-    if (audio.music?.stems) registerCues(stemCues(level, audio.music.stems.bpm));
+    if (audio.music?.stems) registerCues(stemCues(level, audio.music.stems.bpm, audio.music.stems.transpose, audio.music.stems.flatEvery));
     if (audio.eventCues) registerEventCues(audio.eventCues);
   }
 }

@@ -2,7 +2,7 @@
 import { setupL2Release, setupL6Subway, setupL3Rendezvous, setupL4Convoy, setupL7Group } from './missionFixtures';
 
 import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../levels/L10/encounters';
-import { assembleLevel } from '../../sim/root/assembleLevel';
+import { prepareLevelLayouts } from '../../sim/level/prepareLevelLayouts';
 import { levelPackage } from '../../sim/level/levelRegistry';
 import { preset } from '../../sim/progression/Campaign';
 import { assetUrl } from '../../render/assets/assetUrl';
@@ -630,7 +630,7 @@ async function layoutSource(spec: SceneSpec): Promise<DistrictLayout | undefined
   if (!spec.layout.level) return source;
   const policy = levelPackage(spec.layout.level)?.campaign;
   const aftermath = policy?.carryIn?.(policy.preset?.()).aftermath ?? null;
-  return assembleLevel(null, { layoutLevel: spec.layout.level, layouts: [source], aftermath })[0];
+  return prepareLevelLayouts(spec.layout.level, [source], aftermath)[0];
 }
 
 export function installSceneLab(game: Game): SceneLab {

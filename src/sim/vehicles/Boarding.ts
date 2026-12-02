@@ -575,7 +575,7 @@ export function seatHidden(world: SimWorld, e: EntitySnapshot, vehicleId?: numbe
   world.spatial.delete(e.id);
   if (e.civilian) {
     e.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;
-    e.civilian.path.length = 0;
+    dropPath(e.civilian);
   }
 }
 

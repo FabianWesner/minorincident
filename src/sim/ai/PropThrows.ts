@@ -1,3 +1,4 @@
+import { dropPath } from '../steering/route';
 import { ticksCeil } from '../../core/maths';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
 import type { SimWorld } from '../root/SimWorld';
@@ -486,7 +487,7 @@ export class PropThrows {
           e.infected.state = 'chase';
           e.infected.heardTargetId = a.target.id;
           e.infected.targetId = 0;
-          e.infected.path.length = 0;
+          dropPath(e.infected);
           delete e.infected.scripted;
           delete e.noiseTarget;
           delete e.infected.roar;

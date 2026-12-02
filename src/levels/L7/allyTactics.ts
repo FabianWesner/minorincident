@@ -2,10 +2,14 @@
 import type { AllyCombatStrategy } from '../../sim/outbreak/allyCombatStrategy';
 import { l7EncountersOf } from './services';
 export const evacuationRescue: AllyCombatStrategy = {
-  rankTarget(world, _ally, target, rank) {
+  orderTarget(world, _ally, target, rank, score) {
     const brain = target.infected?.human;
-    return brain?.mode === 'bite' && l7EncountersOf(world)?.state.roster.some(r => r.status === 'following' && r.id === brain.biteTargetId)
-      ? 4
-      : rank;
+    return {
+      rank:
+        brain?.mode === 'bite' && l7EncountersOf(world)?.state.roster.some(r => r.status === 'following' && r.id === brain.biteTargetId)
+          ? 4
+          : rank,
+      score,
+    };
   },
 };

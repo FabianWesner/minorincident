@@ -459,7 +459,7 @@ function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun
     const current = o.id === a.targetId;
     if (!current && d > 1.2 && (dx * fx + dz * fz) / d < half && !shooter && !heard(o)) continue;
     const baseScore = d - (o.infected?.human?.mode === 'bite' ? 8 : 0) - (current ? 1.5 : 0);
-    const authoredScore = world.hooks.allies?.tactics?.scoreTarget?.(world, e, o, baseScore) ?? baseScore;
+    const authoredScore = world.hooks.allies?.tactics?.orderTarget?.(world, e, o, 0, baseScore).score ?? baseScore;
     const courierThreat =
       a.role === 'officer' && follower && world.rules.allies.escortSquad ? Math.max(0, 10 - dist(o.transform, leader!.transform)) * 3 : 0;
     const s = authoredScore - courierThreat;
@@ -502,7 +502,7 @@ function allyAlphaPriority(t: AllyTick, candidate: EntitySnapshot | undefined): 
     candidate.health.current > 0 &&
     (dist(candidate.transform, e.transform) <= 2.5 || (!!player && dist(candidate.transform, player.transform) <= 4));
   const rank = closeThreat ? 2 : !infectedTraits(candidate.archetype)?.alpha ? 0 : finishable(candidate) ? 3 : 1;
-  return world.hooks.allies?.tactics?.rankTarget?.(world, e, candidate, rank) ?? rank;
+  return world.hooks.allies?.tactics?.orderTarget?.(world, e, candidate, rank, 0).rank ?? rank;
 }
 
 /** A pending strike lands on its own victim when the shot or swing is still allowed. */

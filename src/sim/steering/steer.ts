@@ -192,7 +192,7 @@ function pickWaypoint(world: SimWorld, e: EntitySnapshot, route: RouteState, o: 
   // An immediate solve skips the straight sweep to far goals (a 100 m line test per agent per tick); its route covers them.
   const far = immediate && Number.isFinite((o.solve as ImmediateSolve).budget) && Math.abs(goal.x - p.x) + Math.abs(goal.z - p.z) > 30;
   if (!far && seesGoal(route, e, nav, o.radius, tick, o.directEvery)) {
-    route.path.length = 0;
+    dropPath(route);
     route.goal = -1;
     delete route.pending;
     waypoint.x = goal.x;
@@ -314,7 +314,7 @@ function solveQueued(world: SimWorld, e: EntitySnapshot, route: RouteState, o: S
 
 /** Adopt a finished request's route (empty when it failed); the visible start cell leads so the first corner is rounded. */
 function adopt(route: RouteState, request: PathRequest): void {
-  route.path.length = 0;
+  dropPath(route);
   if (request.status === 'found') {
     route.path.push(request.from);
     for (const cell of request.path) route.path.push(cell);
@@ -559,7 +559,7 @@ function routeStep(
   }
   const far = Number.isFinite(budget) && Math.abs(target.x - position.x) + Math.abs(target.z - position.z) > 30;
   if (!far && nav.visible(position, target, radius)) {
-    route.path.length = 0;
+    dropPath(route);
     route.goal = -1;
     delete route.pending;
     waypoint.x = target.x;
@@ -579,7 +579,7 @@ function routeStep(
         ? 'ok'
         : 'pending';
     if (result === 'none') {
-      route.path.length = 0;
+      dropPath(route);
       return 'none';
     }
   }
@@ -595,7 +595,7 @@ function sameGoal(nav: NavGrid, a: number, b: number): boolean {
 
 /** Install a found route (the cells after `from`): the visible start cell leads so the first corner is rounded. */
 function install(route: Routed, from: number, cells: number[], goalCell: number): void {
-  route.path.length = 0;
+  dropPath(route);
   if (from >= 0) route.path.push(from);
   for (const cell of cells) route.path.push(cell);
   route.goal = goalCell;

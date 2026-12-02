@@ -1,4 +1,5 @@
 import path from 'node:path';
+import fs from 'node:fs';
 import tseslint from 'typescript-eslint';
 
 // Level logic stays in its level package (docs/process/level-package-design.md section 5.1). Shared code reaches a level
@@ -49,6 +50,29 @@ const LEVEL_ID = /^l(?:[1-9]|10)[.-]/i;
 const DISTRICT_ID = /^D-[A-Z]+$/;
 const LEVEL_KEY = /^L\d+$/;
 const LEVEL_MEMBER = /^l\d+[A-Z_]?/;
+const levelMissionIds = new Map();
+function collectLevelFiles(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) collectLevelFiles(file);
+    else if (entry.name.endsWith('.ts')) {
+      const source = fs.readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/\b(?:actors|anchors|items|gates)\s*\[\s*['"]([^'"]+)['"]\s*\]/g)) {
+        const levels = levelMissionIds.get(match[1]) ?? new Set();
+        levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
+        levelMissionIds.set(match[1], levels);
+      }
+      for (const match of source.matchAll(/\bitems\s*:\s*\[([^\]]*)\]/gs))
+        for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
+          const levels = levelMissionIds.get(id[1]) ?? new Set();
+          levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
+          levelMissionIds.set(id[1], levels);
+        }
+    }
+  }
+}
+collectLevelFiles(new URL('./src/levels', import.meta.url).pathname);
+const singleLevelMissionIds = new Set([...levelMissionIds].filter(([, levels]) => levels.size === 1).map(([id]) => id));
 const levelIds = {
   rules: {
     'no-level-id-literal': {
@@ -139,6 +163,30 @@ const levelIds = {
             message: 'Mission-state name in shared code: read a world flag (src/sim/level/worldFlags.ts) or level data.',
           });
         return {
+          Literal: node => {
+            if (typeof node.value !== 'string' || !singleLevelMissionIds.has(node.value)) return;
+            const parent = node.parent;
+            const indexedId =
+              parent.type === 'MemberExpression' &&
+              parent.computed &&
+              parent.property === node &&
+              ['actors', 'anchors', 'items', 'gates'].includes(parent.object.name ?? parent.object.property?.name);
+            const listedId =
+              parent.type === 'CallExpression' &&
+              parent.arguments[0] === node &&
+              parent.callee.type === 'MemberExpression' &&
+              ['includes', 'indexOf'].includes(parent.callee.property.name);
+            const comparedId =
+              parent.type === 'BinaryExpression' &&
+              ['===', '!=='].includes(parent.operator) &&
+              ((parent.left === node && parent.right.type === 'Identifier' && /^(id|key)$/.test(parent.right.name)) ||
+                (parent.right === node && parent.left.type === 'Identifier' && /^(id|key)$/.test(parent.left.name)));
+            if (indexedId || listedId || comparedId)
+              context.report({
+                node,
+                message: `Single-level mission id '${node.value}' in shared code: move the id into its level package or expose it through level data.`,
+              });
+          },
           MemberExpression: node => {
             if (nameOf(node.object) !== 'states') return;
             if (
@@ -377,25 +425,13 @@ export default tseslint.config(
   },
   {
     // No level logic in shared folders (reached 0 from the ratchet; an error now).
-    files: [
-      'src/sim/**/*.ts',
-      'src/core/**/*.ts',
-      'src/physics/**/*.ts',
-      'src/render/**/*.ts',
-      'src/ui/**/*.ts',
-      'src/audio/**/*.ts',
-      'src/presentation/**/*.ts',
-    ],
-    // The contract itself names the level ids.
-    ignores: ['src/sim/level/level.ts'],
+    files: ['src/**/*.ts'],
+    // Level packages, shared district content and debug-only level bots intentionally carry level identity.
+    ignores: ['src/levels/**', 'src/content/**', 'src/debug/**', 'src/sim/level/level.ts'],
     rules: { 'no-restricted-syntax': ['error', ...noLevelLogic] },
   },
   {
     // The composition roots and the shared asset/telemetry code are level-agnostic too.
-    files: ['src/assets/**/*.ts', 'src/telemetry/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...noLevelLogic] },
-  },
-  {
     files: ['src/*.ts'],
     rules: { 'no-restricted-syntax': ['error', ...noLevelLogicInRoots] },
   },

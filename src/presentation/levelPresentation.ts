@@ -690,6 +690,10 @@ export interface ObjectivePresentation {
 
 /** HUD bars, cues, the minimap and interaction prompts. */
 export interface HudPresentation {
+  /** Level-owned mission actor and item lookups used by shared views. */
+  missionActor?(world: SimWorld, role: 'trap-switch'): number | undefined;
+  hasMissionItem?(world: SimWorld, role: 'companion-toy'): boolean;
+  missionItemId?(world: SimWorld, role: 'companion-toy'): string | undefined;
   /** A follower alarm. */
   alarm?(world: SimWorld): AlarmCue | null | undefined;
   /** The survivor line and cue pin; undefined: the level shows none of it (and leaves the panel). */

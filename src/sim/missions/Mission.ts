@@ -1,3 +1,4 @@
+import { dropPath } from '../steering/route';
 import { ticksCeil } from '../../core/maths';
 import { actorRadius } from '../world/SolidRegistry';
 import { captureRouteSearches } from '../steering/steer';
@@ -456,18 +457,20 @@ export class Mission {
   /** Gate collision changes immediately; visual consumers react to gate.changed. */
   private gateWall(id: string) {
     const a = this.def.anchors[this.def.gates[id].anchor],
-      inside = id === 'fire-shutter' ? this.def.anchors['fire-bay-trigger'] : undefined;
+      insideAnchor = this.def.gates[id].insideAnchor,
+      inside = insideAnchor ? this.def.anchors[insideAnchor] : undefined;
     const alongX = !inside || Math.abs(inside.z - a.z) > Math.abs(inside.x - a.x);
     return { x: a.x, z: a.z, y: 1.2, halfX: alongX ? a.radius : 0.2, halfY: 1.2, halfZ: alongX ? 0.2 : a.radius };
   }
   private syncGate(id: string): void {
     const open = this.state.gates[id];
     this.world.physics.world!.getCollider(this.gateHandles.get(id)!).setEnabled(!open);
-    if (id === 'fire-shutter')
+    const blockerId = this.def.gates[id].blockerId;
+    if (blockerId !== undefined)
       this.world.events.emit({
         type: 'world.blocker.changed',
         tick: this.world.tick,
-        id: 900_001,
+        id: blockerId,
         blocked: !open,
         wall: this.gateWall(id),
       });
@@ -486,15 +489,16 @@ export class Mission {
       courier = this.world.entities.get(1)!,
       player = courier.transform;
     // A closing leaf must never be created around the capsule: Rapier can otherwise lift it up the leaf.
-    if (!open && id === 'fire-shutter') {
+    if (!open && this.def.gates[id].closeClearance) {
       const axis = wall.halfX >= wall.halfZ ? 'z' : 'x',
         other = axis === 'x' ? 'z' : 'x';
       const half = axis === 'x' ? wall.halfX : wall.halfZ,
         width = axis === 'x' ? wall.halfZ : wall.halfX,
         radius = actorRadius(courier);
       if (Math.abs(player[axis] - wall[axis]) < half + radius + 0.02 && Math.abs(player[other] - wall[other]) < width + radius) {
-        const trigger = this.def.anchors['fire-bay-trigger'];
-        const side = Math.sign(player[axis] - wall[axis]) || Math.sign(trigger[axis] - wall[axis]);
+        const insideAnchor = this.def.gates[id].insideAnchor;
+        const trigger = insideAnchor ? this.def.anchors[insideAnchor] : undefined;
+        const side = Math.sign(player[axis] - wall[axis]) || Math.sign((trigger?.[axis] ?? wall[axis]) - wall[axis]);
         const at = { ...player, [axis]: wall[axis] + side * (half + radius + 0.02) };
         at.y = 0.7 + (this.world.systems.districts?.groundHeight(at.x, at.z) ?? 0);
         if (!this.world.solids.relocate(courier, at, 'shutter.close-clearance', 0, false)) {
@@ -821,7 +825,7 @@ export class Mission {
     ai.director.queue.length = 0;
     for (const entity of this.world.entities.iterate())
       if (entity.infected) {
-        entity.infected.path.length = 0;
+        dropPath(entity.infected);
         if (!entity.corpse) ai.active.push(entity);
       }
     this.world.systems.player!.locomotion.crowd = [];

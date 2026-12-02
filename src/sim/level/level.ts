@@ -107,6 +107,8 @@ export interface LevelPackage extends LevelPackageViews {
    *  `world.levelServices` before constructing them (they find each other there) and registers its own sim.tick listeners in
    *  their fixed order. */
   installWorld?(world: SimWorld, carry: LevelCarryIn): void;
+  /** Install the shared district toy devices authored by this level's layouts. */
+  readonly installToys?: boolean;
   /** Mission-bound controller, constructed in the Mission constructor before MissionState exists; null when the def does not ask for it. */
   createController(mission: Mission): LevelController | null;
   /** Campaign/composition-root policy (Game.ts, tools/sim-runner/levels.ts). */

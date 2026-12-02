@@ -1,3 +1,4 @@
+import { dropPath } from '../steering/route';
 import { InfectionLifecycle } from './InfectionLifecycle';
 import { PedestrianPopulation } from './PedestrianPopulation';
 import { infectedTraits } from '../../data/infected';
@@ -323,7 +324,7 @@ export class Outbreak {
           c.panic.target = spot;
           delete c.panic.doorAt;
           this.state(e, 'flee');
-          c.path.length = 0;
+          dropPath(c);
           c.goal = -1;
           return;
         }
@@ -348,7 +349,7 @@ export class Outbreak {
           ];
           c.scheduleStep = 0;
           c.activityUntil = 0;
-          c.path.length = 0;
+          dropPath(c);
           c.goal = -1;
           return;
         }
@@ -433,7 +434,7 @@ export class Outbreak {
       c.scheduleStep = (step + 1) % schedule.length;
       c.activityUntil = 0;
       c.activityStarted = 0;
-      c.path.length = 0;
+      dropPath(c);
       c.goal = -1;
       panic.progressAt = tick;
       panic.progressFrom.x = e.transform.x;
@@ -568,7 +569,7 @@ export class Outbreak {
     }
     if (left <= 1.2 || (left <= 6 && tick - (h.since ?? tick) > 60)) {
       this.state(e, 'calm');
-      c.path.length = 0;
+      dropPath(c);
       c.goal = -1;
       c.schedule = [
         {
@@ -590,7 +591,7 @@ export class Outbreak {
     walkNpc(this.world, e, at, c.panic!.fleeSpeed, c, 0.2);
     if (h.leg < h.route.length && dHypot(e.transform.x - at.x, e.transform.z - at.z) < 2.5) {
       h.leg++;
-      c.path.length = 0;
+      dropPath(c);
       c.goal = -1;
     }
     if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
@@ -629,7 +630,7 @@ export class Outbreak {
       if (best && target && best.id !== panic.refuge) {
         panic.refuge = best.id;
         panic.target = target;
-        c.path.length = 0;
+        dropPath(c);
         c.goal = -1;
       }
       panic.repickAt = tick + 60;
@@ -705,7 +706,7 @@ export class Outbreak {
     const c = e.civilian!,
       at = { x: e.transform.x, z: e.transform.z };
     this.state(e, 'calm');
-    c.path.length = 0;
+    dropPath(c);
     c.goal = -1;
     delete c.panic!.doorAt;
     // Huddle facing the shelter (the doorway, the tent), back to the threat; the cower lasts only while infected are close (`shelterCower`).
@@ -845,7 +846,7 @@ export class Outbreak {
     this.state(e, 'flee');
     c.dangerUntil = tick + 120;
     c.panic!.target = null;
-    c.path.length = 0;
+    dropPath(c);
     c.goal = -1;
     c.story = null;
     c.panic!.repickAt = tick;

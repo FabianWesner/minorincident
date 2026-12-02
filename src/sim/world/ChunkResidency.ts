@@ -1,3 +1,4 @@
+import { dropPath } from '../../core/dropPath';
 import { populationWeight } from '../../data/infected';
 import type { Aabb, Point } from '../../content/districts/types';
 import type { ScenarioDefinition } from '../district/loader';
@@ -222,7 +223,7 @@ export class ChunkResidency {
     for (const e of w.entities.iterate()) {
       const brain = e.infected ?? e.civilian ?? e.escort ?? e.companion;
       if (brain) {
-        brain.path.length = 0;
+        dropPath(brain);
         brain.goal = -1;
       }
     }
@@ -275,7 +276,7 @@ export class ChunkResidency {
         }
         const entity = structuredClone(e);
         if (entity.infected) {
-          entity.infected.path.length = 0;
+          dropPath(entity.infected);
           entity.infected.goal = -1;
         }
         const prop = e.kind === 'physics-prop' ? this.world.systems.props?.chunkState(e.id) : undefined;
