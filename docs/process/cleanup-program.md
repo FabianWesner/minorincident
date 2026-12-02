@@ -714,3 +714,25 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   story mechanism and M4 commits are neutral: with deadlineTicks/killedBosses/step kills+events projected out of the hash
   on both sides, e25c61ad and c4b14760 are 60/60 identical (core and full digest). base.json re-recorded on the Mac
   (--tiers-equal: all cases equal); every case keeps its 240 s outcome.
+
+## Wave 3 LR1 outcome (L1–L5 single-level LevelRules fields, 2026-12-02)
+
+- Rule: `LevelRules` holds a shared concept's number or switch that every level has (the default is the world without a
+  level); a behaviour or value only one level has is a `LevelSimHooks` member in that level's `hooks.ts`, which the
+  shared reader asks (absent = the old default). `src/levels/README.md` lists the members per concept.
+- Moved to hooks (42 fields): L1 `layout.clearExitAnchor`, `props.alarmsArmOn`, `damage.courierMelee` (was
+  `combat.playerMelee`), `civilians.infectedCrowdModels`/`noiseEvents`, `infected.retiresFarInfected`; L2
+  `layout.keepsAftermath`/`rejectsDisplacedOnRoads`, `civilians.contagiousPanic`; L3 `followers.squadCatchUpCapMs`/
+  `squadAimsWhileFollowing` (the `squad` group), `companion.leadUnderThreatS`, `infected.sprinterEvery`,
+  `infected.farCrowdSlots` (absorbs the old `crowdSlotsSuspended` hook), `allies.escortSquad`/`tracksCourierStep`/
+  `restingDeck`/`compound`; L4 `props.wire` (was `wireGroup` + `wireClimbers`), `infected.wideClearanceM`/
+  `pressMarksArmyApproach`/`contactBiteOnMove`/`courierRingSlots`/`nativeContactArchetypes`/`keepsDownedHorde`,
+  `civilians.nativeInfectedModels`/`clearsStaleCower`/`refugeDoors`, `allies.perimeter`/`civiliansGuardHaven`/
+  `releasesRunAtPost`; L5 `perception.closeAwarenessAll`/`hearingFloor`, `followers.sameTemperament` (inverse of
+  `temperament`)/`briskSkipsSway`/`escortCombat`, `companion.contactYieldTicks` (was `contactYield` + `yieldTicks`),
+  `infected.shotRushM`/`alphaKeepsTargetOnHearing` (inverse of `alphaRetargetsByHearing`), `civilians.armsSurvivors`.
+- `followers.flowBeyondM` -> `FLOW_BEYOND_M` in src/sim/followers/goal.ts.
+- Kept as shared concepts (every level's system reads them, L3/L4/L5 only tune them): `perception.hearingM`,
+  `followers.startDelayScale`, `followers.swayM`, `director.characterCaps`, `director.frameMarginM`,
+  `respawn.threatDelayS`.
+- Left: `infected.authoredApproach` (L4) — read in src/sim/ai/infected/routing.ts (lane ST2); move it to a hook after ST2.
