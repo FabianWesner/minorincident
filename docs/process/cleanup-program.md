@@ -428,6 +428,36 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   P3 list); L8 globals G-13 (followers 16/41 at 0.91/0.93 in step/escape) and G-22 (tunnel cohort before boarding) were
   FAIL before F6 too (acceptance-status.md).
 
+## Wave 3 F6b outcome (boarding service completed, 2026-12-02)
+- `Boarding` now takes what L2 and L9 needed as order data: `spots(e)` (authored spots per member in preference order,
+  each with its vehicle; kept while open, else the next open one after the skipped ones), `via(e, spot)` (an authored
+  waypoint), a `hide` hand-over without `door` (sit-down in place at the spot; pushed beyond its reach the member stands
+  up and walks again) or with `door` + `liftM`/`doorYaw` (door step), `clip` (story clip from admission until hidden),
+  `config.fallback` (`walk(e, { fallback: true })`: a visible walk to the open spot with the shortest route, admitted
+  within `admitM`, sliding the rest while it sits down), `walk(e, { admit: false })` (walk and wait: the level opens
+  admission), a `jam` window that takes the next open authored spot (a single spot is nudged as before), `onAboard`
+  (the level's receipt), `attach(state)` / `rebaseBoarding(state, delta)` / `emptyBoarding()` for levels that keep the
+  boarding state inside their own snapshot. `status()` counts members already riding the vehicle.
+- L2: the crew and the corgi board Engine 3 through one order held in `state.l2.boarding` (from the alarm): flank spots
+  (crew by seat order, the corgi after them), 24-tick admission gap, 24-tick sit-down + rear-sill step (lift 0.65 m); the
+  crew walk is the civilian `free` takeover (`boardCrew`), the corgi the companion takeover; admission opens when the
+  courier is seated, the corgi's after the crew and 2.4 s. Deleted: the ally `run` to the flank, the stagger loop, the
+  rear-door lerps, `companionBoard`/`companionEnter`/`crewBoardFrom` (crew exit height = ground at the exit point).
+- L9: the truck walkers board through one order held in `driving.state.walk` (per-truck spots and far-side fallbacks,
+  gate waypoint, next spot after 90 ticks jammed, 45-tick in-place sit-down into the nearest truck, fallback walk at
+  7 m/s from `fallbackTicks`, admitted within 4 m). Deleted: `walkers` body, `fallbackWalk`, `truckEntering`,
+  `fallbackBoarding`, `spotFail/spotSkip/truckApproach`. Dropped: the switch to the nearest open spot after
+  `doorWaitTicks` (the kept spot + jam skip cover it). A grabbed walker now waits for its struggle instead of walking.
+- L8 HUD "n/m aboard" reads `Boarding.status`. L7: `migrateDeparture` restores pre-F6 mid-boarding checkpoints (boarded,
+  entering, door-step origins, walk-throughs, admission clock, stall marks; queue spots re-assigned from roster slots).
+- Measured (merged on main 04546573): fingerprint L7, L8 and all other levels identical; L2 diverges from 1440 (alarm:
+  crew walk-in) in all six cases, L9 complete from 8280 and retry from 12480 (truck walk-in), L9 empty full digest at 0
+  (state shape); every 240 s outcome unchanged; tiers equal. base.json re-recorded on the Mac.
+  Complete bot seed 1 long (main → F6b): L2 155 s / 0 → 172 s / 0 (departure tick 1652 → 1653, alarm/boarding
+  identical; the delta is later escape chaos: seeds 2/3 173.5/194.3 s (1 death) → 147.6/151.5 s / 0); L9 178.1/178.2/
+  178.3 s → same (the countdown ends the hold); L9 walkers evacuated at +706..972 ticks → +536..865 (seed 1). On the
+  final merged tree: L2 152.7 s / 0, L9 178.1 s / 0.
+
 ## P3 re-measure list (collected 2026-12-02)
 - Complete bot: L3 4 deaths / tick-budget (since F4b), L7 retry tick-budget at 240 s (since F5).
 - L5 G-13 follower pace (survivor 12 seeds 2/3: 0.94/0.905; survivor 28 already failed) and L5-05 bounded reach 1/3 seeds.
