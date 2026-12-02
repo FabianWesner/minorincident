@@ -15,6 +15,7 @@ import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
 import { dAtan2 } from '../../core/deterministicMath';
+import { tickFields } from '../../core/ticks';
 
 export interface L7EncounterState {
   started: boolean;
@@ -628,17 +629,18 @@ export class LevelSevenEncounters {
       queue: structuredClone(this.world.infected!.director.queue),
       seen: [...this.seen],
       trail: structuredClone(this.world.followers.trail.points),
-      tick: this.world.tick,
     };
   }
+  /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`). */
+  readonly ticks = tickFields<ReturnType<LevelSevenEncounters['snapshot']>>({
+    state: { obj: { waitAt: 'tick', alarm: { obj: { until: 'tick' } }, arrivals: { each: { obj: { tick: 'tick' } } } } },
+  });
   restore(saved: unknown): void {
     const record = saved as ReturnType<LevelSevenEncounters['snapshot']>;
     this.state = structuredClone(record.state);
     this.prepared = record.prepared;
     this.world.followers.reset();
     this.world.followers.trail.points.push(...(record.trail ?? []));
-    this.state.waitAt += this.world.tick - record.tick;
-    if (this.state.alarm) this.state.alarm.until += this.world.tick - record.tick;
     this.seen.clear();
     for (const arrival of this.state.arrivals) this.seen.add(`${arrival.group}:${arrival.id}`);
     const director = this.world.infected!.director;
@@ -647,7 +649,8 @@ export class LevelSevenEncounters {
   }
   /** Keep authored Alpha slots and their actors through a checkpoint retry; the PO total is per full run. */
   restoreRetry(saved: ReturnType<LevelSevenEncounters['snapshot']>, actors: EntitySnapshot[]): void {
-    const arrivals = new Map([...this.state.arrivals, ...saved.state.arrivals].map(a => [`${a.group}:${a.id}`, a]));
+    // An arrival the checkpoint already holds keeps its restored (rebased) record; later ones come from the failed attempt.
+    const arrivals = new Map([...saved.state.arrivals, ...this.state.arrivals].map(a => [`${a.group}:${a.id}`, a]));
     this.state.arrivals = [...arrivals.values()].sort((a, b) => a.tick - b.tick || a.id - b.id);
     this.state.finalReady ||= saved.state.finalReady;
     for (const arrival of this.state.arrivals) this.seen.add(`${arrival.group}:${arrival.id}`);

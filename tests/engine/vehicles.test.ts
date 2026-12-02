@@ -1,4 +1,6 @@
 // Vehicle core: one Rapier vehicle body and one enter/drive/exit flow serve the bike, cars, bus, APC and tank in five levels.
+import { rebaseTicks } from '../../src/core/ticks';
+import { setPieceTicks } from '../../src/levels/L9/LevelNineSetPieces';
 import { expect, test } from 'vitest';
 import { playHaleCharge } from '../helpers/l8Finale';
 import * as RAPIER from '@dimforge/rapier3d-compat';
@@ -398,7 +400,8 @@ async function l9ThrowerUsesRoadObstacle(): Promise<void> {
     expect(world.vehicles!.obstacles.items.find(o => o.entity.id === offRoad)?.airborne).toBeFalsy();
     expect(world.entities.get(road)!.transform.y).toBe(0.5);
     expect(alpha.infected!.specialAttack?.stage).toBe('telegraph');
-    l9.driving.setPieces.restore(state, 7);
+    rebaseTicks(state, setPieceTicks, 7);
+    l9.driving.setPieces.restore(state);
     expect(actor.throwPropId, 'checkpoint timing adjustment preserves the reserved obstacle').toBe(road);
     expect(actor.at).toBe(world.tick + 48 + 7);
     world.tick = actor.at;

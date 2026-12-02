@@ -161,7 +161,8 @@ export class SimWorld implements Lifecycle {
   weather: WeatherSystem | null = null;
   /** Authored practical-light circuits and breakage; independent of graphics settings. */
   lightPower: LightPower | null = null;
-  tick = 0;
+  /** The sim clock starts at 1: tick 0 is never a real stamp, so 0 can mean "unset" in every tick field (src/core/ticks.ts). */
+  tick = 1;
   seed = 1;
   private scenarioName: string | null = null;
   /**
@@ -868,7 +869,7 @@ export class SimWorld implements Lifecycle {
     this.spatial.reset();
     this.events.reset();
     this.preparedDistricts.clear();
-    this.tick = 0;
+    this.tick = 1;
     this.districts = null;
     this.aftermath = null;
     this.scenario = null;

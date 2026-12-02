@@ -2,6 +2,7 @@ import type { RandomSource } from '../../core/Rng';
 import type { InfectedSpeedTier } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { dAtan2, dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { tickFields } from '../../core/ticks';
 
 type HumanMode = 'wander' | 'chase' | 'search' | 'attracted' | 'bite';
 /**
@@ -74,6 +75,16 @@ export interface HumanBrain {
   focusUntil?: number;
   focusBiasM?: number;
 }
+/** Tick fields of a human brain (checkpoint rebase, src/core/ticks.ts). */
+export const humanBrainTicks = tickFields<HumanBrain>({
+  seenTick: 'tick',
+  pauseUntil: 'tick',
+  hearingUntil: 'tick',
+  cueUntil: 'tick',
+  ignoreUntil: 'tick',
+  focusUntil: 'tick',
+  search: { obj: { startTick: 'tick', until: 'tick', doubleBackAt: 'notTick', next: 'notTick' } },
+});
 export function searchPlan(): SearchPlan {
   return {
     startTick: 0,

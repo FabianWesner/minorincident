@@ -5,6 +5,7 @@
 import { l5Dressing, l5ShellAssets } from '../../content/districts/fairhaven/aftermathLayout';
 import { level5Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import { l5Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level5Rules } from './rules';
 import { level5Hooks } from './hooks';
@@ -16,6 +17,7 @@ import { l5Of } from './access';
 import { l5 } from './data';
 
 export class L5Controller implements LevelController {
+  readonly stateTicks = { l5: { obj: l5Ticks } } as const;
   readonly id = 'L5';
   readonly autoContinue = true;
   constructor(
@@ -38,8 +40,8 @@ export class L5Controller implements LevelController {
   result() {
     return this.level.result();
   }
-  onRestored(delta: number): void {
-    this.level.restore(delta);
+  onRestored(): void {
+    this.level.restore();
   }
   worldFlags() {
     return this.level.worldFlags();

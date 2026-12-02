@@ -1,4 +1,5 @@
 // NPC core: civilians (panic, grab, turning), escorts and the corgi use one NPC system in every level.
+import { rebaseEntity } from '../../src/sim/world/rebase';
 import { afterEach, expect, test, vi } from 'vitest';
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { npcs } from '../../src/data/npcs';
@@ -415,7 +416,8 @@ test('followers: loose persistent formation, personal start beat, gaze toward ne
     // Restoring onto a later world clock preserves the reaction time still owed.
     if (i === 2) {
       w.tick += 600;
-      w.npcs!.restore(600);
+      for (const e of w.entities.iterate()) rebaseEntity(w, e, 600);
+      w.npcs!.restore();
     }
     w.followers.move(follower, goal, 3, c, 0);
     w.tick++;

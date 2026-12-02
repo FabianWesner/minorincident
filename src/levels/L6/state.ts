@@ -78,25 +78,25 @@ export interface L6State {
   distantRecycled?: number;
 }
 
-/** Checkpoint rebase of the L6 timeline (`LevelSixSubway.restore`). */
+/** Tick fields of the L6 state (rebased by Mission.restore through the controller's `stateTicks`). */
 export const l6Ticks = tickFields<L6State>({
-  entries: { each: { obj: { warnedAt: 'truthy', nextAt: 'truthy', closedAt: 'truthy', hitAt: 'truthy', brokenAt: 'truthy' } } },
-  arrivals: { obj: { nextAt: 'always' } },
-  alarm: { obj: { until: 'always' } },
-  startAt: 'truthy',
-  breach1At: 'truthy',
-  breach2At: 'truthy',
-  abandonAt: 'truthy',
-  nextWave: 'truthy',
-  exitAt: 'truthy',
-  gateAt: 'truthy',
-  injuryLineAt: 'truthy',
-  lastShot: 'truthy',
-  gates: { each: { obj: { closedAt: 'truthy' } } },
-  say: { obj: { at: 'skip', until: 'skip' } },
-  strayFlipAt: 'skip',
-  waitFlipAt: 'skip',
-  spawnLog: { each: { obj: { tick: 'skip' } } },
+  entries: { each: { obj: { warnedAt: 'tick', nextAt: 'tick', closedAt: 'tick', hitAt: 'tick', brokenAt: 'tick' } } },
+  arrivals: { obj: { nextAt: 'tick' } },
+  alarm: { obj: { until: 'tick' } },
+  startAt: 'tick',
+  breach1At: 'tick',
+  breach2At: 'tick',
+  abandonAt: 'tick',
+  nextWave: 'tick',
+  exitAt: 'tick',
+  gateAt: 'tick',
+  injuryLineAt: 'tick',
+  lastShot: 'tick',
+  gates: { each: { obj: { closedAt: 'tick' } } },
+  say: { obj: { at: 'tick', until: 'tick' } },
+  strayFlipAt: 'tick',
+  waitFlipAt: 'tick',
+  spawnLog: { each: { obj: { tick: 'tick' } } },
 });
 
 declare module '../../sim/missions/types' {

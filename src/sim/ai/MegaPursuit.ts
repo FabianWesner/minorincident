@@ -16,6 +16,7 @@ import { worldFlag } from '../missions/worldFlags';
 import { steer, type SteerResult } from '../steering/steer';
 import { dropPath, freshRoute, watchStall, type StallMark } from '../steering/route';
 import { findClear } from '../steering/findClear';
+import { tickFields } from '../../core/ticks';
 
 /**
  * E32 §5.4 / AC10: the one persistent Mega Alpha and its global pursuit.
@@ -56,7 +57,7 @@ interface PursuitOptions {
 type PursuitMode = 'dormant' | 'detailed' | 'close' | 'coarse' | 'recover' | 'breach' | 'dead';
 export type PursuitBand = 'distant' | 'approaching' | 'near';
 export interface MegaPursuitState {
-  /** Capture tick: restore shifts every stored tick by the checkpoint delta, like entity timers. */
+  /** Tick of the last capture or restore (bookkeeping, not rebased). */
   tick: number;
   id: number;
   mode: PursuitMode;
@@ -1051,36 +1052,33 @@ export class MegaPursuit {
   }
 
   /** Checkpoint seam (structured-cloneable). */
+  /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`; `blocked` -1 = authored block). */
+  readonly ticks = tickFields<MegaPursuitState>({
+    tick: 'notTick',
+    introducedAt: 'tick',
+    introduceTick: 'tick',
+    routeAt: 'tick',
+    blocked: { values: 'tick' },
+    breach: { obj: { until: 'tick' } },
+    stuck: { obj: { since: 'tick', stall: { obj: { at: 'tick' } } } },
+    lastDamage: { obj: { tick: 'tick' } },
+    audio: { obj: { next: 'tick', step: 'tick' } },
+  });
   snapshot(): MegaPursuitState {
     return structuredClone({ ...this.state, tick: this.world.tick });
   }
   /**
-   * After the entity restore of a checkpoint. Timers shift by the checkpoint delta; a Mega killed since the checkpoint stays dead
+   * After the entity restore of a checkpoint (timers already rebased by the seam, `ticks`). A Mega killed since the checkpoint stays dead
    * (E32: a legitimate early kill remains dead); a living one keeps ≥ respawnGapM from the restored player.
    * The ready checkpoint passes `respawn=false` to keep a living boss at its captured position; retries retain a later kill.
    * `respawn=false` is a live save resume: retain the captured position without applying the death/checkpoint fairness gap.
    */
   restore(saved: unknown, respawn = true, retainKill = true): void {
     const s = structuredClone(saved as MegaPursuitState),
-      delta = this.world.tick - s.tick,
       ai = this.world.infected!;
-    const killed = retainKill && this.state.mode === 'dead' && this.state.id !== 0,
-      shift = (t: number) => (t >= 0 && Number.isFinite(t) ? t + delta : t);
-    if (s.audio) {
-      s.audio.next = shift(s.audio.next);
-      s.audio.step = shift(s.audio.step);
-    }
-    s.introducedAt = shift(s.introducedAt);
+    const killed = retainKill && this.state.mode === 'dead' && this.state.id !== 0;
     s.routeAt = -Infinity;
-    if (s.introduceTick !== null) s.introduceTick = shift(s.introduceTick);
-    for (const link of Object.keys(s.blocked)) s.blocked[link] = shift(s.blocked[link]);
-    if (s.breach) s.breach.until = shift(s.breach.until);
     if (retainKill) s.stuck = { level: 0, since: -1, noPath: 0, goal: null };
-    else {
-      s.stuck.since = shift(s.stuck.since);
-      if (s.stuck.stall) s.stuck.stall.at = shift(s.stuck.stall.at);
-    }
-    if (s.lastDamage) s.lastDamage.tick = shift(s.lastDamage.tick);
     s.tick = this.world.tick;
     // The cap reservation follows the restored phase: held while dormant, released once introduced.
     if (!s.id && !this.reservation) {

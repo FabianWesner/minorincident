@@ -76,28 +76,28 @@ export interface L3State {
   hordeStreet?: 'blvd' | 'commerce' | 'oak';
 }
 
-/** Checkpoint rebase of the L3 timeline (`LevelThreeCollapse.restore`, before spent spills are re-stamped). */
+/** Tick fields of the L3 state (rebased by Mission.restore through the controller's `stateTicks`). */
 export const l3Ticks = tickFields<L3State>({
-  handgunAt: 'truthy',
-  attackAt: 'truthy',
-  fallbackAt: 'truthy',
-  crossedAt: 'truthy',
-  doneAt: 'truthy',
-  furthestAt: 'truthy',
-  pressureAt: 'truthy',
-  finaleAt: 'truthy',
-  finaleNextAt: 'truthy',
-  stagedAt: 'truthy',
-  surgeAt: 'truthy',
-  waves: { each: { obj: { at: 'truthy' } } },
-  pending: { each: { obj: { at: 'truthy' } } },
-  squad: { each: { obj: { farSince: 'truthy' } } },
-  lastShot: { values: 'always' },
-  spills: { values: { obj: { at: 'always' } } },
-  gatesClosedAt: 'truthy',
-  barrierClosedAt: 'truthy',
-  lost: { each: { obj: { tick: 'skip' } } },
-  alphaAt: 'skip',
+  handgunAt: 'tick',
+  attackAt: 'tick',
+  fallbackAt: 'tick',
+  crossedAt: 'tick',
+  doneAt: 'tick',
+  furthestAt: 'tick',
+  pressureAt: 'tick',
+  finaleAt: 'tick',
+  finaleNextAt: 'tick',
+  stagedAt: 'tick',
+  surgeAt: 'tick',
+  waves: { each: { obj: { at: 'tick' } } },
+  pending: { each: { obj: { at: 'tick' } } },
+  squad: { each: { obj: { farSince: 'tick' } } },
+  lastShot: { values: 'tick' },
+  spills: { values: { obj: { at: 'tick' } } },
+  gatesClosedAt: 'tick',
+  barrierClosedAt: 'tick',
+  lost: { each: { obj: { tick: 'tick' } } },
+  alphaAt: 'tick',
 });
 
 declare module '../../sim/missions/types' {

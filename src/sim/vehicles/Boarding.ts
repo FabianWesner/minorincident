@@ -1,4 +1,5 @@
 import { FIXED_DT } from '../../core/Clock';
+import { tickFields } from '../../core/ticks';
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
 import { vehicleDef } from '../../data/vehicles';
 import { Status } from '../combat/Status';
@@ -89,6 +90,14 @@ export interface BoardingState {
   /** Per member: the stall marks (long window, jam window) and whether the recovery re-route was tried. */
   progress: Record<number, { stall?: StallMark; jam?: { stall?: StallMark }; repathed?: boolean }>;
 }
+
+/** Tick fields of a boarding record (src/core/ticks.ts). */
+export const boardingTicks = tickFields<BoardingState>({
+  entering: { values: 'tick' },
+  lastEnterAt: 'tick',
+  since: 'tick',
+  progress: { values: { obj: { stall: { obj: { at: 'tick' } }, jam: { obj: { stall: { obj: { at: 'tick' } } } } } } },
+});
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 const outOfPlay = (e: EntitySnapshot | undefined) =>
@@ -377,20 +386,13 @@ export class Boarding {
     if (this.order.signals)
       this.world.events.emit({ type: 'mission.signal', tick: this.world.tick, name: `${this.order.signals}.${name}`, actorId });
   }
-  snapshot(): { state: BoardingState; tick: number } {
-    return { state: structuredClone(this.state), tick: this.world.tick };
+  /** Checkpoint record; its tick fields are `boardingTicks` (the owner's seam rebases them). */
+  snapshot(): BoardingState {
+    return structuredClone(this.state);
   }
-  /** Ticks shift by the time between the snapshot and now; the courier walk-round detours are rebuilt. */
-  restore(saved: { state: BoardingState; tick: number }): void {
-    const delta = this.world.tick - saved.tick,
-      state = (this.state = structuredClone(saved.state));
-    if (state.lastEnterAt > -1e9) state.lastEnterAt += delta;
-    if (state.since !== undefined) state.since += delta;
-    for (const id of Object.keys(state.entering)) state.entering[Number(id)] += delta;
-    for (const progress of Object.values(state.progress)) {
-      if (progress.stall) progress.stall.at += delta;
-      if (progress.jam?.stall) progress.jam.stall.at += delta;
-    }
+  /** Restores a rebased record; the courier walk-round detours are rebuilt. */
+  restore(saved: BoardingState): void {
+    this.state = structuredClone(saved);
     this.around.clear();
   }
 }
