@@ -1,15 +1,18 @@
 import { civicAllies } from '../../data/allyRoster';
 import { survivorFollow } from '../../data/survivorRoster';
-import { defencePace } from '../followers/pace';
 import { leaveSeat } from './MorningRoutines';
-import { storyProtected } from './storyProtection';
-import type { FollowerDefence } from '../missions/level';
-import type { SimWorld } from '../world/SimWorld';
+import { storyProtected } from '../targeting/storyProtection';
+import type { FollowerDefence } from '../level/level';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import { combatHeightReachable } from '../combat/height';
+import { combatHeightReachable } from '../targeting/height';
 import { dHypot } from '../../core/deterministicMath';
-import { npcStep } from './walk';
+import { npcStep } from '../locomotion/walk';
 
+/** A defending survivor's run pace (m/s): the level's column pace, a limp when injured, else the survivors' run. */
+export function defencePace(column: boolean, injured: boolean): number {
+  return column ? survivorFollow.columnMs : injured ? survivorFollow.limpMs : survivorFollow.runMs;
+}
 const mobile = new Set(['calm', 'alarmed', 'flee', 'hide', 'annoyed']);
 const distance = (a: EntitySnapshot, b: EntitySnapshot) => dHypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
 

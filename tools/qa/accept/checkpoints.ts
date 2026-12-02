@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { SimPhase } from '../../../src/core/EventBus';
-import { emptyInput } from '../../../src/input/InputFrame';
+import { emptyInput } from '../../../src/core/InputFrame';
 import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import type { MissionCheckpoint } from '../../../src/sim/missions/types';

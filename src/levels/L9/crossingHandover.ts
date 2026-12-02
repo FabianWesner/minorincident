@@ -1,6 +1,6 @@
 /** The L9 → L10 crossing hand-over (the L9 package's `campaign.completed`): the crash takes the arsenal, the passengers shelter. */
 import { catalog } from '../../data/actions/catalog';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import { logSelectionFallback } from '../../sim/progression/selection';

@@ -1,6 +1,6 @@
 import { runnerLevels, type RunnerLevel } from '../../sim-runner/levels';
 import { combatTargets, extraThreatWindows, threatOnlyWindows } from '../acceptance/targets';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { levelProbes } from '../acceptance/levels/registry';
 import type { LevelProbe } from '../acceptance/levels/probe';
 

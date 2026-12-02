@@ -3,7 +3,7 @@
  * into it. `corpseDetour` finds a short swept, body-clear local path around such bodies before the ordinary route resumes.
  */
 import { dHypot } from '../../core/deterministicMath';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { Point } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';

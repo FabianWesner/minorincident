@@ -1,6 +1,6 @@
 import { registerScenarioSetup } from '../../sim/world/scenarioSetups';
 import type { ScenarioDefinition } from '../../sim/district/loader';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
 import { Combat } from '../../sim/combat/Combat';
 import { SimPhase } from '../../core/EventBus';

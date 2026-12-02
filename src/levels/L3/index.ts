@@ -4,7 +4,7 @@
  */
 import { l3Dressing } from './layout';
 import { level3Preset } from './preset';
-import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { LevelController, LevelPackage } from '../../sim/level/level';
 import { l3Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level3Rules } from './rules';

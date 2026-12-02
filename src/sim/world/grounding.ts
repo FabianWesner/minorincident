@@ -1,0 +1,42 @@
+/**
+ * Grounding: the height a walking actor (civilian, companion, escort) stands at on the district ground, with the
+ * foot-support probe for scripted story walks over steps. SolidRegistry grounds bodies when it commits or relocates
+ * them; levels ground actors they place by hand.
+ */
+import { dCos, dSin } from '../../core/deterministicMath';
+import type { SimWorld } from '../root/SimWorld';
+import type { EntitySnapshot } from './types';
+
+/** Scripted story walks (hand-overs) cross shop steps without the crowd foot solver's ground probe: support the body
+ * on the highest ground under either foot (0.22 m fore and aft), so the trailing foot never sinks into the step edge. */
+function stepSupport(world: SimWorld, e: EntitySnapshot): number {
+  const d = world.districts!,
+    x = e.transform.x,
+    z = e.transform.z,
+    stride = e.companion ? 0.55 : e.civilian?.supportFeet ? 0.4 : 0.22,
+    fx = dCos(e.transform.yaw) * stride,
+    fz = -dSin(e.transform.yaw) * stride;
+  const support = (px: number, pz: number) => (e.companion ? d.groundBelow(px, pz, e.transform.y - 0.3) : d.groundHeight(px, pz));
+  const height = Math.max(support(x, z), support(x + fx, z + fz), support(x - fx, z - fz));
+  if (!e.companion) return height;
+  const sx = dSin(e.transform.yaw) * 0.18,
+    sz = dCos(e.transform.yaw) * 0.18;
+  return Math.max(
+    height,
+    support(x + fx + sx, z + fz + sz),
+    support(x + fx - sx, z + fz - sz),
+    support(x - fx + sx, z - fz + sz),
+    support(x - fx - sx, z - fz - sz),
+  );
+}
+/** Feet support is resolved before the final collision commit, and again after a contact correction. */
+export function groundAgent(world: SimWorld, e: EntitySnapshot): void {
+  if (world.hooks.drivesActor?.(world, e, 'pose')) return;
+  if (world.districts && !e.infected && !e.survivor)
+    e.transform.y =
+      (e.companion ? 0.3 : 0.7) +
+      (e.civilian?.floorY ??
+        (e.companion || e.civilian?.story || e.civilian?.supportFeet
+          ? stepSupport(world, e)
+          : world.districts.groundHeight(e.transform.x, e.transform.z)));
+}

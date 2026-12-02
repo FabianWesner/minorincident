@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { levelIds } from '../../../src/sim/missions/level';
+import { levelIds } from '../../../src/sim/level/level';
 import { morningSweep } from './morning';
 
 test('2/3 @nightly high: seated support and scripted actor persistence across L1–L10 for 90 seconds', async () => {

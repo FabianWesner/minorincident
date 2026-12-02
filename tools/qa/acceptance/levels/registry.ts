@@ -2,7 +2,7 @@
  * Level-probe registry of the sim observer: one probe per level (L1..L10), the extra receipt fields they contribute, and
  * the per-level follower pace checks the threat verdicts and reports read.
  */
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { RunnerLevel } from '../../../sim-runner/levels';
 import type { PhaseReceipt } from '../../accept/census';
 import { followerSampleMinimum } from '../../accept/census';

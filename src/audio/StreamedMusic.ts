@@ -1,4 +1,4 @@
-import { assetUrl } from '../assets/assetUrl';
+import { assetUrl } from '../render/assets/assetUrl';
 import type { MusicState } from './MusicDirector';
 import { levelMusic } from './levelAudio';
 

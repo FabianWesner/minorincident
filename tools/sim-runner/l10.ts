@@ -1,5 +1,5 @@
 import { cure } from '../../src/levels/L10/district';
-import type { SimWorld } from '../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { LevelTenBot } from '../../src/debug/bot/LevelTenBot';
 import type { CompletionPolicy } from './levels';
 import { followFrustum } from './l3Bots';

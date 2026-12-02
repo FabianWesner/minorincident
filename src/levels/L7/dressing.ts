@@ -1,7 +1,7 @@
 import { l7Fires, l7Exit } from './layout';
 import { l7CorridorFires } from './corridor';
 import { equipL7Arsenal, spawnL7Rocket } from './rocket';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 /** Existing pooled E27 fire/smoke emitters, retained for the entire escape. */
 export function installL7Dressing(world: SimWorld): void {
   equipL7Arsenal(world);

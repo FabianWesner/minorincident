@@ -19,7 +19,7 @@ import type { Destruction } from '../sim/destruction/Destruction';
 import { attribute, luminance, uniform } from 'three/tsl';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
 import type { PushProp } from '../sim/interact/PropSystem';
-import type { DistrictAssets } from '../assets/DistrictAssets';
+import type { DistrictAssets } from './assets/DistrictAssets';
 import { spinNodes } from '../data/spinNodes';
 import { buildingDoors, doorwayOf, doorZone, doorSwingS } from '../data/buildingDoors';
 import type { Materials } from './Materials';

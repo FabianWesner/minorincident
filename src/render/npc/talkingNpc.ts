@@ -2,7 +2,7 @@
  * Who speaks or stages in a scripted conversation, for the NPC, crowd and vehicle views. The level decides
  * (LevelPresentation speakingNpc / gateGuard / castMember / joiningConversation); this module adds the shared rules.
  */
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { presentationOf } from '../../presentation/levelPresentation';
 
 /** The gate guard is staged while the opening briefing is visible. */

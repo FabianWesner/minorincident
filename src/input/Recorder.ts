@@ -1,4 +1,4 @@
-import type { InputFrame } from './InputFrame';
+import type { InputFrame } from '../core/InputFrame';
 export interface Recording {
   version: 1 | 2 | 3;
   seed: number;

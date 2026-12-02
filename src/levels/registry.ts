@@ -1,5 +1,5 @@
 /** Every level package by id. Only src/levels/install.ts (and the composition roots through it) import this. */
-import type { LevelId, LevelPackage } from '../sim/missions/level';
+import type { LevelId, LevelPackage } from '../sim/level/level';
 import { levelOne } from './L1';
 import { levelTwo } from './L2';
 import { levelThree } from './L3';

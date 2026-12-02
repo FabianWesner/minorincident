@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../../src/content/compositions';
 import { resolveCampaignMission } from '../../../src/sim/missions/campaignMission';
-import { type LevelId } from '../../../src/sim/missions/level';
+import { type LevelId } from '../../../src/sim/level/level';
 import { newCampaign, preset, reservedCampaignIds, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { applyCampaign } from '../../../src/sim/progression/apply';
-import { SimWorld } from '../../../src/sim/world/SimWorld';
+import { SimWorld } from '../../../src/sim/root/SimWorld';
 import { l7EncountersOf } from '../../../src/levels/L7/services';
 
 /** Same production load/preset path as the sim runner, with quality selected before mission population. */

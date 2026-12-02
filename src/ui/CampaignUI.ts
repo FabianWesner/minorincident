@@ -1,5 +1,5 @@
-import { nextLevel } from '../sim/missions/level';
-import { isLevelId } from '../sim/missions/levelRegistry';
+import { nextLevel } from '../sim/level/level';
+import { isLevelId } from '../sim/level/levelRegistry';
 import type { Game } from '../Game';
 import { revealCards, pickUpgrades, finishRewards, rackSize, powerScore, type CampaignSave } from '../sim/progression/Campaign';
 import { SAVE_ERROR, type SaveResult } from '../sim/progression/Save';

@@ -10,9 +10,9 @@ import { crossValidate } from '../../content/districts/crossValidate';
 import { placementColliders } from '../../content/districts/placementColliders';
 import { bakeWalkGrid } from './WalkGrid';
 import { pushableProps } from '../../data/pushableProps';
-import { hooksOf, rulesOf, type LevelRules } from '../missions/levelRules';
-import { levelPackage } from '../missions/levelRegistry';
-import type { LevelPackage } from '../missions/level';
+import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
+import { levelPackage } from '../level/levelRegistry';
+import type { LevelPackage } from '../level/level';
 import { dHypot } from '../../core/deterministicMath';
 /** Sim-side level assembly. Render consumes the same immutable loaded layouts/placements. */
 /** Horizontal reach of a walkable support past its collider edge (m): closes authoring seams between tiled slabs. */

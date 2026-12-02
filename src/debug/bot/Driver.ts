@@ -1,5 +1,5 @@
-import { emptyInput } from '../../input/InputFrame';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import { emptyInput } from '../../core/InputFrame';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { dSin, dAtan2, dCos, dAtan } from '../../core/deterministicMath';
 /** Pure-pursuit driver: reads course position and emits the same logical controls as a player. */
 export class Driver {

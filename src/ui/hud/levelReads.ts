@@ -6,7 +6,7 @@
 import { presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
 import type { Mission } from '../../sim/missions/Mission';
 import type { ObjectiveDef } from '../../sim/missions/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 
 type MaybeMission = Mission | null | undefined;

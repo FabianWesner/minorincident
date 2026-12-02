@@ -5,7 +5,7 @@
 import { l2Dressing } from './layout';
 import { l1AftermathDressing } from './continuity';
 import { level2Preset } from './preset';
-import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { LevelController, LevelPackage } from '../../sim/level/level';
 import { l2Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level2Rules } from './rules';

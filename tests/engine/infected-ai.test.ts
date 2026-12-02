@@ -1,7 +1,7 @@
 // Infected AI core: the shared state machine (idle → chase → attack → down/dead), perception, telegraphs and body
 // separation drive every enemy role in every level.
 import { rebaseTicks } from '../../src/core/ticks';
-import { infectedTicks } from '../../src/sim/ai/types';
+import { infectedTicks } from '../../src/sim/world/entityTicks';
 import { afterEach, expect, test } from 'vitest';
 import { action } from '../../src/data/actions/catalog';
 import {
@@ -27,11 +27,11 @@ import { l3 } from '../../src/levels/L3/data';
 import { l6HatchAlphas } from '../../src/levels/L6/data';
 import { PropSystem } from '../../src/sim/interact/PropSystem';
 import { damageAmount } from '../../src/sim/combat/Damage';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { followFrustum, loadL3 } from '../../tools/sim-runner/l3Bots';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { followTenFrustum } from '../../tools/sim-runner/l10';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { boxContact } from '../../src/sim/world/SolidGeometry';
 import { l10EncountersOf } from '../../src/levels/L10/services';
 import { l3Of } from '../../src/levels/L3/access';

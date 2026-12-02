@@ -1,6 +1,6 @@
 import { highwayPoint } from '../../content/districts/highwayRamp';
 import { l3Anchors, l3ArmyOffset, l3Street } from './data';
-import { FootprintIndex, findClearSpot, firstOverlap, footprints, obstaclesOf } from '../../sim/district/placementClearance';
+import { FootprintIndex, findClearSpot, firstOverlap, footprints, obstaclesOf } from '../../content/districts/placementClearance';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
 import { dHypot, dAtan2 } from '../../core/deterministicMath';
 

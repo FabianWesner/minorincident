@@ -5,7 +5,7 @@ import { compositions } from '../../src/content/compositions';
 import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
 import { preset } from '../../src/sim/progression/Campaign';
 import { applyCampaign } from '../../src/sim/progression/apply';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import { LevelFourBot, type L4Profile, type L4RouteChoice } from '../../src/debug/bot/LevelFourBot';
 import { followFrustum } from './l3Bots';

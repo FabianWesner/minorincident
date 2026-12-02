@@ -5,7 +5,7 @@
 import { warmL4Alarm } from './l4AlarmWarmup';
 import { l4Dressing } from './layout';
 import { level4Preset } from './preset';
-import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { LevelController, LevelPackage } from '../../sim/level/level';
 import { l4Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level4Rules } from './rules';

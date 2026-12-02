@@ -8,7 +8,8 @@
  * `(k * PI * 2) / steps` for `arc`).
  */
 import { dCos, dSin } from '../../core/deterministicMath';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
+import type { SimWorld } from '../root/SimWorld';
 
 type Point = { x: number; z: number };
 
@@ -46,3 +47,8 @@ export function findClear(at: Readonly<Point>, ring: Ring, accept: (p: Point) =>
 
 /** `accept` for a point a body of radius `r` can stand on in `nav`. */
 export const clearOnNav = (nav: Pick<NavGrid, 'clear'>, r: number) => (p: Point) => nav.clear(p.x, p.z, r);
+
+/** Nearest point with at least `r` (min .36) clearance within 6 m; the original point when nothing is clear. */
+export function snapToClear(world: SimWorld, p: Point, r = 0.4): Point {
+  return findClear(p, { from: 0, to: 6, step: 0.5 }, clearOnNav(world.infected!.nav, Math.max(r, 0.36))) ?? { x: p.x, z: p.z };
+}

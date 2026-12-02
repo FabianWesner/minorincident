@@ -48,11 +48,11 @@ import {
 } from 'three/webgpu';
 import type { Materials } from '../Materials';
 import { civilianMaterial } from './CivilianMaterial';
-import { AssetRegistry } from '../../assets/registry';
+import { AssetRegistry } from '../assets/registry';
 import { coreCivilianModels } from '../../data/npcs';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { framesPerClip, civilianClips } from '../characters/bakeInfected';
-import { loadGate } from '../../assets/loadGate';
+import { loadGate } from '../assets/loadGate';
 import { isCrowdGun } from './crowdWeapons';
 import { RoutineProps, cupSocket } from './RoutineProps';
 import { sitHipHeight } from '../../sim/npc/seats';
@@ -73,19 +73,19 @@ const pistolCarryRotation = new Quaternion()
   .setFromEuler(new Euler(0, 0, -0.8, 'YXZ'))
   .multiply(new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(1, 0, 0)));
 const weaponProps = new Set<string>(['rifle', 'pistol', 'shotgun', 'hunting-rifle', 'pipe', 'bat', 'crowbar']);
-import type { CrowdClip } from '../../assets/crowd';
+import type { CrowdClip } from '../assets/crowd';
 import { CrowdPosePalette } from '../characters/CrowdPosePalette';
 import { MotionPresentation, crowdTurnRate } from '../characters/MotionPresentation';
 import { CrowdGunAim, crowdGunHolds } from '../characters/GunAim';
 import { MotionPhase } from '../characters/MotionPhase';
 import { authoredClips, strides } from '../characters/clips';
 import { loadMeasure } from '../../assets/loadTiming';
-import { loadCivilianBake } from '../../assets/civilianBake';
+import { loadCivilianBake } from '../assets/civilianBake';
 import { keepsLook } from '../../sim/outbreak/appearance';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { prepareCivilianGeometry, prepareCivilianRig, type PreparedCivilian } from './prepareCivilianGeometry';
 import { EntityCache, fixedEpoch } from '../EntityCache';
-import { levelPackage } from '../../sim/missions/levelRegistry';
+import { levelPackage } from '../../sim/level/levelRegistry';
 const finishedPose = (e: EntitySnapshot) => ({ ...e.transform, y: e.transform.y - 0.7 });
 // Cache prepared CPU geometry, including LOD simplification; each scene owns a clone.
 const preparedCrowds = new Map<string, PreparedCivilian>();

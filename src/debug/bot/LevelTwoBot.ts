@@ -1,6 +1,6 @@
 import { Rng } from '../../core/Rng';
-import { emptyInput, type InputFrame } from '../../input/InputFrame';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import { emptyInput, type InputFrame } from '../../core/InputFrame';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { dist, jammed, newStuck, visibleThreats, walkTo, type P } from './helpers';
 import { Walker } from './Walker';

@@ -16,7 +16,7 @@ import {
 } from 'three/webgpu';
 import { axeStandX, l2, l2Anchors, l2Beacons, l2Station } from '../data';
 import { l2Dressing } from '../layout';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import { L2RescueProps } from './L2RescueProps';
 import { markerSurfaceY } from '../../../render/ObjectiveMarker';

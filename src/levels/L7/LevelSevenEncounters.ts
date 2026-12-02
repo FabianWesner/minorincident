@@ -1,6 +1,7 @@
-import { allyState, readyCarriedAlly } from '../../sim/outbreak/Allies';
+import { readyCarriedAlly } from '../../sim/outbreak/Allies';
+import { allyState } from '../../sim/npc/types';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import { l7Encounters, l7Rocket } from './data';
@@ -13,7 +14,7 @@ import { formationSlot, leaderHeading } from '../../sim/followers/formations';
 import type { FollowPlan } from '../../sim/followers/types';
 import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
-import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
+import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/level/worldFlags';
 import { dAtan2 } from '../../core/deterministicMath';
 import { tickFields } from '../../core/ticks';
 

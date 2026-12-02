@@ -3,7 +3,6 @@ import manifest from '../assets/manifest.json' with { type: 'json' };
 import { glbId, type LightAnchor } from './lights';
 import { productionIds } from '../assets/productionIds';
 import { dCos, dSin } from '../core/deterministicMath';
-import { hooksOf } from '../sim/missions/levelRules';
 
 const anchors = table as unknown as Record<string, LightAnchor[]>;
 const glbs = new Map((manifest as { id: string; glb?: string }[]).map(asset => [asset.id, asset.glb]));
@@ -43,39 +42,4 @@ export interface PlacedLight {
   on: boolean;
   /** Render-only dressing light (Placement.decorLights). */
   decor?: boolean;
-}
-/** Build the anchor registry once from the resolved layout, including lights without pools.
- * Parked vehicles use the vehicle owner's headlight/brake/beacon state instead. */
-export function placedLights(world: import('../sim/world/DistrictWorld').DistrictWorld): PlacedLight[] {
-  const lights: PlacedLight[] = [];
-  const anchorPowered = hooksOf(world.level).layout?.anchorPowered;
-  for (const district of world.districts) {
-    const removed = new Set(district.decay.removed),
-      lit = new Set(district.decay.lights);
-    for (const placement of district.decay.placements) {
-      if (removed.has(placement.id) || placement.assetId.startsWith('veh.')) continue;
-      for (const authored of anchorsFor(placement.assetId)) {
-        const anchor = placement.lightAnchor
-          ? { ...authored, ...placement.lightAnchor }
-          : (district.gameplay.retuneLight?.(placement, authored) ?? authored);
-        lights.push({
-          id: placedLightId(district.id, district.origin, placement.id, anchor.name),
-          placementId: placement.id,
-          assetId: placement.assetId,
-          group: anchor.powerGroup === 'self' ? placement.lightGroup : anchor.powerGroup,
-          anchor,
-          ...placeAnchor(
-            anchor,
-            [placement.position[0] + district.origin[0], placement.position[1], placement.position[2] + district.origin[1]],
-            placement.yaw,
-            placement.scale,
-          ),
-          ground: placement.position[1],
-          ...(placement.decorLights ? { decor: true } : {}),
-          on: lit.has(anchorPowered?.(anchor.powerGroup) ? anchor.powerGroup : placement.lightGroup),
-        });
-      }
-    }
-  }
-  return lights;
 }

@@ -4,9 +4,9 @@
  * holds only what one level measures or excludes (its story windows, census exceptions, escort route, extra receipt
  * fields). Probes only read the world. Every hook is optional; the registry (registry.ts) builds one probe per level.
  */
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../../../src/sim/world/types';
-import type { NavGrid } from '../../../../src/sim/ai/NavGrid';
+import type { NavGrid } from '../../../../src/sim/nav/NavGrid';
 import type { PathProbe } from '../../accept/census';
 
 export type Point = { x: number; z: number };

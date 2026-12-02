@@ -1,10 +1,10 @@
 import type { Vec2 } from '../../core/maths';
-import { clearPickupPosition } from '../interact/PickupPlacement';
-import { allyState } from '../outbreak/Allies';
+import { clearPickupPosition } from '../steering/PickupPlacement';
+import { allyState } from '../npc/types';
 import { armedCivilians, armyAllies } from '../../data/allyRoster';
 import type { EntitySnapshot } from '../world/types';
 import { action } from '../../data/actions/catalog';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 /** Level-owned pickup entity. A dropped item arms only after the player leaves it, preventing swap loops. */
 export class Pickups {

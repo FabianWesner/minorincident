@@ -192,7 +192,7 @@ export function look(): Eyes {
       // The ground navigation ray also blocks on waist-high cover. L4 sees
       // submitted bodies over that cover; solid buildings still occlude them.
       if (enemy && m?.id === 'L4') {
-        const world = (window.__SCENE__ as unknown as { game: { world: import('../../src/sim/world/SimWorld').SimWorld } }).game.world;
+        const world = (window.__SCENE__ as unknown as { game: { world: import('../../src/sim/root/SimWorld').SimWorld } }).game.world;
         if (world.infected?.director.occluded(e.transform)) continue;
       } else if (
         !(enemy && m?.id === 'L9' && /hold the hatch|hold out/i.test(document.body.innerText)) &&

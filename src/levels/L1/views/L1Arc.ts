@@ -1,6 +1,6 @@
 import { Rng } from '../../../core/Rng';
 import { l1v2 } from '../data';
-import type { ArcFrame, ArcPlay, SoundArc } from '../../../audio/soundArc';
+import type { ArcFrame, ArcPlay, SoundArc } from '../../../presentation/soundArc';
 
 const dbGain = (db: number): number => 10 ** (db / 20);
 const sound = l1v2.sound;

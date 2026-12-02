@@ -5,7 +5,7 @@
  * LevelPresentation (mission-bound members) and view config. Also owns the one story predicate that hides HUD cues.
  */
 import type { Mission } from '../sim/missions/Mission';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { ObjectiveDef } from '../sim/missions/types';
 import { type MarkerPoint, presentationOf, viewConfigOf } from './levelPresentation';
 import { markerAnchor } from './markerAnchor';

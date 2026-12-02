@@ -4,7 +4,7 @@
  * reached from src/debug alone, never from the public bundle.
  */
 import type { InputDriver } from '../../input/InputDriver';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { BarricadeBot } from './BarricadeBot';
 import { Driver } from './Driver';
 import { LevelOneBot, type L1Profile } from './LevelOneBot';

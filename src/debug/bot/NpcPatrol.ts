@@ -1,8 +1,8 @@
 import { resolvePosition } from '../../content/districts/validate';
-import { emptyInput } from '../../input/InputFrame';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import { emptyInput } from '../../core/InputFrame';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
-import { PathSearch } from '../../sim/ai/NavGrid';
+import { PathSearch } from '../../sim/nav/NavGrid';
 /** E08 movement/combat slice of the complete policy: follow objective anchors on the loaded map.
  * Uses player input, collision and actual combat; it never teleports or completes objectives by cheat. */
 export class NpcPatrol {

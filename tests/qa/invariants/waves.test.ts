@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { loadLevel } from './world';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { l2, l2TruckPath } from '../../../src/levels/L2/data';
 import { l3 } from '../../../src/levels/L3/data';
 import { l6, l6Entries, l6Doors, l6SpawnCandidates } from '../../../src/levels/L6/data';

@@ -1,5 +1,5 @@
-/** Level 10 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
-import type { LevelSimHooks } from '../../sim/missions/level';
+/** Level 10 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
+import type { LevelSimHooks } from '../../sim/level/level';
 import { megaAlpha } from '../../data/megaAlpha';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { cureHangar, insideCureHangar } from './data/story';

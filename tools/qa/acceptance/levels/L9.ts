@@ -1,7 +1,7 @@
 /** L9 sim-observer probe: the drive's controller phase and chasers that engage the occupied vehicle's hull. */
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
-import { Status } from '../../../../src/sim/combat/Status';
+import { Status } from '../../../../src/sim/status/Status';
 import { l9Of } from '../../../../src/levels/L9/access';
 import { isVehicleHullAttacker } from '../../accept/census';
 import type { LevelProbe } from './probe';

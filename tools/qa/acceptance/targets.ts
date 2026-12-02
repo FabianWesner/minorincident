@@ -8,7 +8,7 @@
  */
 import '../../../src/levels/install';
 import type { RunnerLevel } from '../../sim-runner/levels';
-import { levelPackage } from '../../../src/sim/missions/levelRegistry';
+import { levelPackage } from '../../../src/sim/level/levelRegistry';
 import { runOutRule } from '../../../src/sim/missions/Respawn';
 
 export type Tier = 'low' | 'high';

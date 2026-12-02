@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../core/maths';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { HumanTarget, HumanTargetQuery } from './types';
 import { SpatialHash } from '../spatial/SpatialHash';

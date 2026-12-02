@@ -1,4 +1,4 @@
-import { nextLevel } from '../sim/missions/level';
+import { nextLevel } from '../sim/level/level';
 import { devicePrompt } from './devicePrompt';
 import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
 import { checkpointName, presentationOf, viewConfigOf } from '../presentation/levelPresentation';
@@ -6,7 +6,7 @@ import { checkpointName, presentationOf, viewConfigOf } from '../presentation/le
 // Notifications.js (MIT, 41046b5); sim tick deadlines replace wall-clock timers.
 import { Vector3 } from 'three';
 import type { PerspectiveCamera } from 'three';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
 import type { MissionResult } from '../sim/missions/types';

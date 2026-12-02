@@ -1,6 +1,6 @@
 /** L5 sim-observer probe: the search route's encounters, the survivor formation, the follower pace window and the
  * look window's attack clock (starts when the first rescue is found). */
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import { l5 } from '../../../../src/levels/L5/data';
 import { L5FormationObserver } from '../../accept/l5-formation';
 import { countFollowerAlarms, type LevelProbe, type Point, type ProbeContext } from './probe';

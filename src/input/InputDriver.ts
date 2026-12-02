@@ -1,4 +1,4 @@
-import type { InputFrame } from './InputFrame';
+import type { InputFrame } from '../core/InputFrame';
 
 /** Plays the game in place of the player: the QA bots and the drive-course pursuit driver (src/debug/bot). The Game samples
  * it once per tick and knows no concrete driver class; QA builds install one through src/debug. */

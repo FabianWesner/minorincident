@@ -9,7 +9,7 @@ import { airBursts } from '../../data/explosions';
 import type { ActionDef } from '../../data/actions/schema';
 import { catalog, mountedActions, silentHitSources } from '../../data/actions/catalog';
 import type { EffectKind, TelegraphKind, GameEvent } from '../../sim/world/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { FxPool, groundShape, particleShape, tracerLaunchS } from './FxPool';
 import { GibPool } from './GibPool';
 import type { VehicleFeedbackEvent } from './VehicleFeedback';

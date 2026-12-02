@@ -1,6 +1,7 @@
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
-import { readyCarriedAlly, allyState } from '../../sim/outbreak/Allies';
+import { readyCarriedAlly } from '../../sim/outbreak/Allies';
+import { allyState } from '../../sim/npc/types';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
 import { seatAnchor } from '../../sim/npc/seats';
@@ -13,7 +14,7 @@ import type { Point } from '../../sim/npc/types';
 import type { FollowPlan } from '../../sim/followers/types';
 import { columnSlot } from '../../sim/followers/formations';
 import type { Mission } from '../../sim/missions/Mission';
-import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
@@ -214,7 +215,7 @@ export class LevelSixSubway {
     // The exit remains open to the courier and escort, while infected cannot enter from beyond the eastern tunnel end.
     infectedWalls.push({ x: l6.tunnel.end, y: 1, z: nav.center.z, halfX: 0.25, halfY: 1, halfZ: nav.ground.depth / 2 });
     w.infected!.setInfectedWalls(infectedWalls);
-    const crowdWalls = nav.walls as import('../../sim/ai/NavGrid').Wall[];
+    const crowdWalls = nav.walls as import('../../sim/nav/NavGrid').Wall[];
     for (let i = crowdWalls.length - 1; i >= 0; i--) if ((crowdWalls[i] as { navOnly?: boolean }).navOnly) crowdWalls.splice(i, 1);
     nav.rebake();
     // Subway exclusions are axis-aligned rectangles. Index their exact bounds

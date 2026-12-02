@@ -1,5 +1,5 @@
-/** Level 8 values for the shared systems (src/sim/missions/levelRules.ts lists every field and its default). */
-import { levelRules } from '../../sim/missions/levelRules';
+/** Level 8 values for the shared systems (src/sim/level/levelRules.ts lists every field and its default). */
+import { levelRules } from '../../sim/level/levelRules';
 
 export const level8Rules = levelRules({
   world: { reservesCarriedIds: true, safeCompanionCast: 'carried' },

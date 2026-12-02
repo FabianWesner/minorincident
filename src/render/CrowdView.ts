@@ -3,7 +3,7 @@ import { livingStencil } from './characters/figureStencil';
 import { K9Vest } from './characters/K9Vest';
 import { paintedSkinMask } from './characters/paintedSkin';
 import { crowdRegionOf, crowdRegionSkin, crowdRegionTint } from './characters/crowdRegions';
-import { crowdLimbParts } from '../assets/crowdParts';
+import { crowdLimbParts } from './assets/crowdParts';
 import { crowdTexture, crowdTextureForDraw, interleaveTexturedCrowd, crowdSurfaceBindings } from './characters/crowdTexture';
 import { shareDogCoatPalette } from './characters/shareDogCoatPalette';
 import { dogCoats, dogCoat } from '../data/dogAppearance';
@@ -81,22 +81,22 @@ import {
   texture as sampleTexture,
   uv,
 } from 'three/tsl';
-import { packCrowdParts, poseTexture } from '../assets/crowd';
+import { packCrowdParts, poseTexture } from './assets/crowd';
 import type { Materials } from './Materials';
 import { PaletteMaterial } from './PaletteMaterial';
-import { AssetRegistry } from '../assets/registry';
+import { AssetRegistry } from './assets/registry';
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import { civilianRoles } from '../data/npcs';
 import { humanInfected, infectedDefinitions } from '../data/infected';
 import type { EntitySnapshot } from '../sim/world/types';
 import { isOutbreakDistrict } from '../content/districts/types';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { View } from './View';
 import { bakeInfected, bakeInfectedAsync, framesPerClip, infectedClips } from './characters/bakeInfected';
 import { alphaCrowdClips } from './characters/crowdClipNames';
 import { AlphaMoves, alphaSilhouette } from './characters/AlphaMoves';
 import { alphaTypes } from '../data/alphaTypes';
-import { loadGate } from '../assets/loadGate';
+import { loadGate } from './assets/loadGate';
 import { authoredClips, strides } from './characters/clips';
 import { CrowdPosePalette } from './characters/CrowdPosePalette';
 import { MotionPresentation, crowdTurnRate } from './characters/MotionPresentation';
@@ -106,7 +106,7 @@ import { keepsLook } from '../sim/outbreak/appearance';
 import { alphaLook, alphaLooks, alphaLookAssets } from '../data/alphaLooks';
 import { mergeCrowdVertices } from './characters/mergeCrowdVertices';
 import { skinnedCrowdMatrix, skinnedWoundNormal } from './characters/skinnedCrowd';
-import { loadSkinnedCrowdBake } from '../assets/civilianBake';
+import { loadSkinnedCrowdBake } from './assets/civilianBake';
 import type { Node as TslNode } from 'three/webgpu';
 import { EntityCache } from './EntityCache';
 interface Batch {

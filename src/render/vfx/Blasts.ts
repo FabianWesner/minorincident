@@ -54,13 +54,13 @@ import {
 import { Rng } from '../../core/Rng';
 import { airBursts, blastFxPresets, type BlastFxPreset } from '../../data/explosions';
 import type { EntitySnapshot, GameEvent } from '../../sim/world/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { seeThrough, seeThroughHole } from '../SeeThrough';
 import { FxPool, groundShape, particleShape } from './FxPool';
 import type { LightField } from '../LightField';
 import { nightAccents, type AccentFire } from '../NightAccents';
 import { EntityCache } from '../EntityCache';
-import { worldFlag } from '../../sim/missions/worldFlags';
+import { worldFlag } from '../../sim/level/worldFlags';
 
 type Blast = Extract<GameEvent, { type: 'explosion' }>;
 interface Column {

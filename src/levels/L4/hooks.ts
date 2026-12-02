@@ -1,9 +1,9 @@
-/** Level 4 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
-import type { LevelSimHooks } from '../../sim/missions/level';
-import type { SimWorld } from '../../sim/world/SimWorld';
+/** Level 4 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
+import type { LevelSimHooks } from '../../sim/level/level';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { l4BreakableLine, levelFourLayouts } from './layout';
 import { worldAssets } from '../../assets/worldDefinitions';
-import { overlaps, type Hull } from '../../sim/interact/PickupPlacement';
+import { overlaps, type Hull } from '../../sim/steering/PickupPlacement';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l4, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyPose, l4InfectedArchetypes } from './data';
 import { l4Of } from './access';

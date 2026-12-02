@@ -6,7 +6,7 @@
 import { BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, SphereGeometry } from 'three/webgpu';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import type { Materials } from '../../../render/Materials';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import { l6, l6Doors, l6Entries } from '../data';
 
 class LevelSixHatches extends Group {

@@ -1,5 +1,5 @@
 import type { Game } from '../Game';
-import type { InputFrame, Scheme } from '../input/InputFrame';
+import type { InputFrame, Scheme } from '../core/InputFrame';
 import { EventClient, classifyDevice, uuid, viewportBucket, batchLimits, type TelemetryContext, type Transport } from './client';
 import { ReplayRecorder, type ChunkTransport, type ReplayOutcome } from './replay';
 import { gzip } from './gzip';

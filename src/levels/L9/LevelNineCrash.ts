@@ -6,7 +6,7 @@ import type { Transform } from '../../sim/world/types';
 import { continueClock, rebaseEntity } from '../../sim/world/rebase';
 import { rebaseTicks, tickFields } from '../../core/ticks';
 import type { Mission } from '../../sim/missions/Mission';
-import { deriveStoryLock } from '../../sim/missions/worldFlags';
+import { deriveStoryLock } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { emptyEncounters, updateEncounters, type L9EncounterState } from './LevelNineEncounters';
 import { LevelNineDriving, l9DrivingTicks, type L9DrivingState } from './LevelNineDriving';

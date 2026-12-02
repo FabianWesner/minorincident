@@ -1,5 +1,5 @@
 import type { MissionDef } from './types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 /** Shared browser/headless test surface. Gameplay signals use the same mission entry points. */
 export function missionControls(world: SimWorld) {
   const mission = () => {

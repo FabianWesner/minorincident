@@ -1,13 +1,13 @@
 import type { Vec2 } from '../../core/maths';
 import { action, actionTraits } from '../../data/actions/catalog';
 import { minigun, type GunPlacement } from '../../data/minigun';
-import { emptyInput, type InputFrame } from '../../input/InputFrame';
-import type { SimWorld } from '../world/SimWorld';
+import { emptyInput, type InputFrame } from '../../core/InputFrame';
+import type { SimWorld } from '../root/SimWorld';
 import { Minigun, type MinigunSnapshot } from './Minigun';
 import { Rng } from '../../core/Rng';
-import { Status } from './Status';
+import { Status } from '../status/Status';
 import { dCos, dSin, dHypot, dAtan2, dTan } from '../../core/deterministicMath';
-import { worldFlag } from '../missions/worldFlags';
+import { worldFlag } from '../level/worldFlags';
 
 interface MountedGunSnapshot extends MinigunSnapshot {
   mounted: boolean;

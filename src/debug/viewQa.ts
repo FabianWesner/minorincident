@@ -6,7 +6,7 @@
 import type { Camera, Object3D } from 'three/webgpu';
 import { photoSpots } from './scenarios/lookdev';
 import { worldAssets } from '../assets/worldDefinitions';
-import { Lookdev } from '../render/Lookdev';
+import { Lookdev } from './Lookdev';
 import { PhysicsWireframe } from '../render/PhysicsWireframe';
 import { RenderProbes } from '../render/RenderProbes';
 import type { Renderer } from '../render/Renderer';

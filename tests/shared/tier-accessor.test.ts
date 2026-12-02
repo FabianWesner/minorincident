@@ -4,7 +4,7 @@
 // sim, level or QA tool reads one.
 import { expect, test } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>

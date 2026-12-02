@@ -1,7 +1,7 @@
 import { cureEscapeGaps, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
 import { megaAlpha } from '../../data/megaAlpha';
 import { cure } from './district';
-import { allyState } from '../../sim/outbreak/Allies';
+import { allyState } from '../../sim/npc/types';
 import { armyAllies } from '../../data/allyRoster';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';

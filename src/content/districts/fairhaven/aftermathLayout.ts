@@ -18,7 +18,7 @@ import {
 } from './camp';
 import subwayLayout from '../../../../public/assets/layouts/D-SUBWAY.layout.json' with { type: 'json' };
 import { l5Anchors, l5DroppedWeapons, l5Metro, l5Survivors } from './aftermath';
-import { findClearSpot, footprints, moveOffSolids, freestanding, obstaclesOf } from '../../../sim/district/placementClearance';
+import { findClearSpot, footprints, moveOffSolids, freestanding, obstaclesOf } from '../placementClearance';
 import type { DistrictLayout, Placement } from '../types';
 import { dHypot, dCos, dSin } from '../../../core/deterministicMath';
 

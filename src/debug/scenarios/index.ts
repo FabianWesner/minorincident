@@ -5,7 +5,7 @@
  * __QA_HOOKS__), tests (tests/setup/scenarios.ts) and headless tools import it, so the public bundle contains none of it.
  */
 import { registerScenarios } from '../../sim/district/loader';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { QualityTier } from '../../core/Quality';
 import type { MissionDef } from '../../sim/missions/types';
 import { barricadeScenarios } from './barricades';

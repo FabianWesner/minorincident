@@ -32,7 +32,7 @@ import {
   type Material,
 } from 'three/webgpu';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
-import type { DistrictAssets } from '../../assets/DistrictAssets';
+import type { DistrictAssets } from '../assets/DistrictAssets';
 import type { Materials } from '../Materials';
 import { anchorsFor, placedLightId } from '../../data/placedLights';
 import { facadeSign, type XFaceSign } from '../../data/facadeSigns';

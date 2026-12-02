@@ -3,7 +3,7 @@ import { keyed } from '../../sim/world/AgentKeys';
 import { staticCollision } from '../../assets/staticCollision';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l2, l2TruckPath } from './data';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import { dCos, dSin, dHypot, dHypot3, dAtan2, dAtan } from '../../core/deterministicMath';

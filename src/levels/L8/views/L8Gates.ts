@@ -9,7 +9,7 @@ import {
   l8YardGates,
   l8YardWalls,
 } from '../data/bosses';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import { l8Of } from '../access';
 

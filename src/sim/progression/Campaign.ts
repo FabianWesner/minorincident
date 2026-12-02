@@ -2,8 +2,8 @@ import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import { levelPackage, levelPackages } from '../missions/levelRegistry';
-import { levelAt, levelNumber, type LevelId } from '../missions/level';
+import { levelPackage, levelPackages } from '../level/levelRegistry';
+import { levelAt, levelNumber, type LevelId } from '../level/level';
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
  * Absent (old saves/replays) means 'simple'. */
 export type Difficulty = 'simple' | 'hard';

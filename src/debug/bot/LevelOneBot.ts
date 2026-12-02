@@ -1,9 +1,9 @@
 import { Walker } from './Walker';
 import { Rng } from '../../core/Rng';
 import type { Mission } from '../../sim/missions/Mission';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot, InputFrame } from '../../sim/world/types';
-import { emptyInput } from '../../input/InputFrame';
+import { emptyInput } from '../../core/InputFrame';
 import { dHypot } from '../../core/deterministicMath';
 export type L1Profile = 'complete' | 'newbie' | 'idle' | 'evade-only';
 export interface L1Report {

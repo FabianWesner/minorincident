@@ -1,5 +1,5 @@
-/** Level 5 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
-import type { LevelSimHooks } from '../../sim/missions/level';
+/** Level 5 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
+import type { LevelSimHooks } from '../../sim/level/level';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l5 } from './data';
 import { levelFiveLayouts } from '../../content/districts/fairhaven/aftermathLayout';

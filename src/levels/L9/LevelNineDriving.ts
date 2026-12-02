@@ -1,10 +1,11 @@
 import { Boarding, boardingTicks, emptyBoarding, seatHidden, type BoardingSpot, type BoardingState } from '../../sim/vehicles/Boarding';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l9Course as cfg, l9SetPieceTuning } from './data';
 import { survivorRoster } from '../../data/survivorRoster';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
-import { allyState, updateAlly } from '../../sim/outbreak/Allies';
+import { updateAlly } from '../../sim/outbreak/Allies';
+import { allyState } from '../../sim/npc/types';
 import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
 import type { Mission } from '../../sim/missions/Mission';
 import type { EntitySnapshot } from '../../sim/world/types';

@@ -2,7 +2,7 @@ import { Rng } from '../../core/Rng';
 import { l1v2 } from './data';
 import { campaignTuning } from '../../data/campaignTuning';
 import type { L1AccidentEventName } from './events';
-import { installGroveOutbreak } from '../../sim/outbreak/install';
+import { installGroveOutbreak } from '../grove/outbreak';
 import type { Mission } from '../../sim/missions/Mission';
 import type { L1State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -11,7 +11,7 @@ import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } fro
 import { respawnAtCheckpoint } from '../../sim/missions/Respawn';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
-import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
 import { findClear } from '../../sim/steering/findClear';

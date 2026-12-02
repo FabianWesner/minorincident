@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../../core/maths';
 import { Rng } from '../../../core/Rng';
 import { l1v2 } from '../data';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { GameEvent } from '../../../sim/world/types';
 import type { FxPool } from '../../../render/vfx/FxPool';
 import { Quaternion } from 'three/webgpu';

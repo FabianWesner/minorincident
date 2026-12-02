@@ -1,5 +1,5 @@
-import type { SimWorld } from '../world/SimWorld';
-import { placedLights } from '../../data/placedLights';
+import type { SimWorld } from '../root/SimWorld';
+import { placedLights } from './placedLights';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import { timeOfDay } from '../../data/timeOfDay';
 import { dHypot } from '../../core/deterministicMath';

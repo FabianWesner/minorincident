@@ -4,7 +4,7 @@
  */
 import { l5Dressing, l5ShellAssets } from '../../content/districts/fairhaven/aftermathLayout';
 import { level5Preset } from './preset';
-import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { LevelController, LevelPackage } from '../../sim/level/level';
 import { l5Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level5Rules } from './rules';

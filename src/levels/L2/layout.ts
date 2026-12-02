@@ -13,7 +13,7 @@ import {
   footprints,
   obstaclesOf,
   type Footprint,
-} from '../../sim/district/placementClearance';
+} from '../../content/districts/placementClearance';
 import type { DistrictLayout, Placement, Tier } from '../../content/districts/types';
 import { dHypot } from '../../core/deterministicMath';
 

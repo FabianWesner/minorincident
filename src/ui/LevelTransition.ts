@@ -1,5 +1,5 @@
-import { levelIds, levelNumber } from '../sim/missions/level';
-import { levelPackage } from '../sim/missions/levelRegistry';
+import { levelIds, levelNumber } from '../sim/level/level';
+import { levelPackage } from '../sim/level/levelRegistry';
 import { DefaultLoadingManager } from 'three/webgpu';
 import { dialogue } from '../data/dialogue';
 import { button, node } from './dom';

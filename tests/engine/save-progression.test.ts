@@ -11,7 +11,7 @@ import { l4 } from '../../src/levels/L4/data';
 import { l5WeaponPickup } from '../../src/levels/L5/data';
 import { l7Rocket } from '../../src/levels/L7/data';
 import { transactArsenal } from '../../src/sim/progression/arsenal';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { Loadout } from '../../src/sim/combat/Loadout';
 import {
   beginRewards,
@@ -25,7 +25,7 @@ import {
   revealCards,
   type CampaignSave,
 } from '../../src/sim/progression/Campaign';
-import { levelAt } from '../../src/sim/missions/level';
+import { levelAt } from '../../src/sim/level/level';
 import { campaignLoadout, restoreSelectedAction } from '../../src/sim/progression/apply';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { recordL8Transport } from '../../src/levels/L8/transport';

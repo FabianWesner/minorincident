@@ -16,8 +16,8 @@ import {
   type InfectedSpecialMove,
 } from '../../../data/infected';
 import { ticks } from '../../../core/maths';
-import { Status } from '../../combat/Status';
-import { combatHeightReachable } from '../../combat/height';
+import { Status } from '../../status/Status';
+import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypes, megaAlphaMoves, untypedAlphaMoves } from '../../../data/alphaTypes';
 import { updateFlock } from '../Flock';

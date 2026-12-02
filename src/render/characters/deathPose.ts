@@ -1,5 +1,5 @@
 import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
-import type { CrowdClip } from '../../assets/crowd';
+import type { CrowdClip } from '../assets/crowd';
 import { alphaCrowdClips, civilianClips, framesPerClip, infectedClips } from './crowdClipNames';
 import { premultiplyRow, skinnedVertexMatrix } from './skinnedCrowd';
 
