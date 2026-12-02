@@ -26,6 +26,16 @@ type Vec2 = { x: number; z: number };
 
 export const levelIds = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as const;
 export type LevelId = (typeof levelIds)[number];
+/** The level after `id` in campaign order: undefined after the last level and for any id that is not a level. The one
+ *  "next level" rule; the menus, the hand-over, prefetch and the progression screen all use it. */
+export function nextLevel(id: string): LevelId | undefined {
+  const i = levelIds.indexOf(id as LevelId);
+  return i < 0 ? undefined : levelIds[i + 1];
+}
+/** A level's campaign number (L1 → 1); the save keeps progress as numbers. */
+export function levelNumber(id: LevelId): number {
+  return levelIds.indexOf(id) + 1;
+}
 
 /** The story object a mission's controller wraps (`controller.level`) when level `id` is loaded, else null. Each package
  *  exports a typed accessor over it (`l8Of(mission)` in src/levels/L8/access.ts); shared code never calls it. */

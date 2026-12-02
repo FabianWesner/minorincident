@@ -9,7 +9,6 @@ import {
   completePending,
   newCampaign,
   reservedCampaignIds,
-  nextLevelAfter,
   preset,
   type CampaignSave,
   type CampaignSettings,
@@ -32,7 +31,7 @@ import { AudioService } from './audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
 import { resolveCampaignMission } from './sim/missions/campaignMission';
-import { levelIds, type LevelId, type LevelPackage } from './sim/missions/level';
+import { levelIds, levelNumber, nextLevel, type LevelId, type LevelPackage } from './sim/missions/level';
 import { levelPackage } from './sim/missions/levelRegistry';
 import { Combat } from './sim/combat/Combat';
 import type { TelemetrySink } from './telemetry/sink';
@@ -53,12 +52,6 @@ import { prefetchLevel } from './assets/prefetch';
 import { compositions } from './content/compositions';
 import { civilianBakeStats } from './assets/civilianBake';
 import { loadGate } from './assets/loadGate';
-
-/** The level after `id` in campaign order; undefined after the last level and for any other id. */
-function nextLevelId(id: string): LevelId | undefined {
-  const i = levelIds.indexOf(id as LevelId);
-  return i < 0 ? undefined : levelIds[i + 1];
-}
 
 /** Injected composition root, with staged initialization adapted from Bruno Game.js. Level-agnostic: a level changes what
  * happens here only through its package (LevelPackage.campaign / shell, src/sim/missions/level.ts). */
@@ -265,7 +258,7 @@ export class Game {
         const level = this.world.level;
         if (level && level.shell?.takeHandOver?.(this.world)) void this.handOver(level.id);
         const mission = this.world.missions,
-          next = mission && this.prefetchedMission !== mission ? nextLevelId(mission.def.id) : undefined;
+          next = mission && this.prefetchedMission !== mission ? nextLevel(mission.def.id) : undefined;
         if (
           mission &&
           next &&
@@ -433,10 +426,10 @@ export class Game {
         const warmup = level?.shell?.warmup;
         this.pendingWarmup = warmup && !this.warmed.has(id) ? { id, run: warmup, composition, layouts, seed: opts?.seed ?? 1 } : null;
         const warming = speculative ? undefined : this.warmUp();
-        const nextId = nextLevelId(id),
-          nextLevel = nextId && levelPackage(nextId);
+        const nextId = nextLevel(id),
+          nextPackage = nextId && levelPackage(nextId);
         const preparing =
-          nextId && nextLevel && nextLevel.shell?.heavyLoad && !opts?.source ? this.prepareNext(nextId, nextLevel) : undefined;
+          nextId && nextPackage && nextPackage.shell?.heavyLoad && !opts?.source ? this.prepareNext(nextId, nextPackage) : undefined;
         if (!speculative) this.audio.prefetchLevelBanks();
         if (heavy) await transitionPaint();
         await this.view.load();
@@ -722,9 +715,9 @@ export class Game {
   /** Late levels hand over directly: the next level when it exists, else the credits. */
   private async handOver(finished: LevelId): Promise<void> {
     const save = this.campaign,
-      next = nextLevelAfter(Number(finished.slice(1)));
+      next = nextLevel(finished);
     if (!save) return;
-    if (next && compositions[`L${next}`]) await this.continueCampaign(save, next);
+    if (next && compositions[next]) await this.continueCampaign(save, levelNumber(next) as Level);
     else this.campaignUI.credits(save);
   }
   async continueCampaign(save: CampaignSave, level?: Level): Promise<void> {
@@ -810,9 +803,9 @@ export class Game {
       if (event.type !== 'level.completed' || !levelIds.includes(event.id as LevelId)) return;
       completeCampaignLevel(save, Number(event.id.slice(1)) as Level, event.result, this.world);
       this.saveCampaign();
-      const next = Number(event.id.slice(1)) + 1;
-      this.completedAt = compositions[`L${next}`] ? { target: `L${next}`, at: performance.now() } : null;
-      if (compositions[`L${next}`]) void prefetchLevel(`L${next}`, 4, this.quality.tier);
+      const next = nextLevel(event.id);
+      this.completedAt = next && compositions[next] ? { target: next, at: performance.now() } : null;
+      if (next && compositions[next]) void prefetchLevel(next, 4, this.quality.tier);
     });
     this.world.events.on('checkpoint.set', () => {
       if (autosave?.checkpointSet) this.saveCampaign(true);

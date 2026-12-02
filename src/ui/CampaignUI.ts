@@ -1,10 +1,10 @@
+import { levelNumber, nextLevel } from '../sim/missions/level';
 import type { Game } from '../Game';
 import {
   revealCards,
   pickUpgrades,
   finishRewards,
   rackSize,
-  nextLevelAfter,
   lastLevel,
   powerScore,
   type CampaignSave,
@@ -148,7 +148,8 @@ export class CampaignUI {
       return;
     }
     // Finishing level N continues with N+1, not with the furthest unlocked level (replays and saves that completed an earlier level).
-    void this.game.continueCampaign(save, nextLevelAfter(level) ?? undefined);
+    const next = nextLevel(mission.def.id);
+    void this.game.continueCampaign(save, next ? (levelNumber(next) as Level) : undefined);
   }
   /** The end of the campaign: shown after the last level and whenever the next level is not built yet. */
   credits(save: CampaignSave, ending = false): void {
