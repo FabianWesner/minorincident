@@ -489,6 +489,11 @@ export default tseslint.config(
     rules: { 'max-lines': ['error', { max: 1000 }] },
   },
   {
+    // Tooling is brought under the same limit gradually; the warning count is ratcheted in tools/qa/lint-baseline.json.
+    files: ['tools/**/*.{ts,tsx,js,mjs,cjs}'],
+    rules: { 'max-lines': ['warn', { max: 1000 }] },
+  },
+  {
     // All of src holds the 100-line limit (no function over 100 lines; cleanup S5-S7, ST).
     files: ['src/**/*.ts'],
     rules: { 'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }] },

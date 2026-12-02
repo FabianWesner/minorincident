@@ -19,6 +19,9 @@ export function browserHash(): string {
     ...readdirSync('tools/playtest')
       .filter(file => file.endsWith('.ts'))
       .map(file => join('tools/playtest', file)),
+    ...readdirSync('tools/qa/acceptance/levels', { recursive: true, encoding: 'utf8' })
+      .filter(file => file.endsWith('/playtest.ts'))
+      .map(file => join('tools/qa/acceptance/levels', file)),
   ].sort())
     hash.update(path).update(readFileSync(path));
   return hash.digest('hex');
