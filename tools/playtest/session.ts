@@ -3,17 +3,9 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeF
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { launchProfile } from '../browser-pool/client';
-import { canShootVehicleObjective, EscortClearance, look, visibleGroupTarget, type Body, type Eyes } from './eyes';
+import { look, type Body, type Eyes } from './eyes';
 import { needsZoomInput, observeWithin, shouldResumePause } from './startup';
-import {
-  rangedWeaponPattern as ranged,
-  campaignCombatWeapon,
-  campaignThreat,
-  canCoverVisibleAllies,
-  fistsRetreatAttack,
-  keepMovingWithFists,
-  prioritizeAllyThreat,
-} from './combat';
+import { rangedWeaponPattern as ranged, prioritizeAllyThreat } from './combat';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { PlaytestProgress, qualifyingUnhittableAttacks, type ResolvedAttackEvidence } from './progress';
 import { dodgeWalkKeys, markerWalkKeys } from './input';
@@ -24,8 +16,9 @@ import { installFinalAudit } from './final-audit';
 import { installSoftlockAudit } from './softlock-audit';
 import { installAcceptanceLedger } from './acceptance-ledger';
 import { observeAttackStarts } from '../qa/threat/attackStarts';
-import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
 import { browserThreatWindows } from '../qa/threat/phases';
+import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
+import { createIssueReporter } from './report';
 
 /**
  * One browser session of the playtest driver (run under tools/e2e-lock.sh by play.ts).
@@ -38,7 +31,14 @@ import type { Issue, LevelRun, SessionOptions } from './types';
 import {
   levelScript,
   browserLevelConfig,
-  searchConfiguration,
+  companionStateKeys,
+  createLevelCaptures,
+  createLevelDeathExercises,
+  createLevelGuardExercises,
+  createLevelMovementExercises,
+  createLevelDrivingRoutes,
+  createLevelCrowdControllers,
+  createLevelSearchControllers,
   installLevelAudits,
   observeLevelAudits,
   writeLevelArtifacts,
@@ -61,9 +61,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
   const heapProbe = process.env.PLAYTEST_HEAP_PROBE === '1';
   if (heapProbe && (process.env.PLAYTEST_THREAT_AUDIT !== '1' || process.env.PLAYTEST_FRAME_GATE === '1'))
     throw Error('Collected heap probes require paused threat captures and are diagnostic, not frame qualification');
-  const searchConfig = searchConfiguration(visibleOnly);
-  const l5Order = searchConfig?.order,
-    plannedL5Search = searchConfig?.planned ?? false;
+  const levelSearch = createLevelSearchControllers(visibleOnly);
   mkdirSync(o.out, { recursive: true });
   mkdirSync(join(o.out, 'captures'), { recursive: true });
   const logFile = join(o.out, `log-${o.tag}.jsonl`);
@@ -448,27 +446,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           followedActors,
         };
       });
-    const issue = async (severity: Issue['severity'], kind: string, text: string, shot = true, frame?: LongFrame): Promise<Issue> => {
-      const e = eyes,
-        item: Issue = {
-          level: frame?.level ?? e?.level ?? '?',
-          tick: frame?.tick ?? e?.tick ?? -1,
-          x: +(frame?.x ?? e?.player?.x ?? 0).toFixed(1),
-          z: +(frame?.z ?? e?.player?.z ?? 0).toFixed(1),
-          severity,
-          kind,
-          text,
-          captures: [],
-          step: frame ? null : (e?.step ?? null),
-          objective: frame ? '' : (e?.objective ?? ''),
-        };
-      if (shot) item.captures.push(await capture(`${item.level}-${item.tick}-${kind}`));
-      issues.push(item);
-      log({ issue: item });
-      console.log(`[${severity}] ${item.level} t${item.tick} (${item.x},${item.z}) ${kind}: ${text}`);
-      writeFileSync(join(o.out, `issues-${o.tag}.json`), JSON.stringify(issues, null, 2));
-      return item;
-    };
+    const issue = createIssueReporter({ out: o.out, tag: o.tag, issues, eyes: () => eyes, capture, log });
     page.on('console', m => {
       if (m.type() === 'error' && !consoleSeen.has(m.text())) {
         consoleSeen.add(m.text());
@@ -484,59 +462,34 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
 
     const threatCaptured = new Set<string>();
     const acceptanceCaptured = new Set<string>();
-    const corpseCaptured = new Set<string>();
     const acceptanceStarts = new Map<string, number>();
-    const handoversCaptured = new Set<string>();
     let acceptanceTick = -Infinity;
-    let l6FightCaptured = false,
-      l6RetreatFightCaptured = false;
-    const l6RailCaptures = new Set<string>();
-    const l6ShieldPhotos = new Set<number>();
-    const l7DeparturePhotos = new Set<number>();
-    const l7BoardingPhotos = new Set<string>();
-    const l3EvacPhotos = new Set<number>();
-    const l3ArmoryPhotos = new Set<number>();
-    const l7RoutePhotos = new Set<string>();
-    let l6GatePhoto = false;
-    let l5GuardStarted = false,
-      l5GuardDone = false,
-      l5MetroPhoto = false;
-    let l6DeathExercise = process.env.PLAYTEST_L6_DIE_ONCE === '1';
-    let l10DeathExercise = process.env.PLAYTEST_L10_DIE_ONCE === '1',
-      l10Mortal = false;
-    let l10ConsoleWalk = process.env.PLAYTEST_L10_CONSOLE_WALK === '1' ? 0 : -1;
-    let l10PullAway = process.env.PLAYTEST_L10_PULL_AWAY === '1';
+    const levelCaptures = createLevelCaptures();
+    const levelGuardExercise = createLevelGuardExercises();
+    const levelDeathExercise = createLevelDeathExercises();
+    const levelMovementExercises = createLevelMovementExercises();
+    const levelCrowd = createLevelCrowdControllers();
     const escortAlarms = new Set<string>();
     const see = async () => {
       await observeLevelAudits(page);
       eyes = await observeWithin(page.evaluate(look));
-      await levelScript(eyes.level).captureRoute?.(eyes, { page, quality: o.quality, zoom: o.zoom, l7RoutePhotos, capture, log });
-      await levelScript(eyes.level).captureScenes?.(eyes, {
-        page,
-        quality: o.quality,
-        l3ArmoryPhotos,
-        l3EvacPhotos,
-        capture,
-        log,
-        photoPresentation,
-      });
-      await levelScript(eyes.level).captureDeparture?.(eyes, {
+      const captureContext = {
         page,
         quality: o.quality,
         zoom: o.zoom,
-        l7BoardingPhotos,
-        l7DeparturePhotos,
+        captureZooms: o.captureZooms,
         capture,
         log,
         photoPresentation,
-      });
-      l6GatePhoto =
-        (await levelScript(eyes.level).captureShield?.(eyes, { page, l6ShieldPhotos, gatePhoto: l6GatePhoto, capture, log })) ??
-        l6GatePhoto;
+        press,
+        releaseAim,
+        hold,
+      };
+      await levelCaptures(eyes.level)?.before?.(eyes, captureContext);
       if (process.env.PLAYTEST_COMPANION_TRACE === '1' && eyes.phase === 'playing' && !eyes.loading) {
-        const alarm = await page.evaluate(() => {
+        const alarm = await page.evaluate(keys => {
           const g = (window.__SCENE__ as unknown as { game: Game }).game;
-          const a = g.world.missions?.state.l5?.alarm ?? g.world.missions?.state.l6?.alarm;
+          const a = keys.map(key => g.world.missions?.state[key]?.alarm).find(value => value != null);
           const cue = document.querySelector<HTMLElement>('[data-testid=survivor-world-cue]');
           return a && g.world.tick < a.until
             ? {
@@ -550,39 +503,13 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                   Number(getComputedStyle(cue).opacity) >= 0.85,
               }
             : null;
-        });
+        }, companionStateKeys);
         if (alarm?.painted && !escortAlarms.has(alarm.key)) {
           escortAlarms.add(alarm.key);
           await capture(`escort-alarm-${alarm.kind}-${alarm.tick}`);
         }
       }
-      if (await levelScript(eyes.level).captureMetro?.(eyes, { page, zoom: o.zoom, captured: l5MetroPhoto, press, releaseAim, capture })) {
-        l5MetroPhoto = true;
-        eyes = await observeWithin(page.evaluate(look));
-      }
-      if (
-        await levelScript(eyes.level).captureHandover?.(eyes, {
-          page,
-          handoversCaptured,
-          press,
-          releaseAim,
-          capture,
-          log,
-          photoPresentation,
-          hold,
-        })
-      )
-        eyes = await observeWithin(page.evaluate(look));
-      await levelScript(eyes.level).captureCorpses?.(eyes, {
-        page,
-        zoom: o.zoom,
-        corpseCaptured,
-        press,
-        releaseAim,
-        capture,
-        log,
-        photoPresentation,
-      });
+      if (await levelCaptures(eyes.level)?.middle?.(eyes, captureContext)) eyes = await observeWithin(page.evaluate(look));
       if (
         process.env.PLAYTEST_ACCEPTANCE_CAPTURES === '1' &&
         eyes.level &&
@@ -686,28 +613,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         }
         eyes = await observeWithin(page.evaluate(look));
       }
-      if (levelScript(eyes.level).captureHold) {
-        const state = { fight: l6FightCaptured, retreat: l6RetreatFightCaptured };
-        await levelScript(eyes.level).captureHold!(eyes, {
-          page,
-          quality: o.quality,
-          zoom: o.zoom,
-          captureZooms: o.captureZooms,
-          state,
-          capture,
-        });
-        ({ fight: l6FightCaptured, retreat: l6RetreatFightCaptured } = state);
-      }
-      await levelScript(eyes.level).captureRail?.(eyes, {
-        page,
-        quality: o.quality,
-        zoom: o.zoom,
-        l6RailCaptures,
-        press,
-        releaseAim,
-        capture,
-        log,
-      });
+      await levelCaptures(eyes.level)?.after?.(eyes, captureContext);
       if (
         process.env.PLAYTEST_THREAT_CAPTURES === '1' &&
         eyes.level &&
@@ -1054,7 +960,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     let fetchHint: { x: number; z: number } | null = null,
       escort: { id: number; x: number; z: number } | null = null;
     let cureConsole: { x: number; z: number } | null = null;
-    let escortClearance = new EscortClearance();
+    let escortClearance = levelScript(null).createEscortClearance?.();
     let marketWaypoint = 0,
       marketWalkLogged = false;
     let marketLastPosition: { x: number; z: number } | null = null;
@@ -1117,13 +1023,6 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     let lastRingRead = 0;
     let ring: { x: number; y: number; z: number } | null = null,
       ringKey = '';
-    const searchedL5Places = new Set<string>();
-    // D2: HUD 'Look for anyone still alive · N m' samples (player position + shown distance); a human closes in on the spot where the number is smallest.
-    let hudSamples: { x: number; z: number; d: number }[] = [];
-    let l5SearchStop: { key: string; x: number; z: number } | null = null,
-      l5SearchArrived = 0,
-      l5SearchFound = 0;
-
     const startLevel = async (e: Eyes) => {
       await press([]);
       await releaseAim();
@@ -1135,14 +1034,10 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       steering = false;
       vehicleRecovery = new VehicleRecovery();
       vehicleRouteRecovery = new VehicleRouteRecovery();
-      searchedL5Places.clear();
-      hudSamples = [];
-      l5SearchStop = null;
-      l5SearchArrived = 0;
-      l5SearchFound = 0;
+      levelSearch.reset();
       cureConsole = null;
       lastE = lastClick = 0;
-      escortClearance = new EscortClearance();
+      escortClearance = levelScript(e.level).createEscortClearance?.();
       if (process.env.PLAYTEST_GOD === '1') {
         await page.evaluate(() => window.__SS__!.cheats.god(true));
         log({ fixture: 'god-mode', level: e.level });
@@ -1166,7 +1061,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         steps: [],
       };
       await page.evaluate(
-        ({ audit, companionTrace, config }) => {
+        ({ audit, companionTrace, config, companionKeys }) => {
           const observation = window as unknown as {
             __playtestAttacks: Record<string, number>;
             __playtestCompleted?: unknown[];
@@ -1203,7 +1098,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                     world: root?.matrixWorld.elements.slice(12, 15),
                   },
                   hud: document.querySelector('[data-testid=corgi-state]')?.textContent,
-                  survivors: (mission.state.l5?.survivors ?? mission.state.l6?.survivors ?? []).map(row => ({
+                  survivors: (companionKeys.map(key => mission.state[key]?.survivors).find(value => value != null) ?? []).map(row => ({
                     id: row.id,
                     status: row.status,
                     hp: world.entities.get(row.id)?.health.current,
@@ -1306,6 +1201,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           audit: process.env.PLAYTEST_COMBAT_AUDIT === '1',
           companionTrace: process.env.PLAYTEST_COMPANION_TRACE === '1',
           config: browserLevelConfig,
+          companionKeys: companionStateKeys,
         },
       );
       runs.push(run);
@@ -1328,7 +1224,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       log({
         levelStart: e.level,
         tick: e.tick,
-        ...levelScript(e.level).startFields?.(l5Order),
+        ...levelSearch.get(e.level)?.startFields(),
         weapons: run.weaponsStart,
         owned: await page.evaluate(() => window.__SS__!.campaign.state()?.ownedActions ?? []),
       });
@@ -1368,8 +1264,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       ignored = new Map<number, number>(),
       reportedUnhittable = new Set<number>();
     let aimHeld: number | null = null,
-      lastCrowdKick = 0,
-      l6CrowdUntil = 0;
+      lastCrowdKick = 0;
     let dodgePosition = { x: 0, z: 0, at: 0 },
       dodgeAttempt = 0,
       dodgeDetourUntil = 0,
@@ -1405,7 +1300,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     const fight = async (e: Eyes): Promise<boolean> => {
       if (o.routeOnly) return false;
       // Carried guns cannot fire from a vehicle; keep following the driving objective.
-      if ((e.driving || e.player?.riding) && !canShootVehicleObjective(e.level, e.objective ?? '')) return false;
+      if ((e.driving || e.player?.riding) && !(levelScript(e.level).canShootVehicleObjective?.(e.objective ?? '') ?? false)) return false;
       const levelFight = await levelScript(e.level).fightHold?.(e, { page, releaseAim, press, keysDown, wasdToward, aimArmyGun });
       if (levelFight !== undefined) return levelFight;
       const unarmed = !e.player?.current || /fists|kick|unarmed/.test(e.player.current);
@@ -1416,20 +1311,16 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         (lostTime ? 3 : ranged.test(e.player?.current ?? '') ? 14 : unarmed ? 1.6 : 4.5);
       // Threats to the group within 16 m count too (keep the group alive).
       const ok = (b: Body) => (ignored.get(b.id) ?? 0) < Date.now();
-      const nearby = campaignThreat(e.level, e.step, e.enemies.filter(ok), reach);
+      const visibleThreats = e.enemies.filter(b => ok(b) && b.hp > 0 && b.drawn && b.d < reach);
+      const nearby = levelScript(e.level).priorityThreat?.(e, visibleThreats) ?? visibleThreats[0];
       const allyThreat = e.enemies.find(
         b =>
           b.d < (levelScript(e.level).allyThreatReach ?? 16) &&
           ok(b) &&
           e.allies.some(
             a =>
-              canCoverVisibleAllies(
-                e.level,
-                e.step,
-                unarmed,
-                { drawn: a.drawn, hp: a.hp, corpse: a.corpse, underAttack: b.attacking },
-                e.objective,
-              ) && Math.hypot(a.x - b.x, a.z - b.z) < 2.5,
+              (!unarmed || (levelScript(e.level).canCoverUnarmed?.(e, a, b.attacking === true) ?? false)) &&
+              Math.hypot(a.x - b.x, a.z - b.z) < 2.5,
           ),
       );
       const threat = levelScript(e.level).visibleGroupThreat?.(e, ok) ?? prioritizeAllyThreat(unarmed, nearby, allyThreat);
@@ -1521,7 +1412,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           releaseAim,
           press,
           wasdToward,
-          l10TravelEscapeKeys,
+          travelEscapeKeys,
           log,
         });
         ({ aimHeld, lastCrowdKick } = state);
@@ -1536,22 +1427,18 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         }
         return true;
       }
-      if (levelScript(e.level).fightCrowd) {
-        const state = { crowdUntil: l6CrowdUntil, lastCrowdKick };
-        const handled = await levelScript(e.level).fightCrowd!(e, threat, now, { page, state, releaseAim, press, awayKeys, hold, log });
-        ({ crowdUntil: l6CrowdUntil, lastCrowdKick } = state);
+      if (levelCrowd(e.level)) {
+        const state = { lastCrowdKick };
+        const handled = await levelCrowd(e.level)!.fight(e, threat, now, { page, state, releaseAim, press, awayKeys, hold, log });
+        lastCrowdKick = state.lastCrowdKick;
         if (handled) return true;
       }
       if (ranged.test(e.player?.current ?? '')) {
-        const l10Travel = levelScript(e.level).coveringTravel?.(e) ?? false;
-        if (l10Travel && e.player && ring && Math.hypot(ring.x - e.player.x, ring.z - e.player.z) > 1.2) {
-          if (Math.hypot(e.player.x - navPos.x, e.player.z - navPos.z) > 0.6) navPos = { x: e.player.x, z: e.player.z, wall: now };
-          // A nearby crowd must not monopolize this loop and starve ordinary
-          // WASD route recovery. Reuse that recovery when covering fire stalls.
-          if (now - navPos.wall > 3000) {
-            await releaseAim();
-            return false;
-          }
+        if (levelScript(e.level).recoverCoverTravel) {
+          const state = { navPos };
+          const recovering = await levelScript(e.level).recoverCoverTravel!(e, now, ring, state, releaseAim);
+          navPos = state.navPos;
+          if (recovering) return false;
         }
         if (levelScript(e.level).dodgeFinale) {
           const state = { dodgePosition, dodgeDetourUntil, dodgeDetourKeys, dodgeAttempt, aimHeld, lastCrowdKick };
@@ -1637,51 +1524,22 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         ({ navPos, aimHeld, lastCrowdKick } = state);
         if (result !== undefined) return result;
       }
-      // Approach was handled with WASD above; held LMB now attacks toward the visible infected.
-      // On an unarmed rack it uses the fist chain even when the selected action is the kick. Space instead keeps
-      // kicking along the facing cone, which left the fists campaign repeating L5 with no damage for eight seconds.
-      if (
-        keepMovingWithFists(
-          e.level,
-          e.step,
-          !!e.player?.weapons.every(id => /fists|kick/.test(id)),
-          e.enemies.filter(b => b.d < 3).length,
-          (e.player?.hp ?? 1) / (e.player?.max ?? 1),
-          threat.d,
-        )
-      ) {
-        // Punch against one or two contacts; kick through a crowd while walking toward the visible ring.
-        // Waiting for a fetched survivor keeps the courier beside that visible body.
-        const contacts = e.enemies.filter(b => b.d < 3).length;
-        const escortId = escort?.id,
-          escortNear = escortId === undefined || e.allies.some(b => b.id === escortId && b.drawn && b.d <= 4);
-        const walkingAttack = fistsRetreatAttack(contacts);
-        const goal = escortNear && (e.step === 'retreat' || e.step === 'exit') ? await goalScreen(e) : null;
-        const approach =
-          goal && e.player && ring && Math.hypot(ring.x - e.player.x, ring.z - e.player.z) > 1.5 ? wasdToward(e, goal.x, goal.y) : [];
-        await releaseAim();
-        if (approach.length) {
-          const feet = await page.evaluate(at => window.__SS__!.input.project(at, 'destination'), { x: threat.x, z: threat.z });
-          await page.mouse.move(feet.x, feet.y);
-          await press([...approach, walkingAttack]);
-          if (now - lastCrowdKick > 750) {
-            lastCrowdKick = now;
-            log({ fistsRetreat: e.tick, keys: approach, attack: walkingAttack, enemy: threat.id });
-          }
-          return true;
-        }
-        // At a waiting ring, use the same punch/kick choice and leave room for E.
-        if (now - lastCrowdKick > 750) {
-          const feet = await page.evaluate(at => window.__SS__!.input.project(at, 'destination'), { x: threat.x, z: threat.z });
-          await page.mouse.move(feet.x, feet.y);
-          await press([walkingAttack]);
-          await hold(400);
-          await press([]);
-          lastCrowdKick = now;
-          log({ fistsAtRing: e.tick, attack: walkingAttack, enemies: contacts });
-        }
-        await press([]);
-        return false;
+      if (levelScript(e.level).fightUnarmed) {
+        const state = { lastCrowdKick };
+        const result = await levelScript(e.level).fightUnarmed!(e, threat, now, {
+          page,
+          state,
+          escort,
+          ring,
+          goalScreen,
+          wasdToward,
+          releaseAim,
+          press,
+          hold,
+          log,
+        });
+        lastCrowdKick = state.lastCrowdKick;
+        if (result !== undefined) return result;
       }
       if (!ranged.test(e.player?.current ?? '') && e.player && e.player.hp < e.player.max * 0.3 && threat.d < 2) {
         // A keyboard attack uses aim assist; mouse attacks aim through the ground ray.
@@ -1698,7 +1556,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       aimHeld = threat.id;
       return true;
     };
-    const l10TravelEscapeKeys = async (e: Eyes, threat: Body, destination = ring): Promise<string[]> =>
+    const travelEscapeKeys = async (e: Eyes, threat: Body, destination = ring): Promise<string[]> =>
       (await levelScript(e.level).travelEscapeKeys?.(e, threat, destination, {
         page,
         awayKeys,
@@ -1788,10 +1646,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       steering = false;
     let vehicleRecovery = new VehicleRecovery(),
       vehicleRouteRecovery = new VehicleRouteRecovery();
-    const l9Path = o.levels.map(level => levelScript(level).routePath?.(o)).find(path => path !== undefined);
-    let l9Waypoint = 1,
-      l9RouteLogged = false,
-      l9BridgeRouteLogged = false;
+    const levelDrivingRoute = createLevelDrivingRoutes(o);
 
     const watchAllies = async (e: Eyes) => {
       for (const a of e.allies) {
@@ -2338,29 +2193,12 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         await levelScript(e.level).trackEscort!(e, { state, markerRing, log });
         ({ fetchHint, escort } = state);
       }
-      if (levelScript(e.level).search) {
-        const state: {
-          l5SearchStop: { key: string; x: number; z: number } | null;
-          hudSamples: { x: number; z: number; d: number }[];
-          l5SearchFound: number;
-          l5SearchArrived: number;
-          ring: { x: number; y: number; z: number } | null;
-        } = { l5SearchStop, hudSamples, l5SearchFound, l5SearchArrived, ring };
-        const handled = await levelScript(e.level).search!(e, {
-          page,
-          searchedL5Places,
-          plannedL5Search,
-          l5Order,
-          state,
-          run,
-          log,
-          assist,
-          press,
-          releaseAim,
-          hold,
-        });
-        ({ l5SearchStop, hudSamples, l5SearchFound, l5SearchArrived, ring } = state);
-        if (handled) continue;
+      const searchResult: { handled: boolean; ring: { x: number; y: number; z: number } | null } | undefined = await levelSearch
+        .get(e.level)
+        ?.run(e, { page, run, log, assist, press, releaseAim, hold }, ring);
+      if (searchResult) {
+        ring = searchResult.ring;
+        if (searchResult.handled) continue;
       }
       const observed = visibleProgress.update({
         context: `${e.level}|${e.step}|${e.checkpoint}|${run.deaths}`,
@@ -2474,47 +2312,20 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       }
       lastHp = e.player?.hp ?? 0;
       await watchAllies(e);
-      if (levelScript(e.level).guardFirst) {
-        const state: { done: boolean; started: boolean } = { done: l5GuardDone, started: l5GuardStarted };
-        const handled = await levelScript(e.level).guardFirst!(e, {
+      if (await levelGuardExercise(e.level)?.(e, { page, log, capture, press, releaseAim, hold, wasdToward, fight })) continue;
+      if (await levelDeathExercise(e.level)?.(e, { page, releaseAim, press, wasdToward, hold, log })) continue;
+      if (
+        await levelMovementExercises(e.level)?.pullAway(e, {
           page,
-          state,
-          log,
-          capture,
-          press,
-          releaseAim,
-          hold,
-          wasdToward,
-          fight,
-        });
-        ({ done: l5GuardDone, started: l5GuardStarted } = state);
-        if (handled) continue;
-      }
-      if (levelScript(e.level).exerciseDeath) {
-        const state: { l6Enabled: boolean; l10Enabled: boolean; mortal: boolean } = {
-          l6Enabled: l6DeathExercise,
-          l10Enabled: l10DeathExercise,
-          mortal: l10Mortal,
-        };
-        const handled = await levelScript(e.level).exerciseDeath!(e, { page, state, releaseAim, press, wasdToward, hold, log });
-        ({ l6Enabled: l6DeathExercise, l10Enabled: l10DeathExercise, mortal: l10Mortal } = state);
-        if (handled) continue;
-      }
-      if (levelScript(e.level).pullAway) {
-        const state = { pullAway: l10PullAway };
-        const handled = await levelScript(e.level).pullAway!(e, {
-          page,
-          state,
           cureConsole,
           releaseAim,
           press,
           hold,
           nextPhase: () => (stairFrame++ % 12) / 12,
           log,
-        });
-        l10PullAway = state.pullAway;
-        if (handled) continue;
-      }
+        })
+      )
+        continue;
       const watchingEnding = levelScript(e.level).watchingEnding?.(e) ?? false;
       if (o.noSkip && observed.seconds >= 90 && !watchingEnding) {
         await issue(
@@ -2590,7 +2401,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
 
       // Cover visible walkers before advancing to the next retreat ring.
       if (e.player) {
-        const clearance = escortClearance.sample(e.level, e.step, e.player, ring, e.allies, observed.seconds);
+        const clearance = escortClearance?.sample(e.step, e.player, ring, e.allies, observed.seconds);
         if (clearance && !e.enemies.some(b => b.d < 3)) {
           await releaseAim();
           if (Math.hypot(clearance.x - e.player.x, clearance.z - e.player.z) > 0.5) {
@@ -2607,7 +2418,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           await hold(200);
           continue;
         }
-        const groupTarget = levelScript(e.level).groupCue?.(e) ?? visibleGroupTarget(e.level, e.player, e.allies, 8, e.step);
+        const groupTarget = levelScript(e.level).groupCue?.(e) ?? levelScript(e.level).groupTarget?.(e) ?? null;
         if (
           await levelScript(e.level).walkExitStairs?.(e, {
             page,
@@ -2633,12 +2444,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           continue;
         }
       }
-      if (levelScript(e.level).consoleWalk) {
-        const state = { index: l10ConsoleWalk };
-        const handled = await levelScript(e.level).consoleWalk!(e, { page, state, cureConsole, releaseAim, press, hold, capture, log });
-        l10ConsoleWalk = state.index;
-        if (handled) continue;
-      }
+      if (await levelMovementExercises(e.level)?.consoleWalk(e, { page, cureConsole, releaseAim, press, hold, capture, log })) continue;
       if (levelScript(e.level).interactConsole) {
         const state = { lastE };
         const handled = await levelScript(e.level).interactConsole!(e, { page, atRing, state, press, releaseAim, hold, log });
@@ -2646,9 +2452,9 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         if (handled) continue;
       }
       if (await levelScript(e.level).closeGate?.(e, { page, releaseAim, press, hold, log, goalScreen, wasdToward })) continue;
-      if (levelScript(e.level).coverRetreat) {
-        const state: { crowdUntil: number; aimHeld: number | null } = { crowdUntil: l6CrowdUntil, aimHeld };
-        const handled = await levelScript(e.level).coverRetreat!(e, {
+      if (levelCrowd(e.level)) {
+        const state: { aimHeld: number | null } = { aimHeld };
+        const handled = await levelCrowd(e.level)!.retreat(e, {
           page,
           state,
           nextPhase: () => (stairFrame++ % 12) / 12,
@@ -2656,11 +2462,10 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           press,
           hold,
         });
-        ({ crowdUntil: l6CrowdUntil, aimHeld } = state);
+        aimHeld = state.aimHeld;
         if (handled) continue;
       }
-      const crowdWeapon = levelScript(e.level).crowdWeapon?.(e, Date.now(), l6CrowdUntil);
-      if (crowdWeapon) l6CrowdUntil = crowdWeapon.until;
+      const crowdWeapon = levelCrowd(e.level)?.weapon(e, Date.now());
       const closeRocketBackup =
         process.env.PLAYTEST_CLOSE_ROCKET_BACKUP === '1' &&
         levelScript(e.level).closeRocketBackup &&
@@ -2670,12 +2475,11 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         e.player &&
         (closeRocketBackup
           ? 'weapon.shotgun'
-          : crowdWeapon?.weapon
-            ? crowdWeapon.weapon
+          : crowdWeapon
+            ? crowdWeapon
             : o.weapon && e.player.weapons.includes(o.weapon)
               ? o.weapon
-              : campaignCombatWeapon(
-                  e.level,
+              : levelScript(e.level).combatWeapon?.(
                   e.player.weapons,
                   e.player.emptyWeapons,
                   Math.min(Infinity, ...e.enemies.filter(b => b.drawn && b.hp > 0 && !b.corpse).map(b => b.d)),
@@ -2699,7 +2503,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           page,
           ranged,
           state,
-          travel: l10TravelEscapeKeys,
+          travel: travelEscapeKeys,
           press,
           releaseAim,
           hold,
@@ -2715,21 +2519,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         continue;
       }
       if (e.driving) {
-        const routeState: { waypoint: number; routeLogged: boolean; bridgeRouteLogged: boolean } = {
-          waypoint: l9Waypoint,
-          routeLogged: l9RouteLogged,
-          bridgeRouteLogged: l9BridgeRouteLogged,
-        };
-        const routeHandled = await levelScript(e.level).followRoute?.(e, {
-          l9Path,
-          state: routeState,
-          route: o.l9Route,
-          ring,
-          run,
-          assist,
-          drive,
-        });
-        ({ waypoint: l9Waypoint, routeLogged: l9RouteLogged, bridgeRouteLogged: l9BridgeRouteLogged } = routeState);
+        const routeHandled = await levelDrivingRoute(e.level)?.(e, { ring, run, assist, drive });
         if (!routeHandled) {
           if (ring) await drive(e, ring);
           else await press([]);
@@ -2805,7 +2595,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         );
       }
       let g = await goalScreen(e);
-      g = (await levelScript(e.level).searchScreen?.(e, page, l5SearchStop, ring)) ?? g;
+      g = (await levelSearch.get(e.level)?.screen(e, page, ring)) ?? g;
       if (stuckSim > 60 && (atRing || !g) && Date.now() - lastE > 4000) {
         lastE = Date.now();
         await press([]);
@@ -2905,9 +2695,9 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       // Far rings: walk the street route (the nav grid stands in for the player's map sense); clicks take over within 25 m.
       const far = !visibleOnly && ringDist !== null && ringDist > 25;
       const stalled = far || (Date.now() - lastPos.wall) / 1000 > 10 || stuckWall > 30 || Date.now() < navUntil;
-      const l4Route = levelScript(e.level).visibleRouteRecovery?.(e) ?? false;
+      const routeGoal = levelScript(e.level).visibleRouteGoal?.(e) ?? null;
       if (
-        ((levelScript(e.level).visibleMarkerRecovery?.(visibleOnly) ?? false) || l4Route) &&
+        ((levelScript(e.level).visibleMarkerRecovery?.(visibleOnly) ?? false) || routeGoal) &&
         !atRing &&
         ring &&
         e.player &&
@@ -2921,11 +2711,11 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             const a = window.__SS__!;
             return [a.input.project(p, 'player'), a.input.project(goal, 'player')];
           },
-          { p: e.player, goal: l4Route ? { x: e.player.x + e.route!.dx, z: e.player.z + e.route!.dz } : ring },
+          { p: e.player, goal: routeGoal ?? ring },
         );
         const dx = points[1].x - points[0].x,
           dy = points[1].y - points[0].y;
-        // L4 hide route: follow the floor-relative minimap route; elsewhere rotate the bearing so a blocked one is not repeated.
+        // Follow the minimap route when present; otherwise rotate a blocked bearing.
         const keys = e.route ? wasdToward(e, e.view.w / 2 + dx, e.view.h / 2 + dy) : dodgeWalkKeys(dx, dy, unstickDir++);
         await releaseAim();
         await press(keys);

@@ -1,18 +1,22 @@
 /** Registers level-owned playtest hooks and shares their browser-safe configuration with the session driver. */
 import { walkBridge, routeBeforeCombat } from '../qa/acceptance/levels/L2/playtest';
 import {
-  captureRoute,
-  captureDeparture,
+  createCaptures as l7Captures,
   auditRoster,
   coverDistance as l7CoverDistance,
   groupCue as l7GroupCue,
+  groupTarget as l7GroupTarget,
   collectPickup as l7CollectPickup,
 } from '../qa/acceptance/levels/L7/playtest';
-import { captureScenes, coverDistance as l3CoverDistance, threatCapture as l3ThreatCapture } from '../qa/acceptance/levels/L3/playtest';
+import {
+  createCaptures as l3Captures,
+  coverDistance as l3CoverDistance,
+  threatCapture as l3ThreatCapture,
+} from '../qa/acceptance/levels/L3/playtest';
 import {
   drive,
-  routePath,
-  followRoute,
+  createDrivingRoute,
+  canShootVehicleObjective,
   auditEvacuation,
   stalledObjective,
   observeTilt,
@@ -22,12 +26,12 @@ import {
 } from '../qa/acceptance/levels/L9/playtest';
 import {
   combatReach as l10CombatReach,
+  priorityThreat,
   fightTravel,
   travelEscapeKeys,
   saveYield,
-  pullAway,
-  exerciseDeath as l10ExerciseDeath,
-  consoleWalk,
+  createMovementExercises,
+  createDeathExercise as l10DeathExercise,
   interactConsole,
   farmhouseDetour,
   captureHandoverFrom,
@@ -38,58 +42,57 @@ import {
   finishCampaign,
   collectPickup as l10CollectPickup,
   coverDistance as l10CoverDistance,
-  coveringTravel,
+  recoverCoverTravel,
   dodgeFinale,
   consoleLandmark,
   mandatoryBoss,
   visibleMarkerRecovery,
   progressBand,
 } from '../qa/acceptance/levels/L10/playtest';
-import { fightEscape, captureHandover } from '../qa/acceptance/levels/L1/playtest';
+import { fightEscape, createCaptures as l1Captures } from '../qa/acceptance/levels/L1/playtest';
 import {
   fightHold,
   routeScreen,
-  captureCorpses,
-  visibleRouteRecovery,
+  createCaptures as l4Captures,
+  visibleRouteGoal,
   threatCapture as l4ThreatCapture,
 } from '../qa/acceptance/levels/L4/playtest';
 import {
   combatReach as l5CombatReach,
+  combatWeapon as l5CombatWeapon,
   holdAgainstContact,
   searchDestination,
-  search,
+  createSearchController,
   fireDetour,
-  searchConfig,
-  captureMetro,
-  guardFirst,
-  searchScreen,
+  createCaptures as l5Captures,
+  createGuardExercise,
   approachShotgun,
   writeMetro,
   visibleCuePin,
-  startFields,
   auditMetro,
   coverDistance as l5CoverDistance,
   coverTarget,
+  groupTarget as l5GroupTarget,
 } from '../qa/acceptance/levels/L5/playtest';
 import {
   allyThreatReach,
   combatReach as l6CombatReach,
   visibleGroupThreat,
-  fightCrowd,
-  captureShield,
-  captureRail,
-  captureHold,
-  exerciseDeath as l6ExerciseDeath,
+  createCrowdController,
+  fightUnarmed,
+  canCoverUnarmed,
+  createEscortClearance,
+  createCaptures as l6Captures,
+  createDeathExercise as l6DeathExercise,
   installRailAudit,
   closeGate,
-  coverRetreat,
   levelStart,
   levelFinish,
-  crowdWeapon,
   alarmKeys,
   trackEscort,
   walkExitStairs,
   groupCue as l6GroupCue,
+  groupTarget as l6GroupTarget,
   holdGroupMovement,
   moveToGroup,
   loadedPerformance,
@@ -102,25 +105,33 @@ import {
 } from '../qa/acceptance/levels/L6/playtest';
 import { sidestep, installHandover, reportHandover, waitHandover, assertHandover } from '../qa/acceptance/levels/L8/playtest';
 import type { Eyes } from './eyes';
+import { selectCombatWeapon } from './combat';
 
 /** Registers level-owned decisions used by the real-input session. Missing hooks use the common behavior. */
 interface LevelScript {
-  crowdWeapon?: typeof crowdWeapon;
+  createCaptures?: () => import('./capture-context').LevelCaptures;
+  createSearchController?: typeof createSearchController;
+  combatWeapon?: typeof selectCombatWeapon;
+  priorityThreat?: typeof priorityThreat;
+  createCrowdController?: typeof createCrowdController;
+  fightUnarmed?: typeof fightUnarmed;
+  canCoverUnarmed?: typeof canCoverUnarmed;
+  createEscortClearance?: typeof createEscortClearance;
   closeRocketBackup?: boolean;
-  startFields?: typeof startFields;
   levelStart?: typeof levelStart;
   levelFinish?: typeof levelFinish;
   coverTarget?: typeof coverTarget;
   mandatoryBoss?: typeof mandatoryBoss;
   consoleLandmark?: typeof consoleLandmark;
   dodgeFinale?: typeof dodgeFinale;
-  coveringTravel?: typeof coveringTravel;
+  recoverCoverTravel?: typeof recoverCoverTravel;
   coverDistance?: (eyes: Eyes) => number | undefined;
   alarmKeys?: typeof alarmKeys;
   progressBand?: typeof progressBand;
   observationFields?: typeof observationFields;
   combatAudit?: boolean;
   traceCompanion?: boolean;
+  companionStateKey?: 'l5' | 'l6';
   recordInputs?: boolean;
   markerAliases?: Record<string, string>;
   combatReach?: (eyes: Eyes, ranged: boolean) => number | undefined;
@@ -133,21 +144,18 @@ interface LevelScript {
   observeTilt?: typeof observeTilt;
   auditEvacuation?: typeof auditEvacuation;
   stalledObjective?: { kind: string; text: string };
-  followRoute?: typeof followRoute;
-  routePath?: typeof routePath;
+  createDrivingRoute?: typeof createDrivingRoute;
+  canShootVehicleObjective?: typeof canShootVehicleObjective;
   drive?: typeof drive;
   auditMetro?: typeof auditMetro;
   visibleCuePin?: typeof visibleCuePin;
   writeMetro?: typeof writeMetro;
-  guardFirst?: typeof guardFirst;
-  captureMetro?: typeof captureMetro;
-  searchConfig?: typeof searchConfig;
+  createGuardExercise?: typeof createGuardExercise;
   fireDetour?: typeof fireDetour;
-  search?: typeof search;
   searchDestination?: typeof searchDestination;
   installAudit?: typeof installRailAudit;
-  coverRetreat?: typeof coverRetreat;
   groupCue?: typeof l6GroupCue;
+  groupTarget?: typeof l6GroupTarget;
   holdGroupMovement?: typeof holdGroupMovement;
   moveToGroup?: typeof moveToGroup;
   holdAuditConfig?: typeof holdAuditConfig;
@@ -157,12 +165,8 @@ interface LevelScript {
   walkExitStairs?: typeof walkExitStairs;
   trackEscort?: typeof trackEscort;
   closeGate?: typeof closeGate;
-  captureHold?: typeof captureHold;
-  captureRail?: typeof captureRail;
-  captureShield?: typeof captureShield;
-  fightCrowd?: typeof fightCrowd;
   travelEscapeKeys?: typeof travelEscapeKeys;
-  exerciseDeath?: typeof l6ExerciseDeath;
+  createDeathExercise?: typeof l6DeathExercise;
   captureEnding?: typeof captureEnding;
   captureHandoverFrom?: typeof captureHandoverFrom;
   endingScreen?: typeof endingScreen;
@@ -171,26 +175,19 @@ interface LevelScript {
   finishCampaign?: typeof finishCampaign;
   farmhouseDetour?: typeof farmhouseDetour;
   interactConsole?: typeof interactConsole;
-  consoleWalk?: typeof consoleWalk;
-  pullAway?: typeof pullAway;
+  createMovementExercises?: typeof createMovementExercises;
   saveYield?: typeof saveYield;
   fightTravel?: typeof fightTravel;
   collectPickup?: typeof l7CollectPickup;
   auditRoster?: typeof auditRoster;
-  captureRoute?: typeof captureRoute;
-  captureDeparture?: typeof captureDeparture;
   threatCapture?: typeof l3ThreatCapture;
-  captureScenes?: typeof captureScenes;
-  captureHandover?: typeof captureHandover;
   routeBeforeCombat?: typeof routeBeforeCombat;
   approachShotgun?: typeof approachShotgun;
-  searchScreen?: typeof searchScreen;
   walkBridge?: typeof walkBridge;
   fightEscape?: typeof fightEscape;
-  visibleRouteRecovery?: typeof visibleRouteRecovery;
+  visibleRouteGoal?: typeof visibleRouteGoal;
   visibleMarkerRecovery?: typeof visibleMarkerRecovery;
   routeScreen?: typeof routeScreen;
-  captureCorpses?: typeof captureCorpses;
   fightHold?: typeof fightHold;
   holdAgainstContact?: (eyes: Eyes) => boolean;
   visibleGroupThreat?: typeof visibleGroupThreat;
@@ -201,43 +198,48 @@ interface LevelScript {
   sidestep?: typeof sidestep;
 }
 const scripts: Record<string, LevelScript> = {
-  L1: { fightEscape, captureHandover },
+  L1: { fightEscape, createCaptures: l1Captures },
   L2: { walkBridge, routeBeforeCombat },
-  L3: { captureScenes, coverDistance: l3CoverDistance, threatCapture: l3ThreatCapture, markerAliases: { 'l3-route': 'l3-zone' } },
-  L4: { fightHold, routeScreen, captureCorpses, visibleRouteRecovery, combatAudit: true, threatCapture: l4ThreatCapture },
+  L3: {
+    createCaptures: l3Captures,
+    coverDistance: l3CoverDistance,
+    threatCapture: l3ThreatCapture,
+    markerAliases: { 'l3-route': 'l3-zone' },
+  },
+  L4: { fightHold, routeScreen, createCaptures: l4Captures, visibleRouteGoal, combatAudit: true, threatCapture: l4ThreatCapture },
   L5: {
     traceCompanion: true,
+    companionStateKey: 'l5',
     holdAgainstContact,
     searchDestination,
-    search,
+    createSearchController,
     fireDetour,
-    searchConfig,
-    captureMetro,
-    guardFirst,
-    searchScreen,
+    createCaptures: l5Captures,
+    createGuardExercise,
     approachShotgun,
     writeMetro,
     visibleCuePin,
     auditMetro,
-    startFields,
     coverDistance: l5CoverDistance,
     coverTarget,
+    groupTarget: l5GroupTarget,
     combatReach: l5CombatReach,
+    combatWeapon: l5CombatWeapon,
   },
   L6: {
     traceCompanion: true,
+    companionStateKey: 'l6',
     visibleGroupThreat,
-    fightCrowd,
-    captureShield,
-    captureRail,
-    captureHold,
-    exerciseDeath: l6ExerciseDeath,
+    createCrowdController,
+    fightUnarmed,
+    canCoverUnarmed,
+    createEscortClearance,
+    createCaptures: l6Captures,
+    createDeathExercise: l6DeathExercise,
     installAudit: installRailAudit,
     closeGate,
-    coverRetreat,
     levelStart,
     levelFinish,
-    crowdWeapon,
     alarmKeys,
     trackEscort,
     walkExitStairs,
@@ -249,31 +251,44 @@ const scripts: Record<string, LevelScript> = {
     observationFields,
     holdAuditConfig,
     groupCue: l6GroupCue,
+    groupTarget: l6GroupTarget,
     holdGroupMovement,
     moveToGroup,
     combatReach: l6CombatReach,
     allyThreatReach,
   },
   L7: {
-    captureRoute,
-    captureDeparture,
+    combatWeapon: selectCombatWeapon,
+    createCaptures: l7Captures,
     auditRoster,
     coverDistance: l7CoverDistance,
     groupCue: l7GroupCue,
+    groupTarget: l7GroupTarget,
     collectPickup: l7CollectPickup,
     closeRocketBackup: true,
   },
-  L8: { sidestep, installHandover, reportHandover, waitHandover, assertHandover },
-  L9: { drive, routePath, followRoute, auditEvacuation, stalledObjective, observeTilt, installStallDeath, writeStallDeath, cleanupTilt },
+  L8: { combatWeapon: selectCombatWeapon, sidestep, installHandover, reportHandover, waitHandover, assertHandover },
+  L9: {
+    drive,
+    createDrivingRoute,
+    canShootVehicleObjective,
+    auditEvacuation,
+    stalledObjective,
+    observeTilt,
+    installStallDeath,
+    writeStallDeath,
+    cleanupTilt,
+  },
   L10: {
+    combatWeapon: selectCombatWeapon,
     recordInputs: true,
     combatReach: l10CombatReach,
+    priorityThreat,
     fightTravel,
     travelEscapeKeys,
     saveYield,
-    pullAway,
-    exerciseDeath: l10ExerciseDeath,
-    consoleWalk,
+    createMovementExercises,
+    createDeathExercise: l10DeathExercise,
     interactConsole,
     farmhouseDetour,
     captureHandoverFrom,
@@ -285,7 +300,7 @@ const scripts: Record<string, LevelScript> = {
     collectPickup: l10CollectPickup,
     closeRocketBackup: true,
     coverDistance: l10CoverDistance,
-    coveringTravel,
+    recoverCoverTravel,
     dodgeFinale,
     consoleLandmark,
     mandatoryBoss,
@@ -294,6 +309,45 @@ const scripts: Record<string, LevelScript> = {
   },
 };
 export const levelScript = (level: string | null): LevelScript => (level ? scripts[level] : undefined) ?? {};
+
+/** Creates independent per-level capture schedules for one browser session. */
+export function createLevelCaptures() {
+  const captures = Object.fromEntries(Object.entries(scripts).map(([level, script]) => [level, script.createCaptures?.()]));
+  return (level: string | null) => (level ? captures[level] : undefined);
+}
+
+/** Creates independent per-level death exercises for one browser session. */
+export function createLevelDeathExercises() {
+  const exercises = Object.fromEntries(Object.entries(scripts).map(([level, script]) => [level, script.createDeathExercise?.()]));
+  return (level: string | null) => (level ? exercises[level] : undefined);
+}
+
+/** Creates independent per-level guard exercises for one browser session. */
+export function createLevelGuardExercises() {
+  const exercises = Object.fromEntries(Object.entries(scripts).map(([level, script]) => [level, script.createGuardExercise?.()]));
+  return (level: string | null) => (level ? exercises[level] : undefined);
+}
+
+/** Creates independent per-level movement exercises for one browser session. */
+export function createLevelMovementExercises() {
+  const exercises = Object.fromEntries(Object.entries(scripts).map(([level, script]) => [level, script.createMovementExercises?.()]));
+  return (level: string | null) => (level ? exercises[level] : undefined);
+}
+
+/** Creates route followers only for levels included in the requested session. */
+export function createLevelDrivingRoutes(options: import('./types').SessionOptions) {
+  const routes = Object.fromEntries(options.levels.map(level => [level, scripts[level]?.createDrivingRoute?.(options)]));
+  return (level: string | null) => (level ? routes[level] : undefined);
+}
+
+/** Creates independent per-level crowd controllers for one browser session. */
+export function createLevelCrowdControllers() {
+  const controllers = Object.fromEntries(Object.entries(scripts).map(([level, script]) => [level, script.createCrowdController?.()]));
+  return (level: string | null) => (level ? controllers[level] : undefined);
+}
+
+/** Ordered mission-state sources used by the companion trace. */
+export const companionStateKeys = Object.values(scripts).flatMap(script => (script.companionStateKey ? [script.companionStateKey] : []));
 
 /** Supplies serializable level settings to browser-side instrumentation. */
 export const browserLevelConfig = Object.fromEntries(
@@ -308,9 +362,18 @@ export const browserLevelConfig = Object.fromEntries(
   ]),
 ) as Record<string, { combatAudit: boolean; traceCompanion: boolean; recordInputs: boolean; markerAliases: Record<string, string> }>;
 
-/** Initializes optional level-specific session configuration, including validation. */
-export const searchConfiguration = (visibleOnly: boolean) =>
-  Object.values(scripts).flatMap(script => (script.searchConfig ? [script.searchConfig(visibleOnly)] : []))[0];
+/** Creates per-level search controllers and validates their configuration before launch. */
+export function createLevelSearchControllers(visibleOnly: boolean) {
+  const controllers = Object.fromEntries(
+    Object.entries(scripts).map(([level, script]) => [level, script.createSearchController?.(visibleOnly)]),
+  );
+  return {
+    get: (level: string | null) => (level ? controllers[level] : undefined),
+    reset: () => {
+      for (const controller of Object.values(controllers)) controller?.reset();
+    },
+  };
+}
 
 /** Installs enabled level audits before navigation. */
 export async function installLevelAudits(page: import('playwright').Page): Promise<void> {

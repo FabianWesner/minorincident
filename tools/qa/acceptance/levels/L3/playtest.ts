@@ -74,3 +74,10 @@ export const coverDistance = (e: Eyes): number | undefined => (e.step === 'check
 export const threatCapture = (eyes: Eyes): boolean =>
   (eyes.step === 'armory' && ((eyes.distance !== null && eyes.distance <= 2) || /Hold still or press E/.test(eyes.objective))) ||
   (['defend', 'checkpoint'].includes(eyes.step ?? '') && eyes.enemies.some(e => e.drawn && e.hp > 0 && e.d < 6));
+
+/** Keeps the armory and evacuation capture schedule within this session. */
+export function createCaptures(): import('../../../../playtest/capture-context').LevelCaptures {
+  const l3ArmoryPhotos = new Set<number>(),
+    l3EvacPhotos = new Set<number>();
+  return { before: (eyes, ctx) => captureScenes(eyes, { ...ctx, l3ArmoryPhotos, l3EvacPhotos }) };
+}

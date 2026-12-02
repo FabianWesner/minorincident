@@ -1,4 +1,4 @@
-import { campaignCombatWeapon } from '../../tools/playtest/combat';
+import { levelScript } from '../../tools/playtest/level-scripts';
 import { installThreatObserver } from '../../tools/playtest/threat-observer';
 // QA drivers used by every pre-deploy check: the real-input playtest driver (tools/playtest) and Scene Lab specs.
 // A broken stuck detector or spec validator silently turns the PO-style QA green.
@@ -9,7 +9,7 @@ import type { AssetDef } from '../../src/assets/types';
 import { validateSpec, type SceneSpec } from '../../src/debug/scenelab/spec';
 import { frameInterval, type FrameState } from '../../tools/playtest/frames';
 import { PlaytestProgress, qualifyingUnhittableAttacks, type ProgressSample } from '../../tools/playtest/progress';
-import { canShootVehicleObjective, captureZooms, visibleBoarder, visibleGroupTarget } from '../../tools/playtest/eyes';
+import { captureZooms, visibleBoarder, type Body, type Eyes } from '../../tools/playtest/eyes';
 import { campaignEndingComplete, campaignEndingWaiting, needsZoomInput, observeWithin } from '../../tools/playtest/startup';
 import { PNG } from 'pngjs';
 import { courierBodyPixels } from '../../tools/scenelab/run';
@@ -73,20 +73,21 @@ test('playtest stuck detection: following a moving ring is progress; a parked co
   }
 
   for (const gun of ['weapon.hunting-rifle', 'weapon.assault-rifle', 'weapon.nail-gun']) {
-    expect(campaignCombatWeapon('L10', ['weapon.fire-axe', gun])).toBe(gun);
-    expect(campaignCombatWeapon('L10', ['weapon.fire-axe', gun], [gun])).toBe('weapon.fire-axe');
+    expect(levelScript('L10').combatWeapon!(['weapon.fire-axe', gun])).toBe(gun);
+    expect(levelScript('L10').combatWeapon!(['weapon.fire-axe', gun], [gun])).toBe('weapon.fire-axe');
   }
-  expect(canShootVehicleObjective('L9', 'Hold the hatch')).toBe(true);
+  expect(levelScript('L9').canShootVehicleObjective?.('Hold the hatch') ?? false).toBe(true);
   expect(captureZooms).toEqual([1, 1.5]);
-  expect(canShootVehicleObjective('L9', 'Drive through the horde')).toBe(false);
-  expect(canShootVehicleObjective('L8', 'Hold the hatch')).toBe(false);
+  expect(levelScript('L9').canShootVehicleObjective?.('Drive through the horde') ?? false).toBe(false);
+  expect(levelScript('L8').canShootVehicleObjective?.('Hold the hatch') ?? false).toBe(false);
   expect(visibleBoarder(true, true, { x: 640, y: 360 }, { w: 1280, h: 720 })).toBe(true);
   expect(visibleBoarder(true, false, { x: 640, y: 360 }, { w: 1280, h: 720 })).toBe(false);
   expect(visibleBoarder(true, true, { x: 1400, y: 360 }, { w: 1280, h: 720 })).toBe(false);
   const group = [{ x: 12, z: 0, hp: 100, drawn: true, corpse: false }];
-  expect(visibleGroupTarget('L7', { x: 0, z: 0 }, group)).toBeNull();
-  expect(visibleGroupTarget('L7', { x: -7, z: 0 }, group)).toEqual({ x: 12, z: 0 });
-  expect(visibleGroupTarget('L6', { x: 0, z: 0 }, group, 8, 'exit')).toEqual({ x: 12, z: 0 });
+  const groupEyes = (x: number, step = '') => ({ player: { x, z: 0 }, allies: group, step }) as unknown as Eyes;
+  expect(levelScript('L7').groupTarget!(groupEyes(0))).toBeNull();
+  expect(levelScript('L7').groupTarget!(groupEyes(-7))).toEqual({ x: 12, z: 0 });
+  expect(levelScript('L6').groupTarget!(groupEyes(0, 'exit'))).toEqual({ x: 12, z: 0 });
   expect(qualifyingUnhittableAttacks([], 7, 540)).toEqual([]); // nine seconds, zero resolved attacks
   const misses = Array.from({ length: 8 }, (_, i) => ({ attackId: i, tick: 60 + i * 60, queryIds: [], hitIds: [], damage: [] }));
   expect(qualifyingUnhittableAttacks(misses, 7, 540)).toEqual([]);
@@ -267,4 +268,28 @@ test('Scene Lab: spec validation and colour probes keep QA failures meaningful',
   const spiky = shape((x, y) => x >= 20 && x < 108 && ((y >= 70 && y < 108) || (y >= 20 && y < 70 && x % 4 < 2)));
   expect(edgeNoise(painted.data, 128, 128, rect, spiky.data).silhouetteRoughness).toBeGreaterThan(15.5);
   expect(edgeNoise(painted.data, 128, 128, rect, new Uint8Array(128 * 128 * 4)).silhouetteRoughness).toBe(Infinity);
+});
+
+test('registered level combat policies preserve their distinct targeting and weapon rules', () => {
+  const shelter = levelScript('L6');
+  const ally = { drawn: true, hp: 100, corpse: false } as Body;
+  const eyes = { step: 'retreat', objective: 'cover the rear' } as Eyes;
+  expect(shelter.canCoverUnarmed!(eyes, ally, false)).toBe(true);
+  expect(shelter.canCoverUnarmed!({ ...eyes, objective: '' }, ally, false)).toBe(false);
+  expect(shelter.canCoverUnarmed!({ ...eyes, objective: '' }, ally, true)).toBe(true);
+  expect(shelter.canCoverUnarmed!(eyes, { ...ally, drawn: false }, true)).toBe(false);
+  const walker = { max: 100, hp: 100, drawn: true, d: 1 } as Body;
+  const boss = { max: 1000, hp: 1000, drawn: true, d: 5 } as Body;
+  expect(levelScript('L10').priorityThreat!({ ...eyes, step: 'mega' }, [walker, boss])).toBe(boss);
+  expect(levelScript('L10').priorityThreat!({ ...eyes, step: 'hold' }, [walker, boss])).toBeUndefined();
+  try {
+    vi.stubEnv('PLAYTEST_L5_LOUD', '0');
+    const select = levelScript('L5').combatWeapon!;
+    expect(select(['weapon.fire-axe', 'weapon.shotgun'], [], 2)).toBe('weapon.fire-axe');
+    vi.stubEnv('PLAYTEST_L5_LOUD', '1');
+    expect(select(['weapon.fire-axe', 'weapon.shotgun'], [], 2)).toBe('weapon.shotgun');
+    expect(select(['weapon.fire-axe', 'weapon.shotgun'], [], 8)).toBe('weapon.fire-axe');
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

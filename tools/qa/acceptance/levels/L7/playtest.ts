@@ -2,7 +2,7 @@
 import type { Page } from 'playwright';
 import type { Game } from '../../../../../src/Game';
 import { l7DepartureOf, l7EncountersOf } from '../../../../../src/levels/L7/services';
-import type { Eyes } from '../../../../playtest/eyes';
+import { visibleGroupCentre, type Eyes } from '../../../../playtest/eyes';
 
 /** Captures the L7 route and bus departure at the requested stages. */
 export async function captureRoute(
@@ -193,3 +193,19 @@ export const coverDistance = (): number | undefined => (process.env.PLAYTEST_L7_
 /** Follows the survivor warning only while the corridor objective requests it. */
 export const groupCue = (e: Eyes) =>
   e.step === 'corridor' && /Waiting for a survivor/.test(e.objective) && e.followerWarning && e.cue ? e.cue : null;
+
+/** Keeps route and departure capture schedules within this session. */
+export function createCaptures(): import('../../../../playtest/capture-context').LevelCaptures {
+  const l7RoutePhotos = new Set<string>(),
+    l7BoardingPhotos = new Set<string>(),
+    l7DeparturePhotos = new Set<number>();
+  return {
+    before: async (eyes, ctx) => {
+      await captureRoute(eyes, { ...ctx, l7RoutePhotos });
+      await captureDeparture(eyes, { ...ctx, l7BoardingPhotos, l7DeparturePhotos });
+    },
+  };
+}
+
+/** Finds the visible group when it is outside this level's escort range. */
+export const groupTarget = (e: Eyes) => (e.player ? visibleGroupCentre(e.player, e.allies, 18) : null);

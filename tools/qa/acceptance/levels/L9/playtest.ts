@@ -377,3 +377,14 @@ export async function cleanupTilt(page: Page, out: string, tag: string, log: (en
       .catch(error => log({ apcTiltAuditError: String(error) }));
   }
 }
+
+/** Keeps the authored vehicle route and waypoint progress within this session. */
+export function createDrivingRoute(options: SessionOptions) {
+  const l9Path = routePath(options);
+  const state = { waypoint: 1, routeLogged: false, bridgeRouteLogged: false };
+  return (eyes: Eyes, ctx: Omit<Parameters<typeof followRoute>[1], 'l9Path' | 'state' | 'route'>) =>
+    followRoute(eyes, { ...ctx, l9Path, state, route: options.l9Route });
+}
+
+/** Allows the mounted player to fire while defending the stopped vehicle. */
+export const canShootVehicleObjective = (objective: string): boolean => /hold the hatch|hold out/i.test(objective);

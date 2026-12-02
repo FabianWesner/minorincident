@@ -4,9 +4,10 @@ import { assertRenderedBodies } from '../../../../playtest/startup';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { markerWalkKeys } from '../../../../playtest/input';
+import { fistsRetreatAttack } from '../../../../playtest/combat';
 import type { Game } from '../../../../../src/Game';
 import type { Page } from 'playwright';
-import type { Body, Eyes } from '../../../../playtest/eyes';
+import { visibleGroupCentre, type Body, type Eyes } from '../../../../playtest/eyes';
 
 /** Selects visible attackers threatening the L6 survivor group. */
 export function visibleGroupThreat(e: Eyes, ok: (body: Body) => boolean): Body | null {
@@ -351,7 +352,7 @@ export async function exerciseDeath(
   e: Eyes,
   ctx: {
     page: Page;
-    state: { l6Enabled: boolean; l10Enabled: boolean; mortal: boolean };
+    state: { enabled: boolean; mortal: boolean };
     releaseAim: () => Promise<void>;
     press: (keys: string[]) => Promise<void>;
     wasdToward: (eyes: Eyes, x: number, y: number) => string[];
@@ -360,7 +361,7 @@ export async function exerciseDeath(
   },
 ): Promise<boolean> {
   const { page, state, releaseAim, press, wasdToward, hold, log } = ctx;
-  if (state.l6Enabled && e.player && (e.step === 'stop' || e.step === 'retreat')) {
+  if (state.enabled && e.player && (e.step === 'stop' || e.step === 'retreat')) {
     const deaths = await page.evaluate(() => window.__SS__!.missions.state()!.stats.deaths);
     if (deaths === 0) {
       await releaseAim();
@@ -370,7 +371,7 @@ export async function exerciseDeath(
       await hold(250);
       return true;
     }
-    state.l6Enabled = false;
+    state.enabled = false;
     log({ fixture: 'mortal-death-by-input-complete', tick: e.tick, deaths });
   }
 
@@ -676,3 +677,169 @@ export function holdAuditConfig() {
   const l6Hold = process.env.PLAYTEST_L6_HOLD_AUDIT === '1';
   return { l6Hold, l6HoldPhases: holdPhases, query: l6Hold ? '&loadProfile=2' : '' };
 }
+
+/** Keeps shield, fight and rail capture schedules within this session. */
+export function createCaptures(): import('../../../../playtest/capture-context').LevelCaptures {
+  const l6ShieldPhotos = new Set<number>(),
+    l6RailCaptures = new Set<string>();
+  const state = { fight: false, retreat: false };
+  let gatePhoto = false;
+  return {
+    before: async (eyes, ctx) => {
+      gatePhoto = await captureShield(eyes, { ...ctx, l6ShieldPhotos, gatePhoto });
+    },
+    after: async (eyes, ctx) => {
+      await captureHold(eyes, { ...ctx, state });
+      await captureRail(eyes, { ...ctx, l6RailCaptures });
+    },
+  };
+}
+
+/** Holds the optional death exercise state for this playtest session. */
+export function createDeathExercise() {
+  const state = { enabled: process.env.PLAYTEST_L6_DIE_ONCE === '1', mortal: false };
+  return (eyes: Eyes, ctx: Omit<Parameters<typeof exerciseDeath>[1], 'state'>) => exerciseDeath(eyes, { ...ctx, state });
+}
+
+/** Keeps the close-crowd weapon window within this session. */
+export function createCrowdController() {
+  let crowdUntil = 0;
+  return {
+    async fight(
+      eyes: Eyes,
+      threat: Body,
+      now: number,
+      ctx: Omit<Parameters<typeof fightCrowd>[3], 'state'> & { state: { lastCrowdKick: number } },
+    ) {
+      const state = { crowdUntil, lastCrowdKick: ctx.state.lastCrowdKick };
+      const handled = await fightCrowd(eyes, threat, now, { ...ctx, state });
+      crowdUntil = state.crowdUntil;
+      ctx.state.lastCrowdKick = state.lastCrowdKick;
+      return handled;
+    },
+    async retreat(eyes: Eyes, ctx: Omit<Parameters<typeof coverRetreat>[1], 'state'> & { state: { aimHeld: number | null } }) {
+      const state = { crowdUntil, aimHeld: ctx.state.aimHeld };
+      const handled = await coverRetreat(eyes, { ...ctx, state });
+      crowdUntil = state.crowdUntil;
+      ctx.state.aimHeld = state.aimHeld;
+      return handled;
+    },
+    weapon(eyes: Eyes, now: number) {
+      const choice = crowdWeapon(eyes, now, crowdUntil);
+      crowdUntil = choice.until;
+      return choice.weapon;
+    },
+  };
+}
+
+/** Covers close contacts while the unarmed shelter group moves toward its retreat marker. */
+export async function fightUnarmed(
+  e: Eyes,
+  threat: Body,
+  now: number,
+  ctx: {
+    page: Page;
+    state: { lastCrowdKick: number };
+    escort: { id: number } | null;
+    ring: { x: number; z: number } | null;
+    goalScreen: (eyes: Eyes) => Promise<{ x: number; y: number } | null>;
+    wasdToward: (eyes: Eyes, x: number, y: number) => string[];
+    releaseAim: () => Promise<void>;
+    press: (keys: string[]) => Promise<void>;
+    hold: (ms: number) => Promise<unknown>;
+    log: (entry: object) => void;
+  },
+): Promise<boolean | undefined> {
+  const { page, state, escort, ring, goalScreen, wasdToward, releaseAim, press, hold, log } = ctx;
+  const contacts = e.enemies.filter(b => b.d < 3).length;
+  if (
+    !(
+      threat.d <= 1.3 &&
+      (e.player?.hp ?? 1) / (e.player?.max ?? 1) >= 0.3 &&
+      !!e.player?.weapons.every(id => /fists|kick/.test(id)) &&
+      (contacts >= 3 || (contacts > 0 && (e.step === 'retreat' || e.step === 'exit')))
+    )
+  )
+    return undefined;
+  const escortId = escort?.id;
+  const escortNear = escortId === undefined || e.allies.some(b => b.id === escortId && b.drawn && b.d <= 4);
+  const walkingAttack = fistsRetreatAttack(contacts);
+  const goal = escortNear && (e.step === 'retreat' || e.step === 'exit') ? await goalScreen(e) : null;
+  const approach =
+    goal && e.player && ring && Math.hypot(ring.x - e.player.x, ring.z - e.player.z) > 1.5 ? wasdToward(e, goal.x, goal.y) : [];
+  await releaseAim();
+  if (approach.length) {
+    const feet = await page.evaluate(at => window.__SS__!.input.project(at, 'destination'), { x: threat.x, z: threat.z });
+    await page.mouse.move(feet.x, feet.y);
+    await press([...approach, walkingAttack]);
+    if (now - state.lastCrowdKick > 750) {
+      state.lastCrowdKick = now;
+      log({ fistsRetreat: e.tick, keys: approach, attack: walkingAttack, enemy: threat.id });
+    }
+    return true;
+  }
+  if (now - state.lastCrowdKick > 750) {
+    const feet = await page.evaluate(at => window.__SS__!.input.project(at, 'destination'), { x: threat.x, z: threat.z });
+    await page.mouse.move(feet.x, feet.y);
+    await press([walkingAttack]);
+    await hold(400);
+    await press([]);
+    state.lastCrowdKick = now;
+    log({ fistsAtRing: e.tick, attack: walkingAttack, enemies: contacts });
+  }
+  await press([]);
+  return false;
+}
+
+/** Allows unarmed cover when the shelter objective asks the courier to protect visible allies. */
+export function canCoverUnarmed(eyes: Eyes, ally: Body, underAttack: boolean): boolean {
+  const coverRequested =
+    eyes.step === 'shelter' ||
+    eyes.step === 'stop' ||
+    ((eyes.step === 'retreat' || eyes.step === 'exit') && (/cover the rear|Stay with the group/.test(eyes.objective) || underAttack));
+  return coverRequested && ally.drawn && ally.hp > 0 && !ally.corpse;
+}
+
+/** Leave a stationary escort ring clear for a nearby follower to pass through. */
+class EscortClearance {
+  private ring: { x: number; z: number } | null = null;
+  private bearing: { x: number; z: number } | null = null;
+  private goal: { x: number; z: number } | null = null;
+  sample(
+    step: string | null,
+    player: { x: number; z: number },
+    ring: { x: number; z: number } | null,
+    allies: { x: number; z: number; hp: number; drawn: boolean; corpse: boolean; kind?: string }[],
+    stalledSeconds: number,
+  ): { x: number; z: number } | null {
+    if (step !== 'retreat' || !ring) {
+      this.ring = this.bearing = this.goal = null;
+      return null;
+    }
+    const distance = this.ring ? Math.hypot(ring.x - this.ring.x, ring.z - this.ring.z) : 0;
+    if (this.ring && distance > 0.5) {
+      this.bearing = { x: (ring.x - this.ring.x) / distance, z: (ring.z - this.ring.z) / distance };
+      this.goal = null;
+    }
+    this.ring = { ...ring };
+    if (
+      !this.goal &&
+      this.bearing &&
+      stalledSeconds >= 8 &&
+      Math.hypot(player.x - ring.x, player.z - ring.z) < 1.2 &&
+      allies.some(a => a.drawn && a.hp > 0 && !a.corpse && a.kind !== 'companion' && Math.hypot(a.x - player.x, a.z - player.z) < 3)
+    ) {
+      this.goal = { x: ring.x + this.bearing.x * 3.5, z: ring.z + this.bearing.z * 3.5 };
+    }
+    // Retain the clearance position while this ring waits; returning immediately
+    // to the ring would put the courier back in the follower's path.
+    return this.goal;
+  }
+}
+
+/** Creates per-level escort-clearance tracking at level start. */
+export const createEscortClearance = () => new EscortClearance();
+
+/** Finds the visible group when it is outside this level's escort range. */
+export const groupTarget = (e: Eyes) =>
+  e.player && (e.step === 'retreat' || e.step === 'exit') ? visibleGroupCentre(e.player, e.allies, 8) : null;

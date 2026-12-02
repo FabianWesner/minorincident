@@ -165,8 +165,20 @@ export async function captureCorpses(
 }
 
 /** Uses the visible route bearing to recover the retreat path. */
-export const visibleRouteRecovery = (e: Eyes): boolean => e.step === 'hide' && !!e.route;
+export const visibleRouteGoal = (e: Eyes): { x: number; z: number } | null =>
+  e.step === 'hide' && e.route && e.player ? { x: e.player.x + e.route.dx, z: e.player.z + e.route.dz } : null;
 
 /** Selects the hold threat audit capture moment. */
 export const threatCapture = (eyes: Eyes): boolean =>
   eyes.step === 'hold' && eyes.enemies.filter(e => e.drawn && e.hp > 0 && e.d < 6).length >= 3;
+
+/** Keeps corpse-photo scheduling within this session. */
+export function createCaptures(): import('../../../../playtest/capture-context').LevelCaptures {
+  const corpseCaptured = new Set<string>();
+  return {
+    middle: async (eyes, ctx) => {
+      await captureCorpses(eyes, { ...ctx, corpseCaptured });
+      return false;
+    },
+  };
+}

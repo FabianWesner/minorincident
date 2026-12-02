@@ -74,8 +74,6 @@ export interface Eyes {
   view: { w: number; h: number };
 }
 
-export const canShootVehicleObjective = (level: string | null, objective: string): boolean =>
-  level === 'L9' && /hold the hatch|hold out/i.test(objective);
 export const captureZooms = [1, 1.5] as const;
 export const visibleBoarder = (
   passenger: boolean,
@@ -84,59 +82,17 @@ export const visibleBoarder = (
   view: { w: number; h: number },
 ): boolean => passenger && figureDrawn && screen.x >= 0 && screen.x < view.w && screen.y >= 0 && screen.y < view.h;
 
-export function visibleGroupTarget(
-  level: string | null,
+/** Finds the visible group's centre when it is outside the configured range. */
+export function visibleGroupCentre(
   player: { x: number; z: number },
   allies: { x: number; z: number; hp: number; drawn: boolean; corpse: boolean; kind?: string; following?: boolean }[],
-  leash = 8,
-  step?: string | null,
+  range: number,
+  followingOnly = false,
 ): { x: number; z: number } | null {
-  if (level !== 'L7' && !(level === 'L5' && step === 'look') && !(level === 'L6' && (step === 'retreat' || step === 'exit'))) return null;
-  const group = allies.filter(a => a.drawn && a.hp > 0 && !a.corpse && a.kind !== 'companion' && (level !== 'L5' || a.following));
+  const group = allies.filter(a => a.drawn && a.hp > 0 && !a.corpse && a.kind !== 'companion' && (!followingOnly || a.following));
   if (!group.length) return null;
   const centre = group.reduce((p, a) => ({ x: p.x + a.x / group.length, z: p.z + a.z / group.length }), { x: 0, z: 0 });
-  // L7's eight-row column is longer than the generic 8 m escort leash.
-  // Match its HUD's 18 m group range instead of walking back into the column.
-  const range = level === 'L7' ? 18 : level === 'L5' ? Math.min(leash, 5) : leash;
   return Math.hypot(player.x - centre.x, player.z - centre.z) > range ? centre : null;
-}
-
-/** Leave a stationary escort ring clear for a nearby follower to pass through. */
-export class EscortClearance {
-  private ring: { x: number; z: number } | null = null;
-  private bearing: { x: number; z: number } | null = null;
-  private goal: { x: number; z: number } | null = null;
-  sample(
-    level: string | null,
-    step: string | null,
-    player: { x: number; z: number },
-    ring: { x: number; z: number } | null,
-    allies: { x: number; z: number; hp: number; drawn: boolean; corpse: boolean; kind?: string }[],
-    stalledSeconds: number,
-  ): { x: number; z: number } | null {
-    if (level !== 'L6' || step !== 'retreat' || !ring) {
-      this.ring = this.bearing = this.goal = null;
-      return null;
-    }
-    const distance = this.ring ? Math.hypot(ring.x - this.ring.x, ring.z - this.ring.z) : 0;
-    if (this.ring && distance > 0.5) {
-      this.bearing = { x: (ring.x - this.ring.x) / distance, z: (ring.z - this.ring.z) / distance };
-      this.goal = null;
-    }
-    this.ring = { ...ring };
-    if (
-      !this.goal &&
-      this.bearing &&
-      stalledSeconds >= 8 &&
-      Math.hypot(player.x - ring.x, player.z - ring.z) < 1.2 &&
-      allies.some(a => a.drawn && a.hp > 0 && !a.corpse && a.kind !== 'companion' && Math.hypot(a.x - player.x, a.z - player.z) < 3)
-    ) {
-      this.goal = { x: ring.x + this.bearing.x * 3.5, z: ring.z + this.bearing.z * 3.5 };
-    }
-    // Retain the clearance position while this ring waits; returning immediately
-    // to the ring would put the courier back in the follower's path.
-    return this.goal;
-  }
 }
 
 /** Runs in the page. Keep it self-contained (no closures). */

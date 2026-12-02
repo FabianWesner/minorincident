@@ -1,7 +1,7 @@
 /** Owns the L5 decisions and observations used by real-input playtest sessions. */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { visibleGroupTarget } from '../../../../playtest/eyes';
+import { visibleGroupCentre } from '../../../../playtest/eyes';
 import { l5Of } from '../../../../../src/levels/L5/access';
 import type { Game } from '../../../../../src/Game';
 import type { Page } from 'playwright';
@@ -281,8 +281,9 @@ export const startFields = (order: string[] | undefined): object => (order ? { a
 export const coverDistance = (e: Eyes): number | undefined => (e.step === 'look' || e.step === 'metro' ? 2 : undefined);
 
 /** Uses the visible survivor group as the covering goal when it falls behind. */
-export const coverTarget = (e: Eyes): { x: number; z: number } | null =>
-  e.player ? visibleGroupTarget(e.level, e.player, e.allies, 5, e.step) : null;
+export const groupTarget = (e: Eyes): { x: number; z: number } | null =>
+  e.step === 'look' && e.player ? visibleGroupCentre(e.player, e.allies, 5, true) : null;
+export const coverTarget = groupTarget;
 
 /** Executes the HUD-guided survivor search and physical interaction. */
 export async function search(
@@ -519,4 +520,66 @@ export async function visibleCuePin(
       pin: anchor ? { x: anchor.x, y: anchor.y ?? 0, z: anchor.z, from: `minimap cue ${cue.getAttribute('aria-label')}` } : null,
     };
   });
+}
+
+/** Keeps the metro capture schedule within this session. */
+export function createCaptures(): import('../../../../playtest/capture-context').LevelCaptures {
+  let captured = false;
+  return {
+    middle: async (eyes, ctx) => {
+      const taken = await captureMetro(eyes, { ...ctx, captured });
+      if (taken) captured = true;
+      return taken;
+    },
+  };
+}
+
+/** Keeps the optional first-survivor guard exercise state for this session. */
+export function createGuardExercise() {
+  const state = { done: false, started: false };
+  return (eyes: Eyes, ctx: Omit<Parameters<typeof guardFirst>[1], 'state'>) => guardFirst(eyes, { ...ctx, state });
+}
+
+/** Owns the search tour and HUD samples for one browser session. */
+export function createSearchController(visibleOnly: boolean) {
+  const { order, planned } = searchConfig(visibleOnly);
+  const searchedL5Places = new Set<string>();
+  const state: Parameters<typeof search>[1]['state'] = {
+    l5SearchStop: null,
+    hudSamples: [],
+    l5SearchFound: 0,
+    l5SearchArrived: 0,
+    ring: null,
+  };
+  return {
+    reset() {
+      searchedL5Places.clear();
+      state.l5SearchStop = null;
+      state.hudSamples = [];
+      state.l5SearchFound = 0;
+      state.l5SearchArrived = 0;
+      state.ring = null;
+    },
+    startFields: () => startFields(order),
+    async run(
+      eyes: Eyes,
+      ctx: Omit<Parameters<typeof search>[1], 'searchedL5Places' | 'plannedL5Search' | 'l5Order' | 'state'>,
+      ring: typeof state.ring,
+    ) {
+      state.ring = ring;
+      const handled = await search(eyes, { ...ctx, searchedL5Places, plannedL5Search: planned, l5Order: order, state });
+      return { handled, ring: state.ring };
+    },
+    screen: (eyes: Eyes, page: Page, ring: typeof state.ring) => searchScreen(eyes, page, state.l5SearchStop, ring),
+  };
+}
+
+/** Selects a quiet weapon unless the loud rescue route is explicitly requested. */
+export function combatWeapon(weapons: readonly string[], emptyWeapons: readonly string[] = [], nearestEnemy = Infinity): string | null {
+  if (process.env.PLAYTEST_L5_LOUD !== '1') return weapons.includes('weapon.fire-axe') ? 'weapon.fire-axe' : null;
+  return (
+    ['weapon.shotgun', 'weapon.army-mg', 'weapon.handgun', 'weapon.fire-axe']
+      .filter(id => id !== 'weapon.shotgun' || nearestEnemy < 6)
+      .find(id => weapons.includes(id) && !emptyWeapons.includes(id)) ?? null
+  );
 }

@@ -1,5 +1,5 @@
 /** Owns the L10 decisions and observations used by real-input playtest sessions. */
-import { finaleDodgeGoal, rocketAimPoint } from '../../../../playtest/combat';
+import { rocketAimPoint } from '../../../../playtest/combat';
 import assert from 'node:assert/strict';
 import { campaignEndingComplete, campaignEndingWaiting } from '../../../../playtest/startup';
 import { cure } from '../../../../../src/levels/L10/district';
@@ -24,11 +24,11 @@ export async function fightTravel(
     releaseAim: () => Promise<void>;
     press: (keys: string[]) => Promise<void>;
     wasdToward: (eyes: Eyes, x: number, y: number) => string[];
-    l10TravelEscapeKeys: (eyes: Eyes, body: Body) => Promise<string[]>;
+    travelEscapeKeys: (eyes: Eyes, body: Body) => Promise<string[]>;
     log: (entry: object) => void;
   },
 ): Promise<boolean> {
-  const { page, state, ranged, releaseAim, press, wasdToward, l10TravelEscapeKeys, log } = ctx;
+  const { page, state, ranged, releaseAim, press, wasdToward, travelEscapeKeys, log } = ctx;
   const l10FarmThreats =
     e.player && e.step !== 'mega' && e.step !== 'hold' ? e.enemies.filter(b => b.drawn && b.hp > 0 && !b.corpse && b.d < 6) : [];
   if (e.player && e.step !== 'mega' && e.step !== 'hold' && e.player.hp / e.player.max < 0.65 && l10FarmThreats.length >= 2) {
@@ -61,7 +61,7 @@ export async function fightTravel(
         log({ l10FarmMedkit: e.tick, hp: e.player.hp, threats: l10FarmThreats.length, goal: kit });
       }
     } else {
-      await press(await l10TravelEscapeKeys(e, threat));
+      await press(await travelEscapeKeys(e, threat));
       if (now - state.lastCrowdKick > 1500) {
         state.lastCrowdKick = now;
         log({ l10FarmKite: e.tick, hp: e.player.hp, threats: l10FarmThreats.length, enemy: threat.id });
@@ -80,7 +80,7 @@ export async function fightTravel(
   ) {
     // Axe travel must create space before damage accumulates, including one
     // fast contact. Standing to swing lets the following crowd surround us.
-    await press(await l10TravelEscapeKeys(e, threat));
+    await press(await travelEscapeKeys(e, threat));
     await page.mouse.move(threat.aim.x, threat.aim.y);
     if (state.aimHeld === null) await page.mouse.down();
     state.aimHeld = threat.id;
@@ -184,7 +184,7 @@ export async function exerciseDeath(
   e: Eyes,
   ctx: {
     page: Page;
-    state: { l6Enabled: boolean; l10Enabled: boolean; mortal: boolean };
+    state: { enabled: boolean; mortal: boolean };
     releaseAim: () => Promise<void>;
     press: (keys: string[]) => Promise<void>;
     wasdToward: (eyes: Eyes, x: number, y: number) => string[];
@@ -193,7 +193,7 @@ export async function exerciseDeath(
   },
 ): Promise<boolean> {
   const { page, state, releaseAim, press, wasdToward, hold, log } = ctx;
-  if (state.l10Enabled && e.player && e.step === 'mega') {
+  if (state.enabled && e.player && e.step === 'mega') {
     const deaths = await page.evaluate(() => window.__SS__!.missions.state()!.stats.deaths);
     if (deaths === 0) {
       if (!state.mortal) {
@@ -207,7 +207,7 @@ export async function exerciseDeath(
       await hold(250);
       return true;
     }
-    state.l10Enabled = false;
+    state.enabled = false;
     await page.evaluate(() => window.__SS__!.cheats.god(true));
     log({ fixture: 'l10-mortal-checkpoint-restored', tick: e.tick, deaths, player: e.player });
   }
@@ -368,12 +368,12 @@ export async function farmhouseDetour(
     assist: (what: string, data?: object) => void;
   },
 ): Promise<boolean> {
-  const { page, ranged, state, travel: l10TravelEscapeKeys, press, releaseAim, hold, assist } = ctx;
+  const { page, ranged, state, travel: travelEscapeKeys, press, releaseAim, hold, assist } = ctx;
   const rifleAt = cure.anchors['farmhouse-rifle'];
   if (e.player && e.step === 'farmstead' && !e.player.weapons.some(id => ranged.test(id)) && Math.abs(e.player.x - rifleAt[0]) < 180) {
     const goal = { x: rifleAt[0], y: e.player.y, z: rifleAt[1] };
     const threat = e.enemies.find(body => body.drawn && body.hp > 0 && !body.corpse);
-    const keys = await l10TravelEscapeKeys(e, threat ?? ({ screen: { x: e.view.w / 2, y: e.view.h / 2 } } as Body), goal);
+    const keys = await travelEscapeKeys(e, threat ?? ({ screen: { x: e.view.w / 2, y: e.view.h / 2 } } as Body), goal);
     await press(keys);
     if (threat && threat.d < 3) {
       await page.mouse.move(threat.aim.x, threat.aim.y);
@@ -492,7 +492,26 @@ export async function captureEnding(
 export const coverDistance = (e: Eyes): number | undefined => (!['hold', 'mega', 'epilogue'].includes(e.step ?? '') ? 1.2 : undefined);
 
 /** Enables travel recovery while the finale is outside the arena fight. */
-export const coveringTravel = (e: Eyes): boolean => !['hold', 'mega', 'epilogue'].includes(e.step ?? '');
+export async function recoverCoverTravel(
+  e: Eyes,
+  now: number,
+  ring: { x: number; z: number } | null,
+  state: { navPos: { x: number; z: number; wall: number } },
+  releaseAim: () => Promise<void>,
+): Promise<boolean> {
+  if (
+    ['hold', 'mega', 'epilogue'].includes(e.step ?? '') ||
+    !e.player ||
+    !ring ||
+    Math.hypot(ring.x - e.player.x, ring.z - e.player.z) <= 1.2
+  )
+    return false;
+  if (Math.hypot(e.player.x - state.navPos.x, e.player.z - state.navPos.z) > 0.6)
+    state.navPos = { x: e.player.x, z: e.player.z, wall: now };
+  if (now - state.navPos.wall <= 3000) return false;
+  await releaseAim();
+  return true;
+}
 
 /** Dodges finale attacks while maintaining physical mouse aim. */
 export async function dodgeFinale(
@@ -516,7 +535,7 @@ export async function dodgeFinale(
 ): Promise<boolean> {
   const { page, cureConsole, state, press, log } = ctx;
   const defending = e.step === 'mega' || (e.step === 'hold' && /Charge \d+\/60/.test(e.objective));
-  const dodge = e.player && finaleDodgeGoal(e.level, defending ? e.step : null, e.player, cureConsole, threat);
+  const dodge = e.player && finaleDodgeGoal(defending ? e.step : null, e.player, cureConsole, threat);
   if (dodge && e.player) {
     const points = await page.evaluate(
       ({ p, goal, enemy }) => {
@@ -585,3 +604,44 @@ export const visibleMarkerRecovery = (visibleOnly: boolean): boolean => visibleO
 
 /** Reports the finale boss proximity band only during its objective. */
 export const progressBand = (e: Eyes): Eyes['megaBand'] | null => (e.step === 'mega' ? e.megaBand : null);
+
+/** Holds the optional death exercise state for this playtest session. */
+export function createDeathExercise() {
+  const state = { enabled: process.env.PLAYTEST_L10_DIE_ONCE === '1', mortal: false };
+  return (eyes: Eyes, ctx: Omit<Parameters<typeof exerciseDeath>[1], 'state'>) => exerciseDeath(eyes, { ...ctx, state });
+}
+
+/** Keeps the optional arena movement exercises within this session. */
+export function createMovementExercises() {
+  const pullState = { pullAway: process.env.PLAYTEST_L10_PULL_AWAY === '1' };
+  const walkState = { index: process.env.PLAYTEST_L10_CONSOLE_WALK === '1' ? 0 : -1 };
+  return {
+    pullAway: (eyes: Eyes, ctx: Omit<Parameters<typeof pullAway>[1], 'state'>) => pullAway(eyes, { ...ctx, state: pullState }),
+    consoleWalk: (eyes: Eyes, ctx: Omit<Parameters<typeof consoleWalk>[1], 'state'>) => consoleWalk(eyes, { ...ctx, state: walkState }),
+  };
+}
+
+/** Prioritizes the visible Mega Alpha during its mandatory objective. */
+export const priorityThreat = (eyes: Eyes, visible: readonly Body[]): Body | undefined =>
+  eyes.step === 'mega' ? visible.find(enemy => enemy.max >= 1000) : undefined;
+
+/** A defensive walking goal derived from visible courier, console and enemy positions. */
+export function finaleDodgeGoal(
+  step: string | null,
+  player: { x: number; z: number },
+  console: { x: number; z: number } | null,
+  enemy: { x: number; z: number; d: number },
+): { x: number; z: number } | null {
+  if ((step !== 'hold' && step !== 'mega') || enemy.d > 12) return null;
+  const angle = Math.atan2(player.z - enemy.z, player.x - enemy.x);
+  const goals = [angle, angle + Math.PI / 2, angle - Math.PI / 2].map(a => ({
+    x: player.x + Math.cos(a) * 8,
+    z: player.z + Math.sin(a) * 8,
+  }));
+  // The completed-charge HUD calls the courier back to the dispersal arena.
+  // Keep defensive movement inside its apron too, rather than continuously
+  // retreating down the road while that visible instruction is on screen.
+  // A menu resume that has not observed the console still uses visible space.
+  if (!console) return step === 'mega' ? goals[0] : null;
+  return goals.find(g => Math.hypot(g.x - console.x, g.z - console.z) < (step === 'mega' ? 33 : 23)) ?? console;
+}
