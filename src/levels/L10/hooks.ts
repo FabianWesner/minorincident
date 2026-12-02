@@ -11,6 +11,7 @@ import { cure } from './district';
 import { cureCrossingLines } from './crossingStories';
 import { cureEvacuationLane } from './vignettes';
 import { cureDistrictDecor } from './decor';
+import { l10RetryMercy } from './rules';
 
 /** Authored road lanes a vegetation fire never crosses. */
 const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route), ...cureCrossingLines.map(r => r.line)];
@@ -75,6 +76,9 @@ export const level10Hooks: LevelSimHooks = {
   sight: {
     concealedAt: (world, x, z) => inCorn(world, [x, z]),
     blocked: (world, from, to) => cornBlocksSight(world, [from.x, from.z], [to.x, to.z]),
+    /** Infected routes avoid the corn a little, and inside it archetypes see only 3 m. */
+    concealedPathCost: () => 1 / 0.85,
+    concealedSightM: () => 3,
   },
   drivesActor: (world, e, point) => point === 'infected' && hangarBoundary(world, e, world.entities.get(1)!),
   infected: {
@@ -92,6 +96,13 @@ export const level10Hooks: LevelSimHooks = {
       );
     },
     alphaWave: world => l10EncountersOf(world)?.callWave(),
+    strictDirector: () => true,
+    /** The spawn director keeps spawns outside the widest rocket-zoom frame. */
+    rocketZoomFrame: () => true,
+    /** The cure itself cures this world's infected (its own front), not the campaign flag. */
+    outliveClearedInfection: () => true,
+    assaultCharges: () => true,
+    releasesOutrunChasers: () => true,
   },
   /** Regular Alphas need an authored cure region with room under its cap (the Mega is exempt). */
   admitSpawn(world, archetype, options, stage) {
@@ -126,7 +137,16 @@ export const level10Hooks: LevelSimHooks = {
     },
   },
   /** Death-retry survivors are re-admitted after the respawn clear and respect its ring and delay. */
-  respawn: { afterClear: (world, anchor, pursueM, delayTicks) => l10EncountersOf(world)?.holdCarried(anchor, pursueM, delayTicks) },
+  respawn: {
+    afterClear: (world, anchor, pursueM, delayTicks) => l10EncountersOf(world)?.holdCarried(anchor, pursueM, delayTicks),
+    mercy: world => (l10RetryMercy.checkpoints.includes(world.missions?.state.checkpoint ?? '') ? l10RetryMercy : undefined),
+  },
+  mega: {
+    /** Once the cure is installed a retry should not add minutes of empty waiting: the trail gap shrinks to 300 m. */
+    trailGapM: world => (world.missions?.state.states['cure-installed'] ? 300 : undefined),
+    /** A restore at the dispersal checkpoint keeps the living Mega where it was. */
+    keptOnRestore: world => world.missions?.state.checkpoint === 'cure-disperse-ready',
+  },
   damage: {
     /** Nothing hurts the courier inside the cure hangar. */
     immune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),
@@ -140,5 +160,7 @@ export const level10Hooks: LevelSimHooks = {
       kind === 'threshold' && insideCureHangar(player.transform) && !insideCureHangar(dog.transform, actorRadius(dog) + 0.4)
         ? { x: cureHangar.entrance.x, z: Math.max(player.transform.z, cureHangar.entrance.z + 6) }
         : null,
+    /** The visible railings are scene boundaries: a catch-up relocation needs a straight line of sight. */
+    rejoinNeedsSight: () => true,
   },
 };

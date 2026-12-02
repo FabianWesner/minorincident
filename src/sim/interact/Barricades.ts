@@ -116,8 +116,8 @@ export class Barricades {
       { radius: 1.6, holdTime: slot.boardUp ? 2 : 1.5, instant: !slot.boardUp, label: slot.boardUp ? 'Board up' : 'Brace' },
     );
     const e = this.world.entities.get(id)!;
-    const raised = this.world.rules.props.raisedSlots.find(r => r.slot === slot.id);
-    if (raised) e.transform.y = raised.y;
+    const raisedY = this.world.hooks.props?.raisedSlotY?.(this.world, slot.id);
+    if (raisedY !== undefined) e.transform.y = raisedY;
     e.health = { current: 0, max: 200 };
     e.barricade = { slot: structuredClone(slot), coverage: 0, props: [], intact: false, hitTick: -60, breaks: 0 };
     e.combat = {
@@ -158,7 +158,7 @@ export class Barricades {
       depth = s.depth ?? 0.7;
     // A raised slot's leaf is drawn at the entity's elevated pose, so its physical slab must
     // occupy that same vertical band instead of sealing only ground level.
-    const y = this.world.rules.props.raisedSlots.some(r => r.slot === s.id) ? e.transform.y : s.height / 2;
+    const y = this.world.hooks.props?.raisedSlotY?.(this.world, s.id) !== undefined ? e.transform.y : s.height / 2;
     return {
       x: e.transform.x,
       z: e.transform.z,

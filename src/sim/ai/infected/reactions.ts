@@ -240,7 +240,7 @@ function approachNoticeTarget(
         : brain?.focusBiasM === 30 && sys.world.tick < (brain.focusUntil ?? 0)
           ? brain.focusId
           : 0;
-    if (sys.rules.gatePress && gateFocus && candidate.id !== gateFocus && distance > 1.5) continue;
+    if (gateFocus && sys.hooks.infected?.gatePress?.(sys.world) && candidate.id !== gateFocus && distance > 1.5) continue;
     if (distance >= nearest || !sys.hearing.notices(e, candidate.transform, candidate.id)) continue;
     // The corgi can alert an approaching group, but remains outside every bite
     // and damage target query. Its courier becomes the ordinary chase target.
@@ -277,7 +277,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
   // An old pressure assignment must not steal this sighting; a level may keep every press, or a gate-side press, on its focus.
   const rules = sys.rules,
     keeps = rules.sightingKeepsFocus;
-  const retainsCourierFocus = keeps === 'always' || (rules.gatePress && brain.focusBiasM === 30);
+  const retainsCourierFocus = keeps === 'always' || (!!sys.hooks.infected?.gatePress?.(sys.world) && brain.focusBiasM === 30);
   if (keeps === 'none' || (!retainsCourierFocus && brain.focusId !== target.id)) {
     delete brain.focusId;
     delete brain.focusUntil;
@@ -287,7 +287,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
 /** Phase 5: provocation by hits, the Alpha's sight/hearing acquisition and its territory leash. */
 export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): boolean {
   if (
-    sys.rules.answersCourierShots &&
+    !!sys.hooks.infected?.answersCourierShots?.(sys.world) &&
     sys.world.tick >= (b.shotRefreshAt ?? 0) &&
     sys.hearing.courierShotNearby(e) &&
     !b.pursuit &&

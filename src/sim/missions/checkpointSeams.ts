@@ -50,8 +50,7 @@ export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | u
     const snapshot = seam.migrate ? seam.migrate(structuredClone(saved[name])) : structuredClone(saved[name]);
     if (seam.ticks) rebaseTicks(snapshot, seam.ticks as TickFields<unknown>, delta);
     if (name === 'megaPursuit') {
-      const kept = world.rules.mega.keptAtCheckpoint,
-        ready = kept !== null && world.missions?.state.checkpoint === kept;
+      const ready = !!world.hooks.mega?.keptOnRestore?.(world);
       // A level restores the Mega's exact checkpoint alive/dead state. Other
       // pursuits keep their existing post-checkpoint kill persistence rule.
       world.megaPursuit!.restore(snapshot, respawn && !ready, world.rules.mega.profile.killSurvivesRetry && (respawn || !ready));

@@ -1001,14 +1001,10 @@ export class MegaPursuit {
     if (!e || !this.alive()) return;
     const player = this.world.entities.get(1)!.transform;
     const trail = this.world.rules.mega.profile.trail,
-      reduced = this.world.rules.mega.reducedGap;
+      reducedM = trail ? this.world.hooks.mega?.trailGapM?.(this.world) : undefined;
     // A trail pursuer keeps its long fairness gap on the trail; the level may shrink it once a mission state is set
     // (a retry at a late checkpoint should not add minutes of empty waiting).
-    const gap = trail
-      ? reduced && this.world.missions?.state.states[reduced.state]
-        ? reduced.gapM
-        : Math.max(megaAlpha.respawnGapM, trail.respawnGapM)
-      : megaAlpha.respawnGapM;
+    const gap = trail ? (reducedM !== undefined ? reducedM : Math.max(megaAlpha.respawnGapM, trail.respawnGapM)) : megaAlpha.respawnGapM;
     if (dist(e.transform, player) >= gap) return;
     let spot: { x: number; z: number } | null = null;
     if (this.nodes.size) {

@@ -289,7 +289,7 @@ export function press(
     state = entity?.infected,
     brain = entity?.infected?.human,
     rules = sys.rules,
-    charge = rules.authoredAssaultCharges && authoredAssault;
+    charge = authoredAssault && !!sys.hooks.infected?.assaultCharges?.(sys.world);
   if (!target || !entity || !state || entity.health.current <= 0) return false;
   if (charge) state.pressureTarget = { id: targetId, until: untilTick };
   if (!brain) {

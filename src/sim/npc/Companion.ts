@@ -478,7 +478,7 @@ export class Companion {
         // the visible railings are also hard scene boundaries. Catch-up may walk a route around one,
         // but an unseen relocation must not place the corgi on the other side of the barrier.
         if (
-          w.rules.companion.rejoinNeedsSight
+          w.hooks.companion?.rejoinNeedsSight?.(w)
             ? !ai.nav.visible(at, player.transform, radius)
             : !ai.nav.visible(at, player.transform, radius) && !ai.nav.path(from, goal, path, 16000)
         )

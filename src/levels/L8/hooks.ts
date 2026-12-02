@@ -5,7 +5,7 @@ import type { LevelSimHooks } from '../../sim/missions/level';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { actorRadius } from '../../sim/world/SolidRegistry';
-import { inRect, l8EncounterGates, l8Route } from './data/bosses';
+import { inRect, l8EncounterGates, l8Route, primateClimbTree } from './data/bosses';
 import { pursueTarget } from '../../sim/ai/infected/reactions';
 import { l8Of } from './access';
 import { levelEightLayouts } from './layout';
@@ -121,9 +121,16 @@ function gateLeg(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean 
   return true;
 }
 
+const primateActivity = { climbWaypoint: 2, climbFacing: primateClimbTree };
+
 export const level8Hooks: LevelSimHooks = {
   layout: { prepare: layouts => levelEightLayouts(layouts) },
-  infected: { scriptedLeg: gateLeg },
+  infected: {
+    scriptedLeg: gateLeg,
+    /** A 30 m focus-bias press is the gate-side press: it keeps the courier through other people and a sighting. */
+    gatePress: () => true,
+    answersCourierShots: () => true,
+  },
   /** The zoo story drives its followers. */
   followers: { plan: (world, e) => l8Of(world.missions)?.plan(e) },
   companion: {
@@ -155,6 +162,8 @@ export const level8Hooks: LevelSimHooks = {
     /** After the breach the boarding column owns the following survivors. */
     step: (world, _e, point) => (point === 'column' && l8Of(world.missions)?.breached ? 'survivor' : undefined),
     enclosuresOpen: world => !!l8Of(world.missions)?.breached,
+    /** The primates climb their tree at waypoint 2. */
+    enclosureActivity: () => primateActivity,
     /** Once the flamingo fight is active, a remaining authored bird turns in place (no collapse/rise that reads like a killed bird returning). */
     turnsInPlace(world, e) {
       const zoo = l8Of(world.missions);

@@ -107,10 +107,11 @@ export class InfectedSystem {
     const rules = this.rules;
     this.routeBudget(rules.routeBudget);
     if (rules.infectedOnlyWalls) this.excludeInfected(rules.infectedOnlyWalls);
-    if (rules.concealedPathCost !== null) this.concealedPathCost(rules.concealedPathCost);
+    const concealedCost = this.hooks.sight?.concealedPathCost?.(world);
+    if (concealedCost !== undefined) this.concealedPathCost(concealedCost);
     this.population = new PopulationBudget(this);
     this.director = new SpawnDirector(this);
-    if (rules.strictDirector) this.population.strict = true;
+    if (this.hooks.infected?.strictDirector?.(world)) this.population.strict = true;
     this.props = new PropThrows(world);
     this.alphaSupport = new AlphaSupportMoves(this);
     for (let i = 0; i < 350; i++) {
@@ -267,7 +268,7 @@ export class InfectedSystem {
   /** One brain tick per active infected, in `active` order: pre-brain gates, pursuit/vault, far-crowd slot, script, perception,
    * special moves, roar/pin holds, then the human or archetype brain. Every phase returns true when it consumed the actor's tick. */
   update(): void {
-    if (worldFlag(this.world, 'infectionCleared') && this.rules.clearedInfectionCures && this.world.rules.infected.clearedInfectionCures)
+    if (worldFlag(this.world, 'infectionCleared') && !this.hooks.infected?.outliveClearedInfection?.(this.world))
       for (const e of this.active) this.world.combat?.damage.cure(e);
     const courier = this.world.entities.get(1)!;
     this.routeBudget(this.rules.routeBudget);

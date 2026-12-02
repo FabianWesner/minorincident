@@ -4,32 +4,22 @@ import { finale } from './data/finale';
 import { megaProfiles } from '../../data/megaAlpha';
 
 export const level10Rules = levelRules({
-  director: { rocketZoomFrame: true },
   world: { safeCompanionCast: 'unarmed' },
-  companion: { rejoinNeedsSight: true },
-  respawn: {
-    retryMercy: {
-      checkpoints: ['l10-quarantine-gate', 'l10-convoy-7', 'cure-complex', 'cure-disperse-ready'],
-      clearM: 150,
-      pursueM: 160,
-      delayS: 15,
-    },
-  },
   mega: {
     profile: megaProfiles.armouredTrail,
     arena: { anchor: 'cure-console', radiusM: finale.leashRadius, enteredState: 'mega-in-arena' },
-    reducedGap: { state: 'cure-installed', gapM: 300 },
-    keptAtCheckpoint: 'cure-disperse-ready',
   },
   infected: {
     alphaMix: ['brute', 'thrower', 'screamer', 'leaper', 'armoured'],
-    concealedPathCost: 1 / 0.85,
-    concealedSightM: 3,
-    strictDirector: true,
-    clearedInfectionCures: false,
-    authoredAssaultCharges: true,
     // The pounce telegraph starts earlier; the bite keeps its strike reach, windup and cooldown.
     pounceRangeM: 8,
-    releasesOutrunChasers: true,
   },
 });
+
+/** Retry mercy at these checkpoints: a wider threat clear and pursuit ring and a longer delay (`hooks.respawn.mercy`). */
+export const l10RetryMercy = {
+  checkpoints: ['l10-quarantine-gate', 'l10-convoy-7', 'cure-complex', 'cure-disperse-ready'] as readonly string[],
+  clearM: 150,
+  pursueM: 160,
+  delayS: 15,
+};
