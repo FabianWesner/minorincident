@@ -1,7 +1,7 @@
 // Infected AI core: the shared state machine (idle → chase → attack → down/dead), perception, telegraphs and body
 // separation drive every enemy role in every level.
 import { rebaseTicks } from '../../src/core/ticks';
-import { infectedTicks } from '../../src/sim/ai/types';
+import { infectedTicks } from '../../src/sim/world/entityTicks';
 import { afterEach, expect, test } from 'vitest';
 import { action } from '../../src/data/actions/catalog';
 import {

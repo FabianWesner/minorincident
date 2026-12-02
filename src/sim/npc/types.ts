@@ -1,5 +1,4 @@
-import { tickFields } from '../../core/ticks';
-import { routeTicks, type RouteState } from '../steering/route';
+import type { RouteState } from '../steering/route';
 
 export type ZooSpecies = 'lion' | 'gorilla' | 'elephant' | 'zebra' | 'flamingo' | 'monkey' | 'lioness';
 export interface Point {
@@ -299,69 +298,3 @@ export type NpcEvent =
     }
   | { tick: number; type: 'escort.order'; id: number; order: 'wait' | 'follow' }
   | { tick: number; type: 'escort.downed' | 'escort.revived'; id: number };
-
-/** Tick fields of an armed ally. */
-export const allyTicks = tickFields<AllyState>({
-  nextAttack: 'tick',
-  strikeAt: 'tick',
-  forceUntil: 'tick',
-  stepAfter: 'tick',
-  reloadUntil: 'tick',
-  flinchUntil: 'tick',
-  panicUntil: 'tick',
-  calloutAt: 'tick',
-  blockedAt: 'tick',
-  aimMoveAt: 'tick',
-  aimMoveRestUntil: 'tick',
-  step: { obj: { until: 'tick' } },
-  still: { obj: { tick: 'tick' } },
-  follow: { obj: { breakoutUntil: 'tick', spacingAt: 'tick' } },
-});
-
-/** Tick fields of a civilian (survivors, allies, story walkers, zoo animals). */
-export const civilianTicks = tickFields<Civilian>({
-  ...routeTicks,
-  entered: 'tick',
-  until: 'tick',
-  pauseUntil: 'tick',
-  knockedUntil: 'tick',
-  activityUntil: 'tick',
-  activityStarted: 'tick',
-  dangerUntil: 'tick',
-  vehicleYield: { obj: { until: 'tick' } },
-  lastTravelProgress: 'tick',
-  ally: { obj: allyTicks },
-  survivor: {
-    obj: {
-      waitAt: 'tick',
-      fearUntil: 'tick',
-      restAt: 'tick',
-      stirAt: 'tick',
-      foundAt: 'tick',
-      briskAt: 'tick',
-      pace: { obj: { tick: 'tick' } },
-    },
-  },
-  panic: { obj: { repickAt: 'tick', noticed: 'tick', graceUntil: 'tick', progressAt: 'tick', doorAt: 'tick' } },
-  story: { obj: { start: 'tick' } },
-  animalActivity: { obj: { started: 'tick', until: 'tick' } },
-});
-
-/** Tick fields of the corgi. */
-export const companionTicks = tickFields<Companion>({
-  ...routeTicks,
-  until: 'tick',
-  barkAt: 'tick',
-  hurtAt: 'tick',
-  transitionUntil: 'tick',
-  contactFrom: { obj: { at: 'tick' } },
-  contactYield: { obj: { until: 'tick' } },
-  letPass: { obj: { until: 'tick' } },
-  warn: { obj: { nervousUntil: 'tick' } },
-});
-
-/** Tick fields of an escort. */
-export const escortTicks = tickFields<Escort>({ ...routeTicks, downedAt: 'tick', attackAt: 'tick', knockedUntil: 'tick' });
-
-/** Tick fields of a traffic car. */
-export const trafficTicks = tickFields<Traffic>({ yieldUntil: 'tick' });

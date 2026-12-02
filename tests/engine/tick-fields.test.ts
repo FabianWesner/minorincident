@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyInput } from '../../src/input/InputFrame';
 import { rebaseTicks, tickFields, type AnyTickFields } from '../../src/core/ticks';
-import { entityTicks } from '../../src/sim/world/types';
+import { entityTicks } from '../../src/sim/world/entityTicks';
 import { missionStateTicks } from '../../src/sim/missions/types';
 import { checkpointSeams } from '../../src/sim/missions/checkpointSeams';
 import { testInternals } from '../../src/sim/missions/Mission';

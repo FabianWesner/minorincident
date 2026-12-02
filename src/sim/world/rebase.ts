@@ -5,7 +5,8 @@
  * the saved clock (`continueClock`), so its record never needs a negative shift.
  */
 import { rebaseTicks } from '../../core/ticks';
-import { entityTicks, type EntitySnapshot } from './types';
+import type { EntitySnapshot } from './types';
+import { entityTicks } from './entityTicks';
 import type { SimWorld } from '../root/SimWorld';
 
 /** A live-save resume runs on in the saved timeline: a fresh world whose clock is behind the record jumps to the saved

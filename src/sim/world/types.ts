@@ -1,8 +1,4 @@
 import type { SurvivorState } from '../../data/survivor';
-import { tickFields } from '../../core/ticks';
-import { infectedTicks } from '../ai/types';
-import { civilianTicks, companionTicks, escortTicks, trafficTicks } from '../npc/types';
-import { infectionTicks } from '../outbreak/types';
 import type { InputFrame, Scheme } from '../../input/InputFrame';
 export { emptyInput, type InputFrame } from '../../input/InputFrame';
 export interface Transform {
@@ -391,69 +387,3 @@ export interface EntityFilter {
   detectable?: boolean;
   within?: { x: number; z: number; r: number };
 }
-
-// --- Tick fields of an entity (src/core/ticks.ts): one descriptor per component, composed into `entityTicks`, which
-// --- `rebaseEntity` (src/sim/world/rebase.ts) applies on every restore path.
-type Combat = NonNullable<EntitySnapshot['combat']>;
-type VehicleState = import('../vehicles/Vehicles').VehicleState;
-type SideState = import('../combat/Loadout').LoadoutState['LEFT'];
-type ActionSlot = SideState['rack'][number];
-
-const combatTicks = tickFields<Combat>({
-  staggerUntil: 'tick',
-  statuses: { each: { obj: { expires: 'tick', nextDot: 'tick' } } },
-  reaction: { obj: { started: 'tick', until: 'tick' } },
-  shieldBrokenAt: 'tick',
-  shieldBrokenUntil: 'tick',
-});
-const vehicleTicks = tickFields<VehicleState>({
-  apcContacts: {
-    obj: {
-      infected: { values: { obj: { separatedAt: 'tick', windupAt: 'tick', cooldownUntil: 'tick' } } },
-      obstacles: { values: { obj: { separatedAt: 'tick' } } },
-    },
-  },
-  apcBoarders: { values: { obj: { startedAt: 'tick', nextHit: 'tick' } } },
-  ramImpactUntil: 'tick',
-  nextBoardAt: 'tick',
-  passengers: { each: { obj: { started: 'tick', pauseUntil: 'tick', story: { obj: { start: 'tick' } } } } },
-  explodeAt: 'tick',
-  recoveringUntil: 'tick',
-  impactStallUntil: 'tick',
-});
-const slotTicks = tickFields<ActionSlot>({ nextCharge: 'tick', reloadUntil: 'tick', readyAt: 'tick', lastFuelUse: 'tick' });
-const sideTicks = tickFields<SideState>({ swapUntil: 'tick', rack: { each: { obj: slotTicks } }, unarmed: { obj: slotTicks } });
-const survivorTicks = tickFields<SurvivorState>({
-  knockdown: { obj: { started: 'tick', until: 'tick' } },
-  attack: { obj: { started: 'tick', activeAt: 'tick', recoveryAt: 'tick', endsAt: 'tick' } },
-  animationTick: 'tick',
-  invulnerableUntil: 'tick',
-  diedAt: 'tick',
-});
-
-/** Every tick field of an entity: the one checkpoint rebase descriptor and the coverage reference of tests/engine/tick-fields.test.ts. */
-export const entityTicks = tickFields<EntitySnapshot>({
-  infected: { obj: infectedTicks },
-  civilian: { obj: civilianTicks },
-  companion: { obj: companionTicks },
-  escort: { obj: escortTicks },
-  traffic: { obj: trafficTicks },
-  infectionRise: { obj: { started: 'tick', until: 'tick' } },
-  infection: { obj: infectionTicks },
-  combat: { obj: combatTicks },
-  light: { obj: { startedAt: 'tick' } },
-  vehicle: { obj: vehicleTicks },
-  weapons: { obj: { corgiReady: 'tick', LEFT: { obj: sideTicks }, RIGHT: { obj: sideTicks } } },
-  survivor: { obj: survivorTicks },
-  ashDeath: { obj: { at: 'tick' } },
-  noiseTarget: { obj: { until: 'tick' } },
-  speedBuff: { obj: { until: 'tick' } },
-  hearing: { obj: { lureUntil: 'tick' } },
-  barricade: { obj: { hitTick: 'tick' } },
-  bicycle: { obj: { lockUntil: 'tick', squashBumpAt: 'tick' } },
-  hazard: { obj: { fuseAt: 'tick', activeUntil: 'tick', spreadAt: 'tick' } },
-  destructible: { obj: { burningUntil: 'tick' } },
-  toy: { obj: { until: 'tick', rearmAt: 'tick' } },
-  interactable: { obj: { interruptedAt: 'tick' } },
-  locomotion: { obj: { updatedAt: 'tick' } },
-});

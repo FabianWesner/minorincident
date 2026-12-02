@@ -1,5 +1,5 @@
 import { rebaseTicks } from '../../src/core/ticks';
-import { infectedTicks } from '../../src/sim/ai/types';
+import { infectedTicks } from '../../src/sim/world/entityTicks';
 import { expect, test, vi } from 'vitest';
 import { emptyInput } from '../../src/input/InputFrame';
 import { Box3, PerspectiveCamera, Vector3 } from 'three/webgpu';
