@@ -15,7 +15,13 @@ export interface CaptureContext {
   hold: (ms: number) => Promise<unknown>;
 }
 export interface LevelCaptures {
-  before?: (eyes: Eyes, ctx: CaptureContext) => Promise<void>;
-  middle?: (eyes: Eyes, ctx: CaptureContext) => Promise<boolean>;
-  after?: (eyes: Eyes, ctx: CaptureContext) => Promise<void>;
+  observe(phase: 'before' | 'middle' | 'after', eyes: Eyes, ctx: CaptureContext): Promise<boolean>;
+}
+/** An independent no-op schedule for levels without additional capture requirements. */
+export function ordinaryCaptures(): LevelCaptures {
+  return {
+    async observe() {
+      return false;
+    },
+  };
 }

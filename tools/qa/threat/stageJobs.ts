@@ -2,10 +2,9 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { runLevel, type LevelReport, type RunnerLevel } from '../../sim-runner/levels';
 import { LevelRunStopped } from '../../sim-runner/load';
-import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
+import { campaignFor } from '../acceptance/levels/stagePolicy';
+import { levelQa } from '../acceptance/levels/registry';
 import { stateHash } from '../../../src/sim/world/stateHash';
-import { L4HoldCensus } from '../acceptance/levels/L4/hold';
-import { l3SharedSeeds, type L3SharedSeed } from '../acceptance/levels/L3/sharedSeeds';
 import { runSeed } from './followerPaceSeeds';
 import type { FollowerPaceSeed } from './followerPace';
 import { installKitingPolicy, finishKitingReceipt, type KitingReceipt, type KitingStyle } from './kiting';
@@ -36,12 +35,7 @@ export interface StageResult {
   /** Diagnostic split of `seconds`, kept out of the receipts. */
   split?: { skilledSeconds?: number; kitingSeconds?: number; observerSeconds?: number; simSeconds?: number };
   native?: NativeStage;
-  l3?: L3SharedSeed;
   follower?: FollowerPaceSeed;
-  highHold?: ReturnType<L4HoldCensus['finish']>;
-  lowHold?: ReturnType<L4HoldCensus['finish']>;
-  highStationary?: ReturnType<L4HoldCensus['finish']>;
-  lowStationary?: ReturnType<L4HoldCensus['finish']>;
   /** Acceptance low/complete receipt of the skilled route (same native run as `native`). */
   acceptance?: NativeReceipt;
 }
@@ -51,67 +45,6 @@ export interface ShardSpec {
 }
 export const stageId = (level: RunnerLevel, passive: boolean, seed = 1): string => `${level}/${passive ? 'passive' : 'skilled'}/${seed}`;
 const kitingStyle: KitingStyle = process.env.MI_THREAT_KITING_STYLE === 'circles' ? 'circles' : 'retreat';
-const campaignFor = (level: RunnerLevel, seed: number) => {
-  const campaign = level === 'L1' ? newCampaign('female', seed) : preset(`${level}-default` as ProgressionPreset);
-  campaign.seed = seed;
-  campaign.settings.quality = 'low';
-  return campaign;
-};
-/** L3 skilled seed: the shared runL3 route; seed 1 also carries the acceptance observer (same native state as runLevel). */
-async function runL3Stage(job: StageJob, result: StageResult): Promise<void> {
-  // Seed 1 is also the acceptance L3 low/complete run (runL3 and runLevel end in the same native state).
-  const withAcceptance = job.seed === 1;
-  const shared = (await l3SharedSeeds('low', campaignFor('L3', job.seed), [job.seed], withAcceptance))[0];
-  result.l3 = shared;
-  if (withAcceptance)
-    result.acceptance = {
-      version: 2,
-      level: 'L3',
-      tier: 'low',
-      policy: 'complete',
-      seed: 1,
-      ...provenance(undefined, 'L3'),
-      generatedAt: new Date().toISOString(),
-      run: shared.run,
-      observation: shared.acceptance ?? null,
-      threat: shared.observation,
-      nativeStateHash: shared.nativeStateHash,
-      error: null,
-      threatDefinitions: shared.definitions,
-      threatQuality: shared.quality,
-    };
-}
-
-/** L4 hold/stationary population census on either tier. */
-async function runL4Census(job: StageJob, result: StageResult): Promise<void> {
-  let census: L4HoldCensus | undefined;
-  const quality = job.kind === 'high-hold' || job.kind === 'high-stationary' ? 'high' : 'low';
-  const stationary = job.kind === 'high-stationary' || job.kind === 'low-stationary';
-  await runLevel('L4', 'complete', 1, 250, 'auto', undefined, undefined, 0, {
-    quality,
-    passive: true,
-    ...(stationary ? { l4Profile: 'idle' as const } : {}),
-    beforeBegin: world => {
-      census = new L4HoldCensus(world, quality);
-    },
-    beforeDispose: () => {
-      result.highHold = census!.finish();
-    },
-  });
-  if (job.kind === 'low-hold') {
-    result.lowHold = result.highHold;
-    delete result.highHold;
-  }
-  if (job.kind === 'high-stationary') {
-    result.highStationary = result.highHold;
-    delete result.highHold;
-  }
-  if (job.kind === 'low-stationary') {
-    result.lowStationary = result.highHold;
-    delete result.highHold;
-  }
-}
-
 async function execute(job: StageJob): Promise<StageResult> {
   const start = performance.now(),
     startedAt = Date.now();
@@ -119,17 +52,13 @@ async function execute(job: StageJob): Promise<StageResult> {
   const result: StageResult = { job, seconds: 0, startedAt, endedAt: startedAt };
   try {
     if (job.kind === 'follower') result.follower = await runSeed({ ...job, tier: 'low' });
-    else if (job.kind === 'l3') await runL3Stage(job, result);
-    else if (job.kind === 'high-hold' || job.kind === 'low-hold' || job.kind === 'high-stationary' || job.kind === 'low-stationary')
-      await runL4Census(job, result);
-    else {
+    else if (await levelQa(job.level).native.stages.execute(job, result)) {
+      // The level owns special census and seed stages.
+    } else {
       let observer: SimObserver | undefined;
       const native: NativeStage = { run: null, observation: null, definitions: [], quality: 'missing', nativeStateHash: null };
       const kiting: KitingReceipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
       result.native = native;
-      // Preserve every existing passive observation window, including L5's full 1,200 seconds.
-      // L8's fenced tour can take 180 s; retain at least the full 20 s breach attack window.
-      const windows: Partial<Record<RunnerLevel, number>> = { L3: 70, L4: 250, L6: 300, L8: 210 };
       const runStarted = performance.now();
       if (!job.passive && job.kind === 'native') {
         // The skilled route is the acceptance low/complete run: one native run carries both observers, and qa:accept
@@ -148,7 +77,7 @@ async function execute(job: StageJob): Promise<StageResult> {
           job.level,
           'complete',
           job.seed,
-          job.passive ? windows[job.level] : undefined,
+          job.passive ? levelQa(job.level).native.stages.passiveSeconds : undefined,
           'auto',
           campaignFor(job.level, job.seed),
           undefined,
@@ -156,7 +85,7 @@ async function execute(job: StageJob): Promise<StageResult> {
           {
             quality: 'low',
             passive: job.passive,
-            ...(job.kind === 'early-close' ? { l6Profile: 'early-close' as const } : {}),
+            ...levelQa(job.level).native.stages.hooks(job),
             beforeBegin: world => {
               observer = new SimObserver(world, job.level, { acceptance: false, quality: 'low' });
               native.definitions = observer.definitions;
@@ -177,7 +106,7 @@ async function execute(job: StageJob): Promise<StageResult> {
       if (!job.passive) {
         native.kiting = finishKitingReceipt(kiting);
       }
-      if (!job.passive && job.kind !== 'early-close' && job.level !== 'L9') {
+      if (!job.passive && job.kind !== 'early-close' && levelQa(job.level).native.stages.kiting) {
         // L9 is a driving/crawl route, explicitly exempt from the on-foot
         // kiting sample. Replaying its whole drive cannot collect that sample.
         let kitingComplete = () => false;
@@ -210,66 +139,14 @@ async function execute(job: StageJob): Promise<StageResult> {
   return result;
 }
 
-/** Measured stage seconds (4-vCPU runner, pool of four); longest-first packing uses them. */
-const measured: Record<string, number> = {
-  'L8/skilled/1': 454,
-  'L5/passive/1': 297,
-  'L5/passive/2': 277,
-  'L7/passive/1': 240,
-  'L9/skilled/1': 238,
-  'L5/passive/3': 232,
-  'L7/passive/2': 227,
-  'L7/passive/3': 224,
-  'L4/skilled/1': 154,
-  'L10/skilled/1': 137,
-  'L4/high-hold': 130,
-  'L4/low-hold': 130,
-  'L4/high-stationary': 130,
-  'L4/low-stationary': 130,
-  'L3/skilled/2': 108,
-  'L4/passive/1': 107,
-  'L9/passive/1': 94,
-  'L2/passive/1': 92,
-  'L10/passive/1': 77,
-  'L5/skilled/1': 77,
-  'L3/skilled/1': 75,
-  'L2/skilled/1': 72,
-  'L8/passive/1': 66,
-  'L5/skilled/2': 64,
-  'L3/skilled/3': 64,
-  'L5/skilled/3': 59,
-  'L1/skilled/1': 49,
-  'L7/skilled/1': 49,
-  'L7/skilled/3': 48,
-  'L7/skilled/2': 40,
-  'L6/skilled/1': 32,
-  'L1/passive/1': 29,
-  'L3/passive/1': 19,
-  'L6/passive/1': 13,
-};
-
 /** Independent routes share a fixed pool: no level worker can hold a core idle while its seed jobs run. */
 export async function runStages(levels: readonly RunnerLevel[], maxWorkers: number, shard?: ShardSpec): Promise<Map<string, StageResult>> {
-  const jobs: StageJob[] = [];
-  for (const level of levels) {
-    jobs.push({ id: stageId(level, false), level, kind: level === 'L3' ? 'l3' : 'native', seed: 1, passive: false });
-    jobs.push({ id: stageId(level, true), level, kind: 'native', seed: 1, passive: true });
-    if (level === 'L6') jobs.push({ id: 'L6/early-close/1', level, kind: 'early-close', seed: 1, passive: false });
-    if (level === 'L4') {
-      jobs.push({ id: 'L4/high-hold', level, kind: 'high-hold', seed: 1, passive: true });
-      jobs.push({ id: 'L4/low-hold', level, kind: 'low-hold', seed: 1, passive: true });
-      jobs.push({ id: 'L4/high-stationary', level, kind: 'high-stationary', seed: 1, passive: true });
-      jobs.push({ id: 'L4/low-stationary', level, kind: 'low-stationary', seed: 1, passive: true });
-    }
-    if (level === 'L3') for (const seed of [2, 3]) jobs.push({ id: stageId(level, false, seed), level, kind: 'l3', seed, passive: false });
-    if (level === 'L5' || level === 'L7')
-      for (const passive of [false, true])
-        for (const seed of [2, 3]) jobs.push({ id: stageId(level, passive, seed), level, kind: 'follower', seed, passive });
-  }
+  const jobs = levels.flatMap(level => levelQa(level).native.stages.jobs());
   // Measured stage durations in seconds on a 4-vCPU runner running the pool of four workers (docs/reports/r23-threattime,
   // stages.json of the unbounded diagnostic run). Longest-first on these numbers is the classic LPT packing; the
   // old guesses put L7 passive seed 1 (240 s) and L8 skilled (454 s) last or in the middle and left two workers idle.
-  const cost = (job: StageJob) => measured[job.id] ?? (job.kind === 'follower' ? (job.passive ? 230 : 55) : job.passive ? 80 : 90);
+  const cost = (job: StageJob) =>
+    levelQa(job.level).native.stages.measured[job.id] ?? (job.kind === 'follower' ? (job.passive ? 230 : 55) : job.passive ? 80 : 90);
   jobs.sort((a, b) => cost(b) - cost(a) || a.id.localeCompare(b.id));
   if (shard) {
     // Deterministic static split: longest-first onto count x 4 virtual workers, shard = virtual worker / 4. Every shard

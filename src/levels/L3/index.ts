@@ -1,3 +1,5 @@
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools, labLayout } from './labApi';
 /**
  * Level 3 "The Police Collapse" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L3 controller (LevelThreeCollapse).
@@ -46,6 +48,8 @@ export class L3Controller implements LevelController {
 }
 
 export const levelThree: LevelPackage = {
+  tools: levelToolingEnabled ? labTools : undefined,
+  lab: levelToolingEnabled ? { layout: labLayout } : undefined,
   dialogue: levelThreeDialogue,
   presentation: levelThreePresentation,
   id: 'L3',

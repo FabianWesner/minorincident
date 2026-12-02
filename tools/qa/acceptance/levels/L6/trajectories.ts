@@ -7,7 +7,7 @@ import { stateHash } from '../../../../../src/sim/world/stateHash';
 import { PathProbe } from '../../../accept/census';
 import { l6Doors } from '../../../../../src/levels/L6/data';
 import { provenance } from '../../../accept/probe';
-import { reportRoot } from '../../../accept/report';
+import { reportRoot } from '../../../accept/output';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
 const layout = JSON.parse(readFileSync('public/assets/layouts/D-SUBWAY.layout.json', 'utf8')) as {
   surfaces: { surface: string; height: number; polygon: number[][] }[];

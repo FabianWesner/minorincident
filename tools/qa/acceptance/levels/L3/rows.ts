@@ -1,7 +1,7 @@
+import { checkpointTarget } from './targets';
 /** L3 acceptance rows: the level's clauses evaluated from one native receipt (tools/qa/accept/evaluate.ts runs the shared rows). */
 import { l3SeedVerdict } from './seedVote';
 import { l3WaveCount } from '../../../../../src/levels/L3/data';
-import { skilledTargets } from '../../targets';
 import type { RowContext } from '../../../accept/evaluate';
 
 export function l3Rows(ctx: RowContext): void {
@@ -86,8 +86,7 @@ export function l3Rows(ctx: RowContext): void {
         pass:
           seed.attacksPerMinute == null
             ? null
-            : seed.attacksPerMinute >= skilledTargets.l3Checkpoint.perMinute.min &&
-              seed.attacksPerMinute <= skilledTargets.l3Checkpoint.perMinute.max,
+            : seed.attacksPerMinute >= checkpointTarget.perMinute.min && seed.attacksPerMinute <= checkpointTarget.perMinute.max,
       })),
     );
     add(
@@ -97,7 +96,7 @@ export function l3Rows(ctx: RowContext): void {
         seeds: receipt.l3Army?.seeds.map(seed => ({ seed: seed.seed, attacksPerMinute: seed.attacksPerMinute ?? null })),
         vote: `${attackVote.within}/${attackVote.measured}`,
       },
-      `${skilledTargets.l3Checkpoint.perMinute.min}–${skilledTargets.l3Checkpoint.perMinute.max} infected attacks against player/min; 2 of 3 valid seeds pass`,
+      `${checkpointTarget.perMinute.min}–${checkpointTarget.perMinute.max} infected attacks against player/min; 2 of 3 valid seeds pass`,
       attackVote.pass,
     );
   }

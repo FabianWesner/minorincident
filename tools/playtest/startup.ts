@@ -21,28 +21,6 @@ export function needsZoomInput(targetZoom: number, requestedZoom: number): boole
   return !Number.isFinite(targetZoom) || Math.abs(targetZoom - requestedZoom) > 0.02 + Number.EPSILON * 4;
 }
 
-/** Never advance past the L10 Mega objective with the boss still alive. */
-export function isMandatoryBossObjective(level: string | null, step: string | null): boolean {
-  return level === 'L10' && step === 'mega';
-}
-
-/** L10 automatically leaves its result frame after the credits clock completes. */
-export function campaignEndingComplete(ending: {
-  level: string | null;
-  phase: string | null;
-  creditsFinished: boolean;
-  endingPhase: string | null;
-  completedLevels: number;
-}): boolean {
-  return (
-    ending.level === 'L10' &&
-    ending.phase === 'progression' &&
-    ending.creditsFinished &&
-    ending.endingPhase === 'done' &&
-    ending.completedLevels === 10
-  );
-}
-
 /** Scripted L10 ending phases advance on mission time without player input. */
 export function campaignEndingWaiting(phase: string | null): boolean {
   return phase === 'playable' || phase === 'title' || phase === 'credits';

@@ -7,7 +7,7 @@ import { preset } from '../../../../../src/sim/progression/Campaign';
 import { completeCampaignLevel } from '../../../../../src/sim/progression/carryover';
 import { validateSave } from '../../../../../src/sim/progression/Save';
 import { provenance } from '../../../accept/probe';
-import { atomicJson } from '../../../accept/report';
+import { atomicJson } from '../../../accept/output';
 
 const identity = provenance(undefined, 'L7'),
   rows = [];

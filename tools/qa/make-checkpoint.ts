@@ -1,3 +1,4 @@
+import { levelQaPackages } from './acceptance/levels/registry';
 // Native generator of REAL player-format saves (the exact string the game writes to localStorage via SaveStore).
 // Works at old commits too (used for the r28 save-compat matrix): it only needs preset/SaveStore/runLevel.
 //
@@ -26,7 +27,6 @@ const runLevel = async (...a: Parameters<typeof runner.runLevel>) => {
 import { preset, type CampaignSave, type ProgressionPreset } from '../../src/sim/progression/Campaign';
 import { SaveStore } from '../../src/sim/progression/Save';
 import { writeFixture, type QaFixture } from './fixture-io';
-import { l9Of } from '../../src/levels/L9/access';
 
 const { values } = parseArgs({
   options: {
@@ -87,223 +87,32 @@ function emit(label: string, save: CampaignSave, kind: string, extra: { tick?: n
 if (what.has('campaign'))
   for (let n = 2; n <= 10; n++) emit(`campaign-L${n}-default`, preset(`L${n}-default` as ProgressionPreset), 'campaign');
 
-if (what.has('l9')) {
-  const taken = new Set<string>();
-  await runLevel('L9', 'complete', seed, 600, 'auto', preset('L9-default'), undefined, 0, {
-    beforeBegin: world => {
-      const update = world.update.bind(world);
-      world.update = () => {
-        update();
-        const l9 = l9Of(world.systems.missions),
-          live = world.systems.progression?.campaign;
-        if (!l9 || !live || live.crossingHandover) return;
-        const phase = (l9 as unknown as { state?: { phase?: string } }).state?.phase ?? 'driving';
-        const key = phase === 'crawl' ? 'crawl' : phase === 'driving' && world.tick >= 1800 ? 'driving' : '';
-        if (!key || taken.has(key)) return;
-        taken.add(key);
-        const save = structuredClone(live) as CampaignSave;
-        save.l9Crash = l9.save();
-        emit(`l9-crash-${key}`, save, 'l9Crash', { tick: world.tick });
-      };
-    },
-    stopWhen: () => taken.has('crawl'),
-  });
-}
+const fixture = (
+  label: string,
+  kind: string,
+  level: string,
+  description: string,
+  campaign: CampaignSave,
+  resume?: unknown,
+  extra: object = {},
+): void => {
+  const { path, bytes } = writeFixture(out, {
+    kind,
+    label,
+    level,
+    description,
+    ...extra,
+    campaign,
+    ...(resume ? { resume } : {}),
+  } as QaFixture);
+  manifest.push({ label, level: campaign.unlockedLevel, completed: campaign.completedLevels, kind, bytes });
+  console.log('fixture', path, bytes, 'B');
+};
 
-if (what.has('l10')) {
-  const seen = new Set<string>();
-  let pendingLive: { id: string; at: number } | null = null;
-  let n = 0;
-  await runLevel('L10', 'complete', seed, Number(values['max-l10']), 'auto', preset('L10-default'), undefined, 0, {
-    beforeBegin: world => {
-      world.events.on('checkpoint.set', e => {
-        if (e.type !== 'checkpoint.set' || seen.has(e.id) || !world.systems.missions || !world.systems.progression?.campaign) return;
-        seen.add(e.id);
-        n++;
-        const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
-        save.cureResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['cureResume'];
-        emit(`l10-${String(n).padStart(2, '0')}-${e.id}`, save, 'cureResume', { tick: world.tick, checkpoint: e.id });
-        pendingLive = { id: e.id, at: world.tick + 1200 };
-      });
-      const update = world.update.bind(world);
-      world.update = () => {
-        update();
-        if (!pendingLive || world.tick < pendingLive.at || !world.systems.missions || !world.systems.progression?.campaign) return;
-        const { id } = pendingLive;
-        pendingLive = null;
-        const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
-        save.cureResume = { ...world.systems.missions.saveResume(false), cameraZoom: 1 } as CampaignSave['cureResume'];
-        try {
-          emit(`l10-${String(n).padStart(2, '0')}-${id}-live`, save, 'cureResume-live', { tick: world.tick, checkpoint: id });
-        } catch (err) {
-          console.log('live save skipped', id, String(err));
-        }
-      };
-    },
-  });
-}
-// qa: HEAD-only QA fixtures (see tests/fixtures/saves/README.md). Plain-JSON fixtures `{kind,label,level,description,campaign,resume?}`.
-//   kind 'campaign-save'   : load with campaign.restore(campaign)+save() then Continue (L9 crash record, L10 cureResume).
-//   kind 'mission-resume'  : __SS__.loadLevel(level,{progression,resume}) (L8 arena snapshots; L8 has no persisted mid-level save).
-if (what.has('qa')) {
-  const { l8BossArenas } = await import('../../src/levels/L8/data/bosses');
-  const fixture = (
-    label: string,
-    kind: string,
-    level: string,
-    description: string,
-    campaign: CampaignSave,
-    resume?: unknown,
-    extra: object = {},
-  ): void => {
-    const { path, bytes } = writeFixture(out, {
-      kind,
-      label,
-      level,
-      description,
-      ...extra,
-      campaign,
-      ...(resume ? { resume } : {}),
-    } as QaFixture);
-    manifest.push({ label, level: campaign.unlockedLevel, completed: campaign.completedLevels, kind, bytes });
-    console.log('fixture', path, bytes, 'B');
-  };
-  // L8: 30 m before each arena entry (not yet engaged) + the engaged elephant checkpoint (APC yard).
-  if (qaParts.has('l8')) {
-    const wanted = new Set(['flamingo', 'lion', 'monkey', 'zebra', 'gorilla', 'elephant']),
-      done = new Set<string>(),
-      engaged = new Set<string>();
-    await runLevel('L8', 'complete', seed, 1800, 'auto', preset('L8-default'), undefined, 0, {
-      beforeBegin: world => {
-        world.events.on('checkpoint.set', e => {
-          if (e.type !== 'checkpoint.set') return;
-          engaged.add(e.id);
-          if (e.id === 'arena-elephant' && !done.has('elephant-engaged')) {
-            done.add('elephant-engaged');
-            fixture(
-              'l8-elephant-apc-yard-engaged',
-              'mission-resume',
-              'L8',
-              'Elephant arena just engaged: the old elephant breaks into the vehicle yard; APC and survivors present.',
-              structuredClone(world.systems.progression!.campaign!) as CampaignSave,
-              world.systems.missions!.saveResume(true),
-              { progression: 'L8-default', checkpoint: e.id },
-            );
-          }
-        });
-        const update = world.update.bind(world);
-        world.update = () => {
-          update();
-          const p = world.entities.get(1);
-          if (!p || !world.systems.missions || !world.systems.progression?.campaign) return;
-          for (const a of l8BossArenas) {
-            if (!wanted.has(a.id) || done.has(a.id) || engaged.has(`arena-${a.id}`)) continue;
-            // r34-l8qa: after the breach, with the previous arena of the linear route cleared, right before this arena's gate.
-            const route = ['flamingo', 'lion', 'monkey', 'zebra', 'gorilla', 'elephant'],
-              before = route[route.indexOf(a.id) - 1];
-            if (!world.systems.missions.state.states.breached || (before && !engaged.has(`cleared-${before}`))) continue;
-            if (Math.hypot(p.transform.x - a.entry.x, p.transform.z - a.entry.z) > 5) continue;
-            done.add(a.id);
-            fixture(
-              `l8-before-${a.id}`,
-              'mission-resume',
-              'L8',
-              `Player within 5 m of the ${a.id} arena entry after the breach and the previous arena's clear, arena not yet engaged.`,
-              structuredClone(world.systems.progression.campaign) as CampaignSave,
-              world.systems.missions.saveResume(false),
-              { progression: 'L8-default', arena: a.id },
-            );
-          }
-        };
-      },
-      stopWhen: () => done.size >= wanted.size + 1,
-    });
-    console.log('L8 captured', [...done].join(','));
-  }
-  // L9: persisted crash records (the real save format) shortly before the rail stall and at the bridge checkpoint.
-  if (qaParts.has('l9')) {
-    const done = new Set<string>();
-    let last: { save: CampaignSave; tick: number } | null = null;
-    await runLevel('L9', 'complete', seed, 900, 'auto', preset('L9-default'), undefined, 0, {
-      beforeBegin: world => {
-        const update = world.update.bind(world);
-        world.update = () => {
-          update();
-          const l9 = l9Of(world.systems.missions),
-            live = world.systems.progression?.campaign,
-            drv = l9?.state.driving;
-          if (!l9 || !live || !drv || live.crossingHandover || l9.state.phase !== 'driving') return;
-          const snap = (): CampaignSave => {
-            const s = structuredClone(live) as CampaignSave;
-            s.l9Crash = l9.save();
-            return s;
-          };
-          // railX is 380 (src/data/l9.ts): record once ~60 m before the stall so QA sees the approach, not the stall itself.
-          if (drv.stallAt === null && !last && (world.entities.get(l9.state.carId)?.transform.x ?? 0) >= 320)
-            last = { save: snap(), tick: world.tick };
-          if (drv.stallAt !== null && last && !done.has('rail')) {
-            done.add('rail');
-            fixture(
-              'l9-before-rail-stall',
-              'campaign-save',
-              'L9',
-              'Driving APC ~60 m (x>=320) before the rail crossing at x=380 where the APC stalls.',
-              last.save,
-              undefined,
-              { tick: last.tick },
-            );
-          }
-          // r33-l9polish: wait for a pose with 8 m of clear lane east of the APC (the bot may park beside the sandbag rows right after the bay).
-          if (drv.checkpoints.includes('bridge') && !done.has('bridge') && l9.driving.laneClear(8, 0, false)) {
-            done.add('bridge');
-            fixture(
-              'l9-at-bridge',
-              'campaign-save',
-              'L9',
-              'Bridge checkpoint reached (evacuation done), APC at the bridge.',
-              snap(),
-              undefined,
-              { tick: world.tick },
-            );
-          }
-        };
-      },
-      stopWhen: () => done.has('bridge'),
-    });
-    console.log('L9 captured', [...done].join(','));
-  }
-  // L10: cure installed, at the dispersal console (checkpoint cure-disperse-ready), real checkpoint1-format save.
-  if (qaParts.has('l10')) {
-    let taken = false;
-    await runLevel('L10', 'complete', seed, Number(values['max-l10']), 'auto', preset('L10-default'), undefined, 0, {
-      beforeBegin: world => {
-        world.events.on('checkpoint.set', e => {
-          if (
-            e.type !== 'checkpoint.set' ||
-            e.id !== 'cure-disperse-ready' ||
-            taken ||
-            !world.systems.missions ||
-            !world.systems.progression?.campaign
-          )
-            return;
-          taken = true;
-          const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
-          save.cureResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['cureResume'];
-          fixture(
-            'l10-dispersal-console',
-            'campaign-save',
-            'L10',
-            `Checkpoint ${e.id}: cure installed (states cure-installed=${world.systems.missions.state.states['cure-installed']}), at the dispersal console.`,
-            save,
-            undefined,
-            { tick: world.tick },
-          );
-        });
-      },
-      stopWhen: () => taken,
-    });
-    console.log('L10 captured', taken);
-  }
-}
+const generators = levelQaPackages().flatMap(qa => (qa.saveFixtures ? [qa.saveFixtures] : []));
+const context = { seed, maxSeconds: Number(values['max-l10']), runLevel, emit, fixture };
+for (const generator of generators) if (generator.campaign && what.has(generator.id)) await generator.captureCampaign(context);
+if (what.has('qa')) for (const generator of generators) if (qaParts.has(generator.id)) await generator.captureQa(context);
+
 writeFileSync(`${out}/manifest.json`, JSON.stringify({ commit: process.env.SAVE_COMMIT ?? 'unknown', files: manifest }, null, 1));
 console.log('done', manifest.length, 'saves');

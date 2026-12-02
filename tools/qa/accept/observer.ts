@@ -680,7 +680,7 @@ export class SimObserver {
     world.events.on('objective.started', event => {
       if (event.type !== 'objective.started') return;
       const def = world.systems.missions!.def.steps.find(step => step.id === event.id);
-      if (def) threat.row({ key: `step/${def.id}`, label: `${def.id}: ${def.text}`, threat: !!threatSteps[this.level][def.id] });
+      if (def) threat.row({ key: `step/${def.id}`, label: `${def.id}: ${def.text}`, threat: !!threatSteps(this.level)[def.id] });
     });
   }
 

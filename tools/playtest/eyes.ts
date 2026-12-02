@@ -1,3 +1,17 @@
+export interface LookSettings {
+  civilianFactionAllies: boolean;
+  directorOcclusion: boolean;
+  hatchVisibility: boolean;
+  attachedVisibility: boolean;
+  epilogue: boolean;
+}
+export const ordinaryLookSettings: LookSettings = {
+  civilianFactionAllies: false,
+  directorOcclusion: false,
+  hatchVisibility: false,
+  attachedVisibility: false,
+  epilogue: false,
+};
 /**
  * What the playtest driver "sees" each decision, gathered in one page round trip.
  *
@@ -96,11 +110,12 @@ export function visibleGroupCentre(
 }
 
 /** Runs in the page. Keep it self-contained (no closures). */
-export function look(): Eyes {
+export function look(settings: Record<string, LookSettings> = {}): Eyes {
   const a = window.__SS__!;
   const q = <T extends HTMLElement = HTMLElement>(id: string) => document.querySelector<T>(`[data-testid="${id}"]`);
   const shown = (el: HTMLElement | null) => !!el && !el.hidden && el.offsetParent !== null;
   const m = a.missions.state();
+  const policy = settings[m?.id ?? ''];
   const active = m ? (Object.entries(m.steps).find(([, s]) => s.status === 'active')?.[0] ?? null) : null;
   const liveTracker = q('objective-tracker');
   const tracker = shown(liveTracker) ? liveTracker : q('mission-tracker');
@@ -140,19 +155,19 @@ export function look(): Eyes {
     for (const e of near) {
       if (e.id === 1 || e.hidden) continue;
       // Named followers and L6's community retain their civilian faction.
-      const civilianAlly = e.faction !== 'infected' && (!!e.civilian?.survivor || (m?.id === 'L6' && !!e.civilian));
+      const civilianAlly = e.faction !== 'infected' && (!!e.civilian?.survivor || (policy?.civilianFactionAllies && !!e.civilian));
       const ally = e.faction === 'survivor' || e.faction === 'escort' || !!e.companion || !!e.escort || civilianAlly;
       const enemy = e.faction === 'infected' && !e.emerging && !e.infectionRise;
       if (!ally && !enemy) continue;
       if (enemy && (e.corpse || e.health.current <= 0)) continue;
       // The ground navigation ray also blocks on waist-high cover. L4 sees
       // submitted bodies over that cover; solid buildings still occlude them.
-      if (enemy && m?.id === 'L4') {
+      if (enemy && policy?.directorOcclusion) {
         const world = (window.__SCENE__ as unknown as { game: { world: import('../../src/sim/root/SimWorld').SimWorld } }).game.world;
         if (world.systems.infected?.director.occluded(e.transform)) continue;
       } else if (
-        !(enemy && m?.id === 'L9' && /hold the hatch|hold out/i.test(document.body.innerText)) &&
-        !(m?.id === 'L9' && e.attachedTo !== undefined && figures.has(e.id)) &&
+        !(enemy && policy?.hatchVisibility && /hold the hatch|hold out/i.test(document.body.innerText)) &&
+        !(policy?.attachedVisibility && e.attachedTo !== undefined && figures.has(e.id)) &&
         !bossInView(e) &&
         !a.input.visible(e.transform)
       )
@@ -175,7 +190,7 @@ export function look(): Eyes {
       if (document.elementFromPoint(aim.x, aim.y)?.closest('button, input, select, textarea, [role="button"], [role="dialog"]')) continue;
       const drawn = enemy
         ? figures.has(e.id)
-        : (a.input.visible(e.transform) || (m?.id === 'L9' && e.attachedTo !== undefined && figures.has(e.id))) &&
+        : (a.input.visible(e.transform) || (policy?.attachedVisibility && e.attachedTo !== undefined && figures.has(e.id))) &&
           s.x >= 0 &&
           s.x < view.w &&
           s.y >= 0 &&
@@ -227,7 +242,7 @@ export function look(): Eyes {
     phase: m?.phase ?? null,
     step: active,
     checkpoint: m?.checkpoint ?? null,
-    ending: m?.id === 'L10' && !!m.epilogue && m.epilogue.phase !== 'done',
+    ending: !!policy?.epilogue && !!m?.epilogue && m.epilogue.phase !== 'done',
     completed: m ? Object.values(m.steps).filter(s => s.status === 'completed').length : 0,
     objective: shown(objective) ? (objective!.textContent ?? '') : trackerText,
     tracker: trackerText,

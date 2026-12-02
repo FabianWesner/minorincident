@@ -5,7 +5,7 @@ import { preset } from '../../../../../src/sim/progression/Campaign';
 import { emptyInput } from '../../../../../src/core/InputFrame';
 import { requireClearPoint } from '../../../../../src/sim/missions/kit/placement';
 import { provenance } from '../../../accept/probe';
-import { atomicJson } from '../../../accept/report';
+import { atomicJson } from '../../../accept/output';
 const identity = provenance(undefined, 'L8'),
   rows = [];
 for (const tier of ['low', 'high'] as const) {

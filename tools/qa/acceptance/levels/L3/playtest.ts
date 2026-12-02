@@ -79,5 +79,10 @@ export const threatCapture = (eyes: Eyes): boolean =>
 export function createCaptures(): import('../../../../playtest/capture-context').LevelCaptures {
   const l3ArmoryPhotos = new Set<number>(),
     l3EvacPhotos = new Set<number>();
-  return { before: (eyes, ctx) => captureScenes(eyes, { ...ctx, l3ArmoryPhotos, l3EvacPhotos }) };
+  return {
+    async observe(phase, eyes, ctx) {
+      if (phase === 'before') await captureScenes(eyes, { ...ctx, l3ArmoryPhotos, l3EvacPhotos });
+      return false;
+    },
+  };
 }

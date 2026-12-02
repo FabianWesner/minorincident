@@ -1,10 +1,9 @@
+import { levelTool } from '../../sim/level/levelTools';
 /** Scene Lab composition and fixed-frame stepping, exposing window.__SCENE__ for scripted QA scenes. */
-import { setupL2Release, setupL6Subway, setupL3Rendezvous, setupL4Convoy, setupL7Group } from './missionFixtures';
-
-import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../levels/L10/encounters';
 import { assembleLevel } from '../../sim/root/assembleLevel';
 import { levelPackage } from '../../sim/level/levelRegistry';
-import { preset } from '../../sim/progression/Campaign';
+import { startCampaign } from '../../sim/progression/Campaign';
+import { levelAt, lastLevelNumber } from '../../sim/level/level';
 import { assetUrl } from '../../render/assets/assetUrl';
 import type { Game } from '../../Game';
 import type { DistrictLayout, Point } from '../../content/districts/types';
@@ -12,8 +11,6 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { emptyInput } from '../../core/InputFrame';
 import { SimPhase } from '../../core/EventBus';
-import { L2TruckDrive, truckPoseAt } from '../../levels/L2/L2TruckDrive';
-import { installGroveOutbreak } from '../../levels/grove/outbreak';
 import { infectedDef } from '../../data/infected';
 
 import { CrowdFigureProbe } from '../../render/characters/CrowdFigureProbe';
@@ -125,7 +122,7 @@ export class SceneLab extends LabState {
     }
     if (spec.menuScreen) {
       this.game.ui.init(true);
-      this.game.campaign = preset('L10-default');
+      this.game.campaign = startCampaign(levelAt(lastLevelNumber)!);
       this.game.ui.show(spec.menuScreen);
     }
     this.services.sampling.calibrateSole();
@@ -198,13 +195,13 @@ export class SceneLab extends LabState {
   private setup(world: SimWorld, spec: SceneSpec): void {
     const fixtureHost = {
       tier: this.game.quality.tier,
-      actors: this.actors,
+      registerActor: this.registerFixtureActor.bind(this),
       vehicles: this.vehicles,
       teleport: (entity: EntitySnapshot, position: { x: number; z: number }) => this.services.actors.teleport(entity, position),
     };
     this.setupWeatherAndProps(world, spec);
     if (spec.layout?.level) world.scenario = spec.layout.level;
-    const outbreak = installGroveOutbreak(world, { civilians: 0 });
+    const outbreak = levelTool('outbreak-fixture')(world, { civilians: 0 });
     // Simulation ownership follows the authored actor/vehicle, independently of the shot camera.
     const focus = spec.actors?.find(a => a.kind === 'courier')?.at ?? spec.vehicles?.[0]?.at;
     if (focus) world.systems.chunks?.update(focus);
@@ -226,18 +223,17 @@ export class SceneLab extends LabState {
       }
     this.setupVehicles(world, spec);
     this.spawnActors(world, spec);
-    if (spec.l1Placement) this.fixtures.setupL1Placement(world, spec.l1Placement);
-    setupL2Release(world, spec, fixtureHost);
-    setupL6Subway(world, spec);
-    setupL3Rendezvous(world, spec);
-    setupL4Convoy(world, spec, fixtureHost);
-    if (spec.l5Aftermath) this.fixtures.setupL5Aftermath(world, spec.l5Aftermath, player, courier);
-    if (spec.l5Aftermath?.alphaAt) this.fixtures.stageL5Alpha(world, spec.l5Aftermath.alphaAt);
+    levelTool('fixture-depot')(world, spec, fixtureHost);
+    levelTool('fixture-rescue')(world, spec, fixtureHost);
+    levelTool('fixture-subway')(world, spec);
+    levelTool('fixture-rendezvous')(world, spec);
+    levelTool('fixture-convoy')(world, spec, fixtureHost);
+    levelTool('fixture-aftermath')(world, spec, fixtureHost);
     if (spec.crossingCrash) this.fixtures.setupCrossingCrash(world, spec.crossingCrash);
     if (spec.minigun) this.fixtures.setupMinigun(world, spec.minigun);
     if (spec.megaAlpha) this.fixtures.setupMegaAlpha(world, spec.megaAlpha);
     if (spec.cureProgression) this.fixtures.setupCureProgression(world, spec, spec.cureProgression, combat);
-    setupL7Group(world, spec, fixtureHost);
+    levelTool('fixture-night-group')(world, spec, fixtureHost);
     // Dress the authored crowd before view initialization. Otherwise its first
     // tick replaces runners with civilian skins whose batches are still loading.
     outbreak.dressInfected();
@@ -247,6 +243,25 @@ export class SceneLab extends LabState {
   }
 
   /** Weather override/timeline/warm-up and authored pushable rotations. */
+  private registerFixtureActor(
+    id: string,
+    e: EntitySnapshot,
+    definition: { kind: 'pedestrian' | 'infected'; archetype?: string } = { kind: 'infected', archetype: e.archetype },
+  ): void {
+    this.actors.set(id, {
+      id,
+      kind: definition.kind,
+      entity: e.id,
+      spec: { id, ...definition },
+      plan: null,
+      track: [],
+      lod: {},
+      drawn: 0,
+      inView: 0,
+      missed: 0,
+      farClose: 0,
+    });
+  }
   private setupWeatherAndProps(world: SimWorld, spec: SceneSpec): void {
     if (spec.weather) world.systems.weather?.setOverride(spec.weather);
     if (spec.weatherTimeline) world.systems.weather?.setTimeline(spec.weatherTimeline);
@@ -316,7 +331,7 @@ export class SceneLab extends LabState {
   private setupVehicles(world: SimWorld, spec: SceneSpec): void {
     for (const v of spec.vehicles ?? []) {
       const id = v.id ?? v.asset,
-        pose = v.l2Ride ? truckPoseAt(v.l2Ride.distanceM ?? 0) : null;
+        pose = levelTool('truck-ride-pose')(v);
       const entity = this.services.actors.addVehicle(
         id,
         v.asset,
@@ -355,28 +370,15 @@ export class SceneLab extends LabState {
           SimPhase.input - 0.25,
         );
       }
-      if (v.l2Ride) {
-        const state = { truckId: entity, rideS: v.l2Ride.distanceM ?? 0, rideV: v.l2Ride.speedMs ?? 0 },
-          driver = new L2TruckDrive(world, state);
-        driver.prepare();
-        this.vehicleMotion.set(id, { yaw: pose!.yaw, yawRateMaxDegS: 0, overlaps: 0, ride: state });
-        let arrived = false;
-        world.events.on(
-          'sim.tick',
-          () => {
-            if (!arrived) arrived = driver.step();
-          },
-          SimPhase.missions,
-        );
-      }
-      if (!v.l2Ride) this.vehicleMotion.set(id, { yaw: world.entities.get(entity)!.transform.yaw, yawRateMaxDegS: 0, overlaps: 0 });
+      if (!levelTool('truck-ride-install')(world, v, entity, pose, motion => this.vehicleMotion.set(id, motion)))
+        this.vehicleMotion.set(id, { yaw: world.entities.get(entity)!.transform.yaw, yawRateMaxDegS: 0, overlaps: 0 });
     }
   }
   /** Spawns the authored actors (cure-encounter actors move to a clear slot first). */
   private spawnActors(world: SimWorld, spec: SceneSpec): void {
     spec.actors?.forEach((a, i) => {
       if (spec.cureEncounter && a.id?.startsWith(`${spec.cureEncounter}:`)) {
-        const at = cureEncounterSpot(
+        const at = levelTool('cure-encounter-spot')(
           world.requireInfected().nav,
           { x: a.at![0], z: a.at![1], archetype: a.archetype! },
           () => true,
@@ -604,13 +606,13 @@ declare global {
 }
 /** The spec with the cure encounter's infected slots appended as actors. */
 function withCureEncounter(spec: SceneSpec, id: string): SceneSpec {
-  const group = cureEncounters.find(g => g.id === id);
+  const group = levelTool('cure-encounters').find(g => g.id === id);
   if (!group) throw new Error(`Unknown cure encounter: ${id}`);
   return {
     ...spec,
     actors: [
       ...(spec.actors ?? []),
-      ...cureEncounterSlots(group).map(s => ({
+      ...levelTool('cure-encounter-slots')(group).map(s => ({
         id: s.key,
         kind: 'infected' as const,
         archetype: s.archetype,

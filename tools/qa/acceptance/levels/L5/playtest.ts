@@ -526,7 +526,8 @@ export async function visibleCuePin(
 export function createCaptures(): import('../../../../playtest/capture-context').LevelCaptures {
   let captured = false;
   return {
-    middle: async (eyes, ctx) => {
+    async observe(phase, eyes, ctx) {
+      if (phase !== 'middle') return false;
       const taken = await captureMetro(eyes, { ...ctx, captured });
       if (taken) captured = true;
       return taken;

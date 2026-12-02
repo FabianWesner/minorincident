@@ -95,6 +95,10 @@ export function newCampaign(character: SurvivorVariant = 'female', seed = 1): Ca
     usage: {},
   };
 }
+/** A fresh QA or debug start at the requested level, using the level package's own campaign policy. */
+export function startCampaign(level: LevelId, seed = 1): CampaignSave {
+  return levelPackage(level)?.campaign.preset?.() ?? newCampaign('female', seed);
+}
 /** Explicit level selection is a story replay; clear endgame world state that suppresses authored infection beats. */
 export function resetCampaignStoryForReplay(save: CampaignSave): void {
   delete save.cureResume;

@@ -1,6 +1,7 @@
+import { diagnosticPackages } from '../qa/acceptance/levels/registry';
 import { mkdirSync } from 'node:fs';
 import { SceneSession, stopServer, origin, type Backend } from './session';
-import { preset, type ProgressionPreset } from '../../src/sim/progression/Campaign';
+import { preset } from '../../src/sim/progression/Campaign';
 
 /** npm run gear:live -- --backend webgpu --tier high --out dir
  * Live levels with a progressed save: L3 at gear tier 2 (day) and L5 at gear tier 4 (night), both survivors, game camera at its default and its
@@ -13,10 +14,7 @@ const args = process.argv.slice(2),
 const backend = (flag('backend') ?? 'webgpu') as Backend,
   tier = (flag('tier') ?? 'high') as 'high' | 'low',
   out = flag('out') ?? 'test-results/gear-live';
-const cases: { level: string; save: ProgressionPreset; expectTier: number; time?: string }[] = [
-  { level: 'L3', save: 'L4-default', expectTier: 2 },
-  { level: 'L5', save: 'L6-default', expectTier: 4, time: 'night' },
-];
+const cases = diagnosticPackages().flatMap(p => p.gearCases);
 mkdirSync(out, { recursive: true });
 const session = new SceneSession({ backend, tier, viewport: { width: 1280, height: 720 }, log: () => {} });
 try {

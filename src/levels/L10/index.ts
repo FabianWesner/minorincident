@@ -1,3 +1,5 @@
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools } from './labApi';
 /**
  * Level 10 finale package: mission graph (anchors from D-CURE), layout preparation, the world installation that exists
  * before the Mission (evac motorbike, Mega pursuit, mounted gun, encounters) and the Mission adapter around the finale
@@ -208,6 +210,7 @@ export class L10Controller implements LevelController {
 }
 
 export const levelTen: LevelPackage = {
+  tools: levelToolingEnabled ? labTools : undefined,
   dialogue: levelTenDialogue,
   presentation: levelTenPresentation,
   id: 'L10',

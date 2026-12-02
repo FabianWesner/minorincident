@@ -1,3 +1,4 @@
+import { browserLookConfig } from '../../tools/playtest/level-scripts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { look } from '../../tools/playtest/eyes';
@@ -698,7 +699,7 @@ for (const renderer of ['webgl', 'webgpu'] as const)
     mkdirSync('test-results/smoke', { recursive: true });
     // Real-input aiming must treat semantic HUD buttons like native buttons.
     // Cover the view with the weapon widget's role, then keep it out of photos.
-    const visibleBodies = await page.evaluate(look);
+    const visibleBodies = await page.evaluate(look, browserLookConfig);
     expect(visibleBodies.allies.length + visibleBodies.enemies.length, 'pointer guard has a visible positive control').toBeGreaterThan(0);
     await page.evaluate(() => {
       const overlay = document.createElement('div');
@@ -708,7 +709,7 @@ for (const renderer of ['webgl', 'webgpu'] as const)
       document.body.append(overlay);
     });
     try {
-      const blocked = await page.evaluate(look);
+      const blocked = await page.evaluate(look, browserLookConfig);
       expect(blocked.allies.length + blocked.enemies.length, 'role=button intercepts aim without becoming a target').toBe(0);
     } finally {
       await page.getByTestId('pointer-role-fixture').evaluate(e => e.remove());

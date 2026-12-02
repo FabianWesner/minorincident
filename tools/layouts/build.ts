@@ -1,4 +1,6 @@
-import { finale } from '../../src/levels/L10/data/finale';
+import { districtIds } from '../../src/content/districts/types';
+import { levelQaPackages } from '../qa/acceptance/levels/registry';
+import { layoutSpec } from '../qa/acceptance/levels/layoutBuild';
 import { writePhysicsMetadata } from '../assets/physics-metadata';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -6,21 +8,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-export const districts = [
-  'D-RES',
-  'D-MAIN',
-  'D-SCHOOL',
-  'D-SHOP',
-  'D-CIVIC',
-  'D-PARK',
-  'D-ZOO',
-  'D-EDGE',
-  'D-GROVE',
-  'D-CORRIDOR',
-  'D-FAIR',
-  'D-CROSSING',
-  'D-CURE',
-];
+const specs = new Map(districtIds.map((id, order) => [id as string, layoutSpec(id, order)]));
+for (const qa of levelQaPackages()) for (const spec of qa.layoutBuildSpecs) specs.set(spec.id, spec);
+export const districts = [...specs.values()].sort((a, b) => a.order - b.order).map(spec => spec.id);
 const files = (path: string): string[] =>
   readdirSync(path, { withFileTypes: true }).flatMap(e =>
     e.isDirectory() ? files(`${path}/${e.name}`) : e.name.endsWith('.py') ? [`${path}/${e.name}`] : [],
@@ -39,30 +29,14 @@ export function layoutSourceHash(id: string): string {
     hash.update(readFileSync(path));
   for (const path of [`layouts/${id}/layout.py`, 'tools/blender/build_layout.py', ...files('tools/blender/sslib').sort()])
     hash.update(path).update(readFileSync(path));
-  if (id === 'D-CROSSING') {
-    hash.update(readFileSync('layouts/D-CROSSING/routes.json'));
-    hash.update(readFileSync('layouts/D-CROSSING/dress.py'));
-    hash.update(readFileSync('assets/kit.river-terrain/model.glb'));
-    hash.update(readFileSync('assets/kit.crossing-crash/model.glb'));
-    hash.update(readFileSync('tools/layouts/compress.ts'));
-  }
-  if (id === 'D-CURE')
-    hash
-      .update(readFileSync('layouts/D-CURE/routes.json'))
-      .update(readFileSync('tools/qa/acceptance/levels/L9/build-terrain.ts'))
-      .update(JSON.stringify(finale));
+  const spec = specs.get(id)!;
+  for (const input of spec.hashInputs) hash.update(typeof input === 'string' ? readFileSync(input) : JSON.stringify(input.value));
   // Literal placement references in this district and the shared authoring library.
   const source =
     readFileSync(`layouts/${id}/layout.py`, 'utf8') +
     readFileSync('tools/blender/sslib/layout.py', 'utf8') +
-    (['D-RES', 'D-MAIN', 'D-SHOP'].includes(id) ? readFileSync('tools/blender/sslib/l1_dressing.py', 'utf8') : '');
-  const ids = [
-    ...new Set(
-      [...source.matchAll(/['"]((?:bld|prop|veh)\.[\w-]+)['"]/g)]
-        .map(m => m[1])
-        .concat(id === 'D-CURE' ? finale.props.map(p => p.asset) : []),
-    ),
-  ].sort();
+    spec.dressingFiles.map(file => readFileSync(file, 'utf8')).join('');
+  const ids = [...new Set([...source.matchAll(/['"]((?:bld|prop|veh)\.[\w-]+)['"]/g)].map(m => m[1]).concat(spec.extraAssets))].sort();
   const manifest = Object.fromEntries(
     JSON.parse(readFileSync('src/assets/manifest.json', 'utf8')).map((asset: { id: string }) => [asset.id, asset]),
   );
@@ -81,13 +55,14 @@ export function buildLayout(id: string, force = false): { rebuilt: boolean; sour
   const outputs = ['layout.json', 'base.glb', 'w1.glb', 'w2.glb', 'w3.glb', 'w4.glb', 'w5.glb'].map(
     suffix => `public/assets/layouts/${id}.${suffix}`,
   );
-  const streamed = id === 'D-CROSSING' || id === 'D-CURE';
+  const spec = specs.get(id)!;
+  const streamed = spec.terrainCommand !== null;
   if (streamed) outputs.push(`public/assets/layouts/${id}.horizon.glb`, `public/assets/layouts/${id}.chunks/manifest.json`);
   if (!force && existsSync(cache) && JSON.parse(readFileSync(cache, 'utf8')).sourceHash === sourceHash && outputs.every(existsSync))
     return { rebuilt: false, sourceHash };
-  if (id === 'D-CURE') {
-    mkdirSync('.cache/layouts', { recursive: true });
-    writeFileSync('.cache/layouts/D-CURE-finale.json', JSON.stringify(finale));
+  for (const file of spec.prepareFiles) {
+    mkdirSync(resolve(file.path, '..'), { recursive: true });
+    writeFileSync(file.path, JSON.stringify(file.value));
   }
   const result = spawnSync('python3', ['tools/blender/run.py', 'tools/blender/build_layout.py', id], {
     encoding: 'utf8',
@@ -104,7 +79,7 @@ export function buildLayout(id: string, force = false): { rebuilt: boolean; sour
   const compressed = spawnSync(process.execPath, ['--import', 'tsx', 'tools/layouts/compress.ts', ...groundOutputs], { encoding: 'utf8' });
   if (compressed.status !== 0) throw new Error(`layout GLB compression failed\n${compressed.stdout}\n${compressed.stderr}`);
   if (streamed) {
-    const streamed = spawnSync(process.execPath, ['--import', 'tsx', 'tools/qa/acceptance/levels/L9/build-terrain.ts', id], {
+    const streamed = spawnSync(process.execPath, ['--import', 'tsx', spec.terrainCommand!, id], {
       encoding: 'utf8',
     });
     if (streamed.status !== 0) throw new Error(`terrain split failed\n${streamed.stdout}\n${streamed.stderr}`);

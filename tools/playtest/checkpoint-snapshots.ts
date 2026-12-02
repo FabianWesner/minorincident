@@ -1,11 +1,11 @@
+import { levelQa } from '../qa/acceptance/levels/registry';
 import { existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runLevel, type RunnerLevel } from '../sim-runner/levels';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { emptyInput } from '../../src/core/InputFrame';
-import { preset, type CampaignSave, type ProgressionPreset } from '../../src/sim/progression/Campaign';
+import { startCampaign, type CampaignSave, type ProgressionPreset } from '../../src/sim/progression/Campaign';
 import { writeFixture, type QaFixture } from '../qa/fixture-io';
-import { l8Of } from '../../src/levels/L8/access';
 
 /** Checkpoint snapshots for `play.ts --checkpoint(s)`: the native complete bot (the level's campaign preset, seed 1) plays until the mission sets
  * each wanted checkpoint; at that moment the game's own retry record (Mission.saveResume(true), what a death retry restores and what the
@@ -21,6 +21,7 @@ export const snapshotDir = resolve('test-results/playtest/checkpoint-snapshots-v
 export const snapshotPath = (level: string, id: string): string => `${snapshotDir}/${level}-${id}.json.gz`;
 
 export async function ensureSnapshots(level: string, ids: string[], seed = 1): Promise<Record<string, string>> {
+  const policy = levelQa(level as RunnerLevel).snapshot;
   mkdirSync(snapshotDir, { recursive: true });
   const found = (id: string) => [snapshotPath(level, id), snapshotPath(level, id).replace(/gz$/, 'br')].find(existsSync);
   const missing = ids.filter(id => !found(id));
@@ -33,44 +34,31 @@ export async function ensureSnapshots(level: string, ids: string[], seed = 1): P
       done.add(id);
       const campaign = world.systems.progression?.campaign
         ? (structuredClone(world.systems.progression.campaign) as CampaignSave)
-        : preset(presetName);
+        : startCampaign(level as RunnerLevel, seed);
       const resume = world.systems.missions!.saveResume(world.tick === setAt),
         description = `${level} checkpoint ${id} set at tick ${setAt}, stored at tick ${world.tick} (native complete bot, seed ${seed})`;
       // L10 persists its retry record as campaign.cureResume (Game.saveCampaign at a checkpoint); the other levels use the mission-resume path.
-      if (level === 'L10') campaign.cureResume = { ...resume, cameraZoom: 1 } as CampaignSave['cureResume'];
+      const record = policy.record(campaign, resume);
       writeFixture(snapshotDir, {
-        kind: level === 'L10' ? 'campaign-save' : 'mission-resume',
+        ...record,
         label: `${level}-${id}`,
         level,
         description,
         progression: presetName,
         checkpoint: id,
         campaign,
-        ...(level === 'L10' ? {} : { resume }),
       } as QaFixture);
     };
     /** An L8 arena's scripted entry beat is over: the mission plays (no cinematic), no arena animal is still `emerging` and the opening move
      * (the elephant's wall-breach charge) has ended. Arenas without an entry beat pass on the checkpoint tick. */
-    const entryBeatOver = (world: SimWorld, id: string): boolean => {
-      const m = world.systems.missions!,
-        arena = l8Of(m)?.state.arenas.find(a => `arena-${a.id}` === id);
-      if (!arena) return true;
-      return (
-        m.state.phase === 'playing' &&
-        arena.ids.every(n => {
-          const e = world.entities.get(n);
-          return !e?.emerging && (arena.openingAttack === undefined || e?.infected?.specialAttack?.attackId !== arena.openingAttack);
-        })
-      );
-    };
     try {
       await runLevel(
         level as RunnerLevel,
         'complete',
         seed,
-        level === 'L10' ? 1800 : 1500,
+        policy.maxSeconds,
         'auto',
-        level === 'L1' ? undefined : preset(presetName),
+        startCampaign(level as RunnerLevel, seed),
         undefined,
         0,
         {
@@ -83,14 +71,14 @@ export async function ensureSnapshots(level: string, ids: string[], seed = 1): P
             world.events.on('checkpoint.set', e => {
               if (e.type !== 'checkpoint.set' || !want.has(e.id) || done.has(e.id) || pending.has(e.id)) return;
               // The checkpoint is set mid-tick (L8 arenas inside the arena update); the entry beat check runs from the tick end on.
-              if (level === 'L8' && e.id.startsWith('arena-')) pending.set(e.id, world.tick);
+              if (policy.defer(world, e.id)) pending.set(e.id, world.tick);
               else store(world, e.id, world.tick);
             });
           },
           onTick: world => {
             for (const [id, setAt] of pending) {
               // A beat that has not ended after 10 s (or a checkpoint already replaced) stores what is there rather than losing the id.
-              if (world.systems.missions!.state.checkpoint !== id || world.tick - setAt >= 600 || entryBeatOver(world, id)) {
+              if (world.systems.missions!.state.checkpoint !== id || world.tick - setAt >= 600 || policy.ready(world, id)) {
                 pending.delete(id);
                 store(world, id, setAt);
               }

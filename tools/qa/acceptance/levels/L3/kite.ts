@@ -12,7 +12,7 @@ import { l3RouteDirection } from '../../../../../src/levels/L3/navigation';
 import { l3Segment } from '../../../../../src/levels/L3/data';
 import { emptyInput } from '../../../../../src/core/InputFrame';
 import { visibleThreats } from '../../../../../src/debug/bot/helpers';
-import { LevelThreeBot } from '../../../../../src/debug/bot/LevelThreeBot';
+import { LevelThreeBot } from './bot';
 import { loadMission } from '../../../../sim-runner/load';
 
 const arg = (name: string, fallback: string) => {

@@ -1,3 +1,6 @@
+import { levelPackage } from '../../src/sim/level/levelRegistry';
+import { levelScript } from './level-scripts';
+import { sessionCliOptions, readSessionCli, campaignLevelRange } from './level-scripts';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { get } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -24,7 +27,7 @@ import { writePlaytestReport } from './report';
  */
 const { values } = parseArgs({
   options: {
-    levels: { type: 'string', default: 'L1-L10' },
+    levels: { type: 'string', default: campaignLevelRange() },
     quality: { type: 'string', default: 'low' },
     mode: { type: 'string', default: 'campaign' },
     heroine: { type: 'string', default: 'female' },
@@ -33,7 +36,7 @@ const { values } = parseArgs({
     weapon: { type: 'string' },
     'no-skip': { type: 'boolean', default: false },
     'session-seconds': { type: 'string' },
-    'l9-route': { type: 'string' },
+    ...sessionCliOptions(),
     'capture-zooms': { type: 'string' },
     'route-only': { type: 'boolean', default: false },
     immortal: { type: 'boolean', default: false },
@@ -68,9 +71,7 @@ const checkpointList = (values.checkpoints ?? values.checkpoint)
   .filter(Boolean);
 if (checkpointList && (levels.length !== 1 || (values.mode ?? 'campaign') !== 'campaign'))
   throw new Error('--checkpoint(s) requires a single-level campaign');
-const l9Route = values['l9-route'];
-if (l9Route && (!['road', 'countryside', 'dry-shortcut'].includes(l9Route) || !levels.includes('L9')))
-  throw new Error('--l9-route requires L9 and road, countryside or dry-shortcut');
+const levelOptions = readSessionCli(values, levels);
 const quality = values.quality === 'high' ? 'high' : 'low';
 if (!Number.isFinite(Number(values.zoom))) throw new Error('--zoom must be finite');
 const captureZooms = values['capture-zooms']?.split(',').map(Number);
@@ -155,7 +156,7 @@ const base = {
   profile,
   levelMinutes: Number(values['level-minutes']),
   noSkip: values['no-skip'],
-  l9Route: l9Route as SessionOptions['l9Route'],
+  ...levelOptions,
   routeOnly: values['route-only'] || values.immortal,
   immortal: values.immortal,
   screamCaptures: values['scream-captures'],
@@ -183,11 +184,13 @@ try {
       const ok = session({
         ...base,
         levels,
-        entry: segment ? 'continue' : ((values.entry as SessionOptions['entry']) ?? (levels[0] === 'L1' ? 'new' : 'debug')),
+        entry: segment
+          ? 'continue'
+          : ((values.entry as SessionOptions['entry']) ?? (!levelPackage(levels[0])?.campaign.preset ? 'new' : 'debug')),
         stopAfterLevel: false,
         tag: segment ? `campaign-${segment + 1}` : 'campaign',
         sampleSeconds: sessionSeconds,
-        saveOnYield: sessionSeconds !== undefined && levels.length === 1 && levels[0] === 'L10',
+        saveOnYield: sessionSeconds !== undefined && levels.length === 1 && levelScript(levels[0]).ending.resumable,
       });
       if (!ok || sessionSeconds === undefined || runs.some(run => run.finished) || Date.now() >= deadline) break;
     }
@@ -195,7 +198,13 @@ try {
     for (const [i, level] of levels.entries()) {
       const resumed = i > 0 && runs.some(r => r.level === levels[i - 1] && r.finished);
       const entry =
-        i === 0 ? (level === 'L1' ? 'new' : ((values.entry as SessionOptions['entry']) ?? 'continue')) : resumed ? 'continue' : 'debug';
+        i === 0
+          ? !levelPackage(level)?.campaign.preset
+            ? 'new'
+            : ((values.entry as SessionOptions['entry']) ?? 'continue')
+          : resumed
+            ? 'continue'
+            : 'debug';
       session({ ...base, levels: [level], entry, stopAfterLevel: true, tag: `continue-${level}` });
     }
 } finally {

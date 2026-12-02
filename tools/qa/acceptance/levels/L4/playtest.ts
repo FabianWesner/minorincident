@@ -176,8 +176,8 @@ export const threatCapture = (eyes: Eyes): boolean =>
 export function createCaptures(): import('../../../../playtest/capture-context').LevelCaptures {
   const corpseCaptured = new Set<string>();
   return {
-    middle: async (eyes, ctx) => {
-      await captureCorpses(eyes, { ...ctx, corpseCaptured });
+    async observe(phase, eyes, ctx) {
+      if (phase === 'middle') await captureCorpses(eyes, { ...ctx, corpseCaptured });
       return false;
     },
   };

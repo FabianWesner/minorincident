@@ -23,6 +23,7 @@ export const l6WaveHooks: LevelWaveHook = {
     });
   },
   afterTick({ world, wave: ensureWave, findWave, add, cursors }: WaveHookContext): void {
+    cursors.l6 ??= 0;
     const subway = world.systems.missions!.state.l6;
     if (!subway) return;
     for (const entry of subway.entries ?? [])
@@ -54,3 +55,6 @@ export const l6WaveHooks: LevelWaveHook = {
     return undefined;
   },
 };
+
+import type { WavePolicy } from '../../../threat/waveHooks';
+export const wavePolicy: WavePolicy = { hooks: l6WaveHooks, shared: false, acceptance: [{ prefix: 'l6.breach', exact: false }] };

@@ -200,9 +200,12 @@ export function createCaptures(): import('../../../../playtest/capture-context')
     l7BoardingPhotos = new Set<string>(),
     l7DeparturePhotos = new Set<number>();
   return {
-    before: async (eyes, ctx) => {
-      await captureRoute(eyes, { ...ctx, l7RoutePhotos });
-      await captureDeparture(eyes, { ...ctx, l7BoardingPhotos, l7DeparturePhotos });
+    async observe(phase, eyes, ctx) {
+      if (phase === 'before') {
+        await captureRoute(eyes, { ...ctx, l7RoutePhotos });
+        await captureDeparture(eyes, { ...ctx, l7BoardingPhotos, l7DeparturePhotos });
+      }
+      return false;
     },
   };
 }

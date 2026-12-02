@@ -1,3 +1,4 @@
+import { levelQa } from '../acceptance/levels/registry';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
@@ -6,7 +7,7 @@ import { createServer } from 'node:net';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import type { Tier } from './probe';
 import type { FixtureReceipt } from './fixtures';
-import { atomicJson, reportRoot } from './report';
+import { atomicJson, reportRoot } from './output';
 import { mergeBrowserBatches, type BrowserReceipt } from './browser-chain';
 
 export function browserHash(): string {
@@ -20,7 +21,7 @@ export function browserHash(): string {
       .filter(file => file.endsWith('.ts'))
       .map(file => join('tools/playtest', file)),
     ...readdirSync('tools/qa/acceptance/levels', { recursive: true, encoding: 'utf8' })
-      .filter(file => file.endsWith('/playtest.ts'))
+      .filter(file => file.endsWith('.ts'))
       .map(file => join('tools/qa/acceptance/levels', file)),
   ].sort())
     hash.update(path).update(readFileSync(path));
@@ -107,6 +108,7 @@ export async function browserProbes(
   reuse: boolean,
   matrix: { backend: 'webgl2' | 'webgpu'; zoom: 0.5 | 1.5 } = { backend: 'webgl2', zoom: 1.5 },
 ): Promise<{ path: string; receipt: FixtureReceipt }[]> {
+  const policy = levelQa(level).browser;
   const hash = browserHash(),
     results: { path: string; receipt: FixtureReceipt }[] = [];
   const { server, origin, port, scenePort } = await ownPreview(sourceHash, hash);
@@ -124,14 +126,14 @@ export async function browserProbes(
       const options = { level, tier, origin, out, path, sourceHash, browserHash: hash, ...matrix };
       const batches: { path: string; receipt: BrowserReceipt }[] = [];
       let resumeFrom: string | undefined;
-      for (let batchIndex = 1; batchIndex <= (level === 'L10' ? 8 : 1); batchIndex++) {
-        const batchPath = level === 'L10' ? path.replace(/\.json$/, `-batch${batchIndex}.json`) : path;
-        const batchOut = level === 'L10' ? join(out, `batch${batchIndex}`) : out;
+      for (let batchIndex = 1; batchIndex <= policy.batchCount; batchIndex++) {
+        const batchPath = policy.resumable ? path.replace(/\.json$/, `-batch${batchIndex}.json`) : path;
+        const batchOut = policy.resumable ? join(out, `batch${batchIndex}`) : out;
         mkdirSync(batchOut, { recursive: true });
-        const batchOptions = { ...options, out: batchOut, path: batchPath, ...(level === 'L10' ? { batchIndex, resumeFrom } : {}) };
+        const batchOptions = { ...options, out: batchOut, path: batchPath, ...(policy.resumable ? { batchIndex, resumeFrom } : {}) };
         const priorWrite = existsSync(batchPath) ? statSync(batchPath).mtimeMs : null;
         const poolWaitMs = process.env.BROWSER_POOL_WAIT_MS ?? '120000';
-        const admissionSeconds = process.env.E2E_ADMISSION_TIMEOUT_SECONDS ?? (level === 'L10' ? '1800' : '120');
+        const admissionSeconds = process.env.E2E_ADMISSION_TIMEOUT_SECONDS ?? policy.admissionSeconds;
         const worker = [process.execPath, '--import', 'tsx/esm', 'tools/qa/accept/browser-worker.ts', JSON.stringify(batchOptions)];
         const run = spawnSync('sh', ['tools/e2e-lock.sh', ...worker], {
           stdio: 'inherit',
@@ -184,8 +186,8 @@ export async function browserProbes(
           break;
         resumeFrom = receipt.batch.savePath;
       }
-      const receipt = level === 'L10' ? mergeBrowserBatches(batches, path) : batches[0].receipt;
-      if (level === 'L10') atomicJson(path, receipt);
+      const receipt = policy.resumable ? mergeBrowserBatches(batches, path) : batches[0].receipt;
+      if (policy.resumable) atomicJson(path, receipt);
       results.push({ path, receipt });
     }
   } finally {

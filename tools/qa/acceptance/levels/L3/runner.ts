@@ -3,7 +3,7 @@ import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { l3, l3AttackView, l3Segment, l3Street } from '../../../../../src/levels/L3/data';
 import { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
-import { LevelThreeBot, type L3Profile, type L3StreetChoice } from '../../../../../src/debug/bot/LevelThreeBot';
+import { LevelThreeBot, type L3Profile, type L3StreetChoice } from './bot';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 
 /** E21 L3 bot battery (specs/epic-21 section 8). Bots write only InputFrames: no teleports, loadout injection or cheats. */
@@ -73,7 +73,11 @@ const camera = new PerspectiveCamera(25, 16 / 9, 0.1, 600),
  * headless director spawns out of view exactly as it would in the browser (Game.simTick sets the same frustum). */
 export function followFrustum(world: SimWorld, zoom = 1): void {
   const p = world.entities.get(1)!.transform;
-  const rescue = world.scenario === 'L3' && !!world.systems.missions?.state.l3?.finaleAt && !world.systems.missions.state.l3.barrierClosedAt && p.x >= 195;
+  const rescue =
+    world.scenario === 'L3' &&
+    !!world.systems.missions?.state.l3?.finaleAt &&
+    !world.systems.missions.state.l3.barrierClosedAt &&
+    p.x >= 195;
   const x = p.x,
     z = p.z,
     y = Math.max(0, p.y - 0.72);
