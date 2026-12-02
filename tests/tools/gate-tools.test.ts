@@ -29,8 +29,8 @@ import {
   validateReview,
   type ReviewDecision,
 } from '../../tools/qa/accept/reviews';
-import { armyLineVerdict } from '../../tools/qa/threat/l3ArmyLine';
-import { l3SeedVerdict } from '../../tools/qa/threat/l3SeedVote';
+import { armyLineVerdict } from '../../tools/qa/acceptance/levels/L3/armyLine';
+import { l3SeedVerdict } from '../../tools/qa/acceptance/levels/L3/seedVote';
 import { followerPaceVerdict } from '../../tools/qa/threat/followerPace';
 import { focusedCriteria } from '../../tools/qa/threat/criteria';
 import type { LevelReceipt } from '../../tools/qa/threat-audit';

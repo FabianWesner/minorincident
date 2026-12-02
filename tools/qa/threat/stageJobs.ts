@@ -4,8 +4,8 @@ import { runLevel, type LevelReport, type RunnerLevel } from '../../sim-runner/l
 import { LevelRunStopped } from '../../sim-runner/load';
 import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
-import { L4HoldCensus } from './l4-hold';
-import { l3SharedSeeds, type L3SharedSeed } from './l3SharedSeeds';
+import { L4HoldCensus } from '../acceptance/levels/L4/hold';
+import { l3SharedSeeds, type L3SharedSeed } from '../acceptance/levels/L3/sharedSeeds';
 import { runSeed } from './followerPaceSeeds';
 import type { FollowerPaceSeed } from './followerPace';
 import { installKitingPolicy, finishKitingReceipt, type KitingReceipt, type KitingStyle } from './kiting';

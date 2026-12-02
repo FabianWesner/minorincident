@@ -1,5 +1,5 @@
-import { l4, l4BreachApproaches, l4Emergence } from '../../../src/levels/L4/data';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import { l4, l4BreachApproaches, l4Emergence } from '../../../../../src/levels/L4/data';
+import type { SimWorld } from '../../../../../src/sim/world/SimWorld';
 
 /** Native, unmodified hold: successful arrival groups and the living horde, not queued counts. */
 export class L4HoldCensus {

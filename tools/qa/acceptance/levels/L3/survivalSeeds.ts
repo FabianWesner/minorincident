@@ -1,5 +1,5 @@
-import { runL3 } from '../../sim-runner/l3Bots';
-import { loadMission } from '../../sim-runner/load';
+import { runL3 } from '../../../../sim-runner/l3Bots';
+import { loadMission } from '../../../../sim-runner/load';
 
 export interface L3SurvivalSeed {
   seed: number;

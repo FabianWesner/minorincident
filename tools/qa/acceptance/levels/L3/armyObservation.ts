@@ -1,7 +1,7 @@
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
-import { l3 } from '../../../src/levels/L3/data';
-import { observeAttackStarts } from './attackStarts';
-import { phases } from './phases';
+import type { SimWorld } from '../../../../../src/sim/world/SimWorld';
+import { l3 } from '../../../../../src/levels/L3/data';
+import { observeAttackStarts } from '../../../threat/attackStarts';
+import { phases } from '../../../threat/phases';
 
 /** Extra L3 seeds return only the army count and checkpoint windup rate.
  * Use the same phase clock and windup hook without collecting unused paths,

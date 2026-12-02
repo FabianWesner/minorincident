@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { SceneSession, stopServer } from '../scenelab/session';
-import { provenance } from './accept/probe';
-import type { Game } from '../../src/Game';
+import { SceneSession, stopServer } from '../../../../scenelab/session';
+import { provenance } from '../../../accept/probe';
+import type { Game } from '../../../../../src/Game';
 
 const out = 'test-results/fix55-a/L2-06-visibility';
 mkdirSync(`${out}/captures`, { recursive: true });

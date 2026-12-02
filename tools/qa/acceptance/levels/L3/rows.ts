@@ -1,5 +1,5 @@
 /** L3 acceptance rows: the level's clauses evaluated from one native receipt (tools/qa/accept/evaluate.ts runs the shared rows). */
-import { l3SeedVerdict } from '../../../threat/l3SeedVote';
+import { l3SeedVerdict } from './seedVote';
 import { l3WaveCount } from '../../../../../src/levels/L3/data';
 import { skilledTargets } from '../../targets';
 import type { RowContext } from '../../../accept/evaluate';

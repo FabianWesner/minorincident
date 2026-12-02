@@ -1,18 +1,18 @@
-import { armyLineVerdict, type ArmyLineVerdict } from '../threat/l3ArmyLine';
-import { l3ArmySeeds } from '../threat/l3ArmySeeds';
+import { armyLineVerdict, type ArmyLineVerdict } from '../acceptance/levels/L3/armyLine';
+import { l3ArmySeeds } from '../acceptance/levels/L3/armySeeds';
 import { extraFollowerPaceSeeds } from '../threat/followerPaceSeeds';
 import type { FollowerPaceSeed } from '../threat/followerPace';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { runLevel, type RunnerLevel, type LevelReport } from '../../sim-runner/levels';
 import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { l5 } from '../../../src/levels/L5/data';
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { emptyInput } from '../../../src/input/InputFrame';
-import { L4HoldCensus } from '../threat/l4-hold';
+import { L4HoldCensus } from '../acceptance/levels/L4/hold';
 import { SimObserver, type AcceptanceObservation, type ThreatObservation } from './observer';
 import { l8Of } from '../../../src/levels/L8/access';
 import { l7EncountersOf } from '../../../src/levels/L7/services';
@@ -34,7 +34,7 @@ export interface NativeReceipt {
   highHold?: ReturnType<L4HoldCensus['finish']>;
   nativeStateHash: string | null;
   error: string | null;
-  /** L3-06 army line over seeds 1–3 (complete policy only; tools/qa/threat/l3ArmyLine.ts). */
+  /** L3-06 army line over seeds 1–3 (complete policy only; tools/qa/acceptance/levels/L3/armyLine.ts). */
   l3Army?: ArmyLineVerdict;
   followerPaceSeeds?: FollowerPaceSeed[];
   /** L5 only (PO 2026-11-29: combat/follower/reach rows pass on 2 of 3 seeds): full receipts of seeds 2 and 3 under the same policy. */
@@ -85,11 +85,11 @@ export function provenance(revision = sourceRevision(), level?: RunnerLevel, lay
     'tools/qa/accept/observer.ts',
     'tools/qa/accept/census.ts',
     'tools/qa/accept/probe.ts',
-    'tools/qa/acceptance/levels/L5/formation.ts',
     'tools/qa/acceptance/targets.ts',
     ...['tools/qa/acceptance/levels', 'tools/qa/threat', 'tools/sim-runner'].flatMap(dir =>
-      readdirSync(dir)
-        .filter(file => file.endsWith('.ts') && !['report.ts', 'criteria.ts', 'verdict.ts'].includes(file))
+      readdirSync(dir, { recursive: true, encoding: 'utf8' })
+        .filter(file => file.endsWith('.ts') && !['report.ts', 'criteria.ts', 'verdict.ts', 'rows.ts'].includes(basename(file)))
+        .sort()
         .map(file => join(dir, file)),
     ),
   ];

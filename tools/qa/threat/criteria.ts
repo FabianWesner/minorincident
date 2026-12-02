@@ -1,5 +1,5 @@
 import type { LevelReceipt } from '../threat-audit';
-import { l3SeedVerdict } from './l3SeedVote';
+import { l3SeedVerdict } from '../acceptance/levels/L3/seedVote';
 import { l3WaveCount } from '../../../src/levels/L3/data';
 import { combatTargets, l3Targets, l4HoldTargets, skilledTargets } from '../acceptance/targets';
 

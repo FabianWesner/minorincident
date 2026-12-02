@@ -4,16 +4,16 @@
  * route at full input and holds the handgun on the nearest visible infected (aim behind/side while moving forward).
  * Counts infected windups that target the courier and strikes that reach her, per minute, by segment.
  *
- * Usage: node --import tsx/esm tools/qa/r6-l3-kite.ts [--tier low|high] [--seeds 1,2,3] [--seconds 120] [--mortal] [--policy kite|complete]
+ * Usage: node --import tsx/esm tools/qa/acceptance/levels/L3/kite.ts [--tier low|high] [--seeds 1,2,3] [--seconds 120] [--mortal] [--policy kite|complete]
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { runL3, followFrustum } from '../sim-runner/l3Bots';
-import { l3RouteDirection } from '../../src/levels/L3/navigation';
-import { l3Segment } from '../../src/levels/L3/data';
-import { emptyInput } from '../../src/input/InputFrame';
-import { visibleThreats } from '../../src/debug/bot/helpers';
-import { LevelThreeBot } from '../../src/debug/bot/LevelThreeBot';
-import { loadMission } from '../sim-runner/load';
+import { runL3, followFrustum } from '../../../../sim-runner/l3Bots';
+import { l3RouteDirection } from '../../../../../src/levels/L3/navigation';
+import { l3Segment } from '../../../../../src/levels/L3/data';
+import { emptyInput } from '../../../../../src/input/InputFrame';
+import { visibleThreats } from '../../../../../src/debug/bot/helpers';
+import { LevelThreeBot } from '../../../../../src/debug/bot/LevelThreeBot';
+import { loadMission } from '../../../../sim-runner/load';
 
 const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(`--${name}`);

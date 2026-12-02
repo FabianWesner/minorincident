@@ -1,7 +1,7 @@
-import { runLevel, type RunnerLevel } from '../../sim-runner/levels';
-import { preset } from '../../../src/sim/progression/Campaign';
-import { SimObserver, type ThreatObservation } from '../accept/observer';
-import type { ArmySeed } from './l3ArmyLine';
+import { runLevel, type RunnerLevel } from '../../../../sim-runner/levels';
+import { preset } from '../../../../../src/sim/progression/Campaign';
+import { SimObserver, type ThreatObservation } from '../../../accept/observer';
+import type { ArmySeed } from './armyLine';
 
 /** Native `complete` runs of L3 (same runner and observer as the seed-1 receipt) for the extra seeds. */
 export async function l3ArmySeeds(tier: 'low' | 'high', seeds: readonly number[] = [2, 3]): Promise<ArmySeed[]> {

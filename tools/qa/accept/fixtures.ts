@@ -51,7 +51,7 @@ export const fixtureHash = () =>
     .update(readFileSync('tools/sim-runner/l6Bots.ts'))
     .update(readFileSync('src/debug/scenarios/infected.ts'))
     .update(readFileSync('src/debug/scenarios/combat-arena.ts'))
-    .update(readFileSync('tools/qa/fix55-l2-visibility.ts'))
+    .update(readFileSync('tools/qa/acceptance/levels/L2/visibility.ts'))
     .update(
       existsSync('docs/reports/fix55-a/L2-06-visibility.json')
         ? readFileSync('docs/reports/fix55-a/L2-06-visibility.json')
@@ -374,7 +374,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         ? (JSON.parse(readFileSync(path, 'utf8')) as { sourceHash: string; toolSha256: string; rows: Cell[] })
         : null;
       const sha = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
-      const matches = evidence?.sourceHash === sourceHash && evidence.toolSha256 === sha('tools/qa/fix55-l2-visibility.ts');
+      const matches = evidence?.sourceHash === sourceHash && evidence.toolSha256 === sha('tools/qa/acceptance/levels/L2/visibility.ts');
       for (const zoom of [0.5, 1.5]) {
         const cell = evidence?.rows.find(row => row.tier === tier && row.zoom === zoom);
         const qualified =

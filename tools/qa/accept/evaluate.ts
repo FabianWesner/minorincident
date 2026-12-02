@@ -1,5 +1,5 @@
 import type { NativeReceipt } from './probe';
-import { l3SeedVerdict } from '../threat/l3SeedVote';
+import { l3SeedVerdict } from '../acceptance/levels/L3/seedVote';
 import { l5 } from '../../../src/levels/L5/data';
 import { median, type PhaseReceipt } from './census';
 import { followerPaceVerdict } from '../threat/followerPace';

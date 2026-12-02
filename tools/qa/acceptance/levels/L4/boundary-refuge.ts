@@ -1,9 +1,9 @@
 /** Actual passenger game-camera reproduction of PO13 (seed 1, tick 1016).
  * Run after build through tools/e2e-lock.sh; SceneSession is always headless. */
-import type { View } from '../../src/render/View';
+import type { View } from '../../../../../src/render/View';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { SceneSession, stopServer, type Backend } from '../scenelab/session';
+import { SceneSession, stopServer, type Backend } from '../../../../scenelab/session';
 const out = 'test-results/l4-boundary-refuge/ride';
 mkdirSync(out, { recursive: true });
 const results: unknown[] = [];
