@@ -5,7 +5,7 @@ import { pushableProps } from '../../data/pushableProps';
 import type { Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { SimWorld } from '../root/SimWorld';
-import { hooksOf } from '../level/levelRules';
+import { hooksOf, rulesOf } from '../level/levelRules';
 import { dSin, dCos, dHypot, dHypot3, dAtan2 } from '../../core/deterministicMath';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
@@ -81,7 +81,7 @@ export class PropSystem {
         const id = `${d.id}/${placement.id}`,
           savedPose = poses.get(id);
         // Level assembly rejects displaced furniture on roads. Checkpoint restore below keeps gameplay poses.
-        if (savedPose && hooksOf(districts.level).layout?.rejectsDisplacedOnRoads?.() && !preserveDisplaced) {
+        if (savedPose && rulesOf(districts.level).world.rejectsDisplacedOnRoads && !preserveDisplaced) {
           const dx = savedPose.p[0] - d.origin[0] - placement.position[0],
             dz = savedPose.p[2] - d.origin[1] - placement.position[2];
           const box = {
@@ -94,7 +94,7 @@ export class PropSystem {
           }
           if (overlapsRoad(d.layout, box)) poses.delete(id);
           // Keep the existing road reset; crews also clear old belongings from the level's set pieces.
-          else if (hooksOf(districts.level).layout?.displacedBlocked?.({ x: savedPose.p[0], z: savedPose.p[2] })) continue;
+          else if (hooksOf(districts.level).layout?.placement?.displacedBlocked?.({ x: savedPose.p[0], z: savedPose.p[2] })) continue;
         }
         this.spawn(placement, d.origin, poses.get(id), id);
       }
@@ -562,7 +562,7 @@ export class PropSystem {
    * The authored home is outside this strip; returning a displaced prop there also repairs old checkpoints. */
   private clearGarageExit(item: PushProp): void {
     const districts = this.world.districts;
-    const anchor = districts && hooksOf(districts.level).layout?.clearExitAnchor?.();
+    const anchor = districts && rulesOf(districts.level).world.clearExitAnchor;
     if (!districts || !anchor) return;
     const district = districts.districts[0],
       door = district.layout.anchors[anchor]?.position;

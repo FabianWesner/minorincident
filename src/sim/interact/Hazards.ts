@@ -110,10 +110,10 @@ export class Hazards {
     const districts = this.world.districts;
     const hooks = hooksOf(districts?.level).layout;
     this.fireLayouts = (districts?.districts ?? []).map(d => {
-      const extra = hooks?.fireSurfaces?.(d.id, d.decay.placements);
+      const extra = hooks?.fire?.fireSurfaces?.(d.id, d.decay.placements);
       return { origin: d.origin, layout: extra ? { ...d.layout, surfaces: [...d.layout.surfaces, ...extra] } : d.layout };
     });
-    const fireBreak = hooks?.fireBreak;
+    const fireBreak = hooks?.fire?.fireBreak;
     const blocked = (a: Vec2, b: Vec2): boolean => {
       return (
         !!fireBreak?.(a, b) ||

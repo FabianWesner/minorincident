@@ -1,17 +1,17 @@
 /**
  * The placed-light registry of a loaded district world: every light anchor of every surviving placement, positioned in
- * world space, with its power group and whether it starts lit (the level's `anchorPowered` layout hook decides which
+ * world space, with its power group and whether it starts lit (the level's `anchorPowerGroups` rule decides which
  * groups follow the anchor's own circuit). LightPower switches them; the render light views draw them.
  */
 import { anchorsFor, placeAnchor, placedLightId, type PlacedLight } from '../../data/placedLights';
-import { hooksOf } from '../level/levelRules';
+import { rulesOf } from '../level/levelRules';
 import type { DistrictWorld } from '../world/DistrictWorld';
 
 /** Build the anchor registry once from the resolved layout, including lights without pools.
  * Parked vehicles use the vehicle owner's headlight/brake/beacon state instead. */
 export function placedLights(world: DistrictWorld): PlacedLight[] {
   const lights: PlacedLight[] = [];
-  const anchorPowered = hooksOf(world.level).layout?.anchorPowered;
+  const anchorPowered = rulesOf(world.level).world.anchorPowerGroups;
   for (const district of world.districts) {
     const removed = new Set(district.decay.removed),
       lit = new Set(district.decay.lights);
@@ -35,7 +35,7 @@ export function placedLights(world: DistrictWorld): PlacedLight[] {
           ),
           ground: placement.position[1],
           ...(placement.decorLights ? { decor: true } : {}),
-          on: lit.has(anchorPowered?.(anchor.powerGroup) ? anchor.powerGroup : placement.lightGroup),
+          on: lit.has(anchorPowered.includes(anchor.powerGroup) ? anchor.powerGroup : placement.lightGroup),
         });
       }
     }

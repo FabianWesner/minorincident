@@ -175,7 +175,7 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
 function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: number; z: number }, id: number) => boolean): AllyTick {
   const { world, e, c, a, tick, ai, shooter, level } = b;
   const visible = (from: EntitySnapshot['transform'], to: EntitySnapshot['transform'], id: number) => {
-    if (a.arenaWait && level?.holdsFireAt?.(world, to)) return false;
+    if (a.arenaWait && level?.tactics?.canFireAt?.(world, to) === false) return false;
     return shooter ? (from.y > 2.5 || sees(from, to, id)) && world.combat!.query.shotVisible(from, to, id) : sees(from, to, id);
   };
   const player = world.entities.get(1);
@@ -183,30 +183,8 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
   // repeated self-defence shots must not pin all of them beside the van.
   if (a.follow && player && dist(e.transform, player.transform) <= 12 && rampPullback(world, player) && c.state !== 'grabbed')
     regroup(world, e, player.transform);
-  // A breached heavy inside the level's perimeter can be finished only by a nearby soldier. The shared
-  // down/recovery rule remains intact for the player and every other level.
-  const finishable = (target: EntitySnapshot) => {
-    const p = target.transform,
-      wall = level?.perimeter?.(world);
-    return (
-      !!wall &&
-      a.role === 'soldier' &&
-      !!a.gun &&
-      !!infectedTraits(target.archetype)?.alpha &&
-      target.health.current <= 0 &&
-      (target.infected?.recoverAt ?? -1) >= tick &&
-      !target.corpse &&
-      p.x > wall.x0 &&
-      p.x < wall.x1 &&
-      p.z > wall.z0 &&
-      p.z < wall.z1 &&
-      dist(p, e.transform) <= 6
-    );
-  };
-  // The army covers the retreat. Continue the ordinary self-defence shot while moving through the open checkpoint.
-  if (a.follow && a.run && player && level?.coversRetreat?.(world, e, player) && c.state !== 'grabbed') {
-    world.followers.move(e, a.run, a.follow.moveMs, c, 0.5);
-  }
+  const finishable = (target: EntitySnapshot) => level?.tactics?.canFinish?.(world, e, target) ?? false;
+  if (a.follow && a.run && player && c.state !== 'grabbed') level?.tactics?.retreat?.(world, e, player);
   const heard = (target: EntitySnapshot) => ai.hearing.hears(e, target.transform);
   const defence = (target: EntitySnapshot) => a.role === 'officer' && dist(target.transform, e.transform) <= pt.defendM;
   const policeRule = (target: EntitySnapshot) =>
@@ -441,7 +419,6 @@ function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun
     score = Infinity;
   const fx = dCos(e.transform.yaw),
     fz = -dSin(e.transform.yaw);
-  const compound = a.role === 'soldier' ? world.hooks.allies?.compound?.(world) : undefined;
   const alphaPriority = (candidate: EntitySnapshot | undefined) => allyAlphaPriority(t, candidate);
   for (const o of ai.active) {
     if (
@@ -481,12 +458,11 @@ function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun
     if (!policeCanEngage(o)) continue;
     const current = o.id === a.targetId;
     if (!current && d > 1.2 && (dx * fx + dz * fz) / d < half && !shooter && !heard(o)) continue;
-    // The line protects the resting compound: a breach or a body getting up inside takes precedence over the
-    // next outside pursuer. Visibility, cover, range and friendly-fire clearance still apply.
-    const breach = !!compound && o.transform.x >= compound.minX;
+    const baseScore = d - (o.infected?.human?.mode === 'bite' ? 8 : 0) - (current ? 1.5 : 0);
+    const authoredScore = world.hooks.allies?.tactics?.scoreTarget?.(world, e, o, baseScore) ?? baseScore;
     const courierThreat =
       a.role === 'officer' && follower && world.rules.allies.escortSquad ? Math.max(0, 10 - dist(o.transform, leader!.transform)) * 3 : 0;
-    const s = d - (o.infected?.human?.mode === 'bite' ? 8 : 0) - (current ? 1.5 : 0) - (breach ? compound.coverM : 0) - courierThreat;
+    const s = authoredScore - courierThreat;
     const alpha = alphaPriority(o),
       bestAlpha = alphaPriority(best);
     // A candidate that cannot outrank the current visible choice needs no
@@ -520,21 +496,13 @@ function allyAlphaPriority(t: AllyTick, candidate: EntitySnapshot | undefined): 
   if (a.role === 'officer' && held && held.health.current > 0 && (held.id === 1 || held.civilian?.ally || held.escort || held.companion))
     return 4;
   if (a.role !== 'soldier') return 0;
-  // The evacuation detail rescues an active grab before returning to its Alpha target.
-  if (candidate?.infected?.human?.mode === 'bite' && world.hooks.allies?.rescueFirst?.(world, candidate.infected.human.biteTargetId))
-    return 4;
-  if (
+  if (!candidate) return 0;
+  const closeThreat =
     world.rules.allies.closeThreatFirst &&
-    candidate &&
     candidate.health.current > 0 &&
-    (dist(candidate.transform, e.transform) <= 2.5 || (player && dist(candidate.transform, player.transform) <= 4))
-  )
-    return 2;
-  if (!candidate || !infectedTraits(candidate.archetype)?.alpha) return 0;
-  if (finishable(candidate)) return 3;
-  const p = candidate.transform,
-    wall = world.hooks.allies?.perimeter?.(world);
-  return wall && p.x > wall.x0 && p.x < wall.x1 && p.z > wall.z0 && p.z < wall.z1 ? 2 : 1;
+    (dist(candidate.transform, e.transform) <= 2.5 || (!!player && dist(candidate.transform, player.transform) <= 4));
+  const rank = closeThreat ? 2 : !infectedTraits(candidate.archetype)?.alpha ? 0 : finishable(candidate) ? 3 : 1;
+  return world.hooks.allies?.tactics?.rankTarget?.(world, e, candidate, rank) ?? rank;
 }
 
 /** A pending strike lands on its own victim when the shot or swing is still allowed. */

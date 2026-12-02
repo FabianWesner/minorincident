@@ -1,12 +1,28 @@
+import type { VehicleClearanceStrategy } from '../world/vehicleClearanceStrategy';
+import type { CombatStaging } from '../ai/infected/combatStaging';
+import type { FollowerBiteStrategy } from '../ai/infected/followerBiteStrategy';
+import type { AuthoredApproachStrategy } from '../ai/infected/authoredApproachStrategy';
+import type { EnclosureLifecycle } from '../outbreak/enclosureLifecycle';
+import type { LayoutGeometryStrategy } from '../district/layoutGeometryStrategy';
+import type { FireSpreadStrategy } from '../district/fireSpreadStrategy';
+import type { PlacementStrategy } from '../district/placementStrategy';
+import type { FollowerMotionStrategy } from '../followers/motionStrategy';
+import type { CompanionGuide } from '../npc/companionGuide';
+import type { ConcealmentStrategy } from '../ai/concealmentStrategy';
+import type { ResidencyStrategy } from '../world/residencyStrategy';
+import type { RetryStrategy } from '../missions/retryStrategy';
+import type { DamageStrategy } from '../combat/damageStrategy';
+import type { PursuitStrategy } from '../ai/pursuitStrategy';
 /**
  * The contract between the mission engine / shared systems and a level package (src/levels/LN). Shared code knows a
  * level only through these types and the registry (levelRegistry.ts); it never imports level code. One level is active
  * per world, so a hook's call order across levels never matters, only its position inside the engine.
  */
+import type { AllyCombatStrategy } from '../outbreak/allyCombatStrategy';
 import type { LevelPrefetch, LevelShell } from '../missions/levelShell';
 import type { SimWorld } from '../root/SimWorld';
 import type { Mission } from '../missions/Mission';
-import type { EntitySnapshot, GameEvent } from '../world/types';
+import type { EntitySnapshot } from '../world/types';
 import type {
   Anchor,
   FailReason,
@@ -18,16 +34,13 @@ import type {
   Trigger,
 } from '../missions/types';
 import type { TickFields } from '../../core/ticks';
-import type { DistrictId, DistrictLayout, Placement } from '../../content/districts/types';
+import type { DistrictId } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { TownAftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
 import type { LevelFlag, LevelWorldFlags } from './worldFlags';
 import type { StoryShot } from '../missions/story';
-import type { NavGrid } from '../nav/NavGrid';
-import type { FollowPlan } from '../followers/types';
-import type { BarricadeSlot } from '../interact/Barricades';
 import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/types';
 
 type Vec2 = { x: number; z: number };
@@ -135,25 +148,11 @@ export interface LevelSimHooks {
   /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */
   readonly layout?: LevelLayoutHooks;
   /** Sight and concealment (crops, corn): infected perception, the corgi's warnings, the courier's noise. */
-  readonly sight?: {
-    /** A point inside concealing cover limits infected sight there and hides an infected from the corgi. */
-    concealedAt?(world: SimWorld, x: number, z: number): boolean;
-    /** Extra sight blocker between two ground points. */
-    blocked?(world: SimWorld, from: Vec2, to: Vec2): boolean;
-  };
-  /** Pushable props, toys and barricades (Toys, Barricades, InteractionView). */
-  readonly props?: {
-    /** The story event that arms the parked car alarms (they stay dormant until then); asked once as the toys are built;
-     *  undefined = only `armAlarms()`. */
-    alarmsArmOn?(world: SimWorld): GameEvent['type'] | undefined;
-    /** Barricade group the infected vault like low wire, and the archetypes that climb it; undefined = none. */
-    wire?(world: SimWorld): { readonly group: string; readonly climbers: readonly string[] } | undefined;
-    /** Height of a barricade slot authored on raised ground: the entity stands there and its slab occupies that band;
-     *  undefined = ground level. */
-    raisedSlotY?(world: SimWorld, slotId: string): number | undefined;
-  };
+  /** @singleLevel Concealing crops need paired point and segment queries over the same authored landscape. */
+  readonly sight?: ConcealmentStrategy;
   /** Authored spawn quotas: 'request' validates a queued request, 'queue' may defer it this tick, 'make' validates an Alpha as
    *  it is made. Throws on an authoring error (or a full authored quota at 'make'). */
+  /** @singleLevel Authored region caps validate and defer spawns at three admission stages; shared population caps cannot express these quotas. */
   admitSpawn?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, stage: SpawnStage): 'ok' | 'defer';
   /** The level drives this actor at a fixed point of its shared tick (boss arenas, a sealed boundary, a scripted column, the
    *  courier's respawn placement); true = consumed. */
@@ -164,9 +163,9 @@ export interface LevelSimHooks {
   /** Infected brains, bites and the spawn director's reservations (src/sim/ai). */
   readonly infected?: LevelInfectedHooks;
   /** The companion (Companion, Npcs). */
-  readonly companion?: LevelCompanionHooks;
+  readonly companion?: CompanionGuide;
   /** Followers and other scripted NPC movement (Survivors, defence, Npcs). */
-  readonly followers?: LevelFollowerHooks;
+  readonly followers?: FollowerMotionStrategy;
   /** Civilians in the outbreak (Outbreak, zoo animals). */
   readonly civilians?: LevelCivilianHooks;
   /** Allied fighters (Allies). */
@@ -177,50 +176,20 @@ export interface LevelSimHooks {
    *  carried weapons; 'swap-locked' = weapon swaps are blocked. */
   courierMode?(world: SimWorld, mode: 'hatch' | 'held' | 'swap-locked'): boolean;
   /** Chunk residency (ChunkResidency). */
-  readonly residency?: {
-    /** The moving vehicle's collision support point kept loaded. */
-    support?(world: SimWorld): Vec2 | null | undefined;
-    /** A living level actor residency never sleeps (roadblock members). */
-    holds?(world: SimWorld, id: number): boolean;
-    /** Admitted actors residency never trims for the director cap (a finale assault). */
-    pinned?(world: SimWorld): ReadonlySet<number>;
-  };
+  readonly residency?: ResidencyStrategy;
   /** Damage (Damage, the Mega). */
-  readonly damage?: {
-    /** This hit does nothing at all (protected followers, safe rooms). */
-    immune?(world: SimWorld, hit: { actionId: string; type: string }, source: EntitySnapshot, target: EntitySnapshot): boolean;
-    /** The pursuing Mega can be killed for good. */
-    megaVulnerable?(world: SimWorld): boolean;
-    /** The courier's authored melee base damage, replacing the weapon's own; undefined = the weapon's own. */
-    courierMelee?(world: SimWorld): CourierMelee | undefined;
-  };
+  readonly damage?: DamageStrategy;
   /** Vehicles (Vehicles). */
   readonly vehicles?: {
     /** Top speed cap (m/s) of this damage-floor vehicle where it drives now (off the asphalt); undefined = none. */
+    /** @singleLevel The damaged vehicle speed cap depends on the authored route surface under the vehicle. */
     floorSpeedCapMs?(world: SimWorld, car: EntitySnapshot): number | undefined;
   };
   /** The campaign Mega Alpha (MegaPursuit, checkpointSeams). */
-  readonly mega?: {
-    /** The arena disc (`radiusM` round the mission anchor `anchor`) that holds the Mega in phase 3 and while the courier holds
-     *  her position; the pursuit sets the mission state `enteredState` once the Mega has entered it; undefined = none. */
-    arena?(world: SimWorld): MegaArena | undefined;
-    /** The trail pursuer's respawn fairness gap (m) at this point of the story; undefined = the profile's gap. */
-    trailGapM?(world: SimWorld): number | undefined;
-    /** A restore at the current checkpoint keeps a living Mega at its captured position (no respawn fairness gap). */
-    keptOnRestore?(world: SimWorld): boolean;
-  };
+  /** @singleLevel Checkpoint-dependent pursuit retention and fairness require the finale story state. */
+  readonly mega?: PursuitStrategy;
   /** Death and respawn (Respawn, TrapRescue). */
-  readonly respawn?: {
-    /** Retry mercy at the current checkpoint: the threat clear and pursuit ring (m) and the delay (s); undefined = the
-     *  ordinary respawn rule. */
-    mercy?(world: SimWorld): { readonly clearM: number; readonly pursueM: number; readonly delayS: number } | undefined;
-    /** Release an infected pushed off the respawn anchor from anything it rides. */
-    push?(world: SimWorld, e: EntitySnapshot): void;
-    /** After the threat clear around the respawn anchor. */
-    afterClear?(world: SimWorld, anchor: Vec2, pursueM: number, delayTicks: number): void;
-    /** Squad ids the trap rescue carries along with the courier. */
-    rescueSquad?(world: SimWorld): readonly number[] | undefined;
-  };
+  readonly respawn?: RetryStrategy;
 }
 
 /** Courier melee base damage: fists, bat and bat finisher (a bat hit with base >= `finisherFromBase`). */
@@ -231,7 +200,7 @@ export interface CourierMelee {
   readonly finisherFromBase: number;
 }
 
-/** A Mega arena disc (`LevelSimHooks.mega.arena`). */
+/** A Mega arena disc (`LevelRules.mega.arena`). */
 export interface MegaArena {
   readonly anchor: string;
   readonly radiusM: number;
@@ -243,162 +212,93 @@ export type SpawnStage = 'request' | 'queue' | 'make';
 
 /** Layout preparation (SimWorld.loadComposition, DistrictWorld, NPC install, hazards, pickups). */
 export interface LevelLayoutHooks {
-  /** Before the DistrictWorld is built: the level's own geometry, the destructible stock, the carried-in aftermath. */
-  prepare?(layouts: DistrictLayout[], carry: LevelCarryIn['aftermath']): DistrictLayout[];
-  /** Adjust one district's layout after its decor joined and before it is decayed and baked (farm landscape, extra solids). */
-  district?(districtId: string, layout: DistrictLayout): void;
-  /** Placement ids of a district that the level replaces with its own breakable geometry (no static collider). */
-  replacedPlacements?(districtId: string): ReadonlySet<string> | undefined;
-  /** The walkable area of a district in district-local coordinates, instead of its bounds polygon. */
-  contains?(x: number, z: number): boolean;
-  /** An authored lamp anchor in this power group follows that group instead of its placement's. */
-  anchorPowered?(powerGroup: string): boolean;
-  /** Extra fire-proof surfaces of a district (an evacuation lane) for the fire spread checks. */
-  fireSurfaces?(districtId: string, placements: readonly Placement[]): DistrictLayout['surfaces'] | undefined;
-  /** A vegetation fire never spreads across this segment (authored road lanes). */
-  fireBreak?(a: Vec2, b: Vec2): boolean;
-  /** A pickup may not be placed here (scripted convoy stops and lanes). */
-  pickupBlocked?(at: Vec2, radius: number): boolean;
-  /** Render-only decor this level authors for a district (`src/sim/district/decor.ts`); undefined = not this level's district.
-   *  Asked of every package, so sandbox compositions of the district get it too. */
-  decor?(districtId: DistrictId, placements: readonly Placement[]): Placement[] | undefined;
-  /** Barricade slots of the assembled districts (building rails, defence lines). */
-  barricades?(world: DistrictWorld): BarricadeSlot[];
-  /** A carried-in displaced prop or aftermath record may not stay here (a level set piece); it is left out. Asked of the
-   *  current level for carried props, and of every package when a town aftermath is captured (sim/district/continuity). */
-  displacedBlocked?(at: Vec2): boolean;
-  /** The world keeps the carried-in aftermath's dynamic part (displaced props, toys). */
-  keepsAftermath?(): boolean;
-  /** Level assembly returns carried-in displaced furniture that would stand on a road to its home pose. */
-  rejectsDisplacedOnRoads?(): boolean;
-  /** A displaced prop is returned home out of the exit strip in front of this district anchor; undefined = none. */
-  clearExitAnchor?(): string | undefined;
+  /** Authored set-piece clearance rejects pickup positions and carried-in displaced props. */
+  readonly placement?: PlacementStrategy;
+
+  /** Authored fire-proof surfaces and road segments constrain vegetation fire spread. */
+  /** @singleLevel Authored evacuation surfaces and crossing roads jointly constrain fire spread in one landscape. */
+  readonly fire?: FireSpreadStrategy;
+
+  /** A level builds and decorates its district geometry, walkable boundary and barricade slots before simulation starts. */
+  readonly geometry?: LayoutGeometryStrategy;
 }
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */
 export interface LevelInfectedHooks {
+  /** Authored approach behavior advances scripted legs and determines how an army pursuit closes during a retreat. */
+  readonly approach?: AuthoredApproachStrategy;
+
+  /** Follower bite behavior selects squad contact recipients and applies roster-owned bite wounds. */
+  readonly bites?: FollowerBiteStrategy;
+
+  /** Authored combat staging keeps a scripted reveal and its stunt attacks consistent across shared brains and damage. */
+  /** @singleLevel A scripted reveal, stunt actor and its protected special attack share one staging contract. */
+  readonly staging?: CombatStaging;
+
   /** Once per infected tick, before any body moves (per-tick level state the brains read). */
+  /** @singleLevel Forecourt preparation runs before any brain moves and requires the authored door-release state. */
   beforeTick?(world: SimWorld): void;
-  /** This scripted walker is on a level-owned leg sequence (a hit keeps it); with `arrived` the level also advances it. */
-  scriptedLeg?(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean;
-  /** Arrival tolerance (m) at a scripted walker's point; undefined = 0.6 m. */
-  scriptArrivalM?(world: SimWorld, e: EntitySnapshot): number | undefined;
-  /** A scripted beat in which nobody starts a new swing at the courier. */
-  swingsHeld?(world: SimWorld): boolean;
-  /** The pursuer is the actor of a level-staged stunt this tick (its special-move presentation; the pursuit keeps its route). */
-  stagedStunt?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** A level-staged special attack: hits and stuns never cancel it, and a hit never interrupts its windup. */
-  authoredSpecial?(world: SimWorld, attack: { attackId: number; move: string }): boolean;
-  /** A following squad member: the infected also land melee hits on him, and a bite costs his shown health first. */
-  squadMember?(world: SimWorld, id: number): boolean;
-  /** A bite on this follower costs its shown health first (true = the bite is absorbed). */
-  woundsFollower?(world: SimWorld, target: EntitySnapshot, biter: EntitySnapshot): boolean;
   /** Turn slots kept free for authored arrivals, given the director's reservation. */
   turnReserve?(world: SimWorld, victim: EntitySnapshot, reserved: number): number;
-  /** The level's army is in full retreat: army-bound approaches run, and a grabbed soldier needs a rescue. */
-  armyRetreating?(world: SimWorld): boolean;
-  /** Directed pursuits of someone other than the courier close at chase pace (no investigation walk). */
-  pressAtChasePace?(world: SimWorld): boolean;
   /** Far human crowds keep swept motion every tick but decide on six stable slots. */
+  /** @singleLevel The finale returns its distant crowd to full-rate decisions; this is a story-dependent scheduling choice. */
   farCrowdSlots?(world: SimWorld): boolean;
-  /** Native archetypes that share the outbreak contact hold on civilians. */
-  nativeContactArchetypes?(world: SimWorld): readonly string[];
   /** The Mega's rage roar calls the level's encounter wave. */
+  /** @singleLevel A rage roar delegates wave creation to the level encounter service. */
   alphaWave?(world: SimWorld): void;
-}
-
-/** Companion decisions (Companion, Npcs). */
-export interface LevelCompanionHooks {
-  /** The level drives the companion this tick, after its door transition (the level's own escort); true = owned. */
-  step?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** Where the companion goes instead of the courier's trail: a 'lookout' it holds (arena fights), a 'threshold' it must clear,
-   *  or the moving courier's escort 'shoulder' it trots to; null/undefined = none. */
-  goal?(world: SimWorld, kind: 'lookout' | 'threshold' | 'shoulder', player: EntitySnapshot, dog: EntitySnapshot): Vec2 | null | undefined;
-  /** The grid a far companion routes on to its lookout. */
-  lookoutNav?(world: SimWorld): NavGrid | undefined;
-  /** The companion's lead time and follow pace in a scripted phase (overrides the level's ordinary values). */
-  phase?(world: SimWorld): { leadS: number; paceMs: number; paceWithinM: number } | undefined;
-  /** A separated companion follows the reverse flow field even when it is close (breach catch-up). */
-  flowCatchup?(world: SimWorld): boolean;
-}
-
-/** Follower and scripted NPC movement decisions (Survivors, defence, Npcs, Allies). */
-export interface LevelFollowerHooks {
-  /** The level's plan for this survivor follower this tick (slot or formation, pace, reactions); the follower
-   * controller computes and walks it. Undefined = the shared survivor formation. */
-  plan?(world: SimWorld, e: EntitySnapshot): FollowPlan | undefined;
-  /** The level's record of a follower defending itself. */
-  defence?(world: SimWorld, e: EntitySnapshot): FollowerDefence | undefined;
-  /** A scripted entry goal the follower walks to first (into a shelter). */
-  ingress?(world: SimWorld, e: EntitySnapshot): Vec2 | undefined;
-  /** The navigation grid an NPC routes on instead of the infected grid. */
-  navigation?(world: SimWorld, e: EntitySnapshot): NavGrid | undefined;
-  /** A level follower crossing nav-only walkway edges back to its column. */
-  crossesNavOnly?(world: SimWorld, e: EntitySnapshot): boolean;
 }
 
 /** Civilian decisions in the outbreak (Outbreak, Npcs). */
 export interface LevelCivilianHooks {
+  /** Enclosure lifecycle determines when authored animals leave their activities and how they transform during their fight. */
+  /** @singleLevel Zoo enclosure release and in-fight animal transformation form one authored lifecycle. */
+  readonly enclosures?: EnclosureLifecycle;
+
   /** Takes a civilian over at a fixed point of its outbreak tick; undefined = the shared routine. */
   step?(world: SimWorld, e: EntitySnapshot, point: CivilianPoint): CivilianTakeover | undefined;
   /** A grabbed evacuee struggles free on its own this tick (true = rescued). */
+  /** @singleLevel Truck evacuation grants a timed self-rescue to its own roster, not to ordinary grabbed civilians. */
   strugglesFree?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** Pens and enclosures are open (animals stop their enclosure activities). */
-  enclosuresOpen?(world: SimWorld): boolean;
-  /** A bitten animal turns in place (no collapse and rise) while its fight runs. */
-  turnsInPlace?(world: SimWorld, e: EntitySnapshot): boolean;
   /** A civilian ally the level shelters (it covers only people caught among the residents). */
+  /** @singleLevel Only the level roster can distinguish rescued shelter residents from ambient civilians. */
   shelterResident?(world: SimWorld, id: number): boolean;
-  /** Extra crowd models an infected civilian may be drawn with. */
-  infectedCrowdModels?(world: SimWorld): readonly string[];
-  /** Story events (with a position or anchor) the outbreak's infected hear (a blast, screams); asked once as the outbreak
-   *  is built. */
-  noiseEvents?(world: SimWorld): readonly GameEvent['type'][];
-  /** Monkeys climb, groom and scatter in their enclosure: they climb on arriving at waypoint `climbWaypoint` and face
-   *  `climbFacing` while up; undefined = no activities. */
-  enclosureActivity?(world: SimWorld): { readonly climbWaypoint: number; readonly climbFacing: Vec2 } | undefined;
 }
 
 /** Allied fighter decisions (Allies). */
 export interface LevelAllyHooks {
-  /** A soldier rescues a grabbed evacuee first (highest target priority). */
-  rescueFirst?(world: SimWorld, victimId: number): boolean;
+  /** Authored allied target selection and retreat behavior. */
+  readonly tactics?: AllyCombatStrategy;
   /** Officers keep finishing their firing-position steps without a target (station phase). */
+  /** @singleLevel The station-to-street transition determines whether an idle officer finishes a firing step or regroups. */
   officersHoldSteps?(world: SimWorld): boolean;
-  /** Allies never shoot at this point (an arena fight zone they wait outside). */
-  holdsFireAt?(world: SimWorld, at: Vec2): boolean;
-  /** A following officer runs to its order while the courier crosses the covered exit (the army covers the retreat). */
-  coversRetreat?(world: SimWorld, e: EntitySnapshot, player: EntitySnapshot): boolean;
   /** Allied rifle stagger on this infected; undefined = the ordinary 0.25. */
   stagger?(world: SimWorld, victim: EntitySnapshot): number | undefined;
-  /** A narrow resting deck: a slow leader on it spreads the squad over clear spots; undefined = none. */
-  restingDeck?(world: SimWorld): { readonly x0: number; readonly x1: number; readonly spots: readonly Vec2[] } | undefined;
-  /** Soldiers guard a resting compound east of `minX`: bodies inside it rank `coverM` closer; undefined = none. */
-  compound?(world: SimWorld): { readonly minX: number; readonly coverM: number } | undefined;
-  /** The defended perimeter: a downed Alpha inside can be finished by a near soldier and Alphas inside rank higher;
-   *  undefined = none. */
-  perimeter?(world: SimWorld): { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number } | undefined;
 }
 
 /** Body contact and solid-query decisions (CharacterSeparation, SolidRegistry, Npcs traffic). */
 export interface LevelContactHooks {
   /** The party waits in a narrow queue (bodies keep tight radii, the companion holds its spot). */
+  /** @singleLevel Metro ingress changes party spacing only while its authored narrow queue is active. */
   queueing?(world: SimWorld): boolean;
   /** The stationary courier yields to her own followers (boarding doors). */
+  /** @singleLevel Boarding doors require the stationary courier to yield only during active boarding. */
   courierYields?(world: SimWorld): boolean;
   /** A follower whose step the final collision pass rejects at a solid corpse or another follower keeps its resolved motion
    *  (no pushing into the same body again). */
+  /** @singleLevel Departure formation owns contact recovery while its column moves past corpses and other evacuees. */
   keepsResolvedMomentum?(world: SimWorld): boolean;
   /** This body is exempt from crowd separation (a timed escort crossing a crowd). */
+  /** @singleLevel A timed evacuation escort must cross a crowd without separation reversing its scripted travel. */
   separationExempt?(world: SimWorld, e: EntitySnapshot): boolean;
   /** This civilian takes a single separation pass in a large crowd. */
+  /** @singleLevel Crowded truck evacuation matches one correction pass without changing separation elsewhere. */
   singleSeparationPass?(world: SimWorld, e: EntitySnapshot): boolean;
   /** Traffic detours round a standing courier's inner combat rings. */
+  /** @singleLevel The war and collapse phases route traffic around the stationary courier combat rings. */
   courierRingDetour?(world: SimWorld): boolean;
-  /** The vehicle hull a hidden passenger rides in. */
-  passengerHull?(world: SimWorld, e: EntitySnapshot): number | undefined;
-  /** false = the point is inside a moving convoy's clearance for this body. */
-  clearOfMovingVehicles?(world: SimWorld, at: Vec2, e: EntitySnapshot, radius: number): boolean | undefined;
+  /** Moving convoy clearance uses the same hull model for passengers and nearby bodies. */
+  /** @singleLevel Posed moving vehicles supply passenger support and clearance from the same convoy geometry. */
+  readonly convoy?: VehicleClearanceStrategy;
 }
 
 /** Fixed points of the shared actor ticks where a level may take an actor over (`drivesActor`). */

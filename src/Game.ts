@@ -357,7 +357,7 @@ export class Game {
       await new Promise<void>(resolve =>
         typeof requestIdleCallback === 'function' ? requestIdleCallback(() => resolve(), { timeout: 1000 }) : setTimeout(resolve, 0),
       );
-      const prepare = level.hooks?.layout?.prepare;
+      const prepare = level.hooks?.layout?.geometry?.prepare;
       this.preparedNext = {
         id,
         source,

@@ -1,7 +1,9 @@
+import { primateClimbTree } from './data/bosses';
 /** Level 8 values for the shared systems (src/sim/level/levelRules.ts lists every field and its default). */
 import { levelRules } from '../../sim/level/levelRules';
 
 export const level8Rules = levelRules({
+  civilians: { enclosureActivity: { climbWaypoint: 2, climbFacing: primateClimbTree } },
   world: { reservesCarriedIds: true, safeCompanionCast: 'carried' },
   perception: { shotAwareness: { rangeM: 30, los: false } },
   followers: {

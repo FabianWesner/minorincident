@@ -5,13 +5,9 @@ import { subwayDistrictDecor } from './decor';
 
 export const level6Hooks: LevelSimHooks = {
   layout: {
-    decor: district => subwayDistrictDecor(district),
-    /** Metro and shelter lamps follow their own power circuits, not their placement's light group. */
-    anchorPowered: group => group === 'metro-main' || group === 'metro-emergency' || group === 'shelter-camp',
-  },
-  props: {
-    /** The night-exit gate stands on the raised street level above the stairs. */
-    raisedSlotY: (_world, slot) => (slot === 'l6-night-exit' ? 3.9 : undefined),
+    geometry: {
+      decor: district => subwayDistrictDecor(district),
+    },
   },
   followers: {
     plan: (world, e) => l6Of(world.missions)?.plan(e),

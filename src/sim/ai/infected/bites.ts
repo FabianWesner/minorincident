@@ -73,7 +73,7 @@ export function endBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState, 
   brain.biteTargetId = 0;
   const target = sys.world.entities.get(victimId);
   // A level's evacuee or squad member: the bite costs its shown health first; only the bite that empties it kills or turns.
-  if (bitten && victim && target && sys.hooks.infected?.woundsFollower?.(sys.world, target, e)) bitten = false;
+  if (bitten && victim && target && sys.hooks.infected?.bites?.woundsFollower?.(sys.world, target, e)) bitten = false;
   if (bitten && victim && target && woundSquadMember(sys, target, e)) bitten = false;
   if (bitten && victim && (!target || (!isCorgi(target) && !storyProtected(sys.world, target)))) {
     if (sys.humanPerception!.humans instanceof WorldHumans) sys.humanPerception!.humans.bitten.add(victimId);
@@ -99,7 +99,7 @@ export function endBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState, 
 }
 /** A bite on a following squad member costs his shown health first and shoves the biter off; only the bite that empties it turns him. */
 function woundSquadMember(sys: BitesContext, target: EntitySnapshot, biter: EntitySnapshot): boolean {
-  if (!sys.hooks.infected?.squadMember?.(sys.world, target.id)) return false;
+  if (!sys.hooks.infected?.bites?.squadMember?.(sys.world, target.id)) return false;
   const { damage, shoveTicks } = infectedHumanBite,
     tick = sys.world.tick;
   if (target.health.current <= damage) return false;

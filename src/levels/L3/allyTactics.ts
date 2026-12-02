@@ -1,0 +1,17 @@
+/** Compound defence and covered retreat for the station squad. Weapon handling and escort formation remain shared. */
+import type { AllyCombatStrategy } from '../../sim/outbreak/allyCombatStrategy';
+import { l3 } from './data';
+import { l3Of } from './access';
+
+export const compoundDefence: AllyCombatStrategy = {
+  scoreTarget(_world, ally, target, score) {
+    const breach = ally.civilian!.ally!.role === 'soldier' && target.transform.x >= l3.map.zoneX;
+    return score - (breach ? l3.soldiers.coverM : 0);
+  },
+  retreat(world, ally, player) {
+    if (!l3Of(world.missions) || player.transform.x <= l3.finale.passX || ally.transform.x >= l3.map.zoneX) return;
+    const c = ally.civilian!,
+      a = c.ally!;
+    world.followers.move(ally, a.run!, a.follow!.moveMs, c, 0.5);
+  },
+};

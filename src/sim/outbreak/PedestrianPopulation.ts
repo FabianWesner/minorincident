@@ -23,7 +23,7 @@ export class PedestrianPopulation {
     return shirtTones[crowdAppearance(look).shirt];
   }
   private crowdModel(at: Point, own: { rng: number }, infected = false): string {
-    const extra = this.world.hooks.civilians?.infectedCrowdModels?.(this.world) ?? [];
+    const extra = this.world.rules.civilians.infectedCrowdModels;
     const models = infected && extra.length ? [...pedestrianLooks.models, ...extra] : pedestrianLooks.models;
     const counts = new Map<string, number>(models.map(model => [model, 0]));
     for (const e of this.world.entities.iterate())

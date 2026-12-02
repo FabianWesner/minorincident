@@ -7,7 +7,7 @@ import { l5Of } from './access';
 
 export const level5Hooks: LevelSimHooks = {
   /** The neighbourhood stock is destructible; the aftermath's own dressing ('l5-*') stays intact. */
-  layout: { prepare: layouts => markDestructible(levelFiveLayouts(layouts), neighbourhoodStock('l5-')) },
+  layout: { geometry: { prepare: layouts => markDestructible(levelFiveLayouts(layouts), neighbourhoodStock('l5-')) } },
   /** The party queues for the Metro shaft. */
   contact: { queueing: world => !!world.missions?.state.l5?.metroAt },
   followers: {

@@ -11,7 +11,7 @@ import { cure } from './district';
 import { cureCrossingLines } from './crossingStories';
 import { cureEvacuationLane } from './vignettes';
 import { cureDistrictDecor } from './decor';
-import { l10MegaArena, l10RetryMercy } from './rules';
+import { l10RetryMercy } from './rules';
 
 /** Authored road lanes a vegetation fire never crosses. */
 const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route), ...cureCrossingLines.map(r => r.line)];
@@ -53,15 +53,19 @@ function cureStock(p: Placement): void {
 
 export const level10Hooks: LevelSimHooks = {
   layout: {
-    prepare: layouts => markDestructible(levelTenLayouts(layouts), cureStock, district => district === 'D-CURE'),
-    district(districtId, layout) {
-      if (districtId !== 'D-CURE') return;
-      applyFarmLandscape(layout);
-      markL10Solids(layout.placements);
+    geometry: {
+      prepare: layouts => markDestructible(levelTenLayouts(layouts), cureStock, district => district === 'D-CURE'),
+      district(districtId, layout) {
+        if (districtId !== 'D-CURE') return;
+        applyFarmLandscape(layout);
+        markL10Solids(layout.placements);
+      },
+      decor: cureDistrictDecor,
     },
-    fireSurfaces: (districtId, placements) => (districtId === 'D-CURE' ? cureEvacuationLane(placements) : undefined),
-    fireBreak: crossesRoad,
-    decor: cureDistrictDecor,
+    fire: {
+      fireSurfaces: (districtId, placements) => (districtId === 'D-CURE' ? cureEvacuationLane(placements) : undefined),
+      fireBreak: crossesRoad,
+    },
   },
   /** The hangar crew. */
   protects(world, e, how, playing) {
@@ -79,20 +83,22 @@ export const level10Hooks: LevelSimHooks = {
   },
   drivesActor: (world, e, point) => point === 'infected' && hangarBoundary(world, e, world.entities.get(1)!),
   infected: {
-    /** During the short scripted Mega reveal nobody starts a new swing at the courier. */
-    swingsHeld: world => !!world.missions?.state.states['mega-reveal-active'],
-    /** The overpass stunt actor (the Mega's special-move presentation while its pursuit keeps the route). */
-    stagedStunt: (world, e) => world.missions?.state.actors['l10-overpass-stunt'] === e.id,
-    /** The staged overpass grab-throw: hits and stuns never cancel it. */
-    authoredSpecial(world, attack) {
-      const s = world.missions?.state;
-      return (
-        !!s?.states['l10-overpass-mega-staged'] &&
-        s.counters['l10-overpass-mega-attack'] === attack.attackId &&
-        attack.move === 'alpha.grab-throw'
-      );
-    },
     alphaWave: world => l10EncountersOf(world)?.callWave(),
+    staging: {
+      /** During the short scripted Mega reveal nobody starts a new swing at the courier. */
+      swingsHeld: world => !!world.missions?.state.states['mega-reveal-active'],
+      /** The overpass stunt actor (the Mega's special-move presentation while its pursuit keeps the route). */
+      stagedStunt: (world, e) => world.missions?.state.actors['l10-overpass-stunt'] === e.id,
+      /** The staged overpass grab-throw: hits and stuns never cancel it. */
+      authoredSpecial(world, attack) {
+        const s = world.missions?.state;
+        return (
+          !!s?.states['l10-overpass-mega-staged'] &&
+          s.counters['l10-overpass-mega-attack'] === attack.attackId &&
+          attack.move === 'alpha.grab-throw'
+        );
+      },
+    },
   },
   /** Regular Alphas need an authored cure region with room under its cap (the Mega is exempt). */
   admitSpawn(world, archetype, options, stage) {
@@ -132,7 +138,6 @@ export const level10Hooks: LevelSimHooks = {
     mercy: world => (l10RetryMercy.checkpoints.includes(world.missions?.state.checkpoint ?? '') ? l10RetryMercy : undefined),
   },
   mega: {
-    arena: () => l10MegaArena,
     /** Once the cure is installed a retry should not add minutes of empty waiting: the trail gap shrinks to 300 m. */
     trailGapM: world => (world.missions?.state.states['cure-installed'] ? 300 : undefined),
     /** A restore at the dispersal checkpoint keeps the living Mega where it was. */

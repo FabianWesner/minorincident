@@ -271,7 +271,10 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
     sys.humanPerception!.lineOfSight(e.transform, target.position)
   ) {
     // On a following squad member the infected also land their normal melee hit, not only bites.
-    if (sys.hooks.infected?.squadMember?.(sys.world, target.id) && ((phaseOf(keyed(e), 2) + ((sys.world.tick / 120) | 0)) & 1) === 0) {
+    if (
+      sys.hooks.infected?.bites?.squadMember?.(sys.world, target.id) &&
+      ((phaseOf(keyed(e), 2) + ((sys.world.tick / 120) | 0)) & 1) === 0
+    ) {
       e.transform.yaw = -dAtan2(target.position.z - e.transform.z, target.position.x - e.transform.x);
       if (sys.world.tick >= b.cooldown) {
         b.combo = 0;

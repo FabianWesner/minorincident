@@ -35,7 +35,7 @@ function pickupPlacementClear(world: SimWorld, at: Vec2, radius = pickupFootprin
     const d = worldAssets[e.archetype]?.dimensions;
     if (d && overlaps(at, { ...e.transform, length: d.x, width: d.z }, radius + 0.3)) return false;
   }
-  return !world.hooks.layout?.pickupBlocked?.(at, radius);
+  return !world.hooks.layout?.placement?.pickupBlocked?.(at, radius);
 }
 /** Deterministic nearest clear pavement. Runs at spawn, never every frame or on collected packs. */
 export function clearPickupPosition(world: SimWorld, at: Vec2): Vec2 {

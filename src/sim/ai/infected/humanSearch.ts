@@ -83,7 +83,7 @@ export function attractedHuman(sys: HumanSearchContext, e: EntitySnapshot, b: In
   // A directed pursuit must close on retreating soldiers at its normal
   // chase pace; the slower sound-investigation walk let the army kite it.
   const retreat =
-    sys.hooks.infected?.pressAtChasePace?.(sys.world) && brain.focusId && brain.focusId !== 1 && tick < (brain.focusUntil ?? 0);
+    sys.hooks.infected?.approach?.pressAtChasePace?.(sys.world) && brain.focusId && brain.focusId !== 1 && tick < (brain.focusUntil ?? 0);
   steerHuman(sys, e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * (retreat ? 1 : 0.85));
 }
 export function searchHuman(sys: HumanSearchContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {

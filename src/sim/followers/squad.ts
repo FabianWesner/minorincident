@@ -117,7 +117,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
       // The van divides the deck: a clear resting spot need not have a
       // straight sight line to the courier. Shared navigation routes around it;
       // destinations stay on the level deck and clear of the van and rails.
-      const spots = world.hooks.allies!.restingDeck!(world)!.spots.filter(
+      const spots = world.rules.allies.restingDeck!.spots.filter(
         ({ x, z }) => nav.clear(x, z, 0.4) && world.solids.clear({ x, z, y: e.transform.y }, 0.4, e.id, false),
       );
       const squad = [...world.entities.iterate()]

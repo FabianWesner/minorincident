@@ -100,7 +100,7 @@ export class Outbreak {
       if (p) this.hear(p);
     };
     // Read at construction: a world whose scenario (world.level) is set later hears none of its level's noise events.
-    this.offs.push(...(world.hooks.civilians?.noiseEvents?.(world) ?? []).map(type => world.events.on(type, hear)));
+    this.offs.push(...world.rules.civilians.noiseEvents.map(type => world.events.on(type, hear)));
     this.offs.push(
       world.events.on('ally.attack', event => {
         if (event.type !== 'ally.attack' || !event.from || !event.to || event.role === 'firefighter') return;
@@ -804,7 +804,7 @@ export class Outbreak {
     // Otherwise a point-blank self-shot resets every native hold indefinitely.
     const needsRescue =
       (c.ally?.role === 'officer' && this.world.rules.allies.escortSquad) ||
-      (c.ally?.role === 'soldier' && !!this.world.hooks.infected?.armyRetreating?.(this.world));
+      (c.ally?.role === 'soldier' && !!this.world.hooks.infected?.approach?.armyRetreating?.(this.world));
     if (
       c.ally &&
       (c.ally.gun || c.ally.role === 'officer' || c.ally.role === 'soldier') &&
@@ -858,18 +858,18 @@ export class Outbreak {
     const c = e.civilian!,
       tick = this.world.tick,
       civilians = this.world.hooks.civilians,
-      activities = c.enclosureAnimal === 'monkey' ? (civilians?.enclosureActivity?.(this.world) ?? null) : null,
+      activities = c.enclosureAnimal === 'monkey' ? this.world.rules.civilians.enclosureActivity : null,
       monkey = !!activities;
     if (monkey) {
       const activity = c.animalActivity;
       if (activity?.kind === 'climb') {
         const ground = this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0;
-        const height = civilians?.enclosuresOpen?.(this.world)
+        const height = civilians?.enclosures?.enclosuresOpen?.(this.world)
           ? 0
           : Math.max(0, Math.min(1, (tick - activity.started) / 80, (activity.until - tick) / 80)) * 1.15;
         const support = c.floorY ?? ground;
         c.floorY = support + Math.max(-0.025, Math.min(0.025, ground + height - support));
-        if ((tick < activity.until && !civilians?.enclosuresOpen?.(this.world)) || c.floorY > ground + 0.01) {
+        if ((tick < activity.until && !civilians?.enclosures?.enclosuresOpen?.(this.world)) || c.floorY > ground + 0.01) {
           this.face(e, activities!.climbFacing, 0.1);
           c.story = { clip: 'windup', start: activity.started };
           return;
@@ -893,7 +893,7 @@ export class Outbreak {
       const speed = c.panic!.walkSpeed * (c.animalActivity?.kind === 'scatter' ? 2.3 : 1);
       if (arrived || walkNpc(this.world, e, target, speed, c, 0.08) === 'no-route') {
         if (monkey && c.animalActivity?.kind !== 'scatter') {
-          const climbing = arrived && c.waypoint === activities!.climbWaypoint && !civilians?.enclosuresOpen?.(this.world);
+          const climbing = arrived && c.waypoint === activities!.climbWaypoint && !civilians?.enclosures?.enclosuresOpen?.(this.world);
           const grooming = !climbing && (phaseOf(keyed(e), 3) + c.waypoint) % 3 !== 0;
           const duration = 120 + ((phaseOf(keyed(e), 240) * 29 + c.waypoint * 53) % 240);
           if (climbing || grooming) {

@@ -1,3 +1,4 @@
+import { evacuationRescue } from './allyTactics';
 /** Level 7 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { l7Contains, levelSevenLayouts } from './layout';
@@ -7,14 +8,16 @@ import { l7DepartureOf, l7EncountersOf } from './services';
 import { dHypot } from '../../core/deterministicMath';
 
 export const level7Hooks: LevelSimHooks = {
-  layout: { prepare: layouts => levelSevenLayouts(layouts), contains: l7Contains, decor: northgateDecor },
+  layout: { geometry: { prepare: layouts => levelSevenLayouts(layouts), contains: l7Contains, decor: northgateDecor } },
   /** The evacuation detail rescues a grabbed following evacuee before its Alpha target. */
   allies: {
-    rescueFirst: (world, id) => !!l7EncountersOf(world)?.state.roster.some(r => r.status === 'following' && r.id === id),
+    tactics: evacuationRescue,
   },
   /** An evacuee's bite costs its shown health first; only the bite that empties it kills or turns. */
   infected: {
-    woundsFollower: (world, target, biter) => !!l7EncountersOf(world)?.woundFollower(target, biter),
+    bites: {
+      woundsFollower: (world, target, biter) => !!l7EncountersOf(world)?.woundFollower(target, biter),
+    },
   },
   followers: {
     plan: (world, e) => l7EncountersOf(world)?.plan(e),

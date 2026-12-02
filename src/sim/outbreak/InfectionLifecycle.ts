@@ -140,7 +140,7 @@ export class InfectionLifecycle {
     this.outbreak.world.events.emit({ type: 'outbreak.infection', tick, entityId: e.id, phase: 'stagger', progress: 0 });
     // Once the flamingo fight is active, a remaining authored bird turns in
     // place without a collapse/rise that reads like a killed bird returning.
-    if (this.outbreak.world.hooks.civilians?.turnsInPlace?.(this.outbreak.world, e)) this.rise(e);
+    if (this.outbreak.world.hooks.civilians?.enclosures?.turnsInPlace?.(this.outbreak.world, e)) this.rise(e);
   }
   transform(e: EntitySnapshot): void {
     const inf = e.infection!,
