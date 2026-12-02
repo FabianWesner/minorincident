@@ -5,7 +5,7 @@ import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../root/SimWorld';
 import { Minigun, type MinigunSnapshot } from './Minigun';
 import { Rng } from '../../core/Rng';
-import { Status } from './Status';
+import { Status } from '../status/Status';
 import { dCos, dSin, dHypot, dAtan2, dTan } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 

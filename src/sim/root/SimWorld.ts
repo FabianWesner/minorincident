@@ -37,7 +37,7 @@ import { Explosions } from '../combat/Explosions';
 import { Pickups } from '../interact/Pickups';
 import { Barricades } from '../interact/Barricades';
 import { PropSystem } from '../interact/PropSystem';
-import { Status } from '../combat/Status';
+import { Status } from '../status/Status';
 import { Player } from '../entities/Player';
 import { EventBus } from '../../core/EventBus';
 import { SimPhase, TickSlot } from '../../core/SimPhase';

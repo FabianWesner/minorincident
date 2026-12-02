@@ -9,7 +9,7 @@ import type { InputFrame, Scheme } from '../../input/InputFrame';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { rebaseEntity } from '../world/rebase';
-import { Status } from '../combat/Status';
+import { Status } from '../status/Status';
 import { Bicycle } from './Bicycle';
 import { Obstacles } from './Obstacles';
 import { VehicleBody } from './VehicleBody';

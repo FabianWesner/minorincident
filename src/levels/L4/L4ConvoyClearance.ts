@@ -2,7 +2,7 @@ import { survivor } from '../../data/survivor';
 import { worldAssets } from '../../assets/worldDefinitions';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
 import { l4, l4ConvoyPose, l4ConvoyStations, type l4Route } from './data';
-import { resetResponse } from '../../sim/locomotion/MotionResponse';
+import { resetResponse } from '../../core/MotionResponse';
 import { leaveSeat } from '../../sim/npc/MorningRoutines';
 import type { Point } from '../../sim/npc/types';
 import type { SimWorld } from '../../sim/root/SimWorld';

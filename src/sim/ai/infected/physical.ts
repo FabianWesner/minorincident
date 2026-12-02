@@ -5,7 +5,7 @@
  */
 import { megaAlpha } from '../../../data/megaAlpha';
 import { infectedSpecialMoves, type InfectedAreaStrike, type InfectedTravel } from '../../../data/infected';
-import { storyProtected } from '../../npc/storyProtection';
+import { storyProtected } from '../../combat/storyProtection';
 import { infectedContactDistance } from '../CharacterSeparation';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';

@@ -1,8 +1,8 @@
 import { dHypot } from '../../core/deterministicMath';
 import { FIXED_DT } from '../../core/Clock';
 import { isLiveInfected } from '../../core/liveInfected';
-import { motionLimits, type respond } from '../locomotion/MotionResponse';
-import { responseScale } from '../outbreak/groupNature';
+import { followerTracking, motionLimits, type respond } from '../../core/MotionResponse';
+import { responseScale } from '../group/groupNature';
 import type { Point } from '../npc/types';
 import type { SimWorld } from '../root/SimWorld';
 import type { TrackingResponse } from '../level/levelRules';
@@ -14,8 +14,6 @@ import { escortCatchUp, followerInCombat } from './pace';
  * clamp applied after crowd separation. AgentMotion calls both through the follower controller.
  */
 
-/** Calm followers track the courier's own (already limited) pace closely. */
-export const followerTracking = { acceleration: 12, jerk: 300, omega: 20 } as const;
 // Brisk followers keep up with a courier who turns at 36 m/s²: a 12 m/s² follower loses
 // up to 3 m of its slot in every street corner, which a 1.05x catch-up cannot win back.
 const briskFollowerTracking = { ...followerTracking, acceleration: 24, omega: 22 } as const;

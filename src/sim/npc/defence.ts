@@ -2,13 +2,13 @@ import { civicAllies } from '../../data/allyRoster';
 import { survivorFollow } from '../../data/survivorRoster';
 import { defencePace } from '../followers/pace';
 import { leaveSeat } from './MorningRoutines';
-import { storyProtected } from './storyProtection';
+import { storyProtected } from '../combat/storyProtection';
 import type { FollowerDefence } from '../level/level';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { combatHeightReachable } from '../combat/height';
 import { dHypot } from '../../core/deterministicMath';
-import { npcStep } from './walk';
+import { npcStep } from '../locomotion/walk';
 
 const mobile = new Set(['calm', 'alarmed', 'flee', 'hide', 'annoyed']);
 const distance = (a: EntitySnapshot, b: EntitySnapshot) => dHypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);

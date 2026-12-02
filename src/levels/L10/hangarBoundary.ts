@@ -5,7 +5,7 @@
 import { phaseOf } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
 import { moveAgent } from '../../sim/locomotion/AgentMotion';
-import { Status } from '../../sim/combat/Status';
+import { Status } from '../../sim/status/Status';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { place } from '../../sim/ai/infected/bodies';

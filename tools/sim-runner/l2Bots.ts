@@ -10,7 +10,7 @@ import { SimWorld } from '../../src/sim/root/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import { LevelTwoBot, type L2Opening, type L2Profile } from '../../src/debug/bot/LevelTwoBot';
-import { storyProtected } from '../../src/sim/npc/storyProtection';
+import { storyProtected } from '../../src/sim/combat/storyProtection';
 import { Matrix4 } from 'three';
 import { View, playerSteers } from '../../src/render/View';
 import { dHypot, dLog } from '../../src/core/deterministicMath';

@@ -13,7 +13,7 @@ import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { FieldFire, fieldCropAssetId } from './FieldFire';
 import { VegetationFire } from './VegetationFire';
-import { groundBurn } from '../combat/Status';
+import { groundBurn } from '../status/Status';
 import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../content/districts/validate';
 import { lawnFireCells } from '../district/lawnFire';
 import type { DistrictLayout } from '../../content/districts/types';

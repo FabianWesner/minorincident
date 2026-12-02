@@ -1,5 +1,10 @@
-import { FIXED_DT } from '../../core/Clock';
-import { dAtan2, dAngleDelta as angleDelta, dHypot } from '../../core/deterministicMath';
+/**
+ * Motion response: the critically damped, jerk- and acceleration-bounded velocity filter every simulated body moves
+ * through (`respond`, `faceMotion`), its plain snapshot state and the named limit sets (crowd, player, flee, follower).
+ * Pure fixed-step math shared by locomotion, steering and the actor systems.
+ */
+import { FIXED_DT } from './Clock';
+import { dAtan2, dAngleDelta as angleDelta, dHypot } from './deterministicMath';
 
 /** Plain fixed-step state: snapshots contain the response, not just its position. */
 export interface MotionResponse {
@@ -17,7 +22,7 @@ export function motionResponse(): MotionResponse {
 export function resetResponse(state: MotionResponse): void {
   Object.assign(state, motionResponse());
 }
-export { dAngleDelta as angleDelta } from '../../core/deterministicMath';
+export { dAngleDelta as angleDelta } from './deterministicMath';
 /** Critically damped velocity, with explicit acceleration and jerk bounds. */
 /** The survivor's routed locomotion: quicker than the crowds (run speed in ~0.5 s) while staying inside the
  * stage1 root jerk budget (≤ 50 m/s³ RMS, tests/unit/motionlab/stage1.test.ts). */
@@ -25,6 +30,8 @@ export const playerMotionLimits = { acceleration: 9, jerk: 80, omega: 8 } as con
 /** A panicking pedestrian bolts: walking pace to a run (2 m/s) in ~0.3 s instead of the crowd's ~0.4 s, so people
  * nearby see the runner before they look elsewhere (contagious panic). */
 export const fleeMotionLimits = { acceleration: 8, jerk: 160, omega: 12 } as const;
+/** Calm followers track the courier's own (already limited) pace closely. */
+export const followerTracking = { acceleration: 12, jerk: 300, omega: 20 } as const;
 export function respond(
   state: MotionResponse,
   vx: number,

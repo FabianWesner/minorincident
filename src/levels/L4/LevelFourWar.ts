@@ -1,7 +1,7 @@
 import { seatHidden } from '../../sim/vehicles/Boarding';
 import { onBeat, phaseOf } from '../../core/agent';
 import { keyed, keyedId } from '../../sim/world/AgentKeys';
-import { angleDelta } from '../../sim/locomotion/MotionResponse';
+import { angleDelta } from '../../core/MotionResponse';
 import { alphaTypeFor } from '../../data/alphaTypes';
 import { level4Rules } from './rules';
 import type { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';

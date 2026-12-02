@@ -1,3 +1,7 @@
+/**
+ * Who may not be hurt or turned: story actors during their beat and the player's corgi. Infected targeting, melee,
+ * bites and damage all ask these predicates before they touch an actor.
+ */
 import { corgiArchetype } from '../../data/npcs';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';

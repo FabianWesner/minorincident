@@ -5,7 +5,7 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { tickFields } from '../../core/ticks';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
-import { resetResponse } from '../../sim/locomotion/MotionResponse';
+import { resetResponse } from '../../core/MotionResponse';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 /**

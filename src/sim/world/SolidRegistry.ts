@@ -1,8 +1,8 @@
 import { infectedTraits } from '../../data/infected';
 import { goldenAngle, onBeat } from '../../core/agent';
 import { keyed } from './AgentKeys';
-import { groundAgent } from '../locomotion/AgentMotion';
-import { resetResponse } from '../locomotion/MotionResponse';
+import { groundAgent } from './grounding';
+import { resetResponse } from '../../core/MotionResponse';
 import { staticCollision } from '../../assets/staticCollision';
 import { vehicleDef } from '../../data/vehicles';
 import { survivor } from '../../data/survivor';

@@ -6,7 +6,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { Point } from './types';
 import { combatHeightReachable } from '../combat/height';
 import { dHypot } from '../../core/deterministicMath';
-import { npcStep } from './walk';
+import { npcStep } from '../locomotion/walk';
 /** Hero followers share E07 pathing. Only these entities use the 20s downed/revive lifecycle. */
 export class Escorts {
   private readonly target = { x: 0, z: 0 };

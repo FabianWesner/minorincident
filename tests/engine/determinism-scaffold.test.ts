@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng, draw, entityStream, seedOf } from '../../src/core/Rng';
 import { goldenAngle, onBeat, personal, personalHash, phaseOf, sideOf, type AgentIdentity } from '../../src/core/agent';
-import { personal as groupPersonal } from '../../src/sim/outbreak/groupNature';
+import { personal as groupPersonal } from '../../src/sim/group/groupNature';
 import { AgentKeys } from '../../src/sim/world/AgentKeys';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import { NavGrid, PathSearch } from '../../src/sim/nav/NavGrid';

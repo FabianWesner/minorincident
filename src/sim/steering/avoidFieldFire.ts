@@ -1,3 +1,4 @@
+/** Steering around burning crop fields: the detour waypoint a walker takes instead of crossing a fire. */
 import type { Vec2 } from '../../core/maths';
 import type { FieldCell } from '../interact/FieldFire';
 import { dHypot } from '../../core/deterministicMath';

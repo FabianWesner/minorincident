@@ -1,8 +1,8 @@
 import { infectedTraits } from '../../data/infected';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
-import { angleDelta } from '../locomotion/MotionResponse';
+import { angleDelta } from '../../core/MotionResponse';
 import { leastCrowdedModel, crowdAppearance, shirtTones, regularInfectedModels } from '../../data/crowdAppearance';
-import { isCorgi, storyProtected } from '../npc/storyProtection';
+import { isCorgi, storyProtected } from '../combat/storyProtection';
 import { SimPhase } from '../../core/EventBus';
 import { draw, seedOf } from '../../core/Rng';
 import { agentOf, keyed, lookOf } from '../world/AgentKeys';
@@ -20,7 +20,7 @@ import { followSeat, leaveSeat } from '../npc/MorningRoutines';
 import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier } from './types';
 import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
-import { walkNpc, npcStep } from '../npc/walk';
+import { walkNpc, npcStep } from '../locomotion/walk';
 
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */

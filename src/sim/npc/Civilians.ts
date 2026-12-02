@@ -1,7 +1,7 @@
 import { alarmVictim, defendHuman } from './defence';
 import { combatHeightReachable } from '../combat/height';
 import { dogModel } from '../../data/dogAppearance';
-import { storyProtected } from './storyProtection';
+import { storyProtected } from '../combat/storyProtection';
 import { draw } from '../../core/Rng';
 import { agentOf, keyed, lookOf } from '../world/AgentKeys';
 import { onBeat, sideOf } from '../../core/agent';
@@ -13,7 +13,7 @@ import { followSeat, leaveSeat, updateRoutine } from './MorningRoutines';
 import type { Civilian, CivilianActivity, CivilianState, Point, ZooSpecies } from './types';
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
-import { walkNpc } from './walk';
+import { walkNpc } from '../locomotion/walk';
 const mobileStates = new Set<CivilianState>(['calm', 'alarmed', 'flee', 'hide']);
 const grabStates = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
 const immobileStates = new Set<CivilianState>(['grabbed', 'down', 'rising']);

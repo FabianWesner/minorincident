@@ -1,3 +1,7 @@
+/**
+ * Status effects (burning, toxic, stunned, pinned, slowed ...) on an entity's combat state: application, stacking,
+ * ticking damage, water zones and the speed factor that locomotion reads. Combat, hazards and locomotion use it.
+ */
 import { infectedTraits } from '../../data/infected';
 import { actionTicks, type StatusDef, type StatusKind } from '../../data/actions/schema';
 import type { EntitySnapshot } from '../world/types';

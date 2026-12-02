@@ -5,15 +5,15 @@
  * src/sim/followers; this module only walks to the goal it is given.
  */
 import { actorRadius } from '../world/SolidRegistry';
-import { moveAgent } from '../locomotion/AgentMotion';
-import { fleeMotionLimits } from '../locomotion/MotionResponse';
+import { moveAgent } from './AgentMotion';
+import { fleeMotionLimits } from '../../core/MotionResponse';
 import { steer, type SteerResult } from '../steering/steer';
 import { navFor } from '../steering/grids';
 import type { RouteState } from '../steering/route';
 import type { NavGrid } from '../nav/NavGrid';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import type { Point } from './types';
+import type { Point } from '../npc/types';
 
 /** How a walker routes: `routed` = body-clear corner routing with waypoint braking (narrow passages); `flow` = take the
  * courier's reverse flow field first (far followers); `routeRadius` = first search clearance; `trail` = the companion's

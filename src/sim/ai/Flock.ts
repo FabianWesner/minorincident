@@ -1,4 +1,4 @@
-import { motionResponse, respond } from '../locomotion/MotionResponse';
+import { motionResponse, respond } from '../../core/MotionResponse';
 import type { EntitySnapshot } from '../world/types';
 import { dCos, dSin, dHypot, dAtan2 } from '../../core/deterministicMath';
 /** One entity owns up to 20 one-HP birds. Separation/cohesion is bounded by that fixed flock size. */

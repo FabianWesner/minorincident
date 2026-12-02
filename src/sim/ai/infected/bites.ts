@@ -2,7 +2,7 @@
  * Bites: the human brain's grab-and-bite on a living human, including the squad-member wound rule (level hook).
  * Context (`BitesContext`): hooks, humanPerception, world; plus what awareness.ts needs.
  */
-import { isCorgi, storyProtected } from '../../npc/storyProtection';
+import { isCorgi, storyProtected } from '../../combat/storyProtection';
 import { infectedHumanBite } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget } from '../../outbreak/types';

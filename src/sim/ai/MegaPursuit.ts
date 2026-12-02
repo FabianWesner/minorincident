@@ -1,8 +1,8 @@
 import { megaCueInterval } from '../../data/megaPresentation';
 import { TickSlot } from '../../core/SimPhase';
 import { megaAlpha } from '../../data/megaAlpha';
-import { Status } from '../combat/Status';
-import { motionResponse } from '../locomotion/MotionResponse';
+import { Status } from '../status/Status';
+import { motionResponse } from '../../core/MotionResponse';
 import { moveAgent } from '../locomotion/AgentMotion';
 import { NavGrid } from '../nav/NavGrid';
 import type { SimWorld } from '../root/SimWorld';

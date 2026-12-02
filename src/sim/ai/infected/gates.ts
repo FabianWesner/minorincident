@@ -7,8 +7,8 @@
 import { onBeat } from '../../../core/agent';
 import { keyed } from '../../world/AgentKeys';
 import { moveAgent } from '../../locomotion/AgentMotion';
-import { resetResponse } from '../../locomotion/MotionResponse';
-import { Status } from '../../combat/Status';
+import { resetResponse } from '../../../core/MotionResponse';
+import { Status } from '../../status/Status';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
 import { provokerOf, alerted, type AwarenessContext } from './awareness';

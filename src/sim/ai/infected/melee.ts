@@ -4,7 +4,7 @@
  * Context (`MeleeContext`): director, hooks, infectedNav, nextAttackId, rules, world; plus what bodies.ts, physical.ts
  * need.
  */
-import { isCorgi } from '../../npc/storyProtection';
+import { isCorgi } from '../../combat/storyProtection';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { animalSpine } from '../CharacterSeparation';
 import { noise } from '../../../data/noise';

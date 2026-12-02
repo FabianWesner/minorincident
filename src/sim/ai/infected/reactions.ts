@@ -4,10 +4,10 @@
  * Context (`ReactionsContext`): active, approachParty, director, hearing, humanPerception, rules, world; plus what
  * archetypeBrain.ts, awareness.ts, bodies.ts, humanSearch.ts, routing.ts, specialLifecycle.ts need.
  */
-import { isCorgi } from '../../npc/storyProtection';
+import { isCorgi } from '../../combat/storyProtection';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanBrain } from '../Search';
-import { Status } from '../../combat/Status';
+import { Status } from '../../status/Status';
 import { SCRIPTED_WALKER_NOTICE_M } from '../../outbreak/HouseEmergence';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';

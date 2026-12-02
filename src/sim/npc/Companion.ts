@@ -5,7 +5,7 @@ import { combatHeightReachable } from '../combat/height';
 import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { npcs, corgiArchetype } from '../../data/npcs';
-import { angleDelta, motionLimits } from '../locomotion/MotionResponse';
+import { angleDelta, motionLimits } from '../../core/MotionResponse';
 import { companionYieldTicks } from '../locomotion/AgentMotion';
 import type { CompanionFollow } from '../followers/types';
 import type { SimWorld } from '../root/SimWorld';

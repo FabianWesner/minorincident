@@ -15,9 +15,9 @@ import { followerInCombat } from '../../src/sim/followers/pace';
 import { updateSurvivor } from '../../src/sim/followers/survivor';
 import { formationBack, formationSlot } from '../../src/sim/followers/formations';
 import { updateAlly } from '../../src/sim/outbreak/Allies';
-import { idleEligible, idleLookYaw, looseSlotOffset, startDelayTicks, swayOffset } from '../../src/sim/outbreak/groupNature';
+import { idleEligible, idleLookYaw, looseSlotOffset, startDelayTicks, swayOffset } from '../../src/sim/group/groupNature';
 import { l9Of } from '../../src/levels/L9/access';
-import { npcStep } from '../../src/sim/npc/walk';
+import { npcStep } from '../../src/sim/locomotion/walk';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {

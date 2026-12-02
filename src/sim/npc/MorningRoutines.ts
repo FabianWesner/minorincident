@@ -4,7 +4,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity } from './types';
 import { sitHipHeight } from './seats';
 import { dHypot, dAtan2, dSin, dCos, dAcos, dHypot3 } from '../../core/deterministicMath';
-import { walkNpc } from './walk';
+import { walkNpc } from '../locomotion/walk';
 
 /**
  * A seated civilian whose state leaves calm/alarmed (flee, hide, grabbed, bitten...) is no longer on the seat: drop the seat from the

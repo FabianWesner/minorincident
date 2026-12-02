@@ -14,7 +14,7 @@ import { searchPlan, type HumanBrain } from '../Search';
 import { Rng } from '../../../core/Rng';
 import { agentRng, keyed, ordinalOf } from '../../world/AgentKeys';
 import { goldenAngle, onBeat, phaseOf } from '../../../core/agent';
-import { Status } from '../../combat/Status';
+import { Status } from '../../status/Status';
 import { combatHeightReachable } from '../../combat/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';

@@ -6,7 +6,7 @@ import { l2, l2Station, l2StationLooks, l2Truck, l2TruckRoute, l2WeaponPickup, t
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { allyState } from '../../sim/outbreak/Allies';
 import { seatAnchor } from '../../sim/npc/seats';
-import { groundAgent } from '../../sim/locomotion/AgentMotion';
+import { groundAgent } from '../../sim/world/grounding';
 import { l2Dressing } from './layout';
 import { clearOfL2Script } from './continuity';
 import type { Mission } from '../../sim/missions/Mission';

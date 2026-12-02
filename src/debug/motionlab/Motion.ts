@@ -1,4 +1,4 @@
-import { respond, faceMotion } from '../../sim/locomotion/MotionResponse';
+import { respond, faceMotion } from '../../core/MotionResponse';
 /** Evaluation-only policies; no gameplay state is read or written. */
 export const dt = 1 / 60;
 export const angleDelta = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));

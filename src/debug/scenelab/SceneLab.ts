@@ -91,7 +91,7 @@ import {
   type Vec3,
 } from './geometry';
 import { footYaw, summarizeMotion, torsoPitch, unplantedClips, type FootSample, type MotionFrame } from './motion';
-import { Status } from '../../sim/combat/Status';
+import { Status } from '../../sim/status/Status';
 import { seeThrough } from '../../render/SeeThrough';
 import { Walker } from '../bot/Walker';
 import { l5Of } from '../../levels/L5/access';

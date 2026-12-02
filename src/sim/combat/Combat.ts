@@ -11,7 +11,7 @@ import { Damage } from './Damage';
 import { HitQuery } from './HitQuery';
 import { fireTarget } from './friendlyFire';
 import { AimAssist } from './AimAssist';
-import { Status } from './Status';
+import { Status } from '../status/Status';
 import { actionTicks } from '../../data/actions/schema';
 import { actionExplosions, blastDamage, explosionDef } from '../../data/explosions';
 import { action, actionTraits } from '../../data/actions/catalog';

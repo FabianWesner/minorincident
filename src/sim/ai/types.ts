@@ -157,8 +157,8 @@ export interface InfectedState extends RouteState {
   reviveUsed: boolean;
   legLost: boolean;
   detached: boolean;
-  birdMotion?: import('../locomotion/MotionResponse').MotionResponse[];
-  birdVertical?: import('../locomotion/MotionResponse').MotionResponse[];
+  birdMotion?: import('../../core/MotionResponse').MotionResponse[];
+  birdVertical?: import('../../core/MotionResponse').MotionResponse[];
   pack: number;
   packIndex: number;
   birds: number;

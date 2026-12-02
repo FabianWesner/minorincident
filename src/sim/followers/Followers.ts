@@ -1,7 +1,7 @@
 import { updateAlly } from '../outbreak/Allies';
 import type { NavGrid } from '../nav/NavGrid';
 import type { Point } from '../npc/types';
-import { walkNpc } from '../npc/walk';
+import { walkNpc } from '../locomotion/walk';
 import { navFor } from '../steering/grids';
 import type { RouteState } from '../steering/route';
 import type { SimWorld } from '../root/SimWorld';

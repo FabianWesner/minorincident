@@ -45,7 +45,7 @@ export interface EntitySnapshot {
   knockbackSlide?: { x: number; z: number; ticks: number };
   droppedProp?: import('../npc/types').CivilianProp;
   /** Actual fixed-step motion, including collision/avoidance, for NPC locomotion clips. */
-  locomotion?: import('../locomotion/MotionResponse').MotionResponse;
+  locomotion?: import('../../core/MotionResponse').MotionResponse;
   motion?: { velocity: { x: number; z: number }; speed: number; moving: boolean; distance: number };
   civilian?: import('../npc/types').Civilian;
   companion?: import('../npc/types').Companion;
@@ -110,7 +110,7 @@ export interface EntitySnapshot {
     staggerUntil: number;
     attacking: boolean;
     damageMultiplier: number;
-    statuses: import('../combat/Status').StatusState[];
+    statuses: import('../status/Status').StatusState[];
     /** Riot shield: fixed-step frontal-fire strain and its 1.5 s open window. */
     shieldStress?: number;
     shieldBrokenAt?: number;
