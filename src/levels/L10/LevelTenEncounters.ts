@@ -377,7 +377,7 @@ export class LevelTenEncounters {
       if (
         e.health.current > 0 &&
         e.infected &&
-        !e.infected.cureRegion &&
+        !e.infected.encounterRegion &&
         !e.infected.pursuit &&
         dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 60
       )
@@ -532,7 +532,7 @@ export class LevelTenEncounters {
         ai.nav.clear(at.x, at.z, 0.35) &&
         ai.director.safe('infected.runner', at)
       ) {
-        id = ai.spawn('infected.runner', at, { state: 'idle', yaw: Math.PI, cureRegion: 'destroyed-corridor' });
+        id = ai.spawn('infected.runner', at, { state: 'idle', yaw: Math.PI, encounterRegion: 'destroyed-corridor' });
         this.state.spawned[key] = id;
         w.entities.get(id)!.emerging = true;
       }
@@ -748,7 +748,7 @@ export class LevelTenEncounters {
     for (const e of ai.active)
       if (
         e.health.current > 0 &&
-        e.infected?.cureRegion &&
+        e.infected?.encounterRegion &&
         !e.infected.pursuit &&
         ['idle', 'wander'].includes(e.infected.state) &&
         (e.infected.pressureTarget?.until ?? 0) <= w.tick &&
@@ -1078,7 +1078,7 @@ export class LevelTenEncounters {
         assault ? 129 : 33,
       );
       if (!at) continue;
-      const id = ai.spawn(slot.archetype, at, { state: 'chase', yaw: Math.PI, cureRegion: group.region });
+      const id = ai.spawn(slot.archetype, at, { state: 'chase', yaw: Math.PI, encounterRegion: group.region });
       this.state.spawned[key] = id;
       if (assault) this.state.lastAssaultAdmission = clock;
       ai.pursueTarget(id, 1, undefined, assault);
@@ -1199,7 +1199,7 @@ export class LevelTenEncounters {
             ? cureEncounterSpot(ai.nav, { ...slot, z: slot.z + lane }, fair, 33)
             : null;
       if (!at) continue;
-      const id = ai.spawn(member.archetype, at, { state: 'chase', cureRegion: member.region });
+      const id = ai.spawn(member.archetype, at, { state: 'chase', encounterRegion: member.region });
       this.state.spawned[key] = id;
       this.carried.delete(key);
       ai.pursueTarget(id, 1, undefined, member.group.startsWith('dispersal-assault'));

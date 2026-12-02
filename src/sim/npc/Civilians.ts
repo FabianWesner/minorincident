@@ -53,7 +53,7 @@ export class Civilians {
   spawn(role: string, position: Point, options: CivilianSpawnOptions = {}, admit = true): number {
     const def = civilianRoles.find(d => d.role === role) ?? civilianRoles[0];
     const nav = this.world.infected!.nav;
-    const animal = options.zooAnimal ? infectedDef(`infected.${options.zooAnimal}`) : undefined;
+    const animal = options.enclosureAnimal ? infectedDef(`infected.${options.enclosureAnimal}`) : undefined;
     if (animal && !this.outbreak) throw new Error('Zoo animals require the same-id outbreak lifecycle');
     if (![position.x, position.z].every(Number.isFinite) || nav.cell(position.x, position.z) < 0)
       throw new RangeError('Civilian spawn outside navigation');
@@ -68,7 +68,7 @@ export class Civilians {
     const civilian = this.civilianRecord(def, position, options, waypoints, animal);
     const e = this.world.entities.create({
       kind: animal || options.pet ? 'pet' : 'civilian',
-      archetype: animal ? `animal.${options.zooAnimal}` : options.child ? 'npc.child' : `npc.${role}`,
+      archetype: animal ? `animal.${options.enclosureAnimal}` : options.child ? 'npc.child' : `npc.${role}`,
       faction: 'civilian',
       transform: { ...position, y: 0.7, yaw: 0 },
       health: { current: 100, max: 100 },
@@ -110,14 +110,14 @@ export class Civilians {
     animal: ReturnType<typeof infectedDef> | undefined,
   ): Civilian {
     return {
-      zooAnimal: options.zooAnimal,
+      enclosureAnimal: options.enclosureAnimal,
       state: 'calm',
       ambient: options.ambient ?? false,
       adult: !options.child,
       pet: options.pet ?? null,
       owner: options.owner ?? null,
       model: animal
-        ? `amb.${options.zooAnimal}`
+        ? `amb.${options.enclosureAnimal}`
         : options.child
           ? 'npc.civilian-kid'
           : (options.model ??
@@ -261,7 +261,7 @@ export class Civilians {
   /** A living adult protests and steps back. This never calls the damage/turn lifecycle. */
   annoy(e: EntitySnapshot, direction: Point): void {
     const c = e.civilian!;
-    if (!c.adult || c.pet || c.zooAnimal || !mobileStates.has(c.state)) return;
+    if (!c.adult || c.pet || c.enclosureAnimal || !mobileStates.has(c.state)) return;
     c.annoyedFrom = c.state as 'calm' | 'alarmed' | 'flee' | 'hide';
     const distance = this.world.combat!.query.clearDistance(e.transform, direction, 0.4, e.id);
     const nav = this.world.infected!.nav,
@@ -477,7 +477,7 @@ type CivilianSpawnOptions = {
   ambient?: boolean;
   child?: boolean;
   pet?: 'dog' | 'cat';
-  zooAnimal?: ZooSpecies;
+  enclosureAnimal?: ZooSpecies;
   owner?: number;
   waypoints?: Point[];
   model?: string;

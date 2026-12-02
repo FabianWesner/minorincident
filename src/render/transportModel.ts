@@ -29,7 +29,7 @@ export function prepareTransportModel(model: Object3D, def: VehicleDef): void {
     seat.position.set(position.x, position.y, position.z);
     // The closed troop bay has inward-facing benches along its sides. Facing
     // every passenger forwards sent the first row's knees into the front cab.
-    if (def.id === 'vehicle.military-apc') seat.rotation.y = position.z > 0 ? Math.PI / 2 : -Math.PI / 2;
+    if (def.armoured) seat.rotation.y = position.z > 0 ? Math.PI / 2 : -Math.PI / 2;
   }
 }
 /** Clear the sealed cab shell (and the side doorways) out of the body materials with a model-space opacity mask. */
@@ -179,7 +179,7 @@ export function openTransportCab(model: Object3D, def: VehicleDef): void {
       glazed = true;
   });
   if (glazed) return;
-  const apc = def.id === 'vehicle.military-apc';
+  const apc = !!def.armoured;
   for (const [name, side] of [
     ['exitL', 1],
     ['exitR', -1],

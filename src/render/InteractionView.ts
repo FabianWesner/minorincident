@@ -36,6 +36,8 @@ import './interaction.css';
 import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { EntityCache } from './EntityCache';
 import { worldFlag } from '../sim/missions/worldFlags';
+import { assetView } from '../assets/viewTraits';
+import { actionTraits } from '../data/actions/catalog';
 const assetIds: Record<string, string> = {
   'hazard.propane': 'haz.propane-tank',
   'hazard.barrel': 'haz.propane-tank',
@@ -255,7 +257,7 @@ export class InteractionView extends Group {
           (!this.serviceGateArchetype(e) && e.interactable?.kind === 'gate') ||
           e.interactable?.kind === 'door' ||
           e.interactable?.kind === 'car-door' ||
-          e.archetype === 'prop.fence'
+          !!assetView(e.archetype)?.gateCut
         ) {
           const copies = new Map<PaletteMaterial, PaletteMaterial>();
           object.traverse(node => {
@@ -310,7 +312,8 @@ export class InteractionView extends Group {
   private assetId(e: EntitySnapshot): string | undefined {
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
     if (!!presentationOf(this.world).hud?.drawsAsCrates?.(this.world, e.id)) return 'prop.crates';
-    if (pickup?.kind === 'throwable' && pickup.item === 'weapon.molotov') return 'thr.molotov';
+    const pickupAsset = pickup?.kind === 'throwable' && pickup.item ? actionTraits(pickup.item)?.view?.pickupAsset : undefined;
+    if (pickupAsset) return pickupAsset;
     return e.archetype === 'pickup.headlamp'
       ? 'acc.headlamp'
       : e.barricade?.slot.sandbag

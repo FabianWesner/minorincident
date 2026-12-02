@@ -242,9 +242,9 @@ export class Loadout {
       current.reloadUntil = 0;
       return null;
     }
-    if (this.definition(id).category === 'throwable' && ['weapon.molotov', 'weapon.pipe-bomb'].includes(id)) {
+    if (this.definition(id).category === 'throwable' && this.definition(id).bombSlot) {
       const throwable = rack.rack.findIndex(entry => this.definition(entry.id).category === 'throwable');
-      if (throwable >= 0 && ['weapon.molotov', 'weapon.pipe-bomb'].includes(rack.rack[throwable].id)) {
+      if (throwable >= 0 && this.definition(rack.rack[throwable].id).bombSlot) {
         const previous = rack.rack[throwable].id;
         rack.rack[throwable] = next;
         return previous;

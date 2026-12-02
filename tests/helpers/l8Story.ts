@@ -131,7 +131,7 @@ export async function checkL8Story(): Promise<void> {
         const animal = world.entities.get(id)!;
         if (!mission.state.states.breached) {
           if (animal.infected || animal.infection || animal.health.current <= 0) calmHealthy = false;
-          const species = animal.civilian?.zooAnimal,
+          const species = animal.civilian?.enclosureAnimal,
             bounds = species && habitats[species];
           if (
             !bounds ||

@@ -22,7 +22,7 @@ import { presentationOf, viewConfigOf } from '../presentation/levelPresentation'
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
 import { attribute, vec4, renderOutput, texture, viewportUV, Fn, Discard } from 'three/tsl';
 import { Ray, ShapeType, type Collider } from '@dimforge/rapier3d-compat';
-import { infectedDefinitions } from '../data/infected';
+import { infectedDefinitions, infectedTraits } from '../data/infected';
 import { healthBarColors, healthFraction, nightHealthBarGains } from '../ui/health';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { SimWorld } from '../sim/world/SimWorld';
@@ -38,7 +38,7 @@ export const followerBarCap = Infinity;
 /** Shielded riot infected and Alphas always keep their bar; the Mega does after cure installation. */
 const mandatoryBar = (e: EntitySnapshot, megaEnabled = true) =>
   !!e.combat?.shield ||
-  (e.archetype === 'infected.alpha' && !e.infected?.pursuit) ||
+  (!!infectedTraits(e.archetype)?.alpha && !e.infected?.pursuit) ||
   (!!e.infected?.pursuit && megaEnabled) ||
   !!e.infected?.arenaBoss?.engaged;
 export const isFollower = (e: EntitySnapshot) =>

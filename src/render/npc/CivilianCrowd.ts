@@ -29,7 +29,7 @@ import { StaticCorpses } from '../characters/StaticCorpses';
 import { corpseLayout, corpsePose, corpsePoses } from '../characters/CorpseLayout';
 import { CrowdFootwork, CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { InfectedMoves, getUpSpan } from '../characters/InfectedMoves';
-import { infectedDefinitions } from '../../data/infected';
+import { infectedDefinitions, infectedTraits } from '../../data/infected';
 import { GaitPhase } from '../characters/GaitPhase';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
 import {
@@ -86,6 +86,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { prepareCivilianGeometry, prepareCivilianRig, type PreparedCivilian } from './prepareCivilianGeometry';
 import { EntityCache, fixedEpoch } from '../EntityCache';
 import { levelPackage } from '../../sim/missions/levelRegistry';
+import { assetView } from '../../assets/viewTraits';
 const finishedPose = (e: EntitySnapshot) => ({ ...e.transform, y: e.transform.y - 0.7 });
 // Cache prepared CPU geometry, including LOD simplification; each scene owns a clone.
 const preparedCrowds = new Map<string, PreparedCivilian>();
@@ -108,15 +109,11 @@ type ConversationPosition = { x: number; z: number; tick: number; distance: numb
 /** Models drawn from the first frame. Any other id found on an entity (`appearance.asset` or `civilian.model`, e.g. the aftermath and shelter skins) gets its lod1/lod2 batches on first sight, so new NPC ids need no code edit. */
 /** The crowd model an entity draws with, or null when it is no crowd figure. */
 export function crowdModelOf(e: EntitySnapshot): string | null {
-  if (e.escort || e.civilian?.zooAnimal || e.civilian?.pet || e.appearance?.asset === 'inf.common-worker') return null;
+  if (e.escort || e.civilian?.enclosureAnimal || e.civilian?.pet || assetView(e.appearance?.asset)?.roleModel) return null;
   const c = e.civilian;
   // Old checkpoints may still contain an adult skin on a protected child.
   if (c?.adult === false && !c.pet) return 'npc.civilian-kid';
-  return (
-    e.appearance?.asset ??
-    c?.model ??
-    (c ? (['inf.suburban-mom', 'inf.bathrobe-neighbor'].includes(c.variant) ? 'npc.civilian-woman-a' : 'npc.civilian-man-a') : null)
-  );
+  return e.appearance?.asset ?? c?.model ?? (c ? (assetView(c.variant)?.civilianModel ?? 'npc.civilian-man-a') : null);
 }
 /** Story clips that cycle (beckoning, glancing, the E20 rescue panic and door forcing); the rest hold their last frame. */
 const loopingStory = new Set<string>([
@@ -929,7 +926,7 @@ class CivilianBatch extends Group {
     const { presented, frame } = personTransform;
     // Okafor's v2 body is cane-free; the shared held-prop path replaces the
     // rigid cane baked into his original hand, with the same visible identity.
-    const authoredCane = this.model === 'npc.mr-okafor.aftermath' && !!this.bakedClip.binds;
+    const authoredCane = assetView(this.model)?.authoredCane === 'hold' && !!this.bakedClip.binds;
     const carried = e.appearance?.handProp ?? (authoredCane ? 'cane' : undefined);
     const allyProp = c.ally?.weapon === 'hmg' ? 'rifle' : c.ally?.weapon;
     const weaponFirst = viewConfigOf(this.world).crowd.alliesShowGuns && !!c.ally?.gun ? allyProp : undefined;
@@ -1250,7 +1247,7 @@ class CivilianBatch extends Group {
     const b = e.infected!,
       tick = this.world.tick;
     if (e.hidden || b.hidden) return false;
-    const authoredCane = this.model === 'npc.mr-okafor.aftermath' && !!this.bakedClip.binds && this.props;
+    const authoredCane = assetView(this.model)?.authoredCane === 'hold' && !!this.bakedClip.binds && this.props;
     if (e.corpse && authoredCane) this.holdCorpseCane(e);
     if (e.corpse && this.corpses.has(e.id)) return false;
     // PO "skating": the sim publishes the actual post-collision ground motion every tick (AgentMotion) - use it, not a
@@ -1365,7 +1362,7 @@ class CivilianBatch extends Group {
     const still = !strides[clip] && b.state !== 'dead',
       near = !this.distant || !!b.roar || (b.state !== 'dead' && !heavy && !strides[clip]);
     const moving = !!strides[clip] && speed > 0.06;
-    const gait = e.archetype === 'infected.runner' ? viewConfigOf(this.world).crowd.runnerGait : undefined,
+    const gait = infectedTraits(e.archetype)?.view?.lurchGait ? viewConfigOf(this.world).crowd.runnerGait : undefined,
       lurchScale = gait ? gait.lurchScale : 1;
     const { layers, style } = this.moves.sample(
       e,
@@ -1544,7 +1541,7 @@ export class CivilianCrowd extends Group {
         !e.infected ||
         e.health.current <= 0 ||
         !crowdModelOf(e) ||
-        crowdModelOf(e) === 'npc.police-officer' ||
+        !!assetView(crowdModelOf(e)!)?.skipsInfectedHeroPrewarm ||
         !v.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)
       )
         continue;

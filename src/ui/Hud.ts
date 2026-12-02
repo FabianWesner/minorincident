@@ -40,6 +40,7 @@ import type { ObjectiveView } from '../presentation/objectiveView';
 import type { ObjectiveDef } from '../sim/missions/types';
 import { levelRackWeapons } from '../sim/progression/arsenal';
 import { viewProbes } from '../render/viewProbes';
+import { vehicleTraits } from '../data/vehicles';
 const text: typeof domText = (element, value) => domText(element, devicePrompt(value, document.body.classList.contains('touch-ui')));
 const sides = ['LEFT', 'RIGHT'] as const;
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
@@ -610,12 +611,11 @@ export class Hud {
   private updateApcDurability(world: SimWorld): void {
     const driven = world.vehicles?.active != null ? world.vehicles.cars.get(world.vehicles.active)?.entity : undefined;
     const escapeApc = escapeVehicle(world);
-    const apc =
-      driven?.archetype === 'vehicle.military-apc'
-        ? driven
-        : escapeApc?.archetype === 'vehicle.military-apc' && escapeApc.health.current > 0
-          ? escapeApc
-          : null;
+    const apc = vehicleTraits(driven?.archetype)?.armoured
+      ? driven
+      : vehicleTraits(escapeApc?.archetype)?.armoured && escapeApc!.health.current > 0
+        ? escapeApc
+        : null;
     setHidden(this.durabilityPanel, !apc);
     if (apc) {
       const fraction = clamp(apc.health.current / apc.health.max),

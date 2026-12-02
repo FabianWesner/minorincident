@@ -4,6 +4,7 @@ import { bakeInfected, civilianClips } from '../characters/bakeInfected';
 import { prepareGrip, removeAuthoredCane, handTriangles, gripReach } from './civilianGrip';
 import { packCrowdParts } from '../../assets/crowdParts';
 import { fitCivilianHeight } from './figureHeight';
+import { assetView } from '../../assets/viewTraits';
 
 export type PreparedCivilian = ReturnType<typeof bakeInfected> & {
   rig?: Group;
@@ -46,7 +47,7 @@ export function restoreStanding(model: Group): void {
 export function prepareCivilianRig(model: Group, id: string): void {
   restoreStanding(model);
   fitCivilianHeight(model, id);
-  if (id === 'npc.civilian-elderly') removeAuthoredCane(model);
+  if (assetView(id)?.authoredCane === 'remove') removeAuthoredCane(model);
   model.getObjectByName('rifle')?.removeFromParent();
 }
 /** The worker and fallback prepare the same immutable CPU geometry and vertex layout. */

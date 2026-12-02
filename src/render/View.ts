@@ -1,6 +1,7 @@
 // Adapted from folio-2025 View.js by Bruno Simon (MIT), commit 41046b5.
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { cameraFraming, rocketZoomLimit } from '../data/cameraFraming';
+import { actionTraits } from '../data/actions/catalog';
 
 /** Player zoom range as a fraction of the default radius: in until the hero is ~1/3.5 of the viewport height. */
 // "End, I can zoom out whihc I shouldn't" (scripted beats lock the framing).
@@ -41,7 +42,7 @@ export class View {
   /** Only the weapon held in the selected rack slot grants the longer rocket view. */
   setEquippedWeapon(id: string | undefined, driving = false): void {
     // "let me zoom out a bit more" — driving gets the rocket's longer view.
-    const limit = id === 'weapon.rocket-launcher' || driving ? rocketZoomLimit : zoomLimits[1];
+    const limit = (id !== undefined && actionTraits(id)?.view?.longZoom) || driving ? rocketZoomLimit : zoomLimits[1];
     if (limit === this.maxZoom) return;
     this.maxZoom = limit;
     this.targetZoom = Math.min(this.targetZoom, limit);

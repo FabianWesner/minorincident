@@ -4,7 +4,7 @@ import { keyed } from '../world/AgentKeys';
 import { ticksCeil, type Vec2 } from '../../core/maths';
 import { megaAlpha } from '../../data/megaAlpha';
 import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse, specialMoveOfAction } from '../../data/infected';
-import { actionTraits, environmentalFireIds } from '../../data/actions/catalog';
+import { actionTraits, calmingHitSource, environmentalFireIds } from '../../data/actions/catalog';
 import { infectedOnlyTarget, storyProtected } from '../npc/storyProtection';
 import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';
 import { Status } from './Status';
@@ -247,7 +247,7 @@ export class Damage {
         type: 'combat.kill',
         tick: this.world.tick,
         attackId: 0,
-        actionId: 'cure',
+        actionId: calmingHitSource,
         sourceId: 1,
         targetId: target.id,
         position: { ...target.transform },

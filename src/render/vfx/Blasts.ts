@@ -1,6 +1,6 @@
 import { groundDepth, groundLayers } from '../GroundLayers';
 import { loadedArts } from '../districtArt';
-import { type SmokePlume, presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
+import { type SmokePlume, viewConfigOf } from '../../presentation/levelPresentation';
 // Fireball: TSL noise-dissolved spheres with a fire gradient, adapted from Bruno Simon folio-2025 World/Fireballs.js (MIT, 41046b5).
 // Roll kick by distance and bullet time ramp: adapted from folio-2025 Explosions.js and Time.js bulletTime (MIT, 41046b5).
 import {
@@ -116,6 +116,8 @@ export interface BlastHost {
   sunDirection?(): { x: number; y: number; z: number };
 }
 
+/** A level's ambient emitter into the shared smoke puff pool (`Blasts.addPuffSource`). */
+export type PuffSource = (now: number) => void;
 /** Spec 07 §8 budgets: smoke puffs 400 high / 120 low; fireball spheres; flame cards; ground light pools. */
 // F-290: 2.4 rockets/s overlaps ~3 hot cores, ~8 soot clusters and up to
 // 15 debris bursts. Retain their lifetimes at both tiers without recycling live slots.
@@ -193,7 +195,8 @@ export class Blasts extends Group {
   private readonly heat = uniform(1);
   private readonly windNode = uniform(new Vector3(wind.x, 0, wind.z));
   private readonly playerNode = uniform(new Vector3(-1000, 1, -1000));
-  private readonly softCureMist = uniform(0);
+  /** Feathers the low ground mist (heat < -1.5) into a soft plane (`softGroundMist`). */
+  private readonly softMist = uniform(0);
   private readonly sunNode = uniform(new Vector3(0.45, 0.78, 0.43).normalize());
   private readonly fireballs;
   private readonly fb;
@@ -209,8 +212,7 @@ export class Blasts extends Group {
   private readonly columnShadows: InstancedMesh;
   readonly scorch = new FxPool(64, 'ground');
   private readonly rng: Rng;
-  /** Cure mist draws from its own stream: the shared one is consumed by every visible fire column, so adding ambient fires changed the mist (title scene peak 12 -> 7 puffs). */
-  private readonly mistRng: Rng;
+  private readonly puffSources = new Set<PuffSource>();
   private fbCursor = 0;
   private puffCursor = 0;
   private debrisCursor = 0;
@@ -277,7 +279,6 @@ export class Blasts extends Group {
     this.burningOnArrival = loadedArts(world.districts).some(art => art.burningOnArrival);
     this.name = 'e27-blasts';
     this.rng = new Rng(world.seed, 'blasts');
-    this.mistRng = new Rng(world.seed, 'blasts-cure-mist');
     // Fireballs: origin(x,y,z,birth), params(size, life, delay, rise), style(drift x, drift z, kind, unused).
     // Kind 0 fire: hot noise-eroded lobes that spread outward, cool to red and break apart.
     // Kind 1 soot: dark, sun/ember-lit billows that overtake the fire and erode late (the contrast that sells the blast).
@@ -455,7 +456,7 @@ export class Blasts extends Group {
       const drift = m.xyz
         .mul(age.mul(float(1).sub(progress.mul(0.35))))
         .add(this.windNode.mul(age.mul(progress.mul(1.5).add(0.2))).mul(st.z.greaterThan(1.5).select(0.1, 1)));
-      // Cure is a low ground mist: upright survivors remain above the bank.
+      // Mist is a low ground bank: upright survivors remain above it.
       // Street columns billow round instead of stretching into vertical curtain panels.
       const shape = positionGeometry.mul(st.z.greaterThan(1.5).select(vec3(0.8, 1, 0.8), vec3(1, st.z.lessThan(-1.5).select(0.14, 1), 1)));
       return o.xyz.add(drift).add(shape.mul(size).mul(bump));
@@ -545,9 +546,9 @@ export class Blasts extends Group {
     // and bloom while keeping the final measured coverage below the 40% cap.
     const dither = fract(fract(dot(screenCoordinate.xy.floor(), vec2(0.06711056, 0.00583715))).mul(52.9829189));
     nearRay.and(vehicleSmoke.not()).and(dither.greaterThanEqual(0.2)).discard();
-    // The playable epilogue mist is a ground-plane cloud. A radial feather
-    // hides the low-poly puff silhouette without changing title/credits mist.
-    const playableMist = st.z.lessThan(-1.5).and(this.softCureMist.greaterThan(0.5));
+    // A soft ground mist (`softGroundMist`) is a ground-plane cloud. A radial feather
+    // hides the low-poly puff silhouette without changing the other mists.
+    const playableMist = st.z.lessThan(-1.5).and(this.softMist.greaterThan(0.5));
     const groundRadius = positionGeometry.x.mul(positionGeometry.x).add(positionGeometry.z.mul(positionGeometry.z)).sqrt();
     const groundFeather = float(1).sub(smoothstep(0.52, 1, groundRadius));
     const mistOpacity = st.z.lessThan(-2.5).select(0.12, playableMist.select(0.13, 0.2));
@@ -1058,7 +1059,8 @@ export class Blasts extends Group {
     for (const attr of Object.values(this.db)) attr.needsUpdate = true;
     this.debris.visible = true;
   }
-  private puff(
+  /** One puff in the shared smoke pool (400 high / 120 low, a ring): heat < -1.5 draws a low ground mist. */
+  puff(
     x: number,
     y: number,
     z: number,
@@ -1197,7 +1199,6 @@ export class Blasts extends Group {
   }
   /** Explicit render clock (Vfx time). Columns emit puffs; fires refresh at 4 Hz from the sim. */
   advance(now: number, seconds: number): void {
-    this.softCureMist.value = presentationOf(this.world).story?.ending?.(this.world)?.phase === 'playable' ? 1 : 0;
     const camera = this.host.camera?.();
     if (camera) this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const weather = this.world.weather;
@@ -1370,52 +1371,23 @@ export class Blasts extends Group {
         );
     }
   }
-  /** Mist uses the smoke puff pool (400/120); only the local camera neighborhood is sampled. */
-  private cureMist(now: number): void {
-    const presentation = presentationOf(this.world),
-      front = presentation.effects?.tide?.(this.world);
-    if (!front) return;
-    if (front.elapsed < 8 * 60) {
-      const origin = front.fronts[0],
-        ground = this.world.districts?.groundHeight(origin.x, origin.z) ?? 0;
-      // The opening vent column feeds the low tide; both reuse the bounded smoke instance pool.
-      if (this.sourceVisible(origin.x, origin.z, 10))
-        for (let i = 0; i < (this.quality === 'low' ? 2 : 4); i++) {
-          this.puff(
-            origin.x + (this.mistRng.next() - 0.5) * 1.5,
-            ground + 1 + this.mistRng.next() * 3,
-            origin.z + (this.mistRng.next() - 0.5) * 1.5,
-            0.15,
-            0.7,
-            0.1,
-            3,
-            0.6,
-            2.8,
-            -1.4,
-            0.8,
-            now,
-          );
-        }
-    }
-    const focus = this.host.focus?.() ?? this.world.entities.get(1)!.transform;
-    const ending = presentation.story?.ending?.(this.world)?.phase;
-    // The playable cure spread keeps its deliberately sparse low-tier mist, so bodies
-    // remain legible. Title and credits get denser coverage after gameplay has ended.
-    const count = this.quality === 'low' ? (ending === 'title' || ending === 'credits' ? 16 : 8) : 24;
-    const pull = presentation.effects?.pullOut?.(this.world) ?? 0;
-    for (let i = 0; i < count; i++) {
-      const angle = this.mistRng.next() * Math.PI * 2,
-        distance = Math.sqrt(this.mistRng.next()) * Math.max(1, Math.min(48 + 96 * pull, front.radius));
-      const x = focus.x + Math.cos(angle) * distance,
-        z = focus.z + Math.sin(angle) * distance;
-      if (!presentation.effects?.tideReached?.(this.world, { x, z }) || !this.sourceVisible(x, z, 6)) continue;
-      const ground = this.world.districts?.groundHeight(x, z) ?? 0;
-      this.puff(x, ground + 0.3, z, 0.3, 0.08, 0.15, 3, 2.2 + 6 * pull, 4 + 12 * pull, -2, 0.75, now);
-    }
+  /** Adds a level's ambient puff source: called at the 4 Hz source cadence, before the fires, with the render clock. Returns
+   * its removal. */
+  addPuffSource(source: PuffSource): () => void {
+    this.puffSources.add(source);
+    return () => this.puffSources.delete(source);
+  }
+  /** The neighbourhood ambient puff sources sample around: the camera focus, else the courier. */
+  focus(): { x: number; z: number } {
+    return this.host.focus?.() ?? this.world.entities.get(1)!.transform;
+  }
+  /** Draw the low ground mist as a feathered ground-plane cloud (a level's playable mist) or as plain puffs. */
+  softGroundMist(on: boolean): void {
+    this.softMist.value = on ? 1 : 0;
   }
   /** Fires, burning props/cars and smoke-grenade zones drive persistent emitters. */
   private syncSources(now: number): void {
-    this.cureMist(now);
+    for (const source of this.puffSources) source(now);
     const vehicles = new Set<number>();
     const seen = new Set<number>(),
       clouds = new Set<number>(),
@@ -1995,7 +1967,7 @@ export class Blasts extends Group {
   prewarm(x: number, z: number): void {
     this.fireball(x, 1, z, 1, 0.5, 0, 0);
     this.puff(x, 1, z, 0, 0, 0, 1, 1, 1, 0.5, 0.3);
-    // Loading must not consume the live stream also used by cure mist.
+    // Loading must not consume the live stream.
     this.chunk(x, 0, z, 1, 0, new Rng(this.world.seed, 'blasts-prewarm'));
     this.fl.fOrigin.setXYZW(0, x, 0, z, 0);
     this.fl.fStyle.setXYZW(0, 1, 1, 1, 1);

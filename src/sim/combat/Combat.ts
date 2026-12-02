@@ -240,7 +240,7 @@ export class Combat {
   private readonly started = (attack: Attack): void => {
     const source = this.world.entities.get(attack.sourceId)!;
     if (attack.def.category === 'ranged') {
-      if (!attack.autoAim && !(['weapon.rocket-launcher', 'weapon.flamethrower'].includes(attack.def.id) && attack.aimPoint))
+      if (!attack.autoAim && !(attack.def.aimsAtPoint && attack.aimPoint))
         this.assist.apply(
           source.id,
           source.transform,

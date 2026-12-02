@@ -122,7 +122,7 @@ function investigateNoise(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infe
 function releaseOutrunChaser(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   if (
     !!sys.hooks.infected?.releasesOutrunChasers?.(sys.world) &&
-    b.cureRegion &&
+    b.encounterRegion &&
     !b.pursuit &&
     b.state === 'chase' &&
     player.id === 1 &&

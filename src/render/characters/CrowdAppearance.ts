@@ -14,9 +14,10 @@ import {
 } from '../../data/crowdAppearance';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 const accessoryKinds = new Map((manifest as unknown as { id: string; accessory?: { slot: string } }[]).map(a => [a.id, a.accessory?.slot]));
-import { infectedDefinitions } from '../../data/infected';
+import { infectedDefinitions, infectedTraits } from '../../data/infected';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { characterNodes } from '../../data/survivor';
+import { assetView } from '../../assets/viewTraits';
 export const crowdAccessoryIds = manifest
   .filter(a => a.id.startsWith('acc.') && !a.aliasOf && 'accessory' in a)
   .map(a => a.id)
@@ -34,9 +35,9 @@ export function resolveCrowdAppearance(e: EntitySnapshot, ids: readonly string[]
   const eligible =
     !e.appearance?.accessories.includes('none') &&
     !uniform &&
-    !e.civilian?.zooAnimal &&
+    !e.civilian?.enclosureAnimal &&
     !e.archetype.startsWith('healthy.') &&
-    (!e.infected || ['infected.runner', 'infected.sprinter'].includes(e.archetype));
+    (!e.infected || !!infectedTraits(e.archetype)?.regular);
   const channels = crowdAppearance(lookOf(e)),
     explicit = e.appearance?.accessories.find(id => ids.includes(id));
   // A person who turned keeps the head piece they wore alive (story-true); infected generated as infected are capped.
@@ -57,7 +58,7 @@ export function resolveCrowdAppearance(e: EntitySnapshot, ids: readonly string[]
   // Fitted hats on this narrow head become upright cones. Retire these
   // combinations; the same hats fit the other heads, and her own hair stays.
   const picked = slot ? ids[slot - 1] : null;
-  const retired = model.replace(/\.aftermath$/, '') === 'npc.civilian-woman-b' && accessoryKinds.get(picked ?? '') === 'hat';
+  const retired = !!assetView(model.replace(/\.aftermath$/, ''))?.noHats && accessoryKinds.get(picked ?? '') === 'hat';
   const accessory = retired ? null : picked,
     kind = accessoryKinds.get(accessory ?? '');
   const hidesHair = kind === 'hat' || kind === 'hair' || !!accessory?.startsWith('acc.placeholder-');

@@ -97,6 +97,7 @@ import {
   syncDistrictDoors,
 } from './game/levelFrame';
 import { storyShot } from '../sim/missions/story';
+import { actionTraits } from '../data/actions/catalog';
 
 /** Presentation composition: E01 fixture or E02 lookdev, with state flowing only from sim to view. */
 export class GameView implements Lifecycle {
@@ -2064,7 +2065,7 @@ export class GameView implements Lifecycle {
     const rifleTorch =
       !!presentationOf(this.world).courier?.weaponTorch?.(this.world) &&
       !this.world.mountedGun?.mounted &&
-      loadout?.current(loadout.state.selectedSide).id === 'weapon.assault-rifle';
+      !!(loadout && actionTraits(loadout.current(loadout.state.selectedSide).id)?.view?.torch);
     this.actions?.showRifleTorch(rifleTorch);
     this.character?.showHeadlamp(!!headlamp, headlamp !== undefined);
     lighting.headlampOn.value = headlamp || rifleTorch ? 1 : 0;

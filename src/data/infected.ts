@@ -62,6 +62,8 @@ export interface InfectedDef {
   toxicImmune?: true;
   /** Its large corpse never blocks the courier. */
   smallCorpse?: true;
+  /** Its dead body stays a solid obstacle (Alphas, the big zoo animals). */
+  solidCorpse?: true;
   /** Rams shove it harder (bumper knockback 3 instead of 1, side contact 5 instead of 3) and it damages the rammer by its ramDamage (default 40). */
   bracesRam?: true;
   /** Hull contact with the APC: a heavy impact, the elephant's impact, or a burst (heavy impact, releases the hull, dies). */
@@ -70,6 +72,25 @@ export interface InfectedDef {
   civilianLook?: true;
   /** A heavy hit (20+) from it knocks the courier off the motorbike (the mega alpha always does). */
   unseatsRider?: true;
+  /** How the crowd view draws it (never read by the simulation). */
+  view?: InfectedViewTraits;
+}
+/** View traits of an infected archetype: posture, clips and corpse layout. */
+export interface InfectedViewTraits {
+  /** Moves on the ground: crawl clip, a low LOD band, no stagger clip. */
+  crawls?: true;
+  /** Its death clip (default: the seeded corpse pose). */
+  deathClip?: 'death-back' | 'death-side';
+  /** Attack style layer of its strike (default 0, by gait). */
+  attackStyle?: number;
+  /** Plays the crowd's runner lurch gait. */
+  lurchGait?: true;
+  /** Corpse reach from the body origin to the head (default 0.6 m). */
+  corpseReachM?: number;
+  /** Corpse footprint radius (default by pose). */
+  corpseRadiusM?: number;
+  /** Dies in the air: the corpse settles from the ground support, never stacks on another body. */
+  aerial?: true;
 }
 const assetIds: Record<string, string> = {
   runner: 'inf.common-worker',
@@ -104,9 +125,16 @@ function role(
   };
 }
 export const humanInfected: readonly InfectedDef[] = [
-  role('runner', 40, 4.2, 'lunge', 0.35, 0.35, { regular: true, revivable: true, vaultsSandbags: true, civilianLook: true }),
-  role('crawler', 25, 2, 'grab', 0.35, 0.35, { neverClimbs: true }),
+  role('runner', 40, 4.2, 'lunge', 0.35, 0.35, {
+    regular: true,
+    revivable: true,
+    vaultsSandbags: true,
+    civilianLook: true,
+    view: { lurchGait: true },
+  }),
+  role('crawler', 25, 2, 'grab', 0.35, 0.35, { neverClimbs: true, view: { crawls: true, deathClip: 'death-side', attackStyle: 2 } }),
   role('brute', 300, 3, 'charge', 0.6, 0.8, {
+    view: { attackStyle: 1 },
     heavyPoise: true,
     nailPinS: 1,
     vehicleResistant: true,
@@ -115,29 +143,48 @@ export const humanInfected: readonly InfectedDef[] = [
     bracesRam: true,
     hullImpact: 'heavy',
   }),
-  role('screamer', 60, 3.5, 'scream', 0.35, 0.8, { heavyPoise: true }),
+  role('screamer', 60, 3.5, 'scream', 0.35, 0.8, { heavyPoise: true, view: { attackStyle: 1 } }),
   role('sprinter', 30, 6.5, 'lunge', 0.35, 0.35, { regular: true }),
-  role('riot', 150, 3.2, 'shield', 0.35, 0.35, { riotShield: true, nailPinS: 1, vehicleResistant: true, hullImpact: 'heavy' }),
-  role('bloated', 120, 2.5, 'explode', 0.5, 1, { heavyPoise: true, nailPinS: 1, hullImpact: 'burst' }),
-  role('firefighter', 140, 3.8, 'fire-immune', 0.35, 0.35, { fireScale: { factor: 0.25, environmental: true }, nailPinS: 1 }),
-  role('hazmat', 120, 3.2, 'aura', 0.35, 0.35, { nailPinS: 1, toxicImmune: true }),
+  role('riot', 150, 3.2, 'shield', 0.35, 0.35, {
+    riotShield: true,
+    nailPinS: 1,
+    vehicleResistant: true,
+    hullImpact: 'heavy',
+    view: { attackStyle: 3 },
+  }),
+  role('bloated', 120, 2.5, 'explode', 0.5, 1, { heavyPoise: true, nailPinS: 1, hullImpact: 'burst', view: { attackStyle: 1 } }),
+  role('firefighter', 140, 3.8, 'fire-immune', 0.35, 0.35, {
+    fireScale: { factor: 0.25, environmental: true },
+    nailPinS: 1,
+    view: { attackStyle: 1 },
+  }),
+  role('hazmat', 120, 3.2, 'aura', 0.35, 0.35, { nailPinS: 1, toxicImmune: true, view: { attackStyle: 1 } }),
   role('armored', 160, 4.5, 'armor', 0.5, 0.35, {
     heavyPoise: true,
+    view: { attackStyle: 1 },
     nailPinS: 1,
     vehicleResistant: true,
     unseatsRider: true,
     hullImpact: 'heavy',
   }),
-  role('butcher', 900, 4, 'combo-grab', 0.6, 0.35, { heavyPoise: true, fireScale: { factor: 3 }, barricadeFactor: 8, unseatsRider: true }),
+  role('butcher', 900, 4, 'combo-grab', 0.6, 0.35, {
+    heavyPoise: true,
+    fireScale: { factor: 3 },
+    barricadeFactor: 8,
+    unseatsRider: true,
+    view: { attackStyle: 1 },
+  }),
   role('nurse', 70, 5, 'revive'),
   {
     ...role('alpha', 200, 3.8, 'alpha', 0.55, 0.5, {
       alpha: true,
+      solidCorpse: true,
       heavyPoise: true,
       nailPinS: 0.5,
       vehicleResistant: true,
       barricadeFlat: 100,
       unseatsRider: true,
+      view: { deathClip: 'death-back', corpseReachM: 0.9 },
     }),
     damage: 25,
     range: 1.5,
@@ -165,6 +212,7 @@ export const animalInfected: readonly InfectedDef[] = [
   { ...role('crow', 20, 9, 'dive', 1, 0.6, { flock: true }), weight: 5 },
   {
     ...role('lion', 400, 7.5, 'pin', 0.6, 0.6, {
+      solidCorpse: true,
       pinsBySpecial: true,
       zooMoves: [
         { maxM: 8, moves: ['lion.pounce', 'lion.flank'] },
@@ -177,6 +225,7 @@ export const animalInfected: readonly InfectedDef[] = [
   { ...role('lioness', 400, 7.5, 'pin', 0.55, 0.6), asset: 'inf.lioness', bar: true, zoo: true },
   {
     ...role('gorilla', 1200, 4.5, 'prop-throw', 0.7, 0.8, {
+      solidCorpse: true,
       barricadeFactor: 6,
       zooMoves: [
         { maxM: 5, moves: ['gorilla.grab-throw', 'gorilla.pound', 'gorilla.roar'] },
@@ -188,6 +237,7 @@ export const animalInfected: readonly InfectedDef[] = [
   },
   {
     ...role('elephant', 800, 3.5, 'elephant', 1.2, 0.7, {
+      solidCorpse: true,
       vehicleResistant: true,
       unseatsRider: true,
       hullImpact: 'elephant',
@@ -201,6 +251,8 @@ export const animalInfected: readonly InfectedDef[] = [
   },
   {
     ...role('zebra', 120, 6, 'zebra', 0.45, 0.6, {
+      solidCorpse: true,
+      view: { corpseRadiusM: 1.4 },
       zooMoves: [
         { maxM: 2, rear: true, moves: ['zebra.kick', 'zebra.stampede'] },
         { maxM: 15, moves: ['zebra.stampede'] },
@@ -210,7 +262,11 @@ export const animalInfected: readonly InfectedDef[] = [
     zoo: true,
   },
   {
-    ...role('flamingo', 10, 5, 'peck', 0.25, 0.35, { smallCorpse: true, zooMoves: [{ maxM: 12, moves: ['flamingo.dive'] }] }),
+    ...role('flamingo', 10, 5, 'peck', 0.25, 0.35, {
+      smallCorpse: true,
+      zooMoves: [{ maxM: 12, moves: ['flamingo.dive'] }],
+      view: { aerial: true },
+    }),
     bar: true,
     zoo: true,
   },

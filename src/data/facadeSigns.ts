@@ -17,18 +17,41 @@ export interface XFaceSign {
 export interface CentreXSign {
   readonly face: 'centre-x';
   readonly dx: number;
+  /** Board centre height: world metres, or metres above the footprint's base with `fromBase`. */
   readonly y: number;
+  readonly fromBase?: true;
   readonly zHalf: number;
   readonly half: number;
   /** Lettering size in atlas pixels (default 60). */
   readonly titlePx?: number;
+  /** Two short brackets join the board to the authored entrance panel 0.325 m behind it. */
+  readonly brackets?: true;
 }
-export type FacadeSign = XFaceSign | CentreXSign;
+/** A board on the lot's local +Z face: face distance, board centre along local X and height, and half extents. */
+export interface ZFaceSign {
+  readonly face: 'z';
+  readonly faceZ: number;
+  readonly xOff: number;
+  readonly xHalf: number;
+  readonly y: number;
+  readonly half: number;
+}
+/** The asset carries its own named board in its authored LODs: no atlas sign. */
+export interface OwnBoard {
+  readonly face: 'own';
+}
+export type FacadeSign = (XFaceSign | CentreXSign | ZFaceSign | OwnBoard) & {
+  /** The asset's LOD2 carries the board (it covers the unlettered top row of the entrance directory): the atlas board shows
+   * only while the building draws LOD2. */
+  readonly lod2Board?: true;
+  /** Only buildings of this asset placed under this label (lower case) get the board. */
+  readonly onlyLabel?: string;
+};
 
 /** The hospital LOD2 board covers the unlettered top row of its entrance directory. */
 export const facadeSigns: Readonly<Record<string, FacadeSign>> = {
   'garage-detached': { face: 'x', faceX: 1.53, y: 3.25, zOff: 0, zHalf: 0.7, half: 0.09 },
-  hospital: { face: 'x', faceX: 10.54, y: 3.09, zOff: -8, zHalf: 2.35, half: 0.35 },
+  hospital: { face: 'x', faceX: 10.54, y: 3.09, zOff: -8, zHalf: 2.35, half: 0.35, lod2Board: true },
   'mainstreet-brick': { face: 'x', faceX: 2.86, y: 5.6, zOff: -0.025, zHalf: 0.525, half: 0.25 },
   'park-lodge': { face: 'x', faceX: 3.955, y: 2.64, zOff: 0, zHalf: 1.1, half: 0.075 },
   'zoo-gate': { face: 'x', faceX: 4.75, y: 3.21, zOff: 0, zHalf: 0.9, half: 0.17 },
@@ -39,8 +62,28 @@ export const facadeSigns: Readonly<Record<string, FacadeSign>> = {
   'cure-warehouse': { face: 'x', faceX: 12.61, y: 5.75, zOff: 0, zHalf: 1.1, half: 0.1 },
   // The vestibule wall above the canopy backs the full board.
   'cure-lab-main': { face: 'centre-x', dx: 13.705, y: 4.1, zHalf: 2.3, half: 0.19, titlePx: 96 },
+  // Replaces the lettering on the authored entrance board; it stands clear of the raised original letters.
+  'reptile-house': { face: 'centre-x', dx: 5.08, y: 3, fromBase: true, zHalf: 1.2, half: 0.28, brackets: true },
+  supermarket: { face: 'z', faceZ: 4.563, xOff: 0, xHalf: 1.1, y: 3.1, half: 0.2 },
+  pharmacy: { face: 'z', faceZ: 3.22, xOff: 0, xHalf: 1.1, y: 3.1, half: 0.2 },
+  // The gym's camera-facing entrance is on local +Z; a tree screens the +X side.
+  gym: { face: 'z', faceZ: 7.05, xOff: 0, xHalf: 1.5, y: 3.2, half: 0.35 },
+  // The Food Court reuses the diner lot; its low entrance monument on local +X is not tree-screened. Other diners keep
+  // their own board.
+  'joes-diner': { face: 'x', faceX: 1.405, y: 2.24, zOff: 4.2175, zHalf: 1.35, half: 0.9, onlyLabel: 'food court' },
+  // Named physical signs in the authored LODs. The fire station keeps its own "SUNSET GROVE / FIRE DEPT" board; a second
+  // atlas board over it flipped with the see-through cut.
+  'gas-station': { face: 'own' },
+  'maple-hardware': { face: 'own' },
+  school: { face: 'own' },
+  substation: { face: 'own' },
+  'fire-station': { face: 'own' },
 };
 
+/** The sign of a building asset (`bld.<name>`), if it has one. */
+export function facadeSignOfAsset(assetId: string): FacadeSign | undefined {
+  return facadeSign(`${assetId}:`);
+}
 /** The sign of a placed building (by its `bld.<name>:` id), if its asset has one. */
 export function facadeSign(buildingId: string): FacadeSign | undefined {
   const asset = /^bld\.([a-z-]+):/.exec(buildingId)?.[1] ?? '';

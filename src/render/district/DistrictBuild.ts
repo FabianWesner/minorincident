@@ -35,7 +35,7 @@ import type { DistrictWorld } from '../../sim/world/DistrictWorld';
 import type { DistrictAssets } from '../../assets/DistrictAssets';
 import type { Materials } from '../Materials';
 import { anchorsFor, placedLightId } from '../../data/placedLights';
-import { facadeSign, type XFaceSign } from '../../data/facadeSigns';
+import { facadeSign, type CentreXSign, type XFaceSign } from '../../data/facadeSigns';
 import { worldAssets } from '../../assets/worldDefinitions';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../assets/types';
@@ -59,6 +59,7 @@ import { NightAccents, nightAccents } from '../NightAccents';
 import { interiorLiner, linedBuildings } from './InteriorLiner';
 import { DistrictDecals } from './DistrictDecals';
 import { artsOf, districtArt, districtArts, type DistrictArt, type DistrictArtBuild } from '../districtArt';
+import { assetView } from '../../assets/viewTraits';
 
 const crownTokens = new Map<string, [PaletteToken, PaletteToken]>(
   Object.values(worldAssets).flatMap(asset =>
@@ -682,9 +683,9 @@ function applyFrontageEdits(
   const frontageEdits = viewConfigOf(deps.world).district.runtimeFrontageEdits;
   if (frontageEdits)
     for (const p of d.decay.placements) {
-      if (p.assetId === 'veh.courier-van') {
+      if (assetView(p.assetId)?.followsFrontage) {
         for (const [key, refs] of references)
-          if (key.startsWith('veh.courier-van:'))
+          if (key.startsWith(`${p.assetId}:`))
             for (const ref of refs) {
               ref.position.fromArray(p.position);
               ref.rotation.set(0, p.yaw, 0);
@@ -777,7 +778,7 @@ async function addInstanceBatch(
 ): Promise<void> {
   const [id, power, variant] = key.split(':'),
     decay = variant || undefined;
-  if (id === 'prop.hmg-nest') return addMachineGuns(parts, deps, root, id, power, decay, refs);
+  if (assetView(id)?.machineGunMount) return addMachineGuns(parts, deps, root, id, power, decay, refs);
   if (!worldAssets[id]) return addDressingBatch(parts, deps, d, root, id, power, decay, refs);
   return addLodBatch(parts, deps, d, root, id, power, decay, refs, initialLods);
 }
@@ -852,7 +853,7 @@ async function addLodBatch(
   refs: Object3D[],
   initialLods: DistrictBuildPass['initialLods'],
 ): Promise<void> {
-  const corn = id === 'veg.corn-block';
+  const corn = assetView(id)?.lod === 'crop';
   const nearLoaded = corn && deps.low() ? true : (initialLods.get(id)?.has('lod1') ?? true);
   const farLoaded = initialLods.get(id)?.has('lod2') ?? true;
   const prototypes = await Promise.all(
@@ -927,7 +928,7 @@ async function addLodBatch(
 
 function restOnGround(ground: GroundField, ref: Object3D, id: string, origin: [number, number]): void {
   const size = (manifest as AssetDef[]).find(a => a.id === id)?.dimensions;
-  if (!size || ref.position.y > 0.01 || /^veh\.(train|helicopter)/.test(id)) return;
+  if (!size || ref.position.y > 0.01 || assetView(id)?.ownGround) return;
   const hx = size.x * ref.scale.x * 0.32,
     hz = size.z * ref.scale.z * 0.4,
     c = Math.cos(ref.rotation.y),
@@ -1014,7 +1015,8 @@ function buildFacadeSigns(
     if (freestanding(b.id)) addSignPosts(atlas, indicesBySign[i], i, placements.find(row => row.id === b.id)!);
   });
   rows.forEach((b, i) => {
-    if (b.id.startsWith('bld.reptile-house:')) addReptileBrackets(atlas, indicesBySign[i], i, b);
+    const sign = facadeSign(b.id);
+    if (sign?.face === 'centre-x' && sign.brackets) addSignBrackets(atlas, indicesBySign[i], i, b, sign);
   });
   addSignBatchMesh(parts, root, { district, origin, rows, placements, materials, atlas, indicesBySign });
 }
@@ -1023,18 +1025,17 @@ function facadeSignRows(buildings: SignBuilding[]): SignBuilding[] {
   const generic =
     /^(?:.*\bhouse|residential fringe|countryside|city edge|next city|farm outbuilding|outbuilding|building|kessler's cellar)$/i;
   const chosen = new Map<string, SignBuilding>();
-  // These assets already carry named physical signs in their authored LODs. The fire station keeps its own
-  // "SUNSET GROVE / FIRE DEPT" board; a second "Fire Station 3" atlas board over it flipped with the see-through cut.
-  for (const building of buildings)
+  for (const building of buildings) {
+    const label = building.label.trim().toLowerCase(),
+      sign = facadeSign(building.id);
     if (
-      !/^bld\.(gas-station|maple-hardware|school|substation|fire-station):/.test(building.id) &&
-      (!building.id.startsWith('bld.joes-diner:') || building.label.trim().toLowerCase() === 'food court') &&
-      (!generic.test(building.label.trim()) ||
-        building.label.trim().toLowerCase() === 'primate house' ||
-        building.label.trim().toLowerCase() === 'reptile house') &&
-      !chosen.has(building.label.trim().toLowerCase())
+      sign?.face !== 'own' &&
+      (sign?.onlyLabel === undefined || label === sign.onlyLabel) &&
+      (!generic.test(building.label.trim()) || label === 'primate house' || label === 'reptile house') &&
+      !chosen.has(label)
     )
-      chosen.set(building.label.trim().toLowerCase(), building);
+      chosen.set(label, building);
+  }
   return [...chosen.values()];
 }
 /** Paints one sign's atlas cell and returns its title. */
@@ -1060,30 +1061,20 @@ function pushSignQuad(positions: number[], b: SignBuilding, placements: SignPlac
   const cx = (min[0] + max[0]) / 2,
     cz = (min[2] + max[2]) / 2;
   const lot = () => placements.find(row => row.id === b.id)!;
-  const sign = facadeSign(b.id),
-    xFace = sign?.face === 'x' ? sign : undefined;
+  const sign = facadeSign(b.id);
   if (sign?.face === 'centre-x') {
     const faceX = cx + sign.dx,
-      signY = sign.y,
+      signY = sign.fromBase ? min[1] + sign.y : sign.y,
       halfWidth = sign.zHalf,
       halfHeight = sign.half;
     positions.push(
       ...[faceX, signY - halfHeight, cz + halfWidth, faceX, signY - halfHeight, cz - halfWidth],
       ...[faceX, signY + halfHeight, cz - halfWidth, faceX, signY + halfHeight, cz + halfWidth],
     );
-  } else if (b.id.startsWith('bld.supermarket:') || b.id.startsWith('bld.pharmacy:'))
-    pushZFaceQuad(positions, lot(), b.id.startsWith('bld.supermarket:') ? 4.563 : 3.22, 0, 1.1, 3.1, 0.2);
+  } else if (sign?.face === 'z') pushZFaceQuad(positions, lot(), sign.faceZ, sign.xOff, sign.xHalf, sign.y, sign.half);
   else if (freestanding) pushZFaceQuad(positions, lot(), 5.1, 3, 1.1, 1.65, 0.3);
-  // The gym's camera-facing entrance is on local +Z; a tree screens the +X side.
-  else if (b.id.startsWith('bld.gym:')) pushZFaceQuad(positions, lot(), 7.05, 0, 1.5, 3.2, 0.35);
-  else if (b.id.startsWith('bld.joes-diner:')) pushFoodCourtQuad(positions, lot());
-  else if (xFace) pushXFaceQuad(positions, lot(), xFace);
-  else if (b.id.startsWith('bld.reptile-house:')) {
-    // Replace the lettering on the authored entrance board, on the +X face.
-    const faceX = cx + 5.08,
-      y = min[1] + 3;
-    positions.push(faceX, y - 0.28, cz + 1.2, faceX, y - 0.28, cz - 1.2, faceX, y + 0.28, cz - 1.2, faceX, y + 0.28, cz + 1.2);
-  } else {
+  else if (sign?.face === 'x') pushXFaceQuad(positions, lot(), sign);
+  else {
     const width = Math.max(0.95, Math.min(2.35, (max[0] - min[0]) * 0.46)),
       height = 0.58,
       z = max[2] + 0.045;
@@ -1119,24 +1110,6 @@ function pushZFaceQuad(
   vertex(1, -1);
   vertex(1, 1);
   vertex(-1, 1);
-}
-/** The Food Court reuses the diner lot; its low entrance monument on local +X is not tree-screened. */
-function pushFoodCourtQuad(positions: number[], p: SignPlacement): void {
-  const c = Math.cos(p.yaw),
-    s = Math.sin(p.yaw),
-    faceX = 1.405 * p.scale[0];
-  const vertex = (side: number, vertical: number) => {
-    const z = (4.2175 + side * 1.35) * p.scale[2];
-    positions.push(
-      p.position[0] + c * faceX + s * z,
-      p.position[1] + (2.24 + vertical * 0.9) * p.scale[1],
-      p.position[2] - s * faceX + c * z,
-    );
-  };
-  vertex(1, -1);
-  vertex(-1, -1);
-  vertex(-1, 1);
-  vertex(1, 1);
 }
 /** A board on the lot's local +X face (data/facadeSigns.ts). */
 function pushXFaceQuad(positions: number[], p: SignPlacement, sign: XFaceSign): void {
@@ -1185,17 +1158,18 @@ function addSignPosts(atlas: SignAtlas, signIndices: number[], i: number, p: Sig
     face([vertex(x1, 0, z1), vertex(x1, 0, z0), vertex(x1, 1.4, z0), vertex(x1, 1.4, z1)]);
   }
 }
-/** The zoo board stands clear of raised original lettering; two short brackets
- * connect it to the old entrance panel without adding a draw call. */
-function addReptileBrackets(atlas: SignAtlas, signIndices: number[], i: number, b: SignBuilding): void {
+/** A centre-x board standing clear of raised original lettering: two short brackets connect it to the entrance panel
+ * behind it without adding a draw call. */
+function addSignBrackets(atlas: SignAtlas, signIndices: number[], i: number, b: SignBuilding, sign: CentreXSign): void {
   const cx = (b.aabb.min[0] + b.aabb.max[0]) / 2,
-    cz = (b.aabb.min[2] + b.aabb.max[2]) / 2;
-  const x0 = cx + 4.755,
-    x1 = cx + 5.08,
-    y0 = b.aabb.min[1] + 2.96,
-    y1 = b.aabb.min[1] + 3.04;
+    cz = (b.aabb.min[2] + b.aabb.max[2]) / 2,
+    y = sign.fromBase ? b.aabb.min[1] + sign.y : sign.y;
+  const x0 = cx + sign.dx - 0.325,
+    x1 = cx + sign.dx,
+    y0 = y - 0.04,
+    y1 = y + 0.04;
   const face = (vertices: number[][]) => signFace(atlas, signIndices, i, vertices);
-  for (const z of [cz - 1.1, cz + 1.1]) {
+  for (const z of [cz - (sign.zHalf - 0.1), cz + (sign.zHalf - 0.1)]) {
     const z0 = z - 0.04,
       z1 = z + 0.04;
     face([

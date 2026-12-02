@@ -95,7 +95,7 @@ export class L8BossArenas {
     for (const def of l8BossArenas) {
       this.mission.placeAnchor(`arena-${def.id}`, { x: def.entry.x, z: def.entry.z, radius: 2 });
       const ids = zoo.state.animals.filter(
-        id => w.entities.get(id)?.civilian?.zooAnimal === def.id || w.entities.get(id)?.archetype === `infected.${def.id}`,
+        id => w.entities.get(id)?.civilian?.enclosureAnimal === def.id || w.entities.get(id)?.archetype === `infected.${def.id}`,
       );
       const first = w.entities.get(ids[0])?.transform ?? def.centre;
       const originalCount = ids.length;
@@ -111,7 +111,7 @@ export class L8BossArenas {
             ? [0, 1, 2, 3].map(n => ({ x: -18 + ((offset * 3 + n * 5) % 8), z: 22 + ((offset * 5 + n * 3) % 9) }))
             : [at, to!];
         if (def.id === 'monkey') waypoints[2] = { x: -15.35, z: 27 };
-        const id = civilians.spawn('cashier', at, { zooAnimal: def.id === 'lion' ? 'lioness' : def.id, waypoints });
+        const id = civilians.spawn('cashier', at, { enclosureAnimal: def.id === 'lion' ? 'lioness' : def.id, waypoints });
         if (def.id === 'monkey') {
           const c = w.entities.get(id)!.civilian!;
           c.pauseUntil = w.tick + 30 + offset * 23;

@@ -2,6 +2,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { CrowdLayers } from './CrowdLocomotion';
 import type { GaitStyle } from './CourierGroundContacts';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
+import { infectedTraits } from '../../data/infected';
 type SpecialAttack = NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>;
 
 const ease = (u: number): number => {
@@ -77,7 +78,7 @@ export class InfectedMoves {
     const layers = this.layers,
       style = this.style;
     this.resetLayers(e, gait);
-    if (e.archetype === 'infected.riot' && (e.combat?.shieldBrokenUntil ?? 0) > renderTick) {
+    if (infectedTraits(e.archetype)?.riotShield && (e.combat?.shieldBrokenUntil ?? 0) > renderTick) {
       const age = renderTick - (e.combat?.shieldBrokenAt ?? renderTick),
         remain = (e.combat?.shieldBrokenUntil ?? renderTick) - renderTick;
       layers.shieldBreak = ease(Math.min(1, age / 10, remain / 10));
@@ -151,14 +152,7 @@ export class InfectedMoves {
       } else this.strikes.delete(e.id);
     }
     if (layers.attack !== undefined) {
-      layers.attackStyle =
-        e.archetype === 'infected.crawler' || e.infected?.legLost
-          ? 2
-          : e.archetype === 'infected.riot'
-            ? 3
-            : /brute|armored|butcher|screamer|bloated|hazmat|firefighter/.test(e.archetype)
-              ? 1
-              : 0;
+      layers.attackStyle = e.infected?.legLost ? 2 : (infectedTraits(e.archetype)?.view?.attackStyle ?? 0);
     }
   }
   /** Signature-move tells: Alpha charge/roar/pounce/slam/bash, gorilla beats and throws, elephant swipes/stomps/trumpets. */

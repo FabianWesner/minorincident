@@ -120,7 +120,7 @@ export class WorldHumans implements HumanTargetQuery {
       !(e.escort && !e.escort.child && !['dead', 'downed'].includes(e.escort.state)) &&
       !(
         e.civilian?.adult &&
-        (!e.civilian.pet || !!e.civilian.zooAnimal) &&
+        (!e.civilian.pet || !!e.civilian.enclosureAnimal) &&
         !e.infection &&
         huntable.has(e.civilian.state) &&
         !this.bitten.has(e.id)
@@ -131,7 +131,7 @@ export class WorldHumans implements HumanTargetQuery {
     if (!target) {
       target = {
         id: e.id,
-        kind: e.id === 1 ? 'player' : e.civilian?.zooAnimal ? 'animal' : 'civilian',
+        kind: e.id === 1 ? 'player' : e.civilian?.enclosureAnimal ? 'animal' : 'civilian',
         position: { x: 0, z: 0, y: 0 } as Vec2,
         facing: 0,
       };

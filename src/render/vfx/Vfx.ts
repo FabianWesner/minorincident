@@ -877,7 +877,7 @@ export class Vfx extends Group {
         event.position.x - (this.world.entities.get(event.sourceId)?.transform.x ?? 0),
         event.position.z - (this.world.entities.get(event.sourceId)?.transform.z ?? 0),
       ) <= 3;
-    const vehicle = event.cause === 'vehicle' || event.actionId === 'vehicle.high-speed';
+    const vehicle = event.cause === 'vehicle';
     if (vehicle) {
       const car = this.world.vehicles?.cars.get(event.sourceId);
       if (car) this.updateVehicle(car.entity.id, Math.min(1, (this.vehicles.get(car.entity.id)?.blood ?? 0) + 0.08));

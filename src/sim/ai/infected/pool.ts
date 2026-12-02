@@ -282,7 +282,7 @@ function assignLook(sys: PoolContext, entity: EntitySnapshot, id: string, positi
     entity.infected!.alphaType = alphaType;
     if (!opts.variant) entity.infected!.variant = alphaTypes[alphaType].look;
   }
-  if (opts.cureRegion) entity.infected!.cureRegion = opts.cureRegion;
+  if (opts.encounterRegion) entity.infected!.encounterRegion = opts.encounterRegion;
   if (traits?.dogLook && !opts.variant) entity.infected!.variant = dogModel(sys.world.seed, entity.id, true);
   if (!opts.variant && traits?.regular) {
     // A rocket refill admits many actors in one frame. Count the identical

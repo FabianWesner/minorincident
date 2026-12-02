@@ -15,6 +15,7 @@ import type { AssetQuality } from '../assets/types';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import { EntityCache } from './EntityCache';
+import { assetView } from '../assets/viewTraits';
 
 const assetIds = new Set(manifest.map(asset => asset.id));
 
@@ -147,15 +148,14 @@ export class EntityAssets extends Group {
           // production swatches with two draws instead of one draw per Blender part.
           // The helicopter keeps its rotor nodes (spun every frame, update); its <= 8 draws are cheap enough unmerged.
           // Reuse the hinge batching path: one palette batch per wheel, plus the rigid body/glow.
-          const wheelNames = /^veh\.(evac-bus|school-bus)$/.test(id)
+          const wheelNames = assetView(id)?.hingedWheels
             ? ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'].filter(name => source.getObjectByName(name))
             : [];
           source.userData.splitDoors = wheelNames;
           const radii = new Map(
             wheelNames.map(name => [name, new Box3().setFromObject(source.getObjectByName(name)!).getSize(new Vector3()).y / 2]),
           );
-          const model =
-            id === 'veh.helicopter-military' ? (source as Group) : staticBatch(source, true, this.shading, false, this.materialGraphs);
+          const model = assetView(id)?.unbatched ? (source as Group) : staticBatch(source, true, this.shading, false, this.materialGraphs);
           model.userData = { ...source.userData };
           model.traverse(node => {
             const name = node.userData.door as string | undefined;
@@ -358,7 +358,7 @@ export class EntityAssets extends Group {
   private async readyPassengers(): Promise<void> {
     if (!this.shading) return;
     for (const [id, record] of this.records) {
-      if (record.model.userData.assetId !== 'veh.evac-bus') continue;
+      if (!assetView(record.model.userData.assetId as string | undefined)?.coachRoster) continue;
       for (const actorId of this.busRoster(id, true)) {
         const entity = this.world.entities.get(actorId);
         if (!entity || this.passengers.loading(actorId)) continue;
@@ -375,7 +375,7 @@ export class EntityAssets extends Group {
   private updatePassengers(): void {
     for (const copy of this.passengers.values()) copy.visible = false;
     for (const [id, record] of this.records) {
-      if (record.model.userData.assetId !== 'veh.evac-bus') continue;
+      if (!assetView(record.model.userData.assetId as string | undefined)?.coachRoster) continue;
       const rows = Math.max(6, Math.ceil(this.busRoster(id, true).length / 4));
       for (const [index, actorId] of this.busRoster(id).entries()) {
         const entity = this.world.entities.get(actorId),

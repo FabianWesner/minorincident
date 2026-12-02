@@ -118,7 +118,7 @@ export class PopulationBudget {
       if (
         e.health.current > 0 &&
         !e.corpse &&
-        (e.id === 1 || e.infected || e.companion || (e.civilian && !e.civilian.pet && !e.civilian.zooAnimal)) &&
+        (e.id === 1 || e.infected || e.companion || (e.civilian && !e.civilian.pet && !e.civilian.enclosureAnimal)) &&
         ++characters >= cap
       )
         return false;

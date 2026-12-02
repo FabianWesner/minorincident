@@ -16,7 +16,7 @@ const distance = (a: EntitySnapshot, b: EntitySnapshot) => dHypot(a.transform.x 
 /** Direct attacks and rescues interrupt routines and follower cover. The bite clock remains owned by the outbreak. */
 export function alarmVictim(world: SimWorld, e: EntitySnapshot, source: EntitySnapshot): void {
   const c = e.civilian;
-  if (!c?.adult || c.pet || c.zooAnimal || e.infection || e.health.current <= 0 || !mobile.has(c.state)) return;
+  if (!c?.adult || c.pet || c.enclosureAnimal || e.infection || e.health.current <= 0 || !mobile.has(c.state)) return;
   Object.assign(c.threat, source.transform);
   c.dangerUntil = world.tick + 120;
   leaveSeat(e);
@@ -39,7 +39,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   if (
     !c.adult ||
     c.pet ||
-    c.zooAnimal ||
+    c.enclosureAnimal ||
     e.hidden ||
     e.passengerOf !== undefined ||
     e.infection ||

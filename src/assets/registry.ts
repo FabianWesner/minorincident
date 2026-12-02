@@ -64,6 +64,9 @@ export class AssetRegistry {
         return parsed.scene;
       });
   }
+  has(id: string): boolean {
+    return this.definitions.has(id);
+  }
   definition(id: string): AssetDef {
     const def = this.definitions.get(id);
     if (!def) throw new Error(`Unknown asset ID ${id}`);

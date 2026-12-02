@@ -234,7 +234,7 @@ export class LevelTenBot {
                   e.health.current > 0 &&
                   !e.hidden &&
                   !e.emerging &&
-                  e.infected?.cureRegion &&
+                  e.infected?.encounterRegion &&
                   e.transform.x < closedGate.entity!.transform.x &&
                   closedGate.entity!.transform.x - e.transform.x < 60 &&
                   distance(e.transform) < 60 &&

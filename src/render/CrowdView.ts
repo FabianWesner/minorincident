@@ -87,7 +87,8 @@ import { PaletteMaterial } from './PaletteMaterial';
 import { AssetRegistry } from '../assets/registry';
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import { civilianRoles } from '../data/npcs';
-import { humanInfected, infectedDefinitions } from '../data/infected';
+import { humanInfected, infectedDefinitions, infectedTraits } from '../data/infected';
+import { assetView } from '../assets/viewTraits';
 import type { EntitySnapshot } from '../sim/world/types';
 import { isOutbreakDistrict } from '../content/districts/types';
 import type { SimWorld } from '../sim/world/SimWorld';
@@ -141,7 +142,13 @@ export const denseNearLod1 = 40;
 /** E19 §5.4: the speed tier must read from the silhouette. Prefer the sim's tier,
  * else the brain's jittered run speed (frail 4.7, average 5.1, athletic 5.6 m/s). */
 /** Upright human archetypes: their LOD band uses at least the standing height (crawlers stay low to the ground). */
-const standingHumans = new Set(humanInfected.filter(def => def.id !== 'infected.crawler').map(def => def.id));
+const standingHumans = new Set(humanInfected.filter(def => !def.view?.crawls).map(def => def.id));
+/** The dog rig: its LOD1 coats share one batch and differ only in vertex colours. */
+const dogDef = infectedDefinitions.find(def => def.dogLook)!;
+const dogAsset = dogDef.asset,
+  creamDogAsset = `${dogAsset}.cream`;
+/** The base Alpha look (other Alpha looks are seeded per body). */
+const alphaAsset = infectedDefinitions.find(def => def.alpha)!.asset;
 const megaCycleRate = 2.2;
 function tierGait(b: { speed?: number; tier?: string; human?: { tier: string } }): 'infected-frail' | 'infected-lurch' | 'infected-sprint' {
   const tier = b.human?.tier ?? b.tier,
@@ -181,9 +188,7 @@ function crowdDefinitions(models: Set<string>, animals: string[]) {
     asset: `amb.${species}`,
   }));
   // Healthy amb.* assets are catalog props, so register their real rigs explicitly as animated crowds.
-  const dogDefinitions = dogCoats
-    .slice(1)
-    .map(coat => ({ ...infectedDefinitions.find(d => d.id === 'infected.dog')!, id: `inf.dog.${coat}`, decay: coat }));
+  const dogDefinitions = dogCoats.slice(1).map(coat => ({ ...dogDef, id: `${dogAsset}.${coat}`, decay: coat }));
   return [
     ...dogDefinitions,
     ...healthyDefinitions,
@@ -335,7 +340,9 @@ export class CrowdView extends Group {
       ),
     );
     for (const model of crowd.castLooks) if (model.startsWith('npc.')) models.add(model);
-    const animals = [...new Set([...this.world.entities.iterate()].flatMap(e => (e.civilian?.zooAnimal ? [e.civilian.zooAnimal] : [])))];
+    const animals = [
+      ...new Set([...this.world.entities.iterate()].flatMap(e => (e.civilian?.enclosureAnimal ? [e.civilian.enclosureAnimal] : []))),
+    ];
     const allDefinitions = crowdDefinitions(models, animals);
     // Every infected is a pedestrian that keeps its look and is drawn by the civilian crowd (lane D); this view
     // only needs the plain runner fallback plus scripted infected actors. Without the outbreak layer keep the old set.
@@ -397,7 +404,7 @@ export class CrowdView extends Group {
     }
     for (const entity of this.world.entities.iterate()) {
       // A future pet turn or another seeded spawn may use any coat of the same dog rig.
-      if (entity.archetype === 'infected.dog' || entity.civilian?.pet === 'dog') roles.add('inf.dog');
+      if (infectedTraits(entity.archetype)?.dogLook || entity.civilian?.pet === 'dog') roles.add(dogAsset);
       if (!entity.infected) continue;
       roles.add(entity.archetype);
       const model = entity.infected.model ?? entity.infected.variant;
@@ -435,7 +442,7 @@ export class CrowdView extends Group {
     // only the selected visible tiers; the rest follow after Begin.
     const residents = new Set<string>();
     for (const entity of this.world.entities.iterate()) {
-      const role = entity.civilian?.zooAnimal ? `healthy.${entity.civilian.zooAnimal}` : entity.archetype;
+      const role = entity.civilian?.enclosureAnimal ? `healthy.${entity.civilian.enclosureAnimal}` : entity.archetype;
       const variant = entity.appearance?.asset ?? entity.infected?.model ?? entity.infected?.variant;
       const key = (variant && this.modelAliases.get(variant)) || this.modelAliases.get(role);
       if (key) residents.add(key);
@@ -519,15 +526,15 @@ export class CrowdView extends Group {
     this.visibility.begin(view?.camera, typeof innerHeight === 'number' ? innerHeight : 900, view?.lodCamera);
     for (const e of this.world.entities.iterate()) {
       if (
-        (!e.infected && !e.civilian?.zooAnimal) ||
+        (!e.infected && !e.civilian?.enclosureAnimal) ||
         e.hidden ||
         e.infected?.hidden ||
-        (keepsLook(e) && e.appearance?.asset !== 'inf.common-worker')
+        (keepsLook(e) && !assetView(e.appearance?.asset)?.roleModel)
       )
         continue;
       const nearby = !player || Math.hypot(e.transform.x - player.x, e.transform.z - player.z) <= radius;
       if (!nearby && view && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 3)) continue;
-      const role = e.civilian?.zooAnimal ? `healthy.${e.civilian.zooAnimal}` : e.archetype;
+      const role = e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype;
       const variant = e.appearance?.asset ?? e.infected?.model ?? e.infected?.variant;
       const key = (variant && this.modelAliases.get(variant)) || this.modelAliases.get(role);
       if (!key) continue;
@@ -908,7 +915,7 @@ export class CrowdView extends Group {
     const shadowReceiver = inlineAccessories ? parts.w.greaterThanEqual(128).select(figureMask!.oneMinus(), 1) : undefined;
     // Two identical LOD1 dog surfaces differ only in their authored vertex colors.
     // Keep a default attribute even in scenes that do not load the cream coat.
-    const dogPalette = asset === 'inf.dog' && !def.decay && lod === 'lod1';
+    const dogPalette = asset === dogAsset && !def.decay && lod === 'lod1';
     if (dogPalette) baked.geometry.setAttribute('_dogCream', baked.geometry.getAttribute('color'));
     // Ordinary human LODs/looks share existing graph path on every level.
     // Bind each draw's pose and atlas below; graph identity must include every
@@ -925,12 +932,7 @@ export class CrowdView extends Group {
     // texels. They do not change the skinning graph; each draw binds its rig.
     const rigKey = zooSurface ? 'zoo' : baked.clip.parts.join('|');
     // The heavy silhouettes carry their own night fill (set as material uniforms below): they must not borrow another look's shader state.
-    const nightFill =
-      asset === 'inf.armored-football'
-        ? 'armored'
-        : ['inf.brute', 'inf.butcher', 'inf.bloated', 'inf.screamer'].includes(asset)
-          ? 'heavy'
-          : 'plain';
+    const nightFill = assetView(asset)?.nightFill ?? 'plain';
     const materialKey =
       sharedSurface && baked.texture
         ? `${rigKey}:${zooSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${asset.startsWith('npc.')}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}${crowd.nightFillKey ? `:${nightFill}` : ''}`
@@ -1150,13 +1152,14 @@ export class CrowdView extends Group {
     // Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
     // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
     if (material instanceof PaletteMaterial) {
-      const nightHeavy = ['inf.brute', 'inf.butcher', 'inf.bloated', 'inf.screamer', 'inf.armored-football'].includes(asset);
+      const nightFill = assetView(asset)?.nightFill,
+        nightHeavy = nightFill !== undefined;
       material.animalNightRead.value = zooBoss ? 1 : 0;
       material.figureRim.value = zooBoss ? 2 : regularAlpha ? 0.7 : 0.25;
       material.figureFillNeutral.value = zooBoss || (human && !healthy && !regularAlpha) ? 1 : 0;
       material.figureFill.value = zooBoss
         ? 0.08
-        : regularAlpha || asset === 'inf.armored-football'
+        : regularAlpha || nightFill === 'armored'
           ? 0.25
           : nightHeavy
             ? 0.55
@@ -1378,7 +1381,7 @@ export class CrowdView extends Group {
       const typed = alphaTypes[e.infected?.alphaType ?? 'brute'].look;
       return this.modelKey(typed) === typed ? typed : key;
     }
-    if (e.infected?.variant === 'inf.alpha') return key;
+    if (e.infected?.variant === alphaAsset) return key;
     const look = alphaLook(key, e.id);
     return look !== key && this.modelKey(look) === look ? look : key;
   }
@@ -1466,13 +1469,13 @@ export class CrowdView extends Group {
     const dense = !this.low && (this.world.infected?.active.length ?? 0) >= denseCrowdLod2;
     for (const e of this.figures) {
       if (
-        (e.faction !== 'infected' && !e.civilian?.zooAnimal) ||
+        (e.faction !== 'infected' && !e.civilian?.enclosureAnimal) ||
         !e.combat ||
         e.hidden ||
         e.infected?.hidden ||
-        e.archetype === 'infected.crow' ||
+        !!infectedTraits(e.archetype)?.flock ||
         e.corpse ||
-        (keepsLook(e) && e.appearance?.asset !== 'inf.common-worker')
+        (keepsLook(e) && !assetView(e.appearance?.asset)?.roleModel)
       )
         continue;
       if (e.health.current <= 0 && this.world.tick - (e.infected?.deadAt ?? 0) >= this.corpseTicks) continue;
@@ -1480,7 +1483,8 @@ export class CrowdView extends Group {
       if (distance > this.cullDistance) continue;
       const variant = e.appearance?.asset ?? e.infected?.model ?? e.infected?.variant;
       const role =
-        this.modelKey(e.civilian?.zooAnimal ? `healthy.${e.civilian.zooAnimal}` : e.archetype) ?? this.modelKey('infected.runner')!;
+        this.modelKey(e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype) ??
+        this.modelKey('infected.runner')!;
       const key = this.alphaKey((variant && this.modelKey(variant)) || role, e);
       const d = this.registry.definition(this.definitions.get(key)!.asset).dimensions;
       if (!this.visibility.visible(e.transform.x, e.transform.y - 0.7 + d.y / 2, e.transform.z, Math.hypot(d.x, d.y, d.z) / 2 + 0.75))
@@ -1494,7 +1498,7 @@ export class CrowdView extends Group {
       );
       this.rolePixels.set(key, Math.max(this.rolePixels.get(key) ?? 0, pixels));
       if ((this.low || dense) && crowdLod(pixels, this.footBands.get(e.id)) === 'lod1') this.nearBodies.push({ id: e.id, distance });
-      if (this.low && !/infected\.(alpha|mega-alpha)/.test(e.archetype)) continue;
+      if (this.low && !infectedTraits(e.archetype)?.alpha) continue;
       if (distance > (this.previousHeroes.has(e.id) ? 13 : 12)) continue;
       const hero = !view || pixels > (this.heroBands.get(e.id) ? 164 : 196);
       this.heroBands.set(e.id, hero);
@@ -1575,7 +1579,7 @@ export class CrowdView extends Group {
     heroes: ReadonlySet<number>,
     shareDogs: boolean,
   ): void {
-    if (e.id === 1 || (e.faction !== 'infected' && !e.civilian?.zooAnimal) || !e.combat) return;
+    if (e.id === 1 || (e.faction !== 'infected' && !e.civilian?.enclosureAnimal) || !e.combat) return;
     if (e.corpse && this.staticCorpses.has(e.id)) return;
     const distance = Math.hypot(e.transform.x - focus.x, e.transform.z - focus.z);
     if (
@@ -1596,9 +1600,10 @@ export class CrowdView extends Group {
     const animal = this.animalClip(figure, pick, state, clip.clip, clip.heavy);
     const phase = this.figurePhase(figure, pick, state, clip, animal);
     const place = this.figurePlace(figure, pick, state, animal, phase, alpha);
-    if (e.archetype === 'infected.crow') this.drawFlock(figure, pick, state, animal, phase, place);
+    const flock = !!infectedTraits(e.archetype)?.flock;
+    if (flock) this.drawFlock(figure, pick, state, animal, phase, place);
     else if (!this.drawBody(figure, distance, ashProgress, pick, state, clip, animal, phase, place)) return;
-    if (e.archetype !== 'infected.crow') {
+    if (!flock) {
       this.transform.makeTranslation(
         e.transform.x,
         (this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
@@ -1703,7 +1708,7 @@ export class CrowdView extends Group {
   }
   /** A pedestrian who turned keeps its own body and clothes (NpcView's civilian crowd); only the contact shadow is drawn here. */
   private drawKeptLook(e: EntitySnapshot): boolean {
-    if (!e.ashDeath && keepsLook(e) && e.appearance?.asset !== 'inf.common-worker') {
+    if (!e.ashDeath && keepsLook(e) && !assetView(e.appearance?.asset)?.roleModel) {
       if (!e.corpse && this.shadows.count < 350) {
         this.transform.makeTranslation(
           e.transform.x,
@@ -1720,14 +1725,15 @@ export class CrowdView extends Group {
   private figureBatch(e: CrowdFigure, view: View | undefined, heroes: ReadonlySet<number>, shareDogs: boolean) {
     const availableLod = 'lod1';
     const role =
-      this.modelKey(e.civilian?.zooAnimal ? `healthy.${e.civilian.zooAnimal}` : e.archetype) ?? this.modelKey('infected.runner')!;
+      this.modelKey(e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype) ??
+      this.modelKey('infected.runner')!;
     const variant = e.appearance?.asset ?? e.infected?.model ?? e.infected?.variant;
     const key = this.alphaKey((variant && this.modelKey(variant)) || role, e);
     const def = this.definitions.get(key)!;
     const dimensions = this.registry.definition(def.asset).dimensions;
     this.bounds.center.set(e.transform.x, e.transform.y - 0.7 + dimensions.y / 2, e.transform.z);
     this.bounds.radius = Math.hypot(dimensions.x, dimensions.y, dimensions.z) / 2 + 0.75;
-    if (e.archetype === 'infected.crow' && e.infected)
+    if (infectedTraits(e.archetype)?.flock && e.infected)
       for (let bird = 0; bird < 20; bird++) {
         if (!e.infected.birdAlive[bird] && !((e.infected.birdDeadMask ?? 0) & (1 << bird))) continue;
         const p = e.infected.birdPositions;
@@ -1769,8 +1775,8 @@ export class CrowdView extends Group {
       this.batches.get(`${key}:${availableLod}`) ??
       this.batches.get(`${key}:lod2`) ??
       this.batches.get(`${key}:lod1`);
-    if (shareDogs && !e.corpse && lod !== 'lod0' && (!this.low || lod === 'lod1') && (key === 'inf.dog' || key === 'inf.dog.cream'))
-      batch = this.batches.get('inf.dog:lod1');
+    if (shareDogs && !e.corpse && lod !== 'lod0' && (!this.low || lod === 'lod1') && (key === dogAsset || key === creamDogAsset))
+      batch = this.batches.get(`${dogAsset}:lod1`);
     if (!batch) return undefined;
     return { key, def, dimensions, batch };
   }
@@ -1817,12 +1823,7 @@ export class CrowdView extends Group {
       gaitDistance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60),
       reaction = e.combat.reaction;
     const age = reaction ? (this.world.tick - reaction.started) / 60 : Infinity;
-    const death =
-      e.archetype === 'infected.alpha' || e.archetype === 'infected.mega-alpha'
-        ? 'death-back'
-        : e.archetype === 'infected.crawler'
-          ? 'death-side'
-          : corpsePose(e.id);
+    const death = infectedTraits(e.archetype)?.view?.deathClip ?? corpsePose(e.id);
     // A moving crawler (or legless body) crawls too; the upright shamble on a prone body slid 30 cm per step.
     const mega = isMega(e) || alphaLooks['inf.mega-alpha'].includes(def.asset);
     return { b, specialAttack, physical, feedback, renderTick, tick, motion, gaitDistance, reaction, age, death, mega };
@@ -1843,7 +1844,7 @@ export class CrowdView extends Group {
     let clip: (typeof alphaCrowdClips)[number] =
       b.state === 'dead'
         ? death
-        : b.legLost || e.archetype === 'infected.crawler'
+        : b.legLost || !!infectedTraits(e.archetype)?.view?.crawls
           ? 'crawl'
           : b.state === 'attack' && motion.speed <= 0.06
             ? this.world.tick < b.until
@@ -1854,7 +1855,12 @@ export class CrowdView extends Group {
     // Heavy reactions (deaths, finishers, kicks, blasts) knock down and get up, also while knocked back; light hits only flinch (InfectedMoves).
     const heavy = !!reaction?.heavy && tick < reaction.until && b.state !== 'dead';
     const stagger =
-      !batch.animal && !b.legLost && e.archetype !== 'infected.crawler' && e.archetype !== 'infected.alpha' && !mega && motion.speed <= 0.06
+      !batch.animal &&
+      !b.legLost &&
+      !infectedTraits(e.archetype)?.view?.crawls &&
+      !infectedTraits(e.archetype)?.alpha &&
+      !mega &&
+      motion.speed <= 0.06
         ? InfectedMoves.staggerClip(e, renderTick, e.transform.yaw)
         : undefined;
     if (stagger) clip = stagger;
@@ -1863,24 +1869,25 @@ export class CrowdView extends Group {
     else if ((physical?.move === 'alpha.ground-slam' || physical?.move === 'gorilla.pound') && physical.stage === 'recovery')
       clip = 'swing';
     else if (physical?.move === 'elephant.swipe' && physical.stage === 'recovery') clip = 'swing';
-    if (e.civilian?.zooAnimal)
+    if (e.civilian?.enclosureAnimal)
       clip =
         e.civilian.state === 'finished'
           ? death
           : e.infection
             ? 'idle'
-            : e.civilian.zooAnimal === 'monkey' && motion.speed > 1.3
+            : e.civilian.enclosureAnimal === 'monkey' && motion.speed > 1.3
               ? 'run'
               : motion.speed > 0.06
                 ? 'walk'
                 : 'idle';
-    const primateStory = e.civilian?.zooAnimal === 'monkey' && !e.infection && e.health.current > 0 ? e.civilian.story : null;
+    const primateStory = e.civilian?.enclosureAnimal === 'monkey' && !e.infection && e.health.current > 0 ? e.civilian.story : null;
     if (primateStory?.clip === 'swing' || primateStory?.clip === 'windup') clip = primateStory.clip;
     if (e.infectionRise) clip = 'infection-rise';
     if (b.special === 'dive') clip = 'run';
     // E32 dog: authored gallop while it runs, authored gather / spring / snap during the pounce (telegraph = the gather).
-    const dogPounce = e.archetype === 'infected.dog' && b.state === 'attack' && !heavy && !e.infectionRise;
-    if (e.archetype === 'infected.dog' && b.state !== 'dead' && !heavy && !e.infectionRise) {
+    const dogRig = !!infectedTraits(e.archetype)?.dogLook;
+    const dogPounce = dogRig && b.state === 'attack' && !heavy && !e.infectionRise;
+    if (dogRig && b.state !== 'dead' && !heavy && !e.infectionRise) {
       if (dogPounce) clip = 'dog-lunge-bite';
       else if (motion.speed > 3) clip = 'dog-gallop';
     }
@@ -2014,8 +2021,8 @@ export class CrowdView extends Group {
     const tint = e.ashDeath
       ? this.ashTint
       : batch.animal
-        ? batch.role === 'inf.dog' && batch.lod === 'lod1'
-          ? this.dogCoatTints[Number(key === 'inf.dog.cream')]
+        ? batch.role === dogAsset && batch.lod === 'lod1'
+          ? this.dogCoatTints[Number(key === creamDogAsset)]
           : batch.shirt
         : crowdShirt(lookOf(e));
     const presented = this.presentation.sample(e.id, e.transform, this.world.tick, alpha);
@@ -2112,7 +2119,7 @@ export class CrowdView extends Group {
     const { presented, resting, settle, x, z } = place;
     this.transform.makeRotationY(
       (b.state === 'dead' || e.squashed ? resting.yaw : presented.yaw) +
-        (e.civilian?.zooAnimal && e.infection ? Math.sin(renderTick * 0.5 + e.id) * 0.018 * e.infection.progress : 0),
+        (e.civilian?.enclosureAnimal && e.infection ? Math.sin(renderTick * 0.5 + e.id) * 0.018 * e.infection.progress : 0),
     );
     this.transform.setPosition(
       x,
@@ -2212,9 +2219,10 @@ export class CrowdView extends Group {
     // Close pixel band (hysteresis): the courier's footwork plus the zombie move set; further out stance plants only.
     const band = crowdLod(this.visibility.pixels(e.transform.x, e.transform.y, e.transform.z, dimensions.y), this.footBands.get(e.id));
     this.footBands.set(e.id, band);
-    const crawling = b.legLost || e.archetype === 'infected.crawler' || clip === 'crawl',
+    const view = infectedTraits(e.archetype)?.view;
+    const crawling = b.legLost || !!view?.crawls || clip === 'crawl',
       moving = !!strides[clip] && motion.speed > 0.06;
-    const gait = e.archetype === 'infected.runner' ? this.crowd.runnerGait : undefined,
+    const gait = view?.lurchGait ? this.crowd.runnerGait : undefined,
       lurchScale = gait ? gait.lurchScale : 1;
     const { layers, style } = this.moves.sample(
       e,
@@ -2380,7 +2388,7 @@ export class CrowdView extends Group {
       (feedback?.mask ?? 0) | (b.legLost ? 4 : 0),
     );
     const figure = batch.probe.figures.at(-1);
-    if (batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.zooAnimal)
+    if (batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.enclosureAnimal)
       figure.appearance = renderedCrowdLook(
         lookOf(e),
         this.definitions.get(key)!.asset,
@@ -2403,7 +2411,7 @@ export class CrowdView extends Group {
       batch.count++,
       frame,
       Number(b.detached && this.goreEnabled),
-      e.civilian?.zooAnimal ? (e.infection?.progress ?? 0) : (feedback?.mask ?? 0),
+      e.civilian?.enclosureAnimal ? (e.infection?.progress ?? 0) : (feedback?.mask ?? 0),
       this.flashStrength(e, feedback) + Math.round(fade * 255) * 2,
     );
     this.drawLimbCaps(e, batch, feedback?.mask ?? 0);

@@ -5,6 +5,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { staticCollision } from '../../assets/staticCollision';
 import type { Aabb } from '../../content/districts/types';
 import { EntityCache } from '../EntityCache';
+import { infectedTraits } from '../../data/infected';
 
 export const corpsePoses = ['death-back', 'death-side', 'death-crumple'] as const;
 export const corpsePose = (id: number) => corpsePoses[Math.abs(Math.imul(id ^ (id >>> 16), 0x45d9f3b)) % corpsePoses.length];
@@ -55,7 +56,7 @@ export function ashPosition(e: EntitySnapshot): { x: number; z: number } {
   const x = ash?.x ?? e.transform.x,
     z = ash?.z ?? e.transform.z,
     yaw = ash?.yaw ?? e.transform.yaw;
-  const reach = e.archetype === 'infected.alpha' || e.archetype === 'infected.mega-alpha' ? 0.9 : 0.6;
+  const reach = infectedTraits(e.archetype)?.view?.corpseReachM ?? 0.6;
   return { x: x - Math.cos(yaw) * reach, z: z + Math.sin(yaw) * reach };
 }
 const pointDistanceSquared = (x: number, z: number, ax: number, az: number, bx: number, bz: number) => {
@@ -187,7 +188,7 @@ function evaluateCandidate(state: SearchState, x: number, z: number, yaw: number
     // The flock can leave more than twenty small bodies in one pond. These
     // must find separate ground footprints; layering them turns the pile into
     // the tall column seen after aerial deaths.
-    if (state.e.archetype === 'infected.flamingo') return;
+    if (infectedTraits(state.e.archetype)?.view?.aerial) return;
     if (corpsePose(other.body.id) === ownPose && yawDistance(yaw, other.yaw) < 0.2) return;
     // Stable insertion into the used prefix retains the old height sort
     // and bucket tie order without resizing the scratch backing store.
@@ -456,7 +457,7 @@ export class CorpseLayout {
     // Flamingos die at their current flight height. Their frozen corpse pose
     // is a ground presentation, so use the surface below that point as the
     // search origin instead of carrying the aerial height into corpse layout.
-    if (e.archetype === 'infected.flamingo') feet = support?.supportBelow(e.transform.x, e.transform.z, feet) ?? 0;
+    if (infectedTraits(e.archetype)?.view?.aerial) feet = support?.supportBelow(e.transform.x, e.transform.z, feet) ?? 0;
     this.refreshParkedVehicles(support);
     this.collectHulls();
     this.collectNearbyHulls(e, prone);
@@ -618,7 +619,7 @@ export class CorpseLayout {
     // its head reached through the paddock bars while the .6 m samples
     // were still clear. Reserve its full measured silhouette around the root.
     const length = prone ?? 1.25,
-      radius = e.archetype === 'infected.zebra' ? 1.4 : prone === undefined ? 0.6 : 0.8,
+      radius = infectedTraits(e.archetype)?.view?.corpseRadiusM ?? (prone === undefined ? 0.6 : 0.8),
       height = prone === undefined ? 0.22 : 0.32;
     const pose: RestingPose = {
       x: e.transform.x,

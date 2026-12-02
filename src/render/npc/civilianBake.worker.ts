@@ -3,6 +3,7 @@ import type { DeathPoseRepair } from '../characters/deathPose';
 import type { Group } from 'three/webgpu';
 import { decompressCivilianBake } from '../../assets/bakeCompression';
 import files from '../../assets/civilianBakes.json';
+import { assetView } from '../../assets/viewTraits';
 
 // Fetch the CPU modules alongside the delivered buffers, once per worker.
 const bakeData = import('../../assets/civilianBakeData');
@@ -11,7 +12,7 @@ const deathPoses = import('../characters/deathPose');
 /** Death-pose floor searches belong beside the worker bake, before ownership transfers. */
 async function repairDeath(baked: PreparedCivilian, model: string): Promise<DeathPoseRepair | undefined> {
   const { repairDeathPoses, deathReach } = await deathPoses;
-  const prone = /^inf\.(mega-)?alpha/.test(model);
+  const prone = !!assetView(model)?.proneDeath;
   if (!repairDeathPoses(baked.clip, baked.geometry, { prone })) return;
   return { prone, reach: deathReach.get(baked.clip)! };
 }

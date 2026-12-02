@@ -8,6 +8,7 @@ import type { AssetDef } from '../../assets/types';
 import type { View } from '../View';
 import { occluderMinHeight, projectReveal, seeThrough } from '../SeeThrough';
 import type { DistrictParts, DressingEntry, LodBatch } from './DistrictBuild';
+import { assetView } from '../../assets/viewTraits';
 
 /** Distance (m) beyond a tall prop's footprint within which a courier it covers counts as tucked against it. */
 const tuckMargin = 1.5;
@@ -651,7 +652,7 @@ export class DistrictOcclusion {
             this.roofPoint.y < y;
         }
         // Only the market rescue sets the cutaway.
-        if (this.marketRescueCutaway && entry.id === 'bld.supermarket') inside = true;
+        if (this.marketRescueCutaway && assetView(entry.id)?.rescueCutaway) inside = true;
         if (entry.id === this.keepRoof) inside = false;
         if (Boolean(ref.userData.roofHidden) === inside) continue;
         for (const group of [entry.hero, entry.near, entry.far]) group.roofVisible(!inside, ref);

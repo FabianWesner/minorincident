@@ -44,7 +44,7 @@ export class L4Probe implements LevelProbe {
     const scale = this.scale,
       population = world.infected!.population;
     const humans = [...world.entities.iterate()].filter(
-      e => e.health.current > 0 && !e.corpse && e.civilian && !e.civilian.pet && !e.civilian.zooAnimal && !e.infected && !e.infection,
+      e => e.health.current > 0 && !e.corpse && e.civilian && !e.civilian.pet && !e.civilian.enclosureAnimal && !e.infected && !e.infection,
     );
     if (!scale.turn && world.tick === s.l4.turnAt) {
       const soldiers = humans.filter(e => s.l4!.soldierIds.includes(e.id)).map(e => e.id);
@@ -79,7 +79,7 @@ export class L4Probe implements LevelProbe {
         e =>
           e.health.current > 0 &&
           !e.corpse &&
-          (e.id === 1 || e.infected || e.companion || (e.civilian && !e.civilian.pet && !e.civilian.zooAnimal)),
+          (e.id === 1 || e.infected || e.companion || (e.civilian && !e.civilian.pet && !e.civilian.enclosureAnimal)),
       )
       .map(e => e.id);
     if (!scale.peakCharacters || ids.length > scale.peakCharacters.ids.length) scale.peakCharacters = { tick: world.tick, ids };

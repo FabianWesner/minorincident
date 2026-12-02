@@ -16,7 +16,7 @@ import { dHypot } from '../../core/deterministicMath';
  * animals; its fight still waits for the yard.
  */
 function elephantDormant(world: SimWorld, entity: EntitySnapshot): boolean {
-  if (entity.civilian?.zooAnimal !== 'elephant' || entity.infection) return false;
+  if (entity.civilian?.enclosureAnimal !== 'elephant' || entity.infection) return false;
   const s = world.missions?.state;
   if (s?.id !== 'L8') return false;
   return !s.states.breached;
@@ -172,7 +172,7 @@ export const level8Hooks: LevelSimHooks = {
       const zoo = l8Of(world.missions);
       return (
         !!zoo &&
-        e.civilian?.zooAnimal === 'flamingo' &&
+        e.civilian?.enclosureAnimal === 'flamingo' &&
         zoo.bosses.state.some(arena => arena.id === 'flamingo' && arena.phase > 0 && arena.phase < 3)
       );
     },

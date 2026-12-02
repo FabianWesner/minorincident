@@ -43,6 +43,8 @@ const CEILING = 0.85;
 /** Repeated scenery placeholders all synthesize the same decaying random-noise puff.
  * Keep their sprite declarations/offsets; real combat, prop and weather events use
  * their own short cues. Wind changes still drive the visual/physics simulation. */
+/** Vehicle loops that would add the same continuous noise floor as the ambience bus loops (dropped when looping). */
+const NOISE_FLOOR_LOOPS = new Set(['vehicle.fire', 'vehicle.sputter']);
 const BACKGROUND_NOISE_CUES = new Set([
   'weather.gust',
   'ambient.sprinkler',
@@ -255,7 +257,7 @@ export class AudioGraph {
     // Ambient loops (including procedural horde/rain beds) add a continuous
     // noise floor under every score. Keep short ambient events and event-bound
     // weapon/prop loops; retain cue declarations to preserve sprite offsets.
-    if ((options.loop ?? cue.loop) && (cue.bus === 'ambience' || cue.id === 'vehicle.fire' || cue.id === 'vehicle.sputter')) return null;
+    if ((options.loop ?? cue.loop) && (cue.bus === 'ambience' || NOISE_FLOOR_LOOPS.has(cue.id))) return null;
     if (!this.limiter.canAdd(options.priority ?? cue.priority)) return null;
     const t = options.time ?? this.context.currentTime,
       source = this.context.createBufferSource(),

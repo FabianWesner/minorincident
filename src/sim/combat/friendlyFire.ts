@@ -7,7 +7,7 @@ import type { SimWorld } from '../world/SimWorld';
 /** A living human friendly fire may hit: civilians (incl. allied fighters and survivor followers) and escorts.
  * The corgi (`companion`), owner pets and zoo animals are never targets (campaign rule "corgi safe"). */
 export function fireTarget(target: EntitySnapshot): boolean {
-  return !!target.escort || (!!target.civilian && !target.civilian.pet && !target.civilian.zooAnimal);
+  return !!target.escort || (!!target.civilian && !target.civilian.pet && !target.civilian.enclosureAnimal);
 }
 
 /** A friendly-fire source in Hard: the courier (melee, guns, explosives, fire — vehicle impacts excluded

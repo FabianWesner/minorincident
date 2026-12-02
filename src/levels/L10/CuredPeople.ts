@@ -39,7 +39,7 @@ export function curedPerson(source: EntitySnapshot, tick: number): EntitySnapsho
   e.combat = { radius: 0.35, armor: 0, shield: false, staggerUntil: 0, attacking: false, damageMultiplier: 1, statuses: [] };
   e.civilian = {
     supportFeet: true,
-    zooAnimal: (['lion', 'gorilla', 'elephant', 'zebra', 'flamingo'] as const).find(species => species === kind),
+    enclosureAnimal: (['lion', 'gorilla', 'elephant', 'zebra', 'flamingo'] as const).find(species => species === kind),
     state: 'calm',
     ambient: false,
     adult: true,
