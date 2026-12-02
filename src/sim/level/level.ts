@@ -225,10 +225,6 @@ export interface LevelContactHooks {
   /** The stationary courier yields to her own followers (boarding doors). */
   /** @singleLevel Boarding doors require the stationary courier to yield only during active boarding. */
   courierYields?(world: SimWorld): boolean;
-  /** A follower whose step the final collision pass rejects at a solid corpse or another follower keeps its resolved motion
-   *  (no pushing into the same body again). */
-  /** @singleLevel Departure formation owns contact recovery while its column moves past corpses and other evacuees. */
-  keepsResolvedMomentum?(world: SimWorld): boolean;
   /** Traffic detours round a standing courier's inner combat rings. */
   /** @singleLevel The war and collapse phases route traffic around the stationary courier combat rings. */
   courierRingDetour?(world: SimWorld): boolean;

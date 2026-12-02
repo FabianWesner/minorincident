@@ -143,6 +143,12 @@ refuges explicitly; shared flight and entry never ask the level which behavior t
 `Civilians.officerStepMs` sets the speed for completing unopposed firing-position steps. Zero hands movement back to
 formation regrouping; L3 publishes the station speed or zero from its phase before actors run.
 
+Historical correctness fixes apply everywhere: cleanup clears stale cower poses, knocked-down followers keep their
+movement still, known streamed pushables retain their saved identities, squads track the courier's resolved step,
+and escorts share one combat-state check. A following guard uses an available formation plan; without one, its
+ordinary run order remains active. Resolved motion is published from the accepted movement without a second
+post-contact reset of the movement filter.
+
 Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes, then run high-tier acceptance for
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
 identical full fingerprints.

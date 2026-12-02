@@ -1,5 +1,5 @@
 import { dAtan2, dHypot } from '../../core/deterministicMath';
-import { actorRadius, courierFollower, solidLargeCorpse } from '../world/SolidRegistry';
+import { actorRadius, courierFollower } from '../world/SolidRegistry';
 import { civicAllies } from '../../data/allyRoster';
 import { FIXED_DT } from '../../core/Clock';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
@@ -226,22 +226,6 @@ function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: 
         const spacing = !blocker?.companion && yieldsTo(e) ? heldBySpacing(world, e) : undefined;
         const companion = e.companion && blocker && yieldsTo(blocker) ? e : yieldsTo(e) && blocker?.companion ? blocker : spacing;
         if (companion) rejectedCompanions.set(companion, e.companion ? blocker! : e);
-      }
-      // The final collision pass can reject a step after navigation moved.
-      // Clear rejected momentum at a solid corpse or following body so the
-      // next step starts from resolved motion instead of pushing into it again.
-      if (
-        world.hooks.contact?.keepsResolvedMomentum?.(world) &&
-        e.civilian?.survivor?.mode === 'follow' &&
-        response?.updatedAt === world.tick &&
-        blocker &&
-        (solidLargeCorpse(blocker) || blocker.civilian?.survivor?.mode === 'follow') &&
-        distance / FIXED_DT <= 0.12 &&
-        !forced(e, world.tick, world)
-      ) {
-        response.vx = dx / FIXED_DT;
-        response.vz = dz / FIXED_DT;
-        response.ax = response.az = 0;
       }
       // Boarders are repositioned with the APC before this resolved-motion
       // pass. Their roots travel with the hull, so suppressing their render

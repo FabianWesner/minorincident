@@ -117,9 +117,6 @@ export interface LevelRules {
     readonly squadCatchUpCapMs: number | null;
     /** Sway amplitude (m) while tracking briskly; null uses swayM. */
     readonly briskSwayM: number | null;
-    /** Armed escort followers fight only inside the shared escort combat state (a distant target alone never takes over their
-     *  movement) and stop fleeing once it ends. */
-    readonly escortCombat: boolean;
     /** Aim hold while following (ticks), before the ordinary travel-facing rest; Infinity holds continuously. */
     readonly followAimTicks: number;
     /** Maximum resting follower glance speed (rad/s); 0 disables idle glances and their rest tracking. */
@@ -153,13 +150,10 @@ export interface LevelRules {
     readonly noiseEvents: readonly GameEvent['type'][];
     /** Primate climb waypoint and facing; null disables authored enclosure activities. */
     readonly enclosureActivity: { readonly climbWaypoint: number; readonly climbFacing: { x: number; z: number } } | null;
-    /** A knocked-down following survivor waits until it is up again. */ readonly knockedFollowersWait: boolean;
     /** Maximum ground-weapon pickup distance for following survivors (m); 0 disables scavenging. */
     readonly survivorPickupM: number;
     /** Maximum distance for a visible fleeing runner to spread panic (m); 0 disables contagion. */
     readonly panicSpreadM: number;
-    /** A cowering civilian stands up once no threat is near (cleanup phase). */
-    readonly clearsStaleCower: boolean;
     /** Native model roster whose arriving infected keep their original renderer instead of a civilian appearance. */
     readonly nativeInfectedModels: readonly string[];
   };
@@ -169,9 +163,7 @@ export interface LevelRules {
     /** Following officers fight as an escort squad: guns stay up while travelling, they engage only within engageM, regroup
      *  past maxM, run with the moving leader at full pace, weight threats near the leader, and a grabbed officer needs a
      *  teammate's rescue. */
-    readonly escortSquad: boolean /** Followers track the courier's actual step while calm. */;
-    readonly tracksCourierStep: boolean /** A following guard on a run order walks the level's column (its follower plan) while it retreats. */;
-    readonly columnRetreat: boolean;
+    readonly escortSquad: boolean;
     /** Civilian guard engagement radius around the guard or its haven (m); Infinity is unrestricted. */
     readonly civilianGuardM: number;
     /** Distance from a run post that releases the order while firing (m); 0 leaves it active. */
@@ -208,8 +200,6 @@ export interface LevelRules {
     readonly raisedSlots: Readonly<Record<string, number>>;
     /** Archetype of a service gate attacked and braced by shared gate mechanics; null = none. */
     readonly serviceGate: string | null;
-    /** A saved pushable whose placement id is unknown (regenerated route dressing) is kept at its saved pose (PropSystem). */
-    readonly keepsUnknownPushables: boolean;
     /** The courier may build barricades (worlds without a level always may). */
     readonly playerBarricades: boolean;
   };
@@ -338,7 +328,6 @@ export const defaultLevelRules: LevelRules = {
     trail: { stepM: 0.5, resetM: 6, cap: 800 },
     squadCatchUpCapMs: null,
     briskSwayM: null,
-    escortCombat: false,
     followAimTicks: 120,
     idleTurnRadS: 1.8,
   },
@@ -356,17 +345,13 @@ export const defaultLevelRules: LevelRules = {
     infectedCrowdModels: [],
     noiseEvents: [],
     enclosureActivity: null,
-    knockedFollowersWait: false,
     survivorPickupM: 0,
     panicSpreadM: 0,
-    clearsStaleCower: false,
     nativeInfectedModels: [],
   },
   allies: {
     restingDeck: null,
     escortSquad: false,
-    tracksCourierStep: false,
-    columnRetreat: false,
     civilianGuardM: Infinity,
     runReleaseM: 0,
     leaderRunFromMs: Infinity,
@@ -380,7 +365,6 @@ export const defaultLevelRules: LevelRules = {
     wire: null,
     raisedSlots: {},
     serviceGate: null,
-    keepsUnknownPushables: false,
     playerBarricades: false,
   },
   mega: { arena: null, profile: megaProfiles.roaming, trailGaps: [] },

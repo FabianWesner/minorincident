@@ -20,7 +20,6 @@ export const level5Rules = levelRules({
     swayM: 0.18,
     routeFollowers: 'companion',
     briskSwayM: 0,
-    escortCombat: true,
   },
   world: { npcTable: npcTable(5) },
   infected: {

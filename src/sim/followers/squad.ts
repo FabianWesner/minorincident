@@ -24,13 +24,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
   const calm = !a.targetId && !a.strikeAt;
   // Intent remains nonzero against a wall; the swept step is the pace the
   // formation can actually follow this tick, including sliding and stopping.
-  const tracking =
-    world.rules.allies.tracksCourierStep &&
-    unthreatened &&
-    calm &&
-    f.targetId === 1 &&
-    !!world.systems.player &&
-    leader.locomotion?.updatedAt === world.tick;
+  const tracking = unthreatened && calm && f.targetId === 1 && !!world.systems.player && leader.locomotion?.updatedAt === world.tick;
   const velocity = tracking
     ? { x: world.systems.player!.locomotion.displacement.x * 60, z: world.systems.player!.locomotion.displacement.z * 60 }
     : leader.survivor?.velocity;

@@ -131,9 +131,8 @@ export class Outbreak {
           this.dressInfected();
           // Combat later in the tick may remove the last nearby threat. Clear its
           // cower pose before rendering, rather than leaving a stale reaction.
-          if (world.rules.civilians.clearsStaleCower)
-            for (const e of world.entities.iterate())
-              if (e.civilian?.story?.clip === 'npc-cower' && !e.infection && !this.threatNear(e)) e.civilian.story = null;
+          for (const e of world.entities.iterate())
+            if (e.civilian?.story?.clip === 'npc-cower' && !e.infection && !this.threatNear(e)) e.civilian.story = null;
         },
         SimPhase.cleanup,
       ),
@@ -243,7 +242,7 @@ export class Outbreak {
       if (e.combat?.statuses.some(status => status.kind === 'stunned' && status.expires > tick)) continue;
       // Travel and kerb-yield orders must not walk a knocked-down evacuee
       // across the street while its displayed body is still on the ground.
-      if (world.rules.civilians.knockedFollowersWait && c.survivor?.mode === 'follow' && tick < c.knockedUntil) continue;
+      if (c.survivor?.mode === 'follow' && tick < c.knockedUntil) continue;
       if (c.state === 'calm') this.shelterCower(e);
       if (civilians?.step?.(world, e, 'calm') === 'routine') {
         this.routine(e);

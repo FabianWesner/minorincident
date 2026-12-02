@@ -152,11 +152,10 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
     a.strikeAt = 0;
     if (c.story?.clip === 'shoot') c.story = null;
   }
-  // The subway's walking formation owns a retreating guard's one movement
-  // intent, including its mouth/side-floor recovery. Pending shots and contact
-  // shoves keep their timing without repeatedly planting it behind the column.
-  const retreatRun = !!a.run && c.survivor?.mode === 'follow' && world.rules.allies.columnRetreat;
-  if (retreatRun && c.state !== 'grabbed') world.followers.follow(e);
+  // A formation owns a following guard's movement when it supplies a plan. Without one, the ordinary run order remains active.
+  const retreatPlan = a.run && c.survivor?.mode === 'follow' ? world.followers.plan(e) : undefined;
+  const retreatRun = !!retreatPlan;
+  if (retreatPlan && c.state !== 'grabbed') world.followers.run(e, retreatPlan);
   // Hit flinch: any health lost since the last tick plays the hurt clip and holds fire for a quarter second.
   if (a.lastHp !== undefined && e.health.current < a.lastHp - 0.5 && c.state !== 'grabbed') {
     a.flinchUntil = tick + 16;
@@ -684,7 +683,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   // Every shooter fights on the move (PO 2026-10-13); scripted runs and the raised army deck keep their own movement.
   // A subway guard catching the column keeps shooting, but a firing-position
   // backstep must not override its retreat movement. Contact shoves still run.
-  const columnRun = a.run && c.survivor?.mode === 'follow' && world.rules.allies.columnRetreat;
+  const columnRun = a.run && t.retreatRun;
   if (
     !finishing &&
     shooter &&

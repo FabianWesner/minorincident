@@ -629,7 +629,7 @@ export class PropSystem {
     // Regenerated route dressing changed placement IDs. Preserve a
     // streamed prop from an older campaign save at its saved pose and with
     // its entity identity, rather than failing the whole checkpoint load.
-    if (this.world.rules.props.keepsUnknownPushables && entity && pushableProps[entity.archetype]) {
+    if (entity && pushableProps[entity.archetype]) {
       const p = saved.p,
         placement: Placement = {
           id: saved.id,
