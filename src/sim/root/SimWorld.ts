@@ -67,6 +67,7 @@ import { Knockback } from '../combat/knockback';
 /** Headless composition root: survivor gameplay and the preserved E01/E02 cube fixtures. */
 
 export class SimWorld implements Lifecycle {
+  readonly allyCallouts = { last: -1e9, lines: new Map<string, number>() };
   /** Debug modes the QA build sets (src/debug/Inspection.ts); all off for every normal game and bot run. */
   readonly debug = { /** Debug-only safety and targeting policy installed by src/debug. */ inspectionGhost: false, god: false };
   /** s178 campaign difficulty: 'simple' is byte-identical to the pre-difficulty sim; 'hard' turns auto-healing

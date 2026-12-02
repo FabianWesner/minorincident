@@ -388,12 +388,12 @@ export const l2TruckRoute: readonly P[] = l2TruckPath.map(p => [p.x, p.z]);
  * 0.5 takes ~1.6 s and never jumps; 0 means off. */
 export const l2RescueZoom = 1.5;
 export function l2RescueView(
-  world: { tick: number; missions?: { state: { l2?: { phase: string; doorsOpenAt: number } | null } } | null },
+  world: { tick: number; systems: { missions?: { state: { l2?: { phase: string; doorsOpenAt: number } | null } } | null } },
   zoom: number,
   floor: number,
   seconds: number,
 ): number {
-  const state = world.missions?.state.l2;
+  const state = world.systems.missions?.state.l2;
   const reveal =
     state && (state.phase === 'arrived' || state.phase === 'doors' || (state.doorsOpenAt > 0 && world.tick - state.doorsOpenAt <= 60));
   const current = Math.max(zoom, floor),

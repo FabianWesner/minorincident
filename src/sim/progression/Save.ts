@@ -257,7 +257,7 @@ export function migrate(raw: unknown): unknown {
   if (record(raw) && raw.version === 2)
     raw = { ...raw, version: 3, ...(raw.cureResume === undefined ? {} : { cureResume: migrateResumeSeams(raw.cureResume) }) };
   if (record(raw) && raw.version === 3)
-    raw = { ...raw, version: 4, unlockedLevel: raw.completedLevels === 6 && raw.unlockedLevel === 6 ? 7 : raw.unlockedLevel };
+    raw = { ...raw, version: 3, unlockedLevel: raw.completedLevels === 6 && raw.unlockedLevel === 6 ? 7 : raw.unlockedLevel };
   raw = dropLegacyL3Weapons(raw);
   if (record(raw) && raw.cureResume !== undefined) {
     let resume = raw.cureResume;
@@ -312,7 +312,7 @@ export function migrate(raw: unknown): unknown {
 export function validateSave(raw: unknown): raw is CampaignSave {
   if (
     !record(raw) ||
-    raw.version !== 4 ||
+    raw.version !== 3 ||
     !Number.isSafeInteger(raw.seed) ||
     !['female', 'male'].includes(String(raw.character)) ||
     !Number.isInteger(raw.unlockedLevel) ||

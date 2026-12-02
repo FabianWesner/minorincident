@@ -132,6 +132,9 @@ export class PopulationBudget {
     return this.host.pool.length >= n && this.room(kind, share) >= n;
   }
   /** Number of unit-weight admissions the living cap and free entity records can both admit. */
+  get hasRecord(): boolean {
+    return this.host.pool.length > 0;
+  }
   admissionRoom(kind: RoomKind = 'ordinary', share?: RoomShare): number {
     return Math.max(0, Math.min(this.host.pool.length, this.room(kind, share)));
   }

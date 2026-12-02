@@ -683,7 +683,7 @@ export class LevelOneOutbreak {
     // A checkpoint load keeps the door open (the world map is not part of the mission snapshot).
     if (house.ids.length) world.doors.open(doorId(house), { x: house.x, z: house.z, nx: house.nx, nz: house.nz }, tick - 60);
     for (const id of walkResidents(world, house, tick)) ai.rush(id, { x: p.x, z: p.z }, tick + story.exitSearchS * TICKS);
-    if (house.ids.length >= h.count || tick < house.next || !ai.population.admits(1, 'ceiling')) return;
+    if (house.ids.length >= h.count || tick < house.next || !ai.population.hasRecord) return;
     // The residents outrank bodies turning or waiting to rise (they wait, Outbreak.transform); at a full cap (turns may have used the
     // reservation before the house was picked) a downed or idle off-screen street infected makes room. Cap unchanged.
     const room = ai.population.room('ceiling');

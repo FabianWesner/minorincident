@@ -42,25 +42,16 @@ export function allyOnScreen(world: SimWorld, p: { x: number; z: number; y?: num
 export function callout(world: SimWorld, e: EntitySnapshot, text: 'Reloading!' | "They're inside!" | 'Behind us!'): void {
   const a = e.civilian!.ally!,
     tick = world.tick;
-  let latest = -1e9,
-    said = -1e9;
-  const actors = world.entities.values();
-  for (const actor of actors) {
-    const state = actor.civilian?.ally;
-    latest = Math.max(latest, state?.lastCallout ?? -1e9);
-    said = Math.max(said, state?.lastLines?.[text] ?? -1e9);
-  }
-  if (tick - (a.calloutAt ?? -1e9) < ticks(allyCallout.perAllyS) || tick - latest < ticks(allyCallout.globalS)) return;
+  if (tick - (a.calloutAt ?? -1e9) < ticks(allyCallout.perAllyS) || tick - (world.allyCallouts.last ?? -1e9) < ticks(allyCallout.globalS))
+    return;
+  const lines = world.allyCallouts.lines;
   // A level load restarts the clock: a stamp from the previous world tick range is not a recent line.
+  const said = lines.get(text) ?? -1e9;
   if (said <= tick && tick - said < ticks(allyCallout.sameLineS)) return;
   if (!playerSees(world, e.transform, 0.85)) return;
   a.calloutAt = tick;
-  for (const actor of actors) {
-    const state = actor.civilian?.ally;
-    if (!state) continue;
-    state.lastCallout = tick;
-    (state.lastLines ??= {})[text] = tick;
-  }
+  world.allyCallouts.last = tick;
+  lines.set(text, tick);
   world.events.emit({ type: 'ally.callout', tick, id: e.id, text, position: { x: e.transform.x, z: e.transform.z } });
 }
 export function tacticFor(a: AllyState): AllyTactic {

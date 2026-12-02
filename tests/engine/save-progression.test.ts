@@ -1330,7 +1330,7 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
   };
   const raw = { version: 2, cureResume: { current: { tick: 900, seams }, checkpoint: { tick: 600, seams: { l8: { doors: [] } } } } };
   const migrated = migrate(raw) as { version: number; cureResume: { current: { seams: typeof seams }; checkpoint: { seams: unknown } } };
-  expect(migrated.version).toBe(4);
+  expect(migrated.version).toBe(3);
   expect(migrated.cureResume.current.seams.l10Encounters).toEqual({ spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 });
   expect(migrated.cureResume.current.seams.l8).toEqual({
     doors: [{ id: 'door-a', door: { x: 1, z: 2, at: 700 } }],
@@ -1344,7 +1344,7 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
   const decoded = decodeSave(JSON.stringify(f.campaign));
   expect(decoded.status).toBe('ok');
   if (decoded.status !== 'ok') return;
-  expect(decoded.save.version).toBe(4);
+  expect(decoded.save.version).toBe(3);
   expect(JSON.stringify(decoded.save.cureResume)).not.toContain('pressureTick');
   const world = await loadLevel('L10', 1, decoded.save);
   try {

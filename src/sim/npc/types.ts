@@ -212,9 +212,6 @@ export interface AllyState {
   /** Door forcing beat until this tick (halligan pry clip, or `forceClip`: the crew member directing the people inside). */
   forceUntil: number;
   forceClip?: string;
-  /** Checkpointed rate limits for the shared ally callout channel. */
-  lastCallout?: number;
-  lastLines?: Partial<Record<'Reloading!' | "They're inside!" | 'Behind us!', number>>;
   /** ally-combat-feel: shots since the last reload and in the current burst, the reload and hit-flinch ends, health last tick,
    * where and since when the fighter stands on one spot, and its last call-out. */
   mag?: number;

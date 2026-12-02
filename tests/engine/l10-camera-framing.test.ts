@@ -143,7 +143,7 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
       for (let tick = 0; tick < 1200; tick++) {
         const phase = tick < 600 ? 'doors' : 'collapse';
         floor = l2RescueView(
-          { tick, missions: { state: { l2: { phase, doorsOpenAt: phase === 'doors' ? 0 : 540 } } } },
+          { tick, systems: { missions: { state: { l2: { phase, doorsOpenAt: phase === 'doors' ? 0 : 540 } } } } },
           zoom,
           floor,
           1 / 60,
