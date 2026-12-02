@@ -12,7 +12,6 @@ import {
   preset,
   type CampaignSave,
   type CampaignSettings,
-  type Level,
   type ProgressionPreset,
 } from './sim/progression/Campaign';
 import { heldAction } from './sim/progression/selection';
@@ -31,7 +30,7 @@ import { AudioService } from './audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
 import { resolveCampaignMission } from './sim/missions/campaignMission';
-import { levelIds, levelNumber, nextLevel, type LevelId, type LevelPackage } from './sim/missions/level';
+import { levelAt, levelIds, levelNumber, nextLevel, type LevelId, type LevelPackage } from './sim/missions/level';
 import { levelPackage } from './sim/missions/levelRegistry';
 import { Combat } from './sim/combat/Combat';
 import type { TelemetrySink } from './telemetry/sink';
@@ -278,8 +277,8 @@ export class Game {
     // While the player reads the menus, warm the HTTP cache with the level they will most likely start.
     // While the player reads the menus, load the level they will most likely start (a new or continuing
     // campaign) behind the title; other levels only warm the HTTP cache.
-    const next = `L${saved.status === 'ok' ? saved.save.unlockedLevel : 1}`,
-      first = levelIds[0];
+    const first = levelIds[0],
+      next = (saved.status === 'ok' && levelAt(saved.save.unlockedLevel)) || first;
     if (!(__QA_HOOKS__ && this.params.get('test') === '1'))
       void this.audioLoad.then(() =>
         this.preloadForeground
@@ -653,7 +652,7 @@ export class Game {
       if (this.campaign) this.applyCampaign();
       else if (!level.campaign.startsUnarmed) {
         // Direct QA starts have no save: use the level's boundary rack instead of Combat's sandbox weapons.
-        const { size, LEFT, RIGHT } = campaignLoadout(preset(`${id}-default` as ProgressionPreset), Number(id.slice(1)));
+        const { size, LEFT, RIGHT } = campaignLoadout(preset(`${level.id}-default`), level.id);
         this.world.combat.rackCapacity = size;
         this.world.combat.setLoadout(LEFT, RIGHT);
       }
@@ -717,17 +716,18 @@ export class Game {
     const save = this.campaign,
       next = nextLevel(finished);
     if (!save) return;
-    if (next && compositions[next]) await this.continueCampaign(save, levelNumber(next) as Level);
+    if (next && compositions[next]) await this.continueCampaign(save, next);
     else this.campaignUI.credits(save);
   }
-  async continueCampaign(save: CampaignSave, level?: Level): Promise<void> {
+  async continueCampaign(save: CampaignSave, level?: LevelId): Promise<void> {
     this.campaign = structuredClone(save);
     if (save.pending) {
       completePending(this.campaign);
       this.saveCampaign();
     }
     // ?debug=1 starts locked levels from the level list (PO #76); the save's progress is not changed by it.
-    if (level && level > save.unlockedLevel && !(__QA_HOOKS__ && debugFlagEnabled(this.params))) throw new Error('Level is locked');
+    if (level && levelNumber(level) > save.unlockedLevel && !(__QA_HOOKS__ && debugFlagEnabled(this.params)))
+      throw new Error('Level is locked');
     const settings = {
       ...save.settings,
       quality:
@@ -742,7 +742,9 @@ export class Game {
     // Settings can save the previous live world: clear its resume only after those updates.
     // An explicit level is a whole-level restart; the menu's Resume action omits it.
     if (level !== undefined) resetCampaignStoryForReplay(this.campaign);
-    await this.loadLevel(`L${level ?? save.unlockedLevel}`);
+    const target = level ?? levelAt(save.unlockedLevel);
+    if (!target) throw new RangeError(`Invalid campaign level ${save.unlockedLevel}`);
+    await this.loadLevel(target);
     this.view.settings(settings);
   }
   applyCampaign(): void {
@@ -763,7 +765,7 @@ export class Game {
         liveCampaign &&
         !this.loading &&
         held &&
-        this.world.scenario === `L${this.campaign.unlockedLevel}` &&
+        this.world.scenario === levelAt(this.campaign.unlockedLevel) &&
         (phase === 'playing' || phase === 'retry')
       ) {
         this.campaign.selectedAction = heldAction(held);
@@ -801,7 +803,7 @@ export class Game {
     const autosave = levelPackage(this.world.scenario)?.campaign.autosave;
     this.world.events.on('level.completed', event => {
       if (event.type !== 'level.completed' || !levelIds.includes(event.id as LevelId)) return;
-      completeCampaignLevel(save, Number(event.id.slice(1)) as Level, event.result, this.world);
+      completeCampaignLevel(save, event.id as LevelId, event.result, this.world);
       this.saveCampaign();
       const next = nextLevel(event.id);
       this.completedAt = next && compositions[next] ? { target: next, at: performance.now() } : null;

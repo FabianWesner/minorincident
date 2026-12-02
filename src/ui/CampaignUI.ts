@@ -1,15 +1,7 @@
-import { levelNumber, nextLevel } from '../sim/missions/level';
+import { nextLevel } from '../sim/missions/level';
+import { isLevelId } from '../sim/missions/levelRegistry';
 import type { Game } from '../Game';
-import {
-  revealCards,
-  pickUpgrades,
-  finishRewards,
-  rackSize,
-  lastLevel,
-  powerScore,
-  type CampaignSave,
-  type Level,
-} from '../sim/progression/Campaign';
+import { revealCards, pickUpgrades, finishRewards, rackSize, powerScore, type CampaignSave } from '../sim/progression/Campaign';
 import { SAVE_ERROR, type SaveResult } from '../sim/progression/Save';
 import { upgrades } from '../data/upgrades';
 import { audioCredits, codeCredits, technologyCredits, toolchainCredits, originalCredit } from '../data/credits';
@@ -139,17 +131,16 @@ export class CampaignUI {
     }
     if (!save || !mission || mission.state.phase !== 'progression' || this.offeredMission === mission) return;
     this.offeredMission = mission;
-    const match = /^L([1-9]|10)$/.exec(mission.def.id);
-    if (!match) return;
-    const level = Number(match[1]) as Level;
+    if (!isLevelId(mission.def.id)) return;
     // Game persists completion and aftermath on level.completed, before this navigation can unload the world.
-    if (level === lastLevel) {
+    // Finishing level N continues with N+1, not with the furthest unlocked level (replays and saves that completed an earlier
+    // level); the last level ends in the credits.
+    const next = nextLevel(mission.def.id);
+    if (!next) {
       this.credits(save);
       return;
     }
-    // Finishing level N continues with N+1, not with the furthest unlocked level (replays and saves that completed an earlier level).
-    const next = nextLevel(mission.def.id);
-    void this.game.continueCampaign(save, next ? (levelNumber(next) as Level) : undefined);
+    void this.game.continueCampaign(save, next);
   }
   /** The end of the campaign: shown after the last level and whenever the next level is not built yet. */
   credits(save: CampaignSave, ending = false): void {

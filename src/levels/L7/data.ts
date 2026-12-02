@@ -1,5 +1,12 @@
 import { l7DepartureLane } from './corridor';
-import { l7ExitRocket } from '../../data/campaignArsenal';
+/** L7-default starts with every previous PO pickup; the rocket is collected at the exit. */
+export const l7DefaultArsenal = {
+  LEFT: ['weapon.bat', 'weapon.fire-axe'],
+  RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun'],
+};
+
+/** The rocket launcher L7 hands out at the exit (part of the L7 arrival arsenal). */
+export const l7ExitRocket = 'weapon.rocket-launcher';
 
 /** L7-S2 hook: the district lane resolves its shared Northgate exit, then applies this offset. */
 export const l7Rocket = {
@@ -12,7 +19,6 @@ export const l7Rocket = {
   exitOffset: [3, 0],
   interactTicks: 36,
 } as const;
-export { l7DefaultArsenal } from '../../data/campaignArsenal';
 
 /** Encounter anchors on the retained Northgate, Harbor and Lakeshore roads; E2 owns the bus. */
 export const l7Encounters = {

@@ -1,6 +1,6 @@
 /** Level 7's campaign preset (`LevelCampaign.preset`). */
 import { armedRun, keepArrivingGroup, type CampaignSave } from '../../sim/progression/Campaign';
-import { l7DefaultArsenal } from '../../data/campaignArsenal';
+import { l7DefaultArsenal } from './data';
 
 /** The campaign at the start of this level: every previous pickup in the default arsenal; `previous` keeps the arriving group. */
 export function level7Preset(previous?: CampaignSave | null) {

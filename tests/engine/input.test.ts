@@ -6,7 +6,9 @@ import { defaultBindings, type Action } from '../../src/data/bindings';
 import { catalog, mountedActions } from '../../src/data/actions/catalog';
 import { weaponOrder } from '../../src/data/weaponOrder';
 import { weaponKey, weaponKeys } from '../../src/data/weaponKeys';
-import { levelWeaponSets, weaponKeyOrder, weaponRackSlots } from '../../src/data/weaponSlots';
+import { weaponKeyOrder, weaponRackSlots } from '../../src/data/weaponSlots';
+import { levelRackWeapons } from '../../src/sim/progression/arsenal';
+import { levelIds } from '../../src/sim/missions/level';
 import { Bindings, bindingStorageKey } from '../../src/input/Bindings';
 import { Buttons } from '../../src/input/Buttons';
 import { ClickPick } from '../../src/input/ClickPick';
@@ -486,16 +488,17 @@ test('weapon selection: one fixed order drives number keys, cycling and touch sl
   }
   expect(weaponKey('weapon.kick')).toBe(weaponKey('weapon.fists'));
   expect(weaponKey('weapon.pistol')).toBe(weaponKey('weapon.handgun'));
-  for (const weapons of Object.values(levelWeaponSets)) {
+  const levelWeaponSets = levelIds.map(id => levelRackWeapons(id)!);
+  for (const weapons of levelWeaponSets) {
     const keys = [...new Set(weapons.map(weaponKey).filter((key): key is number => key !== undefined))];
     expect(keys).toEqual([...keys].sort((a, b) => a - b));
     expect(keys.every(key => weaponKeyOrder.includes(key as (typeof weaponKeyOrder)[number]))).toBe(true);
   }
-  for (const level of Object.keys(levelWeaponSets).map(Number) as (keyof typeof levelWeaponSets)[]) {
-    const slots = weaponRackSlots(level, []);
+  for (const weapons of levelWeaponSets) {
+    const slots = weaponRackSlots(weapons, []);
     expect(slots.map(slot => slot.key)).toEqual([...slots.map(slot => slot.key)].sort((a, b) => a - b));
     expect(slots.every(slot => !slot.owned)).toBe(true);
-    expect(weaponRackSlots(level, levelWeaponSets[level]).every(slot => slot.owned)).toBe(true);
+    expect(weaponRackSlots(weapons, weapons).every(slot => slot.owned)).toBe(true);
   }
   const expectedLevelKeys = [
     [1],
@@ -510,15 +513,15 @@ test('weapon selection: one fixed order drives number keys, cycling and touch sl
     [1, 2, 3, 5, 6, 7, 8, 9, 10],
   ];
   expectedLevelKeys.forEach((keys, index) => {
-    const level = (index + 1) as keyof typeof levelWeaponSets;
-    const holes = weaponRackSlots(level, []);
+    const weapons = levelWeaponSets[index];
+    const holes = weaponRackSlots(weapons, []);
     expect(
       holes.map(slot => slot.key),
-      `L${level} fixed slots`,
+      `${levelIds[index]} fixed slots`,
     ).toEqual(keys);
     for (const key of keys) {
-      const found = levelWeaponSets[level].find(id => weaponKey(id) === key)!;
-      const acquired = weaponRackSlots(level, [found]);
+      const found = weapons.find(id => weaponKey(id) === key)!;
+      const acquired = weaponRackSlots(weapons, [found]);
       expect(acquired.map(slot => slot.key)).toEqual(keys);
       expect(acquired.filter(slot => slot.owned).map(slot => slot.key)).toEqual([key]);
     }

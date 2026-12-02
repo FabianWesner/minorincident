@@ -38,7 +38,7 @@ import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
 import type { ObjectiveView } from '../presentation/objectiveView';
 import type { ObjectiveDef } from '../sim/missions/types';
-import type { Level } from '../sim/progression/Campaign';
+import { levelRackWeapons } from '../sim/progression/arsenal';
 import { viewProbes } from '../render/viewProbes';
 const text: typeof domText = (element, value) => domText(element, devicePrompt(value, document.body.classList.contains('touch-ui')));
 const sides = ['LEFT', 'RIGHT'] as const;
@@ -48,14 +48,13 @@ type ShownWeapon = { id: string; name: string; stats: string; progress: number; 
 type RackEntry = { side: 'LEFT' | 'RIGHT'; index: number; id: string };
 /** The rack's owned tiles (one per number key, the selected or best variant) and the holes of this level's rack. */
 function weaponRackTiles(mission: Mission | null | undefined, entries: RackEntry[], shown: ShownWeapon | null) {
-  const levelNumber = Number(mission?.def.id.replace(/^L/, ''));
-  const rackSlots =
-    Number.isInteger(levelNumber) && levelNumber >= 1 && levelNumber <= 10
-      ? weaponRackSlots(
-          levelNumber as Level,
-          entries.map(entry => entry.id),
-        )
-      : [];
+  const levelWeapons = levelRackWeapons(mission?.def.id);
+  const rackSlots = levelWeapons
+    ? weaponRackSlots(
+        levelWeapons,
+        entries.map(entry => entry.id),
+      )
+    : [];
   const levelKeys = new Set(rackSlots.map(slot => slot.key));
   const displayEntries = [
     ...new Set(

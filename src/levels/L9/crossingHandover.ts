@@ -1,6 +1,7 @@
 /** The L9 → L10 crossing hand-over (the L9 package's `campaign.completed`): the crash takes the arsenal, the passengers shelter. */
 import { catalog } from '../../data/actions/catalog';
 import type { SimWorld } from '../../sim/world/SimWorld';
+import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import { logSelectionFallback } from '../../sim/progression/selection';
 import type { LevelNineCrash } from './LevelNineCrash';
@@ -10,6 +11,18 @@ declare module '../../sim/progression/Campaign' {
   interface CampaignLevelRecords {
     /** L9 authored crash resume payload; the S7 handover clears this after committing L10. */
     l9Crash?: ReturnType<LevelNineCrash['save']>;
+    /** The committed crash transaction (history only; never usable equipment or followers): where L10 starts, the carried
+     *  corgi and researcher, the arsenal the crash took and the sheltered passengers. */
+    crossingHandover?: {
+      applied: true;
+      checkpoint: 'cure-crash';
+      anchor: Transform;
+      corgi?: EntitySnapshot;
+      researchCompanion?: EntitySnapshot;
+      preCrashDurability: number;
+      lostWeapons: string[];
+      shelteredPassengers: EntitySnapshot[];
+    };
   }
 }
 
