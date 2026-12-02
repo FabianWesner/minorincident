@@ -1,9 +1,10 @@
 /**
  * Unstick service: the one place that decides how an actor gets out of a spot it cannot route or walk from. Strategies:
  * - `tryEscape`: walk-out point (a nav pocket narrower than the baked clearance, a fence gap, a search that exhausted
- *   its component, no progress). The stuck reason picks the search window; the caller's policy names the body's reach
- *   radius, the failed search (outside of which the exit must lie) and, for a swept half-metre step when no grid cell
- *   is in sight, the point the step should lead toward. Never teleports.
+ *   its component, no progress, a body pinned against a solid the grid does not know). The stuck reason picks the search
+ *   window; the caller's policy names the body's reach radius, the failed search (outside of which the exit must lie)
+ *   and, for a swept half-metre step when no grid cell is in sight, the point the step should lead toward. The way out
+ *   must also pass the solid registry (`clearLeg`: statics, hulls, solid corpses). Never teleports.
  * - `clearSpot`: nearest clear spot round a body left inside a solid (walked to without the nav clamp).
  * - `forwardCell`: a reachable cell that advances toward a goal whose own cell lies inside a solid (bounded grids).
  * - `nudge`: a body jammed in a packed group (every step rejected by the contact commit) is relocated at most `stepM`
@@ -47,6 +48,8 @@ export interface EscapeQuery {
   explored?: PathSearch | null;
   /** When no cell is in sight, take one swept half-metre step, choosing the direction that ends nearest this point. */
   sweptToward?: Point;
+  /** The waypoint the body was walking to: prefer an exit from which it lies past every solid corpse. */
+  onward?: Point;
 }
 
 const windows: Record<StuckReason, { range: number; minRange: number }> = {
@@ -66,7 +69,16 @@ const sweptSteps = [
 /** Where to walk to get out, or null when there is no way out from here (the caller stands and retries later). */
 export function tryEscape(world: SimWorld, e: EntitySnapshot, nav: NavGrid, reason: StuckReason, q: EscapeQuery): Point | null {
   const w = windows[reason],
-    cell = nav.escapeCell(e.transform, q.radius, w.range, reason === 'no-route' ? (q.explored ?? null) : null, w.minRange);
+    explored = reason === 'no-route' ? (q.explored ?? null) : null,
+    solids = world.solids,
+    from = { x: e.transform.x, z: e.transform.z },
+    // The grid knows walls, not corpses, hulls or loose props: the walk out must also pass the solid registry.
+    leg = (x: number, z: number) => solids.clearLeg(e, from, { x, z }, q.radius),
+    onward = q.onward;
+  let cell = onward
+    ? nav.escapeCell(from, q.radius, w.range, explored, w.minRange, (x, z) => leg(x, z) && solids.clearLeg(e, { x, z }, onward, q.radius))
+    : -1;
+  if (cell < 0) cell = nav.escapeCell(from, q.radius, w.range, explored, w.minRange, leg);
   if (cell >= 0) return { x: nav.x(cell), z: nav.z(cell) };
   if (!q.sweptToward) return null;
   // A narrow corner can hide every grid cell although a clear body-sized path leads round it: one swept step reveals it.
