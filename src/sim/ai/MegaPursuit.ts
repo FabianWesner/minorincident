@@ -1,3 +1,4 @@
+import { PursuitGraph, key, type PursuitNode } from './PursuitGraph';
 import { megaCueInterval } from '../../data/megaPresentation';
 import type { MegaArena } from '../level/level';
 import { TickSlot } from '../../core/SimPhase';
@@ -33,12 +34,6 @@ import { tickFields } from '../../core/ticks';
  *
  * The residency query is the seam to district streaming: `resident(x, z)` is true where collision/nav for that point is loaded.
  */
-interface PursuitNode {
-  id: string;
-  x: number;
-  z: number;
-  region?: string;
-}
 /** Authored reachable waypoints (street centre lines, region seams); links are walkable both ways. */
 export interface PursuitRoute {
   nodes: readonly PursuitNode[];
@@ -88,15 +83,14 @@ export interface MegaPursuitState {
   introduced?: boolean;
   audio?: { next: number; step: number; index: number; last?: { x: number; z: number } };
 }
-const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 /** The Mega's stall window (one strike). */
 const megaStall = { mode: 'moved', ticks: Math.round(megaAlpha.stuck.windowS * 60), minM: megaAlpha.stuck.progressM, strikes: 1 } as const;
-const BLOCKED_COST = 1e6;
 
 export class MegaPursuit {
   state: MegaPursuitState;
   private readonly nodes = new Map<string, PursuitNode>();
   private readonly adjacency = new Map<string, string[]>();
+  private readonly graph = new PursuitGraph(this, this.nodes, this.adjacency);
   private readonly resident: (x: number, z: number) => boolean;
   /** Detailed steering route on the Mega's own grid; `coarsePath` on the bounded nonresident grid. */
   private readonly path = freshRoute();
@@ -220,7 +214,7 @@ export class MegaPursuit {
   introduce(at?: { x: number; z: number }): number {
     if (this.state.id) return this.state.id;
     const ai = this.world.infected!;
-    let spot = at ?? this.options.spawn ?? this.behind();
+    let spot = at ?? this.options.spawn ?? this.graph.behind();
     if (this.world.rules.mega.profile.entersOffscreen && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
       const player = this.world.entities.get(1)!.transform;
       // An idle courier may still be at the trail origin. Enter from clear offscreen ground, never materialize beside her.
@@ -316,7 +310,7 @@ export class MegaPursuit {
     )
       s.sighted = true;
     this.sound();
-    if (tick - s.routeAt >= megaAlpha.routeTicks) this.refresh();
+    if (tick - s.routeAt >= megaAlpha.routeTicks) this.graph.refresh();
   }
 
   private sound(): void {
@@ -440,7 +434,7 @@ export class MegaPursuit {
     }
     const pressure = this.options.route?.pressure;
     // D-CURE progresses east along its authored R6/R7 delivery approach.
-    const pressured = !!pressure && this.nodes.size > 0 && this.nearestNode(s.target).x >= this.nodes.get(pressure.from)!.x;
+    const pressured = !!pressure && this.nodes.size > 0 && this.graph.nearestNode(s.target).x >= this.nodes.get(pressure.from)!.x;
     if (
       !this.resident(e.transform.x, e.transform.z) ||
       (pressured && s.stuck.level === 0 && dist(e.transform, player.transform) > pressure!.trailM)
@@ -487,98 +481,6 @@ export class MegaPursuit {
     return true;
   }
 
-  /** 2 Hz: sample the player position and re-plan the authored node route towards it. */
-  private refresh(): void {
-    const s = this.state,
-      player = this.world.entities.get(1)!.transform,
-      tick = this.world.tick;
-    s.target.x = player.x;
-    s.target.z = player.z;
-    s.routeAt = tick;
-    for (const [link, until] of Object.entries(s.blocked)) if (until >= 0 && tick >= until) delete s.blocked[link];
-    if (!this.nodes.size) {
-      s.route.length = 0;
-      return;
-    }
-    const goal = this.nearestNode(s.target),
-      costs = this.costs(goal.id);
-    // It stays on authored links: mid-leg it either finishes the leg or turns back to the node it passed (a straight line to any
-    // other node would cut across buildings and blocked links); off the graph it joins at the nearest node.
-    let best: PursuitNode | null = null,
-      score = Infinity;
-    const leg = s.passed && s.route.length && s.route[0] !== s.passed ? s.route[0] : null;
-    // A detailed chase can leave its last graph leg far behind. Rejoin the
-    // nearest authored node instead of sending the nonresident boss back
-    // hundreds of metres to the stale passed node after the courier escapes.
-    const stale = s.passed && dist(s, this.nodes.get(s.passed)!) > 100 && (!leg || dist(s, this.nodes.get(leg)!) > 100);
-    const candidates = s.passed && !stale ? [s.passed, ...(leg ? [leg] : [])] : [this.nearestNode(s).id];
-    if (stale) s.passed = null;
-    for (const id of candidates) {
-      const node = this.nodes.get(id)!,
-        c = dist(s, node) + (costs.get(id) ?? Infinity) + (id === leg && key(s.passed!, leg) in s.blocked ? BLOCKED_COST : 0);
-      if (c < score) {
-        score = c;
-        best = node;
-      }
-    }
-    s.route.length = 0;
-    // Past the goal node on the final leg: straight on to the player, never back to the node.
-    if (s.passed === goal.id && (best as PursuitNode | null)?.id === goal.id) return;
-    for (let node = (best as PursuitNode | null)?.id; node !== undefined; node = this.parent.get(node)) {
-      s.route.push(node);
-      if (node === goal.id) break;
-    }
-    // Standing on the node it passed: the next leg starts here (and may be a blocked link to breach).
-    if (s.route.length > 1 && s.route[0] === s.passed) {
-      const from = this.nodes.get(s.passed)!,
-        next = this.nodes.get(s.route[1])!,
-        dx = next.x - from.x,
-        dz = next.z - from.z;
-      const along = (s.x - from.x) * dx + (s.z - from.z) * dz;
-      if (dist(s, from) <= megaAlpha.nodeReachM || (s.mode === 'coarse' && dist(s, from) <= 100 && along > 0)) s.route.shift();
-    }
-  }
-  private readonly parent = new Map<string, string>();
-  /** Dijkstra from the goal node over the authored graph (tens of nodes); blocked links cost a breach, never infinity. */
-  private costs(goal: string): Map<string, number> {
-    const cost = new Map<string, number>([[goal, 0]]),
-      open = new Set([goal]);
-    this.parent.clear();
-    while (open.size) {
-      let current = '';
-      let low = Infinity;
-      for (const id of open) {
-        const c = cost.get(id)!;
-        if (c < low) {
-          low = c;
-          current = id;
-        }
-      }
-      open.delete(current);
-      const from = this.nodes.get(current)!;
-      for (const next of this.adjacency.get(current)!) {
-        const c = low + dist(from, this.nodes.get(next)!) + (key(current, next) in this.state.blocked ? BLOCKED_COST : 0);
-        if (c < (cost.get(next) ?? Infinity)) {
-          cost.set(next, c);
-          this.parent.set(next, current);
-          open.add(next);
-        }
-      }
-    }
-    return cost;
-  }
-  private nearestNode(p: { x: number; z: number }): PursuitNode {
-    let best: PursuitNode | null = null,
-      d = Infinity;
-    for (const node of this.nodes.values()) {
-      const nd = dist(p, node);
-      if (nd < d) {
-        d = nd;
-        best = node;
-      }
-    }
-    return best!;
-  }
   /** The current leg (last node reached → next node) when it is a blocked link and the Mega stands at its start. */
   private legBlocked(at: { x: number; z: number } = this.state): string | null {
     const s = this.state;
@@ -903,32 +805,20 @@ export class MegaPursuit {
             nearest = d;
           }
         }
-        st.passed = (join ?? this.nearestNode(t)).id;
+        st.passed = (join ?? this.graph.nearestNode(t)).id;
         st.route.length = 0;
       } else if (st.route.length >= 2)
         st.blocked[key(st.route[0], st.route[1])] = this.world.tick + Math.round(megaAlpha.blockedLinkS * 60);
       else if (st.route.length === 1) {
-        const prev = this.nearestOther(st.route[0]);
+        const prev = this.graph.nearestOther(st.route[0]);
         if (prev) st.blocked[key(prev, st.route[0])] = this.world.tick + Math.round(megaAlpha.blockedLinkS * 60);
       }
       st.routeAt = -Infinity;
-      this.refresh();
+      this.graph.refresh();
       if (!this.nodes.size) {
         s.goal = tryEscape(this.world, e, nav, 'no-route', { radius: this.radius });
       }
     }
-  }
-  private nearestOther(id: string): string | null {
-    let best: string | null = null,
-      d = Infinity;
-    for (const other of this.adjacency.get(id) ?? []) {
-      const nd = dist(this.state, this.nodes.get(other)!);
-      if (nd < d) {
-        d = nd;
-        best = other;
-      }
-    }
-    return best;
   }
   /** Nearest nav-clear spot within `range` (rings, no line test: the body may stand inside a solid). */
   private clearNear(p: { x: number; z: number }, range = 6): { x: number; z: number } | null {
@@ -938,63 +828,6 @@ export class MegaPursuit {
       nav.clear(x, z, r) &&
       this.world.solids.clear({ x, z, y: 0.7 + (this.world.districts?.groundHeight(x, z) ?? 0) }, r, this.state.id || undefined, false, 0);
     return clearSpot(p, range, 24, q => clear(q.x, q.z));
-  }
-  /** Introduction point: the route node closest to `startBehindM` route-metres from the player's node; else straight behind her. */
-  private behind(): { x: number; z: number } {
-    const player = this.world.entities.get(1)!.transform,
-      trail = !!this.world.rules.mega.profile.trail,
-      want = trail ? megaAlpha.walkStartBehindM : megaAlpha.startBehindM;
-    if (this.nodes.size) {
-      if (trail) {
-        // Sample the ordered eastbound trail behind the courier. Choosing an
-        // arbitrary graph node at least60m away could select a future node ahead.
-        const trail = [...this.nodes.values()];
-        let segment = 0,
-          progress = 0,
-          nearest = Infinity;
-        for (let i = 1; i < trail.length; i++) {
-          const a = trail[i - 1],
-            b = trail[i],
-            dx = b.x - a.x,
-            dz = b.z - a.z,
-            length2 = dx * dx + dz * dz;
-          if (!length2) continue;
-          const t = Math.max(0, Math.min(1, ((player.x - a.x) * dx + (player.z - a.z) * dz) / length2));
-          const distance2 = (player.x - a.x - dx * t) ** 2 + (player.z - a.z - dz * t) ** 2;
-          if (distance2 < nearest) {
-            nearest = distance2;
-            segment = i;
-            progress = t * Math.sqrt(length2);
-          }
-        }
-        let remaining = want;
-        for (let i = segment; i > 0; i--) {
-          const a = trail[i - 1],
-            b = trail[i],
-            length = dist(a, b),
-            along = i === segment ? progress : length;
-          if (length && along >= remaining) {
-            const t = (along - remaining) / length;
-            return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
-          }
-          remaining -= along;
-        }
-        return { x: trail[0].x, z: trail[0].z };
-      }
-      const costs = this.costs(this.nearestNode(player).id);
-      let best: PursuitNode | null = null,
-        score = Infinity;
-      for (const node of this.nodes.values()) {
-        const c = costs.get(node.id) ?? Infinity;
-        if (c >= want && c - want < score) {
-          score = c - want;
-          best = node;
-        }
-      }
-      if (best) return { x: best.x, z: best.z };
-    }
-    const yaw = player.yaw;
-    return { x: player.x - dCos(yaw) * want, z: player.z + dSin(yaw) * want };
   }
   /** Respawn fairness: a restored Mega stands ≥ respawnGapM from the player (only at a checkpoint restore or respawn, never in play). */
   private keepGap(): void {
