@@ -111,7 +111,7 @@ export class Outbreak {
       if (p) this.hear(p);
     };
     // Read at construction: a world whose scenario (world.level) is set later hears none of its level's noise events.
-    this.offs.push(...world.rules.outbreak.noiseEvents.map(type => world.events.on(type, hear)));
+    this.offs.push(...(world.hooks.civilians?.noiseEvents?.(world) ?? []).map(type => world.events.on(type, hear)));
     this.offs.push(
       world.events.on('ally.attack', event => {
         if (event.type !== 'ally.attack' || !event.from || !event.to || event.role === 'firefighter') return;
@@ -127,7 +127,7 @@ export class Outbreak {
           this.dressInfected();
           // Combat later in the tick may remove the last nearby threat. Clear its
           // cower pose before rendering, rather than leaving a stale reaction.
-          if (world.rules.outbreak.clearsStaleCower)
+          if (world.hooks.civilians?.clearsStaleCower?.(world))
             for (const e of world.entities.iterate())
               if (e.civilian?.story?.clip === 'npc-cower' && !e.infection && !this.threatNear(e)) e.civilian.story = null;
         },
@@ -199,7 +199,7 @@ export class Outbreak {
     return shirtTones[crowdAppearance(look).shirt];
   }
   private crowdModel(at: Point, own: { rng: number }, infected = false): string {
-    const extra = this.world.rules.outbreak.infectedCrowdModels;
+    const extra = this.world.hooks.civilians?.infectedCrowdModels?.(this.world) ?? [];
     const models = infected && extra.length ? [...pedestrianLooks.models, ...extra] : pedestrianLooks.models;
     const counts = new Map<string, number>(models.map(model => [model, 0]));
     for (const e of this.world.entities.iterate())
@@ -303,7 +303,7 @@ export class Outbreak {
       // An arriving horde may share the seven existing infected model batches.
       // Original people already own an appearance and keep it through a turn.
       const variant = e.infected?.variant;
-      if (this.world.rules.outbreak.nativeInfectedModels && regularInfectedModels.some(model => model === variant)) {
+      if (this.world.hooks.civilians?.nativeInfectedModels?.(this.world) && regularInfectedModels.some(model => model === variant)) {
         // The native infected renderer owns these seven batches. Giving them
         // an appearance would route them to the NPC renderer, which loads only
         // npc.* models, and make the arriving horde invisible.
@@ -380,7 +380,7 @@ export class Outbreak {
       }
       if (c.vehicleYield && c.vehicleYield.until <= tick) delete c.vehicleYield;
       if (civilians?.step?.(world, e, 'free') === 'skip') continue;
-      if (rules.armsSurvivors) world.combat?.pickups.armSurvivor(e);
+      if (civilians?.armsSurvivors?.(world)) world.combat?.pickups.armSurvivor(e);
       // A mission's column (metro ingress, evacuation, boarding) owns the following group. Self-defence
       // otherwise holds armed walkers back or scatters unarmed evacuees before
       // updateSurvivor can give them the group's route.
@@ -444,7 +444,7 @@ export class Outbreak {
       return;
     }
     if (
-      this.world.rules.outbreak.refugeDoors &&
+      !!this.world.hooks.civilians?.refugeDoors?.(this.world) &&
       anchor === 'refuge/shelter' &&
       c.panic?.refuge?.startsWith('refuge-door-') &&
       !c.panic.refuge.startsWith('refuge-door-camp-')
@@ -602,7 +602,7 @@ export class Outbreak {
     }
     // E20: panic is contagious among people who can see a runner. Other
     // levels keep their existing infected/hearing-only startle rules.
-    if (this.world.rules.outbreak.contagiousPanic)
+    if (this.world.hooks.civilians?.contagiousPanic?.(this.world))
       for (const a of this.world.entities.iterate()) {
         if (a === e || a.health.current <= 0 || a.hidden || a.civilian?.state !== 'flee' || (a.motion?.speed ?? 0) < 2) continue;
         const dx = a.transform.x - e.transform.x,
@@ -784,7 +784,7 @@ export class Outbreak {
       return;
     }
     const before = { x: e.transform.x, z: e.transform.z };
-    const doorSlot = this.world.rules.outbreak.refugeDoors && panic.refuge?.startsWith('refuge-door-');
+    const doorSlot = !!this.world.hooks.civilians?.refugeDoors?.(this.world) && panic.refuge?.startsWith('refuge-door-');
     walkNpc(this.world, e, panic.target, panic.fleeSpeed, c, doorSlot ? 0.02 : 0.2, fleeRouteBudget);
     if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
       // No route: run straight away from the threat instead of freezing.
@@ -794,7 +794,7 @@ export class Outbreak {
       npcStep(this.world, e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
     }
     if (dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z) <= (doorSlot ? 0.06 : pedestrianLooks.refugeReachM)) {
-      if (panic.refuge?.startsWith('edge') && !this.world.rules.outbreak.refugeDoors) this.escape(e);
+      if (panic.refuge?.startsWith('edge') && !!!this.world.hooks.civilians?.refugeDoors?.(this.world)) this.escape(e);
       else this.shelter(e);
     }
   }
@@ -855,7 +855,7 @@ export class Outbreak {
     c.scheduleStep = 0;
     c.activityUntil = 0;
     c.pauseUntil = 0;
-    if (this.world.rules.outbreak.refugeDoors) c.panic!.doorAt = this.world.tick + 120;
+    if (!!this.world.hooks.civilians?.refugeDoors?.(this.world)) c.panic!.doorAt = this.world.tick + 120;
     c.story = !c.ally && this.threatNear(e) ? { clip: 'npc-cower', start: this.world.tick } : null;
     e.hidden = false;
     this.world.spatial.set(e.id, at.x, at.z);
@@ -940,7 +940,7 @@ export class Outbreak {
     // A soldier of a retreating army also needs a teammate or courier to rescue him.
     // Otherwise a point-blank self-shot resets every native hold indefinitely.
     const needsRescue =
-      (c.ally?.role === 'officer' && this.world.rules.allies.escortSquad) ||
+      (c.ally?.role === 'officer' && !!this.world.hooks.allies?.escortSquad?.(this.world)) ||
       (c.ally?.role === 'soldier' && !!this.world.hooks.infected?.armyRetreating?.(this.world));
     if (
       c.ally &&

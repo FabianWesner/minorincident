@@ -105,8 +105,7 @@ export function pursuitOrVault(sys: GatesContext, e: EntitySnapshot, b: Infected
  * Nearby humans, reactions and the rescue fight retain the full-rate brain. */
 export function farCrowdSlot(sys: GatesContext, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
   if (
-    !sys.rules.farCrowdSlots ||
-    sys.hooks.infected?.crowdSlotsSuspended?.(sys.world) ||
+    !sys.hooks.infected?.farCrowdSlots?.(sys.world) ||
     !b.human ||
     !e.locomotion ||
     b.specialAttack ||

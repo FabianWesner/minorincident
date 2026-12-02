@@ -239,7 +239,8 @@ export class InteractionView extends Group {
     const held = this.objects.get(e.id, owner);
     if (!(e.interactable || e.hazard || e.destructible || (e.pickup && 'kind' in e.pickup)) || this.pending.has(e.id)) return;
     // Military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
-    if (e.barricade?.slot.groupId === this.world.rules.props.wireGroup) return;
+    const wire = this.world.hooks.props?.wire?.(this.world);
+    if (wire && e.barricade?.slot.groupId === wire.group) return;
     const distance = Math.hypot(e.transform.x - this.view.cameraTarget.x, e.transform.z - this.view.cameraTarget.z);
     const heldLod = held?.userData.lod as AssetQuality | undefined;
     const lod = !this.assetId(e) ? 'lod0' : modelLod(distance, heldLod, this.low);
