@@ -17,7 +17,7 @@ import type { InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import { rebaseTick, rebaseTicks } from '../../core/ticks';
-import { rebaseEntity } from '../world/rebase';
+import { continueClock, rebaseEntity } from '../world/rebase';
 import { validateMission } from './schema';
 import { deriveWorldFlags } from './worldFlags';
 import { missionStateTicks } from './types';
@@ -662,6 +662,7 @@ export class Mission {
   loadResume(saved: { current: MissionCheckpoint; checkpoint: MissionCheckpoint }): void {
     this.checkpoints.set(saved.checkpoint.state.checkpoint ?? 'start', structuredClone(saved.checkpoint));
     this.checkpoints.set('resume', structuredClone(saved.current));
+    continueClock(this.world, saved.current.tick);
     this.state.stats = structuredClone(saved.current.state.stats);
     this.startTick = this.world.tick - Math.round(saved.current.state.stats.time * 60);
     this.state.killedBosses = [...saved.current.state.killedBosses];
@@ -744,7 +745,7 @@ export class Mission {
       Object.assign(this.world.progression.campaign, structuredClone(checkpoint.arsenal));
     const entities = structuredClone(checkpoint.entities);
     this.controller?.patchRestoredEntities?.(entities, retained);
-    // Every tick field keeps its age or remaining time (a live-save resume restarts the clock).
+    // Every tick field keeps its age or remaining time (a live-save resume continues the saved clock: delta 0).
     for (const e of entities) rebaseEntity(this.world, e, delta);
     // Consumed health pickups stay consumed (00 §6.2: a respawn keeps the level's pickups; PO 2026-10-07 med packs never respawn).
     const consumed = new Set<number>(this.world.chunks?.consumedPickups());
