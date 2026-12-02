@@ -21,8 +21,7 @@ A new follower behaviour that tracks a leader is a plan field (data) on `FollowP
 ## Courier trail
 
 `Followers.observeCourier` records the one courier trail (`CourierTrail`, per `LevelRules.followers.trail`) once per
-tick before any follower moves. The companion reads all of it (`ahead`, the escort shoulder). Trail formations read a
-window (`ControllerParts.window`): the trail from where the courier stood when a trail formation first ran; the window
-starts over when she moved more than `resetM` from where she stood the last time one ran (a formation that resumes
-after a ride or a scripted stretch starts fresh, as one walking with her continues). A level checkpoint keeps the
-window (`trailSnapshot` / `restoreTrail`).
+tick before any follower moves; it clears after a jump of more than `resetM`. Trail formations, the companion's escort
+shoulder and a companion whose grid route failed all read the same continuous trail. (A per-formation window, the
+trail only from where she stood when the formation began, was tried in F5d and measured worse on the L7 complete bot;
+see docs/process/cleanup-program.md.)
