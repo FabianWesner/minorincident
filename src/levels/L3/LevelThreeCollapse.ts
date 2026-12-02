@@ -9,8 +9,7 @@ import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
 import { snapToClear } from '../../sim/missions/kit/placement';
-import { l3Ticks, type L3State } from './state';
-import { rebaseTicks } from '../../core/ticks';
+import type { L3State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
@@ -1497,7 +1496,7 @@ export class LevelThreeCollapse {
       );
     s.pending = this.easePending(s.pending as Pending[]);
   }
-  restore(delta: number): void {
+  restore(): void {
     this.pullbackSlots.clear();
     const s = this.mission.state.l3;
     if (!s) return;
@@ -1507,7 +1506,6 @@ export class LevelThreeCollapse {
     this.retryIgnoreUntil = 0;
     this.mercyDue = true;
     this.relief.count(this.mission.state.checkpoint ?? 'start');
-    rebaseTicks(s, l3Ticks, delta);
     // Brief l3-polish (real-input death loop on the Boulevard): a side street that already spilled stays spent after a respawn
     // instead of refilling the street for every retry.
     for (const [k, v] of Object.entries(this.spentSpills)) if (v.n > (s.spills[k]?.n ?? 0)) s.spills[k] = { n: v.n, at: this.world.tick };

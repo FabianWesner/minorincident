@@ -1,5 +1,7 @@
 // Infected AI core: the shared state machine (idle → chase → attack → down/dead), perception, telegraphs and body
 // separation drive every enemy role in every level.
+import { rebaseTicks } from '../../src/core/ticks';
+import { infectedTicks } from '../../src/sim/ai/types';
 import { afterEach, expect, test } from 'vitest';
 import { action } from '../../src/data/actions/catalog';
 import {
@@ -303,7 +305,8 @@ async function alphaTypeContracts() {
       expect(alpha.infected!.specialAttack!.projectile).toMatchObject({ objectId: wreck.entityId, physics: true, range: 20 });
       expect(wreck.body.linvel().x).toBeLessThan(-10);
       const before = structuredClone(alpha.infected!);
-      ai.restoreSpecialTimers(before, 120);
+      rebaseTicks(before, infectedTicks, 120);
+      ai.rearmRestored(before);
       expect(before.alphaSpecialStarted).toBe(alpha.infected!.alphaSpecialStarted! + 120);
       expect(before.specialAttack!.projectile!.started).toBe(alpha.infected!.specialAttack!.projectile!.started + 120);
       expect(before.specialAttack!.projectile!.restoreVelocity).toBe(true);

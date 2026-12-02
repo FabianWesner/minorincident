@@ -14,8 +14,7 @@ import type { FollowPlan } from '../../sim/followers/types';
 import { columnSlot } from '../../sim/followers/formations';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
-import { l6Ticks, type L6State } from './state';
-import { rebaseTicks } from '../../core/ticks';
+import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
@@ -1439,18 +1438,9 @@ export class LevelSixSubway {
   worldFlags(): LevelWorldFlags {
     return { population: { levelCap: l6.infected, strict: true } };
   }
-  restore(delta: number): void {
+  restore(): void {
     this.w.followers.reset();
     const s = this.s;
-    // Npcs.restore shifts the actor timers but not these L1 directive clocks.
-    // Preserve the remaining assignment/approach duration when rewinding L6.
-    for (const id of s.infectedIds) {
-      const brain = this.w.entities.get(id)?.infected?.human;
-      if (brain) {
-        if (brain.focusUntil) brain.focusUntil += delta;
-        if (brain.search.until > 0) brain.search.until += delta;
-      }
-    }
     for (const r of s.survivors) {
       r.straggler = false;
       r.collected = false;
@@ -1461,7 +1451,6 @@ export class LevelSixSubway {
       delete s.waitFor;
       s.waitFlipAt = 0;
     }
-    rebaseTicks(s, l6Ticks, delta);
     for (const entry of l6Entries) {
       const restored = s.entries?.find(e => e.door === entry.door);
       this.setHatchBlocked(entry.door, !!restored?.closedAt && !restored.brokenAt);

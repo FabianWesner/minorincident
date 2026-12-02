@@ -19,7 +19,7 @@ import { cureCorgiToy, insideCureHangar } from './data/story';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { respawnRule } from '../../sim/missions/Respawn';
 import type { EntitySnapshot } from '../../sim/world/types';
-import { rebaseTicks, tickFields } from '../../core/ticks';
+import { tickFields } from '../../core/ticks';
 import { dHypot, dSin, dCos } from '../../core/deterministicMath';
 
 /** A slot whose member died on a discarded retry timeline: consumed for the run, never re-spawned. Never a valid entity id. */
@@ -81,7 +81,6 @@ interface CureEncounterState {
   convoyCrates?: number[];
   convoySupplies?: Record<string, number>;
   pressureAttackAt?: number;
-  pressureTick?: number;
   spawned: Record<string, number>;
   medkits: Record<string, number>;
   weapons?: Record<string, number>;
@@ -111,18 +110,20 @@ interface CureEncounterState {
   assaultBreach?: boolean;
   assaultAnnouncedWave?: number;
 }
-/** Checkpoint rebase of the encounter ledger (`restore`, by the ticks since `pressureTick`). */
+/** Tick fields of the encounter ledger (rebased by the checkpoint seam). `nextAssaultAt`/`lastAssaultAdmission` count on
+ * the assault clock (`assaultTicks`), not the sim clock. */
 const cureEncounterTicks = tickFields<CureEncounterState>({
-  pressureAttackAt: 'defined',
-  billboardFallAt: 'defined',
-  hospitalOpenAt: 'defined',
-  hospitalStageReleaseAt: 'defined',
-  finaleEntryNext: 'defined',
-  finaleEntry: { obj: { walking: { each: { obj: { until: 'always', startAt: 'defined', branchAt: 'defined' } } }, next: 'skip' } },
-  pressureTick: 'skip',
-  nextAssaultAt: 'skip',
-  lastAssaultAdmission: 'skip',
-  roadblockFootFightAt: 'skip',
+  pressureAttackAt: 'tick',
+  billboardFallAt: 'tick',
+  hospitalOpenAt: 'tick',
+  hospitalStageReleaseAt: 'tick',
+  finaleEntryNext: 'tick',
+  finaleEntry: { obj: { walking: { each: { obj: { until: 'tick', startAt: 'tick', branchAt: 'tick' } } }, next: 'tick' } },
+  farmScares: { values: { obj: { due: 'tick' } } },
+  pacedPress: 'tick',
+  roadblockFootFightAt: { values: 'tick' },
+  nextAssaultAt: 'notTick',
+  lastAssaultAdmission: 'notTick',
 });
 /** Once-only moving hunters; bounded finale waves leave time to clear stairs and cool the gun. */
 export class LevelTenEncounters {
@@ -265,8 +266,10 @@ export class LevelTenEncounters {
     }
   }
   snapshot(): CureEncounterState {
-    return structuredClone({ ...this.state, pressureTick: this.world.tick });
+    return structuredClone(this.state);
   }
+  /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`). */
+  readonly ticks = cureEncounterTicks;
   restore(value: unknown): void {
     const retainedAssault =
       this.died && this.world.missions?.state.states['cure-installed']
@@ -336,8 +339,6 @@ export class LevelTenEncounters {
       slots[key] = RETIRED_SLOT;
     }
     this.world.infected?.population.reserve('L10.finale-entry', this.state.finaleEntrySlot ? 1 : 0);
-    const delta = this.world.tick - (this.state.pressureTick ?? this.world.tick);
-    rebaseTicks(this.state, cureEncounterTicks, delta);
     for (const [id, scare] of Object.entries(this.state.farmScares ?? {})) if (scare.actor === undefined) delete this.state.farmScares![id];
   }
   /** Ordinary off-camera arrivals replace pressure lost to outpaced hunters; installed-cure retries belong to the finale. */

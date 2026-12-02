@@ -1,3 +1,5 @@
+import { rebaseTicks } from '../../src/core/ticks';
+import { infectedTicks } from '../../src/sim/ai/types';
 import { expect, test, vi } from 'vitest';
 import { emptyInput } from '../../src/input/InputFrame';
 import { Box3, PerspectiveCamera, Vector3 } from 'three/webgpu';
@@ -431,7 +433,7 @@ async function scriptedPartyEngagement() {
           routed.infected!.scripted = { ...start };
           routed.infected!.breachApproach = 'inside';
           const until = routed.infected!.pressureTarget!.until;
-          ai.restoreSpecialTimers(routed.infected!, 60);
+          rebaseTicks(routed.infected!, infectedTicks, 60);
           expect(routed.infected!.pressureTarget!.until).toBe(until + 60);
           w.tick++;
           ai.update();

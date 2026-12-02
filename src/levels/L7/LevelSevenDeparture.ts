@@ -13,7 +13,8 @@ import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
 import { deriveStoryLock } from '../../sim/missions/worldFlags';
 import { dHypot } from '../../core/deterministicMath';
-import { Boarding } from '../../sim/vehicles/Boarding';
+import { Boarding, boardingTicks } from '../../sim/vehicles/Boarding';
+import { tickFields } from '../../core/ticks';
 
 export interface L7DepartureState {
   phase: 'waiting' | 'boarding' | 'departing' | 'done';
@@ -348,17 +349,18 @@ export class LevelSevenDeparture {
       clearingGuards: [...this.clearingGuards],
       evacuatedGuards: [...this.evacuatedGuards],
       handedOver: this.handedOver,
-      tick: this.world.tick,
     };
   }
+  /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`). */
+  readonly ticks = tickFields<ReturnType<LevelSevenDeparture['snapshot']>>({
+    state: { obj: { startedAt: 'tick', readyAt: 'tick' } },
+    boarding: { obj: boardingTicks },
+  });
   restore(saved: unknown): void {
     const record = saved as ReturnType<LevelSevenDeparture['snapshot']>,
-      w = this.world,
-      delta = w.tick - record.tick;
+      w = this.world;
     this.state = structuredClone(record.state);
     this.handedOver = record.handedOver;
-    if (this.cinematic) this.state.startedAt += delta;
-    this.state.readyAt = record.state.readyAt == null ? null : record.state.readyAt + delta;
     this.boarding.restore(record.boarding);
     this.clearingGuards.clear();
     for (const id of record.clearingGuards ?? []) this.clearingGuards.add(id);

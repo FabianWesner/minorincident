@@ -39,7 +39,7 @@ import { startSpecial, updateSpecial, playerPinned, struggleLion, playerSpeedSca
 import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
 import { seek } from './routing';
 import { PathQueue } from '../../steering/PathQueue';
-import { restoreSpecialTimers } from './restore';
+import { rearmRestored } from './restore';
 import { worldFlag } from '../../missions/worldFlags';
 import { dropPath } from '../../steering/route';
 export { type InfectedSpawn } from './pool';
@@ -445,9 +445,9 @@ export class InfectedSystem {
   arenaAttackId(): number {
     return this.nextAttackId();
   }
-  /** Rebase serialized timers when a checkpoint is restored at a later world tick. */
-  restoreSpecialTimers(b: InfectedState, delta: number): void {
-    return restoreSpecialTimers(this, b, delta);
+  /** A restored brain (tick fields already rebased): projectiles re-armed, attack ids kept unique. */
+  rearmRestored(b: InfectedState): void {
+    rearmRestored(this, b);
   }
   /** Stable test/debug surface, including RNG and pool/director counters needed for deterministic replay. */
   snapshot() {

@@ -1,30 +1,23 @@
 /**
- * Tick-field coverage (core-systems design §7): every tick-like numeric field that appears in a live entity or mission
- * state must be named by its descriptor, either with a rebase rule or with an explicit `skip`/`manual` marker. A new
- * absolute-tick field therefore cannot silently miss checkpoint restore. Also pins the walker's guard semantics.
+ * Tick-field coverage and the one rebase rule (core-systems design §7, flip F7): every tick-like numeric field that
+ * appears in a live entity, the mission/level state or any checkpoint seam snapshot must be named by its descriptor
+ * (`tick` or `notTick`), so a new absolute-tick field cannot silently miss checkpoint restore. A per-level round trip
+ * checks that a restore keeps the age / remaining time of every tick field of the restored entities and level state.
  */
 import { describe, expect, it } from 'vitest';
 import { emptyInput } from '../../src/input/InputFrame';
-import { rebaseTicks, tickFields, type AnyTickSpec } from '../../src/core/ticks';
+import { rebaseTicks, tickFields, type AnyTickFields } from '../../src/core/ticks';
 import { entityTicks } from '../../src/sim/world/types';
 import { missionStateTicks } from '../../src/sim/missions/types';
-import { l1Ticks } from '../../src/levels/L1/state';
-import { l2Ticks } from '../../src/levels/L2/state';
-import { l3Ticks } from '../../src/levels/L3/state';
-import { l4Ticks } from '../../src/levels/L4/state';
-import { l5Ticks } from '../../src/levels/L5/state';
-import { l6Ticks } from '../../src/levels/L6/state';
+import { checkpointSeams } from '../../src/sim/missions/checkpointSeams';
+import { testInternals } from '../../src/sim/missions/Mission';
+import type { SimWorld } from '../../src/sim/world/SimWorld';
 import { loadLevel, runnerLevels } from '../../tools/sim-runner/levels';
 
 /** Names that hold an absolute sim tick by convention. */
-const tickName = /(At|Until|Tick|Ready|Started|Expiry|Next)$|^(at|until|tick|started|start|expires|nextDot|entered|next)$/;
-type Fields = Readonly<Record<string, AnyTickSpec>>;
+const tickName = /(At|Until|Tick|Ready|Started|Expiry|Next)$|^(at|until|tick|started|start|expires|nextDot|entered|next|due)$/;
 
-/** Level states whose restore is still hand-written (lanes C/N move their follower/boarding parts first). */
-const pendingLevelStates = new Set(['l7', 'l8', 'l9']);
-const levelTicks: Record<string, Fields> = { l1: l1Ticks, l2: l2Ticks, l3: l3Ticks, l4: l4Ticks, l5: l5Ticks, l6: l6Ticks } as never;
-
-function uncovered(value: unknown, fields: Fields | undefined, path: string, out: Set<string>): void {
+function uncovered(value: unknown, fields: AnyTickFields | undefined, path: string, out: Set<string>): void {
   if (!value || typeof value !== 'object') return;
   for (const [key, child] of Object.entries(value)) {
     const spec = fields?.[key];
@@ -50,102 +43,147 @@ function uncovered(value: unknown, fields: Fields | undefined, path: string, out
   }
 }
 
+const stateFields = (world: SimWorld): AnyTickFields => ({
+  ...(missionStateTicks as AnyTickFields),
+  ...((world.missions?.controller?.stateTicks ?? {}) as AnyTickFields),
+});
+
+/** Tick-named fields the descriptors mark `notTick` (search probe indices). */
+const notTickPath = /\.search\.(doubleBackAt|next)$|^seam:chunks\.tick$|^seam:megaPursuit\.(tick|routeAt)$/;
+/** Every tick-named leaf with a set value (0 < v < MAX), as its offset from `now`. */
+function ages(value: unknown, now: number, path: string, out: Map<string, number>): void {
+  if (!value || typeof value !== 'object') return;
+  for (const [key, child] of Object.entries(value)) {
+    const p = `${path}.${key}`;
+    if (typeof child === 'number') {
+      if (tickName.test(key) && !notTickPath.test(p) && child > 0 && child < Number.MAX_SAFE_INTEGER) out.set(p, child - now);
+    } else ages(child, now, p, out);
+  }
+}
+
 describe('tick descriptors', () => {
-  it('rebaseTicks applies each guard exactly like the former hand lists', () => {
+  it('rebaseTicks applies the one rule: 0 < v < MAX moves, unset/forever/notTick stay', () => {
     const v = {
-      a: 0,
-      t: 0,
-      t2: 5,
+      a: 5,
+      zero: 0,
+      neg: -1,
+      far: -1e9,
+      max: Number.MAX_SAFE_INTEGER,
       d: undefined as number | undefined,
-      d2: 0,
       n: null as number | null,
-      g: -1,
-      g2: 0,
-      p: 0,
-      p2: 3,
-      m: Number.MAX_SAFE_INTEGER,
-      m2: 7,
-      s: 9,
+      dur: 30,
       o: { at: 1 } as { at: number } | null,
       o2: null as { at: number } | null,
-      list: [{ at: 1 }, { at: 2 }],
+      list: [{ at: 1 }, { at: 0 }],
       nums: [0, 4],
       rec: { 3: 10, 8: 20 } as Record<number, number>,
     };
     rebaseTicks(
       v,
       tickFields<typeof v>({
-        a: 'always',
-        t: 'truthy',
-        t2: 'truthy',
-        d: 'defined',
-        d2: 'defined',
-        n: 'nonNull',
-        g: 'gte0',
-        g2: 'gte0',
-        p: 'gt0',
-        p2: 'gt0',
-        m: 'belowMax',
-        m2: 'belowMax',
-        s: 'skip',
-        o: { obj: { at: 'always' } },
-        o2: { obj: { at: 'always' } },
-        list: { each: { obj: { at: 'always' } } },
-        nums: { each: 'truthy' },
-        rec: { values: 'always' },
+        a: 'tick',
+        zero: 'tick',
+        neg: 'tick',
+        far: 'tick',
+        max: 'tick',
+        d: 'tick',
+        n: 'tick',
+        dur: 'notTick',
+        o: { obj: { at: 'tick' } },
+        o2: { obj: { at: 'tick' } },
+        list: { each: { obj: { at: 'tick' } } },
+        nums: { each: 'tick' },
+        rec: { values: 'tick' },
       }),
       100,
     );
     expect(v).toEqual({
-      a: 100,
-      t: 0,
-      t2: 105,
+      a: 105,
+      zero: 0,
+      neg: -1,
+      far: -1e9,
+      max: Number.MAX_SAFE_INTEGER,
       d: undefined,
-      d2: 100,
       n: null,
-      g: -1,
-      g2: 100,
-      p: 0,
-      p2: 103,
-      m: Number.MAX_SAFE_INTEGER,
-      m2: 107,
-      s: 9,
+      dur: 30,
       o: { at: 101 },
       o2: null,
-      list: [{ at: 101 }, { at: 102 }],
+      list: [{ at: 101 }, { at: 0 }],
       nums: [0, 104],
       rec: { 3: 110, 8: 120 },
     });
   });
 
-  it('the coverage walk reports unnamed tick fields and honours skip markers', () => {
+  it('the coverage walk reports unnamed tick fields and honours notTick markers', () => {
     const out = new Set<string>();
     const sample = { c: { fooAt: 1, speed: 2, list: [{ until: 3 }], human: { seenTick: 4 } }, d: { started: 5 } };
-    uncovered(sample, { c: { obj: { human: 'skip' } } } as Fields, 'v', out);
+    uncovered(sample, { c: { obj: { human: 'notTick' } } }, 'v', out);
     expect([...out].sort()).toEqual(['v.c.fooAt', 'v.c.list[].until', 'v.d.started']);
   });
 
-  it('every tick-like field of live entities and mission states has a descriptor entry', { timeout: 300_000 }, async () => {
-    const missing = new Set<string>();
-    for (const level of runnerLevels) {
-      const world = await loadLevel(level, 1);
-      for (let i = 0; i <= 900; i++) {
-        if (i % 150 === 0) {
-          const state = world.getState();
-          for (const e of state.entities) uncovered(e, entityTicks as Fields, 'entity', missing);
-          const mission = state.mission as Record<string, unknown> | null;
-          if (mission && 'steps' in mission) {
-            const top: Record<string, AnyTickSpec> = { ...(missionStateTicks as Fields) };
-            for (const key of Object.keys(mission))
-              if (levelTicks[key]) top[key] = { obj: levelTicks[key] };
-              else if (pendingLevelStates.has(key)) top[key] = 'manual';
-            uncovered(mission, top, 'mission', missing);
+  it(
+    'every tick-like field of live entities, mission/level states and seam snapshots has a descriptor entry',
+    { timeout: 300_000 },
+    async () => {
+      const missing = new Set<string>();
+      for (const level of runnerLevels) {
+        const world = await loadLevel(level, 1);
+        try {
+          for (let i = 0; i <= 900; i++) {
+            if (i % 150 === 0) {
+              const state = world.getState();
+              for (const e of state.entities) uncovered(e, entityTicks as AnyTickFields, 'entity', missing);
+              if (world.missions) uncovered(world.missions.state, stateFields(world), 'mission', missing);
+              for (const [name, seam] of checkpointSeams(world))
+                uncovered(structuredClone(seam.snapshot()), seam.ticks as AnyTickFields | undefined, `seam:${name}`, missing);
+            }
+            world.applyInput(emptyInput(), 'keyboard');
+            world.update();
           }
+        } finally {
+          world.dispose();
         }
-        world.applyInput(emptyInput(), 'keyboard');
-        world.update();
       }
-    }
-    expect([...missing].sort()).toEqual([]);
-  });
+      expect([...missing].sort()).toEqual([]);
+    },
+  );
+});
+
+describe('checkpoint restore round trip', () => {
+  it.each(runnerLevels)(
+    '%s: a checkpoint restore keeps every tick field of the restored entities and level state at its age',
+    { timeout: 120_000 },
+    async level => {
+      const world = await loadLevel(level, 1);
+      try {
+        const step = (n: number) => {
+          for (let i = 0; i < n; i++) {
+            world.applyInput(emptyInput(), 'keyboard');
+            world.update();
+          }
+        };
+        step(600);
+        const mission = world.missions!,
+          internals = testInternals(mission);
+        internals.checkpoints.set('f7-probe', internals.capture());
+        const before = new Map<string, number>();
+        const saved = internals.checkpoints.get('f7-probe')!;
+        for (const e of saved.entities) if (e.id !== 1) ages(e, saved.tick, `e${e.id}`, before);
+        ages(saved.state, saved.tick, 'mission', before);
+        for (const [name, snapshot] of Object.entries(saved.seams ?? {})) ages(snapshot, saved.tick, `seam:${name}`, before);
+        step(301);
+        mission.restore('f7-probe');
+        const after = new Map<string, number>();
+        for (const e of world.entities.values()) if (e.id !== 1) ages(e, world.tick, `e${e.id}`, after);
+        ages(mission.state, world.tick, 'mission', after);
+        for (const [name, seam] of checkpointSeams(world)) ages(seam.snapshot(), world.tick, `seam:${name}`, after);
+        const moved = [...before]
+          .filter(([path, age]) => after.has(path) && after.get(path) !== age)
+          .map(([path, age]) => `${path}: ${age} -> ${after.get(path)}`);
+        expect(moved).toEqual([]);
+      } finally {
+        world.dispose();
+      }
+    },
+  );
 });

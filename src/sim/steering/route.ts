@@ -53,10 +53,10 @@ export interface StallWindow {
 }
 
 export const routeTicks = tickFields<RouteState>({
-  retry: { obj: { until: 'always', since: 'always' } },
-  stall: { obj: { at: 'always' } },
-  escape: { obj: { until: 'always' } },
-  direct: { obj: { tick: 'always' } },
+  retry: { obj: { until: 'tick', since: 'tick' } },
+  stall: { obj: { at: 'tick' } },
+  escape: { obj: { until: 'tick' } },
+  direct: { obj: { tick: 'tick' } },
 });
 
 export function freshRoute(): RouteState {
@@ -69,16 +69,6 @@ export function dropPath(route: RouteState): void {
   route.goal = -1;
   route.pathIndex = 0;
   delete route.direct;
-}
-
-/** Forget everything (pool reuse, scripted placement). */
-export function resetRoute(route: RouteState): void {
-  dropPath(route);
-  delete route.hold;
-  delete route.grid;
-  delete route.retry;
-  delete route.stall;
-  delete route.escape;
 }
 
 /** True while a failed search toward a goal within `sameM` (Manhattan) of (x, z) still backs off. */

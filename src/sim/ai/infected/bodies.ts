@@ -110,11 +110,6 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
       homeZ: e.transform.z,
       headingX: 0,
       headingZ: 0,
-      directTick: -1,
-      stuckTick: tick,
-      stuckCount: 0,
-      routeAt: 0,
-      escapeUntil: 0,
     });
     brain.search.until = 0;
     b.state = 'wander';

@@ -156,14 +156,11 @@ export interface MissionState extends LevelStates {
   stats: MissionResult;
   result: MissionResult | null;
 }
-/**
- * Mission-level tick fields (level states `l1`... carry their own descriptors). `Mission.restore` shifts the
- * `started` of active steps only; `subtitle` and `runOutUntil` are not shifted today (flip F7).
- */
+/** Mission-level tick fields; a level's own state (`l1`...) is named by its controller's `stateTicks`. */
 export const missionStateTicks = tickFields<MissionState>({
-  steps: { values: { obj: { started: 'manual' } } },
-  subtitle: { obj: { until: 'skip' } },
-  runOutUntil: 'skip',
+  steps: { values: { obj: { started: 'tick' } } },
+  subtitle: { obj: { until: 'tick' } },
+  runOutUntil: 'tick',
 });
 export interface MissionCheckpoint {
   tick: number;
