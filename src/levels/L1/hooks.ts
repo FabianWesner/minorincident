@@ -27,7 +27,6 @@ export const level1Hooks: LevelSimHooks = {
   damage: { courierMelee: () => courierMelee },
   civilians: { infectedCrowdModels: () => infectedCrowdModels, noiseEvents: () => noiseEvents },
   infected: {
-    retiresFarInfected: () => true,
     beforeTick: world => prepareForecourt(world.infected!, world.entities.get(1)!.transform),
     /** The garage-house reservation binds only once the house is picked. */
     turnReserve: (world, _victim, reserved) => (world.missions?.state.l1?.house?.house ? reserved : 0),

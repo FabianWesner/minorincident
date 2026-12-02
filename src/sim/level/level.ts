@@ -127,9 +127,9 @@ export interface FollowerDefence {
  * The decisions a level takes inside the shared systems: one optional member per concept, grouped by the system that asks.
  * Shared code reads them through `world.level?.hooks` (bound once per world, see SimWorld.level); every member receives the
  * world, and an implementation reaches its own state through its package's typed accessors (`l8Of(world.missions)`,
- * `l7EncountersOf(world)`). This is the one place a level changes shared behaviour (a one-level switch is a member here, not a
- * LevelRules flag); tuning values of shared mechanisms live in LevelRules, views in LevelPresentation, the mission lifecycle
- * in LevelController.
+ * `l7EncountersOf(world)`). Hooks supply state-dependent decisions to shared systems. Shared tuning numbers and flags live in LevelRules;
+ * coherent level behavior belongs in a strategy supplied by the level. Views live in LevelPresentation and mission
+ * lifecycle in LevelController.
  */
 export interface LevelSimHooks {
   /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */
@@ -140,26 +140,6 @@ export interface LevelSimHooks {
     concealedAt?(world: SimWorld, x: number, z: number): boolean;
     /** Extra sight blocker between two ground points. */
     blocked?(world: SimWorld, from: Vec2, to: Vec2): boolean;
-    /** Path cost factor of the infected grids inside concealing cover; undefined = cover costs nothing extra. */
-    concealedPathCost?(world: SimWorld): number | undefined;
-    /** Archetype sight (m) when the observer or the courier stands in concealing cover (14 m otherwise); undefined = cover
-     *  never limits archetype sight. */
-    concealedSightM?(world: SimWorld): number | undefined;
-  };
-  /** Close awareness of the infected (Perception). */
-  readonly perception?: {
-    /** Every infected (not only Alphas) hears and smells nearby humans through cover. */
-    closeAwarenessAll?(world: SimWorld): boolean;
-    /** Close awareness hears a fixed floor radius (`rules.perception.hearingM`) plus the courier's running and shots, instead
-     *  of per-target radii from each human's motion. */
-    hearingFloor?(world: SimWorld): boolean;
-    /** Target choice counts the courier this many metres farther (negative = closer); undefined = the system's pressure bias. */
-    courierPriorityM?(world: SimWorld): number | undefined;
-  };
-  /** Weather (WeatherSystem). */
-  readonly weather?: {
-    /** Fog while the courier is within `radiusM` of a mission anchor (story-position weather: no snow/rain inside). */
-    fogZones?(world: SimWorld): readonly { readonly anchor: string; readonly radiusM: number }[];
   };
   /** Pushable props, toys and barricades (Toys, Barricades, InteractionView). */
   readonly props?: {
@@ -171,11 +151,6 @@ export interface LevelSimHooks {
     /** Height of a barricade slot authored on raised ground: the entity stands there and its slab occupies that band;
      *  undefined = ground level. */
     raisedSlotY?(world: SimWorld, slotId: string): number | undefined;
-    /** A saved pushable whose placement id is unknown (regenerated route dressing) is kept at its saved pose (PropSystem). */
-    keepsUnknownPushables?(world: SimWorld): boolean;
-    /** Archetype of the level's service gates: a barricade leaf drawn open or shut, braced by low props (a quarter of its
-     *  height), attacked by the human brain when it blocks a remembered pursuit; undefined = none. */
-    serviceGate?(world: SimWorld): string | undefined;
   };
   /** Authored spawn quotas: 'request' validates a queued request, 'queue' may defer it this tick, 'make' validates an Alpha as
    *  it is made. Throws on an authoring error (or a full authored quota at 'make'). */
@@ -236,8 +211,6 @@ export interface LevelSimHooks {
   };
   /** Death and respawn (Respawn, TrapRescue). */
   readonly respawn?: {
-    /** An infected's focus on the courier survives a respawn. */
-    keepsFocus?(world: SimWorld): boolean;
     /** Retry mercy at the current checkpoint: the threat clear and pursuit ring (m) and the delay (s); undefined = the
      *  ordinary respawn rule. */
     mercy?(world: SimWorld): { readonly clearM: number; readonly pursueM: number; readonly delayS: number } | undefined;
@@ -310,8 +283,6 @@ export interface LevelInfectedHooks {
   scriptedLeg?(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean;
   /** Arrival tolerance (m) at a scripted walker's point; undefined = 0.6 m. */
   scriptArrivalM?(world: SimWorld, e: EntitySnapshot): number | undefined;
-  /** The human brain resolves a retreat lunge reached during its move. */
-  retreatLunge?(world: SimWorld): boolean;
   /** A scripted beat in which nobody starts a new swing at the courier. */
   swingsHeld?(world: SimWorld): boolean;
   /** The pursuer is the actor of a level-staged stunt this tick (its special-move presentation; the pursuit keeps its route). */
@@ -330,45 +301,10 @@ export interface LevelInfectedHooks {
   pressAtChasePace?(world: SimWorld): boolean;
   /** Far human crowds keep swept motion every tick but decide on six stable slots. */
   farCrowdSlots?(world: SimWorld): boolean;
-  /** Every n-th runner/sprinter spawn is a sprinter, the rest runners; undefined = the requested archetype. */
-  sprinterEvery?(world: SimWorld): number | undefined;
-  /** Clearance (m) of a separate grid for wide bodies, built as the grids are; undefined = none. */
-  wideClearanceM?(world: SimWorld): number | undefined;
-  /** A press at someone other than the courier marks a native body as an army approach. */
-  pressMarksArmyApproach?(world: SimWorld): boolean;
-  /** The human brain on the high tier resolves bite contact reached during its move. */
-  contactBiteOnMove?(world: SimWorld): boolean;
-  /** Infected chasing a standing courier take ring slots round her. */
-  courierRingSlots?(world: SimWorld): boolean;
   /** Native archetypes that share the outbreak contact hold on civilians. */
   nativeContactArchetypes?(world: SimWorld): readonly string[];
-  /** The human brain rushes a heard shot only within this range (m); undefined = anywhere in hearing. */
-  shotRushM?(world: SimWorld): number | undefined;
-  /** Infected answer a shot only within this range (m); undefined = the shot's own radius. */
-  shotHearingM?(world: SimWorld): number | undefined;
-  /** An Alpha that hears a new target out of sight keeps its current one. */
-  alphaKeepsTargetOnHearing?(world: SimWorld): boolean;
-  /** A turn at a full cap may retire an idle off-screen street infected. */
-  retiresFarInfected?(world: SimWorld): boolean;
-  /** A turn at a full cap never takes a downed body's slot. */
-  keepsDownedHorde?(world: SimWorld): boolean;
   /** The Mega's rage roar calls the level's encounter wave. */
   alphaWave?(world: SimWorld): void;
-  /** The spawn director starts strict (downed bodies keep their slot). */
-  strictDirector?(world: SimWorld): boolean;
-  /** Off-screen tests widen the frame to the rocket zoom limit. */
-  rocketZoomFrame?(world: SimWorld): boolean;
-  /** This world's infected stay infected when the campaign's infection is cleared. */
-  outliveClearedInfection?(world: SimWorld): boolean;
-  /** A press with a 30 m focus bias is a gate-side press: it keeps its courier focus over other noticed people (unless at
-   *  grab contact) and through a sighting. */
-  gatePress?(world: SimWorld): boolean;
-  /** A nearby courier shot re-targets bodies on her (at most once a second). */
-  answersCourierShots?(world: SimWorld): boolean;
-  /** An authored assault press makes its arrival charge at once (pressure target, chase, no hearing windup). */
-  assaultCharges?(world: SimWorld): boolean;
-  /** A region chaser the courier has outrun (nobody pressing it) goes back to wandering. */
-  releasesOutrunChasers?(world: SimWorld): boolean;
 }
 
 /** Companion decisions (Companion, Npcs). */
@@ -384,17 +320,6 @@ export interface LevelCompanionHooks {
   phase?(world: SimWorld): { leadS: number; paceMs: number; paceWithinM: number } | undefined;
   /** A separated companion follows the reverse flow field even when it is close (breach catch-up). */
   flowCatchup?(world: SimWorld): boolean;
-  /** Lead (s) when the courier sprints with infected near the dog; undefined = the base lead. */
-  leadUnderThreatS?(world: SimWorld): number | undefined;
-  /** Lead (s) while the courier moves; undefined = the base lead. */
-  leadMovingS?(world: SimWorld): number | undefined;
-  /** Route budget for a dog more than 6 m away; undefined = the ordinary budget. */
-  farRouteBudget?(world: SimWorld): number | undefined;
-  /** Contact yield: the companion yields to bodies whose route it blocks after this many ticks of rejected contact, and
-   *  parks beside an escort; undefined = no contact yield. */
-  contactYieldTicks?(world: SimWorld): number | undefined;
-  /** A catch-up relocation needs a straight line of sight to the courier (railings are scene boundaries). */
-  rejoinNeedsSight?(world: SimWorld): boolean;
 }
 
 /** Follower and scripted NPC movement decisions (Survivors, defence, Npcs, Allies). */
@@ -410,22 +335,6 @@ export interface LevelFollowerHooks {
   navigation?(world: SimWorld, e: EntitySnapshot): NavGrid | undefined;
   /** A level follower crossing nav-only walkway edges back to its column. */
   crossesNavOnly?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** Followers' tracking response carries no individual temperament. */
-  sameTemperament?(world: SimWorld): boolean;
-  /** A brisk follower walks its slot without sway. */
-  briskSkipsSway?(world: SimWorld): boolean;
-  /** Armed escort followers fight only inside the shared escort combat state (a distant target alone never takes over their
-   *  movement) and stop fleeing once it ends. */
-  escortCombat?(world: SimWorld): boolean;
-  /** A squad member behind its slot gets at most this much headroom over the courier's pace (m/s); undefined = none. */
-  squadCatchUpCapMs?(world: SimWorld): number | undefined;
-  /** The retreating squad aims while its feet follow the courier. */
-  squadAimsWhileFollowing?(world: SimWorld): boolean;
-  /** Braking actors take the default braking response instead of keeping their tracking response. */
-  brakesUntracked?(world: SimWorld): boolean;
-  /** Followers travel as a hurried party: resting followers neither look around nor set off on a personal beat, and
-   *  walking followers do not sway. */
-  hurried?(world: SimWorld): boolean;
 }
 
 /** Civilian decisions in the outbreak (Outbreak, Npcs). */
@@ -442,22 +351,9 @@ export interface LevelCivilianHooks {
   shelterResident?(world: SimWorld, id: number): boolean;
   /** Extra crowd models an infected civilian may be drawn with. */
   infectedCrowdModels?(world: SimWorld): readonly string[];
-  /** Arriving infected in the regular infected model batches keep the native infected renderer (no civilian appearance). */
-  nativeInfectedModels?(world: SimWorld): boolean;
-  /** A cowering civilian stands up once no threat is near (cleanup phase). */
-  clearsStaleCower?(world: SimWorld): boolean;
-  /** Refuge doors: door refuges are reached exactly and close behind a sheltering civilian; edge refuges shelter instead of
-   *  escaping. */
-  refugeDoors?(world: SimWorld): boolean;
   /** Story events (with a position or anchor) the outbreak's infected hear (a blast, screams); asked once as the outbreak
    *  is built. */
   noiseEvents?(world: SimWorld): readonly GameEvent['type'][];
-  /** Panic spreads among people who can see a fleeing runner. */
-  contagiousPanic?(world: SimWorld): boolean;
-  /** Calm civilians pick up a carried weapon (armed survivors). */
-  armsSurvivors?(world: SimWorld): boolean;
-  /** A knocked-down following survivor waits until it is up again. */
-  knockedFollowersWait?(world: SimWorld): boolean;
   /** Monkeys climb, groom and scatter in their enclosure: they climb on arriving at waypoint `climbWaypoint` and face
    *  `climbFacing` while up; undefined = no activities. */
   enclosureActivity?(world: SimWorld): { readonly climbWaypoint: number; readonly climbFacing: Vec2 } | undefined;
@@ -475,12 +371,6 @@ export interface LevelAllyHooks {
   coversRetreat?(world: SimWorld, e: EntitySnapshot, player: EntitySnapshot): boolean;
   /** Allied rifle stagger on this infected; undefined = the ordinary 0.25. */
   stagger?(world: SimWorld, victim: EntitySnapshot): number | undefined;
-  /** Following officers fight as an escort squad: guns stay up while travelling, they engage only within engageM, regroup
-   *  past maxM, run with the moving leader at full pace, weight threats near the leader, and a grabbed officer needs a
-   *  teammate's rescue. */
-  escortSquad?(world: SimWorld): boolean;
-  /** Followers track the courier's actual step while calm. */
-  tracksCourierStep?(world: SimWorld): boolean;
   /** A narrow resting deck: a slow leader on it spreads the squad over clear spots; undefined = none. */
   restingDeck?(world: SimWorld): { readonly x0: number; readonly x1: number; readonly spots: readonly Vec2[] } | undefined;
   /** Soldiers guard a resting compound east of `minX`: bodies inside it rank `coverM` closer; undefined = none. */
@@ -488,16 +378,6 @@ export interface LevelAllyHooks {
   /** The defended perimeter: a downed Alpha inside can be finished by a near soldier and Alphas inside rank higher;
    *  undefined = none. */
   perimeter?(world: SimWorld): { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number } | undefined;
-  /** Armed civilians guard only their own patch or haven. */
-  civiliansGuardHaven?(world: SimWorld): boolean;
-  /** A fallback run order ends at its post even while firing. */
-  releasesRunAtPost?(world: SimWorld): boolean;
-  /** A following guard on a run order walks the level's column (its follower plan) while it retreats. */
-  columnRetreat?(world: SimWorld): boolean;
-  /** Followers run with a moving leader and keep their formation behind its travel direction. */
-  runsWithLeader?(world: SimWorld): boolean;
-  /** Soldiers rank any infected close to them or the courier above Alphas. */
-  closeThreatFirst?(world: SimWorld): boolean;
 }
 
 /** Body contact and solid-query decisions (CharacterSeparation, SolidRegistry, Npcs traffic). */

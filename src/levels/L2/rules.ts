@@ -6,5 +6,6 @@ export const level2Rules = levelRules({
   weather: { timeline: [{ tick: 0, kind: 'clear' }] },
   world: { npcTable: npcTable(2) },
   props: { playerBarricades: true },
+  civilians: { contagiousPanic: true },
   infected: { infectedOnlyWalls: [], admissionClearanceM: 0.35 },
 });

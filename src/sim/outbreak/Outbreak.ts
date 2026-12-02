@@ -116,7 +116,7 @@ export class Outbreak {
           this.dressInfected();
           // Combat later in the tick may remove the last nearby threat. Clear its
           // cower pose before rendering, rather than leaving a stale reaction.
-          if (world.hooks.civilians?.clearsStaleCower?.(world))
+          if (world.rules.civilians.clearsStaleCower)
             for (const e of world.entities.iterate())
               if (e.civilian?.story?.clip === 'npc-cower' && !e.infection && !this.threatNear(e)) e.civilian.story = null;
         },
@@ -227,7 +227,7 @@ export class Outbreak {
       if (e.combat?.statuses.some(status => status.kind === 'stunned' && status.expires > tick)) continue;
       // Travel and kerb-yield orders must not walk a knocked-down evacuee
       // across the street while its displayed body is still on the ground.
-      if (civilians?.knockedFollowersWait?.(world) && c.survivor?.mode === 'follow' && tick < c.knockedUntil) continue;
+      if (world.rules.civilians.knockedFollowersWait && c.survivor?.mode === 'follow' && tick < c.knockedUntil) continue;
       if (c.state === 'calm') this.shelterCower(e);
       if (civilians?.step?.(world, e, 'calm') === 'routine') {
         this.routine(e);
@@ -243,7 +243,7 @@ export class Outbreak {
       }
       if (c.vehicleYield && c.vehicleYield.until <= tick) delete c.vehicleYield;
       if (civilians?.step?.(world, e, 'free') === 'skip') continue;
-      if (civilians?.armsSurvivors?.(world)) world.combat?.pickups.armSurvivor(e);
+      if (world.rules.civilians.armsSurvivors) world.combat?.pickups.armSurvivor(e);
       // A mission's column (metro ingress, evacuation, boarding) owns the following group. Self-defence
       // otherwise holds armed walkers back or scatters unarmed evacuees before
       // updateSurvivor can give them the group's route.
@@ -307,7 +307,7 @@ export class Outbreak {
       return;
     }
     if (
-      !!this.world.hooks.civilians?.refugeDoors?.(this.world) &&
+      this.world.rules.civilians.refugeDoors &&
       anchor === 'refuge/shelter' &&
       c.panic?.refuge?.startsWith('refuge-door-') &&
       !c.panic.refuge.startsWith('refuge-door-camp-')
@@ -465,7 +465,7 @@ export class Outbreak {
     }
     // E20: panic is contagious among people who can see a runner. Other
     // levels keep their existing infected/hearing-only startle rules.
-    if (this.world.hooks.civilians?.contagiousPanic?.(this.world))
+    if (this.world.rules.civilians.contagiousPanic)
       for (const a of this.world.entities.iterate()) {
         if (a === e || a.health.current <= 0 || a.hidden || a.civilian?.state !== 'flee' || (a.motion?.speed ?? 0) < 2) continue;
         const dx = a.transform.x - e.transform.x,
@@ -647,7 +647,7 @@ export class Outbreak {
       return;
     }
     const before = { x: e.transform.x, z: e.transform.z };
-    const doorSlot = !!this.world.hooks.civilians?.refugeDoors?.(this.world) && panic.refuge?.startsWith('refuge-door-');
+    const doorSlot = this.world.rules.civilians.refugeDoors && panic.refuge?.startsWith('refuge-door-');
     walkNpc(this.world, e, panic.target, panic.fleeSpeed, c, doorSlot ? 0.02 : 0.2);
     if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
       // No route: run straight away from the threat instead of freezing.
@@ -657,7 +657,7 @@ export class Outbreak {
       npcStep(this.world, e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
     }
     if (dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z) <= (doorSlot ? 0.06 : pedestrianLooks.refugeReachM)) {
-      if (panic.refuge?.startsWith('edge') && !!!this.world.hooks.civilians?.refugeDoors?.(this.world)) this.escape(e);
+      if (panic.refuge?.startsWith('edge') && !this.world.rules.civilians.refugeDoors) this.escape(e);
       else this.shelter(e);
     }
   }
@@ -718,7 +718,7 @@ export class Outbreak {
     c.scheduleStep = 0;
     c.activityUntil = 0;
     c.pauseUntil = 0;
-    if (!!this.world.hooks.civilians?.refugeDoors?.(this.world)) c.panic!.doorAt = this.world.tick + 120;
+    if (this.world.rules.civilians.refugeDoors) c.panic!.doorAt = this.world.tick + 120;
     c.story = !c.ally && this.threatNear(e) ? { clip: 'npc-cower', start: this.world.tick } : null;
     e.hidden = false;
     this.world.spatial.set(e.id, at.x, at.z);
@@ -803,7 +803,7 @@ export class Outbreak {
     // A soldier of a retreating army also needs a teammate or courier to rescue him.
     // Otherwise a point-blank self-shot resets every native hold indefinitely.
     const needsRescue =
-      (c.ally?.role === 'officer' && !!this.world.hooks.allies?.escortSquad?.(this.world)) ||
+      (c.ally?.role === 'officer' && this.world.rules.allies.escortSquad) ||
       (c.ally?.role === 'soldier' && !!this.world.hooks.infected?.armyRetreating?.(this.world));
     if (
       c.ally &&

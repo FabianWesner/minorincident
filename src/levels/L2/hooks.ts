@@ -29,8 +29,6 @@ export const level2Hooks: LevelSimHooks = {
   /** The crew walks to Engine 3 and boards through the boarding service during the alarm. */
   civilians: {
     step: (world, e, point) => (point === 'free' && l2Of(world.missions)?.boardCrew(e) ? 'skip' : undefined),
-    /** Panic is contagious among people who can see a runner. */
-    contagiousPanic: () => true,
   },
   /** The truck crew (the driver is part of it) and the trapped civilians until the doors open. */
   protects(world, e, how, playing) {

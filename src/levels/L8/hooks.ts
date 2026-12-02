@@ -127,9 +127,6 @@ export const level8Hooks: LevelSimHooks = {
   layout: { prepare: layouts => levelEightLayouts(layouts) },
   infected: {
     scriptedLeg: gateLeg,
-    /** A 30 m focus-bias press is the gate-side press: it keeps the courier through other people and a sighting. */
-    gatePress: () => true,
-    answersCourierShots: () => true,
   },
   /** The zoo story drives its followers. */
   followers: { plan: (world, e) => l8Of(world.missions)?.plan(e) },
@@ -140,9 +137,6 @@ export const level8Hooks: LevelSimHooks = {
     goal: (world, kind, player, dog) =>
       kind === 'lookout' ? arenaLookout(world, player, dog) : kind === 'shoulder' ? l8Of(world.missions)?.escortShoulder() : null,
     lookoutNav: world => l8Of(world.missions)?.followerNav(),
-    /** The dog keeps a longer lead while the courier moves and routes far with a large budget. */
-    leadMovingS: () => 0.8,
-    farRouteBudget: () => 16000,
   },
   /** The boss arenas drive their bosses and carriers. */
   drivesActor(world, e, point) {

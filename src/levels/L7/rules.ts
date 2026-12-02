@@ -3,9 +3,14 @@ import { levelRules } from '../../sim/level/levelRules';
 import { l7Departure } from './data';
 
 export const level7Rules = levelRules({
+  civilians: { knockedFollowersWait: true },
   weather: { timeline: [{ tick: 0, kind: 'ash' }] },
+  allies: { runsWithLeader: true, closeThreatFirst: true },
+  perception: { shotHearingM: 35 },
   world: { reservesCarriedIds: true, districtWallThicknessM: 0.35 },
   followers: {
+    hurried: true,
+    brakesUntracked: true,
     tracking: { companion: 'shared', brisk: 'own', calm: 'own' },
     speedClamp: { ms: l7Departure.followMs, catchUp: 'courier-pace' },
     routeFollowers: 'companion-and-followers',

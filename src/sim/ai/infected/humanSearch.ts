@@ -289,7 +289,7 @@ export function press(
     state = entity?.infected,
     brain = entity?.infected?.human,
     rules = sys.rules,
-    charge = authoredAssault && !!sys.hooks.infected?.assaultCharges?.(sys.world);
+    charge = authoredAssault && sys.world.rules.infected.assaultCharges;
   if (!target || !entity || !state || entity.health.current <= 0) return false;
   if (charge) state.pressureTarget = { id: targetId, until: untilTick };
   if (!brain) {
@@ -298,7 +298,7 @@ export function press(
     if (state.state === 'attack' || state.specialAttack || state.grabUntil > sys.world.tick) return false;
     state.heardTargetId = targetId;
     if (rules.pressHoldsTarget || charge) state.pressureTarget = { id: targetId, until: untilTick };
-    if (sys.world.hooks.infected?.pressMarksArmyApproach?.(sys.world)) state.armyApproach = targetId !== 1;
+    if (sys.world.rules.infected.pressMarksArmyApproach) state.armyApproach = targetId !== 1;
     if (charge) {
       state.state = 'chase';
       state.until = 0;

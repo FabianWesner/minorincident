@@ -10,5 +10,5 @@ export const level1Rules = levelRules({
     ],
   },
   world: { npcTable: npcTable(1) },
-  infected: { infectedOnlyWalls: [], admissionClearanceM: 0.35, ignoresDistantShots: true },
+  infected: { infectedOnlyWalls: [], admissionClearanceM: 0.35, ignoresDistantShots: true, retiresFarInfected: true },
 });

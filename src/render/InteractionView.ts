@@ -474,9 +474,9 @@ export class InteractionView extends Group {
       );
     return (await this.prototypes.get(key)!).clone(true);
   }
-  /** The level's service-gate leaf (`LevelSimHooks.props.serviceGate`). */
+  /** The level's service-gate leaf (`LevelRules.props.serviceGate`). */
   private serviceGateArchetype(e: EntitySnapshot): boolean {
-    const gate = this.world.hooks.props?.serviceGate?.(this.world);
+    const gate = this.world.rules.props.serviceGate ?? undefined;
     return gate !== undefined && e.archetype === gate;
   }
   private async create(e: EntitySnapshot, lod: AssetQuality): Promise<Object3D> {

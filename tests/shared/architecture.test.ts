@@ -103,3 +103,88 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
   const found = offenders(srcImportEdges(process.cwd(), true));
   expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
 });
+
+test('single-level LevelSimHooks members only ratchet downward toward 20', () => {
+  const contractFile = 'src/sim/level/level.ts';
+  const contract = ts.createSourceFile(contractFile, readFileSync(contractFile, 'utf8'), ts.ScriptTarget.Latest, true);
+  const interfaces = new Map<string, ts.InterfaceDeclaration>();
+  for (const statement of contract.statements) if (ts.isInterfaceDeclaration(statement)) interfaces.set(statement.name.text, statement);
+
+  const members = new Set<string>();
+  function collect(type: ts.TypeNode | undefined, path: string, seen = new Set<string>()): void {
+    if (!type) return;
+    if (ts.isTypeLiteralNode(type)) {
+      for (const member of type.members) {
+        if (!('name' in member) || !member.name || !ts.isIdentifier(member.name)) continue;
+        const memberPath = `${path}.${member.name.text}`;
+        if (ts.isPropertySignature(member)) collect(member.type, memberPath, seen);
+        else members.add(memberPath);
+      }
+    } else if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)) {
+      const name = type.typeName.text;
+      if (seen.has(name)) return;
+      const declaration = interfaces.get(name);
+      if (declaration) {
+        const next = new Set(seen).add(name);
+        for (const member of declaration.members)
+          if ('name' in member && member.name && ts.isIdentifier(member.name)) {
+            const memberPath = `${path}.${member.name.text}`;
+            if (ts.isPropertySignature(member)) collect(member.type, memberPath, next);
+            else members.add(memberPath);
+          }
+      } else members.add(path);
+    } else members.add(path);
+  }
+  const root = interfaces.get('LevelSimHooks');
+  expect(root, 'LevelSimHooks interface exists').toBeDefined();
+  for (const member of root!.members)
+    if (ts.isPropertySignature(member) && member.name && ts.isIdentifier(member.name))
+      collect(member.type, member.name.text, new Set(['LevelSimHooks']));
+    else if (ts.isMethodSignature(member) && ts.isIdentifier(member.name)) members.add(member.name.text);
+
+  const implementations = new Map<string, Set<string>>();
+  function collectImplementation(node: ts.ObjectLiteralExpression, prefix: string, level: string): void {
+    for (const property of node.properties) {
+      const name =
+        ts.isMethodDeclaration(property) || ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)
+          ? property.name && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
+            ? property.name.text
+            : undefined
+          : undefined;
+      if (!name) continue;
+      const path = prefix ? `${prefix}.${name}` : name;
+      if (ts.isPropertyAssignment(property) && ts.isObjectLiteralExpression(property.initializer))
+        collectImplementation(property.initializer, path, level);
+      else {
+        const levels = implementations.get(path) ?? new Set<string>();
+        levels.add(level);
+        implementations.set(path, levels);
+      }
+    }
+  }
+  for (let n = 1; n <= 10; n++) {
+    const level = `L${n}`,
+      file = `src/levels/${level}/hooks.ts`,
+      source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    function findHooks(node: ts.Node): void {
+      if (
+        ts.isVariableDeclaration(node) &&
+        node.name.getText(source) === `level${n}Hooks` &&
+        node.initializer &&
+        ts.isObjectLiteralExpression(node.initializer)
+      )
+        collectImplementation(node.initializer, '', level);
+      ts.forEachChild(node, findHooks);
+    }
+    findHooks(source);
+  }
+  const singleLevel = [...members].filter(member => implementations.get(member)?.size === 1);
+  expect(
+    [...members].filter(member => !implementations.has(member)),
+    'every contract member must have a discovered implementation; aliases must not silently lower the count',
+  ).toEqual([]);
+  const baseline = JSON.parse(readFileSync('tests/fixtures/level-hook-count.json', 'utf8')) as { maximum: number; target: number };
+  expect(members.size, 'the scanner must count callable contract members').toBeGreaterThan(0);
+  expect(baseline.target).toBe(20);
+  expect(singleLevel.length, `single-level hook members: ${singleLevel.sort().join(', ')}`).toBeLessThanOrEqual(baseline.maximum);
+});

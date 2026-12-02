@@ -189,7 +189,7 @@ export class Perception {
   readonly rangeM = campaignTuning.infected.visionRangeM;
   /** PO 10-16: "Alpha awareness: needs to be level independent". Ordinary infected retain their level rules. */
   private closeAwareness(e: EntitySnapshot): boolean {
-    return !!this.world.hooks.perception?.closeAwarenessAll?.(this.world) || !!infectedTraits(e.archetype)?.alpha;
+    return this.world.rules.perception.closeAwarenessAll || !!infectedTraits(e.archetype)?.alpha;
   }
   get hearingM(): number {
     return this.world.rules.perception.hearingM;
@@ -261,7 +261,7 @@ export class Perception {
     // Allies share this query for defence; PO #25 changes infected awareness only.
     if (!e.infected) return squared <= 4 && this.lineOfSight(e.transform, target);
     if (!this.closeAwareness(e)) return squared <= 4 && this.lineOfSight(e.transform, target);
-    if (!this.world.hooks.perception?.hearingFloor?.(this.world)) {
+    if (!this.world.rules.perception.hearingFloor) {
       if (squared > 144) return false;
       let entity = targetId !== undefined ? this.world.entities.get(targetId) : undefined;
       if (targetId === undefined)
@@ -337,7 +337,7 @@ export class Perception {
       // The escort must remain the threat's centre of gravity: treating the courier as
       // several metres closer keeps tunnel runners from peeling off onto the slower column.
       // This changes only target selection; infected movement, attacks and damage stay authored.
-      const playerPriorityM = this.world.hooks.perception?.courierPriorityM?.(this.world) ?? this.playerBiasM;
+      const playerPriorityM = this.world.rules.perception.courierPriorityM ?? this.playerBiasM;
       const distance =
         dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z) +
         (h.id === 1 ? playerPriorityM : 0) -

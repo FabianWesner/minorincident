@@ -112,7 +112,7 @@ export class WeatherSystem {
     // Story-position fog: no snow/rain leaks into an interior the courier walks through.
     const player = this.world.entities.get(1)?.transform;
     if (!this.override && player)
-      for (const zone of this.world.hooks.weather?.fogZones?.(this.world) ?? []) {
+      for (const zone of this.world.rules.weather.fogZones) {
         const district = this.world.districts?.districts.find(d => d.layout.anchors[zone.anchor]);
         const local = district?.layout.anchors[zone.anchor];
         if (

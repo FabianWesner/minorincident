@@ -10,17 +10,10 @@ export const level5Hooks: LevelSimHooks = {
   layout: { prepare: layouts => markDestructible(levelFiveLayouts(layouts), neighbourhoodStock('l5-')) },
   /** The party queues for the Metro shaft. */
   contact: { queueing: world => !!world.missions?.state.l5?.metroAt },
-  perception: { closeAwarenessAll: () => true, hearingFloor: () => true },
   followers: {
     ingress: (world, e) => l5Of(world.missions)?.ingress(e) ?? undefined,
-    sameTemperament: () => true,
-    briskSkipsSway: () => true,
-    escortCombat: () => true,
   },
-  companion: { contactYieldTicks: () => 30 },
-  infected: { shotRushM: () => 12, alphaKeepsTargetOnHearing: () => true },
   civilians: {
-    armsSurvivors: () => true,
     /** The metro ingress owns the following survivors; the sheltered station residents keep their indoor routines. */
     step(world, e, point) {
       if (!l5Of(world.missions)) return undefined;

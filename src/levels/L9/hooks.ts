@@ -22,10 +22,6 @@ export const level9Hooks: LevelSimHooks = {
         district => district === 'D-CROSSING',
       ),
   },
-  props: {
-    /** Regenerated route dressing changed placement ids: an older save's streamed pushable keeps its saved pose. */
-    keepsUnknownPushables: () => true,
-  },
   vehicles: {
     /** Off the crossing's asphalt the damaged APC tops out at 12 m/s. */
     floorSpeedCapMs(world, car) {

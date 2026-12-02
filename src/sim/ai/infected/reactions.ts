@@ -128,8 +128,8 @@ export function hearNoise(
   // Some levels ignore distant shots; elsewhere infected investigate the heard point (a chase/bite keeps its target).
   if (sys.humanPerception && !campaignTuning.infected.hearsPlayer && rules.ignoresDistantShots) return;
   // A level may cap the answering range (packs that otherwise hold their authored road lanes).
-  const hearingM = sys.world.hooks.infected?.shotHearingM?.(sys.world),
-    heard = hearingM === undefined ? radius : Math.min(radius, hearingM);
+  const hearingM = sys.world.rules.perception.shotHearingM,
+    heard = hearingM === null ? radius : Math.min(radius, hearingM);
   for (const e of sys.active)
     if (e.health.current > 0 && dHypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
       if (sourceId !== undefined && sys.world.combat?.effects.inSmoke(e.transform)) continue;
@@ -138,8 +138,8 @@ export function hearNoise(
         e.infected!.state = 'scatter';
         e.infected!.scatterUntil = sys.world.tick + 300;
       } else if (e.infected!.human && source && partyMember(source)) {
-        const rushM = sys.world.hooks.infected?.shotRushM?.(sys.world);
-        if (rushM === undefined || dHypot(e.transform.x - position.x, e.transform.z - position.z) <= rushM)
+        const rushM = sys.world.rules.perception.shotRushM;
+        if (rushM === null || dHypot(e.transform.x - position.x, e.transform.z - position.z) <= rushM)
           rush(sys, e.id, position, sys.world.tick + 360);
       } else alert(sys, e);
     }
@@ -242,7 +242,7 @@ function approachNoticeTarget(
         : brain?.focusBiasM === 30 && sys.world.tick < (brain.focusUntil ?? 0)
           ? brain.focusId
           : 0;
-    if (gateFocus && sys.hooks.infected?.gatePress?.(sys.world) && candidate.id !== gateFocus && distance > 1.5) continue;
+    if (gateFocus && sys.world.rules.infected.gatePress && candidate.id !== gateFocus && distance > 1.5) continue;
     if (distance >= nearest || !sys.hearing.notices(e, candidate.transform, candidate.id)) continue;
     // The corgi can alert an approaching group, but remains outside every bite
     // and damage target query. Its courier becomes the ordinary chase target.
@@ -279,7 +279,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
   // An old pressure assignment must not steal this sighting; a level may keep every press, or a gate-side press, on its focus.
   const rules = sys.rules,
     keeps = rules.sightingKeepsFocus;
-  const retainsCourierFocus = keeps === 'always' || (!!sys.hooks.infected?.gatePress?.(sys.world) && brain.focusBiasM === 30);
+  const retainsCourierFocus = keeps === 'always' || (sys.world.rules.infected.gatePress && brain.focusBiasM === 30);
   if (keeps === 'none' || (!retainsCourierFocus && brain.focusId !== target.id)) {
     delete brain.focusId;
     delete brain.focusUntil;
@@ -289,7 +289,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
 /** Phase 5: provocation by hits, the Alpha's sight/hearing acquisition and its territory leash. */
 export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): boolean {
   if (
-    !!sys.hooks.infected?.answersCourierShots?.(sys.world) &&
+    sys.world.rules.infected.answersCourierShots &&
     sys.world.tick >= (b.shotRefreshAt ?? 0) &&
     sys.hearing.courierShotNearby(e) &&
     !b.pursuit &&
@@ -330,7 +330,7 @@ function alphaAcquire(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState
   const seen = authoredSight ? sys.hearing.closest(e, b.heardTargetId ?? 0) : sys.hearing.closestHeard(e);
   if (seen) {
     const newHeard =
-      !sys.world.hooks.infected?.alphaKeepsTargetOnHearing?.(sys.world) &&
+      !sys.world.rules.infected.alphaKeepsTargetOnHearing &&
       (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id &&
       !sys.hearing.sees(e, seen.position);
     delete b.investigate;

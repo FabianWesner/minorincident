@@ -127,7 +127,7 @@ export class PedestrianPopulation {
       // An arriving horde may share the seven existing infected model batches.
       // Original people already own an appearance and keep it through a turn.
       const variant = e.infected?.variant;
-      if (this.world.hooks.civilians?.nativeInfectedModels?.(this.world) && regularInfectedModels.some(model => model === variant)) {
+      if (this.world.rules.civilians.nativeInfectedModels && regularInfectedModels.some(model => model === variant)) {
         // The native infected renderer owns these seven batches. Giving them
         // an appearance would route them to the NPC renderer, which loads only
         // npc.* models, and make the arriving horde invisible.

@@ -63,14 +63,8 @@ export const level4Hooks: LevelSimHooks = {
     return how === 'stays-human' && playing && !!l4s && !l4s.gunAt && e.id === l4s.qmId;
   },
   props: { wire: () => wire },
-  civilians: { clearsStaleCower: () => true, nativeInfectedModels: () => true, refugeDoors: () => true },
   infected: {
-    wideClearanceM: () => 0.7,
-    pressMarksArmyApproach: () => true,
-    contactBiteOnMove: () => true,
-    courierRingSlots: () => true,
     nativeContactArchetypes: () => l4InfectedArchetypes,
-    keepsDownedHorde: () => true,
     /** A breach Alpha stops right at a rail that is not open yet (the generic arrival band can stop just beyond its reach). */
     scriptArrivalM(world, e) {
       if (!l4Of(world.missions) || !e.infected?.alphaType) return undefined;
@@ -84,8 +78,6 @@ export const level4Hooks: LevelSimHooks = {
   },
   allies: {
     perimeter: () => l4.perimeter,
-    civiliansGuardHaven: () => true,
-    releasesRunAtPost: () => true,
     /** Arrivals pressing the courier (the plaza cohort) shrug off allied rifle stagger. */
     stagger(world, victim) {
       if (!l4Of(world.missions)) return undefined;

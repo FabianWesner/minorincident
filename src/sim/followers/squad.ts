@@ -20,12 +20,12 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     d = dist(e.transform, p);
   const leader = world.entities.get(f.targetId)!;
   const spread = rampPullback(world, leader);
-  const escortSquad = !!world.hooks.allies?.escortSquad?.(world);
+  const escortSquad = world.rules.allies.escortSquad;
   const calm = !a.targetId && !a.strikeAt;
   // Intent remains nonzero against a wall; the swept step is the pace the
   // formation can actually follow this tick, including sliding and stopping.
   const tracking =
-    !!world.hooks.allies?.tracksCourierStep?.(world) &&
+    world.rules.allies.tracksCourierStep &&
     unthreatened &&
     calm &&
     f.targetId === 1 &&
@@ -84,9 +84,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     // formation behind the travel direction instead of swinging every slot
     // across the courier whenever she switches targets.
     const forward =
-      moving && (escortSquad || !!world.hooks.allies?.runsWithLeader?.(world)) && velocity
-        ? -dAtan2(velocity.z, velocity.x)
-        : leader.transform.yaw;
+      moving && (escortSquad || world.rules.allies.runsWithLeader) && velocity ? -dAtan2(velocity.z, velocity.x) : leader.transform.yaw;
     // The closer rest slots fix the 3–6 m calm-follow band. During a fight
     // retain the prior depth so officers do not move into the infected line.
     const behind = calm ? 3.8 + Math.floor((f.slot % 6) / 2) * 0.6 : 4 + Math.floor((f.slot % 6) / 2);

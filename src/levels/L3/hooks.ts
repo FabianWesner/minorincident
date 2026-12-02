@@ -31,14 +31,9 @@ export const level3Hooks: LevelSimHooks = {
   infected: {
     /** The following squad officers. */
     squadMember: (world, id) => !!world.missions?.state.l3?.squad.some(m => m.id === id),
-    /** The short retreat lunge, on throughout the level. */
-    retreatLunge: () => true,
     /** Far crowds decide on stable slots; at full rate again for the finale. */
     farCrowdSlots: world => !(l3Of(world.missions) && story(world)?.finaleAt),
-    sprinterEvery: () => l3.infected.sprinterEvery,
   },
-  companion: { leadUnderThreatS: () => 0.6 },
-  followers: { squadCatchUpCapMs: () => 1.5, squadAimsWhileFollowing: () => true },
   respawn: { rescueSquad: world => world.missions?.state.l3?.squadIds },
   /** The survivors waiting for the evacuation are no target; they and the squad leader (until the fallback) stay human. */
   protects(world, e, how, playing) {
@@ -53,8 +48,6 @@ export const level3Hooks: LevelSimHooks = {
       l3Of(world.missions) && point === 'calm' && story(world)?.waitingIds?.includes(e.id) ? 'routine' : undefined,
   },
   allies: {
-    escortSquad: () => true,
-    tracksCourierStep: () => true,
     restingDeck: () => restingDeck,
     compound: () => compound,
     /** Once the retreat reaches the streets, targetless officers regroup rather than finishing the station's old firing position. */

@@ -169,7 +169,7 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
       place(sys, e);
     }
   }
-  const gateArchetype = sys.world.hooks.props?.serviceGate?.(sys.world),
+  const gateArchetype = sys.world.rules.props.serviceGate ?? undefined,
     serviceGate = gateArchetype !== undefined && sys.world.entities.get(b.targetId)?.archetype === gateArchetype;
   if (!(tick >= b.until && (clearLastAttacker(), resolve(sys, e)))) return;
   // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
@@ -209,7 +209,7 @@ function resumeAfterAttack(brain: HumanBrain): void {
  */
 function attackMetroGate(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): boolean {
   const metroApproach = brain.mode === 'attracted' && brain.hasGoal,
-    gate = sys.world.hooks.props?.serviceGate?.(sys.world);
+    gate = sys.world.rules.props.serviceGate ?? undefined;
   if (!(gate && (brain.seenTick > 0 || metroApproach) && (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')))
     return false;
   const obstacle = sys.world.barricades!.attackTarget(
@@ -285,7 +285,7 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   steerHuman(sys, e, brain, target.position, distance <= lunge ? Math.min(7, brain.runSpeed * 1.25) : brain.runSpeed, false, true);
   // The level may also resolve contact reached during this move (separation runs afterwards).
   if (
-    sys.world.hooks.infected?.contactBiteOnMove?.(sys.world) &&
+    sys.world.rules.infected.contactBiteOnMove &&
     dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= contact &&
     victimEntity &&
     combatHeightReachable(e, victimEntity) &&
@@ -320,7 +320,7 @@ function chaseCourier(
   if (
     distance > 1.7 &&
     distance < 7 &&
-    sys.world.hooks.infected?.courierRingSlots?.(sys.world) &&
+    sys.world.rules.infected.courierRingSlots &&
     courierStill(sys) &&
     takeRingSlot(sys, e, brain, target, distance)
   )
@@ -329,7 +329,7 @@ function chaseCourier(
   // A level may have a short retreat lunge. Resolve reaching it during this
   // move before crowd separation can push the runner outside it again.
   if (
-    sys.hooks.infected?.retreatLunge?.(sys.world) &&
+    sys.world.rules.infected.retreatLunge &&
     sys.world.tick >= b.cooldown &&
     dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= lunge &&
     (sys.humanPerception!.lineOfSight(e.transform, target.position) ||

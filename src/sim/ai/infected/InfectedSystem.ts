@@ -107,11 +107,11 @@ export class InfectedSystem {
     const rules = this.rules;
     this.routeBudget(rules.routeBudget);
     if (rules.infectedOnlyWalls) this.excludeInfected(rules.infectedOnlyWalls);
-    const concealedCost = this.hooks.sight?.concealedPathCost?.(world);
-    if (concealedCost !== undefined) this.concealedPathCost(concealedCost);
+    const concealedCost = world.rules.infected.concealedPathCost;
+    if (concealedCost !== null) this.concealedPathCost(concealedCost);
     this.population = new PopulationBudget(this);
     this.director = new SpawnDirector(this);
-    if (this.hooks.infected?.strictDirector?.(world)) this.population.strict = true;
+    if (world.rules.infected.strictDirector) this.population.strict = true;
     this.props = new PropThrows(world);
     this.alphaSupport = new AlphaSupportMoves(this);
     for (let i = 0; i < 350; i++) {
@@ -248,8 +248,8 @@ export class InfectedSystem {
       rules = this.rules;
     const admission = (this.grids.admission = n.withClearance(rules.admissionClearanceM ?? n.clearance));
     for (const [i, wall] of walls.entries()) admission.setBlocker(910_300 + i, wall, true);
-    const wideClearanceM = this.world.hooks.infected?.wideClearanceM?.(this.world);
-    if (wideClearanceM !== undefined) {
+    const wideClearanceM = this.world.rules.infected.wideClearanceM;
+    if (wideClearanceM !== null) {
       const wide = (this.grids.wide = n.withClearance(wideClearanceM));
       for (const [i, wall] of walls.entries()) wide.setBlocker(910_300 + i, wall, true);
     }
@@ -269,7 +269,7 @@ export class InfectedSystem {
   /** One brain tick per active infected, in `active` order: pre-brain gates, pursuit/vault, far-crowd slot, script, perception,
    * special moves, roar/pin holds, then the human or archetype brain. Every phase returns true when it consumed the actor's tick. */
   update(): void {
-    if (worldFlag(this.world, 'infectionCleared') && !this.hooks.infected?.outliveClearedInfection?.(this.world))
+    if (worldFlag(this.world, 'infectionCleared') && !this.world.rules.infected.outliveClearedInfection)
       for (const e of this.active) this.world.combat?.damage.cure(e);
     const courier = this.world.entities.get(1)!;
     this.routeBudget(this.rules.routeBudget);
