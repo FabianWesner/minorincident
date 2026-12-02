@@ -5,6 +5,7 @@ import { megaAlpha } from '../../data/megaAlpha';
 import { Group, Vector3, type BufferGeometry, type Node } from 'three/webgpu';
 import { Rng } from '../../core/Rng';
 import { infectedDef, infectedTraits } from '../../data/infected';
+import { airBursts } from '../../data/explosions';
 import type { ActionDef } from '../../data/actions/schema';
 import { catalog, mountedActions, silentHitSources } from '../../data/actions/catalog';
 import type { EffectKind, TelegraphKind, GameEvent } from '../../sim/world/types';
@@ -1035,12 +1036,12 @@ export class Vfx extends Group {
       event.position.x,
       event.position.z,
       event.radius,
-      event.defId === 'explosion.rocket' ? event.position.y + 0.7 : 0.7,
+      airBursts.has(event.defId) ? event.position.y + 0.7 : 0.7,
     );
     this.blasts.play(event);
     // The data-driven rocket owns its capped screen pulse. Its deduplicated
     // legacy combat.exploded feedback must not add the old 60% white wash.
-    if (event.defId === 'explosion.rocket') this.flashUntil = this.time;
+    if (airBursts.has(event.defId)) this.flashUntil = this.time;
   };
   private readonly onCombatEffect = (event: GameEvent): void => {
     if (!(event.type === 'combat.effect')) return;

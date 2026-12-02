@@ -890,7 +890,7 @@ export class AudioService implements Lifecycle {
     this.graph.setListener(player.transform);
     for (const v of this.graph.active.values()) this.graph.updateEmitter(v);
     for (const p of this.world.combat?.projectiles ?? [])
-      if (p.attack.def.id === 'weapon.rocket-launcher')
+      if (p.attack.def.rocket)
         this.loop(
           `rocket:${p.attack.id}`,
           'weapon.rocket-whoosh',

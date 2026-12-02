@@ -215,6 +215,9 @@ export const actionExplosions: Readonly<Record<string, string>> = {
   'weapon.molotov': 'explosion.molotov',
 };
 export const vehicleExplosion = 'explosion.car';
+/** Explosions that detonate in the air at their aim point (the rocket): their effects anchor at the burst height and
+ * their screen flash is capped (the projectile owns its own pulse). */
+export const airBursts: ReadonlySet<string> = new Set(['explosion.rocket']);
 export const scriptedExplosions: readonly string[] = ['explosion.gas-station', 'explosion.fuel-truck'];
 
 export function explosionDef(id: string): ExplosionDef {

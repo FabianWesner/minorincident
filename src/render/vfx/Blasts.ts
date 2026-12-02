@@ -52,7 +52,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { Rng } from '../../core/Rng';
-import { blastFxPresets, type BlastFxPreset } from '../../data/explosions';
+import { airBursts, blastFxPresets, type BlastFxPreset } from '../../data/explosions';
 import type { EntitySnapshot, GameEvent } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { seeThrough, seeThroughHole } from '../SeeThrough';
@@ -784,7 +784,7 @@ export class Blasts extends Group {
     if (!fx) return;
     this.blasts++;
     const { x, z } = event.position,
-      ground = event.defId === 'explosion.rocket' ? event.position.y : event.position.y < 0 ? event.position.y - 0.7 : 0,
+      ground = airBursts.has(event.defId) ? event.position.y : event.position.y < 0 ? event.position.y - 0.7 : 0,
       r = event.radius,
       now = this.time,
       low = this.quality === 'low';
@@ -825,7 +825,7 @@ export class Blasts extends Group {
     const focus0 = this.host.focus?.(),
       close = (this.closeness = Blasts.pointBlank(focus0, x, z)),
       flashNear = focus0 ? Math.max(0.15, Math.min(1, 1.4 - Math.hypot(focus0.x - x, focus0.z - z) / 18)) : 1;
-    const screenFlash = event.defId === 'explosion.rocket' ? Math.min(0.2, fx.flash) : fx.flash;
+    const screenFlash = airBursts.has(event.defId) ? Math.min(0.2, fx.flash) : fx.flash;
     this.flashPeak = Math.max(this.flash, (this.flashReduction ? Math.min(0.12, screenFlash) : screenFlash) * flashNear);
     this.flashAt = now;
     this.glow(
