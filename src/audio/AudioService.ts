@@ -21,7 +21,7 @@ import { isLevelId, levelPackage } from '../sim/missions/levelRegistry';
 import { BaseAlarm } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
-import { type AudioViewConfig, presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
+import { type AudioViewConfig, type LevelTide, presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import { storyShot } from '../sim/missions/story';
 export interface AudioSettings {
   muted: boolean;
@@ -776,7 +776,7 @@ export class AudioService implements Lifecycle {
     const t = this.context.currentTime;
     this.cullDistantVoices(player, t);
     this.fieldFireAudio(player, t);
-    const front = this.world.missions?.state.cureFront;
+    const front = presentationOf(this.world).effects?.tide?.(this.world);
     this.cureAudio(front);
     this.weatherAudio(player);
     this.minigunWhir();
@@ -825,7 +825,7 @@ export class AudioService implements Lifecycle {
     } else this.stopLoop('field:fire');
     this.fieldFireIds = new Set(burning.map(cell => cell.id));
   }
-  private cureAudio(front: NonNullable<SimWorld['missions']>['state']['cureFront']): void {
+  private cureAudio(front: LevelTide | undefined): void {
     if (front && this.levelScore?.cureHymn) {
       this.hymn ??= new CureHymn(this.context, this.graph.buses.music);
       this.hymn.update(front.elapsed / 60);
@@ -987,7 +987,7 @@ export class AudioService implements Lifecycle {
       }
   }
   /** Shelter radio, calm bed, the road siren and the ambience one-shots. */
-  private levelBeds(player: EntitySnapshot, t: number, front: NonNullable<SimWorld['missions']>['state']['cureFront']): void {
+  private levelBeds(player: EntitySnapshot, t: number, front: LevelTide | undefined): void {
     const underground = presentationOf(this.world).audio?.underground?.(this.world);
     if (underground?.shelterRadio && this.world.tick - this.shelterRadioAt >= 600) {
       this.shelterRadioAt = this.world.tick;

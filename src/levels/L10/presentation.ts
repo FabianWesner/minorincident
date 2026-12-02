@@ -188,6 +188,9 @@ export const levelTenPresentation: LevelPresentation = {
         (state.actors['hangar-sam'] === id && line >= 6 && line <= 9)
       );
     },
+    ending: world => world.missions?.state.epilogue,
+    // The closing beat starts 45 s into the epilogue.
+    closing: world => !!world.missions?.state.epilogue && world.missions.state.counters['epilogue-ticks'] >= 45 * 60,
     // Voss points east to the dispersal complex while she names it.
     pointing: world => {
       const lineTick = world.missions?.state.counters['hangar-line-ticks'] ?? 0;
@@ -240,5 +243,6 @@ export const levelTenPresentation: LevelPresentation = {
     },
     pullOut: world => epiloguePull(world.missions?.state.counters['epilogue-ticks'] ?? 0),
     tideSpreading: world => world.missions?.def.id === 'L10' && !!world.missions.state.cureFront,
+    tide: world => world.missions?.state.cureFront,
   },
 };

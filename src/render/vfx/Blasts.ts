@@ -1197,7 +1197,7 @@ export class Blasts extends Group {
   }
   /** Explicit render clock (Vfx time). Columns emit puffs; fires refresh at 4 Hz from the sim. */
   advance(now: number, seconds: number): void {
-    this.softCureMist.value = this.world.missions?.state.epilogue?.phase === 'playable' ? 1 : 0;
+    this.softCureMist.value = presentationOf(this.world).story?.ending?.(this.world)?.phase === 'playable' ? 1 : 0;
     const camera = this.host.camera?.();
     if (camera) this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const weather = this.world.weather;
@@ -1372,7 +1372,8 @@ export class Blasts extends Group {
   }
   /** Mist uses the smoke puff pool (400/120); only the local camera neighborhood is sampled. */
   private cureMist(now: number): void {
-    const front = this.world.missions?.state.cureFront;
+    const presentation = presentationOf(this.world),
+      front = presentation.effects?.tide?.(this.world);
     if (!front) return;
     if (front.elapsed < 8 * 60) {
       const origin = front.fronts[0],
@@ -1397,17 +1398,17 @@ export class Blasts extends Group {
         }
     }
     const focus = this.host.focus?.() ?? this.world.entities.get(1)!.transform;
-    const ending = this.world.missions?.state.epilogue?.phase;
+    const ending = presentation.story?.ending?.(this.world)?.phase;
     // The playable cure spread keeps its deliberately sparse low-tier mist, so bodies
     // remain legible. Title and credits get denser coverage after gameplay has ended.
     const count = this.quality === 'low' ? (ending === 'title' || ending === 'credits' ? 16 : 8) : 24;
-    const pull = presentationOf(this.world).effects?.pullOut?.(this.world) ?? 0;
+    const pull = presentation.effects?.pullOut?.(this.world) ?? 0;
     for (let i = 0; i < count; i++) {
       const angle = this.mistRng.next() * Math.PI * 2,
         distance = Math.sqrt(this.mistRng.next()) * Math.max(1, Math.min(48 + 96 * pull, front.radius));
       const x = focus.x + Math.cos(angle) * distance,
         z = focus.z + Math.sin(angle) * distance;
-      if (!!!presentationOf(this.world).effects?.tideReached?.(this.world, { x, z }) || !this.sourceVisible(x, z, 6)) continue;
+      if (!presentation.effects?.tideReached?.(this.world, { x, z }) || !this.sourceVisible(x, z, 6)) continue;
       const ground = this.world.districts?.groundHeight(x, z) ?? 0;
       this.puff(x, ground + 0.3, z, 0.3, 0.08, 0.15, 3, 2.2 + 6 * pull, 4 + 12 * pull, -2, 0.75, now);
     }

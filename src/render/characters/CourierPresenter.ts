@@ -105,8 +105,7 @@ export class CourierPresenter {
       riding === undefined
         ? undefined
         : (this.world.entities.get(riding) as { bicycle?: { pedal: number; steer: number } } | undefined)?.bicycle;
-    const ending = this.world.missions?.state;
-    const closing = ending?.epilogue && ending.counters['epilogue-ticks'] >= 45 * 60;
+    const closing = !!presentationOf(this.world).story?.closing?.(this.world);
     const closingPose = closing
       ? { ...survivor, scriptedClip: 'npc-sit' as const, animation: 'idle' as const, velocity: { x: 0, z: 0 } }
       : undefined;

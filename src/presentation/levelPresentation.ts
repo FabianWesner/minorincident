@@ -647,6 +647,23 @@ export interface StoryPresentation {
   clearOf?(world: SimWorld, id: number): readonly Point[] | undefined;
   /** A calm cast member who takes short steps to a nearby work spot and back. */
   workSpot?(world: SimWorld, id: number): boolean;
+  /** The level's ending after its final release (a playable stretch, title, credits, thanks); undefined = none running. */
+  ending?(world: SimWorld): LevelEnding | undefined;
+  /** The ending's closing shot: the courier and her companion settle on the closing seat. */
+  closing?(world: SimWorld): boolean;
+}
+
+/** The ending phase and its own presentation clock (ticks since the phase began). */
+export interface LevelEnding {
+  readonly phase: 'playable' | 'title' | 'credits' | 'thanks' | 'done';
+  readonly phaseTicks: number;
+}
+
+/** A tide spreading over the level from its fronts (ticks since release, reach in metres). */
+export interface LevelTide {
+  readonly elapsed: number;
+  readonly radius: number;
+  readonly fronts: readonly Point[];
 }
 
 /** Objective guidance, markers and the retry/result cards (mission-bound members take the mission). */
@@ -741,6 +758,8 @@ export interface VehiclePresentation {
 export interface EffectsPresentation {
   /** The cure front is spreading over the level (corpses stay off the cured ground). */
   tideSpreading?(world: SimWorld): boolean;
+  /** The spreading tide itself (mist, vent audio); undefined = none. */
+  tide?(world: SimWorld): LevelTide | undefined;
   /** The released cure has reached this point. */
   tideReached?(world: SimWorld, at: Point): boolean;
   /** The epilogue pull-out 0..1 (the cure mist widens with it). */
