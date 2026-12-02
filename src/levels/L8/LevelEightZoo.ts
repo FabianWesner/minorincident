@@ -234,7 +234,7 @@ export class LevelEightZoo {
       mission.world.events.on('outbreak.bite', event => {
         if (event.type !== 'outbreak.bite' || !event.turns || !this.state.animals.includes(event.targetId)) return;
         const animal = mission.world.entities.get(event.targetId);
-        if (animal?.civilian?.zooAnimal && !animal.infection && !animal.infected)
+        if (animal?.civilian?.enclosureAnimal && !animal.infection && !animal.infected)
           mission.world.npcs?.civilians.outbreak?.infect(animal, event.sourceId);
       }),
     );
@@ -465,7 +465,7 @@ export class LevelEightZoo {
         x: at.x + dCos(((phase + n) * Math.PI) / 2) * routineRadius,
         z: at.z + dSin(((phase + n) * Math.PI) / 2) * routineRadius,
       }));
-      s.animals.push(civilians.spawn('cashier', at, { zooAnimal: speciesId, waypoints }));
+      s.animals.push(civilians.spawn('cashier', at, { enclosureAnimal: speciesId, waypoints }));
     }
   }
   begin(): void {
@@ -1383,7 +1383,7 @@ export class LevelEightZoo {
     for (const id of nearby) {
       const e = w.entities.get(id),
         c = e?.civilian;
-      if (!e || !c || c.zooAnimal || c.survivor || e.health.current <= 0 || e.infected || e.infection || e.hidden || roster.has(id))
+      if (!e || !c || c.enclosureAnimal || c.survivor || e.health.current <= 0 || e.infected || e.infection || e.hidden || roster.has(id))
         continue;
       if (id === s.keeperId && s.guideDone !== 2) continue;
       if (
@@ -1505,7 +1505,9 @@ export class LevelEightZoo {
     this.rosterCache = [
       ...new Set([
         ...this.state.roster,
-        ...[...this.w.entities.iterate()].filter(e => e.civilian?.survivor?.mode === 'follow' && !e.civilian.zooAnimal).map(e => e.id),
+        ...[...this.w.entities.iterate()]
+          .filter(e => e.civilian?.survivor?.mode === 'follow' && !e.civilian.enclosureAnimal)
+          .map(e => e.id),
       ]),
     ].filter(id => {
       const e = this.w.entities.get(id);

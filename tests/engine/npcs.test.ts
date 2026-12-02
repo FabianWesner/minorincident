@@ -342,7 +342,7 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
       ['infected.armored', 2716.4, 49.6],
     ] as const;
     const ids = group.map(([archetype, x, z]) => {
-      const id = ai.spawn(archetype, spawnAt!, { state: 'idle', cureRegion: 'research-campus' });
+      const id = ai.spawn(archetype, spawnAt!, { state: 'idle', encounterRegion: 'research-campus' });
       const infected = w.entities.get(id)!;
       Object.assign(infected.transform, { x, z });
       w.spatial.set(id, x, z);

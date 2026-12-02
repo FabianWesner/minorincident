@@ -23,7 +23,7 @@ export function cureRegularAlphaCount(entities: Iterable<EntitySnapshot>, region
       e.archetype === 'infected.alpha' &&
       !e.infected?.pursuit &&
       e.infected?.variant !== 'inf.mega-alpha' &&
-      e.infected?.cureRegion === region &&
+      e.infected?.encounterRegion === region &&
       (region !== 'dispersal-complex' || e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)
     )
       count++;

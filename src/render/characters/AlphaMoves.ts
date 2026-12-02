@@ -1,5 +1,5 @@
 import type { EntitySnapshot } from '../../sim/world/types';
-import type { InfectedSpecialMove } from '../../data/infected';
+import { infectedTraits, type InfectedSpecialMove } from '../../data/infected';
 import type { AlphaType } from '../../data/alphaTypes';
 import type { alphaMoveClips } from './crowdClipNames';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
@@ -41,7 +41,7 @@ export class AlphaMoves {
   private readonly strikes = new EntityCache<number>(() => this.epochs());
   sample(e: EntitySnapshot, renderTick: number, windupSeconds: number, speed: number): { clip: AlphaMoveClip; phase: number } | undefined {
     const b = e.infected;
-    if (!b || e.archetype !== 'infected.alpha' || b.pursuit || b.state === 'dead' || e.health.current <= 0) {
+    if (!b || !infectedTraits(e.archetype)?.alpha || b.pursuit || b.state === 'dead' || e.health.current <= 0) {
       this.strikes.delete(e.id);
       return undefined;
     }

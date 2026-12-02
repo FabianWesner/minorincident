@@ -718,8 +718,8 @@ async function checkSeatedBodyFrame(): Promise<void> {
     const cast = new Map([
       [1, { id: 1, survivor: { variant: 'female' }, health: { current: 100 } }],
       [2, { id: 2, civilian: { model: 'npc.civilian-man-a' }, health: { current: 100 } }],
-      [3, { id: 3, civilian: { model: 'amb.monkey', zooAnimal: 'monkey' }, health: { current: 100 } }],
-      [4, { id: 4, civilian: { model: 'amb.lioness', zooAnimal: 'lioness' }, health: { current: 100 } }],
+      [3, { id: 3, civilian: { model: 'amb.monkey', enclosureAnimal: 'monkey' }, health: { current: 100 } }],
+      [4, { id: 4, civilian: { model: 'amb.lioness', enclosureAnimal: 'lioness' }, health: { current: 100 } }],
     ]);
     const world = {
       entities: { get: (id: number) => cast.get(id), iterate: () => cast.values() },

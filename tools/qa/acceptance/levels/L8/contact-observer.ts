@@ -48,7 +48,7 @@ for (const tier of ['low', 'high'] as const)
       peak = 0,
       finalBoarding: object | null = null;
     const classify = (actor: EntitySnapshot) =>
-      actor.civilian?.zooAnimal
+      actor.civilian?.enclosureAnimal
         ? 'animal'
         : actor.civilian?.ally?.role === 'soldier'
           ? 'soldier'
@@ -116,7 +116,7 @@ for (const tier of ['low', 'high'] as const)
                 initial.set(actor.id, {
                   id: actor.id,
                   archetype: actor.archetype,
-                  species: actor.civilian.zooAnimal ?? null,
+                  species: actor.civilian.enclosureAnimal ?? null,
                   victimClass: classify(actor),
                   variant: actor.civilian.variant,
                 });

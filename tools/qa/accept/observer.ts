@@ -111,7 +111,7 @@ class AcceptanceLedger {
           maxHp: e.health.max,
           civilian: !!e.civilian,
           role: e.civilian?.ally?.role ?? null,
-          animal: e.civilian?.zooAnimal ?? null,
+          animal: e.civilian?.enclosureAnimal ?? null,
           companion: !!e.companion,
           infected: !!e.infected,
           pickup: e.pickup ? structuredClone(e.pickup) : null,

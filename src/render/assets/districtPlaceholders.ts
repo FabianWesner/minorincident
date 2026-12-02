@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PaletteToken } from '../../data/palette';
 import type { Materials } from '../Materials';
 import type { WorldAssetDef } from '../../assets/worldDefinitions';
+import { assetView } from '../../assets/viewTraits';
 type Vec3 = [number, number, number];
 type PartGroup = { token: PaletteToken; emissive: number; window: boolean; geometries: BufferGeometry[] };
 /** Primitive builders shared by the placeholder shapes; `glow`/`power` light the windows when `lit`. */
@@ -40,7 +41,7 @@ export function placeholder(def: WorldAssetDef, materials: Materials, lit = true
 function placeholderBuilding(def: WorldAssetDef, { add, box, glow, power }: PlaceholderKit): void {
   const { x, y, z } = def.dimensions,
     token = def.world.token;
-  const house = def.id.startsWith('bld.house') || def.id === 'bld.park-lodge';
+  const house = assetView(def.id)?.placeholder === 'gable';
   box(token, [x, y * 0.65, z * 0.94], [0, y * 0.325, 0]);
   if (house) {
     const shape = new Shape();
@@ -67,7 +68,7 @@ function placeholderBuilding(def: WorldAssetDef, { add, box, glow, power }: Plac
 function placeholderVehicle(def: WorldAssetDef, { add, box, lit }: PlaceholderKit): void {
   const { x, y, z } = def.dimensions,
     token = def.world.token;
-  const wreck = def.id === 'veh.wreck';
+  const wreck = !!assetView(def.id)?.wreck;
   box(token, [x * 0.94, y * 0.4, z * 0.95], [0, y * 0.4, 0]);
   box('backpackTeal', [x * 0.45, y * 0.35, z * 0.8], [-x * 0.06, y * 0.7, 0]);
   box(token, [x * 0.46, 0.1, z * 0.85], [-x * 0.06, y * 0.94, 0]);
@@ -80,12 +81,10 @@ function placeholderVehicle(def: WorldAssetDef, { add, box, lit }: PlaceholderKi
   if (!wreck) for (const zz of [-z * 0.28, z * 0.28]) box('windowGlow', [0.05, 0.2, 0.25], [x * 0.47, y * 0.45, zz], lit ? 1 : 0);
 }
 
-function placeholderProp(def: WorldAssetDef, { add, box, glow, lit }: PlaceholderKit): void {
-  const { x, y, z } = def.dimensions,
-    token = def.world.token;
-  if (def.foliage) {
-    add('foliage', new SphereGeometry(0.5, 16, 10).scale(x, y, z), [0, y / 2, 0]);
-  } else if (def.id === 'prop.tree') {
+type PropShape = (size: { x: number; y: number; z: number }, token: PaletteToken, kit: PlaceholderKit) => void;
+/** Placeholder shapes of props without a model yet, by asset id (default: a box with a dark band). */
+const propShapes: Readonly<Record<string, PropShape>> = {
+  'prop.tree': ({ x, y }, _token, { add }) => {
     add('woodWarm', new CylinderGeometry(0.15, 0.3, y * 0.55, 8), [0, y * 0.275, 0]);
     for (const [dx, dy, dz, r] of [
       [0, y * 0.7, 0, x * 0.47],
@@ -93,40 +92,55 @@ function placeholderProp(def: WorldAssetDef, { add, box, glow, lit }: Placeholde
       [x * 0.23, y * 0.7, -0.2, x * 0.3],
     ])
       add('foliage', new SphereGeometry(r, 10, 7), [dx, dy, dz]);
-  } else if (def.id === 'prop.flower') {
+  },
+  'prop.flower': (_size, _token, { add }) => {
     add('foliage', new CylinderGeometry(0.025, 0.035, 0.35, 6), [0, 0.175, 0]);
     add('schoolBusYellow', new SphereGeometry(0.15, 8, 6), [0, 0.4, 0]);
-  } else if (def.id === 'prop.hedge') {
-    add('foliage', new SphereGeometry(0.5, 10, 7).scale(x, y, z), [0, y / 2, 0]);
-  } else if (def.id === 'prop.picket-fence') {
+  },
+  'prop.hedge': ({ x, y, z }, _token, { add }) => add('foliage', new SphereGeometry(0.5, 10, 7).scale(x, y, z), [0, y / 2, 0]),
+  'prop.picket-fence': ({ x, y, z }, _token, { box }) => {
     for (const zz of [-z * 0.4, -z * 0.2, 0, z * 0.2, z * 0.4]) box('picketWhite', [x, y, 0.13], [0, y / 2, zz]);
     for (const yy of [y * 0.3, y * 0.7]) box('picketWhite', [x * 0.8, 0.12, z], [0, yy, 0]);
-  } else if (def.id === 'prop.street-lamp') {
+  },
+  'prop.street-lamp': ({ x, y }, _token, { add, box, glow, lit }) => {
     add('uiDark', new CylinderGeometry(0.065, 0.1, y - 0.2, 8), [0, (y - 0.2) / 2, 0]);
     box('uiDark', [x, 0.1, 0.12], [x * 0.3, y - 0.2, 0]);
     add(glow, new SphereGeometry(0.17, 8, 6), [x * 0.7, y - 0.25, 0], lit ? 4 : 0);
-  } else if (def.id === 'prop.traffic-cone') {
+  },
+  'prop.traffic-cone': ({ x, y, z }, _token, { add, box }) => {
     box('uiDark', [x, 0.1, z], [0, 0.05, 0]);
     add('schoolBusYellow', new ConeGeometry(x * 0.4, y - 0.1, 8), [0, (y + 0.1) / 2, 0]);
     box('picketWhite', [x * 0.5, 0.15, z * 0.5], [0, y * 0.5, 0]);
-  } else if (def.id === 'prop.picnic-table') {
+  },
+  'prop.picnic-table': ({ x, y, z }, token, { box }) => {
     box(token, [x, 0.15, z * 0.7], [0, y - 0.1, 0]);
     for (const xx of [-x * 0.3, x * 0.3]) box(token, [0.2, y, 0.2], [xx, y / 2, 0]);
     for (const zz of [-z * 0.43, z * 0.43]) box(token, [x, 0.15, 0.3], [0, y * 0.5, zz]);
-  } else if (def.id === 'prop.tent') {
+  },
+  'prop.tent': ({ x, y, z }, token, { add }) => {
     const shape = new Shape();
     shape.moveTo(-x / 2, 0);
     shape.lineTo(0, y);
     shape.lineTo(x / 2, 0);
     shape.closePath();
     add(token, new ExtrudeGeometry(shape, { depth: z, bevelEnabled: false }), [0, 0, -z / 2]);
-  } else if (def.id === 'prop.bus-stop') {
+  },
+  'prop.bus-stop': ({ x, y, z }, token, { box }) => {
     box(token, [x, 0.18, z], [0, y - 0.09, 0]);
     for (const xx of [-x * 0.45, x * 0.45]) box('uiDark', [0.14, y, 0.14], [xx, y / 2, 0]);
     box('woodWarm', [x * 0.8, 0.15, z * 0.6], [0, 0.65, 0]);
-  } else {
-    box(token, [x, y, z], [0, y / 2, 0]);
-    box('uiDark', [x * 0.7, y * 0.25, 0.06], [0, y * 0.7, z / 2]);
+  },
+};
+
+function placeholderProp(def: WorldAssetDef, kit: PlaceholderKit): void {
+  const { x, y, z } = def.dimensions,
+    token = def.world.token;
+  const shape = Object.hasOwn(propShapes, def.id) ? propShapes[def.id] : undefined;
+  if (def.foliage) kit.add('foliage', new SphereGeometry(0.5, 16, 10).scale(x, y, z), [0, y / 2, 0]);
+  else if (shape) shape(def.dimensions, token, kit);
+  else {
+    kit.box(token, [x, y, z], [0, y / 2, 0]);
+    kit.box('uiDark', [x * 0.7, y * 0.25, 0.06], [0, y * 0.7, z / 2]);
   }
 }
 

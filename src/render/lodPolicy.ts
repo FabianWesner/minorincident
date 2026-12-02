@@ -1,4 +1,5 @@
 import type { EntitySnapshot } from '../sim/world/types';
+import { infectedTraits } from '../data/infected';
 /** High world detail stays near the camera target; authored distance tiers cover the rest.
  * The whole-screen 45 m LOD0 margin exceeds the 1.5M triangle cap even after prop/crowd fixes.
  * Small props additionally consider projected pixels; hysteresis avoids boundary flicker. */
@@ -82,7 +83,7 @@ const phonePosePixels = 160;
 function ordinaryCrowdPose(e: EntitySnapshot, tick: number): boolean {
   const b = e.infected;
   return (
-    (e.archetype === 'infected.runner' || e.archetype === 'infected.sprinter') &&
+    !!infectedTraits(e.archetype)?.regular &&
     !!b &&
     !b.legLost &&
     !b.roar &&

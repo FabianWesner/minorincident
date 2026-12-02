@@ -23,13 +23,13 @@ for (const tier of ['low', 'high'] as const) {
     const definitions = [
       {
         kind: 'civilian',
-        actor: civilians.find(e => !e.civilian!.zooAnimal && e.civilian!.ally?.role !== 'soldier' && !staff(e.archetype)),
+        actor: civilians.find(e => !e.civilian!.enclosureAnimal && e.civilian!.ally?.role !== 'soldier' && !staff(e.archetype)),
       },
       { kind: 'soldier', actor: civilians.find(e => e.civilian!.ally?.role === 'soldier') },
       ...civilians.filter(e => staff(e.archetype)).map(actor => ({ kind: 'staff', actor })),
       ...['lion', 'gorilla', 'elephant', 'zebra', 'flamingo'].map(species => ({
         kind: species,
-        actor: civilians.find(e => e.civilian!.zooAnimal === species),
+        actor: civilians.find(e => e.civilian!.enclosureAnimal === species),
       })),
     ];
     const targets = definitions.map(({ kind, actor }) => {
@@ -50,7 +50,7 @@ for (const tier of ['low', 'high'] as const) {
         kind,
         id: actor.id,
         archetype: actor.archetype,
-        species: actor.civilian!.zooAnimal ?? null,
+        species: actor.civilian!.enclosureAnimal ?? null,
         hp: actor.health.current,
         position: { ...actor.transform },
         attackers,

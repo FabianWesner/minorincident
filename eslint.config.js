@@ -191,25 +191,51 @@ const levelIds = {
 const HOST_MATH = new Set(['sin', 'cos', 'tan', 'atan', 'atan2', 'asin', 'acos', 'hypot', 'exp', 'log', 'pow']);
 // Behaviour lives in data (ActionDef, InfectedDef, vehicle and item defs), not in branches on a catalog id: `=== 'weapon.x'`
 // in src/sim is a missing data field. Event discriminants (`event.type === 'infected.attack'`) are not ids.
-const CATALOG_ID =
-  /^(infected|weapon|ability|vehicle|veh|npc|char|inf|escort|device|obstacle|bld|veg|prop|arena|environment|hazard|upgrade|explosion|decal)\./;
+const CATALOG_KINDS =
+  'infected|weapon|ability|vehicle|veh|npc|char|inf|escort|device|obstacle|bld|veg|prop|arena|environment|hazard|upgrade|explosion|decal';
+const CATALOG_ID = new RegExp(`^(${CATALOG_KINDS})\\.`);
+/** A literal naming catalog entries, not just a kind: `'bld.gym:'`, `'weapon.fire-axe'` (a kind or namespace test such as
+ * `'veh.'` or `'upgrade.perk.'` is fine). */
+const SPECIFIC_ID = new RegExp(`^(${CATALOG_KINDS})\\.[a-z0-9](?!.*\\.$)`);
+/** A regex literal matching specific catalog ids: `/^infected\.(lion|zebra)$/`, `/^veh\.(?:sedan|suv)/` (not `/^veh\./`). */
+const SPECIFIC_REGEX = new RegExp(`^\\^?(\\(\\?:)?\\(?(${CATALOG_KINDS})\\)?\\\\\\.[a-z0-9(]`);
+/** String, array and regex calls that match ids. */
+const ID_MATCHERS = new Set(['startsWith', 'endsWith', 'includes', 'indexOf', 'test', 'match']);
+const idLiteral = (node, pattern) => node.type === 'Literal' && typeof node.value === 'string' && pattern.test(node.value);
+const idAdvice = 'move the behaviour into its data (ActionDef/InfectedDef/vehicle/asset def).';
 const catalogIds = {
   rules: {
     'no-id-branch': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {
         const discriminant = node => node.type === 'MemberExpression' && !node.computed && node.property.name === 'type';
-        const id = node => node.type === 'Literal' && typeof node.value === 'string' && CATALOG_ID.test(node.value);
+        const id = node => idLiteral(node, CATALOG_ID);
         return {
           BinaryExpression: node => {
             if (node.operator !== '===' && node.operator !== '!==') return;
             const [literal, other] = id(node.right) ? [node.right, node.left] : id(node.left) ? [node.left, node.right] : [];
-            if (literal && !discriminant(other))
-              context.report({
-                node,
-                message: `Branch on catalog id '${literal.value}': move the behaviour into its data (ActionDef/InfectedDef/item def).`,
-              });
+            if (literal && !discriminant(other)) context.report({ node, message: `Branch on catalog id '${literal.value}': ${idAdvice}` });
           },
+        };
+      },
+    },
+    // The same branch written as a match: `id.startsWith('bld.gym:')`, `['weapon.bat', ...].includes(id)`,
+    // `/^infected\.(lion|zebra)$/`. Kind tests (`id.startsWith('veh.')`, `/^bld\./`) are not branches on an id.
+    'no-id-match': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const id = node => idLiteral(node, SPECIFIC_ID);
+        const report = (node, what) => context.report({ node, message: `Match on catalog ids ${what}: ${idAdvice}` });
+        return {
+          CallExpression: node => {
+            const callee = node.callee;
+            if (callee.type !== 'MemberExpression' || callee.computed || !ID_MATCHERS.has(callee.property.name)) return;
+            const arg = node.arguments[0];
+            if (arg && id(arg)) report(node, `'${arg.value}' (${callee.property.name})`);
+            else if (callee.object.type === 'ArrayExpression' && callee.object.elements.some(e => e && id(e)))
+              report(node, `list (${callee.property.name})`);
+          },
+          Literal: node => node.regex && SPECIFIC_REGEX.test(node.regex.pattern) && report(node, `/${node.regex.pattern}/`),
         };
       },
     },
@@ -418,18 +444,12 @@ export default tseslint.config(
     },
   },
   {
-    // No behaviour branches on catalog ids in the simulation (reached 0 from the ratchet; an error now).
-    files: ['src/sim/**/*.ts'],
+    // No behaviour branches on catalog ids in the simulation or the view: view code reads view traits from data too
+    // (InfectedDef.view, ActionDef.view/sound, VehicleDef.view, src/assets/viewTraits.ts). Both reached 0 (errors now);
+    // id matches (startsWith/includes/regex) ratchet toward 0 (tools/qa/lint-baseline.json).
+    files: ['src/sim/**/*.ts', 'src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
     plugins: { catalogIds },
-    rules: { 'catalogIds/no-id-branch': 'error' },
-  },
-  {
-    // View code reads view traits from data too (review round 3 R10); ratchet (tools/qa/lint-baseline.json) toward 0.
-    // src/render/assets (the asset loaders, formerly src/assets) was outside this ratchet when it was set; open follow-up.
-    files: ['src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
-    ignores: ['src/render/assets/**'],
-    plugins: { catalogIds },
-    rules: { 'catalogIds/no-id-branch': 'warn' },
+    rules: { 'catalogIds/no-id-branch': 'error', 'catalogIds/no-id-match': 'warn' },
   },
   {
     // Everything that feeds the simulation (and the bots that drive the fingerprint) is platform-identical.

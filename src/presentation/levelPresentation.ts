@@ -750,10 +750,6 @@ export interface EffectsPresentation {
   tideSpreading?(world: SimWorld): boolean;
   /** The spreading tide itself (mist, vent audio); undefined = none. */
   tide?(world: SimWorld): LevelTide | undefined;
-  /** The released cure has reached this point. */
-  tideReached?(world: SimWorld, at: Point): boolean;
-  /** The epilogue pull-out 0..1 (the cure mist widens with it). */
-  pullOut?(world: SimWorld): number | undefined;
 }
 
 /** Ambience and radios (AudioService). */

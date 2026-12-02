@@ -68,7 +68,7 @@ export interface CampaignSave extends CampaignLevelRecords {
   results?: Record<string, import('../missions/types').MissionResult>;
   pending?: { level: number; cards: string[]; phase: 'unlock' | 'cards' | 'racks' };
   /** Campaign world-state continuity: what this run's left behind in the town (src/sim/district/continuity.ts). */
-  world?: CampaignWorldRecords & { infectionCleared?: { level: 10; releasedAt: number; epilogueSeen?: boolean } };
+  world?: CampaignWorldRecords & { infectionCleared?: { level: number; releasedAt: number; epilogueSeen?: boolean } };
 }
 /** Entity IDs a level must keep free while it spawns its own cast: a level that restores the transport (APC + occupants) only after
  * the crossing's props and lamps exist, so a dressed district would otherwise hand out the incoming IDs first. */

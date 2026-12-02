@@ -1,4 +1,5 @@
 import type { EntitySnapshot } from '../sim/world/types';
+import { infectedTraits } from '../data/infected';
 
 /** Five living bodies inside the caller's overlap radius count as a close crowd. */
 export function crowdSurroundsCourier(at: { x: number; z: number }, figures: Iterable<EntitySnapshot>, radiusM = 3): boolean {
@@ -55,7 +56,7 @@ export function bodiesOccludeCourier(
 ): boolean {
   for (const e of figures) {
     if (e.id === 1 || e.hidden || e.infected?.hidden || e.health.current <= 0 || !(e.infected || e.civilian || e.escort)) continue;
-    const radius = e.infected?.pursuit ? 2.4 : e.archetype === 'infected.alpha' ? 1.4 : 0.8;
+    const radius = e.infected?.pursuit ? 2.4 : infectedTraits(e.archetype)?.alpha ? 1.4 : 0.8;
     for (const targetHeight of [0, 0.8]) {
       const dx = courier.x - camera.x,
         dy = courier.y + targetHeight - camera.y,

@@ -330,7 +330,7 @@ export class Outbreak {
     for (const e of world.entities.iterate()) if (e.infection && e.infection.phase !== 'stagger') this.turning.push(e);
     for (const e of world.entities.iterate()) {
       const c = e.civilian;
-      if (!c || (c.pet && !c.zooAnimal) || !c.panic) continue;
+      if (!c || (c.pet && !c.enclosureAnimal) || !c.panic) continue;
       // Hidden passengers are owned by their vehicle. Running a civilian's
       // ambient schedule here can finish an activity and clear `hidden`,
       // leaving the passenger visible at the vehicle's last world position.
@@ -363,7 +363,7 @@ export class Outbreak {
         this.routine(e);
         continue;
       }
-      if (c.zooAnimal) {
+      if (c.enclosureAnimal) {
         this.animalRoutine(e);
         continue;
       }
@@ -886,7 +886,7 @@ export class Outbreak {
       if (a.combat && a.combat.staggerUntil > this.world.tick) continue;
       if (
         dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z) >
-          pedestrianLooks.grabReachM + (a.combat?.radius ?? 0.35) + (e.civilian?.zooAnimal ? (e.combat?.radius ?? 0.35) : 0) ||
+          pedestrianLooks.grabReachM + (a.combat?.radius ?? 0.35) + (e.civilian?.enclosureAnimal ? (e.combat?.radius ?? 0.35) : 0) ||
         !this.sees(a.transform, e.transform, a.id)
       )
         continue;
@@ -988,7 +988,7 @@ export class Outbreak {
     const c = e.civilian!,
       tick = this.world.tick,
       civilians = this.world.hooks.civilians,
-      activities = c.zooAnimal === 'monkey' ? (civilians?.enclosureActivity?.(this.world) ?? null) : null,
+      activities = c.enclosureAnimal === 'monkey' ? (civilians?.enclosureActivity?.(this.world) ?? null) : null,
       monkey = !!activities;
     if (monkey) {
       const activity = c.animalActivity;
@@ -1080,7 +1080,7 @@ export class Outbreak {
     const c = e.civilian;
     if (
       !c?.panic ||
-      (c.pet && !c.zooAnimal) ||
+      (c.pet && !c.enclosureAnimal) ||
       e.infected ||
       isCorgi(e) ||
       storyProtected(this.world, e) ||
@@ -1187,7 +1187,7 @@ export class Outbreak {
       else if (phase === 'rise') this.state(e, 'rising', ticks(phaseS.rise));
       if (phase !== 'infected') this.world.events.emit({ type: 'outbreak.infection', tick, entityId: e.id, phase, progress: inf.progress });
     }
-    if (phase === 'stagger' && !c.zooAnimal) {
+    if (phase === 'stagger' && !c.enclosureAnimal) {
       // Bite reaction: a short stumble away from the biter, clutching the wound.
       const source = this.world.entities.get(inf.biteSourceId)?.transform ?? c.threat;
       const dx = e.transform.x - source.x,
@@ -1212,7 +1212,7 @@ export class Outbreak {
     // actor below, after its original ID and pose have been retained.
     try {
       id = ai.spawn(
-        c.zooAnimal ? `infected.${c.zooAnimal}` : 'infected.runner',
+        c.enclosureAnimal ? `infected.${c.enclosureAnimal}` : 'infected.runner',
         at,
         { variant: c.variant, yaw: e.transform.yaw, state: 'idle', perched: false, tier: inf.tier },
         true,
@@ -1250,12 +1250,12 @@ export class Outbreak {
     }
     Object.assign(e.transform, at);
     // Lane C's brain already gave it the tier run speed; without it (tests, old levels) use the tier base +/- jitter.
-    if (!c.zooAnimal && !e.infected!.human)
+    if (!c.enclosureAnimal && !e.infected!.human)
       e.infected!.speed = campaignTuning.speedTiers[inf.tier].baseMs * (1 + (draw(e.agent) * 2 - 1) * campaignTuning.speedTiers.jitter);
     delete e.civilian;
     delete e.infection;
     delete e.motion;
-    if (c.zooAnimal) delete e.locomotion;
+    if (c.enclosureAnimal) delete e.locomotion;
     if (admit) this.world.solids.admit(e, 'outbreak.rise');
     this.humans.invalidate();
     for (const pet of this.world.entities.iterate()) if (pet.civilian?.owner === e.id) pet.civilian.owner = null;
@@ -1297,7 +1297,7 @@ export class Outbreak {
   liveCivilians(): number {
     let count = 0;
     for (const e of this.world.entities.iterate())
-      if (e.civilian?.panic && !e.civilian.zooAnimal && !e.hidden && !e.infection && mobile.has(e.civilian.state)) count++;
+      if (e.civilian?.panic && !e.civilian.enclosureAnimal && !e.hidden && !e.infection && mobile.has(e.civilian.state)) count++;
     return count;
   }
   /** Checkpoint restore: transient hearing and rescue bookkeeping of the discarded timeline (`started` comes back with the seam). */

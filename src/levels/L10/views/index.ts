@@ -1,6 +1,6 @@
 /**
  * Level 10 views: the finale perimeter, the ending montage (staged with the district panorama near the console,
- * built once the cure is installed), the epilogue panorama (dust column, overview model, cure tide, panorama light),
+ * built once the cure is installed), the epilogue panorama (dust column, overview model, cure tide and mist, panorama light),
  * the Mega reveal and epilogue camera, and the whole-district overview model the district view draws in the epilogue.
  */
 import { Vector3 } from 'three/webgpu';
@@ -9,6 +9,7 @@ import { groundTide } from '../../../render/GroundTide';
 import { epiloguePull } from '../LevelTenEpilogue';
 import { L10Perimeter } from './L10Perimeter';
 import { L10Arena } from './L10Arena';
+import { CureMist } from './CureMist';
 import { LevelTenEndingView } from './LevelTenEndingView';
 import { LevelTenOverview } from './LevelTenOverview';
 import { l10Of } from '../access';
@@ -187,7 +188,7 @@ export const levelTenViews: LevelViews = {
       const arena = new L10Arena(host.world, host.materials);
       views.push({ object: arena, update: () => arena.update(), dispose: () => arena.dispose() });
     }
-    views.push(new LevelTenSetPieces(host), new LevelTenEnding(host), new LevelTenCamera(host));
+    views.push(new LevelTenSetPieces(host), new LevelTenEnding(host), new LevelTenCamera(host), new CureMist(host));
     return views;
   },
   overview: (world, materials) => new LevelTenOverview(world, materials),

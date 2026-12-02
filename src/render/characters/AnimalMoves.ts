@@ -42,7 +42,7 @@ const ease = (u: number): number => {
 const clamp01 = (u: number): number => Math.max(0, Math.min(1, u));
 export type AnimalSpecies = 'dog' | 'lion' | 'flamingo' | 'gorilla' | 'elephant' | 'monkey' | 'zebra';
 export function animalSpecies(e: EntitySnapshot): AnimalSpecies | undefined {
-  const id = e.civilian?.zooAnimal ?? e.archetype?.replace(/^infected\./, '');
+  const id = e.civilian?.enclosureAnimal ?? e.archetype?.replace(/^infected\./, '');
   return id === 'dog' || id === 'lion' || id === 'lioness'
     ? id === 'lioness'
       ? 'lion'

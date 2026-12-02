@@ -28,8 +28,7 @@ import {
   type Material,
 } from 'three/webgpu';
 import { actionIconUrl } from '../assets/icons';
-import { heldActionScale } from './heldActionScale';
-import { catalog, action } from '../data/actions/catalog';
+import { catalog, action, actionTraits } from '../data/actions/catalog';
 import { lightPalette } from '../data/lights';
 import { AssetRegistry, type PlaceholderLog } from './assets/registry';
 import type { SimWorld } from '../sim/root/SimWorld';
@@ -39,6 +38,7 @@ import type { CharacterView } from './characters/CharacterView';
 import type { Side } from '../data/actions/schema';
 import type { PaletteMaterial } from './PaletteMaterial';
 import { EntityCache } from './EntityCache';
+import type { ActionDef } from '../data/actions/schema';
 
 interface LoadedActionAsset {
   model: Object3D;
@@ -164,7 +164,7 @@ export class ActionView extends Group {
   }
   muzzle(out: Vector3): Vector3 | null {
     const held = this.held[this.world.combat?.runner.loadout.state.selectedSide ?? this.selected];
-    const muzzle = held?.model.getObjectByName(held.id === 'weapon.flamethrower' ? 'flameOrigin' : 'muzzle');
+    const muzzle = held?.model.getObjectByName((held && actionTraits(held.id)?.view?.muzzleNode) ?? 'muzzle');
     if (!muzzle || !held?.holder.visible) return null;
     muzzle.updateWorldMatrix(true, false);
     return muzzle.getWorldPosition(out);
@@ -317,10 +317,9 @@ export class ActionView extends Group {
       model.position.sub(this.gripPosition);
       // A code-built torch child under the rifle's barrel near the
       // muzzle, so the asset GLB is never re-exported and both LODs get the same lamp. Gated by GameView's rifleTorch.
-      if (def.id === 'weapon.assault-rifle') this.attachRifleTorch(model);
+      if (def.view?.torch) this.attachRifleTorch(model);
       const log = this.placeholders.find(e => e.id === def.viewAssetId);
-      if (viewConfigOf(this.world).actors.meleePrototypes && ['weapon.bat', 'weapon.crowbar', 'weapon.machete'].includes(def.id))
-        this.prototypes.add(model);
+      if (viewConfigOf(this.world).actors.meleePrototypes && def.view?.meleePrototype) this.prototypes.add(model);
       this.assets.set(def.viewAssetId, { model, source: model.userData.placeholder ? 'placeholder' : 'glb', reason: log?.reason ?? null });
     }
   }
@@ -378,7 +377,7 @@ export class ActionView extends Group {
     for (const side of sides) this.applyRifleTorch(this.held[side]);
   }
   private applyRifleTorch(held?: { id: string; model: Object3D }): void {
-    const torch = held?.id === 'weapon.assault-rifle' ? held.model.getObjectByName('rifle-torch') : null;
+    const torch = held && actionTraits(held.id)?.view?.torch ? held.model.getObjectByName('rifle-torch') : null;
     if (torch) torch.visible = this.rifleTorchOn;
   }
   /** World lens position and the drawn barrel heading for the torch beam; false while the rifle is not in hand. */
@@ -588,7 +587,7 @@ export class ActionView extends Group {
       const prop =
         def.category === 'melee' || def.category === 'ranged' || (def.category === 'throwable' && held.model.userData.placeholder !== true);
       const inHand = side === selectedSide,
-        endingAxe = scriptedEnding && def.id === 'weapon.fire-axe' && inHand,
+        endingAxe = scriptedEnding && !!def.view?.endingHolster && inHand,
         mount = endingAxe
           ? this.holsterMount('melee')
           : inHand
@@ -606,7 +605,7 @@ export class ActionView extends Group {
         held.holder.rotation.set(0, 0, held.tilt);
         held.holder.position.set(0, 0, 0);
       }
-      held.holder.scale.setScalar(inHand ? (longGunHolds[def.viewAssetId]?.scale ?? heldActionScale(def.id)) : 1);
+      held.holder.scale.setScalar(inHand ? (longGunHolds[def.viewAssetId]?.scale ?? def.view?.heldScale ?? 1) : 1);
       held.holder.visible =
         !scriptedEnding &&
         !downed &&
@@ -616,7 +615,8 @@ export class ActionView extends Group {
         prop &&
         !player.riding &&
         this.character.rideWeight === 0 &&
-        !['weapon.fists', 'weapon.kick'].includes(def.id) &&
+        !def.bareHands &&
+        !def.kick &&
         !(held.model.userData.placeholder === true && def.category === 'ability');
     }
   }
@@ -746,7 +746,7 @@ export class ActionView extends Group {
       // Gun rounds already have a fast pooled VFX streak. Keep these body meshes
       // for rockets/throwables, rather than also drawing the MG as slow orange balls.
       mesh.visible = !!p && (p.attack.def.category !== 'ranged' || !!p.attack.def.splash);
-      exhaust.visible = !!p?.destination && p.attack.def.id === 'weapon.rocket-launcher';
+      exhaust.visible = !!p?.destination && !!p.attack.def.rocket;
       if (p) {
         mesh.position.set(p.x, p.y, p.z);
         if (exhaust.visible && p.destination) {
@@ -818,10 +818,10 @@ export class ActionView extends Group {
   /** Short ribbon from actual authored weapon-tip history, including overhead planes. */
   private updateTrail(): void {
     // Weapon swings trail from grip to tip; unarmed kicks (QA1-06) trail the striking foot so they read at distance.
-    const kick = (a: { def: { id: string }; combo: number }) =>
-      a.def.id === 'weapon.kick' || (a.def.id === 'weapon.fists' && /kick/.test(meleeChains['weapon.fists'][a.combo] ?? ''));
+    const kick = (a: { def: ActionDef; combo: number }) =>
+      !!a.def.kick || (!!a.def.bareHands && /kick/.test(meleeChains[a.def.id]?.[a.combo] ?? ''));
     const attack = Object.values(this.world.combat!.runner.running).find(
-      a => a.def.category === 'melee' && (!['weapon.fists', 'weapon.kick'].includes(a.def.id) || kick(a)),
+      a => a.def.category === 'melee' && ((!a.def.bareHands && !a.def.kick) || kick(a)),
     );
     const tick = this.world.tick;
     if (attack && attack.id !== this.trailAttack) {

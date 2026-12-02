@@ -1205,7 +1205,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
   const assaultCourier = assault.entities.get(1)!;
   assaultCourier.transform.x = 0;
   assaultCourier.transform.z = 0;
-  const entrant = assault.infected!.spawn('infected.runner', { x: -30, z: 0 }, { state: 'chase', cureRegion: 'dispersal-complex' });
+  const entrant = assault.infected!.spawn('infected.runner', { x: -30, z: 0 }, { state: 'chase', encounterRegion: 'dispersal-complex' });
   const entrantEntity = assault.entities.get(entrant)!;
   assault.infected!.pursueTarget(entrant, 1, undefined, true);
   const startX = entrantEntity.transform.x;

@@ -214,7 +214,7 @@ export class LevelTenEpilogue {
           ending.approaching.push(
             ai.spawn(kind, at, {
               state: 'chase',
-              ...(kind === 'infected.alpha' && w.scenario === 'L10' ? { cureRegion: 'dispersal-complex' } : {}),
+              ...(kind === 'infected.alpha' && w.scenario === 'L10' ? { encounterRegion: 'dispersal-complex' } : {}),
             }),
           );
       }

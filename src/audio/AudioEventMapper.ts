@@ -1,6 +1,6 @@
 import { megaBands, isMega } from '../data/megaPresentation';
 import { apcEngineStages, apcDamageCaptions } from './apcEngine';
-import { action, silentHitSources } from '../data/actions/catalog';
+import { action, actionTraits, silentHitSources } from '../data/actions/catalog';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
@@ -248,7 +248,8 @@ export class AudioEventMapper {
   /** Noises, attack swings and footsteps. True when the event is handled. */
   private actionCue(event: GameEvent, { t, source, position }: CueContext): boolean {
     if (event.type === 'noise') {
-      if (event.actionId === 'weapon.flamethrower' && source !== undefined) {
+      const sound = actionTraits(event.actionId)?.sound;
+      if (sound?.flameLoop && source !== undefined) {
         if (!this.flameUntil) this.host.play('weapon.flame-ignite', { position: event.position }, source);
         this.flameSource = source;
         this.flameUntil = t + 0.18;
@@ -269,15 +270,12 @@ export class AudioEventMapper {
         source,
       );
       const zone = zoneAt(this.host.graph.map, event.position);
-      // Shotgun: the pump racks the next shell 0.45 s behind the blast (PO 10-15).
-      if (event.actionId === 'weapon.shotgun')
-        this.host.play('weapon.pump', { position: event.position, time: this.host.context.currentTime + 0.45 }, source);
-      if (event.kind === 'ranged' && event.actionId !== 'weapon.nail-gun')
-        // F-290: a rocket's room tail must yield to overlapping launches
-        // and blast cores within the existing low-tier voice budget.
+      if (sound?.pumpAfterS !== undefined)
+        this.host.play('weapon.pump', { position: event.position, time: this.host.context.currentTime + sound.pumpAfterS }, source);
+      if (event.kind === 'ranged' && !sound?.noRoomTail)
         this.host.play(
           `tail.${zone.startsWith('interior') || zone === 'tunnel' ? 'interior' : zone === 'park' || zone === 'suburb-open' ? 'open' : 'street'}`,
-          { position: event.position, ...(event.actionId === 'weapon.rocket-launcher' ? { priority: 70 } : {}) },
+          { position: event.position, ...(sound?.tailPriority !== undefined ? { priority: sound.tailPriority } : {}) },
           source,
         );
       if (source === 1) this.host.ring(event.position, event.radius);
@@ -293,18 +291,7 @@ export class AudioEventMapper {
           `action.${event.actionId}`,
           {
             position,
-            rate:
-              event.style === 'roundhouse'
-                ? 0.62
-                : event.actionId === 'weapon.bat'
-                  ? 0.8
-                  : event.actionId === 'weapon.crowbar'
-                    ? 0.95
-                    : event.actionId === 'weapon.machete'
-                      ? 1.3
-                      : event.actionId === 'weapon.kick'
-                        ? 0.72
-                        : 1.15,
+            rate: event.style === 'roundhouse' ? 0.62 : (actionTraits(event.actionId)?.sound?.swingRate ?? 1.15),
           },
           source,
         );
@@ -551,10 +538,12 @@ export class AudioEventMapper {
   private hitCue(event: GameEvent, { source, entity, position }: CueContext): boolean {
     if (event.type === 'combat.hit' || event.type === 'combat.kill') {
       const target = this.host.world.entities.get(event.targetId);
-      if (event.type === 'combat.hit' && event.actionId === 'weapon.nail-gun' && event.amount > 0 && event.damageType !== 'melee') {
-        if (target?.infected) this.host.play('weapon.impact.nail-gun.infected', { position: target.transform }, source);
+      const surfaceImpacts = !!actionTraits(event.actionId)?.sound?.surfaceImpacts;
+      if (event.type === 'combat.hit' && surfaceImpacts && event.amount > 0 && event.damageType !== 'melee') {
+        const cue = `weapon.impact.${event.actionId.replace(/^weapon\./, '')}`;
+        if (target?.infected) this.host.play(`${cue}.infected`, { position: target.transform }, source);
         else if (event.cause === 'prop' || target?.faction === 'environment')
-          this.host.play('weapon.impact.nail-gun.hard', { position: target?.transform ?? position }, source);
+          this.host.play(`${cue}.hard`, { position: target?.transform ?? position }, source);
       }
       if (target?.faction === 'environment' || target?.vehicle) return true;
       if (event.type === 'combat.hit' && event.blocked) {
@@ -590,7 +579,7 @@ export class AudioEventMapper {
       }
       if (event.type === 'combat.hit' && event.amount > 0 && event.damageType !== 'melee') {
         const cue = `weapon.impact.${event.actionId.replace(/^weapon\./, '')}`;
-        if ((event.actionId !== 'weapon.nail-gun' || !target?.infected) && audioCues[cue])
+        if ((!surfaceImpacts || !target?.infected) && audioCues[cue])
           this.host.play(cue, { position: target?.transform ?? position }, source);
       }
     }
