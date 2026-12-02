@@ -159,8 +159,7 @@ export function alphas(controller: LevelThreeCollapse): void {
     ids = (s.alphaIds ??= []);
   for (const [i, a] of l3.density.alphas.entries()) {
     if (!at[i]) {
-      if (player.x < a.x - l3.density.alphaAheadM || player.x > a.x || ai.population.living >= ai.population.cap || !ai.pool.length)
-        continue;
+      if (player.x < a.x - l3.density.alphaAheadM || player.x > a.x || !ai.population.admits(1, 'reserved')) continue;
       // On the street the courier is walking (nearest of the three E-W lines), so the Alpha is met on her route.
       const lineZ = Object.values(l3.map.streets).sort((u, v) => Math.abs(u - player.z) - Math.abs(v - player.z))[0];
       const home = controller.snap({ x: a.x, z: lineZ }, 0.8);
@@ -263,7 +262,7 @@ export function retire(controller: LevelThreeCollapse): void {
     s = controller.s,
     ai = world.infected!;
   // Only while the planned population ahead still waits for slots, or the cap is nearly reached.
-  if (world.tick % 30 !== 0 || (ai.population.living < ai.population.cap - 6 && !s.pending.some(q => q.id === 0) && !s.finaleAt)) return;
+  if (world.tick % 30 !== 0 || (ai.population.room('reserved') > 6 && !s.pending.some(q => q.id === 0) && !s.finaleAt)) return;
   const finalIds = new Set(s.finaleIds ?? []);
   const pursuers = new Set([...s.pending.filter(q => q.horde && q.id > 0).map(q => q.id), ...(s.finaleIds ?? [])]);
   for (const e of [...ai.active]) {

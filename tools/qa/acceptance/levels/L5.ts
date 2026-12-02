@@ -2,7 +2,7 @@
  * look window's attack clock (starts when the first rescue is found). */
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import { l5 } from '../../../../src/levels/L5/data';
-import { L5FormationObserver } from '../../accept/l5-formation';
+import { L5FormationObserver } from './L5/formation';
 import { countFollowerAlarms, type LevelProbe, type Point, type ProbeContext } from './probe';
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);

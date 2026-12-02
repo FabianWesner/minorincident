@@ -1,30 +1,23 @@
-import '../../src/levels/install';
-import '../../src/debug/scenarios';
 import { strikeAt, visibleThreats } from '../../src/debug/bot/helpers';
 import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
 import { LevelEightBot } from '../../src/debug/bot/LevelEightBot';
-import { LevelSixBot, type L6Profile } from '../../src/debug/bot/LevelSixBot';
+import { LevelSixBot } from '../../src/debug/bot/LevelSixBot';
 import { LevelThreeBot, type L3StreetChoice } from '../../src/debug/bot/LevelThreeBot';
-import { LevelFourBot, type L4Profile } from '../../src/debug/bot/LevelFourBot';
+import { LevelFourBot } from '../../src/debug/bot/LevelFourBot';
 import { LevelFiveBot } from '../../src/debug/bot/LevelFiveBot';
 import { runL2 } from './l2Bots';
 import { followFrustum } from './l3Bots';
-import { preset, reservedCampaignIds, type CampaignSave } from '../../src/sim/progression/Campaign';
-import { applyCampaign } from '../../src/sim/progression/apply';
 import { heldAction } from '../../src/sim/progression/selection';
-import { readFileSync } from 'node:fs';
 import { Rng } from '../../src/core/Rng';
 import { emptyInput, type InputFrame } from '../../src/core/InputFrame';
-import { compositions } from '../../src/content/compositions';
-import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
 import { levelIds, type LevelId } from '../../src/sim/level/level';
-import { levelPackage } from '../../src/sim/level/levelRegistry';
-import { SimWorld } from '../../src/sim/root/SimWorld';
+import type { SimWorld } from '../../src/sim/root/SimWorld';
+import type { CampaignSave } from '../../src/sim/progression/Campaign';
+import { loadLevel, LevelRunStopped, type LevelRunHooks } from './load';
 import type { MissionResult } from '../../src/sim/missions/types';
 import { LevelSevenBot } from '../../src/debug/bot/LevelSevenBot';
 import { runL1, Walker } from './l1Bots';
 import { runTen, type CureRegionTiming } from './l10';
-import { propVariant } from './propVariants';
 import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
@@ -67,113 +60,6 @@ export interface LevelReport {
     distance?: number;
     actors?: Record<string, { x: number; z: number; hp: number; state?: string; driver?: number | null; speed?: number; yaw?: number }>;
   };
-}
-/** Optional observation/configuration for sim audits; the native input policies stay shared. */
-export interface LevelRunHooks {
-  /** The tier label of the run (reports, fingerprint cases); the simulation has no tier, so it changes nothing. */
-  quality?: 'high' | 'low';
-  l9Route?: string;
-  l9Detour?: boolean;
-  /** Preserve the native route/objectives while disabling player attacks and incoming damage. */
-  passive?: boolean;
-  /** QA observation window after native L10 charge activation; not a gameplay timer. */
-  passiveHoldSeconds?: number;
-  beforeBegin?: (world: SimWorld) => void;
-  /** Stop a disposable QA route after an observer has captured its required sample. */
-  stopWhen?: (world: SimWorld) => boolean;
-  /** Native observer called after each simulation tick. */
-  onTick?: (world: SimWorld) => void;
-  beforeDispose?: (world: SimWorld) => void;
-  /** Native L6 adversarial QA policy; gameplay runs keep the ordinary policy. */
-  l6Profile?: L6Profile;
-  /** Native L4 stationary QA policy; gameplay runs keep the ordinary policy. */
-  l4Profile?: L4Profile;
-  /** Follow the same per-turn L4 marker position shown by the HUD in focused native probes. */
-  l4VisibleMarker?: boolean;
-  /** Keep the skilled L10 policy while applying the player's walk modifier. */
-  l10Walk?: boolean;
-}
-/** Internal signal used to end an intentionally partial observer route. */
-export class LevelRunStopped extends Error {
-  constructor() {
-    super('Level run stopped by observer');
-    this.name = 'LevelRunStopped';
-  }
-}
-export async function loadLevel(
-  level: RunnerLevel,
-  seed: number,
-  campaign?: CampaignSave,
-  props: -4 | 0 | 4 = 0,
-  hooks?: LevelRunHooks,
-): Promise<SimWorld> {
-  const world = new SimWorld();
-  try {
-    await world.init();
-    const composition = compositions[level],
-      pkg = levelPackage(level)!,
-      carry = pkg.campaign.carryIn?.(campaign) ?? { aftermath: null };
-    world.loadComposition(
-      composition,
-      propVariant(
-        composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
-        props,
-      ),
-      seed,
-      carry.aftermath,
-      carry.carriedSurvivors,
-      carry.carriedCompanion,
-      reservedCampaignIds(level, campaign),
-    );
-    if (hooks?.passive) {
-      const applyInput = world.applyInput.bind(world);
-      world.applyInput = (frame, scheme) => {
-        const m = world.missions?.state;
-        // Hold at the native defence position. The skilled policy otherwise
-        // dodges during L4 and flees L3 before its later waves can be observed.
-        const hold = (level === 'L3' && !!m?.l3?.attackAt) || (level === 'L4' && m?.l4?.phase === 'war');
-        // L10 has combat-locked roadblocks before its stationary hold. Use
-        // ordinary combat inputs on approach, then suppress attacks for the
-        // measured hold as in the other passive windows.
-        if (level === 'L10' && !m?.states['cure-installed']) {
-          applyInput(frame, scheme);
-          return;
-        }
-        applyInput(
-          {
-            ...frame,
-            ...(hold ? { move: { x: 0, z: 0 } } : {}),
-            mouseAttack: false,
-            activeAttack: false,
-            attackInPlace: false,
-            attackTarget: undefined,
-            left: { down: false, held: false, up: false },
-            right: { down: false, held: false, up: false },
-          },
-          scheme,
-        );
-      };
-      world.player!.damage = () => 0;
-    }
-    if (campaign) applyCampaign(world, campaign);
-    if (!campaign && level === 'L10') applyCampaign(world, preset('L10-default'));
-    if (!campaign && level === 'L9') applyCampaign(world, preset('L9-default'));
-    if (!campaign && level === 'L8') applyCampaign(world, preset('L8-default'));
-    if (!campaign && level === 'L7') applyCampaign(world, preset('L7-default'));
-    if (!campaign && level === 'L6') applyCampaign(world, preset('L6-default'));
-    if (!campaign && level === 'L5') applyCampaign(world, preset('L5-default'));
-    if (!campaign && level === 'L4') applyCampaign(world, preset('L4-default'));
-    if (!campaign && level === 'L3') applyCampaign(world, preset('L3-default'));
-    if (!campaign && level === 'L2') applyCampaign(world, preset('L2-default'));
-    pkg.campaign.onLoaded?.(world);
-    world.loadMission(resolveCampaignMission(level, world.districts!));
-    hooks?.beforeBegin?.(world);
-    world.missions!.begin();
-    return world;
-  } catch (error) {
-    world.dispose();
-    throw error;
-  }
 }
 const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 /** Inputs and ordinary Begin/Retry/Skip menu actions only; no teleport, loadout injection or cheats. */

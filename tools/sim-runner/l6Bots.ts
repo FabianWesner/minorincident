@@ -1,24 +1,7 @@
 import '../../src/levels/install';
-import { readFileSync } from 'node:fs';
-import { compositions } from '../../src/content/compositions';
-import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
 import { SimWorld } from '../../src/sim/root/SimWorld';
-import { applyCampaign } from '../../src/sim/progression/apply';
-import { preset } from '../../src/sim/progression/Campaign';
 import { LevelSixBot, type L6Profile } from '../../src/debug/bot/LevelSixBot';
 import { followFrustum } from './l3Bots';
-export async function loadL6(seed = 1, keys?: string[]) {
-  const world = new SimWorld();
-  await world.init();
-  const c = compositions.L6;
-  world.loadComposition(c, [JSON.parse(readFileSync('public/assets/layouts/D-SUBWAY.layout.json', 'utf8'))], seed);
-  const save = preset('L6-default');
-  if (keys) save.survivors = keys;
-  applyCampaign(world, save);
-  const mission = world.loadMission(resolveCampaignMission('L6', world.districts!));
-  mission.begin();
-  return { world, mission };
-}
 export function runL6(world: SimWorld, profile: L6Profile = 'complete', maxSeconds = 600, cameraZoom = 1) {
   const bot = new LevelSixBot(world, profile),
     timeline: { type: string; t: number }[] = [],

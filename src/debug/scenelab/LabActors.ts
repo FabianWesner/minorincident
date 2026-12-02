@@ -138,7 +138,7 @@ export class LabActors {
       } else if (a.kind === 'animal') {
         if (!a.species && !a.pet) throw new Error('Animal fixture requires a zoo species or pet');
         entity = world.npcs!.civilians.spawn(a.species ?? 'dog', at, {
-          ...(a.pet ? { pet: a.pet } : { zooAnimal: a.species }),
+          ...(a.pet ? { pet: a.pet } : { enclosureAnimal: a.species }),
           waypoints: [at],
         });
         world.entities.get(entity)!.transform.yaw = yaw;

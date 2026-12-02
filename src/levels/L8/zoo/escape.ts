@@ -280,7 +280,8 @@ export function pickupNearbyResidents(controller: LevelEightZoo): void {
   for (const id of nearby) {
     const e = w.entities.get(id),
       c = e?.civilian;
-    if (!e || !c || c.zooAnimal || c.survivor || e.health.current <= 0 || e.infected || e.infection || e.hidden || roster.has(id)) continue;
+    if (!e || !c || c.enclosureAnimal || c.survivor || e.health.current <= 0 || e.infected || e.infection || e.hidden || roster.has(id))
+      continue;
     if (id === s.keeperId && s.guideDone !== 2) continue;
     if (
       dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 8 ||
@@ -406,7 +407,9 @@ export function refreshRoster(controller: LevelEightZoo): void {
   controller.rosterCache = [
     ...new Set([
       ...controller.state.roster,
-      ...[...controller.w.entities.iterate()].filter(e => e.civilian?.survivor?.mode === 'follow' && !e.civilian.zooAnimal).map(e => e.id),
+      ...[...controller.w.entities.iterate()]
+        .filter(e => e.civilian?.survivor?.mode === 'follow' && !e.civilian.enclosureAnimal)
+        .map(e => e.id),
     ]),
   ].filter(id => {
     const e = controller.w.entities.get(id);

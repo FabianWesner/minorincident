@@ -84,7 +84,7 @@ export class InfectionLifecycle {
     const c = e.civilian;
     if (
       !c?.panic ||
-      (c.pet && !c.zooAnimal) ||
+      (c.pet && !c.enclosureAnimal) ||
       e.infected ||
       isCorgi(e) ||
       storyProtected(this.outbreak.world, e) ||
@@ -192,7 +192,7 @@ export class InfectionLifecycle {
       if (phase !== 'infected')
         this.outbreak.world.events.emit({ type: 'outbreak.infection', tick, entityId: e.id, phase, progress: inf.progress });
     }
-    if (phase === 'stagger' && !c.zooAnimal) {
+    if (phase === 'stagger' && !c.enclosureAnimal) {
       // Bite reaction: a short stumble away from the biter, clutching the wound.
       const source = this.outbreak.world.entities.get(inf.biteSourceId)?.transform ?? c.threat;
       const dx = e.transform.x - source.x,
@@ -217,7 +217,7 @@ export class InfectionLifecycle {
     // actor below, after its original ID and pose have been retained.
     try {
       id = ai.spawn(
-        c.zooAnimal ? `infected.${c.zooAnimal}` : 'infected.runner',
+        c.enclosureAnimal ? `infected.${c.enclosureAnimal}` : 'infected.runner',
         at,
         { variant: c.variant, yaw: e.transform.yaw, state: 'idle', perched: false, tier: inf.tier },
         true,
@@ -255,12 +255,12 @@ export class InfectionLifecycle {
     }
     Object.assign(e.transform, at);
     // Lane C's brain already gave it the tier run speed; without it (tests, old levels) use the tier base +/- jitter.
-    if (!c.zooAnimal && !e.infected!.human)
+    if (!c.enclosureAnimal && !e.infected!.human)
       e.infected!.speed = campaignTuning.speedTiers[inf.tier].baseMs * (1 + (draw(e.agent) * 2 - 1) * campaignTuning.speedTiers.jitter);
     delete e.civilian;
     delete e.infection;
     delete e.motion;
-    if (c.zooAnimal) delete e.locomotion;
+    if (c.enclosureAnimal) delete e.locomotion;
     if (admit) this.outbreak.world.solids.admit(e, 'outbreak.rise');
     this.outbreak.humans.invalidate();
     for (const pet of this.outbreak.world.entities.iterate()) if (pet.civilian?.owner === e.id) pet.civilian.owner = null;

@@ -308,7 +308,8 @@ export class NpcView extends Group {
             ? 'npc.brother'
             : (e.appearance?.asset ??
               e.civilian?.model ??
-              (e.archetype.startsWith('npc.') && e.archetype !== 'npc.escort' ? e.archetype : 'npc.civilian-man-a'))
+              // A generic escort archetype has no model of its own.
+              (e.archetype.startsWith('npc.') && this.registry.has(e.archetype) ? e.archetype : 'npc.civilian-man-a'))
           : 'char.corgi';
     if (e.escort && !e.escort.child && !this.humans.has(model)) void this.loadHuman(model);
     if (e.civilian?.pet === 'dog' && !this.pets.has(model)) {

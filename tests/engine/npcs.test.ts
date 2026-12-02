@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { npcs } from '../../src/data/npcs';
 import { loadLevel } from '../qa/invariants/world';
-import { loadLevel as loadRunnerLevel } from '../../tools/sim-runner/levels';
+import { loadLevel as loadRunnerLevel } from '../../tools/sim-runner/load';
 import { emptyInput } from '../../src/core/InputFrame';
 import { preset } from '../../src/sim/progression/Campaign';
 import { missionControls } from '../../src/sim/missions/controls';
@@ -342,7 +342,7 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
       ['infected.armored', 2716.4, 49.6],
     ] as const;
     const ids = group.map(([archetype, x, z]) => {
-      const id = ai.spawn(archetype, spawnAt!, { state: 'idle', cureRegion: 'research-campus' });
+      const id = ai.spawn(archetype, spawnAt!, { state: 'idle', encounterRegion: 'research-campus' });
       const infected = w.entities.get(id)!;
       Object.assign(infected.transform, { x, z });
       w.spatial.set(id, x, z);

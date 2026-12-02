@@ -1,3 +1,4 @@
+import { clearOnNav, findClear, ringPoints } from '../../core/findClear';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
@@ -13,7 +14,7 @@ import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/wo
 import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
-import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { dHypot } from '../../core/deterministicMath';
 import { prepareNav, shelterSurvivor, spawnHeadlamp } from './subway/survivors';
 import { spawnReservation, spawnSite, breach, abandon, startWalking } from './subway/waves';
 import { shelterPhase, retreatPause, entryArrivals, retreatWave, retreatGates, retreatCheckpoints } from './subway/phases';
@@ -51,16 +52,23 @@ export class LevelSixSubway {
   }
   /** Nearest clear crowd point; `toward` breaks ties within a ring (a tunnel entry opens on the courier's side of its pier). */
   snap(p: Point, toward?: Point): Point {
-    const nav = this.w.infected!.nav;
-    for (let d = 0; d <= 8; d += 0.5) {
-      let best: Point | null = null;
-      for (let i = 0; i < (d ? 16 : 1); i++) {
-        const at = { x: p.x + dCos((i * Math.PI) / 8) * d, z: p.z + dSin((i * Math.PI) / 8) * d };
-        if (nav.clear(at.x, at.z, 0.4)) {
-          if (!toward) return at;
-          if (!best || dist(at, toward) < dist(best, toward)) best = at;
+    const nav = this.w.infected!.nav,
+      ring = { from: 0, to: 8, step: 0.5 };
+    if (!toward) {
+      const at = findClear(p, ring, clearOnNav(nav, 0.4));
+      if (at) return at;
+    } else {
+      // The clear point nearest `toward` on the first ring that has one.
+      let best: Point | null = null,
+        bestR = -1;
+      ringPoints(p, ring, (at, r) => {
+        if (best && r !== bestR) return true;
+        if (nav.clear(at.x, at.z, 0.4) && (!best || dist(at, toward) < dist(best, toward))) {
+          best = at;
+          bestR = r;
         }
-      }
+        return false;
+      });
       if (best) return best;
     }
     throw new Error(`No clear metro point ${p.x},${p.z}`);

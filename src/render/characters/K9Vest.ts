@@ -5,6 +5,7 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Materials } from '../Materials';
 import type { CrowdPosePalette } from './CrowdPosePalette';
+import { assetView } from '../../assets/viewTraits';
 
 const clothing = new Set(['navy', 'navySeam', 'blueTrim', 'silver', 'uiDark', 'picketWhite']);
 const jointName = /^(root|hip|torso|body|neck|head|jaw|tail|arm[LR]|foreArm[LR]|hand[LR]|leg[BF]?[LR]|shin[LR]|foot[LR]|paw[BF]?[LR])$/;
@@ -78,11 +79,11 @@ export class K9Vest extends Group {
     const e = world.entities.get(this.owner);
     // The settled dog leaves the animated figure list; retain its last vest
     // pose with its corpse, and clear it on a checkpoint or level rebuild.
-    const retained = !!e?.corpse && !e.hidden && e.infected?.variant === 'inf.dog-k9';
+    const retained = !!e?.corpse && !e.hidden && !!assetView(e.infected?.variant)?.k9Vest;
     for (const mesh of this.meshes) mesh.count = retained ? 1 : 0;
   }
   place(e: EntitySnapshot, poses: CrowdPosePalette, frame: number, blend: readonly [number, number], instance: Matrix4): void {
-    if (e.infected?.variant !== 'inf.dog-k9') return;
+    if (!assetView(e.infected?.variant)?.k9Vest) return;
     const part = poses.clip.parts.indexOf('body');
     if (part < 0) throw new Error('The K9 requires the skinned dog body joint');
     poses.part(frame, blend[0], blend[1], part, this.joint);

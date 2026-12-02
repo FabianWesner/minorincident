@@ -8,13 +8,14 @@ import { WalkGrid } from '../../src/sim/world/WalkGrid';
 import type { GameEvent } from '../../src/sim/world/types';
 import { BoxGeometry, Group, Mesh, MeshBasicNodeMaterial } from 'three/webgpu';
 import { DestructionView } from '../../src/render/DestructionView';
-import { loadL3 } from '../../tools/sim-runner/l3Bots';
+
 import { rotate } from '../../src/sim/destruction/Destruction';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { verifyDestructionRollout } from './destruction-rollout.fixture';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { testInternals as l10Internals } from '../../src/levels/L10/LevelTenEncounters';
 import { spawnDummy } from '../../src/debug/dummies';
+import { loadMission } from '../../tools/sim-runner/load';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -319,7 +320,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   expect(fires()).toHaveLength(0);
 
   // Production L3 placement ownership: real player input hits the facade, then a blast opens nav/LOS.
-  const { world: street, mission } = await loadL3(17);
+  const { world: street, mission } = await loadMission('L3', 17);
   worlds.push(street);
   const destruction = street.destruction!,
     house = destruction.objects.find(o => !o.protected && o.placement.assetId === 'bld.house-a')!;

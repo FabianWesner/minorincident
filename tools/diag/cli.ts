@@ -16,7 +16,8 @@ import { deflateSync } from 'node:zlib';
 import { levelIds, type LevelId } from '../../src/sim/level/level';
 import { NavGrid } from '../../src/sim/nav/NavGrid';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
-import { LevelRunStopped, loadLevel, runLevel, type CompletionPolicy } from '../sim-runner/levels';
+import { runLevel, type CompletionPolicy } from '../sim-runner/levels';
+import { LevelRunStopped, loadLevel } from '../sim-runner/load';
 import { overlays, type Canvas } from './overlays';
 
 const [command, ...rest] = process.argv.slice(2);

@@ -11,6 +11,7 @@ import { LimbIK } from './LimbIK';
 import type { CrowdPosePalette } from './CrowdPosePalette';
 import type { AnimalPose } from './AnimalMoves';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
+import { assetView } from '../../assets/viewTraits';
 
 /** Presentation-only pose layers on top of the baked clip (zombie move set, hunch). Body space: +x forward, +z lateral. */
 export interface CrowdLayers {
@@ -675,9 +676,9 @@ export class CrowdLocomotion {
    * independently, retaining its steady pelvis instead of bobbing the whole body. */
   private ground(style?: GaitStyle): void {
     const { hip, footL, footR } = this.rig;
-    // The elderly's skinned run soles reach 0.53 mm below the rigid contact probes.
-    // Give that model's contact target 1 mm of clearance for the weighted shoe edge.
-    const soleClearance = this.model.userData.assetId === 'npc.civilian-elderly' ? 0.001 : 0;
+    // Some skinned run soles reach below the rigid contact probes (the elderly's by 0.53 mm): the model's contact target
+    // gets its clearance for the weighted shoe edge.
+    const soleClearance = assetView(this.model.userData.assetId as string | undefined)?.soleClearanceM ?? 0;
     if (hip && this.pawSoles.length) {
       let bottom = Infinity;
       for (const { node, points } of this.pawSoles)

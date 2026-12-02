@@ -5,7 +5,7 @@ import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
-import { snapToClear } from '../../sim/steering/findClear';
+import { snapToClear } from '../../core/findClear';
 import type { L3State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -174,7 +174,7 @@ export class LevelThreeCollapse {
     return this.world.npcs!.civilians.outbreak!;
   }
   snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world, p, r);
+    return snapToClear(this.world.infected!.nav, p, r);
   }
   doors(): { name: string; x: number; z: number }[] {
     return Object.keys(this.mission.def.anchors)
@@ -302,7 +302,7 @@ export class LevelThreeCollapse {
       s = this.s,
       tick = world.tick,
       ai = world.infected!;
-    if (ai.population.living >= emergenceCap(this, true, false, true) || !ai.pool.length) return;
+    if (!ai.population.admits(1, 'reserved', { cap: emergenceCap(this, true, false, true) })) return;
     for (const q of s.waves)
       if (!q.id && tick >= q.at) {
         const player = world.entities.get(1)!.transform;
@@ -337,7 +337,7 @@ export class LevelThreeCollapse {
         if (!pts.length) continue;
         const id = this.emerge(pts[0], undefined, true, q.dir === 'station', true, false, coverEntry, true);
         if (!id) {
-          if (ai.population.living >= ai.population.cap) break;
+          if (!ai.population.admits(1, 'reserved')) break;
           continue;
         }
         q.id = id;
@@ -365,7 +365,7 @@ export class LevelThreeCollapse {
     const { world } = this.mission,
       ai = world.infected!,
       o = this.outbreak();
-    if (ai.population.living >= emergenceCap(this, s1, pressure, announced) || !ai.pool.length) return 0;
+    if (!ai.population.admits(1, 'reserved', { cap: emergenceCap(this, s1, pressure, announced) })) return 0;
     let out = this.snap(at, 0.45);
     const clear = (point: Point) =>
       (ai.director.offscreen(point, world.districts?.groundHeight(point.x, point.z) ?? 0) ||
@@ -564,7 +564,7 @@ export class LevelThreeCollapse {
     // Idle pressure uses global headroom; the S1 resident budget must not swallow its promised arrivals.
     const pressure = s.pending.some(q => q.kind === 'pressure' && !q.id);
     if (pressure) retirePressureFillers(this);
-    if (ai.population.living >= emergenceCap(this, false, pressure) || !ai.pool.length) return;
+    if (!ai.population.admits(1, 'reserved', { cap: emergenceCap(this, false, pressure) })) return;
     // Preserve the original yard hold/cap headroom. The additional street residents emerge after the fallback.
     const preload = l3.density.s1Preload;
     if (yard && s.segmentIds[0].length >= preload) return;
@@ -589,7 +589,7 @@ export class LevelThreeCollapse {
       }
       const id = this.emerge(a, q.home, !!q.horde, false, q.segment === 0 && !q.kind, q.kind === 'pressure');
       if (!id) {
-        if (ai.population.living >= ai.population.cap) break;
+        if (!ai.population.admits(1, 'reserved')) break;
         closed.add(q.door);
         continue;
       }

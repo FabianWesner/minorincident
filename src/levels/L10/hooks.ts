@@ -106,7 +106,7 @@ export const level10Hooks: LevelSimHooks = {
   },
   /** Regular Alphas need an authored cure region with room under its cap (the Mega is exempt). */
   admitSpawn(world, archetype, options, stage) {
-    const region = options.cureRegion as CureRegion | undefined;
+    const region = options.encounterRegion as CureRegion | undefined;
     if (stage === 'request') {
       if (archetype === 'infected.alpha' && options.variant !== megaAlpha.asset && !region)
         throw new RangeError('L10 regular Alpha requires an authored cure region');

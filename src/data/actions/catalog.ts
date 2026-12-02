@@ -2,6 +2,28 @@ import { noiseForAction } from '../noise';
 import { actions as fixtures } from './fixtures';
 import { validateAction, type ActionDef } from './schema';
 
+/** Presentation traits are keyed by action so effects and recorded cues are authored independently of names. */
+const presentation: Readonly<Record<string, { view?: ActionDef['view']; sound?: ActionDef['sound'] }>> = {
+  'weapon.fists': { sound: { meleeCue: 'flesh.fists' } },
+  'weapon.kick': { sound: { meleeCue: 'flesh.kick', heavyMelee: true } },
+  'weapon.bat': { sound: { meleeCue: 'flesh.bat', meleeBody: 'wood', heavyMelee: true } },
+  'weapon.crowbar': { sound: { meleeCue: 'flesh.crowbar', meleeBody: 'metal' } },
+  'weapon.machete': { view: { dismember: 'blade' }, sound: { meleeCue: 'flesh.machete', meleeBody: 'metal' } },
+  'weapon.knife': { sound: { meleeCue: 'flesh.machete', meleeBody: 'metal' } },
+  'weapon.katana': { view: { dismember: 'blade' }, sound: { meleeCue: 'flesh.machete', meleeBody: 'metal' } },
+  'weapon.fire-axe': { view: { dismember: 'blade' }, sound: { meleeCue: 'weapon.impact.fire-axe', meleeBody: 'metal', heavyMelee: true } },
+  'weapon.nail-bat': { sound: { meleeCue: 'flesh.bat', meleeBody: 'wood' } },
+  'weapon.shovel': { view: { dismember: 'blade' }, sound: { meleeCue: 'flesh.crowbar', meleeBody: 'metal' } },
+  'weapon.police-baton': { sound: { meleeCue: 'flesh.bat', meleeBody: 'wood' } },
+  'weapon.shotgun': { view: { dismember: 'point-blank' }, sound: { impactCue: 'weapon.impact.shotgun' } },
+  'weapon.rocket-launcher': { view: { dismember: 'explosive' } },
+  'weapon.handgun': { sound: { impactCue: 'weapon.impact.handgun' } },
+  'weapon.army-mg': { sound: { impactCue: 'weapon.impact.army-mg' } },
+  'weapon.hunting-rifle': { sound: { impactCue: 'weapon.impact.hunting-rifle' } },
+  'weapon.nail-gun': { sound: { impactCue: 'weapon.impact.nail-gun' } },
+  'weapon.assault-rifle': { sound: { impactCue: 'weapon.impact.assault-rifle' } },
+  'weapon.flamethrower': { sound: { impactCue: 'weapon.impact.flamethrower' } },
+};
 /** Full M1–M3 roster. Seconds/metres/HP; upgrades modify the named hooks in E13.
  * Utility actions intentionally deal no damage. E27 consumes the smoke/fire definitions. */
 const base: ActionDef = { ...fixtures['weapon.bat'], effect: null, pellets: 1, distanceFalloff: null };
@@ -131,13 +153,23 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         bareHands: true,
         fallbackRank: 4,
       },
-      { ...melee('kick', 'wpn.kick', 18, 1.5, 60, 0.65, 0, 1.2), knockdown: true, kick: true, shove: true, innate: true, fallbackRank: 4 },
+      {
+        ...melee('kick', 'wpn.kick', 18, 1.5, 60, 0.65, 0, 1.2),
+        knockdown: true,
+        kick: true,
+        shove: true,
+        innate: true,
+        fallbackRank: 4,
+        sound: { swingRate: 0.72 },
+      },
       // PO 2026-10-07 (00 §6.2): >= 3 infected within the bat's reach turn the click into a 360° roundhouse that strikes the
       // 3 nearest (12 each, <= 0.8 m shove, a stagger that breaks their bites; 0.8 s lockout, <= 1.25 per second). Tuned by
       // the crowd battery: the PO's "fight a few, not all at once" - stand vs 4-6 wins, stand vs 10 loses (l1-crowd.test).
       {
         ...fixtures['weapon.bat'],
         hitSplash: 32,
+        view: { meleePrototype: true },
+        sound: { swingRate: 0.8 },
         courierMelee: 'bat',
         fallbackRank: 2,
         perkDamage: 0.15,
@@ -158,11 +190,16 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
           hitStopMs: 45,
         },
       },
-      { ...melee('crowbar', 'wpn.crowbar', 30, 1.8, 95, 0.6, 0), hitSplash: 28 },
+      {
+        ...melee('crowbar', 'wpn.crowbar', 30, 1.8, 95, 0.6, 0),
+        hitSplash: 28,
+        view: { meleePrototype: true },
+        sound: { swingRate: 0.95 },
+      },
       // PO 2026-11-19 parity with the fire axe (s86 tuning basis): one hit kills an ordinary 40 HP infected
       // and the single-cut DPS matches the axe single swing (45 / 0.4 s = 112.5 vs axe 56 / 0.5 s = 112),
       // while the three-cut combo keeps its own faster feel, sounds and animations.
-      melee('machete', 'wpn.machete', 45, 1.8, 110, 0.4, 0, 0.2),
+      { ...melee('machete', 'wpn.machete', 45, 1.8, 110, 0.4, 0, 0.2), view: { meleePrototype: true }, sound: { swingRate: 1.3 } },
       melee('knife', 'wpn.knife', 18, 1.3, 60, 0.3, 0, 0.1),
       {
         ...melee('nail-bat', 'wpn.nail-bat', 38, 2, 100, 0.55, 1),
@@ -176,7 +213,9 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       // PO 10-10: axe x1.25.
       {
         ...melee('fire-axe', 'wpn.fire-axe', 56, 2.1, 100, 0.5, 2, 0.4),
+        requiredArsenal: true,
         fallbackRank: 1,
+        view: { endingHolster: true },
         roundhouse: {
           threshold: 3,
           radius: 2.5,
@@ -222,6 +261,8 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         heavyFirearm: true,
         knockbackTicks: 8,
         pointBlank: { distanceM: 3, knockdownTicks: 90 },
+        // The pump racks the next shell behind the blast (PO 10-15).
+        sound: { pumpAfterS: 0.45 },
       },
       // Close-mid precision tool: three nails drop a standard 40 HP infected.
       {
@@ -229,6 +270,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         noiseRadius: noiseForAction('weapon.handgun').radius / 3,
         projectile: { speed: 60, gravity: 0, pierce: 0 },
         pinS: 2,
+        sound: { noRoomTail: true, surfaceImpacts: true },
       },
       gun('smg', 18, 20, 8, 30, 1.5, 2),
       // Deliberate precision rifle: one ordinary infected; two landed shots remove a 300 HP Alpha.
@@ -239,7 +281,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         maxTargets: 3,
         armedCivilian: { handProp: 'hunting-rifle', gun: 'rifle' },
       },
-      gun('assault-rifle', 26, 28, 7.5, 30, 2, 1, 2),
+      { ...gun('assault-rifle', 26, 28, 7.5, 30, 2, 1, 2), view: { torch: true } },
       // L10 signature issue from the safe hangar: a short-range, five-ray fire cone.
       {
         ...gun('flamethrower', 15, 8, 15, 90, 5, 25, 3),
@@ -251,6 +293,9 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         fuel: true,
         ignitesProps: true,
         bossDirectScale: 0.3,
+        aimsAtPoint: true,
+        view: { muzzleNode: 'flameOrigin' },
+        sound: { flameLoop: true },
       },
       fixtures['weapon.machine-gun'],
       // E22 §5.3 the army's issue machine gun (the L4-L6 main weapon): 14 per round, 10 rounds per second, 2 degrees of spread, 26 m, pierce 1
@@ -275,8 +320,12 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         upgradeHooks: ['damage', 'spread'],
         noiseRadius: noiseForAction('weapon.rocket-launcher').radius,
         rocket: true,
+        aimsAtPoint: true,
         heavyFirearm: true,
         infectedKnockdownTicks: 90,
+        // The rocket's room tail yields to overlapping launches and blast cores within the low-tier voice budget (F-290).
+        view: { longZoom: true },
+        sound: { tailPriority: 70 },
       },
       fixtures['weapon.grenade'],
       {
@@ -289,6 +338,8 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         splashExplosion: 'explosion.molotov',
         ignitesProps: true,
         lightBlast: true,
+        bombSlot: true,
+        view: { pickupAsset: 'thr.molotov' },
       },
       {
         ...thrown('pipe-bomb', 270, 6, 2),
@@ -296,6 +347,8 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         splash: { radius: 6, falloff: 0.6 },
         knockdown: true,
         floors: { ticks: 150, megaRearmTicks: 600 },
+        bombSlot: true,
+        view: { heldScale: 0.69 },
       },
       { ...thrown('firecracker-lure', 0, 15, 0), splash: null, effect: { kind: 'lure', radius: 15, duration: 5 } },
       { ...thrown('smoke-grenade', 0, 6, 0), splash: null, effect: { kind: 'smoke', radius: 6, duration: 12 } },
@@ -313,7 +366,12 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       },
     ] satisfies ActionDef[]
   ).map(definition => {
-    const def = validateAction(definition);
+    const traits = presentation[definition.id];
+    const def = validateAction({
+      ...definition,
+      ...(traits?.view && { view: { ...definition.view, ...traits.view } }),
+      ...(traits?.sound && { sound: { ...definition.sound, ...traits.sound } }),
+    });
     return [def.id, def];
   }),
 );
@@ -338,8 +396,10 @@ export function actionTraits(id: string): ActionDef | undefined {
 }
 /** Fire spreading through the world (burning objects): scorches world objects like an igniting action, but never re-ignites them. */
 export const spreadingFireId = 'environment.fire';
-/** Non-action hit sources that draw no hit effect and play no hit sound (the released cure calming an infected). */
-export const silentHitSources: ReadonlySet<string> = new Set(['cure']);
+/** Hit source of a story release that calms infected (`DamageSystem.cure`): no hit effect, no hit sound. */
+export const calmingHitSource = 'cure';
+/** Non-action hit sources that draw no hit effect and play no hit sound. */
+export const silentHitSources: ReadonlySet<string> = new Set([calmingHitSource]);
 /** Non-action fire sources: burning hazards and environment fire. */
 export const environmentalFireIds: ReadonlySet<string> = new Set(['hazard.fire', spreadingFireId]);
 /** Fixture-only projectile remains available for E05 regression, outside the player roster. */

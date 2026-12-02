@@ -1,3 +1,4 @@
+import { assetView } from '../assets/viewTraits';
 import { districtLodState, districtPlaceholderDraws } from './district/diagnostics';
 import { DistrictMechanisms } from './district/DistrictMechanisms';
 import { viewConfigOf } from '../presentation/levelPresentation';
@@ -307,7 +308,7 @@ export class DistrictView extends Group {
     this.foliage.applyLook();
     for (const grass of this.grass) grass.setQuality(this.low, this.low ? v.grassDensityLow : v.grassDensity);
     for (const entry of this.lodBatches)
-      if (!!worldAssets[entry.id].foliage || /^prop\.(tree|bush|hedge)/.test(entry.id)) {
+      if (!!worldAssets[entry.id].foliage || !!assetView(entry.id)?.foliageHeight) {
         for (const ref of entry.refs) {
           ref.userData.lookHeight ??= ref.scale.y;
           ref.scale.y = ref.userData.lookHeight * v.foliageHeight;
@@ -376,7 +377,7 @@ export class DistrictView extends Group {
     const states = new Map(cells.map(cell => [cell.id, cell.state]));
     for (const grass of this.grass) grass.syncFire(states);
     for (const entry of this.lodBatches)
-      if (entry.id === 'veg.corn-block') {
+      if (assetView(entry.id)?.lod === 'crop') {
         let changed = false;
         for (const ref of entry.refs) {
           const state = states.get(ref.userData.placementId as string) ?? 'intact';
@@ -438,7 +439,8 @@ export class DistrictView extends Group {
       this.partitionScratch.set(entry, selectedRefs);
     }
     selectedRefs.hero.length = selectedRefs.near.length = selectedRefs.far.length = 0;
-    const foliage = !!worldAssets[entry.id].foliage || /^prop\.(tree|bush|hedge)/.test(entry.id);
+    const foliage = !!worldAssets[entry.id].foliage || !!assetView(entry.id)?.foliageHeight,
+      lodKind = assetView(entry.id)?.lod;
     let prefetchNear = false,
       prefetchHero = false;
     for (const [index, ref] of refs.entries()) {
@@ -459,16 +461,15 @@ export class DistrictView extends Group {
           : Math.hypot(x - view.cameraTarget.x, z - view.cameraTarget.z);
       // Bound detail by distance and projected size; preserve the independent low-tier policy.
       const prop = worldAssets[entry.id].category === 'prop',
-        factor = prop && entry.id !== 'prop.sandbag-pallet' ? Math.min(1, radius / 5) : 1;
+        factor = prop && lodKind !== 'sandbag' ? Math.min(1, radius / 5) : 1;
       const detailDistance = distance / factor;
       // Warm only tiers reachable within the shared two-second travel horizon, before
       // frustum entry or a band promotion can draw a coarser stand-in. Sandbags are the one low-tier prop exception.
-      const policy =
-        entry.id === 'prop.privacy-fence' ? privacyFenceLodPolicy : entry.id === 'prop.sandbag-pallet' ? sandbagLodPolicy : lodPolicy;
+      const policy = lodKind === 'privacy-fence' ? privacyFenceLodPolicy : lodKind === 'sandbag' ? sandbagLodPolicy : lodPolicy;
       if (this.lodPrefetchMetres > 0) {
         if (this.low)
           prefetchNear ||=
-            (entry.id === 'veg.corn-block' && distance < 50) || (!prop && !heavyOnLow(entry.id) && distance <= 16 + this.lodPrefetchMetres);
+            (lodKind === 'crop' && distance < 50) || (!prop && !heavyOnLow(entry.id) && distance <= 16 + this.lodPrefetchMetres);
         else {
           prefetchNear ||= distance <= policy.lod2From * factor + this.lodPrefetchMetres;
           prefetchHero ||= distance <= policy.lod1From * factor + this.lodPrefetchMetres;
@@ -476,19 +477,19 @@ export class DistrictView extends Group {
       }
       if (!this.frustum.intersectsSphere(this.bounds)) continue;
       let band = this.low
-        ? entry.id === 'veg.corn-block'
+        ? lodKind === 'crop'
           ? 'lod1'
-          : entry.id === 'prop.sandbag-pallet'
+          : lodKind === 'sandbag'
             ? distance > 32
               ? 'lod2'
               : 'lod1'
             : distance > 16 || worldAssets[entry.id].category === 'prop' || heavyOnLow(entry.id)
               ? 'lod2'
               : 'lod1'
-        : entry.id === 'veg.corn-block'
+        : lodKind === 'crop'
           ? 'lod0'
           : pickLod(detailDistance, entry.bands[index], policy);
-      if (!this.low && entry.id !== 'veg.corn-block' && !foliage && worldAssets[entry.id].category === 'prop')
+      if (!this.low && lodKind !== 'crop' && !foliage && worldAssets[entry.id].category === 'prop')
         band = this.screenSizedBand(entry, ref, index, band, view);
       if (this.overview) band = 'lod2';
       entry.bands[index] = band;
@@ -515,7 +516,13 @@ export class DistrictView extends Group {
     this.viewPoint.copy(this.bounds.center).applyMatrix4(view.lodCamera.matrixWorldInverse);
     const pixels = (extent * view.lodCamera.projectionMatrix.elements[5] * view.viewportHeight) / (2 * Math.max(0.1, -this.viewPoint.z));
     const screenBand =
-      entry.id === 'prop.sandbag-pallet' ? (pixels > 112 ? 'lod0' : pixels > 24 ? 'lod1' : 'lod2') : propLod(pixels, entry.bands[index]);
+      assetView(entry.id)?.lod === 'sandbag'
+        ? pixels > 112
+          ? 'lod0'
+          : pixels > 24
+            ? 'lod1'
+            : 'lod2'
+        : propLod(pixels, entry.bands[index]);
     return screenBand > band ? screenBand : band;
   }
   private requestTiers(entry: LodBatch, prefetchNear: boolean, prefetchHero: boolean): void {
@@ -727,7 +734,8 @@ export class DistrictView extends Group {
       contactSamples: number;
     }[] = [];
     for (const entry of this.lodBatches) {
-      if (!entry.id.startsWith('veh.') || !(entry.id === 'veh.wreck' || entry.decay === 'wrecked' || entry.decay === 'burned')) continue;
+      if (!entry.id.startsWith('veh.') || !(!!assetView(entry.id)?.wreck || entry.decay === 'wrecked' || entry.decay === 'burned'))
+        continue;
       for (const [index, ref] of entry.refs.entries()) {
         const band = entry.bands[index];
         if (!band || typeof ref.userData.placementId !== 'string') continue;

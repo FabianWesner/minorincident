@@ -1,3 +1,4 @@
+import { actionTraits } from '../../data/actions/catalog';
 /** Per-frame light pools, carried lamps, vehicle beams and hero shadow selection for the game scene. */
 import { Vector2, Vector3 } from 'three';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -49,7 +50,7 @@ export class SceneLightFrame {
     const rifleTorch =
       !!presentationOf(world).courier?.weaponTorch?.(world) &&
       !world.mountedGun?.mounted &&
-      loadout?.current(loadout.state.selectedSide).id === 'weapon.assault-rifle';
+      !!(loadout && actionTraits(loadout.current(loadout.state.selectedSide).id)?.view?.torch);
     actions?.showRifleTorch(rifleTorch);
     character?.showHeadlamp(!!headlamp, headlamp !== undefined);
     lighting.headlampOn.value = headlamp || rifleTorch ? 1 : 0;

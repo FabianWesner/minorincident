@@ -1,6 +1,6 @@
 // r27-l9apc diagnostic: the production L9 bot on the --zero fixture; logs what holds the APC between two ticks.
 // Usage: npx tsx tools/diag/l9zerotrace.ts [--from T] [--to T] [--every N] [--route road]
-import { loadLevel } from '../sim-runner/levels';
+import { loadLevel } from '../sim-runner/load';
 import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
 import { preset } from '../../src/sim/progression/Campaign';
 import { l9Of } from '../../src/levels/L9/access';

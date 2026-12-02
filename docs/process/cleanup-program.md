@@ -785,3 +785,78 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   `world.districtWallThicknessM`, `perception.shotAwareness`, `companion.minPaceMs`, `infected.routeBudget`,
   `infected.alphaHpScale`, `infected.pounceRangeM`, `mega.profile`.
 - Nightly tests/nightly/campaign.test.ts fails on main (authored pursuit links clear static colliders: cure-route-25→26 decor-cure-vignette-r4-road-8, cure-route-40→43 l10-setpiece-sinkhole) — L10 authoring/collider P3 item.
+
+## Lane V3 outcome (review round 3 R5/R6/R7/R9 + m4, 2026-12-02, WIP handed to Codex)
+
+Done (behaviour-neutral; fingerprint 60/60 identical before the main merge; qa:accept --skip-browser HIGH L2 and L8
+before/after JSON identical apart from hash/revision fields):
+- R5: one headless loader `tools/sim-runner/load.ts` (`loadLevel`, `loadMission`, `compositionLayouts`, `readPublicJson`)
+  on `loadLayouts` + the package `carryIn`/`reservedIds`/`onLoaded`; loadL1..loadL6 deleted; tests/qa/invariants/world.ts
+  uses it (no hand-coded carry-in); player.test and roof-audit read layouts through it.
+- R6: per-level rows `tools/qa/acceptance/levels/LN/rows.ts` registered in `levelRows` (registry.ts); evaluate.ts keeps
+  the shared rows (`RowContext`). The level-named accept modules live in the level folders (l1-spread → L1/spread.ts,
+  l3-* → L3/, l4-fixtures → L4/fixtures.ts, l5-* → L5/, l6-* → L6/, l7-* → L7/, l8-* → L8/).
+- R9: threat l3*/l4-hold, r6-l3-kite, fix55-l2-visibility, l4-boundary-refuge → level folders; observer hash walks the
+  level folders recursively (rows.ts excluded). Deleted l1Route.ts, l10-q2-negative.ts, zoo-s3-capture.ts, NpcPatrol.ts
+  and the 5 dead test helpers (m4).
+
+Open (next lane):
+- R6 rest: tools/qa/accept/fixtures.ts `runFixtures` still branches per level (keep the per-level check order: a
+  per-level fixture plan table); tools/qa/threat/waves.ts WaveObserver L4/L6/L8/L10 branches → per-level wave hooks on
+  the probes (verify with qa:threat). evaluateSeed is still 274 lines (shared rows; split it).
+- R7 not started. Note: the page observers are serialized with `fn.toString()` but import level internals (l9Of,
+  l7EncountersOf, l6Of); those references cannot resolve in the page. Pass the threat windows (threatSteps/threatPhases)
+  as a JSON argument; the browser fight predicate today differs from the native windows (L10 charge-active vs step/hold,
+  L9 always), so changing it changes browser fight-frame selection: needs one browser run to confirm.
+- R9 rest: bots in one place (src/debug/bot vs tools/sim-runner/lNBots wrappers); tools/diag l*-files, tools/l5|l6|l9,
+  tools/q249, tools/scenelab level scripts; one input-recording format (m6).
+- Pre-existing failures (same with the old loader): contract.test "3 scripted actors" (L6/low seated pose bench) and
+  "6 objectives" (L4 ride/quartermaster/hide/bar marker suppressed at activation).
+## Lane V2b outcome (R10/R2 view leftovers + CT renames, 2026-12-02)
+
+- `catalogIds/no-id-branch` 115 → 0 in src/render, src/ui, src/audio, plus the 33 in src/render/assets after SC's move (its
+  temporary `ignores` is gone); the rule is an error for src/sim and all view code now.
+  New rule `catalogIds/no-id-match` (warn, ratchet 9) catches the same branch written as a match: `startsWith`/`endsWith`/
+  `includes`/`indexOf`/`test`/`match` with a specific catalog id (`'bld.gym:'`, `['weapon.bat', …].includes(id)`) and regex
+  literals naming ids (`/^infected\.(lion|zebra)$/`). Kind and namespace tests (`'veh.'`, `/^bld\./`, `'upgrade.perk.'`) are
+  not flagged. View matches 25 → 0; sim matches 16 → 6 (ratchet 6).
+- View traits live in data: `InfectedDef.view` (crawls, deathClip, attackStyle, lurchGait, corpse reach/radius, aerial),
+  `ActionDef.view` (muzzleNode, torch, meleePrototype, endingHolster, heldScale, pickupAsset, longZoom) and `ActionDef.sound`
+  (pumpAfterS, noRoomTail, tailPriority, swingRate, flameLoop, surfaceImpacts), `VehicleDef.view` (placeholderPaint, seat fits),
+  and src/assets/viewTraits.ts for individual models (LOD policy, foliage height, coach roster, nightFill, K9 vest, prone death,
+  child height ratios, canes, split doors, solid shutter leaf, neon sign, hydrant palette, gable placeholders, …; prop
+  placeholder shapes are a table keyed by asset id). Existing sim traits are reused where they mean the same thing (`alpha`, `flock`, `regular`,
+  `dogLook`, `riotShield`, `armoured`, `rocket`, `bareHands`/`kick`). render/heldActionScale.ts deleted.
+- Facade signs are all data (src/data/facadeSigns.ts): `z` faces (supermarket, pharmacy, gym), the diner's Food Court board
+  (`onlyLabel`), the reptile-house board with brackets (`centre-x` + `fromBase` + `brackets`), own-board assets (`face: 'own'`)
+  and the hospital `lod2Board`. DistrictBuild has no asset id left.
+- Cure mist: Blasts exposes a puff-pool API (`puff`, `sourceVisible`, `focus`, `addPuffSource`, `softGroundMist`); the mist
+  is src/levels/L10/views/CureMist.ts (same RNG stream, same 4 Hz cadence before the fires). Presentation hooks
+  `effects.tideReached`/`pullOut` deleted (only Blasts read them).
+- Sim: Damage emits `calmingHitSource` (data/actions/catalog.ts, the silentHitSources entry); `infectionCleared.level` is any
+  valid level number (L10 declares 10). New action traits `bombSlot` (molotov/pipe-bomb share a slot), `aimsAtPoint`
+  (rocket, flamethrower skip aim assist with an aim point) and infected `solidCorpse` replace id lists in Loadout, Combat and
+  SolidRegistry; Save's required courier moves come from `bareHands`/`kick`. CT renames: `CivilianState.zooAnimal` →
+  `enclosureAnimal`, `InfectedState.cureRegion`/`InfectedSpawn.cureRegion` → `encounterRegion`; saved bodies migrate through
+  `renamedCivilianKeys`/`renamedInfectedKeys` (test in save-progression).
+- Open (`no-id-match` 6, all sim): VegetationFire (burnable vegetation) and destruction (car wrecks) need sim-side asset traits
+  (manifest `world` data); WeatherSystem paw prints
+  (`infected.(dog|cat)`); Campaign/arsenal fire-axe presets. Vfx still matches action ids by substring (`explos`, `rocket`,
+  `shotgun`, heavy-blade regex) and AudioEventMapper derives impact cues from the id suffix; neither is caught by the rule.
+- Fingerprint (V2b, NOT re-recorded): `--compare base.json` on the pre-merge tree gives 0/60 cases identical on the core
+  hash from tick 1 (tiers equal on all 60). Cause: `stateHash` serializes keys whose value is `undefined`
+  (`canonicalJson` → `"zooAnimal":undefined`), and `Civilians.ts` always writes `enclosureAnimal: options.enclosureAnimal`, so
+  the key rename alone moves the core hash of every level with civilians, not only the full digest. Sample counts and
+  outcomes match base in every case. Proof run in flight at hand-over: an untracked copy
+  `tools/sim-runner/tmp-fingerprint-legacy-keys.ts` renames the two keys back before hashing and compares with base.json
+  (expected 60/60 identical); if it passes, re-record base.json on the final tree (`--out`, two halves, `--tiers-equal`) and
+  delete the temp script. Not yet done: that proof, the re-record, engine+shared remote suite on the merged tree (the
+  pre-merge run hit an rsync race), scene checks after the src/render/assets commit beyond the six below.
+- Scenes (1 GPU browser, SCENE_PORT 4883): animal-zoo-healthy, inf-dog-lineup, night-boss-zoo-lineup, veh-apc-damage-drive,
+  veh-bus-hero (wheels hinged), qa-l10-epilogue (mist 199 puffs, feathered) pass; bld-main-joes-diner (neon sign on every
+  frame), bld-grove-fire-station, l4-finale-metro, cure-res-tent-generator pass. Failing identically on main 79c0680e:
+  car-traffic (wheelFloatMaxCm 28.8) and l10-cure-mist (infected actors never spawn: health NaN, 0 corpses; the mist
+  itself emits 228 puffs). area-grove-depot fails clipping 1 (static pair bld.house-e × prop.broken-chair, authored
+  placement; not checked on main). Smoke 6 + 1 passed (pre-merge tree).
+- Legacy-key proof (merged tree e9e3c9be): 60/60 cases identical (L1–L5 30/30, L6–L10 30/30), core and full digest, with the
+  two keys named back: the renames and every V2b sim change are neutral. base.json still needs the re-record.

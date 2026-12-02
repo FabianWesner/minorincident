@@ -29,9 +29,7 @@ export function solidLargeCorpse(e: EntitySnapshot): boolean {
   if (e.infected?.megaPhase && e.transform.y > 2) return false;
   return (
     e.health.current <= 0 &&
-    (!!e.civilian?.zooAnimal ||
-      /^infected\.(alpha|lion|gorilla|elephant|zebra)$/.test(e.archetype ?? '') ||
-      !!e.infected?.variant?.includes('mega-alpha'))
+    (!!e.civilian?.enclosureAnimal || !!infectedTraits(e.archetype)?.solidCorpse || !!e.infected?.variant?.includes('mega-alpha'))
   );
 }
 // A courage-hiding pet is invisible and follows without crowd contact; navigation still keeps it outside static walls.

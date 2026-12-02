@@ -9,7 +9,7 @@ import { relocatePlayer } from '../../../sim/missions/kit/placement';
 import type { Point } from '../../../sim/npc/types';
 import { deriveStoryLock } from '../../../sim/level/worldFlags';
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
-import { findClear } from '../../../sim/steering/findClear';
+import { findClear } from '../../../core/findClear';
 import type { LevelTwoRescue } from '../LevelTwoRescue';
 
 /** Engine 3's boarding (the one boarding service): the crew and then the corgi run to authored spots along the

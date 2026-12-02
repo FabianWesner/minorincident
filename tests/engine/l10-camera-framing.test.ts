@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { decodeSave } from '../../src/sim/progression/Save';
-import { loadLevel } from '../../tools/sim-runner/levels';
+import { loadLevel } from '../../tools/sim-runner/load';
 import { emptyInput } from '../../src/core/InputFrame';
 import { readFixture } from '../../tools/qa/fixture-io';
 import { l10Closing, l10ClosingPose } from '../../src/levels/L10/closing';

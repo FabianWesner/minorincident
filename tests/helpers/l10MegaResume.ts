@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { decodeSave } from '../../src/sim/progression/Save';
-import { loadLevel } from '../../tools/sim-runner/levels';
+import { loadLevel } from '../../tools/sim-runner/load';
 import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { emptyInput } from '../../src/core/InputFrame';
 import { readFixture } from '../../tools/qa/fixture-io';

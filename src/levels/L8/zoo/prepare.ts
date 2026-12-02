@@ -120,6 +120,6 @@ export function prepareAnimals(controller: LevelEightZoo): void {
       x: at.x + dCos(((phase + n) * Math.PI) / 2) * routineRadius,
       z: at.z + dSin(((phase + n) * Math.PI) / 2) * routineRadius,
     }));
-    s.animals.push(civilians.spawn('cashier', at, { zooAnimal: speciesId, waypoints }));
+    s.animals.push(civilians.spawn('cashier', at, { enclosureAnimal: speciesId, waypoints }));
   }
 }

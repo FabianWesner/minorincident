@@ -6,7 +6,7 @@ import { l8EncounterGates, l8Route, inRect } from '../data/bosses';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { Point } from '../../../sim/npc/types';
 import { dist as distance } from '../../../core/maths';
-import { findClear } from '../../../sim/steering/findClear';
+import { findClear } from '../../../core/findClear';
 import { Boarding } from '../../../sim/vehicles/Boarding';
 import { type LevelEightZoo, jamWindow, releaseArenaWait } from '../LevelEightZoo';
 

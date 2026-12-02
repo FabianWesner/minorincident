@@ -87,7 +87,7 @@ export function updateFarmScares(world: SimWorld, ledger: FarmScareState): void 
         ? { x: ai.nav.x(cell), z: ai.nav.z(cell) }
         : null;
     if (!at) continue;
-    const available = ai.pool.length > 0 && ai.population.room() > 0;
+    const available = ai.population.admits();
     const corn = site.id.startsWith('corn-'),
       safe = corn || ai.director.safe('infected.sprinter', at);
     if (!entry) {
@@ -110,7 +110,7 @@ export function updateFarmScares(world: SimWorld, ledger: FarmScareState): void 
       continue;
     }
     const region = ([...cure.regions].reverse().find(r => site.x >= r.envelope[0][0])?.id ?? 'crash-outskirts') as CureRegion;
-    const id = ai.spawn('infected.sprinter', at, { perched: false, birds: 1, cureRegion: region });
+    const id = ai.spawn('infected.sprinter', at, { perched: false, birds: 1, encounterRegion: region });
     entry.actor = id;
     world.events.emit({ type: 'mission.signal', tick: world.tick, name: `l10-scare-emerged:${site.id}` });
     if (!ai.rush(id, hero.transform, world.tick + 480)) {

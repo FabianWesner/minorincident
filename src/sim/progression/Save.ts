@@ -45,6 +45,10 @@ function validCivilian(e: unknown): e is EntitySnapshot {
     e.appearance.asset.startsWith('npc.')
   );
 }
+/** The courier's own moves (bare hands, kick): every campaign owns them. */
+const courierMoves = Object.values(catalog)
+  .filter(def => def.bareHands || def.kick)
+  .map(def => def.id);
 /** Retired actions in old saves and the action that replaces them. */
 const renamedActions: Readonly<Record<string, string>> = { 'weapon.flashbang': 'weapon.molotov' };
 const renamed = (id: unknown): string | undefined => (typeof id === 'string' ? renamedActions[id] : undefined);
@@ -148,9 +152,10 @@ const renamedInfectedKeys: Readonly<Record<string, string>> = {
   l4FlankTarget: 'flankTarget',
   l4ArmyApproach: 'armyApproach',
   l8ShotRefreshAt: 'shotRefreshAt',
+  cureRegion: 'encounterRegion',
 };
-/** Civilian state keys renamed since saves were written: the panic layer was `l1`. */
-const renamedCivilianKeys: Readonly<Record<string, string>> = { l1: 'panic' };
+/** Civilian state keys renamed since saves were written: the panic layer was `l1`, an enclosure animal `zooAnimal`. */
+const renamedCivilianKeys: Readonly<Record<string, string>> = { l1: 'panic', zooAnimal: 'enclosureAnimal' };
 /* eslint-enable level/no-level-identity */
 /** Older gate breach approaches carried a level prefix (`l8-north-gate`). */
 const legacyApproach = /^l8-(gate|south-gate|west-gate|north-gate|north-side|north-attack)$/;
@@ -321,8 +326,7 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   if (raw.difficulty !== undefined && !['simple', 'hard'].includes(String(raw.difficulty))) return false;
   if (
     !strings(raw.ownedActions) ||
-    (lostWeapons(raw as unknown as CampaignSave) === undefined &&
-      (!raw.ownedActions.includes('weapon.fists') || !raw.ownedActions.includes('weapon.kick'))) ||
+    (lostWeapons(raw as unknown as CampaignSave) === undefined && courierMoves.some(id => !(raw.ownedActions as string[]).includes(id))) ||
     raw.ownedActions.some(id => !Object.hasOwn(catalog, id)) ||
     !strings(raw.upgrades) ||
     raw.upgrades.some(id => !Object.hasOwn(upgrades, id)) ||
@@ -399,7 +403,8 @@ function validProgressRecords(save: CampaignSave): boolean {
     const cleared = save.world.infectionCleared;
     if (
       !record(cleared) ||
-      cleared.level !== 10 ||
+      !Number.isSafeInteger(cleared.level) ||
+      !levelAt(cleared.level) ||
       !Number.isSafeInteger(cleared.releasedAt) ||
       cleared.releasedAt < 0 ||
       (cleared.epilogueSeen !== undefined && typeof cleared.epilogueSeen !== 'boolean')

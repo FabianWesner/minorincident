@@ -1,3 +1,4 @@
+import { ringPoints } from '../../../core/findClear';
 /**
  * L8 zoo gates: reachability, moved anchors, the boarding ring, the perimeter gates (sync, release, sealed entries,
  * seal) and recycling stranded infected. Functions of the LevelEightZoo controller.
@@ -70,7 +71,7 @@ export function releaseGate(controller: LevelEightZoo, index: number, count = 1,
     const at = gate.halfX > gate.halfZ ? { x: origin.x + spread, z: origin.z } : { x: origin.x, z: origin.z + spread };
     // Other arrivals and pending turns may fill the director between waves.
     // Keep the mission running and admit only the capacity that remains.
-    if (ai.population.room('reserved') <= 0 || !ai.pool.length) break;
+    if (!ai.population.admits(1, 'reserved')) break;
     if (!ai.director.safe(archetype, at)) continue;
     const target =
       targetId === 1 && controller.protecting()
@@ -135,24 +136,24 @@ export function sealedEntry(controller: LevelEightZoo, gate: (typeof perimeterGa
   const route: number[] = [];
   let best: Point | null = null,
     bestGap = Infinity;
-  for (let r = 18; r <= 26; r += 2)
-    for (let i = 0; i < 24; i++) {
-      const at = { x: p.x + dCos((i * Math.PI) / 12) * r, z: p.z + dSin((i * Math.PI) / 12) * r },
-        cell = grid.cell(at.x, at.z),
-        gap = distance(at, inner);
-      if (
-        gap >= bestGap ||
-        cell < 0 ||
-        !reach[cell] ||
-        grid.blocked[cell] ||
-        l8Route.some(stage => inRect(at, stage.zone)) ||
-        !ai.director.safe('infected.runner', at)
-      )
-        continue;
-      if (!grid.path(cell, from, route, 20000) || route.length * grid.cellSize > 2 * r) continue;
-      best = at;
-      bestGap = gap;
-    }
+  ringPoints(p, { from: 18, to: 26, step: 2, rays: 24 }, (at, r) => {
+    const cell = grid.cell(at.x, at.z),
+      gap = distance(at, inner);
+    if (
+      gap >= bestGap ||
+      cell < 0 ||
+      !reach[cell] ||
+      grid.blocked[cell] ||
+      l8Route.some(stage => inRect(at, stage.zone)) ||
+      !ai.director.safe('infected.runner', at) ||
+      !grid.path(cell, from, route, 20000) ||
+      route.length * grid.cellSize > 2 * r
+    )
+      return false;
+    best = at;
+    bestGap = gap;
+    return false;
+  });
   return best;
 }
 

@@ -1,3 +1,4 @@
+import { facadeSignOfAsset } from '../../data/facadeSigns';
 /** Authored district mechanisms: doors, gun mounts, rotating machinery, sign visibility and window power. */
 import { Matrix4, Vector3, Mesh, type Object3D, type Material } from 'three/webgpu';
 import { attribute, luminance, uniform } from 'three/tsl';
@@ -156,7 +157,7 @@ export class DistrictMechanisms {
                 lod =>
                   lod.visible &&
                   !lod.userData.placeholder &&
-                  (support.asset !== 'bld.hospital' ||
+                  (!facadeSignOfAsset(support.asset)?.lod2Board ||
                     lod === entry.far ||
                     (lod === entry.hero && entry.heroShown === 'lod2') ||
                     (lod === entry.near && !entry.nearLoaded)) &&

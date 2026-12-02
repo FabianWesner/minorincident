@@ -29,12 +29,13 @@ import { addHighwayRailJoints } from './highwayRailJoints';
 import { openFireStationBays } from './fireStationBays';
 import { vehicleDecayFallback } from './vehicleDecay';
 import { lodHeightSlack, occluderMinHeight } from '../SeeThrough';
+import { assetView } from '../../assets/viewTraits';
 /** Low furniture keeps every fragment; fences/walls can still hide the courier from a nearer camera position. */
 export const isUncutProp = (id: string, drawnHeight = Infinity): boolean =>
   worldAssets[id]?.category === 'prop' &&
   !worldAssets[id].foliage &&
   !isStructuralOccluder(id) &&
-  (id === 'prop.mailbox-blue' || Math.min(worldAssets[id].dimensions.y, drawnHeight) < occluderMinHeight * lodHeightSlack);
+  (!!assetView(id)?.uncut || Math.min(worldAssets[id].dimensions.y, drawnHeight) < occluderMinHeight * lodHeightSlack);
 /** Deduplicated runtime URLs for the placement tiers requested by HTTP prefetch. */
 export function districtAssetUrls(
   id: string,
@@ -275,7 +276,7 @@ export class DistrictAssets {
                 anchorsFor(id).length > 0,
                 this.batchMaterialCache,
               );
-              return this.finishBatch(id, this.remember(root, id === 'veg.corn-block'));
+              return this.finishBatch(id, this.remember(root, assetView(id)?.lod === 'crop'));
             } catch {
               /* Source loading remains the quality-preserving fallback. */
             }
@@ -297,18 +298,14 @@ export class DistrictAssets {
           if (ROOFED.has(id)) asset.userData.splitRoof = true;
           if (DARK_DECK_ROOFS.has(id)) asphaltRoofDeck(asset, this.materials);
           if (CONCRETE_INTERIOR_FLOORS.has(id)) concreteInteriorFloor(asset, this.materials);
-          if (id === 'kit.army-checkpoint' || id === 'prop.checkpoint-gate') asset.userData.splitDoors = ['gateArm'];
-          const leaves = buildingDoors[id]?.leaves;
+          const leaves = buildingDoors[id]?.leaves,
+            splitDoors = assetView(id)?.splitDoors;
           if (leaves?.length) asset.userData.splitDoors = leaves.map(l => l.node);
-          // Keep the Metro shutter independent of its static shell.
-          if (id === 'int.metro-exit') asset.userData.splitDoors = ['exitGate'];
-          if (id === 'bld.metro-entrance') asset.userData.splitDoors = ['shutter'];
-          if (id === 'prop.l10-warning-effigy') asset.userData.splitDoors = ['swing'];
-          if (id === 'prop.l10-field-tent') asset.userData.splitDoors = ['flapL', 'flapR'];
-          if (id === 'kit.market-doors') asset.userData.splitDoors = ['marketLeafL', 'marketLeafR'];
+          // Moving parts (gates, the Metro shutter, flaps) stay independent of their static shell.
+          if (splitDoors) asset.userData.splitDoors = [...splitDoors];
           if (spinNodes[id]) asset.userData.splitDoors = spinNodes[id].map(s => s.node);
           // Preserve the HMG's authored barrel frame and socket through static batching.
-          const machineGun = id === 'prop.hmg-nest' ? asset.getObjectByName('gun') : undefined;
+          const machineGun = assetView(id)?.machineGunMount ? asset.getObjectByName('gun') : undefined;
           const muzzle = machineGun && asset.getObjectByName('muzzle');
           asset.updateWorldMatrix(true, true);
           const muzzleLocal = machineGun && muzzle ? machineGun.worldToLocal(muzzle.getWorldPosition(new Vector3())) : undefined;
@@ -324,7 +321,7 @@ export class DistrictAssets {
             paced || canonical === 'lod0'
               ? await staticBatchAsync(asset, true, this.materials, pause, 4, this.batchMaterialCache)
               : staticBatch(asset, true, this.materials, false, this.batchMaterialCache),
-            id === 'veg.corn-block',
+            assetView(id)?.lod === 'crop',
           );
           if (muzzleLocal) {
             const gun = root.children.find(n => n.userData.door === 'gun');
@@ -368,11 +365,11 @@ export class DistrictAssets {
     return twin;
   }
   private finishBatch(id: string, root: Group): Group {
-    if (id === 'veg.corn-block') {
-      let material = this.sharedMaterials.get('veg.corn-block');
+    if (assetView(id)?.lod === 'crop') {
+      let material = this.sharedMaterials.get(id);
       if (!material) {
         material = cornMaterial(this.materials);
-        this.sharedMaterials.set('veg.corn-block', material);
+        this.sharedMaterials.set(id, material);
         this.batchMaterials.add(material);
       }
       root.traverse(node => {
@@ -405,7 +402,7 @@ export class DistrictAssets {
         if (node instanceof Mesh && node.name === 'static-body') node.material = this.highwayRoad!;
       });
     }
-    if (id === 'bld.joes-diner') {
+    if (assetView(id)?.neonSign) {
       // The artwork is identical at every LOD. New maps/materials per streamed
       // prototype rebuilt the same neon shader during the L3 station fight.
       const sign = (this.dinerArtwork ??= dinerSign());
@@ -422,8 +419,9 @@ export class DistrictAssets {
     root.traverse(node => {
       if (node instanceof Mesh) {
         // A shut metro leaf must read as a solid barrier even with the courier behind it.
-        if (node.material instanceof PaletteMaterial && id !== 'veg.corn-block') {
-          if (id === 'bld.metro-entrance' && node.userData.door === 'shutter') node.material = node.material.frozenCopy().seeThrough(false);
+        if (node.material instanceof PaletteMaterial && assetView(id)?.lod !== 'crop') {
+          const solidLeaf = assetView(id)?.solidLeaf;
+          if (solidLeaf !== undefined && node.userData.door === solidLeaf) node.material = node.material.frozenCopy().seeThrough(false);
           else if (solid) node.material = this.uncut(node.material);
           else if (deck) node.material = this.deckCut(node.material);
           else node.material.seeThrough();

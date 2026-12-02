@@ -188,7 +188,7 @@ function checkSpawnSlot(sys: PoolContext, id: string, position: { x: number; z: 
   if (flock && opts.birds !== undefined && (!Number.isInteger(opts.birds) || opts.birds < 1 || opts.birds > 20))
     throw new RangeError('A flock contains 1–20 birds');
   const weight = flock ? (opts.birds ?? 20) * 0.25 : 1;
-  if (sys.population.living + weight > sys.population.cap) throw new Error('Infected concurrency cap reached');
+  if (sys.population.room('ceiling') < weight) throw new Error('Infected concurrency cap reached');
   if (!Number.isFinite(position.x) || !Number.isFinite(position.z) || (!opts.offNav && sys.nav.cell(position.x, position.z) < 0))
     throw new RangeError('Infected spawn inside collider or outside grid');
 }
@@ -282,7 +282,7 @@ function assignLook(sys: PoolContext, entity: EntitySnapshot, id: string, positi
     entity.infected!.alphaType = alphaType;
     if (!opts.variant) entity.infected!.variant = alphaTypes[alphaType].look;
   }
-  if (opts.cureRegion) entity.infected!.cureRegion = opts.cureRegion;
+  if (opts.encounterRegion) entity.infected!.encounterRegion = opts.encounterRegion;
   if (traits?.dogLook && !opts.variant) entity.infected!.variant = dogModel(sys.world.seed, entity.id, true);
   if (!opts.variant && traits?.regular) {
     // A rocket refill admits many actors in one frame. Count the identical

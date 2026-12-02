@@ -324,13 +324,10 @@ export class EncounterCohorts {
         continue;
       if (
         this.owner.state.spawned[key] ||
-        !ai.pool.length ||
-        ai.population.living >=
-          ai.population.cap -
-            ai.population.reserved +
-            (assault ? ai.population.held('L10.assault') : 0) -
-            ai.population.pendingTurns -
-            scareReserve
+        !ai.population.admits(1, 'ordinary', {
+          cap: ai.population.cap - scareReserve,
+          release: assault ? ai.population.held('L10.assault') : 0,
+        })
       )
         continue;
       if (
@@ -362,7 +359,7 @@ export class EncounterCohorts {
         assault ? 129 : 33,
       );
       if (!at) continue;
-      const id = ai.spawn(slot.archetype, at, { state: 'chase', yaw: Math.PI, cureRegion: group.region });
+      const id = ai.spawn(slot.archetype, at, { state: 'chase', yaw: Math.PI, encounterRegion: group.region });
       this.owner.state.spawned[key] = id;
       if (assault) this.owner.state.lastAssaultAdmission = clock;
       ai.pursueTarget(id, 1, undefined, assault);

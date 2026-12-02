@@ -1,7 +1,8 @@
 import '../../src/levels/install';
 import { runLevel, runnerLevels, type CompletionPolicy, type RunnerLevel } from './levels';
 import { measureHorde } from '../performance/sim';
-import { loadL1, runL1, type L1Profile } from './l1Bots';
+import { runL1, type L1Profile } from './l1Bots';
+import { loadMission } from './load';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -84,7 +85,7 @@ if (values.level) {
 } else if (/^l1-(complete|newbie|idle|evade-only)$/.test(values.scenario!)) {
   // L1 v2 bot playthrough: `npm run sim -- --scenario l1-complete --seed 3 [--ticks <max sim ticks>]`.
   const profile = values.scenario!.slice(3) as L1Profile,
-    { world, mission } = await loadL1(seed);
+    { world, mission } = await loadMission('L1', seed);
   try {
     const started = performance.now(),
       report = runL1(world, mission, profile, { seed, maxSeconds: ticks === 600 ? 900 : ticks / 60 });

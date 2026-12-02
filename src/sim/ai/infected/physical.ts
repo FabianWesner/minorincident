@@ -485,7 +485,7 @@ export function physicalHuman(sys: PhysicalContext, target: EntitySnapshot): boo
     !(
       target.civilian &&
       (!target.civilian.adult ||
-        (target.civilian.pet && !target.civilian.zooAnimal) ||
+        (target.civilian.pet && !target.civilian.enclosureAnimal) ||
         ['finished', 'infected', 'down', 'rising'].includes(target.civilian.state))
     ) &&
     !storyProtected(sys.world, target) &&

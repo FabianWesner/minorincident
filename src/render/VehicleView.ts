@@ -1,3 +1,4 @@
+import { assetView } from '../assets/viewTraits';
 import { VehicleChassis } from './vehicles/VehicleChassis';
 import type { Car, CarState, Occupancy, VehicleRecord as Record } from './vehicles/types';
 import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
@@ -139,7 +140,7 @@ export class VehicleView extends Group {
     const player = this.world.entities.get(1)!;
     const assets = new Set<string>();
     for (const entity of this.world.entities.iterate())
-      if (entity.civilian && !entity.civilian.pet && !entity.civilian.zooAnimal && entity.health.current > 0)
+      if (entity.civilian && !entity.civilian.pet && !entity.civilian.enclosureAnimal && entity.health.current > 0)
         assets.add(entity.appearance?.asset ?? entity.civilian.model ?? 'npc.firefighter-alive');
     const copies = await Promise.all([
       ...(!this.occupants.has(player.id)
@@ -278,10 +279,7 @@ export class VehicleView extends Group {
         decay ?? (def.bodyVariant && this.registry.definition(asset).decayVariants.includes(def.bodyVariant) ? def.bodyVariant : undefined);
     const model = atLeast(this.registry.definition(asset).status, 'integrated')
       ? await this.registry.loadAsset(asset, lod, shell)
-      : vehiclePlaceholder(
-          def,
-          this.materials.get(def.emergency ? 'picketWhite' : def.id === 'vehicle.school-bus' ? 'schoolBusYellow' : 'survivorRed'),
-        );
+      : vehiclePlaceholder(def, this.materials.get(def.view?.placeholderPaint ?? (def.emergency ? 'picketWhite' : 'survivorRed')));
     if (this.disposed) return;
     model.userData.assetId = def.asset;
     prepareTransportModel(model, def);
@@ -321,7 +319,7 @@ export class VehicleView extends Group {
     door.position.x = def.doorX;
     model.add(door);
     const { smoke, fire } = this.chassis.carEffects(parent, def, this.puffGeometry, this.smokeMaterial, this.fireMaterial);
-    const apc = car.entity.vehicle!.floor && def.asset === 'veh.military-apc' ? new ApcDamage(model) : undefined;
+    const apc = car.entity.vehicle!.floor && def.armoured ? new ApcDamage(model) : undefined;
     const record = {
       bounds,
       apc,
@@ -602,26 +600,16 @@ export class VehicleView extends Group {
       if (occupant.parent !== record.model) record.model.add(occupant);
       occupant.visible = !(w.actorId === 1 && boarding);
       const { seat, target } = this.seatAndHands(record, w, car);
-      const fit =
-        car.physics.def.transport && w.driver
-          ? 0.85
-          : car.physics.def.id === 'vehicle.police'
-            ? 0.62
-            : car.physics.def.id === 'vehicle.fire-engine'
-              ? 0.72
-              : car.physics.def.id === 'vehicle.pickup' && asset === 'char.courier-female'
-                ? 0.95
-                : ['vehicle.sedan', 'vehicle.pickup', 'vehicle.suv'].includes(car.physics.def.id)
-                  ? 0.85
-                  : 1;
-      // The female rig has shorter arms; lean into the pickup's high steering column.
-      // The APC's authored seat already fits its narrow cab. The generic 20 cm car-seat slide put her shoes in the firewall.
+      // The female rig has shorter arms (VehicleViewTraits.seat).
+      const fits = car.physics.def.view?.seat,
+        shortArms = assetView(asset)?.courierBody === 'female';
+      const fit = car.physics.def.transport && w.driver ? 0.85 : ((shortArms ? fits?.shortArmsFit : undefined) ?? fits?.fit ?? 1);
       occupant.pose(
         seat,
         target,
         fit,
-        car.physics.def.id === 'vehicle.pickup' && asset === 'char.courier-female' ? -0.65 : -0.5,
-        car.physics.def.id === 'vehicle.military-apc' ? 0 : 0.2,
+        (shortArms ? fits?.shortArmsLean : undefined) ?? -0.5,
+        fits?.slide ?? 0.2,
         entity.survivor?.gearTier ?? 0,
       );
       occupant.speak(
@@ -887,7 +875,7 @@ export class VehicleView extends Group {
       const reveal = this.cars.get(id)!.reveal!,
         full = this.silhouette?.id === id && this.silhouette.mode === 'full';
       reveal.on.value = +(enabled && !onFoot && !full);
-      const apc = record.model.userData.assetId === 'veh.military-apc';
+      const apc = !!this.world.vehicles?.cars.get(id)?.physics.def.armoured;
       const transportRoof = record.model.getObjectByName('transportRoof');
       if (transportRoof && apc) transportRoof.visible = true;
       if (hidesHer && vehicle) this.courierOccluded = true;

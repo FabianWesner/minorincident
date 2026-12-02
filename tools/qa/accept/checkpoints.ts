@@ -7,7 +7,8 @@ import { stateHash } from '../../../src/sim/world/stateHash';
 import type { MissionCheckpoint } from '../../../src/sim/missions/types';
 import { respawnRule } from '../../../src/sim/missions/Respawn';
 import type { MegaPursuitState } from '../../../src/sim/ai/MegaPursuit';
-import { loadLevel, runLevel, type RunnerLevel } from '../../sim-runner/levels';
+import { runLevel, type RunnerLevel } from '../../sim-runner/levels';
+import { loadLevel } from '../../sim-runner/load';
 import type { NativeReceipt, Tier } from './probe';
 import type { FixtureReceipt } from './fixtures';
 

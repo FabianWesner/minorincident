@@ -7,6 +7,7 @@ import { worldLook } from '../data/worldLook';
 import type { DistrictLayout } from '../content/districts/types';
 import type { Materials } from './Materials';
 import { lawnCellId, lawnGrid } from '../sim/district/lawnFire';
+import { assetView } from '../assets/viewTraits';
 
 /** Dense, crossed tapered blades. Sparse prefix covers every lawn for mobile. */
 export class Grass extends Mesh {
@@ -69,7 +70,7 @@ export class Grass extends Mesh {
         }
     };
     for (const p of layout.placements) {
-      if (p.assetId === 'prop.flower') continue;
+      if (assetView(p.assetId)?.grassThrough) continue;
       if (p.assetId.includes('tree')) {
         const px = p.position[0],
           pz = p.position[2];

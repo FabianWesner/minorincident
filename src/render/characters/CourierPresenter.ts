@@ -8,6 +8,7 @@ import type { Vfx } from '../vfx/Vfx';
 import { presentationOf } from '../../presentation/levelPresentation';
 import type { CharacterView } from './CharacterView';
 import type { carTransitionPose } from './carTransition';
+import { infectedTraits } from '../../data/infected';
 
 /** Bat roundhouse body turn (presentation only; the sim sweep strikes each target as this angle passes it):
  * a short coil against the swing in the windup, the full circle linearly over the active window. */
@@ -148,7 +149,7 @@ export class CourierPresenter {
         e.infected?.hidden ||
         e.corpse ||
         e.health.current <= 0 ||
-        e.archetype === 'infected.crow'
+        !!infectedTraits(e.archetype)?.flock
       )
         continue;
       const d = (e.transform.x - player.x) ** 2 + (e.transform.z - player.z) ** 2;

@@ -97,7 +97,6 @@ export class LevelSevenEncounters {
       population = ai.population;
     applyPopulationPolicy(population, l7Population);
     population.release('L7.downed');
-    population.syncTurning([]);
     w.npcs!.setAmbient(0);
     const outbreak = w.npcs!.civilians.outbreak ?? new Outbreak(w, { refuges: [] });
     w.npcs!.civilians.outbreak = outbreak;
@@ -380,8 +379,7 @@ export class LevelSevenEncounters {
   /** Run before AI so external explosion fixtures and combat ticks share the same active-pool cap. */
   reserveSlots(): void {
     const ai = this.world.infected!;
-    ai.population.reserve('L7.downed', Math.max(0, ai.active.length - ai.population.living));
-    ai.population.syncTurning(this.state.roster.map(r => r.id));
+    ai.population.reserve('L7.downed', ai.population.downedRecords);
   }
   update(): void {
     this.prepare();

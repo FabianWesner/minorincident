@@ -10,12 +10,12 @@ import type { ThreatObservation } from '../accept/observer';
 import { followerWaitFlags } from '../accept/census';
 import { followerCoverageFlags, followerPaceChecks } from '../acceptance/levels/registry';
 import { threatSteps } from './phases';
-import { L4HoldCensus } from './l4-hold';
+import { L4HoldCensus } from '../acceptance/levels/L4/hold';
 import { focusedCriteria } from './criteria';
-import { armyLineVerdict, type ArmyLineVerdict } from './l3ArmyLine';
+import { armyLineVerdict, type ArmyLineVerdict } from '../acceptance/levels/L3/armyLine';
 import { followerPaceVerdict, type FollowerPaceSeed, type FollowerPaceVerdict } from './followerPace';
 import { stageId, type StageResult } from './stageJobs';
-import type { L3SurvivalSeed } from './l3SurvivalSeeds';
+import type { L3SurvivalSeed } from '../acceptance/levels/L3/survivalSeeds';
 import type { KitingReceipt } from './kiting';
 import { l6Entries } from '../../../src/levels/L6/data';
 import { combatTargets, extraThreatWindows, kitingTargets, skilledTargets } from '../acceptance/targets';
@@ -37,7 +37,7 @@ export interface LevelReceipt {
   lowHold?: ReturnType<L4HoldCensus['finish']>;
   highStationary?: ReturnType<L4HoldCensus['finish']>;
   lowStationary?: ReturnType<L4HoldCensus['finish']>;
-  /** L3-06 army line over seeds 1–3 (tools/qa/threat/l3ArmyLine.ts). */
+  /** L3-06 army line over seeds 1–3 (tools/qa/acceptance/levels/L3/armyLine.ts). */
   l3Army?: ArmyLineVerdict;
   l3SurvivalSeeds?: L3SurvivalSeed[];
   followerPace?: FollowerPaceVerdict;

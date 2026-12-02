@@ -11,7 +11,7 @@ function isLiveHuman(e: EntitySnapshot): boolean {
   if (e.id === 1) return e.kind === 'player';
   if (e.escort && !e.escort.child && e.escort.state !== 'dead' && e.escort.state !== 'downed') return true;
   const c = e.civilian;
-  return !!c && c.adult && (!c.pet || !!c.zooAnimal) && liveStates.has(c.state) && !e.infection;
+  return !!c && c.adult && (!c.pet || !!c.enclosureAnimal) && liveStates.has(c.state) && !e.infection;
 }
 
 /**
@@ -41,14 +41,14 @@ export class HumanTargets implements HumanTargetQuery {
       if (!target) {
         target = {
           id: e.id,
-          kind: e.id === 1 ? 'player' : e.civilian?.zooAnimal ? 'animal' : 'civilian',
+          kind: e.id === 1 ? 'player' : e.civilian?.enclosureAnimal ? 'animal' : 'civilian',
           position: { x: e.transform.x, z: e.transform.z },
           facing: e.transform.yaw,
         };
         this.records.set(e, target);
       } else {
         target.id = e.id;
-        target.kind = e.id === 1 ? 'player' : e.civilian?.zooAnimal ? 'animal' : 'civilian';
+        target.kind = e.id === 1 ? 'player' : e.civilian?.enclosureAnimal ? 'animal' : 'civilian';
         target.position.x = e.transform.x;
         target.position.z = e.transform.z;
         target.facing = e.transform.yaw;

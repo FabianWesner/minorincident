@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest';
-import { loadLevel } from '../../tools/sim-runner/levels';
+import { loadLevel } from '../../tools/sim-runner/load';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { action } from '../../src/data/actions/catalog';
 import { combatArchetypes, ttkBands } from '../../src/data/balance';

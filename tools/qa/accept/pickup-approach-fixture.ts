@@ -1,6 +1,6 @@
 import { SimWorld } from '../../../src/sim/root/SimWorld';
 import { emptyInput } from '../../../src/core/InputFrame';
-import { loadLevel } from '../../sim-runner/levels';
+import { loadLevel } from '../../sim-runner/load';
 import type { Tier } from './probe';
 
 async function approach(world: SimWorld, id: number) {

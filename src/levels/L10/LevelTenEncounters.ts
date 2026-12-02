@@ -341,7 +341,7 @@ export class LevelTenEncounters {
       if (
         e.health.current > 0 &&
         e.infected &&
-        !e.infected.cureRegion &&
+        !e.infected.encounterRegion &&
         !e.infected.pursuit &&
         dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 60
       )
@@ -355,7 +355,8 @@ export class LevelTenEncounters {
         return;
     }
     let ordinary = this.ordinaryAlive();
-    const room = () => ai.pool.length > 0 && ai.population.room() > 1 && ordinary < curePressureBudget;
+    // One slot stays spare for the next authored arrival.
+    const room = () => ai.population.admits(1, 'ordinary', { cap: ai.population.cap - 1 }) && ordinary < curePressureBudget;
     if (!room() || !chunks.resident(at.x, at.z)) return;
     for (const offset of [-11, -9, -7, -5, -3, -1, 1, 3, 5, 7, 9, 11]) {
       if (!room()) break;
@@ -490,13 +491,12 @@ export class LevelTenEncounters {
         hospitalApproach &&
         hospitalApproach.transform.x > 3400 &&
         hospitalApproach.transform.x < 3480 &&
-        ai.pool.length &&
-        ai.population.room() > 0 &&
+        ai.population.admits() &&
         chunks.resident(at.x, at.z) &&
         ai.nav.clear(at.x, at.z, 0.35) &&
         ai.director.safe('infected.runner', at)
       ) {
-        id = ai.spawn('infected.runner', at, { state: 'idle', yaw: Math.PI, cureRegion: 'destroyed-corridor' });
+        id = ai.spawn('infected.runner', at, { state: 'idle', yaw: Math.PI, encounterRegion: 'destroyed-corridor' });
         this.state.spawned[key] = id;
         w.entities.get(id)!.emerging = true;
       }
@@ -570,7 +570,7 @@ export class LevelTenEncounters {
       if (!this.state.finaleEntrySlot) {
         ai.population.reserve('L10.finale-entry', 1);
         this.state.finaleEntrySlot = true;
-      } else if (ai.population.room('reserved') > Math.max(0, ai.population.reserved - 1) && ai.pool.length) {
+      } else if (ai.population.admits(1, 'ordinary', { release: 1 })) {
         const livingButchers = ai.active.filter(e => e.archetype === 'infected.butcher' && e.health.current > 0).length;
         const heavyBreach = this.state.assaultBreach && livingButchers === 0;
         const archetype = heavyBreach
@@ -712,7 +712,7 @@ export class LevelTenEncounters {
     for (const e of ai.active)
       if (
         e.health.current > 0 &&
-        e.infected?.cureRegion &&
+        e.infected?.encounterRegion &&
         !e.infected.pursuit &&
         ['idle', 'wander'].includes(e.infected.state) &&
         (e.infected.pressureTarget?.until ?? 0) <= w.tick &&
@@ -794,7 +794,7 @@ export class LevelTenEncounters {
     // carried member it placed.
     if (w.entities.get(1)!.health.current <= 0) return;
     for (const [key, member] of this.carried) {
-      const room = ai.pool.length > 0 && ai.population.room() > scareReserve;
+      const room = ai.population.admits(1, 'ordinary', { cap: ai.population.cap - scareReserve });
       const dogs =
         member.archetype === 'infected.dog' &&
         ai.active.filter(e => e.archetype === member.archetype && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= 2;
@@ -818,7 +818,7 @@ export class LevelTenEncounters {
             ? cureEncounterSpot(ai.nav, { ...slot, z: slot.z + lane }, fair, 33)
             : null;
       if (!at) continue;
-      const id = ai.spawn(member.archetype, at, { state: 'chase', cureRegion: member.region });
+      const id = ai.spawn(member.archetype, at, { state: 'chase', encounterRegion: member.region });
       this.state.spawned[key] = id;
       this.carried.delete(key);
       ai.pursueTarget(id, 1, undefined, member.group.startsWith('dispersal-assault'));

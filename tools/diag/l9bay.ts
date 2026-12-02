@@ -1,6 +1,6 @@
 // r32-l9fun diagnostic: APC pose, bus and bay state around the evacuation bay on a skilled bot drive.
 // Usage: node --import tsx/esm tools/diag/l9bay.ts [road|countryside] [--from 150] [--to 190] [--seed 1]
-import { loadLevel } from '../sim-runner/levels';
+import { loadLevel } from '../sim-runner/load';
 import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
 import { preset } from '../../src/sim/progression/Campaign';
 import { l9Of } from '../../src/levels/L9/access';

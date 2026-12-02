@@ -23,6 +23,7 @@ import type { Materials } from '../Materials';
 import { AssetMaterials } from './materials';
 import { loadGltf } from './loadGate';
 import { applyVehicleDecay, vehicleDecayFallback } from './vehicleDecay';
+import { assetView } from '../../assets/viewTraits';
 
 export type PlaceholderLog = { type: 'asset.placeholder'; id: string; reason: string };
 type Loader = (url: string) => Promise<Object3D>;
@@ -63,6 +64,9 @@ export class AssetRegistry {
         parsed.scene.animations = parsed.animations;
         return parsed.scene;
       });
+  }
+  has(id: string): boolean {
+    return this.definitions.has(id);
   }
   definition(id: string): AssetDef {
     const def = this.definitions.get(id);
@@ -106,7 +110,7 @@ export class AssetRegistry {
     // shared high atlas is small enough for this single hero species and uses
     // the exact same geometry and draw path.
     const path =
-      def.textureMode && !def.textureAtlasLow && this.textureSize === 512 && def.id !== 'inf.gorilla'
+      def.textureMode && !def.textureAtlasLow && this.textureSize === 512 && !assetView(def.id)?.fullAtlasOnLow
         ? highPath.replace(/\.glb$/, '.low.glb')
         : highPath;
     if (!path) return fallback(`missing ${lod}`);
@@ -122,7 +126,7 @@ export class AssetRegistry {
       });
       if (lod !== 'lod0' && def.lods?.[lod]) {
         const bounds = new Box3().setFromObject(
-            def.crowdSkin && def.id !== 'char.corgi' ? (root.getObjectByName('skin_body') ?? root) : root,
+            def.crowdSkin && !assetView(def.id)?.wholeBounds ? (root.getObjectByName('skin_body') ?? root) : root,
           ),
           size = bounds.getSize(new Vector3());
         const dimensions = decay ? { ...def.dimensions, ...def.decayDimensions } : def.dimensions;
@@ -146,11 +150,11 @@ export class AssetRegistry {
       root.userData.assetId = def.id;
       root.userData.assetTextureMode = def.textureMode;
       if (def.textureMode) await this.prepareTextureMode(root, def);
-      root.userData.diner = def.id === 'bld.joes-diner';
+      root.userData.diner = !!assetView(def.id)?.neonSign;
       root.userData.paletteWorld = !def.textureMode && !/^(char|npc|inf)\./.test(def.id);
-      root.userData.paletteHydrant = def.id === 'prop.fire-hydrant';
+      root.userData.paletteHydrant = !!assetView(def.id)?.hydrantPalette;
       if (vehicleDecayFallback(def, decay)) applyVehicleDecay(root, decay!);
-      this.materials.swap(root, !def.textureMode && !/^(char|npc|inf)\./.test(def.id), def.id === 'prop.fire-hydrant');
+      this.materials.swap(root, !def.textureMode && !/^(char|npc|inf)\./.test(def.id), !!assetView(def.id)?.hydrantPalette);
       return root;
     } catch (error) {
       root?.traverse(node => {

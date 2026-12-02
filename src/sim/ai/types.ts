@@ -5,7 +5,7 @@ import type { RouteState } from '../steering/route';
 /** Options of an infected spawn request (the spawn director, the pool and a level's `admitSpawn`). */
 export interface InfectedSpawn {
   /** Authored region an Alpha belongs to (its level's quota, `admitSpawn`). */
-  cureRegion?: string;
+  encounterRegion?: string;
   state?: InfectedState['state'];
   yaw?: number;
   variant?: string;
@@ -64,7 +64,7 @@ export interface InfectedState extends RouteState {
   /** Entity-owned start time keeps the shared one-second admission limit checkpoint-safe. */
   alphaSpecialStarted?: number;
   /** Authored regular Alpha ownership, serialized with the entity. */
-  cureRegion?: string;
+  encounterRegion?: string;
   /** Entity-owned timers survive checkpoints and chunk serialization. */
   specialCooldowns?: Partial<Record<InfectedSpecialMove, number>>;
   specialAttack?: InfectedSpecialAttack;
@@ -84,7 +84,15 @@ export interface InfectedState extends RouteState {
     | 'search'
     | 'attracted'
     | 'bite';
-  vault?: { started: number; pausedAt?: number; from: { x: number; z: number }; to: { x: number; z: number }; height: number };
+  /** `landingHeld`: ticks spent at the top of the arc waiting for an occupied landing to clear. */
+  vault?: {
+    started: number;
+    pausedAt?: number;
+    from: { x: number; z: number };
+    to: { x: number; z: number };
+    height: number;
+    landingHeld?: number;
+  };
   grabNextTick: number;
   combo: number;
   targetId: number;

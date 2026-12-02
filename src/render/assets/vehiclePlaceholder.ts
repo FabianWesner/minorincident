@@ -1,12 +1,16 @@
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicNodeMaterial, type Material } from 'three/webgpu';
 import type { VehicleDef } from '../../data/vehicles';
+import { palette } from '../../data/palette';
 /** Contract-complete arcade vehicle used until the catalog asset is integrated. */
 export function vehiclePlaceholder(def: VehicleDef, paint?: Material): Group {
   const root = new Group();
   root.name = def.asset;
   root.userData.placeholder = true;
   const bodyMaterial =
-    paint ?? new MeshBasicNodeMaterial({ color: def.emergency ? '#f2e6dc' : def.id === 'vehicle.school-bus' ? '#f2b630' : '#d9363e' });
+    paint ??
+    new MeshBasicNodeMaterial({
+      color: def.view?.placeholderPaint ? palette[def.view.placeholderPaint] : def.emergency ? '#f2e6dc' : '#d9363e',
+    });
   const dark = new MeshBasicNodeMaterial({ color: '#25222c' }),
     glass = new MeshBasicNodeMaterial({ color: '#2f6e6a' });
   const box = (name: string, x: number, y: number, z: number, px: number, py: number, pz: number, material: Material) => {
@@ -48,6 +52,6 @@ export function vehiclePlaceholder(def: VehicleDef, paint?: Material): Group {
       ['sirenR', -0.3, '#2f6bff'],
     ] as const)
       box(name, 0.5, 0.2, 0.4, 0, 1.68, z, new MeshBasicNodeMaterial({ color }));
-  if (def.id === 'vehicle.fire-engine') box('ladder', def.length * 0.75, 0.12, 0.6, -0.3, 1.9, 0, bodyMaterial);
+  if (def.view?.ladder) box('ladder', def.length * 0.75, 0.12, 0.6, -0.3, 1.9, 0, bodyMaterial);
   return root;
 }

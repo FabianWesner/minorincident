@@ -25,6 +25,7 @@ import { prepareCivilianRig } from '../npc/prepareCivilianGeometry';
 import { useCourierDepth } from './courierDepth';
 import { talkClip } from '../npc/talkingNpc';
 import { idleOffset } from '../npc/waitingIdle';
+import { assetView } from '../../assets/viewTraits';
 
 /** A seated render copy; its hidden simulation actor continues to own boarding and exits. */
 export class VehicleOccupant extends Group {
@@ -77,7 +78,8 @@ export class VehicleOccupant extends Group {
     model.position.sub(this.hipOffset);
   }
   static async load(registry: AssetRegistry, actorId: number, asset: string, materials: Materials, low = false): Promise<VehicleOccupant> {
-    if (asset.startsWith('char.courier-')) {
+    const courierBody = assetView(asset)?.courierBody;
+    if (courierBody) {
       const url = registry
         .definition(asset)
         .glb.replace(/\.glb$/, '.skin.glb')
@@ -112,7 +114,7 @@ export class VehicleOccupant extends Group {
         node.castShadow = node.receiveShadow = true;
       });
       for (const m of old) m.dispose();
-      const tierGear = await loadTierGear(loader, asset === 'char.courier-male' ? 'male' : 'female', low, body, material, map => {
+      const tierGear = await loadTierGear(loader, courierBody, low, body, material, map => {
         const textured = materials.fromTexture(`vehicle:${asset}:gear`, map);
         textured.movingFigure.value = 1;
         textured.userData.sharedPalette = true;

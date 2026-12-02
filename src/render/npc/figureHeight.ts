@@ -1,4 +1,5 @@
 import { Box3, type Group } from 'three';
+import { assetView } from '../../assets/viewTraits';
 
 export const heroineStandingHeight = 1.454;
 // G-26 is an absolute adult-to-heroine match. Height differences between
@@ -7,9 +8,9 @@ export const adultMaleStandingHeight = heroineStandingHeight;
 
 /** Metres in the standing crowd frame. Children have their own authored proportions. */
 export function civilianHeight(model: string): number {
-  // Preserve the PROD child/adult ratios against the new women's class.
-  if (model === 'npc.civilian-kid') return heroineStandingHeight * (1.4744 / 1.8);
-  if (model === 'npc.brother') return heroineStandingHeight * (1.4265 / 1.8);
+  // Children keep their PROD child/adult ratios against the women's class.
+  const ratio = assetView(model)?.heightRatio;
+  if (ratio !== undefined) return heroineStandingHeight * ratio;
   // Adult civilians, officers and survivors use the heroine's measured height.
   if (/woman|female|mia|rosa|alvarez|lab-tech-b|depot-clerk|paramedic|civilian-adult-f/i.test(model)) return heroineStandingHeight;
   // Age and build remain in the authored silhouette; adults share the same

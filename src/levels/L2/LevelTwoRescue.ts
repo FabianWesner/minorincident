@@ -5,7 +5,7 @@ import { l2, l2WeaponPickup } from './data';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
-import { snapToClear } from '../../sim/steering/findClear';
+import { snapToClear } from '../../core/findClear';
 import type { L2State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
@@ -161,7 +161,7 @@ export class LevelTwoRescue {
   }
   /** Nearest point with `r` clearance (ring search, 0.5 m steps up to 6 m). */
   snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world, p, r);
+    return snapToClear(this.world.infected!.nav, p, r);
   }
   outbreak(): Outbreak {
     return this.world.npcs!.civilians.outbreak!;
@@ -468,7 +468,7 @@ export class LevelTwoRescue {
       const cluster = q.id === -2,
         id = emerge(this, q.door, q.home, q.home);
       if (!id) {
-        if (ai.population.living >= ai.population.cap) break;
+        if (!ai.population.admits(1, 'reserved')) break;
         continue;
       }
       recordEmergence(world, q, id);

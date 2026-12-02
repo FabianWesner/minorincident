@@ -38,14 +38,11 @@ export function reserveSlots(war: LevelFourWar): void {
   const collapse =
     s.phase === 'collapse' || (s.phase === 'war' && war.director.current() === 2) ? 2 * l4.war.collapseWaveSize * l4.war.edgesPerWave : 0;
   const wanted = l4.alphas.count - s.alphaIds.length + streets + pockets + spearheadNeed(war) + collapse;
-  // A bitten human already owns a future slot; scripted emergence must count
-  // it just as the ordinary spawn director does (otherwise streets deadlock).
-  const turning = ai.population.syncTurning();
-  // Pending authored cohorts keep their quotas; only free living capacity can
+  // Pending authored cohorts keep their quotas; only free living capacity (after turning humans) can
   // be reserved. A recovering body never creates extra capacity.
   ai.population.reserve(
     'L4.cohorts',
-    ai.population.downedExcluded ? Math.min(wanted, Math.max(0, ai.population.cap - ai.population.living - turning)) : wanted,
+    ai.population.downedExcluded ? Math.min(wanted, Math.max(0, ai.population.room('reserved'))) : wanted,
   );
 }
 
@@ -70,14 +67,14 @@ export function retireIdleForSpearhead(war: LevelFourWar, fresh: readonly ('west
     ai = war.infected,
     player = world.entities.get(1)!.transform;
   if (!fresh.some(side => world.tick - s.breaches![side]!.openAt >= ticks(2))) return;
-  const capacity = ai.population.cap - spearheadNeed(war);
-  if (ai.population.living + ai.population.pendingTurns <= capacity) return;
+  const share = { cap: ai.population.cap - spearheadNeed(war) };
+  if (ai.population.room('reserved', share) >= 0) return;
   // `emergedIds` is the ordinary dynamic horde as well as breach arrivals;
   // protecting the whole list left no reclaimable population at the cap.
   // Only authored set pieces and collapse encounters are exempt.
   const authored = new Set<number>([...s.alphaIds, ...s.collapseIds, ...s.emergedIds]);
   for (const e of [...ai.active]) {
-    if (ai.population.living + ai.population.pendingTurns <= capacity) break;
+    if (ai.population.room('reserved', share) >= 0) break;
     const b = e.infected;
     if (
       !b ||
@@ -117,11 +114,10 @@ export function retireIdleForCollapse(war: LevelFourWar): void {
     3,
     s.collapsePend.reduce((sum, n) => sum + n, 0),
   );
-  const capacity = ai.population.cap - ai.population.pendingTurns - needed;
-  if (ai.population.living <= capacity) return;
+  if (ai.population.room('reserved') >= needed) return;
   const protectedIds = new Set(s.alphaIds);
   for (const e of [...ai.active]) {
-    if (ai.population.living <= capacity) break;
+    if (ai.population.room('reserved') >= needed) break;
     const b = e.infected;
     if (
       !b ||
@@ -226,19 +222,12 @@ export function emergenceRoom(
 ): number {
   const ai = war.infected;
   // An authored street encounter draws on the live cap itself: the quotas other cohorts reserve wait behind it.
-  if (authored) return Math.max(0, ai.population.room('reserved'));
-  const reserved = Math.max(0, ai.population.reserved - (reservedSlot ? 1 : 0));
+  if (authored) return Math.max(0, Math.min(ai.pool.length, ai.population.room('reserved')));
   const keep = reservedSlot ? 0 : Math.max(0, headroom - streetReserve(war));
   const retreatReserve = push ? 0 : (war.s.director.cutOffPending ?? 0);
-  return Math.max(
-    0,
-    Math.floor(ai.population.cap * (push ? 1 : war.director.aliveShare())) -
-      reserved -
-      keep -
-      ai.population.pendingTurns -
-      retreatReserve -
-      ai.population.living,
-  );
+  const share = Math.floor(ai.population.cap * (push ? 1 : war.director.aliveShare()));
+  const room = ai.population.room('ordinary', { cap: share - keep - retreatReserve, release: reservedSlot ? 1 : 0 });
+  return Math.max(0, Math.min(ai.pool.length, room));
 }
 
 /**
@@ -255,7 +244,7 @@ export function alphas(war: LevelFourWar): void {
     if (s.alphaIds.length >= count) return;
     if (world.tick < s.turnAt + ticks(entry.afterTurnS)) return;
     // Its slot stays reserved; recoverable bodies retain their own slots until they rise.
-    if (ai.population.living >= ai.population.cap || !ai.pool.length || !spawnRoom(war)) return;
+    if (!ai.population.admits(1, 'reserved') || !spawnRoom(war)) return;
     const anchor = war.anchor(entry.anchor),
       radius = infectedDef('infected.alpha').radius;
     // Its own street mouth, or (that one in view) the nearest street emergence point out of view and 24 m from the courier.
@@ -393,7 +382,6 @@ export function flushGroups(war: LevelFourWar): void {
         s.pend[i],
         w.group[0] + Math.floor(rng.next() * (w.group[1] - w.group[0] + 1)),
         emergenceRoom(war, false, headroom),
-        ai.pool.length,
       );
       const minimum = Math.min(s.pend[i], w.group[0]);
       while (size >= minimum && !spawnRoom(war, ai.population.reserved, size)) size--;
@@ -507,12 +495,7 @@ export function emergePerimeterPressure(war: LevelFourWar): void {
   const retreat = s.phase === 'collapse',
     sources = perimeterSources(war, fresh, p);
   if (!sources.length) return;
-  const room =
-    Math.floor(ai.population.cap * war.director.aliveShare()) -
-    ai.population.reserved -
-    Math.max(0, spawnHeadroom() - streetReserve(war)) -
-    ai.population.pendingTurns -
-    ai.population.living;
+  const room = war.sharedRoom();
   // A fresh breach releases its existing three-person opening as soon as
   // those slots are free. Waiting for ten simultaneous vacancies could
   // leave an announced breach empty for over eighteen seconds. The rest of
@@ -615,13 +598,7 @@ export function flushEdges(war: LevelFourWar): void {
   // Let a coherent breach cohort accumulate its existing slots. Consuming
   // every single opening here would starve that cohort at the shared cap.
   if (!priority && s.phase === 'collapse' && s.perimeterPending && war.liveSoldiers().length) {
-    const room =
-      Math.floor(ai.population.cap * war.director.aliveShare()) -
-      ai.population.reserved -
-      Math.max(0, spawnHeadroom() - streetReserve(war)) -
-      ai.population.pendingTurns -
-      ai.population.living;
-    if (room < Math.min(s.perimeterPending, 10)) return;
+    if (war.sharedRoom() < Math.min(s.perimeterPending, 10)) return;
   }
   const defenders = war.liveSoldiers().filter(e => ai.hearing.humans.get(e.id));
   const battleDistance = (point: Point) => defenders.reduce((d, e) => Math.min(d, dist(e.transform, point)), Infinity);

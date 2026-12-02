@@ -17,7 +17,7 @@ import { clearSpot, forwardCell, tryEscape } from '../steering/Unstick';
 import { worldFlag } from '../level/worldFlags';
 import { steer, type SteerResult } from '../steering/steer';
 import { dropPath, freshRoute, watchStall, type StallMark } from '../steering/route';
-import { findClear } from '../steering/findClear';
+import { findClear } from '../../core/findClear';
 import { tickFields } from '../../core/ticks';
 
 /**

@@ -34,7 +34,7 @@ import { decodeSave, encodeSave, migrate, SaveStore, validateSave } from '../../
 import { migrateCureResume } from '../../src/levels/L10/cureSave';
 import { l1Of } from '../../src/levels/L1/access';
 import { debugFlagEnabled } from '../../src/ui/debugFlag';
-import { loadLevel } from '../../tools/sim-runner/levels';
+import { loadLevel } from '../../tools/sim-runner/load';
 import { cureHangarWeapons, levelTenMission } from '../../src/levels/L10/mission';
 import { surrenderHeavyWeapons } from '../../src/levels/L8/L8Gate';
 import { weaponKey } from '../../src/data/weaponKeys';
@@ -1227,6 +1227,7 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
           { id: 7, infected: { state: 'chase', l1: brain }, civilian: { l1: { walkSpeed: 1 } } },
           { id: 8, infected: legacy },
           { id: 9, civilian: { state: 'flee', panic: { walkSpeed: 2 }, l1: { walkSpeed: 3 } } },
+          { id: 10, infected: { state: 'chase', cureRegion: 'dispersal-complex' }, civilian: { zooAnimal: 'lion' } },
         ],
       },
     },
@@ -1247,6 +1248,12 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
     flankTarget: 9,
     shotRefreshAt: 120,
     breachApproach: 'north-side',
+  });
+  // The encounter region and the enclosure animal load under their neutral names.
+  expect(entities[3]).toEqual({
+    id: 10,
+    infected: { state: 'chase', encounterRegion: 'dispersal-complex' },
+    civilian: { enclosureAnimal: 'lion' },
   });
 });
 

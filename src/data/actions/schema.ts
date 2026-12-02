@@ -61,6 +61,10 @@ export interface ActionDef {
   splashExplosion?: string;
   /** A light blast: its explosive hits give no heavy reaction. */
   lightBlast?: boolean;
+  /** Shares one rack slot with the other bomb throwables (molotov, pipe bomb): picking one up replaces the other. */
+  bombSlot?: boolean;
+  /** Aimed at a ground point (rocket, flame stream): a shot with an aim point skips the aim assist. */
+  aimsAtPoint?: boolean;
   /** Innate to the courier (fists, kick, corgi lure): never counted as a carried weapon to switch to. */
   innate?: boolean;
   /** Hits pin infected for this many seconds (InfectedDef.nailPinS overrides). */
@@ -71,6 +75,8 @@ export interface ActionDef {
   companion?: boolean;
   /** Burns fuel: refills whenever the stream is idle (never a magazine reload) and stays in hand while empty. */
   fuel?: boolean;
+  /** Campaign arsenal must retain this weapon. */
+  requiredArsenal?: boolean;
   /** Campaign: never needs a magazine or reload, on every level. */
   bottomless?: boolean;
   /** The one weapon a motorbike rider may hold and fire. */
@@ -85,6 +91,10 @@ export interface ActionDef {
   perkDamage?: number;
   /** Campaign: owning `upgrade` gives its hits this status. */
   upgradeStatus?: { upgrade: string; status: StatusDef };
+  /** How the held weapon and its shots are drawn (never read by the simulation). */
+  view?: ActionViewTraits;
+  /** How it sounds (never read by the simulation). */
+  sound?: ActionSoundTraits;
   id: string;
   category: 'melee' | 'ranged' | 'throwable' | 'ability';
   sideAgnostic: true;
@@ -114,6 +124,46 @@ export interface ActionDef {
   upgradeHooks: string[];
   viewAssetId: string;
   iconId: string;
+}
+/** View traits of an action. */
+export interface ActionViewTraits {
+  /** Kill dismemberment behavior. */
+  dismember?: 'blade' | 'point-blank' | 'explosive';
+  /** Model node its shots leave from (default `muzzle`). */
+  muzzleNode?: string;
+  /** Carries the switchable rifle torch under its muzzle. */
+  torch?: true;
+  /** Its held model is one of the melee prototypes the view config can show. */
+  meleePrototype?: true;
+  /** The scripted ending stows it on the back instead of in the hand. */
+  endingHolster?: true;
+  /** Held model scale in the hand (default 1). */
+  heldScale?: number;
+  /** A throwable pickup of it shows this model (default: the generic pickup). */
+  pickupAsset?: string;
+  /** Holding it gives the camera the longer rocket zoom range. */
+  longZoom?: true;
+}
+/** Sound traits of an action. */
+export interface ActionSoundTraits {
+  /** Authored impact cues and body layer. */
+  impactCue?: string;
+  meleeCue?: string;
+  meleeBody?: 'wood' | 'metal' | 'punch';
+  heavyMelee?: true;
+  /** A pump racks the next shell this many seconds after the shot. */
+  pumpAfterS?: number;
+  /** Its shots leave no room tail. */
+  noRoomTail?: true;
+  /** Voice priority of its room tail (default the cue's). */
+  tailPriority?: number;
+  /** Swing sound playback rate (default 1.15). */
+  swingRate?: number;
+  /** Its stream plays the ignite + loop cue while it fires. */
+  flameLoop?: true;
+  /** Its shot hits play its impact cue per surface (`<cue>.infected`, `<cue>.hard` on props and the environment) instead of
+   * the plain impact cue. */
+  surfaceImpacts?: true;
 }
 export interface RoundhouseDef {
   threshold: number;

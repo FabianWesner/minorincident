@@ -1,3 +1,4 @@
+import { vehicleTraits } from '../../data/vehicles';
 /** Vehicle durability, minigun heat and the current vehicle exit hint. */
 import type { Game } from '../../Game';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -17,12 +18,11 @@ export class HudVehicleIndicators {
   updateApcDurability(world: SimWorld): void {
     const driven = world.vehicles?.active != null ? world.vehicles.cars.get(world.vehicles.active)?.entity : undefined;
     const escapeApc = escapeVehicle(world);
-    const apc =
-      driven?.archetype === 'vehicle.military-apc'
-        ? driven
-        : escapeApc?.archetype === 'vehicle.military-apc' && escapeApc.health.current > 0
-          ? escapeApc
-          : null;
+    const apc = vehicleTraits(driven?.archetype)?.armoured
+      ? driven
+      : vehicleTraits(escapeApc?.archetype)?.armoured && escapeApc!.health.current > 0
+        ? escapeApc
+        : null;
     setHidden(this.panels.durabilityPanel, !apc);
     if (apc) {
       const fraction = clamp(apc.health.current / apc.health.max),

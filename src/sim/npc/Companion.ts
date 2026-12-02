@@ -1,6 +1,8 @@
 import { actionTraits } from '../../data/actions/catalog';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
-import { actorRadius } from '../world/SolidRegistry';
+import { actorRadius, type SolidRegistry } from '../world/SolidRegistry';
+import { findClear } from '../../core/findClear';
+import { dropPath } from '../steering/route';
 import { combatHeightReachable } from '../targeting/height';
 import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
@@ -89,16 +91,14 @@ export class Companion {
       const nav = this.world.infected?.nav,
         radius = actorRadius(e);
       const connectedSpot = (origin: typeof at, range: number) => {
-        for (let distance = 0; distance <= range; distance += 0.25) {
-          const steps = distance === 0 ? 1 : Math.ceil((2 * Math.PI * distance) / 0.4);
-          for (let i = 0; i < steps; i++) {
-            const angle = (i * Math.PI * 2) / steps;
-            const candidate = { x: origin.x + dCos(angle) * distance, z: origin.z + dSin(angle) * distance, y: origin.y };
-            const clear = this.world.solids.find(candidate, radius, e.id, 0, true, 0.8);
-            if (clear && (!nav || nav.visible(player, clear, radius))) return clear;
-          }
-        }
-        return null;
+        let spot: ReturnType<SolidRegistry['find']> = null;
+        findClear(origin, { from: 0, to: range, step: 0.25, arc: 0.4 }, q => {
+          const clear = this.world.solids.find({ ...q, y: origin.y }, radius, e.id, 0, true, 0.8);
+          if (!clear || (nav && !nav.visible(player, clear, radius))) return false;
+          spot = clear;
+          return true;
+        });
+        return spot;
       };
       const spot = connectedSpot({ ...at, z: at.z + 2 }, 1.5) ?? connectedSpot(at, 4);
       if (!spot || !this.world.solids.relocate(e, spot, 'companion.respawn', 0)) {
@@ -116,9 +116,7 @@ export class Companion {
       delete c.letPass;
       delete e.locomotion;
       c.velocity = { x: 0, z: 0 };
-      c.path.length = 0;
-      c.goal = -1;
-      c.pathIndex = 0;
+      dropPath(c);
       c.following = false;
       c.pickup = null;
       if (e.motion) {
@@ -157,9 +155,7 @@ export class Companion {
           if (dHypot(at.x - inside.x, at.z - inside.z) < 0.8) continue;
           at.y = 0.3 + (this.world.districts?.groundBelow(at.x, at.z, e.transform.y - 0.3) ?? 0);
           if (!this.world.solids.relocate(e, at, 'companion.door', 0, false)) continue;
-          c.path.length = 0;
-          c.goal = -1;
-          c.pathIndex = 0;
+          dropPath(c);
           c.pickup = null;
           c.following = false;
           c.velocity = { x: 0, z: 0 };
@@ -499,9 +495,7 @@ export class Companion {
         c.state = 'follow';
         c.courage = 100;
         c.following = true;
-        c.path.length = 0;
-        c.goal = -1;
-        c.pathIndex = 0;
+        dropPath(c);
         delete c.contactYield;
         delete c.contactFrom;
         delete c.contactRejected;

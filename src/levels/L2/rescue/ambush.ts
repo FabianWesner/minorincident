@@ -27,11 +27,8 @@ export function emergeAmbush(controller: LevelTwoRescue, tick: number): void {
     if (!a.id && tick >= a.at) {
       // Future arrivals wait behind two real conversion slots. Once firefighters
       // turn, their freed reservation admits the deferred members of this same wave.
-      if (
-        controller.world.infected!.population.living + controller.world.infected!.population.turning() >=
-        controller.world.infected!.population.cap - controller.firefighterTurnReserve()
-      )
-        continue;
+      const population = controller.world.infected!.population;
+      if (!population.admits(1, 'reserved', { cap: population.cap - controller.firefighterTurnReserve() })) continue;
       // Each street runs at the exit nearest to it (the crowd streaming out), not at the courier.
       const [x, z] = l2.rescue.ambushRush[a.door] ?? [-46.5, -38],
         id = emerge(controller, a.door, { x, z });
@@ -55,7 +52,7 @@ export function emerge(controller: LevelTwoRescue, door: string, toward: Point, 
     a = controller.anchor(door);
   // Later street batches share the cap, but cannot consume the still-staggered market alarm's quota.
   const alarmSlots = home && !controller.s.radioAt ? controller.s.ambush.filter(a => !a.id).length : 0;
-  if (!a || ai.population.living >= ai.population.cap - alarmSlots || !ai.pool.length) return 0;
+  if (!a || !ai.population.admits(1, 'reserved', { cap: ai.population.cap - alarmSlots })) return 0;
   const out = controller.snap({ x: a.x, z: a.z }, 0.45);
   const id = o.spawnPedestrian(out),
     e = world.entities.get(id)!;

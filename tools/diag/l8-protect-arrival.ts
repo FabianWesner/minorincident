@@ -1,5 +1,5 @@
 // PO 11-26: "Protect the group!" shows but nothing happens. Time from breach until infected reach the group.
-import { loadLevel } from '../sim-runner/levels';
+import { loadLevel } from '../sim-runner/load';
 import { emptyInput } from '../../src/core/InputFrame';
 import { l8Of } from '../../src/levels/L8/access';
 const w = await loadLevel('L8', 1);

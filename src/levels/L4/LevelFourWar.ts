@@ -38,12 +38,12 @@ import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/wo
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dHypot } from '../../core/deterministicMath';
 import { steerRoute } from '../../sim/steering/steer';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear } from '../../core/findClear';
 import { spawnConvoy, playerBus, spawnCars, ride, convoySound, parkNav, finishRide } from './war/convoy';
 import { spawnPeople, spawnSoldiers, issueGun, turn, engageAll } from './war/population';
 import { perimeter, wallSegment, wallBroken, funnel, gateNav, openGate, perimeterBark } from './war/perimeter';
 import { followBreachHorde, nativeJoinsRetreat, alphaJoinsRetreat } from './war/retreat';
-import { reserveSlots, retireIdleForCollapse, spawnRoom, spawnHeadroom, emergenceRoom, alphas, waves } from './war/waves';
+import { streetReserve, reserveSlots, retireIdleForCollapse, spawnRoom, spawnHeadroom, emergenceRoom, alphas, waves } from './war/waves';
 import { insideRing, escapeWindow, inGap, outsidePerimeter, clearGap } from './war/line';
 import { burnCars, populateCollapse, emergeCollapse, descend, bar, cellarUpdate } from './war/collapse';
 
@@ -545,6 +545,11 @@ export class LevelFourWar {
     brain.search.originX = target.transform.x;
     brain.search.originZ = target.transform.z;
   }
+  sharedRoom(): number {
+    const ai = this.infected;
+    const keep = Math.max(0, spawnHeadroom() - streetReserve(this));
+    return ai.population.room('ordinary', { cap: Math.floor(ai.population.cap * this.director.aliveShare()) - keep });
+  }
   emerge(
     at: Point,
     push = false,
@@ -565,13 +570,7 @@ export class LevelFourWar {
     // otherwise the director slot is available but the parallel character
     // guard still holds it back.
     const characterReserve = Math.max(0, ai.population.reserved - (reservedSlot ? 1 : 0));
-    if (
-      !spawnRoom(this, characterReserve) ||
-      !emergenceRoom(this, push, headroom, reservedSlot, authored) ||
-      !ai.pool.length ||
-      inGap(this, at)
-    )
-      return 0;
+    if (!spawnRoom(this, characterReserve) || !emergenceRoom(this, push, headroom, reservedSlot, authored) || inGap(this, at)) return 0;
     // These arrivals were already infected before entering the district.
     // Use the existing infected pool/model batches; real camp civilians still
     // turn in place with their own identity, clothes and accessories.

@@ -2,7 +2,7 @@ import { installKitingPolicy, finishKitingReceipt } from './kiting';
 import { ControlIntent } from '../../../src/sim/entities/ControlIntent';
 import { emptyInput, type InputFrame } from '../../../src/core/InputFrame';
 import { observeAttackStarts } from './attackStarts';
-import { loadLevel } from '../../sim-runner/levels';
+import { loadLevel } from '../../sim-runner/load';
 import { SimObserver } from '../accept/observer';
 import assert from 'node:assert/strict';
 import { NavGrid } from '../../../src/sim/nav/NavGrid';

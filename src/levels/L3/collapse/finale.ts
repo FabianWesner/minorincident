@@ -7,7 +7,7 @@ import { l3, l3ArmyOffset } from '../data';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { Point } from '../../../sim/npc/types';
 import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../../core/maths';
-import { findClear } from '../../../sim/steering/findClear';
+import { findClear } from '../../../core/findClear';
 import type { LevelThreeCollapse } from '../LevelThreeCollapse';
 import { rushPursuer } from './horde';
 import { mercyFraction } from './mercy';
@@ -53,7 +53,7 @@ export function finale(controller: LevelThreeCollapse): void {
 
   // Trigger on each avenue. Pursuers appear behind/alongside, leaving the army line as the escape.
   for (const [index, [x, authored]] of f.packs.entries()) {
-    if (w.infected!.population.living >= w.infected!.population.cap || !w.infected!.pool.length) break;
+    if (!w.infected!.population.admits(1, 'reserved')) break;
     const count = Math.ceil(authored * (1 - mercyFraction(controller)));
     if (p.x < x + l3ArmyOffset || w.tick < (s.finaleNextAt ?? 0) || (s.finalePacks[index] ?? 0) >= count) continue;
     let n = 0;

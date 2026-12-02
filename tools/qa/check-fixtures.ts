@@ -6,7 +6,8 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { decodeSave } from '../../src/sim/progression/Save';
-import { loadLevel, type RunnerLevel } from '../sim-runner/levels';
+import { type RunnerLevel } from '../sim-runner/levels';
+import { loadLevel } from '../sim-runner/load';
 import { readFixture } from './fixture-io';
 import { l8Of } from '../../src/levels/L8/access';
 import { l9Of } from '../../src/levels/L9/access';

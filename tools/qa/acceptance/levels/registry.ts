@@ -1,6 +1,6 @@
 /**
  * Level-probe registry of the sim observer: one probe per level (L1..L10), the extra receipt fields they contribute, and
- * the per-level follower pace checks the threat verdicts and reports read.
+ * the per-level follower pace checks the threat verdicts and reports read, and each level's acceptance rows.
  */
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { RunnerLevel } from '../../../sim-runner/levels';
@@ -17,6 +17,17 @@ import { L7Probe } from './L7';
 import { L8Probe } from './L8';
 import { L9Probe } from './L9';
 import { L10Probe } from './L10';
+import type { RowContext } from '../../accept/evaluate';
+import { l1Rows } from './L1/rows';
+import { l2Rows } from './L2/rows';
+import { l3Rows } from './L3/rows';
+import { l4Rows } from './L4/rows';
+import { l5Rows } from './L5/rows';
+import { l6Rows } from './L6/rows';
+import { l7Rows } from './L7/rows';
+import { l8Rows } from './L8/rows';
+import { l9Rows } from './L9/rows';
+import { l10Rows } from './L10/rows';
 
 /** Fresh probes for one observed run; only the observed level's probe is attached to the world. */
 export function levelProbes() {
@@ -34,6 +45,19 @@ export function levelProbes() {
   } satisfies Record<RunnerLevel, LevelProbe>;
 }
 export type LevelProbes = ReturnType<typeof levelProbes>;
+/** Each level's acceptance rows (tools/qa/accept/evaluate.ts adds the shared rows, then the level's). */
+export const levelRows: Record<RunnerLevel, (ctx: RowContext) => void> = {
+  L1: l1Rows,
+  L2: l2Rows,
+  L3: l3Rows,
+  L4: l4Rows,
+  L5: l5Rows,
+  L6: l6Rows,
+  L7: l7Rows,
+  L8: l8Rows,
+  L9: l9Rows,
+  L10: l10Rows,
+};
 
 /** Every level's acceptance fields (the observed level's measured, the others empty), so a receipt has one shape. */
 export function acceptanceFields(probes: LevelProbes) {

@@ -239,7 +239,7 @@ export class LevelEightZoo {
       mission.world.events.on('outbreak.bite', event => {
         if (event.type !== 'outbreak.bite' || !event.turns || !this.state.animals.includes(event.targetId)) return;
         const animal = mission.world.entities.get(event.targetId);
-        if (animal?.civilian?.zooAnimal && !animal.infection && !animal.infected)
+        if (animal?.civilian?.enclosureAnimal && !animal.infection && !animal.infected)
           mission.world.npcs?.civilians.outbreak?.infect(animal, event.sourceId);
       }),
     );
@@ -459,7 +459,6 @@ export class LevelEightZoo {
     if (!this.breached) guide(this);
     else trySeal(this);
     story(this);
-    ai.population.syncTurning();
     breachWhenDue(this);
     if (s.gateBreachLineAt && t >= s.gateBreachLineAt) {
       s.gateBreachLineAt = 0;

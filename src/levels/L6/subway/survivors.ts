@@ -1,3 +1,4 @@
+import { dropPath } from '../../../sim/steering/route';
 /**
  * L6 survivors: the subway nav, the sheltered survivors (shelter, place, seat) and the headlamp. Functions of the
  * LevelSixSubway controller (src/levels/L6/LevelSixSubway.ts).
@@ -185,9 +186,7 @@ export function placeSurvivor(
     e.civilian!.until = 0;
     e.civilian!.entered = start;
     e.civilian!.state = 'calm';
-    e.civilian!.goal = -1;
-    e.civilian!.path.length = 0;
-    e.civilian!.pathIndex = 0;
+    dropPath(e.civilian!);
     e.civilian!.schedule = [
       {
         activity: routine === 'talk' ? 'chat' : routine === 'sit' ? 'sit' : 'look',

@@ -6,7 +6,7 @@ import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker } from '../../sim/missions/kit/blockers';
-import { snapToClear } from '../../sim/steering/findClear';
+import { snapToClear } from '../../core/findClear';
 import type { L5State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
@@ -98,7 +98,7 @@ export class LevelFiveAftermath {
     return this.world.npcs!.civilians.outbreak!;
   }
   private snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world, p, r);
+    return snapToClear(this.world.infected!.nav, p, r);
   }
   private entity(id: number): EntitySnapshot | undefined {
     return this.world.entities.get(id);
@@ -271,7 +271,7 @@ export class LevelFiveAftermath {
     let left = l5.infected.start - 1;
     for (const g of l5Wanderers)
       for (let k = 0; k < g.n && left > 0; k++) {
-        if (ai.population.living >= ai.population.cap || !ai.pool.length) return;
+        if (!ai.population.admits(1, 'reserved')) return;
         const alpha = !!g.alpha;
         const point = g.at;
         const source = { x: point[0] + k * 2.5, z: point[1] + k * 1.5 };
@@ -482,7 +482,7 @@ export class LevelFiveAftermath {
         points.push(p);
       }
     for (const p of points.sort((a, b) => dist(a, at) - dist(b, at)).slice(0, cfg.count)) {
-      if (ai.population.living + 1 > ai.population.cap || !ai.pool.length) break;
+      if (!ai.population.admits(1, 'reserved')) break;
       const id = ai.spawn('infected.runner', this.snap(p, 0.45)),
         e = this.entity(id);
       if (!e?.infected) continue;

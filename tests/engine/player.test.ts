@@ -6,7 +6,7 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { survivor } from '../../src/data/survivor';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { highwayPoint } from '../../src/content/districts/highwayRamp';
-import { readFileSync } from 'node:fs';
+import { compositionLayouts } from '../../tools/sim-runner/load';
 import { compositions } from '../../src/content/compositions';
 
 const worlds: SimWorld[] = [];
@@ -319,12 +319,7 @@ async function slopeWorld(level: 'L3' | 'L5' | 'L6' | 'L7' | 'L10'): Promise<Sim
   const world = new SimWorld();
   worlds.push(world);
   await world.init();
-  const composition = compositions[level];
-  world.loadComposition(
-    composition,
-    composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
-    1,
-  );
+  world.loadComposition(compositions[level], await compositionLayouts(level), 1);
   if (world.levelServices.L7) Object.assign(l7Services(world), { encounters: null, departure: null });
   if (world.levelServices.L10) l10Services(world).encounters = null;
   // Keep this collider fixture free of ambient arrivals; restored crowds and followers are exercised by the

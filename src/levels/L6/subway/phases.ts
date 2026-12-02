@@ -27,7 +27,6 @@ export function shelterPhase(controller: LevelSixSubway, k: L6Tick): void {
       0,
     ) + (s.arrivals?.remaining ?? (s.phase === 'shelter' || s.phase === 'first' ? l6.breach.secondCount : 0));
   w.infected!.population.reserve('L6.arrivals', announced + (s.phase === 'retreat' || s.phase === 'exit' ? l6.pressure.group : 0));
-  w.infected!.population.syncTurning();
   // A retry can restore a checkpoint captured on the transition tick. Keep the
   // phase and roster invariant aligned: once retreat has begun, no survivor is
   // allowed to remain in the shelter-only follower state.

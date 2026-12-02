@@ -3,7 +3,7 @@
  * the LevelTwoRescue controller.
  */
 import { l2 } from '../data';
-import { snapToClear } from '../../../sim/steering/findClear';
+import { snapToClear } from '../../../core/findClear';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { Point } from '../../../sim/npc/types';
 import { ticks } from '../../../core/maths';
@@ -130,7 +130,7 @@ export function checkpointGate(controller: LevelTwoRescue, tick: number, player:
       )
         continue;
       const to = snapToClear(
-        controller.world,
+        controller.world.infected!.nav,
         { x: l2.checkpoint.gateX - 2.4, z: Math.min(z1 - 0.6, Math.max(z0 + 0.6, e.transform.z)) },
         e.combat?.radius ?? 0.45,
       );

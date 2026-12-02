@@ -9,8 +9,6 @@ import { cureWeaponPickups, cureEncounters, cureEncounterSlots } from './encount
 import { cureHangar } from './data/story';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { alphaLooks } from '../../data/alphaLooks';
-import { cureReached } from './CureFront';
-import { epiloguePull } from './LevelTenEpilogue';
 import { l10Closing, l10ClosingPose } from './closing';
 import { l10EncountersOf } from './services';
 import { l10Of } from './access';
@@ -245,11 +243,6 @@ export const levelTenPresentation: LevelPresentation = {
     bossBarsLocked: world => world.scenario === 'L10' && !world.missions?.state.states['cure-installed'],
   },
   effects: {
-    tideReached: (world, at) => {
-      const front = world.missions?.state.cureFront;
-      return !!front && cureReached(front, at);
-    },
-    pullOut: world => epiloguePull(world.missions?.state.counters['epilogue-ticks'] ?? 0),
     tideSpreading: world => world.missions?.def.id === 'L10' && !!world.missions.state.cureFront,
     tide: world => world.missions?.state.cureFront,
   },

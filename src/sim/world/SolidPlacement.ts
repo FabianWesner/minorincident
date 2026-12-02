@@ -1,3 +1,4 @@
+import { findClear } from '../../core/findClear';
 /** Connected placement searches, swept body contacts and companion footprint audits for solid admission. */
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from './types';
@@ -244,14 +245,8 @@ export class SolidPlacement {
       }
       if (dHypot(projected.x - at.x, projected.z - at.z) <= range && fits(projected)) return projected;
     }
-    for (let r = 0.25; r <= range; r += 0.25) {
-      const steps = Math.ceil((2 * Math.PI * r) / 0.4);
-      for (let k = 0; k < steps; k++) {
-        const p = { x: at.x + dCos((k * Math.PI * 2) / steps) * r, z: at.z + dSin((k * Math.PI * 2) / steps) * r, y: at.y };
-        if (fits(p)) return p;
-      }
-    }
-    return null;
+    const p = findClear(at, { from: 0.25, to: range, step: 0.25, arc: 0.4 }, q => fits({ ...q, y: at.y }));
+    return p ? { ...p, y: at.y } : null;
   }
   auditActor(e: EntitySnapshot): void {
     const p = e.transform,

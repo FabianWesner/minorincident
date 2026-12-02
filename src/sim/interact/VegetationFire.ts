@@ -1,3 +1,4 @@
+import { worldAssets } from '../../assets/worldDefinitions';
 import type { Vec2 } from '../../core/maths';
 import type { Placement } from '../../content/districts/types';
 import { dHypot } from '../../core/deterministicMath';
@@ -18,14 +19,12 @@ export class VegetationFire {
     private readonly blocked: (a: Vec2, b: Vec2) => boolean = () => false,
   ) {
     this.objects = placements
-      .filter(p =>
-        /^prop\.(tree(?:\.dead)?|street-tree|street-tree-blossom|garden-bush(?:-small)?|hedge|picket-fence|privacy-fence)$/.test(p.assetId),
-      )
+      .filter(p => worldAssets[p.assetId]?.world.vegetationFire)
       .map(p => ({
         id: p.id,
         x: p.position[0],
         z: p.position[2],
-        flameHeight: /tree/.test(p.assetId) ? Math.max(1, (p.visualAabb?.max[1] ?? 4) * 0.72) : 0.25,
+        flameHeight: worldAssets[p.assetId]?.world.vegetationFire === 'tree' ? Math.max(1, (p.visualAabb?.max[1] ?? 4) * 0.72) : 0.25,
         state: 'intact' as const,
         at: 0,
       }));

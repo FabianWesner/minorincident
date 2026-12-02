@@ -155,7 +155,7 @@ function faceTravel(world: SimWorld, previous: Previous): void {
         ally = c?.ally,
         motion = e.locomotion;
       // Followers and gunners can overwrite walking yaw with an aim/formation pose. Leave other controllers and passive nudges alone.
-      if (!c || c.pet || c.zooAnimal || e.infected || e.health.current <= 0) continue;
+      if (!c || c.pet || c.enclosureAnimal || e.infected || e.health.current <= 0) continue;
       if (!c.survivor && !ally?.follow && !ally?.gun && ally?.role !== 'officer' && ally?.role !== 'soldier') continue;
       if (!world.hooks.followers?.hurried?.(world) && c.survivor?.mode === 'follow') idleSurvivor(world, e);
       if (motion?.updatedAt !== world.tick || dHypot(motion.vx, motion.vz) <= 0.12) {

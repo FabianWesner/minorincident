@@ -14,7 +14,7 @@ import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear } from '../../core/findClear';
 
 /** Story-only numbers; spec section 3 beats 4 to 6. Everything systemic lives in the C/D lanes. */
 const story = {
@@ -603,12 +603,6 @@ export class LevelOneOutbreak {
     return e.id;
   }
 
-  private pendingTurns(): number {
-    let n = 0;
-    for (const e of this.mission.world.entities.iterate()) if (e.infection) n++;
-    return n;
-  }
-
   /** Small, fixed street groups (PO 10-10), using L3's off-screen population and wander leash.
    * No respawn refill: ids remain in the mission state even after a resident is knocked down. */
   private streets(tick: number): void {
@@ -627,7 +621,7 @@ export class LevelOneOutbreak {
     ai.population.reserve('L1.house', this.l1.house?.house === '' ? 0 : Math.max(0, l1v2.house.count - (this.l1.house?.ids.length ?? 0)));
     for (const group of groups) {
       if (group.ids.length >= l1v2.street.size) continue;
-      if (ai.population.living + this.pendingTurns() >= ai.population.cap - ai.population.reserved || !ai.pool.length) return;
+      if (!ai.population.admits()) return;
       const cell = ai.nav.nearestCell(group.x + (group.ids.length - 1) * 1.5, group.z, 0.45);
       if (cell < 0) continue;
       const at = { x: ai.nav.x(cell), z: ai.nav.z(cell) };
@@ -692,11 +686,8 @@ export class LevelOneOutbreak {
     if (house.ids.length >= h.count || tick < house.next || !ai.pool.length) return;
     // The residents outrank bodies turning or waiting to rise (they wait, Outbreak.transform); at a full cap (turns may have used the
     // reservation before the house was picked) a downed or idle off-screen street infected makes room. Cap unchanged.
-    if (
-      ai.population.living >= ai.population.cap &&
-      !(ai.population.living - 1 < ai.population.cap && !!outbreak && ai.population.makeRoom())
-    )
-      return;
+    const room = ai.population.room('ceiling');
+    if (room < 1 && !(room >= 0 && !!outbreak && ai.population.makeRoom())) return;
     const rng = new Rng(world.seed, `l1-house-${house.ids.length}`);
     emergeResident(world, house, tick);
     ai.population.reserve('L1.house', Math.max(0, h.count - house.ids.length));

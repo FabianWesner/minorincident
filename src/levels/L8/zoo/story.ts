@@ -100,7 +100,7 @@ export function storyTour(
     ][index];
     // Admit only unseen, physically clear arrivals and preserve their IDs in
     // the checkpoint. They use the same ordinary infected stats and attacks.
-    if (target && at && ai.population.room('reserved') > 0 && ai.pool.length && ai.director.safe('infected.runner', at)) {
+    if (target && at && ai.population.admits(1, 'reserved') && ai.director.safe('infected.runner', at)) {
       const id = ai.spawn('infected.runner', at, { state: 'chase' });
       ai.pursueTarget(id, target.id);
       w.entities.get(id)!.infected!.arenaCarrier = target.id;

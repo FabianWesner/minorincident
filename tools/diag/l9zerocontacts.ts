@@ -1,6 +1,6 @@
 // r29-l9pin diagnostic: run the production L9 bot on the --zero fixture to a tick, then list what touches the APC hull
 // (Rapier contact pairs, the bus, nearby cars). Usage: npx tsx tools/diag/l9zerocontacts.ts --at 13600
-import { loadLevel } from '../sim-runner/levels';
+import { loadLevel } from '../sim-runner/load';
 import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
 import { preset } from '../../src/sim/progression/Campaign';
 import { l9Of } from '../../src/levels/L9/access';

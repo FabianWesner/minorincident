@@ -9,9 +9,10 @@ import { catalog } from '../../../src/data/actions/catalog';
 import { barEligible, followerBarCap } from '../../../src/render/HealthBars';
 import { infectedDefinitions } from '../../../src/data/infected';
 import { survivor } from '../../../src/data/survivor';
-import { loadLevel, type RunnerLevel } from '../../sim-runner/levels';
+import { type RunnerLevel } from '../../sim-runner/levels';
+import { loadLevel, loadMission } from '../../sim-runner/load';
 import { runL1 } from '../../sim-runner/l1Bots';
-import { loadL2 } from '../../sim-runner/l2Bots';
+
 import { campaignTuning } from '../../../src/data/campaignTuning';
 import type { Clause } from './evaluate';
 import type { Tier } from './probe';
@@ -20,27 +21,27 @@ import { axeFixture } from './axe-fixture';
 import { pickupApproachFixture, pickupApproachPass } from './pickup-approach-fixture';
 import { batteryFixtures } from './battery-fixtures';
 import { edgeFixtures } from './edge-fixtures';
-import { l4TimingFixtures } from './l4-fixtures';
-import { l1SpreadProbe, l1SpreadChecks } from './l1-spread';
-import { l3FallbackProbe } from './l3-fallback';
-import { shotgunStart, shotgunDamage } from './l5-shotgun';
-import { l5Alphas, l5AlphasPass } from './l5-alphas';
-import { l6Trajectories, firstBreachPass } from './l6-trajectories';
-import { l3PressureProbe } from './l3-pressure';
+import { l4TimingFixtures } from '../acceptance/levels/L4/fixtures';
+import { l1SpreadProbe, l1SpreadChecks } from '../acceptance/levels/L1/spread';
+import { l3FallbackProbe } from '../acceptance/levels/L3/fallback';
+import { shotgunStart, shotgunDamage } from '../acceptance/levels/L5/shotgun';
+import { l5Alphas, l5AlphasPass } from '../acceptance/levels/L5/alphas';
+import { l6Trajectories, firstBreachPass } from '../acceptance/levels/L6/trajectories';
+import { l3PressureProbe } from '../acceptance/levels/L3/pressure';
 import { l3 } from '../../../src/levels/L3/data';
 
 export const fixtureHash = () =>
   createHash('sha256')
-    .update(readFileSync(new URL('./l6-trajectories.ts', import.meta.url)))
-    .update(readFileSync(new URL('./l5-alphas.ts', import.meta.url)))
-    .update(readFileSync(new URL('./l6-fists-route.ts', import.meta.url)))
-    .update(readFileSync(new URL('./l5-shotgun.ts', import.meta.url)))
+    .update(readFileSync(new URL('../acceptance/levels/L6/trajectories.ts', import.meta.url)))
+    .update(readFileSync(new URL('../acceptance/levels/L5/alphas.ts', import.meta.url)))
+    .update(readFileSync(new URL('../acceptance/levels/L6/fists-route.ts', import.meta.url)))
+    .update(readFileSync(new URL('../acceptance/levels/L5/shotgun.ts', import.meta.url)))
     .update(readFileSync(new URL('./pickup-approach-fixture.ts', import.meta.url)))
     .update(readFileSync(new URL('./fixtures.ts', import.meta.url)))
-    .update(readFileSync(new URL('./l1-spread.ts', import.meta.url)))
-    .update(readFileSync(new URL('./l3-fallback.ts', import.meta.url)))
-    .update(readFileSync(new URL('./l3-pressure.ts', import.meta.url)))
-    .update(readFileSync(new URL('./l4-fixtures.ts', import.meta.url)))
+    .update(readFileSync(new URL('../acceptance/levels/L1/spread.ts', import.meta.url)))
+    .update(readFileSync(new URL('../acceptance/levels/L3/fallback.ts', import.meta.url)))
+    .update(readFileSync(new URL('../acceptance/levels/L3/pressure.ts', import.meta.url)))
+    .update(readFileSync(new URL('../acceptance/levels/L4/fixtures.ts', import.meta.url)))
     .update(readFileSync(new URL('./finale-fixtures.ts', import.meta.url)))
     .update(readFileSync(new URL('./axe-fixture.ts', import.meta.url)))
     .update(readFileSync(new URL('./battery-fixtures.ts', import.meta.url)))
@@ -50,7 +51,7 @@ export const fixtureHash = () =>
     .update(readFileSync('tools/sim-runner/l6Bots.ts'))
     .update(readFileSync('src/debug/scenarios/infected.ts'))
     .update(readFileSync('src/debug/scenarios/combat-arena.ts'))
-    .update(readFileSync('tools/qa/fix55-l2-visibility.ts'))
+    .update(readFileSync('tools/qa/acceptance/levels/L2/visibility.ts'))
     .update(
       existsSync('docs/reports/fix55-a/L2-06-visibility.json')
         ? readFileSync('docs/reports/fix55-a/L2-06-visibility.json')
@@ -297,7 +298,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
     await fixture('pedestrian runner panic propagation', async () => {
       const cases = [];
       for (let index = 0; index < 4; index++) {
-        const { world, mission } = await loadL2(1);
+        const { world, mission } = await loadMission('L2', 1);
         try {
           const ids = mission.state.l2!.benchIds,
             runner = world.entities.get(ids[index])!;
@@ -373,7 +374,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         ? (JSON.parse(readFileSync(path, 'utf8')) as { sourceHash: string; toolSha256: string; rows: Cell[] })
         : null;
       const sha = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
-      const matches = evidence?.sourceHash === sourceHash && evidence.toolSha256 === sha('tools/qa/fix55-l2-visibility.ts');
+      const matches = evidence?.sourceHash === sourceHash && evidence.toolSha256 === sha('tools/qa/acceptance/levels/L2/visibility.ts');
       for (const zoom of [0.5, 1.5]) {
         const cell = evidence?.rows.find(row => row.tier === tier && row.zoom === zoom);
         const qualified =

@@ -25,7 +25,7 @@ export function retireIdleFillers(controller: LevelSixSubway, capacity: number):
       .map(r => w.entities.get(r.id)!)
       .filter(Boolean);
   for (const e of [...ai.active]) {
-    if (ai.population.living + ai.population.pendingTurns < capacity) return;
+    if (ai.population.room('reserved', { cap: capacity }) > 0) return;
     const b = e.infected;
     // Keep authored and survivor identities while they can still pressure the column.
     const passed =
@@ -47,7 +47,7 @@ export function retireIdleFillers(controller: LevelSixSubway, capacity: number):
       continue;
     ai.release(e);
     controller.s.distantRecycled = (controller.s.distantRecycled ?? 0) + 1;
-    if (ai.population.living + ai.population.pendingTurns < capacity) return;
+    if (ai.population.room('reserved', { cap: capacity }) > 0) return;
   }
 }
 
@@ -99,7 +99,6 @@ export function recycleFallenBehind(controller: LevelSixSubway, tail: number): v
 /** Population slots for one more arrival: announced cohorts keep their reservations; null (refusal counted) when none is free. */
 export function spawnReservation(controller: LevelSixSubway, n: number, i: number, doors: number[], wave: number) {
   const ai = controller.w.infected!;
-  let occupied = ai.population.living + ai.population.pendingTurns;
   // Reserve the authored side arrivals even while defending the shelter.
   // Downed infected retain their pool slots while waiting to recover.
   // An announced maintenance cohort owns its own reserved slots. Count the
@@ -123,13 +122,11 @@ export function spawnReservation(controller: LevelSixSubway, n: number, i: numbe
     (wave <= 3 ? liveEntries : otherEntries).reduce((total, e) => total + e.remaining, 0) +
     (wave !== 2 ? (controller.s.arrivals?.remaining ?? (controller.s.phase === 'first' ? l6.breach.secondCount : 0)) : 0) +
     pressureReserve;
-  if (occupied >= ai.population.cap - reserved) {
-    retireIdleFillers(controller, ai.population.cap - reserved);
-    occupied = ai.population.living + ai.population.pendingTurns;
-  }
-  if (occupied >= ai.population.cap - reserved) {
+  const share = { cap: ai.population.cap - reserved };
+  if (ai.population.room('reserved', share) <= 0) retireIdleFillers(controller, share.cap);
+  if (ai.population.room('reserved', share) <= 0) {
     const refused = n - i;
-    if (occupied < ai.population.cap) controller.s.spawnRefusals.reserved = (controller.s.spawnRefusals.reserved ?? 0) + refused;
+    if (ai.population.room('reserved') > 0) controller.s.spawnRefusals.reserved = (controller.s.spawnRefusals.reserved ?? 0) + refused;
     else controller.s.spawnRefusals.cap += refused;
     return null;
   }

@@ -1,11 +1,6 @@
 import '../../src/levels/install';
-import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { l3, l3AttackView, l3Segment, l3Street } from '../../src/levels/L3/data';
-import { compositions } from '../../src/content/compositions';
-import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
-import { preset } from '../../src/sim/progression/Campaign';
-import { applyCampaign } from '../../src/sim/progression/apply';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import { LevelThreeBot, type L3Profile, type L3StreetChoice } from '../../src/debug/bot/LevelThreeBot';
@@ -69,20 +64,6 @@ export interface L3Report {
   /** E20-AC11-style omniscience audit. */
   audit: { sightViolations: number; nonSightAlerts: number; emerged: number; emergeSeen: number };
   deathsAt: string[];
-}
-export async function loadL3(seed: number): Promise<{ world: SimWorld; mission: Mission }> {
-  const world = new SimWorld();
-  await world.init();
-  const composition = compositions.L3;
-  world.loadComposition(
-    composition,
-    composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
-    seed,
-  );
-  applyCampaign(world, preset('L3-default'));
-  const mission = world.loadMission(resolveCampaignMission('L3', world.districts!));
-  mission.begin();
-  return { world, mission };
 }
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 const camera = new PerspectiveCamera(25, 16 / 9, 0.1, 600),

@@ -33,6 +33,8 @@ export interface VehicleDef {
   transport?: { entry?: { x: number; z: number }; seats: readonly { x: number; y: number; z: number }[] };
   /** Sill height for the visible step-up/down, in metres above the road. */
   stepHeight: number;
+  /** How the vehicle view draws it (never read by the simulation). */
+  view?: VehicleViewTraits;
   id: string;
   asset: string;
   mass: number;
@@ -118,12 +120,24 @@ export const bicycleHandling = {
   maxLean: 0.32,
   reverseMs: 1.8,
 } as const;
+/** View traits of a vehicle. */
+export interface VehicleViewTraits {
+  /** Placeholder body colour while its model is not integrated (default: emergency white, else survivor red). */
+  placeholderPaint?: import('./palette').PaletteToken;
+  /** How a seated rider fits: body scale `fit` (default 1), a rider with the shorter-armed (female) rig `shortArmsFit` and
+   * lean `shortArmsLean` (default -0.5) toward a high steering column, and the seat slide (default 0.2 m). */
+  seat?: { fit?: number; shortArmsFit?: number; shortArmsLean?: number; slide?: number };
+  /** Carries a roof ladder (drawn on the placeholder). */
+  ladder?: true;
+}
 export const vehicles: readonly VehicleDef[] = [
-  sedan,
+  { ...sedan, view: { seat: { fit: 0.85 } } },
   {
     ...sedan,
     id: 'vehicle.military-apc',
     armoured: true,
+    // Its authored seat already fits the narrow cab: the generic car-seat slide put her shoes in the firewall.
+    view: { seat: { slide: 0 } },
     asset: 'veh.military-apc',
     bodyVariant: 'unarmed',
     doorX: 0.71,
@@ -154,6 +168,7 @@ export const vehicles: readonly VehicleDef[] = [
   {
     ...sedan,
     id: 'vehicle.pickup',
+    view: { seat: { fit: 0.85, shortArmsFit: 0.95, shortArmsLean: -0.65 } },
     doorX: 0.005,
     stepHeight: 0.32,
     asset: 'veh.pickup-red',
@@ -167,6 +182,7 @@ export const vehicles: readonly VehicleDef[] = [
   {
     ...sedan,
     id: 'vehicle.suv',
+    view: { seat: { fit: 0.85 } },
     doorX: 0.03,
     stepHeight: 0.28,
     asset: 'veh.suv-dark',
@@ -175,7 +191,16 @@ export const vehicles: readonly VehicleDef[] = [
     hp: 500,
     ramStrength: 1.6,
   },
-  { ...sedan, id: 'vehicle.police', doorX: 0.38, stepHeight: 0.12, asset: 'veh.police-sedan', emergency: true, hp: 400 },
+  {
+    ...sedan,
+    id: 'vehicle.police',
+    doorX: 0.38,
+    stepHeight: 0.12,
+    asset: 'veh.police-sedan',
+    emergency: true,
+    hp: 400,
+    view: { seat: { fit: 0.62 } },
+  },
   {
     ...sedan,
     id: 'vehicle.ambulance',
@@ -195,6 +220,7 @@ export const vehicles: readonly VehicleDef[] = [
   {
     ...sedan,
     id: 'vehicle.school-bus',
+    view: { placeholderPaint: 'schoolBusYellow' },
     doorX: 1.4,
     stepHeight: 0.42,
     asset: 'veh.school-bus',
@@ -213,6 +239,7 @@ export const vehicles: readonly VehicleDef[] = [
     ...sedan,
     id: 'vehicle.fire-engine',
     scriptedRide: true,
+    view: { seat: { fit: 0.72 }, ladder: true },
     doorX: 1.95,
     stepHeight: 0.65,
     asset: 'veh.fire-engine',

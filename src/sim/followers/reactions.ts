@@ -1,7 +1,7 @@
 import { dHypot } from '../../core/deterministicMath';
 import { dist } from '../../core/maths';
 import type { NavGrid } from '../nav/NavGrid';
-import { snapToClear } from '../steering/findClear';
+import { snapToClear } from '../../core/findClear';
 import type { Point } from '../npc/types';
 import type { SimWorld } from '../root/SimWorld';
 import { actorRadius } from '../world/SolidRegistry';
@@ -76,7 +76,7 @@ export function fleeBiter(world: SimWorld, e: EntitySnapshot, nav: NavGrid, radi
   if (dl < 0.4) return undefined;
   const step = Math.min(4, dl);
   const goal = { x: e.transform.x + (dx / dl) * step, z: e.transform.z + (dz / dl) * step };
-  return nav.clear(goal.x, goal.z, 0.35) ? goal : snapToClear(world, goal, 0.35);
+  return nav.clear(goal.x, goal.z, 0.35) ? goal : snapToClear(world.infected!.nav, goal, 0.35);
 }
 
 /** The courier stands still on the follower's straight line to `goal` within 2 m (she is opening a gate): a point just

@@ -24,8 +24,7 @@ const memo = (pattern: RegExp): ((value: string) => boolean) => {
     return hit;
   };
 };
-const pawArchetype = memo(/infected\.(dog|cat)$/),
-  childModel = memo(/child|kid/);
+const childModel = memo(/child|kid/);
 export class WeatherSystem {
   kind: WeatherKind = 'clear';
   override: WeatherKind | null = null;
@@ -257,7 +256,7 @@ export class WeatherSystem {
           last.distance = 0;
           continue;
         }
-        const paw = !!e.companion || !!e.civilian?.pet || pawArchetype(e.archetype);
+        const paw = !!e.companion || !!e.civilian?.pet || !!infectedTraits(e.archetype)?.pawTracks;
         const child = !!e.escort?.child || childModel(e.civilian?.model ?? e.appearance?.asset ?? '');
         const length = paw ? 0.12 : child ? 0.2 : 0.28,
           stride = paw ? 0.23 : child ? 0.36 : 0.5;
