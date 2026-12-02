@@ -1,16 +1,16 @@
 import { profileCpu } from './performance/profileCpu';
 import { steerRoute } from '../sim/steering/steer';
-import { LevelEightBot } from './bot/LevelEightBot';
+import { LevelEightBot } from '../levels/L8/debug/LevelEightBot';
 import type { Tier } from '../content/districts/types';
 import type { MissionCheckpoint } from '../sim/missions/types';
-import { LevelSixBot } from './bot/LevelSixBot';
+import { LevelSixBot } from '../levels/L6/debug/LevelSixBot';
 import { weatherRayDither, weatherSurface } from '../render/WeatherView';
 import type { Inspection } from './Inspection';
-import { LevelThreeBot } from './bot/LevelThreeBot';
-import { LevelFourBot } from './bot/LevelFourBot';
+import { LevelThreeBot } from '../levels/L3/debug/LevelThreeBot';
+import { LevelFourBot } from '../levels/L4/debug/LevelFourBot';
 import { startBot as levelBot, type BotOptions, type BotPolicy } from './bot/levelBots';
 import { missionControls } from '../sim/missions/controls';
-import { installGroveOutbreak } from '../levels/grove/outbreak';
+import { installGroveOutbreak } from '../sim/grove/outbreak';
 import { stateHash } from '../sim/world/stateHash';
 import { propSequence } from './scenarios/propSequence';
 import { runAudioL1Bot } from './audioBot';
@@ -21,7 +21,7 @@ import { CrowdFigureProbe } from '../render/characters/CrowdFigureProbe';
 import { corpseLayout } from '../render/characters/CorpseLayout';
 import type { Action, BindingMap } from '../data/bindings';
 import type { Recording } from '../input/Recorder';
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import type { EntityFilter, EntitySnapshot, GameEvent, GameStateSnapshot, InputFrame } from '../sim/world/types';
 import { deviceKinds, type DeviceKind, type DeviceOptions } from '../sim/interact/Interactables';
 import { hazardKinds, destructibleKinds, type HazardKind, type DestructibleKind, type HazardOptions } from '../sim/interact/Hazards';
@@ -75,7 +75,7 @@ export interface SSTestApi {
     /** Fixture health, like teleport: prepares an injured/dead civilian without changing friendly-fire rules. */
     health(id: number, current: number): void;
     /** L1 v2 (lane D): install the outbreak layer + morning population on the loaded D-GROVE; returns stats. */
-    l1Outbreak(setup?: import('../levels/grove/outbreak').GroveOutbreakSetup): { civilians: number };
+    l1Outbreak(setup?: import('../sim/grove/outbreak').GroveOutbreakSetup): { civilians: number };
     l1Stats(): Record<string, number>;
   };
   ready: Promise<void>;

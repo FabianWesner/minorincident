@@ -51,7 +51,7 @@ try {
   if (options.resumeFrom) {
     start = JSON.parse(gunzipSync(readFileSync(options.resumeFrom)).toString()) as CampaignSave;
     assert(
-      options.level === 'L10' && options.batchIndex && options.batchIndex > 1 && validateSave(start) && start.cureResume,
+      options.level === 'L10' && options.batchIndex && options.batchIndex > 1 && validateSave(start) && start.levelResume,
       'Resume requires the previous actual production save',
     );
     mkdirSync(profile, { recursive: true });
@@ -101,7 +101,7 @@ try {
     if (run?.finished) assert(save.completedLevels >= 10, 'full route must finish credits');
     const savePath = result.yielded ? options.path.replace(/\.json$/, '-save.json.gz') : null;
     if (savePath) {
-      assert(save.cureResume, 'Settings must capture a live Resume snapshot');
+      assert(save.levelResume, 'Settings must capture a live Resume snapshot');
       writeFileSync(savePath, gzipSync(JSON.stringify(save)));
     }
     receipt.batch = {
@@ -109,8 +109,8 @@ try {
       yielded: result.yielded,
       startSaveHash: start ? hashSave(start) : null,
       endSaveHash: savePath ? hashSave(save) : null,
-      startSeconds: start?.cureResume?.current.state.stats.time ?? null,
-      endSeconds: save.cureResume?.current.state.stats.time ?? null,
+      startSeconds: start?.levelResume?.current.state.stats.time ?? null,
+      endSeconds: save.levelResume?.current.state.stats.time ?? null,
       savePath,
     };
     receipt.observations = {

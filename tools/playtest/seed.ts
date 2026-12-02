@@ -5,7 +5,7 @@ import { launchProfile } from '../browser-pool/client';
 import { resolve } from 'node:path';
 import { playtestSave } from './startup';
 import { cure } from '../../src/levels/L10/district';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 const [origin, profile, heroine = 'female', presetName = 'L6-default', kind = 'weapons', checkpoint, anchor] = process.argv.slice(2);
 const level = presetName.split('-')[0];
 const at = checkpoint && level === 'L10' ? cure.anchors[anchor ?? checkpoint] : undefined;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PNG } from 'pngjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { SceneSession, stopServer } from './session';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import { l3Dressing } from '../../src/levels/L3/layout';
 import type { VehicleOccupant } from '../../src/render/characters/VehicleOccupant';
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';

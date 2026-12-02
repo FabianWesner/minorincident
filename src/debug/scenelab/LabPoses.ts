@@ -1,6 +1,6 @@
 /** Drawn actor joint, sole and bone measurements shared by Scene Lab frame samplers. */
 import { Box3, Mesh, Object3D, Vector3, type SkinnedMesh } from 'three';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { type Bone, type TriangleSet, type Vec3 } from './geometry';

@@ -4,7 +4,7 @@
  */
 import { Rng } from '../../../core/Rng';
 import { l4, l4Anchors, l4Crowd, l4Posts } from '../data';
-import { populateGrove } from '../../grove/population';
+import { populateGrove } from '../../../sim/grove/population';
 import { allyState } from '../../../sim/npc/types';
 import { postLine } from '../L4Collapse';
 import type { EntitySnapshot } from '../../../sim/world/types';

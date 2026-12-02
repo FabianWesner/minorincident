@@ -240,20 +240,20 @@ export const levelTen: LevelPackage = {
       checkpointRestored: true,
       signal: name => name === 'cure-released' || name.startsWith('epilogue-'),
     },
-    resumable: save => !!save.cureResume,
+    resumable: save => !!save.levelResume,
     /** The finale's resume point exists only after the crossing hand-over was committed. */
-    validSave: save => save.cureResume === undefined || !!save.crossingHandover,
+    validSave: save => save.levelResume === undefined || !!save.crossingHandover,
     /** A finished run keeps no resume point; otherwise every checkpointed save refreshes it with the live arsenal. */
     liveSave(save, world, live) {
       const phase = world.systems.missions?.state.phase;
-      if (phase === 'result' || phase === 'progression' || !!world.systems.missions?.state.result) delete save.cureResume;
+      if (phase === 'result' || phase === 'progression' || !!world.systems.missions?.state.result) delete save.levelResume;
       else if (save.unlockedLevel === 10 && save.crossingHandover && world.systems.missions?.state.checkpoint) {
         const progress = world.systems.progression?.campaign;
         if (progress) {
           adoptLiveArsenal(save, progress);
           save.world = structuredClone(progress.world);
         }
-        save.cureResume = { ...world.systems.missions.saveResume(live.atCheckpoint), cameraZoom: live.cameraZoom() };
+        save.levelResume = { ...world.systems.missions.saveResume(live.atCheckpoint), cameraZoom: live.cameraZoom() };
       }
     },
   },

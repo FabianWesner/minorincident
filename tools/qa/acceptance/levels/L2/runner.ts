@@ -3,7 +3,7 @@ import { l2, l2RescueView } from '../../../../../src/levels/L2/data';
 import { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
-import { LevelTwoBot, type L2Opening, type L2Profile } from '../../../../../src/debug/bot/LevelTwoBot';
+import { LevelTwoBot, type L2Opening, type L2Profile } from '../../../../../src/levels/L2/debug/LevelTwoBot';
 import { storyProtected } from '../../../../../src/sim/targeting/storyProtection';
 import { Matrix4 } from 'three';
 import { View, playerSteers } from '../../../../../src/render/View';

@@ -1,7 +1,6 @@
 import type { AudioSettings, CueLog, AudioHost } from './types';
 import { AudioFeedback } from './AudioFeedback';
 import { AudioEventMapper, animalVoice } from './AudioEventMapper';
-import { isMega } from '../data/megaPresentation';
 import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
@@ -15,7 +14,7 @@ import { HordeClusters, type HordePoint } from './HordeClusters';
 import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic } from './StreamedMusic';
 import { levelMusic, stemBank, storyBeat, type LevelMusic, type TideLayer } from './levelAudio';
-import { isMusicThreat } from './MusicThreat';
+import { collectMusicThreats } from './MusicThreat';
 import type { SoundArc } from '../presentation/soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
 import { isLevelId, levelPackage } from '../sim/level/levelRegistry';
@@ -767,33 +766,8 @@ export class AudioService implements Lifecycle {
     let alerted = 0,
       danger = t < this.eventMapper.attackMusicUntil;
     if (this.world.tick % 12 === 0) {
-      this.points.length = 0;
-      let index = 0;
-      for (const e of this.world.entities.iterate())
-        if (e.infected && !isMega(e) && e.health.current > 0) {
-          let p = this.pointPool[index];
-          if (!p) {
-            p = { id: 0, x: 0, z: 0 };
-            this.pointPool[index] = p;
-          }
-          index++;
-          p.id = e.id;
-          p.x = e.transform.x;
-          p.z = e.transform.z;
-          this.points.push(p);
-          if (
-            isMusicThreat(
-              e,
-              player.transform,
-              p => !this.host.offscreen(p),
-              (a, b) =>
-                this.world.systems.infected?.humanPerception?.lineOfSight(a, b) ?? this.world.systems.combat?.query.visible(a, b) ?? true,
-            )
-          ) {
-            danger = true;
-            alerted++;
-          }
-        }
+      alerted = collectMusicThreats(this.world, player, this.points, this.pointPool, p => this.host.offscreen(p));
+      danger ||= alerted > 0;
       this.horde.update(this.points, player.transform);
       let audibleCount = 0;
       for (const c of this.horde.clusters) audibleCount += c.count;

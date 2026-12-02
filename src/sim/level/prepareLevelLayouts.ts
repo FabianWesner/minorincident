@@ -11,3 +11,10 @@ export function prepareLevelLayouts(
   const prepare = levelPackage(level)?.hooks?.layout?.geometry?.prepare;
   return prepare ? prepare(layouts, aftermath) : layouts;
 }
+
+/** Prepare a level's layouts with the carry-in from its standard campaign preset. */
+export function preparePresetLayouts(level: LevelId, layouts: DistrictLayout[]): DistrictLayout[] {
+  const policy = levelPackage(level)?.campaign;
+  const aftermath = policy?.carryIn?.(policy.preset?.()).aftermath ?? null;
+  return prepareLevelLayouts(level, layouts, aftermath);
+}

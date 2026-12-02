@@ -1,6 +1,6 @@
 /** Camera target, framing, aim and quake updates for each presented scene frame. */
 import { lookViewpoints } from '../../data/lookViewpoints';
-import type { ViewQa } from '../ViewQa';
+import type { ViewQa } from '../../presentation/ViewQa';
 import type { SceneActors } from './SceneActors';
 import type { SceneDistricts } from './SceneDistricts';
 /** Simulation-tick camera framing for story shots, level cameras, vehicle focus and explicit snaps. */

@@ -1,5 +1,8 @@
+import { cureScene } from '../../levels/L10/debug/sceneIds';
+import { shutterScene } from '../../levels/L1/debug/sceneIds';
+import { crossingScene } from '../../levels/L9/debug/sceneIds';
 /** Authored mission fixture staging and the ledgers those fixtures expose to Scene Lab sampling. */
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 
 import { cure, curePursuitRoute } from '../../levels/L10/district';
 import { levelTenMission } from '../../levels/L10/mission';
@@ -82,8 +85,8 @@ export class LabFixtures {
     const mission = world.loadMission(resolveCampaignMission('L1', world.systems.districts!));
     mission.begin();
     if (placement === 'shutter') {
-      const door = mission.def.anchors['fire-bay-door'],
-        inside = mission.def.anchors['fire-bay-trigger'];
+      const door = mission.def.anchors[shutterScene.door],
+        inside = mission.def.anchors[shutterScene.inside];
       this.teleport(world.entities.get(1)!, inside);
       const dog = [...world.entities.iterate()].find(e => e.companion);
       if (!dog) throw new Error('L1 shutter fixture needs the companion');
@@ -100,8 +103,8 @@ export class LabFixtures {
         )
       )
         throw new Error('L1 trailing companion placement blocked');
-      mission.setGate('fire-shutter', false);
-      if (mission.state.gates['fire-shutter']) throw new Error('L1 companion admission did not permit closure');
+      mission.setGate(shutterScene.gate, false);
+      if (mission.state.gates[shutterScene.gate]) throw new Error('L1 companion admission did not permit closure');
     }
   }
   /** L5 at the emerge beat with the listed survivors found, other infected released and the courier placed. */
@@ -236,7 +239,7 @@ export class LabFixtures {
       world.systems.vehicles!.active = id;
       world.entities.get(id)!.vehicle!.driver = 1;
       world.systems.vehicles!.rebuild();
-    } else def.anchors['crossing-start'] = { ...def.anchors['crash-approach'] };
+    } else def.anchors[crossingScene.start] = { ...def.anchors[crossingScene.approach] };
     if (crash.handover) {
       const save = preset('L8-default');
       save.completedLevels = 8;
@@ -370,7 +373,7 @@ export class LabFixtures {
         const anchor = spec.cureProgression?.anchors?.[name] ?? (spec.cureProgression?.authored ? cure.anchors[name] : undefined);
         return anchor
           ? { x: anchor[0], z: anchor[1], radius: 2 }
-          : !spec.cureProgression?.checkpoint && name !== 'cure-crash'
+          : !spec.cureProgression?.checkpoint && name !== cureScene.crash
             ? undefined
             : { x: at.x, z: at.z, radius: 2 };
       }),

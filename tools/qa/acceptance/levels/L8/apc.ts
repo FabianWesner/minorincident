@@ -49,7 +49,7 @@ try {
     if (f === (process.env.APC_COMPANION === '1' ? 84 : 198)) {
       const visible = await session.screenshot(`${out}/after.png`);
       const point = await session.page.evaluate(() => {
-        const game = (window.__SCENE__ as unknown as { game: import('../../../../../src/Game').Game }).game;
+        const game = (window.__SCENE__ as unknown as { game: import('../../../../../src/game/Game').Game }).game;
         const vehicles = (
           game.view as unknown as { vehicles: { occupants: Map<number, import('three').Group & { model: import('three').Object3D }> } }
         ).vehicles;
@@ -71,7 +71,7 @@ try {
           if ([0, 1, 2].some(c => Math.abs(shown.data[index + c] - hidden.data[index + c]) > 15)) driverPixels++;
         }
       await session.page.evaluate(() => {
-        const game = (window.__SCENE__ as unknown as { game: import('../../../../../src/Game').Game }).game;
+        const game = (window.__SCENE__ as unknown as { game: import('../../../../../src/game/Game').Game }).game;
         (game.view as unknown as { vehicles: { occupants: Map<number, { model: import('three').Object3D }> } }).vehicles.occupants.get(
           1,
         )!.model.visible = true;
@@ -91,7 +91,7 @@ try {
   const metrics = await session.metrics();
   writeJson(`${out}/metrics.json`, metrics);
   const timing = await session.page.evaluate(() => {
-    const world = (window.__SCENE__ as unknown as { game: import('../../../../../src/Game').Game }).game.world;
+    const world = (window.__SCENE__ as unknown as { game: import('../../../../../src/game/Game').Game }).game.world;
     const samples: number[] = [];
     for (let i = 0; i < 600; i++) {
       const start = performance.now();

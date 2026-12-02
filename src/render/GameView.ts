@@ -1,3 +1,5 @@
+import { syncMissionLighting } from './game/missionLighting';
+import { updateDestinationRing } from './game/destinationRing';
 import type { VfxSettings } from './vfx/effects/shared';
 import type { RenderSettings } from './game/renderSettings';
 import { SceneRenderFrame } from './game/SceneRenderFrame';
@@ -20,7 +22,7 @@ import type { LookPatch } from '../data/lookPatch';
 import { qualityBudgets, type QualityTier } from '../core/Quality';
 import { MissionUI } from '../ui/MissionUI';
 import { corpseLayout } from './characters/CorpseLayout';
-import { Color, Mesh, MeshBasicNodeMaterial, Scene } from 'three/webgpu';
+import { Color, Mesh, Scene } from 'three/webgpu';
 import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { Transform } from '../sim/world/types';
@@ -33,7 +35,7 @@ import { Vector3, Vector4 } from 'three';
 import { Vfx } from './vfx/Vfx';
 import { DistrictView } from './DistrictView';
 import type { ProbeTargets, RenderProbes } from './RenderProbes';
-import type { ViewQa } from './ViewQa';
+import type { ViewQa } from '../presentation/ViewQa';
 import { loadMeasure } from '../assets/loadTiming';
 import { loadGate } from './assets/loadGate';
 import { layoutLights } from './WorldLights';
@@ -764,18 +766,6 @@ export class GameView implements Lifecycle {
       project: (x, y, z) => this.project(x, y, z),
     });
   }
-  private syncMission(): void {
-    const mission = this.world.systems.missions;
-    if (mission?.state.timeOfDay && this.districtScene.lighting?.preset !== mission.state.timeOfDay)
-      this.districtScene.lighting?.set(mission.state.timeOfDay);
-    // E23: the sunset fades with the story (the sim owns the target; the picture eases toward it).
-    const target =
-      this.districtScene.lighting && timeOfDayPresets[this.districtScene.lighting.preset].storyGloom
-        ? (presentationOf(this.world).lighting?.gloom?.(this.world) ?? 1)
-        : 1;
-    this.gloomShown += (target - this.gloomShown) * (Math.abs(target - this.gloomShown) < 0.002 ? 1 : 0.04);
-    this.districtScene.lighting?.setGloom(this.gloomShown);
-  }
   /** Game reports render failures (log once, telemetry). */
   onRenderError: ((kind: string, error: unknown) => void) | null = null;
   /** One failing subsystem must never stop the whole view. A throw in the frame's update work still draws the
@@ -814,12 +804,12 @@ export class GameView implements Lifecycle {
     if (this.contextLost) return;
     corpseLayout(this.world).beginFrame();
     for (const view of this.levelScene.list) if (view.stage === 'early') view.update?.(alpha);
-    this.updateDestinationRing();
+    updateDestinationRing(this.world, this.actors.destination);
     const profileStart = this.renderer.profile ? performance.now() : 0;
     // The rig steps with the sim; render it between the last two tick poses like every other transform.
     if (this.cameraFrame.snap) this.advance(0);
     this.view.present(alpha);
-    this.syncMission();
+    this.gloomShown = syncMissionLighting(this.world, this.districtScene.lighting, this.gloomShown);
     if (this.view.inspectionPose) this.view.present(alpha);
     this.vfx?.blasts.refreshStreetCamera();
     const current = this.world.entities.get(1)?.transform;
@@ -834,23 +824,6 @@ export class GameView implements Lifecycle {
     this.revealState.updateCourierForeground(current);
     this.updateOverlays();
     this.renderFrame.draw(profileStart);
-  }
-  /** The click-to-move ring, red while the sim refuses the move. */
-  private updateDestinationRing(): void {
-    if (!this.actors.destination) return;
-    const blocked = this.world.controls.blockedMove,
-      active = blocked && blocked.until > this.world.tick;
-    const target = active ? blocked.point : null;
-    this.actors.destination.visible = target != null;
-    (this.actors.destination.material as MeshBasicNodeMaterial).color.set(active ? '#ff704f' : '#64ffce');
-    this.actors.destination.scale.setScalar(active ? 1.4 : 1);
-    // The cursor ray meets the ground at the courier's height (Game.ts setGroundHeight); the ring sits on that same ground, not at y 0.
-    if (target)
-      this.actors.destination.position.set(
-        target.x,
-        (this.world.systems.districts?.groundHeight(target.x, target.z) ?? 0) + 0.12,
-        target.z,
-      );
   }
   /** Flash overlay, hazards, props, destruction, power, lighting, weather and district LOD/culling. */
   private updateSceneryAndLights(current: Transform | undefined, walkVelocity: Parameters<DistrictView['updateLods']>[1]): void {

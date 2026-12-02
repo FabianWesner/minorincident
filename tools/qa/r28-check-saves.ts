@@ -1,7 +1,7 @@
 // Decode every save in a directory at the CURRENT source and resume it natively (no browser).
 //   npx tsx tools/qa/r28-check-saves.ts <dir> [--no-resume] [--json out.json]
 // Files: `<label>.json.gz` = gzip of the localStorage string (see make-checkpoint.ts) or of plain save JSON.
-// Resume: campaign -> loadLevel(level, save); l9Crash -> begin() restores the crash record; cureResume -> loadResume(), then 120 ticks.
+// Resume: campaign -> loadLevel(level, save); l9Crash -> begin() restores the crash record; levelResume -> loadResume(), then 120 ticks.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { parseArgs } from 'node:util';
@@ -42,7 +42,7 @@ for (const f of files) {
     unlocked: save.unlockedLevel,
     completed: save.completedLevels,
     l9Crash: !!save.l9Crash,
-    cureResume: save.cureResume?.current.state.checkpoint,
+    levelResume: save.levelResume?.current.state.checkpoint,
     dropped: r.dropped,
   });
   if (!values['no-resume']) {
@@ -50,7 +50,7 @@ for (const f of files) {
       const level = `L${save.unlockedLevel}` as RunnerLevel;
       const world = await loadLevel(level, 1, save);
       try {
-        if (save.cureResume) world.systems.missions!.loadResume(save.cureResume);
+        if (save.levelResume) world.systems.missions!.loadResume(save.levelResume);
         const before = world.tick;
         for (let i = 0; i < 120; i++) world.update();
         const player = world.entities.get(1)!;
@@ -61,7 +61,7 @@ for (const f of files) {
           checkpointAfter: world.systems.missions!.state.checkpoint,
           phase: world.systems.missions!.state.phase,
         });
-        if (save.cureResume && world.systems.missions!.state.checkpoint !== save.cureResume.current.state.checkpoint) {
+        if (save.levelResume && world.systems.missions!.state.checkpoint !== save.levelResume.current.state.checkpoint) {
           row.resume = 'checkpoint-mismatch';
           failed++;
         }

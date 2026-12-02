@@ -1,3 +1,5 @@
+import { rendezvousScene } from '../../levels/L3/debug/sceneIds';
+import { convoyScene } from '../../levels/L4/debug/sceneIds';
 import { SimPhase } from '../../core/EventBus';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -147,7 +149,7 @@ export function setupL3Rendezvous(world: SimWorld, spec: SceneSpec): void {
     for (const [i, id] of state.officerIds.entries())
       api.teleport(id, { x: l3.map.zoneX + 5 + Math.floor(i / 3) * 1.4, z: ((i % 3) - 1) * 1.4 });
     for (const e of world.entities.iterate()) if (e.companion) api.teleport(e.id, { x: l3.map.zoneX + 3, z: 2 });
-    api.teleport('player', { x: l3Anchors['l3-zone'][0], z: 0 });
+    api.teleport('player', { x: l3Anchors[rendezvousScene.zone][0], z: 0 });
     const ai = world.systems.infected!,
       cap = ai.population.cap;
     for (let x = l3.finale.barrierX - 0.8; x > l3.finale.barrierX - 30 && ai.population.living < cap; x -= 0.8) {
@@ -177,7 +179,7 @@ export function setupL4Convoy(world: SimWorld, spec: SceneSpec, host: FixtureHos
     }
     if (spec.l4Convoy === 'hold' || spec.l4Convoy === 'pickup' || spec.l4Convoy === 'tank' || spec.l4Convoy === 'first-line') {
       if (spec.l4Convoy === 'pickup' || spec.l4Convoy === 'first-line') {
-        const q = mission.def.anchors['l4-quartermaster'];
+        const q = mission.def.anchors[convoyScene.quartermaster];
         host.teleport(world.entities.get(1)!, { x: q.x, z: q.z + 1 });
       }
       mission.completeObjective('quartermaster');

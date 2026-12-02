@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { SceneSession, stopServer, writeJson } from './session';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { Group, InstancedMesh, BufferGeometry, Matrix4 } from 'three';
 const out = resolve(process.env.HAT_OUT ?? 'test-results/l1-hats-faces');
 const models = (

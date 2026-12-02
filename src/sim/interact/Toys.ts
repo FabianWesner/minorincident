@@ -123,7 +123,7 @@ export class Toys {
     });
   }
   /** Reads the anchors of every loaded district; a district without them (all campaign levels) gets no toys. */
-  install(): void {
+  install(anchors: { bicycleAnchor: string; bicycleParkingAnchor: string }): void {
     const w = this.world,
       districts = w.systems.districts;
     if (!districts) return;
@@ -132,7 +132,7 @@ export class Toys {
         const a = d.layout.anchors[name];
         return a ? { x: a.position[0] + d.origin[0], z: a.position[2] + d.origin[1], yaw: a.yaw } : null;
       };
-      const bike = at('bike-start');
+      const bike = at(anchors.bicycleAnchor);
       if (bike) {
         // PO 2026-10-08: the bike waits at its own anchor (D-GROVE: the depot rack), not next to the courier's spawn; the anchor
         // is the walkable paving in front of the rack, not inside its bars.
@@ -143,7 +143,7 @@ export class Toys {
         if (id.endsWith('nobike-zone')) w.systems.vehicles?.bicycle.addNoBikeZone({ id, polygon: pts });
         if (id === 'carwash-bay') this.bay = pts;
       }
-      const depot = at('parcel-door');
+      const depot = at(anchors.bicycleParkingAnchor);
       if (depot && w.systems.vehicles) {
         const spot = w.systems.vehicles.bicycle.clearSpot(depot.x, depot.z + 1, Math.PI / 2);
         w.systems.vehicles.bicycle.parkPoints.push({ x: depot.x, z: depot.z, radius: 5, ...(spot ? { spot } : {}) });

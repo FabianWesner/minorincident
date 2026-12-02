@@ -256,7 +256,7 @@ export function look(): Eyes {
     enemies.sort((l, r) => l.d - r.d);
   }
   const weapons = p?.weapons ? (['LEFT', 'RIGHT'] as const).flatMap(side => p.weapons![side].rack.map(slot => slot.id)) : [];
-  const loadout = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game.world.systems.combat?.runner.loadout;
+  const loadout = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game.world.systems.combat?.runner.loadout;
   const emptyWeapons =
     p?.weapons && loadout
       ? (['LEFT', 'RIGHT'] as const).flatMap(side => p.weapons![side].rack.filter(slot => !loadout.hasAmmo(slot)).map(slot => slot.id))

@@ -2,18 +2,17 @@
 import { setupL2Release, setupL6Subway, setupL3Rendezvous, setupL4Convoy, setupL7Group } from './missionFixtures';
 
 import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../levels/L10/encounters';
-import { prepareLevelLayouts } from '../../sim/level/prepareLevelLayouts';
-import { levelPackage } from '../../sim/level/levelRegistry';
+import { preparePresetLayouts } from '../../sim/level/prepareLevelLayouts';
 import { preset } from '../../sim/progression/Campaign';
 import { assetUrl } from '../../render/assets/assetUrl';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { DistrictLayout, Point } from '../../content/districts/types';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { emptyInput } from '../../core/InputFrame';
 import { SimPhase } from '../../core/EventBus';
 import { L2TruckDrive, truckPoseAt } from '../../levels/L2/L2TruckDrive';
-import { installGroveOutbreak } from '../../levels/grove/outbreak';
+import { installGroveOutbreak } from '../../sim/grove/outbreak';
 import { infectedDef } from '../../data/infected';
 
 import { CrowdFigureProbe } from '../../render/characters/CrowdFigureProbe';
@@ -628,9 +627,7 @@ async function layoutSource(spec: SceneSpec): Promise<DistrictLayout | undefined
   if (!response.ok) throw new Error(`Layout ${spec.layout.district} not found`);
   const source = (await response.json()) as DistrictLayout;
   if (!spec.layout.level) return source;
-  const policy = levelPackage(spec.layout.level)?.campaign;
-  const aftermath = policy?.carryIn?.(policy.preset?.()).aftermath ?? null;
-  return prepareLevelLayouts(spec.layout.level, [source], aftermath)[0];
+  return preparePresetLayouts(spec.layout.level, [source])[0];
 }
 
 export function installSceneLab(game: Game): SceneLab {

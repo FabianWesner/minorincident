@@ -1,6 +1,6 @@
 import type { EntityStore } from '../sim/world/EntityStore';
 import { attribute, node, setHidden, style } from './dom';
-import { viewProbes } from '../presentation/viewProbes';
+import { viewProbes } from '../presentation/ViewQa';
 
 /** Persistent pins read live components in every level, including shelters and allied squads. */
 export class SurvivorRadar {

@@ -1,6 +1,6 @@
 /** Scene Lab rendered ground rays, tyre contact, chassis hub tracks and bicycle visibility probes. */
 import { Mesh, Object3D, Vector3, type BufferAttribute, type InstancedMesh } from 'three';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { inside } from '../../content/districts/validate';
 import { LabProbes } from './labTypes';

@@ -5,7 +5,7 @@
 //
 // campaign: one save per level preset L2..L10-default (the level-select state a player has after finishing the previous level).
 // l9:       Level 9 crash records (campaign.l9Crash) captured at ~30 s of driving and when the crawl starts.
-// l10:      one save per L10 checkpoint (campaign + cureResume), written like Game.saveCampaign(atCheckpoint=true),
+// l10:      one save per L10 checkpoint (campaign + levelResume), written like Game.saveCampaign(atCheckpoint=true),
 //           plus one "live" save 20 s after each checkpoint (current != checkpoint) to cover both record formats.
 // Each output file is `<label>.json.gz` = gzip of the stored string; load with tools/qa/r28-check-saves.ts or
 // `decodeSave(gunzip(file))`, or write the string to localStorage['minor-incident.campaign'].
@@ -121,8 +121,8 @@ if (what.has('l10')) {
         seen.add(e.id);
         n++;
         const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
-        save.cureResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['cureResume'];
-        emit(`l10-${String(n).padStart(2, '0')}-${e.id}`, save, 'cureResume', { tick: world.tick, checkpoint: e.id });
+        save.levelResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['levelResume'];
+        emit(`l10-${String(n).padStart(2, '0')}-${e.id}`, save, 'levelResume', { tick: world.tick, checkpoint: e.id });
         pendingLive = { id: e.id, at: world.tick + 1200 };
       });
       const update = world.update.bind(world);
@@ -132,9 +132,9 @@ if (what.has('l10')) {
         const { id } = pendingLive;
         pendingLive = null;
         const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
-        save.cureResume = { ...world.systems.missions.saveResume(false), cameraZoom: 1 } as CampaignSave['cureResume'];
+        save.levelResume = { ...world.systems.missions.saveResume(false), cameraZoom: 1 } as CampaignSave['levelResume'];
         try {
-          emit(`l10-${String(n).padStart(2, '0')}-${id}-live`, save, 'cureResume-live', { tick: world.tick, checkpoint: id });
+          emit(`l10-${String(n).padStart(2, '0')}-${id}-live`, save, 'levelResume-live', { tick: world.tick, checkpoint: id });
         } catch (err) {
           console.log('live save skipped', id, String(err));
         }
@@ -143,7 +143,7 @@ if (what.has('l10')) {
   });
 }
 // qa: HEAD-only QA fixtures (see tests/fixtures/saves/README.md). Plain-JSON fixtures `{kind,label,level,description,campaign,resume?}`.
-//   kind 'campaign-save'   : load with campaign.restore(campaign)+save() then Continue (L9 crash record, L10 cureResume).
+//   kind 'campaign-save'   : load with campaign.restore(campaign)+save() then Continue (L9 crash record, L10 levelResume).
 //   kind 'mission-resume'  : __SS__.loadLevel(level,{progression,resume}) (L8 arena snapshots; L8 has no persisted mid-level save).
 if (what.has('qa')) {
   const { l8BossArenas } = await import('../../src/levels/L8/data/bosses');
@@ -288,7 +288,7 @@ if (what.has('qa')) {
             return;
           taken = true;
           const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
-          save.cureResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['cureResume'];
+          save.levelResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['levelResume'];
           fixture(
             'l10-dispersal-console',
             'campaign-save',

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { Game } from '../../../../../src/Game';
+import type { Game } from '../../../../../src/game/Game';
 import { SceneSession, stopServer, writeJson, type Backend } from '../../../../scenelab/session';
 
 /** Capture the production L3 opening with ordinary complete-bot inputs at the game camera. */

@@ -29,8 +29,8 @@ import { PlaytestProgress, qualifyingUnhittableAttacks, type ResolvedAttackEvide
 import { dodgeWalkKeys, markerWalkKeys } from './input';
 import { frameInterval, installFrameProbe, type LongFrame } from './frames';
 import { VehicleRecovery, VehicleRouteRecovery } from './driving';
-import type { Game } from '../../src/Game';
-import { l2Routes } from '../../src/debug/bot/LevelTwoBot';
+import type { Game } from '../../src/game/Game';
+import { l2Routes } from '../../src/levels/L2/debug/LevelTwoBot';
 import { installFinalAudit } from './final-audit';
 import { installSoftlockAudit } from './softlock-audit';
 import { crossing } from '../../src/content/districts/crossing';
@@ -2153,7 +2153,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         // A target that takes no damage for 8 s is unreachable (behind a fence) or ignores hits: note it, walk on.
         const diagnostic = await page.evaluate(id => {
           const a = window.__SS__!,
-            g = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+            g = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
           const render = a.getState().render as unknown as { healthBars?: { bars: { id: number }[] } };
           return {
             entity: a.getEntity(id),
@@ -2949,7 +2949,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           await page.getByTestId('pause-settings').click();
           await page.getByTestId('setting-quality').selectOption(o.quality);
           await page.getByTestId('settings-back').click();
-          log({ productionResumeSave: await page.evaluate(() => window.__SS__!.campaign.state()?.cureResume?.current.tick) });
+          log({ productionResumeSave: await page.evaluate(() => window.__SS__!.campaign.state()?.levelResume?.current.tick) });
         }
         yielded = true;
         log({ checkpointYield: e.checkpoint, level: e.level, tick: e.tick, finished: run.finished });
@@ -3819,7 +3819,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           });
           if (damage.length) log({ damage });
           const controls = await page.evaluate(() => {
-            const g = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+            const g = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
             const p = g.world.entities.get(1)!;
             const runner = g.world.systems.combat!.runner,
               side = runner.loadout.state.selectedSide,

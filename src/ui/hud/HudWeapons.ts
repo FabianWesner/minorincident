@@ -1,5 +1,5 @@
 /** Weapon rack tiles, active-weapon feedback, touch controls and rack tooltip ownership. */
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';

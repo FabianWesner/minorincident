@@ -1,5 +1,5 @@
 /** L10 acceptance rows: the level's clauses evaluated from one native receipt (tools/qa/accept/evaluate.ts runs the shared rows). */
-import { cureRadius } from '../../../../../src/data/cureDust';
+import { cureRadius } from '../../../../../src/levels/L10/cureDust';
 import type { RowContext } from '../../../accept/evaluate';
 
 export function l10Rows(ctx: RowContext): void {

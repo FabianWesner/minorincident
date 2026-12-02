@@ -1,5 +1,5 @@
 /** Collects the game's last-frame simulation, renderer and resource counters for diagnostics. */
-import type { Game } from '../Game';
+import type { Game } from './Game';
 import { civilianBakeStats } from '../render/assets/civilianBake';
 
 /** Last-frame counters. With `?profile`, `profile` groups submitted geometry by

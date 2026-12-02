@@ -1,4 +1,4 @@
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import { l8Of } from '../../src/levels/L8/access';
 
 /** Optional read-only telemetry for the unchanged real-input playtest policy. */

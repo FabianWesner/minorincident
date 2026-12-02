@@ -16,6 +16,9 @@ export interface AccessoryDef {
   fits: Record<string, AccessoryFit & { hasHeadwear?: boolean }>;
 }
 export interface AssetDef {
+  /** Usable by the district morning routine. */
+  routineFlowerBed?: true;
+  routineSeat?: true;
   /** Welded crowd body on the production joints; selected directly without a query flag. */
   crowdSkin?: boolean;
   /** Opaque figure atlas; low-tier siblings use the .low.glb suffix. */
@@ -49,7 +52,16 @@ export interface AssetDef {
   /** Implementation of a non-model presentation without a shipped image. */
   presentationSource?: string;
   /** District code placeholder palette and collision ownership. */
-  world?: { token: import('../data/palette').PaletteToken; solid: boolean; vegetationFire?: 'tree' | 'low'; civilianCar?: true };
+  world?: {
+    token: import('../data/palette').PaletteToken;
+    solid: boolean;
+    vegetationFire?: 'tree' | 'low';
+    civilianCar?: true;
+    timber?: true;
+    wreck?: true;
+    parkedHull?: true;
+    joinBarrier?: true;
+  };
   category: 'vehicle' | 'character' | 'infected' | 'weapon' | 'prop' | 'building' | 'tile' | 'fx' | 'ui' | 'accessory';
   /** Crowd accessory (hat or hair piece) parented to a base rig's head node; see assets/<id>/notes.md. */
   accessory?: AccessoryDef;

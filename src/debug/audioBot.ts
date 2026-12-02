@@ -1,4 +1,4 @@
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import { resolvePosition } from '../content/districts/validate';
 import type { WalkGrid } from '../sim/world/WalkGrid';
 import type { Point } from '../content/districts/types';

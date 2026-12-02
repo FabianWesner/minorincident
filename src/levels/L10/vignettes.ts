@@ -1,4 +1,4 @@
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { DistrictLayout, Placement, Point } from '../../content/districts/types';
 import { cure } from './district';
 import { farmLanes } from './farmLayout';

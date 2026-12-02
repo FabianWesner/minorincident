@@ -510,7 +510,7 @@ export class SimWorld implements Lifecycle {
     pkg?.installWorld?.(this, { aftermath, carriedSurvivors, carriedCompanion });
     if (districts.level?.installToys) {
       this.systems.toys = new Toys(this);
-      this.systems.toys.install();
+      this.systems.toys.install(districts.level.installToys);
       this.events.on('sim.tick', () => this.systems.toys?.update(), SimPhase.missions);
     }
     if (this.systems.aftermath && this.systems.toys) this.systems.toys.carryOver(this.systems.aftermath);

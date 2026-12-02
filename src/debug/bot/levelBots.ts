@@ -7,16 +7,16 @@ import type { InputDriver } from '../../input/InputDriver';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { BarricadeBot } from './BarricadeBot';
 import { Driver } from './Driver';
-import { LevelOneBot, type L1Profile } from './LevelOneBot';
-import { LevelTwoBot, type L2Opening, type L2Profile } from './LevelTwoBot';
-import { LevelThreeBot, type L3Profile, type L3StreetChoice } from './LevelThreeBot';
-import { LevelFourBot, type L4Profile, type L4RouteChoice } from './LevelFourBot';
-import { LevelFiveBot, type L5Profile } from './LevelFiveBot';
-import { LevelSixBot, type L6Profile } from './LevelSixBot';
-import { LevelSevenBot } from './LevelSevenBot';
-import { LevelEightBot } from './LevelEightBot';
-import { LevelNineBot } from './LevelNineBot';
-import { LevelTenBot } from './LevelTenBot';
+import { LevelOneBot, type L1Profile } from '../../levels/L1/debug/LevelOneBot';
+import { LevelTwoBot, type L2Opening, type L2Profile } from '../../levels/L2/debug/LevelTwoBot';
+import { LevelThreeBot, type L3Profile, type L3StreetChoice } from '../../levels/L3/debug/LevelThreeBot';
+import { LevelFourBot, type L4Profile, type L4RouteChoice } from '../../levels/L4/debug/LevelFourBot';
+import { LevelFiveBot, type L5Profile } from '../../levels/L5/debug/LevelFiveBot';
+import { LevelSixBot, type L6Profile } from '../../levels/L6/debug/LevelSixBot';
+import { LevelSevenBot } from '../../levels/L7/debug/LevelSevenBot';
+import { LevelEightBot } from '../../levels/L8/debug/LevelEightBot';
+import { LevelNineBot } from '../../levels/L9/debug/LevelNineBot';
+import { LevelTenBot } from '../../levels/L10/debug/LevelTenBot';
 
 export type BotPolicy = 'complete' | 'newbie' | 'idle' | 'aggressive' | 'driver' | 'no-axe' | 'evade-only';
 export interface BotOptions {

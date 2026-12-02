@@ -2,6 +2,28 @@ import path from 'node:path';
 import fs from 'node:fs';
 import tseslint from 'typescript-eslint';
 
+// Each existing file above 800 lines may shrink, while new files and growth stop at their recorded limit.
+const sourceSizeBaseline = JSON.parse(fs.readFileSync(new URL('./eslint-size-baseline.json', import.meta.url), 'utf8'));
+const sourceSize = {
+  rules: {
+    'no-growth': {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        return {
+          Program(node) {
+            const file = path.relative(process.cwd(), context.filename).split(path.sep).join('/');
+            const limit = sourceSizeBaseline[file] ?? 800;
+            const source = context.sourceCode.text;
+            const lines = source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
+            if (lines > limit)
+              context.report({ node, message: `Source file has ${lines} lines (limit ${limit}); split it by responsibility.` });
+          },
+        };
+      },
+    },
+  },
+};
+
 // Level logic stays in its level package (docs/process/level-package-design.md section 5.1). Shared code reaches a level
 // only through LevelRules / LevelSimHooks / LevelController / LevelPresentation (src/sim/level/level.ts).
 const LEVEL = '^L([1-9]|10)$';
@@ -26,7 +48,7 @@ const noLevelLogic = [
   },
 ];
 
-// The composition roots (src/main.ts, src/Game.ts) install the level registries (src/levels/install.ts, views.ts, audio.ts) but
+// The composition roots (src/main.ts, src/game/Game.ts) install the level registries (src/levels/install.ts, views.ts, audio.ts) but
 // never reach into a package (src/levels/LN).
 const IMPORTS = /^(ImportDeclaration|TSImportType)/;
 const noLevelLogicInRoots = [
@@ -62,6 +84,39 @@ function collectLevelFiles(dir) {
         levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
         levelMissionIds.set(match[1], levels);
       }
+      // Builders can seed an anchor record directly or register actors with dot notation.
+      const declared = [
+        ...source.matchAll(/\bactors\.([A-Za-z_$][\w$]*)/g),
+        ...source.matchAll(/\bconst\s+anchors\s*:\s*Record<[^>]+>\s*=\s*\{\s*['"]([^'"]+)['"]\s*:/g),
+      ];
+      for (const match of declared) {
+        const levels = levelMissionIds.get(match[1]) ?? new Set();
+        levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
+        levelMissionIds.set(match[1], levels);
+      }
+      // Mission builders also resolve arrays of anchor names before populating the anchor record.
+      if (entry.name === 'mission.ts') {
+        const lists =
+          /(?:const\s+names\s*=|const\s+anchors\s*=\s*Object\.fromEntries\s*\(\s*|for\s*\(\s*const\s+name\s+of)\s*\[([\s\S]*?)\]/g;
+        for (const match of source.matchAll(lists))
+          for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
+            const levels = levelMissionIds.get(id[1]) ?? new Set();
+            levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
+            levelMissionIds.set(id[1], levels);
+          }
+      }
+      // Objective, gate and trigger records declare anchor references as fields.
+      for (const match of source.matchAll(/\b(?:anchor|insideAnchor)\s*:\s*['"]([^'"]+)['"]/g)) {
+        const levels = levelMissionIds.get(match[1]) ?? new Set();
+        levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
+        levelMissionIds.set(match[1], levels);
+      }
+      for (const match of source.matchAll(/\bitems\s*\.\s*push\s*\(([^)]*)\)/gs))
+        for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
+          const levels = levelMissionIds.get(id[1]) ?? new Set();
+          levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
+          levelMissionIds.set(id[1], levels);
+        }
       for (const match of source.matchAll(/\bitems\s*:\s*\[([^\]]*)\]/gs))
         for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
           const levels = levelMissionIds.get(id[1]) ?? new Set();
@@ -162,30 +217,57 @@ const levelIds = {
             node,
             message: 'Mission-state name in shared code: read a world flag (src/sim/level/worldFlags.ts) or level data.',
           });
+        const checkId = (node, value) => {
+          const parent = node.parent;
+          const indexedId =
+            parent.type === 'MemberExpression' &&
+            parent.computed &&
+            parent.property === node &&
+            !['layout', 'source'].includes(nameOf(parent.object.object ?? {}) ?? '') &&
+            ['actors', 'anchors', 'items', 'gates'].includes(parent.object.name ?? parent.object.property?.name);
+          const listedId =
+            parent.type === 'CallExpression' &&
+            parent.arguments[0] === node &&
+            parent.callee.type === 'MemberExpression' &&
+            ['includes', 'indexOf'].includes(parent.callee.property.name);
+          const namedCollection = listedId && ['items', 'actors', 'gates', 'anchors'].includes(nameOf(parent.callee.object));
+          const missionCall =
+            parent.type === 'CallExpression' &&
+            parent.arguments[0] === node &&
+            parent.callee.type === 'MemberExpression' &&
+            ['collect', 'setGate'].includes(parent.callee.property.name);
+          const comparedId =
+            parent.type === 'BinaryExpression' &&
+            ['===', '!=='].includes(parent.operator) &&
+            ((parent.left === node && /^(id|key|item)$/.test(nameOf(parent.right) ?? '')) ||
+              (parent.right === node && /^(id|key|item)$/.test(nameOf(parent.left) ?? '')));
+          const resolvedAnchor =
+            parent.type === 'CallExpression' &&
+            parent.arguments[0] === node &&
+            parent.callee.type === 'Identifier' &&
+            parent.callee.name === 'anchor';
+          const declaredId =
+            parent.type === 'VariableDeclarator' &&
+            parent.id.type === 'Identifier' &&
+            /^(mission|actor|anchor|item|gate)Id$/i.test(parent.id.name);
+          if (
+            indexedId ||
+            namedCollection ||
+            missionCall ||
+            (singleLevelMissionIds.has(value) &&
+              (listedId || comparedId || declaredId || (resolvedAnchor && !context.filename.includes('/src/content/'))))
+          )
+            context.report({
+              node,
+              message: `Single-level mission id '${value}' in shared code: move the id into its level package or expose it through level data.`,
+            });
+        };
         return {
           Literal: node => {
-            if (typeof node.value !== 'string' || !singleLevelMissionIds.has(node.value)) return;
-            const parent = node.parent;
-            const indexedId =
-              parent.type === 'MemberExpression' &&
-              parent.computed &&
-              parent.property === node &&
-              ['actors', 'anchors', 'items', 'gates'].includes(parent.object.name ?? parent.object.property?.name);
-            const listedId =
-              parent.type === 'CallExpression' &&
-              parent.arguments[0] === node &&
-              parent.callee.type === 'MemberExpression' &&
-              ['includes', 'indexOf'].includes(parent.callee.property.name);
-            const comparedId =
-              parent.type === 'BinaryExpression' &&
-              ['===', '!=='].includes(parent.operator) &&
-              ((parent.left === node && parent.right.type === 'Identifier' && /^(id|key)$/.test(parent.right.name)) ||
-                (parent.right === node && parent.left.type === 'Identifier' && /^(id|key)$/.test(parent.left.name)));
-            if (indexedId || listedId || comparedId)
-              context.report({
-                node,
-                message: `Single-level mission id '${node.value}' in shared code: move the id into its level package or expose it through level data.`,
-              });
+            if (typeof node.value === 'string') checkId(node, node.value);
+          },
+          TemplateLiteral: node => {
+            if (!node.expressions.length) checkId(node, node.quasis[0].value.cooked ?? '');
           },
           MemberExpression: node => {
             if (nameOf(node.object) !== 'states') return;
@@ -236,6 +318,14 @@ const levelIds = {
 
 // Host libm differs between macOS arm64 and Linux x64 for these functions (and for `**` with exponents other than 2), so
 // simulation-feeding code uses src/core/deterministicMath.ts instead (one bit-identical result on every platform).
+levelIds.rules['no-mission-id-literal'] = {
+  meta: { type: 'suggestion', schema: [] },
+  create: context => {
+    const { Literal, TemplateLiteral } = levelIds.rules['no-mission-state-literal'].create(context);
+    return { Literal, TemplateLiteral };
+  },
+};
+
 const HOST_MATH = new Set(['sin', 'cos', 'tan', 'atan', 'atan2', 'asin', 'acos', 'hypot', 'exp', 'log', 'pow']);
 // Behaviour lives in data (ActionDef, InfectedDef, vehicle and item defs), not in branches on a catalog id: `=== 'weapon.x'`
 // in src/sim is a missing data field. Event discriminants (`event.type === 'infected.attack'`) are not ids.
@@ -427,12 +517,12 @@ export default tseslint.config(
     // No level logic in shared folders (reached 0 from the ratchet; an error now).
     files: ['src/**/*.ts'],
     // Level packages, shared district content and debug-only level bots intentionally carry level identity.
-    ignores: ['src/levels/**', 'src/content/**', 'src/debug/**', 'src/sim/level/level.ts'],
+    ignores: ['src/levels/**', 'src/content/**', 'src/debug/**', 'src/sim/level/level.ts', 'src/game/Game.ts'],
     rules: { 'no-restricted-syntax': ['error', ...noLevelLogic] },
   },
   {
     // The composition roots and the shared asset/telemetry code are level-agnostic too.
-    files: ['src/*.ts'],
+    files: ['src/*.ts', 'src/game/Game.ts'],
     rules: { 'no-restricted-syntax': ['error', ...noLevelLogicInRoots] },
   },
   {
@@ -440,20 +530,8 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', ...noLevelCodeInContent] },
   },
   {
-    files: [
-      'src/sim/**/*.ts',
-      'src/core/**/*.ts',
-      'src/physics/**/*.ts',
-      'src/render/**/*.ts',
-      'src/ui/**/*.ts',
-      'src/audio/**/*.ts',
-      'src/presentation/**/*.ts',
-      'src/data/**/*.ts',
-      'src/*.ts',
-      'src/assets/**/*.ts',
-      'src/telemetry/**/*.ts',
-    ],
-    ignores: ['src/sim/level/level.ts'],
+    files: ['src/**/*.ts'],
+    ignores: ['src/levels/**', 'src/content/**', 'src/debug/**', 'src/sim/level/level.ts'],
     plugins: { level: levelIds },
     // The level rules reached 0 and are errors.
     rules: {
@@ -462,6 +540,11 @@ export default tseslint.config(
       'level/no-mission-state-literal': 'error',
       'level/no-level-identifier': 'error',
     },
+  },
+  {
+    files: ['src/content/**/*.ts', 'src/debug/**/*.ts', 'src/sim/level/level.ts'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-mission-id-literal': 'error' },
   },
   {
     // Package-to-package imports (reached 0 from the ratchet; an error now).
@@ -522,7 +605,8 @@ export default tseslint.config(
   {
     // Every source module holds the physical 1000-line limit (cleanup GF, round-3 R3-7).
     files: ['src/**/*.ts'],
-    rules: { 'max-lines': ['error', { max: 1000 }] },
+    plugins: { sourceSize },
+    rules: { 'max-lines': ['error', { max: 1000 }], 'sourceSize/no-growth': 'error' },
   },
   {
     // All of src holds the 100-line limit (no function over 100 lines; cleanup S5-S7, ST).

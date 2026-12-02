@@ -1,6 +1,6 @@
 import { sideOf } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
-import { staticCollision } from '../../assets/staticCollision';
+import { staticCollision } from '../../content/assets/staticCollision';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l2, l2TruckPath } from './data';
 import type { SimWorld } from '../../sim/root/SimWorld';

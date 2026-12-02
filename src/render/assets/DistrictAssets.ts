@@ -10,7 +10,7 @@ import { paletteTokens } from '../../data/palette';
 import type { Materials } from '../Materials';
 import { PaletteMaterial } from '../PaletteMaterial';
 import { placeholder } from './districtPlaceholders';
-import { isStructuralOccluder, worldAssets } from '../../assets/worldDefinitions';
+import { isStructuralOccluder, worldAssets } from '../../content/assets/worldDefinitions';
 import { AssetRegistry } from './registry';
 import { atLeast, variantPath } from '../../assets/types';
 import type { AssetQuality } from '../../assets/types';

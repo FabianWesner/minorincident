@@ -391,7 +391,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
         expect(campaign.ownedActions).toContain('weapon.hunting-rifle');
         expect(campaign.racks.RIGHT).toContain('weapon.hunting-rifle');
         mission.checkpoint('cure-residential');
-        campaign.cureResume = mission.saveResume(true);
+        campaign.levelResume = mission.saveResume(true);
         expect(validateSave(campaign), 'farm find and checkpoint remain a loadable save').toBe(true);
         expect(mission.def.steps.find(s => s.id === 'mega')!.waypoint).toBe(false);
         // A legacy resume's combat-target marker resolves to the fixed arena destination.

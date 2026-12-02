@@ -1,4 +1,4 @@
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { HealthBars } from '../../src/render/HealthBars';
 
 /** Read-only receipts for real-input threat acceptance. Serialized into the page;
@@ -84,7 +84,8 @@ export function installThreatObserver(
           const cap = w.systems.infected!.population.living >= w.systems.infected!.population.cap;
           const reserved =
             wave <= 3 &&
-            w.systems.infected!.population.living >= w.systems.infected!.population.cap - (state.entries ?? []).reduce((sum, e) => sum + e.remaining, 0);
+            w.systems.infected!.population.living >=
+              w.systems.infected!.population.cap - (state.entries ?? []).reduce((sum, e) => sum + e.remaining, 0);
           const result = spawn(n, doors, wave);
           if (wave <= 2) for (const row of state.spawnLog.slice(start)) arrivals.add(row.id);
           attempts.push({
@@ -477,7 +478,9 @@ export function installThreatObserver(
       step,
       crossingContent,
       player: { ...p.transform },
-      mega: w.systems.megaPursuit ? structuredClone({ ...w.systems.megaPursuit.state, entity: w.systems.megaPursuit.entity()?.transform }) : null,
+      mega: w.systems.megaPursuit
+        ? structuredClone({ ...w.systems.megaPursuit.state, entity: w.systems.megaPursuit.entity()?.transform })
+        : null,
       followerAlarm: (w.levelServices.L7 as unknown as { encounters?: { state?: { alarm?: unknown } } } | undefined)?.encounters?.state
         ?.alarm,
       group: (

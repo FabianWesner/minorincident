@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { SceneSession, stopServer, writeJson } from './session';
 import { vehicleTrackVerdict } from './vehicle-motion-verdict';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { CrowdFootwork } from '../../src/render/characters/CrowdLocomotion';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { SolidBox } from '../../src/sim/world/SolidGeometry';

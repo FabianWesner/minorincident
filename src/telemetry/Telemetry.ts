@@ -1,4 +1,4 @@
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import type { InputFrame, Scheme } from '../core/InputFrame';
 import { EventClient, classifyDevice, uuid, viewportBucket, batchLimits, type TelemetryContext, type Transport } from './client';
 import { ReplayRecorder, type ChunkTransport, type ReplayOutcome } from './replay';

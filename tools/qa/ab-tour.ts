@@ -1,4 +1,4 @@
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { CampaignSave } from '../../src/sim/progression/Campaign';
 import type { BufferGeometry, Object3D } from 'three/webgpu';
 import type { InstancedGroup } from '../../src/render/InstancedGroup';

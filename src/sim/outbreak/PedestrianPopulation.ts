@@ -56,13 +56,13 @@ export class PedestrianPopulation {
         options.faces?.[i]
           ? {
               activity: 'look',
-              anchor: 'l1/look',
+              anchor: 'look',
               target,
               facing: options.faces[i]!,
               ticks: ticks(2 + draw(own) * 6),
               prop: (options.handProp as CivilianProp) ?? undefined,
             }
-          : { activity: 'walk', anchor: 'l1/walk', target, ticks: 1, prop: (options.handProp as CivilianProp) ?? undefined },
+          : { activity: 'walk', anchor: 'walk', target, ticks: 1, prop: (options.handProp as CivilianProp) ?? undefined },
       );
     const id = civilians.spawn(role, position, { waypoints: schedule.map(s => s.target), model, schedule, child: options.child }, admit);
     const e = this.world.entities.get(id)!,

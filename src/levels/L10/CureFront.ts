@@ -1,4 +1,4 @@
-import { cureRadius } from '../../data/cureDust';
+import { cureRadius } from './cureDust';
 import { curedPerson, recoverCuredPeople } from './CuredPeople';
 import { curePursuitRoute } from './district';
 import { infectedOnlyTarget } from '../../sim/targeting/storyProtection';

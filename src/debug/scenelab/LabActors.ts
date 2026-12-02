@@ -3,7 +3,7 @@ import { ticks } from '../../core/maths';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { l3 } from '../../levels/L3/data';
 import { l2 } from '../../levels/L2/data';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { Point } from '../../content/districts/types';
 import type { CivilianActivity } from '../../sim/npc/types';
 import type { EntitySnapshot } from '../../sim/world/types';

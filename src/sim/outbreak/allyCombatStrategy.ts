@@ -14,3 +14,13 @@ export interface AllyCombatStrategy {
   /** Move an ally on a run order while its ordinary self-defence continues. */
   retreat?(world: SimWorld, ally: EntitySnapshot, player: EntitySnapshot): void;
 }
+
+/** Prioritize an infected biting an evacuee selected by the level. */
+export function protectEscorted(isEscorted: (world: SimWorld, id: number) => boolean): AllyCombatStrategy {
+  return {
+    orderTarget(world, _ally, target, rank, score) {
+      const brain = target.infected?.human;
+      return { rank: brain?.mode === 'bite' && isEscorted(world, brain.biteTargetId) ? 4 : rank, score };
+    },
+  };
+}

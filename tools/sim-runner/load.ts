@@ -7,8 +7,8 @@
 import '../../src/levels/install';
 import '../../src/debug/scenarios';
 import { readFileSync } from 'node:fs';
-import type { L4Profile } from '../../src/debug/bot/LevelFourBot';
-import type { L6Profile } from '../../src/debug/bot/LevelSixBot';
+import type { L4Profile } from '../../src/levels/L4/debug/LevelFourBot';
+import type { L6Profile } from '../../src/levels/L6/debug/LevelSixBot';
 import type { DistrictLayout } from '../../src/content/districts/types';
 import { compositions } from '../../src/content/compositions';
 import { loadLayouts } from '../../src/sim/district/layouts';

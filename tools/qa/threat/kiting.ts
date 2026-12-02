@@ -1,5 +1,5 @@
 import type { InputFrame } from '../../../src/core/InputFrame';
-import { Walker } from '../../../src/debug/bot/Walker';
+import { Walker } from '../../../src/sim/bot/Walker';
 import { phases } from './phases';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';

@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DistrictAssets } from '../../src/render/assets/DistrictAssets';
 import { productionIds } from '../../src/assets/productionIds';
-import { worldAssets } from '../../src/assets/worldDefinitions';
+import { worldAssets } from '../../src/content/assets/worldDefinitions';
 import { encodeStaticBake } from '../../src/render/assets/staticBakeData';
 import { Lighting } from '../../src/render/Lighting';
 import { Materials } from '../../src/render/Materials';

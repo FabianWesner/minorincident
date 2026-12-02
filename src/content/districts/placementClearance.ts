@@ -1,4 +1,4 @@
-import { staticCollision } from '../../assets/staticCollision';
+import { staticCollision } from '../assets/staticCollision';
 import { inside } from './validate';
 import { placementColliders } from './placementColliders';
 import type { DistrictLayout, Placement, Tier } from './types';

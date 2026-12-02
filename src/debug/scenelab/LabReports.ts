@@ -1,6 +1,6 @@
 /** Scene Lab metric reports assembled from retained probe ledgers without advancing the simulation. */
 import { crowdVariety } from '../../render/characters/CrowdAppearance';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { l2TruckPath } from '../../levels/L2/data';
 

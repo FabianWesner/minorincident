@@ -1,6 +1,6 @@
 import { vehicleTraits } from '../../data/vehicles';
 /** Vehicle durability, minigun heat and the current vehicle exit hint. */
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { Mission } from '../../sim/missions/Mission';
 import { text as domText, setHidden, style, attribute } from '../dom';

@@ -1,8 +1,8 @@
 import { actionTraits, spreadingFireId } from '../../data/actions/catalog';
 import { Explosions } from '../combat/Explosions';
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import { destructionDamage } from '../../data/destruction';
-import { destructionClasses, destructionParts, partColliders, type DestructionPart } from '../../data/destructionModel';
+import { destructionClasses, destructionParts, partColliders, type DestructionPart } from '../../content/assets/destructionModel';
 import type { Aabb, Placement } from '../../content/districts/types';
 import type { SimWorld } from '../root/SimWorld';
 import type { CoverWall } from '../combat/HitQuery';

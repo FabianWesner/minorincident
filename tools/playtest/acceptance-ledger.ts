@@ -1,4 +1,4 @@
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { observeAttackStarts } from '../qa/threat/attackStarts';
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
 import { l9Of } from '../../src/levels/L9/access';

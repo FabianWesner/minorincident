@@ -1,3 +1,4 @@
+import { activeCivilianStates } from '../../core/civilianStates';
 import { dropPath } from '../steering/route';
 import { InfectionLifecycle } from './InfectionLifecycle';
 import { PedestrianPopulation } from './PedestrianPopulation';
@@ -25,7 +26,6 @@ import { walkNpc, npcStep } from '../locomotion/walk';
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
 const cowerThreatM = 15;
-const mobile = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
 
 /** A refuge doorstep (people shelter outside its closed door) or an off-map exit. */
 export interface Refuge {
@@ -151,7 +151,7 @@ export class Outbreak {
     const e = this.world.entities.get(targetId),
       c = e?.civilian,
       attacker = this.world.entities.get(sourceId);
-    if (!e || storyProtected(this.world, e) || !c?.panic || e.infection || !attacker || !mobile.has(c.state)) return;
+    if (!e || storyProtected(this.world, e) || !c?.panic || e.infection || !attacker || !activeCivilianStates.has(c.state)) return;
     delete c.panic.doorAt;
     c.attacker = sourceId;
     c.threat.x = attacker.transform.x;
@@ -274,7 +274,7 @@ export class Outbreak {
           c.panic.repickAt = tick;
         }
       } else if (c.state === 'flee' || c.state === 'hide') this.flee(e);
-      if (!e.hidden && e.civilian && mobile.has(c.state) && onBeat(keyed(e), tick, 2) && !this.aiBites()) this.contact(e);
+      if (!e.hidden && e.civilian && activeCivilianStates.has(c.state) && onBeat(keyed(e), tick, 2) && !this.aiBites()) this.contact(e);
     }
   }
 
@@ -922,7 +922,8 @@ export class Outbreak {
   liveCivilians(): number {
     let count = 0;
     for (const e of this.world.entities.iterate())
-      if (e.civilian?.panic && !e.civilian.enclosureAnimal && !e.hidden && !e.infection && mobile.has(e.civilian.state)) count++;
+      if (e.civilian?.panic && !e.civilian.enclosureAnimal && !e.hidden && !e.infection && activeCivilianStates.has(e.civilian.state))
+        count++;
     return count;
   }
   /** Checkpoint restore: transient hearing and rescue bookkeeping of the discarded timeline (`started` comes back with the seam). */

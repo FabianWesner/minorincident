@@ -56,7 +56,7 @@ export const levelTwo: LevelPackage = {
   title: 'The Failed Rescue',
   prefetch: () => ({ assets: [...l2Dressing, ...l1AftermathDressing, { assetId: 'bld.clinic-annex', decay: 'burned' }] }),
   rules: level2Rules,
-  installToys: true,
+  installToys: { bicycleAnchor: 'bike-start', bicycleParkingAnchor: 'parcel-door' },
   hooks: level2Hooks,
   mission: resolve => levelTwoMission(resolve),
   createController: (mission: Mission) => new L2Controller(new LevelTwoRescue(mission), mission),

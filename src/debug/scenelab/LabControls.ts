@@ -1,5 +1,5 @@
 /** Scene Lab effects, camera framing and deterministic player input plans. */
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { Point } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { emptyInput, type InputFrame } from '../../core/InputFrame';

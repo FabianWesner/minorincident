@@ -1,8 +1,8 @@
 import { finale } from './data/finale';
 import { cureEscapeGaps, cureHangar } from './data/story';
 import { cure } from './district';
-import { staticCollision } from '../../assets/staticCollision';
-import { worldAssets } from '../../assets/worldDefinitions';
+import { staticCollision } from '../../content/assets/staticCollision';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
 
 /** Gameplay structures and anchors, composed before collision/nav and the separate scenery passes. */

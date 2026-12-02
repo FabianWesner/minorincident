@@ -1,7 +1,7 @@
 import { metroIngressColliders } from './metroIngress';
 import { highwayColliders } from './highwayRamp';
-import { staticCollision } from '../../assets/staticCollision';
-import { worldAssets } from '../../assets/worldDefinitions';
+import { staticCollision } from '../assets/staticCollision';
+import { worldAssets } from '../assets/worldDefinitions';
 import physicsAssets from '../../data/physicsAssets';
 import type { Placement, StaticCollider, Aabb } from './types';
 import { dCos, dSin } from '../../core/deterministicMath';
