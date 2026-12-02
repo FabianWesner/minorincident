@@ -4,7 +4,7 @@ import { infectedTraits } from '../../data/infected';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { angleDelta } from '../../core/MotionResponse';
 import { storyProtected } from '../targeting/storyProtection';
-import { SimPhase } from '../../core/EventBus';
+import { EventBus, SimPhase } from '../../core/EventBus';
 import { keyed } from '../world/AgentKeys';
 import { onBeat, phaseOf } from '../../core/agent';
 import { campaignTuning } from '../../data/campaignTuning';
@@ -65,6 +65,10 @@ export interface PedestrianOptions {
  * detects the contact, owns the grab/bite, and emits `outbreak.bite` / `outbreak.infection` / `outbreak.civilian-escaped`.
  */
 export class Outbreak {
+  /** Infection lifecycle observations after ordinary world-event observers have run. */
+  readonly events = new EventBus<{ type: 'infection.started'; tick: number; entityId: number }>(event => ({ ...event }));
+  /** Height of enclosure climbing activity (m); zero brings animals back to the ground. */
+  climbHeightM = 1.15;
   readonly humans: HumanTargets;
   readonly stats = { bites: 0, turned: 0, killed: 0, escaped: 0, rescued: 0 };
   /** Tick of the first living infected in the level; -1 before the accident. */
@@ -167,6 +171,7 @@ export class Outbreak {
     this.hear(e.transform);
   }
   dispose(): void {
+    this.events.dispose();
     this.offs.forEach(off => off());
     this.offs.length = 0;
   }
@@ -856,19 +861,16 @@ export class Outbreak {
   private animalRoutine(e: EntitySnapshot): void {
     const c = e.civilian!,
       tick = this.world.tick,
-      civilians = this.world.hooks.civilians,
       activities = c.enclosureAnimal === 'monkey' ? this.world.rules.civilians.enclosureActivity : null,
       monkey = !!activities;
     if (monkey) {
       const activity = c.animalActivity;
       if (activity?.kind === 'climb') {
         const ground = this.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0;
-        const height = civilians?.enclosures?.enclosuresOpen?.(this.world)
-          ? 0
-          : Math.max(0, Math.min(1, (tick - activity.started) / 80, (activity.until - tick) / 80)) * 1.15;
+        const height = Math.max(0, Math.min(1, (tick - activity.started) / 80, (activity.until - tick) / 80)) * this.climbHeightM;
         const support = c.floorY ?? ground;
         c.floorY = support + Math.max(-0.025, Math.min(0.025, ground + height - support));
-        if ((tick < activity.until && !civilians?.enclosures?.enclosuresOpen?.(this.world)) || c.floorY > ground + 0.01) {
+        if ((tick < activity.until && this.climbHeightM > 0) || c.floorY > ground + 0.01) {
           this.face(e, activities!.climbFacing, 0.1);
           c.story = { clip: 'windup', start: activity.started };
           return;
@@ -892,7 +894,7 @@ export class Outbreak {
       const speed = c.panic!.walkSpeed * (c.animalActivity?.kind === 'scatter' ? 2.3 : 1);
       if (arrived || walkNpc(this.world, e, target, speed, c, 0.08) === 'no-route') {
         if (monkey && c.animalActivity?.kind !== 'scatter') {
-          const climbing = arrived && c.waypoint === activities!.climbWaypoint && !civilians?.enclosures?.enclosuresOpen?.(this.world);
+          const climbing = arrived && c.waypoint === activities!.climbWaypoint && this.climbHeightM > 0;
           const grooming = !climbing && (phaseOf(keyed(e), 3) + c.waypoint) % 3 !== 0;
           const duration = 120 + ((phaseOf(keyed(e), 240) * 29 + c.waypoint * 53) % 240);
           if (climbing || grooming) {
@@ -912,6 +914,10 @@ export class Outbreak {
   }
   infect(e: EntitySnapshot, sourceId: number): void {
     this.infections.infect(e, sourceId);
+  }
+  /** Complete an existing infection without its collapse/rise delay, subject to ordinary population admission. */
+  completeInfection(e: EntitySnapshot): void {
+    if (e.infection) this.infections.rise(e);
   }
   turnNow(e: EntitySnapshot, tier?: SpeedTier, admit = true): void {
     this.infections.turnNow(e, tier, admit);

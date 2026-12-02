@@ -2,6 +2,13 @@ import type { InfectedSpecialMove } from '../../data/infected';
 import type { RouteState } from '../steering/route';
 
 /** Serializable AI and crowd animation intent; all timers are fixed sim ticks. */
+/** Health damage from contact on an authored recipient; zero meleeScale leaves ordinary civilian contact intact. */
+export interface ContactDamageProfile {
+  readonly biteDamage: number;
+  readonly shoveTicks: number;
+  readonly meleeScale: number;
+}
+
 /** Options of an infected spawn request (the spawn director, the pool and regional quota admission). */
 export interface InfectedSpawn {
   /** Authored region an Alpha belongs to (the authored regional quota). */

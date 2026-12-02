@@ -22,7 +22,6 @@ export const level4Rules = levelRules({
     pressMarksArmyApproach: true,
     movingBiteLimitM: Infinity,
     courierRingMaxM: 7,
-    keepsDownedHorde: true,
     authoredApproach: true,
     sightingKeepsFocus: 'same-target',
     alphaAuthoredSight: true,

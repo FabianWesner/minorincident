@@ -13,12 +13,6 @@ export const level7Hooks: LevelSimHooks = {
   allies: {
     tactics: evacuationRescue,
   },
-  /** An evacuee's bite costs its shown health first; only the bite that empties it kills or turns. */
-  infected: {
-    bites: {
-      woundsFollower: (world, target, biter) => !!l7EncountersOf(world)?.woundFollower(target, biter),
-    },
-  },
   followers: {
     plan: (world, e) => l7EncountersOf(world)?.plan(e),
     /**

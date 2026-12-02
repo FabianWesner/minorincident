@@ -235,14 +235,14 @@ function approachNoticeTarget(
     nearest = Infinity;
   for (const candidate of sys.approachParty) {
     const distance = dHypot(candidate.transform.x - e.transform.x, candidate.transform.z - e.transform.z);
-    // Gate-side sprinters retain their announced courier approach. A person at actual grab contact still interrupts it.
-    const gateFocus =
+    // A directed arrival keeps its announced target beyond the authored interruption radius.
+    const pressFocus =
       b.pressureTarget && sys.world.tick < b.pressureTarget.until
         ? b.pressureTarget.id
-        : brain?.focusBiasM === 30 && sys.world.tick < (brain.focusUntil ?? 0)
+        : brain?.focusBiasM === sys.rules.retainedFocusBiasM && sys.world.tick < (brain.focusUntil ?? 0)
           ? brain.focusId
           : 0;
-    if (gateFocus && sys.world.rules.infected.gatePress && candidate.id !== gateFocus && distance > 1.5) continue;
+    if (pressFocus && candidate.id !== pressFocus && distance > sys.rules.pressInterruptM) continue;
     if (distance >= nearest || !sys.hearing.notices(e, candidate.transform, candidate.id)) continue;
     // The corgi can alert an approaching group, but remains outside every bite
     // and damage target query. Its courier becomes the ordinary chase target.
@@ -279,7 +279,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
   // An old pressure assignment must not steal this sighting; a level may keep every press, or a gate-side press, on its focus.
   const rules = sys.rules,
     keeps = rules.sightingKeepsFocus;
-  const retainsCourierFocus = keeps === 'always' || (sys.world.rules.infected.gatePress && brain.focusBiasM === 30);
+  const retainsCourierFocus = keeps === 'always' || brain.focusBiasM === sys.rules.retainedFocusBiasM;
   if (keeps === 'none' || (!retainsCourierFocus && brain.focusId !== target.id)) {
     delete brain.focusId;
     delete brain.focusUntil;

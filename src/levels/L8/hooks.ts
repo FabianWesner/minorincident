@@ -133,11 +133,8 @@ export const level8Hooks: LevelSimHooks = {
   followers: { plan: (world, e) => l8Of(world.systems.missions)?.plan(e) },
   companion: {
     step: (world, e) => !!l8Of(world.systems.missions)?.companion(e),
-    /** After the breach a separated dog follows the flow field from 6 m. */
-    flowCatchup: world => !!l8Of(world.systems.missions)?.breached,
     goal: (world, kind, player, dog) =>
       kind === 'lookout' ? arenaLookout(world, player, dog) : kind === 'shoulder' ? l8Of(world.systems.missions)?.escortShoulder() : null,
-    lookoutNav: world => l8Of(world.systems.missions)?.followerNav(),
   },
   /** The boss arenas drive their bosses and carriers. */
   drivesActor(world, e, point) {
@@ -159,18 +156,6 @@ export const level8Hooks: LevelSimHooks = {
   civilians: {
     /** After the breach the boarding column owns the following survivors. */
     step: (world, _e, point) => (point === 'column' && l8Of(world.systems.missions)?.breached ? 'survivor' : undefined),
-    enclosures: {
-      enclosuresOpen: world => !!l8Of(world.systems.missions)?.breached,
-      /** Once the flamingo fight is active, a remaining authored bird turns in place (no collapse/rise that reads like a killed bird returning). */
-      turnsInPlace(world, e) {
-        const zoo = l8Of(world.systems.missions);
-        return (
-          !!zoo &&
-          e.civilian?.enclosureAnimal === 'flamingo' &&
-          zoo.bosses.state.some(arena => arena.id === 'flamingo' && arena.phase > 0 && arena.phase < 3)
-        );
-      },
-    },
   },
   allies: { tactics: arenaFireBoundary },
 };

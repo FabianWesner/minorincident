@@ -216,15 +216,15 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
     (allyOffscreenDefenceM > 0 && a.role !== 'officer' && dist(target.transform, e.transform) <= allyOffscreenDefenceM);
   // Shelter residents cover people caught by infected; they leave the approaching
   // breach to the courier, while retaining the ordinary Marcus guard behavior.
-  const subwayRescue = (target: EntitySnapshot) => {
-    const resident = world.hooks.civilians?.shelterResident;
-    if (!resident || a.role !== 'civilian' || !resident(world, e.id)) return true;
+  const residentRescue = (target: EntitySnapshot) => {
+    const residents = world.systems.npcs?.civilians.residentCoverage ?? [];
+    if (a.role !== 'civilian' || !residents.includes(e.id)) return true;
     const victim = target.infected?.human?.biteTargetId;
-    return target.infected?.human?.mode === 'bite' && victim !== undefined && resident(world, victim);
+    return target.infected?.human?.mode === 'bite' && victim !== undefined && residents.includes(victim);
   };
   const policeCanEngage = (target: EntitySnapshot) =>
     !target.emerging &&
-    subwayRescue(target) &&
+    residentRescue(target) &&
     policeRule(target) &&
     civilianDefence(target) &&
     (!shooter || dist(target.transform, e.transform) <= pt.batonReachM * 1.15 || inView(target));
@@ -300,8 +300,9 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
   const escortSquad = world.rules.allies.escortSquad;
   const leader = a.follow ? world.entities.get(a.follow.targetId) : undefined,
     follower = !!a.follow && !!leader && leader.health.current > 0;
-  const leaderMoving = follower && dHypot(leader!.survivor?.velocity.x ?? 0, leader!.survivor?.velocity.z ?? 0) > 0.5;
-  const squadRun = follower && (escortSquad || world.rules.allies.runsWithLeader) && leaderMoving;
+  const leaderSpeed = dHypot(leader?.survivor?.velocity.x ?? 0, leader?.survivor?.velocity.z ?? 0);
+  const leaderMoving = follower && leaderSpeed > 0.5;
+  const squadRun = follower && leaderSpeed > world.rules.allies.leaderRunFromMs;
   // Visible threats within the escort's engagement range interrupt regrouping.
   let forced: EntitySnapshot | undefined;
   // Breakout (the first seconds after the fallback call): the squad gets out with the player instead of holding the yard.

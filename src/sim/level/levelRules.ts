@@ -119,8 +119,8 @@ export interface LevelRules {
     /** Armed escort followers fight only inside the shared escort combat state (a distant target alone never takes over their
      *  movement) and stop fleeing once it ends. */
     readonly escortCombat: boolean;
-    /** The retreating squad aims while its feet follow the courier. */
-    readonly squadAimsWhileFollowing: boolean;
+    /** Aim hold while following (ticks), before the ordinary travel-facing rest; Infinity holds continuously. */
+    readonly followAimTicks: number;
     /** Braking actors take the default braking response instead of keeping their tracking response. */
     readonly brakesUntracked: boolean;
     /** Maximum resting follower glance speed (rad/s); 0 disables idle glances and their rest tracking. */
@@ -178,8 +178,8 @@ export interface LevelRules {
     readonly civilianGuardM: number;
     /** Distance from a run post that releases the order while firing (m); 0 leaves it active. */
     readonly runReleaseM: number;
-    /** Followers run with a moving leader and keep their formation behind its travel direction. */
-    readonly runsWithLeader: boolean;
+    /** Leader speed (m/s) above which followers run and orient behind its travel direction; Infinity keeps ordinary formation. */
+    readonly leaderRunFromMs: number;
     /** Soldiers prioritize threats within these radii of themselves or their leader (m); 0 disables the respective radius. */
     readonly closeThreatM: { readonly self: number; readonly leader: number };
     /** Areas where armed soldiers may finish a recovering Alpha; an empty roster leaves them to recover. */
@@ -232,8 +232,10 @@ export interface LevelRules {
     readonly sprinterEvery: number | null;
     /** Maximum post-move retreat-lunge reach (m), capped by the attack reach; 0 disables post-move lunges. */
     readonly retreatLungeLimitM: number;
-    /** A press with a 30 m focus bias keeps its courier focus over other noticed people and through a sighting. */
-    readonly gatePress: boolean;
+    /** Other noticed people interrupt a directed approach only inside this distance (m); Infinity allows every notice. */
+    readonly pressInterruptM: number;
+    /** Authored focus-bias value (m) retained through sightings; Infinity matches no finite press. */
+    readonly retainedFocusBiasM: number;
     /** Minimum ticks between retargeting on courier shots; null disables it. */
     readonly shotRetargetTicks: number | null;
     /** Walls only the infected respect: builds the admission grid (and the wide grid) with them; null = no admission grid. */
@@ -250,8 +252,6 @@ export interface LevelRules {
     readonly movingBiteLimitM: number;
     /** Maximum radius for a ring slot around a standing courier (m); 0 disables the ring. */
     readonly courierRingMaxM: number;
-    /** A turn at a full cap never takes a downed body's slot. */
-    readonly keepsDownedHorde: boolean;
     /** This world's infected stay infected when the campaign's infection is cleared. */
     readonly outliveClearedInfection: boolean;
     /** A press at someone other than the courier marks a native body as an army approach. */
@@ -295,7 +295,8 @@ export interface LevelRules {
   };
   /** Death and respawn (Respawn, checkpointSeams). */
   readonly respawn: {
-    /** An infected's focus on the courier survives a respawn. */ readonly keepsFocus: boolean;
+    /** Distance (m) from a retry anchor within which an arrival keeps its courier focus; 0 clears every focus. */
+    readonly retainFocusWithinM: number;
     /** Seconds the infected ignore the respawned courier; null = the retry mercy or the default. */
     readonly threatDelayS: number | null;
     /** Checkpoint-specific retry clear radius, pursuit radius and delay. Missing entries use the ordinary retry values. */
@@ -340,7 +341,7 @@ export const defaultLevelRules: LevelRules = {
     squadCatchUpCapMs: null,
     briskSwayM: null,
     escortCombat: false,
-    squadAimsWhileFollowing: false,
+    followAimTicks: 120,
     brakesUntracked: false,
     idleTurnRadS: 1.8,
   },
@@ -371,7 +372,7 @@ export const defaultLevelRules: LevelRules = {
     columnRetreat: false,
     civilianGuardM: Infinity,
     runReleaseM: 0,
-    runsWithLeader: false,
+    leaderRunFromMs: Infinity,
     closeThreatM: { self: 0, leader: 0 },
     finishAreas: [],
   },
@@ -390,7 +391,8 @@ export const defaultLevelRules: LevelRules = {
     nativeContactArchetypes: [],
     sprinterEvery: null,
     retreatLungeLimitM: 0,
-    gatePress: false,
+    pressInterruptM: Infinity,
+    retainedFocusBiasM: Infinity,
     shotRetargetTicks: null,
     infectedOnlyWalls: null,
     admissionClearanceM: null,
@@ -399,7 +401,6 @@ export const defaultLevelRules: LevelRules = {
     alphaHearingRetargetM: Infinity,
     movingBiteLimitM: 0,
     courierRingMaxM: 0,
-    keepsDownedHorde: false,
     outliveClearedInfection: false,
     pressMarksArmyApproach: false,
     outrunGapM: Infinity,
@@ -417,7 +418,7 @@ export const defaultLevelRules: LevelRules = {
     pounceRangeM: 4,
   },
   vehicles: { surfaceCaps: [] },
-  respawn: { keepsFocus: false, threatDelayS: null, mercy: {} },
+  respawn: { retainFocusWithinM: 0, threatDelayS: null, mercy: {} },
   damage: { courierMelee: null },
 };
 

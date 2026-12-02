@@ -29,10 +29,6 @@ export const level6Hooks: LevelSimHooks = {
       };
     },
   },
-  /** Leaving the subway the dog keeps close and slow. */
-  companion: {
-    phase: world => (world.systems.missions?.state.l6?.phase === 'exit' ? { leadS: 0.65, paceMs: 2.2, paceWithinM: 10 } : undefined),
-  },
   civilians: {
     /** The retreat and exit own the following column: guards walk it as allies, the rest as survivors. */
     step(world, e, point) {
@@ -43,7 +39,6 @@ export const level6Hooks: LevelSimHooks = {
       if (c.survivor && c.ally && c.ally.run && l6.survivors.some(r => r.id === e.id && r.status === 'following')) return 'ally';
       return 'survivor';
     },
-    shelterResident: (world, id) => !!l6Of(world.systems.missions) && !!world.systems.missions!.state.l6?.survivors.some(r => r.id === id),
   },
   /**
    * Rescued actors past Northgate (they stay drawn on the night street, but crossing ends their exposure), the first

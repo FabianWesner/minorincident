@@ -118,8 +118,8 @@ export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Point, n
   // Far routed followers share the courier's reverse flow field rather than starving long per-officer searches; cage
   // lookouts route on their own.
   const distance = dHypot(goal.x - e.transform.x, goal.z - e.transform.z);
-  const breachCatchup = !!e.companion && !!world.hooks.companion?.flowCatchup?.(world) && distance > 6;
-  const flow = routed && !e.companion?.arenaWait && (distance > FLOW_BEYOND_M || breachCatchup);
+  const flowFromM = e.companion ? Math.min(FLOW_BEYOND_M, world.systems.npcs?.companion.flowFromM ?? Infinity) : FLOW_BEYOND_M;
+  const flow = routed && !e.companion?.arenaWait && distance > flowFromM;
   // Reserve the full body around posts when the actual goal has that room (a goal beside a bench needs the narrow approach).
   const wide = footprint + 0.4;
   const routeRadius = e.companion && !routed && nav.clear(goal.x, goal.z, wide, true) ? wide : undefined;

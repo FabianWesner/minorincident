@@ -21,6 +21,8 @@ const immobileStates = new Set<CivilianState>(['grabbed', 'down', 'rising']);
 export class Civilians {
   table: NpcTable = npcTable(1);
   turns = 0;
+  /** Residents whom armed members cover when grabbed; empty keeps ordinary civilian guard coverage. */
+  residentCoverage: readonly number[] = [];
   private readonly held = new Set<number>();
   /** Panic/infection layer; when set it owns every pedestrian it spawned (see src/sim/outbreak/Outbreak.ts). */
   outbreak: import('../outbreak/Outbreak').Outbreak | null = null;

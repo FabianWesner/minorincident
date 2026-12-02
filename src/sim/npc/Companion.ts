@@ -17,6 +17,10 @@ const doorSides = [0, 0.5, -0.5, 0.25, -0.25, ...Array.from({ length: 56 }, (_, 
 const approaching = new Set(['chase', 'attack', 'alerted', 'migration']);
 /** Immune hero: courage replaces HP, path seeking is shared with E07, with no player collider. */
 export class Companion {
+  /** An owner's numeric follow lead/pace for a scripted interval; undefined uses the ordinary companion profile. */
+  followPhase?: CompanionFollow['phase'];
+  /** Flow routing begins beyond this distance (m), bounded by the ordinary far-route distance. */
+  flowFromM = Infinity;
   private readonly rejoinProgress = new WeakMap<EntitySnapshot, { distance: number; tick: number; attempt: number; farAt?: number }>();
   constructor(readonly world: SimWorld) {
     world.events.on('cinematic.completed', () => {
@@ -306,7 +310,7 @@ export class Companion {
         slot: { x: arenaWait.x, z: arenaWait.z, reachM: 0.3, startM: 0.5 },
         pace: { baseMs: 6 },
         budget: 16000,
-        nav: away > 10 ? this.world.hooks.companion?.lookoutNav?.(this.world) : undefined,
+        nav: away > 10 ? this.world.followers.bodyNav() : undefined,
       }) === 'held';
     if (held) {
       if (c.velocity) c.velocity.x = c.velocity.z = 0;
@@ -408,7 +412,7 @@ export class Companion {
         movingS: rules.leadMovingS,
         baseS: 0.25,
       },
-      phase: world.hooks.companion?.phase?.(world),
+      phase: this.followPhase,
       minPaceMs: rules.minPaceMs,
       farBudget: rules.farRouteBudget,
       rest: rules.clearRestingSpot,

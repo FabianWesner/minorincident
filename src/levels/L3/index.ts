@@ -2,6 +2,7 @@
  * Level 3 "The Police Collapse" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L3 controller (LevelThreeCollapse).
  */
+import { infectedHumanBite } from '../../data/infected';
 import { l3Dressing } from './layout';
 import { level3Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/level/level';
@@ -54,7 +55,12 @@ export const levelThree: LevelPackage = {
   rules: level3Rules,
   hooks: level3Hooks,
   installWorld: world => {
-    world.systems.infected!.farBrainEveryTicks = 6;
+    const ai = world.systems.infected!;
+    ai.farBrainEveryTicks = 6;
+    const profile = { biteDamage: infectedHumanBite.damage, shoveTicks: infectedHumanBite.shoveTicks, meleeScale: 1 };
+    ai.events.on('brains.ready', () => {
+      ai.configureContactDamage(world.systems.missions?.state.l3?.squad.map(member => member.id) ?? [], profile);
+    });
   },
   mission: resolve => levelThreeMission(resolve),
   createController: (mission: Mission) => new L3Controller(new LevelThreeCollapse(mission), mission),

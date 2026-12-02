@@ -262,6 +262,9 @@ export class LevelEightZoo {
   }
   dispose(): void {
     this.cacheStops.splice(0).forEach(stop => stop());
+    const outbreak = this.w.systems.npcs?.civilians.outbreak;
+    if (outbreak) outbreak.climbHeightM = 1.15;
+    if (this.w.systems.npcs) this.w.systems.npcs.companion.flowFromM = Infinity;
   }
   get w() {
     return this.mission.world;
@@ -292,6 +295,19 @@ export class LevelEightZoo {
       civilians = w.systems.npcs!.civilians;
     w.systems.npcs!.setAmbient(0);
     const outbreak = (civilians.outbreak = new Outbreak(w, { refuges: [] }));
+    outbreak.climbHeightM = this.breached ? 0 : 1.15;
+    w.systems.npcs!.companion.flowFromM = this.breached ? 6 : Infinity;
+    this.cacheStops.push(
+      outbreak.events.on('infection.started', event => {
+        if (w.systems.missions !== this.mission) return;
+        const animal = w.entities.get(event.entityId);
+        if (
+          animal?.civilian?.enclosureAnimal === 'flamingo' &&
+          this.bosses.state.some(arena => arena.id === 'flamingo' && arena.phase > 0 && arena.phase < 3)
+        )
+          outbreak.completeInfection(animal);
+      }),
+    );
     ai.configureHumanBrain(outbreak.humans);
     derivePopulationPolicy(w);
     ai.population.reserve('L8.spare', 1);
@@ -653,10 +669,6 @@ export class LevelEightZoo {
     const p = this.w.entities.get(1)!.transform;
     return this.w.followers.trail.point(p, 1.2, -1.4);
   }
-  /** Survivor-body (0.4 m) route grid (the corgi's cage lookout). */
-  followerNav(): NavGrid {
-    return this.w.followers.bodyNav();
-  }
   /** The seated group as a transfer payload; null when nobody is seated (only the debug objective cheat completes the escape unboarded). */
   transferOrNull() {
     try {
@@ -693,6 +705,9 @@ export class LevelEightZoo {
   restore(saved: unknown): void {
     const data = saved as ReturnType<LevelEightZoo['snapshot']>;
     this.state = structuredClone(data.state);
+    const outbreak = this.w.systems.npcs?.civilians.outbreak;
+    if (outbreak) outbreak.climbHeightM = this.breached ? 0 : 1.15;
+    if (this.w.systems.npcs) this.w.systems.npcs.companion.flowFromM = this.breached ? 6 : Infinity;
     this.state.arenas ??= [];
     this.prepared = data.prepared;
     if (!data.state.arenas) {

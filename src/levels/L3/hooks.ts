@@ -21,12 +21,6 @@ export const level3Hooks: LevelSimHooks = {
         ),
     },
   },
-  infected: {
-    bites: {
-      /** The following squad officers. */
-      squadMember: (world, id) => !!world.systems.missions?.state.l3?.squad.some(m => m.id === id),
-    },
-  },
   /** The survivors waiting for the evacuation are no target; they and the squad leader (until the fallback) stay human. */
   protects(world, e, how, playing) {
     const l3s = world.systems.missions?.state.l3;

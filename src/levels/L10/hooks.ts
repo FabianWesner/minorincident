@@ -6,30 +6,8 @@ import { levelTenLayouts, markL10Solids } from './layout';
 import { civilianCar, markDestructible } from '../../sim/district/destruction';
 import type { Placement } from '../../content/districts/types';
 import { applyFarmLandscape } from './farmLayout';
-import { cure } from './district';
-import { cureCrossingLines } from './crossingStories';
-import { cureEvacuationLane } from './vignettes';
 import { cureDistrictDecor } from './decor';
 
-/** Authored road lanes a vegetation fire never crosses. */
-const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route), ...cureCrossingLines.map(r => r.line)];
-function crossesRoad(a: { x: number; z: number }, b: { x: number; z: number }): boolean {
-  const side = (p: { x: number; z: number }, q: { x: number; z: number }, x: number, z: number) =>
-    (q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x);
-  return roads.some(line =>
-    line.slice(1).some((end, i) => {
-      const start = line[i],
-        c = { x: start[0], z: start[1] },
-        d = { x: end[0], z: end[1] };
-      return (
-        Math.max(Math.min(a.x, b.x), Math.min(c.x, d.x)) <= Math.min(Math.max(a.x, b.x), Math.max(c.x, d.x)) &&
-        Math.max(Math.min(a.z, b.z), Math.min(c.z, d.z)) <= Math.min(Math.max(a.z, b.z), Math.max(c.z, d.z)) &&
-        side(a, b, c.x, c.z) * side(a, b, d.x, d.z) <= 0 &&
-        side(c, d, a.x, a.z) * side(c, d, b.x, b.z) <= 0
-      );
-    }),
-  );
-}
 import { hangarBoundary } from './hangarBoundary';
 
 /** The cure site's parked stock, ruins, guard posts and the dispersal plant are destructible. */
@@ -56,10 +34,6 @@ export const level10Hooks: LevelSimHooks = {
         markL10Solids(layout.placements);
       },
       decor: cureDistrictDecor,
-    },
-    fire: {
-      fireSurfaces: (districtId, placements) => (districtId === 'D-CURE' ? cureEvacuationLane(placements) : undefined),
-      fireBreak: crossesRoad,
     },
   },
   /** The hangar crew. */

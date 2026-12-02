@@ -100,7 +100,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
       brain.ignoreUntil = tick + delay;
       // Alarm pressure ends with the death. A finite arrival assignment
       // survives the delay so a retry does not redirect the breach into the column.
-      if (brain.focusId === 1 && !world.rules.respawn.keepsFocus) {
+      if (brain.focusId === 1 && !(d < world.rules.respawn.retainFocusWithinM)) {
         brain.focusId = 0;
         brain.focusUntil = 0;
       }

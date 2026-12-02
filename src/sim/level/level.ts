@@ -1,10 +1,7 @@
 import type { VehicleClearanceStrategy } from '../world/vehicleClearanceStrategy';
 import type { CombatStaging } from '../ai/infected/combatStaging';
-import type { FollowerBiteStrategy } from '../ai/infected/followerBiteStrategy';
 import type { AuthoredApproachStrategy } from '../ai/infected/authoredApproachStrategy';
-import type { EnclosureLifecycle } from '../outbreak/enclosureLifecycle';
 import type { LayoutGeometryStrategy } from '../district/layoutGeometryStrategy';
-import type { FireSpreadStrategy } from '../district/fireSpreadStrategy';
 import type { PlacementStrategy } from '../district/placementStrategy';
 import type { FollowerMotionStrategy } from '../followers/motionStrategy';
 import type { CompanionGuide } from '../npc/companionGuide';
@@ -187,10 +184,6 @@ export interface LevelLayoutHooks {
   /** Authored set-piece clearance rejects pickup positions. */
   readonly placement?: PlacementStrategy;
 
-  /** Authored fire-proof surfaces and road segments constrain vegetation fire spread. */
-  /** @singleLevel Authored evacuation surfaces and crossing roads jointly constrain fire spread in one landscape. */
-  readonly fire?: FireSpreadStrategy;
-
   /** A level builds and decorates its district geometry, walkable boundary and barricade slots before simulation starts. */
   readonly geometry?: LayoutGeometryStrategy;
 }
@@ -199,9 +192,6 @@ export interface LevelLayoutHooks {
 export interface LevelInfectedHooks {
   /** Authored approach behavior advances scripted legs and determines how an army pursuit closes during a retreat. */
   readonly approach?: AuthoredApproachStrategy;
-
-  /** Follower bite behavior selects squad contact recipients and applies roster-owned bite wounds. */
-  readonly bites?: FollowerBiteStrategy;
 
   /** Authored combat staging keeps a scripted reveal and its stunt attacks consistent across shared brains and damage. */
   /** @singleLevel A scripted reveal, stunt actor and its protected special attack share one staging contract. */
@@ -213,18 +203,11 @@ export interface LevelInfectedHooks {
 
 /** Civilian decisions in the outbreak (Outbreak, Npcs). */
 export interface LevelCivilianHooks {
-  /** Enclosure lifecycle determines when authored animals leave their activities and how they transform during their fight. */
-  /** @singleLevel Zoo enclosure release and in-fight animal transformation form one authored lifecycle. */
-  readonly enclosures?: EnclosureLifecycle;
-
   /** Takes a civilian over at a fixed point of its outbreak tick; undefined = the shared routine. */
   step?(world: SimWorld, e: EntitySnapshot, point: CivilianPoint): CivilianTakeover | undefined;
   /** A grabbed evacuee struggles free on its own this tick (true = rescued). */
   /** @singleLevel Truck evacuation grants a timed self-rescue to its own roster, not to ordinary grabbed civilians. */
   strugglesFree?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** A civilian ally the level shelters (it covers only people caught among the residents). */
-  /** @singleLevel Only the level roster can distinguish rescued shelter residents from ambient civilians. */
-  shelterResident?(world: SimWorld, id: number): boolean;
 }
 
 /** Allied fighter decisions (Allies). */

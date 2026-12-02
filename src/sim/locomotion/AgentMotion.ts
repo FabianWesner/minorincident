@@ -183,10 +183,11 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       world.tick >= (a.reloadUntil ?? 0) &&
       dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <= (a.gun?.rangeM ?? civicAllies.officer.rangeM + 4);
     // Retreating squad aims continuously while its feet follow the courier.
-    if (aiming && world.rules.followers.squadAimsWhileFollowing && a!.follow) continue;
+    const followAimTicks = world.rules.followers.followAimTicks;
+    if (aiming && a!.follow && followAimTicks === Infinity) continue;
     if (aiming && world.tick >= (a!.aimMoveRestUntil ?? 0)) {
       a!.aimMoveAt ??= world.tick;
-      if (world.tick - a!.aimMoveAt < 120) continue;
+      if (world.tick - a!.aimMoveAt < (a!.follow ? followAimTicks : 120)) continue;
       a!.aimMoveRestUntil = world.tick + 30;
     }
     if (a && (!aiming || world.tick < (a.aimMoveRestUntil ?? 0))) delete a.aimMoveAt;

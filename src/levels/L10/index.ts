@@ -3,6 +3,7 @@
  * before the Mission (evac motorbike, Mega pursuit, mounted gun, encounters) and the Mission adapter around the finale
  * controller (LevelTenFinale), including what a death retry keeps.
  */
+import { installCureFire } from './fire';
 import { publishEncounterResidency } from './encounters/residency';
 import { cureRackCapacity, cureRackPickups } from './data/story';
 import { adoptLiveArsenal } from '../../sim/progression/Campaign';
@@ -44,6 +45,7 @@ function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undef
 
 /** One reusable ride for the evac road trial, the Mega pursuit, the finale minigun, then the encounters with their tick. */
 function installWorld(world: SimWorld): void {
+  installCureFire(world);
   const services = l10Services(world);
   applyPopulationPolicy(world.systems.infected!.population, { strict: true });
   if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);

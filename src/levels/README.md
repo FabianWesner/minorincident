@@ -110,6 +110,23 @@ Regional spawn admission reads `director.spawnQuotas`: archetype/model rosters a
 living/recovering caps per region. `Infinity` removes the respective cap. Carried-displacement exclusions use
 `props.displacedExclusions`, authored boxes and polyline margins shared with aftermath capture.
 
+`Hazards.installFieldFire` accepts field and vegetation barrier geometry (layout surfaces and line points).
+L10 builds its evacuation paving and crossing-road data in `L10/fire.ts`; shared fire propagation asks no level callback.
+L4's population policy already excludes downed bodies from admission, so it needs no separate horde-retention flag.
+
+L3 and L7 publish actor IDs and numeric contact-damage profiles through `InfectedSystem.configureContactDamage`
+before brains run. Bite wounds share one HP/stagger implementation; a positive melee scale also permits ordinary
+contact hits. L3 removes a lost member from that data at its loss command.
+
+L8 releases enclosure climbing by setting the outbreak's physical `climbHeightM` to zero, and completes active-fight
+animal transformations through `Outbreak.completeInfection` after infection observers. Its controller restores these
+commands from mission state. L6 publishes resident coverage IDs and numeric companion lead/pace through the NPC APIs.
+
+Travelling aim uses `followers.followAimTicks` (120 normally, Infinity for continuous aim). Leader-oriented running
+uses `allies.leaderRunFromMs` (Infinity disables it). Retry focus retention uses `respawn.retainFocusWithinM` (0 clears
+all focus). Directed approaches use a numeric interruption radius and retained focus-bias value. Far companion lookouts
+use the shared body grid, while `Companion.flowFromM` supplies the route-distance threshold for a scripted interval.
+
 Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes, then run high-tier acceptance for
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
 identical full fingerprints.

@@ -6,7 +6,7 @@ import { l7Departure } from './data';
 export const level7Rules = levelRules({
   civilians: { knockedFollowersWait: true },
   weather: { timeline: [{ tick: 0, kind: 'ash' }] },
-  allies: { runsWithLeader: true, closeThreatM: { self: 2.5, leader: 4 } },
+  allies: { leaderRunFromMs: 0.5, closeThreatM: { self: 2.5, leader: 4 } },
   perception: { shotHearingM: 35 },
   world: { walkableAreas: l7Areas, reservesCarriedIds: true, districtWallThicknessM: 0.35 },
   followers: {

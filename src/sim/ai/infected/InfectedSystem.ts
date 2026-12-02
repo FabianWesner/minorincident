@@ -28,7 +28,7 @@ import { SpawnDirector } from '../SpawnDirector';
 import { PopulationBudget } from '../../population/PopulationBudget';
 import { NavGrid } from '../../nav/NavGrid';
 import { NavSet } from '../../world/NavSet';
-import type { InfectedState } from '../types';
+import type { ContactDamageProfile, InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
 import { alert, partyMember } from './awareness';
 import { provoke, hearNoise, pursueTarget, noticeDuringApproach, perceiveTargets } from './reactions';
@@ -57,6 +57,12 @@ export class InfectedSystem {
   gore: 'Full' | 'Reduced' | 'Off' = 'Full';
   /** Decision period for off-screen human crowds (ticks); 1 runs every brain at full rate. Owners apply their current cadence. */
   farBrainEveryTicks = 1;
+  /** Authored contact recipients and their numeric bite/melee damage profile; empty uses ordinary contact. */
+  readonly contactDamage = new Map<number, ContactDamageProfile>();
+  configureContactDamage(ids: Iterable<number>, profile: ContactDamageProfile): void {
+    this.contactDamage.clear();
+    for (const id of ids) this.contactDamage.set(id, profile);
+  }
   /** Every pathfinding grid of the world and the one blocker fan-out (src/sim/world/NavSet.ts). */
   readonly grids: NavSet;
   readonly props: PropThrows;

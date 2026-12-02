@@ -16,8 +16,7 @@ import { VegetationFire } from './VegetationFire';
 import { groundBurn } from '../status/Status';
 import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../content/districts/validate';
 import { lawnFireCells } from '../district/lawnFire';
-import type { DistrictLayout } from '../../content/districts/types';
-import { hooksOf } from '../level/levelRules';
+import { blocksFire, emptyFireGeometry, type FireGeometry } from './fireGeometry';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 export const hazardKinds = [
   'propane',
@@ -75,7 +74,7 @@ export class Hazards {
   readonly debris: DebrisPool;
   fieldFire: FieldFire | null = null;
   vegetationFire: VegetationFire | null = null;
-  private fireLayouts: { layout: DistrictLayout; origin: readonly [number, number] }[] = [];
+  private fireLayouts: FireGeometry['layouts'] = [];
   private fallbackDamage: Damage | null = null;
   /** Campaign levels replace world.combat after the hazards exist (npc install). A cached Damage kept the old
    * instance, so the god cheat (set on the live one) did not cover fire/toxic zones and the courier lost HP in god mode. */
@@ -106,26 +105,16 @@ export class Hazards {
       if (entity.health.current <= 0) this.destroy(entity);
     });
   }
-  installFieldFire(): void {
+  /** Installs intact fire layers before simulation, using plain barrier geometry supplied by their owner. */
+  installFieldFire(geometry: { field?: FireGeometry; vegetation?: FireGeometry } = {}): void {
     const districts = this.world.systems.districts;
-    const hooks = hooksOf(districts?.level).layout;
-    this.fireLayouts = (districts?.districts ?? []).map(d => {
-      const extra = hooks?.fire?.fireSurfaces?.(d.id, d.decay.placements);
-      return { origin: d.origin, layout: extra ? { ...d.layout, surfaces: [...d.layout.surfaces, ...extra] } : d.layout };
-    });
-    const fireBreak = hooks?.fire?.fireBreak;
-    const blocked = (a: Vec2, b: Vec2): boolean => {
-      return (
-        !!fireBreak?.(a, b) ||
-        this.fireLayouts.some(d => {
-          const footprint = {
-            min: [Math.min(a.x, b.x) - d.origin[0], 0, Math.min(a.z, b.z) - d.origin[1]] as [number, number, number],
-            max: [Math.max(a.x, b.x) - d.origin[0], 0, Math.max(a.z, b.z) - d.origin[1]] as [number, number, number],
-          };
-          return overlapsRoad(d.layout, footprint) || overlapsPaving(d.layout, footprint) || overlapsBuilding(d.layout, footprint);
-        })
-      );
+    const field = geometry.field ?? {
+      layouts: (districts?.districts ?? []).map(d => ({ origin: d.origin, layout: d.layout })),
+      lines: [],
     };
+    this.fireLayouts = field.layouts;
+    const blocked = (a: Vec2, b: Vec2) => blocksFire(field, a, b);
+    const vegetation = geometry.vegetation ?? emptyFireGeometry;
     this.vegetationFire = districts
       ? new VegetationFire(
           districts.districts.flatMap(d =>
@@ -135,7 +124,7 @@ export class Hazards {
               position: [p.position[0] + d.origin[0], p.position[1], p.position[2] + d.origin[1]] as [number, number, number],
             })),
           ),
-          fireBreak ? blocked : undefined,
+          (a, b) => blocksFire(vegetation, a, b),
         )
       : null;
     // A burning field cell affects a five metre square, so exclude cells whose
