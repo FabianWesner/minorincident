@@ -3,6 +3,7 @@ import { inside } from './validate';
 import { placementColliders } from './placementColliders';
 import type { DistrictLayout, Placement, Tier } from './types';
 import { dCos, dSin } from '../../core/deterministicMath';
+import { findClear } from '../../core/findClear';
 
 /**
  * Footprint test shared by the level layout rules (dressing, additions) and the layout overlap gate. A footprint is the
@@ -286,13 +287,8 @@ export function findClearSpot(
           z = z0 - dSin(p.yaw) * k;
         if (at(x, z)) return [x, z];
       }
-  for (let r = 0.25; r <= (opts.maxRadius ?? 12); r += 0.25)
-    for (let a = 0; a < 16; a++) {
-      const x = x0 + r * dCos((a * Math.PI) / 8),
-        z = z0 + r * dSin((a * Math.PI) / 8);
-      if (at(x, z)) return [x, z];
-    }
-  return undefined;
+  const spot = findClear({ x: x0, z: z0 }, { from: 0.25, to: opts.maxRadius ?? 12, step: 0.25 }, q => at(q.x, q.z));
+  return spot && [spot.x, spot.z];
 }
 
 /** Overlapping pairs between `added` placements and the rest of the layout (the layout overlap gate). */

@@ -193,15 +193,14 @@ export class LevelTenEpilogue {
       !ending.groupsAuthored &&
       approach &&
       state.cureFront!.elapsed >= 120 &&
-      ai.pool.length &&
-      ai.population.living < ai.population.cap - ai.population.reserved &&
+      ai.population.admits() &&
       dHypot(approach.x - state.cureFront!.fronts[0].x, approach.z - state.cureFront!.fronts[0].z) > 25
     ) {
       if (w.chunks && !w.chunks.resident(approach.x, approach.z)) return;
       ending.groupsAuthored = true;
       const kinds = ['infected.runner', 'infected.runner', 'infected.dog', 'infected.alpha', 'infected.runner', 'infected.dog'];
       for (const [i, kind] of kinds.entries()) {
-        if (!ai.pool.length || ai.population.living >= ai.population.cap - ai.population.reserved) break;
+        if (!ai.population.admits()) break;
         if (
           kind === 'infected.alpha' &&
           w.scenario === 'L10' &&

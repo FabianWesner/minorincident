@@ -84,7 +84,15 @@ export interface InfectedState extends RouteState {
     | 'search'
     | 'attracted'
     | 'bite';
-  vault?: { started: number; pausedAt?: number; from: { x: number; z: number }; to: { x: number; z: number }; height: number };
+  /** `landingHeld`: ticks spent at the top of the arc waiting for an occupied landing to clear. */
+  vault?: {
+    started: number;
+    pausedAt?: number;
+    from: { x: number; z: number };
+    to: { x: number; z: number };
+    height: number;
+    landingHeld?: number;
+  };
   grabNextTick: number;
   combo: number;
   targetId: number;

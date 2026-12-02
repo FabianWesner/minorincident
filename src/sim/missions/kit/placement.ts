@@ -4,7 +4,7 @@
  */
 import type { Point } from '../../npc/types';
 import type { SimWorld } from '../../root/SimWorld';
-import { clearOnNav, findClear } from '../../steering/findClear';
+import { clearOnNav, findClear } from '../../../core/findClear';
 
 /** First clear point on a 0.5 m, 16-ray ring up to `maxD` metres; a missing point is a level-authoring error. */
 export function requireClearPoint(world: SimWorld, at: Point, radius: number, maxD: number, label: string): Point {

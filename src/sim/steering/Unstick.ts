@@ -19,7 +19,7 @@ import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { actorRadius } from '../world/SolidRegistry';
 import { keyed } from '../world/AgentKeys';
-import { findClear } from './findClear';
+import { findClear } from '../../core/findClear';
 
 type Point = { x: number; z: number };
 

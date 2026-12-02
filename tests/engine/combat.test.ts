@@ -375,6 +375,28 @@ async function checkWeaponControlRoles(): Promise<void> {
   expect(w.entities.get(mgTarget)?.combat?.statuses.find(status => status.kind === 'slowed')).toBeUndefined();
 }
 
+test('vault: an occupied landing holds the body short of it, then the vault ends on this side (no jump into the body)', async () => {
+  const w = await loadLevel('L1', 1, 'low');
+  worlds.push(w);
+  const climber = w.entities.get(w.infected!.spawn('infected.brute', { x: 2, z: 0 }))!;
+  const from = { x: climber.transform.x, z: climber.transform.z },
+    to = { x: from.x + 2.1, z: from.z };
+  w.infected!.spawn('infected.runner', to);
+  climber.infected!.vault = { started: w.tick, from, to, height: 0.6 };
+  let largest = 0,
+    closest = Infinity;
+  for (let i = 0; i < 200 && climber.infected!.vault; i++) {
+    w.tick++;
+    const before = { ...climber.transform };
+    w.barricades!.vault(climber);
+    largest = Math.max(largest, Math.hypot(climber.transform.x - before.x, climber.transform.z - before.z));
+    closest = Math.min(closest, Math.hypot(climber.transform.x - to.x, climber.transform.z - to.z));
+  }
+  expect(climber.infected!.vault).toBeUndefined();
+  expect(closest).toBeGreaterThan(0.01);
+  expect(largest).toBeLessThan(0.1);
+});
+
 async function checkPinnedVault(): Promise<void> {
   const w = await loadLevel('L1', 1, 'low');
   worlds.push(w);

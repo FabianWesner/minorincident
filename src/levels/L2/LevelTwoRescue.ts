@@ -12,7 +12,7 @@ import { clearOfL2Script } from './continuity';
 import type { Mission } from '../../sim/missions/Mission';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
 import { relocatePlayer } from '../../sim/missions/kit/placement';
-import { snapToClear } from '../../sim/steering/findClear';
+import { snapToClear } from '../../core/findClear';
 import type { L2State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
@@ -24,7 +24,7 @@ import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 import { dCos, dSin, dHypot, dAtan2 } from '../../core/deterministicMath';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear } from '../../core/findClear';
 
 const NAV_TRUCK = 900_201;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
@@ -164,7 +164,7 @@ export class LevelTwoRescue {
   }
   /** Nearest point with `r` clearance (ring search, 0.5 m steps up to 6 m). */
   private snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world, p, r);
+    return snapToClear(this.world.infected!.nav, p, r);
   }
   private outbreak(): Outbreak {
     return this.world.npcs!.civilians.outbreak!;
@@ -734,11 +734,8 @@ export class LevelTwoRescue {
       if (!a.id && tick >= a.at) {
         // Future arrivals wait behind two real conversion slots. Once firefighters
         // turn, their freed reservation admits the deferred members of this same wave.
-        if (
-          this.world.infected!.population.living + this.world.infected!.population.turning() >=
-          this.world.infected!.population.cap - this.firefighterTurnReserve()
-        )
-          continue;
+        const population = this.world.infected!.population;
+        if (!population.admits(1, 'reserved', { cap: population.cap - this.firefighterTurnReserve() })) continue;
         // Each street runs at the exit nearest to it (the crowd streaming out), not at the courier.
         const [x, z] = l2.rescue.ambushRush[a.door] ?? [-46.5, -38],
           id = this.emerge(a.door, { x, z });
@@ -761,7 +758,7 @@ export class LevelTwoRescue {
       a = this.anchor(door);
     // Later street batches share the cap, but cannot consume the still-staggered market alarm's quota.
     const alarmSlots = home && !this.s.radioAt ? this.s.ambush.filter(a => !a.id).length : 0;
-    if (!a || ai.population.living >= ai.population.cap - alarmSlots || !ai.pool.length) return 0;
+    if (!a || !ai.population.admits(1, 'reserved', { cap: ai.population.cap - alarmSlots })) return 0;
     const out = this.snap({ x: a.x, z: a.z }, 0.45);
     const id = o.spawnPedestrian(out),
       e = world.entities.get(id)!;
@@ -856,7 +853,7 @@ export class LevelTwoRescue {
       const cluster = q.id === -2,
         id = this.emerge(q.door, q.home, q.home);
       if (!id) {
-        if (ai.population.living >= ai.population.cap) break;
+        if (!ai.population.admits(1, 'reserved')) break;
         continue;
       }
       recordEmergence(world, q, id);
@@ -1400,7 +1397,7 @@ export class LevelTwoRescue {
         )
           continue;
         const to = snapToClear(
-          this.world,
+          this.world.infected!.nav,
           { x: l2.checkpoint.gateX - 2.4, z: Math.min(z1 - 0.6, Math.max(z0 + 0.6, e.transform.z)) },
           e.combat?.radius ?? 0.45,
         );

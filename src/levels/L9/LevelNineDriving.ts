@@ -891,7 +891,7 @@ export class LevelNineDriving {
     if (!s.stampede.length && s.route === 'dry-shortcut' && p.x > -210 && p.x < -110) {
       const at = { x: -80, z: -115 };
       if (dist(at, p) >= 105 && w.chunks?.resident(at.x, at.z)) {
-        for (let i = 0; i < 5 && w.infected!.population.living < w.infected!.population.cap && w.infected!.pool.length; i++) {
+        for (let i = 0; i < 5 && w.infected!.population.admits(1, 'reserved'); i++) {
           const start = { x: at.x + (i - 2) * 4, z: at.z - (i % 2) * 5 };
           if (dist(start, p) < 105 || !w.infected!.director.safe('infected.zebra', start)) continue;
           const id = w.infected!.spawn('infected.zebra', start, { state: 'chase', yaw: -Math.PI / 2 });
@@ -1675,7 +1675,8 @@ export class LevelNineDriving {
     } else if (w.tick < s.nextWave || !this.holding(this.car.entity.id)) return;
     const at = this.car.entity.transform,
       ai = w.infected!;
-    for (let i = 0; i < size && ai.population.living + 1 < ai.population.cap && ai.pool.length; i++) {
+    // One slot stays spare.
+    for (let i = 0; i < size && ai.population.admits(1, 'reserved', { cap: ai.population.cap - 1 }); i++) {
       const angle = Math.PI + (i - 3.5) * 0.13,
         p = { x: at.x + dCos(angle) * 105, z: at.z + dSin(angle) * 105 },
         archetype = ['infected.sprinter', 'infected.dog', 'infected.runner', 'infected.armored'][i % 4];

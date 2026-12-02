@@ -2,7 +2,7 @@ import { worldAssets } from '../../assets/worldDefinitions';
 import type { SimWorld } from '../root/SimWorld';
 import { type Vec2 } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
-import { findClear } from './findClear';
+import { findClear } from '../../core/findClear';
 
 const pickupFootprint = 0.45;
 /** A vehicle footprint on the ground. */

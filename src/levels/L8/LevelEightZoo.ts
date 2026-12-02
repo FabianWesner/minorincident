@@ -23,7 +23,7 @@ import { L8BossArenas, arenaTicks, type L8ArenaState } from './L8BossArenas';
 import { tickFields } from '../../core/ticks';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 import { dist as distance } from '../../core/maths';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear, ringPoints } from '../../core/findClear';
 import { navFor } from '../../sim/steering/grids';
 import { nearestReachableCell } from '../../sim/steering/steer';
 import { Boarding, approachBesideHull, boardingTicks } from '../../sim/vehicles/Boarding';
@@ -540,7 +540,7 @@ export class LevelEightZoo {
       const at = gate.halfX > gate.halfZ ? { x: origin.x + spread, z: origin.z } : { x: origin.x, z: origin.z + spread };
       // Other arrivals and pending turns may fill the director between waves.
       // Keep the mission running and admit only the capacity that remains.
-      if (ai.population.room('reserved') <= 0 || !ai.pool.length) break;
+      if (!ai.population.admits(1, 'reserved')) break;
       if (!ai.director.safe(archetype, at)) continue;
       const target =
         targetId === 1 && this.protecting()
@@ -604,24 +604,24 @@ export class LevelEightZoo {
     const route: number[] = [];
     let best: Point | null = null,
       bestGap = Infinity;
-    for (let r = 18; r <= 26; r += 2)
-      for (let i = 0; i < 24; i++) {
-        const at = { x: p.x + dCos((i * Math.PI) / 12) * r, z: p.z + dSin((i * Math.PI) / 12) * r },
-          cell = grid.cell(at.x, at.z),
-          gap = distance(at, inner);
-        if (
-          gap >= bestGap ||
-          cell < 0 ||
-          !reach[cell] ||
-          grid.blocked[cell] ||
-          l8Route.some(stage => inRect(at, stage.zone)) ||
-          !ai.director.safe('infected.runner', at)
-        )
-          continue;
-        if (!grid.path(cell, from, route, 20000) || route.length * grid.cellSize > 2 * r) continue;
-        best = at;
-        bestGap = gap;
-      }
+    ringPoints(p, { from: 18, to: 26, step: 2, rays: 24 }, (at, r) => {
+      const cell = grid.cell(at.x, at.z),
+        gap = distance(at, inner);
+      if (
+        gap >= bestGap ||
+        cell < 0 ||
+        !reach[cell] ||
+        grid.blocked[cell] ||
+        l8Route.some(stage => inRect(at, stage.zone)) ||
+        !ai.director.safe('infected.runner', at) ||
+        !grid.path(cell, from, route, 20000) ||
+        route.length * grid.cellSize > 2 * r
+      )
+        return false;
+      best = at;
+      bestGap = gap;
+      return false;
+    });
     return best;
   }
   /** After the seal the zoo is a line of gated cells. Infected left in a cell the courier cannot
@@ -820,7 +820,7 @@ export class LevelEightZoo {
       ][index];
       // Admit only unseen, physically clear arrivals and preserve their IDs in
       // the checkpoint. They use the same ordinary infected stats and attacks.
-      if (target && at && ai.population.room('reserved') > 0 && ai.pool.length && ai.director.safe('infected.runner', at)) {
+      if (target && at && ai.population.admits(1, 'reserved') && ai.director.safe('infected.runner', at)) {
         const id = ai.spawn('infected.runner', at, { state: 'chase' });
         ai.pursueTarget(id, target.id);
         w.entities.get(id)!.infected!.arenaCarrier = target.id;
@@ -1051,7 +1051,6 @@ export class LevelEightZoo {
     if (!this.breached) this.guide();
     else this.trySeal();
     this.story();
-    ai.population.syncTurning();
     this.breachWhenDue();
     if (s.gateBreachLineAt && t >= s.gateBreachLineAt) {
       s.gateBreachLineAt = 0;

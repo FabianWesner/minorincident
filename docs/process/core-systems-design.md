@@ -350,7 +350,7 @@ export function steer(world: SimWorld, e: EntitySnapshot, route: RouteState, gx:
 ### 4.4 Unstick service and findClear (wave 4 O)
 
 ```ts
-// src/sim/steering/findClear.ts — the ONE ring order (radii from→to by step, `rays` evenly from +x, deterministic trig)
+// src/core/findClear.ts — the ONE ring order (radii from→to by step, `rays` evenly from +x, deterministic trig)
 export interface Ring {
   from: number;
   to: number;

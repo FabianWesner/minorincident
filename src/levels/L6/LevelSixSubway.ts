@@ -19,6 +19,8 @@ import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { clearOnNav, findClear, ringPoints } from '../../core/findClear';
+import { dropPath } from '../../sim/steering/route';
 
 /** Beat controller; all mutable state is checkpointed on the mission. Infection remains the shared outbreak system. */
 export class LevelSixSubway {
@@ -53,16 +55,23 @@ export class LevelSixSubway {
   }
   /** Nearest clear crowd point; `toward` breaks ties within a ring (a tunnel entry opens on the courier's side of its pier). */
   private snap(p: Point, toward?: Point): Point {
-    const nav = this.w.infected!.nav;
-    for (let d = 0; d <= 8; d += 0.5) {
-      let best: Point | null = null;
-      for (let i = 0; i < (d ? 16 : 1); i++) {
-        const at = { x: p.x + dCos((i * Math.PI) / 8) * d, z: p.z + dSin((i * Math.PI) / 8) * d };
-        if (nav.clear(at.x, at.z, 0.4)) {
-          if (!toward) return at;
-          if (!best || dist(at, toward) < dist(best, toward)) best = at;
+    const nav = this.w.infected!.nav,
+      ring = { from: 0, to: 8, step: 0.5 };
+    if (!toward) {
+      const at = findClear(p, ring, clearOnNav(nav, 0.4));
+      if (at) return at;
+    } else {
+      // The clear point nearest `toward` on the first ring that has one.
+      let best: Point | null = null,
+        bestR = -1;
+      ringPoints(p, ring, (at, r) => {
+        if (best && r !== bestR) return true;
+        if (nav.clear(at.x, at.z, 0.4) && (!best || dist(at, toward) < dist(best, toward))) {
+          best = at;
+          bestR = r;
         }
-      }
+        return false;
+      });
       if (best) return best;
     }
     throw new Error(`No clear metro point ${p.x},${p.z}`);
@@ -329,9 +338,7 @@ export class LevelSixSubway {
       e.civilian!.until = 0;
       e.civilian!.entered = start;
       e.civilian!.state = 'calm';
-      e.civilian!.goal = -1;
-      e.civilian!.path.length = 0;
-      e.civilian!.pathIndex = 0;
+      dropPath(e.civilian!);
       e.civilian!.schedule = [
         {
           activity: routine === 'talk' ? 'chat' : routine === 'sit' ? 'sit' : 'look',
@@ -460,7 +467,7 @@ export class LevelSixSubway {
         .map(r => w.entities.get(r.id)!)
         .filter(Boolean);
     for (const e of [...ai.active]) {
-      if (ai.population.living + ai.population.pendingTurns < capacity) return;
+      if (ai.population.room('reserved', { cap: capacity }) > 0) return;
       const b = e.infected;
       // Keep authored and survivor identities while they can still pressure the column.
       const passed =
@@ -482,7 +489,7 @@ export class LevelSixSubway {
         continue;
       ai.release(e);
       this.s.distantRecycled = (this.s.distantRecycled ?? 0) + 1;
-      if (ai.population.living + ai.population.pendingTurns < capacity) return;
+      if (ai.population.room('reserved', { cap: capacity }) > 0) return;
     }
   }
   /**
@@ -644,7 +651,6 @@ export class LevelSixSubway {
   /** Population slots for one more arrival: announced cohorts keep their reservations; null (refusal counted) when none is free. */
   private spawnReservation(n: number, i: number, doors: number[], wave: number) {
     const ai = this.w.infected!;
-    let occupied = ai.population.living + ai.population.pendingTurns;
     // Reserve the authored side arrivals even while defending the shelter.
     // Downed infected retain their pool slots while waiting to recover.
     // An announced maintenance cohort owns its own reserved slots. Count the
@@ -668,13 +674,11 @@ export class LevelSixSubway {
       (wave <= 3 ? liveEntries : otherEntries).reduce((total, e) => total + e.remaining, 0) +
       (wave !== 2 ? (this.s.arrivals?.remaining ?? (this.s.phase === 'first' ? l6.breach.secondCount : 0)) : 0) +
       pressureReserve;
-    if (occupied >= ai.population.cap - reserved) {
-      this.retireIdleFillers(ai.population.cap - reserved);
-      occupied = ai.population.living + ai.population.pendingTurns;
-    }
-    if (occupied >= ai.population.cap - reserved) {
+    const share = { cap: ai.population.cap - reserved };
+    if (ai.population.room('reserved', share) <= 0) this.retireIdleFillers(share.cap);
+    if (ai.population.room('reserved', share) <= 0) {
       const refused = n - i;
-      if (occupied < ai.population.cap) this.s.spawnRefusals.reserved = (this.s.spawnRefusals.reserved ?? 0) + refused;
+      if (ai.population.room('reserved') > 0) this.s.spawnRefusals.reserved = (this.s.spawnRefusals.reserved ?? 0) + refused;
       else this.s.spawnRefusals.cap += refused;
       return null;
     }
@@ -1019,7 +1023,6 @@ export class LevelSixSubway {
         0,
       ) + (s.arrivals?.remaining ?? (s.phase === 'shelter' || s.phase === 'first' ? l6.breach.secondCount : 0));
     w.infected!.population.reserve('L6.arrivals', announced + (s.phase === 'retreat' || s.phase === 'exit' ? l6.pressure.group : 0));
-    w.infected!.population.syncTurning();
     // A retry can restore a checkpoint captured on the transition tick. Keep the
     // phase and roster invariant aligned: once retreat has begun, no survivor is
     // allowed to remain in the shelter-only follower state.
