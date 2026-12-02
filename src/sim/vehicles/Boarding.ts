@@ -51,7 +51,7 @@ export interface BoardingConfig {
   idleTicks?: number;
 }
 
-/** The L7 cadence (the PO's reference boarding): 15-tick admission gap, 36-tick door step, 6.5 m/s walk-in, 20 s stall. */
+/** The reference boarding cadence (the PO-approved evacuation-bus boarding): 15-tick admission gap, 36-tick door step, 6.5 m/s walk-in, 20 s stall. */
 export const defaultBoarding: BoardingConfig = {
   admitRadiusM: 1.6,
   gapTicks: 15,
@@ -390,10 +390,11 @@ export class Boarding {
   }
 }
 
-/** Parks `e` aboard vehicle `vehicleId`: hidden, out of the spatial index, routine paused, route dropped. */
-export function seatHidden(world: SimWorld, e: EntitySnapshot, vehicleId: number): void {
+/** Parks `e` aboard vehicle `vehicleId` (a set piece without an id: just inside): hidden, out of the spatial index,
+ * routine paused, route dropped. */
+export function seatHidden(world: SimWorld, e: EntitySnapshot, vehicleId?: number): void {
   e.hidden = true;
-  e.passengerOf = vehicleId;
+  if (vehicleId !== undefined) e.passengerOf = vehicleId;
   world.spatial.delete(e.id);
   if (e.civilian) {
     e.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;

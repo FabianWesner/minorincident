@@ -1,3 +1,4 @@
+import { seatHidden } from '../../sim/vehicles/Boarding';
 import { ordinalOf } from '../../sim/world/AgentKeys';
 import { L2TruckDrive } from './L2TruckDrive';
 import { Rng } from '../../core/Rng';
@@ -405,12 +406,7 @@ export class LevelTwoRescue {
     if (id === 'ride' && (this.s.phase === 'ride' || this.s.phase === 'alarm')) {
       for (const c of this.s.crewIds) {
         const e = this.world.entities.get(c);
-        if (e && e.health.current > 0 && !e.infected) {
-          e.hidden = true;
-          e.passengerOf = this.s.truckId;
-          e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-          this.world.spatial.delete(c);
-        }
+        if (e && e.health.current > 0 && !e.infected) seatHidden(this.world, e, this.s.truckId);
       }
       if (!this.s.seated) this.board();
       this.s.phase = 'ride';
@@ -506,10 +502,8 @@ export class LevelTwoRescue {
       e.transform.y = 0.3 + 0.45 * u;
       this.world.spatial.set(e.id, e.transform.x, e.transform.z);
       if (u >= 1) {
-        e.hidden = true;
-        e.passengerOf = s.truckId;
+        seatHidden(this.world, e, s.truckId);
         if (c.velocity) c.velocity.x = c.velocity.z = 0;
-        this.world.spatial.delete(e.id);
       }
     } else this.world.followers.move(e, target, 4.4, c, 0.3, 2400);
     return true;
@@ -1053,12 +1047,8 @@ export class LevelTwoRescue {
           e.civilian!.story = { clip: 'npc-sit-down', start: tick };
           (s.crewBoardFrom ??= [])[i] = { x: e.transform.x, y: e.transform.y, z: e.transform.z };
           e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-        } else if (tick - story.start >= ticks(0.4)) {
-          e.hidden = true;
-          e.passengerOf = s.truckId;
-          e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-          world.spatial.delete(id);
-        } else {
+        } else if (tick - story.start >= ticks(0.4)) seatHidden(world, e, s.truckId);
+        else {
           const from = s.crewBoardFrom?.[i],
             truck = world.entities.get(s.truckId)!.transform;
           if (from) {
