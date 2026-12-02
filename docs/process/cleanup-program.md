@@ -621,4 +621,4 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
 - The L10 coarse Mega pursuit fixture (infected-ai) runs god mode: a runner now killed the parked courier and the death
   retry replaced the Mega record the test held.
 - L3 HIGH acceptance attribution: main before F7 (04546573) HIGH `--skip-browser` also reports 3 fresh FAIL rows and 13
-  incomplete (row ids not pulled from the runner) → the rows are not caused by F7; P3 list. The F7b HIGH L3/L4 run: see report.
+  incomplete (row ids not pulled from the runner) → the rows are not caused by F7; P3 list. F7b HIGH: L3 2 fresh FAIL / 14 incomplete (F7: 3); L4 complete bot `complete`, fixtures 11 clauses 0 errors (summary pending at hand-in).
