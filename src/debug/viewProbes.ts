@@ -1,5 +1,5 @@
 /**
- * Installs the QA probes on the render/HUD views (render/viewProbes) from the page parameters. Called once from
+ * Installs the QA probes on the render/HUD views (presentation/viewProbes) from the page parameters. Called once from
  * main.ts in QA builds before the game is created; production never imports it.
  */
 import { attribute } from '../ui/dom';

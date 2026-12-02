@@ -4,7 +4,7 @@
  * district navigation grids and the grids other systems attach (the Mega Alpha's own-clearance grid). A door, prop or
  * hatch that opens or closes calls `setBlocker` once; scope `'infected'` reaches only the grids the infected walk on.
  * Grids derived by revision (follower caches, `withClearance` snapshots) need no fan-out. The A* search state stays
- * per grid (src/sim/ai/NavGrid.ts).
+ * per grid (src/sim/nav/NavGrid.ts).
  */
 import type { CoverWall } from '../combat/HitQuery';
 import type { DistrictNavigation } from '../nav/DistrictNavigation';
