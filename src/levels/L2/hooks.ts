@@ -22,10 +22,16 @@ export const level2Hooks: LevelSimHooks = {
     pickupBlocked: (at, radius) => truckLane.some(h => overlaps(at, h, radius + 0.3)),
     barricades: l2BarricadeSlots,
     displacedBlocked: at => !clearOfL2Script(at),
+    keepsAftermath: () => true,
+    rejectsDisplacedOnRoads: () => true,
   },
   drivesActor: (world, e, point) => point === 'companion-boarding' && !!l2Of(world.missions)?.boardCompanion(e),
   /** The crew walks to Engine 3 and boards through the boarding service during the alarm. */
-  civilians: { step: (world, e, point) => (point === 'free' && l2Of(world.missions)?.boardCrew(e) ? 'skip' : undefined) },
+  civilians: {
+    step: (world, e, point) => (point === 'free' && l2Of(world.missions)?.boardCrew(e) ? 'skip' : undefined),
+    /** Panic is contagious among people who can see a runner. */
+    contagiousPanic: () => true,
+  },
   /** The truck crew (the driver is part of it) and the trapped civilians until the doors open. */
   protects(world, e, how, playing) {
     const l2 = world.missions?.state.l2;

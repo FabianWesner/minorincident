@@ -5,7 +5,7 @@ import { l4BreakableLine, levelFourLayouts } from './layout';
 import { worldAssets } from '../../assets/worldDefinitions';
 import { overlaps, type Hull } from '../../sim/interact/PickupPlacement';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
-import { l4, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyPose } from './data';
+import { l4, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyPose, l4InfectedArchetypes } from './data';
 import { l4Of } from './access';
 import { l4BarricadeSlots } from './barricades';
 
@@ -24,6 +24,8 @@ const convoyLane: Hull[] = Array.from({ length: Math.ceil(route.length / 2) + 1 
 }));
 
 const breakableLine = new Set(l4BreakableLine.map(line => line.placementId));
+/** The low military wire every native archetype vaults. */
+const wire = { group: 'l4-wall', climbers: l4InfectedArchetypes };
 
 /** The L4 mission state while the L4 story runs. */
 const story = (world: SimWorld) => (l4Of(world.missions) ? world.missions!.state.l4 : undefined);
@@ -60,7 +62,15 @@ export const level4Hooks: LevelSimHooks = {
     const l4s = world.missions?.state.l4;
     return how === 'stays-human' && playing && !!l4s && !l4s.gunAt && e.id === l4s.qmId;
   },
+  props: { wire: () => wire },
+  civilians: { clearsStaleCower: () => true, nativeInfectedModels: () => true, refugeDoors: () => true },
   infected: {
+    wideClearanceM: () => 0.7,
+    pressMarksArmyApproach: () => true,
+    contactBiteOnMove: () => true,
+    courierRingSlots: () => true,
+    nativeContactArchetypes: () => l4InfectedArchetypes,
+    keepsDownedHorde: () => true,
     /** A breach Alpha stops right at a rail that is not open yet (the generic arrival band can stop just beyond its reach). */
     scriptArrivalM(world, e) {
       if (!l4Of(world.missions) || !e.infected?.alphaType) return undefined;
@@ -73,6 +83,9 @@ export const level4Hooks: LevelSimHooks = {
     pressAtChasePace: world => !!story(world)?.director.lines[2].brokeAt,
   },
   allies: {
+    perimeter: () => l4.perimeter,
+    civiliansGuardHaven: () => true,
+    releasesRunAtPost: () => true,
     /** Arrivals pressing the courier (the plaza cohort) shrug off allied rifle stagger. */
     stagger(world, victim) {
       if (!l4Of(world.missions)) return undefined;

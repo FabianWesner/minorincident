@@ -145,8 +145,8 @@ export function spawn(
   opts: InfectedSpawn = {},
   conversion = false,
 ): number {
-  const sprinterEvery = sys.rules.sprinterEvery;
-  const cadenced = sprinterEvery !== null && !!infectedTraits(id)?.regular;
+  const sprinterEvery = sys.world.hooks.infected?.sprinterEvery?.(sys.world);
+  const cadenced = sprinterEvery !== undefined && !!infectedTraits(id)?.regular;
   if (cadenced) id = (sys.humanSpawns + 1) % sprinterEvery === 0 ? 'infected.sprinter' : 'infected.runner';
   // No spawn may stand in for, or be drawn as, the player's corgi.
   if (isCorgiModel(id) || isCorgiModel(opts.variant)) throw new RangeError('The corgi is never an infected spawn');

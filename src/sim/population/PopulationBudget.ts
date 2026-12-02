@@ -155,7 +155,7 @@ export class PopulationBudget {
   /** On strict levels the ordinary downed body that would get up last stays down for good (corpses persist) and its slot
    * goes to the newcomer; the living count and the cap are unchanged. A level may keep its recovering horde. */
   private yieldDownedSlot(): boolean {
-    if (!this.strict || this.downedExcluded || this.host.world.rules.outbreak.keepsDownedHorde) return false;
+    if (!this.strict || this.downedExcluded || this.host.world.hooks.infected?.keepsDownedHorde?.(this.host.world)) return false;
     let pick: EntitySnapshot | undefined;
     for (const a of this.host.active) {
       const b = a.infected;
@@ -180,7 +180,7 @@ export class PopulationBudget {
   private retireFar(): boolean {
     const world = this.host.world;
     let pick: EntitySnapshot | undefined;
-    if (!world.rules.outbreak.retiresFarInfected) return false;
+    if (!world.hooks.infected?.retiresFarInfected?.(world)) return false;
     const player = world.entities.get(1)?.transform;
     if (!player) return false;
     let far = 0;

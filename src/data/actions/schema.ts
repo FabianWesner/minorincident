@@ -49,7 +49,7 @@ export interface ActionDef {
   kick?: boolean;
   /** A special shove: keeps its authored knockback beyond the normal-hit cap and gives a heavy reaction. */
   shove?: boolean;
-  /** A level's authored courier melee value (LevelRules.combat.playerMelee) replaces the roster damage. */
+  /** A level's authored courier melee value (the level's `damage.courierMelee` hook) replaces the roster damage. */
   courierMelee?: 'fists' | 'bat';
   /** Its blast floors living infected for `ticks`; the mega alpha re-arms after a further `megaRearmTicks`. */
   floors?: { ticks: number; megaRearmTicks: number };

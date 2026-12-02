@@ -743,3 +743,25 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   tick-budget (was mission-failed before the get-up fix); others unchanged.
 - qa:accept HIGH `--skip-browser`: L2-13 PASS; L2 fresh FAIL L2-11 (chasing 11/53 = 20.8 % > 20 %; main 10/54 = 18.5 %)
   while main's fresh FAIL L2-12 (attack rate 31.3 > 30) passes; L4 only L4-07 (as main).
+
+## Wave 3 LR1 outcome (L1–L5 single-level LevelRules fields, 2026-12-02)
+
+- Rule: `LevelRules` holds a shared concept's number or switch that every level has (the default is the world without a
+  level); a behaviour or value only one level has is a `LevelSimHooks` member in that level's `hooks.ts`, which the
+  shared reader asks (absent = the old default). `src/levels/README.md` lists the members per concept.
+- Moved to hooks (42 fields): L1 `layout.clearExitAnchor`, `props.alarmsArmOn`, `damage.courierMelee` (was
+  `combat.playerMelee`), `civilians.infectedCrowdModels`/`noiseEvents`, `infected.retiresFarInfected`; L2
+  `layout.keepsAftermath`/`rejectsDisplacedOnRoads`, `civilians.contagiousPanic`; L3 `followers.squadCatchUpCapMs`/
+  `squadAimsWhileFollowing` (the `squad` group), `companion.leadUnderThreatS`, `infected.sprinterEvery`,
+  `infected.farCrowdSlots` (absorbs the old `crowdSlotsSuspended` hook), `allies.escortSquad`/`tracksCourierStep`/
+  `restingDeck`/`compound`; L4 `props.wire` (was `wireGroup` + `wireClimbers`), `infected.wideClearanceM`/
+  `pressMarksArmyApproach`/`contactBiteOnMove`/`courierRingSlots`/`nativeContactArchetypes`/`keepsDownedHorde`,
+  `civilians.nativeInfectedModels`/`clearsStaleCower`/`refugeDoors`, `allies.perimeter`/`civiliansGuardHaven`/
+  `releasesRunAtPost`; L5 `perception.closeAwarenessAll`/`hearingFloor`, `followers.sameTemperament` (inverse of
+  `temperament`)/`briskSkipsSway`/`escortCombat`, `companion.contactYieldTicks` (was `contactYield` + `yieldTicks`),
+  `infected.shotRushM`/`alphaKeepsTargetOnHearing` (inverse of `alphaRetargetsByHearing`), `civilians.armsSurvivors`.
+- `followers.flowBeyondM` -> `FLOW_BEYOND_M` in src/sim/followers/goal.ts.
+- Kept as shared concepts (every level's system reads them, L3/L4/L5 only tune them): `perception.hearingM`,
+  `followers.startDelayScale`, `followers.swayM`, `director.characterCaps`, `director.frameMarginM`,
+  `respawn.threatDelayS`.
+- Left: `infected.authoredApproach` (L4) — read in src/sim/ai/infected/routing.ts (lane ST2); move it to a hook after ST2.
