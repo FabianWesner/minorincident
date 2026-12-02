@@ -1,0 +1,402 @@
+/** Infected crowd surface color, glow, masking and skinning material assembly. */
+import { livingStencil } from '../characters/figureStencil';
+import { paintedSkinMask } from '../characters/paintedSkin';
+import { crowdRegionOf, crowdRegionSkin, crowdRegionTint } from '../characters/crowdRegions';
+import { crowdTextureForDraw, crowdSurfaceBindings } from '../characters/crowdTexture';
+import { regularInfectedModels } from '../../data/crowdAppearance';
+import { crowdAppearanceColor, crowdHeadwearVisibility } from '../characters/CrowdAppearance';
+import {
+  DoubleSide,
+  FrontSide,
+  InstancedInterleavedBuffer,
+  InterleavedBufferAttribute,
+  Mesh,
+  MeshLambertNodeMaterial,
+  StreamDrawUsage,
+} from 'three/webgpu';
+import {
+  varying,
+  mix,
+  attribute,
+  mat4,
+  normalGeometry,
+  vec3,
+  positionGeometry,
+  vec4,
+  float,
+  uint,
+  uniform,
+  cameraViewMatrix,
+  luminance,
+  screenCoordinate,
+  frontFacing,
+  texture as sampleTexture,
+  uv,
+} from 'three/tsl';
+import { poseTexture } from '../assets/crowd';
+import { PaletteMaterial } from '../PaletteMaterial';
+import { assetView } from '../../assets/viewTraits';
+import { CrowdPosePalette } from '../characters/CrowdPosePalette';
+import { skinnedCrowdMatrix, skinnedWoundNormal } from '../characters/skinnedCrowd';
+import type { Node as TslNode } from 'three/webgpu';
+import { dogAsset, BakedBatch, BatchLook, BatchSurface, SurfaceColor, SurfaceGlow, CrowdMaterial } from './shared';
+import type { CrowdState } from './CrowdState';
+import type { CrowdServices } from './CrowdServices';
+export class CrowdMaterials {
+  constructor(
+    private readonly state: CrowdState,
+    private readonly services: CrowdServices,
+  ) {}
+
+  /** The batch's instance attributes (`_state`, `_variant`, the dog coat) and the inputs of its surface graph, with the
+   * key under which looks share that graph. */
+  batchSurface(look: BatchLook, baked: BakedBatch, poses: CrowdPosePalette) {
+    const texture = poses.texture;
+    const { def, lod, asset, crowd, healthy, human, alpha, regularAlpha, capacity, infectedAtlas } = look;
+    const zooSurface = crowd.animalCast && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
+    const sharedPose = baked.texture ? (zooSurface ? crowdTextureForDraw(poseTexture(texture), true) : poseTexture(texture)) : undefined;
+    const instanceData = new InstancedInterleavedBuffer(new Float32Array(capacity * 8), 8, 1).setUsage(StreamDrawUsage);
+    const tint = new InterleavedBufferAttribute(instanceData, 4, 4);
+    // Pack frame, detached leg, gore mask and flash into one slot: WebGL2 guarantees 16 attributes.
+    const state = new InterleavedBufferAttribute(instanceData, 4, 0);
+    baked.geometry.setAttribute('_state', state);
+    baked.geometry.setAttribute('_variant', tint);
+    const feedbackState = attribute('_state', 'vec4'),
+      parts = attribute('_parts', 'vec4'),
+      variant = attribute('_variant', 'vec4');
+    const opacity = feedbackState.w.div(2).floor().div(255).oneMinus();
+    const inlineAccessories = baked.geometry.userData.inlineAccessories === true;
+    const figureMask = inlineAccessories ? parts.w.mod(128).lessThan(8).select(1, 0) : undefined;
+    // Frozen sources keep their original untagged body/head pieces and shadow reception.
+    const shadowReceiver = inlineAccessories ? parts.w.greaterThanEqual(128).select(figureMask!.oneMinus(), 1) : undefined;
+    // Two identical LOD1 dog surfaces differ only in their authored vertex colors.
+    // Keep a default attribute even in scenes that do not load the cream coat.
+    const dogPalette = asset === dogAsset && !def.decay && lod === 'lod1';
+    if (dogPalette) baked.geometry.setAttribute('_dogCream', baked.geometry.getAttribute('color'));
+    // Ordinary human LODs/looks share existing graph path on every level.
+    // Bind each draw's pose and atlas below; graph identity must include every
+    // branch that changes the surface, including healthy animals and dog coats.
+    // Alpha looks/LODs use the same shader layout and bind their own atlas
+    // per draw. A new hero look must not build this.state graph during the charge.
+    // A level keeps its existing intermediate-band sharing policy.
+    const ordinarySurface = regularInfectedModels.some(model => model === asset);
+    const sharedAlpha = !!crowd.sharedAlphaSurface && alpha,
+      everyLodAlpha = crowd.sharedAlphaSurface === 'every-lod';
+    const sharedSurface =
+      ((crowd.sharedHumanSurface || ordinarySurface) && infectedAtlas) || zooSurface || (sharedAlpha && (everyLodAlpha || lod === 'lod1'));
+    // Zoo joint names and atlas widths are data addressed through integer
+    // texels. They do not change the skinning graph; each draw binds its rig.
+    const rigKey = zooSurface ? 'zoo' : baked.clip.parts.join('|');
+    // The heavy silhouettes carry their own night fill (set as material uniforms below): they must not borrow another look's shader state.
+    const nightFill = assetView(asset)?.nightFill ?? 'plain';
+    const materialKey =
+      sharedSurface && baked.texture
+        ? `${rigKey}:${zooSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${asset.startsWith('npc.')}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}${crowd.nightFillKey ? `:${nightFill}` : ''}`
+        : undefined;
+    return {
+      zooSurface,
+      sharedPose,
+      tint,
+      state,
+      feedbackState,
+      parts,
+      variant,
+      opacity,
+      inlineAccessories,
+      figureMask,
+      shadowReceiver,
+      dogPalette,
+      sharedAlpha,
+      everyLodAlpha,
+      materialKey,
+    };
+  }
+  /** The batch material: the shared graph of its key, or a new one (albedo, glow, shading, coverage, skinning). */
+  batchMaterial(look: BatchLook, spec: BatchSurface, baked: BakedBatch, poses: CrowdPosePalette) {
+    const { materialKey, sharedPose } = spec;
+    let sharedSkin = materialKey ? this.state.sharedSkinMaterials.get(materialKey) : undefined;
+    let material = sharedSkin?.material,
+      surfaceAtlas = sharedSkin?.atlas;
+    if (!material) {
+      const color = this.surfaceColor(look, spec, baked);
+      surfaceAtlas = color.surfaceAtlas;
+      const glow = this.surfaceGlow(look, spec, color);
+      material = this.surfaceMaterial(look, spec, color, glow);
+      this.surfaceMask(material, spec, baked, glow, color, look.healthy);
+      this.surfaceSkinning(material, spec, poses, color);
+      if (materialKey && sharedPose && surfaceAtlas) {
+        sharedSkin = { material, pose: sharedPose, atlas: surfaceAtlas };
+        this.state.sharedSkinMaterials.set(materialKey, sharedSkin);
+      }
+    }
+    return { material, sharedSkin };
+  }
+  /** The surface albedo: palette and atlas colours, the sick NPC skin, the eye mask and the gorilla's fur. */
+  surfaceColor(look: BatchLook, spec: BatchSurface, baked: BakedBatch) {
+    const { asset, atlas, healthy, human, zooBoss, textured, infectedAtlas } = look;
+    const { zooSurface, feedbackState, parts, variant, dogPalette } = spec;
+    const paletteColor = textured
+      ? parts.y
+          .equal(-4)
+          .or(parts.y.equal(-5))
+          .or(parts.y.lessThanEqual(-10))
+          .select(crowdAppearanceColor(true), attribute('color', 'vec3'))
+      : dogPalette
+        ? variant.x.mod(2).greaterThan(0.5).select(attribute('_dogCream', 'vec3'), attribute('color', 'vec3'))
+        : human
+          ? crowdAppearanceColor(true)
+          : attribute('color', 'vec3');
+    const atlasUV = attribute('uv', 'vec2');
+    const sourceAtlas =
+      atlas && !infectedAtlas
+        ? zooSurface
+          ? crowdTextureForDraw(sampleTexture(atlas, atlasUV))
+          : sampleTexture(atlas, atlasUV)
+        : undefined;
+    const sourceColor = sourceAtlas
+      ? paletteColor.mul(mix(vec3(1), sourceAtlas.rgb, parts.y.equal(-4).or(parts.y.equal(-5)).or(parts.y.lessThanEqual(-10)).select(0, 1)))
+      : paletteColor;
+    // Keep the infected eye swatch out of the lit albedo. A bounded red
+    // emitter avoids the pink centres from luminance-normalized swatches.
+    // Read channels off the vec4 sample, never off its .rgb view: Tint (Dawn/Metal) fails to
+    // lower a chained swizzle (`sample.xyz.x`) and the whole pipeline is dropped (hotfix-16).
+    const texelSample = infectedAtlas && baked.texture ? sampleTexture(baked.texture, uv()) : undefined;
+    const surfaceAtlas = texelSample ?? sourceAtlas;
+    const region = texelSample ? crowdRegionOf(texelSample, uv()) : undefined;
+    const texel = texelSample ? crowdRegionTint(texelSample.rgb, region!, true) : undefined;
+    const capSurface = parts.w.greaterThanEqual(1024);
+    const painted = texel
+      ? mix(
+          sourceColor,
+          texel.pow(0.85).mul(mix(vec3(1), sourceColor, 0.08)),
+          parts.y.equal(-4).or(parts.y.equal(-5)).or(parts.y.lessThanEqual(-10)).select(0, parts.w.mod(128).lessThan(8).select(1, 0)),
+        )
+      : sourceColor;
+    const sick = vec3(luminance(painted)).mul(vec3(0.62, 0.75, 0.51));
+    const surface = asset.startsWith('npc.')
+      ? mix(
+          painted,
+          sick,
+          texelSample
+            ? parts.y
+                .equal(-11)
+                .select(
+                  1,
+                  crowdRegionSkin(region!, () => paintedSkinMask(texelSample)),
+                )
+                .mul(0.85)
+            : parts.y.equal(-1).select(0.85, 0),
+        )
+      : painted;
+    // The approved atlas has bright orange/red eye paint. Restrict the mask to the head,
+    // so the red tie and blood never emit. White teeth and pale skin fail the saturation gate.
+    const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), surface);
+    const eyeDisc = parts.z.greaterThan(1.5);
+    const eyeRadius = uv().sub(0.5).mul(2).length();
+    const eye = texelSample
+      ? eyeDisc
+          .or(
+            texelSample.r
+              .greaterThan(0.5)
+              .and(texelSample.g.lessThan(texelSample.r.mul(0.65)))
+              .and(texelSample.b.lessThan(0.2))
+              .and(parts.z.greaterThan(0.5)),
+          )
+          .select(1, 0)
+      : healthy
+        ? parts.z.min(1).mul(feedbackState.z)
+        : parts.z.min(1);
+    const animal = asset.replace(/^inf\./, '').replace(/^infected\./, '');
+    // The baked colours retain their blue-grey/white identity under the game's
+    // cool key: trade some directional light for a small neutral cloth bounce.
+    const authoredBase = healthy
+      ? mix(albedo, vec3(0.26, 0.3, 0.22), feedbackState.z.mul(0.4))
+      : mix(infectedAtlas ? albedo.mul(0.65) : albedo, vec3(0), eye);
+    // The gorilla's authored atlas is green-grey. Restore a dark, warm-neutral fur read
+    // under zoo moonlight while retaining its local value changes and shadows.
+    // Keep red wound pixels saturated so exposed tissue reads at game zoom.
+    const base =
+      zooBoss && animal === 'gorilla'
+        ? mix(
+            authoredBase,
+            vec3(luminance(authoredBase)).mul(vec3(0.72, 0.68, 0.61)),
+            albedo.r
+              .greaterThan(albedo.g.mul(1.5))
+              .and(albedo.r.greaterThan(albedo.b.mul(1.5)))
+              .select(0, 0.88),
+          )
+        : authoredBase;
+    return { albedo, base, eye, eyeDisc, eyeRadius, capSurface, animal, surfaceAtlas };
+  }
+  /** Emission: burning eyes, the hue-keeping night fill, the hit flash and the charred look. */
+  surfaceGlow(look: BatchLook, spec: BatchSurface, { albedo, base, eye, eyeDisc, eyeRadius, animal }: SurfaceColor) {
+    const { def, healthy, regularAlpha, zooBoss, infectedAtlas } = look;
+    const { feedbackState, variant, figureMask } = spec;
+    const emission = healthy
+      ? attribute('color', 'vec3')
+          .div(luminance(attribute('color', 'vec3')).max(0.25))
+          .mul(1.2)
+      : infectedAtlas
+        ? vec3(1, 0.04373, 0.02843)
+            .mul(eyeDisc.select(eyeRadius.smoothstep(1, 0.15).mul(3).add(3), 3))
+            .mul(regularAlpha ? 2 : 1)
+        : vec3(3, 0.25, 0.22).mul(zooBoss ? 2 : 1);
+    // Alpha eyes burn twice as bright as an ordinary infected's (night-readable 'this.state one is tough' cue).
+    // alpha-white: the hit flash brightens the figure's own colours (glow ~ albedo x strength, about x2 on a
+    // night-lit body at the 0.45 peak), easing off on pale swatches (bone, teeth) so they do not clip to white.
+    // A flat white add (0.45 on every channel, then bloom) turned the dark Alpha into a grey-white mass; any
+    // white constant still dominates its near-black albedo.
+    // Alphas have authored bruised skin and dark outfits. The ordinary crowd's
+    // additive atlas/figure fills washed those swatches pale lavender at night.
+    // Zoo animal bosses (tan lion/lioness, pink flamingo) read grey-blue at night: lift their own hue as a
+    // luminance-normalised fill so the coat colour survives the cool key at zoom 1.5.
+    // Keep a luminance-normalised coat hue; the material key preserves each species
+    // when its night fill and fur response differ.
+    const coatLum = luminance(albedo).max(0.2);
+    const animalHue = mix(vec3(luminance(albedo)), albedo, 1.5)
+      .max(0)
+      .div(coatLum);
+    // Keep species identity without washing out the coat's directional shading. Dark gorillas
+    // need no flat bounce; the zebra's white stripes already read under moonlight, while the
+    // tan cats retain a smaller hue-preserving lift for low quality's simpler lighting.
+    const animalFill = animal === 'lion' || animal === 'lioness' ? 0.1 : animal === 'zebra' ? 0.025 : animal === 'gorilla' ? 0.015 : 0.12;
+    const atlasFill = zooBoss
+      ? animalHue.mul(animalFill).mul(eye.oneMinus())
+      : healthy && def.zoo
+        ? animalHue.mul(0.12)
+        : infectedAtlas
+          ? albedo.mul(regularAlpha ? 0.04 : 0.18).mul(eye.oneMinus())
+          : vec3(0);
+    // Flash 0..1 is the ordinary hit pulse; 1..2 marks an arena boss hit: a plain additive warm-white lift, since the
+    // base*(1-base) pulse above is nearly invisible on dark animal coats.
+    const flashValue = feedbackState.w.mod(2),
+      bossFlash = flashValue.sub(1).max(0);
+    const charred = variant.x.greaterThanEqual(1024);
+    const glow = emission
+      .mul(eye)
+      .add(atlasFill)
+      .add(
+        flashValue
+          .lessThan(1)
+          .select(flashValue, 0)
+          .mul(base.mul(base.oneMinus().mul(1.1)))
+          .add(vec3(0.6, 0.54, 0.48).mul(bossFlash))
+          .mul(figureMask ?? 1),
+      )
+      .mul(charred.select(0, 1));
+    const charredBase = charred.select(vec3(0.025, 0.023, 0.019), base);
+    return { glow, charred, charredBase };
+  }
+  /** The lit material with its moonlit rim and the night-fill uniforms of heavy looks, Alphas and zoo bosses. */
+  surfaceMaterial(look: BatchLook, spec: BatchSurface, { eye }: SurfaceColor, { glow, charred, charredBase }: SurfaceGlow) {
+    const { asset, healthy, human, regularAlpha, zooBoss } = look;
+    const { figureMask, shadowReceiver } = spec;
+    const material =
+      this.state.shading?.shaded(
+        charredBase,
+        glow,
+        undefined,
+        undefined,
+        undefined,
+        healthy ? undefined : eye.mul(charred.select(0, 1)),
+        figureMask,
+        shadowReceiver,
+        healthy ? undefined : float(1),
+      ) ?? Object.assign(new MeshLambertNodeMaterial({ vertexColors: false }), { colorNode: charredBase, emissiveNode: glow });
+    // E25 night readability: crowd silhouettes take the preset's moonlit rim.
+    livingStencil(material);
+    // Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
+    // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
+    if (material instanceof PaletteMaterial) {
+      const nightFill = assetView(asset)?.nightFill,
+        nightHeavy = nightFill !== undefined;
+      material.animalNightRead.value = zooBoss ? 1 : 0;
+      material.figureRim.value = zooBoss ? 2 : regularAlpha ? 0.7 : 0.25;
+      material.figureFillNeutral.value = zooBoss || (human && !healthy && !regularAlpha) ? 1 : 0;
+      material.figureFill.value = zooBoss
+        ? 0.08
+        : regularAlpha || nightFill === 'armored'
+          ? 0.25
+          : nightHeavy
+            ? 0.55
+            : human && !healthy
+              ? 0.25
+              : 1;
+    }
+    return material;
+  }
+  /** Coverage: the screen-door fade, the fire crumble, inline accessories, the eye discs and the face sides. */
+  surfaceMask(
+    material: CrowdMaterial,
+    spec: BatchSurface,
+    baked: BakedBatch,
+    { charred }: SurfaceGlow,
+    { eyeDisc, eyeRadius }: SurfaceColor,
+    healthy: boolean,
+  ): void {
+    const { feedbackState, parts, opacity, inlineAccessories } = spec;
+    // The Alpha-sized Mega retains its silhouette at contact, like a regular Alpha.
+    // Instances cannot be sorted independently in the transparent render list.
+    // A shared 4x4 screen-door threshold keeps every surface of a corpse at
+    // a pixel together, unlike a 3D hash that exposes its deeper body parts.
+    // Living actors keep every pixel; discarded pixels never write depth.
+    const pixel = screenCoordinate.xy.floor();
+    const bayer2 = (p: typeof pixel) => p.x.mod(2).mul(2).add(p.y.mod(2).mul(3)).mod(4);
+    const threshold = bayer2(pixel)
+      .mul(4)
+      .add(bayer2(pixel.div(2).floor()))
+      .add(0.5)
+      .div(16);
+    // Fire deaths lose irregular model-space chunks as they sink. The
+    // ordinary fade keeps its stable screen-door coverage.
+    const cell = positionGeometry.mul(5).floor();
+    const crumbleThreshold = cell.x.mul(12.9898).add(cell.y.mul(78.233)).add(cell.z.mul(37.719)).sin().mul(43758.5453).fract();
+    const coverage = opacity.greaterThan(charred.select(crumbleThreshold, threshold));
+    const livingMask = inlineAccessories ? coverage.and(frontFacing.or(parts.w.mod(128).lessThan(8))) : coverage;
+    material.maskNode = livingMask;
+    if (baked.texture) {
+      const discMask = eyeDisc
+        .not()
+        .or(eyeRadius.lessThanEqual(1).and(healthy ? feedbackState.z.greaterThan(0.01) : float(1).greaterThan(0)));
+      material.userData.frozenSurfaceMask = discMask;
+      material.maskNode = livingMask.and(discMask);
+    }
+    material.depthTest = material.depthWrite = true;
+    material.side = baked.doubleSided ? DoubleSide : FrontSide;
+  }
+  /** GPU skinning from the pose atlas (bind row per zoo draw), limb and cap cuts, headwear and per-vertex normals. */
+  surfaceSkinning(material: CrowdMaterial, spec: BatchSurface, poses: CrowdPosePalette, { capSurface }: SurfaceColor): void {
+    const texture = poses.texture;
+    const { zooSurface, sharedPose, feedbackState, parts, variant } = spec;
+    const outgoing = variant.w.div(2).floor(),
+      weight = variant.w.mod(2);
+    // Bind rows depend on clip length/capacity, not shader structure. Zoo
+    // draws select their own row through the same object update as textures.
+    const bindRow = zooSurface
+      ? uniform(poses.bindRow).onObjectUpdate(({ object }) => crowdSurfaceBindings.get((object as Mesh).geometry)?.bindRow ?? poses.bindRow)
+      : poses.bindRow;
+    const matrix: TslNode<'mat4'> = skinnedCrowdMatrix(sharedPose ?? texture, parts.x, feedbackState.x, outgoing, weight, bindRow);
+    const column = (offset: number) => attribute(`_crowd${offset / 4}`, 'vec4');
+    const instance = mat4(column(0), column(4), column(8), column(12));
+    material.positionNode = instance.mul(matrix.mul(vec4(positionGeometry, 1))).xyz;
+    {
+      const cut = uint(feedbackState.z).bitOr(uint(feedbackState.y.greaterThan(0.5).select(4, 0)));
+      const triangle = varying(uint(attribute('_skin', 'vec4').w.floor()), 'crowdTriangleCut');
+      const capIndex = parts.w.round().sub(1024);
+      const capBit = uint(
+        capIndex
+          .equal(0)
+          .select(
+            16,
+            capIndex.equal(1).select(1, capIndex.equal(2).select(2, capIndex.equal(5).select(4, capIndex.equal(6).select(8, 0)))),
+          ),
+      );
+      const retained = capSurface.select(capBit.bitAnd(cut).notEqual(0), triangle.bitAnd(cut).equal(0));
+      material.maskNode = (material.maskNode as TslNode<'bool'>).and(retained).and(crowdHeadwearVisibility().greaterThan(0.5));
+    }
+    // Skinned bodies: the joint ids and weights vary inside a seam triangle. Evaluate the normal per vertex (a fragment-stage
+    // normalNode would interpolate packed joint ids into unrelated or out-of-range atlas rows: NaN normals, black bloom blocks).
+    const normal = instance.mul(matrix.mul(vec4(normalGeometry, 0))).xyz.transformDirection(cameraViewMatrix);
+    material.normalNode = skinnedWoundNormal(varying(normal, 'skinnedCrowdNormal'));
+  }
+}

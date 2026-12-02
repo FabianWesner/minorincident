@@ -29,7 +29,7 @@ import {
   nearestHealthyAttackers,
 } from '../../src/render/HealthBars';
 import { bossHitFlashChip, bossHitFlashExposed } from '../../src/render/vfx/Vfx';
-import { bossHitFlashTicks, hitFlashTicks } from '../../src/render/CrowdView';
+import { bossHitFlashTicks, hitFlashTicks } from '../../src/render/crowd/shared';
 import { pickBodies } from '../../src/render/characters/PickBodies';
 import { viewProbes } from '../../src/presentation/viewProbes';
 import { updateAlly } from '../../src/sim/outbreak/Allies';
