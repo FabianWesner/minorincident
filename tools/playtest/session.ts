@@ -1,5 +1,4 @@
-import { installScreamObserver } from './scream-observer';
-import { installThreatObserver, installL3L4ThreatObserver } from './threat-observer';
+import { installThreatObserver } from './threat-observer';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
@@ -34,7 +33,6 @@ import type { Game } from '../../src/Game';
 import { l2Routes } from '../../src/debug/bot/LevelTwoBot';
 import { installFinalAudit } from './final-audit';
 import { installSoftlockAudit } from './softlock-audit';
-import { installL6HoldObserver } from './l6-hold-observer';
 import { crossing } from '../../src/content/districts/crossing';
 import { cure } from '../../src/levels/L10/district';
 import { l9Course, l9Groups } from '../../src/levels/L9/data';
@@ -44,6 +42,7 @@ import { observeAttackStarts } from '../qa/threat/attackStarts';
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
 import { l9Of } from '../../src/levels/L9/access';
 import { l5Of } from '../../src/levels/L5/access';
+import { browserThreatWindows } from '../qa/threat/phases';
 
 /**
  * One browser session of the playtest driver (run under tools/e2e-lock.sh by play.ts).
@@ -347,11 +346,9 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       await page.addInitScript(
         `window.__name = f => f; (${installAcceptanceLedger.toString()})(${observeAttackStarts.toString()}, ${process.env.PLAYTEST_L4_CORPSE_CAPTURES === '1'});`,
       );
-    if (process.env.PLAYTEST_L6_HOLD_AUDIT === '1') await page.addInitScript(`(${installL6HoldObserver.toString()})();`);
-    if (process.env.PLAYTEST_THREAT_AUDIT === '1') {
-      await page.addInitScript(`(${installThreatObserver.toString()})(${!noFrameTiming});`);
-      await page.addInitScript(`(${installL3L4ThreatObserver.toString()})(${!noFrameTiming});`);
-    }
+    const observerOptions = { threat: process.env.PLAYTEST_THREAT_AUDIT === '1', l6Hold: process.env.PLAYTEST_L6_HOLD_AUDIT === '1', scream: !!o.screamCaptures };
+    if (observerOptions.threat || observerOptions.l6Hold || observerOptions.scream)
+      await page.addInitScript(`(${installThreatObserver.toString()})(${!noFrameTiming}, ${JSON.stringify(browserThreatWindows)}, ${JSON.stringify(observerOptions)});`);
     if (process.env.PLAYTEST_SOFTLOCK_AUDIT === '1')
       await page.addInitScript(`window.__name = f => f; (${installSoftlockAudit.toString()})();`);
     if (visibleOnly) await page.addInitScript(`(${installFinalAudit.toString()})();`);
@@ -1633,7 +1630,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           log({ screamCapture: { file, frame, hz: 4, event, quality: o.quality, zoom: o.zoom } });
         }
       });
-      await page.evaluate(installScreamObserver);
+      await page.evaluate('window.__startScreamObserver()');
     }
 
     // --- per-level state ---

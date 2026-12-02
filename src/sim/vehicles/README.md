@@ -42,4 +42,4 @@ per onset (`source: 'obstacle'`) with the infected separation rule. Other vehicl
 
 Scene Lab pedestrians accept `{ "boardCar": "apc" }` and `{ "exitCar": "apc" }`.
 `tests/scenes/l8-apc/transport.json` exercises the courier and a passenger at the game camera;
-`tools/scenelab/l8-apc.ts` records the reviewed before/after set and renderer/CPU counters.
+`tools/qa/acceptance/levels/L8/apc.ts` records the reviewed before/after set and renderer/CPU counters.

@@ -20,11 +20,17 @@ export const threatSteps = byLevel(level =>
       .map(row => [row.window.slice(5), row.label]),
   ),
 );
-const threatPhases = byLevel(level =>
+export const threatPhases = byLevel(level =>
   windows(level)
     .filter(row => row.window.startsWith('phase/'))
     .map(row => row.window.slice(6)),
 );
+
+/** Serializable combat-window data for browser observers, which cannot close over imported level modules. */
+export const browserThreatWindows = byLevel(level => ({
+  steps: Object.keys(threatSteps[level]),
+  phases: threatPhases[level],
+}));
 
 /** Controller phase names come from the level probes (stateless for this read). */
 const controllers: Record<RunnerLevel, LevelProbe> = levelProbes();

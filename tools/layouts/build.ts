@@ -49,7 +49,7 @@ export function layoutSourceHash(id: string): string {
   if (id === 'D-CURE')
     hash
       .update(readFileSync('layouts/D-CURE/routes.json'))
-      .update(readFileSync('tools/l9/build-terrain.ts'))
+      .update(readFileSync('tools/qa/acceptance/levels/L9/build-terrain.ts'))
       .update(JSON.stringify(finale));
   // Literal placement references in this district and the shared authoring library.
   const source =
@@ -104,7 +104,9 @@ export function buildLayout(id: string, force = false): { rebuilt: boolean; sour
   const compressed = spawnSync(process.execPath, ['--import', 'tsx', 'tools/layouts/compress.ts', ...groundOutputs], { encoding: 'utf8' });
   if (compressed.status !== 0) throw new Error(`layout GLB compression failed\n${compressed.stdout}\n${compressed.stderr}`);
   if (streamed) {
-    const streamed = spawnSync(process.execPath, ['--import', 'tsx', 'tools/l9/build-terrain.ts', id], { encoding: 'utf8' });
+    const streamed = spawnSync(process.execPath, ['--import', 'tsx', 'tools/qa/acceptance/levels/L9/build-terrain.ts', id], {
+      encoding: 'utf8',
+    });
     if (streamed.status !== 0) throw new Error(`terrain split failed\n${streamed.stdout}\n${streamed.stderr}`);
   }
   mkdirSync('.cache/layouts', { recursive: true });

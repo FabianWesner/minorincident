@@ -96,8 +96,8 @@ export class InputLogEncoder {
   get active(): boolean {
     return this.pos > 0;
   }
-  begin(meta: object): void {
-    const bytes = new TextEncoder().encode(JSON.stringify({ ...meta, weaponKeyVersion: 3 }));
+  begin(meta: object, weaponKeyVersion = 3): void {
+    const bytes = new TextEncoder().encode(JSON.stringify({ ...meta, weaponKeyVersion }));
     if (bytes.length + 64 > 1024 + this.chunkBytes / 2) throw new RangeError('Replay metadata too large');
     this.sample = 0;
     this.pendingMeta = bytes;

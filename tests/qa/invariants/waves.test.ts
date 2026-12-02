@@ -7,7 +7,7 @@ import { l6, l6Entries, l6Doors, l6SpawnCandidates } from '../../../src/levels/L
 import { LevelSevenEncounters } from '../../../src/levels/L7/LevelSevenEncounters';
 import { l7Encounters } from '../../../src/levels/L7/data';
 import { cureEncounters, cureEncounterSlots } from '../../../src/levels/L10/encounters';
-import { followFrustum } from '../../../tools/sim-runner/l3Bots';
+import { followFrustum } from '../../../tools/qa/acceptance/levels/L3/runner';
 import { l4, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/levels/L4/data';
 import { l4BreachSite } from '../../../src/levels/L4/perimeter';
 import { l1Of } from '../../../src/levels/L1/access';

@@ -56,6 +56,8 @@ export interface ObserverOptions {
   followersOnly?: boolean;
   /** Receipt label: the quality setting the run was loaded with (the simulation itself has no tier). */
   quality?: 'high' | 'low';
+  /** Optional diagnostic level probe, sharing the observer’s update wrapper. */
+  diagnosticProbe?: LevelProbe;
 }
 
 /** Acceptance accounting shared by every level. */
@@ -965,6 +967,7 @@ export class SimObserver {
         acceptance.initial = acceptance.capture();
         acceptance.rememberPickups();
       }
+      this.options.diagnosticProbe?.beforeTick?.(world);
       const before = world.tick;
       const player = world.entities.get(1)!,
         playerX = player.transform.x,
@@ -982,6 +985,7 @@ export class SimObserver {
       const innerStart = performance.now();
       update();
       const innerEnd = performance.now();
+      this.options.diagnosticProbe?.afterTick?.(world, { x: playerX, z: playerZ });
       this.simMilliseconds += innerEnd - innerStart;
       if (world.tick === before) {
         this.overheadMilliseconds += innerStart - entered;

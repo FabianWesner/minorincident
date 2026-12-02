@@ -15,16 +15,9 @@ copying a script per level.
 
 Examples: `npm run diag -- map --level L8 --png /tmp/l8.png`, `npm run diag -- probe --level L4 --seconds 120 --tier low`.
 
-## Kept single-purpose probes
+## Level-specific probes
 
-Named by docs/process/lessons-learned.md or lane briefs; each file's header says what it answers. Run with
-`node --import tsx/esm tools/diag/<file>.ts`.
-
-- L4: `l4-pocket.ts`, `l4-reach-probe.ts`
-- L6: `l6-corgi-respawn.ts`
-- L7: `l7-deaths.ts`, `l7-seeds.ts`
-- L8: `l8carrier.ts`, `l8-arena-standshoot.ts`, `l8-gorilla-standshoot.ts`, `l8-plaza-reach.ts`, `l8-protect-arrival.ts`,
-  `l8-roof-climb.ts`, `l8-gate-squeeze-probe.ts`
-- L9: `l9bay.ts`, `l9-evac-hold.ts`, `l9zerotrace.ts`, `l9zerocontacts.ts`
+L4–L10 probes live under `tools/qa/acceptance/levels/LN/`; run the named TypeScript file from the repository root with
+`node --import tsx/esm <path>`. Shared diagnostics stay here.
 
 Older one-off probes were deleted on 2026-11-30 (cleanup wave 1); they remain in git history before that date.
