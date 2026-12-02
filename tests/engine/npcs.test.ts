@@ -808,7 +808,7 @@ test("corgi: failed routing in L1 waits 2 s, then follows the courier's recorded
     dog.transform.x = start.x;
     dog.transform.z = start.z;
     w.spatial.set(dog.id, start.x, start.z);
-    const trail = w.followers.trail.ahead(dog.transform);
+    const trail = w.followers.trail.ahead(dog.transform, 3, 4);
     const wrote = vi.spyOn(w.solids, 'wrote'),
       steps = () => wrote.mock.calls.filter(([e, writer]) => e === dog && writer === 'npc.move').length,
       path = { path: [] as number[], goal: -1, pathIndex: 0 };

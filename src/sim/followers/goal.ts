@@ -124,12 +124,13 @@ export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Point, n
   // Reserve the full body around posts when the actual goal has that room (a goal beside a bench needs the narrow approach).
   const wide = footprint + 0.4;
   const routeRadius = e.companion && !routed && nav.clear(goal.x, goal.z, wide, true) ? wide : undefined;
-  const companion = e.companion && !e.companion.arenaWait ? e : null;
+  const companion = e.companion && !e.companion.arenaWait ? e : null,
+    aheadPoints = Math.round(2 / world.rules.followers.trail.stepM);
   return {
     routed,
     flow,
     routeRadius,
-    trail: companion ? () => world.followers.trail.ahead(companion.transform) : undefined,
+    trail: companion ? () => world.followers.trail.ahead(companion.transform, 3, aheadPoints) : undefined,
   };
 }
 

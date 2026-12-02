@@ -92,7 +92,7 @@ export class CourierTrail {
   }
   /** The trail point `aheadPoints` points past the one nearest `at` within `withinM` (she fit through there), or null
    * when `at` is off the trail. */
-  ahead(at: Point, withinM = 3, aheadPoints = 4): Point | null {
+  ahead(at: Point, withinM: number, aheadPoints: number): Point | null {
     let best = -1,
       distance = withinM;
     for (let i = 0; i < this.points.length; i++) {
