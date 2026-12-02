@@ -22,6 +22,8 @@ import { tickFields } from '../../core/ticks';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 import { dist as distance } from '../../core/maths';
 import { findClear } from '../../sim/steering/findClear';
+import { navFor } from '../../sim/steering/grids';
+import { nearestReachableCell } from '../../sim/steering/steer';
 import { Boarding, approachBesideHull, boardingTicks } from '../../sim/vehicles/Boarding';
 /** Boarding and escort jams: under 0.25 m of travel in 1.5 s (the one stall detector, one window). */
 const jamWindow = { mode: 'moved', ticks: 90, minM: 0.25, strikes: 1 } as const;
@@ -210,6 +212,8 @@ export class LevelEightZoo {
     plazaBursts: 0,
   };
   private prepared = false;
+  /** The flood of an ally's follower-grid component (`reachable`), valid for one grid revision. */
+  private reach: { nav: NavGrid; revision: number; flood: Uint8Array } | null = null;
   private rosterCacheTick = -1;
   private rosterCacheRevision = -1;
   private rosterCache: number[] = [];
@@ -479,6 +483,19 @@ export class LevelEightZoo {
       def = car.physics.def,
       z = def.width / 2 + 1;
     return { x: p.x + dCos(p.yaw) * def.doorX + dSin(p.yaw) * z, z: p.z - dSin(p.yaw) * def.doorX + dCos(p.yaw) * z };
+  }
+  /** The cell nearest `at` (within 8 m) that ally `e` can reach on its follower grid, else `at`: a run or retreat goal in a
+   * car's or gate's nav margin would send its 48k-node route search after an unreachable cell. The flood of the ally's
+   * component is reused until the grid changes. */
+  private reachable(e: EntitySnapshot, at: Point): Point {
+    const nav = navFor(this.w, e, 'follower'),
+      from = nav.nearestCell(e.transform.x, e.transform.z, actorRadius(e));
+    if (from < 0) return at;
+    const r = this.reach;
+    if (!r || r.nav !== nav || r.revision !== nav.revision || !r.flood[from])
+      this.reach = { nav, revision: nav.revision, flood: nav.reachableFrom(from) };
+    const cell = nearestReachableCell(nav, from, at.x, at.z, this.reach!.flood);
+    return cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : at;
   }
   /** Moves a runtime anchor (keeping its other fields) through the mission's anchor API. */
   private moveAnchor(name: string, ...at: Partial<Anchor>[]): void {
@@ -1025,7 +1042,8 @@ export class LevelEightZoo {
     ) {
       // Hale's retreat remains physical while he fires. Repeated rifle windups
       // must not pin him hundreds of metres behind the final door staging.
-      if (!approachBesideHull(w, hale, s.carId, this.door(), 6)) w.followers.move(hale, this.door(), 6, hale.civilian, 0.2, 48000);
+      if (!approachBesideHull(w, hale, s.carId, this.door(), 6))
+        w.followers.move(hale, this.reachable(hale, this.door()), 6, hale.civilian, 0.2, 48000);
     }
     if (!this.breached) this.guide();
     else this.trySeal();
@@ -1147,7 +1165,10 @@ export class LevelEightZoo {
         const yaw = w.entities.get(s.carId)!.transform.yaw,
           dx = i === 0 ? -0.7 : -5 - i * 1.5,
           dz = i === 0 ? 1.2 : 5.5;
-        const at = this.point({ x: door.x + dCos(yaw) * dx + dSin(yaw) * dz, z: door.z - dSin(yaw) * dx + dCos(yaw) * dz });
+        const at = this.reachable(
+          guard,
+          this.point({ x: door.x + dCos(yaw) * dx + dSin(yaw) * dz, z: door.z - dSin(yaw) * dx + dCos(yaw) * dz }),
+        );
         guard.civilian.ally.run = at;
         guard.civilian.ally.post = at;
         guard.civilian.ally.runSpeed = 6;
@@ -1418,7 +1439,7 @@ export class LevelEightZoo {
         const nx = dx / length,
           nz = dz / length,
           side = id === this.state.haleId && next?.id === 'elephant' ? 0 : (i - (detail.length - 1) / 2) * 1.3;
-        const at = { x: gate.x + nx * 4 - nz * side, z: gate.z + nz * 4 + nx * side };
+        const at = this.reachable(guard, { x: gate.x + nx * 4 - nz * side, z: gate.z + nz * 4 + nx * side });
         ally.arenaWait = true;
         ally.post = at;
         ally.run = at;
@@ -1436,7 +1457,7 @@ export class LevelEightZoo {
       const radius = this.boarding() ? 6 : 4;
       const desired = { x: x + dCos(angle) * radius, z: z + dSin(angle) * radius };
       if (!ally.post || distance(ally.post, desired) >= 2) {
-        const at = this.point(desired);
+        const at = this.reachable(guard, this.point(desired));
         ally.post = at;
         ally.run = at;
         ally.runSpeed = 6;

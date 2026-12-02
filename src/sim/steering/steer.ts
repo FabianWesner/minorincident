@@ -85,8 +85,9 @@ const probe = { x: 0, z: 0 };
 const pinnedStall: StallWindow = { mode: 'moved', ticks: 30, minM: 0.2, strikes: 2 };
 /** Same-goal tolerance (Manhattan) of the immediate solve's back-off: formation slots move every tick. */
 const immediateSameGoalM = 0.25;
-/** Ticks an immediate search may stay pending before it counts as failed: bounds its cost to this many budgets. */
-const pendingMaxTicks = 120;
+/** Ticks (one call each) an immediate search may stay pending before it counts as failed. A failed pending search backs
+ * off once per call it spent, so a hopeless search costs no more budgets over time than one failed call per back-off. */
+const pendingMaxTicks = 4;
 /** A pending search keeps its goal cell while the goal stays within this distance (m) of it (a moving formation slot). */
 const pendingGoalM = 2;
 
@@ -334,13 +335,12 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
     strike(route, e, tick, true);
     return escapeFrom(world, e, route, o, 'no-cell', null);
   }
-  if (route.pending && tick - route.pending.since >= pendingMaxTicks) {
-    delete route.pending;
-    strike(route, e, tick, true);
-  }
-  const waiting = backingOff(route, tick, goal.x, goal.z, immediateSameGoalM);
+  const since = route.pending?.since,
+    expired = since !== undefined && tick - since >= pendingMaxTicks;
+  if (expired) delete route.pending;
+  const waiting = !expired && backingOff(route, tick, goal.x, goal.z, immediateSameGoalM);
   let step: RouteStep = 'none';
-  if (!waiting) {
+  if (!waiting && !expired) {
     step = routeStep(nav, p, goal, route, o.routeRadius ?? o.radius, waypoint, s.budget, false, o.lookAhead, tick);
     if (step === 'none' && o.routeRadius !== undefined && o.routeRadius !== o.radius)
       step = routeStep(nav, p, goal, route, o.radius, waypoint, s.budget, false, o.lookAhead, tick);
@@ -350,7 +350,11 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
     return 'ok';
   }
   if (step === 'pending') return 'waiting';
-  if (!waiting) strike(route, e, tick, true);
+  if (!waiting) {
+    strike(route, e, tick, true);
+    const r = route.retry!;
+    if (since !== undefined) r.until = tick + (r.until - tick) * Math.min(pendingMaxTicks, tick - since + 1);
+  }
   // A body cut off on a grid pocket the body itself fits out of walks its leader's trail after 2 s without a route.
   const trail = o.unstick.trail && tick - route.retry!.since >= 120 ? o.unstick.trail() : null;
   if (!trail) return 'no-route';
@@ -360,8 +364,7 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
 }
 
 /** A goal walled off from the body: the reachable cell nearest it (within 8 m), or -1. */
-export function nearestReachableCell(nav: NavGrid, from: number, x: number, z: number): number {
-  const flood = nav.reachableFrom(from);
+export function nearestReachableCell(nav: NavGrid, from: number, x: number, z: number, flood = nav.reachableFrom(from)): number {
   let best = -1,
     bestD = Infinity;
   for (let dz = -16; dz <= 16; dz++)
