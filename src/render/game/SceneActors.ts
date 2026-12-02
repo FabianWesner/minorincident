@@ -1,3 +1,4 @@
+import type { VfxSettings } from '../vfx/effects/shared';
 /** Actor and effect view construction, presentation, diagnostics and resource lifecycle for the active scene. */
 import type { RenderSettings } from './renderSettings';
 import type { RenderProbes } from '../RenderProbes';
@@ -6,7 +7,7 @@ import { PaletteMaterial } from '../PaletteMaterial';
 import type { PhysicsWireframe } from '../PhysicsWireframe';
 import type { SceneDistricts } from './SceneDistricts';
 import { lerp } from '../../core/maths';
-import { Vfx, type VfxSettings } from '../vfx/Vfx';
+import { Vfx } from '../vfx/Vfx';
 import type { CourierPresenter } from '../characters/CourierPresenter';
 import type { carTransitionPose } from '../characters/carTransition';
 import type { LevelView } from '../levelView';

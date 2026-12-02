@@ -1,0 +1,232 @@
+/** Blood bursts, hit pulses, gore particles and hit-flash decay. */
+import type { GameEvent } from '../../../sim/world/types';
+import { particleShape } from '../FxPool';
+import {
+  actions,
+  hitFlashRest,
+  bossHitFlashSeconds,
+  bossHitFlashRest,
+  bossHitFlashChip,
+  bossHitFlashExposed,
+  bossHitFlashReduced,
+  bossHitFlashStreak,
+  hitFlashPeak,
+  hitFlashRepeat,
+  hitFlashStreak,
+} from './shared';
+import type { VfxState } from './VfxState';
+import type { VfxServices } from './VfxServices';
+export class VfxGore {
+  constructor(
+    private readonly state: VfxState,
+    private readonly services: VfxServices,
+  ) {}
+
+  pulse(id: number): void {
+    const started = this.state.hitStarted.get(id);
+    const arena = this.state.world.entities.get(id)?.infected?.arenaBoss;
+    if (started !== undefined && this.state.time - started < (arena ? bossHitFlashRest : hitFlashRest)) return;
+    const streak = started !== undefined && this.state.time - started < (arena ? 1 : hitFlashStreak);
+    const boss =
+      (arena
+        ? this.state.flashReduction
+          ? bossHitFlashReduced
+          : this.state.world.tick < arena.exposedUntil
+            ? bossHitFlashExposed
+            : bossHitFlashChip
+        : 0) * (arena && streak ? bossHitFlashStreak : 1);
+    const peak = streak ? hitFlashRepeat : hitFlashPeak;
+    this.state.hitStarted.set(id, this.state.time);
+    if (this.state.hitStarted.size > 2048)
+      for (const [key, at] of this.state.hitStarted) if (this.state.time - at >= hitFlashRest) this.state.hitStarted.delete(key);
+    let slot = 0;
+    while (slot < this.state.hitCount && this.state.hitIds[slot] !== id) slot++;
+    if (slot === this.state.hitCount) {
+      if (this.state.hitCount < this.state.hitIds.length) this.state.hitCount++;
+      else {
+        slot = this.state.hitCursor++ % this.state.hitIds.length;
+        this.state.targets.flash(this.state.hitIds[slot], 0);
+      }
+    }
+    this.state.hitIds[slot] = id;
+    this.state.hitUntil[slot] = this.state.time + (boss ? bossHitFlashSeconds : 0.1);
+    this.state.hitPeak[slot] = peak;
+    this.state.hitBoss[slot] = boss;
+    this.state.targets.flash(id, boss ? 1 + boss : peak);
+  }
+  burst(
+    x: number,
+    y: number,
+    z: number,
+    color: number,
+    count: number,
+    size = 0.18,
+    life = 0.7,
+    gravity = 9.81,
+    shape: number = 0,
+    speed = 1,
+    lift = 0,
+  ): void {
+    const n = this.state.quality === 'low' ? Math.ceil(count / 4) : count;
+    for (let i = 0; i < n; i++)
+      this.state.particles.spawn(
+        this.state.time,
+        life,
+        x,
+        y,
+        z,
+        (this.state.rng.next() - 0.5) * 4 * speed,
+        this.state.rng.next() * 3 * speed + lift,
+        (this.state.rng.next() - 0.5) * 4 * speed,
+        size,
+        shape,
+        color,
+        gravity,
+        shape === particleShape.spark ? 0.35 : 1,
+      );
+  }
+  /** Slow, rising ash-green wisps around a body (render RNG only). */
+  sickPuff(x: number, z: number, count: number, size: number, y: number): void {
+    const n = this.state.quality === 'low' ? Math.ceil(count / 2) : count;
+    for (let i = 0; i < n; i++) {
+      const a = this.state.rng.next() * Math.PI * 2,
+        r = 0.25 + this.state.rng.next() * 0.35;
+      this.state.particles.spawn(
+        this.state.time,
+        0.9 + this.state.rng.next() * 0.5,
+        x + Math.cos(a) * r,
+        y + this.state.rng.next() * 0.6,
+        z + Math.sin(a) * r,
+        Math.cos(a) * 0.5,
+        0.5 + this.state.rng.next() * 0.7,
+        Math.sin(a) * 0.5,
+        size * (0.7 + this.state.rng.next() * 0.6),
+        0,
+        0x9fc46a,
+        -0.4,
+      );
+    }
+  }
+  blood(event: Extract<GameEvent, { type: 'combat.hit' | 'combat.kill' }>, kill: boolean): void {
+    const { x, z } = event.position,
+      source = this.state.world.entities.get(event.sourceId);
+    const dx = event.direction?.x ?? x - (source?.transform.x ?? x - 1),
+      dz = event.direction?.z ?? z - (source?.transform.z ?? z);
+    const length = Math.hypot(dx, dz) || 1,
+      direction = { x: dx / length, z: dz / length };
+    const act = actions[event.actionId];
+    const heavy = !!act?.kick || (event.knockback ?? 0) >= 0.9 || event.amount >= 30;
+    // A hull ram downs a whole group in a few frames: 48 droplets each made a speckle cloud of hundreds of dots at night
+    // at night. Rams keep a short heavy splash; the ground decals carry the impact.
+    const count = event.damageType === 'vehicle' ? 10 : kill ? 48 : act?.bareHands ? 12 : heavy ? 40 : (act?.hitSplash ?? 24);
+    const n = this.state.gore === 'Off' ? 6 : Math.ceil(count / (this.state.quality === 'low' ? 4 : this.state.gore === 'Reduced' ? 2 : 1));
+    const color = this.state.gore === 'Off' ? 0x776c75 : this.state.colorblind ? 0xffba48 : 0xe3293c;
+    // Blood leaves the body where it stands: on the ramp or deck that is the support height, not the street (y 0).
+    const victim = this.state.world.entities.get(event.targetId),
+      base = this.state.world.districts?.supportBelow(x, z, (victim?.transform.y ?? 0.7) - 0.7) ?? 0;
+    for (let i = 0; i < n; i++) {
+      const spread = (this.state.rng.next() - 0.5) * (heavy ? 3 : 2),
+        speed = (heavy ? 4.5 : 3) + this.state.rng.next() * 3;
+      const vx = direction.x * speed - direction.z * spread,
+        vz = direction.z * speed + direction.x * spread;
+      const vy = 2.3 + this.state.rng.next() * (heavy ? 2.3 : 1.7),
+        y = 1.1 + this.state.rng.next() * 0.25; // height above the support
+      const landingTime = (vy + Math.sqrt(vy * vy + 2 * 9.81 * y)) / 9.81;
+      // Tiny transient droplets; readable blood is the ground decal, never a body-sized capsule.
+      const dropletSize = this.state.gore === 'Off' ? 0.055 : heavy ? 0.025 : 0.018;
+      const size = dropletSize + this.state.rng.next() * 0.01;
+      this.state.particles.spawn(
+        this.state.time,
+        Math.min(landingTime, 0.18),
+        x,
+        base + y,
+        z,
+        vx,
+        vy,
+        vz,
+        size,
+        this.state.gore === 'Off' ? 0 : particleShape.drop,
+        color,
+        9.81,
+        size * 2.4,
+      );
+      if (this.state.gore !== 'Off' && i % (this.state.quality === 'low' ? 2 : 5) === 0) {
+        const landing = this.state.landings[this.state.landingCursor++ % this.state.landings.length];
+        landing.at = this.state.time + landingTime;
+        landing.x = x + vx * landingTime;
+        landing.z = z + vz * landingTime;
+        landing.y = this.state.world.districts?.supportBelow(landing.x, landing.z, base) ?? 0;
+        landing.size = 0.18 + this.state.rng.next() * 0.15;
+        landing.color = color;
+      }
+    }
+    // Full gore's small clots are supported ground decals, never airborne capsules.
+    const chunks = this.state.gore === 'Full' && this.state.quality === 'high' && (heavy || kill) ? (kill ? 4 : 2) : 0;
+    for (let i = 0; i < chunks; i++)
+      this.state.decals.spawn(
+        this.state.time,
+        18,
+        x + (i % 2 ? 0.12 : -0.12),
+        base + 0.016,
+        z + (i < 2 ? -0.08 : 0.08),
+        i * 1.7,
+        0,
+        0,
+        0.09,
+        5,
+        color,
+      );
+    this.state.lastSpray = { actionId: event.actionId, direction, droplets: n, chunks, gravity: 9.81 };
+    if (this.state.gore !== 'Off') {
+      this.state.decals.spawn(
+        this.state.time,
+        18,
+        x,
+        base + 0.016,
+        z,
+        this.state.rng.next() * Math.PI,
+        0,
+        0,
+        kill ? 1.1 : 0.35,
+        this.state.colorblind ? 0 : kill ? 6 : 5,
+        color,
+      );
+      const distance = this.state.world.combat?.query.clearDistance({ x, z }, direction, 1.8) ?? 1.8;
+      if (distance < 1.75)
+        this.state.surfaceSplats.spawn(
+          this.state.time,
+          12,
+          x + direction.x * Math.max(0, distance - 0.025),
+          base + 0.8,
+          z + direction.z * Math.max(0, distance - 0.025),
+          Math.atan2(direction.z, direction.x) + Math.PI / 2,
+          0,
+          0,
+          heavy ? 0.8 : 0.45,
+          this.state.colorblind ? 0 : 5,
+          color,
+        );
+    }
+  }
+  /** Hit flashes fade (boss hits hold a stronger pulse); expired slots are swapped out. */
+  decayHitFlashes(): void {
+    for (let i = 0; i < this.state.hitCount; ) {
+      const left = this.state.hitUntil[i] - this.state.time;
+      this.state.targets.flash(
+        this.state.hitIds[i],
+        this.state.hitBoss[i] > 0
+          ? left > 0
+            ? 1 + this.state.hitBoss[i] * Math.min(1, left / bossHitFlashSeconds)
+            : 0
+          : Math.max(0, left * 10 * this.state.hitPeak[i]),
+      );
+      if (this.state.hitUntil[i] <= this.state.time) {
+        this.state.hitCount--;
+        this.state.hitIds[i] = this.state.hitIds[this.state.hitCount];
+        this.state.hitUntil[i] = this.state.hitUntil[this.state.hitCount];
+        this.state.hitPeak[i] = this.state.hitPeak[this.state.hitCount];
+        this.state.hitBoss[i] = this.state.hitBoss[this.state.hitCount];
+      } else i++;
+    }
+  }
+}

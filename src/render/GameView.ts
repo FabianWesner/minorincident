@@ -1,3 +1,4 @@
+import type { VfxSettings } from './vfx/effects/shared';
 import type { RenderSettings } from './game/renderSettings';
 import { SceneRenderFrame } from './game/SceneRenderFrame';
 import { SceneDistricts } from './game/SceneDistricts';
@@ -29,7 +30,7 @@ import { incrementalPreRender } from './PreRenderer';
 import { Occlusion } from './Occlusion';
 import { PostFx } from './PostFx';
 import { Vector3, Vector4 } from 'three';
-import { Vfx, type VfxSettings } from './vfx/Vfx';
+import { Vfx } from './vfx/Vfx';
 import { DistrictView } from './DistrictView';
 import type { ProbeTargets, RenderProbes } from './RenderProbes';
 import type { ViewQa } from './ViewQa';

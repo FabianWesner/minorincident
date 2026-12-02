@@ -1,6 +1,6 @@
 /** Render-only accessibility, quality and diagnostic switches applied to the active scene. */
 import type { TimeOfDay } from '../../data/timeOfDay';
-import type { VfxSettings } from '../vfx/Vfx';
+import type { VfxSettings } from '../vfx/effects/shared';
 export type RenderSettings = {
   cameraShake?: boolean;
   bloom?: boolean;
