@@ -1,3 +1,6 @@
+import { RenderRecovery } from './game/RenderRecovery';
+import { gamePerf, prepareScreenshot } from './game/performance';
+import type { PendingWarmup } from './game/warmup';
 import { cloneData } from './core/clone';
 import type { Inspection } from './debug/Inspection';
 import { LevelTransition, transitionPaint } from './ui/LevelTransition';
@@ -49,13 +52,19 @@ import { loadMeasure } from './assets/loadTiming';
 import { assetUrl } from './render/assets/assetUrl';
 import { prefetchLevel } from './render/assets/prefetch';
 import { compositions } from './content/compositions';
-import { civilianBakeStats } from './render/assets/civilianBake';
 import { loadGate } from './render/assets/loadGate';
 
 /** Injected composition root, with staged initialization adapted from Bruno Game.js. Level-agnostic: a level changes what
  * happens here only through its package (LevelPackage.campaign / shell, src/sim/level/level.ts). */
 export class Game {
   readonly quality: Quality;
+  private readonly recovery = new RenderRecovery(
+    this,
+    () => {
+      this.awayPaused = true;
+    },
+    () => this.contextRestored(),
+  );
   private overlay: PerfOverlay | null = null;
   private simulatedFrameMs = 0;
   private restoredWhilePaused = false;
@@ -107,13 +116,7 @@ export class Game {
   /** Level loaded behind the title/menus (load lane): consumed by the matching loadLevel. */
   private speculative: { id: string; seed: number } | null = null;
   /** A level's warm-up (LevelShell.warmup) runs once per page behind the loading card. */
-  private pendingWarmup: {
-    id: string;
-    run: NonNullable<NonNullable<LevelPackage['shell']>['warmup']>;
-    composition: LevelComposition;
-    layouts: DistrictLayout[];
-    seed: number;
-  } | null = null;
+  private pendingWarmup: PendingWarmup | null = null;
   private readonly warmed = new Set<string>();
   private async warmUp(): Promise<void> {
     const pending = this.pendingWarmup;
@@ -206,12 +209,12 @@ export class Game {
     this.view.loadProgress = (done, total) => this.transition.shaders(done, total, this.world.scenario ?? '');
     this.audio.graph.setTier(this.quality.tier);
     this.quality.onChange(() => this.applyQuality());
-    this.view.renderer.domElement.addEventListener('webglcontextlost', this.contextLost);
+    this.view.renderer.domElement.addEventListener('webglcontextlost', this.recovery.contextLost);
     this.view.renderer.domElement.addEventListener('webglcontextrestored', this.contextRestored);
-    this.view.renderer.domElement.addEventListener(gpuDeviceLostEvent, this.deviceLost);
-    this.view.renderer.domElement.addEventListener(gpuErrorEvent, this.gpuError);
-    this.view.onRenderError = (kind, error) => this.renderError(kind, error);
-    document.addEventListener('visibilitychange', this.visibility);
+    this.view.renderer.domElement.addEventListener(gpuDeviceLostEvent, this.recovery.deviceLost);
+    this.view.renderer.domElement.addEventListener(gpuErrorEvent, this.recovery.gpuError);
+    this.view.onRenderError = (kind, error) => this.recovery.report(kind, error);
+    document.addEventListener('visibilitychange', this.recovery.visibility);
   }
   async init(): Promise<void> {
     await this.services.init();
@@ -946,66 +949,10 @@ export class Game {
   async screenshotReady(): Promise<void> {
     await this.levelQueue;
     await this.refreshView();
-    await this.view.synchronizeInteractions();
-    await this.view.ready();
-    for (let i = 0; i < 2; i++) {
-      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-      this.view.update(this.clock.paused ? 1 : this.clock.alpha);
-    }
+    await prepareScreenshot(this);
   }
-  /** Last-frame counters. With `?profile`, `profile` groups submitted geometry by
-   * crowd/buildings/props/other and non-view passes (shadows plus fullscreen FX).
-   * CPU timers cover presentation updates and renderer submission/driver waits;
-   * they are not GPU timer queries. Without profiling, the extra timers stay zero.
-   * `infected.liveCount` is the director cap count (including reserved recoveries),
-   * while `infected.count` also includes settled bodies still in the active pool.
-   * `firstLiveId` and beat counters avoid full debug snapshots in frame probes. */
   perf() {
-    const info = this.view.renderer.info;
-    return {
-      chunkResidency: this.world.chunks?.stats() ?? null,
-      terrain: this.view.terrainPerf(),
-      infected: this.world.infected
-        ? {
-            count: this.world.infected.active.length,
-            liveCount: this.world.infected.population.living,
-            firstLiveId: this.world.infected.active.find(e => e.health.current > 0)?.id ?? null,
-            available: this.world.infected.pool.length,
-          }
-        : null,
-      effects: this.view.effectPerf(),
-      nodeBuildMaterials: { ...this.view.renderer.nodeBuildMaterials },
-      crowdPreparation: { ...civilianBakeStats },
-      nodeBuilds: this.view.renderer.nodeBuilds,
-      profile: this.view.renderer.profile,
-      profileAssets: this.view.renderer.profileAssets,
-      updateCpuMs: this.view.updateCpuMs,
-      renderCpuMs: this.view.renderCpuMs,
-      propUploads: this.view.propUploads,
-      awakeProps: this.world.props?.items.filter(p => p.awake).length ?? 0,
-      fps: this.frameMs ? 1000 / this.frameMs : 0,
-      frameMs: this.frameMs,
-      simMs: this.simMs,
-      simTicks: this.simTicks,
-      simWorldMs: this.simWorldMs,
-      simTickMs: this.simTickMs,
-      uiMs: this.ui.updateMs,
-      drawCalls: info.render.drawCalls,
-      triangles: info.render.triangles,
-      geometries: info.memory.geometries,
-      textures: info.memory.textures,
-      entities: this.world.entities.size,
-      backend: this.view.renderer.selectedBackend,
-      loadTiming: this.lastLoad,
-      quality: this.quality.snapshot(),
-      renderedFrames: this.view.renderedFrames,
-      renderErrors: this.view.renderErrors,
-      lastRenderError: this.view.lastRenderError,
-      contextLost: this.view.contextLost,
-      paused: this.clock.paused,
-      heapBytes: (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null,
-      lighting: this.view.lightingPerf(),
-    };
+    return gamePerf(this);
   }
   /** Debug-only synthetic GPU cost. It changes the quality observation, never sim time. */
   simulateFrameCost(ms: number): void {
@@ -1018,65 +965,6 @@ export class Game {
   private applyQuality(): void {
     this.view.setQuality(this.quality.tier);
     this.audio.graph.setTier(this.quality.tier);
-  }
-  private readonly visibility = (): void => {
-    if (document.hidden) {
-      this.clock.pause();
-      this.input.clear();
-      this.world.clearInput();
-      this.ticker.reset();
-    }
-  };
-  private readonly contextLost = (event: Event): void => {
-    event.preventDefault();
-    this.view.contextLost = true;
-    this.view.retireLostRenderer();
-    this.clock.pause();
-    this.awayPaused = true;
-    this.input.clear();
-    this.world.clearInput();
-  };
-  /** Q-197: a lost WebGPU device froze the view for good while the sim, HUD and radar ran on. Recover like a WebGL
-   * context loss: pause, retire the renderer and build a new device on the same canvas. After a second loss in one
-   * session, the rebuild uses WebGL2 (a GPU process that keeps dropping WebGPU devices would loop otherwise). */
-  private deviceLosses = 0;
-  private readonly deviceLost = (event: Event): void => {
-    const detail = (event as CustomEvent<{ message?: string; reason?: string | null }>).detail;
-    this.renderError('device-lost', new Error(`${detail?.reason ?? 'unknown'}: ${detail?.message ?? ''}`));
-    if (this.view.contextLost) return;
-    if (++this.deviceLosses >= 2) this.params.set('renderer', 'webgl');
-    this.contextLost(event);
-    this.contextRestored();
-  };
-  /** Uncaptured GPU errors drop that frame's whole command buffer. Repeating every frame for 2 s is a stuck view:
-   * rebuild the renderer as after a device loss. Isolated errors are only reported. */
-  private gpuErrors = { first: 0, count: 0, frames: 0 };
-  private readonly gpuError = (event: Event): void => {
-    const detail = (event as CustomEvent<{ type?: string; message?: string }>).detail;
-    const now = performance.now(),
-      errors = this.gpuErrors;
-    if (now - errors.first > 2000) {
-      errors.first = now;
-      errors.count = 0;
-      errors.frames = this.view.renderedFrames;
-    }
-    this.renderError('gpu-error', new Error(`${detail?.type ?? 'GPUError'}: ${detail?.message ?? ''}`));
-    if (++errors.count >= 60 && this.view.renderedFrames - errors.frames >= 60 && !this.view.contextLost) {
-      errors.first = 0;
-      this.deviceLost(new CustomEvent(gpuDeviceLostEvent, { detail: { reason: 'stuck', message: detail?.message } }));
-    }
-  };
-  private readonly reportedRenderErrors = new Set<string>();
-  /** Render failures are logged once per kind and message and counted in telemetry; the frame loop always goes on. */
-  private renderError(kind: string, error: unknown): void {
-    const message = error instanceof Error ? error.message : String(error),
-      key = `${kind}:${message}`;
-    if (this.reportedRenderErrors.has(key) || this.reportedRenderErrors.size > 50) return;
-    this.reportedRenderErrors.add(key);
-    // A lost device is recovered below (a warning); anything else is a real render bug.
-    if (kind === 'device-lost') console.warn(`Render ${kind}, rebuilding the renderer:`, error);
-    else console.error(`Render ${kind}:`, error);
-    this.telemetry?.renderError(kind, message);
   }
   private readonly contextRestored = (): void => {
     const restore = this.levelQueue.then(async () => {
@@ -1098,11 +986,11 @@ export class Game {
     this.campaignUI?.dispose();
     this.ui.dispose();
     this.transition.dispose();
-    document.removeEventListener('visibilitychange', this.visibility);
-    this.view.renderer.domElement.removeEventListener('webglcontextlost', this.contextLost);
+    document.removeEventListener('visibilitychange', this.recovery.visibility);
+    this.view.renderer.domElement.removeEventListener('webglcontextlost', this.recovery.contextLost);
     this.view.renderer.domElement.removeEventListener('webglcontextrestored', this.contextRestored);
-    this.view.renderer.domElement.removeEventListener(gpuDeviceLostEvent, this.deviceLost);
-    this.view.renderer.domElement.removeEventListener(gpuErrorEvent, this.gpuError);
+    this.view.renderer.domElement.removeEventListener(gpuDeviceLostEvent, this.recovery.deviceLost);
+    this.view.renderer.domElement.removeEventListener(gpuErrorEvent, this.recovery.gpuError);
     this.overlay?.dispose();
     this.quality.dispose();
     this.ticker.dispose();
