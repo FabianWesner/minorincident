@@ -788,16 +788,18 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
 
 ## Lane V2b outcome (R10/R2 view leftovers + CT renames, 2026-12-02)
 
-- `catalogIds/no-id-branch` 115 → 0 in src/render, src/ui, src/audio; the rule is an error for src/sim and the view now.
+- `catalogIds/no-id-branch` 115 → 0 in src/render, src/ui, src/audio, plus the 33 in src/render/assets after SC's move (its
+  temporary `ignores` is gone); the rule is an error for src/sim and all view code now.
   New rule `catalogIds/no-id-match` (warn, ratchet 9) catches the same branch written as a match: `startsWith`/`endsWith`/
   `includes`/`indexOf`/`test`/`match` with a specific catalog id (`'bld.gym:'`, `['weapon.bat', …].includes(id)`) and regex
   literals naming ids (`/^infected\.(lion|zebra)$/`). Kind and namespace tests (`'veh.'`, `/^bld\./`, `'upgrade.perk.'`) are
-  not flagged. View matches 25 → 0; sim matches 16 → 9.
+  not flagged. View matches 25 → 0; sim matches 16 → 6 (ratchet 6).
 - View traits live in data: `InfectedDef.view` (crawls, deathClip, attackStyle, lurchGait, corpse reach/radius, aerial),
   `ActionDef.view` (muzzleNode, torch, meleePrototype, endingHolster, heldScale, pickupAsset, longZoom) and `ActionDef.sound`
   (pumpAfterS, noRoomTail, tailPriority, swingRate, flameLoop, surfaceImpacts), `VehicleDef.view` (placeholderPaint, seat fits),
   and src/assets/viewTraits.ts for individual models (LOD policy, foliage height, coach roster, nightFill, K9 vest, prone death,
-  child height ratios, canes, …). Existing sim traits are reused where they mean the same thing (`alpha`, `flock`, `regular`,
+  child height ratios, canes, split doors, solid shutter leaf, neon sign, hydrant palette, gable placeholders, …; prop
+  placeholder shapes are a table keyed by asset id). Existing sim traits are reused where they mean the same thing (`alpha`, `flock`, `regular`,
   `dogLook`, `riotShield`, `armoured`, `rocket`, `bareHands`/`kick`). render/heldActionScale.ts deleted.
 - Facade signs are all data (src/data/facadeSigns.ts): `z` faces (supermarket, pharmacy, gym), the diner's Food Court board
   (`onlyLabel`), the reptile-house board with brackets (`centre-x` + `fromBase` + `brackets`), own-board assets (`face: 'own'`)
@@ -811,7 +813,22 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   SolidRegistry; Save's required courier moves come from `bareHands`/`kick`. CT renames: `CivilianState.zooAnimal` →
   `enclosureAnimal`, `InfectedState.cureRegion`/`InfectedSpawn.cureRegion` → `encounterRegion`; saved bodies migrate through
   `renamedCivilianKeys`/`renamedInfectedKeys` (test in save-progression).
-- Open (`no-id-match` 9, all sim): Population (flower beds, seat props), placementClearance (service props), VegetationFire
-  (burnable vegetation), destruction (car wrecks) need sim-side asset traits (manifest `world` data); WeatherSystem paw prints
+- Open (`no-id-match` 6, all sim): VegetationFire (burnable vegetation) and destruction (car wrecks) need sim-side asset traits
+  (manifest `world` data); WeatherSystem paw prints
   (`infected.(dog|cat)`); Campaign/arsenal fire-axe presets. Vfx still matches action ids by substring (`explos`, `rocket`,
   `shotgun`, heavy-blade regex) and AudioEventMapper derives impact cues from the id suffix; neither is caught by the rule.
+- Fingerprint (V2b, NOT re-recorded): `--compare base.json` on the pre-merge tree gives 0/60 cases identical on the core
+  hash from tick 1 (tiers equal on all 60). Cause: `stateHash` serializes keys whose value is `undefined`
+  (`canonicalJson` → `"zooAnimal":undefined`), and `Civilians.ts` always writes `enclosureAnimal: options.enclosureAnimal`, so
+  the key rename alone moves the core hash of every level with civilians, not only the full digest. Sample counts and
+  outcomes match base in every case. Proof run in flight at hand-over: an untracked copy
+  `tools/sim-runner/tmp-fingerprint-legacy-keys.ts` renames the two keys back before hashing and compares with base.json
+  (expected 60/60 identical); if it passes, re-record base.json on the final tree (`--out`, two halves, `--tiers-equal`) and
+  delete the temp script. Not yet done: that proof, the re-record, engine+shared remote suite on the merged tree (the
+  pre-merge run hit an rsync race), scene checks after the src/render/assets commit beyond the six below.
+- Scenes (1 GPU browser, SCENE_PORT 4883): animal-zoo-healthy, inf-dog-lineup, night-boss-zoo-lineup, veh-apc-damage-drive,
+  veh-bus-hero (wheels hinged), qa-l10-epilogue (mist 199 puffs, feathered) pass; bld-main-joes-diner (neon sign on every
+  frame), bld-grove-fire-station, l4-finale-metro, cure-res-tent-generator pass. Failing identically on main 79c0680e:
+  car-traffic (wheelFloatMaxCm 28.8) and l10-cure-mist (infected actors never spawn: health NaN, 0 corpses; the mist
+  itself emits 228 puffs). area-grove-depot fails clipping 1 (static pair bld.house-e × prop.broken-chair, authored
+  placement; not checked on main). Smoke 6 + 1 passed (pre-merge tree).
