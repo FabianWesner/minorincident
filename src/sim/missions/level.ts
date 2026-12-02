@@ -289,6 +289,9 @@ export interface LevelContactHooks {
   queueing?(world: SimWorld): boolean;
   /** The stationary courier yields to her own followers (boarding doors). */
   courierYields?(world: SimWorld): boolean;
+  /** A follower whose step the final collision pass rejects at a solid corpse or another follower keeps its resolved motion
+   *  (no pushing into the same body again). */
+  keepsResolvedMomentum?(world: SimWorld): boolean;
   /** This body is exempt from crowd separation (a timed escort crossing a crowd). */
   separationExempt?(world: SimWorld, e: EntitySnapshot): boolean;
   /** This civilian takes a single separation pass in a large crowd. */

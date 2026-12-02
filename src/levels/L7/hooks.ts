@@ -39,7 +39,11 @@ export const level7Hooks: LevelSimHooks = {
     },
   },
   /** At the boarding doors the stationary courier yields to her own followers. */
-  contact: { courierYields: world => l7DepartureOf(world)?.state.phase === 'boarding' },
+  contact: {
+    courierYields: world => l7DepartureOf(world)?.state.phase === 'boarding',
+    /** While the column departs, a follower rejected at a corpse or another evacuee keeps its resolved motion. */
+    keepsResolvedMomentum: world => world.missions?.state.steps.departure?.status === 'active',
+  },
   damage: {
     /**
      * The courier's rocket opens a route for the column. Civilian splash already deals no HP damage, but its generic

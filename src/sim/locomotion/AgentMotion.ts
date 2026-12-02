@@ -262,10 +262,8 @@ function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: 
       // The final collision pass can reject a step after navigation moved.
       // Clear rejected momentum at a solid corpse or following body so the
       // next step starts from resolved motion instead of pushing into it again.
-      const momentumStep = world.rules.followers.rejectedMomentumStep;
       if (
-        momentumStep !== null &&
-        world.missions?.state.steps[momentumStep]?.status === 'active' &&
+        world.hooks.contact?.keepsResolvedMomentum?.(world) &&
         e.civilian?.survivor?.mode === 'follow' &&
         response?.updatedAt === world.tick &&
         blocker &&

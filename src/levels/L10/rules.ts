@@ -28,7 +28,6 @@ export const level10Rules = levelRules({
     concealedSightM: 3,
     strictDirector: true,
     clearedInfectionCures: false,
-    yieldsFailedRoutes: true,
     authoredAssaultCharges: true,
     // The pounce telegraph starts earlier; the bite keeps its strike reach, windup and cooldown.
     pounceRangeM: 8,
