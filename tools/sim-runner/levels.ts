@@ -112,7 +112,7 @@ export async function runLevel(
       };
     }
     if (level === 'L7') return runSeven(world, report, maxSeconds, onComplete);
-    const mission = world.missions!,
+    const mission = world.systems.missions!,
       walker = new Walker(),
       rng = new Rng(seed, `campaign-${policy}`);
     const generalPolicy = policy === 'typical' ? 'complete' : policy;
@@ -157,7 +157,7 @@ export async function runLevel(
         world.applyInput(frame, 'keyboard');
         world.update();
       }
-      const evacuation = l9Of(world.missions!)!.driving.state;
+      const evacuation = l9Of(world.systems.missions!)!.driving.state;
       report.survivorsTotal = evacuation.roster.length;
       report.survivorsSaved = evacuation.evacuated.length;
     } else if (level === 'L8') {
@@ -191,10 +191,10 @@ export async function runLevel(
         recoveryAttempt = 0;
       for (let tick = 0; tick < maxSeconds * 60 && !bot.finished; tick++) {
         followFrustum(world);
-        const escape = hooks?.l4VisibleMarker && world.missions!.state.l4?.phase === 'collapse';
+        const escape = hooks?.l4VisibleMarker && world.systems.missions!.state.l4?.phase === 'collapse';
         const frame = escape ? emptyInput() : bot.sample();
         if (escape) {
-          const marker = markerAnchor(world.missions!),
+          const marker = markerAnchor(world.systems.missions!),
             player = world.entities.get(1)!;
           if (marker) {
             const d = distance(player.transform, marker);
@@ -214,7 +214,9 @@ export async function runLevel(
               z: (dx * dSin(turn) + dz * dCos(turn)) / length,
             };
             frame.interact = d <= (marker.radius ?? 1.4);
-            const target = visibleThreats(world, player.transform, 5).find(e => world.infected!.director.inPlayerView(e.transform, 5));
+            const target = visibleThreats(world, player.transform, 5).find(e =>
+              world.systems.infected!.director.inPlayerView(e.transform, 5),
+            );
             if (target)
               strikeAt(frame, target, distance(player.transform, target.transform) < 2.4 ? 'LEFT' : 'RIGHT', player.transform, false);
           }
@@ -279,14 +281,14 @@ export async function runLevel(
         }
         if (tick % (policy === 'newbie' ? 15 : 1) === 0) {
           frame = emptyInput();
-          if (world.vehicles!.active !== null) {
+          if (world.systems.vehicles!.active !== null) {
             // No objective is a drive objective: leave any vehicle the courier is in.
-            const car = world.vehicles!.cars.get(world.vehicles!.active)!;
+            const car = world.systems.vehicles!.cars.get(world.systems.vehicles!.active)!;
             frame.brake = true;
             frame.interact = car.physics.speed < 0.5;
           } else {
             frame.move = walker.step(world, at, Math.min(1, at.radius * 0.5), step.id) ?? frame.move;
-            const enemy = world
+            const enemy = world.systems
               .infected!.active.filter(e => e.health.current > 0 && !e.hidden && distance(e.transform, player.transform) < 2.6)
               .sort((a, b) => distance(a.transform, player.transform) - distance(b.transform, player.transform))[0];
             const target = enemy;

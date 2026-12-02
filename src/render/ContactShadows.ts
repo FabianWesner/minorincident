@@ -43,7 +43,7 @@ export class ContactShadows extends InstancedMesh {
       const at = previous
         ? { x: previous.x + (t.x - previous.x) * alpha, z: previous.z + (t.z - previous.z) * alpha }
         : this.presentation.sample(entity.id, t, this.world.tick, alpha);
-      this.transform.setPosition(at.x, (this.world.districts?.groundHeight(at.x, at.z) ?? 0) + 0.022, at.z);
+      this.transform.setPosition(at.x, (this.world.systems.districts?.groundHeight(at.x, at.z) ?? 0) + 0.022, at.z);
       this.setMatrixAt(this.count++, this.transform);
     }
     this.visible = this.count > 0;

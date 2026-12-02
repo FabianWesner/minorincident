@@ -208,7 +208,7 @@ export class LabGrounding {
   }
   surfaceAt(x: number, z: number): string | null {
     let found: string | null = null;
-    for (const d of this.world.districts?.districts ?? [])
+    for (const d of this.world.systems.districts?.districts ?? [])
       for (const s of d.layout.surfaces)
         if (inside([x - d.origin[0], z - d.origin[1]], s.polygon)) found = s.surface + (s.height !== undefined ? `@${s.height}` : '');
     return found;

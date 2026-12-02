@@ -29,20 +29,20 @@ export class L4Probe implements LevelProbe {
   private readonly watchedBarrierGrids = new WeakSet<NavGrid>();
 
   calm(world: SimWorld): boolean {
-    const s = world.missions?.state;
+    const s = world.systems.missions?.state;
     return !!s?.l4 && !s.l4.gunAt;
   }
   storyPhase(world: SimWorld): string | undefined {
-    return world.missions!.state.l4?.phase;
+    return world.systems.missions!.state.l4?.phase;
   }
   controllerPhase(world: SimWorld): string | undefined {
-    return world.missions!.state.l4?.phase;
+    return world.systems.missions!.state.l4?.phase;
   }
   observe(world: SimWorld, alive: EntitySnapshot[]): void {
-    const s = world.missions!.state;
+    const s = world.systems.missions!.state;
     if (s.l4?.phase !== 'war') return;
     const scale = this.scale,
-      population = world.infected!.population;
+      population = world.systems.infected!.population;
     const humans = [...world.entities.iterate()].filter(
       e => e.health.current > 0 && !e.corpse && e.civilian && !e.civilian.pet && !e.civilian.enclosureAnimal && !e.infected && !e.infection,
     );
@@ -91,7 +91,7 @@ export class L4Probe implements LevelProbe {
   /** L4-07: the intact camp perimeter is intentional. Its scheduling clock is not an opening; wait for a recorded
    * physical breach or removed gate. */
   censusPaused(world: SimWorld): boolean {
-    const camp = world.missions!.state.l4;
+    const camp = world.systems.missions!.state.l4;
     return !Object.values(camp?.breaches ?? {}).some(b => b?.openAt) && !camp?.gateIds.some(id => world.entities.get(id)?.hidden);
   }
   /** An in-flight native vault already proves its legal barrier crossing: include the remaining crossing distance. */

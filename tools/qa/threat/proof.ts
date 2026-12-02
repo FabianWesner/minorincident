@@ -128,11 +128,11 @@ export async function proveThreatAudit(): Promise<void> {
       },
     } as unknown as SimWorld;
     const kitingComplete = installKitingPolicy(world, receipt, 'L1');
-    const third = world.infected!.active.pop()!;
+    const third = world.systems.infected!.active.pop()!;
     world.setInput(emptyInput());
     assert.equal(receipt.samples, 0, 'a lone/pair opening is not a pressing horde sample');
     third.transform.y = 4.7;
-    world.infected!.active.push(third);
+    world.systems.infected!.active.push(third);
     world.setInput(emptyInput());
     assert.equal(receipt.samples, 0, 'an enemy on another floor cannot fill the horde denominator');
     third.transform.y = 0.7;
@@ -175,7 +175,7 @@ export async function proveThreatAudit(): Promise<void> {
     world.entities.get(1)!.health.current = 100;
     for (world.tick = 2; world.tick <= 1200; world.tick++) {
       clearRetreat = world.tick !== 2;
-      const pursuers = world.tick === 3 ? world.infected!.active.splice(0) : [];
+      const pursuers = world.tick === 3 ? world.systems.infected!.active.splice(0) : [];
       world.applyInput(emptyInput(), 'mouse-keyboard');
       if (world.tick === 3) {
         const frame = frames.at(-1)!;
@@ -186,7 +186,7 @@ export async function proveThreatAudit(): Promise<void> {
             Number.isFinite(frame.aimPoint!.z),
           'losing the live pursuer query keeps fallback aim finite',
         );
-        world.infected!.active.push(...pursuers);
+        world.systems.infected!.active.push(...pursuers);
       }
       if (world.tick === 1199) assert(!kitingComplete(), '1,200 input frames cannot end the encounter clock early');
       if (world.tick === 2)
@@ -222,9 +222,9 @@ export async function proveThreatAudit(): Promise<void> {
       Math.abs(frames.at(-1)!.move.x) < 0.01 && frames.at(-1)!.move.z < -0.99,
       'circle input follows physical position around the same centre',
     );
-    world.districts = {
+    world.systems.districts = {
       groundBelow: (x: number, z: number) => (Math.abs(x + 4) < 0.75 && Math.abs(z + 4) < 0.75 ? 0 : 3),
-    } as unknown as NonNullable<SimWorld['districts']>;
+    } as unknown as NonNullable<SimWorld['systems']['districts']>;
     const ledgeReceipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
     installKitingPolicy(world, ledgeReceipt, 'L1', 'circles');
     world.setInput(emptyInput());

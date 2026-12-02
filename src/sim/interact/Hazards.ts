@@ -80,7 +80,7 @@ export class Hazards {
   /** Campaign levels replace world.combat after the hazards exist (npc install). A cached Damage kept the old
    * instance, so the god cheat (set on the live one) did not cover fire/toxic zones and the courier lost HP in god mode. */
   private get damage(): Damage {
-    return this.world.combat?.damage ?? (this.fallbackDamage ??= new Damage(this.world));
+    return this.world.systems.combat?.damage ?? (this.fallbackDamage ??= new Damage(this.world));
   }
   private readonly neighbors: number[] = [];
   private readonly area = { x: 0, z: 0, r: 0 };
@@ -107,7 +107,7 @@ export class Hazards {
     });
   }
   installFieldFire(): void {
-    const districts = this.world.districts;
+    const districts = this.world.systems.districts;
     const hooks = hooksOf(districts?.level).layout;
     this.fireLayouts = (districts?.districts ?? []).map(d => {
       const extra = hooks?.fireSurfaces?.(d.id, d.decay.placements);
@@ -186,7 +186,7 @@ export class Hazards {
       transform: { ...pos, y: 0.7, yaw: 0 },
     });
     e.playerDamageSource = opts.playerDamageSource;
-    if (kind === 'fire') opts = { ...opts, duration: (opts.duration ?? 30) * (this.world.weather?.modifiers.fireDuration ?? 1) };
+    if (kind === 'fire') opts = { ...opts, duration: (opts.duration ?? 30) * (this.world.systems.weather?.modifiers.fireDuration ?? 1) };
     if (!isProp)
       e.hazard = {
         kind: kind as HazardKind,
@@ -223,7 +223,7 @@ export class Hazards {
         damageMultiplier: 1,
         statuses: [],
       };
-      this.world.interactables!.block(e.id, {
+      this.world.systems.interactables!.block(e.id, {
         ...pos,
         y: 0.7,
         halfX: opts.halfX ?? 0.5,
@@ -261,7 +261,7 @@ export class Hazards {
       )
         return null;
     }
-    const until = this.world.tick + Math.ceil(duration * 60 * (this.world.weather?.modifiers.fireDuration ?? 1));
+    const until = this.world.tick + Math.ceil(duration * 60 * (this.world.systems.weather?.modifiers.fireDuration ?? 1));
     let fires = 0,
       reusable: EntitySnapshot | undefined;
     for (const e of this.world.entities.iterate()) {
@@ -317,7 +317,7 @@ export class Hazards {
     }
     if (e.destructible && !e.destructible.broken) {
       e.destructible.broken = true;
-      this.world.interactables!.unblock(e.id);
+      this.world.systems.interactables!.unblock(e.id);
       this.world.spatial.delete(e.id);
       const pieces = e.destructible.kind === 'fuel-trail' ? 0 : this.debris.spawn(e.id, e.transform, this.world.tick);
       this.world.events.emit({ type: 'prop.broken', tick: this.world.tick, id: e.id, pieces });
@@ -326,7 +326,7 @@ export class Hazards {
   /** A shot or kick vents the prop once: radial fire suppression, forward 90-degree stun cone. */
   private extinguish(source: EntitySnapshot): void {
     source.hazard!.exploded = true;
-    this.world.interactables!.unblock(source.id);
+    this.world.systems.interactables!.unblock(source.id);
     this.world.events.emit({ type: 'vfx.effect', tick: this.world.tick, kind: 'smoke', position: { ...source.transform }, radius: 3 });
     const dx = dCos(source.transform.yaw),
       dz = -dSin(source.transform.yaw);
@@ -341,14 +341,14 @@ export class Hazards {
         e.destructible.exposure = 0;
       }
       if (e.faction === 'infected' && (distance < 1e-6 || (x * dx + z * dz) / distance >= Math.SQRT1_2))
-        this.world.combat!.status.apply(
+        this.world.systems.combat!.status.apply(
           e,
           { kind: 'stunned', duration: 1, maxStacks: 1, dps: 0, slow: 0 },
           source.id,
           'hazard.extinguisher',
         );
     }
-    for (const zone of this.world.combat?.effects.zones ?? [])
+    for (const zone of this.world.systems.combat?.effects.zones ?? [])
       if (zone.kind === 'fire' && dHypot(zone.x - source.transform.x, zone.z - source.transform.z) <= 3) zone.expires = this.world.tick;
   }
   private nearby(e: EntitySnapshot, radius: number): readonly number[] {
@@ -404,7 +404,7 @@ export class Hazards {
     this.blastCursor = (this.blastCursor + 1) % 8;
     const h = e.hazard!;
     h.exploded = true;
-    this.world.interactables!.unblock(e.id);
+    this.world.systems.interactables!.unblock(e.id);
     this.world.events.emit({
       type: 'hazard.exploded',
       tick: this.world.tick,
@@ -413,7 +413,7 @@ export class Hazards {
       radius: h.radius,
     });
     // E27: the shared blast resolves curve damage (line of sight), chains, barricades, impulses and aftermath fires.
-    this.world.explosions!.blast(hazardExplosions[h.kind], e.transform, { sourceId: e.id, radius: h.radius });
+    this.world.systems.explosions!.blast(hazardExplosions[h.kind], e.transform, { sourceId: e.id, radius: h.radius });
   }
   /** Shared spread path for persistent weapon zones and aftermath fires. */
   spreadFire(
@@ -427,7 +427,7 @@ export class Hazards {
     let count = 0;
     for (const e of this.world.entities.iterate()) if (e.hazard?.kind === 'fire' && this.world.tick < e.hazard.activeUntil) count++;
     if (count >= Explosions.maxFires) return null;
-    const weather = this.world.weather,
+    const weather = this.world.systems.weather,
       windy = (weather?.modifiers.fireSpread ?? 1) > 1;
     const source = this.world.entities.get(sourceId),
       spread = source ? goldenAngle(keyed(source)) : sourceId * 2.399963;
@@ -456,7 +456,7 @@ export class Hazards {
         if (cell.state === 'burning')
           this.vegetationFire?.ignite(cell, tick, cell.halfX === undefined ? 5 : Math.max(cell.halfX, cell.halfZ ?? 0));
     if (this.fieldFire && tick % 30 === 0) this.fieldFireContacts(tick);
-    const actionZones = this.world.combat?.effects.zones;
+    const actionZones = this.world.systems.combat?.effects.zones;
     let fireReach = 2;
     let fires = 0;
     this.spreading.length = 0;
@@ -480,7 +480,7 @@ export class Hazards {
         for (const id of this.nearby(e, h.radius)) {
           const target = this.world.entities.get(id)!;
           if (target.kind === 'player' || target.faction === 'infected')
-            this.world.combat!.status.apply(
+            this.world.systems.combat!.status.apply(
               target,
               { kind: 'slowed', duration: 2 / 60, maxStacks: 1, dps: 0, slow: target.kind === 'player' ? 0.15 : 0.3 },
               e.id,
@@ -507,7 +507,7 @@ export class Hazards {
           // status belongs to combat-created flames and burning props; stacking it
           // onto every scenery fire made background streets lethal.
           if ((target.kind === 'player' && fire) || (target.faction === 'infected' && weaponFire))
-            this.world.combat?.status.apply(target, groundBurn, e.id, 'hazard.fire');
+            this.world.systems.combat?.status.apply(target, groundBurn, e.id, 'hazard.fire');
           if (tick % 60 !== 0) continue;
           this.damage.apply({
             attackId: 0,
@@ -544,7 +544,7 @@ export class Hazards {
             Math.abs(cell.z - entity.transform.z) <= (cell.halfZ ?? 5),
         )
       )
-        this.world.combat?.status.apply(entity, groundBurn, 1, 'hazard.field-fire');
+        this.world.systems.combat?.status.apply(entity, groundBurn, 1, 'hazard.field-fire');
     }
   }
   /** A flammable prop catches after 2 s of exposure to fire (action zones, fires, burning props) and is destroyed when it burns out. */
@@ -553,7 +553,7 @@ export class Hazards {
     d: NonNullable<EntitySnapshot['destructible']>,
     tick: number,
     fireReach: number,
-    actionZones: NonNullable<SimWorld['combat']>['effects']['zones'] | undefined,
+    actionZones: NonNullable<SimWorld['systems']['combat']>['effects']['zones'] | undefined,
   ): void {
     if (d.burningUntil && tick >= d.burningUntil) {
       e.health.current = 0;

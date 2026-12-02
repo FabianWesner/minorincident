@@ -64,12 +64,12 @@ function recordL5(world: SimWorld, mission: Mission, start: number) {
       }
       const infected = world.entities.get(e.targetId),
         player = world.entities.get(1)!;
-      if (e.cause === 'hearing' && infected && !world.infected!.hearing.hears(infected, player.transform)) r.audit.nonSightAlerts++;
+      if (e.cause === 'hearing' && infected && !world.systems.infected!.hearing.hears(infected, player.transform)) r.audit.nonSightAlerts++;
       if (
         e.cause === 'sight' &&
         infected &&
-        world.infected!.humanPerception &&
-        !world.infected!.humanPerception.lineOfSight(infected.transform, player.transform)
+        world.systems.infected!.humanPerception &&
+        !world.systems.infected!.humanPerception.lineOfSight(infected.transform, player.transform)
       )
         r.audit.sightViolations++;
     }),
@@ -99,9 +99,9 @@ export function runL5(
   const bot = new LevelFiveBot(world, profile),
     maxTicks = (opts.maxSeconds ?? 600) * 60,
     start = world.tick;
-  if (opts.god) world.combat!.damage.god = true;
+  if (opts.god) world.systems.combat!.damage.god = true;
   const { r, offs } = recordL5(world, mission, start);
-  const startIds = new Set(world.infected!.active.map(e => e.id));
+  const startIds = new Set(world.systems.infected!.active.map(e => e.id));
   let maxConcurrent = 0,
     calm = 0,
     together = 0,
@@ -109,14 +109,14 @@ export function runL5(
     maxGroup = 0;
   const last = new Map<number, { x: number; z: number }>();
   const s0 = mission.state.l5!;
-  const infectedAtStart = world.infected!.active.filter(e => e.health.current > 0).length;
+  const infectedAtStart = world.systems.infected!.active.filter(e => e.health.current > 0).length;
   // Largest group of infected within 6 m of each other at the start.
-  for (const e of world.infected!.active)
-    maxGroup = Math.max(maxGroup, world.infected!.active.filter(o => dist(o.transform, e.transform) <= 6).length);
+  for (const e of world.systems.infected!.active)
+    maxGroup = Math.max(maxGroup, world.systems.infected!.active.filter(o => dist(o.transform, e.transform) <= 6).length);
   for (let tick = 0; tick < maxTicks && !bot.finished; tick++) {
     if (opts.stopWhen?.(mission)) break;
-    maxConcurrent = Math.max(maxConcurrent, world.infected!.population.living);
-    r.audit.directorQueueMax = Math.max(r.audit.directorQueueMax, world.infected!.director.queue.length);
+    maxConcurrent = Math.max(maxConcurrent, world.systems.infected!.population.living);
+    r.audit.directorQueueMax = Math.max(r.audit.directorQueueMax, world.systems.infected!.director.queue.length);
     followFrustum(world);
     world.applyInput(bot.sample(), 'keyboard');
     world.update();
@@ -133,16 +133,19 @@ export function runL5(
       last.set(f.id, { x: f.transform.x, z: f.transform.z });
     }
     // Non-combat time: no infected within 12 m of the courier.
-    if (live.length && !world.infected!.active.some(e => e.health.current > 0 && !e.hidden && dist(e.transform, player.transform) < 12)) {
+    if (
+      live.length &&
+      !world.systems.infected!.active.some(e => e.health.current > 0 && !e.hidden && dist(e.transform, player.transform) < 12)
+    ) {
       calm++;
       if (live.every(f => dist(f.transform, player.transform) <= 8)) together++;
     }
   }
   offs.forEach(off => off());
   world.clearInput();
-  world.combat!.damage.god = false;
+  world.systems.combat!.damage.god = false;
   const s = mission.state.l5!;
-  r.audit.newInfected = world.infected!.active.filter(e => !startIds.has(e.id) && !r.turnedIds.has(e.id)).length;
+  r.audit.newInfected = world.systems.infected!.active.filter(e => !startIds.has(e.id) && !r.turnedIds.has(e.id)).length;
   return {
     profile,
     seed: opts.seed ?? world.seed,

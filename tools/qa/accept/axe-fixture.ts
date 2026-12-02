@@ -9,9 +9,9 @@ export async function axeFixture() {
     await world.init();
     try {
       world.loadScenario('horde-arena', 1);
-      world.combat!.setLoadout(['weapon.fire-axe'], ['weapon.kick']);
+      world.systems.combat!.setLoadout(['weapon.fire-axe'], ['weapon.kick']);
       const enemies = Array.from({ length: count }, (_, i) => {
-        const id = world.infected!.spawn('infected.runner', { x: 1.5, z: (i - (count - 1) / 2) * 1.1 }, { state: 'idle' });
+        const id = world.systems.infected!.spawn('infected.runner', { x: 1.5, z: (i - (count - 1) / 2) * 1.1 }, { state: 'idle' });
         const entity = world.entities.get(id)!;
         entity.infected!.speed = 0;
         entity.infected!.cooldown = 100000;

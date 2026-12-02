@@ -119,10 +119,10 @@ export function idleLookYaw(world: SimWorld, e: EntitySnapshot): number | undefi
   // Fear first: the nearest visible infected within 12 m holds the gaze.
   let threat: EntitySnapshot | undefined,
     best = 12;
-  for (const o of world.infected?.active ?? []) {
+  for (const o of world.systems.infected?.active ?? []) {
     if (o.health.current <= 0 || o.hidden || o.infected?.hidden) continue;
     const d = dHypot(o.transform.x - me.x, o.transform.z - me.z);
-    if (d < best && world.infected!.nav.visible(me, o.transform, 0)) {
+    if (d < best && world.systems.infected!.nav.visible(me, o.transform, 0)) {
       best = d;
       threat = o;
     }

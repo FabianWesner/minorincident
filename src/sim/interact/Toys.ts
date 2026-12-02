@@ -125,7 +125,7 @@ export class Toys {
   /** Reads the anchors of every loaded district; a district without them (all campaign levels) gets no toys. */
   install(): void {
     const w = this.world,
-      districts = w.districts;
+      districts = w.systems.districts;
     if (!districts) return;
     for (const d of districts.districts) {
       const at = (name: string) => {
@@ -136,17 +136,17 @@ export class Toys {
       if (bike) {
         // PO 2026-10-08: the bike waits at its own anchor (D-GROVE: the depot rack), not next to the courier's spawn; the anchor
         // is the walkable paving in front of the rack, not inside its bars.
-        w.vehicles?.bicycle.spawn(bike, -bike.yaw);
+        w.systems.vehicles?.bicycle.spawn(bike, -bike.yaw);
       }
       for (const [id, poly] of Object.entries(d.layout.zones ?? {})) {
         const pts = poly.map(p => ({ x: p[0] + d.origin[0], z: p[1] + d.origin[1] }));
-        if (id.endsWith('nobike-zone')) w.vehicles?.bicycle.addNoBikeZone({ id, polygon: pts });
+        if (id.endsWith('nobike-zone')) w.systems.vehicles?.bicycle.addNoBikeZone({ id, polygon: pts });
         if (id === 'carwash-bay') this.bay = pts;
       }
       const depot = at('parcel-door');
-      if (depot && w.vehicles) {
-        const spot = w.vehicles.bicycle.clearSpot(depot.x, depot.z + 1, Math.PI / 2);
-        w.vehicles.bicycle.parkPoints.push({ x: depot.x, z: depot.z, radius: 5, ...(spot ? { spot } : {}) });
+      if (depot && w.systems.vehicles) {
+        const spot = w.systems.vehicles.bicycle.clearSpot(depot.x, depot.z + 1, Math.PI / 2);
+        w.systems.vehicles.bicycle.parkPoints.push({ x: depot.x, z: depot.z, radius: 5, ...(spot ? { spot } : {}) });
       }
       for (let i = 1; i <= campaignTuning.toys.yardGates; i++) {
         const a = at(`gate-${i}`);
@@ -171,7 +171,7 @@ export class Toys {
     label: string,
     opts: { halfX?: number; halfZ?: number; radius: number },
   ): EntitySnapshot {
-    const id = this.world.interactables!.spawn(kind, pos, {
+    const id = this.world.systems.interactables!.spawn(kind, pos, {
       label,
       radius: opts.radius,
       holdTime: 0.4,
@@ -188,7 +188,7 @@ export class Toys {
       hx = along ? GATE_THICK : GATE_HALF,
       hz = along ? GATE_HALF : GATE_THICK;
     const e = this.device('gate', a, 'Gate', { halfX: hx, halfZ: hz, radius: 1.8 });
-    (this.world.interactables as unknown as { complete(id: number): void })['complete'](e.id); // opens it, unblocking the collider
+    (this.world.systems.interactables as unknown as { complete(id: number): void })['complete'](e.id); // opens it, unblocking the collider
     Object.assign(e.interactable!, { completed: false, progress: 0, cycle: 0 });
     e.transform.yaw = along ? Math.PI / 2 : 0;
     this.gateIds.push(e.id);
@@ -202,7 +202,7 @@ export class Toys {
     const rail = Math.abs(to.z - from.z) > Math.abs(to.x - from.x),
       hx = rail ? DUMPSTER_LONG : DUMPSTER_SHORT,
       hz = rail ? DUMPSTER_SHORT : DUMPSTER_LONG;
-    this.world.interactables!.unblock(e.id); // devices of kind lever are not doors; make sure no stray collider exists
+    this.world.systems.interactables!.unblock(e.id); // devices of kind lever are not doors; make sure no stray collider exists
     e.toy = {
       kind: 'dumpster',
       until: 0,
@@ -240,7 +240,7 @@ export class Toys {
         Object.assign(e.interactable, { label: 'Dumpster pushed', enabled: false, completed: false, progress: 0 });
         this.placeDumpster(e);
       } else if (!e.toy && state.gatesClosed.includes(name) && e.interactable.open) {
-        (this.world.interactables as unknown as { complete(id: number): void })['complete'](id); // closes it, blocking collider + nav
+        (this.world.systems.interactables as unknown as { complete(id: number): void })['complete'](id); // closes it, blocking collider + nav
         Object.assign(e.interactable, { completed: false, progress: 0, cycle: 0 });
       }
     }
@@ -262,7 +262,7 @@ export class Toys {
   private placeDumpster(e: EntitySnapshot): void {
     const t = e.toy!,
       w = this.walls.get(e.id)!,
-      inter = this.world.interactables!;
+      inter = this.world.systems.interactables!;
     const k = t.progress,
       x = t.from.x + (t.to.x - t.from.x) * k,
       z = t.from.z + (t.to.z - t.from.z) * k;

@@ -106,7 +106,7 @@ export class Destruction {
       string,
       { parts: DestructionPart[]; colliders: DestructionObject['query']; query: DestructionObject['query'] }
     >();
-    for (const d of world.districts?.districts ?? [])
+    for (const d of world.systems.districts?.districts ?? [])
       for (const p of d.decay.placements) {
         if (!p.destruction) continue;
         const key = `${p.assetId}/${p.destruction.class}/${!!p.destruction.indestructible}`;
@@ -153,7 +153,7 @@ export class Destruction {
           state: { hp: parts.map(p => p.hp), burning: 0, fireClock: 0, exploded: false, collapsed: false, revision: 0, marks: [] },
         };
         this.objects.push(object);
-        const prop = world.props?.items.find(item => item.id === id);
+        const prop = world.systems.props?.items.find(item => item.id === id);
         if (prop) {
           this.propLinks.set(id, prop);
           world.entities.get(prop.entityId)!.environmentObject = id;
@@ -174,24 +174,24 @@ export class Destruction {
   }
   /** Rebind after checkpoints or physics/tier replacement. Interactables rebuild their own wall list. */
   rebuild(worldReset = false): void {
-    const present = new Set(this.world.districts?.districts.flatMap(d => d.decay.placements.map(p => `${d.id}/${p.id}`)));
+    const present = new Set(this.world.systems.districts?.districts.flatMap(d => d.decay.placements.map(p => `${d.id}/${p.id}`)));
     for (const o of this.objects) {
       o.present = present.has(o.id);
       this.rebaseFire(o);
     }
     for (const b of this.blockers) {
       if (b.active && !worldReset) this.world.physics.removeBlocker(b.handle);
-      const walls = this.world.interactables!.walls,
+      const walls = this.world.systems.interactables!.walls,
         index = walls.indexOf(b.wall);
       if (index >= 0) walls.splice(index, 1);
-      this.world.districts!.nav.unblock(b.id);
+      this.world.systems.districts!.nav.unblock(b.id);
       b.active = false;
     }
-    this.world.combat?.query.invalidate();
+    this.world.systems.combat?.query.invalidate();
     this.propLinks.clear();
     this.kicks.length = 0;
     for (const o of this.objects) {
-      const prop = this.world.props?.items.find(item => item.id === o.id);
+      const prop = this.world.systems.props?.items.find(item => item.id === o.id);
       if (prop) {
         this.propLinks.set(o.id, prop);
         this.world.entities.get(prop.entityId)!.environmentObject = o.id;
@@ -206,7 +206,7 @@ export class Destruction {
   private activeProp(id: string): PushProp | undefined {
     const cached = this.propLinks.get(id);
     if (cached?.body.isValid()) return cached;
-    const prop = this.world.props?.items.find(item => item.id === id);
+    const prop = this.world.systems.props?.items.find(item => item.id === id);
     if (prop) this.propLinks.set(id, prop);
     return prop;
   }
@@ -250,7 +250,7 @@ export class Destruction {
         propsChanged = true;
       }
     }
-    if (propsChanged) this.world.props?.updateNavigation();
+    if (propsChanged) this.world.systems.props?.updateNavigation();
     let blockersChanged = false;
     for (const b of this.blockers) {
       const active = b.object.present && b.object.state.hp[b.part] > 0;
@@ -267,19 +267,19 @@ export class Destruction {
           },
           [0, 0],
         );
-        this.world.interactables!.walls.push(w);
-        if (this.blocksNavigation(b)) this.world.districts!.nav.block(b.id, w);
+        this.world.systems.interactables!.walls.push(w);
+        if (this.blocksNavigation(b)) this.world.systems.districts!.nav.block(b.id, w);
       } else {
         this.world.physics.removeBlocker(b.handle);
-        const walls = this.world.interactables!.walls,
+        const walls = this.world.systems.interactables!.walls,
           index = walls.indexOf(b.wall);
         if (index >= 0) walls.splice(index, 1);
-        this.world.districts!.nav.unblock(b.id);
+        this.world.systems.districts!.nav.unblock(b.id);
       }
       if (this.blocksNavigation(b))
         this.world.events.emit({ type: 'world.blocker.changed', tick: this.world.tick, id: b.id, wall: b.wall, blocked: active });
     }
-    if (blockersChanged) this.world.combat?.query.invalidate();
+    if (blockersChanged) this.world.systems.combat?.query.invalidate();
   }
   /** Nearest intact part, including moving/rotating parked vehicles. Query has no side effects. */
   trace(origin: Point, direction: Point, range: number): WorldHit | null {
@@ -312,7 +312,7 @@ export class Destruction {
   strike(actionId: string, damage: number, origin: Point, direction: Point, range: number): boolean {
     const hit = this.trace(origin, direction, range);
     if (!hit) return false;
-    const clear = this.world.combat?.query.clearDistance(origin, direction, range) ?? range;
+    const clear = this.world.systems.combat?.query.clearDistance(origin, direction, range) ?? range;
     if (hit.distance > clear + 0.08) return false;
     this.damage(hit, actionId, damage);
     return true;
@@ -385,7 +385,7 @@ export class Destruction {
         local.map((v, i) => v * o.placement.scale[i]),
         pose.q,
       );
-    this.world.hazards?.debris.spawn(
+    this.world.systems.hazards?.debris.spawn(
       -1000 - this.objects.indexOf(o),
       { x: pose.p[0] + point[0], z: pose.p[2] + point[2] },
       this.world.tick,
@@ -407,7 +407,7 @@ export class Destruction {
       .values()
       .filter(e => e.hazard?.kind === 'fire' && e.hazard.activeUntil > this.world.tick).length;
     if (activeFires < Explosions.maxFires)
-      o.state.fireEntity = this.world.hazards?.spawn(
+      o.state.fireEntity = this.world.systems.hazards?.spawn(
         'fire',
         { x: p[0], z: p[2] },
         { radius: o.placement.destruction!.class === 'vehicle' ? 1.8 : 3, duration: o.state.burning / 60 + 2 },
@@ -450,7 +450,7 @@ export class Destruction {
       const s = o.state;
       if (!s.burning) {
         const p = this.pose(o).p;
-        for (const zone of this.world.combat?.effects.zones ?? [])
+        for (const zone of this.world.systems.combat?.effects.zones ?? [])
           if (zone.kind === 'fire' && zone.expires > this.world.tick && dHypot(zone.x - p[0], zone.z - p[2]) < zone.radius + 1) {
             this.ignite(o);
             break;
@@ -486,7 +486,7 @@ export class Destruction {
         s.revision++;
         const p = this.pose(o).p;
         this.debris(o, 0, [0, 1, 0]);
-        this.world.explosions?.blast(destructionClasses[o.placement.destruction!.class].explosion!, { x: p[0], z: p[2] });
+        this.world.systems.explosions?.blast(destructionClasses[o.placement.destruction!.class].explosion!, { x: p[0], z: p[2] });
         const prop = this.activeProp(o.id);
         if (prop && !prop.fixed) prop.body.applyImpulse({ x: 0, y: prop.mass * 5, z: 0 }, true);
       }

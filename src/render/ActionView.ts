@@ -45,7 +45,7 @@ interface LoadedActionAsset {
   reason: string | null;
 }
 const sides = ['LEFT', 'RIGHT'] as const;
-type Combat = NonNullable<SimWorld['combat']>;
+type Combat = NonNullable<SimWorld['systems']['combat']>;
 /** Selected-side telegraph; fixed geometry buffers and reusable projectile meshes.
  * The ribbon update is adapted from Bruno Trails.js (MIT): reuse positions, update in place.
  * Gameplay sockets/VFX/SFX hooks come from ActionDef and combat events, never render state. */
@@ -130,13 +130,13 @@ export class ActionView extends Group {
   private raiseYaw = 0;
   /** Shot-time presentation intent (sim events can arrive between rendered frames). */
   aimGun(direction: { x: number; z: number }): void {
-    this.gunSide = this.world.combat!.runner.loadout.state.selectedSide;
-    this.gunId = this.world.combat!.runner.loadout.current(this.gunSide).id;
+    this.gunSide = this.world.systems.combat!.runner.loadout.state.selectedSide;
+    this.gunId = this.world.systems.combat!.runner.loadout.current(this.gunSide).id;
     Object.assign(this.gunDirection, direction);
     this.gunUntil = this.world.tick + 24;
   }
   muzzle(out: Vector3): Vector3 | null {
-    const held = this.held[this.world.combat?.runner.loadout.state.selectedSide ?? this.selected];
+    const held = this.held[this.world.systems.combat?.runner.loadout.state.selectedSide ?? this.selected];
     const muzzle = held?.model.getObjectByName((held && actionTraits(held.id)?.view?.muzzleNode) ?? 'muzzle');
     if (!muzzle || !held?.holder.visible) return null;
     muzzle.updateWorldMatrix(true, false);
@@ -183,7 +183,7 @@ export class ActionView extends Group {
   private readonly loading = new Map<string, Promise<void>>();
   /** Loads the carried actions, pickups on the ground and any weapons the mission grants later. */
   async init(): Promise<void> {
-    const loadout = this.world.combat?.runner.loadout,
+    const loadout = this.world.systems.combat?.runner.loadout,
       needed = new Set(['weapon.fists', 'weapon.kick', 'weapon.bat']);
     // The crash pickup is created on the first mission tick, after init scans
     // resident entities. Load its model before the loading draw.
@@ -196,10 +196,10 @@ export class ActionView extends Group {
     // equip compiled its six held materials inside the alarm frame (92 ms render at low/4x CPU).
     for (const id of presentationOf(this.world).courier?.issuedWeapons?.(this.world) ?? []) needed.add(id);
     // Weapons a level hands over later (fire axe, handgun, shotgun) must be loaded and warmed up too.
-    for (const id of this.world.combat?.withheld ?? []) needed.add(id);
+    for (const id of this.world.systems.combat?.withheld ?? []) needed.add(id);
     // Mission arsenal transactions are deferred until the player reaches a checkpoint. Load their view assets now,
     // while the level loading card is up; otherwise a later pickup builds held-weapon shaders during gameplay (rocket).
-    for (const step of this.world.missions?.def.steps ?? [])
+    for (const step of this.world.systems.missions?.def.steps ?? [])
       for (const action of step.onComplete ?? []) {
         if (action.kind === 'arsenal') for (const id of action.add) needed.add(id);
       }
@@ -355,7 +355,7 @@ export class ActionView extends Group {
   }
   /** World lens position and the drawn barrel heading for the torch beam; false while the rifle is not in hand. */
   rifleTorchBeam(lens: Vector3, aim: Vector2): boolean {
-    const held = this.held[this.world.combat?.runner.loadout.state.selectedSide ?? this.selected];
+    const held = this.held[this.world.systems.combat?.runner.loadout.state.selectedSide ?? this.selected];
     const torch = held?.holder.visible ? held.model.getObjectByName('rifle-torch') : null;
     if (!torch?.visible) return false;
     const node = torch.getObjectByName('torch-lens');
@@ -404,7 +404,7 @@ export class ActionView extends Group {
     }
   }
   private surfaceHeight(x: number, z: number): number {
-    return this.ground?.(x, z) ?? this.world.districts?.groundHeight(x, z) ?? this.world.districts?.pavingHeight(x, z) ?? 0;
+    return this.ground?.(x, z) ?? this.world.systems.districts?.groundHeight(x, z) ?? this.world.systems.districts?.pavingHeight(x, z) ?? 0;
   }
   private surfaceCircle(x: number, z: number, radius: number): void {
     for (let i = 0; i < 48; i++) {
@@ -424,7 +424,7 @@ export class ActionView extends Group {
   }
   update(): void {
     this.updatePickups();
-    const combat = this.world.combat,
+    const combat = this.world.systems.combat,
       player = this.world.entities.get(1);
     if (!combat || !player) return;
     if (!player.weapons) {
@@ -463,11 +463,11 @@ export class ActionView extends Group {
     }
     const gun = action(loadout.current(selectedSide).id).category === 'ranged';
     // Manned minigun: both hands on the spade grips, facing the aim; the carried weapon is not drawn (holders hidden below).
-    const gunner = !!this.world.mountedGun?.mounted && player.health.current > 0;
+    const gunner = !!this.world.systems.mountedGun?.mounted && player.health.current > 0;
     if (gunner) {
       this.readyTick = -1;
       this.gunUntil = -1;
-      this.character.aimGun(this.world.mountedGun!.aim, 0, 0.995, true, 0, mountedGunHold);
+      this.character.aimGun(this.world.systems.mountedGun!.aim, 0, 0.995, true, 0, mountedGunHold);
     } else if (gun && !downed && !player.riding && this.character.rideWeight === 0 && player.health.current > 0)
       this.aimCarriedGun(combat, selectedSide, selectedId, aiming);
     this.updateHeld(combat, player, selectedSide, scriptedEnding, downed, gunner, aiming);
@@ -698,7 +698,7 @@ export class ActionView extends Group {
           direction = { x: (bx - ax) / (length || 1), y: (by - ay) / (length || 1), z: (bz - az) / (length || 1) };
         const clear = Math.min(
           combat.query.clearDistance({ x: ax, y: ay, z: az }, direction, length),
-          this.world.destruction?.trace({ x: ax, y: ay, z: az }, direction, length)?.distance ?? length,
+          this.world.systems.destruction?.trace({ x: ax, y: ay, z: az }, direction, length)?.distance ?? length,
         );
         const f = length ? Math.min(1, clear / length) : 1;
         if (f > 0) this.segment(ax, ay, az, ax + (bx - ax) * f, ay + (by - ay) * f, az + (bz - az) * f, 0.018);
@@ -740,7 +740,7 @@ export class ActionView extends Group {
     for (const entity of this.world.entities.iterate())
       if (entity.pickup && 'actionId' in entity.pickup) {
         const { x, z } = entity.transform;
-        const support = this.ground?.(x, z) ?? this.world.districts?.pavingHeight(x, z) ?? 0;
+        const support = this.ground?.(x, z) ?? this.world.systems.districts?.pavingHeight(x, z) ?? 0;
         const owner = `${entity.pickup.actionId}|${entity.pickup.survivorOnly ? 1 : 0}|${entity.pickup.reachM ?? ''}`;
         let pickup = this.pickups.get(entity.id, owner);
         if (!pickup) {
@@ -793,7 +793,7 @@ export class ActionView extends Group {
     // Weapon swings trail from grip to tip; unarmed kicks (QA1-06) trail the striking foot so they read at distance.
     const kick = (a: { def: ActionDef; combo: number }) =>
       !!a.def.kick || (!!a.def.bareHands && /kick/.test(meleeChains[a.def.id]?.[a.combo] ?? ''));
-    const attack = Object.values(this.world.combat!.runner.running).find(
+    const attack = Object.values(this.world.systems.combat!.runner.running).find(
       a => a.def.category === 'melee' && ((!a.def.bareHands && !a.def.kick) || kick(a)),
     );
     const tick = this.world.tick;

@@ -18,7 +18,7 @@ export const newStuck = (): Stuck => ({ at: null, n: 0, next: 0 });
 
 /** Infected the player can see (line of sight on the walk grid) within `radius`, nearest first. */
 export function visibleThreats(w: SimWorld, p: P, radius: number): EntitySnapshot[] {
-  return (w.infected?.active ?? [])
+  return (w.systems.infected?.active ?? [])
     .filter(
       e =>
         e.health.current > 0 &&
@@ -26,7 +26,7 @@ export function visibleThreats(w: SimWorld, p: P, radius: number): EntitySnapsho
         !e.infected?.hidden &&
         !e.infectionRise &&
         dist(e.transform, p) <= radius &&
-        w.infected!.nav.visible(p, e.transform, 0),
+        w.systems.infected!.nav.visible(p, e.transform, 0),
     )
     .sort((a, b) => dist(a.transform, p) - dist(b.transform, p));
 }

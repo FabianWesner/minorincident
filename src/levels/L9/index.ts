@@ -76,7 +76,7 @@ export const levelNine: LevelPackage = {
   mission: resolve => levelNineMission(resolve),
   createController: (mission: Mission) => new L9Controller(new LevelNineCrash(mission), mission),
   /** The APC repair is an interact action outside the shared interactables. */
-  shell: { touchInteract: world => l9Of(world.missions)?.driving.canRepair() === true },
+  shell: { touchInteract: world => l9Of(world.systems.missions)?.driving.canRepair() === true },
   campaign: {
     rackSize: 4,
     startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] },
@@ -100,7 +100,7 @@ export const levelNine: LevelPackage = {
     resumable: save => !!save.l9Crash && !save.crossingHandover,
     /** The live crash record while the courier is alive and the crossing is not committed yet. */
     liveSave(save, world) {
-      const crash = l9Of(world.missions);
+      const crash = l9Of(world.systems.missions);
       if ((world.entities.get(1)?.health.current ?? 0) > 0 && crash && !save.crossingHandover) save.l9Crash = crash.save();
     },
   },

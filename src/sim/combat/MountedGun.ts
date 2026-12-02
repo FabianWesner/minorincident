@@ -60,7 +60,14 @@ export class MountedGun {
   canMount(): boolean {
     const w = this.world,
       p = w.entities.get(1);
-    if (!p || p.health.current <= 0 || w.vehicles?.active != null || w.vehicles?.bicycle.riding || w.storyLock || Status.stunned(p, w.tick))
+    if (
+      !p ||
+      p.health.current <= 0 ||
+      w.systems.vehicles?.active != null ||
+      w.systems.vehicles?.bicycle.riding ||
+      w.storyLock ||
+      Status.stunned(p, w.tick)
+    )
       return false;
     // On the deck, not on the street below it (a deck gun is 3 m up).
     return this.distance() <= minigun.mountRadiusM && Math.abs(p.transform.y - 0.7 - this.placement.y) <= 1.2;
@@ -88,7 +95,7 @@ export class MountedGun {
     if (this.mounted && !this.stillManned()) this.leave(false);
     if (!this.mounted) {
       this.trigger = false;
-      if (pressed && !w.interactables?.activeId && this.canMount()) this.mount();
+      if (pressed && !w.systems.interactables?.activeId && this.canMount()) this.mount();
       else return frame;
     } else if (pressed) {
       this.leave(true);
@@ -122,7 +129,7 @@ export class MountedGun {
   }
   private stillManned(): boolean {
     const p = this.world.entities.get(1)!;
-    return p.health.current > 0 && !Status.stunned(p, this.world.tick) && this.world.vehicles?.active == null;
+    return p.health.current > 0 && !Status.stunned(p, this.world.tick) && this.world.systems.vehicles?.active == null;
   }
   /** An explicit weapon choice (number key, wheel, Q, HUD or touch slot) hands the hands back to the carried weapons. */
   private leaveByChoice(raw: InputFrame): boolean {
@@ -145,13 +152,13 @@ export class MountedGun {
     this.mounted = false;
     this.trigger = false;
     this.place(this.from.x, this.from.y, this.from.z);
-    w.player?.locomotion.reset();
+    w.systems.player?.locomotion.reset();
     if (rocket) this.equipRocket();
     w.events.emit({ type: 'mounted-gun.dismounted', tick: w.tick, sourceId: 1, heat: this.gun.heat, rocket });
   }
   /** Selects the rocket launcher in whichever rack carries it; no swap delay, no cooldown change. Nothing happens without one. */
   equipRocket(): boolean {
-    const loadout = this.world.combat?.runner.loadout;
+    const loadout = this.world.systems.combat?.runner.loadout;
     if (!loadout) return false;
     for (const side of ['LEFT', 'RIGHT'] as const) {
       const index = loadout.state[side].rack.findIndex(s => !!actionTraits(s.id)?.rocket);
@@ -184,8 +191,8 @@ export class MountedGun {
     this.place(seat.x, this.seatY, seat.z);
     p.transform.yaw = -dAtan2(this.aim.z, this.aim.x);
     if (w.previousPlayer) w.previousPlayer.yaw = p.transform.yaw;
-    w.player?.locomotion.reset();
-    w.player?.act('shoot', w.tick, this.gun.spin > 0.05 || this.trigger ? 6 : 2);
+    w.systems.player?.locomotion.reset();
+    w.systems.player?.act('shoot', w.tick, this.gun.spin > 0.05 || this.trigger ? 6 : 2);
   }
   /** Combat phase, once per tick: spin/heat step and the rounds it releases. */
   update(): void {
@@ -193,7 +200,7 @@ export class MountedGun {
       rounds = this.gun.step(this.mounted && this.trigger && !worldFlag(w, 'hostilesCalmed'));
     if (!rounds) return;
     const def = action(minigun.actionId),
-      combat = w.combat;
+      combat = w.systems.combat;
     if (!combat) return;
     const id = ++this.attackId,
       spread = (def.spread * Math.PI) / 180,
@@ -209,7 +216,7 @@ export class MountedGun {
     const reach = target
       ? Math.max(0, dHypot(target.transform.x - muzzle.x, target.transform.z - muzzle.z) - (target.combat?.radius ?? 0.4))
       : def.range;
-    if (w.destruction?.strike(def.id, def.damage * (p.combat?.damageMultiplier ?? 1), muzzle, direction, reach)) return;
+    if (w.systems.destruction?.strike(def.id, def.damage * (p.combat?.damageMultiplier ?? 1), muzzle, direction, reach)) return;
     w.events.emit({
       type: 'combat.attack',
       tick: w.tick,

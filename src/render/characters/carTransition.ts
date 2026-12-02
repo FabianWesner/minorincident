@@ -15,10 +15,10 @@ export function carDoorWeight(elapsed: number): number {
 }
 /** Presentation only: the real player collider/control changes at the original interaction tick. */
 export function carTransitionPose(world: SimWorld, alpha: number) {
-  const transition = world.vehicles?.transition;
+  const transition = world.systems.vehicles?.transition;
   if (!transition) return null;
   const elapsed = Math.max(0, world.tick + alpha - 1 - transition.tick);
-  const car = world.vehicles!.cars.get(transition.carId),
+  const car = world.systems.vehicles!.cars.get(transition.carId),
     player = world.entities.get(1);
   const storyWalk = viewConfigOf(world).actors.walkToStoryVehicle && transition.kind === 'enter';
   if (!car || !player?.survivor || player.health.current <= 0 || elapsed >= carTransitionTicks + (storyWalk ? 60 : 0)) return null;

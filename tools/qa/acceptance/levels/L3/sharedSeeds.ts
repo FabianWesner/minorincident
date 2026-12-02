@@ -38,7 +38,7 @@ async function runKitingRoute(tier: 'low' | 'high', seed: number, kiting: Kiting
   });
   try {
     // This disposable route contributes only the kiting receipt.
-    runL3(kiteWorld, kiteWorld.missions!, 'complete', { seed, maxSeconds: 1200, street: 'auto', stopWhen: kitingComplete });
+    runL3(kiteWorld, kiteWorld.systems.missions!, 'complete', { seed, maxSeconds: 1200, street: 'auto', stopWhen: kitingComplete });
   } finally {
     kiteWorld.dispose();
   }
@@ -99,11 +99,12 @@ export async function l3SharedSeeds(
         } else armyObserver = new L3ArmyObservation(value);
       },
     });
-    const definitions = observer?.definitions ?? world.missions!.def.steps.map(step => ({ id: step.id, text: step.text, type: step.type }));
+    const definitions =
+      observer?.definitions ?? world.systems.missions!.def.steps.map(step => ({ id: step.id, text: step.text, type: step.type }));
     const quality = observer?.quality ?? tier;
     try {
       let iterations = 0;
-      const report = runL3(world, world.missions!, 'complete', {
+      const report = runL3(world, world.systems.missions!, 'complete', {
         seed,
         maxSeconds: 1200,
         street: 'auto',

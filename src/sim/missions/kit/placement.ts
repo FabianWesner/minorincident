@@ -8,7 +8,7 @@ import { clearOnNav, findClear } from '../../../core/findClear';
 
 /** First clear point on a 0.5 m, 16-ray ring up to `maxD` metres; a missing point is a level-authoring error. */
 export function requireClearPoint(world: SimWorld, at: Point, radius: number, maxD: number, label: string): Point {
-  const p = findClear(at, { from: 0, to: maxD, step: 0.5 }, clearOnNav(world.infected!.nav, radius));
+  const p = findClear(at, { from: 0, to: maxD, step: 0.5 }, clearOnNav(world.systems.infected!.nav, radius));
   if (!p) throw new Error(`No clear ${label} point at ${at.x},${at.z}`);
   return p;
 }

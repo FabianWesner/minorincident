@@ -109,6 +109,8 @@ export const allyTicks = tickFields<AllyState>({
   flinchUntil: 'tick',
   panicUntil: 'tick',
   calloutAt: 'tick',
+  lastCallout: 'tick',
+  lastLines: { obj: { 'Reloading!': 'tick', "They're inside!": 'tick', 'Behind us!': 'tick' } },
   blockedAt: 'tick',
   aimMoveAt: 'tick',
   aimMoveRestUntil: 'tick',

@@ -91,13 +91,13 @@ class AcceptanceLedger {
 
   capture() {
     const w = this.world,
-      mission = w.missions!,
+      mission = w.systems.missions!,
       entities = [...w.entities.iterate()],
       weapons = w.entities.get(1)!.weapons;
     return {
       tick: w.tick,
       mission: structuredClone(mission.state),
-      arsenal: [...(w.progression?.campaign?.ownedActions ?? [])],
+      arsenal: [...(w.systems.progression?.campaign?.ownedActions ?? [])],
       racks: weapons ? { LEFT: weapons.LEFT.rack.map(slot => slot.id), RIGHT: weapons.RIGHT.rack.map(slot => slot.id) } : null,
       player: structuredClone(w.entities.get(1)!),
       census: entities
@@ -192,10 +192,10 @@ class AcceptanceLedger {
 
   observe(): void {
     const w = this.world,
-      m = w.missions!,
+      m = w.systems.missions!,
       s = m.state,
       player = w.entities.get(1)!;
-    const alive = w.infected!.active.filter(e => e.health.current > 0 && !e.corpse);
+    const alive = w.systems.infected!.active.filter(e => e.health.current > 0 && !e.corpse);
     this.peakAlive = Math.max(this.peakAlive, alive.length);
     let civilians = 0;
     for (const e of w.entities.iterate()) {
@@ -237,11 +237,11 @@ class AcceptanceLedger {
         if (e.infected!.speed > 4) this.speed.sprinters++;
       }
     }
-    this.maxDetailedChunks = Math.max(this.maxDetailedChunks, w.chunks?.stats().resident ?? 0);
+    this.maxDetailedChunks = Math.max(this.maxDetailedChunks, w.systems.chunks?.stats().resident ?? 0);
   }
 
   private observeMarker(): void {
-    const m = this.world.missions!,
+    const m = this.world.systems.missions!,
       s = m.state;
     const active = m.def.steps
       .filter(def => s.steps[def.id].status === 'active')
@@ -438,7 +438,7 @@ class ThreatLedger {
     this.probe.observeThreat?.(w);
     // Visit every admission for identity accounting, then census the living
     // cohort in the same order without a second scan/allocation.
-    for (const e of w.infected!.active) {
+    for (const e of w.systems.infected!.active) {
       const token = this.identity(e);
       if (!(e.health.current > 0) || e.corpse) continue;
       for (const row of this.active) {
@@ -516,13 +516,13 @@ class ThreatLedger {
       )
         continue;
       if (this.probe.followerExcluded?.(w, e)) continue;
-      if (!followersOnly && w.missions!.state.phase === 'playing') {
+      if (!followersOnly && w.systems.missions!.state.phase === 'playing') {
         escorting = true;
         if (this.countEscort(e, leaderSpeed, window)) stationaryFar = true;
       }
       const gap = Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z);
       if (w.tick % 30 === 0) pace.gaps.push(gap);
-      const threatened = w.infected!.active.some(
+      const threatened = w.systems.infected!.active.some(
         enemy =>
           enemy.health.current > 0 &&
           !enemy.hidden &&
@@ -606,7 +606,7 @@ class ThreatLedger {
     // Formation shuffling around a parked courier is not group walking.
     // Incapacitated followers cannot walk; their bites/losses remain recorded separately.
     // A follower with a living infected at grab contact is being fought over, not walking.
-    const engaged = w.infected!.active.some(
+    const engaged = w.systems.infected!.active.some(
       o => o.health.current > 0 && !o.corpse && Math.hypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) <= 1.5,
     );
     const incapacitated =
@@ -651,7 +651,7 @@ class ThreatLedger {
   observePaths(): void {
     const w = this.world,
       player = w.entities.get(1)!,
-      alive = w.infected!.active.filter(e => e.health.current > 0 && !e.corpse),
+      alive = w.systems.infected!.active.filter(e => e.health.current > 0 && !e.corpse),
       positions: Position[] = [];
     this.observeChasers(alive);
     const excluded =
@@ -665,12 +665,12 @@ class ThreatLedger {
     const bounded = { nearby: 0, reachable: 0, blockedIds: [] as number[], blockedPositions: [] as Position[] };
     for (const e of alive) {
       const token = this.identity(e),
-        native = w.infected!.navigation;
+        native = w.systems.infected!.navigation;
       const { authored, entrance } = this.probe.authoredRoute?.(w, e) ?? { authored: [] };
       const routed = entrance ? { ...e, transform: { ...e.transform, x: entrance.ox, z: entrance.oz } } : e;
       const at = authored.at(-1) ?? routed.transform;
       const goal = e.infected?.pursuit ? player.transform : native.target(at, player.transform, { x: 0, z: 0 });
-      const source = e.infected?.pursuit && w.megaPursuit ? w.megaPursuit.grid : native.grid(at);
+      const source = e.infected?.pursuit && w.systems.megaPursuit ? w.systems.megaPursuit.grid : native.grid(at);
       const disconnected = goal.x === at.x && goal.z === at.z && Math.hypot(at.x - player.transform.x, at.z - player.transform.z) > 2.5;
       const routable = (!e.pendingAdmission || !!entrance || authored.length > 0) && !disconnected;
       const legalBarrierPath = (stretch: number) =>
@@ -890,7 +890,7 @@ export class SimObserver {
   ) {
     this.probes = levelProbes();
     this.probe = this.probes[level];
-    this.definitions = world.missions!.def.steps.map(s => ({ id: s.id, text: s.text, type: s.type }));
+    this.definitions = world.systems.missions!.def.steps.map(s => ({ id: s.id, text: s.text, type: s.type }));
     this.quality = options.quality ?? 'high';
     if (options.threat !== false) this.threat = new ThreatLedger(world, level, this.probe);
     const fullThreat = !!this.threat && !options.followersOnly;
@@ -910,7 +910,7 @@ export class SimObserver {
     const world = this.world,
       threat = this.threat!;
     this.probe.installThreat?.(threat.context);
-    const ai = world.infected!,
+    const ai = world.systems.infected!,
       spawn = ai.spawn.bind(ai);
     // Per-instance observation; no game data, health, inputs, movement or AI budgets are changed.
     ai.spawn = (...args) => {
@@ -932,7 +932,7 @@ export class SimObserver {
     const world = this.world;
     world.events.on('objective.started', event => {
       if (event.type !== 'objective.started') return;
-      const def = world.missions!.def.steps.find(step => step.id === event.id);
+      const def = world.systems.missions!.def.steps.find(step => step.id === event.id);
       if (def) threat.row({ key: `step/${def.id}`, label: `${def.id}: ${def.text}`, threat: !!threatSteps[this.level][def.id] });
     });
   }
@@ -945,8 +945,8 @@ export class SimObserver {
       acceptance.event(event);
       emit(event);
     };
-    const spawn = world.infected!.spawn.bind(world.infected);
-    world.infected!.spawn = (...args) => {
+    const spawn = world.systems.infected!.spawn.bind(world.systems.infected);
+    world.systems.infected!.spawn = (...args) => {
       const id = spawn(...args);
       if (!args[3]) acceptance.birth(id);
       return id;
@@ -970,7 +970,7 @@ export class SimObserver {
         playerX = player.transform.x,
         playerZ = player.transform.z;
       if (acceptance) this.probe.beforeTick?.(world);
-      const descriptors = threat && world.missions!.state.phase === 'playing' ? phases(world, this.level) : [];
+      const descriptors = threat && world.systems.missions!.state.phase === 'playing' ? phases(world, this.level) : [];
       if (threat) {
         threat.active = descriptors.map(phase => threat.row(phase));
         for (const row of threat.active) {
@@ -999,7 +999,7 @@ export class SimObserver {
   private afterThreatTick(threat: ThreatLedger, before: number, leaderX: number, leaderZ: number, descriptors: Phase[]): void {
     const world = this.world,
       followersOnly = !!this.options.followersOnly;
-    threat.peakConcurrentInfected = Math.max(threat.peakConcurrentInfected, world.infected?.population.living ?? 0);
+    threat.peakConcurrentInfected = Math.max(threat.peakConcurrentInfected, world.systems.infected?.population.living ?? 0);
     for (const row of threat.active) row.ticks += world.tick - before;
     const leaderAfter = world.entities.get(1)!.transform;
     const leaderSpeed = (Math.hypot(leaderAfter.x - leaderX, leaderAfter.z - leaderZ) * 60) / (world.tick - before);

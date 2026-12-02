@@ -129,7 +129,7 @@ function logL8Progress(world: SimWorld, policy: NativeReceipt['policy'], tier: T
           tick: world.tick,
           at: world.entities.get(1)!.transform,
           hp: world.entities.get(1)!.health.current,
-          arenas: l8Of(world.missions!)!.state.arenas.map(a => ({
+          arenas: l8Of(world.systems.missions!)!.state.arenas.map(a => ({
             id: a.id,
             phase: a.phase,
             turned: a.ids.filter(id => !!world.entities.get(id)?.infected).length,
@@ -147,7 +147,7 @@ function installStationaryPolicy(world: SimWorld, level: RunnerLevel): void {
     const setInput = world.setInput.bind(world);
     world.setInput = patch =>
       setInput(
-        world.missions!.state.l1?.phase === 'spread'
+        world.systems.missions!.state.l1?.phase === 'spread'
           ? emptyInput()
           : {
               ...patch,
@@ -162,7 +162,7 @@ function installStationaryPolicy(world: SimWorld, level: RunnerLevel): void {
   }
   const applyInput = world.applyInput.bind(world);
   world.applyInput = (frame, scheme) => {
-    const m = world.missions!,
+    const m = world.systems.missions!,
       s = m.state;
     const stop =
       level === 'L1'

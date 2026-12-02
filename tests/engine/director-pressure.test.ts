@@ -11,13 +11,13 @@ test('director pressure brings every native role to its human without replacing 
     await world.init();
     world.loadScenario('horde-arena', 3);
     try {
-      const ai = world.infected!;
+      const ai = world.systems.infected!;
       for (const e of [...ai.active]) ai.release(e);
       ai.director.queue.length = 0;
-      world.npcs!.setAmbient(0);
+      world.systems.npcs!.setAmbient(0);
       const at = { x: 12, z: 12 },
-        human = world.npcs!.civilians.spawn('cashier', at, { waypoints: [at] });
-      vi.spyOn(world.npcs!.civilians, 'update').mockImplementation(() => {});
+        human = world.systems.npcs!.civilians.spawn('cashier', at, { waypoints: [at] });
+      vi.spyOn(world.systems.npcs!.civilians, 'update').mockImplementation(() => {});
       const archetype = `infected.${kind}`,
         id = ai.spawn(archetype, { x: 12, z: 0 });
       expect(ai.press(id, human, world.tick + 600)).toBe(true);
@@ -41,7 +41,7 @@ test('native routing clears thin doorways and yields failed shared searches', as
   await world.init();
   world.loadScenario('horde-arena', 3);
   try {
-    const ai = world.infected!;
+    const ai = world.systems.infected!;
     for (const e of [...ai.active]) ai.release(e);
     const nav = new NavGrid({ width: 40, depth: 40 }, [
       { x: 0, z: 0, y: 0.96, halfX: 1.82, halfZ: 0.485, halfY: 0.76 },
@@ -79,10 +79,10 @@ async function hazardFireRespectsGod(): Promise<void> {
   try {
     // r39-l10nan: campaign levels replace world.combat after Hazards exist. Fire zones kept the first Damage, so the god cheat
     // (set on the live one) did not cover them: the QA courier lost 20 HP in god mode and played 'hurt'.
-    world.combat!.damage.god = true;
+    world.systems.combat!.damage.god = true;
     const player = world.entities.get(1)!,
       hp = player.health.current;
-    world.hazards!.spawn('fire', { x: player.transform.x, z: player.transform.z }, { duration: 3, radius: 2 });
+    world.systems.hazards!.spawn('fire', { x: player.transform.x, z: player.transform.z }, { duration: 3, radius: 2 });
     for (let t = 0; t < 130; t++) world.update();
     expect(player.health.current, 'god mode covers hazard fire on a campaign level').toBe(hp);
   } finally {
@@ -93,7 +93,7 @@ async function hazardFireRespectsGod(): Promise<void> {
 async function railingRouteKeepsItsStartingStep(): Promise<void> {
   const world = await loadLevel('L1', 1);
   try {
-    const ai = world.infected!,
+    const ai = world.systems.infected!,
       source = ai.navigation.grid({ x: 4, z: 34 });
     const nav = new NavGrid(source.ground, source.walls, source.clearance, source.center, source.mask);
     vi.spyOn(ai.navigation, 'grid').mockReturnValue(nav);
@@ -118,7 +118,7 @@ async function failedNativeRouteYieldsBudget(): Promise<void> {
   await world.init();
   world.loadScenario('horde-arena', 3);
   try {
-    const ai = world.infected!;
+    const ai = world.systems.infected!;
     for (const e of [...ai.active]) ai.release(e);
     const first = world.entities.get(ai.spawn('infected.riot', { x: 12, z: 0 }))!;
     const second = world.entities.get(ai.spawn('infected.hazmat', { x: 12, z: 3 }))!;
@@ -157,7 +157,7 @@ test('a scripted Alpha reaches its charge staging gate without a crowd push', as
   await world.init();
   world.loadScenario('horde-arena', 3);
   try {
-    const ai = world.infected!;
+    const ai = world.systems.infected!;
     for (const e of [...ai.active]) ai.release(e);
     const alpha = world.entities.get(ai.spawn('infected.alpha', { x: 12, z: 0 }))!;
     world.scenario = 'L4';

@@ -77,7 +77,7 @@ export function npcStep(world: SimWorld, e: EntitySnapshot, dx: number, dz: numb
     e.civilian?.ally?.follow?.spacingAt === world.tick,
     world.followers.tracking(e) ?? (panicking(e) ? fleeMotionLimits : undefined),
   );
-  if ((e.civilian || e.escort) && world.npcs!.traffic.overlaps(e.transform)) {
+  if ((e.civilian || e.escort) && world.systems.npcs!.traffic.overlaps(e.transform)) {
     e.transform.x = x;
     e.transform.z = z;
   }

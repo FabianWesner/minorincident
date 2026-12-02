@@ -77,7 +77,7 @@ export class LabSampling {
         brain.mode !== 'chase' &&
         brain.mode !== 'bite' &&
         b.state !== 'attack' &&
-        this.world.infected!.humanPerception!.lineOfSight(e.transform, c.transform)
+        this.world.systems.infected!.humanPerception!.lineOfSight(e.transform, c.transform)
       )
         p.lostNearFrames++;
       const v = c.survivor?.velocity,
@@ -107,7 +107,7 @@ export class LabSampling {
   recordPropPenetration(): void {
     if (this.state.propPenetrationTick === this.world.tick) return;
     this.state.propPenetrationTick = this.world.tick;
-    const solids = this.world
+    const solids = this.world.systems
       .districts!.districts.flatMap(d => {
         const assets = new Map(d.decay.placements.map(p => [p.id, p.assetId]));
         return d.decay.colliders
@@ -125,7 +125,9 @@ export class LabSampling {
             halfY: (c.aabb.max[1] - c.aabb.min[1]) / 2,
           }));
       })
-      .concat((this.world.props?.items ?? []).filter(p => p.body.isEnabled() && !p.awake).map(p => ({ id: p.id, ...propFootprint(p) })));
+      .concat(
+        (this.world.systems.props?.items ?? []).filter(p => p.body.isEnabled() && !p.awake).map(p => ({ id: p.id, ...propFootprint(p) })),
+      );
     const touching = new Set<string>();
     for (const e of this.world.entities.iterate()) {
       if (!e.infected && !e.civilian && !e.escort && !e.companion && e.id !== 1) continue;
@@ -171,7 +173,7 @@ export class LabSampling {
   /** E32-AC10 Mega Alpha pursuit probe: speed in detailed mode, largest resident step (no teleport), modes, distance every 0.5 s. */
   sampleCure(): void {
     const stats = this.fixtures.cureStats,
-      mission = this.world.missions,
+      mission = this.world.systems.missions,
       player = this.world.entities.get(1);
     if (!stats || !mission || !player) return;
     const state = mission.state,
@@ -233,7 +235,7 @@ export class LabSampling {
     stats.last = { x: player.transform.x, z: player.transform.z, charge, angles: fan?.angles ?? {} };
   }
   sampleGun(): void {
-    const g = this.world.mountedGun,
+    const g = this.world.systems.mountedGun,
       s = this.fixtures.gunStats;
     if (!g || !s) return;
     if (g.mounted && this.state.spec?.hud) {
@@ -256,7 +258,7 @@ export class LabSampling {
     if (s.mountedFrames > 0) s.feetMin = Math.min(s.feetMin, (this.world.entities.get(1)?.transform.y ?? 0.7) - 0.7);
   }
   gunReport() {
-    const g = this.world.mountedGun,
+    const g = this.world.systems.mountedGun,
       s = this.fixtures.gunStats;
     if (!g || !s) return null;
     return {
@@ -267,12 +269,14 @@ export class LabSampling {
       locked: g.locked,
       mounted: g.mounted,
       spin: +g.gun.spin.toFixed(2),
-      selected: this.world.combat ? this.world.combat.runner.loadout.current(this.world.combat.runner.loadout.state.selectedSide).id : null,
+      selected: this.world.systems.combat
+        ? this.world.systems.combat.runner.loadout.current(this.world.systems.combat.runner.loadout.state.selectedSide).id
+        : null,
     };
   }
   sampleMega(): void {
     const m = this.fixtures.mega,
-      pursuit = this.world.megaPursuit,
+      pursuit = this.world.systems.megaPursuit,
       e = pursuit?.entity();
     if (!m || !pursuit || !e) return;
     const s = pursuit.state,
@@ -307,7 +311,7 @@ export class LabSampling {
       stuckLevelMax: m.stuckLevelMax,
       distanceMinM: +m.distanceMinM.toFixed(2),
       samples: m.samples,
-      state: structuredClone(this.world.megaPursuit?.state ?? null),
+      state: structuredClone(this.world.systems.megaPursuit?.state ?? null),
     };
   }
   sample(): void {
@@ -341,7 +345,7 @@ export class LabSampling {
           +v.transform.y.toFixed(3),
           +v.transform.z.toFixed(3),
           +((v.transform.yaw * 180) / Math.PI).toFixed(1),
-          +(this.world.districts?.pavingHeight(v.transform.x, v.transform.z) ?? 0).toFixed(3),
+          +(this.world.systems.districts?.pavingHeight(v.transform.x, v.transform.z) ?? 0).toFixed(3),
         ]);
       }
     if (this.state.frame > 2) {
@@ -354,7 +358,7 @@ export class LabSampling {
   }
   /** Frames in which a live body overlaps an L4 convoy vehicle. */
   sampleConvoyOverlap(): void {
-    const convoy = this.world.missions?.state.l4?.convoyIds;
+    const convoy = this.world.systems.missions?.state.l4?.convoyIds;
     if (
       convoy &&
       [...this.world.entities.iterate()].some(
@@ -525,7 +529,7 @@ export class LabSampling {
       ...(this.state.spec?.trace && visible && figures.get(actor.entity)?.appearance
         ? { appearance: figures.get(actor.entity)!.appearance, corpse: !!e?.corpse }
         : {}),
-      floor: e ? (this.world.districts?.pavingHeight(e.transform.x, e.transform.z) ?? 0) : undefined,
+      floor: e ? (this.world.systems.districts?.pavingHeight(e.transform.x, e.transform.z) ?? 0) : undefined,
       clip:
         clipName ??
         (e?.civilian?.state === 'calm' &&
@@ -635,9 +639,9 @@ export class LabSampling {
       const delta = Math.atan2(Math.sin(e.transform.yaw - motion.yaw), Math.cos(e.transform.yaw - motion.yaw));
       motion.yawRateMaxDegS = Math.max(motion.yawRateMaxDegS, (Math.abs(delta) * 60 * 180) / Math.PI);
       motion.yaw = e.transform.yaw;
-      const body = this.world.vehicles!.cars.get(entity)?.physics;
+      const body = this.world.systems.vehicles!.cars.get(entity)?.physics;
       if (body) this.sampleChassis(entity, e, motion, body);
-      const def = this.world.vehicles!.cars.get(entity)?.physics.def;
+      const def = this.world.systems.vehicles!.cars.get(entity)?.physics.def;
       if (!def) continue;
       for (const b of this.world.entities.iterate())
         if (
@@ -647,7 +651,8 @@ export class LabSampling {
         ) {
           if (truckBodyOverlap(e.transform, def.length, def.width, b, this.world)) motion.overlaps++;
         }
-      for (const wall of this.world.infected!.nav.walls) if (truckWallOverlap(e.transform, def.length, def.width, wall)) motion.overlaps++;
+      for (const wall of this.world.systems.infected!.nav.walls)
+        if (truckWallOverlap(e.transform, def.length, def.width, wall)) motion.overlaps++;
     }
   }
   /** Chassis tilt and sideways slip, and dark frames of a driven intact vehicle. */
@@ -683,7 +688,13 @@ export class LabSampling {
     motion.z = e.transform.z;
     // A driven, intact vehicle shines its lamps (L9 dry night: the hull and road must read at the game camera).
     const lamps = this.game.view.labProbes().vehicles;
-    if (lamps && this.world.vehicles!.active === entity && e.health.current > 0 && (e.vehicle?.stage ?? 0) < 3 && !lamps.lit(entity)) {
+    if (
+      lamps &&
+      this.world.systems.vehicles!.active === entity &&
+      e.health.current > 0 &&
+      (e.vehicle?.stage ?? 0) < 3 &&
+      !lamps.lit(entity)
+    ) {
       motion.darkFrames = (motion.darkFrames ?? 0) + 1;
       motion.firstDarkFrame ??= this.state.frame;
     }

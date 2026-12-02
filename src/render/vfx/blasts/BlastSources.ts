@@ -97,7 +97,7 @@ export class BlastSources {
         const i = -2_000_000 - key,
           plume = plumes[i];
         if (!plume || (plume.x - focus.x) ** 2 + (plume.z - focus.z) ** 2 > 400) continue;
-        const ground = this.state.world.districts?.groundHeight(plume.x, plume.z) ?? 0;
+        const ground = this.state.world.systems.districts?.groundHeight(plume.x, plume.z) ?? 0;
         this.state.sourcePoint.set(plume.x, ground + plume.baseY + 1, plume.z).project(camera);
         const right = this.state.sourcePoint.x * side;
         if (
@@ -109,7 +109,8 @@ export class BlastSources {
         )
           continue;
         this.state.sourcePoint.set(plume.x, ground + plume.baseY + 1.5, plume.z);
-        if (this.state.world.combat && !this.state.world.combat.query.visible(camera.position, this.state.sourcePoint)) continue;
+        if (this.state.world.systems.combat && !this.state.world.systems.combat.query.visible(camera.position, this.state.sourcePoint))
+          continue;
         retained = i;
         break;
       }
@@ -129,7 +130,7 @@ export class BlastSources {
         // Frame the rising lower stem. At close zoom a base just below
         // the viewport can still provide a complete readable smoke column.
         this.state.sourcePoint
-          .set(plume.x, (this.state.world.districts?.groundHeight(plume.x, plume.z) ?? 0) + plume.baseY + 1, plume.z)
+          .set(plume.x, (this.state.world.systems.districts?.groundHeight(plume.x, plume.z) ?? 0) + plume.baseY + 1, plume.z)
           .project(camera);
         right = this.state.sourcePoint.x * side;
         vertical = this.state.sourcePoint.y;
@@ -138,8 +139,15 @@ export class BlastSources {
       // A projected base can sit behind a parked car or frontage. Prefer
       // an unobstructed lower stem, where the rising shape is readable;
       // retain the projected fallback when the camera itself is enclosed.
-      this.state.sourcePoint.set(plume.x, (this.state.world.districts?.groundHeight(plume.x, plume.z) ?? 0) + plume.baseY + 1.5, plume.z);
-      const obscured = camera && this.state.world.combat && !this.state.world.combat.query.visible(camera.position, this.state.sourcePoint);
+      this.state.sourcePoint.set(
+        plume.x,
+        (this.state.world.systems.districts?.groundHeight(plume.x, plume.z) ?? 0) + plume.baseY + 1.5,
+        plume.z,
+      );
+      const obscured =
+        camera &&
+        this.state.world.systems.combat &&
+        !this.state.world.systems.combat.query.visible(camera.position, this.state.sourcePoint);
       // The stem must start in the lower half of the image: puffs rise
       // toward the top, so a high stem leaves only a cropped fragment.
       const distance =
@@ -212,7 +220,7 @@ export class BlastSources {
         this.state.fireColumns.set(e.id, c);
       }
       if (c.ground === undefined || c.x !== e.transform.x || c.z !== e.transform.z)
-        c.ground = this.state.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0;
+        c.ground = this.state.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0;
       c.x = e.transform.x;
       c.z = e.transform.z;
       // Persistent fire needs embers even without a preceding blast. Reuse the
@@ -227,7 +235,7 @@ export class BlastSources {
   syncFieldFires(now: number, player: EntitySnapshot | undefined, low: boolean, seen: Set<number>): void {
     let fieldSources = 0,
       cropSmokeSources = 0;
-    const fieldCells = (this.state.world.hazards?.fieldFire?.cells ?? []).flatMap((cell, index) =>
+    const fieldCells = (this.state.world.systems.hazards?.fieldFire?.cells ?? []).flatMap((cell, index) =>
       cell.state === 'burning' && this.sourceVisible(cell.x, cell.z, 12) ? [{ cell, index }] : [],
     );
     if (player)
@@ -249,7 +257,7 @@ export class BlastSources {
           born: now,
           x: cell.x,
           z: cell.z,
-          ground: this.state.world.districts?.groundHeight(cell.x, cell.z) ?? 0,
+          ground: this.state.world.systems.districts?.groundHeight(cell.x, cell.z) ?? 0,
           until: Infinity,
           rate: 0,
           size: lawn ? 0.8 : 4,
@@ -269,7 +277,7 @@ export class BlastSources {
     }
   }
   syncVegetationFires(now: number, low: boolean, seen: Set<number>): void {
-    for (const [index, object] of (this.state.world.hazards?.vegetationFire?.objects ?? []).entries()) {
+    for (const [index, object] of (this.state.world.systems.hazards?.vegetationFire?.objects ?? []).entries()) {
       if (object.state !== 'burning' || !this.sourceVisible(object.x, object.z, 12)) continue;
       const key = -4_000_000 - index;
       seen.add(key);
@@ -279,7 +287,7 @@ export class BlastSources {
           born: now,
           x: object.x,
           z: object.z,
-          ground: (this.state.world.districts?.groundHeight(object.x, object.z) ?? 0) + object.flameHeight,
+          ground: (this.state.world.systems.districts?.groundHeight(object.x, object.z) ?? 0) + object.flameHeight,
           until: Infinity,
           rate: low ? 1.5 : 3,
           size: 3,
@@ -296,7 +304,7 @@ export class BlastSources {
   }
   // Night accents: authored render-only fires (farm brush fires, burning wrecks, the city edge) share the flame/smoke/ember path.
   syncAccentFires(now: number, low: boolean, seen: Set<number>): void {
-    const accents = nightAccents(this.state.world.districts).fires;
+    const accents = nightAccents(this.state.world.systems.districts).fires;
     for (let i = 0; i < accents.length; i++) {
       const f = accents[i],
         key = -1_000_000 - i;
@@ -311,7 +319,7 @@ export class BlastSources {
           born: this.state.burningOnArrival && f.car ? now - 2 : now,
           x: f.x,
           z: f.z,
-          ground: this.state.world.districts?.groundHeight(f.x, f.z) ?? 0,
+          ground: this.state.world.systems.districts?.groundHeight(f.x, f.z) ?? 0,
           until: Infinity,
           rate: (f.car || landmark ? 3 : debris ? 1 : 1.8) * (low ? 0.5 : 1),
           size: f.car ? 1.8 : debris ? 0.65 : Math.max(1.2, f.radius * 1.15),
@@ -331,7 +339,7 @@ export class BlastSources {
   }
   /** Thrown smoke grenades. */
   syncSmokeZones(now: number, low: boolean, clouds: Set<number>): void {
-    for (const zone of this.state.world.combat?.effects.zones ?? []) {
+    for (const zone of this.state.world.systems.combat?.effects.zones ?? []) {
       if (zone.kind !== 'smoke' || zone.expires <= this.state.world.tick) continue;
       clouds.add(zone.created);
       if (!this.state.cloudColumns.has(zone.created))
@@ -373,7 +381,7 @@ export class BlastSources {
   /** Conservative render culling; source lifetime, damage and fire light stay authoritative. */
   sourceVisible(x: number, z: number, radius: number): boolean {
     if (!this.state.host.camera) return true;
-    this.state.sourcePoint.set(x, (this.state.world.districts?.groundHeight(x, z) ?? 0) + 9, z);
+    this.state.sourcePoint.set(x, (this.state.world.systems.districts?.groundHeight(x, z) ?? 0) + 9, z);
     // Plane distances avoid allocating bounds for each of the 22 persistent fires.
     for (let i = 0; i < this.state.frustum.planes.length; i++)
       if (this.state.frustum.planes[i].distanceToPoint(this.state.sourcePoint) < -radius) return false;

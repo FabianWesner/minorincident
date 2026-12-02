@@ -19,7 +19,7 @@ export function installFinalAudit(): void {
   const sample = () => {
     const loading = watchLoading();
     const g = target.__SCENE__?.game,
-      m = g?.world.missions;
+      m = g?.world.systems.missions;
     if (!g || !m) return;
     const now = performance.now();
     const begin = !loading && visible(q('mission-button')) && q('mission-button')!.textContent === 'Begin mission';

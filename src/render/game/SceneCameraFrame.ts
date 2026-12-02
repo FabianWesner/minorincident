@@ -42,14 +42,14 @@ export class SceneCameraFrame {
     actors.entityAssets?.advance();
     const player = this.world.entities.get(1);
     if (player) {
-      const loadout = player.weapons && this.world.combat?.runner.loadout;
+      const loadout = player.weapons && this.world.systems.combat?.runner.loadout;
       this.view.setEquippedWeapon(
-        this.world.mountedGun?.mounted ? undefined : loadout?.current(loadout.state.selectedSide).id,
-        !!this.world.vehicles?.active,
+        this.world.systems.mountedGun?.mounted ? undefined : loadout?.current(loadout.state.selectedSide).id,
+        !!this.world.systems.vehicles?.active,
       );
       // E20: riding the fire truck as a passenger uses the same 15 % zoom-out as driving.
       // The courier steering the bike gets the same driver widening as a car.
-      const steering = playerSteers(this.world.vehicles);
+      const steering = playerSteers(this.world.systems.vehicles);
       this.view.driving = steering || !!presentationOf(this.world).camera?.ridesAsPassenger?.(this.world);
       this.view.driverWide = steering;
       const shot = storyShot(this.world)?.camera;

@@ -1,7 +1,6 @@
 import type { PreparedCivilian } from '../npc/prepareCivilianGeometry';
 import { decodeCivilianBake } from './civilianBakeData';
 import { registerDeathPoseRepair, type DeathPoseRepair } from '../characters/deathPose';
-import deliveries from '../../assets/civilianBakes.json' with { type: 'json' };
 import { viewProbes } from '../../presentation/viewProbes';
 export const civilianBakeStats = { workers: 0, submitted: 0, completed: 0, prebuilt: 0, failed: 0 };
 type Job = {
@@ -112,31 +111,6 @@ function prepareSkinnedCrowdBake(model: string, lod: string): Promise<PreparedCi
     drain();
   });
 }
-const prefetchedSkins = new Map<string, Promise<PreparedCivilian | undefined>>();
-/** Start delivered horde preparation alongside layout/nav loading. Each result has
- * one owner: its eventual batch, or this load's cleanup if the view never uses it. */
-export function prefetchSkinnedCrowdBakes(models: readonly string[]): () => void {
-  const owned = new Map<string, Promise<PreparedCivilian | undefined>>();
-  for (const lod of ['lod1', 'lod2'])
-    for (const model of models) {
-      const key = `${model}:${lod}`;
-      if (!(`${key}:infected` in deliveries) || prefetchedSkins.has(key)) continue;
-      const pending = prepareSkinnedCrowdBake(model, lod);
-      owned.set(key, pending);
-      prefetchedSkins.set(key, pending);
-    }
-  return () => {
-    for (const [key, pending] of owned)
-      if (prefetchedSkins.get(key) === pending) {
-        prefetchedSkins.delete(key);
-        void pending.then(body => body?.geometry.dispose());
-      }
-  };
-}
 export function loadSkinnedCrowdBake(model: string, lod: string): Promise<PreparedCivilian | undefined> {
-  const key = `${model}:${lod}`,
-    pending = prefetchedSkins.get(key);
-  if (!pending) return prepareSkinnedCrowdBake(model, lod);
-  prefetchedSkins.delete(key);
-  return pending;
+  return prepareSkinnedCrowdBake(model, lod);
 }

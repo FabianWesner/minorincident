@@ -23,7 +23,7 @@ try {
     beforeBegin: w => {
       const apply = w.applyInput.bind(w);
       w.applyInput = (frame, scheme) => {
-        const zoo = l8Of(w.missions!)!,
+        const zoo = l8Of(w.systems.missions!)!,
           arena = zoo.state.arenas.find(a => a.id === 'gorilla')!;
         if (!engagedAt || arena.phase === 3) {
           apply(frame, scheme);
@@ -39,7 +39,7 @@ try {
           dx = g.transform.x - p.transform.x,
           dz = g.transform.z - p.transform.z,
           d = Math.hypot(dx, dz) || 1;
-        const slot = w.combat!.runner.loadout.activeEntries().find(entry => entry.id === weapon);
+        const slot = w.systems.combat!.runner.loadout.activeEntries().find(entry => entry.id === weapon);
         if (slot) {
           f.selectedSlot = slot;
           f[slot.side === 'LEFT' ? 'left' : 'right'].held = true;
@@ -74,7 +74,7 @@ try {
         }
       });
       w.events.on('player.died', e => {
-        const zoo = l8Of(w.missions!)!,
+        const zoo = l8Of(w.systems.missions!)!,
           arena = zoo.state.arenas.find(a => a.id === 'gorilla')!,
           g = w.entities.get(arena.ids[0])!;
         deaths.push(

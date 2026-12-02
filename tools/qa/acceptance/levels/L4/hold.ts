@@ -32,13 +32,13 @@ export class L4HoldCensus {
       this.sample();
     };
     world.events.on('infected.attack', e => {
-      const s = world.missions!.state.l4;
+      const s = world.systems.missions!.state.l4;
       if (e.type === 'infected.attack' && e.targetId === 1 && s?.phase === 'war') this.firstAttack ??= (e.tick - s.warAt) / 60;
     });
   }
   private sample(): void {
     const w = this.world,
-      s = w.missions!.state.l4!;
+      s = w.systems.missions!.state.l4!;
     if (!s?.warAt || s.phase !== 'war') return;
     const groups = new Map<number, number>();
     for (const id of s.emergedIds.slice(this.cursor)) {
@@ -53,7 +53,7 @@ export class L4HoldCensus {
     }
     this.cursor = s.emergedIds.length;
     this.groupMax = Math.max(this.groupMax, 0, ...groups.values());
-    const alive = w.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.pendingAdmission);
+    const alive = w.systems.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.pendingAdmission);
     const p = l4.map.plaza,
       plaza = alive.filter(e => e.transform.x > p.x0 && e.transform.x < p.x1 && e.transform.z > p.z0 && e.transform.z < p.z1).length;
     const r = l4.perimeter,
@@ -122,7 +122,7 @@ export class L4HoldCensus {
     }
   }
   finish() {
-    const s = this.world.missions!.state.l4!,
+    const s = this.world.systems.missions!.state.l4!,
       angles = [...this.angles.values()];
     const separated = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) >= Math.PI / 3;
     const threeDirections = angles.some((a, i) =>
@@ -137,8 +137,9 @@ export class L4HoldCensus {
       peakAlive: this.peakAlive,
       peakPlazaAlive: this.peakPlaza,
       stranded: this.stranded,
-      directorCountAtEnd: this.world.infected!.population.living,
-      recoverableDownedAtEnd: this.world.infected!.active.filter(e => e.health.current <= 0 && (e.infected?.recoverAt ?? -1) >= 0).length,
+      directorCountAtEnd: this.world.systems.infected!.population.living,
+      recoverableDownedAtEnd: this.world.systems.infected!.active.filter(e => e.health.current <= 0 && (e.infected?.recoverAt ?? -1) >= 0)
+        .length,
       alarmPendingAtEnd: s.alarmPending,
       alarmCursorAtEnd: s.alarmCursor,
       aliveAtMinimumPlaza: this.aliveAtMinimumPlaza,

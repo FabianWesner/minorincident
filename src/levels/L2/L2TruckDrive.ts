@@ -37,7 +37,7 @@ function truckPropClearance(
   p: TruckPose,
   length: number,
   width: number,
-  prop: NonNullable<SimWorld['props']>['items'][number],
+  prop: NonNullable<SimWorld['systems']['props']>['items'][number],
   margin: number,
   exact = false,
 ): number {
@@ -65,14 +65,14 @@ function truckPropClearance(
   return clearance;
 }
 export function truckBodyOverlap(p: TruckPose, length: number, width: number, e: EntitySnapshot, world: SimWorld, margin = 0): boolean {
-  const car = world.vehicles?.cars.get(e.id);
+  const car = world.systems.vehicles?.cars.get(e.id);
   if (car || e.traffic) {
     const boxes = staticCollision[car?.physics.def.asset ?? e.archetype ?? '']?.boxes ?? [];
     const drawnLength = Math.max(car?.physics.def.length ?? 4.2, ...boxes.map(b => Math.max(Math.abs(b.min[0]), Math.abs(b.max[0])) * 2));
     const drawnWidth = Math.max(car?.physics.def.width ?? 1.8, ...boxes.map(b => Math.max(Math.abs(b.min[2]), Math.abs(b.max[2])) * 2));
     return truckBoxOverlap(p, length + margin * 2, width + margin * 2, e.transform, drawnLength, drawnWidth);
   }
-  const prop = e.kind === 'physics-prop' ? world.props?.items.find(p => p.entityId === e.id) : undefined;
+  const prop = e.kind === 'physics-prop' ? world.systems.props?.items.find(p => p.entityId === e.id) : undefined;
   if (prop) return truckPropClearance(p, length, width, prop, margin) < 0;
   const c = dCos(p.yaw),
     s = dSin(p.yaw),
@@ -137,7 +137,7 @@ export class L2TruckDrive {
     for (const k of [side, -side])
       for (let offset = 2.8; offset <= 5; offset += 0.5) {
         const target = { x: p.x + cs * along + sn * k * offset, z: p.z - sn * along + cs * k * offset };
-        if (!this.world.infected!.nav.clear(target.x, target.z, 0.4)) continue;
+        if (!this.world.systems.infected!.nav.clear(target.x, target.z, 0.4)) continue;
         const moved = { ...e, transform: { ...e.transform, ...target } };
         // A kerb on the inside of a bend can still be in the rear body sweep: clear the entire connector.
         if (
@@ -154,7 +154,7 @@ export class L2TruckDrive {
   }
   step(): boolean {
     const { world, state: s } = this,
-      car = world.vehicles!.cars.get(s.truckId);
+      car = world.systems.vehicles!.cars.get(s.truckId);
     if (!car) return false;
     const def = car.physics.def,
       old = s.rideV,
@@ -170,8 +170,8 @@ export class L2TruckDrive {
         !(e.civilian || e.companion || e.vehicle || e.traffic || e.kind === 'physics-prop')
       )
         return false;
-      const prop = e.kind === 'physics-prop' ? world.props?.items.find(p => p.entityId === e.id) : undefined;
-      const other = world.vehicles!.cars.get(e.id);
+      const prop = e.kind === 'physics-prop' ? world.systems.props?.items.find(p => p.entityId === e.id) : undefined;
+      const other = world.systems.vehicles!.cars.get(e.id);
       const boxes = other || e.traffic ? (staticCollision[other?.physics.def.asset ?? e.archetype ?? '']?.boxes ?? []) : [];
       const radius = prop
         ? dHypot3(prop.half[0], prop.half[1], prop.half[2])
@@ -187,20 +187,23 @@ export class L2TruckDrive {
       // Every upcoming pose is at most `reach` away in a straight line. Bounding spheres also enclose tipped props.
       return dHypot(centre.x - t.x, centre.z - t.z) <= reach + truckRadius + radius + 0.4;
     });
-    const walls = world.infected!.nav.walls.filter(
+    const walls = world.systems.infected!.nav.walls.filter(
       w => Math.abs(w.x - t.x) < reach + w.halfX + 5 && Math.abs(w.z - t.z) < reach + w.halfZ + 5,
     );
     // Carried props may already touch the rear bumper when the truck is boarded.
     // Permit only departure that increases their exact SAT clearance. Future poses
     // which worsen the contact still brake; front/side obstructions keep the usual margin.
-    const departing = new Map<number, { prop: NonNullable<SimWorld['props']>['items'][number]; clearance: number; actual: number }>();
+    const departing = new Map<
+      number,
+      { prop: NonNullable<SimWorld['systems']['props']>['items'][number]; clearance: number; actual: number }
+    >();
     const current = truckPoseAt(s.rideS),
       next = truckPoseAt(s.rideS + 0.2),
       cs = dCos(current.yaw),
       sn = dSin(current.yaw);
     for (const e of bodies)
       if (e.kind === 'physics-prop') {
-        const prop = world.props!.items.find(p => p.entityId === e.id)!;
+        const prop = world.systems.props!.items.find(p => p.entityId === e.id)!;
         const centre = prop.collider.translation();
         if ((centre.x - current.x) * cs - (centre.z - current.z) * sn >= -def.length / 2) continue;
         const clearance = truckPropClearance(current, def.length, def.width, prop, 0.4, true);
@@ -260,7 +263,7 @@ export class L2TruckDrive {
 
   /** Infected never hold the siren ride: bodies in the next footprint are shoved sideways out of the chassis (downed ones too). */
   private shoveInfected(
-    car: NonNullable<ReturnType<NonNullable<SimWorld['vehicles']>['cars']['get']>>,
+    car: NonNullable<ReturnType<NonNullable<SimWorld['systems']['vehicles']>['cars']['get']>>,
     p: ReturnType<typeof truckPoseAt>,
   ): void {
     const { world, state: s } = this,
@@ -275,7 +278,7 @@ export class L2TruckDrive {
         const direction = { x: sn * side, z: c * side };
         const shove = def.width / 2 + (e.combat?.radius ?? 0.35) + 0.5 - Math.abs(cross);
         if (e.health.current > 0)
-          world.combat!.damage.apply({
+          world.systems.combat!.damage.apply({
             attackId: world.tick,
             actionId: car.entity.archetype,
             sourceId: s.truckId,
@@ -294,10 +297,10 @@ export class L2TruckDrive {
   }
   /** Keep the driverless kinematic truck out of the player vehicle controls. */
   prepare(): void {
-    const car = this.world.vehicles!.cars.get(this.state.truckId)!;
+    const car = this.world.systems.vehicles!.cars.get(this.state.truckId)!;
     car.physics.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
     car.noEnterUntil = Number.MAX_SAFE_INTEGER;
-    this.world.vehicles!.autopilot.set(this.state.truckId, intent => {
+    this.world.systems.vehicles!.autopilot.set(this.state.truckId, intent => {
       intent.steer = car.physics.steeringAngle / car.physics.def.steering;
       intent.brake = car.entity.vehicle!.braking;
     });

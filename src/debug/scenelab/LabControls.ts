@@ -47,16 +47,16 @@ export class LabControls {
           left--;
         }
     } else if ('moveProp' in fx) {
-      const item = world.props?.items.find(p => p.id.endsWith(`/${fx.moveProp}`));
+      const item = world.systems.props?.items.find(p => p.id.endsWith(`/${fx.moveProp}`));
       if (!item) throw new Error(`moveProp: no pushable ${fx.moveProp}`);
       const h = Math.SQRT1_2;
-      world.props!.place(item, {
+      world.systems.props!.place(item, {
         p: [item.pose.p[0] + fx.by[0], item.pose.p[1] + (fx.tip ? 0.3 : 0), item.pose.p[2] + fx.by[1]],
         q: fx.tip ? [h, 0, 0, h] : [...item.pose.q],
       });
-    } else if ('pickup' in fx) world.pickups!.spawn(fx.pickup, toPoint(fx.at));
+    } else if ('pickup' in fx) world.systems.pickups!.spawn(fx.pickup, toPoint(fx.at));
     else if ('weaponPickup' in fx) {
-      const id = world.combat!.pickups.spawn(fx.weaponPickup, toPoint(fx.at), false, {
+      const id = world.systems.combat!.pickups.spawn(fx.weaponPickup, toPoint(fx.at), false, {
         surfaceY: fx.surfaceY,
         retain: true,
         interactTicks: 36,
@@ -65,20 +65,20 @@ export class LabControls {
     } else if ('barricadeHit' in fx) {
       const target = world.entities.values().find(e => e.barricade?.slot.id === fx.barricadeHit);
       if (!target) throw new Error(`Unknown barricade: ${fx.barricadeHit}`);
-      world.hazards!.hit(target.id, fx.amount, 'bullet');
-    } else if ('lightning' in fx) world.weather?.strike({ ...toPoint(fx.lightning), y: 0 }, fx.consequence);
-    else if ('blast' in fx) world.explosions!.blast(fx.blast, toPoint(fx.at));
+      world.systems.hazards!.hit(target.id, fx.amount, 'bullet');
+    } else if ('lightning' in fx) world.systems.weather?.strike({ ...toPoint(fx.lightning), y: 0 }, fx.consequence);
+    else if ('blast' in fx) world.systems.explosions!.blast(fx.blast, toPoint(fx.at));
     else if ('wreck' in fx) {
       const id = this.state.vehicles.get(fx.wreck);
       if (id === undefined) throw new Error(`wreck: unknown vehicle ${fx.wreck}`);
-      world.vehicles!.damage(id, 1e6);
+      world.systems.vehicles!.damage(id, 1e6);
     } else if ('hazard' in fx) {
-      const id = world.hazards!.spawn(fx.hazard, toPoint(fx.at), { radius: fx.radius, duration: fx.duration });
-      if (fx.trigger) world.hazards!.hit(id, 1, fx.trigger);
+      const id = world.systems.hazards!.spawn(fx.hazard, toPoint(fx.at), { radius: fx.radius, duration: fx.duration });
+      if (fx.trigger) world.systems.hazards!.hit(id, 1, fx.trigger);
     } else if ('fire' in fx && fx.duration !== undefined) {
       const p = toPoint(fx.fire),
-        id = world.hazards!.spawn('fire', p, { radius: fx.radius ?? 2, duration: fx.duration });
-      world.entities.get(id)!.transform.y += world.districts?.groundHeight(p.x, p.z) ?? 0;
+        id = world.systems.hazards!.spawn('fire', p, { radius: fx.radius ?? 2, duration: fx.duration });
+      world.entities.get(id)!.transform.y += world.systems.districts?.groundHeight(p.x, p.z) ?? 0;
     } else {
       const kind = 'fire' in fx ? 'fire' : 'smoke',
         p = toPoint('fire' in fx ? fx.fire : fx.smoke);
@@ -338,7 +338,7 @@ export class LabControls {
     const world = this.world;
     if (this.state.frame >= plan.until) courier.plan = null;
     else {
-      const gun = world.mountedGun,
+      const gun = world.systems.mountedGun,
         target = typeof plan.at === 'string' ? this.state.actors.get(plan.at) : undefined;
       const to = target ? world.entities.get(target.entity)!.transform : plan.at && typeof plan.at !== 'string' ? toPoint(plan.at) : null;
       if (to && gun) {
@@ -356,7 +356,7 @@ export class LabControls {
     if (!target) throw new Error(`Unknown actor ${id}`);
     const f = this.game.view.crowdFigures().find(f => f.id === target.entity && f.drawn && f.joints),
       world = this.world;
-    const runner = world.combat?.runner,
+    const runner = world.systems.combat?.runner,
       side = world.entities.get(1)?.weapons?.selectedSide ?? 'LEFT',
       running = runner?.running[side];
     // Queued behind a running swing: valid until it (and the weapon cooldown) is over, plus 100 ms.

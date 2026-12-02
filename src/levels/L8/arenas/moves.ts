@@ -50,7 +50,7 @@ export function start(
   const dx = target.x - e.transform.x,
     dz = target.z - e.transform.z,
     d = dHypot(dx, dz) || 1;
-  const attackId = w.infected!.arenaAttackId();
+  const attackId = w.systems.infected!.arenaAttackId();
   const a = (e.infected!.specialAttack = {
     move,
     attackId,
@@ -70,7 +70,7 @@ export function start(
     e.infected!.arenaBoss!.displayHp = e.health.current;
   }
   if (move === 'gorilla.grab-throw' || move === 'monkey.debris')
-    w.infected!.props.launchSpecial(e, a, 3, 25, arena.phase === 2 ? 18 : 12, true);
+    w.systems.infected!.props.launchSpecial(e, a, 3, 25, arena.phase === 2 ? 18 : 12, true);
   e.infected!.attackId = attackId;
   e.infected!.state = 'attack';
   e.infected!.until = a.activeTick;
@@ -125,12 +125,12 @@ export function advanceMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     e.transform.z < 46 &&
     e.transform.z + e.combat!.radius + step >= 45.35
   ) {
-    const wall = w.destruction?.objects.find(o => o.id === 'D-ZOO/l8-yard-north-wall');
+    const wall = w.systems.destruction?.objects.find(o => o.id === 'D-ZOO/l8-yard-north-wall');
     if (wall) {
       // This military wall is protected from incidental player fire until the
       // elephant's telegraphed contact resolves through the destruction owner.
       wall.protected = false;
-      w.destruction!.impact(wall.id, 'boss.elephant.charge', 1000);
+      w.systems.destruction!.impact(wall.id, 'boss.elephant.charge', 1000);
       arena.breachAt = w.tick;
       arenas.updateGates();
       w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l8.elephant-wall-breach', actorId: e.id });
@@ -148,7 +148,7 @@ export function advanceMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
   );
   if (
     arena.id === 'flamingo' &&
-    !w.infected!.nav.clear(e.transform.x + a.area.dx * clear, e.transform.z + a.area.dz * clear, e.combat!.radius)
+    !w.systems.infected!.nav.clear(e.transform.x + a.area.dx * clear, e.transform.z + a.area.dz * clear, e.combat!.radius)
   )
     clear = 0;
   const leap = arena.id === 'lion' && (a.move === 'lion.pounce' || a.move === 'lion.flank');
@@ -167,7 +167,7 @@ export function advanceMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
   // A real leap arc (0.8 m at mid-flight) for the lion's pounce; the renderer poses the body over it.
   if (leap)
     e.transform.y =
-      (w.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) +
+      (w.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) +
       0.7 +
       dSin(Math.PI * Math.min(1, (travelled + clear) / Math.max(0.5, range))) * 0.8;
   w.spatial.set(e.id, e.transform.x, e.transform.z);
@@ -209,9 +209,9 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     return true;
   }
   if (a.move === 'elephant.trumpet') {
-    for (const o of w.infected!.active)
+    for (const o of w.systems.infected!.active)
       if (o.health.current > 0 && !o.infected!.arenaBoss && !o.hidden && dist(o.transform, e.transform) <= 30)
-        w.infected!.pursueTarget(o.id, 1);
+        w.systems.infected!.pursueTarget(o.id, 1);
     for (let n = 0; n < 2; n++) l8Of(arenas.mission)!.arenaCarrier(1);
     arenas.announce('The elephant trumpets — the infected are coming!');
     recover(arenas, e, 90);
@@ -222,11 +222,11 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     return true;
   }
   if (a.move === 'gorilla.grab-throw' || a.move === 'monkey.debris') {
-    if (!a.projectile && !w.infected!.props.launchSpecial(e, a, 3, 25, arena.phase === 2 ? 18 : 12)) {
+    if (!a.projectile && !w.systems.infected!.props.launchSpecial(e, a, 3, 25, arena.phase === 2 ? 18 : 12)) {
       recover(arenas, e, 120);
       return true;
     }
-    if (w.infected!.props.updateSpecial(e, a)) {
+    if (w.systems.infected!.props.updateSpecial(e, a)) {
       if (boss.barrage) boss.barrage--;
       recover(arenas, e, boss.barrage ? 48 : 120);
     }
@@ -241,7 +241,7 @@ export function activateMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8A
     b = e.infected!,
     a = b.specialAttack!,
     boss = b.arenaBoss!;
-  if (a.projectile) w.infected!.props.holdSpecial(e, a);
+  if (a.projectile) w.systems.infected!.props.holdSpecial(e, a);
   if (a.move === 'gorilla.roar') {
     if (boss.displayHp !== undefined && e.health.current < boss.displayHp) {
       arena.counters++;
@@ -271,11 +271,11 @@ export function strikeMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     a = b.specialAttack!,
     boss = b.arenaBoss!;
   if (a.move === 'gorilla.pound' && boss.smashId) {
-    const object = w.destruction?.objects.find(o => o.id === boss.smashId);
+    const object = w.systems.destruction?.objects.find(o => o.id === boss.smashId);
     if (
       object &&
       dist(e.transform, { x: object.home.p[0], z: object.home.p[2] }) <= 1.8 &&
-      w.destruction!.impact(object.id, 'boss.gorilla.smash', 300)
+      w.systems.destruction!.impact(object.id, 'boss.gorilla.smash', 300)
     ) {
       arena.counters++;
       boss.followUpThrow = true;
@@ -289,7 +289,7 @@ export function strikeMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
   if (a.move === 'lion.swipe' && a.impactTick !== undefined && w.tick < a.impactTick + 12) return;
   if (a.move === 'lion.swipe' && a.impactTick !== undefined) {
     a.hitIds.length = 0;
-    a.attackId = w.infected!.arenaAttackId();
+    a.attackId = w.systems.infected!.arenaAttackId();
   }
   if (d <= a.area.radius && (a.move !== 'elephant.swipe' || dot >= 0) && (a.move !== 'zebra.kick' || dot >= Math.SQRT1_2))
     hit(
@@ -376,7 +376,7 @@ export function finishTravel(
   const landed =
     leap && dist(e.transform, p.transform) <= infectedContactDistance(e.combat!.radius) + (animalSpine[e.archetype ?? ''] ?? 0) + 0.05;
   if (landed || clear + 0.001 < step || travelled + step >= range || w.tick - a.activeTick > (range / speed + 1) * 60) {
-    if (leap) e.transform.y = (w.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
+    if (leap) e.transform.y = (w.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
     const side = Math.abs((p.transform.x - a.area.x) * a.area.dz - (p.transform.z - a.area.z) * a.area.dx);
     const barrier = arena.id === 'elephant' && staticClear + 0.001 < step ? elephantBarrier(arenas, e) : undefined;
     // A near wall/truck still counts after a real lured run and sidestep; the elephant need not pass the old bait pose.
@@ -386,7 +386,7 @@ export function finishTravel(
       arena.counters++;
       arenas.announce('Elephant staggered — fire now!');
       if (arena.wallHits >= 3)
-        w.combat!.damage.apply({
+        w.systems.combat!.damage.apply({
           sourceId: 1,
           targetId: e.id,
           attackId: a.attackId,
@@ -422,7 +422,7 @@ export function elephantBarrier(arenas: L8BossArenas, e: EntitySnapshot): string
     touches({ x: 116, z: 80, y: 1, halfX: 0.25, halfZ: 8, halfY: 1 })
   )
     return 'l8.arena-gate.elephant';
-  for (const d of arenas.w.districts?.districts ?? [])
+  for (const d of arenas.w.systems.districts?.districts ?? [])
     for (const c of d.decay.colliders) {
       if (!/wall|fence/.test(c.id)) continue;
       const { min, max } = c.aabb;
@@ -438,7 +438,7 @@ export function elephantBarrier(arenas: L8BossArenas, e: EntitySnapshot): string
       )
         return c.id;
     }
-  for (const p of arenas.w.props?.items ?? []) {
+  for (const p of arenas.w.systems.props?.items ?? []) {
     if ((!/wall|fence/.test(p.assetId) && !p.id.endsWith('/l8-elephant-truck')) || !p.body.isEnabled()) continue;
     const b = propFootprint(p);
     if (touches(b.navFootprint ? { ...b, ...b.navFootprint } : b)) return p.id;
@@ -450,7 +450,7 @@ export function hit(arenas: L8BossArenas, e: EntitySnapshot, amount: number, stu
   const w = arenas.w,
     a = e.infected!.specialAttack!,
     p = w.entities.get(1)!;
-  if (a.hitIds.includes(1) || !w.combat!.query.visible(e.transform, p.transform)) return;
+  if (a.hitIds.includes(1) || !w.systems.combat!.query.visible(e.transform, p.transform)) return;
   if (arenas.state.find(s => s.id === 'elephant')?.openingAttack === a.attackId) return;
   a.hitIds.push(1);
   // L8-11 (PO: 'the player must have a fair chance'): the herd runs one stampede abreast at 0.95 m spacing, so two or three
@@ -473,7 +473,7 @@ export function hit(arenas: L8BossArenas, e: EntitySnapshot, amount: number, stu
       const other = w.entities.get(id)?.infected?.specialAttack;
       if (other?.move === 'zebra.stampede' && !other.hitIds.includes(1)) other.hitIds.push(1);
     }
-  const damage = w.combat!.damage.apply({
+  const damage = w.systems.combat!.damage.apply({
     sourceId: e.id,
     targetId: 1,
     attackId: a.attackId,

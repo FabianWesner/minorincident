@@ -26,7 +26,7 @@ async function arena(name: string) {
   worlds.push(w);
   await w.init();
   w.loadScenario(name);
-  w.combat!.damage.god = true;
+  w.systems.combat!.damage.god = true;
   return w;
 }
 
@@ -248,7 +248,7 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
   {
     const w = await loadLevel('L2', 1, undefined, 0, { quality: 'low' });
     worlds.push(w);
-    const nav = w.infected!.nav,
+    const nav = w.systems.infected!.nav,
       path: number[] = [],
       from = nav.cell(5.25, -26.75),
       goal = nav.nearestCell(10, -30);
@@ -256,7 +256,7 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
     // old AABB proxy so this still proves the reviewed pickup OBB is needed.
     const proxy = new NavGrid(
       nav.ground,
-      [...nav.walls, ...w.props!.navWalls.values()].map(wall => ({ ...wall, navFootprint: undefined })),
+      [...nav.walls, ...w.systems.props!.navWalls.values()].map(wall => ({ ...wall, navFootprint: undefined })),
       0.5,
       nav.center,
       nav.mask,
@@ -312,7 +312,7 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
   ] as const) {
     const grove = await loadLevel(level, 1);
     worlds.push(grove);
-    const ai = grove.infected!,
+    const ai = grove.systems.infected!,
       id = ai.spawn('infected.runner', { x: 0, z: 30 });
     const body = structuredClone(grove.entities.get(id)!);
     Object.assign(body.transform, at);
@@ -328,8 +328,8 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
   // collapse respawn: the destination is connected, yet neither query finishes.
   const { world, mission } = await loadMission('L4', 1);
   worlds.push(world);
-  expect(world.infected!.nav.clearance).toBe(0.5);
-  expect(world.infected!.infectedNav.clearance).toBe(0.35);
+  expect(world.systems.infected!.nav.clearance).toBe(0.5);
+  expect(world.systems.infected!.infectedNav.clearance).toBe(0.35);
   // Actual bodies stranded behind reception ropes, chair rows and the desk's
   // west corner. The production grid must connect these poses to the aisle.
   for (const [x, z] of [
@@ -341,7 +341,7 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
     const body = structuredClone(world.entities.get(1)!);
     Object.assign(body.transform, { x, z });
     body.combat!.radius = 0.35;
-    expect(probe.query(world.infected!.nav, body, { x: -20, z: -2 }, 2.5), `reception exit from ${x},${z}`).toBe(true);
+    expect(probe.query(world.systems.infected!.nav, body, { x: -20, z: -2 }, 2.5), `reception exit from ${x},${z}`).toBe(true);
   }
   l4Of(mission)!.completed('ride');
   world.update();
@@ -352,7 +352,7 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
   const position = { x: 30, z: 41.5 },
     destination = { x: -79, z: -40 };
   Object.assign(world.entities.get(1)!.transform, position);
-  const playerNav = world.infected!.nav.forPlayer(survivor.radius + 0.02, 0.25);
+  const playerNav = world.systems.infected!.nav.forPlayer(survivor.radius + 0.02, 0.25);
   const route = { path: [] as number[], goal: -1, pathIndex: 0 },
     waypoint = { x: 0, z: 0 },
     hint = { x: 0, z: 0 };
@@ -416,8 +416,8 @@ test('dynamic blockers: a rebake after doors and carts open and close matches a 
       NavGrid.fastReannounce = fast;
       const world = await loadLevel(level, 1);
       worlds.push(world);
-      const mission = world.missions!,
-        destruction = world.destruction!,
+      const mission = world.systems.missions!,
+        destruction = world.systems.destruction!,
         checkpoint = mission.def.checkpoints[0];
       mission.checkpoint(checkpoint);
       for (let round = 0; round < 2; round++) {
@@ -434,12 +434,12 @@ test('dynamic blockers: a rebake after doors and carts open and close matches a 
         }
         mission.restore(checkpoint);
       }
-      const ai = world.infected!,
+      const ai = world.systems.infected!,
         grids: Record<string, NavGrid> = { nav: ai.nav, admission: ai.infectedNav };
       ai.navigation.districts.forEach((d, i) => {
         grids[`district${i}`] = d.grid;
       });
-      if (world.megaPursuit) grids.mega = world.megaPursuit.grid;
+      if (world.systems.megaPursuit) grids.mega = world.systems.megaPursuit.grid;
       states.push(
         Object.fromEntries(
           Object.entries(grids).map(([k, g]) => [
@@ -461,16 +461,16 @@ test('dynamic blockers: a rebake after doors and carts open and close matches a 
 test('chasers path through a maze and an offset district without ever overlapping a static collider', async () => {
   await checkL7Navigation();
   const w = await arena('maze');
-  expect(w.infected!.navigation.districts).toHaveLength(3);
-  const e = w.entities.get(w.infected!.spawn('infected.runner', { x: -20, z: 0 }, { state: 'chase' }))!;
+  expect(w.systems.infected!.navigation.districts).toHaveLength(3);
+  const e = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: -20, z: 0 }, { state: 'chase' }))!;
   for (let i = 0; i < 900; i++) {
     w.update();
-    expect(w.infected!.nav.clear(e.transform.x, e.transform.z, e.combat!.radius)).toBe(true);
+    expect(w.systems.infected!.nav.clear(e.transform.x, e.transform.z, e.combat!.radius)).toBe(true);
   }
   expect(Math.hypot(e.transform.x - 20, e.transform.z)).toBeLessThan(1.2);
 
   const o = await arena('offset-horde'),
-    ai = o.infected!;
+    ai = o.systems.infected!;
   const r = o.entities.get(ai.spawn('infected.runner', { x: 95, z: 50 }, { state: 'chase' }))!;
   for (let i = 0; i < 450; i++) {
     o.update();

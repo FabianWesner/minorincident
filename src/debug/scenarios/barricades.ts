@@ -53,12 +53,12 @@ export const barricadeScenarios: Record<string, ScenarioDefinition> = {
   },
 };
 registerScenarioSetup(['barricade-stress'], world => {
-  world.props!.awakeBudget = 60;
-  for (let i = 0; i < 30; i++) world.infected!.spawn('infected.runner', { x: (i - 15) * 0.65, z: -1.2 }, { state: 'chase' });
+  world.systems.props!.awakeBudget = 60;
+  for (let i = 0; i < 30; i++) world.systems.infected!.spawn('infected.runner', { x: (i - 15) * 0.65, z: -1.2 }, { state: 'chase' });
   world.events.on(
     'sim.tick',
     () => {
-      for (const p of world.props!.items) {
+      for (const p of world.systems.props!.items) {
         const v = p.body.linvel();
         p.body.setLinvel({ x: 0.1, y: v.y, z: 0 }, true);
       }

@@ -13,7 +13,7 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   if (e.passengerOf !== undefined) return true;
   const s = e.civilian!.survivor!;
   // Every level: a hurt follower out of danger patches up at a nearby kit first (it stays for the courier).
-  if (s.mode === 'follow' && world.pickups?.seekSurvivorMedkit(e)) return true;
+  if (s.mode === 'follow' && world.systems.pickups?.seekSurvivorMedkit(e)) return true;
   return world.followers.follow(e, true);
 }
 

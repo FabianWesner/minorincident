@@ -68,13 +68,13 @@ export function clampFollowSpeed(world: SimWorld, e: EntitySnapshot, p: Point): 
   const inCombat =
     clamp.catchUp === 'escort'
       ? followerInCombat(world, e)
-      : world.infected!.active.some(
+      : world.systems.infected!.active.some(
           o =>
             isLiveInfected(o) &&
             ((dHypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) <= 14 &&
-              world.infected!.nav.visible(e.transform, o.transform, 0)) ||
+              world.systems.infected!.nav.visible(e.transform, o.transform, 0)) ||
               (dHypot(o.transform.x - player.transform.x, o.transform.z - player.transform.z) <= 18 &&
-                world.infected!.nav.visible(player.transform, o.transform, 0))),
+                world.systems.infected!.nav.visible(player.transform, o.transform, 0))),
         );
   const pace = e.civilian.survivor.pace,
     perceived = Math.max(playerSpeed, pace && world.tick - pace.tick <= 1 ? dHypot(pace.x, pace.z) : 0);
@@ -86,7 +86,7 @@ export function clampFollowSpeed(world: SimWorld, e: EntitySnapshot, p: Point): 
   const limit = maxSpeed * FIXED_DT;
   if (distance > limit) {
     const at = { x: p.x, z: p.z };
-    world.infected!.nav.move(at, (dx / distance) * limit, (dz / distance) * limit, e.combat?.radius ?? 0.35);
+    world.systems.infected!.nav.move(at, (dx / distance) * limit, (dz / distance) * limit, e.combat?.radius ?? 0.35);
     Object.assign(e.transform, at);
     world.spatial.set(e.id, at.x, at.z);
   }

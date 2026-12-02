@@ -104,7 +104,7 @@ export function installKitingPolicy(
         receipt.hits = (receipt.hits ?? 0) + pendingHits;
       } else {
         receipt.stationaryHits = (receipt.stationaryHits ?? 0) + pendingHits;
-        if (Status.stunned(player, event.tick) || world.infected?.playerPinned?.()) diagnostics.immobilizedSeconds += 1 / 60;
+        if (Status.stunned(player, event.tick) || world.systems.infected?.playerPinned?.()) diagnostics.immobilizedSeconds += 1 / 60;
       }
       pendingHits = 0;
       diagnostics.distanceMeters += distance;
@@ -139,19 +139,25 @@ export function installKitingPolicy(
       return frame;
     }
     // L5's opening street encounter precedes activation of the look objective.
-    const l5Encounter = level === 'L5' && ['emerged', 'search'].includes(world.missions?.state.l5?.phase ?? '');
+    const l5Encounter = level === 'L5' && ['emerged', 'search'].includes(world.systems.missions?.state.l5?.phase ?? '');
     // L10 has street combat in all seven regions, before its final hold step.
     // Requiring that late objective can hide a real early encounter behind a
     // native route failure; cured/epilogue actors are never combat samples.
-    const l10Encounter = level === 'L10' && !world.missions?.state.states['cure-released'];
-    if (sampleUntil === null && world.missions && !l5Encounter && !l10Encounter && !phases(world, level).some(phase => phase.threat))
+    const l10Encounter = level === 'L10' && !world.systems.missions?.state.states['cure-released'];
+    if (
+      sampleUntil === null &&
+      world.systems.missions &&
+      !l5Encounter &&
+      !l10Encounter &&
+      !phases(world, level).some(phase => phase.threat)
+    )
       return frame;
     if (world.storyLock) {
       kitingNow = false;
       return frame;
     }
     const threats =
-      world.infected?.active.filter(entity => {
+      world.systems.infected?.active.filter(entity => {
         if (
           entity.health.current <= 0 ||
           !entity.infected ||
@@ -170,8 +176,8 @@ export function installKitingPolicy(
           brain?.mode === 'bite';
         // L3's protected station fight explicitly biases infected toward police.
         // Those attacks cannot supply the courier's pressing-horde denominator.
-        if (level === 'L3' && world.missions?.state.l3?.phase === 'attack' && !targetsCourier(entity)) return false;
-        return pressing && !!world.combat?.query.visible(entity.transform, position);
+        if (level === 'L3' && world.systems.missions?.state.l3?.phase === 'attack' && !targetsCourier(entity)) return false;
+        return pressing && !!world.systems.combat?.query.visible(entity.transform, position);
       }) ?? [];
     const buckets = new Map<string, { x: number; z: number; count: number }>(),
       cell = 7;
@@ -238,7 +244,7 @@ export function installKitingPolicy(
     }
     let retreat: { x: number; z: number } | null = null;
     if (denseHorde && position) {
-      const nav = world.infected?.nav;
+      const nav = world.systems.infected?.nav;
       // Keep the retreat on walkable ground; a tangent is useful when the
       // direct bearing meets a wall. Raw vectors can leave L7's apron grid.
       for (const angle of [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2]) {
@@ -254,7 +260,7 @@ export function installKitingPolicy(
       // Pick a complete walkable circle through the encounter point, then keep
       // its centre fixed. Following a moving horde centroid is not a circle.
       if (!circle && centre && separation > 0.01) {
-        const nav = world.infected?.nav;
+        const nav = world.systems.infected?.nav;
         const velocity = player.survivor?.velocity;
         const bearing =
           velocity && Math.hypot(velocity.x, velocity.z) > 0.2
@@ -267,7 +273,7 @@ export function installKitingPolicy(
             const start = angle + Math.PI;
             let previous = { x: position.x, z: position.z },
               clear = true;
-            let floor = world.districts?.groundBelow(position.x, position.z, position.y - 0.7) ?? 0;
+            let floor = world.systems.districts?.groundBelow(position.x, position.z, position.y - 0.7) ?? 0;
             for (let i = 1; i <= 32; i++) {
               const a = start + (i * Math.PI) / 16,
                 next = { x: candidate.x + Math.cos(a) * radius, z: candidate.z + Math.sin(a) * radius };
@@ -275,7 +281,7 @@ export function installKitingPolicy(
                 clear = false;
                 break;
               }
-              const nextFloor = world.districts?.groundBelow(next.x, next.z, floor) ?? floor;
+              const nextFloor = world.systems.districts?.groundBelow(next.x, next.z, floor) ?? floor;
               if (Math.abs(nextFloor - floor) > 0.4) {
                 clear = false;
                 break;
@@ -306,8 +312,8 @@ export function installKitingPolicy(
         // Keep following the circle around bodies that cross it. The live solid
         // query includes crowds/corpses, which the static nav grid cannot see.
         const desired = retreat,
-          nav = world.infected?.nav,
-          floor = world.districts?.groundBelow(position.x, position.z, position.y - 0.7) ?? 0;
+          nav = world.systems.infected?.nav,
+          floor = world.systems.districts?.groundBelow(position.x, position.z, position.y - 0.7) ?? 0;
         let best = -1;
         for (const angle of [0, Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2, Math.PI]) {
           const move = {
@@ -317,7 +323,7 @@ export function installKitingPolicy(
           const next = { x: position.x + move.x * 0.7, z: position.z + move.z * 0.7 };
           if (
             (nav && !nav.visible(position, next, 0.45)) ||
-            Math.abs((world.districts?.groundBelow(next.x, next.z, floor) ?? floor) - floor) > 0.4
+            Math.abs((world.systems.districts?.groundBelow(next.x, next.z, floor) ?? floor) - floor) > 0.4
           )
             continue;
           const clear = world.solids?.sweep(player, move, 0.7, player.combat?.radius ?? 0.35, false, true) ?? 0.7;
@@ -334,7 +340,7 @@ export function installKitingPolicy(
     // even if it briefly drops out of the crowd query. Otherwise fast retreat
     // turns a nominal 20-second encounter into a sub-second measurement.
     if (style === 'retreat' && !retreat && sampleUntil !== null && sampleDirection && position) {
-      const nav = world.infected?.nav;
+      const nav = world.systems.infected?.nav;
       for (const angle of [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2]) {
         const x = sampleDirection.x * Math.cos(angle) - sampleDirection.z * Math.sin(angle);
         const z = sampleDirection.x * Math.sin(angle) + sampleDirection.z * Math.cos(angle);
@@ -350,7 +356,7 @@ export function installKitingPolicy(
       sampleUntil = world.tick + 1200;
       sampleOrigin = { x: position!.x, z: position!.z };
       sampleDirection = retreat;
-      diagnostics.phases = world.missions ? phases(world, level).map(phase => phase.key) : [];
+      diagnostics.phases = world.systems.missions ? phases(world, level).map(phase => phase.key) : [];
     }
     kitingNow = !!retreat && sampleUntil !== null && world.tick < sampleUntil;
     if (kitingNow) sampleDirection = retreat;
@@ -376,7 +382,7 @@ export function installKitingPolicy(
     diagnostics.endTick = world.tick;
     if (!threats.length) diagnostics.framesWithoutThreats++;
     const selectedSide = player.weapons.selectedSide;
-    const rocket = world.combat?.runner.loadout.current(selectedSide).id === 'weapon.rocket-launcher';
+    const rocket = world.systems.combat?.runner.loadout.current(selectedSide).id === 'weapon.rocket-launcher';
     if (rocket && nextRocketFireTick < 0) nextRocketFireTick = world.tick + (level === 'L8' ? 600 : 300);
     const fire = rocket
       ? { down: world.tick >= nextRocketFireTick, held: false, up: false }

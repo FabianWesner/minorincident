@@ -195,12 +195,12 @@ test('Scene Lab: scripted cast is submitted and drawn on both quality paths', as
               submissions.push({ x: p.x, y: p.y, z: p.z, placeholder: !!group.userData.placeholder });
             }
           });
-          return w
+          return w.systems
             .missions!.state.l2!.benchIds.filter(id => drawn.has(id))
             .map(id => {
               const e = w.entities.get(id)!,
                 a = e.civilian!.schedule![0],
-                prop = w.props!.items.find(p => p.id === a.seatProp);
+                prop = w.systems.props!.items.find(p => p.id === a.seatProp);
               const points: number[][] = [];
               if (prop)
                 for (const dx of [-1, 1])

@@ -44,7 +44,7 @@ export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8Boss
   for (const id of arena.ids) {
     const e = w.entities.get(id);
     if (e?.civilian && !e.infection && e.health.current > 0 && e.civilian.state !== 'grabbed')
-      w.npcs!.civilians.outbreak!.infect(e, arena.carrier || 1);
+      w.systems.npcs!.civilians.outbreak!.infect(e, arena.carrier || 1);
   }
   // The elephant has turned at the breach, but the yard encounter waits
   // until the preceding enclosures are clear.
@@ -112,11 +112,11 @@ export function arenaCast(
     victim = healthy[0];
   if (carrier?.infected && carrier.health.current > 0 && !carrier.emerging && victim) {
     if (carrier.infected.arenaCarrier !== victim.id) {
-      w.infected!.pursueTarget(carrier.id, victim.id);
+      w.systems.infected!.pursueTarget(carrier.id, victim.id);
       carrier.infected.arenaCarrier = victim.id;
     }
     if (dist(carrier.transform, victim.transform) < 1.8 && victim.civilian!.state !== 'grabbed')
-      w.npcs!.civilians.outbreak!.grab(victim, carrier);
+      w.systems.npcs!.civilians.outbreak!.grab(victim, carrier);
   }
   const live = arena.ids.map(id => w.entities.get(id)).filter((e): e is EntitySnapshot => !!e?.infected && e.health.current > 0);
   if (arena.id === 'elephant' && arena.phase === 1) {
@@ -142,7 +142,7 @@ export function arenaCast(
     healthy.length
   ) {
     arena.zoneAt ??= w.tick;
-    if (w.tick - arena.zoneAt >= 150) for (const e of healthy) w.npcs!.civilians.outbreak!.infect(e!, arena.carrier || 1);
+    if (w.tick - arena.zoneAt >= 150) for (const e of healthy) w.systems.npcs!.civilians.outbreak!.infect(e!, arena.carrier || 1);
   }
   // Finish any visible first infection before the flock fight begins; a
   // later bird turns without a collapse/rise once the encounter is active.
@@ -207,7 +207,7 @@ export function engageArena(
       // resting heals 2 HP/s, walking a third of that, and the real-input route enters the yard from the west, not along the
       // service lane): a hurt courier finds a field kit at her feet as the finale opens (collected through the pickup system).
       if (player.health.current > 0 && player.health.current < player.health.max * 0.7)
-        w.pickups!.spawn('medkit', { x: player.transform.x, z: player.transform.z });
+        w.systems.pickups!.spawn('medkit', { x: player.transform.x, z: player.transform.z });
     }
   }
   for (const e of live) e.infected!.arenaBoss!.engaged = !(arena.id === 'monkey' && e.infected!.arenaBoss!.slot === 6);
@@ -237,7 +237,7 @@ export function arenaFight(
   const { def, entryGate, doorway } = ctx;
   // Any authored animals that have not yet turned still belong to the
   // fixed encounter; make them hostile rather than opening around them.
-  for (const e of healthy) w.npcs!.civilians.outbreak!.infect(e!, arena.carrier || 1);
+  for (const e of healthy) w.systems.npcs!.civilians.outbreak!.infect(e!, arena.carrier || 1);
   // L8-11 (high browser run, P1 'Stuck 120 s on Kill zebras 3/4'): a retry respawns her in the entry doorway with the gate
   // open until she is 5 m in; a zebra that chased her out through it was then shut outside, unseen and unreachable. An animal
   // that stays outside its armed enclosure for 2 s is returned just inside the entry gate.
@@ -301,7 +301,7 @@ export function arenaFight(
     if (carrier?.infected) delete carrier.infected.arenaCarrier;
     arena.carrier = 0;
     for (const e of live) {
-      w.infected!.cancelSpecial(e.id);
+      w.systems.infected!.cancelSpecial(e.id);
       e.infected!.arenaBoss!.engaged = false;
       e.infected!.state = 'scatter';
       e.infected!.arenaBoss!.scattered = true;

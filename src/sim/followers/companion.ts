@@ -47,7 +47,7 @@ interface Courier {
 /** One tick of the companion's follow plan. */
 export function runCompanion(world: SimWorld, e: EntitySnapshot, f: CompanionFollow, state: CompanionPace): FollowResult {
   const c = e.companion!,
-    nav = world.infected!.nav,
+    nav = world.systems.infected!.nav,
     player = world.entities.get(1)!;
   // Follow the survivor's position with a distance band. Never flip a
   // trailing offset to a world-axis offset when velocity falls to zero.
@@ -74,7 +74,7 @@ export function runCompanion(world: SimWorld, e: EntitySnapshot, f: CompanionFol
 /** Park beside an escort, including at stops: following the courier's centre leaves the dog in the survivors' lane at
  * the next start. The clear side spot nearest the dog. */
 function besideSpot(world: SimWorld, e: EntitySnapshot, courier: Courier, besideM: number): Point | undefined {
-  const nav = world.infected!.nav,
+  const nav = world.systems.infected!.nav,
     { player, velocity, speed } = courier;
   const hx = speed > 0.5 ? velocity!.x / speed : dCos(-player.transform.yaw);
   const hz = speed > 0.5 ? velocity!.z / speed : dSin(-player.transform.yaw);
@@ -97,7 +97,7 @@ function followMove(
   state: CompanionPace,
 ): void {
   const c = e.companion!,
-    ai = world.infected!,
+    ai = world.systems.infected!,
     { player, distance, velocity, speed } = courier;
   // A pet in front must walk on, rather than stop within its usual follow band and seal the departing courier's route.
   const ahead =
@@ -150,7 +150,7 @@ function leadS(world: SimWorld, e: EntitySnapshot, f: CompanionFollow, speed: nu
   if (
     lead.underThreatS !== null &&
     speed > 2 &&
-    world.infected!.active.some(
+    world.systems.infected!.active.some(
       en => en.health.current > 0 && !en.hidden && dHypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 4,
     )
   )
@@ -182,7 +182,7 @@ function restSpot(world: SimWorld, e: EntitySnapshot, player: EntitySnapshot): b
       distance >= nearest ||
       kits.some(kit => dHypot(at.x - kit.transform.x, at.z - kit.transform.z) < 1.2) ||
       !world.solids.clear(at, radius, e.id, false, 0) ||
-      !world.infected!.nav.visible(e.transform, at, radius)
+      !world.systems.infected!.nav.visible(e.transform, at, radius)
     )
       continue;
     best = at;

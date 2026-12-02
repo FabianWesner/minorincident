@@ -135,10 +135,10 @@ export function updateCorn(world: SimWorld): void {
   actorWorld = world;
   actorElapsed = elapsed;
   world.spatial.query(search, nearby, false, collectActor);
-  if (world.vehicles) {
+  if (world.systems.vehicles) {
     vehicleElapsed = elapsed;
-    activeVehicle = world.vehicles.active;
-    world.vehicles.cars.forEach(collectVehicle);
+    activeVehicle = world.systems.vehicles.active;
+    world.systems.vehicles.cars.forEach(collectVehicle);
   }
   // Old owners retain their last pose while fading. New owners enter only when
   // a slot is free, so priority changes do not abruptly remove bent stalks.

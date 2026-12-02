@@ -175,11 +175,11 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       await page.addInitScript(() => {
         const scope = window as unknown as { __qaBrowserRoutes: { level: string; events: unknown[]; samples: unknown[] }[] };
         scope.__qaBrowserRoutes = [];
-        let bound: Game['world']['missions'];
+        let bound: Game['world']['systems']['missions'];
         const bind = () => {
           requestAnimationFrame(bind);
           const w = (window.__SCENE__ as unknown as { game?: Game })?.game?.world,
-            m = w?.missions;
+            m = w?.systems.missions;
           if (!w || !m || m === bound) return;
           bound = m;
           const row = { level: m.def.id, events: [] as unknown[], samples: [] as unknown[] };
@@ -210,12 +210,12 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             'checkpoint.restored',
           ] as const)
             w.events.on(name, event => {
-              if (w.missions !== m) return;
+              if (w?.systems.missions !== m) return;
               const e = event as unknown as { sourceId?: number; targetId?: number; target?: { id?: number } };
               row.events.push({ ...event, source: actor(e.sourceId), victim: actor(e.targetId ?? e.target?.id), courier: actor(1) });
             });
           w.events.on('sim.tick', () => {
-            if (w.missions !== m || w.tick % 60) return;
+            if (w?.systems.missions !== m || w.tick % 60) return;
             const roster = l7EncountersOf(w)?.state.roster;
             row.samples.push({
               tick: w.tick,
@@ -226,7 +226,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               stats: { ...m.state.stats },
               roster: roster?.map(r => ({ status: r.status, actor: actor(r.id) })),
               boarded: l7DepartureOf(w)?.boarded,
-              gun: w.mountedGun && { mounted: w.mountedGun.mounted, heat: w.mountedGun.heat },
+              gun: w.systems.mountedGun && { mounted: w.systems.mountedGun.mounted, heat: w.systems.mountedGun.heat },
               charge: m.state.counters['charge-ticks'],
             });
           });
@@ -247,7 +247,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         const observe = () => {
           const g = (window.__SCENE__ as unknown as { game?: Game })?.game,
             w = g?.world,
-            m = w?.missions?.state,
+            m = w?.systems.missions?.state,
             s = m?.l6;
           if (w?.scenario === 'L6' && s && !scope.__qaL6Photo) {
             if (m && m.stats.deaths !== deaths) {
@@ -384,7 +384,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             const audit = (window as unknown as { __threatPlaytestAudit?: { captureEpoch: number } }).__threatPlaytestAudit;
             if (audit) audit.captureEpoch++;
             const g = (window.__SCENE__ as unknown as { game?: Game })?.game;
-            if (!g || g.clock.paused || g.world.missions?.state.phase !== 'playing') return false;
+            if (!g || g.clock.paused || g.world.systems.missions?.state.phase !== 'playing') return false;
             window.__SS__!.pause();
             return true;
           });
@@ -520,7 +520,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                     }
                   : null;
                 const marker = g.view.marker,
-                  mission = g.world.missions;
+                  mission = g.world.systems.missions;
                 const hud = (id: string) => {
                   const e = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
                   return e
@@ -561,10 +561,10 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                     state: e.companion?.state,
                     transform: { ...e.transform },
                   }));
-                const vehicles = [...(g.world.vehicles?.cars.values() ?? [])]
+                const vehicles = [...(g.world.systems.vehicles?.cars.values() ?? [])]
                   .filter(
                     c =>
-                      c.entity.id === g.world.vehicles?.active ||
+                      c.entity.id === g.world.systems.vehicles?.active ||
                       c.entity.vehicle?.driver != null ||
                       (c.entity.vehicle?.attached.length ?? 0) > 0 ||
                       (c.entity.vehicle?.passengers?.length ?? 0) > 0,
@@ -703,13 +703,13 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           if (scope.__apcTiltWorld === w || w.scenario !== 'L9') return;
           scope.__apcTiltWorld = w;
           if (disableTilt) {
-            const car = l9Of(w.missions) && w.vehicles?.cars.get(l9Of(w.missions)!.state.carId);
+            const car = l9Of(w?.systems.missions) && w.systems.vehicles?.cars.get(l9Of(w?.systems.missions)!.state.carId);
             if (car) car.physics.stabilizeTilt = () => {};
           }
           const audit = (scope.__apcTilt ??= { samples: 0, maxRoll: 0, maxPitch: 0, firstOver20: null, wheelTravel: 0 });
           w.events.on('sim.tick', () => {
-            const l9 = l9Of(w.missions),
-              car = l9 && w.vehicles?.cars.get(l9.state.carId);
+            const l9 = l9Of(w?.systems.missions),
+              car = l9 && w.systems.vehicles?.cars.get(l9.state.carId);
             if (!car || l9!.state.phase !== 'driving') return;
             const q = car.physics.body.rotation();
             const roll = Math.atan2(2 * (q.w * q.x - q.y * q.z), 1 - 2 * (q.x * q.x + q.z * q.z));
@@ -793,7 +793,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       if (eyes.level === 'L3' && process.env.PLAYTEST_L3_EVAC_CAPTURES === '1') {
         const s = await page.evaluate(() => {
           const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
-            l = w.missions?.state.l3;
+            l = w?.systems.missions?.state.l3;
           return l?.barrierClosedAt
             ? {
                 tick: w.tick,
@@ -902,7 +902,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       if (process.env.PLAYTEST_COMPANION_TRACE === '1' && eyes.phase === 'playing' && !eyes.loading) {
         const alarm = await page.evaluate(() => {
           const g = (window.__SCENE__ as unknown as { game: Game }).game;
-          const a = g.world.missions?.state.l5?.alarm ?? g.world.missions?.state.l6?.alarm;
+          const a = g.world.systems.missions?.state.l5?.alarm ?? g.world.systems.missions?.state.l6?.alarm;
           const cue = document.querySelector<HTMLElement>('[data-testid=survivor-world-cue]');
           return a && g.world.tick < a.until
             ? {
@@ -961,7 +961,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             const state = await page.evaluate(({ id, actor }) => {
               const game = (window.__SCENE__ as unknown as { game: Game }).game,
                 world = game.world;
-              const l1 = world.missions!.state.l1!,
+              const l1 = world.systems.missions!.state.l1!,
                 entity = world.entities.get(actor);
               return {
                 tick: world.tick,
@@ -1007,7 +1007,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       ) {
         const sample = await page.evaluate(() => {
           const g = (window.__SCENE__ as unknown as { game: Game }).game,
-            state = g.world.missions!.state.l4!;
+            state = g.world.systems.missions!.state.l4!;
           const records = (
             window as unknown as {
               __acceptanceInputLedger: {
@@ -1217,7 +1217,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       if (process.env.PLAYTEST_L6_RAIL_CAPTURES === '1' && eyes.level === 'L6' && !eyes.loading) {
         const escape = await page.evaluate(() => {
           const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
-            m = w.missions!.state,
+            m = w?.systems.missions!.state,
             s = m.l6!;
           return {
             pending: (window as unknown as { __qaL6Photo?: { stage: string } }).__qaL6Photo,
@@ -1428,7 +1428,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             at: performance.now(),
             tick: g.world.tick,
             level: g.world.scenario,
-            phase: g.world.missions?.state.phase,
+            phase: g.world.systems.missions?.state.phase,
             loading: (g as unknown as { loading: boolean }).loading || !!(card && !card.hidden),
             asset,
             path,
@@ -1486,14 +1486,14 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           (window as unknown as { __qaL9StallDeath: unknown[] }).__qaL9StallDeath = log;
           window.__SS__!.cheats.god(false);
           let killed = false,
-            checkpoint = w.missions?.state.checkpoint;
+            checkpoint = w?.systems.missions?.state.checkpoint;
           w.events.on('sim.tick', () => {
-            const next = w.missions?.state.checkpoint;
+            const next = w?.systems.missions?.state.checkpoint;
             if (next !== checkpoint) {
               checkpoint = next;
               log.push({ type: 'checkpoint', tick: w.tick, checkpoint });
             }
-            const l9 = l9Of(w.missions);
+            const l9 = l9Of(w?.systems.missions);
             if (
               !killed &&
               l9 &&
@@ -1503,16 +1503,16 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             ) {
               killed = true;
               log.push({ type: 'rail-stall-death', tick: w.tick, checkpoint, player: { ...w.entities.get(1)!.transform } });
-              w.player!.damage(1000, w.tick, true);
+              w.systems.player!.damage(1000, w.tick, true);
             }
           });
           w.events.on('player.respawned', () =>
             log.push({
               type: 'respawn',
               tick: w.tick,
-              checkpoint: w.missions?.state.checkpoint,
+              checkpoint: w?.systems.missions?.state.checkpoint,
               player: { ...w.entities.get(1)!.transform },
-              activeVehicle: w.vehicles?.active,
+              activeVehicle: w.systems.vehicles?.active,
             }),
           );
         });
@@ -1527,7 +1527,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             'sim.tick',
             () => {
               if (!sample) return;
-              const car = w.vehicles?.cars.get(sample.carId);
+              const car = w.systems.vehicles?.cars.get(sample.carId);
               if (!car) {
                 sample = null;
                 return;
@@ -1549,7 +1549,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           );
           w.events.on('vehicle.durability-hit', event => {
             if (event.type !== 'vehicle.durability-hit' || event.source !== 'contact') return;
-            const car = w.vehicles?.cars.get(event.sourceId);
+            const car = w.systems.vehicles?.cars.get(event.sourceId);
             if (!car) return;
             if (car.physics.intent.throttle > 0 && !car.physics.intent.brake) {
               sample ??= {
@@ -1578,8 +1578,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         log({
           ramPack: await page.evaluate(() => {
             const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
-            const id = w.vehicles!.active!,
-              car = w.vehicles!.cars.get(id)!,
+            const id = w.systems.vehicles!.active!,
+              car = w.systems.vehicles!.cars.get(id)!,
               p = car.entity.transform;
             const c = Math.cos(p.yaw),
               s = Math.sin(p.yaw);
@@ -1587,7 +1587,11 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               (type, i) => {
                 const along = 12 + Math.floor(i / 3) * 1.2,
                   side = ((i % 3) - 1) * 0.7;
-                return w.infected!.spawn(type, { x: p.x + c * along + s * side, z: p.z - s * along + c * side }, { state: 'chase' });
+                return w?.systems.infected!.spawn(
+                  type,
+                  { x: p.x + c * along + s * side, z: p.z - s * along + c * side },
+                  { state: 'chase' },
+                );
               },
             );
           }),
@@ -1771,7 +1775,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           observation.__playtestCompleted ??= [];
           const game = (window.__SCENE__ as unknown as { game: Game }).game,
             world = game.world;
-          const mission = world.missions!;
+          const mission = world.systems.missions!;
           if ((world.scenario === 'L5' || world.scenario === 'L6') && companionTrace) {
             const trace = window as unknown as { __playtestCompanionTrace?: unknown[]; __playtestEscortEvents?: unknown[] };
             trace.__playtestCompanionTrace = [];
@@ -1844,7 +1848,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             }
           });
           world.events.on('sim.tick', () => {
-            const combat = world.combat,
+            const combat = world.systems.combat,
               source = world.entities.get(1);
             if (!combat || !source) return;
             for (const attack of Object.values(combat.runner.running)) {
@@ -2210,7 +2214,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                 w = (window.__SCENE__ as unknown as { game: Game }).game.world;
               const out = { ...goal };
               window.__SS__!.steering.route(
-                w.infected!.nav.forPlayer(0.45),
+                w?.systems.infected!.nav.forPlayer(0.45),
                 p,
                 goal,
                 { path: [], goal: -1, pathIndex: 0 },
@@ -2360,7 +2364,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               const out = { ...goal },
                 radius = w.entities.get(1)!.combat?.radius ?? 0.3;
               window.__SS__!.steering.route(
-                w.infected!.nav.forPlayer(radius),
+                w?.systems.infected!.nav.forPlayer(radius),
                 p,
                 goal,
                 { path: [], goal: -1, pathIndex: 0 },
@@ -2520,7 +2524,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             radius = w.entities.get(1)!.combat?.radius ?? 0.3;
           if (
             !window.__SS__!.steering.route(
-              w.infected!.nav.forPlayer(radius),
+              w?.systems.infected!.nav.forPlayer(radius),
               p,
               goal,
               { path: [], goal: -1, pathIndex: 0 },
@@ -3181,7 +3185,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             // explicit diagnostic option selects a carried slot without changing the arsenal.
             await page.evaluate(key => {
               const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
-              w.combat!.runner.loadout.input(
+              w.systems.combat!.runner.loadout.input(
                 {
                   move: { x: 0, z: 0 },
                   aim: null,
@@ -3311,7 +3315,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       if (e.level === 'L10' && e.step === 'hold' && ring) cureConsole = { x: ring.x, z: ring.z };
       if (e.level === 'L10' && ['mega', 'release'].includes(e.step ?? '') && !cureConsole) {
         const console = await page.evaluate(
-          () => (window.__SCENE__ as unknown as { game: Game }).game.world.missions!.def.anchors['cure-console'],
+          () => (window.__SCENE__ as unknown as { game: Game }).game.world.systems.missions!.def.anchors['cure-console'],
         );
         cureConsole = { x: console.x, z: console.z };
         run.assists++;
@@ -3413,7 +3417,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                 ({ player, goal }) => {
                   const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
                     radius = w.entities.get(1)!.combat!.radius;
-                  const nav = w.infected!.nav.forPlayer(radius).withClearance(radius),
+                  const nav = w?.systems.infected!.nav.forPlayer(radius).withClearance(radius),
                     path: number[] = [];
                   const from = nav.nearestCell(player.x, player.z, radius);
                   if (!nav.reachPath(from, goal, path, Infinity)) return null;
@@ -3607,7 +3611,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             l9EvacuationObserver: await page
               .evaluate(defendTicks => {
                 const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
-                  l9 = l9Of(w.missions),
+                  l9 = l9Of(w?.systems.missions),
                   s = l9?.driving.state;
                 if (!l9 || !s) return null;
                 const auditWindow = window as unknown as {
@@ -3667,7 +3671,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                   evacuated: [...s.evacuated],
                   evacuating: [...s.evacuating],
                   truckEntering: { ...s.walk?.entering },
-                  infected: w
+                  infected: w?.systems
                     .infected!.active.filter(
                       a =>
                         a.health.current > 0 &&
@@ -3732,15 +3736,15 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           const metro = await page.evaluate(() => {
             const g = (window.__SCENE__ as unknown as { game: Game }).game,
               w = g.world,
-              s = w.missions!.state.l5!;
+              s = w.systems.missions!.state.l5!;
             const audit = window as unknown as { __metroTicks?: unknown[] };
             if (!audit.__metroTicks) {
               audit.__metroTicks = [];
-              const mission = w.missions!;
+              const mission = w.systems.missions!;
               w.events.on(
                 'sim.tick',
                 () => {
-                  if (w.missions !== mission || !s.metroAt) return;
+                  if (w.systems.missions !== mission || !s.metroAt) return;
                   const door = mission.def.anchors['l5-metro-shutter'];
                   audit.__metroTicks!.push({
                     tick: w.tick,
@@ -3777,7 +3781,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               phase: s.phase,
               metroAt: s.metroAt,
               shutterAt: s.shutterAt,
-              text: l5Of(w.missions!)!.metroStatus(),
+              text: l5Of(w.systems.missions!)!.metroStatus(),
               input: { effective: w.inputFrame, device: w.deviceInput },
               player: { ...w.entities.get(1)!.transform },
               companion: [...w.entities.iterate()]
@@ -3789,7 +3793,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                   key: r.key,
                   status: r.status,
                   transform: { ...actor.transform },
-                  ingress: l5Of(w.missions!)!.ingress(actor),
+                  ingress: l5Of(w.systems.missions!)!.ingress(actor),
                   civilian: actor.civilian,
                   locomotion: actor.locomotion,
                 };
@@ -3812,7 +3816,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           const controls = await page.evaluate(() => {
             const g = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
             const p = g.world.entities.get(1)!;
-            const runner = g.world.combat!.runner,
+            const runner = g.world.systems.combat!.runner,
               side = runner.loadout.state.selectedSide,
               slot = runner.loadout.current(side);
             return {
@@ -3872,7 +3876,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       if (process.env.PLAYTEST_L5_GUARD_FIRST === '1' && !l5GuardDone && e.level === 'L5' && e.player) {
         const guard = await page.evaluate(() => {
           const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
-          const row = w.missions?.state.l5?.survivors.filter(r => r.foundAt > 0).sort((a, b) => a.foundAt - b.foundAt)[0];
+          const row = w.systems.missions?.state.l5?.survivors.filter(r => r.foundAt > 0).sort((a, b) => a.foundAt - b.foundAt)[0];
           const actor = row && w.entities.get(row.id);
           return row && actor
             ? {
@@ -3883,8 +3887,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                 hp: actor.health.current,
                 at: { ...actor.transform },
                 playerHp: w.entities.get(1)!.health.current,
-                deaths: w.missions!.state.stats.deaths,
-                god: w.combat!.damage.god,
+                deaths: w.systems.missions!.state.stats.deaths,
+                god: w.systems.combat!.damage.god,
               }
             : null;
         });
@@ -4155,7 +4159,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                     out = { ...goal };
                   if (approach)
                     a.steering.route(
-                      (window.__SCENE__ as unknown as { game: Game }).game.world.infected!.nav.forPlayer(0.45),
+                      (window.__SCENE__ as unknown as { game: Game }).game.world.systems.infected!.nav.forPlayer(0.45),
                       p,
                       goal,
                       { path: [], goal: -1, pathIndex: 0 },
@@ -4442,8 +4446,17 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
               w = (window.__SCENE__ as unknown as { game: Game }).game.world;
             const out = { x: goal.x, z: goal.z };
             // The same player navigation used by routed movement locates the street around parked cars.
-            if (w.infected)
-              window.__SS__!.steering.route(w.infected.nav, p, goal, { path: [], goal: -1, pathIndex: 0 }, 0.45, out, Infinity, true);
+            if (w?.systems.infected)
+              window.__SS__!.steering.route(
+                w?.systems.infected.nav,
+                p,
+                goal,
+                { path: [], goal: -1, pathIndex: 0 },
+                0.45,
+                out,
+                Infinity,
+                true,
+              );
             // A distant point behind the close camera reverses its projection.
             // Preserve the route bearing using a nearby point, as nav-follow does.
             const scale = Math.min(1, 4 / (Math.hypot(out.x - p.x, out.z - p.z) || 1));
@@ -4675,13 +4688,13 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           ({ goal }) => {
             const w = (window.__SCENE__ as unknown as { game?: Game })?.game?.world,
               player = w?.entities.get(1);
-            if (!w?.infected || !player) return null;
+            if (!w?.systems.infected || !player) return null;
             // Route the physical player capsule, not the wider crowd bake. The
             // crowd grid can return a nearest stop on this side of a frontage even
             // though the player's street route reaches the requested destination.
             const p = player.transform,
               radius = player.combat?.radius ?? 0.3,
-              nav = w.infected.nav.forPlayer(radius);
+              nav = w?.systems.infected.nav.forPlayer(radius);
             const out = { x: 0, z: 0 },
               route = { path: [] as number[], goal: -1, pathIndex: 0 };
             if (!window.__SS__!.steering.route(nav, p, goal, route, radius, out, Infinity, true)) return null;

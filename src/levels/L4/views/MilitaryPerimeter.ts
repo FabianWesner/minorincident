@@ -123,7 +123,7 @@ export class MilitaryPerimeter extends Group {
     return e;
   }
   update(): void {
-    const s = this.world.missions?.state.l4;
+    const s = this.world.systems.missions?.state.l4;
     this.visible = !!s && s.phase === 'war';
     if (!this.visible) return;
     const feedback = this.world.controls.blockedMove,

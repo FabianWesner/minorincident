@@ -104,7 +104,7 @@ for (const tier of ['low', 'high'] as const)
         listen(world);
         if (policy === 'stationary') {
           const apply = world.applyInput.bind(world);
-          world.applyInput = (frame, scheme) => apply(l8Of(world.missions!)!.state.breachedAt ? emptyInput() : frame, scheme);
+          world.applyInput = (frame, scheme) => apply(l8Of(world.systems.missions!)!.state.breachedAt ? emptyInput() : frame, scheme);
         }
         const update = world.update.bind(world);
         world.update = () => {
@@ -121,10 +121,10 @@ for (const tier of ['low', 'high'] as const)
                   variant: actor.civilian.variant,
                 });
           update();
-          const zoo = l8Of(world.missions!)!.state;
+          const zoo = l8Of(world.systems.missions!)!.state;
           peak = Math.max(
             peak,
-            world.infected!.active.filter(actor => actor.health.current > 0 && !actor.hidden && !actor.pendingAdmission).length,
+            world.systems.infected!.active.filter(actor => actor.health.current > 0 && !actor.hidden && !actor.pendingAdmission).length,
           );
           if (!zoo.breachedAt)
             for (const [id] of initial) {
@@ -152,12 +152,12 @@ for (const tier of ['low', 'high'] as const)
               ...admission,
               observedTick: world.tick,
               position: { ...actor.transform },
-              inNativeCamera: world.infected!.director.inPlayerView(actor.transform),
+              inNativeCamera: world.systems.infected!.director.inPlayerView(actor.transform),
               archetype: actor.archetype,
             });
           }
-          const marker = world.missions!.state.marker,
-            anchor = marker ? world.missions!.def.anchors[marker] : null;
+          const marker = world.systems.missions!.state.marker,
+            anchor = marker ? world.systems.missions!.def.anchors[marker] : null;
           const nextKey = JSON.stringify([marker, anchor?.x, anchor?.z]);
           if (nextKey !== markerKey) {
             markers.push({ tick: world.tick, marker, anchor: anchor ? { ...anchor } : null });
@@ -167,10 +167,10 @@ for (const tier of ['low', 'high'] as const)
       },
       beforeDispose: world => {
         finalHash = stateHash(world.getState());
-        const zoo = l8Of(world.missions!)!.state;
+        const zoo = l8Of(world.systems.missions!)!.state;
         finalBoarding = {
           carId: zoo.carId,
-          driver: world.vehicles!.active,
+          driver: world.systems.vehicles!.active,
           roster: zoo.roster.map(id => {
             const actor = world.entities.get(id);
             return {
@@ -181,7 +181,7 @@ for (const tier of ['low', 'high'] as const)
               hidden: actor?.hidden,
             };
           }),
-          transfer: l8Of(world.missions!)!.transferOrNull(),
+          transfer: l8Of(world.systems.missions!)!.transferOrNull(),
         };
       },
     });

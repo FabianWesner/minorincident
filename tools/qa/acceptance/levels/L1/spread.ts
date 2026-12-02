@@ -7,12 +7,12 @@ import type { Tier } from '../../../accept/probe';
 export async function l1SpreadProbe(tier: Tier) {
   const world = await loadLevel('L1', 1, undefined, 0, { quality: tier });
   try {
-    const mission = world.missions!,
+    const mission = world.systems.missions!,
       bitten = new Set<number>(),
       turns: { id: number; tick: number; bitten: boolean }[] = [];
     const directSpawns: { id: number; tick: number }[] = [],
-      spawn = world.infected!.spawn.bind(world.infected!);
-    world.infected!.spawn = (...args: Parameters<typeof spawn>) => {
+      spawn = world.systems.infected!.spawn.bind(world.systems.infected!);
+    world.systems.infected!.spawn = (...args: Parameters<typeof spawn>) => {
       const id = spawn(...args);
       // Outbreak conversions keep the victim's ID and emit infection below. Direct spawns have no such provenance.
       if (!args[3]) directSpawns.push({ id, tick: world.tick });

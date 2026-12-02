@@ -5,7 +5,7 @@ const stopTick = Number(process.argv[3] ?? 12049);
 const { world: w, mission: m } = await loadMission('L4', 1);
 runL4(w, m, 'complete', { seed: 1, stopWhen: () => w.tick >= stopTick, maxSeconds: stopTick / 60 + 5 });
 const p = w.entities.get(1)!.transform,
-  nav = w.infected!.navigation.grid(p).withClearance(0.45);
+  nav = w.systems.infected!.navigation.grid(p).withClearance(0.45);
 const reach = nav.reachableFrom(nav.nearestCell(-20, -6, 0.45));
 let out = '';
 for (let z = p.z - 10; z <= p.z + 10; z += 0.5) {

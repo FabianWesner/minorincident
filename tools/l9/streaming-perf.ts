@@ -220,7 +220,7 @@ try {
                 samples.push({ distance, position: e.transform, ...p.terrain, geometries: p.geometries });
                 relocated = now;
               }
-              if (l9Of(world.missions)?.state.finished) break;
+              if (l9Of(world.systems.missions)?.state.finished) break;
             }
             api.pause();
             api.setTimeScale(1);
@@ -229,8 +229,8 @@ try {
             const final = api.getEntity(car.id) ?? last,
               p95 = (v: number[]) => v.sort((a, b) => a - b)[Math.ceil(v.length * 0.95) - 1];
             return {
-              completed: !!l9Of(world.missions)?.state.finished,
-              crash: l9Of(world.missions)?.snapshot(),
+              completed: !!l9Of(world.systems.missions)?.state.finished,
+              crash: l9Of(world.systems.missions)?.snapshot(),
               seconds: (performance.now() - start) / 1000,
               distance,
               frameP50: [...frames].sort((a, b) => a - b)[Math.ceil(frames.length * 0.5) - 1],
@@ -315,7 +315,7 @@ try {
         for (const x of [...outward, ...outward.slice(0, -1).reverse()]) {
           await session.page.evaluate(x => {
             const game = (window.__SCENE__ as unknown as { game: Game }).game;
-            game.world.chunks?.update([x, 0]);
+            game.world.systems.chunks?.update([x, 0]);
             window.__SCENE__!.setCamera({ mode: 'game', target: [x, 0], zoom: 1 });
           }, x);
           await session.ready();

@@ -459,11 +459,8 @@ export class GameView implements Lifecycle {
       if (this.config().loading.pacedLoadHigh && this.quality === 'high') loadGate.setPaced(true);
       this.districtScene.startPreparation();
     };
-    // Combat scenes can reveal pooled blast materials long after loading (including
-    // delayed secondary blasts). Warm their HDR/MSAA draws before accepting input.
-    // E20/E21: the town levels run the same crowd and outbreak look, so they use the same full shader warm-up.
-    // Also reveals hidden movement/mission meshes on approach. Compile their
-    // graphs behind the loading card, rather than linking cold WebGL programs in play.
+    // Warm pooled blast draws and hidden movement/mission meshes behind the loading card, including delayed blasts.
+    // E20/E21 town levels use the same full shader warm-up as the later campaign levels.
     const fullWarmUp = !!this.vfx || this.config().loading.fullShaderWarmUp || viewConfigOf(this.world).loading.missionShaderWarmUp;
     if (fullWarmUp && this.background) {
       const generation = this.generation;
@@ -481,9 +478,7 @@ export class GameView implements Lifecycle {
     try {
       if (fullWarmUp) await warm();
       else await (this.districtScene.postFx ? this.districtScene.postFx.compile() : this.renderer.compileAsync(this.scene, this.camera));
-      // The horizon's rocks enter the view well after departure. Warm every coarse
-      // material in the gameplay HDR context before control, rather than linking
-      // a cold WebGL sidewalk shader synchronously at the first crossing seam.
+      // Warm horizon materials in the gameplay HDR context before the first crossing seam.
       const horizon = this.districtScene.districts?.horizonForWarmup();
       if (horizon) await this.sceneWarmup.hidden(horizon);
     } finally {
@@ -494,9 +489,9 @@ export class GameView implements Lifecycle {
   /** Camera range, district resources and the cellar grade bounds for the level being loaded. */
   private prepareLoad(): void {
     // The crossing survey views span hundreds of metres, including portrait framing.
-    this.camera.far = this.world.districts?.districts.some(d => !!d.layout.terrainChunks?.length) ? 1600 : 600;
+    this.camera.far = this.world.systems.districts?.districts.some(d => !!d.layout.terrainChunks?.length) ? 1600 : 600;
     this.camera.updateProjectionMatrix();
-    const districts = this.world.districts?.composition.districts
+    const districts = this.world.systems.districts?.composition.districts
       .map(d => `${d.id}:${d.origin.join(',')}`)
       .sort()
       .join('|');
@@ -505,7 +500,7 @@ export class GameView implements Lifecycle {
     this.districtScene.resourceDistricts = districtKey ?? '';
     this.cellarBounds.set(0, 0, 0, 0);
     if (this.config().lighting.indoorGrade)
-      for (const district of this.world.districts?.districts ?? []) {
+      for (const district of this.world.systems.districts?.districts ?? []) {
         const bounds = district.layout.placements.find(p => p.assetId === 'int.basement-cellar')?.visualAabb;
         if (bounds)
           this.cellarBounds.set(
@@ -519,7 +514,7 @@ export class GameView implements Lifecycle {
   }
   /** Districts, an isolated survivor/lab scene or the empty grid; returns the district actors' load when it started one. */
   private applyLoadedLook(): void {
-    if (this.world.combat && this.districtScene.materials) this.actors.createVfx(this.districtScene.materials);
+    if (this.world.systems.combat && this.districtScene.materials) this.actors.createVfx(this.districtScene.materials);
     if (this.qa?.labScene(this.world.scenario) === 'composite')
       this.districtScene.postFx = new PostFx(this.renderer, this.scene, this.camera, this.quality, this.look);
     if (this.qa?.physicsDebug) {
@@ -536,10 +531,8 @@ export class GameView implements Lifecycle {
     // The shutter first appears at level completion; include its hidden surface
     // in the same loading warm-up as the rest of the story scene.
     this.levelScene.story();
-    // Warm the level's actual surface graph, including haze/ash/rain, rather
-    // than clear weather. A daylight fire adds the field bit to that graph;
-    // compiling field-only here left haze + field shaders cold at fallback.
-    if (!this.weather && this.districtScene.lighting && this.world.weather) {
+    // Warm the authored surface graph, including haze/ash/rain and daylight fire fields.
+    if (!this.weather && this.districtScene.lighting && this.world.systems.weather) {
       this.weather = new WeatherView(this.world, this.districtScene.lighting);
       this.scene.add(this.weather);
       this.weather.update(this.view, this.quality, this.vfxSettings.flashReduction ?? false);
@@ -594,7 +587,7 @@ export class GameView implements Lifecycle {
   /** Network-only extras wait until the first playable frames have been presented. */
   get backgroundReady(): boolean {
     return (
-      this.world.missions?.state.phase !== 'briefing' &&
+      this.world.systems.missions?.state.phase !== 'briefing' &&
       (!!this.qa?.testMode || (!this.warming && !this.background && this.playSeconds > 0.25))
     );
   }
@@ -772,7 +765,7 @@ export class GameView implements Lifecycle {
     });
   }
   private syncMission(): void {
-    const mission = this.world.missions;
+    const mission = this.world.systems.missions;
     if (mission?.state.timeOfDay && this.districtScene.lighting?.preset !== mission.state.timeOfDay)
       this.districtScene.lighting?.set(mission.state.timeOfDay);
     // E23: the sunset fades with the story (the sim owns the target; the picture eases toward it).
@@ -853,7 +846,11 @@ export class GameView implements Lifecycle {
     this.actors.destination.scale.setScalar(active ? 1.4 : 1);
     // The cursor ray meets the ground at the courier's height (Game.ts setGroundHeight); the ring sits on that same ground, not at y 0.
     if (target)
-      this.actors.destination.position.set(target.x, (this.world.districts?.groundHeight(target.x, target.z) ?? 0) + 0.12, target.z);
+      this.actors.destination.position.set(
+        target.x,
+        (this.world.systems.districts?.groundHeight(target.x, target.z) ?? 0) + 0.12,
+        target.z,
+      );
   }
   /** Flash overlay, hazards, props, destruction, power, lighting, weather and district LOD/culling. */
   private updateSceneryAndLights(current: Transform | undefined, walkVelocity: Parameters<DistrictView['updateLods']>[1]): void {
@@ -864,27 +861,28 @@ export class GameView implements Lifecycle {
     );
     if (this.flashOverlay.style.opacity !== flashOpacity) this.flashOverlay.style.opacity = flashOpacity;
     this.actors.fixtureProps?.update();
-    if (this.world.hazards?.fieldFire) this.districtScene.districts?.syncFieldFire(this.world.hazards.fieldFire.cells);
-    if (this.world.hazards?.vegetationFire) this.districtScene.districts?.syncVegetationFire(this.world.hazards.vegetationFire.objects);
+    if (this.world.systems.hazards?.fieldFire) this.districtScene.districts?.syncFieldFire(this.world.systems.hazards.fieldFire.cells);
+    if (this.world.systems.hazards?.vegetationFire)
+      this.districtScene.districts?.syncVegetationFire(this.world.systems.hazards.vegetationFire.objects);
     for (const view of this.levelScene.list) view.scenery?.();
-    if (this.world.props) this.districtScene.districts?.syncProps(this.world.props.items);
-    if (this.world.destruction) this.districtScene.districts?.syncDestruction(this.world.destruction);
-    if ((this.world.weather?.powerRevision ?? 0) !== this.weatherPowerRevision) {
-      this.weatherPowerRevision = this.world.weather!.powerRevision;
-      if (this.world.districts) this.districtScene.lighting?.field.setStatic(layoutLights(this.world.districts));
+    if (this.world.systems.props) this.districtScene.districts?.syncProps(this.world.systems.props.items);
+    if (this.world.systems.destruction) this.districtScene.districts?.syncDestruction(this.world.systems.destruction);
+    if ((this.world.systems.weather?.powerRevision ?? 0) !== this.weatherPowerRevision) {
+      this.weatherPowerRevision = this.world.systems.weather!.powerRevision;
+      if (this.world.systems.districts) this.districtScene.lighting?.field.setStatic(layoutLights(this.world.systems.districts));
       applyPowerChange(this.levelScene.list, this.districtScene.districts);
     }
     if (this.districtScene.lighting) this.districtScene.lighting.backdropHaze.value = backdropHaze(this.world);
     this.districtScene.lighting?.update(this.view);
     this.updateLights();
-    if (!this.weather && this.districtScene.lighting && this.world.weather) {
+    if (!this.weather && this.districtScene.lighting && this.world.systems.weather) {
       this.weather = new WeatherView(this.world, this.districtScene.lighting);
       this.scene.add(this.weather);
     }
     this.weather?.update(this.view, this.quality, this.vfxSettings.flashReduction ?? false);
     // Weather restores the authored night key each frame; a level's lighting is the final write.
     for (const view of this.levelScene.list) view.lighting?.(current, !!this.weather);
-    const drivenCar = this.world.vehicles?.cars.get(this.world.vehicles.active ?? -1);
+    const drivenCar = this.world.systems.vehicles?.cars.get(this.world.systems.vehicles.active ?? -1);
     this.districtScene.districts?.updateLods(this.view, drivenCar?.physics.body.linvel() ?? walkVelocity);
     this.districtScene.districts?.cull(this.view, this.quality);
   }
@@ -938,9 +936,8 @@ export class GameView implements Lifecycle {
   async ready(): Promise<void> {
     await this.warming;
     await this.prepareCharacterVariant();
-    // Once a test has begun the mission, snapshots/heap checks settle the same streamed
-    // residency on every load. A briefing snapshot waits only for its visible assets.
-    if (this.qa?.testMode && this.world.missions?.state.phase !== 'briefing') await this.levelScene.preparation;
+    // Mission snapshots wait for streamed residency; briefing snapshots wait for visible assets only.
+    if (this.qa?.testMode && this.world.systems.missions?.state.phase !== 'briefing') await this.levelScene.preparation;
     await this.sceneWarmup.settle();
   }
   /** Same-district transitions reuse decoded prototypes; leaving the district retires the cache. */

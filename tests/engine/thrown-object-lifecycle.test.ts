@@ -15,8 +15,8 @@ test('a living missile released in flight ends its flight without a dangling spa
   worlds.push(w);
   await w.init();
   w.loadScenario('horde-arena', 1);
-  w.combat!.damage.god = true;
-  const ai = w.infected!,
+  w.systems.combat!.damage.god = true;
+  const ai = w.systems.infected!,
     x = 10;
   const alpha = w.entities.get(ai.spawn('infected.alpha', { x, z: 0 }, { alphaType: 'thrower', state: 'chase' }))!;
   const missile = w.entities.get(ai.spawn('infected.runner', { x: x + 0.8, z: 0 }, { state: 'idle' }))!;
@@ -35,7 +35,7 @@ test('a living missile released in flight ends its flight without a dangling spa
     w.update();
     const p = { x: flight.x + flight.dx * flight.distance, z: flight.z + flight.dz * flight.distance };
     expect(w.spatial.query({ x: p.x, z: p.z, r: 3 }), 'no index entry for the removed missile').not.toContain(missile.id);
-    expect(() => w.combat!.query.melee(1, p, { x: 1, z: 0 }, 3, 360, 8)).not.toThrow();
+    expect(() => w.systems.combat!.query.melee(1, p, { x: 1, z: 0 }, 3, 360, 8)).not.toThrow();
   }
   expect(alpha.infected!.specialAttack?.projectile, 'the flight ended with its object').toBeUndefined();
 });

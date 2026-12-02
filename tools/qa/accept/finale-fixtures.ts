@@ -16,7 +16,7 @@ async function releaseMatrix(tier: Tier, add: Add): Promise<void> {
   for (const missing of ['none', 'charge', 'installed', 'boss', 'console', 'input']) {
     const world = await loadLevel('L10', 1, undefined, 0, { quality: tier });
     try {
-      const mission = world.missions!,
+      const mission = world.systems.missions!,
         s = mission.state,
         player = world.entities.get(1)!,
         console = mission.def.anchors['cure-console'];
@@ -29,8 +29,8 @@ async function releaseMatrix(tier: Tier, add: Add): Promise<void> {
       s.counters['charge-ticks'] = missing === 'charge' ? 3599 : 3600;
       for (const step of Object.values(s.steps)) step.status = 'completed';
       s.steps.release.status = 'active';
-      world.megaPursuit!.introduce({ x: 0, z: 0 });
-      world.megaPursuit!.state.mode = missing === 'boss' ? 'coarse' : 'dead';
+      world.systems.megaPursuit!.introduce({ x: 0, z: 0 });
+      world.systems.megaPursuit!.state.mode = missing === 'boss' ? 'coarse' : 'dead';
       Object.assign(player.transform, { x: console.x + (missing === 'console' ? console.radius + 1 : 0), z: console.z });
       l10Of(mission)!.update();
       cells.push({ missing, released: !!s.states['cure-released'], expected: missing === 'none', consoleRadius: console.radius });
@@ -50,7 +50,7 @@ async function releaseMatrix(tier: Tier, add: Add): Promise<void> {
 async function chargeBoundary(tier: Tier, add: Add): Promise<void> {
   const world = await loadLevel('L10', 1, undefined, 0, { quality: tier });
   try {
-    const mission = world.missions!,
+    const mission = world.systems.missions!,
       s = mission.state,
       player = world.entities.get(1)!,
       console = mission.def.anchors['cure-console'];
@@ -96,13 +96,13 @@ async function cureRecovery(tier: Tier, add: Add): Promise<void> {
   await arena.init();
   try {
     arena.loadScenario('civ-street', 1);
-    arena.infected!.population.levelCap = 200; // Isolated eight-species processor fixture, not sanctuary population tuning.
+    arena.systems.infected!.population.levelCap = 200; // Isolated eight-species processor fixture, not sanctuary population tuning.
     const healthy = [...arena.entities.iterate()]
       .filter(e => !e.infected && (e.id === 1 || e.civilian || e.companion))
       .map(e => ({ id: e.id, hp: e.health.current }));
     const roles = ['runner', 'dog', 'alpha', 'lion', 'gorilla', 'elephant', 'zebra', 'flamingo'];
     const enemies = roles.map((role, index) => {
-      const id = arena.infected!.spawn(`infected.${role}`, { x: 4 + index * 4, z: 0 });
+      const id = arena.systems.infected!.spawn(`infected.${role}`, { x: 4 + index * 4, z: 0 });
       return { role, id, entity: arena.entities.get(id)!, reached: null as number | null, dead: null as number | null };
     });
     // The production cure class needs only this mission state/anchor seam in an isolated arena.

@@ -45,7 +45,7 @@ export const level7Hooks: LevelSimHooks = {
         planned:
           !s ||
           (!!e.civilian!.ally &&
-            world.missions!.state.steps.departure.status !== 'active' &&
+            world.systems.missions!.state.steps.departure.status !== 'active' &&
             dHypot(e.transform.x - p.x, e.transform.z - p.z) <= formationBack(s.slot) + 3)
             ? undefined
             : 'disengage',
@@ -56,7 +56,7 @@ export const level7Hooks: LevelSimHooks = {
   contact: {
     courierYields: world => l7DepartureOf(world)?.state.phase === 'boarding',
     /** While the column departs, a follower rejected at a corpse or another evacuee keeps its resolved motion. */
-    keepsResolvedMomentum: world => world.missions?.state.steps.departure?.status === 'active',
+    keepsResolvedMomentum: world => world.systems.missions?.state.steps.departure?.status === 'active',
   },
   damage: {
     /**

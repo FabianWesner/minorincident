@@ -116,14 +116,14 @@ export class LevelThreeCollapse {
   constructor(readonly mission: Mission) {}
   /** Keep the announced cohorts' slots while systemic bites use the remaining headroom. */
   private reserveWaves(): void {
-    this.world.infected!.population.reserve('L3.waves', this.s.waves.filter(q => !q.id).length);
+    this.world.systems.infected!.population.reserve('L3.waves', this.s.waves.filter(q => !q.id).length);
   }
   /** The collapse caps (both tiers play the high-tier cap); get-ups hold their living slot. */
   worldFlags(): LevelWorldFlags {
     return { population: { levelCap: l3.density.caps, strict: true } };
   }
   dispose(): void {
-    this.world.infected?.population.release('L3.waves');
+    this.world.systems.infected?.population.release('L3.waves');
   }
   /** Static collider + navigation blocker; recreated from state on checkpoint restore. */
   private wall(id: string, blocked: boolean): void {
@@ -171,10 +171,10 @@ export class LevelThreeCollapse {
     return this.mission.def.anchors[name];
   }
   outbreak(): Outbreak {
-    return this.world.npcs!.civilians.outbreak!;
+    return this.world.systems.npcs!.civilians.outbreak!;
   }
   snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world.infected!.nav, p, r);
+    return snapToClear(this.world.systems.infected!.nav, p, r);
   }
   doors(): { name: string; x: number; z: number }[] {
     return Object.keys(this.mission.def.anchors)
@@ -186,9 +186,9 @@ export class LevelThreeCollapse {
   prepare(): void {
     const { world, state } = this.mission;
     state.l3 = fresh();
-    if (!world.infected || !world.npcs) return;
+    if (!world.systems.infected || !world.systems.npcs) return;
     this.alarmCoverWalls.length = this.alarmCoverSources.length = 0;
-    for (const district of world.districts?.districts ?? []) {
+    for (const district of world.systems.districts?.districts ?? []) {
       const cover = district.layout.placements.find(p => p.id === l3AlarmCoverId);
       if (!cover) continue;
       const x = cover.position[0] + district.origin[0],
@@ -210,13 +210,14 @@ export class LevelThreeCollapse {
     const edges = Object.keys(this.mission.def.anchors)
       .filter(n => n.startsWith('edge-in-'))
       .map(id => ({ id, ...this.anchor(id) }));
-    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
-    world.npcs.civilians.outbreak = outbreak;
+    const outbreak = world.systems.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
+    world.systems.npcs.civilians.outbreak = outbreak;
     derivePopulationPolicy(world);
-    world.npcs.setAmbient(0);
+    world.systems.npcs.setAmbient(0);
     // L3-default progression (bat + axe from L1/L2) unless a campaign load already applied its racks.
-    if (!world.progression || !world.entities.get(1)!.weapons) world.combat?.setLoadout(['weapon.fire-axe', 'weapon.bat'], ['weapon.kick']);
-    world.combat?.withholdPickups(l3WeaponPickup);
+    if (!world.systems.progression || !world.entities.get(1)!.weapons)
+      world.systems.combat?.setLoadout(['weapon.fire-axe', 'weapon.bat'], ['weapon.kick']);
+    world.systems.combat?.withholdPickups(l3WeaponPickup);
     spawnOfficers(this);
     spawnSoldiers(this);
     spawnWaitingSurvivors(this);
@@ -301,7 +302,7 @@ export class LevelThreeCollapse {
     const { world } = this.mission,
       s = this.s,
       tick = world.tick,
-      ai = world.infected!;
+      ai = world.systems.infected!;
     if (!ai.population.admits(1, 'reserved', { cap: emergenceCap(this, true, false, true) })) return;
     for (const q of s.waves)
       if (!q.id && tick >= q.at) {
@@ -363,12 +364,12 @@ export class LevelThreeCollapse {
   /** An infected comes out of a door: a pedestrian turned in place (same pipeline as L1/L2). Returns the id or 0 at the cap. */
   emerge(at: Point, home?: Point, running = false, police = false, s1 = false, pressure = false, cover = false, announced = false): number {
     const { world } = this.mission,
-      ai = world.infected!,
+      ai = world.systems.infected!,
       o = this.outbreak();
     if (!ai.population.admits(1, 'reserved', { cap: emergenceCap(this, s1, pressure, announced) })) return 0;
     let out = this.snap(at, 0.45);
     const clear = (point: Point) =>
-      (ai.director.offscreen(point, world.districts?.groundHeight(point.x, point.z) ?? 0) ||
+      (ai.director.offscreen(point, world.systems.districts?.groundHeight(point.x, point.z) ?? 0) ||
         ((police || cover) && ai.director.occluded(point, cover ? this.alarmCoverWalls : []))) &&
       !ai.active.some(e => e.health.current > 0 && dist(e.transform, point) < 0.85);
     if (pressure && !clear(out))
@@ -421,7 +422,7 @@ export class LevelThreeCollapse {
       tick = world.tick;
     // The line breached from outside; police zombies out of the station are already inside and do not call the fallback.
     const station = new Set(s.waves.filter(q => q.dir === 'station' && q.id).map(q => q.id));
-    const inside = world.infected!.active.filter(
+    const inside = world.systems.infected!.active.filter(
       e => e.health.current > 0 && !e.hidden && !station.has(e.id) && insideYard(e.transform) && !l3CourierFight(world, e),
     ).length;
     const cause =
@@ -510,7 +511,7 @@ export class LevelThreeCollapse {
   spill(at: Point): void {
     const { world } = this.mission,
       s = this.s,
-      ai = world.infected!,
+      ai = world.systems.infected!,
       seg = l3Segment(at.x),
       sp = l3.density.spill;
     if (s.phase !== 'corridor' || seg < 1 || seg > 2) return;
@@ -550,7 +551,7 @@ export class LevelThreeCollapse {
   private emergePending(all = false): void {
     const { world } = this.mission,
       s = this.s,
-      ai = world.infected!,
+      ai = world.systems.infected!,
       p = world.entities.get(1)!.transform;
     // The announced station cohorts own the opening slots. S1's six low-tier
     // background residents otherwise consume the last slots of the 50-member wave.
@@ -631,7 +632,7 @@ export class LevelThreeCollapse {
       this.retry.ignoreUntil > 0
     ) {
       this.retry.ignoreUntil = tick + ticks(l3.mercy.respawnDelayS);
-      for (const e of world.infected!.active) delayRetryPursuit(this, e);
+      for (const e of world.systems.infected!.active) delayRetryPursuit(this, e);
     }
     if (s.phase === 'yard') {
       if (tick === ticks(l3.armory.briefingAtS)) this.mission.radio('L3.sergeant');
@@ -639,7 +640,7 @@ export class LevelThreeCollapse {
         this.startAttack();
     }
     // Pressure routing during the station attack only: the waves press the police line (the corridor keeps E21-AC05 ranges).
-    world.infected!.hearing.playerBiasM = s.phase === 'attack' ? l3.density.playerBiasM : 0;
+    world.systems.infected!.hearing.playerBiasM = s.phase === 'attack' ? l3.density.playerBiasM : 0;
     if (s.phase === 'attack') {
       this.emergeWaves();
       this.checkFallback();
@@ -654,7 +655,7 @@ export class LevelThreeCollapse {
           if (q.id && tick < q.at + ticks(60)) {
             // A delayed admission already owns its full spawn-time budget.
             const until = Math.max(q.at + ticks(60), world.entities.get(q.id)?.infected?.human?.search.until ?? 0);
-            world.infected!.rush(q.id, player.transform, until);
+            world.systems.infected!.rush(q.id, player.transform, until);
           }
       }
       for (const q of s.waves)
@@ -662,16 +663,16 @@ export class LevelThreeCollapse {
           const arriving = world.entities.get(q.id)?.infected?.human;
           if (q.source === 'yard-cover' && arriving?.mode === 'attracted' && arriving.search.completeApproach) continue;
           if (q.dir === 'station' || q.dir === 'commerce') {
-            world.infected!.press(q.id, 1, tick + ticks(30), l3.density.playerBiasM);
+            world.systems.infected!.press(q.id, 1, tick + ticks(30), l3.density.playerBiasM);
             const brain = world.entities.get(q.id)?.infected?.human;
             if (brain) brain.search.completeApproach = true;
-          } else world.infected!.rush(q.id, RUSH[q.dir], tick + ticks(60));
+          } else world.systems.infected!.rush(q.id, RUSH[q.dir], tick + ticks(60));
         }
       for (const q of s.pending) if (q.id && q.horde) rushPursuer(this, q.id, q.home);
       for (const id of s.finaleIds ?? []) rushPursuer(this, id);
     }
     if (s.phase === 'fallback' || s.phase === 'corridor') {
-      const nav = world.infected!.nav,
+      const nav = world.systems.infected!.nav,
         goal = nav.nearestCell(player.transform.x, player.transform.z);
       if (goal >= 0) nav.flow(nav.x(goal), nav.z(goal), 1500);
       this.emergeWaves();

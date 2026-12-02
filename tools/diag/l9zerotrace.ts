@@ -18,14 +18,18 @@ const save = preset('L9-default');
 save.settings.quality = 'low';
 const world = await loadLevel('L9', 1, save, 0, { quality: 'low' });
 try {
-  const l9 = l9Of(world.missions!)!,
+  const l9 = l9Of(world.systems.missions!)!,
     bot = new LevelNineBot(world, route, true),
-    car = world.vehicles!.cars.get(l9.state.carId)!;
-  if (!process.argv.includes('--healthy')) world.vehicles!.damage(car.entity.id, car.entity.health.max);
+    car = world.systems.vehicles!.cars.get(l9.state.carId)!;
+  if (!process.argv.includes('--healthy')) world.systems.vehicles!.damage(car.entity.id, car.entity.health.max);
   let stallTicks = 0,
     holdTicks = 0,
     slowTicks = 0;
-  for (let i = 0; i < to && world.missions!.state.phase !== 'result' && world.missions!.state.phase !== 'progression'; i++) {
+  for (
+    let i = 0;
+    i < to && world.systems.missions!.state.phase !== 'result' && world.systems.missions!.state.phase !== 'progression';
+    i++
+  ) {
     const frame = bot.sample();
     world.applyInput(frame, 'keyboard');
     world.update();
@@ -35,7 +39,7 @@ try {
     if (car.physics.speed < 1) slowTicks++;
     if (world.tick >= from && world.tick % every === 0) {
       const p = car.entity.transform,
-        near = world
+        near = world.systems
           .infected!.active.filter(e => e.health.current > 0 && !e.hidden && car.physics.hullDistance(e.transform.x, e.transform.z) < 2)
           .map(e => e.archetype.replace('infected.', '') + (e.attachedTo ? '*' : ''));
       console.log(
@@ -77,12 +81,14 @@ try {
                   ally: c?.ally && JSON.stringify(c.ally).slice(0, 160),
                   pause: c?.pauseUntil,
                   mode: c?.survivor?.mode,
-                  start: world.infected!.nav.startCell(e.transform, 0.35),
-                  near: world.infected!.nav.nearestCell(e.transform.x, e.transform.z, 0.35),
+                  start: world.systems.infected!.nav.startCell(e.transform, 0.35),
+                  near: world.systems.infected!.nav.nearestCell(e.transform.x, e.transform.z, 0.35),
                   reach: (() => {
                     const r: number[] = [];
-                    const from = world.infected!.nav.startCell(e.transform, 0.35);
-                    return from < 0 ? 'nostart' : world.infected!.nav.reachPath(from, { x: 474.5, z: -15 }, r, 20000) + ':' + r.length;
+                    const from = world.systems.infected!.nav.startCell(e.transform, 0.35);
+                    return from < 0
+                      ? 'nostart'
+                      : world.systems.infected!.nav.reachPath(from, { x: 474.5, z: -15 }, r, 20000) + ':' + r.length;
                   })(),
                 };
               })
@@ -93,7 +99,7 @@ try {
   }
   if (process.argv.includes('--walls')) {
     const ok = [...world.entities.iterate()].find(e => e.civilian?.survivor?.key === 'okafor')!,
-      nav = world.infected!.nav;
+      nav = world.systems.infected!.nav;
     for (const target of [
       { x: 479.5, z: -15 },
       { x: 474.5, z: -15 },
@@ -114,14 +120,14 @@ try {
         );
       }
     const seen = new Set<string>();
-    world.infected!.nav.visitSolids(451, 8, 14, (wall, id) => {
+    world.systems.infected!.nav.visitSolids(451, 8, 14, (wall, id) => {
       if (seen.has(id)) return;
       seen.add(id);
       console.log('wall', id, JSON.stringify(wall));
     });
     for (let z = 20; z >= -20; z -= 1) {
       let row = '';
-      for (let x = 436; x <= 482; x += 1) row += world.infected!.nav.clear(x, z, 0.35) ? '.' : '#';
+      for (let x = 436; x <= 482; x += 1) row += world.systems.infected!.nav.clear(x, z, 0.35) ? '.' : '#';
       console.log(String(z).padStart(4), row);
     }
   }

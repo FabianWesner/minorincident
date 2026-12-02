@@ -22,9 +22,9 @@ function cropIndex(layout: DistrictLayout): CropIndex {
   indexes.set(layout, index);
   return index;
 }
-export function inCorn(world: Pick<SimWorld, 'districts'>, point: Point): boolean {
+export function inCorn(world: SimWorld, point: Point): boolean {
   if (point[0] < 500 || point[0] > 1240) return false;
-  const d = world.districts?.districts.find(d => d.id === 'D-CURE');
+  const d = world.systems.districts?.districts.find(d => d.id === 'D-CURE');
   if (!d) return false;
   const x = point[0] - d.origin[0],
     z = point[1] - d.origin[1];
@@ -33,7 +33,7 @@ export function inCorn(world: Pick<SimWorld, 'districts'>, point: Point): boolea
   );
 }
 /** Sight also breaks when both endpoints are outside but the ray crosses a standing-crop block. Hearing never uses this. */
-export function cornBlocksSight(world: Pick<SimWorld, 'districts'>, from: Point, to: Point): boolean {
+export function cornBlocksSight(world: SimWorld, from: Point, to: Point): boolean {
   if (Math.min(from[0], to[0]) > 1240 || Math.max(from[0], to[0]) < 500) return false;
   const dx = to[0] - from[0],
     dz = to[1] - from[1],
@@ -42,7 +42,4 @@ export function cornBlocksSight(world: Pick<SimWorld, 'districts'>, from: Point,
   const steps = Math.ceil(distance); // one metre < narrowest crop block; ordinary vision is only 14–16 m
   for (let i = 0; i <= steps; i++) if (inCorn(world, [from[0] + (dx * i) / steps, from[1] + (dz * i) / steps])) return true;
   return false;
-}
-export function cornSightRange(world: Pick<SimWorld, 'districts'>, observer: Point, target: Point): number {
-  return inCorn(world, observer) || inCorn(world, target) ? 3 : 14;
 }

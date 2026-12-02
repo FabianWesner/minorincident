@@ -56,7 +56,7 @@ export class PropThrows {
       }
     };
     for (const prop of this.props) consider(prop);
-    for (const item of this.world.props?.items ?? [])
+    for (const item of this.world.systems.props?.items ?? [])
       if (!item.fixed && !item.braced && item.metadata.class !== 'fixed' && item.body.isEnabled())
         consider({ id: item.entityId, body: item.body, mass: item.mass, class: item.metadata.class, radius: item.radius });
     return nearest;
@@ -84,7 +84,7 @@ export class PropThrows {
     this.objectDistanceSquared = (radius + 1e-9) ** 2;
     for (const e of this.world.entities.iterate())
       if (!e.ashDeath && e.corpse && e.health.current <= 0 && e.id !== source.id) this.considerObject(source, e.id, true, e.transform);
-    for (const p of this.world.props?.items ?? [])
+    for (const p of this.world.systems.props?.items ?? [])
       if (p.mass < 1500 && !p.fixed && !p.braced && p.body.isEnabled())
         this.considerObject(source, p.entityId, false, p.body.translation(), p.radius);
     for (const p of this.props)
@@ -102,7 +102,7 @@ export class PropThrows {
     for (const e of this.world.entities.iterate())
       if (!lightOnly && !e.ashDeath && e.corpse && e.infected && e.health.current <= 0)
         this.considerObject(source, e.id, true, e.transform);
-    for (const p of this.world.props?.items ?? [])
+    for (const p of this.world.systems.props?.items ?? [])
       if (
         (lightOnly ? p.metadata.class === 'light' : gorilla ? p.metadata.mass <= 1500 : p.metadata.class === 'medium') &&
         !p.fixed &&
@@ -114,7 +114,7 @@ export class PropThrows {
       if ((lightOnly ? p.class === 'light' : gorilla ? p.mass <= 1500 : p.class === 'medium') && p.body.isEnabled())
         this.considerObject(source, p.id, false, p.body.translation());
     if (gorilla && !lightOnly)
-      for (const e of this.world.infected!.active)
+      for (const e of this.world.systems.infected!.active)
         if (
           e.id !== source.id &&
           e.health.current > 0 &&
@@ -133,7 +133,7 @@ export class PropThrows {
   objectPosition(id: number): { x: number; z: number } | undefined {
     const e = this.world.entities.get(id);
     if (e?.corpse) return { x: e.transform.x, z: e.transform.z };
-    const prop = this.world.props?.items.find(item => item.entityId === id);
+    const prop = this.world.systems.props?.items.find(item => item.entityId === id);
     if (prop) {
       const p = prop.body.translation();
       return { x: p.x, z: p.z };
@@ -149,7 +149,7 @@ export class PropThrows {
   nearestLiving(source: EntitySnapshot, radius: number): EntitySnapshot | undefined {
     let found: EntitySnapshot | undefined,
       best = radius * radius;
-    for (const e of this.world.infected!.active) {
+    for (const e of this.world.systems.infected!.active) {
       if (
         e.id === source.id ||
         !!infectedTraits(e.archetype)?.alpha ||
@@ -169,7 +169,7 @@ export class PropThrows {
       const dx = e.transform.x - source.transform.x,
         dz = e.transform.z - source.transform.z,
         d = dx * dx + dz * dz;
-      if (d > best || !this.world.infected!.hearing.lineOfSight(source.transform, e.transform)) continue;
+      if (d > best || !this.world.systems.infected!.hearing.lineOfSight(source.transform, e.transform)) continue;
       if (d < best || (d === best && e.id < (found?.id ?? Infinity))) {
         found = e;
         best = d;
@@ -178,7 +178,7 @@ export class PropThrows {
     return found;
   }
   private reserved(id: number): boolean {
-    return this.world.infected!.active.some(
+    return this.world.systems.infected!.active.some(
       e =>
         e.infected!.specialAttack?.pickup?.objectId === id ||
         e.infected!.specialAttack?.barrageProjectiles?.some(f => f.objectId === id) ||
@@ -186,8 +186,8 @@ export class PropThrows {
     );
   }
   private body(id: number): RigidBody | undefined {
-    if (id < 0) return this.world.hazards?.debris.pieces[-id - 1]?.body;
-    return this.world.props?.items.find(p => p.entityId === id)?.body ?? this.props.find(p => p.id === id)?.body;
+    if (id < 0) return this.world.systems.hazards?.debris.pieces[-id - 1]?.body;
+    return this.world.systems.props?.items.find(p => p.entityId === id)?.body ?? this.props.find(p => p.id === id)?.body;
   }
   /** Reserve a real world object at the beginning of its visible overhead lift. */
   pickupSpecial(source: EntitySnapshot, a: InfectedSpecialAttack, radius = infectedSpecialMoves[a.move].throwProp?.radiusM ?? 2): boolean {
@@ -204,7 +204,7 @@ export class PropThrows {
           ? undefined
           : this.nearestObject(source, radius);
     if (!object && source.infected?.pursuit && prop?.megaRubble) {
-      const index = this.world.hazards?.debris.spawnRubble(source.transform, source.transform.y + 0.3, this.world.tick);
+      const index = this.world.systems.hazards?.debris.spawnRubble(source.transform, source.transform.y + 0.3, this.world.tick);
       if (index !== undefined) object = { id: -index - 1, corpse: false, living: false };
     }
     if (!object) return false;
@@ -252,14 +252,14 @@ export class PropThrows {
       dz = p.z - source.transform.z,
       squared = Math.max(0, dHypot(dx, dz) - radius) ** 2;
     if (squared > this.objectDistanceSquared || (squared === this.objectDistanceSquared && id >= (this.object.id || Infinity))) return;
-    for (const e of this.world.infected!.active)
+    for (const e of this.world.systems.infected!.active)
       if (e.infected!.specialAttack?.projectile?.objectId === id && e.infected!.specialAttack.stage !== 'recovery') return;
     for (const flight of this.flights) if (flight.prop.id === id) return;
     if (
       this.reserved(id) ||
       (source.infected?.arenaBoss?.roof
-        ? !this.world.combat!.query.visible(source.transform, { x: p.x, y: (p.y ?? 0) + 0.5, z: p.z })
-        : !this.world.infected!.hearing.lineOfSight(source.transform, p))
+        ? !this.world.systems.combat!.query.visible(source.transform, { x: p.x, y: (p.y ?? 0) + 0.5, z: p.z })
+        : !this.world.systems.infected!.hearing.lineOfSight(source.transform, p))
     )
       return;
     this.object.id = id;
@@ -290,11 +290,11 @@ export class PropThrows {
       radius: source.infected?.pursuit
         ? Math.max(
             2,
-            this.world.props?.items.find(p => p.entityId === object.objectId)?.radius ??
+            this.world.systems.props?.items.find(p => p.entityId === object.objectId)?.radius ??
               this.props.find(p => p.id === object.objectId)?.radius ??
               1,
           )
-        : (this.world.props?.items.find(p => p.entityId === object.objectId)?.radius ??
+        : (this.world.systems.props?.items.find(p => p.entityId === object.objectId)?.radius ??
           this.props.find(p => p.id === object.objectId)?.radius ??
           1),
       y: source.transform.y + 1.8,
@@ -311,8 +311,8 @@ export class PropThrows {
       body.setLinearDamping(0);
       const time = Math.max(0.25, range / 12),
         y = source.transform.y + 1.8;
-      this.world.props?.burst(this.world.tick + ticksCeil(time + 1));
-      const floor = this.world.districts?.groundHeight(a.target.x, a.target.z) ?? 0;
+      this.world.systems.props?.burst(this.world.tick + ticksCeil(time + 1));
+      const floor = this.world.systems.districts?.groundHeight(a.target.x, a.target.z) ?? 0;
       body.setTranslation({ x: source.transform.x, y, z: source.transform.z }, true);
       body.setLinvel(
         {
@@ -349,7 +349,7 @@ export class PropThrows {
     if (body && f.restoreVelocity) {
       const time = Math.max(0.25, f.range / 12),
         elapsed = f.distance / 12;
-      const floor = this.world.districts?.groundHeight(a.target.x, a.target.z) ?? 0;
+      const floor = this.world.systems.districts?.groundHeight(a.target.x, a.target.z) ?? 0;
       body.setLinearDamping(0);
       body.setLinvel(
         {
@@ -365,7 +365,7 @@ export class PropThrows {
     f.lastX = p.x;
     f.lastZ = p.z;
     // Full solid cover wins over a human behind it, including thin dynamic LOS blockers.
-    if (!this.world.infected!.hearing.lineOfSight(old, p)) {
+    if (!this.world.systems.infected!.hearing.lineOfSight(old, p)) {
       this.impact(source, p);
       this.positionSpecial(a, true);
       return true;
@@ -375,11 +375,11 @@ export class PropThrows {
     let victim: EntitySnapshot | undefined,
       along = Infinity;
     const hitRadius = Math.max(1, f.radius ?? 1);
-    for (const human of this.world.infected!.hearing.humans.within(p, hitRadius + 0.2)) {
+    for (const human of this.world.systems.infected!.hearing.humans.within(p, hitRadius + 0.2)) {
       const e = this.world.entities.get(human.id);
       if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
       if (source.infected?.pursuit) {
-        const floor = this.world.districts?.groundHeight(p.x, p.z) ?? 0;
+        const floor = this.world.systems.districts?.groundHeight(p.x, p.z) ?? 0;
         const height = body ? body.translation().y : floor + 0.7 + 1.3 * (1 - next / f.range) + dSin((Math.PI * next) / f.range) * 0.6;
         if (Math.abs(height - e.transform.y) > 1.4) continue;
       }
@@ -388,7 +388,7 @@ export class PropThrows {
         t = Math.max(0, Math.min(dHypot(p.x - old.x, p.z - old.z), vx * f.dx + vz * f.dz));
       if (
         dHypot(old.x + f.dx * t - e.transform.x, old.z + f.dz * t - e.transform.z) > hitRadius ||
-        !this.world.infected!.hearing.lineOfSight(old, e.transform)
+        !this.world.systems.infected!.hearing.lineOfSight(old, e.transform)
       )
         continue;
       if (t < along || (t === along && e.id < (victim?.id ?? Infinity))) {
@@ -396,8 +396,8 @@ export class PropThrows {
         along = t;
       }
     }
-    if (victim && this.world.infected!.specialHit(source.id, victim.id)) {
-      const amount = this.world.combat!.damage.apply({
+    if (victim && this.world.systems.infected!.specialHit(source.id, victim.id)) {
+      const amount = this.world.systems.combat!.damage.apply({
         sourceId: source.id,
         targetId: victim.id,
         attackId: a.attackId,
@@ -447,13 +447,13 @@ export class PropThrows {
     } // Rapier owns the arc, collision and final resting pose.
     const x = f.x + f.dx * f.distance,
       z = f.z + f.dz * f.distance;
-    const floor = this.world.districts?.groundHeight(x, z) ?? 0;
+    const floor = this.world.systems.districts?.groundHeight(x, z) ?? 0;
     const height = settled ? 0 : 1.3 * (1 - f.distance / f.range) + dSin((Math.PI * f.distance) / f.range) * 0.6;
     const e = this.world.entities.get(f.objectId);
     if (f.corpse) {
       if (e) Object.assign(e.transform, { x, y: floor + 0.7 + height, z });
     } else {
-      const prop = this.world.props?.items.find(p => p.entityId === f.objectId),
+      const prop = this.world.systems.props?.items.find(p => p.entityId === f.objectId),
         body = prop?.body ?? this.props.find(p => p.id === f.objectId)?.body;
       if (body) {
         body.setTranslation({ x, y: floor + height, z }, true);
@@ -466,7 +466,7 @@ export class PropThrows {
       if (e) Object.assign(e.transform, { x, y: floor + 0.7 + height, z });
       if (f.living && settled && e?.infected) {
         if (this.world.entities.get(f.sourceId ?? -1)?.infected?.pursuit)
-          this.world.combat!.damage.apply({
+          this.world.systems.combat!.damage.apply({
             sourceId: f.sourceId!,
             targetId: e.id,
             attackId: a.attackId,
@@ -557,7 +557,7 @@ export class PropThrows {
       range: Math.max(0.1, Math.min(range, distance - (object.living ? 2 : 0))),
       speed,
       ...(source.infected?.arenaBoss
-        ? { fromY: source.transform.y + 0.6, toY: this.world.districts?.groundHeight(a.target.x, a.target.z) ?? 0 }
+        ? { fromY: source.transform.y + 0.6, toY: this.world.systems.districts?.groundHeight(a.target.x, a.target.z) ?? 0 }
         : {}),
       ...(infectedSpecialMoves[a.move].lob && a.target.id !== 1 ? { lob: true } : {}),
     };
@@ -569,7 +569,7 @@ export class PropThrows {
     if (object.living && body?.infected) {
       body.infected.thrownBy = source.id;
       body.infected.perched = true;
-      this.world.infected!.cancelSpecial(body.id);
+      this.world.systems.infected!.cancelSpecial(body.id);
     }
     if (!lift)
       this.world.events.emit({
@@ -590,7 +590,12 @@ export class PropThrows {
     const next = Math.min(f.range, ((this.world.tick - f.started) * (f.speed ?? 12)) / 60),
       p = { x: f.x + f.dx * next, y: this.flightY(a, next), z: f.z + f.dz * next };
     // Full solid cover wins over a human behind it, including thin dynamic LOS blockers.
-    if (!f.lob && (f.fromY !== undefined ? !this.world.combat!.query.visible(old, p) : !this.world.infected!.hearing.lineOfSight(old, p))) {
+    if (
+      !f.lob &&
+      (f.fromY !== undefined
+        ? !this.world.systems.combat!.query.visible(old, p)
+        : !this.world.systems.infected!.hearing.lineOfSight(old, p))
+    ) {
       this.positionSpecial(a, true);
       return true;
     }
@@ -598,7 +603,7 @@ export class PropThrows {
     this.positionSpecial(a, false);
     let victim: EntitySnapshot | undefined,
       along = Infinity;
-    for (const human of this.world.infected!.hearing.humans.within(p, 1.2)) {
+    for (const human of this.world.systems.infected!.hearing.humans.within(p, 1.2)) {
       const e = this.world.entities.get(human.id);
       if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
       const vx = e.transform.x - old.x,
@@ -610,8 +615,8 @@ export class PropThrows {
         dHypot(old.x + f.dx * t - e.transform.x, old.z + f.dz * t - e.transform.z) > 1 ||
         (!f.lob &&
           (f.fromY !== undefined
-            ? !this.world.combat!.query.visible(old, e.transform)
-            : !this.world.infected!.hearing.lineOfSight(old, e.transform)))
+            ? !this.world.systems.combat!.query.visible(old, e.transform)
+            : !this.world.systems.infected!.hearing.lineOfSight(old, e.transform)))
       )
         continue;
       if (t < along || (t === along && e.id < (victim?.id ?? Infinity))) {
@@ -622,7 +627,7 @@ export class PropThrows {
     // A lob comes down on its landing ring: the nearest human within 2 m of where it lands (the group shuffles while it flies).
     if (!victim && f.lob && next >= f.range) {
       let best = 2;
-      for (const human of this.world.infected!.hearing.humans.within(p, 2)) {
+      for (const human of this.world.systems.infected!.hearing.humans.within(p, 2)) {
         const e = this.world.entities.get(human.id),
           d = e ? dHypot(e.transform.x - p.x, e.transform.z - p.z) : Infinity;
         if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e) || d > best) continue;
@@ -630,8 +635,8 @@ export class PropThrows {
         victim = e;
       }
     }
-    if (victim && this.world.infected!.specialHit(source.id, victim.id)) {
-      const amount = this.world.combat!.damage.apply({
+    if (victim && this.world.systems.infected!.specialHit(source.id, victim.id)) {
+      const amount = this.world.systems.combat!.damage.apply({
         sourceId: source.id,
         targetId: victim.id,
         attackId: a.attackId,
@@ -673,7 +678,7 @@ export class PropThrows {
   private flightY(a: InfectedSpecialAttack, distance: number): number {
     const f = a.projectile!,
       t = distance / f.range,
-      floor = this.world.districts?.groundHeight(f.x + f.dx * distance, f.z + f.dz * distance) ?? 0;
+      floor = this.world.systems.districts?.groundHeight(f.x + f.dx * distance, f.z + f.dz * distance) ?? 0;
     // PO 2026-11-30: a lob at the group outside the pen peaks ~5 m up, clear of the 3 m gate barrier and the pen fence.
     return f.fromY === undefined
       ? floor + 1.3 * (1 - t) + dSin(Math.PI * t) * 0.6
@@ -683,7 +688,7 @@ export class PropThrows {
     const f = a.projectile!,
       x = f.x + f.dx * f.distance,
       z = f.z + f.dz * f.distance;
-    const floor = this.world.districts?.groundHeight(x, z) ?? 0;
+    const floor = this.world.systems.districts?.groundHeight(x, z) ?? 0;
     const height = settled ? 0 : this.flightY(a, f.distance) - floor;
     const e = this.world.entities.get(f.objectId);
     if (f.corpse || f.living) {
@@ -694,7 +699,7 @@ export class PropThrows {
           delete e.infected.thrownBy;
           e.infected.perched = false;
           if (e.health.current > 0) {
-            this.world.infected!.pursueTarget(e.id, 1);
+            this.world.systems.infected!.pursueTarget(e.id, 1);
             e.combat!.staggerUntil = this.world.tick + 36;
             e.infected.state = 'stagger';
             e.infected.until = this.world.tick + 36;
@@ -712,7 +717,7 @@ export class PropThrows {
         }
       }
     } else {
-      const prop = this.world.props?.items.find(p => p.entityId === f.objectId),
+      const prop = this.world.systems.props?.items.find(p => p.entityId === f.objectId),
         body = prop?.body ?? this.props.find(p => p.id === f.objectId)?.body;
       if (body) {
         body.setTranslation({ x, y: floor + height, z }, true);
@@ -733,7 +738,7 @@ export class PropThrows {
         source = entity?.attachedTo !== undefined ? this.world.entities.get(entity.attachedTo) : undefined;
       const p = source?.transform ?? entity?.transform;
       if (p) {
-        const y = (this.world.districts?.groundHeight(p.x, p.z) ?? 0) + 0.7;
+        const y = (this.world.systems.districts?.groundHeight(p.x, p.z) ?? 0) + 0.7;
         if (entity) {
           delete entity.attachedTo;
           Object.assign(entity.transform, { x: p.x, y, z: p.z });
@@ -764,7 +769,7 @@ export class PropThrows {
       if (contact || dHypot3(p.x - player.transform.x, p.y - player.transform.y, p.z - player.transform.z) < flight.prop.radius + 0.6) {
         const speed = dHypot3(v.x, v.y, v.z),
           damage = Math.min(80, flight.prop.mass * speed * speed * 0.005);
-        const amount = this.world.combat!.damage.apply({
+        const amount = this.world.systems.combat!.damage.apply({
           sourceId: flight.sourceId,
           targetId: 1,
           attackId: flight.attackId,

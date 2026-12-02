@@ -17,7 +17,7 @@ import { dHypot } from '../../core/deterministicMath';
  */
 function elephantDormant(world: SimWorld, entity: EntitySnapshot): boolean {
   if (entity.civilian?.enclosureAnimal !== 'elephant' || entity.infection) return false;
-  const s = world.missions?.state;
+  const s = world.systems.missions?.state;
   if (s?.id !== 'L8') return false;
   return !s.states.breached;
 }
@@ -28,7 +28,7 @@ const lookoutCache = new WeakMap<object, { id: string; x: number; z: number; at:
 
 /** Match the survivor group's authored outside-cage slot while the zoo seals each animal arena (the companion's lookout). */
 function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapshot): { x: number; z: number } | null {
-  const zoo = l8Of(world.missions);
+  const zoo = l8Of(world.systems.missions);
   if (!zoo) return null;
   const state = zoo.state,
     active = state.arenas.find(arena => arena.phase === 1 || arena.phase === 2);
@@ -52,7 +52,7 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
       nz = outwardZ / length;
     return { x: gate.x + nx * 2.8, z: gate.z + nz * 2.8 };
   }
-  const owner = world.npcs!.companion,
+  const owner = world.systems.npcs!.companion,
     cached = lookoutCache.get(owner);
   if (
     cached?.id === stage.id &&
@@ -69,7 +69,7 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
     candidates: { x: number; z: number; cell: number }[] = [];
   const add = (x: number, z: number) => {
     const at = { x, z },
-      nav = world.infected!.nav,
+      nav = world.systems.infected!.nav,
       radius = actorRadius(dog),
       cell = nav.nearestCell(x, z, radius);
     if (cell < 0 || !nav.clear(x, z, radius) || !world.solids.clear({ ...at, y: dog.transform.y }, radius, dog.id, false, 0)) return;
@@ -83,7 +83,7 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
     add(bounds.x0 - margin, z);
     add(bounds.x1 + margin, z);
   }
-  const nav = world.infected!.nav,
+  const nav = world.systems.infected!.nav,
     from = nav.nearestCell(dog.transform.x, dog.transform.z, actorRadius(dog)),
     path: number[] = [];
   candidates.sort((a, b) => dHypot(a.x - gate.x, a.z - gate.z) - dHypot(b.x - gate.x, b.z - gate.z));
@@ -117,7 +117,7 @@ function gateLeg(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean 
   } else if (b.breachApproach === 'north-side') {
     b.scripted = { x: b.scripted!.x, z: 70 };
     b.breachApproach = 'north-attack';
-  } else pursueTarget(world.infected!, e.id, b.pressureTarget?.id ?? 1, 30);
+  } else pursueTarget(world.systems.infected!, e.id, b.pressureTarget?.id ?? 1, 30);
   return true;
 }
 
@@ -132,44 +132,44 @@ export const level8Hooks: LevelSimHooks = {
     answersCourierShots: () => true,
   },
   /** The zoo story drives its followers. */
-  followers: { plan: (world, e) => l8Of(world.missions)?.plan(e) },
+  followers: { plan: (world, e) => l8Of(world.systems.missions)?.plan(e) },
   companion: {
-    step: (world, e) => !!l8Of(world.missions)?.companion(e),
+    step: (world, e) => !!l8Of(world.systems.missions)?.companion(e),
     /** After the breach a separated dog follows the flow field from 6 m. */
-    flowCatchup: world => !!l8Of(world.missions)?.breached,
+    flowCatchup: world => !!l8Of(world.systems.missions)?.breached,
     goal: (world, kind, player, dog) =>
-      kind === 'lookout' ? arenaLookout(world, player, dog) : kind === 'shoulder' ? l8Of(world.missions)?.escortShoulder() : null,
-    lookoutNav: world => l8Of(world.missions)?.followerNav(),
+      kind === 'lookout' ? arenaLookout(world, player, dog) : kind === 'shoulder' ? l8Of(world.systems.missions)?.escortShoulder() : null,
+    lookoutNav: world => l8Of(world.systems.missions)?.followerNav(),
     /** The dog keeps a longer lead while the courier moves and routes far with a large budget. */
     leadMovingS: () => 0.8,
     farRouteBudget: () => 16000,
   },
   /** The boss arenas drive their bosses and carriers. */
   drivesActor(world, e, point) {
-    const zoo = l8Of(world.missions);
+    const zoo = l8Of(world.systems.missions);
     if (!zoo) return false;
     const b = e.infected;
     if (point !== 'infected' || !b) return false;
     return !!(b.arenaCarrier && zoo.bosses.controlCarrier(e)) || !!(b.arenaBoss && zoo.bosses.control(e));
   },
-  courierMode: (world, mode) => mode === 'swap-locked' && !!l8Of(world.missions)?.bosses.swapBlocked(),
+  courierMode: (world, mode) => mode === 'swap-locked' && !!l8Of(world.systems.missions)?.bosses.swapBlocked(),
   /** The dormant elephant (untargeted; it stays human also after the result), Private Reyes, and Major Hale until he falls. */
   protects(world, e, how, playing) {
     if (elephantDormant(world, e)) return true;
     if (how !== 'stays-human') return false;
-    const s = world.missions?.state;
+    const s = world.systems.missions?.state;
     if (!playing || s?.id !== 'L8') return false;
     return e.id === s.actors.privateReyes || (e.id === s.actors.majorHale && !s.states['hale-fallen']);
   },
   civilians: {
     /** After the breach the boarding column owns the following survivors. */
-    step: (world, _e, point) => (point === 'column' && l8Of(world.missions)?.breached ? 'survivor' : undefined),
-    enclosuresOpen: world => !!l8Of(world.missions)?.breached,
+    step: (world, _e, point) => (point === 'column' && l8Of(world.systems.missions)?.breached ? 'survivor' : undefined),
+    enclosuresOpen: world => !!l8Of(world.systems.missions)?.breached,
     /** The primates climb their tree at waypoint 2. */
     enclosureActivity: () => primateActivity,
     /** Once the flamingo fight is active, a remaining authored bird turns in place (no collapse/rise that reads like a killed bird returning). */
     turnsInPlace(world, e) {
-      const zoo = l8Of(world.missions);
+      const zoo = l8Of(world.systems.missions);
       return (
         !!zoo &&
         e.civilian?.enclosureAnimal === 'flamingo' &&
@@ -180,7 +180,7 @@ export const level8Hooks: LevelSimHooks = {
   allies: {
     /** Allies waiting outside never shoot into the active arena's fight zone. */
     holdsFireAt(world, at) {
-      const zoo = l8Of(world.missions);
+      const zoo = l8Of(world.systems.missions);
       const arena = zoo?.state.arenas.find(v => v.phase === 1 || v.phase === 2);
       const zone = arena && l8Route.find(v => v.id === arena.id)?.zone;
       return !!zone && inRect(at, zone);

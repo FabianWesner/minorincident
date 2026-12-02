@@ -13,8 +13,8 @@ for (const tier of ['low', 'high'] as const) {
   campaign.settings.quality = tier;
   const world = await loadLevel('L8', 1, campaign, 0, { quality: tier });
   try {
-    const district = world.districts!.districts.find(d => d.id === 'D-ZOO')!,
-      source = world.infected!.nav;
+    const district = world.systems.districts!.districts.find(d => d.id === 'D-ZOO')!,
+      source = world.systems.infected!.nav;
     const grid = source.withClearance(1.25),
       paths = new PathProbe(),
       player = structuredClone(world.entities.get(1)!);
@@ -57,7 +57,7 @@ for (const tier of ['low', 'high'] as const) {
         );
         const actorAt = (at: { x: number; z: number }) => ({ ...player, transform: { ...player.transform, ...at } });
         const interior = paths.distance(local, actorAt(start), inside),
-          escape = paths.distance(grid, actorAt(outside), world.missions!.def.anchors.exit);
+          escape = paths.distance(grid, actorAt(outside), world.systems.missions!.def.anchors.exit);
         const crossing = grid.visible(inside, outside, 1.25),
           endpoints = [start, inside, outside].every(p => grid.clear(p.x, p.z, 1.25));
         // An inserted full gate-width slab must invalidate this explicit crossing.

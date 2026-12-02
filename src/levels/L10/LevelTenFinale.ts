@@ -68,21 +68,21 @@ export class LevelTenFinale {
       console &&
       !state.states['arena-equipped'] &&
       player.transform.x > console.x - 200 &&
-      world.chunks?.resident(console.x, console.z)
+      world.systems.chunks?.resident(console.x, console.z)
     ) {
       for (const [i, [dx, dz]] of [
         [24, -4],
         [-18, 10],
       ].entries())
-        state.actors[`arena-fuel-${i}`] = world.hazards!.spawn('propane', { x: console.x + dx, z: console.z + dz });
-      state.actors['arena-gate-switch'] = world.interactables!.spawn(
+        state.actors[`arena-fuel-${i}`] = world.systems.hazards!.spawn('propane', { x: console.x + dx, z: console.z + dz });
+      state.actors['arena-gate-switch'] = world.systems.interactables!.spawn(
         'switch',
         { x: console.x + 10, z: console.z + 28 },
         { label: 'Electrify the gate', radius: 2 },
       );
       state.states['arena-equipped'] = true;
     }
-    const perimeterBoss = world.megaPursuit?.entity();
+    const perimeterBoss = world.systems.megaPursuit?.entity();
     this.perimeter(
       !!state.states['cure-installed'] &&
         !!console &&
@@ -93,7 +93,7 @@ export class LevelTenFinale {
     );
     const pressed = world.inputFrame.interact && !state.states['console-held'];
     state.states['console-held'] = world.inputFrame.interact;
-    const boss = world.megaPursuit;
+    const boss = world.systems.megaPursuit;
     if (boss) {
       const wasDead = state.states['mega-dead'];
       state.states['mega-dead'] = boss.state.id !== 0 && boss.state.mode === 'dead';
@@ -105,7 +105,7 @@ export class LevelTenFinale {
       const brain = mega.infected!,
         phase = mega.health.current > mega.health.max * 0.7 ? 1 : mega.health.current > mega.health.max * 0.35 ? 2 : 3;
       if (brain.megaPhase !== phase) {
-        world.infected!.cancelSpecial(mega.id);
+        world.systems.infected!.cancelSpecial(mega.id);
         brain.megaPhase = phase;
         this.mission.requestCheckpoint('cure-disperse-ready');
         world.events.emit({ type: 'mission.signal', tick: world.tick, name: `mega-phase-${phase}` });
@@ -155,7 +155,7 @@ export class LevelTenFinale {
   /** The arena gate switch electrifies the gate once: a Mega that walks into it takes 900 and a long stagger. */
   private electricGate(console: { x: number; z: number }): void {
     const { world, state } = this.mission,
-      boss = world.megaPursuit;
+      boss = world.systems.megaPursuit;
     const gate = { x: console.x, z: console.z + 28 },
       switchOn = world.entities.get(state.actors['arena-gate-switch'])?.interactable?.completed;
     if (switchOn && !state.states['gate-spent']) {
@@ -163,7 +163,7 @@ export class LevelTenFinale {
       const entity = boss?.entity();
       if (entity && entity.health.current > 0 && dHypot(entity.transform.x - gate.x, entity.transform.z - gate.z) <= 4) {
         state.states['gate-spent'] = true;
-        world.combat!.damage.apply({
+        world.systems.combat!.damage.apply({
           attackId: 0,
           actionId: 'environment.electric-gate',
           sourceId: 1,
@@ -176,7 +176,7 @@ export class LevelTenFinale {
           stagger: 0,
           knockback: 0,
         });
-        world.infected!.cancelSpecial(entity.id);
+        world.systems.infected!.cancelSpecial(entity.id);
         entity.combat!.staggerUntil = world.tick + 180;
       }
     }
@@ -193,7 +193,7 @@ export function cureFinaleText(mission: Mission | null): string | null {
 function arenaHint(mission: Mission | null): string | null {
   if (!mission || mission.def.id !== 'L10') return null;
   const { state, world } = mission,
-    mega = world.megaPursuit?.entity();
+    mega = world.systems.megaPursuit?.entity();
   if (
     !state.states['arena-equipped'] ||
     !state.states['cure-installed'] ||
@@ -225,7 +225,7 @@ function cureFinaleBase(mission: Mission | null): string | null {
     const at = def.anchors['cure-console'],
       p = world.entities.get(1)!.transform;
     // The Mega is held at the leash edge: tell her to come back only while she is out of the yard and the Mega is not in melee with her.
-    return at && dHypot(p.x - at.x, p.z - at.z) > finale.fightRadius && (world.megaPursuit?.distance() ?? Infinity) > 10
+    return at && dHypot(p.x - at.x, p.z - at.z) > finale.fightRadius && (world.systems.megaPursuit?.distance() ?? Infinity) > 10
       ? 'Back to the dispersal arena · Kill the Mega Alpha'
       : 'Kill the Mega Alpha';
   }

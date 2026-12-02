@@ -12,14 +12,14 @@ import { civilianBakeStats } from '../render/assets/civilianBake';
 export function gamePerf(game: Game) {
   const info = game.view.renderer.info;
   return {
-    chunkResidency: game.world.chunks?.stats() ?? null,
+    chunkResidency: game.world.systems.chunks?.stats() ?? null,
     terrain: game.view.terrainPerf(),
-    infected: game.world.infected
+    infected: game.world.systems.infected
       ? {
-          count: game.world.infected.active.length,
-          liveCount: game.world.infected.population.living,
-          firstLiveId: game.world.infected.active.find(e => e.health.current > 0)?.id ?? null,
-          available: game.world.infected.pool.length,
+          count: game.world.systems.infected.active.length,
+          liveCount: game.world.systems.infected.population.living,
+          firstLiveId: game.world.systems.infected.active.find(e => e.health.current > 0)?.id ?? null,
+          available: game.world.systems.infected.pool.length,
         }
       : null,
     effects: game.view.effectPerf(),
@@ -31,7 +31,7 @@ export function gamePerf(game: Game) {
     updateCpuMs: game.view.updateCpuMs,
     renderCpuMs: game.view.renderCpuMs,
     propUploads: game.view.propUploads,
-    awakeProps: game.world.props?.items.filter(p => p.awake).length ?? 0,
+    awakeProps: game.world.systems.props?.items.filter(p => p.awake).length ?? 0,
     fps: game.frameMs ? 1000 / game.frameMs : 0,
     frameMs: game.frameMs,
     simMs: game.simMs,

@@ -186,7 +186,7 @@ export class Telemetry implements TelemetrySink {
       });
       this.endAttempt('next');
     }
-    const mission = this.world.missions;
+    const mission = this.world.systems.missions;
     if (!start || !mission) return;
     const id = uuid(),
       world = this.world,
@@ -342,7 +342,7 @@ export class Telemetry implements TelemetrySink {
   // ---- per-tick input tap (called by InputSystem.sample for every fixed tick the sim consumes) ----
   private readonly sample = (frame: InputFrame, scheme: Scheme): void => {
     if (!this.recorder.active) return;
-    const phase = this.world.missions?.state.phase;
+    const phase = this.world.systems.missions?.state.phase;
     if (phase !== this.prevPhase) {
       const was = this.prevPhase;
       if (was === 'briefing') this.recorder.command('phase', phaseCommands.indexOf('begin'));

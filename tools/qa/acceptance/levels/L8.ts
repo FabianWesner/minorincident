@@ -58,24 +58,24 @@ export class L8Probe implements LevelProbe {
 
   /** Zoo controller state (null on other levels). */
   capture(world: SimWorld) {
-    return { l8: structuredClone(l8Of(world.missions!)?.state ?? null) };
+    return { l8: structuredClone(l8Of(world.systems.missions!)?.state ?? null) };
   }
 
   calm(world: SimWorld): boolean {
-    return !l8Of(world.missions)?.state.breachedAt;
+    return !l8Of(world.systems.missions)?.state.breachedAt;
   }
   storyPhase(world: SimWorld): string | undefined {
-    return l8Of(world.missions!)?.state.breachedAt ? 'breached' : 'sanctuary';
+    return l8Of(world.systems.missions!)?.state.breachedAt ? 'breached' : 'sanctuary';
   }
   controllerPhase(world: SimWorld): string | undefined {
-    const l8 = l8Of(world.missions!)!;
-    return world.vehicles?.active === l8.state.carId ? 'boarding' : l8.state.breachedAt ? 'breached' : 'sanctuary';
+    const l8 = l8Of(world.systems.missions!)!;
+    return world.systems.vehicles?.active === l8.state.carId ? 'boarding' : l8.state.breachedAt ? 'breached' : 'sanctuary';
   }
   followerWindow(world: SimWorld): string {
-    const l8 = l8Of(world.missions!)!;
+    const l8 = l8Of(world.systems.missions!)!;
     return l8.protecting()
       ? 'protect'
-      : world.vehicles!.active !== null
+      : world.systems.vehicles!.active !== null
         ? 'aboard'
         : l8.boarding()
           ? 'boarding'
@@ -83,12 +83,12 @@ export class L8Probe implements LevelProbe {
   }
   /** Solo-cage orders deliberately hold the party outside the active animal gate; counted for audit visibility. */
   arenaWait(world: SimWorld, e: EntitySnapshot): boolean {
-    const activeSoloArena = !!l8Of(world.missions!)!.state.arenas.some(arena => arena.phase === 1 || arena.phase === 2);
+    const activeSoloArena = !!l8Of(world.systems.missions!)!.state.arenas.some(arena => arena.phase === 1 || arena.phase === 2);
     return !!(activeSoloArena && (e.companion?.arenaWait || e.civilian?.survivor?.arenaWait || e.civilian?.ally?.arenaWait));
   }
   /** The escape-escort window begins at the breach; the deliberate sanctuary minute is outside its pace/wait denominator. */
   followerExcluded(world: SimWorld): boolean {
-    return !l8Of(world.missions!)?.state.breachedAt;
+    return !l8Of(world.systems.missions!)?.state.breachedAt;
   }
   /** Orchestrator rule 2026-11-12: infected confined inside intentionally closed arena pens are not unreachable threats,
    * in any post-breach census (escape step or breach phase); only those, and only while their pen gates are closed. */
@@ -96,12 +96,12 @@ export class L8Probe implements LevelProbe {
     const w = ctx.world,
       player = w.entities.get(1)!;
     const gate = activeKeys.some(key => this.exclusionRows.includes(key))
-      ? { arenas: l8Of(w.missions!)!.state.arenas, sealed: !!l8Of(w.missions!)!.state.sealedAt }
+      ? { arenas: l8Of(w.systems.missions!)!.state.arenas, sealed: !!l8Of(w.systems.missions!)!.state.sealedAt }
       : undefined;
     if (!gate) return new Set();
     // c1-l8: the same census also leaves out an authored arena animal that is physically sealed in its own enclosure
     // (body-clear region inside the footprint, courier outside it), e.g. the elephant before its yard fight.
-    const arenaAnimals = new Set(l8Of(w.missions!)!.state.arenas.flatMap(a => a.ids));
+    const arenaAnimals = new Set(l8Of(w.systems.missions!)!.state.arenas.flatMap(a => a.ids));
     // While the courier is sealed in a boss pen (entry armed and exit shut, the PO's arena design), a body outside that
     // pen is confined away from her the same way a body sealed inside a pen is confined away from a courier outside it.
     const courierPen = isConfinedInClosedL8Pen(player.transform, gate)
@@ -115,7 +115,7 @@ export class L8Probe implements LevelProbe {
             (!!courierPen && !inRect(e.transform, courierPen.zone)) ||
             (arenaAnimals.has(e.id) &&
               isSealedInL8Enclosure(
-                ctx.paths.bodyGrid(w.infected!.navigation.grid(e.transform), e.combat?.radius ?? 0.35),
+                ctx.paths.bodyGrid(w.systems.infected!.navigation.grid(e.transform), e.combat?.radius ?? 0.35),
                 e.transform,
                 player.transform,
               )),
@@ -127,13 +127,15 @@ export class L8Probe implements LevelProbe {
     const authored: Point[] = [];
     // Keep entrance actors in the denominator. Their native path is the
     // authored tunnel walk followed by ordinary navigation from its exit.
-    const entrance = e.emerging ? l8Of(world.missions!)?.state.outlets.find(outlet => outlet.walking?.some(q => q.id === e.id)) : undefined;
+    const entrance = e.emerging
+      ? l8Of(world.systems.missions!)?.state.outlets.find(outlet => outlet.walking?.some(q => q.id === e.id))
+      : undefined;
     // Monkeys physically drop back to the public doorway when the courier leaves.
     // Count only the descent currently owned by the live controller, including its full remaining leg.
     const descent = e.infected?.arenaBoss?.traversal;
     if (descent && !descent.roof) authored.push(descent.to);
     if (!authored.length && !entrance) {
-      const entry = physicalPathEntry(world, e, world.infected!.navigation.grid(e.transform));
+      const entry = physicalPathEntry(world, e, world.systems.infected!.navigation.grid(e.transform));
       if (entry) authored.push(entry);
     }
     return { authored, entrance };

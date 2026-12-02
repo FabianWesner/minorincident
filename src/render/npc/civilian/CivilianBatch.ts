@@ -157,7 +157,7 @@ export class CivilianBatch extends CivilianState {
       for (const death of corpsePoses) {
         // Stream the same poses one at a time; baking all three beside shader
         // compilation can otherwise consume a whole gameplay frame.
-        if (this.world.missions?.state.phase === 'playing') await loadGate.wait();
+        if (this.world.systems.missions?.state.phase === 'playing') await loadGate.wait();
         this.corpses.prepare(
           `${this.model}:${death}`,
           baked.geometry,

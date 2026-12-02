@@ -228,7 +228,7 @@ export class SolidRegistry {
   private maxActor: number = survivor.radius;
   private startClearance: { x: number; z: number } | undefined;
   private hasSolids(): boolean {
-    return this.scenery.barriers.size > 0 || this.scenery.hulls.size > 0 || this.world.infected?.infectedNav.hasSolids === true;
+    return this.scenery.barriers.size > 0 || this.scenery.hulls.size > 0 || this.world.systems.infected?.infectedNav.hasSolids === true;
   }
   private navRevision = -1;
   private nav: import('../nav/NavGrid').NavGrid | undefined;
@@ -417,8 +417,8 @@ export class SolidRegistry {
   /** Last phase, after cleanup + .25. Projection is bounded; unresolved motion rolls back to a safe prior pose. */
   commit(): void {
     this.scenery.syncHulls();
-    const nav = this.world.infected?.nav,
-      infectedNav = this.world.infected?.infectedNav;
+    const nav = this.world.systems.infected?.nav,
+      infectedNav = this.world.systems.infected?.infectedNav;
     const staticChanged =
       this.scenery.barrierRevision !== this.committedBarrierRevision ||
       nav !== this.nav ||

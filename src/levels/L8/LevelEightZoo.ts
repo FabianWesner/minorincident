@@ -240,7 +240,7 @@ export class LevelEightZoo {
         if (event.type !== 'outbreak.bite' || !event.turns || !this.state.animals.includes(event.targetId)) return;
         const animal = mission.world.entities.get(event.targetId);
         if (animal?.civilian?.enclosureAnimal && !animal.infection && !animal.infected)
-          mission.world.npcs?.civilians.outbreak?.infect(animal, event.sourceId);
+          mission.world.systems.npcs?.civilians.outbreak?.infect(animal, event.sourceId);
       }),
     );
     // Any gorilla hit on the courier (slam, pound, roar or a thrown prop) opens a 2.5 s grace before its next move.
@@ -256,7 +256,7 @@ export class LevelEightZoo {
         if (event.type !== 'civilian.turned' || !this.state.animals.includes(event.id)) return;
         this.state.turnedAnimalId ||= event.id;
         this.bosses.turned(event.id);
-        mission.world.infected!.pursueTarget(event.id, 1);
+        mission.world.systems.infected!.pursueTarget(event.id, 1);
       }),
     );
   }
@@ -288,9 +288,9 @@ export class LevelEightZoo {
     this.prepared = true;
     const w = this.w,
       s = this.state,
-      ai = w.infected!,
-      civilians = w.npcs!.civilians;
-    w.npcs!.setAmbient(0);
+      ai = w.systems.infected!,
+      civilians = w.systems.npcs!.civilians;
+    w.systems.npcs!.setAmbient(0);
     const outbreak = (civilians.outbreak = new Outbreak(w, { refuges: [] }));
     ai.configureHumanBrain(outbreak.humans);
     derivePopulationPolicy(w);
@@ -354,12 +354,12 @@ export class LevelEightZoo {
     // The carried group has just unloaded from L7's evacuation bus inside the perimeter.
     // Leave the APC's west-side driver door clear for the final approach.
     const busX = start.x - 16;
-    const bus = spawnSetPiece(w, 'veh.evac-bus', { x: busX, z: start.z, y: w.districts!.groundHeight(busX, start.z) + 0.7 });
+    const bus = spawnSetPiece(w, 'veh.evac-bus', { x: busX, z: start.z, y: w.systems.districts!.groundHeight(busX, start.z) + 0.7 });
     s.busId = bus.id;
     const wall = { x: bus.transform.x, y: 1.5, z: bus.transform.z, halfX: 4.68, halfY: 1.5, halfZ: 1.48 };
     w.physics.addBlocker(wall);
     w.events.emit({ type: 'world.blocker.changed', tick: w.tick, id: bus.id, blocked: true, wall });
-    s.carId = w.vehicles!.spawn('vehicle.military-apc', this.point({ x: 96, z: 74 }, 3.5), -Math.PI / 2);
+    s.carId = w.systems.vehicles!.spawn('vehicle.military-apc', this.point({ x: 96, z: 74 }, 3.5), -Math.PI / 2);
     moveAnchor(this, 'exit', boardingRing(this), { radius: 2 });
     this.mission.state.actors.apc = s.carId;
   }
@@ -376,7 +376,7 @@ export class LevelEightZoo {
     this.mission.checkpoint('sanctuary');
   }
   door(): Point {
-    const car = this.w.vehicles!.cars.get(this.state.carId)!,
+    const car = this.w.systems.vehicles!.cars.get(this.state.carId)!,
       p = car.entity.transform,
       def = car.physics.def,
       z = def.width / 2 + 1;
@@ -437,7 +437,7 @@ export class LevelEightZoo {
   update(): void {
     const w = this.w,
       s = this.state,
-      ai = w.infected!,
+      ai = w.systems.infected!,
       t = w.tick;
     syncPerimeterGates(this);
     this.bosses.update();
@@ -494,7 +494,7 @@ export class LevelEightZoo {
       }
     if (this.breached) reyesFallback(this);
     this.mission.setState('apc-destroyed', w.entities.get(s.carId)!.health.current <= 0);
-    const seated = this.w.vehicles!.active === s.carId;
+    const seated = this.w.systems.vehicles!.active === s.carId;
     this.mission.setState('player-boarded', seated);
     // While the group is under the opening shock the marker rings the plaza where they stand (it was blank for the first 30 s).
     updateMarker(this, seated);
@@ -520,7 +520,7 @@ export class LevelEightZoo {
         !animal.infection &&
         distance(attacker.transform, animal.transform) <= 2.4
       ) {
-        w.npcs!.civilians.outbreak!.grab(animal, attacker);
+        w.systems.npcs!.civilians.outbreak!.grab(animal, attacker);
         s.animalBiteStarted = true;
       }
     }
@@ -530,7 +530,7 @@ export class LevelEightZoo {
       this.mission.checkpoint('escape-route');
     }
     departure(this);
-    if (w.vehicles!.groupBoarded(s.carId, this.passengers()) && !s.departureAt) this.mission.setState('aboard', true);
+    if (w.systems.vehicles!.groupBoarded(s.carId, this.passengers()) && !s.departureAt) this.mission.setState('aboard', true);
   }
   passengers(): number[] {
     refreshRoster(this);
@@ -552,7 +552,7 @@ export class LevelEightZoo {
       this.breached &&
       this.state.arenas.every(a => a.phase === 3) &&
       this.mission.state.steps.sanctuary.status === 'completed' &&
-      this.w.vehicles!.groupBoarded(this.state.carId, this.passengers())
+      this.w.systems.vehicles!.groupBoarded(this.state.carId, this.passengers())
     );
   }
   /** The completed boarding group shares the courier's run-out protection until handover. */
@@ -566,7 +566,7 @@ export class LevelEightZoo {
       this.state.arenas.every(a => a.phase === 3) &&
       !this.protecting() &&
       (this.mission.state.steps.escape.status === 'active' || this.mission.state.steps.depart.status === 'active') &&
-      (this.w.vehicles!.active === this.state.carId || distance(this.w.entities.get(1)!.transform, this.door()) < 12)
+      (this.w.systems.vehicles!.active === this.state.carId || distance(this.w.entities.get(1)!.transform, this.door()) < 12)
     );
   }
   /** Cheat/test path (`completeObjective` before the breach): call the real tunnel breach; ordinary completion still requires the plaza rendezvous. */
@@ -611,7 +611,7 @@ export class LevelEightZoo {
       const angle = slot * 2.399,
         r = Math.min(4.6, 1.8 + 0.72 * Math.sqrt(slot + 1));
       const at = { x: plaza.x + dCos(angle) * r, z: plaza.z + dSin(angle) * r };
-      const target = w.infected!.nav.clear(at.x, at.z, 0.35) ? at : p.transform;
+      const target = w.systems.infected!.nav.clear(at.x, at.z, 0.35) ? at : p.transform;
       return { mode: 'hold', ...common, slot: { x: target.x, z: target.z, reachM: 0, startM: 0.3 }, budget: 2400 };
     }
     const wait = waitSlot(this, e, slot);
@@ -660,16 +660,16 @@ export class LevelEightZoo {
   /** The seated group as a transfer payload; null when nobody is seated (only the debug objective cheat completes the escape unboarded). */
   transferOrNull() {
     try {
-      return this.w.vehicles!.transfer(this.state.carId);
+      return this.w.systems.vehicles!.transfer(this.state.carId);
     } catch {
-      return this.mission.state.states.aboard ? this.w.vehicles!.transfer(this.state.carId) : null;
+      return this.mission.state.states.aboard ? this.w.systems.vehicles!.transfer(this.state.carId) : null;
     }
   }
   result() {
     const transport = this.transferOrNull();
     if (!transport) return { rescued: 0, survivors: [], escapedSurvivors: [] };
     const escaped = transport.occupants.filter(e => e.id !== 1 && !e.companion);
-    if (this.w.progression?.campaign) this.w.progression.campaign.transport = transport;
+    if (this.w.systems.progression?.campaign) this.w.systems.progression.campaign.transport = transport;
     return {
       rescued: escaped.length,
       survivors: escaped.map(e => e.civilian?.survivor?.key ?? `survivor-${e.id}`),
@@ -735,7 +735,7 @@ export class LevelEightZoo {
     this.state.outlets = [];
     this.state.perimeterOutlets = perimeterGates.map(({ x, z }) => ({ x, z }));
     syncPerimeterGates(this);
-    this.w.infected!.population.reserve('L8.spare', 1);
+    this.w.systems.infected!.population.reserve('L8.spare', 1);
   }
 }
 

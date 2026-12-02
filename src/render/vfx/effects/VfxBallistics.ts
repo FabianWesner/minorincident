@@ -43,10 +43,10 @@ export class VfxBallistics {
     const slope = target ? (target.transform.y + 0.45 - muzzle.y) / range : (direction.y ?? 0);
     const ray = { ...direction, y: slope };
     if (!this.state.enabled) return; // The firing pose is independent of the user's particle preference.
-    let distance = this.state.world.combat?.query.clearDistance(muzzle, ray, range) ?? range;
+    let distance = this.state.world.systems.combat?.query.clearDistance(muzzle, ray, range) ?? range;
     // Player shots carry a ray rather than a victim id. Stop the visual at the
     // first body on that ray as well as cover, without changing projectile damage.
-    const hit = target ?? (sourceId === 1 ? this.state.world.combat?.query.ray(sourceId, muzzle, ray, distance) : null);
+    const hit = target ?? (sourceId === 1 ? this.state.world.systems.combat?.query.ray(sourceId, muzzle, ray, distance) : null);
     const hardHit = hit?.faction === 'environment' || !!hit?.vehicle;
     if (hit) {
       const dx = hit.transform.x - muzzle.x,
@@ -240,7 +240,7 @@ export class VfxBallistics {
             0xffe0a0,
             this.state.flashReduction ? 0.2 : 0.6,
             0.06,
-            this.state.world.districts?.supportBelow(ix, iz, iy) ?? 0,
+            this.state.world.systems.districts?.supportBelow(ix, iz, iy) ?? 0,
           );
       }
     } else if (hit && !hardHit) {
@@ -267,7 +267,7 @@ export class VfxBallistics {
   muzzleLight(x: number, z: number, y: number): void {
     if (this.state.time - this.state.lastMuzzleLight < 0.05) return;
     this.state.lastMuzzleLight = this.state.time;
-    const ground = this.state.world.districts?.supportBelow(x, z, y - 0.3) ?? 0;
+    const ground = this.state.world.systems.districts?.supportBelow(x, z, y - 0.3) ?? 0;
     this.state.blasts.flashPool(x, z, 1.9, 0xffc070, this.state.flashReduction ? 0.25 : 1.15, 0.07, ground);
     if (this.state.quality === 'high' && (this.state.targets.field?.strength.value ?? 0) > 0.2)
       this.state.targets.light?.(x, z, '#ffc878', this.state.flashReduction ? 1.5 : 4, 5, 0.06, false);

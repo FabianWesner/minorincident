@@ -36,7 +36,7 @@ export function controlLaneAndRoof(arenas: L8BossArenas, e: EntitySnapshot, c: B
       // fence-side staging line. Drop that lane and return the herd to its
       // spaced home positions until she re-enters.
       arena.lane = undefined;
-      if (b.specialAttack) w.infected!.cancelSpecial(e.id);
+      if (b.specialAttack) w.systems.infected!.cancelSpecial(e.id);
       const slot = boss.slot - (def.count - 1) / 2;
       walk(arenas, e, { x: def.centre.x + slot * 4, z: def.centre.z }, 2);
       return true;
@@ -47,7 +47,7 @@ export function controlLaneAndRoof(arenas: L8BossArenas, e: EntitySnapshot, c: B
     if (arena.phase > 0 && arena.phase < 3 && inArena && !boss.roof && !boss.traversal && !boss.scattered && w.tick >= boss.readyAt)
       traverse(arenas, e, { x: -12, y: 4.8, z: boss.slot === 2 ? 12.5 : 15.5 }, true);
     if ((!inArena || boss.scattered) && (boss.roof || boss.traversal?.roof) && (!boss.traversal || boss.traversal.roof)) {
-      w.infected!.cancelSpecial(e.id);
+      w.systems.infected!.cancelSpecial(e.id);
       traverse(arenas, e, { x: -6, y: 0.7, z: 14 }, false);
     }
     if (boss.traversal) {
@@ -57,7 +57,7 @@ export function controlLaneAndRoof(arenas: L8BossArenas, e: EntitySnapshot, c: B
     if (boss.roof) {
       if (b.specialAttack) advanceMove(arenas, e, arena);
       else if (arena.phase > 0 && arena.phase < 3 && w.tick >= boss.readyAt) {
-        if (w.infected!.props.nearestObject(e, 3)) {
+        if (w.systems.infected!.props.nearestObject(e, 3)) {
           start(arenas, e, 'monkey.debris', 48, 0, 1.2);
           boss.readyAt = w.tick + 120;
         } else {
@@ -113,7 +113,8 @@ export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
       walk(arenas, e, { x: def.centre.x + slot * 4, z: def.centre.z }, 2);
     } else if (victim) {
       walk(arenas, e, victim.transform, 3);
-      if (dist(e.transform, victim.transform) < 1.8 && victim.civilian!.state !== 'grabbed') w.npcs!.civilians.outbreak!.grab(victim, e);
+      if (dist(e.transform, victim.transform) < 1.8 && victim.civilian!.state !== 'grabbed')
+        w.systems.npcs!.civilians.outbreak!.grab(victim, e);
     } else if (arena.id === 'elephant') {
       // r32 (PO "This guy is not doing anything"): a bull that turned before his finale paces his fence line
       // and rams it every few seconds instead of standing idle; his bar stays hidden until the fight engages.
@@ -171,12 +172,12 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
         (arena.id === 'monkey' || arena.id === 'lion') &&
         w.tick >= b.grabNextTick &&
         dist(e.transform, p.transform) < 1.8 &&
-        w.combat!.query.visible(e.transform, p.transform)
+        w.systems.combat!.query.visible(e.transform, p.transform)
       ) {
         b.grabNextTick = w.tick + 30;
-        const attackId = w.infected!.arenaAttackId();
+        const attackId = w.systems.infected!.arenaAttackId();
         const lion = arena.id === 'lion';
-        const amount = w.combat!.damage.apply({
+        const amount = w.systems.combat!.damage.apply({
           sourceId: e.id,
           targetId: 1,
           attackId,
@@ -302,7 +303,7 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
           return true;
         }
         delete boss.approach;
-        if (w.infected!.props.nearestObject(e, 25, true)) {
+        if (w.systems.infected!.props.nearestObject(e, 25, true)) {
           boss.barrage = 3;
           scavenge(arenas, e);
         } else start(arenas, e, move, 40, 0, radius);
@@ -375,7 +376,7 @@ export function controlScavenge(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
       }
     }
     const object = w.entities.get(boss.scavengeId),
-      prop = w.props?.items.find(p => p.entityId === boss.scavengeId);
+      prop = w.systems.props?.items.find(p => p.entityId === boss.scavengeId);
     const pose = prop?.body.translation() ?? object?.transform;
     if (!pose) {
       delete boss.scavengeId;
@@ -391,10 +392,10 @@ export function controlScavenge(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
     }
   }
   if (boss.smashId) {
-    const object = w.destruction?.objects.find(o => o.id === boss.smashId);
+    const object = w.systems.destruction?.objects.find(o => o.id === boss.smashId);
     if (!object || object.state.collapsed) delete boss.smashId;
     else {
-      const pose = w.destruction!.pose(object).p,
+      const pose = w.systems.destruction!.pose(object).p,
         at = { x: pose[0], z: pose[2] };
       if (dist(e.transform, at) > 1.6) {
         walk(arenas, e, at, 5);
@@ -481,7 +482,7 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
       w.tick >= (arena.graceAt ?? 0) &&
       w.tick >= (arena.diveAt ?? 0) &&
       dist(e.transform, p.transform) <= 18 &&
-      w.combat!.query.visible(e.transform, p.transform)
+      w.systems.combat!.query.visible(e.transform, p.transform)
     ) {
       start(arenas, e, 'flamingo.dive', 36, 15, 1.1);
       arena.diveAt = w.tick + (arena.phase === 2 ? 40 : 55);

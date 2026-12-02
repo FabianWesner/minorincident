@@ -29,7 +29,7 @@ export function yieldToCourier(world: SimWorld, e: EntitySnapshot): Point | unde
     lateral = dz * hx - dx * hz;
   if (along < -0.3 || along > 2.2 || Math.abs(lateral) > 1) return undefined;
   const side = lateral ? Math.sign(lateral) : e.civilian!.survivor!.slot % 2 ? 1 : -1;
-  const nav = world.infected!.nav,
+  const nav = world.systems.infected!.nav,
     radius = actorRadius(e);
   for (const sign of [side, -side]) {
     const shift = sign * 1.3 - lateral;
@@ -47,7 +47,7 @@ export function fleeBiter(world: SimWorld, e: EntitySnapshot, nav: NavGrid, radi
   const p = world.entities.get(1)!.transform;
   let biter: EntitySnapshot | undefined,
     best = radiusM * radiusM;
-  for (const o of world.infected!.active) {
+  for (const o of world.systems.infected!.active) {
     if (
       o.health.current <= 0 ||
       o.hidden ||
@@ -76,7 +76,7 @@ export function fleeBiter(world: SimWorld, e: EntitySnapshot, nav: NavGrid, radi
   if (dl < 0.4) return undefined;
   const step = Math.min(4, dl);
   const goal = { x: e.transform.x + (dx / dl) * step, z: e.transform.z + (dz / dl) * step };
-  return nav.clear(goal.x, goal.z, 0.35) ? goal : snapToClear(world.infected!.nav, goal, 0.35);
+  return nav.clear(goal.x, goal.z, 0.35) ? goal : snapToClear(world.systems.infected!.nav, goal, 0.35);
 }
 
 /** The courier stands still on the follower's straight line to `goal` within 2 m (she is opening a gate): a point just
@@ -112,7 +112,7 @@ export function aroundCourier(
   for (const sign of [side, -side]) {
     const candidate = { x: p.transform.x - ((sign * dz) / length) * clearance, z: p.transform.z + ((sign * dx) / length) * clearance };
     if (
-      world.infected!.nav.clear(candidate.x, candidate.z, actorRadius(e), true) &&
+      world.systems.infected!.nav.clear(candidate.x, candidate.z, actorRadius(e), true) &&
       world.solids.clear({ ...candidate, y: e.transform.y }, actorRadius(e), e.id)
     ) {
       around.set(e.id, candidate);

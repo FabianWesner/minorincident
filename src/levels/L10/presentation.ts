@@ -121,7 +121,7 @@ export const levelTenPresentation: LevelPresentation = {
         ? { scale: override.scale ?? l10RoadFraming.scale, fovDeg: override.fovDeg ?? l10RoadFraming.fovDeg }
         : l10RoadFraming;
       return (x, z) => {
-        const state = world.missions?.state;
+        const state = world.systems.missions?.state;
         return l10Framing(x, z, !!state && (!!state.states['cure-installed'] || !!state.epilogue), wide);
       };
     },
@@ -138,23 +138,23 @@ export const levelTenPresentation: LevelPresentation = {
   },
   courier: {
     carriesStoryProp: world => {
-      const state = world.missions?.state;
+      const state = world.systems.missions?.state;
       return (
         state?.id === 'L10' && state.items.includes('cure-canister') && !!state.states['cure-carried'] && !state.states['cure-installed']
       );
     },
     // The rifle carries a torch until the cure is released.
-    weaponTorch: world => world.scenario === 'L10' && !world.missions?.state.states['cure-released'],
+    weaponTorch: world => world.scenario === 'L10' && !world.systems.missions?.state.states['cure-released'],
   },
   story: {
     // Voss keeps the handoff props from masking her when the courier stands beside the canister.
     clearOf: (world, id) =>
-      world.scenario === 'L10' && world.missions?.state.actors['hangar-voss'] === id
+      world.scenario === 'L10' && world.systems.missions?.state.actors['hangar-voss'] === id
         ? [cureHangar.canister, cureHangar.terminal]
         : undefined,
     // The researcher and guards occasionally take a short, clear step to a nearby work spot and back.
     workSpot: (world, id) => {
-      const actors = world.missions?.state.actors;
+      const actors = world.systems.missions?.state.actors;
       return (
         world.scenario === 'L10' &&
         !!actors &&
@@ -162,20 +162,20 @@ export const levelTenPresentation: LevelPresentation = {
       );
     },
     speaking: (world, id) => {
-      const subtitle = world.missions?.state.subtitle;
+      const subtitle = world.systems.missions?.state.subtitle;
       if (world.scenario !== 'L10' || !subtitle) return false;
       const speaker = subtitle.until > world.tick ? inPersonSpeaker[subtitle.id] : undefined;
       if (!speaker) return false;
-      return world.missions!.state.actors[`hangar-${speaker}`] === id;
+      return world.systems.missions!.state.actors[`hangar-${speaker}`] === id;
     },
     castMember: (world, id) => {
       if (world.scenario !== 'L10') return false;
-      const actors = world.missions?.state.actors;
+      const actors = world.systems.missions?.state.actors;
       return !!actors && ['voss', 'ruiz', 'researcher', 'sam', 'guard-west', 'guard-east'].some(key => actors[`hangar-${key}`] === id);
     },
     // Keep the hangar speakers in the exchange across adjacent lines.
     joiningConversation: (world, id) => {
-      const state = world.missions?.state;
+      const state = world.systems.missions?.state;
       if (world.scenario !== 'L10' || !state) return false;
       const player = world.entities.get(1)?.transform;
       if (
@@ -193,13 +193,13 @@ export const levelTenPresentation: LevelPresentation = {
         (state.actors['hangar-sam'] === id && line >= 6 && line <= 9)
       );
     },
-    ending: world => world.missions?.state.epilogue,
+    ending: world => world.systems.missions?.state.epilogue,
     // The closing beat starts 45 s into the epilogue.
-    closing: world => !!world.missions?.state.epilogue && world.missions.state.counters['epilogue-ticks'] >= 45 * 60,
+    closing: world => !!world.systems.missions?.state.epilogue && world.systems.missions.state.counters['epilogue-ticks'] >= 45 * 60,
     // Voss points east to the dispersal complex while she names it.
     pointing: world => {
-      const lineTick = world.missions?.state.counters['hangar-line-ticks'] ?? 0;
-      return world.missions?.state.subtitle?.id === 'L10.voss-delivery' && lineTick >= 300 && lineTick < 480
+      const lineTick = world.systems.missions?.state.counters['hangar-line-ticks'] ?? 0;
+      return world.systems.missions?.state.subtitle?.id === 'L10.voss-delivery' && lineTick >= 300 && lineTick < 480
         ? Math.min(1, (lineTick - 300) / 30, (480 - lineTick) / 30)
         : undefined;
     },
@@ -227,23 +227,25 @@ export const levelTenPresentation: LevelPresentation = {
     },
     text: mission => cureFinaleText(mission) ?? undefined,
     checkpointToast: (world, id) => (world.scenario === 'L10' ? `Checkpoint — ${checkpointName(world.level, id)}` : undefined),
-    skipCredits: world => l10Of(world.missions)?.epilogue.skip(),
+    skipCredits: world => l10Of(world.systems.missions)?.epilogue.skip(),
     consoleAction: (mission, step) => (mission.def.id === 'L10' ? consoleActions[step.id] : undefined),
   },
   hud: {
     drawsAsCrates: (world, id) => !!l10EncountersOf(world)?.state.convoyCrates?.includes(id),
     // The Mega's own bar once it can be hurt (cure installed).
     bossBar: world =>
-      world.scenario === 'L10' && world.missions?.state.states['cure-installed'] && !world.missions.state.states['cure-released']
-        ? world.megaPursuit?.entity()
+      world.scenario === 'L10' &&
+      world.systems.missions?.state.states['cure-installed'] &&
+      !world.systems.missions.state.states['cure-released']
+        ? world.systems.megaPursuit?.entity()
         : null,
-    survivorPanel: world => (world.missions?.def.id === 'L10' ? { kind: 'none' } : undefined),
+    survivorPanel: world => (world.systems.missions?.def.id === 'L10' ? { kind: 'none' } : undefined),
     roadblockGates: world => Object.values(l10EncountersOf(world)?.state.roadblockGates ?? {}),
-    pursuitBoss: world => (world.scenario === 'L10' ? world.megaPursuit?.entity() : null),
-    bossBarsLocked: world => world.scenario === 'L10' && !world.missions?.state.states['cure-installed'],
+    pursuitBoss: world => (world.scenario === 'L10' ? world.systems.megaPursuit?.entity() : null),
+    bossBarsLocked: world => world.scenario === 'L10' && !world.systems.missions?.state.states['cure-installed'],
   },
   effects: {
-    tideSpreading: world => world.missions?.def.id === 'L10' && !!world.missions.state.cureFront,
-    tide: world => world.missions?.state.cureFront,
+    tideSpreading: world => world.systems.missions?.def.id === 'L10' && !!world.systems.missions.state.cureFront,
+    tide: world => world.systems.missions?.state.cureFront,
   },
 };

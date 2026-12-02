@@ -37,21 +37,21 @@ test('interactions: ring, input and view predicates agree for every interact ste
   for (const level of runnerLevels) {
     const levelWorld = await loadLevel(level, 1);
     try {
-      const mission = levelWorld.missions!,
+      const mission = levelWorld.systems.missions!,
         player = levelWorld.entities.get(1)!;
       if (level === 'L7') {
         l7EncountersOf(levelWorld)!.prepare();
-        const terrace = levelWorld.infected!.active.filter(e => e.transform.x > 200);
+        const terrace = levelWorld.systems.infected!.active.filter(e => e.transform.x > 200);
         expect(terrace.length, 'Northgate street residents are present on their authored terrace').toBeGreaterThan(0);
         for (const e of terrace) {
           expect(e.transform.y, 'street residents cannot spawn beneath the raised road').toBeGreaterThan(2);
-          expect(e.transform.y).toBeCloseTo(0.7 + levelWorld.districts!.pavingHeight(e.transform.x, e.transform.z));
+          expect(e.transform.y).toBeCloseTo(0.7 + levelWorld.systems.districts!.pavingHeight(e.transform.x, e.transform.z));
         }
       }
       if (level === 'L1') {
         // A walker on an authored house route turns toward the courier at the
         // common 9 m notice range, even outside the L10 finale route.
-        const district = levelWorld.districts!.districts[0],
+        const district = levelWorld.systems.districts!.districts[0],
           door = layoutHouseDoors(district.layout, district.origin)[0]!;
         const exit = doorExit(levelWorld, door, player.transform)!;
         const house: HouseEmergence = {
@@ -100,9 +100,9 @@ test('interactions: ring, input and view predicates agree for every interact ste
       }
       if (level === 'L9') {
         const crash = l9Of(mission)!,
-          car = levelWorld.vehicles!.cars.get(crash.state.carId)!;
+          car = levelWorld.systems.vehicles!.cars.get(crash.state.carId)!;
         const corgi = [...levelWorld.entities.iterate()].find(e => e.companion)!;
-        const entry = levelWorld.vehicles!.passengerDoor(crash.state.carId);
+        const entry = levelWorld.systems.vehicles!.passengerDoor(crash.state.carId);
         expect(corgi.passengerOf, 'direct L9 start boards through the passenger entry').toBe(crash.state.carId);
         expect(corgi.hidden).toBe(true);
         expect(car.entity.vehicle!.passengers?.find(p => p.id === corgi.id)?.phase).toBe('seated');
@@ -204,9 +204,9 @@ test('interactions: ring, input and view predicates agree for every interact ste
         expect(mission.state.states.breached, 'debug graph advancement still reconstructs the real breach checkpoint').toBe(true);
         mission.restore('sanctuary');
         expect(mission.state.states.breached).toBe(false);
-        const interceptor = levelWorld.infected!.spawn('infected.runner', { x: 12, z: 68 });
-        levelWorld.infected!.pursueTarget(interceptor, 1);
-        levelWorld.infected!.press(interceptor, 1, levelWorld.tick + 600, 30);
+        const interceptor = levelWorld.systems.infected!.spawn('infected.runner', { x: 12, z: 68 });
+        levelWorld.systems.infected!.pursueTarget(interceptor, 1);
+        levelWorld.systems.infected!.press(interceptor, 1, levelWorld.tick + 600, 30);
         levelWorld.update();
         expect(
           levelWorld.entities.get(interceptor)!.infected!.human!.focusId,
@@ -215,7 +215,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
         mission.restore('sanctuary');
         // Exercise the shared emergence code against the retained tunnel scenery.
         // L8 waves now use the perimeter gates and do not populate state.outlets.
-        const district = levelWorld.districts!.districts[0];
+        const district = levelWorld.systems.districts!.districts[0];
         const tunnelDoor = layoutHouseDoors(district.layout, district.origin, undefined, asset => asset === 'kit.zoo-tunnel-mouth')[2];
         const exit = doorExit(levelWorld, tunnelDoor, player.transform);
         if (!exit) throw new Error('Zoo tunnel fixture has no connected exit');
@@ -233,7 +233,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
         for (let frame = 0; frame < 420; frame++) {
           if (frame >= 30 && frame < 30 + 6 * 24 && (frame - 30) % 24 === 0) emergeResident(levelWorld, house, levelWorld.tick);
           for (const id of walkResidents(levelWorld, house, levelWorld.tick))
-            levelWorld.infected!.rush(id, player.transform, levelWorld.tick + 600);
+            levelWorld.systems.infected!.rush(id, player.transform, levelWorld.tick + 600);
           for (const id of house.ids) {
             const e = levelWorld.entities.get(id)!;
             if (!e.hidden && !e.pendingAdmission && !first.has(id))
@@ -283,12 +283,12 @@ test('interactions: ring, input and view predicates agree for every interact ste
         const boardingPhases = l8Of(mission)!.state.arenas.map(arena => arena.phase);
         for (const arena of l8Of(mission)!.state.arenas) arena.phase = 3;
         l8Of(mission)!.bosses.updateGates();
-        const elephant = levelWorld.infected!.spawn('infected.elephant', { x: 103.6, z: 57.7 }, { state: 'idle' }),
+        const elephant = levelWorld.systems.infected!.spawn('infected.elephant', { x: 103.6, z: 57.7 }, { state: 'idle' }),
           body = levelWorld.entities.get(elephant)!;
         body.health.current = 0;
         Object.assign(body.infected!, { state: 'dead', deadAt: levelWorld.tick - 120, recoverAt: -1 });
-        levelWorld.infected!.settle(body);
-        const dog = levelWorld.entities.get(levelWorld.npcs!.companion.spawn())!;
+        levelWorld.systems.infected!.settle(body);
+        const dog = levelWorld.entities.get(levelWorld.systems.npcs!.companion.spawn())!;
         Object.assign(dog.transform, { x: 102.7, y: 0.3, z: 56.2 });
         levelWorld.spatial.set(dog.id, 102.7, 56.2);
         expect(
@@ -336,7 +336,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
         Object.assign(car.transform, parked);
         // The handover event is emitted after the result delay. A held E during
         // that delay must not eject the driver and invalidate the transport.
-        const vehicle = levelWorld.vehicles!,
+        const vehicle = levelWorld.systems.vehicles!,
           carId = l8Of(mission)!.state.carId;
         vehicle.active = carId;
         vehicle.cars.get(carId)!.entity.vehicle!.driver = 1;
@@ -385,9 +385,9 @@ test('interactions: ring, input and view predicates agree for every interact ste
         // A retained farm find must enter campaign ownership before the next
         // checkpoint captures its arsenal, matching the live held rack.
         Object.assign(player.transform, { x: 547, y: 0.71, z: 0 });
-        levelWorld.combat!.pickups.spawn('weapon.hunting-rifle', player.transform, false, { retain: true });
-        levelWorld.combat!.pickups.update();
-        const campaign = levelWorld.progression!.campaign!;
+        levelWorld.systems.combat!.pickups.spawn('weapon.hunting-rifle', player.transform, false, { retain: true });
+        levelWorld.systems.combat!.pickups.update();
+        const campaign = levelWorld.systems.progression!.campaign!;
         expect(campaign.ownedActions).toContain('weapon.hunting-rifle');
         expect(campaign.racks.RIGHT).toContain('weapon.hunting-rifle');
         mission.checkpoint('cure-residential');

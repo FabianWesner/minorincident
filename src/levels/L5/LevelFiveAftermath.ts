@@ -95,10 +95,10 @@ export class LevelFiveAftermath {
     return this.mission.def.anchors[name];
   }
   private outbreak(): Outbreak {
-    return this.world.npcs!.civilians.outbreak!;
+    return this.world.systems.npcs!.civilians.outbreak!;
   }
   private snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world.infected!.nav, p, r);
+    return snapToClear(this.world.systems.infected!.nav, p, r);
   }
   private entity(id: number): EntitySnapshot | undefined {
     return this.world.entities.get(id);
@@ -113,32 +113,32 @@ export class LevelFiveAftermath {
     const { world, state } = this.mission;
     state.l5 = fresh();
     this.s.startAt = world.tick;
-    if (!world.infected || !world.npcs) return;
+    if (!world.systems.infected || !world.systems.npcs) return;
     this.shutterNavigation(false);
     const edges = Object.keys(this.mission.def.anchors)
       .filter(n => n.startsWith('edge-in-'))
       .map(id => ({ id, ...this.anchor(id) }));
-    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
-    world.npcs.civilians.outbreak = outbreak;
+    const outbreak = world.systems.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
+    world.systems.npcs.civilians.outbreak = outbreak;
     // Scattered fixed starts, no waves or emergence; compensate for SpawnDirector's low-tier half-cap so both tiers cap at 150.
     derivePopulationPolicy(world);
-    world.npcs.setAmbient(0);
+    world.systems.npcs.setAmbient(0);
     // Retain the L4 arsenal; the optional basement shotgun adds a slot.
-    const combat = world.combat;
+    const combat = world.systems.combat;
     if (combat) {
       combat.rackCapacity = Math.max(combat.rackCapacity, 4);
       combat.actionDefinitions = {
         ...combat.actionDefinitions,
         'weapon.shotgun': { ...(combat.actionDefinitions?.['weapon.shotgun'] ?? action('weapon.shotgun')), magazine: 0, reloadTime: 0 },
       };
-      if (!world.progression || !world.entities.get(1)!.weapons) combat.setLoadout([...l5Loadout.left], [...l5Loadout.right]);
+      if (!world.systems.progression || !world.entities.get(1)!.weapons) combat.setLoadout([...l5Loadout.left], [...l5Loadout.right]);
       // Keep a recorded campaign selection; legacy/default entries retain the authored machine-gun opening.
-      if (!world.progression?.campaign?.selectedAction) combat.runner.loadout.state.selectedSide = 'RIGHT';
+      if (!world.systems.progression?.campaign?.selectedAction) combat.runner.loadout.state.selectedSide = 'RIGHT';
     }
     combat?.withholdPickups(l5WeaponPickup);
     this.placeInCellar();
     const shelf = this.anchor('l5-shotgun');
-    const pickup = world.combat?.pickups.spawn(l5WeaponPickup, shelf, false, { retain: true, interactTicks: 36, surfaceY: 0.385 });
+    const pickup = world.systems.combat?.pickups.spawn(l5WeaponPickup, shelf, false, { retain: true, interactTicks: 36, surfaceY: 0.385 });
     if (pickup !== undefined) world.entities.get(pickup)!.transform.yaw = Math.PI / 2;
     // Materialize the eight existing dropped street weapons once; their scenery meshes are omitted by the layout.
     for (const e of l5DroppedWeapons) {
@@ -181,8 +181,8 @@ export class LevelFiveAftermath {
     world.physics.playerBody!.setNextKinematicTranslation(player.transform);
     Object.assign(world.previousPlayer!, player.transform);
     world.spatial.set(1, player.transform.x, player.transform.z);
-    world.player!.locomotion.reset();
-    world.player!.setCheckpoint(player.transform);
+    world.systems.player!.locomotion.reset();
+    world.systems.player!.setCheckpoint(player.transform);
     world.clearInput();
   }
   private hiddenSchedule(p: Point) {
@@ -257,14 +257,14 @@ export class LevelFiveAftermath {
   }
   private spawnFires(): void {
     for (const f of l5Fires)
-      this.s.fireIds.push(this.world.hazards?.spawn('fire', { x: f.at[0], z: f.at[1] }, { radius: f.r, duration: 7200 }) ?? 0);
+      this.s.fireIds.push(this.world.systems.hazards?.spawn('fire', { x: f.at[0], z: f.at[1] }, { radius: f.r, duration: 7200 }) ?? 0);
   }
   /** Fixed street residents, preloaded before emergence: singles, occasional pairs, and the two authored Alphas. */
   private spawnWanderers(): void {
     const { world } = this.mission,
       o = this.outbreak(),
       s = this.s,
-      ai = world.infected!;
+      ai = world.systems.infected!;
     const occupied: Point[] = [];
     const reachable = ai.nav.reachableFrom(ai.nav.startCell(this.anchor('l5-out'), 0.45));
     // Reserve one cap slot for the delayed search arrival below so the authored cohort remains at its tier cap after 38 s.
@@ -333,7 +333,7 @@ export class LevelFiveAftermath {
   private spawnSearchRunner(): void {
     const { world } = this.mission,
       s = this.s,
-      ai = world.infected;
+      ai = world.systems.infected;
     if (!ai || s.searchRunnerId) return;
     const at = this.snap({ x: l5SearchRunner.at[0], z: l5SearchRunner.at[1] }, 0.45);
     if (this.inFirstRescueQuiet(at)) return;
@@ -364,7 +364,7 @@ export class LevelFiveAftermath {
       s = this.s,
       tick = world.tick;
     if (s.phase !== 'cellar') return;
-    const door = world.progression?.campaign?.shelterEntry ?? this.anchor('l5-cellar-door');
+    const door = world.systems.progression?.campaign?.shelterEntry ?? this.anchor('l5-cellar-door');
     const yaw = door.yaw ?? -Math.PI / 2,
       player = world.entities.get(1)!,
       radius = player.combat?.radius ?? 0.35;
@@ -374,10 +374,10 @@ export class LevelFiveAftermath {
     for (const offset of [0, -0.35, 0.35, -0.7, 0.7, -1.05, 1.05]) {
       for (const step of [1, 1.25, 1.45]) {
         const p = { x: door.x + dCos(yaw + offset) * step, z: door.z - dSin(yaw + offset) * step };
-        if (!world.infected!.nav.clear(p.x, p.z, radius) || !world.trapRescue!.reachable(p.x, p.z)) continue;
+        if (!world.systems.infected!.nav.clear(p.x, p.z, radius) || !world.trapRescue!.reachable(p.x, p.z)) continue;
         if (
           world.physics.world!.intersectionWithShape(
-            { ...p, y: (world.districts?.groundHeight(p.x, p.z) ?? 0) + 0.725 },
+            { ...p, y: (world.systems.districts?.groundHeight(p.x, p.z) ?? 0) + 0.725 },
             { x: 0, y: 0, z: 0, w: 1 },
             world.physics.playerCollider!.shape,
             undefined,
@@ -387,7 +387,7 @@ export class LevelFiveAftermath {
         )
           continue;
         if (
-          world.infected!.active.some(
+          world.systems.infected!.active.some(
             e => e.health.current > 0 && !e.hidden && dist(e.transform, p) < radius + (e.combat?.radius ?? 0.4) + 0.05,
           )
         )
@@ -432,7 +432,7 @@ export class LevelFiveAftermath {
   private idleCall(): void {
     const { world } = this.mission,
       s = this.s,
-      ai = world.infected!,
+      ai = world.systems.infected!,
       courier = this.entity(1),
       cfg = l5.idleCall,
       tick = world.tick;
@@ -695,7 +695,7 @@ export class LevelFiveAftermath {
     const door = this.anchor('l5-metro-shutter');
     if (s.shutterAt) return;
     this.sweepIntruders();
-    if (!world.npcs!.companion.insideBeforeClosing(door, { x: door.x, z: door.z - 2 })) return;
+    if (!world.systems.npcs!.companion.insideBeforeClosing(door, { x: door.x, z: door.z - 2 })) return;
     s.shutterAt = tick;
     s.phase = 'shelter';
     this.sealEntrance();
@@ -707,11 +707,11 @@ export class LevelFiveAftermath {
   /** The descending shutter already blocks infected; sweep any intruder back onto the street. */
   private sweepIntruders(): void {
     const door = this.anchor('l5-metro-shutter');
-    for (const e of this.world.infected!.active) {
+    for (const e of this.world.systems.infected!.active) {
       const radius = e.combat?.radius ?? 0.4;
       if (Math.abs(e.transform.x - door.x) > door.radius + radius || e.transform.z < door.z - 5 || e.transform.z > door.z + 0.2 + radius)
         continue;
-      this.world.infected!.cancelSpecial(e.id);
+      this.world.systems.infected!.cancelSpecial(e.id);
       e.transform.z = door.z + 0.2 + radius + 0.05;
       e.infected!.path.length = 0;
       e.infected!.goal = -1;
@@ -763,7 +763,7 @@ export class LevelFiveAftermath {
   private gunshot(at: Point, radius: number): void {
     const s = this.mission.state.l5,
       world = this.world;
-    if (!s || !world.infected) return;
+    if (!s || !world.systems.infected) return;
     emitGunfire(world, s.lastShot, 1, at, { idBase: 500_000, radius, minGapS: 0.5, holdS: 6, slot: 0 });
   }
 
@@ -771,7 +771,7 @@ export class LevelFiveAftermath {
   update(): void {
     const { world, state } = this.mission,
       s = state.l5;
-    if (!s || !world.infected) return;
+    if (!s || !world.systems.infected) return;
     const tick = world.tick;
     if (s.phase === 'search' && !s.searchRunnerId && tick >= s.startAt + ticks(l5SearchRunner.delayS)) this.spawnSearchRunner();
     if (s.phase === 'search' || s.phase === 'emerged') this.idleCall();
@@ -785,7 +785,7 @@ export class LevelFiveAftermath {
       this.cues();
       this.checkAccounted();
       this.metro();
-      s.infectedMax = Math.max(s.infectedMax, world.infected.population.living);
+      s.infectedMax = Math.max(s.infectedMax, world.systems.infected.population.living);
       if (s.shutterAt && tick >= s.shutterAt + 120 && this.mission.state.gates['l5-metro-shutter']) {
         this.mission.setGate('l5-metro-shutter', false);
         this.shutterNavigation(true);

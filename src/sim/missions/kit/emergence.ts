@@ -19,5 +19,5 @@ export function recordEmergence(world: SimWorld, q: { id: number; at?: number; x
   q.at = world.tick;
   q.x = e.transform.x;
   q.z = e.transform.z;
-  q.seen = !world.infected!.director.offscreen(e.transform);
+  q.seen = !world.systems.infected!.director.offscreen(e.transform);
 }

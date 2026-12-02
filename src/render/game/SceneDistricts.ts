@@ -68,7 +68,7 @@ export class SceneDistricts {
   postFx: PostFx | null = null;
   retiredPostFx: ReturnType<PostFx['diagnostics']> | null = null;
   dofEnabled = false;
-  readonly preparedDistrictViews = new Map<SimWorld['districts'], DistrictView>();
+  readonly preparedDistrictViews = new Map<SimWorld['systems']['districts'], DistrictView>();
   pendingPreparation: { shared: NonNullable<SceneDistricts['districtResources']>; instanceCapacity?: number } | null = null;
   async loadDistrictScene(player: ReturnType<SimWorld['entities']['get']>): Promise<{ actors: Promise<unknown> }> {
     const shared = this.installDistrictLighting();
@@ -78,15 +78,15 @@ export class SceneDistricts {
     const instanceCapacity = grove ? this.host.renderer.attributeInstanceCapacity() : undefined;
     const t = performance.now();
     this.districts = new DistrictView(
-      this.host.world.districts!,
+      this.host.world.systems.districts!,
       this.materials!,
       shared.registry,
       shared.phase,
       shared.grassMaterial,
       this.host.quality === 'low',
       instanceCapacity,
-      isLevelId(this.host.world.districts!.composition.id)
-        ? this.host.levelViews[this.host.world.districts!.composition.id]?.overview
+      isLevelId(this.host.world.systems.districts!.composition.id)
+        ? this.host.levelViews[this.host.world.systems.districts!.composition.id]?.overview
         : undefined,
     );
     this.host.actors.character = new CharacterView();
@@ -94,7 +94,7 @@ export class SceneDistricts {
     // with the level (sharing its prototypes) and are warmed below; their LOD0 streams later.
     const variants = this.host.config().district.decayVariants
       ? [...this.host.world.preparedDistricts.values()]
-          .filter(prepared => prepared !== this.host.world.districts!)
+          .filter(prepared => prepared !== this.host.world.systems.districts!)
           .map(
             prepared =>
               new DistrictView(
@@ -111,9 +111,9 @@ export class SceneDistricts {
     // E19: the first level is played as the courier (white cap, orange tee, teal bag); same rig/animations.
     const character = this.host.actors.character.init(
       this.materials!,
-      Boolean(this.host.world.combat),
+      Boolean(this.host.world.systems.combat),
       this.host.quality === 'low',
-      isLevelId(this.host.world.districts!.composition.id) || this.host.world.districts!.composition.scene?.courier
+      isLevelId(this.host.world.systems.districts!.composition.id) || this.host.world.systems.districts!.composition.scene?.courier
         ? 'courier'
         : 'survivor',
       this.host.qa?.skinnedCourier ?? true,
@@ -125,7 +125,9 @@ export class SceneDistricts {
     const actors = this.host.actors.start(character);
     actors.catch(() => {}); // a district failure must not leave it unhandled
     const initialFocus =
-      grove || this.host.world.districts!.districts.some(d => !!d.layout.terrainChunks?.length) ? this.host.view.cameraTarget : undefined;
+      grove || this.host.world.systems.districts!.districts.some(d => !!d.layout.terrainChunks?.length)
+        ? this.host.view.cameraTarget
+        : undefined;
     const heroAtSpawn = this.host.quality === 'high' && this.host.renderer.selectedBackend === 'webgl';
     await Promise.all([
       this.districts.load(1, initialFocus, heroAtSpawn),
@@ -139,8 +141,8 @@ export class SceneDistricts {
     loadMeasure('view:districts+character', t);
     if (grove) await this.prepareDistrictViews(variants, shared, instanceCapacity);
     this.host.scene.add(this.districts);
-    this.lighting!.field.setStatic(layoutLights(this.host.world.districts!));
-    this.lighting!.practicalEffects.install(this.host.world.districts!);
+    this.lighting!.field.setStatic(layoutLights(this.host.world.systems.districts!));
+    this.lighting!.practicalEffects.install(this.host.world.systems.districts!);
     this.postFx = new PostFx(
       this.host.renderer,
       this.host.scene,
@@ -181,8 +183,8 @@ export class SceneDistricts {
       this.lighting.spot.target,
       this.lighting.practicalEffects,
     );
-    this.lighting.set(this.host.world.districts!.composition.timeOfDay);
-    this.lighting.lamps.state = this.host.world.lightPower;
+    this.lighting.set(this.host.world.systems.districts!.composition.timeOfDay);
+    this.lighting.lamps.state = this.host.world.systems.lightPower;
     this.lighting.lamps.update();
     return shared;
   }
@@ -192,7 +194,7 @@ export class SceneDistricts {
     shared: NonNullable<SceneDistricts['districtResources']>,
     instanceCapacity: number | undefined,
   ): Promise<void> {
-    this.preparedDistrictViews.set(this.host.world.districts!, this.districts!);
+    this.preparedDistrictViews.set(this.host.world.systems.districts!, this.districts!);
     for (const variant of variants) {
       variant.visible = false;
       this.preparedDistrictViews.set(variant.world, variant);
@@ -236,7 +238,7 @@ export class SceneDistricts {
       if (stale()) return;
       // A preload may finish while a briefing is still open. Downloads start only after
       // the first five seconds of gameplay have settled; test mode keeps readiness with a paused sim.
-      while (this.host.world.missions?.state.phase === 'briefing' || (this.host.playSeconds < 5 && !this.host.qa?.testMode)) {
+      while (this.host.world.systems.missions?.state.phase === 'briefing' || (this.host.playSeconds < 5 && !this.host.qa?.testMode)) {
         await frame();
         if (stale()) return;
       }
@@ -258,7 +260,7 @@ export class SceneDistricts {
   }
   /** A prepared decay swap retains characters, crowd pools, GPU programs, camera and audio. */
   switchPreparedDistrict(): boolean {
-    const next = this.preparedDistrictViews.get(this.host.world.districts);
+    const next = this.preparedDistrictViews.get(this.host.world.systems.districts);
     if (!next) return false;
     if (this.districts) this.districts.visible = false;
     this.districts = next;
@@ -319,9 +321,9 @@ export class SceneDistricts {
   }
   async loadBaseScene(player: EntitySnapshot | undefined): Promise<{ actors: Promise<unknown> | null }> {
     let actors: Promise<unknown> | null = null;
-    if (this.host.world.districts) {
+    if (this.host.world.systems.districts) {
       ({ actors } = await this.loadDistrictScene(player));
-    } else if (this.host.world.player) {
+    } else if (this.host.world.systems.player) {
       this.host.renderer.shadowMap.enabled = true;
       this.lighting = new Lighting(
         this.host.scene,
@@ -332,7 +334,10 @@ export class SceneDistricts {
       );
       this.materials = new Materials(this.lighting, this.host.renderer);
       const ground = new Mesh(
-        new PlaneGeometry(this.host.world.combat?.definition.ground.width ?? 100, this.host.world.combat?.definition.ground.depth ?? 100),
+        new PlaneGeometry(
+          this.host.world.systems.combat?.definition.ground.width ?? 100,
+          this.host.world.systems.combat?.definition.ground.depth ?? 100,
+        ),
         this.materials.get('sidewalk'),
       );
       ground.rotation.x = -Math.PI / 2;
@@ -349,7 +354,7 @@ export class SceneDistricts {
       this.host.actors.character = new CharacterView();
       await this.host.actors.character.init(
         this.materials,
-        Boolean(this.host.world.combat),
+        Boolean(this.host.world.systems.combat),
         this.host.quality === 'low',
         'survivor',
         false,

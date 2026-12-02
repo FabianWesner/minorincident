@@ -16,7 +16,8 @@ export class HudVehicleIndicators {
   ) {}
   /** APC armour bar while the escape vehicle is in play. */
   updateApcDurability(world: SimWorld): void {
-    const driven = world.vehicles?.active != null ? world.vehicles.cars.get(world.vehicles.active)?.entity : undefined;
+    const driven =
+      world.systems.vehicles?.active != null ? world.systems.vehicles.cars.get(world.systems.vehicles.active)?.entity : undefined;
     const escapeApc = escapeVehicle(world);
     const apc = vehicleTraits(driven?.archetype)?.armoured
       ? driven
@@ -45,8 +46,8 @@ export class HudVehicleIndicators {
     }
   }
   /** Minigun heat bar and mount hint; returns the gun for the weapon panel. */
-  updateMinigunHeat(world: SimWorld): SimWorld['mountedGun'] {
-    const gun = world.mountedGun,
+  updateMinigunHeat(world: SimWorld): SimWorld['systems']['mountedGun'] {
+    const gun = world.systems.mountedGun,
       near = !!gun && !gun.mounted && gun.canMount();
     setHidden(this.panels.heatPanel, !gun || !(gun.mounted || near || gun.heat > 0.005));
     if (gun) {
@@ -63,8 +64,8 @@ export class HudVehicleIndicators {
     return gun;
   }
   /** Key hint to leave the vehicle, bike or gun. */
-  updateVehicleHint(world: SimWorld, mission: Mission | null | undefined, gun: SimWorld['mountedGun']): void {
-    const v = world.vehicles,
+  updateVehicleHint(world: SimWorld, mission: Mission | null | undefined, gun: SimWorld['systems']['mountedGun']): void {
+    const v = world.systems.vehicles,
       carId = v?.active ?? null,
       car = carId !== null ? v!.cars.get(carId) : undefined;
     let action = '';

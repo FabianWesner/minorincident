@@ -27,7 +27,7 @@ export class CureFront {
         fronts.push({ x: node.x, z: node.z, distance: previous.distance + dHypot(node.x - previous.x, node.z - previous.z) });
       }
     state.cureFront = { releasedAt: world.tick, elapsed: 0, radius: 0, fronts, affectedIds: [] };
-    const campaign = world.progression?.campaign;
+    const campaign = world.systems.progression?.campaign;
     if (campaign) {
       campaign.world ??= {};
       campaign.world.infectionCleared ??= { level: 10, releasedAt: world.tick };
@@ -54,7 +54,7 @@ export class CureFront {
       if (e.id === 1 || !infectedOnlyTarget(e) || e.corpse || e.health.current <= 0 || !cureReached(front, e.transform)) return false;
       const healthy = curedPerson(e, world.tick);
       if (resident) {
-        world.infected?.release(e);
+        world.systems.infected?.release(e);
         world.entities.replace(healthy);
         world.spatial.set(healthy.id, healthy.transform.x, healthy.transform.z);
       } else {
@@ -65,7 +65,7 @@ export class CureFront {
       return true;
     };
     for (const e of world.entities.iterate()) affect(e, true);
-    world.chunks?.applyToSleeping(
+    world.systems.chunks?.applyToSleeping(
       e => affect(e, false),
       chunk =>
         front.fronts.some(

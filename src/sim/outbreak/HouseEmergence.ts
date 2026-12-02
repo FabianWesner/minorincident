@@ -131,7 +131,7 @@ export function doorExit(
   door: LayoutDoor,
   goal: { x: number; z: number },
 ): Pick<HouseDoor, 'sx' | 'sz' | 'route' | 'ox' | 'oz'> | null {
-  const nav = world.infected?.nav;
+  const nav = world.systems.infected?.nav;
   if (!nav) return null;
   const to = nav.nearestCell(goal.x, goal.z);
   // One-off searches when the house opens: a door 20 m from the goal needs more than a per-tick AI budget.
@@ -197,13 +197,13 @@ export function emergeResident(
   tick: number,
   opts: { archetype?: string; look?: PedestrianOptions; inside?: number; lateral?: number; tier?: 'frail' | 'average' | 'athletic' } = {},
 ): number {
-  const outbreak = world.npcs?.civilians.outbreak;
+  const outbreak = world.systems.npcs?.civilians.outbreak;
   if (!outbreak && !opts.archetype) return 0;
   // Spawned on a clear nav cell (the spawn rule), then placed inside behind the door before anything is drawn.
-  const nav = world.infected?.nav,
+  const nav = world.systems.infected?.nav,
     cell = nav ? nav.nearestCell(house.ox, house.oz, 0.35) : -1;
   const at = nav && cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : { x: house.ox, z: house.oz };
-  const id = opts.archetype ? world.infected!.spawn(opts.archetype, at) : outbreak!.spawnPedestrian(at, opts.look);
+  const id = opts.archetype ? world.systems.infected!.spawn(opts.archetype, at) : outbreak!.spawnPedestrian(at, opts.look);
   const e = world.entities.get(id)!;
   if (!opts.archetype) outbreak!.turnNow(e, opts.tier);
   place(world, house, e, -(opts.inside ?? emergeInsideM), opts.lateral ?? 0);
@@ -248,7 +248,7 @@ function place(
   const p = e.transform;
   p.x = house.x + house.nx * s - house.nz * lateral;
   p.z = house.z + house.nz * s + house.nx * lateral;
-  p.y = 0.7 + Math.max(floorAt(house, s), world.districts?.groundHeight(p.x, p.z) ?? 0);
+  p.y = 0.7 + Math.max(floorAt(house, s), world.systems.districts?.groundHeight(p.x, p.z) ?? 0);
   world.spatial.set(e.id, p.x, p.z);
 }
 
@@ -334,7 +334,7 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
       const d = dHypot(dx, dz) || 1;
       p.x += (dx / d) * step;
       p.z += (dz / d) * step;
-      p.y = 0.7 + (world.districts?.groundHeight(p.x, p.z) ?? 0);
+      p.y = 0.7 + (world.systems.districts?.groundHeight(p.x, p.z) ?? 0);
       world.spatial.set(e.id, p.x, p.z);
     }
     if (before && !world.solids.clear(p, actorRadius(e), e.id)) {
@@ -408,7 +408,7 @@ function walkRouteLeg(
     p.z += (dz / d) * m;
     p.yaw = -dAtan2(dz, dx);
   }
-  p.y = 0.7 + (world.districts?.groundHeight(p.x, p.z) ?? 0);
+  p.y = 0.7 + (world.systems.districts?.groundHeight(p.x, p.z) ?? 0);
   world.spatial.set(e.id, p.x, p.z);
   // A shared service turn must accept a body-sized arrival: separation can keep two walkers circling its exact centre.
   if (d <= step || (house.finishRoute && d <= actorRadius(e) + 0.2)) w.leg++;

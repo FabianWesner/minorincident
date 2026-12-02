@@ -78,7 +78,7 @@ export async function checkL8Story(): Promise<void> {
       }
     });
   const world = await loadLevel('L8', 1808),
-    mission = world.missions!,
+    mission = world.systems.missions!,
     zoo = l8Of(mission)!,
     lines: string[] = [];
   const watchedAnimalId = zoo.state.animals[5],
@@ -158,7 +158,7 @@ export async function checkL8Story(): Promise<void> {
     observeAttackStarts(world, (_source, target, tick) => {
       if (zoo.protecting() && (target === 1 || zoo.roster().includes(target))) openingAttacks.push(tick);
     });
-    world.combat!.damage.god = true;
+    world.systems.combat!.damage.god = true;
     world.applyInput(emptyInput(), 'keyboard');
     for (let i = 0; i < 1800; i++) world.update();
     expect(openingAttacks.length, 'at least six attacks per minute during the 30 s hold').toBeGreaterThanOrEqual(3);
@@ -216,13 +216,13 @@ export async function checkL8Story(): Promise<void> {
     car.vehicle!.driver = null;
     car.vehicle!.passengers = ids.map((id, seat) => ({
       id,
-      seat: seat % world.vehicles!.cars.get(carId)!.physics.def.transport!.seats.length,
+      seat: seat % world.systems.vehicles!.cars.get(carId)!.physics.def.transport!.seats.length,
       phase: 'seated' as const,
       started: world.tick,
       pauseUntil: 0,
       from: { ...world.entities.get(id)!.transform },
     }));
-    world.vehicles!.active = null;
+    world.systems.vehicles!.active = null;
     expect(zoo.canBoardDriver()).toBe(false);
     expect([...world.entities.iterate()].some(e => e.archetype === 'infected.mega-alpha' || e.infected?.variant === 'inf.mega-alpha')).toBe(
       false,
@@ -238,7 +238,7 @@ export async function checkL8Story(): Promise<void> {
     expect(lines).toContain('L8.courier-elephant');
     expect(zoo.canBoardDriver()).toBe(true);
     car.vehicle!.driver = 1;
-    world.vehicles!.active = carId;
+    world.systems.vehicles!.active = carId;
     zoo.update();
     expect(lines).toContain('L8.departure');
     expect([...world.entities.iterate()].some(e => e.archetype === 'infected.mega-alpha' || e.infected?.variant === 'inf.mega-alpha')).toBe(

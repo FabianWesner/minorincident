@@ -188,7 +188,7 @@ export function toPosts(war: LevelFourWar): void {
 
 /** The machine gun joins the carried weapons (RIGHT rack, selected): no magazine, no reload, no overheat. */
 export function issueGun(war: LevelFourWar): void {
-  const combat = war.world.combat,
+  const combat = war.world.systems.combat,
     s = war.s;
   if (!combat || s.gunAt) return;
   s.gunAt = Math.max(1, war.world.tick);

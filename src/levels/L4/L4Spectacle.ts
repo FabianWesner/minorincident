@@ -28,7 +28,7 @@ export class L4Spectacle {
     this.rng = new Rng(world.seed, 'l4-spectacle');
   }
   private get ai() {
-    return this.world.infected!;
+    return this.world.systems.infected!;
   }
   private get player() {
     return this.world.entities.get(1)!;
@@ -173,7 +173,7 @@ export class L4Spectacle {
       from: muzzle,
       to: { ...at },
     });
-    this.world.explosions?.blast(l4.tank.shellId, at, { sourceId: tank.id });
+    this.world.systems.explosions?.blast(l4.tank.shellId, at, { sourceId: tank.id });
     const [a, b] = l4.tank.fireEveryS;
     s.tankFireAt = tick + ticks(a + rng.next() * (b - a));
     this.shatter(at, 18);
@@ -237,7 +237,7 @@ export class L4Spectacle {
     if (s.heliBurst === 0) {
       // A burst starts: pick the densest cluster that is not on top of an ally or the courier (door-gun fire is area fire).
       const bound = allyOnScreen(this.world, heli.transform),
-        target = this.cluster(3, p => this.clearOfAllies(p, 6) && (!bound || this.world.infected!.director.inPlayerView(p)));
+        target = this.cluster(3, p => this.clearOfAllies(p, 6) && (!bound || this.world.systems.infected!.director.inPlayerView(p)));
       if (!target) {
         s.heliBurstAt = tick + ticks(1);
         return;
@@ -255,7 +255,7 @@ export class L4Spectacle {
         !e.hidden &&
         !e.infectionRise &&
         dist(e.transform, at) <= 4.5 &&
-        (!seen || this.world.infected!.director.inPlayerView(e.transform)),
+        (!seen || this.world.systems.infected!.director.inPlayerView(e.transform)),
     );
     const victim = victims.length ? victims[(s.heliShots + victims.length) % victims.length] : undefined;
     const from = { x: heli.transform.x, z: heli.transform.z },
@@ -273,11 +273,11 @@ export class L4Spectacle {
       from,
       to,
     });
-    if (hit && victim && this.world.combat) {
+    if (hit && victim && this.world.systems.combat) {
       const dx = victim.transform.x - from.x,
         dz = victim.transform.z - from.z,
         d = dHypot(dx, dz) || 1;
-      this.world.combat.damage.apply({
+      this.world.systems.combat.damage.apply({
         attackId: 0,
         actionId: 'weapon.pistol',
         sourceId: heli.id,
@@ -341,7 +341,7 @@ export class L4Spectacle {
       from,
       to: { x: f.x, z: f.z },
     });
-    this.world.explosions?.blast(f.blast, { x: f.x, z: f.z }, { sourceId: s.fuelId });
+    this.world.systems.explosions?.blast(f.blast, { x: f.x, z: f.z }, { sourceId: s.fuelId });
     const truck = this.world.entities.get(s.fuelId);
     if (truck) {
       truck.hidden = true;
@@ -378,7 +378,7 @@ export class L4Spectacle {
         { x: 8, z: 42 },
       ];
     for (const p of spots.slice(0, l4.collapse.fires)) {
-      this.world.hazards?.spawn('fire', p, { radius: 1.3, duration: 3600 });
+      this.world.systems.hazards?.spawn('fire', p, { radius: 1.3, duration: 3600 });
       s.fires++;
     }
   }

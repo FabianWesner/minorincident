@@ -34,22 +34,22 @@ export class SceneLightFrame {
     // A level closes Northgate after the escort exits. A later level reuses the same authored
     // exit as its starting doorway, so its gate must remain swung clear.
     if (exitGateClosed !== undefined) districts?.northgate(exitGateClosed);
-    else if (world.districts?.composition.tier === 6) districts?.northgate(false);
+    else if (world.systems.districts?.composition.tier === 6) districts?.northgate(false);
     if (!lighting) return;
-    lighting.lamps.state = world.lightPower;
+    lighting.lamps.state = world.systems.lightPower;
     lighting.lamps.update();
-    if (world.lightPower) lighting.field.syncPower(id => world.lightPower!.isOn(id));
+    if (world.systems.lightPower) lighting.field.syncPower(id => world.systems.lightPower!.isOn(id));
     let flashlight: ReturnType<typeof footprint> | null = null;
     const field = lighting.field,
       hero = character?.visible && world.entities.get(1) ? character.position : null;
     // Only the underground preset owns the emergency-darkness grade (the mission may continue on an exterior preset).
     lighting.subwayDarkness.value = timeOfDayPresets[lighting.preset].underground ? 1 : 0;
-    const loadout = world.combat?.runner.loadout;
+    const loadout = world.systems.combat?.runner.loadout;
     // The rifle carries a torch whose
     // beam leaves the drawn lens along the barrel, under the existing gate.
     const rifleTorch =
       !!presentationOf(world).courier?.weaponTorch?.(world) &&
-      !world.mountedGun?.mounted &&
+      !world.systems.mountedGun?.mounted &&
       !!(loadout && actionTraits(loadout.current(loadout.state.selectedSide).id)?.view?.torch);
     actions?.showRifleTorch(rifleTorch);
     character?.showHeadlamp(!!headlamp, headlamp !== undefined);
@@ -62,7 +62,7 @@ export class SceneLightFrame {
     else lighting.headlampAim.value.set(Math.cos(headlampYaw), -Math.sin(headlampYaw));
     if (hero) lighting.hero.value.copy(hero);
     else lighting.hero.value.set(0, -100, 0);
-    lighting.setPlayerSmoke(!!hero && (world.combat?.effects.inSmoke(hero) ?? false));
+    lighting.setPlayerSmoke(!!hero && (world.systems.combat?.effects.inSmoke(hero) ?? false));
     if (field.active) {
       const aura = timeOfDayPresets[lighting.preset].aura ?? 0;
       if (hero && aura > 0) field.push(auraLight(hero.x, hero.z, aura));
@@ -114,7 +114,7 @@ export class SceneLightFrame {
     districts?.accents?.update(world.tick / 60);
     // Northgate begins on a raised road: sea-level attenuation left the truck
     // body dark even beside its lantern. Other presets retain their baseline.
-    field.groundHeight.value = config().lighting.groundFocus ? (world.districts?.groundHeight(view.focus.x, view.focus.z) ?? 0) : 0;
+    field.groundHeight.value = config().lighting.groundFocus ? (world.systems.districts?.groundHeight(view.focus.x, view.focus.z) ?? 0) : 0;
     field.update(view.focus.x, view.focus.z, world.tick / 60);
     field.render(renderer);
   }

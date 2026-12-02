@@ -35,7 +35,7 @@ export interface Phase {
   threat: boolean;
 }
 export function phases(world: SimWorld, level: RunnerLevel): Phase[] {
-  const mission = world.missions!;
+  const mission = world.systems.missions!;
   // The final objective is already achieved. Gates can safely isolate the
   // courier during the required invulnerable ending; that is no longer a
   // combat reachability window (G-20).

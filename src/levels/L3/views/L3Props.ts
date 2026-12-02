@@ -194,7 +194,7 @@ export class L3Props extends Group {
     );
   }
   update(): void {
-    const s = this.world.missions?.state.l3,
+    const s = this.world.systems.missions?.state.l3,
       tick = this.world.tick;
     // Light bars alternate red and blue every quarter second.
     const phase = Math.floor(tick / 15) % 2;

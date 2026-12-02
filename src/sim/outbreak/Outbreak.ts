@@ -92,7 +92,7 @@ export class Outbreak {
       dropProp: e => this.dropProp(e),
       rescued: e => this.rescued(e),
     });
-    const ai = world.infected!;
+    const ai = world.systems.infected!;
     ai.population.levelCap = campaignTuning.director.capHigh;
     this.refuges = options.refuges.map(r => ({ id: r.id, ...this.snap(r) }));
     const hear = (event: { type: string; position?: Vec2; anchor?: string }) => {
@@ -138,13 +138,13 @@ export class Outbreak {
     this.offs.push(
       world.events.on('combat.hit', event => {
         if (event.type !== 'combat.hit') return;
-        if (world.npcs?.civilians.holds(event.targetId)) this.rescue.add(event.targetId);
+        if (world.systems.npcs?.civilians.holds(event.targetId)) this.rescue.add(event.targetId);
       }),
     );
   }
   /** True when lane C's infected brain is active (D-GROVE): it grabs, holds, rescues and emits `outbreak.bite`. */
   aiBites(): boolean {
-    return !!this.world.infected?.humanPerception;
+    return !!this.world.systems.infected?.humanPerception;
   }
   private grabbedBy(targetId: number, sourceId: number): void {
     const e = this.world.entities.get(targetId),
@@ -171,7 +171,7 @@ export class Outbreak {
     this.offs.length = 0;
   }
   private snap(p: Vec2): Vec2 {
-    const nav = this.world.infected!.nav;
+    const nav = this.world.systems.infected!.nav;
     if (nav.clear(p.x, p.z, 0.35)) return { x: p.x, z: p.z };
     const cell = nav.nearestCell(p.x, p.z);
     return cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : { x: p.x, z: p.z };
@@ -189,7 +189,7 @@ export class Outbreak {
   }
   update(): void {
     const world = this.world,
-      ai = world.infected!,
+      ai = world.systems.infected!,
       tick = world.tick,
       civilians = world.hooks.civilians;
     if (this.started < 0 && ai.active.some(a => a.health.current > 0)) this.started = tick;
@@ -243,7 +243,7 @@ export class Outbreak {
       }
       if (c.vehicleYield && c.vehicleYield.until <= tick) delete c.vehicleYield;
       if (civilians?.step?.(world, e, 'free') === 'skip') continue;
-      if (civilians?.armsSurvivors?.(world)) world.combat?.pickups.armSurvivor(e);
+      if (civilians?.armsSurvivors?.(world)) world.systems.combat?.pickups.armSurvivor(e);
       // A mission's column (metro ingress, evacuation, boarding) owns the following group. Self-defence
       // otherwise holds armed walkers back or scatters unarmed evacuees before
       // updateSurvivor can give them the group's route.
@@ -279,7 +279,7 @@ export class Outbreak {
 
   /** PO Q-159 ("people behave strange"): sheltering/hiding people cower only while a live infected is within `cowerThreatM`; otherwise they stand alert. */
   threatNear(e: EntitySnapshot): boolean {
-    for (const a of this.world.infected?.active ?? [])
+    for (const a of this.world.systems.infected?.active ?? [])
       if (
         a.health.current > 0 &&
         !a.hidden &&
@@ -337,7 +337,7 @@ export class Outbreak {
           dHypot(other.transform.x - refuge.x, other.transform.z - refuge.z) < distance - 0.05,
       );
       if (!entering && !ahead && this.world.tick >= (c.panic.doorAt ?? 0)) {
-        const nav = this.world.infected!.nav,
+        const nav = this.world.systems.infected!.nav,
           cell = nav.nearestCell(refuge.x, refuge.z, 0.35);
         const entry = { x: nav.x(cell), z: nav.z(cell) };
         if (cell >= 0 && dHypot(entry.x - refuge.x, entry.z - refuge.z) <= 1.6) {
@@ -360,7 +360,7 @@ export class Outbreak {
   }
   private state(e: EntitySnapshot, state: CivilianState, duration = 0): void {
     const c = e.civilian!;
-    if (c.state === 'grabbed' && state !== 'grabbed') this.world.npcs!.civilians.release(c.attacker);
+    if (c.state === 'grabbed' && state !== 'grabbed') this.world.systems.npcs!.civilians.release(c.attacker);
     if (state !== 'calm' && state !== 'alarmed') leaveSeat(e);
     // A sheltering cower ends when the person runs again.
     if (state !== 'calm' && c.story?.clip === 'npc-cower' && !c.survivor) c.story = null;
@@ -444,7 +444,7 @@ export class Outbreak {
   /** Sight: 140 degree cone, 16 m, clear line of sight. Hearing: screams and blasts within 12 m. */
   private perceive(e: EntitySnapshot): void {
     const c = e.civilian!,
-      ai = this.world.infected!,
+      ai = this.world.systems.infected!,
       range = civ.noticeRangeM,
       half = dCos(((civ.noticeConeDeg / 2) * Math.PI) / 180);
     const fx = dCos(e.transform.yaw),
@@ -521,7 +521,7 @@ export class Outbreak {
     const dx = e.transform.x - shot.tx,
       dz = e.transform.z - shot.tz,
       d = dHypot(dx, dz) || 1,
-      nav = this.world.infected!.nav;
+      nav = this.world.systems.infected!.nav;
     for (const r of [civ.hideM, civ.hideM * 0.6, civ.hideM * 0.3]) {
       const x = e.transform.x + (dx / d) * r,
         z = e.transform.z + (dz / d) * r;
@@ -534,9 +534,9 @@ export class Outbreak {
   }
   private sees(a: Vec2, b: Vec2, ignoreId: number): boolean {
     // Gates, fences and the car-wash curtain (lane C/F registry) block pedestrian sight too.
-    const los = this.blockers ?? this.world.infected?.humanPerception?.los;
+    const los = this.blockers ?? this.world.systems.infected?.humanPerception?.los;
     if (los && !los.clear(a, b)) return false;
-    return this.world.combat?.query.visible(a, b, ignoreId) ?? true;
+    return this.world.systems.combat?.query.visible(a, b, ignoreId) ?? true;
   }
 
   /** Public for scripted beats: a calm pedestrian panics now and flees from `threat` (rescued people after the burst out). */
@@ -664,7 +664,7 @@ export class Outbreak {
   private readonly refugeOccupied: Vec2[] = [];
   /** Spread a group over clear exterior pavement; never target the door leaf or a spot beyond it. */
   private refugeSpot(e: EntitySnapshot, refuge: Refuge): Vec2 | null {
-    const nav = this.world.infected!.nav,
+    const nav = this.world.systems.infected!.nav,
       angle = dAtan2(e.transform.z - refuge.z, e.transform.x - refuge.x);
     // This synchronous search changes no actor. Borrow the same targets once,
     // rather than rescanning every district entity for each clear candidate.
@@ -738,8 +738,8 @@ export class Outbreak {
 
   /** An infected that reaches a pedestrian grabs it for 1.0 s; any hit on the grabber in that window rescues. */
   private contact(e: EntitySnapshot): void {
-    const ai = this.world.infected!,
-      civilians = this.world.npcs!.civilians;
+    const ai = this.world.systems.infected!,
+      civilians = this.world.systems.npcs!.civilians;
     if (this.world.tick < (e.civilian!.panic!.graceUntil ?? 0)) return;
     for (const a of ai.active) {
       if (
@@ -774,7 +774,7 @@ export class Outbreak {
     c.threat.x = attacker.transform.x;
     c.threat.z = attacker.transform.z;
     if (!c.ally?.gun && c.ally?.role !== 'officer' && c.ally?.role !== 'soldier') this.dropProp(e);
-    this.world.npcs!.civilians.hold(attacker.id);
+    this.world.systems.npcs!.civilians.hold(attacker.id);
     this.rescue.delete(attacker.id);
     if (c.ally && (c.ally.gun || c.ally.role === 'officer' || c.ally.role === 'soldier')) {
       c.ally.nextAttack = tick;
@@ -820,9 +820,9 @@ export class Outbreak {
       this.rescued(e);
       return;
     }
-    if (this.aiBites() && !this.world.npcs!.civilians.holds(c.attacker)) {
+    if (this.aiBites() && !this.world.systems.npcs!.civilians.holds(c.attacker)) {
       // The bite arrives as `outbreak.bite` (externalBite); a released hold without it is a rescue.
-      if (this.world.infected!.holding(e.id) === 0) this.rescued(e);
+      if (this.world.systems.infected!.holding(e.id) === 0) this.rescued(e);
       return;
     }
     const broken =
@@ -851,7 +851,7 @@ export class Outbreak {
     c.panic!.repickAt = tick;
     c.panic!.graceUntil = tick + ticks(1);
     this.world.events.emit({ type: 'civilian.saved', tick, id: e.id });
-    this.world.missions?.civilianSaved(e.id);
+    this.world.systems.missions?.civilianSaved(e.id);
   }
   /** Healthy animals stay in their authored enclosure loop; no hostile brain or human refuge removal. */
   private animalRoutine(e: EntitySnapshot): void {
@@ -863,7 +863,7 @@ export class Outbreak {
     if (monkey) {
       const activity = c.animalActivity;
       if (activity?.kind === 'climb') {
-        const ground = this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0;
+        const ground = this.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0;
         const height = civilians?.enclosuresOpen?.(this.world)
           ? 0
           : Math.max(0, Math.min(1, (tick - activity.started) / 80, (activity.until - tick) / 80)) * 1.15;

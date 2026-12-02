@@ -42,9 +42,6 @@ export const destructionClasses: Record<
   'wood-prop': { material: 'wood', hp: 45, burnTicks: 360, collapse: 1 },
   'metal-prop': { material: 'metal', hp: 100, burnTicks: 0, collapse: 1 },
 };
-export function contains(box: Aabb, p: readonly number[], margin = 0): boolean {
-  return p.every((v, i) => v >= box.min[i] - margin && v <= box.max[i] + margin);
-}
 export function intersection(a: Aabb, b: Aabb): Aabb | null {
   const min = a.min.map((v, i) => Math.max(v, b.min[i])) as Aabb['min'],
     max = a.max.map((v, i) => Math.min(v, b.max[i])) as Aabb['max'];
@@ -144,9 +141,6 @@ export function destructionParts(p: Pick<Placement, 'assetId' | 'destruction'>):
   // Authored visual wall zones can be breakable without introducing collision
   // into a deliberately walk-through ruin. Only generated empty shell cells go.
   return parts.filter((part, i) => part.role !== 'structure' || i < generatedStart || occupied.has(i));
-}
-export function partAt(parts: readonly DestructionPart[], point: readonly number[]): number {
-  return parts.findIndex(p => contains(p.bounds, point, 0.001));
 }
 /** Exact owned portions of the original compound collider; ground supports remain immutable. */
 export function partColliders(assetId: string, parts: readonly DestructionPart[]): { part: number; box: Aabb }[] {

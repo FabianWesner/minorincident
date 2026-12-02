@@ -26,7 +26,7 @@ async function world(name = 'combat-arena', god = false) {
   worlds.push(w);
   await w.init();
   w.loadScenario(name, 1);
-  if (w.combat) w.combat.damage.god = god;
+  if (w.systems.combat) w.systems.combat.damage.god = god;
   return w;
 }
 const step = (w: SimWorld, n: number) => {
@@ -43,7 +43,7 @@ function move(w: SimWorld, x: number, z = 0) {
 
 test('interaction: rings fill and decay, complete once, nearest instant wins in range, damage floors interruptible progress', async () => {
   const w = await world(),
-    id = w.interactables!.spawn('switch', { x: 0, z: 0 }, { holdTime: 2 });
+    id = w.systems.interactables!.spawn('switch', { x: 0, z: 0 }, { holdTime: 2 });
   step(w, 60);
   expect(w.entities.get(id)!.interactable!.progress).toBeCloseTo(0.5);
   move(w, 4);
@@ -56,8 +56,8 @@ test('interaction: rings fill and decay, complete once, nearest instant wins in 
   expect(events(w, 'interact.completed')).toHaveLength(1);
 
   const n = await world(),
-    a = n.interactables!.spawn('button', { x: 0.2, z: 0 }),
-    b = n.interactables!.spawn('radio', { x: 0.8, z: 0 });
+    a = n.systems.interactables!.spawn('button', { x: 0.2, z: 0 }),
+    b = n.systems.interactables!.spawn('radio', { x: 0.8, z: 0 });
   n.setInput({ interact: true });
   step(n, 1);
   n.clearInput();
@@ -65,9 +65,9 @@ test('interaction: rings fill and decay, complete once, nearest instant wins in 
   expect(n.entities.get(b)!.interactable!.progress).toBe(0);
 
   const g = await world(),
-    gen = g.interactables!.spawn('generator', { x: 0, z: 0 }, { holdTime: 4, fuel: 10 });
+    gen = g.systems.interactables!.spawn('generator', { x: 0, z: 0 }, { holdTime: 4, fuel: 10 });
   step(g, 155);
-  g.player!.damage(1, g.tick);
+  g.systems.player!.damage(1, g.tick);
   expect(g.entities.get(gen)!.interactable!.progress).toBe(0.5);
 });
 
@@ -75,8 +75,8 @@ test('doors: locked hint, key requirement, open/close updates navigation and col
   const w = await world(),
     nav = new WalkGrid([-3, -1], [4, 2]);
   nav.cells.fill(1);
-  w.interactables!.nav = nav;
-  const id = w.interactables!.spawn('door', { x: 1, z: 0 }, { key: 'key.house', halfX: 0.4, halfZ: 2 });
+  w.systems.interactables!.nav = nav;
+  const id = w.systems.interactables!.spawn('door', { x: 1, z: 0 }, { key: 'key.house', halfX: 0.4, halfZ: 2 });
   const closedHash = nav.hash;
   expect(nav.flood([-2, 0])[nav.index(3, 0)]).toBe(0);
   w.setInput({ interact: true });
@@ -85,7 +85,7 @@ test('doors: locked hint, key requirement, open/close updates navigation and col
   expect(w.entities.get(id)!.interactable!.open).toBe(false);
   w.clearInput();
   step(w, 60);
-  w.interactables!.giveItem('key.house');
+  w.systems.interactables!.giveItem('key.house');
   w.setInput({ interact: true });
   step(w, 1);
   w.clearInput();
@@ -115,31 +115,31 @@ test('doors: locked hint, key requirement, open/close updates navigation and col
 test('pickups: exact one-time effects with caps, rack join, dead players wait, inventory survives respawn', async () => {
   const w = await world(),
     p = w.entities.get(1)!,
-    pickups = w.pickups!;
-  w.player!.damage(80, w.tick);
+    pickups = w.systems.pickups!;
+  w.systems.player!.damage(80, w.tick);
   pickups.spawn('soda', { x: 0, z: 0 });
   step(w, 1);
   expect(p.health.current).toBe(35);
   const med = pickups.spawn('medkit', { x: 0, z: 0 });
   step(w, 1);
   expect(p.health.current).toBe(100); // PO 11-10: medkit heals to full
-  w.player!.damage(60, w.tick);
+  w.systems.player!.damage(60, w.tick);
   pickups.spawn('medkit', { x: 0, z: 0 });
   step(w, 1);
   expect(p.health.current).toBe(100);
   const full = pickups.spawn('medkit', { x: 0, z: 0 });
   step(w, 1);
   expect((w.entities.get(full)!.pickup as Pickup).collected).toBe(false);
-  w.combat!.setLoadout(['weapon.bat'], ['weapon.grenade']);
-  const grenade = w.combat!.runner.loadout.current('RIGHT');
+  w.systems.combat!.setLoadout(['weapon.bat'], ['weapon.grenade']);
+  const grenade = w.systems.combat!.runner.loadout.current('RIGHT');
   grenade.charges = 0;
   grenade.nextCharge = w.tick + 600;
   pickups.spawn('throwable', { x: 0, z: 0 });
   step(w, 1);
   expect(grenade.charges).toBe(1);
   // The convoy crate supplies a molotov charge only, leaving other throwables alone.
-  w.combat!.setLoadout(['weapon.bat'], ['weapon.grenade', 'weapon.molotov']);
-  const [spareGrenade, molotov] = w.combat!.runner.loadout.state.RIGHT.rack;
+  w.systems.combat!.setLoadout(['weapon.bat'], ['weapon.grenade', 'weapon.molotov']);
+  const [spareGrenade, molotov] = w.systems.combat!.runner.loadout.state.RIGHT.rack;
   spareGrenade.charges = 0;
   molotov.charges = 0;
   spareGrenade.nextCharge = molotov.nextCharge = w.tick + 600;
@@ -150,16 +150,16 @@ test('pickups: exact one-time effects with caps, rack join, dead players wait, i
 
   pickups.spawn('weapon', { x: 0, z: 0 }, 'weapon.pistol');
   step(w, 1);
-  expect(w.combat!.runner.loadout.state.LEFT.rack.map(s => s.id)).toContain('weapon.pistol');
+  expect(w.systems.combat!.runner.loadout.state.LEFT.rack.map(s => s.id)).toContain('weapon.pistol');
   step(w, 60);
   expect(events(w, 'pickup.collected').filter(e => 'id' in e && e.id === med)).toHaveLength(1);
-  w.player!.damage(100, w.tick);
+  w.systems.player!.damage(100, w.tick);
   const key = pickups.spawn('item', { x: 0, z: 0 }, 'key.house');
   step(w, 1);
   expect((w.entities.get(key)!.pickup as Pickup).collected).toBe(false);
   step(w, 150);
   expect(p.inventory).toContain('key.house');
-  w.player!.damage(100, w.tick);
+  w.systems.player!.damage(100, w.tick);
   step(w, 150);
   expect(p.inventory).toContain('key.house');
   expect(() => pickups.spawn('weapon', { x: 0, z: 0 }, 'unknown')).toThrow();
@@ -169,9 +169,9 @@ test('pickups: exact one-time effects with caps, rack join, dead players wait, i
   const crateWorld = await world(),
     { LevelTenEncounters } = await import('../../src/levels/L10/LevelTenEncounters');
   const crateEncounters = new LevelTenEncounters(crateWorld),
-    crate = crateWorld.hazards!.spawn('crate', { x: 2, z: 0 });
+    crate = crateWorld.systems.hazards!.spawn('crate', { x: 2, z: 0 });
   crateEncounters.state.convoyCrates = [crate];
-  crateWorld.combat!.damage.apply({
+  crateWorld.systems.combat!.damage.apply({
     attackId: 1,
     actionId: 'weapon.pistol',
     sourceId: 1,
@@ -191,33 +191,35 @@ test('pickups: exact one-time effects with caps, rack join, dead players wait, i
   expect(crateEncounters.state.convoySupplies?.[String(crate)]).toBe(supply);
 
   const r = await world();
-  r.combat!.setLoadout(['weapon.bat', 'weapon.knife', 'weapon.crowbar'], ['weapon.grenade']);
-  const rack = r.combat!.runner.loadout;
+  r.systems.combat!.setLoadout(['weapon.bat', 'weapon.knife', 'weapon.crowbar'], ['weapon.grenade']);
+  const rack = r.systems.combat!.runner.loadout;
   rack.state.LEFT.index = 1;
-  r.pickups!.spawn('weapon', { x: 0, z: 0 }, 'weapon.katana');
+  r.systems.pickups!.spawn('weapon', { x: 0, z: 0 }, 'weapon.katana');
   step(r, 1);
   expect(rack.current('LEFT').id).toBe('weapon.knife');
   expect(rack.state.LEFT.rack.map(slot => slot.id)).toContain('weapon.katana');
   expect(r.query({ kind: 'pickup' })).toHaveLength(0);
 
   const fixed = await world();
-  fixed.combat!.setLoadout(['weapon.fire-axe'], ['weapon.handgun']);
-  fixed.pickups!.spawn('weapon', { x: 0, z: 0 }, 'weapon.nail-gun');
+  fixed.systems.combat!.setLoadout(['weapon.fire-axe'], ['weapon.handgun']);
+  fixed.systems.pickups!.spawn('weapon', { x: 0, z: 0 }, 'weapon.nail-gun');
   step(fixed, 2);
   fixed.setInput({ selectedWeaponKey: 7 });
   step(fixed, 1);
   fixed.clearInput();
-  expect(fixed.combat!.runner.loadout.current(fixed.combat!.runner.loadout.state.selectedSide).id).toBe('weapon.nail-gun');
-  fixed.pickups!.spawn('weapon', { x: 0, z: 0 }, 'weapon.army-mg');
+  expect(fixed.systems.combat!.runner.loadout.current(fixed.systems.combat!.runner.loadout.state.selectedSide).id).toBe('weapon.nail-gun');
+  fixed.systems.pickups!.spawn('weapon', { x: 0, z: 0 }, 'weapon.army-mg');
   step(fixed, 2);
   expect(
-    [...fixed.combat!.runner.loadout.state.LEFT.rack, ...fixed.combat!.runner.loadout.state.RIGHT.rack].map(slot => slot.id),
+    [...fixed.systems.combat!.runner.loadout.state.LEFT.rack, ...fixed.systems.combat!.runner.loadout.state.RIGHT.rack].map(
+      slot => slot.id,
+    ),
   ).toContain('weapon.army-mg');
   step(fixed, 15);
   fixed.setInput({ selectedWeaponKey: 4 });
   step(fixed, 1);
   fixed.clearInput();
-  const fixedLoadout = fixed.combat!.runner.loadout;
+  const fixedLoadout = fixed.systems.combat!.runner.loadout;
   expect(fixedLoadout.current(fixedLoadout.state.selectedSide).id).toBe('weapon.army-mg');
   expect(weaponKey('weapon.nail-gun')).toBe(7);
   expect(weaponKey('weapon.army-mg')).toBe(4);
@@ -225,7 +227,7 @@ test('pickups: exact one-time effects with caps, rack join, dead players wait, i
   // L6's headlamp must collect while crossing its radius, with E released.
   const h = await world();
   move(h, -4);
-  const lampId = h.interactables!.spawn('switch', { x: 0, z: 0 }, { radius: 2, holdTime: 0.3 });
+  const lampId = h.systems.interactables!.spawn('switch', { x: 0, z: 0 }, { radius: 2, holdTime: 0.3 });
   const lamp = h.entities.get(lampId)!;
   lamp.archetype = 'pickup.headlamp';
   lamp.transform.y = 0.9;
@@ -276,7 +278,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
     const ids = [0, 0.5, 1].map(f =>
       spawnDummy(w, 'infected.dummy', { x: at.x + d.radius * f * (f === 1 ? 0.999 : 1), z: at.z }, { hp: 5000 }),
     );
-    w.explosions!.blast(id, at);
+    w.systems.explosions!.blast(id, at);
     [0, 0.5, 0.999].forEach((f, i) => {
       const expected = blastDamage(d, d.radius * f),
         dealt = 5000 - w.entities.get(ids[i])!.health.current;
@@ -286,16 +288,23 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   const c = await world('blast-lab', true),
     behind = spawnDummy(c, 'infected.dummy', { x: -7, z: 0 }, { hp: 500 }),
     open = spawnDummy(c, 'infected.dummy', { x: -1.5, z: 3.5 }, { hp: 500 });
-  const rail = c.barricades!.spawn({ id: 'blast-rail', groupId: 'g', a: { x: 2, z: 2 }, b: { x: 4, z: 2 }, height: 1, initialHp: 300 });
-  c.explosions!.blast('explosion.propane', { x: -4.5, z: 0 });
+  const rail = c.systems.barricades!.spawn({
+    id: 'blast-rail',
+    groupId: 'g',
+    a: { x: 2, z: 2 },
+    b: { x: 4, z: 2 },
+    height: 1,
+    initialHp: 300,
+  });
+  c.systems.explosions!.blast('explosion.propane', { x: -4.5, z: 0 });
   expect(c.entities.get(behind)!.health.current).toBe(500);
   expect(c.entities.get(open)!.health.current).toBeLessThan(500);
-  c.explosions!.blast('explosion.propane', { x: 3, z: 0 });
+  c.systems.explosions!.blast('explosion.propane', { x: 3, z: 0 });
   expect(c.entities.get(rail)!.health.current).toBeCloseTo(300 - (100 * (5 - 2)) / 5, 5);
 
   const h = await world('combat-arena', true),
-    tanks = [-6, -3, 0, 3, 6].map(x => h.hazards!.spawn('propane', { x, z: 8 }));
-  h.hazards!.hit(tanks[0], 100, 'bullet');
+    tanks = [-6, -3, 0, 3, 6].map(x => h.systems.hazards!.spawn('propane', { x, z: 8 }));
+  h.systems.hazards!.hit(tanks[0], 100, 'bullet');
   step(h, 200);
   const blasts = events(h, 'hazard.exploded');
   expect(blasts.map(e => e.id)).toEqual(tanks);
@@ -305,15 +314,15 @@ test('explosions: every class follows its damage curve, full cover shields, rail
     expect(dt).toBeLessThanOrEqual(0.3);
   }
   const big = await world('combat-arena', true),
-    stack = Array.from({ length: 14 }, (_, i) => big.hazards!.spawn('propane', { x: i * 0.2, z: 8 }));
-  big.hazards!.hit(stack[0], 100, 'bullet');
+    stack = Array.from({ length: 14 }, (_, i) => big.systems.hazards!.spawn('propane', { x: i * 0.2, z: 8 }));
+  big.systems.hazards!.hit(stack[0], 100, 'bullet');
   step(big, 240);
   const ticks = events(big, 'hazard.exploded').map(e => e.tick);
   expect(ticks).toHaveLength(14);
   for (const t of ticks) expect(ticks.filter(u => u >= t && u < t + 60).length).toBeLessThanOrEqual(8);
 
   const f = await world('combat-arena', true);
-  f.explosions!.blast('explosion.barrel', { x: 8, z: 8 });
+  f.systems.explosions!.blast('explosion.barrel', { x: 8, z: 8 });
   const fires = () => f.entities.values().filter(e => e.hazard?.kind === 'fire' && f.tick < e.hazard.activeUntil);
   expect(fires().length).toBeGreaterThan(0);
   step(f, 18 * 30 + 30 * 60 + 2);
@@ -322,7 +331,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   // Production L3 placement ownership: real player input hits the facade, then a blast opens nav/LOS.
   const { world: street, mission } = await loadMission('L3', 17);
   worlds.push(street);
-  const destruction = street.destruction!,
+  const destruction = street.systems.destruction!,
     house = destruction.objects.find(o => !o.protected && o.placement.assetId === 'bld.house-a')!;
   expect(house).toBeDefined();
   expect(destruction.objects.filter(o => !o.protected)).toHaveLength(4);
@@ -332,7 +341,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
     pos = rotate(local, house.home.q),
     dir = rotate([-1, 0, 0], house.home.q);
   move(street, house.home.p[0] + pos[0], house.home.p[2] + pos[2]);
-  street.combat!.damage.god = true;
+  street.systems.combat!.damage.god = true;
   const pristine = destruction.snapshot();
   // A restored timeline can reach the same revision by breaking a different window: invalidate the view cache.
   const view = new DestructionView(),
@@ -364,7 +373,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   material.dispose();
   destruction.restore(pristine);
 
-  street.combat!.setLoadout(['weapon.handgun'], ['weapon.grenade']);
+  street.systems.combat!.setLoadout(['weapon.handgun'], ['weapon.grenade']);
   street.setInput({ aim: { x: dir[0], z: dir[2] }, aimSource: 'pointer', left: { down: true, held: true, up: false } });
   step(street, 40);
   street.clearInput();
@@ -374,7 +383,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
     const p = rotate(local, house.home.q),
       d = rotate(aim, house.home.q);
     move(street, house.home.p[0] + p[0], house.home.p[2] + p[2]);
-    street.combat!.setLoadout([weapon], ['weapon.grenade']);
+    street.systems.combat!.setLoadout([weapon], ['weapon.grenade']);
     street.setInput({ aim: { x: d[0], z: d[2] }, aimSource: 'pointer', left: { down: true, held: true, up: false } });
     step(street, ticks);
     street.clearInput();
@@ -417,7 +426,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
         hit.object.id === house.id &&
         house.parts[hit.part].role === 'structure' &&
         hit.distance > 0.05 &&
-        street.combat!.query.clearDistance(ray.origin, ray.direction, 2) >= hit.distance - 0.08
+        street.systems.combat!.query.clearDistance(ray.origin, ray.direction, 2) >= hit.distance - 0.08
       );
     });
   expect(exposed, 'at least one surviving facade is exposed').toBeDefined();
@@ -427,24 +436,24 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   expect(house.state.hp[thinWall.part], 'sustained MG fire chews a thin wall').toBe(0);
   expect(house.state.marks.length).toBeLessThanOrEqual(8);
   const initial = destruction.snapshot(),
-    navBefore = street.districts!.nav.cells.slice(),
-    wallsBefore = street.interactables!.walls.length;
+    navBefore = street.systems.districts!.nav.cells.slice(),
+    wallsBefore = street.systems.interactables!.walls.length;
   const checkpoint = mission.def.checkpoints[0];
   mission.checkpoint(checkpoint);
-  street.explosions!.blast(
+  street.systems.explosions!.blast(
     'explosion.rocket',
     { x: house.home.p[0], z: house.home.p[2] },
     { actionId: 'weapon.rocket-launcher', radius: 9 },
   );
   expect(house.state.collapsed).toBe(true);
   expect(house.parts.every((p, i) => p.role !== 'roof' || house.state.hp[i] === 0)).toBe(true);
-  expect(street.interactables!.walls.length).toBeLessThan(wallsBefore);
-  expect(street.districts!.nav.cells.some((v, i) => v === 1 && navBefore[i] === 0)).toBe(true);
+  expect(street.systems.interactables!.walls.length).toBeLessThan(wallsBefore);
+  expect(street.systems.districts!.nav.cells.some((v, i) => v === 1 && navBefore[i] === 0)).toBe(true);
   const destroyed = destruction.snapshot();
   mission.restore(checkpoint);
   expect(destruction.snapshot()).toEqual(initial);
-  expect(street.interactables!.walls.length).toBe(wallsBefore);
-  street.explosions!.blast(
+  expect(street.systems.interactables!.walls.length).toBe(wallsBefore);
+  street.systems.explosions!.blast(
     'explosion.rocket',
     { x: house.home.p[0], z: house.home.p[2] },
     { actionId: 'weapon.rocket-launcher', radius: 9 },
@@ -475,9 +484,9 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   }
   expect(car.state.exploded).toBe(true);
   expect(car.state.burning).toBe(0);
-  expect(street.hazards!.debris.pieces.length).toBeLessThanOrEqual(32);
-  street.hazards!.debris.update(street.tick + 481);
-  expect(street.hazards!.debris.snapshot()).toHaveLength(0);
+  expect(street.systems.hazards!.debris.pieces.length).toBeLessThanOrEqual(32);
+  street.systems.hazards!.debris.update(street.tick + 481);
+  expect(street.systems.hazards!.debris.snapshot()).toHaveLength(0);
 
   destruction.restore(pristine);
   expect(destruction.impact(protectedObject.id, 'boss.gorilla.smash', 10000)).toBe(false);
@@ -499,7 +508,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
     destruction.update();
   }
   expect(car.state.revision).toBe(explosionRevision);
-  const fuelBody = street.props!.items.find(p => p.id === car.id)!;
+  const fuelBody = street.systems.props!.items.find(p => p.id === car.id)!;
   expect(fuelBody.body.isEnabled(), 'exploded movable tank relinquishes its collider').toBe(false);
   destruction.restore(pristine);
   expect(fuelBody.body.isEnabled(), 'checkpoint restores the tank body').toBe(true);
@@ -507,7 +516,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   destruction.blast('weapon.molotov', { x: car.home.p[0], z: car.home.p[2] }, 4, 10);
   const tierFire = street.entities.get(car.state.fireEntity!)!;
   const state = destruction.snapshot();
-  street.setTier(street.districts!.composition.tier === 6 ? 5 : 6);
+  street.setTier(street.systems.districts!.composition.tier === 6 ? 5 : 6);
   expect(destruction.snapshot()).toEqual(state);
   expect(car.present, 'tier 6 removes this authored car placement').toBe(false);
   expect(tierFire.hazard!.activeUntil).toBe(street.tick);
@@ -518,10 +527,10 @@ test('explosions: every class follows its damage curve, full cover shields, rail
   expect(tierFire.hazard!.activeUntil).toBeGreaterThan(street.tick);
   // A fire and a queued blast can outlive the physics chunk that owned the car.
   destruction.restore(pristine);
-  const streamed = street.props!.items.find(p => p.id === car.id)!;
-  const streamedState = street.props!.chunkState(streamed.entityId)!;
+  const streamed = street.systems.props!.items.find(p => p.id === car.id)!;
+  const streamedState = street.systems.props!.chunkState(streamed.entityId)!;
   destruction.blast('weapon.rocket-launcher', { x: car.home.p[0], z: car.home.p[2] }, 4, 3000, 5);
-  street.props!.unloadChunk(streamed.entityId);
+  street.systems.props!.unloadChunk(streamed.entityId);
   expect(streamed.body.isValid()).toBe(false);
   expect(() => {
     for (let tick = 0; tick < 310; tick++) {
@@ -530,8 +539,8 @@ test('explosions: every class follows its damage curve, full cover shields, rail
     }
   }).not.toThrow();
   expect(car.state.exploded).toBe(true);
-  street.props!.loadChunk(streamed.entityId, streamedState);
-  const reloaded = street.props!.items.find(p => p.id === car.id)!;
+  street.systems.props!.loadChunk(streamed.entityId, streamedState);
+  const reloaded = street.systems.props!.items.find(p => p.id === car.id)!;
   expect(reloaded.body.isValid()).toBe(true);
   destruction.update();
   expect(destruction.pose(car)).toBe(reloaded.pose);
@@ -660,7 +669,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   // A checkpoint captured during the billboard fall must preserve its phase
   // when the simulation clock has advanced before restore.
   const { LevelTenEncounters } = await import('../../src/levels/L10/LevelTenEncounters');
-  const clockWorld = { tick: 1000, events: { on: () => {} }, infected: null } as unknown as import('../../src/sim/root/SimWorld').SimWorld;
+  const clockWorld = { tick: 1000, events: { on: () => {} }, systems: { infected: null } } as unknown as import('../../src/sim/root/SimWorld').SimWorld;
   const encounterClock = new LevelTenEncounters(clockWorld);
   encounterClock.state.billboardFallAt = 970;
   encounterClock.state.hospitalOpenAt = 985;
@@ -679,7 +688,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
     tick: 0,
     events: { on: () => {} },
     entities: { get: () => ({ transform: { x: 1000, z: 0 } }) },
-    infected: { active: strays, director: { inFrame: () => false }, release: (e: { id: number }) => released.push(e.id) },
+    systems: { infected: { active: strays, director: { inFrame: () => false }, release: (e: { id: number }) => released.push(e.id) } },
   } as unknown as import('../../src/sim/root/SimWorld').SimWorld;
   const strayEncounters = new LevelTenEncounters(strayWorld);
   strayEncounters.state.spawned = { 'farmhouse-defense:3:0': 7, 'farmhouse-defense:4:0': 8 };
@@ -1009,9 +1018,9 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   const waypoint = heightRouteWaypoint(bare, { transform: { x: px + 10, y: 0.7, z: pz, yaw: 0 } } as never, { x: px, y: 3.78, z: pz });
   expect(waypoint?.x).toBeCloseTo(px + 8.07, 1);
   const chase = await world('survivor', true);
-  chase.districts = bare;
+  chase.systems.districts = bare;
   chase.enableInfected();
-  const infected = chase.infected!,
+  const infected = chase.systems.infected!,
     walker = chase.entities.get(infected.spawn('infected.runner', { x: px + 10, z: pz }, { state: 'chase' }))!;
   for (let tick = 0; tick < 2400; tick++) {
     infected.seek(walker, { x: px, y: 3.78, z: pz });

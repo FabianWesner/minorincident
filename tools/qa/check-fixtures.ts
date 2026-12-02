@@ -25,7 +25,7 @@ for (const name of readdirSync(dir)
       throw new Error(`decode ${decoded.status} dropped=${decoded.status === 'ok' ? decoded.dropped : ''}`);
     const world = await loadLevel(f.level as RunnerLevel, 1, decoded.save);
     try {
-      const m = world.missions!;
+      const m = world.systems.missions!;
       if (f.kind === 'mission-resume') {
         m.begin();
         m.loadResume(f.resume as Parameters<typeof m.loadResume>[0]);

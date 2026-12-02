@@ -72,7 +72,7 @@ export class LevelNineSetPieces {
     private readonly signal: (name: string, actorId?: number) => void,
   ) {}
   private get car() {
-    return this.w.vehicles!.cars.get(this.carId())!;
+    return this.w.systems.vehicles!.cars.get(this.carId())!;
   }
 
   /** Point `m` metres ahead along the lane the APC is driving (nearest route or detour polyline), keeping its lateral offset (clamped). */
@@ -118,12 +118,13 @@ export class LevelNineSetPieces {
   }
   /** Admission like the authored groups: resident chunk, director-safe cell, pool/cap, never inside the driving frame. */
   private spawn(archetype: string, at: { x: number; z: number }, opts: { alphaType?: 'leaper' | 'thrower'; minM?: number } = {}): number {
-    const ai = this.w.infected!,
+    const ai = this.w.systems.infected!,
       p = this.car.entity.transform;
     if (!ai.population.admits(1, 'reserved')) return 0;
     const spot = l9SpawnSpot(
       at,
-      q => dHypot(q.x - p.x, q.z - p.z) >= (opts.minM ?? 105) && !!this.w.chunks?.resident(q.x, q.z) && ai.director.safe(archetype, q),
+      q =>
+        dHypot(q.x - p.x, q.z - p.z) >= (opts.minM ?? 105) && !!this.w.systems.chunks?.resident(q.x, q.z) && ai.director.safe(archetype, q),
     );
     if (!spot) return 0;
     return ai.spawn(archetype, spot, {
@@ -162,7 +163,7 @@ export class LevelNineSetPieces {
         )
         .filter(Boolean);
       for (const id of ids) {
-        this.w.infected!.pursueTarget(id, 1);
+        this.w.systems.infected!.pursueTarget(id, 1);
         pursueCrossingVehicle(this.w, id);
       }
       s.packs.push(...ids);
@@ -218,8 +219,8 @@ export class LevelNineSetPieces {
       let n = 0;
       for (const [i, off] of tune.smash.slots.entries()) {
         const at = side(this.lane(tune.aheadM + (i % 3) * 1.6) ?? ahead, off);
-        if (this.w.infected!.nav.clear(at.x, at.z, 0.6) && this.w.solids.clear({ x: at.x, y: 0.7, z: at.z }, 0.6)) {
-          this.w.vehicles!.obstacles.spawn(tune.smash.items[i % tune.smash.items.length], at);
+        if (this.w.systems.infected!.nav.clear(at.x, at.z, 0.6) && this.w.solids.clear({ x: at.x, y: 0.7, z: at.z }, 0.6)) {
+          this.w.systems.vehicles!.obstacles.spawn(tune.smash.items[i % tune.smash.items.length], at);
           n++;
         }
       }
@@ -229,8 +230,8 @@ export class LevelNineSetPieces {
       let n = 0;
       for (const off of tune.roadblock.slots) {
         const at = side(ahead, off);
-        if (this.w.infected!.nav.clear(at.x, at.z, 0.6) && this.w.solids.clear({ x: at.x, y: 0.7, z: at.z }, 0.6)) {
-          this.w.vehicles!.obstacles.spawn('barricade', at);
+        if (this.w.systems.infected!.nav.clear(at.x, at.z, 0.6) && this.w.solids.clear({ x: at.x, y: 0.7, z: at.z }, 0.6)) {
+          this.w.systems.vehicles!.obstacles.spawn('barricade', at);
           n++;
         }
       }
@@ -238,7 +239,7 @@ export class LevelNineSetPieces {
       for (const [i, type] of tune.roadblock.horde.entries()) {
         const id = this.spawn(type, side(this.lane(tune.aheadM + 3 + (i % 3) * 2.5) ?? behind, ((i % 5) - 2) * 2.2));
         if (id) {
-          this.w.infected!.pursueTarget(id, 1);
+          this.w.systems.infected!.pursueTarget(id, 1);
           pursueCrossingVehicle(this.w, id);
           s.packs.push(id);
           n++;
@@ -260,7 +261,7 @@ export class LevelNineSetPieces {
         const at = ring(Math.PI * (0.75 + i * 0.1), 106),
           id = this.spawn(type, at);
         if (id) {
-          this.w.infected!.pursueTarget(id, 1);
+          this.w.systems.infected!.pursueTarget(id, 1);
           pursueCrossingVehicle(w, id);
           s.packs.push(id);
           n++;
@@ -341,7 +342,7 @@ export class LevelNineSetPieces {
   private hullHit(amount: number, sourceId: number): void {
     const car = this.car,
       before = car.entity.health.current;
-    this.w.vehicles!.damage(car.entity.id, amount);
+    this.w.systems.vehicles!.damage(car.entity.id, amount);
     this.w.events.emit({
       type: 'vehicle.durability-hit',
       tick: this.w.tick,
@@ -370,7 +371,7 @@ export class LevelNineSetPieces {
       hull < L.rangeM &&
       hull > 2 &&
       (along > -4 || car.physics.speed < 2) &&
-      w.combat!.query.visible(e.transform, p)
+      w.systems.combat!.query.visible(e.transform, p)
     ) {
       const target = this.predict(L.windupTicks + L.flightTicks);
       this.freeze(e, true);
@@ -431,7 +432,7 @@ export class LevelNineSetPieces {
     if (
       car.physics.hullDistance(e.transform.x, e.transform.z) <= 1.4 &&
       vehicle.attached.length < 8 &&
-      this.w.vehicles!.active === car.entity.id &&
+      this.w.systems.vehicles!.active === car.entity.id &&
       tick >= (vehicle.nextBoardAt ?? 0)
     ) {
       const c = dCos(p.yaw),
@@ -454,9 +455,9 @@ export class LevelNineSetPieces {
       a.nextStrike = tick + L.strikeTicks;
       this.signal('leaper-landed', a.id);
     } else {
-      e.transform.y = (w.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
+      e.transform.y = (w.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
       w.solids.admit(e, 'l9.leaper-landing', 3);
-      w.combat?.damage.apply({
+      w.systems.combat?.damage.apply({
         attackId: tick,
         actionId: 'l9.leaper-miss',
         sourceId: car.entity.id,
@@ -472,7 +473,7 @@ export class LevelNineSetPieces {
       });
       a.phase = 'cool';
       a.at = tick + L.cooldownTicks;
-      w.infected!.pursueTarget(e.id, 1);
+      w.systems.infected!.pursueTarget(e.id, 1);
       pursueCrossingVehicle(w, e.id);
       this.signal('leaper-missed', a.id);
     }
@@ -491,7 +492,7 @@ export class LevelNineSetPieces {
       a.at = tick;
       this.freeze(e, false);
       delete e.infected!.scripted;
-      w.infected!.pursueTarget(e.id, 1);
+      w.systems.infected!.pursueTarget(e.id, 1);
       pursueCrossingVehicle(w, e.id);
       return;
     }
@@ -504,13 +505,13 @@ export class LevelNineSetPieces {
       hull > T.stopM &&
       e.attachedTo === undefined &&
       !e.infected!.specialAttack &&
-      ((passed && a.uses === 0) || w.combat!.query.visible(e.transform, p))
+      ((passed && a.uses === 0) || w.systems.combat!.query.visible(e.transform, p))
     ) {
       const target = this.throwTarget(T.windupTicks + T.flightTicks, a.uses);
       // Borrow a resting obstacle already on the road. Never create a prop in
       // mid-encounter or pull one in from an off-road thrower post.
       const reserved = new Set(s.alphas.flatMap(alpha => (alpha.throwPropId === undefined ? [] : [alpha.throwPropId])));
-      const available = w.vehicles!.obstacles.items.filter(
+      const available = w.systems.vehicles!.obstacles.items.filter(
         item =>
           item.light &&
           !item.broken &&
@@ -534,7 +535,7 @@ export class LevelNineSetPieces {
         a.at = tick;
         this.freeze(e, false);
         delete e.infected!.scripted;
-        w.infected!.pursueTarget(e.id, 1);
+        w.systems.infected!.pursueTarget(e.id, 1);
         pursueCrossingVehicle(w, e.id);
         return;
       }
@@ -553,7 +554,7 @@ export class LevelNineSetPieces {
         id = a.throwPropId,
         o = id === undefined ? undefined : w.entities.get(id);
       delete a.throwPropId;
-      const obstacle = w.vehicles!.obstacles.items.find(item => item.entity.id === id);
+      const obstacle = w.systems.vehicles!.obstacles.items.find(item => item.entity.id === id);
       if (id === undefined || !o || o.health.current <= 0 || !obstacle || obstacle.body || obstacle.airborne) {
         a.phase = 'cool';
         a.at = tick + T.intervalTicks;
@@ -561,7 +562,7 @@ export class LevelNineSetPieces {
         return;
       }
       const from = { x: o.transform.x, z: o.transform.z };
-      this.w.vehicles!.obstacles.launch(id, true);
+      this.w.systems.vehicles!.obstacles.launch(id, true);
       s.flights.push({ obstacleId: id, from, to, started: tick, land: tick + T.flightTicks, sourceId: a.id });
       this.pose(e, 'alpha.grab-throw', 'active', tick - T.windupTicks, tick, to);
       w.events.emit({ type: 'infected.prop-thrown', tick, sourceId: a.id, propId: id, attackId: e.infected!.specialAttack!.attackId });
@@ -639,12 +640,12 @@ export class LevelNineSetPieces {
       if (t < 1) continue;
       s.flights.splice(i, 1);
       Object.assign(o.transform, { x: f.to.x, z: f.to.z, y: 0.5, yaw: 0 });
-      this.w.vehicles!.obstacles.launch(f.obstacleId, false);
+      this.w.systems.vehicles!.obstacles.launch(f.obstacleId, false);
       w.events.emit({ type: 'vfx.effect', tick, kind: 'smoke', position: { x: f.to.x, y: 0, z: f.to.z }, radius: 1.6 });
       if (car.physics.hullDistance(f.to.x, f.to.z) <= 1.2) {
         this.hullHit(tune.thrower.hullDamage, f.sourceId);
         this.signal('thrower-hull-hit', f.sourceId);
-        this.w.vehicles!.obstacles.smash(f.obstacleId, car.physics.body.linvel(), tick);
+        this.w.systems.vehicles!.obstacles.smash(f.obstacleId, car.physics.body.linvel(), tick);
       } else this.signal('thrower-landed', f.sourceId);
     }
   }

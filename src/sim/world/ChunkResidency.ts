@@ -55,7 +55,7 @@ export class ChunkResidency {
       this.lookup.set(c.id, c);
       this.cells.set(this.cellKey(c.origin[0], c.origin[1]), c);
     }
-    for (const d of world.districts!.districts)
+    for (const d of world.systems.districts!.districts)
       for (const c of [...d.decay.colliders, ...d.blockers.map(aabb => ({ aabb, walkable: false }))]) {
         const a = c.aabb;
         this.own(
@@ -85,7 +85,7 @@ export class ChunkResidency {
   }
   resident(x: number, z: number): boolean {
     const b = this.activeBounds,
-      worldBounds = this.world.districts!.nav;
+      worldBounds = this.world.systems.districts!.nav;
     if (x < worldBounds.min[0] || x >= worldBounds.max[0] || z < worldBounds.min[1] || z >= worldBounds.max[1]) return false;
     if (!b || x < b.min[0] || x >= b.max[0] || z < b.min[1] || z >= b.max[1]) return false;
     if (b.rectangular) return true;
@@ -94,7 +94,7 @@ export class ChunkResidency {
   }
   bounds(): ScenarioDefinition['ground'] {
     const cells = this.chunks.filter(c => this.loaded.has(c.id));
-    const { min, max } = this.world.districts!.nav;
+    const { min, max } = this.world.systems.districts!.nav;
     const minX = Math.max(min[0], Math.min(...cells.map(c => c.origin[0]))),
       minZ = Math.max(min[1], Math.min(...cells.map(c => c.origin[1])));
     const maxX = Math.min(max[0], Math.max(...cells.map(c => c.max[0]))),
@@ -104,8 +104,8 @@ export class ChunkResidency {
   update(focus?: Point, velocity?: Point): void {
     const w = this.world,
       player = w.entities.get(1)!;
-    const focusCar = w.vehicles?.active ?? (player.hidden ? w.vehicles?.autopilot.keys().next().value : undefined);
-    const car = focusCar !== undefined && focusCar !== null ? w.vehicles?.cars.get(focusCar) : undefined;
+    const focusCar = w.systems.vehicles?.active ?? (player.hidden ? w.systems.vehicles?.autopilot.keys().next().value : undefined);
+    const car = focusCar !== undefined && focusCar !== null ? w.systems.vehicles?.cars.get(focusCar) : undefined;
     const position = car?.entity.transform ?? player.transform;
     const v = car?.physics.body.linvel();
     const selected = selectTerrainChunks(
@@ -168,7 +168,7 @@ export class ChunkResidency {
   }
   private refreshNavigation(): void {
     const w = this.world,
-      ai = w.infected;
+      ai = w.systems.infected;
     if (!ai) return;
     const ground = this.bounds(),
       movementCost = ai.nav.movementCost;
@@ -176,7 +176,7 @@ export class ChunkResidency {
     // numeric chunk occupancy table once per transition instead of constructing
     // a string key and looking up a chunk for every sample.
     const bounds = this.activeBounds!,
-      worldBounds = w.districts!.nav;
+      worldBounds = w.systems.districts!.nav;
     const columns = Math.ceil((bounds.max[0] - this.min[0]) / this.size),
       rows = Math.ceil((bounds.max[1] - this.min[1]) / this.size);
     const occupancy = new Uint8Array(columns * rows);
@@ -209,15 +209,15 @@ export class ChunkResidency {
     ai.nav.movementCost = movementCost;
     // Destructible parts must remain dynamic: baking them into static walls
     // leaves invisible solids when a part is broken after a chunk transition.
-    for (const { id, wall } of w.destruction?.activeBlockers() ?? []) ai.nav.setBlocker(id, wall, true);
-    for (const [id, wall] of w.props?.navWalls ?? []) if (this.resident(wall.x, wall.z)) ai.nav.setBlocker(id, wall, true);
-    for (const wall of w.interactables?.walls ?? [])
+    for (const { id, wall } of w.systems.destruction?.activeBlockers() ?? []) ai.nav.setBlocker(id, wall, true);
+    for (const [id, wall] of w.systems.props?.navWalls ?? []) if (this.resident(wall.x, wall.z)) ai.nav.setBlocker(id, wall, true);
+    for (const wall of w.systems.interactables?.walls ?? [])
       if (wall.entityId !== undefined && this.resident(wall.x, wall.z)) ai.nav.setBlocker(wall.entityId, wall, true);
     ai.navigation = new DistrictNavigation({ name: 'streamed', ground, player: w.entities.get(1)!.transform }, ai.nav);
-    const cover = w.combat?.query.walls as Wall[] | undefined;
+    const cover = w.systems.combat?.query.walls as Wall[] | undefined;
     if (cover) {
       cover.splice(0, cover.length, ...this.walls);
-      w.combat!.query.invalidate();
+      w.systems.combat!.query.invalidate();
     }
     for (const e of w.entities.iterate()) {
       const brain = e.infected ?? e.civilian ?? e.escort ?? e.companion;
@@ -226,7 +226,7 @@ export class ChunkResidency {
         brain.goal = -1;
       }
     }
-    w.megaPursuit?.invalidateNavigation();
+    w.systems.megaPursuit?.invalidateNavigation();
   }
   private managed(e: EntitySnapshot): boolean {
     return (
@@ -242,7 +242,7 @@ export class ChunkResidency {
   }
   private sleepOutside(): void {
     const batches = new Map<string, SleepingEntity[]>();
-    const ai = this.world.infected,
+    const ai = this.world.systems.infected,
       excess = new Set<number>();
     let over = ai ? ai.population.excess() : 0;
     if (ai && over > 0) {
@@ -278,10 +278,10 @@ export class ChunkResidency {
           entity.infected.path.length = 0;
           entity.infected.goal = -1;
         }
-        const prop = e.kind === 'physics-prop' ? this.world.props?.chunkState(e.id) : undefined;
+        const prop = e.kind === 'physics-prop' ? this.world.systems.props?.chunkState(e.id) : undefined;
         batch.push({ tick: this.world.tick, entity, ...(prop ? { prop } : {}) });
-        if (prop) this.world.props!.unloadChunk(e.id);
-        if (e.infected && !e.corpse) this.world.infected?.release(e);
+        if (prop) this.world.systems.props!.unloadChunk(e.id);
+        if (e.infected && !e.corpse) this.world.systems.infected?.release(e);
         this.world.entities.delete(e.id);
         this.world.spatial.delete(e.id);
       }
@@ -292,7 +292,7 @@ export class ChunkResidency {
   }
   private wakeInside(): void {
     const w = this.world,
-      ai = w.infected;
+      ai = w.systems.infected;
     for (const id of this.loaded) {
       const saved = this.inactive.get(id);
       if (!saved || (this.waiting.has(id) && ai && ai.population.room('ceiling') <= 0)) continue;
@@ -307,7 +307,7 @@ export class ChunkResidency {
         rebaseEntity(w, e, w.tick - record.tick);
         w.entities.replace(e);
         w.spatial.set(e.id, e.transform.x, e.transform.z);
-        if (record.prop) w.props!.loadChunk(e.id, record.prop);
+        if (record.prop) w.systems.props!.loadChunk(e.id, record.prop);
         if (e.infected && !e.corpse) {
           ai!.pool.pop();
           ai!.active.push(e);
@@ -361,21 +361,21 @@ export class ChunkResidency {
     return {
       state: this.snapshot(),
       entities: structuredClone(this.world.entities.values().filter(e => this.managed(e))),
-      props: (this.world.props?.items ?? [])
+      props: (this.world.systems.props?.items ?? [])
         .filter(p => {
           const e = this.world.entities.get(p.entityId);
           return !!e && this.managed(e);
         })
-        .map(p => [p.entityId, this.world.props!.chunkState(p.entityId)!] as const),
+        .map(p => [p.entityId, this.world.systems.props!.chunkState(p.entityId)!] as const),
     };
   }
   load(saved: ReturnType<ChunkResidency['save']>): void {
     const w = this.world,
-      ai = w.infected;
+      ai = w.systems.infected;
     for (const e of w.entities.values())
       if (this.managed(e)) {
         if (e.infected && !e.corpse) ai?.release(e);
-        if (e.kind === 'physics-prop') w.props?.unloadChunk(e.id);
+        if (e.kind === 'physics-prop') w.systems.props?.unloadChunk(e.id);
         w.entities.delete(e.id);
         w.spatial.delete(e.id);
       }
@@ -388,7 +388,7 @@ export class ChunkResidency {
         ai?.active.push(e);
       }
     }
-    for (const [id, prop] of saved.props ?? []) w.props?.loadChunk(id, prop);
+    for (const [id, prop] of saved.props ?? []) w.systems.props?.loadChunk(id, prop);
     this.restore(saved.state);
   }
   /** The snapshot's sleep records keep their own clock (rebased from their sleep tick on wake-up), so nothing moves here. */
@@ -398,8 +398,8 @@ export class ChunkResidency {
   }
   restore(value: unknown): void {
     const saved = structuredClone(value) as ChunkSnapshot;
-    for (const p of [...(this.world.props?.items ?? [])])
-      if (!this.world.entities.get(p.entityId)) this.world.props!.unloadChunk(p.entityId);
+    for (const p of [...(this.world.systems.props?.items ?? [])])
+      if (!this.world.entities.get(p.entityId)) this.world.systems.props!.unloadChunk(p.entityId);
     const consumed = new Set(this.consumedPickups());
     this.inactive.clear();
     this.sleepingChecked.clear();
@@ -454,7 +454,7 @@ export class ChunkResidency {
       unloaded: this.chunks.length - this.loaded.size,
       inactive: this.inactive.size,
       colliders: this.colliders.filter(c => c.handle !== undefined).length,
-      navCells: this.world.infected?.nav.blocked.length ?? 0,
+      navCells: this.world.systems.infected?.nav.blocked.length ?? 0,
     };
   }
   dispose(): void {

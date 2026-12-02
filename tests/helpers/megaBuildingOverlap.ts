@@ -14,7 +14,7 @@ async function detour(wall: boolean): Promise<{ ticks: number; path: number; sid
   try {
     await world.init();
     world.loadScenario('horde-arena');
-    world.combat!.damage.god = true;
+    world.systems.combat!.damage.god = true;
     const player = world.entities.get(1)!;
     Object.assign(player.transform, { x: 10, z: 0 });
     world.physics.playerBody!.setTranslation({ x: 10, y: player.transform.y, z: 0 }, true);
@@ -96,10 +96,10 @@ export async function checkDeferredIntroduction(): Promise<void> {
     const wall = { x: 0, z: 0, y: 1, halfX: 10, halfZ: 10, halfY: 1 };
     world.solids.setBarrier('spawn-test', wall);
     world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id: 123456, blocked: true, wall });
-    const reserved = world.infected!.population.reserved;
+    const reserved = world.systems.infected!.population.reserved;
     expect(pursuit.introduce()).toBe(0);
     expect(pursuit.entity()).toBeNull();
-    expect(world.infected!.population.reserved).toBe(reserved);
+    expect(world.systems.infected!.population.reserved).toBe(reserved);
     world.solids.setBarrier('spawn-test', null);
     world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id: 123456, blocked: false, wall });
     for (let i = 0; i < 61; i++) world.update();
@@ -112,22 +112,22 @@ export async function checkDeferredIntroduction(): Promise<void> {
 export async function checkUnloadedDetour(): Promise<void> {
   const spawnWorld = await loadLevel('L10', 1);
   try {
-    const pursuit = spawnWorld.megaPursuit!,
+    const pursuit = spawnWorld.systems.megaPursuit!,
       entity = spawnWorld.entities.get(pursuit.introduce({ x: 833, z: 88.8199 }))!;
     expect(
       Math.hypot(entity.transform.x - 833, entity.transform.z - 88.8199),
       'invalid unloaded spawn is moved to clear ground',
     ).toBeGreaterThan(0);
-    expect(spawnWorld.infected!.director.inFrame(entity.transform, 1, true), 'spawn correction stays offscreen').toBe(false);
+    expect(spawnWorld.systems.infected!.director.inFrame(entity.transform, 1, true), 'spawn correction stays offscreen').toBe(false);
   } finally {
     spawnWorld.dispose();
   }
   const world = await loadLevel('L10', 1);
   try {
-    const pursuit = world.megaPursuit!,
+    const pursuit = world.systems.megaPursuit!,
       mega = world.entities.get(pursuit.introduce({ x: 823, z: 88.8199 }))!;
     Object.assign(pursuit.state, { target: { x: 850, z: 100 }, route: [], passed: null, routeAt: Infinity });
-    expect(world.chunks!.resident(mega.transform.x, mega.transform.z)).toBe(false);
+    expect(world.systems.chunks!.resident(mega.transform.x, mega.transform.z)).toBe(false);
     let path = 0,
       prev = { x: mega.transform.x, z: mega.transform.z };
     for (let tick = 0; tick < 600 && mega.transform.x < 845; tick++) {
@@ -135,7 +135,7 @@ export async function checkUnloadedDetour(): Promise<void> {
       const p = mega.transform;
       path += Math.hypot(p.x - prev.x, p.z - prev.z);
       prev = { x: p.x, z: p.z };
-      for (const district of world.districts!.districts)
+      for (const district of world.systems.districts!.districts)
         for (const collider of district.decay.colliders) {
           if (!collider.id.startsWith('bld.') || collider.walkable) continue;
           const b = collider.aabb;
@@ -169,7 +169,7 @@ async function checkRouteSolids(): Promise<void> {
       const from = nodes.get(a)!,
         to = nodes.get(b)!;
       const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) * 2));
-      for (const district of world.districts!.districts)
+      for (const district of world.systems.districts!.districts)
         for (const collider of district.decay.colliders) {
           const bounds = collider.aabb;
           if (collider.walkable || bounds.max[1] <= 0.1 || bounds.min[1] >= 1.35) continue;
@@ -229,7 +229,7 @@ export async function megaBuildingOverlap(): Promise<void> {
             string,
             { id: string; box: { x: number; z: number; y: number; halfX: number; halfZ: number; halfY: number } }[]
           >();
-          for (const district of world.districts!.districts)
+          for (const district of world.systems.districts!.districts)
             for (const collider of district.decay.colliders) {
               if (!collider.id.startsWith('bld.') || collider.walkable) continue;
               const b = collider.aabb;
@@ -260,7 +260,7 @@ export async function megaBuildingOverlap(): Promise<void> {
           if (passive && level === 'L10') {
             const apply = world.applyInput.bind(world);
             world.applyInput = (frame, scheme) => {
-              const stationary = !!world.missions?.state.states['charge-active'];
+              const stationary = !!world.systems.missions?.state.states['charge-active'];
               if (stationary) stationaryTicks++;
               apply(stationary ? emptyInput() : frame, scheme);
             };
@@ -268,9 +268,9 @@ export async function megaBuildingOverlap(): Promise<void> {
           const update = world.update.bind(world);
           world.update = (...args: Parameters<typeof world.update>) => {
             update(...args);
-            const id = level === 'L9' ? l9Of(world.missions)?.driving.state.megaId : world.megaPursuit?.state.id;
+            const id = level === 'L9' ? l9Of(world.systems.missions)?.driving.state.megaId : world.systems.megaPursuit?.state.id;
             const mega = id ? world.entities.get(id) : undefined;
-            if (!mega || ((mega.hidden || mega.infected?.hidden) && !world.infected!.director.inFrame(mega.transform))) return;
+            if (!mega || ((mega.hidden || mega.infected?.hidden) && !world.systems.infected!.director.inFrame(mega.transform))) return;
             samples++;
             if (previous?.id === mega.id && previous.tick === world.tick - 1) {
               maxStep = Math.max(maxStep, Math.hypot(mega.transform.x - previous.x, mega.transform.z - previous.z));
@@ -283,12 +283,12 @@ export async function megaBuildingOverlap(): Promise<void> {
               const contact = boxContact(box, p.x, p.z, mega.combat!.radius, { depth: 0, nx: 0, nz: 0, inside: false });
               if (contact.depth > 1e-8)
                 intersections.push(
-                  `tick=${world.tick} x=${p.x.toFixed(2)} z=${p.z.toFixed(2)} mode=${world.megaPursuit?.state.mode ?? 'sighting'} building=${building.id} depth=${contact.depth}`,
+                  `tick=${world.tick} x=${p.x.toFixed(2)} z=${p.z.toFixed(2)} mode=${world.systems.megaPursuit?.state.mode ?? 'sighting'} building=${building.id} depth=${contact.depth}`,
                 );
             }
             if (!world.solids.clear(mega.transform, mega.combat!.radius, mega.id, false, 1e-8)) {
               intersections.push(
-                `tick=${world.tick} x=${mega.transform.x.toFixed(2)} z=${mega.transform.z.toFixed(2)} mode=${world.megaPursuit?.state.mode ?? 'sighting'} hidden=${!!mega.infected?.hidden} contacts=${JSON.stringify(world.solids.staticContacts(mega.transform, mega.combat!.radius, mega.id))}`,
+                `tick=${world.tick} x=${mega.transform.x.toFixed(2)} z=${mega.transform.z.toFixed(2)} mode=${world.systems.megaPursuit?.state.mode ?? 'sighting'} hidden=${!!mega.infected?.hidden} contacts=${JSON.stringify(world.solids.staticContacts(mega.transform, mega.combat!.radius, mega.id))}`,
               );
             }
           };

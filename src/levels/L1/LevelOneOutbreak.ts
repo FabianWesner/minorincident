@@ -109,10 +109,10 @@ export class LevelOneOutbreak {
   }
   prepare(): void {
     const { world, state } = this.mission,
-      ai = world.infected,
-      npcs = world.npcs;
+      ai = world.systems.infected,
+      npcs = world.systems.npcs;
     state.l1 = fresh();
-    world.combat?.clearLoadout();
+    world.systems.combat?.clearLoadout();
     if (ai) {
       derivePopulationPolicy(world);
       ai.population.release('L1.house');
@@ -150,11 +150,11 @@ export class LevelOneOutbreak {
       return !!p && dHypot(p.x - a.x, p.z - a.z) <= Math.max(m, a.radius + 1);
     };
     if (id === 'pickup') {
-      if (world.npcs?.civilians.outbreak && l1.phase === 'morning' && !l1.delivered && live('parcel-counter')) this.story.pickup();
+      if (world.systems.npcs?.civilians.outbreak && l1.phase === 'morning' && !l1.delivered && live('parcel-counter')) this.story.pickup();
       else l1.carrying = !l1.delivered;
     }
     if (id === 'weapon') {
-      world.combat?.setLoadout(['weapon.bat'], ['weapon.fists']);
+      world.systems.combat?.setLoadout(['weapon.bat'], ['weapon.fists']);
       if (live('garage-bat')) this.story.garage();
     }
   }
@@ -169,8 +169,8 @@ export class LevelOneOutbreak {
   /** Result screen numbers: delivery, living infected now, pedestrians turned, pedestrians who escaped. */
   result(): { delivered: boolean; infected: number; turned: number; escaped: number } {
     const l1 = this.l1,
-      ai = this.mission.world.infected,
-      ob = this.mission.world.npcs?.civilians.outbreak;
+      ai = this.mission.world.systems.infected,
+      ob = this.mission.world.systems.npcs?.civilians.outbreak;
     return {
       delivered: l1.delivered,
       infected: ai ? ai.active.filter(e => e.health.current > 0).length : 0,
@@ -256,12 +256,12 @@ export class LevelOneOutbreak {
     if (l1.graceUntil && tick >= l1.graceUntil) {
       l1.graceUntil = 0;
     }
-    if (l1.phase === 'spread' && tick % 300 === 0 && l1.graceUntil === 0 && world.npcs?.civilians.outbreak?.stats.bites === 0) {
+    if (l1.phase === 'spread' && tick % 300 === 0 && l1.graceUntil === 0 && world.systems.npcs?.civilians.outbreak?.stats.bites === 0) {
       // Robust start: until the first bite, idle exit infected are re-sent to the nearest pedestrian wherever they are.
       for (const id of l1.exitIds) {
         const e = world.entities.get(id),
           t = e && e.health.current > 0 ? this.pedestrianTarget(e.transform, 120) : null;
-        if (t) world.infected!.rush(id, t, tick + 10 * TICKS);
+        if (t) world.systems.infected!.rush(id, t, tick + 10 * TICKS);
       }
     }
     if (l1.phase === 'spread') {
@@ -297,7 +297,7 @@ export class LevelOneOutbreak {
         (world.inputFrame.interact || step.interaction >= TICKS)
       ) {
         const way = findDoorway(world, 'bld.clinic-annex', door),
-          nav = world.infected?.nav,
+          nav = world.systems.infected?.nav,
           from = way?.door ?? door;
         const dx = player.transform.x - from.x,
           dz = player.transform.z - from.z,
@@ -354,7 +354,7 @@ export class LevelOneOutbreak {
         if (tick === l1.handoverAt + Math.ceil(walkS * TICKS)) this.story.say(tech.id, 'handover.tech');
       } else {
         this.story.handoverPose(tech, 'sign', into >= 1.05);
-        if (tick === l1.handoverAt + Math.ceil((walkS + 0.6) * TICKS)) world.player?.act('hand-over', tick);
+        if (tick === l1.handoverAt + Math.ceil((walkS + 0.6) * TICKS)) world.systems.player?.act('hand-over', tick);
         if (into >= 1.05) l1.carrying = false;
       }
     } else if (t < 2 * walkS + pauseS) {
@@ -425,7 +425,7 @@ export class LevelOneOutbreak {
   private release(tick: number): void {
     const { world } = this.mission,
       l1 = this.l1,
-      ai = world.infected;
+      ai = world.systems.infected;
     l1.phase = 'spread';
     l1.exitIds = [];
     l1.exitHeadingsDeg = [];
@@ -470,14 +470,14 @@ export class LevelOneOutbreak {
       }
     }
     l1.graceUntil = tick + story.graceS * TICKS;
-    world.combat?.setLoadout(['weapon.fists'], ['weapon.fists']);
+    world.systems.combat?.setLoadout(['weapon.fists'], ['weapon.fists']);
     this.mission.setState('exited', true);
     this.mission.requestCheckpoint('accident');
   }
   /** The annex front door the staff come out of (the building data in src/data/buildingDoors.ts), with its way to the street. */
   private labDoor(): L1State['labExit'] {
     const { world } = this.mission,
-      district = world.districts?.districts[0],
+      district = world.systems.districts?.districts[0],
       front = this.anchor('lab-exit-front');
     if (!district || !front) return null;
     const door = layoutHouseDoors(district.layout, district.origin, undefined, id => id === 'bld.clinic-annex').sort(
@@ -535,7 +535,7 @@ export class LevelOneOutbreak {
   /** Two staff clear the porch onto opposite, navigable sides before ordinary AI resumes. */
   private labDepartureRoute(staffIndex: number): [number, number][] {
     const exit = this.l1.labExit!,
-      nav = this.mission.world.infected!.nav;
+      nav = this.mission.world.systems.infected!.nav;
     const outward = dAtan2(exit.nz, exit.nx),
       from = { x: exit.x + exit.nx * 1.1, z: exit.z + exit.nz * 1.1 };
     const point = (offset: number, distance: number): [number, number] | null => {
@@ -565,8 +565,8 @@ export class LevelOneOutbreak {
   /** An exiting lab-staff member: a pedestrian turned at once (same pipeline as the technician), looks kept. */
   private spawnInfected(at: { x: number; z: number }, variant: string): number {
     const { world } = this.mission,
-      ai = world.infected!,
-      outbreak = world.npcs?.civilians.outbreak;
+      ai = world.systems.infected!,
+      outbreak = world.systems.npcs?.civilians.outbreak;
     const p = findClear(
       at,
       { from: 0, to: story.exitSearchM, step: 0.5, rays: 8 },
@@ -591,7 +591,7 @@ export class LevelOneOutbreak {
     const { world } = this.mission,
       l1 = this.l1,
       e = world.entities.get(l1.techId),
-      outbreak = world.npcs?.civilians.outbreak;
+      outbreak = world.systems.npcs?.civilians.outbreak;
     if (!e || !outbreak) return this.spawnInfected(at, story.variants[0]);
     const requested = { ...e.transform };
     outbreak.turnNow(e, 'average');
@@ -607,8 +607,8 @@ export class LevelOneOutbreak {
    * No respawn refill: ids remain in the mission state even after a resident is knocked down. */
   private streets(tick: number): void {
     const { world } = this.mission,
-      ai = world.infected,
-      outbreak = world.npcs?.civilians.outbreak;
+      ai = world.systems.infected,
+      outbreak = world.systems.npcs?.civilians.outbreak;
     if (!ai || !outbreak || tick % 3) return;
     const p = world.entities.get(1)!.transform,
       bat = this.anchor('garage-bat'),
@@ -646,8 +646,8 @@ export class LevelOneOutbreak {
   private horde(tick: number, player: EntitySnapshot): void {
     const { world, state } = this.mission,
       l1 = this.l1,
-      outbreak = world.npcs?.civilians.outbreak,
-      ai = world.infected,
+      outbreak = world.systems.npcs?.civilians.outbreak,
+      ai = world.systems.infected,
       h = l1v2.house;
     if (!outbreak || !ai || state.steps.weapon.status !== 'completed') return;
     const p = player.transform;
@@ -683,7 +683,7 @@ export class LevelOneOutbreak {
     // A checkpoint load keeps the door open (the world map is not part of the mission snapshot).
     if (house.ids.length) world.doors.open(doorId(house), { x: house.x, z: house.z, nx: house.nx, nz: house.nz }, tick - 60);
     for (const id of walkResidents(world, house, tick)) ai.rush(id, { x: p.x, z: p.z }, tick + story.exitSearchS * TICKS);
-    if (house.ids.length >= h.count || tick < house.next || !ai.pool.length) return;
+    if (house.ids.length >= h.count || tick < house.next || !ai.population.admits(1, 'ceiling')) return;
     // The residents outrank bodies turning or waiting to rise (they wait, Outbreak.transform); at a full cap (turns may have used the
     // reservation before the house was picked) a downed or idle off-screen street infected makes room. Cap unchanged.
     const room = ai.population.room('ceiling');
@@ -701,8 +701,8 @@ export class LevelOneOutbreak {
    */
   private houseDoor(): L1State['house'] {
     const { world } = this.mission,
-      nav = world.infected?.nav,
-      district = world.districts?.districts[0],
+      nav = world.systems.infected?.nav,
+      district = world.systems.districts?.districts[0],
       garage = this.anchor('garage-door'),
       [min, max] = l1v2.house.doorM;
     if (!nav || !district) return null;
@@ -754,7 +754,7 @@ export class LevelOneOutbreak {
     const { world } = this.mission,
       player = world.entities.get(1)!,
       v = this.anchor('lab-smoke-vent'),
-      nav = world.infected?.nav;
+      nav = world.systems.infected?.nav;
     const dx = player.transform.x - v.x,
       dz = player.transform.z - v.z,
       d = dHypot(dx, dz);
@@ -784,7 +784,7 @@ export class LevelOneOutbreak {
   }
   /** A point 32 m from the exit along a heading, snapped to clear ground. */
   private farPoint(at: { x: number; z: number }, rad: number): { x: number; z: number } {
-    const nav = this.mission.world.infected!.nav,
+    const nav = this.mission.world.systems.infected!.nav,
       x = at.x + dCos(rad) * 32,
       z = at.z + dSin(rad) * 32,
       cell = nav.nearestCell(x, z);
@@ -794,7 +794,7 @@ export class LevelOneOutbreak {
   private run(tick: number): void {
     const { world } = this.mission,
       l1 = this.l1,
-      ai = world.infected!;
+      ai = world.systems.infected!;
     for (let i = l1.runs.length - 1; i >= 0; i--) {
       const run = l1.runs[i],
         e = world.entities.get(run.id);

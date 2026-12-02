@@ -23,7 +23,7 @@ export function pullbackSlot(controller: LevelThreeCollapse, e: EntitySnapshot, 
     { from: 0, to: 6, step: 0.5, startAngle: slot * 2.399963229728653 },
     p =>
       p.x >= l3.map.zoneX + 1.3 &&
-      w.infected!.nav.clear(p.x, p.z, 0.4) &&
+      w.systems.infected!.nav.clear(p.x, p.z, 0.4) &&
       w.solids.clear({ ...p, y: e.transform.y }, 0.4, e.id, false) &&
       ![...controller.retry.pullbackSlots.values()].some(other => dist(other, p) < 1.6),
   );
@@ -48,24 +48,28 @@ export function finale(controller: LevelThreeCollapse): void {
   s.finalePacks ??= [];
   s.finaleIds ??= [];
   s.finaleAt ??= w.tick;
-  const nav = w.infected!.nav;
+  const nav = w.systems.infected!.nav;
   controller.rescueReachable ??= nav.reachableFrom(nav.nearestCell(f.barrierX + 2, 0));
 
   // Trigger on each avenue. Pursuers appear behind/alongside, leaving the army line as the escape.
   for (const [index, [x, authored]] of f.packs.entries()) {
-    if (!w.infected!.population.admits(1, 'reserved')) break;
+    if (!w.systems.infected!.population.admits(1, 'reserved')) break;
     const count = Math.ceil(authored * (1 - mercyFraction(controller)));
     if (p.x < x + l3ArmyOffset || w.tick < (s.finaleNextAt ?? 0) || (s.finalePacks[index] ?? 0) >= count) continue;
     let n = 0;
     const burst = Math.min([5, 10, 15][index], count - (s.finalePacks[index] ?? 0));
-    const sources = f.sources.some(([x, z]) => w.infected!.director.offscreen({ x, z })) ? f.sources : f.farSources;
+    const sources = f.sources.some(([x, z]) => w.systems.infected!.director.offscreen({ x, z })) ? f.sources : f.farSources;
     for (let i = 0; i < sources.length * burst && n < burst; i++) {
       const [x, z] = sources[(s.finaleIds.length + i) % sources.length],
         at = { x, z };
-      if (!w.infected!.director.offscreen(at) || dist(at, p) <= 12) continue;
+      if (!w.systems.infected!.director.offscreen(at) || dist(at, p) <= 12) continue;
       const snapped = controller.snap(at, 0.45),
         cell = nav.nearestCell(snapped.x, snapped.z);
-      if (cell < 0 || !controller.rescueReachable[cell] || (snapped.x > 155 && (w.districts?.groundHeight(snapped.x, snapped.z) ?? 0) < 3))
+      if (
+        cell < 0 ||
+        !controller.rescueReachable[cell] ||
+        (snapped.x > 155 && (w.systems.districts?.groundHeight(snapped.x, snapped.z) ?? 0) < 3)
+      )
         continue;
       const id = controller.emerge(snapped, undefined, true);
       if (!id) continue;

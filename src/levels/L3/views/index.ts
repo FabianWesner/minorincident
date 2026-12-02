@@ -11,7 +11,8 @@ class LevelThreeCamera implements LevelView {
   constructor(private readonly host: LevelViewHost) {}
   camera({ player, seconds }: LevelCameraFrame): void {
     const { world, view } = this.host;
-    const rescue = !!world.missions?.state.l3?.finaleAt && !world.missions.state.l3.barrierClosedAt && player.transform.x >= 195;
+    const rescue =
+      !!world.systems.missions?.state.l3?.finaleAt && !world.systems.missions.state.l3.barrierClosedAt && player.transform.x >= 195;
     // Brief l3-polish: the station attack pulls back (eased) so the streams at the gates are on screen while the courier holds the yard.
     this.attackScale += ((rescue ? 3.3 : l3AttackView(world) ? l3.attack.viewScale : 1) - this.attackScale) * (1 - Math.exp(-4 * seconds));
     view.encounterScale = this.attackScale;

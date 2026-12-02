@@ -44,7 +44,7 @@ try {
           const a = window.__SS__!,
             g = (window.__SCENE__ as unknown as { game: Game }).game;
           const measure = () => {
-            const s = g.world.missions!.state.l2!;
+            const s = g.world.systems.missions!.state.l2!;
             return {
               tick: g.world.tick,
               doorsOpenAt: s.doorsOpenAt,
@@ -101,7 +101,7 @@ try {
         // sample: no simulation tick, actor, health or input state changes.
         await session.page.evaluate(() => {
           const g = (window.__SCENE__ as unknown as { game: Game }).game;
-          const id = g.world.missions!.state.l2!.ambushIds[0],
+          const id = g.world.systems.missions!.state.l2!.ambushIds[0],
             p = g.world.entities.get(id)!.transform;
           g.view.view.inspectionPose = { position: [p.x + 5, p.y + 12, p.z + 5], target: [p.x, p.y, p.z] };
           g.view.update(1);

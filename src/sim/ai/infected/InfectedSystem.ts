@@ -120,7 +120,7 @@ export class InfectedSystem {
     }
     this.grids.applyWorldBlockers(world);
     this.subscribeWorldEvents();
-    if (/^L(?:[1-9]|10)$/.test(world.scenario ?? '') || world.districts?.districts.some(d => isOutbreakDistrict(d.id)))
+    if (/^L(?:[1-9]|10)$/.test(world.scenario ?? '') || world.systems.districts?.districts.some(d => isOutbreakDistrict(d.id)))
       configureHumanBrain(this);
     this.subscribeCombatEvents();
   }
@@ -270,7 +270,7 @@ export class InfectedSystem {
    * special moves, roar/pin holds, then the human or archetype brain. Every phase returns true when it consumed the actor's tick. */
   update(): void {
     if (worldFlag(this.world, 'infectionCleared') && !this.hooks.infected?.outliveClearedInfection?.(this.world))
-      for (const e of this.active) this.world.combat?.damage.cure(e);
+      for (const e of this.active) this.world.systems.combat?.damage.cure(e);
     const courier = this.world.entities.get(1)!;
     this.routeBudget(this.rules.routeBudget);
     this.paths.serve(this.world.tick);
@@ -290,7 +290,7 @@ export class InfectedSystem {
     settleBodies(this);
     // The player consumes borrowed transform references, never renderer state.
     for (const e of this.active) if (e.health.current > 0) this.crowd.push(this.obstacleOf(e));
-    if (this.world.player) this.world.player.locomotion.crowd = this.crowd;
+    if (this.world.systems.player) this.world.systems.player.locomotion.crowd = this.crowd;
   }
   /** Crowd-lane A* cells: a quarter of the level's route budget per request, with a 1.5-budget lane cap per tick. */
   private routeBudget(cells: number): void {

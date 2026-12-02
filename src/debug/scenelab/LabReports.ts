@@ -258,7 +258,7 @@ export class LabReports {
                 tiltFrame: this.state.vehicleMotion.get(id)?.tiltFrame ?? -1,
                 slipMaxDeg: this.state.vehicleMotion.get(id)?.slipMaxDeg ?? 0,
                 slipFrame: this.state.vehicleMotion.get(id)?.slipFrame ?? -1,
-                driven: this.world.vehicles!.active === entity,
+                driven: this.world.systems.vehicles!.active === entity,
                 headlightsDarkFrames: this.state.vehicleMotion.get(id)?.darkFrames ?? 0,
                 firstDarkFrame: this.state.vehicleMotion.get(id)?.firstDarkFrame ?? -1,
                 rideRemainingM: this.state.vehicleMotion.get(id)?.ride
@@ -341,7 +341,7 @@ export class LabReports {
     );
   }
   grounding() {
-    const d = this.world.districts,
+    const d = this.world.systems.districts,
       probes = this.game.view.labProbes();
     if (!d) return null;
     const off = (b: { x: number; y: number; z: number }) => Math.abs(b.y - d.pavingHeight(b.x, b.z)) * 100;

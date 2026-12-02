@@ -25,8 +25,8 @@ export class Companion {
       if (event.type !== 'combat.effect' || !actionTraits(event.actionId)?.companion) return;
       for (const e of world.entities.iterate())
         if (e.companion && e.companion.state !== 'hide') {
-          world.combat?.effects.noise(e.transform, event.radius, event.actionId, e.id);
-          for (const enemy of world.infected!.active)
+          world.systems.combat?.effects.noise(e.transform, event.radius, event.actionId, e.id);
+          for (const enemy of world.systems.infected!.active)
             if (enemy.health.current > 0 && dHypot(enemy.transform.x - e.transform.x, enemy.transform.z - e.transform.z) <= event.radius)
               enemy.noiseTarget = { id: e.id, until: event.expires };
         }
@@ -35,13 +35,13 @@ export class Companion {
   spawn(): number {
     for (const e of this.world.entities.iterate()) if (e.companion) return e.id;
     const p = this.world.entities.get(1)!.transform,
-      nav = this.world.infected!.nav;
+      nav = this.world.systems.infected!.nav;
     const at = nav.clear(p.x, p.z + 2, 0.35) ? { x: p.x, z: p.z + 2 } : { x: p.x, z: p.z };
     const e = this.world.entities.create({
       kind: 'companion',
       archetype: corgiArchetype,
       faction: 'survivor',
-      transform: { ...at, y: 0.3 + (this.world.districts?.groundBelow(at.x, at.z, p.y - 0.7) ?? 0), yaw: 0 },
+      transform: { ...at, y: 0.3 + (this.world.systems.districts?.groundBelow(at.x, at.z, p.y - 0.7) ?? 0), yaw: 0 },
       health: { current: 100, max: 100 },
       companion: { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0, pickup: null, path: [], goal: -1, pathIndex: 0 },
     });
@@ -54,7 +54,7 @@ export class Companion {
    * (spec 5.8). Tests and scenarios without such a district can force the behaviour. */
   forceSafe: boolean | null = null;
   get safe(): boolean {
-    return this.forceSafe ?? this.world.districts?.districts.some(d => d.gameplay.companionSafe) === true;
+    return this.forceSafe ?? this.world.systems.districts?.districts.some(d => d.gameplay.companionSafe) === true;
   }
   hit(e: EntitySnapshot, amount: number): void {
     if (this.safe) return;
@@ -88,7 +88,7 @@ export class Companion {
       // Navigation clearance alone does not account for actors or solid hulls. Find
       // a physically clear point near the courier, then commit that exact point.
       const at = { x: player.x, z: player.z, y: player.y - 0.4 };
-      const nav = this.world.infected?.nav,
+      const nav = this.world.systems.infected?.nav,
         radius = actorRadius(e);
       const connectedSpot = (origin: typeof at, range: number) => {
         let spot: ReturnType<SolidRegistry['find']> = null;
@@ -153,7 +153,7 @@ export class Companion {
           const distance = actorRadius(e) + 0.4 + halfThickness + 0.01 + depth;
           const at = { x: door.x + nx * distance - nz * side, z: door.z + nz * distance + nx * side, y: e.transform.y };
           if (dHypot(at.x - inside.x, at.z - inside.z) < 0.8) continue;
-          at.y = 0.3 + (this.world.districts?.groundBelow(at.x, at.z, e.transform.y - 0.3) ?? 0);
+          at.y = 0.3 + (this.world.systems.districts?.groundBelow(at.x, at.z, e.transform.y - 0.3) ?? 0);
           if (!this.world.solids.relocate(e, at, 'companion.door', 0, false)) continue;
           dropPath(c);
           c.pickup = null;
@@ -206,7 +206,7 @@ export class Companion {
   }
   /** One companion tick: boarding/transition guards, the lookout hold, contact hurt, hiding, yielding, fetch or follow, barks and facing. */
   private updateCompanion(e: EntitySnapshot, c: CompanionState, player: EntitySnapshot): void {
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     if (this.world.hooks.drivesActor?.(this.world, e, 'companion-boarding')) return;
     if (e.passengerOf !== undefined) return;
     if (c.transitionUntil !== undefined) {
@@ -216,7 +216,7 @@ export class Companion {
       this.world.solids.admit(e, 'companion.door-arrival', 1, false);
     }
     if (this.world.followers.step('level-companion', e)) return;
-    const arenaWait = this.world.vehicles?.bicycle.riding
+    const arenaWait = this.world.systems.vehicles?.bicycle.riding
       ? null
       : (this.world.hooks.companion?.goal?.(this.world, 'lookout', player, e) ?? null);
     if (arenaWait) {
@@ -323,7 +323,7 @@ export class Companion {
   }
   /** An infected within 1.2 m hurts the companion (once a second). */
   private contactHurt(e: EntitySnapshot, c: CompanionState): void {
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     for (const enemy of ai.active)
       if (
         enemy.health.current > 0 &&
@@ -344,7 +344,7 @@ export class Companion {
   }
   /** Fetch a nearby pickup for the courier, else follow her. */
   private fetchOrFollow(e: EntitySnapshot, c: CompanionState, player: EntitySnapshot): void {
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     let pickup = c.pickup === null ? undefined : this.world.entities.get(c.pickup);
     if (dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 6 || !this.canFetch(pickup, player)) {
       pickup = undefined;
@@ -387,7 +387,7 @@ export class Companion {
     const world = this.world,
       rules = world.rules.companion,
       goal = world.hooks.companion?.goal,
-      bicycle = world.vehicles?.bicycle;
+      bicycle = world.systems.vehicles?.bicycle;
     // Park beside an escort, including at stops. Following the courier's centre leaves the dog in the survivors' lane at the next start.
     const escort =
       contactYieldTicks(world) !== undefined &&
@@ -431,8 +431,8 @@ export class Companion {
   private rejoin(e: EntitySnapshot, player: EntitySnapshot): void {
     const w = this.world,
       c = e.companion!,
-      ai = w.infected!;
-    if (player.hidden || player.health.current <= 0 || (w.missions && w.missions.state.phase !== 'playing')) {
+      ai = w.systems.infected!;
+    if (player.hidden || player.health.current <= 0 || (w.systems.missions && w.systems.missions.state.phase !== 'playing')) {
       this.rejoinProgress.delete(e);
       return;
     }
@@ -472,7 +472,7 @@ export class Companion {
       for (const turn of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]) {
         const angle = heading + Math.PI + turn;
         const at = { x: player.transform.x + dCos(angle) * distance, z: player.transform.z + dSin(angle) * distance, y: 0.3 };
-        at.y += w.districts?.groundBelow(at.x, at.z, player.transform.y - 0.7) ?? 0;
+        at.y += w.systems.districts?.groundBelow(at.x, at.z, player.transform.y - 0.7) ?? 0;
         if (!ai.nav.clear(at.x, at.z, radius) || !ai.director.offscreen(at, at.y - 0.3)) continue;
         const path: number[] = [],
           from = ai.nav.nearestCell(at.x, at.z, radius);
@@ -522,7 +522,7 @@ export class Companion {
    */
   private warn(e: EntitySnapshot, c: NonNullable<EntitySnapshot['companion']>, player: { x: number; z: number }): boolean {
     const tuning = campaignTuning.corgi,
-      ai = this.world.infected!,
+      ai = this.world.systems.infected!,
       w = (c.warn ??= { stage: 'none', threat: -1, nervousUntil: 0 });
     let threat: EntitySnapshot | null = null,
       best: number = tuning.stiffenM;

@@ -16,13 +16,13 @@ import { l10Of } from '../../src/levels/L10/access';
 describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
   async function megaRevealRestoresOnce(): Promise<void> {
     const world = await loadLevel('L10', 1, preset('L10-default'), 0, { quality: 'high' }),
-      mission = world.missions!,
+      mission = world.systems.missions!,
       player = world.entities.get(1)!;
-    const id = world.megaPursuit!.introduce({ x: player.transform.x + 8, z: player.transform.z });
+    const id = world.systems.megaPursuit!.introduce({ x: player.transform.x + 8, z: player.transform.z });
     expect(id).toBeGreaterThan(0);
     const mega = world.entities.get(id)!;
     Object.assign(mega.transform, { x: player.transform.x + 8, z: player.transform.z });
-    vi.spyOn(world.infected!.director, 'inFrame').mockReturnValue(true);
+    vi.spyOn(world.systems.infected!.director, 'inFrame').mockReturnValue(true);
     let roars = 0;
     world.events.on('mega.cue', event => {
       if (event.type === 'mega.cue' && event.kind === 'roar') roars++;
@@ -47,10 +47,10 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
 
   async function finaleBeatsKeepControl(): Promise<void> {
     const world = await loadLevel('L10', 1, preset('L10-default'), 0, { quality: 'high' });
-    const mission = world.missions!,
+    const mission = world.systems.missions!,
       story = l10Of(mission)!.story,
       player = world.entities.get(1)!;
-    const motorbike = world.vehicles!.bicycle.entity;
+    const motorbike = world.systems.vehicles!.bicycle.entity;
     expect(motorbike?.archetype).toBe('veh.courier-motorbike');
     expect(motorbike?.bicycle?.motorbike).toBe(true);
     expect([motorbike?.transform.x, motorbike?.transform.z]).toEqual([2800, 45]);
@@ -219,7 +219,7 @@ async function releaseStaging(): Promise<void> {
   const decoded = decodeSave(JSON.stringify(f.campaign));
   if (decoded.status !== 'ok') throw new Error('decode');
   const world = await loadLevel('L10', 1, decoded.save),
-    m = world.missions!;
+    m = world.systems.missions!;
   if (decoded.save.cureResume) m.loadResume(decoded.save.cureResume);
   const c = m.def.anchors['cure-console'],
     player = world.entities.get(1)!;

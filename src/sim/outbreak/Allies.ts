@@ -101,7 +101,7 @@ interface AllyBase {
   c: Civilian;
   a: AllyState;
   tick: number;
-  ai: NonNullable<SimWorld['infected']>;
+  ai: NonNullable<SimWorld['systems']['infected']>;
   shooter: boolean;
   level: SimWorld['hooks']['allies'];
   travelFacing: boolean;
@@ -135,7 +135,7 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
   const c = e.civilian!,
     a = c.ally!,
     tick = world.tick,
-    ai = world.infected!;
+    ai = world.systems.infected!;
   if (e.health.current <= 0 || tick < c.knockedUntil) {
     a.strikeAt = 0;
     return true;
@@ -176,7 +176,7 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
   const { world, e, c, a, tick, ai, shooter, level } = b;
   const visible = (from: EntitySnapshot['transform'], to: EntitySnapshot['transform'], id: number) => {
     if (a.arenaWait && level?.holdsFireAt?.(world, to)) return false;
-    return shooter ? (from.y > 2.5 || sees(from, to, id)) && world.combat!.query.shotVisible(from, to, id) : sees(from, to, id);
+    return shooter ? (from.y > 2.5 || sees(from, to, id)) && world.systems.combat!.query.shotVisible(from, to, id) : sees(from, to, id);
   };
   const player = world.entities.get(1);
   // Keep the local pull-back formation moving while officers cover the courier;
@@ -340,7 +340,7 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
   // Regroup past remote fights while keeping legal shots and contact shoves:
   // following the courier must not suppress the escort's own defence.
   // A badly hurt squad member out of the fight patches up at a nearby safe medkit (Pickups.seekSurvivorMedkit).
-  if (follower && !closeThreat && !a.strikeAt && world.pickups?.seekSurvivorMedkit(e)) return true;
+  if (follower && !closeThreat && !a.strikeAt && world.systems.pickups?.seekSurvivorMedkit(e)) return true;
   if (follower && escortSquad && !closeThreat && dist(e.transform, leader!.transform) > a.follow!.maxM && leaderMoving) {
     a.targetId = 0;
     a.strikeAt = 0;
@@ -552,13 +552,13 @@ function allyStrike(t: AllyTick, gun: AllyGun | undefined, shooter: boolean, ff:
     !victim.infected?.hidden &&
     !victim.infectionRise &&
     visible(e.transform, victim.transform, victim.id) &&
-    (!shooter || a.baton || (world.combat!.query.alliedShotClear(e, victim, tick) && inView(victim)));
+    (!shooter || a.baton || (world.systems.combat!.query.alliedShotClear(e, victim, tick) && inView(victim)));
   if (!allowed) a.baton = false;
   if (
     allowed &&
     victim?.infected &&
     (victim.health.current > 0 || (finishable(victim) && dist(e.transform, victim.transform) <= 2.4)) &&
-    world.combat
+    world.systems.combat
   ) {
     allyStrikeHit(t, victim, gun, shooter, ff);
   }
@@ -574,7 +574,7 @@ function allyStrikeHit(t: AllyTick, victim: EntitySnapshot, gun: AllyGun | undef
     // Police shove/baton at arm's length: heavy stagger and knockback, little damage.
     a.baton = false;
     if (d <= pt.batonReachM * 1.15)
-      world.combat!.damage.apply({
+      world.systems.combat!.damage.apply({
         attackId: 0,
         actionId: 'weapon.fists',
         sourceId: e.id,
@@ -604,7 +604,7 @@ function allyStrikeHit(t: AllyTick, victim: EntitySnapshot, gun: AllyGun | undef
     });
     // An Alpha (E07 heavy) shrugs off allied rifle stagger; damage is unchanged (l4-collapse: crowds of soldiers otherwise pin it forever).
     if (hit)
-      world.combat!.damage.apply({
+      world.systems.combat!.damage.apply({
         attackId: 0,
         actionId: a.actionId ?? 'weapon.pistol',
         sourceId: e.id,
@@ -622,7 +622,7 @@ function allyStrikeHit(t: AllyTick, victim: EntitySnapshot, gun: AllyGun | undef
     const def = shooter ? civicAllies.officer : ff,
       reach = shooter ? (a.range ?? civicAllies.officer.rangeM) + 4 : ff.reachM * 1.1;
     if (d <= reach)
-      world.combat!.damage.apply({
+      world.systems.combat!.damage.apply({
         attackId: 0,
         actionId: shooter ? 'weapon.pistol' : 'weapon.fire-axe',
         sourceId: e.id,
@@ -701,10 +701,10 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
     tactics(world, e, a, target, d, dx, dz)
   )
     return true;
-  if (d <= reach + (shooter ? 0.5 : 0) && tick >= a.nextAttack && world.combat) {
+  if (d <= reach + (shooter ? 0.5 : 0) && tick >= a.nextAttack && world.systems.combat) {
     // A person in the line of fire holds the shot (never a friendly-fire roll).
     // After a second of waiting the shooter sidesteps to clear it (nobody stands for long behind someone).
-    if (shooter && !world.combat.query.alliedShotClear(e, target, tick)) {
+    if (shooter && !world.systems.combat.query.alliedShotClear(e, target, tick)) {
       a.blockedAt ??= tick;
       if (tick - a.blockedAt >= 60 && e.transform.y < 2.5 && !a.run && !squadRun)
         clearLine(world, e, a, target, dx / (d || 1), dz / (d || 1));
@@ -741,7 +741,7 @@ function allyOrders(t: AllyTick, f: AllyFollow): boolean {
       dist(e.transform, leader!.transform) <= a.follow!.maxM);
   // Once the retreat reaches the streets, targetless officers regroup rather
   // than finishing the station's old firing position. Other levels keep their orders.
-  const stationFight = !world.missions || !!level?.officersHoldSteps?.(world);
+  const stationFight = !world.systems.missions || !!level?.officersHoldSteps?.(world);
   if (shooter && (a.role !== 'officer' || stationFight) && a.step && !a.run && inFormation && c.state !== 'grabbed') {
     if (tick >= a.step.until || dist(e.transform, a.step) <= 0.15) a.step = undefined;
     else {

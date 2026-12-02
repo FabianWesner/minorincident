@@ -143,7 +143,7 @@ function releaseOutrunChaser(sys: ArchetypeBrainContext, e: EntitySnapshot, b: I
 /** Smoke between body and victim drops the target; otherwise an idle body reacts to the closest heard human. */
 function senseSmokeAndHearing(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   // Smoke also cancels a windup or hearing reaction already in progress.
-  const smoked = !b.pursuit && sys.world.combat!.effects.smokeBlocks(e.transform, player.transform);
+  const smoked = !b.pursuit && sys.world.systems.combat!.effects.smokeBlocks(e.transform, player.transform);
   if (smoked && (b.state === 'chase' || b.state === 'attack' || b.state === 'alerted')) {
     b.state = 'wander';
     b.until = sys.world.tick + 90;
@@ -223,7 +223,12 @@ function idleOrWander(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infected
 
 /** Attack state: a lunge tracks a visible player during its windup; a resolved strike chains a combo or cools down. */
 function updateAttack(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
-  if (sys.world.tick < b.until && b.special === 'lunge' && !b.targetId && sys.world.combat!.query.visible(e.transform, player.transform)) {
+  if (
+    sys.world.tick < b.until &&
+    b.special === 'lunge' &&
+    !b.targetId &&
+    sys.world.systems.combat!.query.visible(e.transform, player.transform)
+  ) {
     seek(sys, e, player.transform);
     place(sys, e);
   }
@@ -285,7 +290,7 @@ export function chase(
     distance <= range &&
     combatHeightReachable(e, player) &&
     sys.world.tick >= b.cooldown &&
-    sys.world.combat!.query.visible(e.transform, player.transform)
+    sys.world.systems.combat!.query.visible(e.transform, player.transform)
   ) {
     b.combo = 0;
     windup(sys, e);
@@ -314,7 +319,7 @@ function tryAlphaSpecial(
   const ordered = eligible.length ? [...eligible.slice(offset), ...eligible.slice(0, offset)] : [];
   for (const move of ordered)
     if (
-      sys.world.combat!.query.visible(e.transform, player.transform) &&
+      sys.world.systems.combat!.query.visible(e.transform, player.transform) &&
       startSpecial(
         sys,
         e.id,
@@ -365,7 +370,7 @@ function propNear(sys: ArchetypeBrainContext, e: EntitySnapshot, prop: NonNullab
 
 /** A barricade (or a live non-barricade blocker within 2 m) in the way is vaulted, approached or hit. True ends the tick. */
 function attackObstacleInWay(sys: ArchetypeBrainContext, e: EntitySnapshot, player: EntitySnapshot): boolean {
-  let obstacle = sys.world.barricades?.attackTarget(e, player.transform);
+  let obstacle = sys.world.systems.barricades?.attackTarget(e, player.transform);
   for (const target of sys.barricades)
     if (
       !obstacle &&
@@ -379,9 +384,9 @@ function attackObstacleInWay(sys: ArchetypeBrainContext, e: EntitySnapshot, play
   if (!obstacle) return false;
   // Hold at an obstructing brace during cooldown. Seeking an unreachable goal here
   // makes the nearest-cell fallback pull attackers away between their hits.
-  if (sys.world.barricades!.vault(e, obstacle)) return true;
-  if (!sys.world.barricades!.withinReach(e, obstacle)) {
-    seek(sys, e, sys.world.barricades!.approach(e, obstacle));
+  if (sys.world.systems.barricades!.vault(e, obstacle)) return true;
+  if (!sys.world.systems.barricades!.withinReach(e, obstacle)) {
+    seek(sys, e, sys.world.systems.barricades!.approach(e, obstacle));
     place(sys, e);
   } else attackObstacle(sys, e.id, obstacle.id);
   return true;
@@ -421,7 +426,7 @@ export function attackObstacle(sys: ArchetypeBrainContext, sourceId: number, tar
     sys.world.tick < b.cooldown ||
     sys.world.tick < (b.specialRecoveryUntil ?? 0) ||
     Status.stunned(e, sys.world.tick) ||
-    !sys.world.barricades?.withinReach(e, target)
+    !sys.world.systems.barricades?.withinReach(e, target)
   )
     return false;
   windup(sys, e, target);

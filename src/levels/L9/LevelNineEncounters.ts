@@ -18,10 +18,10 @@ export const emptyEncounters = (): L9EncounterState => ({ spawned: [], ids: {} }
  * inside the cab. Ordinary human targeting deliberately excludes seated people. */
 export function pursueCrossingVehicle(w: SimWorld, id: number): void {
   const e = w.entities.get(id),
-    car = w.vehicles?.active == null ? undefined : w.entities.get(w.vehicles.active);
+    car = w.systems.vehicles?.active == null ? undefined : w.entities.get(w.systems.vehicles.active);
   if (!e?.infected || !car || e.hidden || e.attachedTo !== undefined || e.health.current <= 0) return;
   if (!w.entities.get(1)?.hidden) {
-    if (e.infected.scripted) w.infected!.pursueTarget(id, 1);
+    if (e.infected.scripted) w.systems.infected!.pursueTarget(id, 1);
     return;
   }
   e.infected.scripted = { x: car.transform.x, z: car.transform.z };
@@ -35,8 +35,8 @@ export function pursueCrossingVehicle(w: SimWorld, id: number): void {
  * The state lives in the L9 mission snapshot, so checkpoints and saves neither respawn nor drop a group.
  */
 export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
-  const ai = w.infected,
-    chunks = w.chunks;
+  const ai = w.systems.infected,
+    chunks = w.systems.chunks;
   if (!ai || !chunks || w.tick % 10 !== 0) return;
   // Every prescribed route retains its six/eight-member groups on both
   // tiers. The generic 15/7 town cap silently discarded later resident groups.
@@ -51,8 +51,8 @@ export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
 function spawnRouteGroups(
   w: SimWorld,
   state: L9EncounterState,
-  ai: NonNullable<SimWorld['infected']>,
-  chunks: NonNullable<SimWorld['chunks']>,
+  ai: NonNullable<SimWorld['systems']['infected']>,
+  chunks: NonNullable<SimWorld['systems']['chunks']>,
 ): void {
   for (const g of l9Groups) {
     if (!chunks.resident(g.at[0], g.at[1])) continue;
@@ -62,7 +62,7 @@ function spawnRouteGroups(
       // Repair checkpoints written by the earlier partial-admission bug.
       state.spawned = state.spawned.filter(id => id !== g.id);
     }
-    const car = w.vehicles?.active == null ? undefined : w.entities.get(w.vehicles.active);
+    const car = w.systems.vehicles?.active == null ? undefined : w.entities.get(w.systems.vehicles.active);
     // Chunks load before they enter the camera. Admit a group while it is still
     // outside the zoomed-out driving view so its first visible pose is already
     // moving toward the engine noise instead of standing in a formation.
@@ -130,8 +130,8 @@ function spawnRouteGroups(
 function spawnPatrol(
   w: SimWorld,
   state: L9EncounterState,
-  ai: NonNullable<SimWorld['infected']>,
-  chunks: NonNullable<SimWorld['chunks']>,
+  ai: NonNullable<SimWorld['systems']['infected']>,
+  chunks: NonNullable<SimWorld['systems']['chunks']>,
 ): void {
   // Free driving can miss all three fixed route traces, and a slow reversal
   // can outlast the once-only roadside groups. Small patrols fill quiet
@@ -144,7 +144,7 @@ function spawnPatrol(
   const patrolSize = patrolTypes.length;
   if (w.tick < patrol.nextAt || !ai.population.admitsGroup(patrolSize, 'reserved')) return;
   const player = w.entities.get(1)!,
-    active = w.vehicles?.active;
+    active = w.systems.vehicles?.active;
   const car = active == null ? undefined : w.entities.get(active);
   if (!car?.vehicle) return;
   if (

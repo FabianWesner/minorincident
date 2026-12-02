@@ -57,14 +57,18 @@ export class Combat {
       world.entities,
       world.spatial,
       definition.walls ?? [],
-      world.interactables?.walls,
+      world.systems.interactables?.walls,
       () => world.difficulty === 'hard',
     );
     this.effects = new ActionEffects(world);
     this.pickups = new Pickups(world);
     this.damage = new Damage(world);
     this.status = new Status(world);
-    this.assist = new AimAssist(world.entities, this.query, point => world.infected?.director.inPlayerView(point, Infinity, 1) ?? true);
+    this.assist = new AimAssist(
+      world.entities,
+      this.query,
+      point => world.systems.infected?.director.inPlayerView(point, Infinity, 1) ?? true,
+    );
     this.runner = new ActionRunner(1, new Loadout(['weapon.bat', 'weapon.pistol'], ['weapon.grenade', 'ability.ground-slam']));
     this.attach();
   }
@@ -126,13 +130,13 @@ export class Combat {
       side => frame[side === 'LEFT' ? 'left' : 'right'].down && !loadout.hasAmmo(loadout.current(side)),
     );
     const canUseCarriedWeapon =
-      (this.world.vehicles?.active == null || !!this.world.hooks.courierMode?.(this.world, 'hatch')) &&
+      (this.world.systems.vehicles?.active == null || !!this.world.hooks.courierMode?.(this.world, 'hatch')) &&
       !this.world.hooks.courierMode?.(this.world, 'held');
     if (
       emptySide &&
       player.health.current > 0 &&
       canUseCarriedWeapon &&
-      !this.world.mountedGun?.mounted &&
+      !this.world.systems.mountedGun?.mounted &&
       !Status.stunned(player, this.world.tick)
     ) {
       this.world.events.emit({
@@ -147,14 +151,14 @@ export class Combat {
       frame = { ...frame, left: { down: false, held: false, up: false }, right: { down: false, held: false, up: false } };
     }
     const hasLure =
-      this.world.progression?.campaign?.ownedActions.some(id => actionTraits(id)?.companion) ||
+      this.world.systems.progression?.campaign?.ownedActions.some(id => actionTraits(id)?.companion) ||
       (['LEFT', 'RIGHT'] as const).some(side => loadout.state[side].rack.some(slot => actionTraits(slot.id)?.companion));
     if (
       frame.corgiLure &&
       hasLure &&
       player.health.current > 0 &&
       canUseCarriedWeapon &&
-      !this.world.mountedGun?.mounted &&
+      !this.world.systems.mountedGun?.mounted &&
       !Status.stunned(player, this.world.tick) &&
       this.world.tick >= (loadout.state.corgiReady ?? 0)
     ) {
@@ -187,7 +191,7 @@ export class Combat {
       player.health.current > 0 &&
         !worldFlag(this.world, 'hostilesCalmed') &&
         canUseCarriedWeapon &&
-        !this.world.mountedGun?.mounted &&
+        !this.world.systems.mountedGun?.mounted &&
         !Status.stunned(player, this.world.tick),
       this.started,
       this.resolve,
@@ -267,7 +271,7 @@ export class Combat {
         endsAt: attack.endsAt,
         ...(attack.style ? { style: attack.style } : {}),
       };
-    this.world.player?.act(
+    this.world.systems.player?.act(
       attack.def.kick
         ? 'kick'
         : attack.def.category === 'melee' || attack.def.category === 'ability'
@@ -309,10 +313,10 @@ export class Combat {
     attack.hit.add(target.id);
     // s178 Hard: an in-place swing on a civilian deals friendly-fire damage instead of the harmless "Hey!" annoy.
     if (attack.inPlace && type === 'melee' && target.faction === 'civilian' && target.civilian && this.world.difficulty !== 'hard') {
-      this.world.npcs?.civilians.annoy(target, attack.aim);
+      this.world.systems.npcs?.civilians.annoy(target, attack.aim);
       return;
     }
-    if (attack.def.kick && this.world.props?.kick(target.id, attack.aim)) return;
+    if (attack.def.kick && this.world.systems.props?.kick(target.id, attack.aim)) return;
     const dx = target.transform.x - origin.x,
       dz = target.transform.z - origin.z,
       distance = dHypot(dx, dz);
@@ -366,8 +370,8 @@ export class Combat {
   private splash(attack: Attack, position: Vec2 & { y?: number }, directTargetId?: number): void {
     const def = attack.def,
       splash = def.splash!;
-    if (def.rocket && this.world.explosions) {
-      this.world.explosions.blast(actionExplosions[def.id], position, {
+    if (def.rocket && this.world.systems.explosions) {
+      this.world.systems.explosions.blast(actionExplosions[def.id], position, {
         sourceId: attack.sourceId,
         height: position.y ?? 0,
         radius: splash.radius,
@@ -394,7 +398,7 @@ export class Combat {
   private blast(attack: Attack, at: Vec2): void {
     const id = actionExplosions[attack.def.id];
     if (id && !attack.def.rocket)
-      this.world.explosions?.blast(id, at, {
+      this.world.systems.explosions?.blast(id, at, {
         sourceId: attack.sourceId,
         actionId: attack.def.id,
         radius: attack.def.splash!.radius,
@@ -419,7 +423,7 @@ export class Combat {
       );
     }
     return (
-      this.world.destruction?.strike(
+      this.world.systems.destruction?.strike(
         attack.def.id,
         attack.def.damage * scale * (this.world.entities.get(attack.sourceId)?.combat?.damageMultiplier ?? 1),
         origin,
@@ -494,7 +498,7 @@ export class Combat {
       const dz = point ? point.z - source.transform.z : attack.aim.z * def.range;
       const x = source.transform.x + dx,
         z = source.transform.z + dz;
-      const y = target?.health.current ? target.transform.y : (this.world.districts?.pavingHeight(x, z) ?? 0);
+      const y = target?.health.current ? target.transform.y : (this.world.systems.districts?.pavingHeight(x, z) ?? 0);
       this.projectiles.push({
         attack,
         x: source.transform.x,
@@ -550,17 +554,17 @@ export class Combat {
       const direction = { x: dx / distance, y: 0, z: dz / distance };
       if (
         !this.query.visible(origin, target.transform, target.id) ||
-        (this.world.destruction?.trace(origin, direction, distance)?.distance ?? distance) < distance - 0.05
+        (this.world.systems.destruction?.trace(origin, direction, distance)?.distance ?? distance) < distance - 0.05
       )
         continue;
       this.hit(attack, target, source.transform, 'bullet');
     }
-    const cover = this.world.destruction?.trace(origin, { ...attack.aim, y: 0 }, streamRange)?.distance ?? streamRange;
+    const cover = this.world.systems.destruction?.trace(origin, { ...attack.aim, y: 0 }, streamRange)?.distance ?? streamRange;
     const distance = Math.max(0, Math.min(cover, this.query.clearDistance(origin, attack.aim, streamRange)) - 0.08);
     // Heat touches ground along the clipped stream, not just its endpoint.
-    this.world.hazards?.ignitePatch({ x: origin.x + attack.aim.x * distance, z: origin.z + attack.aim.z * distance }, 0.65, 5);
+    this.world.systems.hazards?.ignitePatch({ x: origin.x + attack.aim.x * distance, z: origin.z + attack.aim.z * distance }, 0.65, 5);
     for (let along = 1; along < distance; along += 2)
-      this.world.hazards?.ignitePatch({ x: origin.x + attack.aim.x * along, z: origin.z + attack.aim.z * along }, 0.65, 5);
+      this.world.systems.hazards?.ignitePatch({ x: origin.x + attack.aim.x * along, z: origin.z + attack.aim.z * along }, 0.65, 5);
   }
   /** Pellet spread: each target is hit once with its share of the pellets that reached it. */
   private pellets(attack: Attack, source: EntitySnapshot, def: Attack['def']): void {
@@ -638,7 +642,7 @@ export class Combat {
     const direction = { x: horizontal ? dx / horizontal : 0, y: horizontal ? dy / horizontal : 0, z: horizontal ? dz / horizontal : 0 };
     const wall = Math.min(
       this.query.clearDistance(p, direction, step),
-      this.world.destruction?.trace(p, direction, step)?.distance ?? step,
+      this.world.systems.destruction?.trace(p, direction, step)?.distance ?? step,
     );
     const target = this.query.ray(p.attack.sourceId, p, direction, wall, p.attack.hit);
     let travel = wall;

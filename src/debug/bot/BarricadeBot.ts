@@ -26,7 +26,7 @@ export class BarricadeBot {
       this.walker.reset();
     }
     const player = this.world.entities.get(1)!.transform;
-    const props = this.world.props!.items.filter(p => !p.braced && !p.fixed && p.body.isEnabled());
+    const props = this.world.systems.props!.items.filter(p => !p.braced && !p.fixed && p.body.isEnabled());
     const prop = props.sort(
       (a, b) =>
         dHypot(a.pose.p[0] - slot.transform.x, a.pose.p[2] - slot.transform.z) -

@@ -7,8 +7,7 @@ import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 /** Radius cuts (m) `move` tries, smallest first, for a body that already stands inside the baked wall margin. */
 const marginSteps = [0.002, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1];
-// Morning population has more than sixteen simultaneous route targets.
-// Retain those exact answers between ticks instead of evicting an entire round.
+// Morning crowds need retained exact nearest-cell answers between ticks.
 const nearestMemoCapacity = 64;
 /** Collider-baked district grid (0.5 m by default). Fixed workspaces serve budgeted A* and shared reverse flow fields. */
 export class NavGrid {
@@ -987,11 +986,15 @@ export class NavGrid {
     s.size = this.searchSize;
     if (state === 'found') s.heap.length = s.cells.length = s.parents.length = s.costs.length = s.states.length = 0;
     else if (state === 'failed') this.park(s, from, to);
-    else this.resident = s;
+    else {
+      // Keep the frontier in caller-owned data as well as the hot workspace: route state may be checkpointed between
+      // bounded slices and must still resume after the workspace itself is rebuilt.
+      this.park(s, from, to);
+      this.resident = s;
+    }
     return (s.state = state);
   }
 }
 
-/** Test-only seam: the same NavGrid typed with its private members exposed, so tests can drive them directly.
- * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
+/** Test-only seam exposing selected private state. */
 export const testInternals = (target: NavGrid) => target as unknown as { blockers: NavGrid['blockers'] };

@@ -5,17 +5,17 @@ import type { LevelProbe, Point } from './probe';
 
 export class L1Probe implements LevelProbe {
   calm(world: SimWorld): boolean {
-    return world.missions?.state.l1?.phase === 'morning';
+    return world.systems.missions?.state.l1?.phase === 'morning';
   }
   storyPhase(world: SimWorld): string | undefined {
-    return world.missions!.state.l1?.phase;
+    return world.systems.missions!.state.l1?.phase;
   }
   controllerPhase(world: SimWorld): string | undefined {
-    return world.missions!.state.l1?.phase;
+    return world.systems.missions!.state.l1?.phase;
   }
   /** Annex/house actors own a real indoor/porch walk before ordinary nav takes over; the census includes that whole remaining leg. */
   authoredRoute(world: SimWorld, e: EntitySnapshot): { authored: Point[] } {
-    const l1 = world.missions!.state.l1,
+    const l1 = world.systems.missions!.state.l1,
       authored: Point[] = [];
     const house = [l1?.labExit, l1?.house].find(h => h?.walking?.some(q => q.id === e.id));
     const walk = house?.walking?.find(q => q.id === e.id);

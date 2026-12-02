@@ -27,7 +27,7 @@ export class L5FormationObserver {
   private followers = new Map<number, Follower>();
 
   observe(world: SimWorld, before: Point): void {
-    const mission = world.missions?.state;
+    const mission = world.systems.missions?.state;
     if (world.scenario !== 'L5' || mission?.phase !== 'playing' || !['search', 'metro'].includes(mission.l5!.phase)) return;
     const player = world.entities.get(1)!,
       vx = (player.transform.x - before.x) * 60,

@@ -226,7 +226,7 @@ export function explosionDef(id: string): ExplosionDef {
   return d;
 }
 /** Boot/CI validation: numeric ranges, presets, stage references and every explosive source's reference. */
-export function validateExplosions(
+function validateExplosions(
   defs: Readonly<Record<string, ExplosionDef>> = explosionDefs,
   presets: Readonly<Record<string, BlastFxPreset>> = blastFxPresets,
 ): void {
@@ -315,6 +315,7 @@ export function validateExplosions(
       throw new Error(`ExplosionDef ${ref.id} diverges from ${id}`);
   }
 }
+validateExplosions();
 
 /** Sim curve shared by blasts and tests: damage at horizontal distance d. */
 export function blastDamage(d: ExplosionDef, distance: number, radius = d.radius): number {

@@ -14,7 +14,7 @@ export class L8ArenaBot {
     const w = this.w,
       f = emptyInput(),
       p = w.entities.get(1)!,
-      zoo = l8Of(w.missions!)!;
+      zoo = l8Of(w.systems.missions!)!;
     const arena = zoo.state.arenas.find(a => a.id === id)!,
       def = l8BossArenas.find(a => a.id === id)!;
     if (p.health.current <= 0) return f;
@@ -22,7 +22,7 @@ export class L8ArenaBot {
     if (!arena.phase) return this.approachArena(f, p, id, def, intruder);
     if (policy === 'passive') return f;
     const enemies = this.arenaEnemies(arena, id);
-    const targets = enemies.filter(e => w.combat!.query.visible(p.transform, e!.transform));
+    const targets = enemies.filter(e => w.systems.combat!.query.visible(p.transform, e!.transform));
     targets.sort((a, b) => {
       if (id === 'monkey' && arena.phase === 2)
         return (b!.infected!.arenaBoss!.slot === 6 ? 1 : 0) - (a!.infected!.arenaBoss!.slot === 6 ? 1 : 0);
@@ -42,8 +42,8 @@ export class L8ArenaBot {
             ? 'weapon.shotgun'
             : 'weapon.army-mg';
       const choice =
-        w.combat!.runner.loadout.activeEntries().find(e => e.id === action) ??
-        w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
+        w.systems.combat!.runner.loadout.activeEntries().find(e => e.id === action) ??
+        w.systems.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
       if (choice) {
         f.selectedSlot = { side: choice.side, index: choice.index };
         strikeAt(f, target, choice.side, p.transform, false);
@@ -110,7 +110,7 @@ export class L8ArenaBot {
       .map(id => w.entities.get(id))
       .filter(e => e && !e.infected && !e.infection && e.health.current > 0);
     return policy === 'skilled'
-      ? w
+      ? w.systems
           .infected!.active.filter(
             e =>
               e.health.current > 0 &&
@@ -126,7 +126,7 @@ export class L8ArenaBot {
                       (member!.civilian?.state === 'grabbed' && member!.civilian.attacker === e.id) ||
                       e.infected!.human?.biteTargetId === member!.id,
                   ))) &&
-              w.combat!.query.visible(p.transform, e.transform),
+              w.systems.combat!.query.visible(p.transform, e.transform),
           )
           .sort(
             (a, b) =>
@@ -146,14 +146,14 @@ export class L8ArenaBot {
     const w = this.w;
     const stage = l8Route.find(stage => stage.id === id)!;
     const inside = inRect(p.transform, stage.zone);
-    const marker = w.missions!.state.marker;
-    const approach = marker === 'l8-route' ? w.missions!.def.anchors[marker] : def.entry;
+    const marker = w.systems.missions!.state.marker;
+    const approach = marker === 'l8-route' ? w.systems.missions!.def.anchors[marker] : def.entry;
     // Fallen zoo animals remain solid; plan a route around them when leaving a previous arena.
     f.move = this.walker.step(w, inside ? def.centre : approach, inside ? 5 : 0.75, `arena-${id}-${inside}`, true) ?? f.move;
     if (intruder) {
       const gun =
-        w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.shotgun') ??
-        w.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
+        w.systems.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.shotgun') ??
+        w.systems.combat!.runner.loadout.activeEntries().find(e => e.id === 'weapon.army-mg');
       if (gun) {
         f.selectedSlot = { side: gun.side, index: gun.index };
         strikeAt(f, intruder, gun.side, p.transform, false);

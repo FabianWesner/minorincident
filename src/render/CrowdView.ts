@@ -150,8 +150,8 @@ export class CrowdView extends CrowdState {
     const roles = new Set<string>(
       regularCrowd ||
       crowd.infectedOnlyCast ||
-      this.world.npcs?.civilians.outbreak ||
-      this.world.districts?.districts.some(d => isOutbreakDistrict(d.id))
+      this.world.systems.npcs?.civilians.outbreak ||
+      this.world.systems.districts?.districts.some(d => isOutbreakDistrict(d.id))
         ? ['infected.runner']
         : ['infected.runner', ...civilianRoles.map(role => role.variant), ...models],
     );
@@ -411,7 +411,7 @@ export class CrowdView extends CrowdState {
     this.rolePixels.clear();
     this.nearBodies.length = 0;
     this.nearIds.clear();
-    const dense = !this.low && (this.world.infected?.active.length ?? 0) >= denseCrowdLod2;
+    const dense = !this.low && (this.world.systems.infected?.active.length ?? 0) >= denseCrowdLod2;
     for (const e of this.figures) {
       if (
         (e.faction !== 'infected' && !e.civilian?.enclosureAnimal) ||
@@ -551,7 +551,7 @@ export class CrowdView extends CrowdState {
     if (!flock) {
       this.transform.makeTranslation(
         e.transform.x,
-        (this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
+        (this.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
         e.transform.z,
       );
       this.shadows.setMatrixAt(this.shadows.count++, this.transform);
@@ -568,7 +568,7 @@ export class CrowdView extends CrowdState {
         x = e.transform.x + Math.sin(yaw) * 0.18,
         z = e.transform.z + Math.cos(yaw) * 0.18;
       this.transform.makeRotationY(yaw);
-      this.transform.setPosition(x, (this.world.districts?.groundHeight(x, z) ?? 0) + 0.16, z);
+      this.transform.setPosition(x, (this.world.systems.districts?.groundHeight(x, z) ?? 0) + 0.16, z);
       this.nails.setMatrixAt(this.nails.count++, this.transform);
     }
   }
@@ -587,7 +587,7 @@ export class CrowdView extends CrowdState {
       // The death clips lie toward local -X from the feet. Put the ash at
       // the body centre, using the same resting yaw as the corpse pose.
       const { x, z } = ashPosition(e);
-      const ground = this.world.districts?.groundHeight(x, z) ?? 0;
+      const ground = this.world.systems.districts?.groundHeight(x, z) ?? 0;
       const pieces = [
         [-0.17, -0.06, 0.27, 0.055, 0.2, 0.2],
         [0.16, 0.04, 0.25, 0.05, 0.19, 1.1],
@@ -657,7 +657,7 @@ export class CrowdView extends CrowdState {
       if (!e.corpse && this.shadows.count < 350) {
         this.transform.makeTranslation(
           e.transform.x,
-          (this.world.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
+          (this.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
           e.transform.z,
         );
         this.shadows.setMatrixAt(this.shadows.count++, this.transform);

@@ -165,10 +165,10 @@ export class LightPower {
   }
   /** Generator fuel expiry uses the same shutdown as a breaker or scripted group. */
   update(): void {
-    const revision = this.world.weather?.powerRevision ?? 0;
+    const revision = this.world.systems.weather?.powerRevision ?? 0;
     if (revision !== this.weatherRevision) {
       this.weatherRevision = revision;
-      const sources = this.world.districts ? placedLights(this.world.districts) : [];
+      const sources = this.world.systems.districts ? placedLights(this.world.systems.districts) : [];
       for (const group of new Set([...this.lamps.values()].map(lamp => lamp.group)))
         this.setGroup(
           group,
@@ -183,7 +183,7 @@ export class LightPower {
       }
   }
   get night(): boolean {
-    const preset = this.world.missions?.state.timeOfDay ?? this.world.districts?.composition.timeOfDay;
+    const preset = this.world.systems.missions?.state.timeOfDay ?? this.world.systems.districts?.composition.timeOfDay;
     // A sunset preset's strong practical blend adds firelight while the sun is still up.
     // It must not shorten sight to the full-night 9.6 m range.
     return !!preset && !timeOfDay[preset].sunUp && (timeOfDay[preset].practical ?? 0) > 0.5;

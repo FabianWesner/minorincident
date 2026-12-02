@@ -68,7 +68,7 @@ try {
       const stagedActors: number[] = [];
       if (fixture) {
         const w = game.world,
-          mission = w.missions!;
+          mission = w.systems.missions!;
         if (level === 'L4') {
           // The same production-controller preparation as Scene Lab's L4
           // parked/tank fixtures, on the full native level and quality budget.
@@ -112,7 +112,7 @@ try {
             if (!String(error).includes('Infected concurrency cap reached')) throw error;
             // A full native LOW population is part of the case. Relocate a live
             // ordinary actor instead of increasing caps, healing or deleting one.
-            const candidates = w.infected!.active.filter(
+            const candidates = w.systems.infected!.active.filter(
               e =>
                 e.health.current > 0 &&
                 !e.hidden &&
@@ -146,7 +146,7 @@ try {
         }
         await api.screenshotReady();
       }
-      const staticHulls = game.world.districts!.districts.flatMap(d =>
+      const staticHulls = game.world.systems.districts!.districts.flatMap(d =>
         d.decay.placements
           .filter(p => p.assetId.startsWith('veh.'))
           .map(p => ({
@@ -194,14 +194,15 @@ try {
         () => {
           beforeSeparation.clear();
           separation.clear();
-          for (const e of game.world.infected!.active) if (e.health.current > 0) beforeSeparation.set(e.id, [e.transform.x, e.transform.z]);
+          for (const e of game.world.systems.infected!.active)
+            if (e.health.current > 0) beforeSeparation.set(e.id, [e.transform.x, e.transform.z]);
         },
         5.99,
       );
       game.world.events.on(
         'sim.tick',
         () => {
-          for (const e of game.world.infected!.active) {
+          for (const e of game.world.systems.infected!.active) {
             const p = beforeSeparation.get(e.id);
             if (!p) continue;
             const moved = Math.hypot(e.transform.x - p[0], e.transform.z - p[1]);
@@ -215,14 +216,15 @@ try {
         () => {
           beforeCollision.clear();
           collision.clear();
-          for (const e of game.world.infected!.active) if (e.health.current > 0) beforeCollision.set(e.id, [e.transform.x, e.transform.z]);
+          for (const e of game.world.systems.infected!.active)
+            if (e.health.current > 0) beforeCollision.set(e.id, [e.transform.x, e.transform.z]);
         },
         6.74,
       );
       game.world.events.on(
         'sim.tick',
         () => {
-          for (const e of game.world.infected!.active) {
+          for (const e of game.world.systems.infected!.active) {
             const p = beforeCollision.get(e.id);
             if (!p) continue;
             const moved = Math.hypot(e.transform.x - p[0], e.transform.z - p[1]);
@@ -242,7 +244,7 @@ try {
           const w = game.world;
           if (level !== 'L9' || frameCount < 9000) return;
           if (w.tick === startTick + 8970) {
-            const car = w.vehicles!.cars.get(w.vehicles!.active!)!,
+            const car = w.systems.vehicles!.cars.get(w.systems.vehicles!.active!)!,
               p = car.entity.transform;
             for (const turn of [0, Math.PI]) {
               const angle = p.yaw + turn,
@@ -326,7 +328,7 @@ try {
             };
           })
           .concat(staticHulls.map(h => ({ ...h, source: 'static' })));
-        for (const car of w.vehicles!.cars.values())
+        for (const car of w.systems.vehicles!.cars.values())
           if (!car.entity.hidden && !hulls.some(h => h.id === String(car.entity.id)))
             throw new Error(`Missing drivable hull ${car.entity.id}`);
         if (frame % 300 === 0) {
@@ -334,31 +336,31 @@ try {
             frame,
             tick: w.tick,
             scenario: w.scenario,
-            phase: w.missions?.state.phase,
-            l9Phase: l9Of(w.missions)?.state.phase,
-            stallAt: l9Of(w.missions)?.driving.state.stallAt,
-            restarted: l9Of(w.missions)?.driving.state.restarted,
-            hatch: l9Of(w.missions)?.driving.hatch,
+            phase: w.systems.missions?.state.phase,
+            l9Phase: l9Of(w.systems.missions)?.state.phase,
+            stallAt: l9Of(w.systems.missions)?.driving.state.stallAt,
+            restarted: l9Of(w.systems.missions)?.driving.state.restarted,
+            hatch: l9Of(w.systems.missions)?.driving.hatch,
             bot: api.bot.status(),
             figures: game.view.crowdFigures().length,
             drawn: game.view.crowdFigures().filter(f => f.drawn).length,
-            livingInfected: w.infected!.active.filter(e => e.health.current > 0).length,
+            livingInfected: w.systems.infected!.active.filter(e => e.health.current > 0).length,
             hulls: hulls.map(h => ({ id: h.id, asset: h.asset, source: h.source })),
-            cars: [...w.vehicles!.cars.values()].map(c => ({ id: c.entity.id, ...c.entity.transform, speed: c.physics.speed })),
+            cars: [...w.systems.vehicles!.cars.values()].map(c => ({ id: c.entity.id, ...c.entity.transform, speed: c.physics.speed })),
           });
           await (window as unknown as { __s83Progress(progress: unknown): Promise<void> }).__s83Progress(progress[progress.length - 1]);
         }
         for (const figure of game.view.crowdFigures()) {
           const e = w.entities.get(figure.id);
           if (!e?.infected || e.health.current <= 0 || !figure.drawn || !figure.soles?.length) continue;
-          const floor = w.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0;
+          const floor = w.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0;
           // Retain the approach to the contact window: its boundary can cut a
           // running stride down to two airborne frames with no planted contact.
           // Only actors that actually enter the original 3 m window qualify.
           const hull = hulls.find(h => gap(h.boxes, e.transform.x, floor + 0.7, e.transform.z) <= 6);
           if (!hull) continue;
           if (hulls.some(h => gap(h.boxes, e.transform.x, floor + 0.7, e.transform.z) <= 3)) hullActors.add(e.id);
-          const driving = l9Of(w.missions)?.driving;
+          const driving = l9Of(w.systems.missions)?.driving;
           const context = driving
             ? driving.hatch
               ? 'hatch'
@@ -383,7 +385,7 @@ try {
           const detailed = footwork?.states.get(e.id),
             far = footwork?.far.get(e.id);
           const dimensions = detailed ? (detailed.contacts as unknown as { sole: number; feet: { a: number; b: number }[] }) : undefined;
-          const l4State = w.missions?.state.l4;
+          const l4State = w.systems.missions?.state.l4;
           const contactDebug = footwork
             ? {
                 l4Group: l4State

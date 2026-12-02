@@ -74,7 +74,7 @@ export class CrowdFigures {
         : 'lod2'
       : e.health.current <= 0
         ? 'lod2'
-        : (this.state.world.infected?.active.length ?? 0) >= denseCrowdLod2
+        : (this.state.world.systems.infected?.active.length ?? 0) >= denseCrowdLod2
           ? this.state.nearIds.has(e.id)
             ? 'lod1'
             : 'lod2'
@@ -241,7 +241,7 @@ export class CrowdFigures {
         ? Math.max(
             0,
             this.state.animalMoves.lift -
-              Math.max(0, e.transform.y - 0.7 - (this.state.world.districts?.pavingHeight(e.transform.x, e.transform.z) ?? 0)),
+              Math.max(0, e.transform.y - 0.7 - (this.state.world.systems.districts?.pavingHeight(e.transform.x, e.transform.z) ?? 0)),
           )
         : 0,
       flightPhase = species ? this.state.animalMoves.flightPhase : -1;
@@ -393,7 +393,7 @@ export class CrowdFigures {
       if ((e.infected?.birdDeadMask ?? 0) & (1 << bird)) {
         const x = b.birdPositions[bird * 3],
           z = b.birdPositions[bird * 3 + 2];
-        this.state.transform.makeTranslation(x, this.state.world.districts?.groundHeight(x, z) ?? 0, z);
+        this.state.transform.makeTranslation(x, this.state.world.systems.districts?.groundHeight(x, z) ?? 0, z);
         this.state.staticCorpses.place(
           e,
           `${key}:bird`,
@@ -451,7 +451,7 @@ export class CrowdFigures {
       x,
       (b.state === 'dead' || e.squashed
         ? (presented.y - 0.7) * (1 - settle) + resting.y * settle
-        : Math.max(presented.y - 0.7, this.state.world.districts?.pavingHeight(x, z) ?? 0)) +
+        : Math.max(presented.y - 0.7, this.state.world.systems.districts?.pavingHeight(x, z) ?? 0)) +
         (!e.squashed && reaction?.heavy && age < 0.48 ? Math.max(0, 0.16 * (1 - Math.abs(age / 0.24 - 1))) : 0) +
         animalLift,
       z,
@@ -470,7 +470,7 @@ export class CrowdFigures {
     if (b.state === 'dead') this.state.deadFeet.set(e.id, { id: e.id, x, y: this.state.transform.elements[13], z });
     // Flying flamingos and leaping animals cast a contact shadow on the ground under them (reads height top-down).
     if (animalLift > 0.3 && this.state.shadows.count < 350) {
-      const g = this.state.world.districts?.groundHeight(x, z) ?? 0;
+      const g = this.state.world.systems.districts?.groundHeight(x, z) ?? 0;
       this.state.shadowMatrix.makeTranslation(x, g + 0.02, z);
       this.state.shadows.setMatrixAt(this.state.shadows.count++, this.state.shadowMatrix);
       this.state.shadows.instanceMatrix.needsUpdate = true;

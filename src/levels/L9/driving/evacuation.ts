@@ -20,7 +20,7 @@ export function evacuate(controller: LevelNineDriving): void {
   if (
     s.evacuationAt === null &&
     (dist(p, cfg.evacuation) < cfg.evacuation.radius || (inBay && controller.car.physics.speed < 1)) &&
-    w.vehicles!.active === controller.car.entity.id
+    w.systems.vehicles!.active === controller.car.entity.id
   ) {
     s.evacuationAt = w.tick;
     s.hatchOpen = true;
@@ -50,7 +50,7 @@ export function evacuate(controller: LevelNineDriving): void {
     const next = passengers.find(
       p => p.id !== s.samId && alive(w.entities.get(p.id)) && !w.entities.get(p.id)?.companion && p.phase === 'seated',
     );
-    if (next && w.vehicles!.disembarkPassenger(controller.car.entity.id, next.id)) s.evacuating.push(next.id);
+    if (next && w.systems.vehicles!.disembarkPassenger(controller.car.entity.id, next.id)) s.evacuating.push(next.id);
   }
   walkers(controller, waited);
   const living = s.roster.filter(id => id !== s.samId && alive(w.entities.get(id)));
@@ -79,18 +79,18 @@ export function evacuate(controller: LevelNineDriving): void {
       corgi.transform.y = 0.3;
     }
     corgi.companion!.transitionUntil = w.tick + 2;
-    const door = w.vehicles!.passengerDoor(controller.car.entity.id);
+    const door = w.systems.vehicles!.passengerDoor(controller.car.entity.id);
     w.followers.move(corgi, door, 2.5, corgi.companion!, 0.15);
-    w.vehicles!.boardPassenger(controller.car.entity.id, corgi.id, doorReach(controller, corgi, door));
+    w.systems.vehicles!.boardPassenger(controller.car.entity.id, corgi.id, doorReach(controller, corgi, door));
   }
   const dogAboard = !corgi || controller.car.entity.vehicle!.passengers?.some(p => p.id === corgi.id && p.phase === 'seated');
   const research = w.entities.get(s.samId);
   if (alive(research) && research.passengerOf !== controller.car.entity.id) {
-    w.followers.move(research, w.vehicles!.passengerDoor(controller.car.entity.id), 3, research.civilian!, 0.2);
-    w.vehicles!.boardPassenger(
+    w.followers.move(research, w.systems.vehicles!.passengerDoor(controller.car.entity.id), 3, research.civilian!, 0.2);
+    w.systems.vehicles!.boardPassenger(
       controller.car.entity.id,
       research.id,
-      doorReach(controller, research, w.vehicles!.passengerDoor(controller.car.entity.id)),
+      doorReach(controller, research, w.systems.vehicles!.passengerDoor(controller.car.entity.id)),
     );
   }
   const researchAboard =
@@ -127,7 +127,7 @@ export function forceDisembark(
     }
     const passenger = passengers.find(row => row.id === id);
     if (!passenger || passenger.phase !== 'seated') continue;
-    const door = w.vehicles!.passengerDoor(controller.car.entity.id),
+    const door = w.systems.vehicles!.passengerDoor(controller.car.entity.id),
       truck = s.trucks
         .map(tid => w.entities.get(tid)!)
         .reduce((best, candidate) =>
@@ -141,7 +141,7 @@ export function forceDisembark(
         const spot = { x: door.x + dCos(angle + offset) * radius, z: door.z + dSin(angle + offset) * radius };
         if (
           !exit &&
-          w.infected!.nav.clear(spot.x, spot.z, 0.5) &&
+          w.systems.infected!.nav.clear(spot.x, spot.z, 0.5) &&
           w.solids.clear({ ...spot, y: actor.transform.y }, 0.35, id, false) &&
           ![...w.entities.iterate()].some(
             other =>
@@ -184,10 +184,10 @@ export function release(controller: LevelNineDriving, corgi: EntitySnapshot | un
     delete corgi.contactExempt;
     delete corgi.companion!.transitionUntil;
     corgi.transform.y = 0.3;
-    w.vehicles!.boardPassenger(car.entity.id, corgi.id, Infinity);
+    w.systems.vehicles!.boardPassenger(car.entity.id, corgi.id, Infinity);
   }
   const research = w.entities.get(s.samId);
-  if (alive(research) && research.passengerOf === undefined) w.vehicles!.boardPassenger(car.entity.id, research.id, Infinity);
+  if (alive(research) && research.passengerOf === undefined) w.systems.vehicles!.boardPassenger(car.entity.id, research.id, Infinity);
 }
 
 /** Evacuees on foot walk to the truck row and sit in (also after the gate opened: a late walker finishes visibly, never
@@ -309,7 +309,7 @@ export function hugCorgi(controller: LevelNineDriving, rosa: EntitySnapshot): bo
   // l9-evac-redesign: the goodbye is a quiet beat; with infected closing in she runs for the trucks instead.
   const pressed =
     s.hugAt === null &&
-    w.infected!.active.some(i => i.health.current > 0 && !i.hidden && dist(i.transform, rosa.transform) < cfg.evacuation.hugClearM);
+    w.systems.infected!.active.some(i => i.health.current > 0 && !i.hidden && dist(i.transform, rosa.transform) < cfg.evacuation.hugClearM);
   if (s.hugAt === null && s.evacuationAt !== null && (pressed || w.tick - s.evacuationAt >= cfg.evacuation.fallbackTicks)) {
     s.hugDone = true;
     rosa.civilian!.story = null;
@@ -321,13 +321,13 @@ export function hugCorgi(controller: LevelNineDriving, rosa: EntitySnapshot): bo
   // Their shared embrace space must be exempt during disembarking too.
   corgi.contactExempt = rosa.id;
   if (corgi.passengerOf) {
-    w.vehicles!.disembarkPassenger(controller.car.entity.id, corgi.id);
+    w.systems.vehicles!.disembarkPassenger(controller.car.entity.id, corgi.id);
     return false;
   }
   const p = controller.car.entity.transform,
     c = dCos(p.yaw),
     side = dSin(p.yaw),
-    nav = w.infected!.nav;
+    nav = w.systems.infected!.nav;
   const clear = (spot: NonNullable<L9DrivingState['hugSpot']>) =>
     nav.clear(spot.x, spot.z, 0.35) &&
     nav.clear(spot.dogX, spot.dogZ, 0.9) &&

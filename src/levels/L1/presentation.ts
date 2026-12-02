@@ -49,21 +49,21 @@ export const levelOnePresentation: LevelPresentation = {
     audio: { extractionStinger: 'l1.outro.sting' },
   },
   camera: {
-    storyBeat: world => world.missions?.state.l1?.beat ?? null,
+    storyBeat: world => world.systems.missions?.state.l1?.beat ?? null,
     // The fire station facade and roof stay whole near the bays (entry and shutter beat).
     occlusion: (world, at) => {
       if (world.scenario !== 'L1') return undefined;
-      const bay = world.missions?.def.anchors['fire-bay-door'];
+      const bay = world.systems.missions?.def.anchors['fire-bay-door'];
       const near = dHypot(at.x - (bay?.x ?? Infinity), at.z - (bay?.z ?? Infinity)) <= 24 ? 'bld.fire-station' : null;
       return { keepWhole: near, keepRoof: near };
     },
   },
   courier: {
-    enclosed: world => world.scenario === 'L1' && world.missions?.state.gates['fire-shutter'] === false,
+    enclosed: world => world.scenario === 'L1' && world.systems.missions?.state.gates['fire-shutter'] === false,
   },
   story: {
-    bubble: world => world.missions?.state.l1?.say,
-    captionsBark: (world, id) => world.missions?.state.l1?.say?.id === id,
+    bubble: world => world.systems.missions?.state.l1?.say,
+    captionsBark: (world, id) => world.systems.missions?.state.l1?.say?.id === id,
   },
   objective: {
     resultCard: mission =>
@@ -71,12 +71,12 @@ export const levelOnePresentation: LevelPresentation = {
         ? { title: 'Delivery complete. Outbreak: not contained.', detail: 'The fire station shutter holds, for now.', button: 'Continue' }
         : undefined,
     respawnPlace: world => {
-      const mission = world.missions;
+      const mission = world.systems.missions;
       if (mission?.def.id !== 'L1') return undefined;
       return mission.state.checkpoint === 'bat' ? 'the garage' : mission.state.checkpoint === 'accident' ? 'the facility' : 'the morning';
     },
     completedLessons: world => {
-      const mission = world.missions;
+      const mission = world.systems.missions;
       if (mission?.def.id !== 'L1') return [];
       return [
         ...(mission.state.steps.weapon?.status === 'completed' ? ['pickup', 'interact'] : []),

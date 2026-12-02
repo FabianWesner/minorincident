@@ -77,7 +77,7 @@ function formationTarget(world: SimWorld, e: EntitySnapshot, f: FormationPlan, n
     };
   }
   if (nav.clear(goal.x, goal.z, 0.35)) return goal;
-  return f.blocked === 'snap' ? snapToClear(world.infected!.nav, goal, 0.35) : p.transform;
+  return f.blocked === 'snap' ? snapToClear(world.systems.infected!.nav, goal, 0.35) : p.transform;
 }
 
 /** One tick of follower `e` by `plan`. Survivor plans keep the spatial index; the companion and escorts update theirs. */
@@ -118,7 +118,7 @@ export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, pa
   }
   const nav = resolveNav(world, e, plan.nav, parts);
   if (plan.fleesBiterM) {
-    const safe = fleeBiter(world, e, nav ?? world.infected!.nav, plan.fleesBiterM);
+    const safe = fleeBiter(world, e, nav ?? world.systems.infected!.nav, plan.fleesBiterM);
     if (safe) {
       c.state = 'flee';
       c.panic!.target = null;
@@ -170,5 +170,5 @@ function allyHold(world: SimWorld, e: EntitySnapshot, engaged: boolean): void {
   a.post = null;
   a.hold = true;
   if (engaged) a.engaged = true;
-  world.followers.step('ally', e, { sees: (from, to) => world.infected!.nav.visible(from, to, 0) });
+  world.followers.step('ally', e, { sees: (from, to) => world.systems.infected!.nav.visible(from, to, 0) });
 }

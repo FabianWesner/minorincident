@@ -120,7 +120,7 @@ export class MissionUI {
     window.addEventListener('resize', this.positionCaptions);
   }
   private readonly accept = (): void => {
-    const mission = this.world.missions;
+    const mission = this.world.systems.missions;
     if (!mission) return;
     if (mission.state.phase === 'briefing') mission.begin();
     else if (mission.state.phase === 'retry') mission.restore();
@@ -151,7 +151,7 @@ export class MissionUI {
     this.root.style.visibility = visibility;
   }
   update(camera: PerspectiveCamera, width: number, height: number, storyShot = false): void {
-    const mission = this.world.missions;
+    const mission = this.world.systems.missions;
     if (this.displayedMission !== mission) {
       this.reset();
       this.displayedMission = mission;
@@ -265,7 +265,7 @@ export class MissionUI {
     markerId: string,
   ): void {
     const direction = this.routePin.hidden ? anchor : this.cellarTurn;
-    this.point.set(direction.x, (this.world.districts?.groundHeight(direction.x, direction.z) ?? anchor.y ?? 0) + 1.8, direction.z);
+    this.point.set(direction.x, (this.world.systems.districts?.groundHeight(direction.x, direction.z) ?? anchor.y ?? 0) + 1.8, direction.z);
     const behind = this.cameraPoint.copy(this.point).applyMatrix4(camera.matrixWorldInverse).z >= 0;
     this.point.project(camera);
     attribute(this.marker, 'data-guidance', this.routePin.hidden ? 'destination' : 'street-route');
@@ -349,9 +349,9 @@ export class MissionUI {
     this.pins.clear();
   }
   private campaignSummary(): string {
-    const result = this.world.missions?.state.result,
-      level = this.world.missions?.def.id,
-      previous = this.world.progression?.campaign?.results ?? {};
+    const result = this.world.systems.missions?.state.result,
+      level = this.world.systems.missions?.def.id,
+      previous = this.world.systems.progression?.campaign?.results ?? {};
     // The live result belongs to the level being finished (the last one), not to a fixed key.
     const results = { ...previous, ...(result && level ? { [level]: result } : {}) },
       all = Object.values(results);

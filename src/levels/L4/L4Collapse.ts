@@ -181,16 +181,16 @@ export class L4Collapse {
       .map(p => this.h.snap(p, 0.45))
       .filter(
         p =>
-          world.infected!.nav.clear(p.x, p.z, 0.45) &&
+          world.systems.infected!.nav.clear(p.x, p.z, 0.45) &&
           !this.inside(p) &&
-          (world.infected!.director.offscreen(p) || world.infected!.director.occluded(p)) &&
+          (world.systems.infected!.director.offscreen(p) || world.systems.infected!.director.occluded(p)) &&
           dist(p, player) >= 12,
       );
     if (!flanks.length)
       flanks = l4Edges
         .slice(0, 6)
         .map(e => pt(e.at))
-        .filter(p => world.infected!.director.offscreen(p) && dist(p, player) >= 20)
+        .filter(p => world.systems.infected!.director.offscreen(p) && dist(p, player) >= 20)
         .sort((p, q) => dist(p, centre) - dist(q, centre))
         .slice(0, 2);
     if (!flanks.length || !targets.length) return;
@@ -199,14 +199,14 @@ export class L4Collapse {
       const at = flanks[k % flanks.length],
         desired = { x: at.x + ((k % 3) - 1) * 0.9, z: at.z + Math.floor(k / 3) * 0.9 };
       const snapped = this.h.snap(desired, 0.45),
-        spawnAt = world.infected!.nav.clear(snapped.x, snapped.z, 0.45) ? snapped : at;
+        spawnAt = world.systems.infected!.nav.clear(snapped.x, snapped.z, 0.45) ? snapped : at;
       const id = this.h.emerge(spawnAt, true);
       if (!id) break;
       this.d.spawned++;
       const target = targets.slice().sort((a, b) => dist(a.transform, at) - dist(b.transform, at))[k % Math.min(3, targets.length)];
       // A flank push attacks the line through the camp crowd. Retain its soldier
       // focus as the crews retreat; ordinary sight and bite/rescue rules still apply.
-      world.infected!.press(id, target.id, world.tick + ticks(20));
+      world.systems.infected!.press(id, target.id, world.tick + ticks(20));
     }
   }
   /** The armour beat: every infected near the tank goes for it, and a swarm comes up from the lake garden; `swarmedAt` once it is buried. */
@@ -214,7 +214,7 @@ export class L4Collapse {
     const { world } = this,
       s = this.s,
       tank = world.entities.get(s.tankId),
-      ai = world.infected!;
+      ai = world.systems.infected!;
     if (!tank || s.tankPhase === 'silent' || s.tankPhase === 'gone') {
       if (!this.d.swarmedAt && this.t >= D.lines[2].earliestS) this.d.swarmedAt = world.tick;
       return;
@@ -242,7 +242,7 @@ export class L4Collapse {
     line.brokeAt = tick;
     line.cause = cause;
     l4Of(this.h.mission)!.campCheckpoint(line.id, i + 1);
-    const inside = world.infected!.active.filter(e => e.health.current > 0 && !e.hidden && this.h.insideRing(e.transform)).length;
+    const inside = world.systems.infected!.active.filter(e => e.health.current > 0 && !e.hidden && this.h.insideRing(e.transform)).length;
     const survivors = line.soldierIds.filter(id => this.soldier(id));
     world.events.emit({ type: 'l4.beat', tick, beat: line.id, cause, soldiers: survivors.length, inside });
     if (i === 0) {
@@ -304,7 +304,7 @@ export class L4Collapse {
       .sort((a, b) => a.d - b.d)[0];
     if (!g) return;
     const goal = this.h.snap(pt(D.retreat[g.i % D.retreat.length]), 0.35),
-      ai = world.infected!;
+      ai = world.systems.infected!;
     const door = this.h
       .doors()
       .filter(dd => !this.inside(dd) && ai.director.offscreen(dd) && dist(dd, player) >= 12)
@@ -320,7 +320,7 @@ export class L4Collapse {
     const d = this.d,
       from = d.cutOffSource;
     if (!from || !d.cutOffPending) return;
-    if (!this.world.infected!.population.admitsGroup(d.cutOffPending)) return;
+    if (!this.world.systems.infected!.population.admitsGroup(d.cutOffPending)) return;
     const victims = d.cutOff.map(id => this.soldier(id)).filter((e): e is EntitySnapshot => !!e);
     const targets = victims.length ? victims : this.s.soldierIds.map(id => this.soldier(id)).filter((e): e is EntitySnapshot => !!e);
     if (!targets.length) return;
@@ -332,7 +332,7 @@ export class L4Collapse {
       d.spawned++;
       d.cutOffPending--;
       const victim = targets[k % targets.length];
-      this.world.infected!.press(id, victim.id, this.world.tick + ticks(dist(at, victim.transform) / 1.6 + 20), 30);
+      this.world.systems.infected!.press(id, victim.id, this.world.tick + ticks(dist(at, victim.transform) / 1.6 + 20), 30);
     }
   }
 
@@ -348,7 +348,7 @@ export class L4Collapse {
     const { world } = this,
       s = this.s,
       d = this.d,
-      ai = world.infected!,
+      ai = world.systems.infected!,
       tick = world.tick;
     this.assignAlphaJobs();
     this.batter();
@@ -440,7 +440,7 @@ export class L4Collapse {
           delete b.scripted;
         } else {
           ai.press(e.id, nearest.id, tick + ticks(20));
-          if (dist(e.transform, nearest.transform) > 11 || !world.combat!.query.visible(e.transform, nearest.transform))
+          if (dist(e.transform, nearest.transform) > 11 || !world.systems.combat!.query.visible(e.transform, nearest.transform))
             b.scripted = this.h.snap(nearest.transform, 0.55);
           else delete b.scripted;
         }
@@ -459,7 +459,7 @@ export class L4Collapse {
     nest: boolean,
   ): void {
     const { world } = this,
-      ai = world.infected!;
+      ai = world.systems.infected!;
     // On a move cooldown it keeps closing in; at arm's length its own brain swipes at the crew in reach.
     const press = (to: Point) => {
       if (dist(e.transform, nearest.transform) > 2.5) b.scripted = this.h.snap(to, 0.55);
@@ -475,7 +475,7 @@ export class L4Collapse {
         length = dHypot(dx, dz) || 1;
       // Through the slot the sandbags block the sight line by design; the stage is straight outside it.
       const stage = slot && side ? this.h.snap(this.slotStage(side), 0.55) : null;
-      if (stage ? dist(e.transform, stage) > 1.2 : length > 11 || !world.combat!.query.visible(e.transform, to)) {
+      if (stage ? dist(e.transform, stage) > 1.2 : length > 11 || !world.systems.combat!.query.visible(e.transform, to)) {
         b.scripted = stage ?? this.h.snap(to, 0.55);
         return;
       }
@@ -538,7 +538,7 @@ export class L4Collapse {
   /** The wall first: the Alpha runs up from outside its breach site and charges the wire (or claws a segment) until one falls. */
   private chargeWall(e: EntitySnapshot, b: NonNullable<EntitySnapshot['infected']>, breach: NonNullable<AlphaJob['breach']>): void {
     const { world } = this,
-      ai = world.infected!;
+      ai = world.systems.infected!;
     const site = l4BreachSite(breach),
       out = l4Breaches[breach].out;
     // A special needs a visible windup. Approach the wire when the old
@@ -549,7 +549,7 @@ export class L4Collapse {
     );
     this.h.announceBreach(breach, e.id);
     if ((b.alphaType && b.alphaType !== 'brute') || !ai.director.inPlayerView(e.transform, 32)) {
-      const segment = this.h.breachSegments(breach).find(seg => world.barricades!.withinReach(e, seg));
+      const segment = this.h.breachSegments(breach).find(seg => world.systems.barricades!.withinReach(e, seg));
       if (segment) {
         delete b.scripted;
         ai.attackObstacle(e.id, segment.id);
@@ -580,7 +580,7 @@ export class L4Collapse {
   /** An Alpha at an open breach aligns outside the opening (or picks another open one), then lands just inside the wall. */
   private crossBreach(e: EntitySnapshot, b: NonNullable<EntitySnapshot['infected']>, job: AlphaJob): void {
     const { world } = this,
-      ai = world.infected!,
+      ai = world.systems.infected!,
       breach = job.breach!;
     const { centre } = l4BreachSite(breach),
       out = l4Breaches[breach].out;
@@ -598,7 +598,7 @@ export class L4Collapse {
         if (Math.abs(offset) > clearance) continue;
         const p = { x: centre.x + out.x * 1.6 + out.z * offset, z: centre.z + out.z * 1.6 - out.x * offset };
         if (!ai.infectedNav.clear(p.x, p.z, e.combat!.radius)) continue;
-        if (world.solids.clear({ ...p, y: world.districts!.groundHeight(p.x, p.z) + 0.7 }, e.combat!.radius, e.id, false)) {
+        if (world.solids.clear({ ...p, y: world.systems.districts!.groundHeight(p.x, p.z) + 0.7 }, e.combat!.radius, e.id, false)) {
           b.scripted = p;
           aligned = true;
           break;
@@ -620,7 +620,7 @@ export class L4Collapse {
         for (const offset of [Math.max(-clearance, Math.min(clearance, along)), 0, 0.5, -0.5, 1, -1]) {
           const p = { x: centre.x - out.x * depth + out.z * offset, z: centre.z - out.z * depth - out.x * offset };
           if (!this.inside(p) || !ai.infectedNav.clear(p.x, p.z, e.combat!.radius)) continue;
-          if (world.solids.clear({ ...p, y: world.districts!.groundHeight(p.x, p.z) + 0.7 }, e.combat!.radius, e.id, false)) {
+          if (world.solids.clear({ ...p, y: world.systems.districts!.groundHeight(p.x, p.z) + 0.7 }, e.combat!.radius, e.id, false)) {
             landing = p;
             break;
           }
@@ -638,7 +638,8 @@ export class L4Collapse {
     const e = this.world.entities.get(id)!;
     // Tank staging ends as soon as a human is perceived or the Alpha arrives.
     // Otherwise the scripted branch suppresses its combat brain forever.
-    if (this.world.infected!.hearing.closest(e, b.heardTargetId ?? 0) || (b.scripted && dist(e.transform, b.scripted) <= 1.2)) return false;
+    if (this.world.systems.infected!.hearing.closest(e, b.heardTargetId ?? 0) || (b.scripted && dist(e.transform, b.scripted) <= 1.2))
+      return false;
     b.scripted = this.h.snap({ x: tank.transform.x + (phaseOf(keyed(e), 3) - 1) * 2.5, z: tank.transform.z + 3 }, 0.55);
     return true;
   }
@@ -658,9 +659,9 @@ export class L4Collapse {
       const a = b.specialAttack;
       if (!battering || a?.move !== 'alpha.charge' || a.stage !== 'active') continue;
       for (const seg of this.h.breachSegments(job.breach)) {
-        if (a.hitIds.includes(seg.id) || !world.barricades!.withinReach(e, seg)) continue;
+        if (a.hitIds.includes(seg.id) || !world.systems.barricades!.withinReach(e, seg)) continue;
         a.hitIds.push(seg.id);
-        world.combat!.damage.apply({
+        world.systems.combat!.damage.apply({
           sourceId: e.id,
           targetId: seg.id,
           attackId: a.attackId,
@@ -696,7 +697,7 @@ export class L4Collapse {
   }
   private slotInside(side: 'north' | 'south' | 'west'): Point | null {
     const slot = l4BreakableLine.find(l => l.id === `l4-line-${side}`)!;
-    if (!this.world.barricades?.barricadeIntact(slot.id)) return null;
+    if (!this.world.systems.barricades?.barricadeIntact(slot.id)) return null;
     const a = this.h.mission.def.anchors[slot.anchors.inside];
     return a ? { x: a.x, z: a.z } : null;
   }

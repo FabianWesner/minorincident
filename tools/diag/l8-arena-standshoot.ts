@@ -30,7 +30,7 @@ try {
     stopWhen: w => done || (engagedAt > 0 && w.tick - engagedAt > capSeconds * 60),
     beforeBegin: w => {
       const apply = w.applyInput.bind(w);
-      const arenaOf = () => l8Of(w.missions!)!.state.arenas.find(a => a.id === arenaId)!;
+      const arenaOf = () => l8Of(w.systems.missions!)!.state.arenas.find(a => a.id === arenaId)!;
       const hpLeft = () =>
         arenaOf()
           .ids.map(id => w.entities.get(id))
@@ -68,7 +68,7 @@ try {
             const e = w.entities.get(id);
             if (!e?.infected || e.health.current <= 0) continue;
             const k = e.infected.arenaBoss?.roof || e.transform.y > 2 ? 'ledge' : 'floor',
-              seen = !!w.infected!.nav.visible(p.transform, e.transform, 0),
+              seen = !!w.systems.infected!.nav.visible(p.transform, e.transform, 0),
               row = vis.get(k) ?? { seen: 0, all: 0 };
             row.all++;
             if (seen) row.seen++;
@@ -77,7 +77,7 @@ try {
               console.log(
                 'unseen',
                 w.tick,
-                `g@${e.transform.x.toFixed(1)},${e.transform.z.toFixed(1)} clear=${w.infected!.nav.clear(e.transform.x, e.transform.z, 0)} p@${p.transform.x.toFixed(1)},${p.transform.z.toFixed(1)} d=${Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z).toFixed(1)}`,
+                `g@${e.transform.x.toFixed(1)},${e.transform.z.toFixed(1)} clear=${w.systems.infected!.nav.clear(e.transform.x, e.transform.z, 0)} p@${p.transform.x.toFixed(1)},${p.transform.z.toFixed(1)} d=${Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z).toFixed(1)}`,
               );
           }
         if (p.health.current <= 0) {
@@ -101,7 +101,7 @@ try {
           dx = g.transform.x - p.transform.x,
           dz = g.transform.z - p.transform.z,
           d = Math.hypot(dx, dz) || 1;
-        const slot = w.combat!.runner.loadout.activeEntries().find(entry => entry.id === weapon);
+        const slot = w.systems.combat!.runner.loadout.activeEntries().find(entry => entry.id === weapon);
         if (slot) {
           f.selectedSlot = slot;
           f[slot.side === 'LEFT' ? 'left' : 'right'].held = true;
@@ -157,7 +157,7 @@ try {
         dmg.set(key, (dmg.get(key) ?? 0) + e.amount);
         if (process.env.HITS)
           console.log(
-            `hit t${e.tick} +${((e.tick - attemptAt) / 60).toFixed(1)}s ${key} ${e.amount | 0} hp->${w.entities.get(1)!.health.current | 0} src y=${s?.transform.y.toFixed(1)}${s?.infected?.arenaBoss?.roof ? ' LEDGE' : ''} d=${s ? Math.hypot(s.transform.x - w.entities.get(1)!.transform.x, s.transform.z - w.entities.get(1)!.transform.z).toFixed(1) : '?'}${arenaId === 'elephant' ? ` hale-keys=${!!w.missions!.state.states['hale-keys']}` : ''}`,
+            `hit t${e.tick} +${((e.tick - attemptAt) / 60).toFixed(1)}s ${key} ${e.amount | 0} hp->${w.entities.get(1)!.health.current | 0} src y=${s?.transform.y.toFixed(1)}${s?.infected?.arenaBoss?.roof ? ' LEDGE' : ''} d=${s ? Math.hypot(s.transform.x - w.entities.get(1)!.transform.x, s.transform.z - w.entities.get(1)!.transform.z).toFixed(1) : '?'}${arenaId === 'elephant' ? ` hale-keys=${!!w.systems.missions!.state.states['hale-keys']}` : ''}`,
           );
       });
       w.events.on('mission.signal', e => {

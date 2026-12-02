@@ -31,7 +31,7 @@ try {
         // A late-region fixture has already passed the ordinary 90-second boss
         // introduction. Seed its existing pursuit near this fixture, rather than
         // leaving a not-yet-introduced boss at the campaign's distant crash start.
-        (window.__SCENE__ as unknown as { game: Game }).game.world.megaPursuit!.introduce({ x: at[0] - 80, z: at[1] });
+        (window.__SCENE__ as unknown as { game: Game }).game.world.systems.megaPursuit!.introduce({ x: at[0] - 80, z: at[1] });
         a.campaign.save();
       }
       return a.campaign.state()!;

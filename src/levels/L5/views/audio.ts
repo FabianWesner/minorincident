@@ -33,7 +33,7 @@ export const levelFiveAudio: LevelAudio = {
   music: {
     streams: { calm: 'calm-L5', tension: 'tension-L5' },
     stems: { bpm: 120 },
-    ready: world => world.missions?.state.id === 'L5' && (world.missions.state.l5?.found ?? 0) > 0,
+    ready: world => world.systems.missions?.state.id === 'L5' && (world.systems.missions.state.l5?.found ?? 0) > 0,
   },
   event: (event, host) => {
     if (event.type !== 'l5.cue') return false;

@@ -95,7 +95,11 @@ export const levelSeven: LevelPackage = {
     /** The bus departure shot ends the level: once it is done (and the mission shows its result), the game hands over. */
     takeHandOver(world) {
       const departure = l7DepartureOf(world);
-      if (departure?.state.phase !== 'done' || (world.missions && world.missions.state.phase !== 'result') || departure.handedOver)
+      if (
+        departure?.state.phase !== 'done' ||
+        (world.systems.missions && world.systems.missions.state.phase !== 'result') ||
+        departure.handedOver
+      )
         return false;
       departure.handedOver = true;
       return true;

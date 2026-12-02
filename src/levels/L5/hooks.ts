@@ -9,10 +9,10 @@ export const level5Hooks: LevelSimHooks = {
   /** The neighbourhood stock is destructible; the aftermath's own dressing ('l5-*') stays intact. */
   layout: { prepare: layouts => markDestructible(levelFiveLayouts(layouts), neighbourhoodStock('l5-')) },
   /** The party queues for the Metro shaft. */
-  contact: { queueing: world => !!world.missions?.state.l5?.metroAt },
+  contact: { queueing: world => !!world.systems.missions?.state.l5?.metroAt },
   perception: { closeAwarenessAll: () => true, hearingFloor: () => true },
   followers: {
-    ingress: (world, e) => l5Of(world.missions)?.ingress(e) ?? undefined,
+    ingress: (world, e) => l5Of(world.systems.missions)?.ingress(e) ?? undefined,
     sameTemperament: () => true,
     briskSkipsSway: () => true,
     escortCombat: () => true,
@@ -23,8 +23,8 @@ export const level5Hooks: LevelSimHooks = {
     armsSurvivors: () => true,
     /** The metro ingress owns the following survivors; the sheltered station residents keep their indoor routines. */
     step(world, e, point) {
-      if (!l5Of(world.missions)) return undefined;
-      const l5s = world.missions!.state.l5;
+      if (!l5Of(world.systems.missions)) return undefined;
+      const l5s = world.systems.missions!.state.l5;
       if (point === 'column') return l5s?.metroAt ? 'survivor' : undefined;
       return point === 'sheltered' && l5s?.stationIds.includes(e.id) ? 'routine' : undefined;
     },
@@ -35,7 +35,7 @@ export const level5Hooks: LevelSimHooks = {
    * checkpointed and shifted on restore with the rescue record).
    */
   protects(world, e, how, playing) {
-    const s = world.missions?.state.l5;
+    const s = world.systems.missions?.state.l5;
     if (how !== 'stays-human' || !playing || !s) return false;
     const id = e.id;
     if ((id === s.lookoutId && !s.shutterAt) || s.stationIds.includes(id)) return true;

@@ -10,7 +10,7 @@ import type { EntitySnapshot } from './types';
 /** Scripted story walks (hand-overs) cross shop steps without the crowd foot solver's ground probe: support the body
  * on the highest ground under either foot (0.22 m fore and aft), so the trailing foot never sinks into the step edge. */
 function stepSupport(world: SimWorld, e: EntitySnapshot): number {
-  const d = world.districts!,
+  const d = world.systems.districts!,
     x = e.transform.x,
     z = e.transform.z,
     stride = e.companion ? 0.55 : e.civilian?.supportFeet ? 0.4 : 0.22,
@@ -32,11 +32,11 @@ function stepSupport(world: SimWorld, e: EntitySnapshot): number {
 /** Feet support is resolved before the final collision commit, and again after a contact correction. */
 export function groundAgent(world: SimWorld, e: EntitySnapshot): void {
   if (world.hooks.drivesActor?.(world, e, 'pose')) return;
-  if (world.districts && !e.infected && !e.survivor)
+  if (world.systems.districts && !e.infected && !e.survivor)
     e.transform.y =
       (e.companion ? 0.3 : 0.7) +
       (e.civilian?.floorY ??
         (e.companion || e.civilian?.story || e.civilian?.supportFeet
           ? stepSupport(world, e)
-          : world.districts.groundHeight(e.transform.x, e.transform.z)));
+          : world.systems.districts.groundHeight(e.transform.x, e.transform.z)));
 }

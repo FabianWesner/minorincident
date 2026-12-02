@@ -74,7 +74,7 @@ export const levelFour: LevelPackage = {
     preset: level4Preset,
     /** The safe-space doorway actually used, with the outward heading for the L5 return. */
     recordCompletion: (save, _result, world) => {
-      save.shelterEntry = structuredClone(world.progression?.campaign?.shelterEntry);
+      save.shelterEntry = structuredClone(world.systems.progression?.campaign?.shelterEntry);
     },
     exactRacks: true,
   },

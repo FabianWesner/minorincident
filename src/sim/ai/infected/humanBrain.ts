@@ -212,13 +212,13 @@ function attackMetroGate(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedS
     gate = sys.world.hooks.props?.serviceGate?.(sys.world);
   if (!(gate && (brain.seenTick > 0 || metroApproach) && (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')))
     return false;
-  const obstacle = sys.world.barricades!.attackTarget(
+  const obstacle = sys.world.systems.barricades!.attackTarget(
     e,
     metroApproach ? { x: brain.search.originX, z: brain.search.originZ } : { x: brain.seenX, z: brain.seenZ },
   );
   if (obstacle?.archetype !== gate) return false;
-  if (!sys.world.barricades!.withinReach(e, obstacle))
-    steerHuman(sys, e, brain, sys.world.barricades!.approach(e, obstacle), brain.runSpeed, false, false);
+  if (!sys.world.systems.barricades!.withinReach(e, obstacle))
+    steerHuman(sys, e, brain, sys.world.systems.barricades!.approach(e, obstacle), brain.runSpeed, false, false);
   else if (sys.world.tick >= b.cooldown) {
     windup(sys, e, obstacle);
     b.targetId = obstacle.id;

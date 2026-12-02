@@ -67,7 +67,7 @@ export class LevelThreeBot {
   }
   sample(): InputFrame {
     const w = this.world,
-      m = w.missions!,
+      m = w.systems.missions!,
       s = m.state.l3;
     this.finished = m.state.phase === 'result' || m.state.phase === 'progression';
     if (this.finished || !s) return emptyInput();
@@ -93,7 +93,7 @@ export class LevelThreeBot {
     const strike = (target: EntitySnapshot, side: 'LEFT' | 'RIGHT') => strikeAt(frame, target, side, p);
     const fights = this.profile !== 'evade-only',
       skip = newbie && this.rng.next() < 0.15;
-    const gun = w.combat?.runner.loadout.state.RIGHT.rack.some(r => r.id === 'weapon.handgun') ?? false;
+    const gun = w.systems.combat?.runner.loadout.state.RIGHT.rack.some(r => r.id === 'weapon.handgun') ?? false;
     const near = this.threats(p, 2.4);
     // Fight: the axe for what is at arm's length, the handgun for what comes at the courier from range (before contact).
     const fight = (range: number): boolean => this.fight(range, { fights, skip, gun, near, p, strike });
@@ -195,7 +195,9 @@ export class LevelThreeBot {
     if (!fights || skip) return false;
     // In the escape segment, defend against pursuers rather than stopping for every nearby body on a
     // raised/blocked route. Walk-grid sight alone is insufficient to choose a reachable melee target.
-    const contact = near.find(e => (p.x < l3.map.segments[2][0] || chasingCourier(e)) && w.combat!.query.visible(p, e.transform, e.id));
+    const contact = near.find(
+      e => (p.x < l3.map.segments[2][0] || chasingCourier(e)) && w.systems.combat!.query.visible(p, e.transform, e.id),
+    );
     if (contact) {
       strike(contact, 'LEFT');
       return true;
@@ -205,7 +207,7 @@ export class LevelThreeBot {
     const shot = this.threats(p, range).find(
       e =>
         (chasingCourier(e) || (p.x < l3.map.segments[2][0] && dist(e.transform, p) < 9)) &&
-        w.combat!.query.shotVisible(p, e.transform, e.id),
+        w.systems.combat!.query.shotVisible(p, e.transform, e.id),
     );
     if (shot) {
       strike(shot, 'RIGHT');
@@ -216,7 +218,7 @@ export class LevelThreeBot {
   /** Medkits when hurt: the nearest one ahead or close by on the chosen street (the newbie grabs every one it passes). */
   private pickKit(p: EntitySnapshot['transform'], newbie: boolean): void {
     const w = this.world,
-      s = w.missions!.state.l3!;
+      s = w.systems.missions!.state.l3!;
     const kit = nearestKit(
       w,
       s.medkitIds,
@@ -248,7 +250,7 @@ export class LevelThreeBot {
   /** A careful courier waits a few seconds for a straggling officer (capped per segment); true while waiting. */
   private waitForSquad(p: EntitySnapshot['transform'], newbie: boolean): boolean {
     const w = this.world,
-      s = w.missions!.state.l3!;
+      s = w.systems.missions!.state.l3!;
     const lag = Math.max(
       ...s.squad.map(q => {
         const e = w.entities.get(q.id);
@@ -277,7 +279,7 @@ export class LevelThreeBot {
   }
   /** The yard: take the handgun at the armory, then hold with the police. */
   private holdYard(frame: InputFrame, go: ReturnType<typeof walkTo>, fight: (range: number) => boolean, newbie: boolean): InputFrame {
-    const m = this.world.missions!,
+    const m = this.world.systems.missions!,
       a = m.def.anchors;
     if (m.state.steps.armory.status === 'active') {
       if (go(a['l3-armory'], 0.5, 'armory')) frame.interact = !newbie || this.rng.next() < 0.6;

@@ -16,7 +16,7 @@ import { type LevelEightZoo, jamWindow, releaseArenaWait } from '../LevelEightZo
 export function apcBoarding(controller: LevelEightZoo): Boarding {
   if (controller.boardingService) return controller.boardingService;
   const w = controller.w,
-    door = w.vehicles!.passengerDoor(controller.state.carId),
+    door = w.systems.vehicles!.passengerDoor(controller.state.carId),
     car = w.entities.get(controller.state.carId)!.transform,
     length = dHypot(door.x - car.x, door.z - car.z) || 1,
     back = { x: (door.x - car.x) / length, z: (door.z - car.z) / length };
@@ -75,7 +75,7 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
     cached = controller.waitSlots.get(e.id);
   if (cached?.key === key) Object.assign(goal, cached.at);
   else {
-    const nav = w.infected!.nav;
+    const nav = w.systems.infected!.nav;
     const front = { x: gate.x + nx * 1.6, z: gate.z + nz * 1.6 };
     const usable = (q: Point) => !inRect(q, stage.zone) && nav.clear(q.x, q.z, 0.35) && nav.visible(front, q, 0.35);
     if (!usable(goal)) {
@@ -86,5 +86,5 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
     controller.waitSlots.set(e.id, { key, at: { x: goal.x, z: goal.z } });
   }
   // A blocked wait spot never falls back to the courier inside the cage: the follower stands where it is.
-  return w.infected!.nav.clear(goal.x, goal.z, 0.35) ? goal : { x: e.transform.x, z: e.transform.z };
+  return w.systems.infected!.nav.clear(goal.x, goal.z, 0.35) ? goal : { x: e.transform.x, z: e.transform.z };
 }

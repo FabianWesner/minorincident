@@ -16,9 +16,9 @@ export async function morningSweep(level: Parameters<typeof loadLevel>[0], tier:
     const tracked = new Map<number, { seen: boolean }>();
     for (const e of world.entities.iterate()) if (sceneActor(e)) tracked.set(e.id, { seen: !e.hidden && !e.pendingAdmission });
     cast[`${level}/${tier}`] = tracked.size;
-    const propById = new Map(world.props!.items.map(p => [p.id, p]));
+    const propById = new Map(world.systems.props!.items.map(p => [p.id, p]));
     const placementById = new Map<string, DistrictLayout['placements'][number]>(
-      world.districts!.districts.flatMap(d => d.layout.placements.map(p => [`${d.id}/${p.id}`, p] as const)),
+      world.systems.districts!.districts.flatMap(d => d.layout.placements.map(p => [`${d.id}/${p.id}`, p] as const)),
     );
     for (let i = 0; i < 90 * 60; i++) {
       world.update();
@@ -57,7 +57,7 @@ export async function morningSweep(level: Parameters<typeof loadLevel>[0], tier:
         const target = action?.seat ?? e.transform;
         const prop = action?.seatProp
           ? propById.get(action.seatProp)
-          : world
+          : world.systems
               .props!.items.filter(p => seatSpecs[p.assetId] && Math.hypot(p.pose.p[0] - target.x, p.pose.p[2] - target.z) < 1.2)
               .sort(
                 (a, b) =>

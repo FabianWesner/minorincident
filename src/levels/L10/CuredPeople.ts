@@ -77,7 +77,7 @@ export function recoverCuredPeople(w: SimWorld, ids: readonly number[]): void {
     c.pauseUntil = w.tick + 3600;
     if (beat === 1) {
       const p = w.entities.get(1)!.transform,
-        nav = w.infected!.nav;
+        nav = w.systems.infected!.nav;
       const cell = nav.nearestCell(p.x + (phaseOf(keyed(e), 5) - 2) * 1.5, p.z + 3, 0.35);
       if (cell >= 0) {
         c.waypoints = [

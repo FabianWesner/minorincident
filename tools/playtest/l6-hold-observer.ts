@@ -29,7 +29,7 @@ export function installL6HoldObserver(): void {
   const frame = (now: number) => {
     const g = root.__SCENE__?.game,
       w = g?.world,
-      m = w?.missions,
+      m = w?.systems.missions,
       s = m?.state.l6;
     const loading = (g as unknown as { loading: boolean } | undefined)?.loading;
     const hold = !!s && (s.phase === 'first' || s.phase === 'fails') && !loading && !g!.clock.paused && !root.__l6HoldAudit.capturePaused;
@@ -73,12 +73,13 @@ export function installL6HoldObserver(): void {
       const c = l6Of(m) as unknown as { spawn(n: number, doors: number[], wave: number): number };
       const spawn = c.spawn.bind(c);
       c.spawn = (n, doors, wave) => {
-        const state = w.missions!.state.l6!,
+        const state = w.systems.missions!.state.l6!,
           start = state.spawnLog.length;
-        const cap = w.infected!.population.living >= w.infected!.population.cap;
+        const cap = w.systems.infected!.population.living >= w.systems.infected!.population.cap;
         const reserved =
           wave <= 3 &&
-          w.infected!.population.living >= w.infected!.population.cap - (state.entries ?? []).reduce((sum, e) => sum + e.remaining, 0);
+          w.systems.infected!.population.living >=
+            w.systems.infected!.population.cap - (state.entries ?? []).reduce((sum, e) => sum + e.remaining, 0);
         const result = spawn(n, doors, wave);
         if (wave <= 2) for (const row of state.spawnLog.slice(start)) arrivals.add(row.id);
         attempts.push({
@@ -106,10 +107,10 @@ export function installL6HoldObserver(): void {
         }
       });
       w.events.on('sim.tick', () => {
-        if (w.scenario !== 'L6' || !w.missions?.state.l6) return;
-        const state = w.missions.state.l6,
+        if (w.scenario !== 'L6' || !w.systems.missions?.state.l6) return;
+        const state = w.systems.missions.state.l6,
           p = w.entities.get(1)!,
-          active = w.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.infected?.hidden);
+          active = w.systems.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.infected?.hidden);
         for (const e of active) {
           const d = Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z);
           if (d <= 15) near.add(e.id);
@@ -129,7 +130,7 @@ export function installL6HoldObserver(): void {
           leaderX: state.leaderX,
           leaderZ: state.leaderZ,
           paused: state.paused,
-          checkpoint: w.missions.state.checkpoint,
+          checkpoint: w.systems.missions.state.checkpoint,
           spawned: state.spawnLog.length,
           alive: active.length,
           shelterAlive: active.filter(e => e.transform.x >= -18 && e.transform.x <= 24 && e.transform.z >= -14 && e.transform.z <= 8)
@@ -146,7 +147,7 @@ export function installL6HoldObserver(): void {
           reached3: contact.size,
           shelterArrivals: shelter.size,
           player: { x: p.transform.x, z: p.transform.z, hp: p.health.current },
-          deaths: w.missions.state.stats.deaths,
+          deaths: w.systems.missions.state.stats.deaths,
           survivors: state.survivors.reduce(
             (counts, r) => {
               counts[r.status] = (counts[r.status] ?? 0) + 1;

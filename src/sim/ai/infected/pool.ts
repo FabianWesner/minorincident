@@ -209,8 +209,8 @@ function initRecord(
   // explicit height still selects support below that floor (stacked routes).
   const floor =
     position.y === undefined
-      ? sys.world.districts?.groundHeight(position.x, position.z)
-      : sys.world.districts?.supportBelow(position.x, position.z, position.y - 0.7);
+      ? sys.world.systems.districts?.groundHeight(position.x, position.z)
+      : sys.world.systems.districts?.supportBelow(position.x, position.z, position.y - 0.7);
   Object.assign(entity.transform, position);
   entity.transform.y = perch?.y ?? 0.7 + (floor ?? 0);
   entity.transform.yaw = opts.yaw ?? 0;

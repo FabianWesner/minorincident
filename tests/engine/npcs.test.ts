@@ -28,7 +28,7 @@ async function world(name = 'horde-arena', seed = 1) {
   worlds.push(w);
   await w.init();
   w.loadScenario(name, seed);
-  w.combat!.damage.god = true;
+  w.systems.combat!.damage.god = true;
   return w;
 }
 const step = (w: SimWorld, n: number) => {
@@ -43,8 +43,8 @@ function teleport(w: SimWorld, x: number, z: number) {
   w.spatial.set(1, x, z);
 }
 function pair(w: SimWorld) {
-  const id = w.npcs!.civilians.spawn('cashier', { x: 5, z: 0 }),
-    attacker = w.infected!.spawn('infected.runner', { x: 5, z: 0 });
+  const id = w.systems.npcs!.civilians.spawn('cashier', { x: 5, z: 0 }),
+    attacker = w.systems.infected!.spawn('infected.runner', { x: 5, z: 0 });
   return { e: w.entities.get(id)!, attacker: w.entities.get(attacker)! };
 }
 
@@ -86,7 +86,7 @@ test('L9 HIGH: guards rescue an evacuating civilian before shooting a nearby Alp
   // nearby Alpha; otherwise repeated grabs pin the last passenger at the APC.
   const w = await loadRunnerLevel('L9', 1, preset('L9-default'), 0, { quality: 'high' });
   worlds.push(w);
-  const s = l9Of(w.missions!)!.driving.state,
+  const s = l9Of(w.systems.missions!)!.driving.state,
     guard = w.entities.get(s.soldiers[0])!,
     victim = s.roster[3];
   delete guard.passengerOf;
@@ -94,11 +94,11 @@ test('L9 HIGH: guards rescue an evacuating civilian before shooting a nearby Alp
   Object.assign(guard.transform, { x: -540, y: 0.7, z: 0 });
   const ally = guard.civilian!.ally!;
   Object.assign(ally, { engaged: true, targetId: 0, nextAttack: w.tick + 1000, post: { x: -540, z: 0 } });
-  const alpha = w.infected!.spawn('infected.alpha', { x: -537, z: 0 });
-  const biter = w.infected!.spawn('infected.runner', { x: -535, z: 0 });
+  const alpha = w.systems.infected!.spawn('infected.alpha', { x: -537, z: 0 });
+  const biter = w.systems.infected!.spawn('infected.runner', { x: -535, z: 0 });
   Object.assign(w.entities.get(biter)!.infected!.human!, { mode: 'bite', biteTargetId: victim });
   s.evacuating.push(victim);
-  const visibility = vi.spyOn(w.combat!.query, 'shotVisible').mockReturnValue(true);
+  const visibility = vi.spyOn(w.systems.combat!.query, 'shotVisible').mockReturnValue(true);
   try {
     updateAlly(w, guard, () => true);
     expect(ally.targetId, `rescue ${victim} before Alpha ${alpha}`).toBe(biter);
@@ -109,8 +109,8 @@ test('L9 HIGH: guards rescue an evacuating civilian before shooting a nearby Alp
 
 test('civilians: panic flees from an attack', async () => {
   const f = await world(),
-    jogger = f.npcs!.civilians.spawn('jogger', { x: 10, z: 0 }),
-    sourceId = f.infected!.spawn('infected.runner', { x: 2, z: 0 });
+    jogger = f.systems.npcs!.civilians.spawn('jogger', { x: 10, z: 0 }),
+    sourceId = f.systems.infected!.spawn('infected.runner', { x: 2, z: 0 });
   f.events.emit({ type: 'infected.attack', tick: f.tick, sourceId, targetId: 1, amount: 10, special: 'lunge', attackId: 1 });
   step(f, 30);
   expect(f.entities.get(jogger)!.civilian!.state).toBe('flee');
@@ -123,7 +123,7 @@ test('civilians: a kill during the grab saves; a late kill does not', async () =
   for (const mode of ['kill', 'late'] as const) {
     const s = await world(),
       { e, attacker } = pair(s);
-    s.npcs!.civilians.grab(e.id, attacker.id, true);
+    s.systems.npcs!.civilians.grab(e.id, attacker.id, true);
     step(s, mode === 'late' ? 90 : 30);
     attacker.health.current = 0;
     step(s, 1);
@@ -138,8 +138,8 @@ test('survivor sight caching keeps interleaved answers in a high-tier night crow
   // Sight caching must retain interleaved survivor answers across a high-tier night crowd and invalidate on tick/power change.
   const w = await loadRunnerLevel('L8', 1, undefined, 0, { quality: 'high' });
   worlds.push(w);
-  w.missions!.state.timeOfDay = 'night';
-  const power = w.lightPower!;
+  w.systems.missions!.state.timeOfDay = 'night';
+  const power = w.systems.lightPower!;
   for (const lamp of power.lamps.values())
     for (const point of [
       { x: lamp.x, z: lamp.z },
@@ -150,7 +150,7 @@ test('survivor sight caching keeps interleaved answers in a high-tier night crow
       expect(power.sightMultiplier(point)).toBe(lit ? 1 : 0.6);
     }
   w.tick++;
-  const humans = w.infected!.hearing.humans,
+  const humans = w.systems.infected!.hearing.humans,
     at = w.entities.get(1)!.transform;
   for (const center of [at, { x: at.x + 20, z: at.z - 12 }])
     for (const radius of [0, 8, 16, 40]) {
@@ -196,30 +196,30 @@ test('survivor sight caching keeps interleaved answers in a high-tier night crow
   power.sightMultiplier(a);
   expect(reads).toBeGreaterThan(afterNextTick);
   const listeners = w.events.listenerCount;
-  w.loadMission(w.missions!.def);
+  w.loadMission(w.systems.missions!.def);
   expect(w.events.listenerCount).toBe(listeners);
 }, 120_000);
 
 test('corgi: L10 hidden catch-up never routes across a railing', async () => {
   // L10 hidden catch-up must not use a route that crosses a railing to choose the other side of a barrier.
   const w = await world(),
-    dog = w.entities.get(w.npcs!.companion.spawn())!,
+    dog = w.entities.get(w.systems.npcs!.companion.spawn())!,
     player = w.entities.get(1)!;
   try {
     w.scenario = 'L10';
     Object.assign(player.transform, { x: 0, z: 0 });
     Object.assign(dog.transform, { x: 20, z: 0 });
     w.spatial.set(dog.id, dog.transform.x, dog.transform.z);
-    Object.assign(w.infected!.director.camera, { halfWidth: 2, halfDepth: 2 });
-    const visible = vi.spyOn(w.infected!.nav, 'visible').mockReturnValue(false);
-    vi.spyOn(w.infected!.nav, 'clear').mockReturnValue(true);
-    const path = vi.spyOn(w.infected!.nav, 'path').mockReturnValue(true);
-    vi.spyOn(w.infected!.director, 'offscreen').mockReturnValue(true);
+    Object.assign(w.systems.infected!.director.camera, { halfWidth: 2, halfDepth: 2 });
+    const visible = vi.spyOn(w.systems.infected!.nav, 'visible').mockReturnValue(false);
+    vi.spyOn(w.systems.infected!.nav, 'clear').mockReturnValue(true);
+    const path = vi.spyOn(w.systems.infected!.nav, 'path').mockReturnValue(true);
+    vi.spyOn(w.systems.infected!.director, 'offscreen').mockReturnValue(true);
     vi.spyOn(w.followers, 'move').mockReturnValue(false);
     const relocate = vi.spyOn(w.solids, 'relocate').mockReturnValue(true);
     for (let tick = 1; tick <= 370; tick++) {
       w.tick = tick;
-      w.npcs!.companion.update();
+      w.systems.npcs!.companion.update();
     }
     expect(relocate, 'an L10 rail cannot be bypassed by hidden catch-up').not.toHaveBeenCalled();
     expect(path, 'L10 catch-up requires a direct clear line instead of an around-the-wall route').not.toHaveBeenCalled();
@@ -265,7 +265,7 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
     delete dog.motion;
     w.solids.forget(dog);
     w.solids.admit(dog, 'test.l10-hangar', 4);
-    w.missions!.checkpoint('cure-research-entry', player.transform);
+    w.systems.missions!.checkpoint('cure-research-entry', player.transform);
     for (let tick = 0; tick < 900 && dog.transform.z < 53.84; tick++) w.update();
     expect(dog.transform.z, `${quality}: corgi crosses into the hangar within 15 s of the checkpoint courier`).toBeGreaterThanOrEqual(
       53.84,
@@ -294,7 +294,7 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
     expect(player.transform.z, `${quality}: courier walks into the hangar`).toBeGreaterThan(53);
     expect(dog.transform.z, `${quality}: corgi follows a normal walking approach into the hangar`).toBeGreaterThan(53);
     expect(Math.hypot(dog.transform.x - player.transform.x, dog.transform.z - player.transform.z)).toBeLessThan(6);
-    w.missions!.restore('cure-research-entry');
+    w.systems.missions!.restore('cure-research-entry');
     const restoredDog = w.entities.get(dog.id)!;
     for (let tick = 0; tick < 900 && restoredDog.transform.z < 53.84; tick++) w.update();
     expect(restoredDog.transform.z, `${quality}: corgi is inside within 15 s after restoring the hangar checkpoint`).toBeGreaterThanOrEqual(
@@ -322,8 +322,8 @@ test('corgi: follows the courier across the L10 hangar threshold on both tiers',
     Object.assign(player.transform, { x: 2743.89, z: 20.87 });
     w.physics.playerBody!.setTranslation(player.transform, true);
     w.spatial.set(1, 2743.89, 20.87);
-    w.chunks!.update();
-    const ai = w.infected!;
+    w.systems.chunks!.update();
+    const ai = w.systems.infected!;
     let spawnAt: { x: number; z: number } | undefined;
     for (let radius = 0; radius < 40 && !spawnAt; radius += 2)
       for (let dx = -radius; dx <= radius && !spawnAt; dx += 2)
@@ -365,7 +365,7 @@ test('civilians: seeded grab → bite → down → glowing eyes → rising → i
   for (const seed of [1, 2, 3, 4, 5]) {
     const w = await world('horde-arena', seed),
       { e, attacker } = pair(w);
-    expect(w.npcs!.civilians.grab(e.id, attacker.id, true)).toBe(true);
+    expect(w.systems.npcs!.civilians.grab(e.id, attacker.id, true)).toBe(true);
     step(w, 89);
     expect(e.civilian!.state).toBe('grabbed');
     step(w, 1);
@@ -402,9 +402,9 @@ test('followers: loose persistent formation, personal start beat, gaze toward ne
   expect(Math.max(...slots.slice(0, 3).map(s => s.x))).toBeLessThan(-2.2);
   const w = await world(),
     p = w.entities.get(1)!;
-  for (const e of [...w.infected!.active]) w.infected!.release(e);
+  for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
   w.scenario = 'L6';
-  const follower = w.entities.get(w.npcs!.civilians.spawn('cashier', { x: p.transform.x - 3, z: p.transform.z }))!,
+  const follower = w.entities.get(w.systems.npcs!.civilians.spawn('cashier', { x: p.transform.x - 3, z: p.transform.z }))!,
     c = follower.civilian!;
   c.survivor = { key: 'group-react', mode: 'follow', leader: 1, slot: 0, cover: false, foundAt: 0, waitAt: 9999, restAt: w.tick - 60 };
   // A rested follower sets off a personal beat after it is asked, then walks.
@@ -417,7 +417,7 @@ test('followers: loose persistent formation, personal start beat, gaze toward ne
     if (i === 2) {
       w.tick += 600;
       for (const e of w.entities.iterate()) rebaseEntity(w, e, 600);
-      w.npcs!.restore();
+      w.systems.npcs!.restore();
     }
     w.followers.move(follower, goal, 3, c, 0);
     w.tick++;
@@ -439,13 +439,13 @@ test('followers: loose persistent formation, personal start beat, gaze toward ne
   expect(follower.transform.x).toBeLessThan(beforeL7); // no personal start delay in the gated level
   w.scenario = 'L6';
   // Standing, it looks toward a nearby infected before anything else.
-  const enemy = w.entities.get(w.infected!.spawn('infected.runner', { x: follower.transform.x, z: follower.transform.z + 6 }))!;
+  const enemy = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: follower.transform.x, z: follower.transform.z + 6 }))!;
   expect(idleEligible(follower)).toBe(true);
   expect(idleLookYaw(w, follower)).toBeCloseTo(
     -Math.atan2(enemy.transform.z - follower.transform.z, enemy.transform.x - follower.transform.x),
   );
   // A nearby infected behind a wall must not synchronize the group's gaze through it.
-  const visible = vi.spyOn(w.infected!.nav, 'visible').mockReturnValue(false);
+  const visible = vi.spyOn(w.systems.infected!.nav, 'visible').mockReturnValue(false);
   expect(idleLookYaw(w, follower)).not.toBeCloseTo(
     -Math.atan2(enemy.transform.z - follower.transform.z, enemy.transform.x - follower.transform.x),
   );
@@ -456,7 +456,7 @@ test('followers: distinct temperaments track the same evacuation intent; the sub
   const w = await world();
   w.scenario = 'L8';
   const group = [-3, 3].map((z, slot) => {
-    const e = w.entities.get(w.npcs!.civilians.spawn('cashier', { x: -10, z }))!;
+    const e = w.entities.get(w.systems.npcs!.civilians.spawn('cashier', { x: -10, z }))!;
     e.civilian!.survivor = {
       key: `urgent-${slot}`,
       mode: 'follow',
@@ -515,16 +515,16 @@ test('followers: distinct temperaments track the same evacuation intent; the sub
 test('followers: combat pace within 10 m of a visible live infected, catch-up pace otherwise', async () => {
   const w = await world(),
     p = w.entities.get(1)!;
-  for (const e of [...w.infected!.active]) w.infected!.release(e);
+  for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
   w.scenario = 'L5';
   p.survivor!.velocity = { x: 4.5, z: 0 };
-  const follower = w.entities.get(w.npcs!.civilians.spawn('cashier', { x: -10, z: 10 }))!,
+  const follower = w.entities.get(w.systems.npcs!.civilians.spawn('cashier', { x: -10, z: 10 }))!,
     c = follower.civilian!;
   Object.assign(follower.transform, { x: p.transform.x - 10, z: p.transform.z });
   c.survivor = { key: 'combat-boundary', mode: 'follow', leader: 1, slot: 0, cover: false, foundAt: 0, waitAt: 9999 };
-  const enemy = w.entities.get(w.infected!.spawn('infected.runner', { x: 5, z: 0 }))!;
-  const visible = vi.spyOn(w.infected!.nav, 'visible').mockReturnValue(true);
-  const clear = vi.spyOn(w.infected!.nav, 'clear').mockReturnValue(true);
+  const enemy = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: 5, z: 0 }))!;
+  const visible = vi.spyOn(w.systems.infected!.nav, 'visible').mockReturnValue(true);
+  const clear = vi.spyOn(w.systems.infected!.nav, 'clear').mockReturnValue(true);
   const movement = vi.spyOn(w.followers, 'move').mockReturnValue(true);
   Object.assign(enemy.transform, { x: p.transform.x + 9, z: p.transform.z });
   expect(followerInCombat(w, follower)).toBe(true);
@@ -552,11 +552,11 @@ test("followers: catch up along the courier's route, then walk in the slot with 
     p = w.entities.get(1)!;
   w.scenario = 'L5';
   p.survivor!.velocity.x = 4.5;
-  const follower = w.entities.get(w.npcs!.civilians.spawn('cashier', { x: -10, z: 10 }))!,
+  const follower = w.entities.get(w.systems.npcs!.civilians.spawn('cashier', { x: -10, z: 10 }))!,
     c = follower.civilian!;
   c.survivor = { key: 'formation', mode: 'follow', leader: 1, slot: 0, cover: false, foundAt: 0, waitAt: 9999 };
-  const clear = vi.spyOn(w.infected!.nav, 'clear').mockReturnValue(true),
-    visible = vi.spyOn(w.infected!.nav, 'visible').mockReturnValue(true);
+  const clear = vi.spyOn(w.systems.infected!.nav, 'clear').mockReturnValue(true),
+    visible = vi.spyOn(w.systems.infected!.nav, 'visible').mockReturnValue(true);
   const movement = vi.spyOn(w.followers, 'move').mockReturnValue(true);
   // Far behind: close along the courier's route at the amended 1.05x cap
   // (1.2x past 4.3 m behind, L5-08 2026-11-29) before sliding sideways into the column (aim is half a second ahead).
@@ -599,20 +599,20 @@ test("followers: catch up along the courier's route, then walk in the slot with 
 test('followers: a real Alpha corpse blocks the calm stride despite an open route grid', async () => {
   // A real Alpha corpse blocks the calm stride despite an unobstructed route grid.
   const w = await world();
-  for (const enemy of [...w.infected!.active]) w.infected!.release(enemy);
+  for (const enemy of [...w.systems.infected!.active]) w.systems.infected!.release(enemy);
   w.scenario = 'L5';
   teleport(w, 4, 0);
-  const body = w.entities.get(w.infected!.spawn('infected.alpha', { x: 1.6, z: 0 }, { state: 'idle' }))!;
+  const body = w.entities.get(w.systems.infected!.spawn('infected.alpha', { x: 1.6, z: 0 }, { state: 'idle' }))!;
   body.health.current = 0;
   Object.assign(body.infected!, { state: 'dead', deadAt: w.tick - 120, recoverAt: -1 });
-  w.infected!.settle(body);
-  const follower = w.entities.get(w.npcs!.civilians.spawn('cashier', { x: 0, z: 0 }))!;
+  w.systems.infected!.settle(body);
+  const follower = w.entities.get(w.systems.npcs!.civilians.spawn('cashier', { x: 0, z: 0 }))!;
   follower.civilian!.survivor = { key: 'corpse-route', mode: 'follow', leader: 1, slot: 1, cover: false, foundAt: 0, waitAt: 9999 };
-  vi.spyOn(w.npcs!.civilians, 'update').mockImplementation(() => {
+  vi.spyOn(w.systems.npcs!.civilians, 'update').mockImplementation(() => {
     updateSurvivor(w, follower);
   });
   expect(solidLargeCorpse(body)).toBe(true);
-  expect(w.infected!.nav.visible(follower.transform, { x: 4, z: 0 }, actorRadius(follower))).toBe(true);
+  expect(w.systems.infected!.nav.visible(follower.transform, { x: 4, z: 0 }, actorRadius(follower))).toBe(true);
   w.setInput({ move: { x: 1, z: 0 } });
   let detoured = false;
   for (let i = 0; i < 240; i++) {
@@ -631,23 +631,23 @@ test('followers: opposing routes through the same corgi contact resolve with rea
   // The reported crossing: opposing routes through the same corgi/follower contact.
   // Keep real navigation, response and final contact commits; only prescribe the route goals.
   const w = await world();
-  for (const enemy of [...w.infected!.active]) w.infected!.release(enemy);
+  for (const enemy of [...w.systems.infected!.active]) w.systems.infected!.release(enemy);
   w.scenario = 'L5';
   teleport(w, 28, 41);
-  const dog = w.entities.get(w.npcs!.companion.spawn())!;
+  const dog = w.entities.get(w.systems.npcs!.companion.spawn())!;
   expect(w.solids.relocate(dog, { x: 20, y: 0.3, z: 41.2 }, 'test.crossing-dog', 0, false)).toBe(true);
   dog.transform.yaw = Math.PI / 2;
   w.solids.setBarrier('test-crossing-post', { x: 20, z: 39.25, y: 0.7, halfX: 0.3, halfZ: 0.1, halfY: 1 });
   const group = [0, -0.8, 0.8].map((side, slot) => {
-    const e = w.entities.get(w.npcs!.civilians.spawn('cashier', { x: 20 + side, z: slot ? 39 : 40 }))!;
+    const e = w.entities.get(w.systems.npcs!.civilians.spawn('cashier', { x: 20 + side, z: slot ? 39 : 40 }))!;
     e.civilian!.survivor = { key: `crossing-${slot}`, mode: 'follow', leader: 1, slot, cover: false, foundAt: 0, waitAt: 9999 };
     return e;
   });
-  vi.spyOn(w.npcs!.civilians, 'update').mockImplementation(() => {
+  vi.spyOn(w.systems.npcs!.civilians, 'update').mockImplementation(() => {
     for (const [slot, e] of group.entries()) w.followers.move(e, { x: 20 + [0, -0.8, 0.8][slot], z: 46 }, 3.8, e.civilian!, 0.1);
   });
-  const companionUpdate = w.npcs!.companion.update.bind(w.npcs!.companion);
-  vi.spyOn(w.npcs!.companion, 'update').mockImplementation(() => {
+  const companionUpdate = w.systems.npcs!.companion.update.bind(w.systems.npcs!.companion);
+  vi.spyOn(w.systems.npcs!.companion, 'update').mockImplementation(() => {
     if ((dog.companion!.contactRejected ?? 0) >= 30 || dog.companion!.contactYield) companionUpdate();
     else w.followers.move(dog, { x: 20, z: 36 }, 4.5, dog.companion!, 2);
   });
@@ -668,7 +668,7 @@ test('followers: opposing routes through the same corgi contact resolve with rea
 test('escort: follows through a maze, a 2 s stand revives to 50 %, unattended 20 s down fails the mission', async () => {
   const w = await world('maze');
   teleport(w, -23, 0);
-  const e = w.entities.get(w.npcs!.escorts.spawn({ x: -25, z: 0 }))!;
+  const e = w.entities.get(w.systems.npcs!.escorts.spawn({ x: -25, z: 0 }))!;
   for (const target of [
     { x: -13, z: 4 },
     { x: -7, z: 4 },
@@ -686,7 +686,7 @@ test('escort: follows through a maze, a 2 s stand revives to 50 %, unattended 20
       if (d < 0.4) break;
       w.setInput({ move: { x: (dx / d) * 0.55, z: (dz / d) * 0.55 } });
       w.update();
-      expect(w.infected!.nav.clear(e.transform.x, e.transform.z, 0.35)).toBe(true);
+      expect(w.systems.infected!.nav.clear(e.transform.x, e.transform.z, 0.35)).toBe(true);
     }
   }
   w.clearInput();
@@ -697,7 +697,7 @@ test('escort: follows through a maze, a 2 s stand revives to 50 %, unattended 20
 
   for (const revive of [true, false]) {
     const r = await world('civ-street'),
-      id = r.npcs!.escorts.spawn({ x: revive ? 1 : 10, z: 0 }),
+      id = r.systems.npcs!.escorts.spawn({ x: revive ? 1 : 10, z: 0 }),
       escort = r.entities.get(id)!;
     escort.health.current = 0;
     step(r, 1);
@@ -720,16 +720,16 @@ test('corgi: tunnel side walls keep L6 respawns and movement inside the drawn tr
     const p = w.entities.get(1)!,
       dog = [...w.entities.iterate()].find(e => e.companion)!;
     Object.assign(p.transform, { x: 110.18, z: 15.62, y: 1.27 });
-    const nav = w.infected!.nav;
+    const nav = w.systems.infected!.nav;
     expect(nav.visible(p.transform, { x: 110.18, z: 10.2 }, 0.35)).toBe(false);
     expect(nav.visible(p.transform, { x: 110.18, z: 19.8 }, 0.35)).toBe(false);
     expect(nav.clear(110.18, 15.62, 0.35)).toBe(true);
-    w.npcs!.companion.respawnNear();
+    w.systems.npcs!.companion.respawnNear();
     expect(Math.abs(dog.transform.z - 15)).toBeLessThan(4);
     expect(nav.visible(p.transform, dog.transform, 0.3)).toBe(true);
     // No reachable placement must remain deferred, including admission retries.
     const visible = vi.spyOn(nav, 'visible').mockReturnValue(false);
-    w.npcs!.companion.respawnNear();
+    w.systems.npcs!.companion.respawnNear();
     expect(dog.pendingAdmission).toBeDefined();
     for (let i = 0; i < 35; i++) {
       w.tick++;
@@ -767,7 +767,7 @@ test("corgi: leaves the L5 survivors' street firearms where they lie", async () 
   // firearms belong to the survivors; the corgi leaves them where they lie instead of dropping each under the courier.
   const w = await loadLevel('L5', 1);
   try {
-    w.missions!.completeObjective('emerge');
+    w.systems.missions!.completeObjective('emerge');
     for (let i = 0; i < 30; i++) w.update();
     const street = [...w.entities.iterate()].filter(e => e.pickup && 'actionId' in e.pickup && e.pickup.survivorOnly);
     expect(street.length).toBe(8);
@@ -833,13 +833,13 @@ test("corgi: failed routing in L1 waits 2 s, then follows the courier's recorded
 test('corgi: six seconds of failed progress recover off-screen, then real visible running', async () => {
   // Six seconds of failed progress recover off-screen, followed by real visible running.
   const w = await world(),
-    dog = w.entities.get(w.npcs!.companion.spawn())!,
+    dog = w.entities.get(w.systems.npcs!.companion.spawn())!,
     p = w.entities.get(1)!;
-  for (const enemy of [...w.infected!.active]) w.infected!.release(enemy);
-  w.npcs!.companion.forceSafe = true;
-  Object.assign(w.infected!.director.camera, { halfWidth: 6, halfDepth: 6 });
+  for (const enemy of [...w.systems.infected!.active]) w.systems.infected!.release(enemy);
+  w.systems.npcs!.companion.forceSafe = true;
+  Object.assign(w.systems.infected!.director.camera, { halfWidth: 6, halfDepth: 6 });
   for (const gap of [45, 20, 5]) {
-    Object.assign(w.infected!.director.camera, { halfWidth: gap > 6 ? 6 : 2, halfDepth: gap > 6 ? 6 : 2 });
+    Object.assign(w.systems.infected!.director.camera, { halfWidth: gap > 6 ? 6 : 2, halfDepth: gap > 6 ? 6 : 2 });
     Object.assign(dog.transform, { x: p.transform.x + gap, z: p.transform.z });
     w.spatial.set(dog.id, dog.transform.x, dog.transform.z);
     const move = vi.spyOn(w.followers, 'move').mockReturnValue(false),
@@ -850,14 +850,14 @@ test('corgi: six seconds of failed progress recover off-screen, then real visibl
       // Side-to-side escape attempts must not count as closing the gap.
       if (gap === 20) dog.transform.z = p.transform.z + (tick % 2 ? 0.6 : -0.6);
       w.tick = start + tick;
-      w.npcs!.companion.update();
+      w.systems.npcs!.companion.update();
     }
     expect(dog.transform.x).toBe(p.transform.x + gap - (gap === 45 ? 3 : 0));
-    expect(w.infected!.director.offscreen(dog.transform, dog.transform.y - 0.3)).toBe(true);
+    expect(w.systems.infected!.director.offscreen(dog.transform, dog.transform.y - 0.3)).toBe(true);
     w.update();
     expect(dog.hidden).not.toBe(true);
     expect(dog.transform.x).toBeLessThan(p.transform.x);
-    expect(w.infected!.director.offscreen(dog.transform, dog.transform.y - 0.3)).toBe(true);
+    expect(w.systems.infected!.director.offscreen(dog.transform, dog.transform.y - 0.3)).toBe(true);
     expect(dog.companion!.rejoining).toBe(true);
     move.mockRestore();
     let ranIntoView = false;
@@ -867,7 +867,7 @@ test('corgi: six seconds of failed progress recover off-screen, then real visibl
       expect(Math.hypot(dog.transform.x - before.x, dog.transform.z - before.z)).toBeLessThan(0.2);
       expect(dog.hidden).not.toBe(true);
       if (
-        !w.infected!.director.offscreen(dog.transform, dog.transform.y - 0.3) &&
+        !w.systems.infected!.director.offscreen(dog.transform, dog.transform.y - 0.3) &&
         Math.hypot(dog.companion!.velocity!.x, dog.companion!.velocity!.z) > 1
       )
         ranIntoView = true;
@@ -879,17 +879,17 @@ test('corgi: six seconds of failed progress recover off-screen, then real visibl
   // A visible dog cannot vanish, and scripted transport keeps ownership of its pose.
   const move = vi.spyOn(w.followers, 'move').mockReturnValue(false);
   Object.assign(dog.transform, { x: p.transform.x + 40, z: p.transform.z });
-  Object.assign(w.infected!.director.camera, { halfWidth: 50, halfDepth: 50 });
+  Object.assign(w.systems.infected!.director.camera, { halfWidth: 50, halfDepth: 50 });
   for (let i = 0; i < 400; i++) {
     w.tick++;
-    w.npcs!.companion.update();
+    w.systems.npcs!.companion.update();
   }
   expect(dog.transform.x).toBe(p.transform.x + 40);
   dog.passengerOf = 999;
-  Object.assign(w.infected!.director.camera, { halfWidth: 6, halfDepth: 6 });
+  Object.assign(w.systems.infected!.director.camera, { halfWidth: 6, halfDepth: 6 });
   for (let i = 0; i < 400; i++) {
     w.tick++;
-    w.npcs!.companion.update();
+    w.systems.npcs!.companion.update();
   }
   expect(dog.transform.x).toBe(p.transform.x + 40);
   delete dog.passengerOf;
@@ -900,7 +900,7 @@ test('corgi: six seconds of failed progress recover off-screen, then real visibl
   expect(dog.companion!.path).toEqual([]);
   dog.hidden = true;
   dog.pendingAdmission = { ...dog.transform, writer: 'test.hidden-admission', hidden: true };
-  w.npcs!.companion.respawnNear();
+  w.systems.npcs!.companion.respawnNear();
   expect(dog.pendingAdmission).toBeUndefined();
   expect(dog.hidden).toBe(false);
 }, 120_000);
@@ -909,13 +909,13 @@ test("L3: the Oak sedan's rotated nav footprint leaves a route through the gate 
   // G-27: the Oak sedan's rotated nav footprint must leave a route through the gate beside the wreck.
   const w = await loadRunnerLevel('L3', 1, preset('L3-default'), 0, { quality: 'low' });
   try {
-    const crowd = w.infected!.nav;
+    const crowd = w.systems.infected!.nav;
     expect(crowd.blocked[crowd.cell(-70.75, 24.25)], 'the wreck leaves a full-clearance cell on the authored gate-side aisle').toBe(0);
     expect(
       crowd.path(crowd.cell(-70.25, 24.25), crowd.nearestCell(-60, 28), [], Infinity),
       'lamp leaves the full .5 m crowd a gate-side route',
     ).toBe(true);
-    w.player!.damage = () => 0;
+    w.systems.player!.damage = () => 0;
     const dog = [...w.entities.iterate()].find(e => e.companion)!,
       controls = missionControls(w);
     controls.teleport('player', { x: -82, z: 23.7 });
@@ -933,7 +933,7 @@ test("L3: the Oak sedan's rotated nav footprint leaves a route through the gate 
     };
     walk({ x: -69, z: 23.7 }, 200);
     controls.teleport(dog.id, { x: -72.5633, z: 23.4243 });
-    const nav = w.infected!.nav,
+    const nav = w.systems.infected!.nav,
       start = nav.nearestCell(dog.transform.x, dog.transform.z, 0.44);
     expect(nav.path(start, nav.nearestCell(-60, 23.7, 0.44), [], 1600)).toBe(true); // the rotated wreck no longer seals the gate
     walk({ x: -60, z: 23.7 }, 240);
@@ -948,9 +948,9 @@ test("L3: the Oak sedan's rotated nav footprint leaves a route through the gate 
 
 test('corgi: warns of an offscreen threat within 18 m with a unit direction', async () => {
   const w = await world('civ-street');
-  w.infected!.director.camera.halfWidth = 5;
-  w.infected!.director.camera.halfDepth = 5;
-  const threat = w.infected!.spawn('infected.runner', { x: 17, z: 0 }, { state: 'chase' });
+  w.systems.infected!.director.camera.halfWidth = 5;
+  w.systems.infected!.director.camera.halfDepth = 5;
+  const threat = w.systems.infected!.spawn('infected.runner', { x: 17, z: 0 }, { state: 'chase' });
   step(w, 1);
   expect(w.events.events().find(e => e.type === 'corgi.bark')).toMatchObject({ threatId: threat, direction: { x: 1, z: 0 } });
 }, 120_000);

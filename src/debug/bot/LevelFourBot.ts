@@ -74,7 +74,7 @@ export class LevelFourBot {
   }
   sample(): InputFrame {
     const w = this.world,
-      m = w.missions!,
+      m = w.systems.missions!,
       s = m.state.l4;
     this.finished = m.state.phase === 'result' || m.state.phase === 'progression';
     if (this.finished || !s) return emptyInput();
@@ -101,7 +101,7 @@ export class LevelFourBot {
     const strike = (target: EntitySnapshot, side: 'LEFT' | 'RIGHT') => strikeAt(frame, target, side, p);
     const fights = this.profile !== 'evade-only',
       skip = newbie && this.rng.next() < 0.15;
-    const gun = w.combat?.runner.loadout.state.RIGHT.rack.some(r => r.id === l4.machineGun.id) ?? false;
+    const gun = w.systems.combat?.runner.loadout.state.RIGHT.rack.some(r => r.id === l4.machineGun.id) ?? false;
     const near = this.threats(p, 2.4);
     // Fight: the axe for what is at arm's length, the machine gun for what comes at the courier from range (before contact).
     const fight = (range: number): boolean => this.fight(range, { fights, skip, gun, near, p, strike });
@@ -188,7 +188,7 @@ export class LevelFourBot {
     fights: boolean,
   ): InputFrame {
     const w = this.world,
-      m = w.missions!,
+      m = w.systems.missions!,
       s = m.state.l4!,
       player = w.entities.get(1)!,
       p = player.transform;
@@ -231,7 +231,7 @@ export class LevelFourBot {
   /** A medkit on the way (never back into the flooded ring, never farther from the door than the courier). */
   private pickKit(p: EntitySnapshot['transform'], newbie: boolean): void {
     const w = this.world,
-      m = w.missions!,
+      m = w.systems.missions!,
       s = m.state.l4!,
       a = m.def.anchors;
     // Never back into the flooded ring for a kit: only kits on the way (not farther from the door than the courier).
@@ -256,13 +256,13 @@ export class LevelFourBot {
     },
   ): boolean {
     const w = this.world,
-      s = w.missions!.state.l4!;
+      s = w.systems.missions!.state.l4!;
     const { fights, skip, gun, near, p, strike } = c;
     if (!fights || skip) return false;
     // Keep outrunning a pursuing Alpha during the escape; stopping for melee lets it catch up.
     if (
       s.phase === 'collapse' &&
-      w.infected!.active.some(e => e.archetype === 'infected.alpha' && e.health.current > 0 && dist(e.transform, p) < 14)
+      w.systems.infected!.active.some(e => e.archetype === 'infected.alpha' && e.health.current > 0 && dist(e.transform, p) < 14)
     )
       return false;
     if (near[0]) {
@@ -279,7 +279,7 @@ export class LevelFourBot {
   }
   /** The plaza: collect the gun at the quartermaster (the idle profile waits there). */
   private quartermaster(frame: InputFrame, go: ReturnType<typeof walkTo>, newbie: boolean): InputFrame {
-    const m = this.world.missions!,
+    const m = this.world.systems.missions!,
       s = m.state.l4!,
       a = m.def.anchors;
     if (s.phase === 'plaza') {

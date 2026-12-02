@@ -33,7 +33,7 @@ export async function shotgunStart(tier: Tier) {
       world.applyInput({ ...emptyInput(), move: { x: dx / length, z: dz / length } }, 'keyboard');
       world.update();
     }
-    const owned = [...world.combat!.runner.loadout.state.LEFT.rack, ...world.combat!.runner.loadout.state.RIGHT.rack].some(
+    const owned = [...world.systems.combat!.runner.loadout.state.LEFT.rack, ...world.systems.combat!.runner.loadout.state.RIGHT.rack].some(
       slot => slot.id === 'weapon.shotgun',
     );
     const movedMetres = Math.hypot(player.transform.x - initial.x, player.transform.z - initial.z);
@@ -65,12 +65,12 @@ export async function shotgunDamage(tier: Tier, archetype: 'infected.runner' | '
     world.loadScenario('horde-arena', 1);
     world.scenario = 'L5';
     const player = world.entities.get(1)!;
-    const id = world.infected!.spawn(archetype, { x: 2, z: 0 }, { state: 'idle', yaw: Math.PI });
+    const id = world.systems.infected!.spawn(archetype, { x: 2, z: 0 }, { state: 'idle', yaw: Math.PI });
     const target = world.entities.get(id)!;
     if (archetype === 'infected.runner') target.health.current = target.health.max = 60;
     const initialHp = target.health.current;
-    world.infected!.update = () => {};
-    world.combat!.setLoadout(['weapon.shotgun'], ['weapon.kick']);
+    world.systems.infected!.update = () => {};
+    world.systems.combat!.setLoadout(['weapon.shotgun'], ['weapon.kick']);
     const shots: { tick: number; hp: number }[] = [],
       hits: { tick: number; amount: number; hp: number }[] = [];
     world.events.on('combat.attack', e => {

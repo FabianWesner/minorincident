@@ -10,7 +10,7 @@
  */
 import { dHypot } from '../../core/deterministicMath';
 import { onBeat } from '../../core/agent';
-import { PathSearch } from '../nav/SearchState';
+import { PathSearch, restorePathSearch, snapshotPathSearch } from '../nav/SearchState';
 import { type NavGrid } from '../nav/NavGrid';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../root/SimWorld';
@@ -260,7 +260,7 @@ function solveQueued(world: SimWorld, e: EntitySnapshot, route: RouteState, o: S
     nav = o.nav,
     p = e.transform,
     tick = world.tick,
-    paths = world.infected!.paths,
+    paths = world.systems.infected!.paths,
     owner = keyed(e).key;
   const open = paths.get(owner, tick);
   if (open && open.nav !== nav) paths.cancel(owner);
@@ -389,13 +389,14 @@ const lookAheadSamples = [40, 30, 22, 15, 10, 6, 3, 1, 0];
 
 /** Each route's own A* frontier on its grid: a budgeted search longer than one call resumes on the next (same start,
  * goal, grid). */
-const routeSearches = new WeakMap<object, { nav: NavGrid; search: PathSearch }>();
 /** Scratch the searches write their route into (a pending search keeps the old cached route walkable). */
 const searched: number[] = [];
-function routeSearch(nav: NavGrid, route: object, from: number, to: number, budget: number): 'found' | 'failed' | 'partial' {
-  let own = routeSearches.get(route);
-  if (!own || own.nav !== nav) routeSearches.set(route, (own = { nav, search: new PathSearch() }));
-  return nav.search(own.search, from, to, budget, searched);
+function routeSearch(nav: NavGrid, route: RouteState, from: number, to: number, budget: number): 'found' | 'failed' | 'partial' {
+  const search = restorePathSearch(route.pending?.search);
+  const state = nav.search(search, from, to, budget, searched);
+  route.pending ??= { from, to, since: 0 };
+  route.pending.search = snapshotPathSearch(search);
+  return state;
 }
 
 /** The nearest cell to start a route from in straight reach of `position` (a closest cell across a collider corner is
@@ -618,9 +619,9 @@ function searchRoute(
     return 'found';
   }
   // A resumed search that started over (the grid changed under its frontier) makes no progress: a failure, not pending.
-  const lost = resume && state === 'partial' && routeSearches.get(route)!.search.size === nav.expansions;
+  const lost = resume && state === 'partial' && route.pending?.search?.size === nav.expansions;
   if (state === 'partial' && tick !== undefined && !lost) {
-    route.pending = { from, to: goalCell, since: p?.since ?? tick };
+    route.pending = { from, to: goalCell, since: p?.since ?? tick, search: route.pending?.search };
     return 'pending';
   }
   delete route.pending;

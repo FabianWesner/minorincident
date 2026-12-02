@@ -105,7 +105,7 @@ export class Vehicles {
   }
   /** The mission's policy for its own vehicles. */
   private get policy(): LevelVehiclePolicy | undefined {
-    return this.world.missions?.controller?.vehicles;
+    return this.world.systems.missions?.controller?.vehicles;
   }
   /** The level's terrain cap and the damage floor compose once, including damage/checkpoint rebuilds. */
   private speedShare(car: Car): number {
@@ -161,7 +161,7 @@ export class Vehicles {
       const state = car.entity.vehicle!,
         drive = car.physics.intent;
       car.physics.boostScale = this.progressionBoost;
-      car.physics.gripScale = this.world.weather?.modifiers.vehicleGrip ?? 1;
+      car.physics.gripScale = this.world.systems.weather?.modifiers.vehicleGrip ?? 1;
       drive.throttle = drive.steer = 0;
       drive.brake = true;
       drive.boost = drive.handbrake = false;
@@ -308,7 +308,7 @@ export class Vehicles {
         if (!e) continue;
         delete e.attachedTo;
         if (e.health.current > 0)
-          this.world.combat?.damage.apply({
+          this.world.systems.combat?.damage.apply({
             attackId: this.world.tick,
             actionId: deferredKill!,
             sourceId: id,
@@ -345,7 +345,7 @@ export class Vehicles {
     if (state.scriptedExplosionEmitted) return;
     state.scriptedExplosionEmitted = true;
     this.world.events.emit({ type: 'vehicle.exploded', tick: this.world.tick, sourceId: id });
-    this.world.explosions?.blast(vehicleExplosion, car.entity.transform, {
+    this.world.systems.explosions?.blast(vehicleExplosion, car.entity.transform, {
       sourceId: id,
       damage: false,
       fires: false,
@@ -374,7 +374,7 @@ export class Vehicles {
     car.entity.vehicle!.driver = 1;
     player.hidden = true;
     this.world.physics.playerCollider!.setEnabled(false);
-    this.world.player!.locomotion.reset();
+    this.world.systems.player!.locomotion.reset();
     this.world.events.emit({ type: 'vehicle.entered', tick: this.world.tick, sourceId: car.entity.id, targetId: 1 });
   }
   /** Checks a full survivor capsule against current Rapier geometry, trying both sides. */
@@ -410,7 +410,7 @@ export class Vehicles {
     const player = this.world.entities.get(1)!;
     // Scripted poses (notably crawl) own the full rig until explicitly
     // cleared. Never carry one through a vehicle exit into on-foot locomotion.
-    this.world.player?.resetPose(this.world.tick);
+    this.world.systems.player?.resetPose(this.world.tick);
     delete player.passengerOf;
     Object.assign(player.transform, this.position);
     player.hidden = false;
@@ -418,7 +418,7 @@ export class Vehicles {
     this.world.physics.playerBody!.setTranslation(player.transform, true);
     this.world.physics.playerBody!.setNextKinematicTranslation(player.transform);
     this.world.physics.playerCollider!.setEnabled(true);
-    this.world.player!.locomotion.reset();
+    this.world.systems.player!.locomotion.reset();
     this.world.spatial.set(1, player.transform.x, player.transform.z);
     this.active = null;
     car.entity.vehicle!.driver = null;
@@ -444,7 +444,7 @@ export class Vehicles {
     const velocity = car.physics.body.linvel();
     const extent = car.physics.def.length / 2 + speed / 60;
     // E11-authored light props share their own damage, nav and debris lifecycle.
-    const walls = this.world.interactables?.walls;
+    const walls = this.world.systems.interactables?.walls;
     for (let index = (walls?.length ?? 0) - 1; index >= 0; index--) {
       const wall = walls![index];
       const entity = wall.entityId === undefined ? undefined : this.world.entities.get(wall.entityId);
@@ -562,7 +562,7 @@ export class Vehicles {
       this.eject(car);
       this.world.events.emit({ type: 'vehicle.exploded', tick: this.world.tick, sourceId: car.entity.id });
       // E27 large blast: the wreck jumps (its own delayed upward impulse), doors/hood detach, curve damage and fires.
-      this.world.explosions?.blast(vehicleExplosion, car.entity.transform, { sourceId: car.entity.id });
+      this.world.systems.explosions?.blast(vehicleExplosion, car.entity.transform, { sourceId: car.entity.id });
     }
   }
   private release(car: Car): void {
@@ -577,12 +577,12 @@ export class Vehicles {
         target.transform.x = boarder ? target.transform.x + dSin(p.yaw) * side * 0.9 : p.x + dSin(p.yaw) * side * 2;
         target.transform.z = boarder ? target.transform.z + dCos(p.yaw) * side * 0.9 : p.z + dCos(p.yaw) * side * 2;
         if (state.floor && boarder && target.health.current > 0) {
-          target.transform.y = (this.world.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
+          target.transform.y = (this.world.systems.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
           target.infected!.state = 'chase';
           target.infected!.cooldown = Math.max(target.infected!.cooldown, this.world.tick + 120);
           // A real fall has a recovery window. Immediate reattachment while
           // the handbrake slowed the APC made a successful shake-off useless.
-          this.world.combat?.damage.apply({
+          this.world.systems.combat?.damage.apply({
             attackId: this.world.tick,
             actionId: car.entity.archetype,
             sourceId: car.entity.id,
@@ -668,7 +668,7 @@ export class Vehicles {
         runOver,
       });
       if (runOver) this.squashBump(car);
-      this.world.combat?.damage.apply({
+      this.world.systems.combat?.damage.apply({
         attackId: this.world.tick,
         actionId: car.entity.archetype,
         sourceId: car.entity.id,
@@ -685,7 +685,7 @@ export class Vehicles {
       if (runOver && target.health.current <= 0) {
         target.squashed = true;
         target.corpse = true;
-        target.transform.y = (this.world.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
+        target.transform.y = (this.world.systems.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
         if (target.combat?.reaction) target.combat.reaction.groundDeath = true;
       }
       if (infectedTraits(target.archetype)?.bracesRam) this.damage(car.entity.id, target.ramDamage ?? 40);
@@ -818,7 +818,7 @@ export class Vehicles {
     const ids = [1, ...(car.entity.vehicle!.passengers ?? []).map(p => p.id)];
     const payload = structuredClone({
       tick: this.world.tick,
-      infiniteCharges: this.world.combat?.runner.infiniteCharges ?? false,
+      infiniteCharges: this.world.systems.combat?.runner.infiniteCharges ?? false,
       vehicle: car.entity,
       occupants: ids
         .map(id => this.world.entities.get(id)!)
@@ -869,19 +869,23 @@ export class Vehicles {
     }
     this.passengers.update(this.cars.get(vehicle.id)!);
     const player = this.world.entities.get(1)!;
-    if (player.weapons && this.world.combat) {
+    if (player.weapons && this.world.systems.combat) {
       const saved = player.weapons;
-      this.world.combat.rackCapacity = Math.max(this.world.combat.rackCapacity, saved.LEFT.rack.length, saved.RIGHT.rack.length);
-      this.world.combat.setLoadout(
+      this.world.systems.combat.rackCapacity = Math.max(
+        this.world.systems.combat.rackCapacity,
+        saved.LEFT.rack.length,
+        saved.RIGHT.rack.length,
+      );
+      this.world.systems.combat.setLoadout(
         saved.LEFT.rack.map(s => s.id),
         saved.RIGHT.rack.map(s => s.id),
       );
-      Object.assign(this.world.combat.runner.loadout.state, saved);
-      this.world.combat.runner.infiniteCharges = payload.infiniteCharges;
+      Object.assign(this.world.systems.combat.runner.loadout.state, saved);
+      this.world.systems.combat.runner.infiniteCharges = payload.infiniteCharges;
     }
-    this.world.player!.locomotion.reset();
-    player.survivor!.velocity = this.world.player!.locomotion.velocity;
-    player.locomotion = this.world.player!.locomotion.response;
+    this.world.systems.player!.locomotion.reset();
+    player.survivor!.velocity = this.world.systems.player!.locomotion.velocity;
+    player.locomotion = this.world.systems.player!.locomotion.response;
     Object.assign(this.world.previousPlayer!, player.transform);
     this.world.physics.playerBody!.setTranslation(player.transform, true);
     this.world.physics.playerBody!.setNextKinematicTranslation(player.transform);
@@ -891,8 +895,8 @@ export class Vehicles {
     const p = car.entity.transform;
     const radius = car.physics.def.emergency ? 60 : 30,
       kind = car.physics.def.emergency ? 'siren' : 'horn';
-    if (this.world.combat) {
-      this.world.combat.effects.noise(p, radius, car.entity.archetype, car.entity.id, kind);
+    if (this.world.systems.combat) {
+      this.world.systems.combat.effects.noise(p, radius, car.entity.archetype, car.entity.id, kind);
       return;
     }
     this.world.events.emit({

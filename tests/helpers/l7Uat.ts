@@ -55,15 +55,15 @@ export async function checkL7Navigation() {
       e => e.pickup && 'actionId' in e.pickup && e.pickup.actionId === 'weapon.rocket-launcher',
     );
     expect(launcher, 'the authored launcher remains present for the approach').toBeDefined();
-    for (const e of w.infected!.active) e.hidden = true;
-    const infected = w.infected!,
+    for (const e of w.systems.infected!.active) e.hidden = true;
+    const infected = w.systems.infected!,
       updateInfected = infected.update.bind(infected);
     infected.update = () => {};
     try {
       for (let tick = 0; tick < 300; tick++) {
         w.applyInput(emptyInput(), 'keyboard');
         w.update();
-        expect(w.missions!.state.steps.rocket.status, 'the uncollected launcher stays active').toBe('active');
+        expect(w.systems.missions!.state.steps.rocket.status, 'the uncollected launcher stays active').toBe('active');
         for (const row of l7EncountersOf(w)!.state.roster) {
           if (row.status !== 'following') continue;
           const e = w.entities.get(row.id)!;
@@ -80,29 +80,29 @@ export async function checkL7Navigation() {
     // The loading renderer must see the actual resident models at tick zero;
     // discovering their pedestrian looks on the first AI tick builds new
     // living/corpse shaders during the launcher pickup (L7-01).
-    const residents = w.infected!.active.filter(e => e.archetype === 'infected.runner');
+    const residents = w.systems.infected!.active.filter(e => e.archetype === 'infected.runner');
     expect(residents.length).toBeGreaterThan(0);
     expect(residents.every(e => e.appearance?.entityId === e.id && e.appearance.asset.startsWith('npc.'))).toBe(true);
-    const alphas = w.infected!.active.filter(e => e.archetype === 'infected.alpha');
+    const alphas = w.systems.infected!.active.filter(e => e.archetype === 'infected.alpha');
     expect(alphas, 'the opening cap contains its three authored Alphas').toHaveLength(3);
     expect(
       alphas.every(e => e.health.max === 450 && e.health.current === 450),
       'L7 Alpha toughness is level-local',
     ).toBe(true);
     expect(
-      w.infected!.active.some(e => e.infected?.pack === 700),
+      w.systems.infected!.active.some(e => e.infected?.pack === 700),
       'the final horde does not occupy opening slots',
     ).toBe(false);
     l7EncountersOf(w)!.start();
     Object.assign(w.entities.get(1)!.transform, { x: 20, z: 46 });
     l7EncountersOf(w)!.update();
     expect(
-      w.infected!.active.filter(e => e.archetype === 'infected.alpha').length +
-        w.infected!.director.queue.filter(entry => entry.archetype === 'infected.alpha').length,
+      w.systems.infected!.active.filter(e => e.archetype === 'infected.alpha').length +
+        w.systems.infected!.director.queue.filter(entry => entry.archetype === 'infected.alpha').length,
       'high-tier L7 authors fourteen Alphas over the route',
     ).toBe(14);
-    const queuedFinal = w.infected!.director.queue.filter(entry => entry.options.pack === 700);
-    const residentFinal = w.infected!.active.filter(e => e.infected?.pack === 700);
+    const queuedFinal = w.systems.infected!.director.queue.filter(entry => entry.options.pack === 700);
+    const residentFinal = w.systems.infected!.active.filter(e => e.infected?.pack === 700);
     const finals = [
       ...queuedFinal.filter(e => e.archetype === 'infected.runner').map(e => e.position),
       ...residentFinal.filter(e => e.archetype === 'infected.runner').map(e => e.transform),
@@ -114,31 +114,31 @@ export async function checkL7Navigation() {
     expect(new Set(finals.map(e => Math.round(e.z))).size, 'final arrivals approach from both verges and the road').toBeGreaterThanOrEqual(
       3,
     );
-    const district = w.districts!;
-    const destinations = Object.entries(w.missions!.def.anchors);
+    const district = w.systems.districts!;
+    const destinations = Object.entries(w.systems.missions!.def.anchors);
     const heightReach = new Map(
       destinations.map(([name, at]) => {
         return [name, goalReach(district.nav, (x, z) => district.groundHeight(x, z), [at])] as const;
       }),
     );
-    for (const checkpoint of ['start', ...w.missions!.def.checkpoints]) {
-      w.missions!.loadCheckpoint(checkpoint);
-      const nav = w.infected!.nav;
+    for (const checkpoint of ['start', ...w.systems.missions!.def.checkpoints]) {
+      w.systems.missions!.loadCheckpoint(checkpoint);
+      const nav = w.systems.infected!.nav;
       // Debug graph-prefix loading does not walk the courier to the completed
       // objective. Check the authored checkpoint place as well as the start.
       const p =
         checkpoint === 'start'
           ? w.entities.get(1)!.transform
-          : w.missions!.def.anchors[`l7-${checkpoint === 'corridor' ? 'corridor-east' : checkpoint}`];
+          : w.systems.missions!.def.anchors[`l7-${checkpoint === 'corridor' ? 'corridor-east' : checkpoint}`];
       const reachable = nav.reachableFrom(nav.nearestCell(p.x, p.z));
       for (const [name, at] of destinations) {
         expect(reachable[nav.nearestCell(at.x, at.z)], `${checkpoint} → ${name}`).toBe(1);
         expect(heightReach.get(name)![district.nav.index(p.x, p.z)], `${checkpoint} → ${name}, including climb limits`).toBe(1);
       }
     }
-    const nav = w.infected!.nav;
+    const nav = w.systems.infected!.nav;
     expect(nav.visible({ x: -30, z: 60 }, { x: -30, z: 55.5 }, 0.4), 'Q-291 direct crossing onto the promenade').toBe(true);
-    expect(w.districts!.districts[0].decay.colliders.some(c => c.id.includes('lake-wall'))).toBe(false);
+    expect(w.systems.districts!.districts[0].decay.colliders.some(c => c.id.includes('lake-wall'))).toBe(false);
     // Audit the entire walk graph. One inherited, fully fenced residential yard
     // is intentionally isolated (259 m²); it has no entrance, spawn or objective.
     const reached = nav.reachableFrom(nav.nearestCell(-30, 50));
@@ -193,9 +193,9 @@ export async function checkL7Navigation() {
         [-15, 15],
         [15, 45],
       ]) {
-        let previous = w.districts!.pavingHeight(x, from);
+        let previous = w.systems.districts!.pavingHeight(x, from);
         for (let z = from + 0.1; z <= to; z += 0.1) {
-          const next = w.districts!.pavingHeight(x, z);
+          const next = w.systems.districts!.pavingHeight(x, z);
           expect(Math.abs(next - previous), `Northgate ${x}, ${z}`).toBeLessThanOrEqual(0.151);
           previous = next;
         }
@@ -210,12 +210,12 @@ function checkFriendlyRocketReaction(w: SimWorld) {
   const follower = w.entities.get(l7EncountersOf(w)!.state.roster[0].id)!,
     before = { ...follower.transform },
     health = follower.health.current;
-  const enemy = w.infected!.active.find(e => e.archetype === 'infected.runner')!;
+  const enemy = w.systems.infected!.active.find(e => e.archetype === 'infected.runner')!;
   const point = w.solids.find({ x: before.x + 1.3, z: before.z, y: before.y }, 0.35, enemy.id, 2, true)!;
   expect(point).not.toBeNull();
   expect(w.solids.relocate(enemy, point, 'test.rocket-target', 0)).toBe(true);
   const enemyHealth = enemy.health.current;
-  w.explosions!.blast('explosion.rocket', before, { sourceId: 1, actionId: 'weapon.rocket-launcher', fires: false });
+  w.systems.explosions!.blast('explosion.rocket', before, { sourceId: 1, actionId: 'weapon.rocket-launcher', fires: false });
   expect(follower.health.current).toBe(health);
   expect(follower.civilian!.knockedUntil, 'friendly rocket splash keeps living followers upright').toBeLessThanOrEqual(w.tick);
   expect(follower.transform).toEqual(before);
@@ -367,14 +367,14 @@ async function checkL7CourierYield() {
     c.vehicleYield = { target: { x: knocked.transform.x + 2, z: knocked.transform.z }, until: w.tick + 120 };
     const move = vi.spyOn(w.followers, 'move');
     try {
-      w.npcs!.civilians.outbreak!.update();
+      w.systems.npcs!.civilians.outbreak!.update();
       expect(
         move.mock.calls.filter(([e]) => e.id === knocked.id),
         'a knocked-down follower receives no voluntary walking order',
       ).toHaveLength(0);
       w.tick = c.knockedUntil;
       move.mockClear();
-      w.npcs!.civilians.outbreak!.update();
+      w.systems.npcs!.civilians.outbreak!.update();
       expect(
         move.mock.calls.some(([e]) => e.id === knocked.id),
         'ordinary walking resumes when the existing timer expires',
@@ -411,8 +411,8 @@ async function checkPharmacyCourier() {
       w.solids.remember(e, 'test.pharmacy-column');
       w.spatial.set(e.id, e.transform.x, e.transform.z);
     }
-    w.missions!.state.steps.rocket.status = 'completed';
-    w.missions!.state.steps.corridor.status = 'active';
+    w.systems.missions!.state.steps.rocket.status = 'completed';
+    w.systems.missions!.state.steps.corridor.status = 'active';
     l7EncountersOf(w)!.state.started = true;
     // Recorded east input hits the pharmacy face even without followers.
     // North is the physical exit that the surrounding friendly column sealed.
@@ -443,9 +443,9 @@ async function checkFollowerBites() {
   const w = await loadLevel('L7', 3, undefined, 0, { quality: 'low' });
   try {
     checkFriendlyRocketReaction(w);
-    for (const e of [...w.infected!.active]) {
+    for (const e of [...w.systems.infected!.active]) {
       w.solids.forget(e);
-      w.infected!.release(e);
+      w.systems.infected!.release(e);
     }
     const roster = l7EncountersOf(w)!.state.roster,
       follower = w.entities.get(roster[0].id)!;
@@ -467,7 +467,7 @@ async function checkFollowerBites() {
     // must not steal the runner's target between the longer sequence of bites.
     w.debug.inspectionGhost = true;
     const runner = w.entities.get(
-      w.infected!.spawn(
+      w.systems.infected!.spawn(
         'infected.runner',
         { x: follower.transform.x + 1.2, y: follower.transform.y, z: follower.transform.z },
         { state: 'chase' },
@@ -533,14 +533,14 @@ async function checkCorpseCatchup() {
     follower.civilian!.goal = -1;
     follower.civilian!.pathIndex = 0;
     follower.civilian!.panic!.target = null;
-    w.missions!.state.steps.rocket.status = 'completed';
-    w.missions!.state.steps.corridor.status = 'active';
+    w.systems.missions!.state.steps.rocket.status = 'completed';
+    w.systems.missions!.state.steps.corridor.status = 'active';
     const bodies = [46.4, 44.4].map(z => {
-      const body = w.entities.get(w.infected!.spawn('infected.alpha', { x: 35, z }, { state: 'idle' }))!;
+      const body = w.entities.get(w.systems.infected!.spawn('infected.alpha', { x: 35, z }, { state: 'idle' }))!;
       body.health.current = 0;
       Object.assign(body.infected!, { state: 'dead', deadAt: w.tick - 120, recoverAt: -1 });
       const id = body.id;
-      w.infected!.settle(body);
+      w.systems.infected!.settle(body);
       const settled = w.entities.get(id)!;
       expect(settled.corpse).toBe(true);
       return settled;
@@ -549,7 +549,7 @@ async function checkCorpseCatchup() {
     for (let tick = 0; tick < 2400 && !arrived; tick++) {
       const before = { ...follower.transform };
       w.tick++;
-      w.infected!.nav.flow(player.transform.x, player.transform.z, 1500);
+      w.systems.infected!.nav.flow(player.transform.x, player.transform.z, 1500);
       w.followers.observeCourier();
       w.followers.follow(follower);
       w.solids.commit();
@@ -603,7 +603,7 @@ async function checkCorpseCatchup() {
       const e = w.entities.get(id)!;
       e.hidden = false;
       delete e.locomotion;
-      Object.assign(e.transform, { x, z, y: w.districts!.groundHeight(x, z) + 0.7 });
+      Object.assign(e.transform, { x, z, y: w.systems.districts!.groundHeight(x, z) + 0.7 });
       e.civilian!.path.length = 0;
       e.civilian!.pathIndex = 0;
       e.civilian!.goal = -1;
@@ -616,7 +616,7 @@ async function checkCorpseCatchup() {
     Object.assign(corpse.transform, { x: 40.251549809784215, y: 0.83, z: 41.881619730875094 });
     w.solids.remember(corpse, 'test.packed-corpse');
     w.spatial.set(corpse.id, corpse.transform.x, corpse.transform.z);
-    const nav = w.infected!.nav,
+    const nav = w.systems.infected!.nav,
       blocked = nav.blocked.slice();
     for (let tick = 0; tick < 900; tick++) {
       w.tick++;
@@ -637,7 +637,7 @@ async function checkCorpseCatchup() {
         Math.hypot(w.entities.get(id)!.transform.x - player.transform.x, w.entities.get(id)!.transform.z - player.transform.z),
         `follower ${id} rejoins around the closed alley`,
       ).toBeLessThan(18);
-    expect(w.infected!.nav).toBe(nav);
+    expect(w.systems.infected!.nav).toBe(nav);
     expect(nav.blocked).toEqual(blocked);
     expect(w.solids.offenders).toEqual([]);
   } finally {
@@ -659,8 +659,8 @@ async function checkPharmacyCatchup() {
       w.solids.remember(player, 'test.corridor');
       w.spatial.set(1, -30, 50);
       Object.assign(player.survivor!.velocity, { x: 0, z: 0 });
-      w.missions!.state.steps.rocket.status = 'completed';
-      w.missions!.state.steps.corridor.status = 'active';
+      w.systems.missions!.state.steps.rocket.status = 'completed';
+      w.systems.missions!.state.steps.corridor.status = 'active';
       const health = follower.health.current,
         id = follower.id;
       // Physical ledger tick 9000: actors 54, 58 and 63, without coordinate rounding.
@@ -683,7 +683,7 @@ async function checkPharmacyCatchup() {
         for (let tick = 0; tick < 2400 && !arrived; tick++) {
           const before = { ...follower.transform };
           w.tick++;
-          w.infected!.nav.flow(player.transform.x, player.transform.z, 1500);
+          w.systems.infected!.nav.flow(player.transform.x, player.transform.z, 1500);
           w.followers.observeCourier();
           w.followers.follow(follower);
           w.solids.commit();
@@ -703,8 +703,8 @@ async function checkPharmacyCatchup() {
         Object.assign(w.entities.get(1)!.transform, { x: 20, z: 46 });
         l7EncountersOf(w)!.update();
         expect(
-          w.infected!.active.filter(e => e.archetype === 'infected.alpha').length +
-            w.infected!.director.queue.filter(entry => entry.archetype === 'infected.alpha').length,
+          w.systems.infected!.active.filter(e => e.archetype === 'infected.alpha').length +
+            w.systems.infected!.director.queue.filter(entry => entry.archetype === 'infected.alpha').length,
           'low-tier L7 authors the same fourteen Alphas over the route',
         ).toBe(14);
       }
@@ -722,7 +722,7 @@ function checkLowBoardingCorner(w: SimWorld) {
   follower.civilian!.survivor!.slot = 0;
   Object.assign(follower.transform, { x: -35, z: 50, y: 0.7 });
   Object.assign(player.survivor!.velocity, { x: 0, z: -4.5 });
-  w.missions!.state.steps.departure.status = 'active';
+  w.systems.missions!.state.steps.departure.status = 'active';
   // r26-vqa: before the courier reaches the bus ring nobody boards, so the HUD must say that and point at the bus,
   // not read "Waiting for <survivor> · 3 m" while the queue stands beside the courier.
   const departure = l7DepartureOf(w)!;
@@ -797,7 +797,7 @@ function checkNearRangeCatchup(w: SimWorld) {
   for (const [id, x, z] of positions) {
     const e = w.entities.get(id)!;
     e.hidden = false;
-    Object.assign(e.transform, { x, z, y: w.districts!.groundHeight(x, z) + 0.7 });
+    Object.assign(e.transform, { x, z, y: w.systems.districts!.groundHeight(x, z) + 0.7 });
     delete e.locomotion;
     const c = e.civilian!;
     c.path.length = 0;
@@ -812,7 +812,7 @@ function checkNearRangeCatchup(w: SimWorld) {
   let arrived = false;
   for (let tick = 0; tick < 900 && !arrived; tick++) {
     w.tick++;
-    w.infected!.nav.flow(p.transform.x, p.transform.z, 1500);
+    w.systems.infected!.nav.flow(p.transform.x, p.transform.z, 1500);
     w.followers.observeCourier();
     for (const [id] of positions) w.followers.follow(w.entities.get(id)!);
     w.solids.commit();
@@ -827,7 +827,7 @@ async function rockets() {
   const w = new SimWorld();
   await w.init();
   w.loadScenario('combat-arena', 29);
-  w.combat!.setLoadout(['weapon.rocket-launcher'], ['weapon.kick']);
+  w.systems.combat!.setLoadout(['weapon.rocket-launcher'], ['weapon.kick']);
   return w;
 }
 
@@ -837,7 +837,7 @@ export async function checkRocketEndpoints() {
     const w = await rockets();
     try {
       // The arena's boundary is 15 m away; the long-range case needs open sky.
-      if (distance === 40) (w.combat!.query.walls as unknown[]).length = 0;
+      if (distance === 40) (w.systems.combat!.query.walls as unknown[]).length = 0;
       const p = w.entities.get(1)!.transform,
         point = { x: p.x + distance, z: p.z };
       w.setInput({ aim: { x: 1, z: 0 }, aimPoint: point, left: { down: true, held: false, up: false } });
@@ -847,7 +847,7 @@ export async function checkRocketEndpoints() {
         lastY = Infinity;
       for (let i = 0; i < 180; i++) {
         w.update();
-        const projectile = w.combat!.projectiles[0];
+        const projectile = w.systems.combat!.projectiles[0];
         if (projectile) {
           launchY ??= projectile.y;
           expect(projectile.y).toBeLessThanOrEqual(lastY);
@@ -920,7 +920,7 @@ export async function checkRocketEndpoints() {
   // A direction-only shot ends at catalog range and still creates the blast.
   const maxRange = await rockets();
   try {
-    (maxRange.combat!.query.walls as unknown[]).length = 0;
+    (maxRange.systems.combat!.query.walls as unknown[]).length = 0;
     const p = maxRange.entities.get(1)!.transform;
     maxRange.setInput({ aim: { x: 1, z: 0 }, left: { down: true, held: false, up: false } });
     maxRange.update();
@@ -950,7 +950,7 @@ export async function checkRocketCadence() {
     let peak = 0;
     for (let i = 0; i < 210; i++) {
       w.update();
-      peak = Math.max(peak, w.combat!.projectiles.length);
+      peak = Math.max(peak, w.systems.combat!.projectiles.length);
     }
     const shots = w.events.events().filter(e => e.type === 'combat.attack');
     expect(shots).toHaveLength(5);
@@ -976,7 +976,7 @@ async function checkEarlierImpact(obstacle: 'wall' | 'infected') {
   try {
     const p = w.entities.get(1)!.transform;
     if (obstacle === 'wall')
-      (w.combat!.query.walls as { x: number; y: number; z: number; halfX: number; halfY: number; halfZ: number }[]).push({
+      (w.systems.combat!.query.walls as { x: number; y: number; z: number; halfX: number; halfY: number; halfZ: number }[]).push({
         x: p.x + 6,
         y: 1,
         z: p.z,

@@ -22,7 +22,7 @@ export class VfxEnvironment {
       if (a?.activity !== 'water' || !a.facing || this.state.world.tick - (c.activityStarted ?? 0) < 40) continue;
       const spout = this.state.targets.spout?.(e.id),
         t = 0.4,
-        base = this.state.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0;
+        base = this.state.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0;
       if (spout) {
         // The stream leaves the tilted spout and arcs onto the flowers (target a little above the soil).
         const vx = (a.facing.x - spout.x) / t,
@@ -154,8 +154,8 @@ export class VfxEnvironment {
     this.state.flameTraceDirection.x = direction.x;
     this.state.flameTraceDirection.z = direction.z;
     return Math.min(
-      this.state.world.combat?.query.clearDistance(origin, direction, range) ?? range,
-      this.state.world.destruction?.trace(origin, this.state.flameTraceDirection, range)?.distance ?? range,
+      this.state.world.systems.combat?.query.clearDistance(origin, direction, range) ?? range,
+      this.state.world.systems.destruction?.trace(origin, this.state.flameTraceDirection, range)?.distance ?? range,
     );
   }
   /** Run after actor/action posing, so movement and turns cannot leave the stream one frame behind. */
@@ -174,7 +174,7 @@ export class VfxEnvironment {
           liveAsh.add(e.id);
           if ((this.state.ashPuffAt.get(e.id) ?? e.ashDeath.at) <= this.state.world.tick) {
             const { x, z } = ashPosition(e);
-            const ground = this.state.world.districts?.groundHeight(x, z) ?? 0;
+            const ground = this.state.world.systems.districts?.groundHeight(x, z) ?? 0;
             this.services.gore.burst(x, ground + 0.25, z, 0xaaa69a, 8, 0.3, 0.9, -0.35, particleShape.smoke, 0.2, 0.35);
             this.services.gore.burst(
               x,

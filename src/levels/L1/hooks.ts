@@ -28,14 +28,14 @@ export const level1Hooks: LevelSimHooks = {
   civilians: { infectedCrowdModels: () => infectedCrowdModels, noiseEvents: () => noiseEvents },
   infected: {
     retiresFarInfected: () => true,
-    beforeTick: world => prepareForecourt(world.infected!, world.entities.get(1)!.transform),
+    beforeTick: world => prepareForecourt(world.systems.infected!, world.entities.get(1)!.transform),
     /** The garage-house reservation binds only once the house is picked. */
-    turnReserve: (world, _victim, reserved) => (world.missions?.state.l1?.house?.house ? reserved : 0),
+    turnReserve: (world, _victim, reserved) => (world.systems.missions?.state.l1?.house?.house ? reserved : 0),
   },
   drivesActor: (world, e, point) => point === 'human-brain' && forecourtHumanBrain(world, e),
   /** The depot clerk, the lab technician until the delivery, the firefighter while the fire station is the objective. */
   protects(world, e, how, playing) {
-    const s = world.missions?.state;
+    const s = world.systems.missions?.state;
     if (how !== 'stays-human' || !playing || !s?.l1) return false;
     return (
       e.id === s.l1.clerkId ||

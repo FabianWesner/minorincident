@@ -187,12 +187,12 @@ export class Boarding {
     const row = Math.floor(index / q.columns),
       side = ((index % q.columns) - (q.columns - 1) / 2) * q.colM;
     const at = { x: q.at.x + q.back.x * row * q.rowM - q.back.z * side, z: q.at.z + q.back.z * row * q.rowM + q.back.x * side };
-    return this.world.infected!.nav.clear(at.x, at.z, actorRadius(e)) ? at : { x: q.at.x, z: q.at.z };
+    return this.world.systems.infected!.nav.clear(at.x, at.z, actorRadius(e)) ? at : { x: q.at.x, z: q.at.z };
   }
   /** A spot a member can stand on now (route grid and solids). */
   private open(e: EntitySnapshot, p: Point): boolean {
     const w = this.world;
-    return w.infected!.nav.clear(p.x, p.z, 0.5) && w.solids.clear({ ...p, y: e.transform.y }, actorRadius(e), e.id, false);
+    return w.systems.infected!.nav.clear(p.x, p.z, 0.5) && w.solids.clear({ ...p, y: e.transform.y }, actorRadius(e), e.id, false);
   }
   /** The member's authored spot: kept while it stays open, else the next open one after the skipped ones (the first
    * authored one when none is open). A changed spot drops the cached route. */
@@ -250,7 +250,7 @@ export class Boarding {
   }
   /** The fallback spot: the open spot with the shortest route, else the nearest one in straight view, else the current. */
   private fallBack(e: EntitySnapshot): void {
-    const nav = this.world.infected!.nav,
+    const nav = this.world.systems.infected!.nav,
       current: BoardingSpot = { ...this.spot(e), vehicleId: this.vehicleOf(e.id) },
       from = nav.nearestCell(e.transform.x, e.transform.z, 0.5);
     const usable = (this.order.spots?.(e) ?? [current]).filter(p => this.open(e, p));
@@ -330,7 +330,7 @@ export class Boarding {
       s = this.state,
       o = this.order;
     if (o.handover === 'seat') {
-      if (!w.vehicles!.boardPassenger(o.vehicleId, e.id, Infinity)) return false;
+      if (!w.systems.vehicles!.boardPassenger(o.vehicleId, e.id, Infinity)) return false;
       s.boarded.push(e.id);
       this.aboardNow(e);
     } else {
@@ -476,7 +476,7 @@ export class Boarding {
       s = this.state,
       route = (e.civilian ?? e.companion) as RouteState;
     const player = w.entities.get(1)!;
-    if (distance(e.transform, player.transform) <= 12 || !w.infected!.director.offscreen(e.transform, e.transform.y - 0.7)) {
+    if (distance(e.transform, player.transform) <= 12 || !w.systems.infected!.director.offscreen(e.transform, e.transform.y - 0.7)) {
       dropPath(route);
       if (!s.progress[e.id]?.repathed && w.followers.move(e, spot, 3.8, route, 0.5, 6400)) {
         s.progress[e.id] = { repathed: true };
@@ -491,7 +491,7 @@ export class Boarding {
       this.signal('survivor-assisted', e.id);
       return;
     }
-    if (!w.solids.relocate(e, { ...spot, y: w.districts!.groundHeight(spot.x, spot.z) + 0.7 }, 'boarding.recovery', 1)) return;
+    if (!w.solids.relocate(e, { ...spot, y: w.systems.districts!.groundHeight(spot.x, spot.z) + 0.7 }, 'boarding.recovery', 1)) return;
     dropPath(route);
     if (e.civilian) {
       e.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;
@@ -516,7 +516,8 @@ export class Boarding {
         delete e.passengerOf;
       }
       if (outOfPlay(e) || this.owns(e!) || e!.passengerOf !== undefined) continue;
-      const door = this.order.handover === 'seat' ? w.vehicles!.passengerDoor(this.order.vehicleId) : (this.order.door ?? this.spot(e!));
+      const door =
+        this.order.handover === 'seat' ? w.systems.vehicles!.passengerDoor(this.order.vehicleId) : (this.order.door ?? this.spot(e!));
       e!.transform.x = door.x;
       e!.transform.z = door.z;
       w.spatial.set(id, door.x, door.z);
@@ -621,7 +622,7 @@ export function approachBesideHull(w: SimWorld, e: EntitySnapshot, vehicleId: nu
         z = at.z - e.transform.z,
         length = dHypot(x, z);
       return (
-        w.infected!.nav.clear(at.x, at.z, radius, true) &&
+        w.systems.infected!.nav.clear(at.x, at.z, radius, true) &&
         length > 0.05 &&
         w.solids.sweep(e, { x: x / length, z: z / length }, length, radius, false, false) >= length - 0.001
       );

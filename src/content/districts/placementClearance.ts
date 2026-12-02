@@ -315,29 +315,3 @@ export function addedOverlaps(
  * Nudges movable placements (vehicles and loose street furniture) that cut into another live placement to the nearest clear
  * spot; fixed geometry (buildings, fences, hedges, beds) never moves. Returns the ids it moved so callers can drop stale colliders.
  */
-export function resolveOverlaps(
-  layout: DistrictLayout,
-  tier: Tier,
-  movable: (p: Placement) => boolean,
-  opts: { maxRadius?: number } = {},
-): string[] {
-  const live = layout.placements.filter(p => p.minTier <= tier && p.maxTier >= tier),
-    moved: string[] = [];
-  const occupied = new Map(live.map(p => [p, footprints(p)]));
-  for (const p of live) {
-    if (!movable(p) || !footprints(p, 0, true).length) continue;
-    const others = live.filter(q => q.id !== p.id).flatMap(q => occupied.get(q)!);
-    if (firstOverlap(p, others) === undefined) continue;
-    const spot = findClearSpot(layout, p, others, { slide: p.assetId.startsWith('veh.'), maxRadius: opts.maxRadius ?? 6 });
-    if (!spot) continue;
-    const [dx, dz] = [spot[0] - p.position[0], spot[1] - p.position[2]];
-    p.position = [spot[0], p.position[1], spot[1]];
-    p.visualAabb = {
-      min: [p.visualAabb.min[0] + dx, p.visualAabb.min[1], p.visualAabb.min[2] + dz],
-      max: [p.visualAabb.max[0] + dx, p.visualAabb.max[1], p.visualAabb.max[2] + dz],
-    };
-    occupied.set(p, footprints(p));
-    moved.push(p.id);
-  }
-  return moved;
-}

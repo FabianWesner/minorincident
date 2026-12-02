@@ -234,8 +234,8 @@ export class PropSystem {
     // A driven vehicle wakes and shoves authored non-building props only when
     // its oriented hull reaches them. Impulse carries vehicle mass and impact
     // speed, while Rapier and the existing awake cap own the response/cost.
-    const activeId = this.world.vehicles?.active;
-    const car = activeId === null || activeId === undefined ? undefined : this.world.vehicles?.cars.get(activeId);
+    const activeId = this.world.systems.vehicles?.active;
+    const car = activeId === null || activeId === undefined ? undefined : this.world.systems.vehicles?.cars.get(activeId);
     let navChanged = false;
     const pushing = !!car?.entity.vehicle?.floor && car.physics.intent.throttle > 0.5 && !car.physics.intent.brake;
     if (car && (car.physics.speed > 0.35 || pushing))
@@ -326,8 +326,8 @@ export class PropSystem {
   }
   /** Resolve any post-step overlap with the tall armored hull before rendering. */
   clearArmoredHull(): void {
-    const id = this.world.vehicles?.active,
-      car = id == null ? undefined : this.world.vehicles?.cars.get(id);
+    const id = this.world.systems.vehicles?.active,
+      car = id == null ? undefined : this.world.systems.vehicles?.cars.get(id);
     if (!car?.entity.vehicle?.floor || car.entity.vehicle.scripted) return;
     const body = car.physics.body,
       at = body.translation(),
@@ -387,7 +387,7 @@ export class PropSystem {
           continue;
         }
         const r = item.body.rotation(),
-          ground = this.world.districts?.groundHeight(t.x, t.z) ?? 0;
+          ground = this.world.systems.districts?.groundHeight(t.x, t.z) ?? 0;
         // A physics escape retains the knocked prop's location, orientation and identity.
         this.place(item, { p: [t.x, ground + dHypot3(item.half[0], item.half[1], item.half[2]) * 2, t.z], q: [r.x, r.y, r.z, r.w] });
         item.body.wakeUp();
@@ -427,14 +427,14 @@ export class PropSystem {
   private momentum(item: PushProp): void {
     const v = item.body.linvel(),
       speed = dHypot3(v.x, v.y, v.z);
-    if (speed <= 4 || !this.world.combat) return;
-    for (const target of this.world.infected?.active ?? []) {
+    if (speed <= 4 || !this.world.systems.combat) return;
+    for (const target of this.world.systems.infected?.active ?? []) {
       if (target.health.current <= 0 || Math.abs(target.transform.y - item.pose.p[1] - item.half[1]) > item.half[1] + 0.7) continue;
       if (dHypot(target.transform.x - item.pose.p[0], target.transform.z - item.pose.p[2]) > item.radius + target.combat!.radius) continue;
       const key = `${item.entityId}/${target.id}`;
       if ((this.momentumHits.get(key) ?? -60) + 60 > this.world.tick) continue;
       this.momentumHits.set(key, this.world.tick);
-      this.world.combat.damage.apply({
+      this.world.systems.combat.damage.apply({
         sourceId: item.entityId,
         targetId: target.id,
         attackId: this.world.tick,
@@ -486,7 +486,7 @@ export class PropSystem {
   pushSpeed(input: import('../../core/InputFrame').InputFrame): number {
     const p = this.world.entities.get(1)!;
     const length = dHypot(input.move.x, input.move.z);
-    if (!length || this.world.vehicles?.active != null || p.riding !== undefined) return 1;
+    if (!length || this.world.systems.vehicles?.active != null || p.riding !== undefined) return 1;
     const nx = input.move.x / length,
       nz = input.move.z / length;
     let scale = 1;
@@ -561,7 +561,7 @@ export class PropSystem {
    * Check the rotated physics footprint, including saved poses, before publishing collision/navigation.
    * The authored home is outside this strip; returning a displaced prop there also repairs old checkpoints. */
   private clearGarageExit(item: PushProp): void {
-    const districts = this.world.districts;
+    const districts = this.world.systems.districts;
     const anchor = districts && hooksOf(districts.level).layout?.clearExitAnchor?.();
     if (!districts || !anchor) return;
     const district = districts.districts[0],
@@ -607,7 +607,7 @@ export class PropSystem {
   }
   loadChunk(entityId: number, saved: NonNullable<ReturnType<PropSystem['chunkState']>>): void {
     const entity = this.world.entities.get(entityId);
-    for (const d of this.world.districts!.districts) {
+    for (const d of this.world.systems.districts!.districts) {
       const placement = d.pushables.find(p => `${d.id}/${p.id}` === saved.id && p.assetId === entity?.archetype);
       if (!placement) continue;
       this.rebuildingIds.set(saved.id, entityId);

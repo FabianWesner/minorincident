@@ -57,7 +57,7 @@ const assetIds: Record<string, string> = {
 };
 /** Ground rings are reserved for the currently active mission interaction (the mission's descriptor decides). */
 export function isMissionInteraction(world: SimWorld, entity: EntitySnapshot): boolean {
-  const mission = world.missions;
+  const mission = world.systems.missions;
   if (!mission || mission.state.phase !== 'playing') return false;
   if (entity.archetype === 'pickup.headlamp') return !!entity.pickup && 'collected' in entity.pickup && !entity.pickup.collected;
   // The arena gate switch wears the same ground ring as the console while the fight is on and she is within 16 m.
@@ -164,7 +164,7 @@ export class InteractionView extends Group {
   /** Destruction fragments use plain boxes rather than the world's instanced surface layout. */
   prewarmDebris(at: Vector3): () => void {
     const tokens = new Set(
-      (this.world.destruction?.objects ?? [])
+      (this.world.systems.destruction?.objects ?? [])
         .filter(object => !object.protected)
         .flatMap(object =>
           object.parts.map(part =>
@@ -253,7 +253,7 @@ export class InteractionView extends Group {
         // Give their palette materials the same bounded cut, without changing shared pickup/ground materials.
         // The service gate keeps its own undissolved steel-mesh copies (prepareGate, #30).
         if (
-          this.world.toys?.gateIds.includes(e.id) ||
+          this.world.systems.toys?.gateIds.includes(e.id) ||
           (!this.serviceGateArchetype(e) && e.interactable?.kind === 'gate') ||
           e.interactable?.kind === 'door' ||
           e.interactable?.kind === 'car-door' ||
@@ -366,7 +366,7 @@ export class InteractionView extends Group {
         g.add(b);
       }
     } else {
-      const bay = this.world.toys?.bay ?? [],
+      const bay = this.world.systems.toys?.bay ?? [],
         xs = bay.map(p => p.x),
         zs = bay.map(p => p.z),
         cx = (Math.min(...xs) + Math.max(...xs)) / 2,
@@ -485,7 +485,7 @@ export class InteractionView extends Group {
       this.prepareGate(model);
       return model;
     }
-    if (e.interactable?.kind === 'switch' && this.world.missions?.state.actors['arena-gate-switch'] === e.id)
+    if (e.interactable?.kind === 'switch' && this.world.systems.missions?.state.actors['arena-gate-switch'] === e.id)
       return this.arenaSwitchObject();
     if (e.archetype && viewConfigOf(this.world).actors.bodilessArchetypes.includes(e.archetype)) return new Group();
     if (e.barricade) {
@@ -508,7 +508,7 @@ export class InteractionView extends Group {
       }
       return object;
     }
-    if (e.toy || this.world.toys?.gateIds.includes(e.id)) {
+    if (e.toy || this.world.systems.toys?.gateIds.includes(e.id)) {
       const object = this.toyObject(e);
       await this.attachModels(e, object);
       return object;
@@ -660,7 +660,7 @@ export class InteractionView extends Group {
   /** The arena gate switch lamp follows the sim state while the arena is equipped: red = off, cyan = armed, dark = spent
    * (the arena set pieces themselves are a level view). */
   private updateSwitchLamp(): void {
-    const mission = this.world.missions;
+    const mission = this.world.systems.missions;
     if (!mission || !worldFlag(this.world, 'trapArmed')) return;
     const switchId = mission.state.actors['arena-gate-switch'],
       on = !!this.world.entities.get(switchId)?.interactable?.completed,
@@ -686,8 +686,8 @@ export class InteractionView extends Group {
       if (
         player &&
         e.interactable &&
-        (!this.serviceGateArchetype(e) || !!gateState?.closed || gateIsCurrent(this.world.missions, e.id)) &&
-        (!e.barricade || this.world.barricades!.playerBuildable(e)) &&
+        (!this.serviceGateArchetype(e) || !!gateState?.closed || gateIsCurrent(this.world.systems.missions, e.id)) &&
+        (!e.barricade || this.world.systems.barricades!.playerBuildable(e)) &&
         (e.interactable.enabled || this.serviceGateArchetype(e) || (e.barricade && !e.barricade.intact)) &&
         (!e.interactable.completed || (e.interactable.instant && isDoor(e.interactable.kind)))
       ) {
@@ -717,7 +717,7 @@ export class InteractionView extends Group {
       const c = ringTarget.interactable!;
       this.ring.position.set(
         ringTarget.transform.x,
-        (this.world.districts?.pavingHeight(ringTarget.transform.x, ringTarget.transform.z) ?? 0) + 0.05,
+        (this.world.systems.districts?.pavingHeight(ringTarget.transform.x, ringTarget.transform.z) ?? 0) + 0.05,
         ringTarget.transform.z,
       );
       this.ring.scale.setScalar(c.radius);
@@ -737,7 +737,7 @@ export class InteractionView extends Group {
     }
     object.visible = !pickup?.collected && !e.destructible?.broken && !e.hazard?.exploded;
     if (e.hazard?.kind === 'toxic') object.visible &&= this.world.tick < e.hazard.activeUntil;
-    if (e.interactable?.open && !this.world.toys?.gateIds.includes(e.id)) object.rotation.y += Math.PI / 2;
+    if (e.interactable?.open && !this.world.systems.toys?.gateIds.includes(e.id)) object.rotation.y += Math.PI / 2;
     this.animateToy(e, object);
     if (e.barricade && !this.serviceGateArchetype(e)) {
       const b = e.barricade,
@@ -749,7 +749,7 @@ export class InteractionView extends Group {
       if (ghost)
         ghost.visible =
           !b.intact &&
-          this.world.barricades!.playerBuildable(e) &&
+          this.world.systems.barricades!.playerBuildable(e) &&
           !!player &&
           Math.hypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z) <= 8;
       if (brace) brace.visible = b.intact;
@@ -767,7 +767,7 @@ export class InteractionView extends Group {
     const service = this.serviceGateArchetype(selected);
     const label = service ? 'Block the tunnel' : b && !b.intact ? `${c.label} · ${Math.round(b.coverage * 100)}% coverage` : c.label;
     const gate = this.serviceGate(selected.id);
-    const currentGate = !!gate && gateIsCurrent(this.world.missions, selected.id);
+    const currentGate = !!gate && gateIsCurrent(this.world.systems.missions, selected.id);
     const purpose = service
       ? gate?.closed
         ? (b?.props.length ?? 0) >= 2
@@ -787,7 +787,7 @@ export class InteractionView extends Group {
               : 'Barricade the gap: push crates onto the yellow line · 80% needed';
 
     const arenaSwitch =
-      this.world.missions?.state.actors['arena-gate-switch'] === selected.id
+      this.world.systems.missions?.state.actors['arena-gate-switch'] === selected.id
         ? 'Press E: electrify the gate, then lure the Mega through it (one use)'
         : null;
     const caption = devicePrompt(
@@ -875,7 +875,7 @@ export class InteractionView extends Group {
   }
   /** Destruction debris pieces follow their physics bodies. */
   private updateDebris(): void {
-    const pieces = this.world.hazards?.debris.pieces ?? [];
+    const pieces = this.world.systems.hazards?.debris.pieces ?? [];
     for (let i = 0; i < pieces.length; i++) {
       if (!this.debrisMeshes[i]) {
         const m = new Mesh(this.box, this.materials.get('woodWarm'));

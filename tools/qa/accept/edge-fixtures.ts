@@ -26,9 +26,9 @@ async function guideBranchChecks(tier: Tier, campaign: ReturnType<typeof preset>
   const branchChecks: { gateX: number; playerX: number; x: number; z: number; pass: boolean }[] = [];
   const branchWorld = await loadLevel('L6', 1, campaign, 0, { quality: tier });
   try {
-    branchWorld.missions!.begin();
+    branchWorld.systems.missions!.begin();
     branchWorld.update();
-    const mission = branchWorld.missions!,
+    const mission = branchWorld.systems.missions!,
       state = mission.state.l6!;
     state.phase = 'retreat';
     for (const survivor of state.survivors) {
@@ -74,7 +74,7 @@ export async function l6MarkerFixture(tier: Tier, add: Add, observations: Record
   const run = await runLevel('L6', 'complete', 1, 900, 'auto', campaign, undefined, 0, {
     quality: tier,
     beforeBegin: world => {
-      const mission = world.missions!,
+      const mission = world.systems.missions!,
         gates: { x: number; z: number; gateX: number }[] = [];
       const platform = { ...mission.def.anchors['exit-platform'] },
         night = { ...mission.def.anchors['night-exit'] };
@@ -174,12 +174,12 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
             // boarding lane. A cap-saturated departure (the sustained corridor
             // stream) has living infected elsewhere already; the clause below
             // counts every living one, so a full cap is not a fixture error.
-            const nav = world.infected!.infectedNav;
+            const nav = world.systems.infected!.infectedNav;
             for (let i = 0; i < 10; i++) {
               const cell = nav.nearestCell(40 + i * 1.5, -40, 0.35);
               if (cell >= 0) {
                 try {
-                  const id = world.infected!.spawn('infected.runner', { x: nav.x(cell), z: nav.z(cell) });
+                  const id = world.systems.infected!.spawn('infected.runner', { x: nav.x(cell), z: nav.z(cell) });
                   if (id) elsewhere.push(id);
                 } catch {
                   break;
@@ -198,7 +198,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
                 const e = world.entities.get(id);
                 return !!e && e.health.current > 0 && !e.hidden && !e.pendingAdmission;
               }).length,
-              livingElsewhere: world.infected!.active.filter(
+              livingElsewhere: world.systems.infected!.active.filter(
                 e =>
                   e.health.current > 0 && !e.hidden && !e.pendingAdmission && Math.hypot(e.transform.x - bus.x, e.transform.z - bus.z) > 20,
               ).length,
@@ -215,7 +215,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
                 tick: world.tick,
                 x: bus.x,
                 z: bus.z,
-                alive: world.infected!.active.filter(e => e.health.current > 0 && !e.hidden).length,
+                alive: world.systems.infected!.active.filter(e => e.health.current > 0 && !e.hidden).length,
               };
           }
         };
@@ -282,7 +282,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
     // is deliberately stationary/offscreen; other controller/AI ticks do not run.
     const stalled = await loadLevel('L7', 1, undefined, 0, { quality: tier });
     try {
-      stalled.missions!.begin();
+      stalled.systems.missions!.begin();
       stalled.update();
       const departure = l7DepartureOf(stalled)!,
         roster = l7EncountersOf(stalled)!.state.roster,
@@ -292,7 +292,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         if (entry !== survivor) stalled.entities.get(entry.id)!.health.current = 0;
       }
       const entity = stalled.entities.get(survivor.id)!,
-        nav = stalled.infected!.nav;
+        nav = stalled.systems.infected!.nav;
       const cell = nav.nearestCell(30, -40, 0.35);
       entity.hidden = false;
       entity.health.current = entity.health.max;
@@ -359,7 +359,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
           const update = world.update.bind(world);
           world.update = () => {
             update();
-            const roster = world.missions!.state.l5?.survivors;
+            const roster = world.systems.missions!.state.l5?.survivors;
             if (!lost.length && roster?.length === 5)
               for (const entry of roster) {
                 const entity = world.entities.get(entry.id)!;
@@ -391,7 +391,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
     const attacks = new Set<string>(),
       offered = new Set<string>();
     const configure = (world: SimWorld) => {
-      world.combat!.setLoadout(['weapon.fists'], ['weapon.kick']);
+      world.systems.combat!.setLoadout(['weapon.fists'], ['weapon.kick']);
       world.events.on('combat.attack', event => {
         if (event.type === 'combat.attack' && event.sourceId === 1) attacks.add(event.actionId);
       });
@@ -399,7 +399,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
       world.update = () => {
         update();
         for (const side of ['LEFT', 'RIGHT'] as const)
-          for (const slot of world.combat!.runner.loadout.state[side].rack) offered.add(slot.id);
+          for (const slot of world.systems.combat!.runner.loadout.state[side].rack) offered.add(slot.id);
       };
     };
     const run = await runLevel('L6', 'complete', 1, 900, 'auto', campaign, undefined, 0, { quality: tier, beforeBegin: configure });
@@ -463,7 +463,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
       const player = world.entities.get(1)!;
       const weapons = [
         ...new Set(
-          ['LEFT', 'RIGHT'].flatMap(side => world.combat!.runner.loadout.state[side as 'LEFT' | 'RIGHT'].rack.map(slot => slot.id)),
+          ['LEFT', 'RIGHT'].flatMap(side => world.systems.combat!.runner.loadout.state[side as 'LEFT' | 'RIGHT'].rack.map(slot => slot.id)),
         ),
       ];
       const companions = [...world.entities.iterate()]
@@ -477,7 +477,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         hp: player.health.current,
         maxHp: player.health.max,
         hidden: !!player.hidden,
-        activeVehicle: world.vehicles?.active ?? null,
+        activeVehicle: world.systems.vehicles?.active ?? null,
         companions,
       };
       observations['L9/crossing-handover'] = value;
@@ -488,7 +488,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         'actual crossing transaction into L10',
         value,
         'onfoot;fists and kick only;full ordinary health;corgi safe',
-        !world.vehicles?.active &&
+        !world.systems.vehicles?.active &&
           !player.hidden &&
           weapons.length === 2 &&
           weapons.includes('weapon.fists') &&
@@ -510,11 +510,11 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         start = { x: player.transform.x, z: player.transform.z };
       const at = cure.anchors['crash-machete'];
       const distance = Math.hypot(at[0] - start.x, at[1] - start.z);
-      const navClear = world.infected!.nav.clear(at[0], at[1], 0.5);
-      const lineOfSight = world.infected!.nav.visible(start, { x: at[0], z: at[1] }, 0);
+      const navClear = world.systems.infected!.nav.clear(at[0], at[1], 0.5);
+      const lineOfSight = world.systems.infected!.nav.visible(start, { x: at[0], z: at[1] }, 0);
       const initialRacks = {
-        LEFT: world.combat!.runner.loadout.state.LEFT.rack.map(slot => slot.id),
-        RIGHT: world.combat!.runner.loadout.state.RIGHT.rack.map(slot => slot.id),
+        LEFT: world.systems.combat!.runner.loadout.state.LEFT.rack.map(slot => slot.id),
+        RIGHT: world.systems.combat!.runner.loadout.state.RIGHT.rack.map(slot => slot.id),
       };
       const initialHealth = player.health.current;
       const collection: { value: { tick: number; distance: number } | null; count: number } = { value: null, count: 0 };
@@ -532,7 +532,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         world.update();
       }
       stop();
-      const racks = world.combat!.runner.loadout.state;
+      const racks = world.systems.combat!.runner.loadout.state;
       const weapons = [...racks.LEFT.rack, ...racks.RIGHT.rack].map(slot => slot.id);
       const pickupCopies = [...world.entities.iterate()].filter(
         e => e.pickup && 'actionId' in e.pickup && e.pickup.actionId === 'weapon.machete',
@@ -549,7 +549,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         collected: collection.value,
         collectionCount: collection.count,
         healthAfter: player.health.current,
-        found: world.missions!.state.states['found-barn-machete'],
+        found: world.systems.missions!.state.states['found-barn-machete'],
         weapons,
         pickupCopies,
         authoredMacheteCount: cureWeaponPickups.filter(pickup => pickup.action === 'weapon.machete').length,
@@ -571,7 +571,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
           collection.value.tick <= 60 &&
           collection.count === 1 &&
           initialHealth === player.health.current &&
-          world.missions!.state.states['found-barn-machete'] === true &&
+          world.systems.missions!.state.states['found-barn-machete'] === true &&
           weapons.includes('weapon.machete') &&
           pickupCopies === 0 &&
           cureWeaponPickups.filter(pickup => pickup.action === 'weapon.machete').length === 1,
@@ -592,7 +592,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
           comparison.update();
           censuses.push(
             JSON.stringify(
-              comparison.infected!.active.map(e => ({
+              comparison.systems.infected!.active.map(e => ({
                 id: e.id,
                 archetype: e.archetype,
                 x: e.transform.x,
@@ -639,8 +639,8 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
               [],
             );
           let births = 0;
-          const spawn = comparison.infected!.spawn.bind(comparison.infected!);
-          comparison.infected!.spawn = (...args: Parameters<typeof spawn>) => {
+          const spawn = comparison.systems.infected!.spawn.bind(comparison.systems.infected!);
+          comparison.systems.infected!.spawn = (...args: Parameters<typeof spawn>) => {
             const id = spawn(...args);
             births++;
             return id;
@@ -651,7 +651,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
             comparison.update();
             census.push(
               JSON.stringify(
-                comparison.infected!.active.map(e => ({
+                comparison.systems.infected!.active.map(e => ({
                   id: e.id,
                   archetype: e.archetype,
                   x: e.transform.x,
@@ -683,12 +683,12 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
     const routeSave = preset('L10-default');
     routeSave.settings.quality = tier;
     const finds: { action: string; tick: number; retained: boolean }[] = [];
-    const beforeFind = new Map<string, ReturnType<NonNullable<SimWorld['missions']>['saveResume']>>();
+    const beforeFind = new Map<string, ReturnType<NonNullable<SimWorld['systems']['missions']>['saveResume']>>();
     let storyOnly = false;
     const route = await runLevel('L10', 'complete', 1, undefined, 'auto', routeSave, undefined, 0, {
       quality: tier,
       beforeBegin: routeWorld => {
-        storyOnly = routeWorld.missions!.def.steps.every(step => !/\b(machete|rifle|molotov|nail.?gun|weapon)\b/i.test(step.text));
+        storyOnly = routeWorld.systems.missions!.def.steps.every(step => !/\b(machete|rifle|molotov|nail.?gun|weapon)\b/i.test(step.text));
         const update = routeWorld.update.bind(routeWorld);
         routeWorld.update = () => {
           const player = routeWorld.entities.get(1)!;
@@ -700,7 +700,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
               entity?.pickup &&
               Math.hypot(player.transform.x - entity.transform.x, player.transform.z - entity.transform.z) <= 8
             )
-              beforeFind.set(pickup.id, routeWorld.missions!.saveResume());
+              beforeFind.set(pickup.id, routeWorld.systems.missions!.saveResume());
           }
           update();
         };
@@ -714,7 +714,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
             )
           )
             return;
-          const racks = routeWorld.combat!.runner.loadout.state;
+          const racks = routeWorld.systems.combat!.runner.loadout.state;
           finds.push({
             action: event.actionId,
             tick: event.tick,
@@ -747,7 +747,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         save.settings.quality = tier;
         const comparison = await loadLevel('L10', 1, save, 0, { quality: tier });
         try {
-          comparison.missions!.loadResume(structuredClone(snapshot));
+          comparison.systems.missions!.loadResume(structuredClone(snapshot));
           if (grant)
             transactArsenal(
               comparison,
@@ -755,8 +755,8 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
               [],
             );
           let births = 0;
-          const spawn = comparison.infected!.spawn.bind(comparison.infected!);
-          comparison.infected!.spawn = (...args: Parameters<typeof spawn>) => {
+          const spawn = comparison.systems.infected!.spawn.bind(comparison.systems.infected!);
+          comparison.systems.infected!.spawn = (...args: Parameters<typeof spawn>) => {
             const id = spawn(...args);
             births++;
             return id;
@@ -767,7 +767,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
             comparison.update();
             census.push(
               JSON.stringify(
-                comparison.infected!.active.map(e => ({
+                comparison.systems.infected!.active.map(e => ({
                   id: e.id,
                   archetype: e.archetype,
                   x: e.transform.x,

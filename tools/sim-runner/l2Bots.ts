@@ -103,7 +103,7 @@ export function runL2(
   view.resize(1280, 720);
   view.reset(world.entities.get(1)!.transform);
   view.zoom(dLog(opts.zoom ?? 1), true);
-  if (opts.god) world.combat!.damage.god = true;
+  if (opts.god) world.systems.combat!.damage.god = true;
   const s0 = mission.state.l2!,
     a = mission.def.anchors,
     forecourt = a['l2-forecourt'];
@@ -208,12 +208,12 @@ export function runL2(
       }
       const infected = world.entities.get(e.targetId),
         player = world.entities.get(1)!;
-      if (e.cause === 'hearing' && infected && !world.infected!.hearing.hears(infected, player.transform)) audit.nonSightAlerts++;
+      if (e.cause === 'hearing' && infected && !world.systems.infected!.hearing.hears(infected, player.transform)) audit.nonSightAlerts++;
       if (
         e.cause === 'sight' &&
         infected &&
-        world.infected!.humanPerception &&
-        !world.infected!.humanPerception.lineOfSight(infected.transform, player.transform)
+        world.systems.infected!.humanPerception &&
+        !world.systems.infected!.humanPerception.lineOfSight(infected.transform, player.transform)
       )
         audit.sightViolations++;
     }),
@@ -225,7 +225,7 @@ export function runL2(
         if (!mission.state.l2!.alarmAt || world.tick < mission.state.l2!.alarmAt) calm.combatEvents++;
       }),
     );
-  const alive = () => world.infected!.active.filter(e => e.health.current > 0);
+  const alive = () => world.systems.infected!.active.filter(e => e.health.current > 0);
   for (let tick = 0; tick < maxTicks && !bot.finished; tick++) {
     // A death observation is final: restoring its checkpoint resets the doors clock and can repeat the same trial.
     if (opts.stopAfterPlayerDeath && firstDeath !== null) break;
@@ -235,7 +235,7 @@ export function runL2(
     for (const q of s.pending)
       if (q.id > 0 && q.door.startsWith('l2-route-edge-') && q.x !== undefined && q.z !== undefined && !scatteredAdmissions.has(q.id))
         scatteredAdmissions.set(q.id, { id: q.id, tick: q.at, x: q.x, z: q.z });
-    if (s.phase === 'calm') calm.infectedMax = Math.max(calm.infectedMax, world.infected!.active.length);
+    if (s.phase === 'calm') calm.infectedMax = Math.max(calm.infectedMax, world.systems.infected!.active.length);
     if (s.phase !== 'calm' && !calm.alarmS) {
       calm.alarmS = (s.alarmAt - start) / 60;
       calm.axeActive = mission.state.steps.axe.status === 'active' || mission.state.steps.axe.status === 'completed';
@@ -265,7 +265,7 @@ export function runL2(
         doors.firstAmbushVisibleS === null &&
         s.ambushIds.some(id => {
           const e = world.entities.get(id);
-          return !!e && !e.hidden && world.infected!.director.visible(e.transform);
+          return !!e && !e.hidden && world.systems.infected!.director.visible(e.transform);
         })
       )
         doors.firstAmbushVisibleS = since;
@@ -292,7 +292,7 @@ export function runL2(
         }
       minHp = Math.min(minHp, world.entities.get(1)!.health.current);
     }
-    if (!s.doorsOpenAt) for (const e of world.infected!.active) known.add(e.id);
+    if (!s.doorsOpenAt) for (const e of world.systems.infected!.active) known.add(e.id);
     if (s.radioAt && !radio && t >= s.radioAt) {
       const live = alive(),
         street = live.filter(e => dist(e.transform, forecourt) >= 40);
@@ -348,9 +348,9 @@ export function runL2(
     world.applyInput(bot.sample(), 'keyboard');
     const camera = view.simCamera;
     frustum.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    world.infected!.director.setFrustum(frustum.elements, camera.position);
+    world.systems.infected!.director.setFrustum(frustum.elements, camera.position);
     world.update();
-    const steering = playerSteers(world.vehicles);
+    const steering = playerSteers(world.systems.vehicles);
     view.driving = steering || !!mission.state.l2?.seated;
     view.driverWide = steering;
     view.zoomFloor = l2RescueView(world, view.playerZoom, view.zoomFloor, 1 / 60);
@@ -358,7 +358,7 @@ export function runL2(
   }
   offs.forEach(off => off());
   world.clearInput();
-  world.combat!.damage.god = false;
+  world.systems.combat!.damage.god = false;
   const s = mission.state.l2!;
   for (const q of s.pending)
     if (q.id > 0 && q.x !== undefined) {

@@ -68,7 +68,7 @@ export function followerGoal(
     if (reacting(world, e, target, stop)) return { x: e.transform.x, z: e.transform.z, stop: Infinity, speed: 0 };
     target = sway(world, e, target, nav);
   }
-  const field = world.hazards?.fieldFire;
+  const field = world.systems.hazards?.fieldFire;
   if (field && (e.companion || e.escort || e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow)) {
     const footprint = actorRadius(e);
     const detour = avoidFieldFire(
@@ -179,7 +179,7 @@ function reacting(world: SimWorld, e: EntitySnapshot, target: Point, stop: numbe
   if (s.stirAt === undefined || tick - s.stirAt > delay + 30) s.stirAt = tick;
   if (tick - s.stirAt >= delay) return false;
   // Fear is immediate: nobody dawdles with an infected anywhere near.
-  return !world.infected!.active.some(
+  return !world.systems.infected!.active.some(
     o => o.health.current > 0 && !o.hidden && dHypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) < 20,
   );
 }

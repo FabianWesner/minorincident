@@ -11,7 +11,7 @@ export const vfxScenarios: Record<string, ScenarioDefinition> = Object.fromEntri
 export function installVfxScenario(world: SimWorld): void {
   if (!vfxScenarios[world.scenario ?? '']) return;
   if (world.scenario === 'gore-probe') {
-    world.combat!.setLoadout(['weapon.machete'], ['weapon.grenade']);
+    world.systems.combat!.setLoadout(['weapon.machete'], ['weapon.grenade']);
     return;
   }
   const id = spawnDummy(world, 'infected.dummy', world.scenario === 'blood-probe' ? { x: -4, z: -4 } : { x: 3, z: 0 });

@@ -34,8 +34,8 @@ export function profileCpu(game: Game): Record<string, number> {
   wrap(game, 'simTick', 'simTick', 'simTickMax');
   wrap(game.world, 'update', 'sim');
   wrap(game.world.physics, 'update', 'physics');
-  wrap(game.world.npcs, 'update', 'simNpcs');
-  wrap(game.world.infected, 'update', 'ai');
+  wrap(game.world.systems.npcs, 'update', 'simNpcs');
+  wrap(game.world.systems.infected, 'update', 'ai');
   wrap(game.world.trapRescue, 'update', 'trapRescue');
   wrap(game.audio, 'update', 'audio');
   wrap(game.input, 'tap', 'telemetry');

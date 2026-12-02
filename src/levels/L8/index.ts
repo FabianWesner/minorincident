@@ -118,7 +118,7 @@ export const levelEight: LevelPackage = {
     }),
     /** The escape transport for the crossing. */
     recordCompletion: (save, _result, world) => {
-      const transport = l8Of(world.missions)?.transferOrNull();
+      const transport = l8Of(world.systems.missions)?.transferOrNull();
       if (transport) recordL8Transport(save, transport);
     },
     directHandover: true,

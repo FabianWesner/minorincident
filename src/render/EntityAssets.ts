@@ -128,7 +128,7 @@ export class EntityAssets extends Group {
   }
   async init(view: View): Promise<void> {
     this.view = view;
-    if (!this.world.npcs) {
+    if (!this.world.systems.npcs) {
       this.companion = await this.registry.loadAsset('char.corgi', this.low ? 'lod1' : 'high');
       this.add(this.companion);
     }
@@ -241,8 +241,8 @@ export class EntityAssets extends Group {
       entity.kind === 'physics-prop' ||
       entity.id === 1 ||
       entity.bicycle ||
-      (this.world.npcs && (entity.companion || entity.escort || entity.civilian)) ||
-      this.world.vehicles?.cars.has(entity.id) ||
+      (this.world.systems.npcs && (entity.companion || entity.escort || entity.civilian)) ||
+      this.world.systems.vehicles?.cars.has(entity.id) ||
       entity.faction === 'infected'
     )
       return undefined;

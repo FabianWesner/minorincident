@@ -31,8 +31,10 @@ export async function ensureSnapshots(level: string, ids: string[], seed = 1): P
     const presetName = `${level}-default` as ProgressionPreset;
     const store = (world: SimWorld, id: string, setAt: number) => {
       done.add(id);
-      const campaign = world.progression?.campaign ? (structuredClone(world.progression.campaign) as CampaignSave) : preset(presetName);
-      const resume = world.missions!.saveResume(world.tick === setAt),
+      const campaign = world.systems.progression?.campaign
+        ? (structuredClone(world.systems.progression.campaign) as CampaignSave)
+        : preset(presetName);
+      const resume = world.systems.missions!.saveResume(world.tick === setAt),
         description = `${level} checkpoint ${id} set at tick ${setAt}, stored at tick ${world.tick} (native complete bot, seed ${seed})`;
       // L10 persists its retry record as campaign.cureResume (Game.saveCampaign at a checkpoint); the other levels use the mission-resume path.
       if (level === 'L10') campaign.cureResume = { ...resume, cameraZoom: 1 } as CampaignSave['cureResume'];
@@ -50,7 +52,7 @@ export async function ensureSnapshots(level: string, ids: string[], seed = 1): P
     /** An L8 arena's scripted entry beat is over: the mission plays (no cinematic), no arena animal is still `emerging` and the opening move
      * (the elephant's wall-breach charge) has ended. Arenas without an entry beat pass on the checkpoint tick. */
     const entryBeatOver = (world: SimWorld, id: string): boolean => {
-      const m = world.missions!,
+      const m = world.systems.missions!,
         arena = l8Of(m)?.state.arenas.find(a => `arena-${a.id}` === id);
       if (!arena) return true;
       return (
@@ -88,7 +90,7 @@ export async function ensureSnapshots(level: string, ids: string[], seed = 1): P
           onTick: world => {
             for (const [id, setAt] of pending) {
               // A beat that has not ended after 10 s (or a checkpoint already replaced) stores what is there rather than losing the id.
-              if (world.missions!.state.checkpoint !== id || world.tick - setAt >= 600 || entryBeatOver(world, id)) {
+              if (world.systems.missions!.state.checkpoint !== id || world.tick - setAt >= 600 || entryBeatOver(world, id)) {
                 pending.delete(id);
                 store(world, id, setAt);
               }

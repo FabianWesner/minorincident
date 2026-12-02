@@ -109,7 +109,7 @@ export function checkpointGate(controller: LevelTwoRescue, tick: number, player:
     s.crossedAt &&
     !s.gateClosedAt &&
     tick - s.crossedAt >= ticks(0.6) &&
-    controller.world.npcs!.companion.insideBeforeClosing(
+    controller.world.systems.npcs!.companion.insideBeforeClosing(
       { x: l2.checkpoint.gateX, z: player.transform.z },
       { x: l2.checkpoint.gateX + 1, z: player.transform.z },
     )
@@ -120,7 +120,7 @@ export function checkpointGate(controller: LevelTwoRescue, tick: number, player:
     // before the colliders exist, on the same relocation contract as the
     // respawn threat clear.
     const [z0, z1] = l2.checkpoint.gateZ;
-    for (const e of controller.world.infected!.active) {
+    for (const e of controller.world.systems.infected!.active) {
       if (e.health.current <= 0 || e.corpse) continue;
       if (
         e.transform.x < l2.checkpoint.gateX - 1.6 ||
@@ -130,7 +130,7 @@ export function checkpointGate(controller: LevelTwoRescue, tick: number, player:
       )
         continue;
       const to = snapToClear(
-        controller.world.infected!.nav,
+        controller.world.systems.infected!.nav,
         { x: l2.checkpoint.gateX - 2.4, z: Math.min(z1 - 0.6, Math.max(z0 + 0.6, e.transform.z)) },
         e.combat?.radius ?? 0.45,
       );
@@ -178,7 +178,7 @@ export function mercy(controller: LevelTwoRescue): void {
   controller.mercyDue = false;
   const { world } = controller.mission,
     s = controller.s,
-    ai = world.infected,
+    ai = world.systems.infected,
     frac = relief(controller);
   if (frac <= 0 || !ai) return;
   const p = world.entities.get(1)!.transform;

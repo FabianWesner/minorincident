@@ -33,5 +33,5 @@ export function cureRegularAlphaCount(entities: Iterable<EntitySnapshot>, region
 /** Resident and serialized off-region records share the same authored quota. */
 export function* cureAlphaPopulation(world: import('../../sim/root/SimWorld').SimWorld): IterableIterator<EntitySnapshot> {
   yield* world.entities.iterate();
-  if (world.chunks) yield* world.chunks.inactiveEntities();
+  if (world.systems.chunks) yield* world.systems.chunks.inactiveEntities();
 }

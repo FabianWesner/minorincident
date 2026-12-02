@@ -10,7 +10,7 @@ export function installSoftlockAudit(): void {
     requestAnimationFrame(sample);
     const game = (window as unknown as { __SCENE__?: { game: Game } }).__SCENE__?.game;
     const w = game?.world,
-      m = w?.missions,
+      m = w?.systems.missions,
       p = w?.entities.get(1);
     if (!w || !m || !p || !w.scenario || !['L2', 'L6', 'L8'].includes(w.scenario) || m.state.phase !== 'playing') return;
     const invariant = !!(m.state.l2 && p.hidden && !m.state.states.boarded);
@@ -38,7 +38,7 @@ export function installSoftlockAudit(): void {
         invariant,
         props:
           s.phase === 'alarm'
-            ? w.props?.items
+            ? w.systems.props?.items
                 .filter(prop => {
                   const p = prop.collider.translation();
                   return Math.hypot(p.x - truck.transform.x, p.z - truck.transform.z) < 8;
@@ -56,11 +56,11 @@ export function installSoftlockAudit(): void {
     }
     if (l8Of(m)) {
       const zoo = l8Of(m)!,
-        car = w.vehicles!.cars.get(zoo.state.carId)!,
+        car = w.systems.vehicles!.cars.get(zoo.state.carId)!,
         door = zoo.door();
       row.l8 = {
         breachedAt: zoo.state.breachedAt,
-        active: w.vehicles!.active,
+        active: w.systems.vehicles!.active,
         carId: zoo.state.carId,
         door,
         aboard: m.state.states.aboard,

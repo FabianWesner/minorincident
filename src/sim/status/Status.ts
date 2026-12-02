@@ -31,7 +31,7 @@ export class Status {
   apply(target: EntitySnapshot, def: StatusDef, sourceId: number, actionId: string, attackId = 0): void {
     if (!target.combat || target.health.current <= 0 || (!!infectedTraits(target.archetype)?.toxicImmune && def.kind === 'toxic')) return;
     if (target.infected?.pursuit && def.kind === 'stunned') {
-      this.world.combat!.damage.apply({
+      this.world.systems.combat!.damage.apply({
         sourceId,
         targetId: target.id,
         attackId,
@@ -91,7 +91,7 @@ export class Status {
         const intervalEnd = Math.min(status.nextDot, status.expires);
         if (this.world.tick >= intervalEnd && status.def.dps > 0) {
           const duration = (intervalEnd - (status.nextDot - 60)) / 60;
-          this.world.combat!.damage.apply({
+          this.world.systems.combat!.damage.apply({
             attackId: status.attackId ?? 0,
             actionId: status.actionId,
             sourceId: status.sourceId,
@@ -121,7 +121,7 @@ export class Status {
               continue;
             if (dHypot(other.transform.x - entity.transform.x, other.transform.z - entity.transform.z) <= 1) {
               this.apply(other, status.def, status.sourceId, status.actionId, status.attackId);
-              this.world.combat!.damage.apply({
+              this.world.systems.combat!.damage.apply({
                 attackId: status.attackId ?? 0,
                 actionId: status.actionId,
                 sourceId: status.sourceId,

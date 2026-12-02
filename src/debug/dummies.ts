@@ -21,7 +21,7 @@ export function spawnDummy(
     ramDamage?: number;
   } = {},
 ): number {
-  if (!world.combat) throw new Error('Load combat-arena before spawning dummies');
+  if (!world.systems.combat) throw new Error('Load combat-arena before spawning dummies');
   const hp = opts.hp ?? 100,
     armor = opts.armor ?? 0,
     yaw = opts.yaw ?? 0,

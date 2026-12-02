@@ -3,8 +3,8 @@ import type { SimWorld } from '../root/SimWorld';
 /** Shared browser/headless test surface. Gameplay signals use the same mission entry points. */
 export function missionControls(world: SimWorld) {
   const mission = () => {
-    if (!world.missions) throw new Error('No mission loaded');
-    return world.missions;
+    if (!world.systems.missions) throw new Error('No mission loaded');
+    return world.systems.missions;
   };
   return {
     /** Sandbox-only authoring hook, never changes a campaign definition. */
@@ -23,7 +23,7 @@ export function missionControls(world: SimWorld) {
       if (
         !world.solids.relocate(
           entity,
-          { ...pos, y: (world.districts?.groundHeight(pos.x, pos.z) ?? 0) + 0.72 },
+          { ...pos, y: (world.systems.districts?.groundHeight(pos.x, pos.z) ?? 0) + 0.72 },
           'scripted.teleport',
           1.5,
           false,
@@ -38,11 +38,11 @@ export function missionControls(world: SimWorld) {
     damageActor: (actor: string, amount: number) => {
       const id = mission().state.actors[actor];
       if (!id || !Number.isFinite(amount) || amount < 0) throw new Error(`Invalid actor damage: ${actor}`);
-      return world.combat!.damage.apply({
+      return world.systems.combat!.damage.apply({
         targetId: id,
         sourceId: 1,
         attackId: 0,
-        actionId: world.combat!.runner.loadout.current('RIGHT').id,
+        actionId: world.systems.combat!.runner.loadout.current('RIGHT').id,
         origin: world.entities.get(1)!.transform,
         direction: { x: 0, z: 0 },
         base: amount,
@@ -52,7 +52,7 @@ export function missionControls(world: SimWorld) {
         stagger: 0,
       });
     },
-    state: () => (world.missions ? structuredClone(world.missions.state) : null),
+    state: () => (world.systems.missions ? structuredClone(world.systems.missions.state) : null),
     begin: () => mission().begin(),
     retry: () => mission().restore(),
     continue: () => mission().continue(),

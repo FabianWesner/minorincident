@@ -37,12 +37,12 @@ export async function runAudioL1Bot(game: Game): Promise<{
   cues: number;
 }> {
   await game.loadLevel('L1', { seed: 16 });
-  game.world.missions?.begin();
+  game.world.systems.missions?.begin();
   game.clock.pause();
   await game.audio.unlock();
   game.audio.log.length = 0;
   const world = game.world,
-    districts = world.districts!,
+    districts = world.systems.districts!,
     visited: string[] = [];
   let distance = 0,
     ticks = 0;
@@ -51,7 +51,7 @@ export async function runAudioL1Bot(game: Game): Promise<{
       const local = resolvePosition(objective.position, d.layout),
         target: Point = [local[0] + d.origin[0], local[1] + d.origin[1]],
         player = world.entities.get(1)!.transform;
-      const path = route(world.districts!.nav, [player.x, player.z], target);
+      const path = route(world.systems.districts!.nav, [player.x, player.z], target);
       for (const [index, [x, z]] of path.entries()) {
         // A recipient or prop body can stand on the objective itself: arriving beside it is enough.
         const arrive = index === path.length - 1 ? 1 : 0.22;

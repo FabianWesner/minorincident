@@ -17,7 +17,7 @@ import { glassClip } from './phases';
 
 // ---------------------------------------------------------------------------------------------------------- setup
 export function spawnTruck(controller: LevelTwoRescue): void {
-  const v = controller.world.vehicles!,
+  const v = controller.world.systems.vehicles!,
     a = controller.anchor('l2-truck'),
     id = v.spawn('vehicle.fire-engine', a, l2Truck.yaw);
   controller.s.truckId = id;
@@ -27,14 +27,14 @@ export function spawnTruck(controller: LevelTwoRescue): void {
 
 /** The truck is a ride, never a drivable car: kinematic body, doors inert. */
 export function kinematic(controller: LevelTwoRescue): void {
-  const car = controller.world.vehicles!.cars.get(controller.s.truckId);
+  const car = controller.world.systems.vehicles!.cars.get(controller.s.truckId);
   if (!car) return;
   controller.driver = new L2TruckDrive(controller.world, controller.s);
   controller.driver.prepare();
 }
 
 export function parkNav(controller: LevelTwoRescue, blocked: boolean): void {
-  const car = controller.world.vehicles!.cars.get(controller.s.truckId);
+  const car = controller.world.systems.vehicles!.cars.get(controller.s.truckId);
   if (!car) return;
   const p = car.entity.transform,
     d = car.physics.def,
@@ -75,7 +75,7 @@ export function spawnStation(controller: LevelTwoRescue): void {
   for (let i = 1; i <= l2.calm.civiliansOnBenches; i++) {
     // Seated facing out of the bays (station-local +x).
     const bench = controller.anchor(`l2-bench-${Math.min(4, i)}`),
-      district = controller.world.districts!.districts[0],
+      district = controller.world.systems.districts!.districts[0],
       [ox, oz] = district.origin;
     const prop = district.layout.placements
       .filter(q => q.id.startsWith('l2-station-') && q.assetId === 'prop.bench')
@@ -145,7 +145,7 @@ export function spawnCorpses(controller: LevelTwoRescue): void {
       spawnCorpse(controller.world, o, p, { model: d.assetId, yaw: d.yaw, schedule: scheduleAt(p, p) });
     }
   // Campaign continuity: the pedestrians who died in this run's L1 still lie where they fell (src/sim/district/continuity.ts).
-  for (const body of controller.world.aftermath?.bodies ?? [])
+  for (const body of controller.world.systems.aftermath?.bodies ?? [])
     if (clearOfL2Script(body)) {
       const p = controller.snap({ x: body.x, z: body.z }, 0.35);
       spawnCorpse(controller.world, o, p, { model: body.model, tint: body.tint, yaw: body.yaw, schedule: scheduleAt(p, p) });

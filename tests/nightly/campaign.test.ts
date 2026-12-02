@@ -30,19 +30,19 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           const held = world.entities.get(1)!.weapons!;
           expect({ LEFT: held.LEFT.rack.map(s => s.id), RIGHT: held.RIGHT.rack.map(s => s.id) }).toEqual(racks);
           expect(survivors).toEqual(save.results!.L5.survivors);
-          const roster = world.missions!.state.l6!.survivors;
+          const roster = world.systems.missions!.state.l6!.survivors;
           expect(roster.slice(0, save.stationOccupants!.length).map(e => e.id)).toEqual(save.stationOccupants!.map(e => e.id));
           expect(roster.slice(save.stationOccupants!.length).map(e => e.key)).toEqual(survivors);
         }
         if (n === 7) expect(l7EncountersOf(world)!.state.roster.map(r => r.id)).toEqual(save.results!.L6.escapedSurvivors!.map(e => e.id));
         if (n === 8) {
-          expect(l8Of(world.missions!)!.state.roster).toEqual(save.results!.L7.escapedSurvivors!.map(e => e.id));
-          save.transport = l8Of(world.missions!)!.transferOrNull() ?? undefined;
+          expect(l8Of(world.systems.missions!)!.state.roster).toEqual(save.results!.L7.escapedSurvivors!.map(e => e.id));
+          save.transport = l8Of(world.systems.missions!)!.transferOrNull() ?? undefined;
         }
         if (n === 9) {
-          expect(l9Of(world.missions!)!.state.carId).toBe(transport!.vehicle.id);
-          expect(l9Of(world.missions!)!.state.preCrashDurability).toBeLessThanOrEqual(transport!.vehicle.health.current);
-          const driving = l9Of(world.missions!)!.driving.state;
+          expect(l9Of(world.systems.missions!)!.state.carId).toBe(transport!.vehicle.id);
+          expect(l9Of(world.systems.missions!)!.state.preCrashDurability).toBeLessThanOrEqual(transport!.vehicle.health.current);
+          const driving = l9Of(world.systems.missions!)!.driving.state;
           // PO's bridgehead evacuation permits visible casualties; Sam stays aboard for the crash and L10.
           shelteredPassengers = transport!.occupants
             .map(e => world.getEntity(e.id))
@@ -54,23 +54,23 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           const sam = world.getEntity(driving.samId);
           researchCompanion = sam && sam.health.current > 0 && !sam.infected ? sam.id : undefined;
         }
-        expect(world.combat!.damage.god).toBe(false);
+        expect(world.systems.combat!.damage.god).toBe(false);
         if (n === 10) {
-          const m = world.missions!;
+          const m = world.systems.missions!;
           expect(m.state.epilogue!.phase).toBe('done');
           expect(m.state.states['cure-released']).toBe(true);
-          expect(world.megaPursuit!.state.mode).toBe('dead');
-          expect(world.progression!.campaign!.world?.infectionCleared?.level).toBe(10);
+          expect(world.systems.megaPursuit!.state.mode).toBe('dead');
+          expect(world.systems.progression!.campaign!.world?.infectionCleared?.level).toBe(10);
           expect(world.events.events().filter(e => e.type === 'level.completed' && e.id === 'L10')).toHaveLength(1);
         }
         completeCampaignLevel(save, levelAt(n)!, result, world);
         if (n === 10) {
           // Game.saveCampaign materializes the live L10 arsenal/world after completion.
-          const live = world.progression!.campaign!;
+          const live = world.systems.progression!.campaign!;
           save.ownedActions = [...live.ownedActions];
           save.racks = structuredClone(live.racks);
           save.world = structuredClone(live.world);
-          save.cureResume = world.missions!.saveResume();
+          save.cureResume = world.systems.missions!.saveResume();
         }
       });
       reports.push({ ...report, racks: structuredClone(save.racks), survivors: [...(save.survivors ?? [])] });

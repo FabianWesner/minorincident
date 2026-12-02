@@ -6,11 +6,11 @@ await runLevel('L7', 'complete', Number(process.argv[2] ?? 2), 1200, 'auto', und
     w.events.on('player.died', e => {
       const p = w.entities.get(1)!.transform,
         near: Record<string, number> = {};
-      for (const i of w.infected!.active)
+      for (const i of w.systems.infected!.active)
         if (i.health.current > 0 && Math.hypot(i.transform.x - p.x, i.transform.z - p.z) < 8)
           near[i.archetype] = (near[i.archetype] ?? 0) + 1;
       deaths.push(
-        `${(e.tick / 60).toFixed(0)}s at ${p.x.toFixed(0)},${p.z.toFixed(0)} cp=${w.missions!.state.checkpoint} step=${w.missions!.def.steps.find(s => w.missions!.state.steps[s.id].status === 'active')?.id} near8m=${JSON.stringify(near)}`,
+        `${(e.tick / 60).toFixed(0)}s at ${p.x.toFixed(0)},${p.z.toFixed(0)} cp=${w.systems.missions!.state.checkpoint} step=${w.systems.missions!.def.steps.find(s => w.systems.missions!.state.steps[s.id].status === 'active')?.id} near8m=${JSON.stringify(near)}`,
       );
     });
   },

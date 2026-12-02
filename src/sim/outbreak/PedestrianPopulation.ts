@@ -42,7 +42,7 @@ export class PedestrianPopulation {
   /** One pedestrian with a seeded look, speeds and a calm routine. Returns the entity id.
    * `admit = false` hands placement to the alarm caller in this same synchronous transaction. */
   spawnPedestrian(position: Point, options: PedestrianOptions = {}, admit = true): number {
-    const civilians = this.world.npcs!.civilians;
+    const civilians = this.world.systems.npcs!.civilians;
     // The pedestrian's own stream from its first draw: role, look and schedule draws come from the same per-agent
     // stream its identity continues after `Civilians.spawn` (same seed key as AgentKeys.assign).
     let own: { rng: number } = { rng: seedOf(this.world.seed, `civilian:${this.world.entities.agentKeys.peek('civilian')}`) };
@@ -122,7 +122,7 @@ export class PedestrianPopulation {
    * Runs in the AI phase and again at cleanup, so spawns from later phases are dressed before the frame renders.
    */
   dressInfected(): void {
-    for (const e of this.world.infected!.active) {
+    for (const e of this.world.systems.infected!.active) {
       if (e.appearance?.entityId === e.id || e.health.current <= 0 || !infectedTraits(e.archetype)?.civilianLook) continue;
       // An arriving horde may share the seven existing infected model batches.
       // Original people already own an appearance and keep it through a turn.

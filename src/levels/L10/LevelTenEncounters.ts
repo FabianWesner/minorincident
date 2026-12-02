@@ -123,7 +123,7 @@ export class LevelTenEncounters {
         this.state.pressureAttackAt = event.tick;
     });
     world.events.on('combat.hit', event => {
-      if (event.type !== 'combat.hit' || event.sourceId !== 1 || this.world.vehicles?.bicycle.riding) return;
+      if (event.type !== 'combat.hit' || event.sourceId !== 1 || this.world.systems.vehicles?.bicycle.riding) return;
       const key = Object.entries(this.state.spawned).find(([, id]) => id === event.targetId)?.[0];
       if (!key) return;
       const group = this.encounterFor(key);
@@ -151,19 +151,19 @@ export class LevelTenEncounters {
         event.type === 'combat.kill' &&
         !event.downed &&
         Object.values(this.state.spawned).includes(event.targetId) &&
-        this.world.missions?.state.phase === 'playing'
+        this.world.systems.missions?.state.phase === 'playing'
       )
         this.updateRoadblockClearance();
     });
     world.events.on('player.died', event => {
-      if (event.type !== 'player.died' || !this.world.infected) return;
+      if (event.type !== 'player.died' || !this.world.systems.infected) return;
       // A death freezes every released cohort: members killed on this attempt
       // stay dead across the restore, living ones are carried back into play.
       // The ledger is captured here, before any death-window admission adds
       // keys the checkpoint never held; only these slots are consumed.
       // Survivors still waiting for admission must survive another retry.
       this.death = { died: true, ledger: new Set() };
-      const sleeping = new Map([...(this.world.chunks?.inactiveEntities() ?? [])].map(actor => [actor.id, actor]));
+      const sleeping = new Map([...(this.world.systems.chunks?.inactiveEntities() ?? [])].map(actor => [actor.id, actor]));
       const courier = this.world.entities.get(1)!.transform;
       for (const [key, id] of Object.entries(this.state.spawned)) {
         if (key.startsWith('dispersal-assault:')) continue;
@@ -188,8 +188,8 @@ export class LevelTenEncounters {
       const supplies = (this.state.convoySupplies ??= {}),
         key = String(event.id),
         crate = world.entities.get(event.id);
-      if (supplies[key] || !crate || !world.pickups) return;
-      supplies[key] = world.pickups.spawn('throwable', crate.transform, 'weapon.molotov');
+      if (supplies[key] || !crate || !world.systems.pickups) return;
+      supplies[key] = world.systems.pickups.spawn('throwable', crate.transform, 'weapon.molotov');
     });
     world.events.on('sim.tick', event => {
       if (event.type === 'sim.tick') this.pressure(event.tick);
@@ -200,9 +200,9 @@ export class LevelTenEncounters {
    * cohorts and pressure refill the budget first (low: six slept 150 m behind her, woke at once at 2699,65: 10 -> 16). */
   private ordinaryAlive(): number {
     const at = this.world.entities.get(1)!.transform;
-    let n = this.world.chunks?.sleepingInfectedNear(at) ?? 0;
+    let n = this.world.systems.chunks?.sleepingInfectedNear(at) ?? 0;
     // A recovering body left far behind her stands up as a lost straggler (released below); it holds no slot meanwhile.
-    for (const e of this.world.infected!.active)
+    for (const e of this.world.systems.infected!.active)
       if (
         !e.corpse &&
         !e.infected?.pursuit &&
@@ -218,7 +218,7 @@ export class LevelTenEncounters {
    * The Mega, emerging figures and the finale stay. */
   private releaseLostStragglers(): void {
     const w = this.world,
-      ai = w.infected!,
+      ai = w.systems.infected!,
       player = w.entities.get(1)!.transform;
     const slotOf = new Map<number, string>();
     for (const [key, id] of Object.entries(this.state.spawned)) slotOf.set(id, key);
@@ -241,7 +241,7 @@ export class LevelTenEncounters {
     const { died, ledger } = this.death;
     this.death = freshDeath();
     const retainedAssault =
-      died && this.world.missions?.state.states['cure-installed']
+      died && this.world.systems.missions?.state.states['cure-installed']
         ? {
             assaultTicks: this.state.assaultTicks,
             assaultWave: this.state.assaultWave,
@@ -287,8 +287,8 @@ export class LevelTenEncounters {
       }
       const { x, z } = gate.transform;
       const halfZ = roadblockHalfZ;
-      this.world.interactables!.block(id, { x, y: 0.7, z, halfX: 0.2, halfY: 1.2, halfZ }, { faceReach: true });
-      if (gate.interactable.open) this.world.interactables!.unblock(id);
+      this.world.systems.interactables!.block(id, { x, y: 0.7, z, halfX: 0.2, halfY: 1.2, halfZ }, { faceReach: true });
+      if (gate.interactable.open) this.world.systems.interactables!.unblock(id);
     }
     if (retainedAssault) {
       this.state.assaultTicks = Math.max(this.state.assaultTicks ?? 0, retainedAssault.assaultTicks ?? 0);
@@ -303,18 +303,18 @@ export class LevelTenEncounters {
       // Remove its live copy before re-admitting the survivor from the failed
       // attempt; a killed member stays retired instead of returning at full HP.
       const restored = this.world.entities.get(slots[key]);
-      if (restored?.infected && !restored.corpse && restored.health.current > 0) this.world.infected?.release(restored);
+      if (restored?.infected && !restored.corpse && restored.health.current > 0) this.world.systems.infected?.release(restored);
       slots[key] = RETIRED_SLOT;
     }
-    this.world.infected?.population.reserve('L10.finale-entry', this.state.finaleEntrySlot ? 1 : 0);
+    this.world.systems.infected?.population.reserve('L10.finale-entry', this.state.finaleEntrySlot ? 1 : 0);
     for (const [id, scare] of Object.entries(this.state.farmScares ?? {})) if (scare.actor === undefined) delete this.state.farmScares![id];
   }
   /** Ordinary off-camera arrivals replace pressure lost to outpaced hunters; installed-cure retries belong to the finale. */
   private pressure(tick: number): void {
     const w = this.world,
-      ai = w.infected,
-      chunks = w.chunks,
-      mission = w.missions;
+      ai = w.systems.infected,
+      chunks = w.systems.chunks,
+      mission = w.systems.missions;
     // The crash opening has its own authored encounters; replacement rows
     // begin after its first minute, when the normal population pacing resumes.
     if (
@@ -374,9 +374,9 @@ export class LevelTenEncounters {
   }
   update(): void {
     const w = this.world,
-      ai = w.infected,
-      chunks = w.chunks,
-      mission = w.missions;
+      ai = w.systems.infected,
+      chunks = w.systems.chunks,
+      mission = w.systems.missions;
     if (!ai || !chunks || mission?.state.phase !== 'playing') return;
     this.hospitalTents();
     // The console's authored cohort owns its slots: ambient pressure — the resident director and the
@@ -467,9 +467,9 @@ export class LevelTenEncounters {
   /** Hospital tent figures are admitted off camera and held at the entrance until the hospital beat. */
   private hospitalTents(): void {
     const w = this.world,
-      ai = w.infected!,
-      chunks = w.chunks!,
-      mission = w.missions!;
+      ai = w.systems.infected!,
+      chunks = w.systems.chunks!,
+      mission = w.systems.missions!;
     // Admit the tent figures off camera through the director. The brief
     // emergence hold keeps their silhouettes at the entrance until the
     // hospital beat, then returns them to ordinary pursuit and combat.
@@ -518,7 +518,7 @@ export class LevelTenEncounters {
   /** The finale assault clock: waves escalate with the charge, are announced, and the finale entry is staged. */
   private runAssault(courier: EntitySnapshot): void {
     const w = this.world,
-      mission = w.missions!;
+      mission = w.systems.missions!;
     // Once the hold begins, wave escalation follows the charge clock even
     // when an earlier cohort is still alive. Admission remains cap-bound.
     const timedWave = Math.floor((this.state.assaultTicks ?? 0) / assaultWavePeriod);
@@ -530,7 +530,7 @@ export class LevelTenEncounters {
       w.events.emit({ type: 'mission.signal', tick: w.tick, name: `cure-assault-wave-${activeWave}` });
     }
     if (!this.state.finaleEntry) {
-      const district = w.districts!.districts.find(d => d.id === 'D-CURE')!;
+      const district = w.systems.districts!.districts.find(d => d.id === 'D-CURE')!;
       const door = layoutHouseDoors(district.layout, district.origin).find(d => d.house === 'kit.zoo-tunnel-mouth:l10-service');
       const c = mission.def.anchors['cure-console'];
       const route = ['dispersal-stair-foot', 'dispersal-stair-top', 'dispersal-gun'].map(name => cure.anchors[name] as [number, number]);
@@ -553,9 +553,9 @@ export class LevelTenEncounters {
   /** The staged finale entry: the cohort breaching through the entry while the courier holds the console. */
   private finaleEntry(courier: EntitySnapshot): void {
     const w = this.world,
-      ai = w.infected!,
-      chunks = w.chunks!,
-      mission = w.missions!;
+      ai = w.systems.infected!,
+      chunks = w.systems.chunks!,
+      mission = w.systems.missions!;
     const entry = this.state.finaleEntry;
     if (!entry) return;
     if (!this.state.assaultBreach && (mission.state.counters['charge-ticks'] ?? 0) >= 1800) {
@@ -593,7 +593,7 @@ export class LevelTenEncounters {
         // enough to join the mounted-platform fight without appearing in
         // the courier's sight.
         const candidates = [{ x: entry.x, z: entry.z }, { x: entry.sx, z: entry.sz }, ...ring];
-        const district = w.districts!.districts.find(d => d.id === 'D-CURE')!;
+        const district = w.systems.districts!.districts.find(d => d.id === 'D-CURE')!;
         const radius = infectedDef(archetype).radius;
         const tanks = district.layout.colliders.filter(c => c.id.startsWith('kit.dispersal-tank'));
         // The tank's supports leave nav-clear islands under its body. A
@@ -620,7 +620,7 @@ export class LevelTenEncounters {
           this.state.finaleEntryNext = w.tick + 30;
         } else {
           const { x, z } = spot;
-          const support = w.districts?.groundHeight(x, z) ?? 0;
+          const support = w.systems.districts?.groundHeight(x, z) ?? 0;
           const id = ai.spawn(archetype, { x, y: support + 0.7, z }, { state: 'chase' });
           const actor = w.entities.get(id)!;
           actor.transform.y = support + 0.7;
@@ -641,16 +641,16 @@ export class LevelTenEncounters {
   /** The region crowd cap, the corgi toy, the story weapon finds and the convoy barrels and crates once their chunks load. */
   private regionPickups(player: EntitySnapshot, assaultActive: boolean): void {
     const w = this.world,
-      ai = w.infected!,
-      chunks = w.chunks!,
-      mission = w.missions!;
+      ai = w.systems.infected!,
+      chunks = w.systems.chunks!,
+      mission = w.systems.missions!;
     const current =
       cure.regions.find(r => player.transform.x >= r.envelope[0][0] && player.transform.x <= r.envelope[1][0]) ?? cure.regions.at(-1)!;
     const depth = cure.threatDepth.find(r => r.region === current.id)!,
       deep = current.id === 'destroyed-corridor' || current.id === 'dispersal-complex';
     ai.population.levelCap = assaultActive ? 22 : Math.min(deep ? 70 : 60, depth.resident.high[1] * (deep ? 5 : 4));
     if (!this.state.toy && !mission.state.items.includes('corgi-toy') && chunks.resident(cureCorgiToy.x, cureCorgiToy.z))
-      this.state.toy = w.pickups!.spawn('item', cureCorgiToy, 'corgi-toy');
+      this.state.toy = w.systems.pickups!.spawn('item', cureCorgiToy, 'corgi-toy');
     const weapons = (this.state.weapons ??= {});
     for (const pickup of cureWeaponPickups) {
       const at = cure.anchors[pickup.anchor];
@@ -658,21 +658,21 @@ export class LevelTenEncounters {
       // Story finds are taken on approach at the G-10 ground reach (1.5 m, PO 10-31
       // "just take it when I come close"); the old 4.5 m trigger collected them from
       // well outside the row (L10 receipts 4.4-4.5 m) and the 0.6 m default was too tight.
-      weapons[pickup.id] = w.combat!.pickups.spawn(pickup.action, { x: at[0], z: at[1] }, false, { retain: true, reachM: 1.5 });
+      weapons[pickup.id] = w.systems.combat!.pickups.spawn(pickup.action, { x: at[0], z: at[1] }, false, { retain: true, reachM: 1.5 });
     }
     if (!this.state.convoyBarrels && cureConvoyBarrels.every(([x, z]) => chunks.resident(x, z)))
-      this.state.convoyBarrels = cureConvoyBarrels.map(([x, z]) => w.hazards!.spawn('barrel', { x, z }));
+      this.state.convoyBarrels = cureConvoyBarrels.map(([x, z]) => w.systems.hazards!.spawn('barrel', { x, z }));
     if (!this.state.convoyCrates && cureConvoyCrates.every(([x, z]) => chunks.resident(x, z)))
-      this.state.convoyCrates = cureConvoyCrates.map(([x, z]) => w.hazards!.spawn('crate', { x, z }));
+      this.state.convoyCrates = cureConvoyCrates.map(([x, z]) => w.systems.hazards!.spawn('crate', { x, z }));
   }
   /** Medkits, the roadblock cohorts re-sent at the courier and authored groups kept from idling ahead of her. */
   private roadsideUpkeep(player: EntitySnapshot): void {
     const w = this.world,
-      ai = w.infected!,
-      chunks = w.chunks!;
+      ai = w.systems.infected!,
+      chunks = w.systems.chunks!;
     for (const kit of cureMedkits) {
       if (this.state.medkits[kit.id] || !chunks.resident(...kit.at)) continue;
-      this.state.medkits[kit.id] = w.pickups!.spawn('medkit', { x: kit.at[0], z: kit.at[1] });
+      this.state.medkits[kit.id] = w.systems.pickups!.spawn('medkit', { x: kit.at[0], z: kit.at[1] });
     }
     // A closed roadblock opens only once its whole cohort is down. While the courier fights on foot at the
     // barrier, members hanging back (the quarantine hazmat 50–70 m behind her in 'alerted', the hospital nurse)
@@ -764,7 +764,7 @@ export class LevelTenEncounters {
         gate.interactable.open = true;
         gate.interactable.completed = true;
         gate.interactable.enabled = false;
-        w.interactables!.unblock(gate.id);
+        w.systems.interactables!.unblock(gate.id);
       }
     }
   }
@@ -787,8 +787,8 @@ export class LevelTenEncounters {
   private admitCarried(scareReserve: number): void {
     if (!this.carried.size) return;
     const w = this.world,
-      ai = w.infected!,
-      chunks = w.chunks!;
+      ai = w.systems.infected!,
+      chunks = w.systems.chunks!;
     // Never admit while the courier lies dying: the checkpoint restore rebuilds
     // the world anyway, and a death-window admission would silently consume the
     // carried member it placed.

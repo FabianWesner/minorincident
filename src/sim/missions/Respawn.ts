@@ -23,7 +23,7 @@ function snap(world: SimWorld, anchor: Spot): (Spot & { y: number }) | null {
 
 /** Companion and escorts come back beside the courier (the companion has its own settle logic; escorts stand up and follow). */
 function gatherAllies(world: SimWorld, at: Spot, escorts: boolean): void {
-  world.npcs?.companion.respawnNear();
+  world.systems.npcs?.companion.respawnNear();
   if (!escorts) return;
   let n = 0;
   for (const e of world.entities.iterate()) {
@@ -42,7 +42,7 @@ function gatherAllies(world: SimWorld, at: Spot, escorts: boolean): void {
 
 /** Clear the area around the anchor of infected and make pursuers lose the courier for a few seconds. */
 export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number; pursueM: number; delayS: number }): void {
-  const ai = world.infected,
+  const ai = world.systems.infected,
     r = respawnRule,
     tick = world.tick;
   if (!ai) return;

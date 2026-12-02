@@ -82,12 +82,12 @@ export class WaveObserver {
       });
     world.events.on('l6.hatch-broken', e => {
       if (e.type !== 'l6.hatch-broken') return;
-      const entry = world.missions!.state.l6?.entries?.find(row => row.door === e.door);
+      const entry = world.systems.missions!.state.l6?.entries?.find(row => row.door === e.door);
       if (entry?.reopenRemaining) this.wave(`hatch-reopen-${e.door}@${e.tick}`, e.tick, 'L6 hatch break after original arrivals', 1);
     });
     world.events.on('l4.wave', event => {
       if (event.type !== 'l4.wave') return;
-      const s = world.missions!.state.l4!,
+      const s = world.systems.missions!.state.l4!,
         key = `${s.phase}-${event.wave}@${event.tick}`;
       const wave = this.wave(key, event.tick, 'l4.wave', event.count);
       // Native pending counters merge successive waves. Attribute actual admissions FIFO per street edge.
@@ -133,8 +133,8 @@ export class WaveObserver {
   }
   beforeTick(): void {
     if (!this.enabled) return;
-    if (this.world.missions!.state.phase !== 'playing') return;
-    const zoo = l8Of(this.world.missions!)?.state;
+    if (this.world.systems.missions!.state.phase !== 'playing') return;
+    const zoo = l8Of(this.world.systems.missions!)?.state;
     if (zoo?.breachedAt && this.world.tick + 1 >= zoo.nextWave)
       this.wave(`tunnel-reinforcement@${zoo.nextWave}`, zoo.nextWave, 'L8 nextWave clock', zoo.outlets.length * 4);
   }
@@ -152,7 +152,7 @@ export class WaveObserver {
       const sites = (['west', 'north', 'south'] as const)
         .filter(s => war.breaches?.[s]?.openAt)
         .map(s => ({ side: s, centre: l4BreachSite(s).centre }));
-      for (const e of w.infected!.active) {
+      for (const e of w.systems.infected!.active) {
         const b = e.infected!;
         if (e.health.current <= 0 || e.hidden || b.breachApproach !== 'outside' || !b.scripted) continue;
         const routed = sites
@@ -184,7 +184,7 @@ export class WaveObserver {
   afterTick(): void {
     if (!this.enabled) return;
     const w = this.world,
-      state = w.missions!.state,
+      state = w.systems.missions!.state,
       t = w.tick;
     const rescue = state.l2;
     if (rescue?.doorsOpenAt) {
@@ -224,7 +224,7 @@ export class WaveObserver {
         this.l6Cursor++;
       }
     }
-    const zoo = l8Of(w.missions!)?.state;
+    const zoo = l8Of(w.systems.missions!)?.state;
     if (zoo?.breachedAt) {
       const perimeterOutlets = zoo.perimeterOutlets ?? [];
       this.wave('tunnel-breach', zoo.breachedAt, 'L8 breachedAt/story.say', perimeterOutlets.length * 6);
@@ -245,7 +245,7 @@ export class WaveObserver {
       // includes those actual nearby actors as well as subsequent admissions.
       if (opening) {
         const player = w.entities.get(1)!;
-        for (const e of w.infected!.active)
+        for (const e of w.systems.infected!.active)
           if (
             e.health.current > 0 &&
             !e.hidden &&
@@ -271,7 +271,7 @@ export class WaveObserver {
           e.health.current > 0 &&
           !e.hidden &&
           !e.pendingAdmission &&
-          w.infected!.director.inFrame(e.transform)
+          w.systems.infected!.director.inFrame(e.transform)
         )
           wave.visible.add(token);
       }
@@ -286,7 +286,7 @@ export class WaveObserver {
         wave.key.startsWith('tunnel-breach') ||
         wave.key === 'dispersal-assault' ||
         wave.key.startsWith('war-0@');
-      const zoo = l8Of(this.world.missions!)?.state;
+      const zoo = l8Of(this.world.systems.missions!)?.state;
       const outletCohorts =
         wave.key === 'tunnel-breach' && zoo
           ? (zoo.perimeterOutlets ?? []).map((_, outlet) => ({
@@ -311,7 +311,7 @@ export class WaveObserver {
       };
       const cancelledByHatch =
         wave.key.startsWith('entry-') &&
-        (this.world.missions!.state.l6?.entries ?? []).some(
+        (this.world.systems.missions!.state.l6?.entries ?? []).some(
           entry => wave.key.startsWith(`entry-${entry.door}@`) && !!entry.closedAt && wave.members.size < (wave.expected ?? 0),
         );
       const breachFlags: string[] = [];

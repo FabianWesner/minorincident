@@ -109,7 +109,7 @@ export class CivilianCrowd extends Group {
   /** Campaign casts stream through the same visible-first path as the first level. Scene Lab
    * keeps its complete fixture barrier so capture readiness remains deterministic. */
   private get staged(): boolean {
-    return /^L(?:[1-9]|10)$/.test(this.world.scenario ?? '') && !!this.world.missions;
+    return /^L(?:[1-9]|10)$/.test(this.world.scenario ?? '') && !!this.world.systems.missions;
   }
   private streaming = false;
   private streamX = Infinity;
@@ -189,7 +189,7 @@ export class CivilianCrowd extends Group {
       model,
       hero.init().then(
         async () => {
-          if (!this.disposed && this.world.missions?.state.phase === 'playing') await this.warm?.(hero);
+          if (!this.disposed && this.world.systems.missions?.state.phase === 'playing') await this.warm?.(hero);
           if (this.disposed) {
             hero.dispose();
             return;
@@ -258,7 +258,7 @@ export class CivilianCrowd extends Group {
       `discover:${model}:${lod}`,
       batch.init().then(
         async () => {
-          if (!this.disposed && this.world.missions?.state.phase === 'playing') await this.warm?.(batch);
+          if (!this.disposed && this.world.systems.missions?.state.phase === 'playing') await this.warm?.(batch);
           if (this.disposed) {
             batch.dispose();
             return;

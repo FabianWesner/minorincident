@@ -85,8 +85,8 @@ const supportOffsets = [0, 0, 1, 0, -1, 0, 0, 1, 0, -1];
 interface SearchState {
   e: EntitySnapshot;
   player: EntitySnapshot['transform'] | undefined;
-  nav: NonNullable<SimWorld['infected']>['nav'] | undefined;
-  support: SimWorld['districts'];
+  nav: NonNullable<SimWorld['systems']['infected']>['nav'] | undefined;
+  support: SimWorld['systems']['districts'];
   startsOnVehicle: boolean;
   feet: number;
   direction: number;
@@ -274,7 +274,7 @@ export class CorpseLayout {
   private revision = -1;
   private epilogue = false;
   private readonly scriptedVehicles: EntitySnapshot[] = [];
-  private vehicleDistrict: SimWorld['districts'] | undefined;
+  private vehicleDistrict: SimWorld['systems']['districts'] | undefined;
   private readonly parkedVehicles: VehicleFootprint[] = [];
   constructor(private readonly world: SimWorld) {}
   /** Keep a landing wave or cure reflow out of one render update. A search
@@ -452,8 +452,8 @@ export class CorpseLayout {
   ): Generator<void, RestingPose | EntitySnapshot['transform']> {
     const player = this.world.entities.get(1)?.transform;
     let feet = e.transform.y - 0.7;
-    const support = this.world.districts,
-      nav = this.world.infected?.nav;
+    const support = this.world.systems.districts,
+      nav = this.world.systems.infected?.nav;
     // Flamingos die at their current flight height. Their frozen corpse pose
     // is a ground presentation, so use the surface below that point as the
     // search origin instead of carrying the aerial height into corpse layout.
@@ -504,7 +504,7 @@ export class CorpseLayout {
     return placed;
   }
   /** Parked district vehicles (static collision hulls), rebuilt when the district world changes. */
-  private refreshParkedVehicles(support: SimWorld['districts']): void {
+  private refreshParkedVehicles(support: SimWorld['systems']['districts']): void {
     this.vehicleDistrict = support;
     this.parkedVehicles.length = 0;
     this.neighborPoses.fill(undefined);
@@ -550,7 +550,7 @@ export class CorpseLayout {
         hull.boxes = staticCollision[entity.archetype].boxes;
         hulls.push(hull);
       }
-    for (const car of this.world.vehicles?.cars.values() ?? []) {
+    for (const car of this.world.systems.vehicles?.cars.values() ?? []) {
       const p = car.entity.transform,
         def = car.physics.def;
       let hull = this.carFootprints.get(car);
@@ -608,7 +608,7 @@ export class CorpseLayout {
     prone: number | undefined,
     player: EntitySnapshot['transform'] | undefined,
     nav: SearchState['nav'],
-    support: SimWorld['districts'],
+    support: SimWorld['systems']['districts'],
     startsOnVehicle: boolean,
     feet: number,
     initialYaw: number,

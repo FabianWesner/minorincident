@@ -50,7 +50,7 @@ export const levelFivePresentation: LevelPresentation = {
   camera: {
     occlusion: (world, at) => {
       if (world.scenario !== 'L5') return undefined;
-      const mission = world.missions,
+      const mission = world.systems.missions,
         step = mission?.def.steps.find(item => item.id === 'metro' && mission.state.steps[item.id]?.status === 'active');
       const anchor = step && mission?.def.anchors[step.anchor],
         l5 = mission?.state.l5;
@@ -62,12 +62,12 @@ export const levelFivePresentation: LevelPresentation = {
     },
   },
   lighting: {
-    indoor: world => world.scenario === 'L5' && world.missions?.state.l5?.phase === 'cellar',
-    gloom: world => world.missions?.state.l5?.gloom,
+    indoor: world => world.scenario === 'L5' && world.systems.missions?.state.l5?.phase === 'cellar',
+    gloom: world => world.systems.missions?.state.l5?.gloom,
     // Sam hides in the bus: its interior light blinks until she is found.
     lights: world => {
-      const sam = world.missions?.state.l5?.survivors.find(r => r.key === 'sam');
-      const bus = world.missions?.def.anchors['l5-ring-sam'];
+      const sam = world.systems.missions?.state.l5?.survivors.find(r => r.key === 'sam');
+      const bus = world.systems.missions?.def.anchors['l5-ring-sam'];
       if (sam?.status !== 'hidden' || !bus || world.tick % 90 >= 45) return [];
       return [
         {
@@ -85,7 +85,7 @@ export const levelFivePresentation: LevelPresentation = {
   },
   story: {
     speaking: (world, id) => {
-      const state = world.missions?.state,
+      const state = world.systems.missions?.state,
         line = state?.subtitle?.id;
       if (world.scenario !== 'L5' || !line?.startsWith('L5.found.')) return false;
       const key = line.slice('L5.found.'.length);
@@ -123,18 +123,18 @@ export const levelFivePresentation: LevelPresentation = {
     markerDone: mission => !!mission.state.l5?.shutterAt,
   },
   hud: {
-    alarm: world => world.missions?.state.l5?.alarm,
+    alarm: world => world.systems.missions?.state.l5?.alarm,
     pingCue: world => {
-      const l5 = world.missions?.state.l5;
+      const l5 = world.systems.missions?.state.l5;
       return l5 && l5.phase !== 'cellar'
         ? { cue: l5.cue ?? undefined, rangeM: l5Rescue.survivors.cueRangeM, pingS: l5Rescue.survivors.pingS }
         : undefined;
     },
-    survivorsFound: world => world.missions?.state.l5?.found,
-    survivorCard: (world, key) => world.missions?.state.l5?.survivors.find(r => r.key === key),
+    survivorsFound: world => world.systems.missions?.state.l5?.found,
+    survivorCard: (world, key) => world.systems.missions?.state.l5?.survivors.find(r => r.key === key),
     // No pin, place name or distance to a hiding place; the sign-of-life sounds lead the search.
     survivorPanel: (world, at) => {
-      const mission = world.missions,
+      const mission = world.systems.missions,
         l5 = mission?.state.l5;
       if (!mission || !l5 || l5.phase === 'cellar') return undefined;
       let prompt = '';

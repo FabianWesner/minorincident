@@ -123,7 +123,7 @@ export class VfxGore {
     const color = this.state.gore === 'Off' ? 0x776c75 : this.state.colorblind ? 0xffba48 : 0xe3293c;
     // Blood leaves the body where it stands: on the ramp or deck that is the support height, not the street (y 0).
     const victim = this.state.world.entities.get(event.targetId),
-      base = this.state.world.districts?.supportBelow(x, z, (victim?.transform.y ?? 0.7) - 0.7) ?? 0;
+      base = this.state.world.systems.districts?.supportBelow(x, z, (victim?.transform.y ?? 0.7) - 0.7) ?? 0;
     for (let i = 0; i < n; i++) {
       const spread = (this.state.rng.next() - 0.5) * (heavy ? 3 : 2),
         speed = (heavy ? 4.5 : 3) + this.state.rng.next() * 3;
@@ -155,7 +155,7 @@ export class VfxGore {
         landing.at = this.state.time + landingTime;
         landing.x = x + vx * landingTime;
         landing.z = z + vz * landingTime;
-        landing.y = this.state.world.districts?.supportBelow(landing.x, landing.z, base) ?? 0;
+        landing.y = this.state.world.systems.districts?.supportBelow(landing.x, landing.z, base) ?? 0;
         landing.size = 0.18 + this.state.rng.next() * 0.15;
         landing.color = color;
       }
@@ -191,7 +191,7 @@ export class VfxGore {
         this.state.colorblind ? 0 : kill ? 6 : 5,
         color,
       );
-      const distance = this.state.world.combat?.query.clearDistance({ x, z }, direction, 1.8) ?? 1.8;
+      const distance = this.state.world.systems.combat?.query.clearDistance({ x, z }, direction, 1.8) ?? 1.8;
       if (distance < 1.75)
         this.state.surfaceSplats.spawn(
           this.state.time,

@@ -54,7 +54,7 @@ export class Escorts {
   update(): void {
     const player = this.world.entities.get(1)!,
       tick = this.world.tick,
-      ai = this.world.infected!;
+      ai = this.world.systems.infected!;
     const stopped = dHypot(player.survivor?.velocity.x ?? 0, player.survivor?.velocity.z ?? 0) < 0.1;
     for (const e of this.world.entities.iterate()) {
       const c = e.escort;
@@ -148,7 +148,7 @@ export class Escorts {
   }
   /** Cover: the nearest collision-safe point on a wall's far side from the threat, reachable by the shared grid. */
   private findCover(e: EntitySnapshot, c: NonNullable<EntitySnapshot['escort']>, threat: EntitySnapshot): void {
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     let best = Infinity;
     for (const wall of ai.nav.walls) {
       const dx = wall.x - threat.transform.x,

@@ -306,7 +306,7 @@ export class LevelTenEndingView extends Group {
   }
   /** Presentation position for the existing courier during Rosa's montage line. */
   rosaCourierPose(): { x: number; z: number; yaw: number } | undefined {
-    if (!this.montage || this.lastShot !== 5 || this.world.missions?.state.subtitle?.id !== 'L10.epilogue-rosa') return;
+    if (!this.montage || this.lastShot !== 5 || this.world.systems.missions?.state.subtitle?.id !== 'L10.epilogue-rosa') return;
     const rosa = this.actors.find(a => a.shot === 5 && a.survivorKey === 'rosa');
     if (!rosa) return;
     return {
@@ -327,7 +327,7 @@ export class LevelTenEndingView extends Group {
     super();
     this.registry = new AssetRegistry(() => {}, { materials });
     this.low = low;
-    const console = world.missions!.def.anchors['cure-console'];
+    const console = world.systems.missions!.def.anchors['cure-console'];
     this.position.set(console.x, 0, console.z);
     this.stage.visible = false;
     this.stage.position.z = away;
@@ -429,7 +429,7 @@ export class LevelTenEndingView extends Group {
     }
   }
   private async prepare(): Promise<void> {
-    const save = this.world.progression?.campaign;
+    const save = this.world.systems.progression?.campaign;
     const roster = save?.crossingHandover?.shelteredPassengers ?? save?.results?.L8?.escapedSurvivors ?? [];
     const named = ['mia', 'rosa', 'dale', 'okafor']
       .map(key => roster.find(e => e.civilian?.survivor?.key === key && e.health.current > 0 && !e.infected && !e.infection))
@@ -484,7 +484,7 @@ export class LevelTenEndingView extends Group {
         for (const [id, x] of [
           ['npc.lab-tech-b', -1.2],
           ['npc.national-guard', 1.2],
-          [this.world.missions!.state.states['sam-alive'] ? 'npc.sam.aftermath' : 'npc.national-guard', 0],
+          [this.world.systems.missions!.state.states['sam-alive'] ? 'npc.sam.aftermath' : 'npc.national-guard', 0],
         ] as const) {
           const actor = await this.figure(group, id, x, -8 + (x === 0 ? 0.4 : 0), 0, i, true);
           if (actor) actor.walk = 0.55;
@@ -511,7 +511,7 @@ export class LevelTenEndingView extends Group {
     return { shot: 7, start: this.survivors ? 40 : 28, end: 45 };
   }
   update(view: View): void {
-    const state = this.world.missions?.state,
+    const state = this.world.systems.missions?.state,
       ticks = state?.counters['epilogue-ticks'] ?? 0,
       seconds = ticks / 60;
     const front = state?.cureFront,
@@ -594,7 +594,7 @@ export class LevelTenEndingView extends Group {
         this.play(a, since < 2.4 ? 'npc-cower' : since < 3.4 ? 'npc-stand-up' : a.x % 2 ? 'npc-wave' : 'npc-look-around', since < 3.4);
       }
       a.partner.mixer.update(dt);
-    } else if (a.survivorKey === 'rosa' && this.world.missions?.state.subtitle?.id === 'L10.epilogue-rosa') {
+    } else if (a.survivorKey === 'rosa' && this.world.systems.missions?.state.subtitle?.id === 'L10.epilogue-rosa') {
       // Rosa's line belongs to this montage actor, not a separate simulated crowd member.
       this.play(a, Math.floor(age / 2) % 2 ? 'npc-gesture' : 'npc-glance');
       a.root.rotation.y = -Math.atan2(1, 2);
@@ -692,7 +692,7 @@ export class LevelTenEndingView extends Group {
   }
   private closingCamera(view: View, ticks: number, phase: string | undefined, cut = false): void {
     const pull = epiloguePull(ticks),
-      console = this.world.missions?.def.anchors['cure-console'];
+      console = this.world.systems.missions?.def.anchors['cure-console'];
     if (!console) return;
     const shot = l10Closing.camera(console, view.camera.aspect, l10Closing.seat(this.world));
     if (phase === 'thanks' || (ticks >= 45 * 60 && pull === 0)) {
@@ -704,7 +704,7 @@ export class LevelTenEndingView extends Group {
       const fov = cameraFraming.fovDeg + (55 - cameraFraming.fovDeg) * pull;
       // Fit the complete long L10 rectangle at every aspect ratio, with a margin, at a steep enough
       // angle that the farms, the restricted zone, the hangar and the complex read as separate places.
-      const bounds = this.world.districts!.nav,
+      const bounds = this.world.systems.districts!.nav,
         centreX = (bounds.min[0] + bounds.max[0]) / 2,
         centreZ = (bounds.min[1] + bounds.max[1]) / 2;
       const halfX = (bounds.max[0] - bounds.min[0]) / 2,

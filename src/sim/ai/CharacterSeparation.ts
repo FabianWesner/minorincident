@@ -79,8 +79,8 @@ export function installCharacterSeparation(world: SimWorld): void {
   world.events.on('sim.tick', () => separationTick(s), SimPhase.cleanup);
 }
 
-type DrivenHull = NonNullable<ReturnType<NonNullable<SimWorld['vehicles']>['cars']['get']>>['physics'];
-type Support = { district: NonNullable<SimWorld['districts']>; x: number; z: number; y: number };
+type DrivenHull = NonNullable<ReturnType<NonNullable<SimWorld['systems']['vehicles']>['cars']['get']>>['physics'];
+type Support = { district: NonNullable<SimWorld['systems']['districts']>; x: number; z: number; y: number };
 /** The spacing pass's reusable buffers and the per-tick flags its contact cells and neighbour visit read. */
 interface SeparationState {
   world: SimWorld;
@@ -99,7 +99,7 @@ interface SeparationState {
   activeReach: number[];
   countNeighbours: boolean;
   maximumRadius: number;
-  nav: NonNullable<SimWorld['infected']>['nav'];
+  nav: NonNullable<SimWorld['systems']['infected']>['nav'];
   contacts: ContactCells;
   visit: (id: number) => void;
   settled: WeakMap<EntitySnapshot, Support>;
@@ -156,7 +156,7 @@ function separationState(world: SimWorld): SeparationState {
 /** One cleanup-phase spacing tick: collect bodies, precompute pair reaches, run the passes, then ground off-pass bodies. */
 function separationTick(s: SeparationState): void {
   const { world, radii, radiusIds, bodies, megaShifts, courierShifts } = s;
-  const nav = world.infected?.nav;
+  const nav = world.systems.infected?.nav;
   if (!nav) return;
   s.nav = nav;
   megaShifts.clear();
@@ -176,7 +176,8 @@ function separationTick(s: SeparationState): void {
   const courierMoving = !previous || dHypot(courier.transform.x - previous.x, courier.transform.z - previous.z) > 0.1 * FIXED_DT;
   const boarding = !!hooks.contact?.courierYields?.(world) && !world.inputFrame.move.x && !world.inputFrame.move.z;
   const yieldCourier = (s.narrowQueue || boarding) && !courierMoving && !world.inputFrame.attackTarget;
-  const drivenHull = world.vehicles?.active == null ? undefined : world.vehicles.cars.get(world.vehicles.active)?.physics;
+  const drivenHull =
+    world.systems.vehicles?.active == null ? undefined : world.systems.vehicles.cars.get(world.systems.vehicles.active)?.physics;
   const pace = courier.survivor?.velocity,
     paceSpeed = pace ? dHypot(pace.x, pace.z) : 0;
   s.column = pace && paceSpeed > 0.8 ? { x: pace.x / paceSpeed, z: pace.z / paceSpeed } : undefined;
@@ -406,7 +407,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
       sz -= s.column.z * back;
     }
   }
-  (body.infected ? world.infected!.infectedNav : nav).move(p, sx, sz, body.physical, true);
+  (body.infected ? world.systems.infected!.infectedNav : nav).move(p, sx, sz, body.physical, true);
   body.x = p.x;
   body.z = p.z;
 }
@@ -447,7 +448,7 @@ function groundOffPass(s: SeparationState): void {
   const { world, radii, settled, ground } = s;
   // Separation changes only X/Z. Ground once at the final position, rather
   // than sampling every pass and leaving the last push's support stale.
-  if (world.districts)
+  if (world.systems.districts)
     for (const e of world.entities.iterate())
       if (
         !e.ashDeath &&
@@ -469,21 +470,21 @@ function groundOffPass(s: SeparationState): void {
         // keeps a stale height (PO: "Dead Zombies fliying"). `supportBelow` ignores a deck above the body.
         const { x, z } = e.transform;
         let support = settled.get(e);
-        if (!support || support.district !== world.districts || support.x !== x || support.z !== z) {
-          const y = 0.7 + world.districts.supportBelow(x, z, e.transform.y - 0.7);
+        if (!support || support.district !== world.systems.districts || support.x !== x || support.z !== z) {
+          const y = 0.7 + world.systems.districts.supportBelow(x, z, e.transform.y - 0.7);
           if (support) {
-            support.district = world.districts;
+            support.district = world.systems.districts;
             support.x = x;
             support.z = z;
             support.y = y;
           } else {
-            support = { district: world.districts, x, z, y };
+            support = { district: world.systems.districts, x, z, y };
             settled.set(e, support);
           }
         }
         e.transform.y = support.y;
       }
-  if (world.districts)
+  if (world.systems.districts)
     for (const e of world.entities.iterate())
       if (
         e.infected &&
@@ -501,15 +502,15 @@ function groundOffPass(s: SeparationState): void {
         // its exact height until movement or a tier/checkpoint replaces the district.
         let support = ground.get(e);
         const { x, z } = e.transform;
-        if (!support || support.district !== world.districts || support.x !== x || support.z !== z) {
-          const y = 0.7 + world.districts.supportBelow(x, z, e.transform.y - 0.7);
+        if (!support || support.district !== world.systems.districts || support.x !== x || support.z !== z) {
+          const y = 0.7 + world.systems.districts.supportBelow(x, z, e.transform.y - 0.7);
           if (support) {
-            support.district = world.districts;
+            support.district = world.systems.districts;
             support.x = x;
             support.z = z;
             support.y = y;
           } else {
-            support = { district: world.districts, x, z, y };
+            support = { district: world.systems.districts, x, z, y };
             ground.set(e, support);
           }
         }

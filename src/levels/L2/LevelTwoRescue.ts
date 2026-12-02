@@ -138,7 +138,7 @@ export class LevelTwoRescue {
       : l2.rescue.ambushDoors.reduce((n, [, size]) => n + size, 0);
     count += this.s.pending.filter(q => q.id === 0 && q.door.startsWith('l2-route-edge-')).length;
     if (this.s.escapeSpawned) for (const q of this.s.pending) if (q.id === -2) count++;
-    this.world.infected!.population.reserve('L2.arrivals', count);
+    this.world.systems.infected!.population.reserve('L2.arrivals', count);
   }
   /** The ride holds the courier's input from boarding until the dismount pose ends. */
   story(): StoryShot | null {
@@ -157,33 +157,33 @@ export class LevelTwoRescue {
     };
   }
   dispose(): void {
-    this.world.infected?.population.release('L2.arrivals');
+    this.world.systems.infected?.population.release('L2.arrivals');
   }
   /** Nearest point with `r` clearance (ring search, 0.5 m steps up to 6 m). */
   snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world.infected!.nav, p, r);
+    return snapToClear(this.world.systems.infected!.nav, p, r);
   }
   outbreak(): Outbreak {
-    return this.world.npcs!.civilians.outbreak!;
+    return this.world.systems.npcs!.civilians.outbreak!;
   }
 
   prepare(): void {
     const { world, state } = this.mission;
     state.l2 = fresh();
-    if (!world.infected || !world.npcs) return;
+    if (!world.systems.infected || !world.systems.npcs) return;
     // Refuges are the town edges only: houses near the rescue are locked, so fleeing people run long streets.
     const edges = l2.rescue.refuges.map(id => ({ id, ...this.anchor(id) }));
-    const outbreak = world.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
-    world.npcs.civilians.outbreak = outbreak;
+    const outbreak = world.systems.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
+    world.systems.npcs.civilians.outbreak = outbreak;
     // The shared director halves its level cap for low quality; use the
     // authored tier limits (E20 §5.5: 30 low / 60 high).
     derivePopulationPolicy(world);
     this.reserveArrivals();
-    world.npcs.setAmbient(0);
+    world.systems.npcs.setAmbient(0);
     // L2-default progression: the bat from L1 is in hand (a campaign load has already applied its racks).
-    if (!world.progression || !world.entities.get(1)!.weapons) world.combat?.setLoadout(['weapon.bat'], ['weapon.fists']);
+    if (!world.systems.progression || !world.entities.get(1)!.weapons) world.systems.combat?.setLoadout(['weapon.bat'], ['weapon.fists']);
     // The axe is only owned after the rack pickup, even when a replay/Continue save already carries it.
-    world.combat?.withholdPickups(l2WeaponPickup);
+    world.systems.combat?.withholdPickups(l2WeaponPickup);
     spawnTruck(this);
     spawnStation(this);
     spawnCheckpoint(this);
@@ -308,7 +308,7 @@ export class LevelTwoRescue {
     const side = (lx: number, lz: number) =>
       this.snap({ x: t.x + dCos(t.yaw) * lx + dSin(t.yaw) * lz, z: t.z - dSin(t.yaw) * lx + dCos(t.yaw) * lz }, 0.45);
     const out = side(0.6, -1.9);
-    if (world.vehicles) world.vehicles.transition = { carId: s.truckId, kind: 'exit', tick, side: -1, from: { ...t } };
+    if (world.systems.vehicles) world.systems.vehicles.transition = { carId: s.truckId, kind: 'exit', tick, side: -1, from: { ...t } };
     Object.assign(player.transform, { x: out.x, z: out.z });
     player.hidden = false;
     player.survivor!.scriptedClip = 'dismount';
@@ -318,10 +318,10 @@ export class LevelTwoRescue {
     world.physics.playerBody!.setTranslation(player.transform, true);
     world.physics.playerBody!.setNextKinematicTranslation(player.transform);
     world.physics.playerCollider!.setEnabled(true);
-    world.player!.locomotion.reset();
+    world.systems.player!.locomotion.reset();
     Object.assign(world.previousPlayer!, player.transform);
     world.spatial.set(1, out.x, out.z);
-    world.player!.setCheckpoint(player.transform);
+    world.systems.player!.setCheckpoint(player.transform);
     deriveStoryLock(world);
     world.clearInput();
     world.events.emit({ type: 'vehicle.exited', tick, sourceId: s.truckId, targetId: 1, role: 'passenger' });
@@ -355,7 +355,7 @@ export class LevelTwoRescue {
       const p = s.crewExitTo[i]!,
         u = Math.min(1, elapsed / ticks(0.6)),
         weight = u * u * (3 - 2 * u);
-      const y = (world.districts?.groundHeight(p.x, p.z) ?? 0) + 0.7;
+      const y = (world.systems.districts?.groundHeight(p.x, p.z) ?? 0) + 0.7;
       e.hidden = false;
       e.transform.x = t.x + (p.x - t.x) * (0.55 + 0.45 * weight);
       e.transform.z = t.z + (p.z - t.z) * (0.55 + 0.45 * weight);
@@ -386,7 +386,7 @@ export class LevelTwoRescue {
     world.events.emit({ type: 'gate.changed', tick, id: 'l2-door-loading', open: true });
     world.events.emit({ type: 'l2.doorsOpen', tick });
     this.mission.radio('L2.doors');
-    world.toys?.armAlarms();
+    world.systems.toys?.armAlarms();
     // The crew turns into fighters: engage whatever they see, regroup at the forecourt.
     for (const id of s.crewIds) {
       const a = world.entities.get(id)?.civilian?.ally;
@@ -454,7 +454,7 @@ export class LevelTwoRescue {
   emergePending(all = false): void {
     const { world } = this.mission,
       s = this.s,
-      ai = world.infected!,
+      ai = world.systems.infected!,
       p = world.entities.get(1)!.transform;
     if (!all && world.tick % 10 !== 0) return;
     let spawned = 0;
@@ -526,7 +526,7 @@ export class LevelTwoRescue {
     ) {
       s.clusterSpawned = true;
       for (const id of s.clusterIds)
-        world.infected!.rush(id, { x: l2.checkpoint.gateX - 8, z: 30 }, tick + ticks(l2.checkpoint.hordeRushS));
+        world.systems.infected!.rush(id, { x: l2.checkpoint.gateX - 8, z: 30 }, tick + ticks(l2.checkpoint.hordeRushS));
     }
     checkpointGate(this, tick, player);
     // Officers cover the courier's approach (they hold fire otherwise) and wave them in while nothing threatens the line.
@@ -546,7 +546,7 @@ export class LevelTwoRescue {
       !s.crossedAt &&
       !s.runKidAt &&
       dHypot(player.transform.x - gate.x, player.transform.z - gate.z) <= l2.checkpoint.coverM &&
-      world.infected!.active.some(
+      world.systems.infected!.active.some(
         e => e.health.current > 0 && dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 10,
       )
     ) {

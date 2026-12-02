@@ -65,18 +65,18 @@ export const levelFourPresentation: LevelPresentation = {
     audio: { baseAlarm: { ...l4.alarm, trigger: 'l4.firstTurn' }, vehicleRadio: l4.radio },
   },
   camera: {
-    ridesAsPassenger: world => !!world.missions?.state.l4?.seated,
+    ridesAsPassenger: world => !!world.systems.missions?.state.l4?.seated,
   },
   courier: {
     // The quartermaster issues the machine gun on the alarm tick (no pickup entity).
-    issuedWeapons: world => (l4Of(world.missions) ? [l4.machineGun.id] : []),
+    issuedWeapons: world => (l4Of(world.systems.missions) ? [l4.machineGun.id] : []),
   },
   lighting: {
-    indoor: world => world.scenario === 'L4' && !!world.missions?.state.l4?.descendAt,
+    indoor: world => world.scenario === 'L4' && !!world.systems.missions?.state.l4?.descendAt,
   },
   story: {
     speaking: (world, id) =>
-      world.scenario === 'L4' && world.missions?.state.subtitle?.id === 'L4.gun' && world.missions.state.l4?.qmId === id,
+      world.scenario === 'L4' && world.systems.missions?.state.subtitle?.id === 'L4.gun' && world.systems.missions.state.l4?.qmId === id,
   },
   objective: {
     // The street routing may steer around closed streets, but the visible destination stays the cellar door for the
@@ -117,14 +117,14 @@ export const levelFourPresentation: LevelPresentation = {
   vehicle: {
     // The evacuation buses of the convoy carry the evacuees round-robin.
     coachRoster: (world, coachId) => {
-      const convoy = world.missions?.state.l4;
+      const convoy = world.systems.missions?.state.l4;
       const buses = convoy?.convoyIds.filter((_, index) => l4.convoy.vehicles[index].asset === 'veh.evac-bus') ?? [];
       return convoy && buses.includes(coachId)
         ? convoy.evacueeIds.filter((_, index) => index % buses.length === buses.indexOf(coachId))
         : undefined;
     },
     seatVehicle: world => {
-      const state = world.missions?.state.l4;
+      const state = world.systems.missions?.state.l4;
       return state?.seated ? state.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)] : undefined;
     },
     // The tank and the helicopter enter during the war.
@@ -133,7 +133,7 @@ export const levelFourPresentation: LevelPresentation = {
   audio: {
     // The convoy bus plays its radio from the ride until the outbreak alarm (the first turn leaves the plaza phase).
     vehicleRadio: world => {
-      const s = world.missions?.state.l4;
+      const s = world.systems.missions?.state.l4;
       return s
         ? {
             on: s.phase === 'convoy' || s.phase === 'plaza',
@@ -142,6 +142,6 @@ export const levelFourPresentation: LevelPresentation = {
           }
         : undefined;
     },
-    siegeSince: world => world.missions?.state.l4?.barredAt,
+    siegeSince: world => world.systems.missions?.state.l4?.barredAt,
   },
 };

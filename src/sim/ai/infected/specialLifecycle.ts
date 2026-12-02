@@ -25,7 +25,7 @@ export function finishSpecial(sys: SpecialLifecycleContext, sourceId: number): b
   if (!e || !b || !a || a.stage !== 'active') return false;
   sys.props.settleSpecial(a);
   if (infectedSpecialMoves[a.move].travel?.style === 'leap')
-    e.transform.y = (sys.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
+    e.transform.y = (sys.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
   if (e.locomotion) resetResponse(e.locomotion);
   a.stage = 'recovery';
   a.recoveryUntil = Math.max(
@@ -54,7 +54,7 @@ export function cancelSpecial(sys: SpecialLifecycleContext, sourceId: number): v
   releaseMegaGrab(sys, a);
   sys.props.settleSpecial(a);
   if (infectedSpecialMoves[a.move].travel?.style === 'leap')
-    e.transform.y = (sys.world.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
+    e.transform.y = (sys.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
   b.specialRecoveryUntil = Math.max(
     b.specialRecoveryUntil ?? 0,
     sys.world.tick + (b.pursuit ? megaAlpha.recoveryTicks : b.alphaType ? 48 : infectedSpecialRecoveryTicks),

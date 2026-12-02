@@ -23,8 +23,8 @@ export class Pickups {
     if (!pickupKinds.includes(kind) || ![pos.x, pos.z].every(Number.isFinite) || ((kind === 'weapon' || kind === 'item') && !item))
       throw new RangeError('Invalid pickup');
     if (kind === 'weapon') {
-      if (!this.world.combat) throw new Error('Weapon pickups require combat');
-      return this.world.combat.pickups.spawn(item!, pos);
+      if (!this.world.systems.combat) throw new Error('Weapon pickups require combat');
+      return this.world.systems.combat.pickups.spawn(item!, pos);
     }
     pos = clearPickupPosition(this.world, pos);
     const e = this.world.entities.create({
@@ -32,7 +32,7 @@ export class Pickups {
       archetype: `pickup.${kind}`,
       faction: 'environment',
       health: { current: 1, max: 1 },
-      transform: { ...pos, y: 0.3 + (this.world.districts?.pavingHeight(pos.x, pos.z) ?? 0), yaw: 0 },
+      transform: { ...pos, y: 0.3 + (this.world.systems.districts?.pavingHeight(pos.x, pos.z) ?? 0), yaw: 0 },
       pickup: { kind, item: item ?? null, radius: 0.9, collected: false },
     });
     this.world.spatial.set(e.id, pos.x, pos.z);
@@ -55,7 +55,7 @@ export class Pickups {
       ((e.civilian?.survivor?.mode === 'follow' && e.health.current / e.health.max < 0.7) ||
         (!!e.civilian?.ally?.follow && e.health.current / e.health.max < 0.5));
     const safe = (e: EntitySnapshot) =>
-      !this.world.infected?.active.some(o => o.health.current > 0 && !o.hidden && !o.infected?.hidden && distance(o, e) <= 8);
+      !this.world.systems.infected?.active.some(o => o.health.current > 0 && !o.hidden && !o.infected?.hidden && distance(o, e) <= 8);
     if (!eligible(survivor) || !safe(survivor)) return false;
     for (const pack of this.world.entities.iterate()) {
       const p = pack.pickup;
@@ -126,9 +126,9 @@ export class Pickups {
             ? player.health.max
             : Math.min(player.health.max, player.health.current + (p.amount ?? player.health.max * 0.15));
       } else if (p.kind === 'energy-drink') player.speedBuff = { multiplier: 1.25, until: this.world.tick + 480 };
-      else if (p.kind === 'item') this.world.interactables!.giveItem(p.item!);
+      else if (p.kind === 'item') this.world.systems.interactables!.giveItem(p.item!);
       else {
-        const loadout = this.world.combat?.runner.loadout;
+        const loadout = this.world.systems.combat?.runner.loadout;
         if (!loadout) continue;
         let refilled = false;
         for (const side of ['LEFT', 'RIGHT'] as const)

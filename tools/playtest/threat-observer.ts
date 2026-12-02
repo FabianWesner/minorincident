@@ -27,13 +27,13 @@ export function installThreatObserver(frameTiming = true): void {
     requestAnimationFrame(frame);
     const g = root.__SCENE__?.game,
       w = g?.world,
-      m = w?.missions,
+      m = w?.systems.missions,
       api = window.__SS__;
     if (!g || !w || !m || !api) return;
     const loading = (g as unknown as { loading: boolean }).loading;
     const p = w.entities.get(1),
       playing = !loading && !g.clock.paused && m.state.phase === 'playing';
-    const enemies = w.infected?.active.filter(e => e.health.current > 0 && !e.hidden && !e.infected?.hidden) ?? [];
+    const enemies = w?.systems.infected?.active.filter(e => e.health.current > 0 && !e.hidden && !e.infected?.hidden) ?? [];
     const step = m.def.steps.find(s => m.state.steps[s.id].status === 'active')?.id;
     const combatPhase =
       (w.scenario === 'L8' && !!m.state.states.breached) ||
@@ -88,7 +88,7 @@ export function installThreatObserver(frameTiming = true): void {
           leanDegrees: lean,
         };
       });
-    const vehicleId = w.vehicles?.active,
+    const vehicleId = w.systems.vehicles?.active,
       vehicle = vehicleId == null ? undefined : w.entities.get(vehicleId);
     // L9's objective bearing can cross the open ground between the dressed
     // lanes. Count actual projected content there, rather than minimap dots.
@@ -112,7 +112,7 @@ export function installThreatObserver(frameTiming = true): void {
       const practicals = accents?.points.filter(a => a.kind !== 'stud' && inView(a)).length ?? 0;
       const fires = accents?.fires.filter(a => inView({ ...a, y: 0.6 })).length ?? 0;
       const landmarks =
-        w.districts?.districts.flatMap(d =>
+        w.systems.districts?.districts.flatMap(d =>
           d.decay.placements.filter(
             a =>
               /^(veh\.|bld\.|kit\.)/.test(a.assetId) &&
@@ -145,7 +145,9 @@ export function installThreatObserver(frameTiming = true): void {
       step,
       crossingContent,
       player: { ...p.transform },
-      mega: w.megaPursuit ? structuredClone({ ...w.megaPursuit.state, entity: w.megaPursuit.entity()?.transform }) : null,
+      mega: w.systems.megaPursuit
+        ? structuredClone({ ...w.systems.megaPursuit.state, entity: w.systems.megaPursuit.entity()?.transform })
+        : null,
       followerAlarm: l7EncountersOf(w)?.state.alarm && { ...l7EncountersOf(w)!.state.alarm },
       group: l7EncountersOf(w)?.corridorGroup(),
       followerAlarmVisible: visible('survivor-world-cue'),
@@ -222,7 +224,7 @@ export function installL3L4ThreatObserver(frameTiming = true): void {
   const frame = (now: number) => {
     const g = root.__SCENE__?.game,
       w = g?.world,
-      m = w?.missions,
+      m = w?.systems.missions,
       level = w?.scenario;
     const loading = (g as unknown as { loading: boolean } | undefined)?.loading;
     const fight =
@@ -254,7 +256,7 @@ export function installL3L4ThreatObserver(frameTiming = true): void {
           () => {
             if (w.tick % 30) return;
             const p = w.entities.get(1)!,
-              alive = w.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.pendingAdmission);
+              alive = w?.systems.infected!.active.filter(e => e.health.current > 0 && !e.hidden && !e.pendingAdmission);
             row.samples.push({
               tick: w.tick,
               phase: m.state.l3?.phase ?? m.state.l4?.phase,

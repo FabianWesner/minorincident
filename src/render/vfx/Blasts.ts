@@ -54,7 +54,7 @@ export class Blasts extends BlastState {
     services.writeFireShadow = (...args) => this.writeFireShadow(...args);
     services.writeFireColumn = (...args) => this.writeFireColumn(...args);
     services.clearFlameJet = (...args) => this.clearFlameJet(...args);
-    this.burningOnArrival = loadedArts(world.districts).some(art => art.burningOnArrival);
+    this.burningOnArrival = loadedArts(world.systems.districts).some(art => art.burningOnArrival);
     this.name = 'e27-blasts';
     this.rng = new Rng(world.seed, 'blasts');
     // Fireballs: origin(x,y,z,birth), params(size, life, delay, rise), style(drift x, drift z, kind, unused).
@@ -297,7 +297,7 @@ export class Blasts extends BlastState {
   advance(now: number, seconds: number): void {
     const camera = this.host.camera?.();
     if (camera) this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const weather = this.world.weather;
+    const weather = this.world.systems.weather;
     if (weather && (weather.kind === 'wind' || weather.kind === 'haze' || weather.kind === 'thunderstorm'))
       this.windNode.value.set(weather.wind.x, 0, weather.wind.z);
     const groundFog = viewConfigOf(this.world).effects.groundFog;
@@ -377,7 +377,7 @@ export class Blasts extends BlastState {
       // many fixed ticks at once; newborns must not all overlap at the final tick.
       const born = Math.max(c.born, this.time - (c.acc - 1) / Math.max(c.rate, 1e-9));
       const j = () => this.rng.next() - 0.5,
-        ground = c.ground ?? this.world.districts?.groundHeight(c.x, c.z) ?? 0;
+        ground = c.ground ?? this.world.systems.districts?.groundHeight(c.x, c.z) ?? 0;
       if (c.cloud) {
         // Smoke grenade cloud: low, thick, slow, filling the authored radius.
         const a = this.rng.next() * Math.PI * 2,
@@ -519,7 +519,7 @@ export class Blasts extends BlastState {
   };
   private syncParts(): void {
     let n = 0;
-    for (const part of this.world.explosions?.parts ?? []) {
+    for (const part of this.world.systems.explosions?.parts ?? []) {
       if (!part.until || n >= PARTS || !part.body.isValid()) continue;
       const t = part.body.translation(),
         q = part.body.rotation();

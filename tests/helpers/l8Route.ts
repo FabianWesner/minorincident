@@ -9,10 +9,10 @@ import { l8Of } from '../../src/levels/L8/access';
 export async function checkL8Route(): Promise<void> {
   const w = await loadLevel('L8', 1);
   try {
-    const mission = w.missions!,
+    const mission = w.systems.missions!,
       zoo = l8Of(mission)!;
     zoo.state.nextWave = Number.MAX_SAFE_INTEGER;
-    w.combat!.damage.god = true;
+    w.systems.combat!.damage.god = true;
     zoo.advance();
     const player = w.entities.get(1)!;
     // The opening hold is anchored at arrival and runs for a fixed 30 s even if the courier leaves.
@@ -81,7 +81,7 @@ export async function checkL8Route(): Promise<void> {
         ).toBe(false);
       }
       // The opening tunnel cohort would make the group flee; this probe is about the gates, so the opening wave is gone.
-      for (const e of w.infected!.active) if (!e.infected!.arenaBoss && !e.infected!.arenaCarrier) e.health.current = 0;
+      for (const e of w.systems.infected!.active) if (!e.infected!.arenaBoss && !e.infected!.arenaCarrier) e.health.current = 0;
       zoo.bosses.updateGates();
       // The group waits 8 m outside the entry gate, the courier steps in: the gate must not shut on them.
       const gate = stage.entry,
@@ -114,7 +114,7 @@ export async function checkL8Route(): Promise<void> {
         const firstZebra = w.entities.get(arena.ids[0])!;
         // The paddock attackers may already have turned this animal while
         // the preceding enclosures were being checked.
-        if (firstZebra.civilian && !firstZebra.infection) w.npcs!.civilians.outbreak!.infect(firstZebra, player.id);
+        if (firstZebra.civilian && !firstZebra.infection) w.systems.npcs!.civilians.outbreak!.infect(firstZebra, player.id);
         for (let tick = 0; tick < 600; tick++) w.update();
         const herd = arena.ids.map(id => w.entities.get(id)!).filter(e => e.infected?.arenaBoss?.arena === 'zebra' && e.health.current > 0);
         expect(arena.phase, 'zebra encounter stays dormant while the courier is beyond the entry fence').toBe(0);
@@ -224,7 +224,7 @@ export async function checkL8Route(): Promise<void> {
       if (stage.id === 'monkey') {
         const leader = w.entities.get(arena.ids.at(-1)!)!;
         if (!leader.infected) {
-          w.npcs!.civilians.outbreak!.turnNow(leader);
+          w.systems.npcs!.civilians.outbreak!.turnNow(leader);
           zoo.bosses.turned(leader.id);
         }
         const health = leader.health.current,

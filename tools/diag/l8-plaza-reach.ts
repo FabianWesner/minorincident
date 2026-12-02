@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { loadLevel } from '../sim-runner/load';
 const w = await loadLevel('L8', 1);
-const anchors = w.missions!.def.anchors;
+const anchors = w.systems.missions!.def.anchors;
 const c = anchors['central-plaza'];
 console.log('plaza', c);
 const X0 = -120,

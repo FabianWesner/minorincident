@@ -3,13 +3,13 @@ import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { l8Of } from '../../src/levels/L8/access';
 /** Controller fixture only: real conversion and charge, with the other arenas already clear. */
 export function playHaleCharge(world: SimWorld): { distance: number; move: string | undefined } {
-  const zoo = l8Of(world.missions!)!,
+  const zoo = l8Of(world.systems.missions!)!,
     arena = zoo.state.arenas.find(a => a.id === 'elephant')!;
   const elephant = world.entities.get(arena.ids[0])!,
     player = world.entities.get(1)!,
     origin = { ...player.transform };
-  const protectedPlayer = world.combat!.damage.god;
-  world.combat!.damage.god = true;
+  const protectedPlayer = world.systems.combat!.damage.god;
+  world.systems.combat!.damage.god = true;
   let distance = Infinity,
     move: string | undefined;
   const stop = world.events.on('dialogue.line', event => {
@@ -27,12 +27,12 @@ export function playHaleCharge(world: SimWorld): { distance: number; move: strin
     if (!world.solids.relocate(hale, { x: 96, z: 35, y: 0.7 }, 'fixture.hale-outside-yard', 2, false))
       throw new Error('Cannot stage Hale outside the yard');
     world.solids.relocate(player, { x: 96, z: 58, y: 0.7 }, 'fixture.hale-charge-entry', 2);
-    world.npcs!.civilians.outbreak!.infect(elephant, 1);
-    for (let tick = 0; tick < 1800 && !world.missions!.state.states['hale-fallen']; tick++) {
+    world.systems.npcs!.civilians.outbreak!.infect(elephant, 1);
+    for (let tick = 0; tick < 1800 && !world.systems.missions!.state.states['hale-fallen']; tick++) {
       world.applyInput(emptyInput(), 'keyboard');
       world.update();
     }
-    world.combat!.damage.apply({
+    world.systems.combat!.damage.apply({
       sourceId: 1,
       targetId: elephant.id,
       attackId: 1,
@@ -51,6 +51,6 @@ export function playHaleCharge(world: SimWorld): { distance: number; move: strin
     return { distance, move };
   } finally {
     stop();
-    world.combat!.damage.god = protectedPlayer;
+    world.systems.combat!.damage.god = protectedPlayer;
   }
 }

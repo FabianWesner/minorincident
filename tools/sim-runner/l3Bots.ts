@@ -73,7 +73,11 @@ const camera = new PerspectiveCamera(25, 16 / 9, 0.1, 600),
  * headless director spawns out of view exactly as it would in the browser (Game.simTick sets the same frustum). */
 export function followFrustum(world: SimWorld, zoom = 1): void {
   const p = world.entities.get(1)!.transform;
-  const rescue = world.scenario === 'L3' && !!world.missions?.state.l3?.finaleAt && !world.missions.state.l3.barrierClosedAt && p.x >= 195;
+  const rescue =
+    world.scenario === 'L3' &&
+    !!world.systems.missions?.state.l3?.finaleAt &&
+    !world.systems.missions.state.l3.barrierClosedAt &&
+    p.x >= 195;
   const x = p.x,
     z = p.z,
     y = Math.max(0, p.y - 0.72);
@@ -82,14 +86,14 @@ export function followFrustum(world: SimWorld, zoom = 1): void {
   camera.lookAt(x, y, z);
   camera.updateMatrixWorld(true);
   frustum.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  world.infected?.director.setFrustum(frustum.elements, camera.position);
+  world.systems.infected?.director.setFrustum(frustum.elements, camera.position);
 }
 const gameCamera = new PerspectiveCamera(25, 16 / 9, 0.1, 600),
   gamePoint = new Vector3();
 /** Actual game-camera visibility for balance reports, distinct from the stable spawn frustum. */
 export function inL3GameView(world: SimWorld, point: { x: number; y: number; z: number }): boolean {
   const p = world.entities.get(1)!.transform;
-  const rescue = !!world.missions?.state.l3?.finaleAt && !world.missions.state.l3.barrierClosedAt && p.x >= 195;
+  const rescue = !!world.systems.missions?.state.l3?.finaleAt && !world.systems.missions.state.l3.barrierClosedAt && p.x >= 195;
   const x = rescue ? p.x + (202 - p.x) * 0.8 : p.x,
     z = rescue ? p.z * 0.2 : p.z,
     y = Math.max(0, p.y - 0.72) * (rescue ? 0.2 : 1) + (rescue ? 1.28 : 0);
@@ -116,7 +120,7 @@ export function runL3(
   const bot = new LevelThreeBot(world, profile, opts.street ?? 'auto'),
     maxTicks = (opts.maxSeconds ?? 600) * 60,
     start = world.tick;
-  if (opts.god) world.combat!.damage.god = true;
+  if (opts.god) world.systems.combat!.damage.god = true;
   const s0 = mission.state.l3!,
     officers = new Set(s0.officerIds);
   const timeline: L3Report['timeline'] = [],
@@ -210,12 +214,12 @@ export function runL3(
       }
       const infected = world.entities.get(e.targetId),
         player = world.entities.get(1)!;
-      if (e.cause === 'hearing' && infected && !world.infected!.hearing.hears(infected, player.transform)) audit.nonSightAlerts++;
+      if (e.cause === 'hearing' && infected && !world.systems.infected!.hearing.hears(infected, player.transform)) audit.nonSightAlerts++;
       if (
         e.cause === 'sight' &&
         infected &&
-        world.infected!.humanPerception &&
-        !world.infected!.humanPerception.lineOfSight(infected.transform, player.transform)
+        world.systems.infected!.humanPerception &&
+        !world.systems.infected!.humanPerception.lineOfSight(infected.transform, player.transform)
       )
         audit.sightViolations++;
     }),
@@ -229,7 +233,7 @@ export function runL3(
     // Count the authored population before death-loop relief removes waiting entries.
     for (let k = 0; k < 3; k++)
       if (!prepopulated[k] && s.populated[k]) prepopulated[k] = s.pending.filter(q => q.segment === k && !q.kind).length;
-    maxConcurrent = Math.max(maxConcurrent, world.infected!.population.living);
+    maxConcurrent = Math.max(maxConcurrent, world.systems.infected!.population.living);
     if (player.health.current > 0) {
       samples++;
       if (player.health.current < 0.2 * player.health.max) low++;
@@ -244,11 +248,11 @@ export function runL3(
       }
       const seg = l3Segment(p.x);
       if (seg >= 0 && seg <= 2 && world.tick % 30 === 0)
-        near30[seg].push(world.infected!.active.filter(e => e.health.current > 0 && dist(e.transform, p) <= 30).length);
+        near30[seg].push(world.systems.infected!.active.filter(e => e.health.current > 0 && dist(e.transform, p) <= 30).length);
       // Squad: never teleports (per-tick jump), no protection flag, near the player outside combat.
       // Non-combat time: no living infected within 20 m of the courier and no squad member in a fight.
       const calm =
-        !world.infected!.active.some(e => e.health.current > 0 && dist(e.transform, p) < 20) &&
+        !world.systems.infected!.active.some(e => e.health.current > 0 && dist(e.transform, p) < 20) &&
         !s.squad.some(q => {
           const t = world.entities.get(world.entities.get(q.id)?.civilian?.ally?.targetId ?? 0);
           return !!t && t.health.current > 0;
@@ -282,7 +286,7 @@ export function runL3(
   }
   offs.forEach(off => off());
   world.clearInput();
-  world.combat!.damage.god = false;
+  world.systems.combat!.damage.god = false;
   const s = mission.state.l3!;
   for (const q of s.pending)
     if (q.id > 0 && q.x !== undefined) {
@@ -342,7 +346,7 @@ export function runL3(
     killDistances: { gun, melee },
     regressionM: regression,
     streets: [...streets],
-    density: { prepopulated, near30: near30.map(median), maxConcurrent, cap: world.infected!.population.cap },
+    density: { prepopulated, near30: near30.map(median), maxConcurrent, cap: world.systems.infected!.population.cap },
     medkits,
     lowHpShare: samples ? low / samples : 0,
     audit,

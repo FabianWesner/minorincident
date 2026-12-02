@@ -41,7 +41,7 @@ export class InfectionLifecycle {
       return;
     }
     this.effects.state(e, 'bitten');
-    this.outbreak.world.npcs!.civilians.release(attacker.id);
+    this.outbreak.world.systems.npcs!.civilians.release(attacker.id);
     // Every bite turns; at the cap the body waits for a slot (transform), it is no longer killed on the spot.
     const event: BiteEvent = {
       tick: this.outbreak.world.tick,
@@ -71,7 +71,7 @@ export class InfectionLifecycle {
     )
       return;
     this.outbreak.stats.bites++;
-    if (c.state === 'grabbed') this.outbreak.world.npcs!.civilians.release(c.attacker);
+    if (c.state === 'grabbed') this.outbreak.world.systems.npcs!.civilians.release(c.attacker);
     if (event.turns) this.infect(e, event.sourceId);
     else this.kill(e);
   }
@@ -93,7 +93,7 @@ export class InfectionLifecycle {
     )
       return false;
     if (!e.infection) {
-      if (c.state === 'grabbed') this.outbreak.world.npcs!.civilians.release(c.attacker);
+      if (c.state === 'grabbed') this.outbreak.world.systems.npcs!.civilians.release(c.attacker);
       e.health.current = Math.max(1, e.health.current);
       this.infect(e, sourceId);
       if (e.infection) this.outbreak.stats.bites++;
@@ -136,7 +136,7 @@ export class InfectionLifecycle {
     if (c.state !== 'bitten') this.effects.state(e, 'bitten', ticks(phaseS.stagger));
     else c.until = tick + ticks(phaseS.stagger);
     // No room at the bite: the body turns but waits for a slot without owning one (authored arrivals stay ahead).
-    if (!this.outbreak.world.infected!.population.riseRoom(e, true)) e.infection.holdUntil = e.infection.endsTick + ticks(holdS);
+    if (!this.outbreak.world.systems.infected!.population.riseRoom(e, true)) e.infection.holdUntil = e.infection.endsTick + ticks(holdS);
     this.outbreak.world.events.emit({ type: 'outbreak.infection', tick, entityId: e.id, phase: 'stagger', progress: 0 });
     // Once the flamingo fight is active, a remaining authored bird turns in
     // place without a collapse/rise that reads like a killed bird returning.
@@ -157,7 +157,7 @@ export class InfectionLifecycle {
     if (tick >= inf.endsTick - ticks(phaseS.rise) && inf.phase !== 'rise' && inf.phase !== 'infected') {
       const waiting = inf.holdUntil !== undefined;
       if (waiting && !onBeat(keyed(e), tick, 60)) held = true;
-      else if (!this.outbreak.world.infected!.population.riseRoom(e)) {
+      else if (!this.outbreak.world.systems.infected!.population.riseRoom(e)) {
         held = true;
         inf.holdUntil ??= tick + ticks(holdS);
       } else if (waiting) inf.endsTick = tick + ticks(phaseS.rise);
@@ -205,7 +205,7 @@ export class InfectionLifecycle {
   }
   /** The same entity becomes an infected: same id, asset, tint, accessories; speed from its tier (section 5.4). */
   private rise(e: EntitySnapshot, bitten = true, admit = true): void {
-    const ai = this.outbreak.world.infected!,
+    const ai = this.outbreak.world.systems.infected!,
       tick = this.outbreak.world.tick,
       c = e.civilian!,
       inf = e.infection!;

@@ -91,7 +91,7 @@ export class CivilianRoutine {
             x: player.x + ((dx * cos - dz * sin) / length) * 3,
             z: player.z + ((dx * sin + dz * cos) / length) * 3,
           };
-          if (this.state.world.infected?.nav.clear(candidate.x, candidate.z, 0.35) === false) continue;
+          if (this.state.world.systems.infected?.nav.clear(candidate.x, candidate.z, 0.35) === false) continue;
           start = candidate;
           break;
         }
@@ -128,7 +128,7 @@ export class CivilianRoutine {
             sin = Math.sin(angle);
           const candidate = { x: player.x + ((dx * cos - dz * sin) / length) * 3, z: player.z + ((dx * sin + dz * cos) / length) * 3 };
           if (clearOf.some(prop => Math.hypot(candidate.x - prop.x, candidate.z - prop.z) < 2.2)) continue;
-          if (this.state.world.infected?.nav.clear(candidate.x, candidate.z, 0.35) === false) continue;
+          if (this.state.world.systems.infected?.nav.clear(candidate.x, candidate.z, 0.35) === false) continue;
           goal = candidate;
           break;
         }
@@ -140,7 +140,7 @@ export class CivilianRoutine {
       const step = Math.min(remaining, dt * 1.5);
       if (dt > 0) conversationSpeed = 0;
       if (remaining > 0.001 && step > 0) {
-        const nav = this.state.world.infected?.nav;
+        const nav = this.state.world.systems.infected?.nav;
         const origin = { x: conversation.x, z: conversation.z };
         // Steer around nearby solids without touching the simulation's path search state.
         for (const angle of [0, 0.55, -0.55, 1.1, -1.1, 1.57, -1.57]) {
@@ -178,7 +178,8 @@ export class CivilianRoutine {
     const direction = e.id % 2 ? 1 : -1;
     const workPoint = { x: e.transform.x + direction * excursion, z: e.transform.z };
     const workClear =
-      !!working && (this.state.world.infected?.nav.visible(e.transform, { x: e.transform.x + direction, z: e.transform.z }, 0.35) ?? true);
+      !!working &&
+      (this.state.world.systems.infected?.nav.visible(e.transform, { x: e.transform.x + direction, z: e.transform.z }, 0.35) ?? true);
     const workSpeed = workClear && (cycle < 2 || (cycle >= 8 && cycle < 10)) ? 0.5 : 0;
     const drawTransform =
       closingPose ??
@@ -342,7 +343,8 @@ export class CivilianRoutine {
       !c.ally &&
       !activity?.prop &&
       // Keyed by the time-of-day preset (a district sandbox in a level's look idles like that level).
-      (levelConfig(levelPackage(this.state.world.districts?.composition.timeOfDay ?? this.state.world.scenario)).crowd.waitingIdles ||
+      (levelConfig(levelPackage(this.state.world.systems.districts?.composition.timeOfDay ?? this.state.world.scenario)).crowd
+        .waitingIdles ||
         hangarCastMember(this.state.world, e.id))
     )
       clip = waitingIdle(e.id, e.appearance?.handProp, c.state === 'hide' || c.state === 'flee');

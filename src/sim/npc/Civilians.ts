@@ -52,7 +52,7 @@ export class Civilians {
   /** Scripted alarm initialization can hand admission to its synchronous final-placement owner. */
   spawn(role: string, position: Point, options: CivilianSpawnOptions = {}, admit = true): number {
     const def = civilianRoles.find(d => d.role === role) ?? civilianRoles[0];
-    const nav = this.world.infected!.nav;
+    const nav = this.world.systems.infected!.nav;
     const animal = options.enclosureAnimal ? infectedDef(`infected.${options.enclosureAnimal}`) : undefined;
     if (animal && !this.outbreak) throw new Error('Zoo animals require the same-id outbreak lifecycle');
     if (![position.x, position.z].every(Number.isFinite) || nav.cell(position.x, position.z) < 0)
@@ -249,7 +249,7 @@ export class Civilians {
     if (c.adult && c.eyesGlow && (c.state === 'down' || c.state === 'rising') && (type === 'melee' || type === 'bullet')) {
       if (c.risingInfectedId) {
         const newborn = this.world.entities.get(c.risingInfectedId);
-        if (newborn) this.world.infected!.release(newborn);
+        if (newborn) this.world.systems.infected!.release(newborn);
         delete c.risingInfectedId;
         e.hidden = false;
       }
@@ -263,8 +263,8 @@ export class Civilians {
     const c = e.civilian!;
     if (!c.adult || c.pet || c.enclosureAnimal || !mobileStates.has(c.state)) return;
     c.annoyedFrom = c.state as 'calm' | 'alarmed' | 'flee' | 'hide';
-    const distance = this.world.combat!.query.clearDistance(e.transform, direction, 0.4, e.id);
-    const nav = this.world.infected!.nav,
+    const distance = this.world.systems.combat!.query.clearDistance(e.transform, direction, 0.4, e.id);
+    const nav = this.world.systems.infected!.nav,
       p = e.transform;
     const x = p.x + direction.x * distance,
       z = p.z + direction.z * distance;
@@ -288,7 +288,7 @@ export class Civilians {
   }
   update(): void {
     if (this.outbreak) this.outbreak.update();
-    const ai = this.world.infected!,
+    const ai = this.world.systems.infected!,
       tick = this.world.tick;
     for (const e of this.world.entities.iterate()) {
       const c = e.civilian;
@@ -351,7 +351,7 @@ export class Civilians {
   }
   /** The infection chain of a held or bitten civilian: saved or bitten, down (eyes glow), rising, turned. */
   private advanceInfection(e: EntitySnapshot, c: Civilian, tick: number): void {
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     if (c.state === 'grabbed') {
       const attacker = this.world.entities.get(c.attacker);
       if (
@@ -365,7 +365,7 @@ export class Civilians {
         this.state(e, 'flee');
         c.dangerUntil = tick + 120;
         this.world.events.emit({ type: 'civilian.saved', tick, id: e.id });
-        this.world.missions?.civilianSaved(e.id);
+        this.world.systems.missions?.civilianSaved(e.id);
       } else if (tick >= c.until) this.state(e, 'bitten', this.duration(e, c.outbreak ? [30, 42] : npcs.staggerTicks));
     } else if (c.state === 'bitten') {
       if (tick >= c.until) this.down(e);
@@ -421,7 +421,7 @@ export class Civilians {
   }
   /** Fleeing away from the threat (hiding when cornered), the morning routine, or the calm waypoint/dog-walk routine. */
   private moveCivilian(e: EntitySnapshot, c: Civilian, tick: number): void {
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     if (c.state === 'flee' || c.state === 'bitten') {
       let dx = e.transform.x - c.threat.x,
         dz = e.transform.z - c.threat.z,

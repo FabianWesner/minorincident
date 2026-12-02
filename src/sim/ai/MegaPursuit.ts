@@ -108,13 +108,15 @@ export class MegaPursuit {
   private get cruiseSpeed(): number {
     const profile = this.world.rules.mega.profile;
     const surge = profile.surgesUntilSighted && this.state.id && !this.state.sighted ? megaAlpha.firstSightingSurge : 1;
-    return megaAlpha.cruiseMs * surge * (profile.matchesProgressionSpeed ? Math.max(1, this.world.player?.progressionSpeed ?? 1) : 1);
+    return (
+      megaAlpha.cruiseMs * surge * (profile.matchesProgressionSpeed ? Math.max(1, this.world.systems.player?.progressionSpeed ?? 1) : 1)
+    );
   }
   invalidateNavigation(): void {
     this.path.path.length = 0;
     this.path.goal = -1;
-    if (!this.world.chunks) return;
-    const nav = this.world.infected!.nav;
+    if (!this.world.systems.chunks) return;
+    const nav = this.world.systems.infected!.nav;
     if (
       this.localGrid.ground.width === nav.ground.width &&
       this.localGrid.ground.depth === nav.ground.depth &&
@@ -139,14 +141,15 @@ export class MegaPursuit {
       this.adjacency.get(a)!.push(b);
       this.adjacency.get(b)!.push(a);
     }
-    const ai = world.infected!;
-    const own = !!world.chunks || ai.nav.width * ai.nav.depth <= megaAlpha.ownGridMaxCells;
+    const ai = world.systems.infected!;
+    const own = !!world.systems.chunks || ai.nav.width * ai.nav.depth <= megaAlpha.ownGridMaxCells;
     this.localGrid = own ? ai.nav.withClearance(megaAlpha.radius) : ai.nav;
     this.radius = own ? megaAlpha.radius : ai.nav.clearance;
     if (own) this.stops.push(ai.grids.attach(() => this.grid));
     this.resident =
       options.resident ??
-      ((x, z) => (world.chunks ? world.chunks.resident(x, z) : ai.nav.cell(x, z) >= 0 && (!ai.nav.mask || ai.nav.mask(x, z))));
+      ((x, z) =>
+        world.systems.chunks ? world.systems.chunks.resident(x, z) : ai.nav.cell(x, z) >= 0 && (!ai.nav.mask || ai.nav.mask(x, z)));
     const player = world.entities.get(1)!.transform;
     this.state = {
       tick: world.tick,
@@ -213,7 +216,7 @@ export class MegaPursuit {
   /** Spawn the one Mega Alpha (idempotent). Returns 0 and retries when no clear position is available. */
   introduce(at?: { x: number; z: number }): number {
     if (this.state.id) return this.state.id;
-    const ai = this.world.infected!;
+    const ai = this.world.systems.infected!;
     let spot = at ?? this.options.spawn ?? this.graph.behind();
     if (this.world.rules.mega.profile.entersOffscreen && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
       const player = this.world.entities.get(1)!.transform;
@@ -226,7 +229,7 @@ export class MegaPursuit {
         ) ?? spot;
     }
     const resident = this.resident(spot.x, spot.z);
-    const place = resident ? this.clearNear(spot) : this.world.chunks ? this.coarseClearNear(spot) : spot;
+    const place = resident ? this.clearNear(spot) : this.world.systems.chunks ? this.coarseClearNear(spot) : spot;
     if (!place) {
       this.state.introduceTick = this.world.tick + 60;
       return 0;
@@ -275,7 +278,7 @@ export class MegaPursuit {
       // Removed without dying (a checkpoint captured before this pursuit was installed restored the world without it): it comes back.
       Object.assign(s, { id: 0, mode: 'dormant', introduceTick: tick, route: [], passed: null, breach: null });
       if (!this.reservation) {
-        this.world.infected!.population.reserve('mega-pursuit', 1);
+        this.world.systems.infected!.population.reserve('mega-pursuit', 1);
         this.reservation = true;
       }
       return;
@@ -305,8 +308,8 @@ export class MegaPursuit {
     if (
       !s.sighted &&
       !e.infected!.hidden &&
-      this.world.infected!.director.inFrame(e.transform, 1, true) &&
-      !this.world.infected!.director.occluded(e.transform)
+      this.world.systems.infected!.director.inFrame(e.transform, 1, true) &&
+      !this.world.systems.infected!.director.occluded(e.transform)
     )
       s.sighted = true;
     this.sound();
@@ -342,7 +345,7 @@ export class MegaPursuit {
     rule: MegaArena,
     arena: { x: number; z: number },
     leash: number,
-    mission: NonNullable<SimWorld['missions']>,
+    mission: NonNullable<SimWorld['systems']['missions']>,
   ): boolean | undefined {
     const s = this.state,
       b = e.infected!;
@@ -393,7 +396,7 @@ export class MegaPursuit {
       s.mode = 'close';
       return false;
     }
-    const mission = this.world.missions,
+    const mission = this.world.systems.missions,
       rule = this.world.hooks.mega?.arena?.(this.world),
       arena = rule && mission?.def.anchors[rule.anchor],
       leash = rule?.radiusM ?? null;
@@ -512,7 +515,7 @@ export class MegaPursuit {
   }
   /** Cruise-band contract shared by movement and acceptance: close to the player or inside the actual sim camera. */
   inCruiseBand(e: EntitySnapshot, player: EntitySnapshot): boolean {
-    return dist(e.transform, player.transform) <= 200 || this.world.infected!.director.inFrame(e.transform);
+    return dist(e.transform, player.transform) <= 200 || this.world.systems.infected!.director.inFrame(e.transform);
   }
   /** Continuous offscreen route travel; the final delivery approach closes accumulated route/save gaps before the charge. */
   private coarse(e: EntitySnapshot, finalApproach: boolean): void {
@@ -546,7 +549,7 @@ export class MegaPursuit {
     const t = e.transform,
       startX = t.x,
       startZ = t.z;
-    if (!this.resident(t.x, t.z) && this.world.chunks) {
+    if (!this.resident(t.x, t.z) && this.world.systems.chunks) {
       this.coarseNavigate(e, budget, farHidden);
       const moved = dHypot(t.x - startX, t.z - startZ);
       this.monitorCoarse(e);
@@ -554,7 +557,7 @@ export class MegaPursuit {
       s.coarseM += moved;
       s.x = t.x;
       s.z = t.z;
-      t.y = 0.7 + (this.world.districts?.groundHeight(t.x, t.z) ?? 0);
+      t.y = 0.7 + (this.world.systems.districts?.groundHeight(t.x, t.z) ?? 0);
       const motion = (e.locomotion ??= motionResponse());
       motion.vx = motion.vz = motion.ax = motion.az = 0;
       motion.updatedAt = tick;
@@ -594,7 +597,7 @@ export class MegaPursuit {
     s.coarseM += moved;
     s.x = t.x;
     s.z = t.z;
-    t.y = 0.7 + (this.world.districts?.groundHeight(t.x, t.z) ?? 0);
+    t.y = 0.7 + (this.world.systems.districts?.groundHeight(t.x, t.z) ?? 0);
     // This tick's coarse travel is already consumed; the shared motion phase
     // publishes its displacement without trying to brake the actor again.
     const motion = (e.locomotion ??= motionResponse());
@@ -636,7 +639,7 @@ export class MegaPursuit {
     let grid = this.coarseGrid;
     if (!grid || Math.abs(p.x - grid.center.x) > 24 || Math.abs(p.z - grid.center.z) > 24) {
       const walls: ConstructorParameters<typeof NavGrid>[1][number][] = [];
-      for (const district of this.world.districts!.districts) {
+      for (const district of this.world.systems.districts!.districts) {
         const solids = [
           ...district.decay.colliders.filter(collider => !collider.walkable).map(collider => collider.aabb),
           ...district.blockers,
@@ -659,7 +662,7 @@ export class MegaPursuit {
   /** Spawn offscreen on clear ground even if the requested point is inside an unloaded building. */
   private coarseClearNear(p: { x: number; z: number }): { x: number; z: number } | null {
     const grid = this.coarseGridAt(p),
-      visible = (q: { x: number; z: number }) => this.world.infected!.director.inFrame(q, 1, true);
+      visible = (q: { x: number; z: number }) => this.world.systems.infected!.director.inFrame(q, 1, true);
     return grid.clear(p.x, p.z, this.radius) ? p : clearSpot(p, 32, 32, q => grid.clear(q.x, q.z, this.radius) && !visible(q));
   }
   /** A bounded grid from district colliders keeps nonresident route joins out of unloaded buildings. */
@@ -752,7 +755,7 @@ export class MegaPursuit {
       unstick: { radius: this.radius },
       move: (vx, vz) => moveAgent(e, vx, vz, this.grid, this.world.tick, this.radius),
     });
-    t.y = 0.7 + (this.world.districts?.groundHeight(t.x, t.z) ?? 0);
+    t.y = 0.7 + (this.world.systems.districts?.groundHeight(t.x, t.z) ?? 0);
     return result;
   }
   /**
@@ -826,7 +829,13 @@ export class MegaPursuit {
       r = this.radius;
     const clear = (x: number, z: number) =>
       nav.clear(x, z, r) &&
-      this.world.solids.clear({ x, z, y: 0.7 + (this.world.districts?.groundHeight(x, z) ?? 0) }, r, this.state.id || undefined, false, 0);
+      this.world.solids.clear(
+        { x, z, y: 0.7 + (this.world.systems.districts?.groundHeight(x, z) ?? 0) },
+        r,
+        this.state.id || undefined,
+        false,
+        0,
+      );
     return clearSpot(p, range, 24, q => clear(q.x, q.z));
   }
   /** Respawn fairness: a restored Mega stands ≥ respawnGapM from the player (only at a checkpoint restore or respawn, never in play). */
@@ -867,7 +876,7 @@ export class MegaPursuit {
     if (!spot) return;
     e.transform.x = spot.x;
     e.transform.z = spot.z;
-    e.transform.y = 0.7 + (this.world.districts?.groundHeight(spot.x, spot.z) ?? 0);
+    e.transform.y = 0.7 + (this.world.systems.districts?.groundHeight(spot.x, spot.z) ?? 0);
     if (e.locomotion) e.locomotion.vx = e.locomotion.vz = 0;
     this.world.spatial.set(e.id, spot.x, spot.z);
     if (this.state.audio?.last) {
@@ -905,7 +914,7 @@ export class MegaPursuit {
    */
   restore(saved: unknown, respawn = true, retainKill = true): void {
     const s = structuredClone(saved as MegaPursuitState),
-      ai = this.world.infected!;
+      ai = this.world.systems.infected!;
     const killed = retainKill && this.state.mode === 'dead' && this.state.id !== 0;
     s.routeAt = -Infinity;
     if (retainKill) s.stuck = { level: 0, since: -1, noPath: 0, goal: null };
@@ -943,8 +952,8 @@ export class MegaPursuit {
   dispose(): void {
     this.stops.forEach(stop => stop());
     this.stops.length = 0;
-    if (this.reservation && this.world.infected) {
-      this.world.infected.population.release('mega-pursuit');
+    if (this.reservation && this.world.systems.infected) {
+      this.world.systems.infected.population.release('mega-pursuit');
       this.reservation = false;
     }
   }
@@ -952,8 +961,8 @@ export class MegaPursuit {
 
 /** Attach the pursuit to a world with an infected system (one per level). */
 export function installMegaPursuit(world: SimWorld, options: PursuitOptions = {}): MegaPursuit {
-  if (!world.infected) throw new Error('Mega Alpha pursuit needs the infected system');
-  world.megaPursuit?.dispose();
-  world.megaPursuit = new MegaPursuit(world, options);
-  return world.megaPursuit;
+  if (!world.systems.infected) throw new Error('Mega Alpha pursuit needs the infected system');
+  world.systems.megaPursuit?.dispose();
+  world.systems.megaPursuit = new MegaPursuit(world, options);
+  return world.systems.megaPursuit;
 }

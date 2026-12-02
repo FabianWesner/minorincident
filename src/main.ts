@@ -25,7 +25,7 @@ if (__QA_HOOKS__ && params.has('motionlab')) {
       if (params.get('inspect') === '1') {
         await game.loadLevel(params.get('level') ?? levelIds[0], { seed: Number(params.get('seed') ?? 1) });
         game.view.unfreeze();
-        game.world.missions?.begin();
+        game.world.systems.missions?.begin();
         game.ui.show(null);
         game.clock.resume();
         game.inspect.enable(true, { courier: params.get('bot') === 'complete' ? 'bot' : 'ghost' });

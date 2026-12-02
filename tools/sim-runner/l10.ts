@@ -11,7 +11,7 @@ import { dHypot } from '../../src/core/deterministicMath';
  * gameplay lens, deferring close authored arrivals that are off-camera. */
 export function followTenFrustum(world: SimWorld): void {
   const p = world.entities.get(1)!.transform,
-    state = world.missions!.state;
+    state = world.systems.missions!.state;
   followFrustum(world, l10Framing(p.x, p.z, !!state.states['cure-installed'] || !!state.epilogue).scale);
 }
 
@@ -28,7 +28,7 @@ export interface CureRegionTiming {
 }
 /** Full production level, seed fixed by the caller. Only movement, aim, weapon selection and interaction inputs. */
 export function runTen(world: SimWorld, policy: CompletionPolicy, maxSeconds: number, passiveHoldWindowSeconds?: number) {
-  const mission = world.missions!,
+  const mission = world.systems.missions!,
     bot = new LevelTenBot(world, passiveHoldWindowSeconds === undefined ? policy : 'threat-passive');
   const timings: CureRegionTiming[] = cure.regions.map(r => ({
     id: r.id,
@@ -69,7 +69,7 @@ export function runTen(world: SimWorld, policy: CompletionPolicy, maxSeconds: nu
     // Observation continues after the 60-second objective advances to Mega.
     if (mission.state.states['charge-active']) holdTicks++;
     if (passiveHoldWindowSeconds !== undefined && holdTicks >= passiveHoldWindowSeconds * 60) break;
-    peak = Math.max(peak, world.infected!.population.living);
+    peak = Math.max(peak, world.systems.infected!.population.living);
     // Credits are excluded from the PO gameplay timing, matching mission.stats.time.
     if (active.id === 'credits') continue;
     const metres = dHypot(p.x - x, p.z - z);
@@ -87,7 +87,7 @@ export function runTen(world: SimWorld, policy: CompletionPolicy, maxSeconds: nu
     regions: timings,
     maxConcurrentInfected: peak,
     ticks: world.tick,
-    bossId: world.megaPursuit!.state.id,
+    bossId: world.systems.megaPursuit!.state.id,
     released: !!mission.state.states['cure-released'],
   };
 }

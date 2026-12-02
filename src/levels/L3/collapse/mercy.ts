@@ -49,7 +49,7 @@ export function mercy(controller: LevelThreeCollapse): void {
   controller.retry.mercyDue = false;
   const { world } = controller.mission,
     s = controller.s,
-    ai = world.infected;
+    ai = world.systems.infected;
   // Restore the first retry intact; repeated deaths ease the standing crowd. Downed bodies keep their timers/slots.
   const frac = mercyFraction(controller),
     live = mercyFraction(controller, 1);

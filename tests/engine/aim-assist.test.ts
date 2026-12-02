@@ -19,8 +19,8 @@ async function setup(setting: AimAssistSetting, weapon = 'weapon.army-mg') {
   worlds.push(w);
   await w.init();
   w.loadScenario('combat-arena', 1);
-  w.combat!.setLoadout(['weapon.bat'], [weapon]);
-  w.combat!.assist.setting = setting;
+  w.systems.combat!.setLoadout(['weapon.bat'], [weapon]);
+  w.systems.combat!.assist.setting = setting;
   w.entities.get(1)!.transform.yaw = 0;
   return w;
 }
@@ -111,7 +111,7 @@ test('keyboard fire at all eight facings: Off shoots along the facing, Default l
 
 test('target choice: closest to the aim ray within 25° and 18 m, nearer when aligned; never corpses, civilians or escorts; pointer snap 8° not 15°', async () => {
   const w = await setup('Default'),
-    assist = w.combat!.assist,
+    assist = w.systems.combat!.assist,
     origin = { ...w.entities.get(1)!.transform };
   const aimAt = (id: number) => {
     const t = w.entities.get(id)!.transform,
@@ -147,7 +147,7 @@ test('target choice: closest to the aim ray within 25° and 18 m, nearer when al
     [8, 'Off', false],
   ] as const) {
     const p = await setup(setting, 'weapon.pistol');
-    p.combat!.setLoadout(['weapon.pistol'], ['weapon.grenade']);
+    p.systems.combat!.setLoadout(['weapon.pistol'], ['weapon.grenade']);
     const id = spawnDummy(p, 'infected.dummy', { x: 8 * Math.cos(rad(angle)), z: 8 * Math.sin(rad(angle)) }, { hp: 100 });
     p.clearInput();
     p.setInput({ aim: { x: 1, z: 0 }, left: { down: true, held: true, up: false } });
@@ -176,6 +176,6 @@ test('an idle burst keeps its starting facing, moving fire aims along the walk, 
   const zombie = r.entities.get(place(r, 0, 0, 12))!;
   zombie.motion = { ...(zombie.motion ?? {}), velocity: { x: 0, y: 0, z: 2 } } as typeof zombie.motion;
   const aim = { x: 1, z: 0 };
-  r.combat!.assist.facing({ ...r.entities.get(1)!.transform }, aim, 35, 18);
+  r.systems.combat!.assist.facing({ ...r.entities.get(1)!.transform }, aim, 35, 18);
   expect((Math.atan2(aim.z, aim.x) * 180) / Math.PI).toBeCloseTo((Math.atan2((2 * 12) / 18, 12) * 180) / Math.PI, 0);
 });

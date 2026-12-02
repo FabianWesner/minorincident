@@ -36,7 +36,7 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
     quality: tier,
     beforeBegin: world => {
       world.events.on('checkpoint.set', event => {
-        if (event.type === 'checkpoint.set') snapshots.set(event.id, world.missions!.saveResume().checkpoint);
+        if (event.type === 'checkpoint.set') snapshots.set(event.id, world.systems.missions!.saveResume().checkpoint);
       });
     },
     beforeDispose: world => {
@@ -59,10 +59,10 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
     if (id === 'start') continue;
     const world = await loadLevel(level as RunnerLevel, 1, makeCampaign(), 0, { quality: tier as Tier });
     try {
-      world.missions!.loadResume({ current: structuredClone(checkpoint), checkpoint: structuredClone(checkpoint) });
+      world.systems.missions!.loadResume({ current: structuredClone(checkpoint), checkpoint: structuredClone(checkpoint) });
       // Checkpoints may be captured during briefing/camera beats. Ordinary death uses
       // restore(), which resumes playing; loadResume() alone preserves a live-save phase.
-      world.missions!.restore(id);
+      world.systems.missions!.restore(id);
       // s166-failA: a fresh tick-0 world collapses the level's absolute beat clocks
       // (a field equal to the capture tick, e.g. L8 sealedAt, shifts to 0; an arena
       // phase is captured before its own transition), so the level legitimately
@@ -73,7 +73,7 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
         world.applyInput(emptyInput(), 'keyboard');
         world.update();
       }
-      const mission = world.missions!,
+      const mission = world.systems.missions!,
         expected = mission.saveResume().checkpoint,
         player = world.entities.get(1)!;
       // E19's PO 2026-10-07 amendment and E22-AC17 explicitly supersede
@@ -97,7 +97,7 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
         entity.weapons
           ? { LEFT: entity.weapons.LEFT.rack.map(slot => slot.id), RIGHT: entity.weapons.RIGHT.rack.map(slot => slot.id) }
           : null;
-      world.combat?.setLoadout(['weapon.fists'], ['weapon.kick']);
+      world.systems.combat?.setLoadout(['weapon.fists'], ['weapon.kick']);
       const expectedRack = rackIds(worldKept ? player : expected.entities.find(e => e.id === 1)!);
       const expectedGates = { ...(worldKept ? mission.state.gates : expected.state.gates) };
       const expectedRoster = worldKept ? roster.map(e => structuredClone(world.entities.get(e.id)!)) : roster;
@@ -106,10 +106,10 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
       const expectedBoss = expected.seams?.megaPursuit as MegaPursuitState | undefined;
       if (level === 'L10') {
         mission.state.states['cure-carried'] = !expected.state.states['cure-carried'];
-        const boss = world.megaPursuit?.entity();
+        const boss = world.systems.megaPursuit?.entity();
         if (boss && id === 'cure-disperse-ready') {
           for (let hit = 0; hit < 10 && boss.health.current > 0; hit++)
-            world.combat!.damage.apply({
+            world.systems.combat!.damage.apply({
               attackId: 100000 + hit,
               actionId: 'weapon.rocket-launcher',
               sourceId: 1,
@@ -151,13 +151,13 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
             missingPickups: expectedPickups.filter(e => !world.entities.get(e.id)?.pickup).map(e => e.id),
             unexpectedPickups: removedPickups.filter(id => !!world.entities.get(id)?.pickup),
             cure: !!mission.state.states['cure-carried'],
-            bossMode: world.megaPursuit?.state.mode ?? null,
-            bossHp: world.megaPursuit?.state.hp ?? null,
+            bossMode: world.systems.megaPursuit?.state.mode ?? null,
+            bossHp: world.systems.megaPursuit?.state.hp ?? null,
           };
         },
         SimPhase.cleanup,
       );
-      const damage = world.player!.damage(100000, world.tick, true);
+      const damage = world.systems.player!.damage(100000, world.tick, true);
       for (let tick = 0; tick < 360 && !observed; tick++) {
         world.applyInput(emptyInput(), 'keyboard');
         world.update();

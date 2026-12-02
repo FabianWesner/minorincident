@@ -222,12 +222,11 @@ export function emergenceRoom(
 ): number {
   const ai = war.infected;
   // An authored street encounter draws on the live cap itself: the quotas other cohorts reserve wait behind it.
-  if (authored) return Math.max(0, Math.min(ai.pool.length, ai.population.room('reserved')));
+  if (authored) return ai.population.admissionRoom('reserved');
   const keep = reservedSlot ? 0 : Math.max(0, headroom - streetReserve(war));
   const retreatReserve = push ? 0 : (war.s.director.cutOffPending ?? 0);
   const share = Math.floor(ai.population.cap * (push ? 1 : war.director.aliveShare()));
-  const room = ai.population.room('ordinary', { cap: share - keep - retreatReserve, release: reservedSlot ? 1 : 0 });
-  return Math.max(0, Math.min(ai.pool.length, room));
+  return ai.population.admissionRoom('ordinary', { cap: share - keep - retreatReserve, release: reservedSlot ? 1 : 0 });
 }
 
 /**

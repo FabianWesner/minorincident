@@ -214,7 +214,7 @@ export class Inspection {
   }
   anchors(): InspectionAnchor[] {
     const anchors: InspectionAnchor[] = [];
-    for (const district of this.game.world.districts?.districts ?? []) {
+    for (const district of this.game.world.systems.districts?.districts ?? []) {
       for (const [id, anchor] of Object.entries(district.layout.anchors))
         anchors.push({
           id: `${district.id}/${id}`,
@@ -222,7 +222,7 @@ export class Inspection {
           position: [anchor.position[0] + district.origin[0], anchor.position[1], anchor.position[2] + district.origin[1]],
         });
     }
-    const mission = this.game.world.missions;
+    const mission = this.game.world.systems.missions;
     if (mission) {
       for (const [id, at] of Object.entries(mission.def.anchors))
         anchors.push({ id: `mission/${id}`, kind: 'objective', position: [at.x, 0, at.z] });
@@ -266,7 +266,7 @@ export class Inspection {
   update(seconds: number): void {
     if (!this.enabled) return;
     this.game.world.debug.inspectionGhost = this.mode === 'ghost';
-    const checkpoint = this.game.world.missions?.state.checkpoint ?? null;
+    const checkpoint = this.game.world.systems.missions?.state.checkpoint ?? null;
     if (this.checkpoint !== checkpoint) {
       this.checkpoint = checkpoint;
       this.refreshAnchors();
@@ -424,7 +424,7 @@ export class Inspection {
   }
   private nearest(): InspectionAnchor | null {
     const entries = this.anchors();
-    for (const district of this.game.world.districts?.districts ?? [])
+    for (const district of this.game.world.systems.districts?.districts ?? [])
       for (const p of district.decay.placements)
         entries.push({
           id: `${district.id}/${p.id}`,

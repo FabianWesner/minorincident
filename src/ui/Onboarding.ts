@@ -134,7 +134,7 @@ export class Onboarding {
     this.element.hidden = hidden;
   }
   update(scheme: Scheme, playing: boolean): void {
-    const level = this.world.missions?.def.id ?? this.world.scenario;
+    const level = this.world.systems.missions?.def.id ?? this.world.scenario;
     if (!playing || !level || !levelConfig(levelPackage(level)).hud.onboardingLessons) {
       setHidden(this.element, true);
       return;
@@ -179,8 +179,9 @@ export class Onboarding {
         }
         if (
           lesson === 'interact' &&
-          this.world.interactables?.activeId == null &&
-          this.world.missions?.def.steps.find(s => this.world.missions!.state.steps[s.id].status === 'active')?.type !== 'interact'
+          this.world.systems.interactables?.activeId == null &&
+          this.world.systems.missions?.def.steps.find(s => this.world.systems.missions!.state.steps[s.id].status === 'active')?.type !==
+            'interact'
         )
           break;
         if (lesson === 'pickup') {
@@ -199,7 +200,7 @@ export class Onboarding {
         if (guided && ['attack', 'second-side'].includes(lesson) && !player.weapons) break;
         // Never show 'switch to your next weapon' with a single carried weapon. Wait until there is a second one.
         if ((lesson === 'selector' || lesson === 'second-side') && carriedWeapons(player.weapons) < 2) break;
-        if (lesson === 'vehicle' && !this.world.vehicles?.canInteract()) break;
+        if (lesson === 'vehicle' && !this.world.systems.vehicles?.canInteract()) break;
         this.current = lesson;
         this.seen.add(lesson);
         this.startTick = this.world.tick;
@@ -215,7 +216,7 @@ export class Onboarding {
       this.element,
       !this.current ||
         (!!guided && this.world.tick - this.startTick >= 180) ||
-        (this.current === 'vehicle' && !this.world.vehicles?.canInteract()),
+        (this.current === 'vehicle' && !this.world.systems.vehicles?.canInteract()),
     );
     if (!this.current) return;
     attribute(this.element, 'data-action', this.current);

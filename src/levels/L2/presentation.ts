@@ -11,7 +11,7 @@ function stationCaptain(world: SimWorld, until: number): number {
   const previous = stationSpeakers.get(world);
   if (previous?.until === until && world.tick >= previous.at) return previous.id;
   const player = world.entities.get(1)?.transform;
-  const crew = world.missions?.state.l2?.crewIds ?? [];
+  const crew = world.systems.missions?.state.l2?.crewIds ?? [];
   const candidates = player
     ? crew
         .flatMap(id => {
@@ -53,7 +53,7 @@ export const levelTwoPresentation: LevelPresentation = {
     crowd: { castOnly: true, heroTiers: true },
   },
   camera: {
-    ridesAsPassenger: world => !!world.missions?.state.l2?.seated,
+    ridesAsPassenger: world => !!world.systems.missions?.state.l2?.seated,
     // The fire station facade and roof stay whole near the bays (start of the level).
     occlusion: (world, at) => {
       if (world.scenario !== 'L2') return undefined;
@@ -62,12 +62,13 @@ export const levelTwoPresentation: LevelPresentation = {
     },
   },
   courier: {
-    seated: world => !!world.missions?.state.l2?.seated,
-    dismounting: (world, courier) => world.missions?.state.l2?.phase === 'arrived' && courier?.survivor?.scriptedClip === 'dismount',
+    seated: world => !!world.systems.missions?.state.l2?.seated,
+    dismounting: (world, courier) =>
+      world.systems.missions?.state.l2?.phase === 'arrived' && courier?.survivor?.scriptedClip === 'dismount',
   },
   district: {
     doors: world => {
-      const market = world.missions?.state.l2;
+      const market = world.systems.missions?.state.l2;
       if (!market) return undefined;
       return {
         open: market.doorsOpenAt > 0 && world.tick >= market.doorsOpenAt,
@@ -79,16 +80,16 @@ export const levelTwoPresentation: LevelPresentation = {
     /** In-person and radio speakers the authored lines omit. */
     caption: (_world, id, text) =>
       id === 'L2.captain' ? `Captain: ${text}` : ['L2.call', 'L2.dispatch', 'L2.radio'].includes(id) ? `Radio: ${text}` : undefined,
-    bubble: world => world.missions?.state.l2?.say,
+    bubble: world => world.systems.missions?.state.l2?.say,
     // The station script does not assign the captain line to a particular firefighter.
     speaking: (world, id) => {
-      const subtitle = world.missions?.state.subtitle;
+      const subtitle = world.systems.missions?.state.subtitle;
       return world.scenario === 'L2' && subtitle?.id === 'L2.captain' && stationCaptain(world, subtitle.until) === id;
     },
   },
   vehicle: {
     storyVehicle: world => {
-      const l2 = world.missions?.state.l2;
+      const l2 = world.systems.missions?.state.l2;
       return l2 ? { id: l2.truckId, crewIds: l2.crewIds, seated: !!l2.seated } : undefined;
     },
   },

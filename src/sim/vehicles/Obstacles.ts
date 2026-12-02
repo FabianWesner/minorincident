@@ -96,7 +96,7 @@ export class Obstacles {
     tick: number,
     restoring = false,
   ): Obstacle {
-    this.world.interactables!.unblock(entity.id);
+    this.world.systems.interactables!.unblock(entity.id);
     entity.destructible!.rammed = { halfX, halfZ };
     const collider = this.world.physics.world!.createCollider(
       RAPIER.ColliderDesc.cuboid(halfX, 0.5, halfZ).setTranslation(entity.transform.x, 0.5, entity.transform.z),
@@ -177,7 +177,7 @@ export class Obstacles {
           )
             continue;
           item.hitIds?.add(target.id);
-          this.world.combat?.damage.apply({
+          this.world.systems.combat?.damage.apply({
             attackId: item.entity.id,
             actionId: item.entity.archetype,
             sourceId: item.entity.id,

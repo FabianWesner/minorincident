@@ -33,20 +33,20 @@ test('movement: fast acceleration and stop, capped diagonal speed, 720°/s turni
     knockdown: { started: 0, until: 120 },
     attack: { started: 0, endsAt: 120 },
   });
-  w.player!.restoreVitals(w.tick);
+  w.systems.player!.restoreVitals(w.tick);
   expect(restoredPlayer.survivor!.scriptedClip).toBeUndefined();
   expect(restoredPlayer.survivor!.knockdown).toBeUndefined();
   expect(restoredPlayer.survivor!.attack).toBeUndefined();
   expect(restoredPlayer.survivor!.animation).toBe('idle');
   w.setInput({ move: { x: 1, z: 0 } });
   step(w, 9);
-  expect(w.player!.locomotion.displacement.x * 60).toBeGreaterThanOrEqual(4.5 * 0.95);
+  expect(w.systems.player!.locomotion.displacement.x * 60).toBeGreaterThanOrEqual(4.5 * 0.95);
   w.setInput({ move: { x: 0, z: 0 } });
   step(w, 6);
-  expect(Math.hypot(w.player!.locomotion.displacement.x, w.player!.locomotion.displacement.z)).toBeLessThan(1e-6);
+  expect(Math.hypot(w.systems.player!.locomotion.displacement.x, w.systems.player!.locomotion.displacement.z)).toBeLessThan(1e-6);
   w.setInput({ move: { x: 10, z: 10 } });
   step(w, 15);
-  expect(Math.hypot(w.player!.locomotion.velocity.x, w.player!.locomotion.velocity.z)).toBeCloseTo(4.5);
+  expect(Math.hypot(w.systems.player!.locomotion.velocity.x, w.systems.player!.locomotion.velocity.z)).toBeCloseTo(4.5);
 
   const a = await setup(),
     p = a.entities.get(1)!;
@@ -69,7 +69,7 @@ test('movement: fast acceleration and stop, capped diagonal speed, 720°/s turni
   courier.transform.y = 3.9 + survivor.height / 2 + 0.005;
   raised.physics.playerBody!.setTranslation(courier.transform, true);
   raised.solids.remember(courier, 'test.raised-stun');
-  raised.player!.locomotion.groundHeight = () => 3.9;
+  raised.systems.player!.locomotion.groundHeight = () => 3.9;
   courier.combat = {
     radius: survivor.radius,
     armor: 0,
@@ -85,7 +85,7 @@ test('movement: fast acceleration and stop, capped diagonal speed, 720°/s turni
     expect(courier.transform.y).toBeGreaterThanOrEqual(4.6);
     expect(courier.transform.x).toBeCloseTo(0);
   }
-  raised.player!.locomotion.groundHeight = () => 0;
+  raised.systems.player!.locomotion.groundHeight = () => 0;
   courier.combat.staggerUntil = raised.tick + 90;
   step(raised, 60);
   expect(courier.transform.y).toBeLessThan(1);
@@ -95,7 +95,7 @@ test('movement: fast acceleration and stop, capped diagonal speed, 720°/s turni
 async function campaignRampTraversal(): Promise<void> {
   for (const quality of ['low', 'high'] as const) {
     const l3 = await slopeWorld('L3');
-    const ramps = l3
+    const ramps = l3.systems
       .districts!.districts.flatMap(d => d.decay.placements.filter(p => p.assetId === 'kit.highway-onramp'))
       .sort((a, b) => a.position[0] - b.position[0]);
     expect(ramps.map(r => r.id)).toEqual(['kit.highway-onramp:991', 'kit.highway-onramp:992']);
@@ -112,7 +112,7 @@ async function campaignRampTraversal(): Promise<void> {
         Object.assign(player.transform, { x, y: surfaceY + 0.705, z });
         l3.physics.playerBody!.setTranslation(player.transform, true);
         l3.solids.remember(player, `ramp-traversal:${ramp.id}`);
-        l3.player!.locomotion.reset();
+        l3.systems.player!.locomotion.reset();
         let waypoint = 1;
         for (let tick = 0; tick < 2200 && waypoint < points.length; tick++) {
           const [tx, , tz] = points[waypoint]!,
@@ -137,7 +137,7 @@ async function campaignRampTraversal(): Promise<void> {
     Object.assign(reported.transform, { x: 159.34, y: 5.69, z: -1.32 });
     l3.physics.playerBody!.setTranslation(reported.transform, true);
     l3.solids.remember(reported, 'ramp-traversal:po-pose');
-    l3.player!.locomotion.reset();
+    l3.systems.player!.locomotion.reset();
     let recoveryPoint = 0;
     for (let tick = 0; tick < 600 && recoveryPoint < recovery.length; tick++) {
       const [x, , z] = recovery[recoveryPoint]!,
@@ -154,12 +154,12 @@ async function campaignRampTraversal(): Promise<void> {
     await rampContacts(quality);
 
     const metro = await slopeWorld('L5');
-    const entrance = metro.districts!.districts.flatMap(d => d.decay.placements).find(p => p.id === 'bld.metro-entrance:225')!,
+    const entrance = metro.systems.districts!.districts.flatMap(d => d.decay.placements).find(p => p.id === 'bld.metro-entrance:225')!,
       player = metro.entities.get(1)!;
     Object.assign(player.transform, { x: entrance.position[0], y: 0.855, z: entrance.position[2] - 2.2 });
     metro.physics.playerBody!.setTranslation(player.transform, true);
     metro.solids.remember(player, `ramp-traversal:${entrance.id}`);
-    metro.player!.locomotion.reset();
+    metro.systems.player!.locomotion.reset();
     let metroTop = player.transform.y;
     for (let tick = 0; tick < 120; tick++) {
       metro.setInput({ move: { x: 0, z: 1 } });
@@ -171,7 +171,7 @@ async function campaignRampTraversal(): Promise<void> {
     expect(metroTop, `${quality} metro stair climbs above its lower street`).toBeGreaterThan(1.7);
 
     const subway = await slopeWorld('L6');
-    const exit = subway.districts!.districts.flatMap(d => d.decay.placements).find(p => p.assetId === 'int.metro-exit')!,
+    const exit = subway.systems.districts!.districts.flatMap(d => d.decay.placements).find(p => p.assetId === 'int.metro-exit')!,
       survivor = subway.entities.get(1)!;
     for (const [route, offset] of [
       ['stairs', 1.4],
@@ -180,7 +180,7 @@ async function campaignRampTraversal(): Promise<void> {
       Object.assign(survivor.transform, { x: exit.position[0] - 3.2, y: exit.position[1] + 0.905, z: exit.position[2] + offset });
       subway.physics.playerBody!.setTranslation(survivor.transform, true);
       subway.solids.remember(survivor, `ramp-traversal:${exit.id}:${route}`);
-      subway.player!.locomotion.reset();
+      subway.systems.player!.locomotion.reset();
       for (let tick = 0; tick < 110; tick++) {
         subway.setInput({ move: { x: 1, z: 0 } });
         subway.update();
@@ -197,7 +197,7 @@ async function campaignRampTraversal(): Promise<void> {
     Object.assign(climber.transform, { x: 90, y: 0.705, z: 15 });
     northgate.physics.playerBody!.setTranslation(climber.transform, true);
     northgate.solids.remember(climber, 'ramp-traversal:northgate');
-    northgate.player!.locomotion.reset();
+    northgate.systems.player!.locomotion.reset();
     for (let tick = 0; tick < 3000 && climber.transform.x < 250; tick++) {
       northgate.setInput({ move: { x: 1, z: 0 } });
       northgate.update();
@@ -207,12 +207,12 @@ async function campaignRampTraversal(): Promise<void> {
     expect(climber.transform.y, `${quality} Northgate road arrives at street height`).toBeGreaterThan(4.5);
 
     const cure = await slopeWorld('L10');
-    const platform = cure.districts!.districts.flatMap(d => d.decay.placements).find(p => p.assetId === 'kit.dispersal-platform')!,
+    const platform = cure.systems.districts!.districts.flatMap(d => d.decay.placements).find(p => p.assetId === 'kit.dispersal-platform')!,
       courier = cure.entities.get(1)!;
     Object.assign(courier.transform, { x: platform.position[0] + 8.2, y: 0.705, z: platform.position[2] });
     cure.physics.playerBody!.setTranslation(courier.transform, true);
     cure.solids.remember(courier, `ramp-traversal:${platform.id}`);
-    cure.player!.locomotion.reset();
+    cure.systems.player!.locomotion.reset();
     let platformTop = courier.transform.y;
     for (let tick = 0; tick < 100; tick++) {
       cure.setInput({ move: { x: -1, z: 0 } });
@@ -229,7 +229,7 @@ async function campaignRampTraversal(): Promise<void> {
 async function rampContacts(quality: 'low' | 'high'): Promise<void> {
   const w = await slopeWorld('L3'),
     player = w.entities.get(1)!;
-  const ramp = w.districts!.districts.flatMap(d => d.decay.placements).find(p => p.id === 'kit.highway-onramp:991')!;
+  const ramp = w.systems.districts!.districts.flatMap(d => d.decay.placements).find(p => p.id === 'kit.highway-onramp:991')!;
   const points: [number, number, number][] = [[139, 0, 0], ...Array.from({ length: 61 }, (_, i) => highwayPoint(ramp, 1 - i / 60))];
   const obstacles: [number, number, number][] = [
     [140, 0.15, 0],
@@ -237,7 +237,7 @@ async function rampContacts(quality: 'low' | 'high'): Promise<void> {
     ...[0.98, 0.9, 0.75, 0.5, 0.4, 0.3, 0.15, 0.02].map(t => highwayPoint(ramp, t)),
   ];
   for (const [i, [x, y, z]] of obstacles.entries()) {
-    w.props!.spawn({
+    w.systems.props!.spawn({
       id: `ramp-cone-${i}`,
       assetId: 'prop.traffic-cone',
       position: [x, y, z],
@@ -250,8 +250,8 @@ async function rampContacts(quality: 'low' | 'high'): Promise<void> {
       visualAabb: { min: [x, y, z], max: [x, y + 0.65, z] },
     });
     for (const permanent of [false, true]) {
-      const id = w.infected!.spawn('infected.runner', { x, y: y + 0.7, z }, { state: 'idle', offNav: true });
-      w.combat!.damage.apply({
+      const id = w.systems.infected!.spawn('infected.runner', { x, y: y + 0.7, z }, { state: 'idle', offNav: true });
+      w.systems.combat!.damage.apply({
         attackId: 1000 + i * 2 + Number(permanent),
         actionId: 'weapon.handgun',
         sourceId: 1,
@@ -266,14 +266,14 @@ async function rampContacts(quality: 'low' | 'high'): Promise<void> {
         stagger: 0,
       });
     }
-    if (i < 4) w.hazards!.debris.spawn(1000 + i, { x, z }, w.tick, { y: y + 0.1 });
+    if (i < 4) w.systems.hazards!.debris.spawn(1000 + i, { x, z }, w.tick, { y: y + 0.1 });
   }
-  expect(w.infected!.active.filter(e => e.health.current <= 0 && e.infected!.recoverAt >= 0)).toHaveLength(10);
-  expect(w.infected!.active.filter(e => e.health.current <= 0 && e.infected!.recoverAt < 0)).toHaveLength(10);
+  expect(w.systems.infected!.active.filter(e => e.health.current <= 0 && e.infected!.recoverAt >= 0)).toHaveLength(10);
+  expect(w.systems.infected!.active.filter(e => e.health.current <= 0 && e.infected!.recoverAt < 0)).toHaveLength(10);
   Object.assign(player.transform, { x: 139, y: 0.705, z: 0 });
   w.physics.playerBody!.setTranslation(player.transform, true);
   w.solids.remember(player, 'ramp-contacts');
-  w.player!.locomotion.reset();
+  w.systems.player!.locomotion.reset();
   let waypoint = 1;
   for (let tick = 0; tick < 1800 && waypoint < points.length; tick++) {
     const [x, , z] = points[waypoint]!,
@@ -291,12 +291,12 @@ async function rampContacts(quality: 'low' | 'high'): Promise<void> {
   ).toBe(points.length);
   expect(player.transform.y).toBeGreaterThan(6.3);
   expect(
-    w
+    w.systems
       .props!.items.filter(p => p.id.startsWith('ramp-cone-'))
       .some(p => Math.hypot(p.pose.p[0] - p.home.p[0], p.pose.p[2] - p.home.p[2]) > 0.5),
   ).toBe(true);
   const { x, z } = player.transform;
-  const below = w.props!.spawn({
+  const below = w.systems.props!.spawn({
     id: 'under-deck-cone',
     assetId: 'prop.traffic-cone',
     position: [x + 0.5, 0, z],
@@ -308,7 +308,7 @@ async function rampContacts(quality: 'low' | 'high'): Promise<void> {
     lightGroup: '',
     visualAabb: { min: [x, 0, z], max: [x + 1, 0.65, z] },
   });
-  w.props!.pushSpeed({ ...w.inputFrame, move: { x: 1, z: 0 } });
+  w.systems.props!.pushSpeed({ ...w.inputFrame, move: { x: 1, z: 0 } });
   expect(below.body.isSleeping(), 'walking on the deck cannot shove a light prop on the street below').toBe(true);
   expect(below.body.linvel().x).toBe(0);
 }
@@ -324,9 +324,9 @@ async function slopeWorld(level: 'L3' | 'L5' | 'L6' | 'L7' | 'L10'): Promise<Sim
   if (world.levelServices.L10) l10Services(world).encounters = null;
   // Keep this collider fixture free of ambient arrivals; restored crowds and followers are exercised by the
   // native/browser audit.
-  world.npcs!.setAmbient(0);
-  world.player!.locomotion.crowd = [];
-  world.player!.locomotion.props = [];
+  world.systems.npcs!.setAmbient(0);
+  world.systems.player!.locomotion.crowd = [];
+  world.systems.player!.locomotion.props = [];
   return world;
 }
 
@@ -337,7 +337,7 @@ test('walls: a 72-direction capsule sweep never penetrates the wall ring; slidin
     w.entities.get(1)!.transform.x = w.entities.get(1)!.transform.z = 0;
     w.physics.playerBody!.setTranslation(w.entities.get(1)!.transform, true);
     w.physics.update();
-    w.player!.locomotion.reset();
+    w.systems.player!.locomotion.reset();
     w.setInput({ move: { x: Math.cos(angle), z: Math.sin(angle) } });
     for (let tick = 0; tick < 150; tick++) {
       w.update();
@@ -360,7 +360,7 @@ test('walls: a 72-direction capsule sweep never penetrates the wall ring; slidin
 
 test('health: invulnerability window, delayed regeneration, one death event, respawn at the last checkpoint with level state kept', async () => {
   const w = await setup(),
-    player = w.player!;
+    player = w.systems.player!;
   expect(player.damage(20, w.tick)).toBe(20);
   for (let tick = 1; tick < 36; tick++) {
     step(w, 1);
@@ -376,11 +376,11 @@ test('health: invulnerability window, delayed regeneration, one death event, res
   expect(player.entity.health.current).toBe(100);
 
   const d = await setup(),
-    p = d.player!;
-  d.progression = { pickups: ['bat', 'medkit'] };
+    p = d.systems.player!;
+  d.systems.progression = { pickups: ['bat', 'medkit'] };
   p.setCheckpoint({ x: -2, y: 0.705, z: 3 });
   p.setCheckpoint({ x: 4, y: 0.705, z: -2 });
-  const retained = { progression: structuredClone(d.progression) };
+  const retained = { progression: structuredClone(d.systems.progression) };
   p.damage(100, d.tick);
   p.damage(100, d.tick);
   expect(d.events.events().filter(e => e.type === 'player.died')).toHaveLength(1);
@@ -392,22 +392,22 @@ test('health: invulnerability window, delayed regeneration, one death event, res
   expect(p.entity.transform.x).toBeCloseTo(4);
   expect(p.entity.transform.z).toBeCloseTo(-2);
   expect(p.entity.health.current).toBe(100);
-  expect({ progression: d.progression }).toEqual(retained);
+  expect({ progression: d.systems.progression }).toEqual(retained);
 
   // s178 Hard (PO 2026-11-19 "auto-healing is off"): no regeneration after the delay; medkits and
   // checkpoint/scripted heals still restore. Simple keeps the authored schedule asserted above.
   const hard = await setup();
   hard.difficulty = 'hard';
-  hard.player!.damage(40, hard.tick);
+  hard.systems.player!.damage(40, hard.tick);
   step(hard, 360);
-  expect(hard.player!.entity.health.current, 'hard: no regeneration after 6 s').toBe(60);
-  const feet = hard.player!.entity.transform;
-  hard.pickups!.spawn('medkit', { x: feet.x, z: feet.z });
+  expect(hard.systems.player!.entity.health.current, 'hard: no regeneration after 6 s').toBe(60);
+  const feet = hard.systems.player!.entity.transform;
+  hard.systems.pickups!.spawn('medkit', { x: feet.x, z: feet.z });
   step(hard, 1);
-  expect(hard.player!.entity.health.current, 'hard: a medkit still restores the courier to full').toBe(100);
-  hard.player!.damage(50, hard.tick);
-  hard.player!.restoreVitals(hard.tick);
-  expect(hard.player!.entity.health.current, 'hard: a checkpoint/scripted restore still heals').toBe(100);
+  expect(hard.systems.player!.entity.health.current, 'hard: a medkit still restores the courier to full').toBe(100);
+  hard.systems.player!.damage(50, hard.tick);
+  hard.systems.player!.restoreVitals(hard.tick);
+  expect(hard.systems.player!.entity.health.current, 'hard: a checkpoint/scripted restore still heals').toBe(100);
 });
 
 // r2-bike: keyboard movement held head-on into a post or a box corner sidesteps round it instead of stopping dead; a long
@@ -427,7 +427,8 @@ async function cornerSlip(): Promise<void> {
         minGap,
         Math.hypot(Math.max(0, Math.abs(p.x - 3) - 0.15), Math.max(0, Math.abs(p.z - centreZ) - halfZ)) - survivor.radius,
       );
-      if (tick === 12) expect(w.player!.locomotion.displacement.x * 60, 'open ground keeps full run speed').toBeCloseTo(survivor.speed, 1);
+      if (tick === 12)
+        expect(w.systems.player!.locomotion.displacement.x * 60, 'open ground keeps full run speed').toBeCloseTo(survivor.speed, 1);
     }
     return { ...w.entities.get(1)!.transform, minGap };
   };

@@ -43,8 +43,9 @@ export class NavSet {
   }
   /** Re-announces the world's standing prop walls and interactable walls (after a grid rebuild). */
   applyWorldBlockers(world: SimWorld, scope: BlockerScope = 'all'): void {
-    for (const [id, wall] of world.props?.navWalls ?? []) this.setBlocker(id, wall, true, scope);
-    for (const wall of world.interactables?.walls ?? []) if (wall.entityId !== undefined) this.setBlocker(wall.entityId, wall, true, scope);
+    for (const [id, wall] of world.systems.props?.navWalls ?? []) this.setBlocker(id, wall, true, scope);
+    for (const wall of world.systems.interactables?.walls ?? [])
+      if (wall.entityId !== undefined) this.setBlocker(wall.entityId, wall, true, scope);
   }
   /** Adds a grid that follows every `'all'` blocker change until the returned detach is called. */
   attach(grid: () => NavGrid): () => void {

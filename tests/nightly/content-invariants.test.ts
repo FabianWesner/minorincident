@@ -248,7 +248,7 @@ test('support seams: raised walkable supports have no seam an actor sinks into, 
     await w.init();
     w.loadComposition(composition, [loadLayout(file)], 1);
     try {
-      const d = w.districts!;
+      const d = w.systems.districts!;
       for (const district of d.districts)
         for (const c of district.decay.colliders) {
           if (!c.walkable || c.aabb.max[1] < 0.05 || Math.min(c.aabb.max[0] - c.aabb.min[0], c.aabb.max[2] - c.aabb.min[2]) < 0.3) continue;

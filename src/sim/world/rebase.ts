@@ -16,7 +16,7 @@ export function continueClock(world: Pick<SimWorld, 'tick'>, savedTick: number):
   return world.tick - savedTick;
 }
 
-export function rebaseEntity(world: Pick<SimWorld, 'infected'>, e: EntitySnapshot, delta: number): void {
+export function rebaseEntity(world: SimWorld, e: EntitySnapshot, delta: number): void {
   rebaseTicks(e, entityTicks, delta);
-  if (e.infected) world.infected?.rearmRestored(e.infected);
+  if (e.infected) world.systems.infected?.rearmRestored(e.infected);
 }

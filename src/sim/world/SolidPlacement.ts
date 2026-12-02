@@ -172,7 +172,7 @@ export class SolidPlacement {
     playerClearance = 0,
     reachableFromPlayer = false,
   ): Point | null {
-    const nav = this.world.infected?.nav,
+    const nav = this.world.systems.infected?.nav,
       e = ignoreId === undefined ? undefined : this.world.entities.get(ignoreId);
     let connected = false;
     const blockers: { entity: EntitySnapshot; reach2: number }[] = [];

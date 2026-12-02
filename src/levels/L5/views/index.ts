@@ -22,7 +22,7 @@ export function poseMetroShutter(districts: DistrictView, closed: number): void 
 class MetroShutter implements LevelView {
   constructor(private readonly host: LevelViewHost) {}
   scenery(): void {
-    const shutterAt = this.host.world.missions?.state.l5?.shutterAt,
+    const shutterAt = this.host.world.systems.missions?.state.l5?.shutterAt,
       districts = this.host.districts();
     if (districts) poseMetroShutter(districts, shutterAt ? (this.host.world.tick - shutterAt) / 120 : 0);
   }
@@ -35,8 +35,8 @@ class MetroFinaleCamera implements LevelView {
   constructor(private readonly host: LevelViewHost) {}
   camera({ player, seconds, companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
-    const metro = world.scenario === 'L5' ? world.missions?.state.l5 : null;
-    const door = metro?.metroAt ? world.missions?.def.anchors['l5-metro-shutter'] : undefined;
+    const metro = world.scenario === 'L5' ? world.systems.missions?.state.l5 : null;
+    const door = metro?.metroAt ? world.systems.missions?.def.anchors['l5-metro-shutter'] : undefined;
     if (!door || !metro) {
       if (this.focus) {
         this.focus = null;

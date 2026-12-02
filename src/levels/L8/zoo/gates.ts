@@ -60,15 +60,15 @@ export function syncPerimeterGates(controller: LevelEightZoo): void {
   perimeterGates.forEach((gate, i) => {
     const id = 8200 + i,
       open = s.perimeterGateBreaks![i] !== null && w.tick >= s.perimeterGateBreaks![i]!;
-    if (open) w.interactables!.unblock(id);
-    else w.interactables!.block(id, { x: gate.x, y: 2, z: gate.z, halfX: gate.halfX, halfY: 2, halfZ: gate.halfZ, entityId: id });
+    if (open) w.systems.interactables!.unblock(id);
+    else w.systems.interactables!.block(id, { x: gate.x, y: 2, z: gate.z, halfX: gate.halfX, halfY: 2, halfZ: gate.halfZ, entityId: id });
   });
 }
 
 /** Gate arrivals begin outside the zoo only when SpawnDirector confirms a safe, unseen, clear point. */
 export function releaseGate(controller: LevelEightZoo, index: number, count = 1, targetId = 1, archetype = 'infected.runner'): number[] {
   const w = controller.w,
-    ai = w.infected!,
+    ai = w.systems.infected!,
     gate = perimeterGates[index],
     spawned: number[] = [];
   if (!gate) return spawned;
@@ -135,7 +135,7 @@ export function releaseGate(controller: LevelEightZoo, index: number, count = 1,
  * out-of-view clear point 18-26 m from her in her own reachable cell (never inside an enclosure) that lies closest to the
  * gate and has a walk of at most twice the straight distance; null when there is none. */
 export function sealedEntry(controller: LevelEightZoo, gate: (typeof perimeterGates)[number]): Point | null | undefined {
-  const ai = controller.w.infected!,
+  const ai = controller.w.systems.infected!,
     p = controller.w.entities.get(1)!.transform,
     grid = ai.navigation.grid(p),
     from = grid.nearestCell(p.x, p.z);
@@ -174,7 +174,7 @@ export function sealedEntry(controller: LevelEightZoo, gate: (typeof perimeterGa
  * scripted arrivals and anything inside an enclosure keep their place. */
 export function recycleStranded(controller: LevelEightZoo): void {
   const w = controller.w,
-    ai = w.infected!,
+    ai = w.systems.infected!,
     s = controller.state,
     p = w.entities.get(1)!.transform,
     grid = ai.navigation.grid(p);

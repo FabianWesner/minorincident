@@ -34,7 +34,7 @@ export interface CampaignLevelRecords {}
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface CampaignWorldRecords {}
 export interface CampaignSave extends CampaignLevelRecords {
-  version: 3;
+  version: 4;
   seed: number;
   character: SurvivorVariant;
   /** Campaign progress as level numbers (`levelAt` / `levelNumber`): the furthest unlocked level and how many are done. */
@@ -83,7 +83,7 @@ export function resumableLevel(save: CampaignSave): LevelId | null {
 export function newCampaign(character: SurvivorVariant = 'female', seed = 1): CampaignSave {
   if (!Number.isSafeInteger(seed) || !['female', 'male'].includes(character)) throw new RangeError('Invalid campaign');
   return {
-    version: 3,
+    version: 4,
     seed,
     character,
     unlockedLevel: 1,

@@ -32,7 +32,7 @@ export interface StoryShot {
 
 /** The story shot playing now, or null. A mission cinematic wins over the controller's beat. */
 export function storyShot(world: SimWorld): StoryShot | null {
-  const mission = world.missions;
+  const mission = world.systems.missions;
   if (!mission) return null;
   const running = mission.state.cinematic;
   if (!running) return mission.controller?.story?.() ?? null;

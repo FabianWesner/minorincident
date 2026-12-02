@@ -60,7 +60,7 @@ export const levelTwo: LevelPackage = {
   mission: resolve => levelTwoMission(resolve),
   createController: (mission: Mission) => new L2Controller(new LevelTwoRescue(mission), mission),
   /** L3's assets start warming during the truck ride, ten seconds into play. */
-  shell: { prefetchNextEarly: world => world.missions?.state.phase === 'playing' && world.tick >= 300 },
+  shell: { prefetchNextEarly: world => world.systems.missions?.state.phase === 'playing' && world.tick >= 300 },
   campaign: {
     rackSize: 2,
     /** A weapon found in an earlier level stays in every later rack (PO 2026-11-25). */

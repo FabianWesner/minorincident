@@ -91,12 +91,12 @@ export class HudWeapons {
     });
     return { root, icon, hint };
   }
-  update(world: SimWorld, mission: Mission | null | undefined, player: EntitySnapshot, gun: SimWorld['mountedGun']): void {
+  update(world: SimWorld, mission: Mission | null | undefined, player: EntitySnapshot, gun: SimWorld['systems']['mountedGun']): void {
     let shown = this.updateTouchWeapons(world, player);
-    const entries = player.weapons ? (world.combat?.runner.loadout.activeEntries() ?? []) : [];
+    const entries = player.weapons ? (world.systems.combat?.runner.loadout.activeEntries() ?? []) : [];
     const { displayEntries, holes } = weaponRackTiles(mission, entries, shown);
     const hasLure =
-      !!world.progression?.campaign?.ownedActions.some(id => actionTraits(id)?.companion) ||
+      !!world.systems.progression?.campaign?.ownedActions.some(id => actionTraits(id)?.companion) ||
       (!!player.weapons && sides.some(side => player.weapons![side].rack.some(slot => actionTraits(slot.id)?.companion)));
     const signature =
       entries.map(entry => entry.id).join(',') +
@@ -157,11 +157,11 @@ export class HudWeapons {
           };
         continue;
       }
-      const slot = world.combat!.runner.loadout.current(side),
-        def = world.combat?.runner.loadout.definition(slot.id) ?? action(slot.id),
+      const slot = world.systems.combat!.runner.loadout.current(side),
+        def = world.systems.combat?.runner.loadout.definition(slot.id) ?? action(slot.id),
         selected = player.weapons!.selectedSide === side;
       const name = weaponName(slot.id);
-      const empty = !world.combat!.runner.loadout.hasAmmo(slot);
+      const empty = !world.systems.combat!.runner.loadout.hasAmmo(slot);
       const stats = empty
         ? 'Empty'
         : def.stream
@@ -260,7 +260,7 @@ export class HudWeapons {
     player: EntitySnapshot,
     entries: RackEntry[],
     shown: ShownWeapon | null,
-    gun: SimWorld['mountedGun'],
+    gun: SimWorld['systems']['mountedGun'],
   ): void {
     // The kick shows on the fists' slot.
     const selectedId = shown && actionTraits(shown.id)?.kick ? 'weapon.fists' : shown?.id;
@@ -276,7 +276,8 @@ export class HudWeapons {
       attribute(item, 'data-dimmed', String(dimmed));
       item.toggleAttribute('disabled', dimmed);
       const empty =
-        entry.index >= 0 && !world.combat!.runner.loadout.hasAmmo(world.combat!.runner.loadout.state[entry.side].rack[entry.index]);
+        entry.index >= 0 &&
+        !world.systems.combat!.runner.loadout.hasAmmo(world.systems.combat!.runner.loadout.state[entry.side].rack[entry.index]);
       attribute(item, 'data-empty', String(empty));
       const key = weaponKey(id),
         shortcut = key !== undefined && key <= 9 ? String(key) : key === 10 ? '0' : '';

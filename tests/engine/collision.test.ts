@@ -29,11 +29,11 @@ const tick = (w: SimWorld, n = 1) => {
   expect(w.solids.offenders).toEqual([]);
 };
 function corpse(w: SimWorld, x: number, z = 0) {
-  const id = w.infected!.spawn('infected.runner', { x, z }, { state: 'idle' }),
+  const id = w.systems.infected!.spawn('infected.runner', { x, z }, { state: 'idle' }),
     e = w.entities.get(id)!;
   e.health.current = 0;
   Object.assign(e.infected!, { state: 'dead', deadAt: w.tick - 120, recoverAt: -1 });
-  w.infected!.settle(e);
+  w.systems.infected!.settle(e);
   expect(w.entities.get(id)!.corpse).toBe(true);
   return id;
 }
@@ -76,10 +76,10 @@ test('admission: parked vehicle hulls exclude bodies, coincident spawns separate
   worlds.push(camp);
   await camp.init();
   camp.loadComposition(compositions.L4, [source], 1);
-  camp.combat!.damage.god = true;
+  camp.systems.combat!.damage.god = true;
   const courier = camp.entities.get(1)!;
   expect(camp.solids.relocate(courier, { x: -31.5, z: 7.025, y: 0.705 }, 'test.l4-line', 0, false)).toBe(true);
-  const runner = camp.entities.get(camp.infected!.spawn('infected.runner', { x: -35.1, z: 7.025 }, { state: 'chase' }))!;
+  const runner = camp.entities.get(camp.systems.infected!.spawn('infected.runner', { x: -35.1, z: 7.025 }, { state: 'chase' }))!;
   for (let i = 0; i < 180; i++) {
     tick(camp);
     expect(runner.infected!.vault).toBeUndefined();
@@ -94,15 +94,15 @@ test('admission: parked vehicle hulls exclude bodies, coincident spawns separate
   expect(Math.abs(courier.transform.x + 33.4)).toBeGreaterThanOrEqual(0.595 + courier.combat!.radius - 0.02);
   for (const vehicle of ['vehicle.sedan', 'vehicle.school-bus']) {
     const w = await arena();
-    const car = w.vehicles!.cars.get(w.vehicles!.spawn(vehicle, { x: 10, z: 0 }))!;
-    const e = w.entities.get(w.infected!.spawn('infected.alpha', { x: 12, z: 0 }, { state: 'idle' }))!;
+    const car = w.systems.vehicles!.cars.get(w.systems.vehicles!.spawn(vehicle, { x: 10, z: 0 }))!;
+    const e = w.entities.get(w.systems.infected!.spawn('infected.alpha', { x: 12, z: 0 }, { state: 'idle' }))!;
     tick(w, 60);
     expect(car.physics.hullDistance(e.transform.x, e.transform.z), vehicle).toBeGreaterThanOrEqual(e.combat!.radius - 0.02);
   }
   const w = await arena();
-  const ids = Array.from({ length: 8 }, () => w.infected!.spawn('infected.alpha', { x: 12, z: 0 }, { state: 'idle' }));
+  const ids = Array.from({ length: 8 }, () => w.systems.infected!.spawn('infected.alpha', { x: 12, z: 0 }, { state: 'idle' }));
   w.update();
-  expect(w.infected!.active).toHaveLength(8);
+  expect(w.systems.infected!.active).toHaveLength(8);
   for (const a of ids)
     for (const b of ids)
       if (a < b) {
@@ -114,10 +114,10 @@ test('admission: parked vehicle hulls exclude bodies, coincident spawns separate
       }
   const t = await arena();
   expect(t.solids.relocate(t.entities.get(1)!, { x: 12, z: 12, y: 0.7 }, 'test.clear-door')).toBe(true);
-  t.infected!.nav.setBlocker(987654, { x: 0, z: 0, y: 0.7, halfX: 0.05, halfZ: 10, halfY: 2 }, true);
-  const big = t.entities.get(t.infected!.spawn('infected.elephant', { x: -1.3, z: 0 }))!;
+  t.systems.infected!.nav.setBlocker(987654, { x: 0, z: 0, y: 0.7, halfX: 0.05, halfZ: 10, halfY: 2 }, true);
+  const big = t.entities.get(t.systems.infected!.spawn('infected.elephant', { x: -1.3, z: 0 }))!;
   big.combat!.staggerUntil = 600;
-  const e = t.entities.get(t.infected!.spawn('infected.runner', { x: -0.41, z: 0 }))!;
+  const e = t.entities.get(t.systems.infected!.spawn('infected.runner', { x: -0.41, z: 0 }))!;
   e.combat!.staggerUntil = 600;
   expect(e.transform.x + e.combat!.radius).toBeLessThanOrEqual(-0.049);
   tick(t);
@@ -128,10 +128,10 @@ test('an unsafe spawn keeps its identity and director slot, then admits once the
   const tank = spawnSetPiece(w, 'veh.tank', { x: 12, z: 0 });
   for (let i = 0; i < 12; i++)
     spawnSetPiece(w, 'veh.tank', { x: 12 + Math.cos((i * Math.PI) / 6) * 4, z: Math.sin((i * Math.PI) / 6) * 4 });
-  const id = w.infected!.spawn('infected.alpha', { x: 12, z: 0 }, { state: 'idle' }),
+  const id = w.systems.infected!.spawn('infected.alpha', { x: 12, z: 0 }, { state: 'idle' }),
     e = w.entities.get(id)!;
   expect(e.pendingAdmission).toBeDefined();
-  expect(w.infected!.population.living).toBe(1);
+  expect(w.systems.infected!.population.living).toBe(1);
   tick(w, 3);
   expect(w.entities.get(id)).toBe(e);
   for (const s of w.entities.iterate()) if (s.kind === 'setpiece') s.hidden = true;
@@ -139,11 +139,11 @@ test('an unsafe spawn keeps its identity and director slot, then admits once the
   tick(w, 30);
   expect(e.pendingAdmission).toBeUndefined();
   expect(e.hidden).not.toBe(true);
-  expect(w.infected!.population.living).toBe(1);
+  expect(w.systems.infected!.population.living).toBe(1);
   // Leaving the actor mask invalidates its old reservation. A body recovering
   // inside congestion must queue locally, never return to its pre-down position.
   const r = await arena(),
-    recoveredId = r.infected!.spawn('infected.runner', { x: 10, z: 10 }, { state: 'idle' }),
+    recoveredId = r.systems.infected!.spawn('infected.runner', { x: 10, z: 10 }, { state: 'idle' }),
     recovered = r.entities.get(recoveredId)!;
   r.tick++;
   r.solids.commit();
@@ -163,6 +163,35 @@ test('an unsafe spawn keeps its identity and director slot, then admits once the
   expect(r.solids.snapshot().failures).toBe(0);
 });
 
+async function closedGateShovesStayOnTheirSide(): Promise<void> {
+  for (const shove of ['knockback', 'alpha-throw', 'squeeze', 'nearest-spot', 'infected'] as const) {
+    const g = await arena(),
+      c = g.entities.get(1)!,
+      gate = { x: 12, z: 0, y: 1.5, halfX: 0.25, halfZ: 3.6, halfY: 1.5 };
+    g.solids.setBarrier('test.arena-gate', gate);
+    g.events.emit({ type: 'world.blocker.changed', tick: g.tick, id: 987656, blocked: true, wall: gate });
+    expect(g.solids.relocate(c, { x: 11.36, z: 0, y: 0.705 }, 'test.at-gate', 0, false)).toBe(true);
+    tick(g, 2);
+    if (shove === 'knockback') g.knockback.apply(c, { x: 1, z: 0 }, 3);
+    if (shove === 'alpha-throw') g.knockback.apply(c, { x: 0.96, z: 0.28 }, 6);
+    if (shove === 'squeeze') g.solids.setBarrier('test.landed-crate', { x: 10.95, z: 0, y: 1, halfX: 0.5, halfZ: 0.5, halfY: 1 });
+    if (shove === 'nearest-spot') {
+      g.solids.setBarrier('test.landed-crate', { x: 10.9, z: 0, y: 1, halfX: 0.5, halfZ: 1.5, halfY: 1 });
+      c.transform.x = 11.6;
+    }
+    if (shove === 'infected') {
+      const runner = g.entities.get(g.systems.infected!.spawn('infected.runner', { x: 11.3, z: 2 }, { state: 'idle' }))!;
+      tick(g, 1);
+      g.knockback.apply(runner, { x: 1, z: 0 }, 3.2);
+      tick(g, 2);
+      expect(runner.transform.x, shove).toBeLessThan(12);
+      continue;
+    }
+    tick(g, 3);
+    expect(c.transform.x, shove).toBeLessThan(12 - 0.25);
+  }
+}
+
 test('the courier: knockback and post-physics writes never cross a thin solid; she can push out of eight bodies', async () => {
   await assertFriendlyColumn();
   const w = await arena(),
@@ -170,7 +199,7 @@ test('the courier: knockback and post-physics writes never cross a thin solid; s
   expect(w.solids.relocate(player, { x: 10.8, z: 0, y: 0.705 }, 'test.before-wall', 0, false)).toBe(true);
   const wall = { x: 12, z: 0, y: 0.7, halfX: 0.1, halfZ: 3, halfY: 0.7 };
   w.physics.addBlocker(wall);
-  w.infected!.nav.setBlocker(987653, wall, true);
+  w.systems.infected!.nav.setBlocker(987653, wall, true);
   w.physics.update();
   w.tick++;
   w.solids.commit();
@@ -182,8 +211,8 @@ test('the courier: knockback and post-physics writes never cross a thin solid; s
   expect(w.solids.snapshot()).toMatchObject({ failures: 0, pending: 0 });
 
   const k = await arena();
-  k.infected!.nav.setBlocker(987654, { x: 10, z: 0, y: 0.7, halfX: 0.1, halfZ: 3, halfY: 0.7 }, true);
-  const alpha = k.entities.get(k.infected!.spawn('infected.alpha', { x: 9, z: 0 }, { state: 'idle' }))!;
+  k.systems.infected!.nav.setBlocker(987654, { x: 10, z: 0, y: 0.7, halfX: 0.1, halfZ: 3, halfY: 0.7 }, true);
+  const alpha = k.entities.get(k.systems.infected!.spawn('infected.alpha', { x: 9, z: 0 }, { state: 'idle' }))!;
   k.knockback.apply(alpha, { x: 1, z: 0 }, 0.6);
   expect(alpha.transform.x + alpha.combat!.radius).toBeLessThanOrEqual(9.9 + 0.02);
 
@@ -203,45 +232,14 @@ test('the courier: knockback and post-physics writes never cross a thin solid; s
     stairs.physics.world!.getCollider(riser)!.contactCollider(stairs.physics.playerCollider!, 0)?.distance ?? 0,
   ).toBeGreaterThanOrEqual(-0.005);
 
-  // r36-l8gates (QA P1 "the courier ends up outside the closed exit gate while the gorilla is still alive"): a closed
-  // arena gate is a sim barrier only (no Rapier collider, no combat cover). A one-tick shove (charge 3.2 m, kick/swipe 3 m,
-  // Alpha throw 6 m), a de-penetration out of a solid that lands on her, or the nearest-free-spot search must never put
-  // her on the far side; an infected shoved into it stays on its side too.
-  for (const shove of ['knockback', 'alpha-throw', 'squeeze', 'nearest-spot', 'infected'] as const) {
-    const g = await arena(),
-      c = g.entities.get(1)!,
-      gate = { x: 12, z: 0, y: 1.5, halfX: 0.25, halfZ: 3.6, halfY: 1.5 };
-    g.solids.setBarrier('test.arena-gate', gate);
-    g.events.emit({ type: 'world.blocker.changed', tick: g.tick, id: 987656, blocked: true, wall: gate });
-    expect(g.solids.relocate(c, { x: 11.36, z: 0, y: 0.705 }, 'test.at-gate', 0, false)).toBe(true);
-    tick(g, 2);
-    if (shove === 'knockback') g.knockback.apply(c, { x: 1, z: 0 }, 3);
-    if (shove === 'alpha-throw') g.knockback.apply(c, { x: 0.96, z: 0.28 }, 6);
-    if (shove === 'squeeze') {
-      g.solids.setBarrier('test.landed-crate', { x: 10.95, z: 0, y: 1, halfX: 0.5, halfZ: 0.5, halfY: 1 });
-    }
-    if (shove === 'nearest-spot') {
-      g.solids.setBarrier('test.landed-crate', { x: 10.9, z: 0, y: 1, halfX: 0.5, halfZ: 1.5, halfY: 1 });
-      c.transform.x = 11.6;
-    }
-    if (shove === 'infected') {
-      const runner = g.entities.get(g.infected!.spawn('infected.runner', { x: 11.3, z: 2 }, { state: 'idle' }))!;
-      tick(g, 1);
-      g.knockback.apply(runner, { x: 1, z: 0 }, 3.2);
-      tick(g, 2);
-      expect(runner.transform.x, shove).toBeLessThan(12);
-      continue;
-    }
-    tick(g, 3);
-    expect(c.transform.x, shove).toBeLessThan(12 - 0.25);
-  }
+  await closedGateShovesStayOnTheirSide();
 
   // The shotgun keeps its authored distance, but death positions advance over eight collision-tested ticks.
   for (const blocked of [false, true]) {
     const s = await arena(),
-      runner = s.entities.get(s.infected!.spawn('infected.runner', { x: 10, z: 8 }, { state: 'idle' }))!;
-    if (blocked) s.infected!.infectedNav.setBlocker(987655, { x: 11, z: 8, y: 0.7, halfX: 0.1, halfZ: 3, halfY: 0.7 }, true);
-    s.combat!.damage.apply({
+      runner = s.entities.get(s.systems.infected!.spawn('infected.runner', { x: 10, z: 8 }, { state: 'idle' }))!;
+    if (blocked) s.systems.infected!.infectedNav.setBlocker(987655, { x: 11, z: 8, y: 0.7, halfX: 0.1, halfZ: 3, halfY: 0.7 }, true);
+    s.systems.combat!.damage.apply({
       attackId: 1,
       actionId: 'weapon.shotgun',
       sourceId: 1,
@@ -272,7 +270,11 @@ test('the courier: knockback and post-physics writes never cross a thin solid; s
   for (let i = 0; i < 8; i++) {
     const angle = (i * Math.PI) / 4;
     p.entities.get(
-      p.infected!.spawn('infected.runner', { x: start.x + Math.cos(angle) * 1.1, z: start.z + Math.sin(angle) * 1.1 }, { state: 'idle' }),
+      p.systems.infected!.spawn(
+        'infected.runner',
+        { x: start.x + Math.cos(angle) * 1.1, z: start.z + Math.sin(angle) * 1.1 },
+        { state: 'idle' },
+      ),
     )!.combat!.staggerUntil = 600;
   }
   p.setInput({ move: { x: 1, z: 0 } });
@@ -285,14 +287,14 @@ async function assertFriendlyColumn() {
     player = w.entities.get(1)!;
   // A one-person-wide passage has no spare side lane for a yield heuristic.
   // Hold voluntary follower orders to exercise contact even with a stalled group.
-  vi.spyOn(w.npcs!, 'update').mockImplementation(() => {});
+  vi.spyOn(w.systems.npcs!, 'update').mockImplementation(() => {});
   for (const z of [-0.51, 0.51]) {
     const wall = { x: 4, z, y: 0.7, halfX: 7, halfZ: 0.1, halfY: 1 };
     w.physics.addBlocker(wall);
-    w.infected!.nav.setBlocker(z < 0 ? 987660 : 987661, wall, true);
+    w.systems.infected!.nav.setBlocker(z < 0 ? 987660 : 987661, wall, true);
   }
   const column = Array.from({ length: 8 }, (_, slot) => {
-    const e = w.entities.get(w.npcs!.civilians.spawn('office', { x: 1 + slot * 0.74, z: 0 }))!;
+    const e = w.entities.get(w.systems.npcs!.civilians.spawn('office', { x: 1 + slot * 0.74, z: 0 }))!;
     e.civilian!.survivor = { key: `packed-${slot}`, slot, leader: 1, mode: 'follow', cover: false, waitAt: 0, foundAt: 0 };
     if (slot === 1) {
       delete e.civilian!.survivor;
@@ -300,7 +302,7 @@ async function assertFriendlyColumn() {
     }
     if (slot === 2) {
       delete e.civilian!.survivor;
-      w.npcs!.escorts.attach(e);
+      w.systems.npcs!.escorts.attach(e);
       e.escort!.order = 'wait';
       e.escort!.state = 'wait';
     }
@@ -365,16 +367,16 @@ async function assertFriendlyColumn() {
     Math.hypot(turned.transform.x - player.transform.x, turned.transform.z - player.transform.z),
     'turning immediately restores hard body contact',
   ).toBeGreaterThanOrEqual(0.68);
-  const companion = w.entities.get(w.npcs!.companion.spawn())!;
+  const companion = w.entities.get(w.systems.npcs!.companion.spawn())!;
   expect(w.solids.clear(companion.transform, 0.35, 1), 'a waiting companion is also soft contact').toBe(true);
 }
 
 test('corpses: a blast flight stops before a thin wall and lands with its identity; cover protects bodies; checkpoints restore mid-flight exactly', async () => {
   const w = await arena(27);
-  w.combat!.damage.god = true;
+  w.systems.combat!.damage.god = true;
   const id = corpse(w, 2);
-  w.barricades!.spawn({ id: 'landing-wall', groupId: 'g', a: { x: 3, z: -2 }, b: { x: 3, z: 2 }, height: 2, initialHp: 1e6 });
-  w.explosions!.blast('explosion.propane', { x: 0, z: 0 }, { fires: false, damage: false });
+  w.systems.barricades!.spawn({ id: 'landing-wall', groupId: 'g', a: { x: 3, z: -2 }, b: { x: 3, z: 2 }, height: 2, initialHp: 1e6 });
+  w.systems.explosions!.blast('explosion.propane', { x: 0, z: 0 }, { fires: false, damage: false });
   const e = w.entities.get(id)!;
   expect(e.corpseBlast).toBeDefined();
   for (let i = 0; i < 300; i++) w.update();
@@ -384,11 +386,11 @@ test('corpses: a blast flight stops before a thin wall and lands with its identi
   expect(w.entities.get(id)).toBe(e);
 
   const c = await arena(27);
-  c.combat!.damage.god = true;
+  c.systems.combat!.damage.god = true;
   const covered = corpse(c, 4),
     edge = corpse(c, 5);
-  c.barricades!.spawn({ id: 'body-cover', groupId: 'g', a: { x: 3, z: -2 }, b: { x: 3, z: 2 }, height: 2, initialHp: 1e6 });
-  c.explosions!.blast('explosion.propane', { x: 0, z: 0 }, { fires: false, damage: false });
+  c.systems.barricades!.spawn({ id: 'body-cover', groupId: 'g', a: { x: 3, z: -2 }, b: { x: 3, z: 2 }, height: 2, initialHp: 1e6 });
+  c.systems.explosions!.blast('explosion.propane', { x: 0, z: 0 }, { fires: false, damage: false });
   expect(c.entities.get(covered)!.corpseBlast).toBeUndefined();
   expect(c.entities.get(edge)!.corpseBlast).toBeUndefined();
 
@@ -417,11 +419,11 @@ test('corpses: a blast flight stops before a thin wall and lands with its identi
     onComplete: [],
   };
   const r = await arena(27);
-  r.combat!.damage.god = true;
+  r.systems.combat!.damage.god = true;
   const m = r.loadMission(mission);
   m.begin();
   const body = corpse(r, 2);
-  r.explosions!.blast('explosion.propane', { x: 0, z: 0 }, { fires: false, damage: false });
+  r.systems.explosions!.blast('explosion.propane', { x: 0, z: 0 }, { fires: false, damage: false });
   for (let i = 0; i < 12; i++) r.update();
   m.checkpoint('C');
   const airborne = { ...r.entities.get(body)!.transform };
@@ -437,7 +439,7 @@ test('corpses: a blast flight stops before a thin wall and lands with its identi
 
 async function assertCorgiRecovery() {
   const w = await arena();
-  const dog = w.entities.get(w.npcs!.companion.spawn())!;
+  const dog = w.entities.get(w.systems.npcs!.companion.spawn())!;
   expect(w.solids.relocate(dog, { x: 10, y: 0.3, z: 10 }, 'test.corgi-before-hide', 0, false)).toBe(true);
   w.tick++;
   w.solids.commit();
@@ -454,14 +456,14 @@ async function assertCorgiRecovery() {
     const angle = (i * Math.PI) / 4,
       x = 20 + Math.cos(angle) * 1.3,
       z = 10 + Math.sin(angle) * 1.3;
-    const id = w.infected!.spawn('infected.alpha', { x, z }, { state: 'idle' }),
+    const id = w.systems.infected!.spawn('infected.alpha', { x, z }, { state: 'idle' }),
       e = w.entities.get(id)!;
     Object.assign(e.transform, { x, z });
     w.solids.remember(e, 'test.recovery-crowd');
   }
   const current = { ...dog.transform };
   dog.companion!.until = w.tick;
-  w.npcs!.companion.update();
+  w.systems.npcs!.companion.update();
   expect(dog.companion!.state).toBe('follow');
   w.tick++;
   w.solids.commit();

@@ -37,7 +37,7 @@ export class MountedGunView extends Group {
       if (this.disposed) return;
       // Streaming may bring the gun into residency after the level's loading
       // warm-up. Keep it hidden until its gameplay HDR programs are ready too.
-      if (this.world.mountedGun?.placement.shielded) {
+      if (this.world.systems.mountedGun?.placement.shielded) {
         const shield = new Mesh(
           (this.shieldGeometry = new BoxGeometry(0.12, 1.1, 1.6)),
           this.materials.fromColor('minigun:shield', new Color('#657764')),
@@ -60,7 +60,7 @@ export class MountedGunView extends Group {
   }
   /** Pose from the sim: call once per rendered frame. */
   update(): void {
-    const gun = this.world.mountedGun;
+    const gun = this.world.systems.mountedGun;
     this.visible = !!gun && !!this.model;
     if (!gun || !this.model) return;
     const { placement } = gun;
@@ -74,7 +74,7 @@ export class MountedGunView extends Group {
   }
   /** Muzzle at the shot tick for an aim direction (the event precedes the render frame). */
   muzzle(direction: { x: number; y?: number; z: number }): Vector3 | null {
-    const gun = this.world.mountedGun;
+    const gun = this.world.systems.mountedGun;
     if (!gun || !this.model || !this.yawNode || !this.muzzleNode) return null;
     this.update();
     this.yawNode.rotation.y = -Math.atan2(direction.z, direction.x) - this.rotation.y;

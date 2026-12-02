@@ -403,7 +403,7 @@ export class NpcView extends Group {
       hero.root.position.set(closingCast.x, closingCast.y - 0.7, closingCast.z);
       hero.root.rotation.y = closingCast.yaw;
     }
-    if (e.companion && hero.head && this.world.missions?.state.items.includes('corgi-toy')) {
+    if (e.companion && hero.head && this.world.systems.missions?.state.items.includes('corgi-toy')) {
       this.toyBall ??= new Mesh(this.toyGeometry, this.materials.get('backpackTeal'));
       if (this.toyBall.parent !== hero.head) {
         hero.head.add(this.toyBall);

@@ -62,13 +62,13 @@ export const levelSixPresentation: LevelPresentation = {
   },
   courier: {
     headlamp: world => {
-      const metro = world.missions?.state.l6;
+      const metro = world.systems.missions?.state.l6;
       return metro ? !!metro.flashlight : undefined;
     },
   },
   lighting: {
     lights: (world, preset) =>
-      world.missions?.state.l6 && preset === 'subway'
+      world.systems.missions?.state.l6 && preset === 'subway'
         ? l6Entries.map(entry => {
             const door = l6Doors[entry.door];
             return {
@@ -85,12 +85,12 @@ export const levelSixPresentation: LevelPresentation = {
   },
   district: {
     exitGateClosed: world => {
-      const metro = world.missions?.state.l6;
+      const metro = world.systems.missions?.state.l6;
       return metro ? metro.gateAt > 0 : undefined;
     },
   },
   story: {
-    bubble: world => world.missions?.state.l6?.say,
+    bubble: world => world.systems.missions?.state.l6?.say,
   },
   objective: {
     text: (mission, fallback) => {
@@ -128,25 +128,25 @@ export const levelSixPresentation: LevelPresentation = {
   },
   hud: {
     serviceGate: (world, id) => {
-      const gate = world.missions?.state.l6?.gates.find(g => g.id === id);
+      const gate = world.systems.missions?.state.l6?.gates.find(g => g.id === id);
       return gate
         ? {
             closed: !!gate.closedAt,
             stand: LevelSixSubway.gateWait(gate.x),
             progress: gate.hold / 60,
-            status: () => (gateIsCurrent(world.missions, id) ? l6Of(world.missions)?.gateStatus(id) : undefined),
+            status: () => (gateIsCurrent(world.systems.missions, id) ? l6Of(world.systems.missions)?.gateStatus(id) : undefined),
           }
         : undefined;
     },
-    alarm: world => world.missions?.state.l6?.alarm,
+    alarm: world => world.systems.missions?.state.l6?.alarm,
     survivorPanel: world => {
-      const target = LevelSixSubway.regroupTarget(world.missions);
+      const target = LevelSixSubway.regroupTarget(world.systems.missions);
       return target ? { kind: 'wait', target } : undefined;
     },
   },
   audio: {
     underground: world => {
-      const metro = world.missions?.state.l6;
+      const metro = world.systems.missions?.state.l6;
       return metro ? { shelterRadio: metro.phase === 'shelter' } : undefined;
     },
   },

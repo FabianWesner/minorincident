@@ -5,9 +5,10 @@ export function installScreamObserver(): void {
   let bound: unknown;
   const bind = () => {
     requestAnimationFrame(bind);
-    const w = (window.__SCENE__ as unknown as { game?: Game })?.game?.world;
-    if (!w?.missions || bound === w.missions) return;
-    bound = w.missions;
+    const w = (window.__SCENE__ as unknown as { game?: Game })?.game?.world,
+      mission = w?.systems.missions;
+    if (!w || !mission || bound === mission) return;
+    bound = mission;
     w.events.on('sim.tick', () => {
       if (w.tick % 120) return;
       const actors = [...w.entities.iterate()]

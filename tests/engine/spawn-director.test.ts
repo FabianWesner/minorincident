@@ -25,26 +25,26 @@ const step = (w: SimWorld, n: number) => {
   for (let i = 0; i < n; i++) w.update();
 };
 const spawn = (w: SimWorld, role: string, x: number, z = 0, state: 'chase' | 'idle' = 'chase') =>
-  w.entities.get(w.infected!.spawn(`infected.${role}`, { x, z }, { state }))!;
+  w.entities.get(w.systems.infected!.spawn(`infected.${role}`, { x, z }, { state }))!;
 
 test('placement: never inside the courier radius, the expanded camera volume (also at max zoom) or a collider', async () => {
   const w = await arena(),
-    d = w.infected!.director;
+    d = w.systems.infected!.director;
   expect(d.safe('infected.runner', { x: 0, z: 17.9 })).toBe(false);
   expect(d.visible({ x: 34, z: 0 })).toBe(true);
   d.request('infected.runner', { x: 48, z: 0 });
   d.request('infected.runner', { x: 0, z: 0 });
   d.request('infected.runner', { x: 60, z: 0 });
   step(w, 1);
-  expect(w.infected!.active).toHaveLength(1);
+  expect(w.systems.infected!.active).toHaveLength(1);
   expect(d.queue).toHaveLength(2);
-  const e = w.infected!.active[0];
+  const e = w.systems.infected!.active[0];
   expect(Math.hypot(e.transform.x, e.transform.z)).toBeGreaterThanOrEqual(18);
   expect(d.visible(e.transform)).toBe(false);
-  expect(w.infected!.nav.clear(e.transform.x, e.transform.z, e.combat!.radius)).toBe(true);
+  expect(w.systems.infected!.nav.clear(e.transform.x, e.transform.z, e.combat!.radius)).toBe(true);
   // With a narrow camera, an offscreen clear cell still needs 18 m from the courier.
   const narrow = await arena(),
-    nd = narrow.infected!.director;
+    nd = narrow.systems.infected!.director;
   nd.camera.halfWidth = 5;
   nd.camera.halfDepth = 5;
   expect(nd.offscreen({ x: 0, z: 12 })).toBe(true);
@@ -63,7 +63,7 @@ test('placement: never inside the courier radius, the expanded camera volume (al
   expect(d.inPlayerView({ x: 26, z: 0 }, 30, 1, 5)).toBe(false);
 
   const z = await arena(),
-    director = z.infected!.director,
+    director = z.systems.infected!.director,
     view = new View();
   view.resize(1600, 900);
   view.reset({ x: 0, z: 0 });
@@ -96,13 +96,13 @@ test('placement: never inside the courier radius, the expanded camera volume (al
   director.request('infected.runner', at);
   step(z, 1);
   expect(director.queue).toHaveLength(1);
-  expect(z.infected!.active).toHaveLength(0);
+  expect(z.systems.infected!.active).toHaveLength(0);
   view.zoom(-100);
   view.update({ x: 0, z: 0 }, 2);
   sync();
   step(z, 1);
   expect(director.queue).toHaveLength(0);
-  expect(z.infected!.active).toHaveLength(1);
+  expect(z.systems.infected!.active).toHaveLength(1);
 });
 
 /** Queue `count` chasing runners on a 52 m ring around the origin (16 points, outside the default camera envelope). */
@@ -118,19 +118,19 @@ function wave(d: SpawnDirector, count: number): void {
 test('caps: waves queue and resume inside the cap; reserved slots wait for residents; revivals never exceed the cap', async () => {
   {
     const w = await arena(),
-      d = w.infected!.director,
-      p = w.infected!.population;
+      d = w.systems.infected!.director,
+      p = w.systems.infected!.population;
     wave(d, 230);
     step(w, 1);
     expect(p.living).toBe(p.cap);
     expect(d.queue.length).toBe(230 - p.cap);
-    for (const e of w.infected!.active) e.health.current = 0;
+    for (const e of w.systems.infected!.active) e.health.current = 0;
     step(w, 1);
     expect(p.living).toBe(Math.min(p.cap, 230 - p.cap));
   }
   const r = await arena(),
-    d = r.infected!.director,
-    p = r.infected!.population;
+    d = r.systems.infected!.director,
+    p = r.systems.infected!.population;
   p.levelCap = 6;
   p.reserve('test', 2);
   wave(d, 6);
@@ -144,7 +144,7 @@ test('caps: waves queue and resume inside the cap; reserved slots wait for resid
   expect(d.queue).toHaveLength(0);
 
   const n = await arena(),
-    ai = n.infected!,
+    ai = n.systems.infected!,
     runner = spawn(n, 'runner', 2, 0, 'idle');
   runner.health.current = 0;
   ai.down(runner, false);
@@ -161,9 +161,9 @@ test('caps: waves queue and resume inside the cap; reserved slots wait for resid
 
   const zoo = await loadLevel('L8', 1);
   worlds.push(zoo);
-  zoo.missions!.begin();
-  const zd = zoo.infected!.population,
-    outbreak = l8Of(zoo.missions!)!;
+  zoo.systems.missions!.begin();
+  const zd = zoo.systems.infected!.population,
+    outbreak = l8Of(zoo.systems.missions!)!;
   zd.levelCap = 0;
   expect(() => outbreak.advance()).not.toThrow();
   expect(outbreak.state.arrivals).toHaveLength(0);
@@ -174,10 +174,10 @@ test('caps: waves queue and resume inside the cap; reserved slots wait for resid
 
 test('pooling: spawn/kill cycles reuse prewarmed records, keep every corpse, and refresh borrowed collision radii', async () => {
   const w = await arena(),
-    ai = w.infected!,
+    ai = w.systems.infected!,
     allocated = ai.counters.allocated,
     records = new Set(ai.pool);
-  w.combat!.damage.god = true;
+  w.systems.combat!.damage.god = true;
   missionControls(w).teleport('player', { x: 40, z: 40 });
   let reused = true;
   for (let tick = 0; tick < 3600; tick++) {
@@ -193,7 +193,7 @@ test('pooling: spawn/kill cycles reuse prewarmed records, keep every corpse, and
   const r = await arena(),
     runner = spawn(r, 'runner', 10, 0, 'idle');
   step(r, 1);
-  expect(r.player!.locomotion.crowd[0].radius).toBe(0.35);
+  expect(r.systems.player!.locomotion.crowd[0].radius).toBe(0.35);
   const corpseId = runner.id;
   runner.health.current = 0;
   runner.squashed = true;
@@ -203,5 +203,5 @@ test('pooling: spawn/kill cycles reuse prewarmed records, keep every corpse, and
   expect(gorilla).toBe(runner);
   expect(gorilla.squashed).toBeUndefined();
   step(r, 1);
-  expect(r.player!.locomotion.crowd[0].radius).toBe(0.7);
+  expect(r.systems.player!.locomotion.crowd[0].radius).toBe(0.7);
 });

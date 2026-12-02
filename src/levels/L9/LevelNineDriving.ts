@@ -7,6 +7,7 @@ import { updateAlly } from '../../sim/outbreak/Allies';
 import { allyState } from '../../sim/npc/types';
 import { emitEngine } from '../../sim/vehicles/ConvoySound';
 import type { Mission } from '../../sim/missions/Mission';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { DriveIntent } from '../../sim/vehicles/VehicleBody';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
@@ -158,8 +159,8 @@ const tuneStall = l9SetPieceTuning.stall;
 export const busRamCap = 3;
 const stallTicks = 20 * 60;
 /** Hold hint: on the hatch she may climb out; on foot she gets back in at the door. */
-const w1 = (w: { vehicles?: { active: number | null } | null }) =>
-  w.vehicles?.active != null ? 'shoot boarders · E climb out and fight' : 'fight around the APC · E next to it to get back in';
+const w1 = (w: SimWorld) =>
+  w.systems.vehicles?.active != null ? 'shoot boarders · E climb out and fight' : 'fight around the APC · E next to it to get back in';
 export const busTelegraphTicks = 90;
 /**
  * l9-evac-redesign (PO 2026-11-30: "I'm somehow stuck, I cannot move the car anymore ... not clear for how long I need to do it"; "the
@@ -197,7 +198,7 @@ export class LevelNineDriving {
     return (l9Of(this.mission)!.state.driving ??= emptyDriving());
   }
   get car() {
-    return this.w.vehicles!.cars.get(l9Of(this.mission)!.state.carId)!;
+    return this.w.systems.vehicles!.cars.get(l9Of(this.mission)!.state.carId)!;
   }
   signal(name: string, actorId?: number) {
     this.w.events.emit({ type: 'mission.signal', tick: this.w.tick, name: `l9.${name}`, ...(actorId === undefined ? {} : { actorId }) });
@@ -208,7 +209,7 @@ export class LevelNineDriving {
   checkpoint(id: string, anchor?: { x: number; z: number }): void {
     if (
       this.w.entities.get(1)!.health.current > 0 &&
-      this.w.vehicles!.active === l9Of(this.mission)!.state.carId &&
+      this.w.systems.vehicles!.active === l9Of(this.mission)!.state.carId &&
       !this.state.checkpoints.includes(id)
     ) {
       this.state.checkpoints.push(id);
@@ -218,28 +219,28 @@ export class LevelNineDriving {
   prepare(): void {
     const s = this.state,
       w = this.w;
-    w.npcs!.setAmbient(0);
-    w.infected!.population.levelCap = 200;
-    w.infected!.population.strict = true;
-    const civilians = w.npcs!.civilians;
+    w.systems.npcs!.setAmbient(0);
+    w.systems.infected!.population.levelCap = 200;
+    w.systems.infected!.population.strict = true;
+    const civilians = w.systems.npcs!.civilians;
     const outbreak = (civilians.outbreak ??= new Outbreak(w, { refuges: [] }));
-    w.infected!.configureHumanBrain(outbreak.humans);
-    w.npcs!.companion.forceSafe = true;
+    w.systems.infected!.configureHumanBrain(outbreak.humans);
+    w.systems.npcs!.companion.forceSafe = true;
     if (s.prepared) {
       this.rebuild();
       return;
     }
     s.prepared = true;
     const vehicle = this.car.entity.vehicle!;
-    const nav = w.infected!.nav,
+    const nav = w.systems.infected!.nav,
       warmCell = nav.nearestCell(this.car.entity.transform.x, this.car.entity.transform.z, 0.35);
     if (warmCell < 0) throw new Error('L9 cast needs resident entry navigation');
     const warm = { x: nav.x(warmCell), z: nav.z(warmCell) };
     // Standalone level starts use the surviving campaign keys; transferred
     // occupants retain their identities and losses from the zoo.
-    if (!w.progression?.campaign?.transport)
+    if (!w.systems.progression?.campaign?.transport)
       for (const [slot, def] of survivorRoster.entries()) {
-        if (!(w.progression?.campaign?.survivors ?? survivorRoster.map(r => r.key)).includes(def.key)) continue;
+        if (!(w.systems.progression?.campaign?.survivors ?? survivorRoster.map(r => r.key)).includes(def.key)) continue;
         const id = outbreak.spawnPedestrian(warm, { role: 'cashier', model: def.model, waypoints: [warm] }, false);
         const e = w.entities.get(id)!;
         e.civilian!.survivor = { key: def.key, mode: 'follow', slot, leader: 1, cover: false, waitAt: 0, foundAt: 0 };
@@ -255,7 +256,7 @@ export class LevelNineDriving {
     s.roster = (vehicle.passengers ?? []).map(p => p.id).filter(id => !!w.entities.get(id)?.civilian);
     s.samId =
       s.roster.find(id => alive(w.entities.get(id)) && ['sam', 'reyes'].includes(w.entities.get(id)?.civilian?.survivor?.key ?? '')) ?? 0;
-    s.megaId = w.infected!.spawn('infected.alpha', { x: -430, z: 0 }, { state: 'chase', variant: 'inf.mega-alpha', offNav: true });
+    s.megaId = w.systems.infected!.spawn('infected.alpha', { x: -430, z: 0 }, { state: 'chase', variant: 'inf.mega-alpha', offNav: true });
     const mega = w.entities.get(s.megaId)!;
     mega.hidden = true;
     mega.infected!.hidden = true;
@@ -264,13 +265,13 @@ export class LevelNineDriving {
     w.spatial.delete(mega.id);
     // Warm the bus with the starting scene, before its offscreen road entry.
     const busAt = { x: -570, z: -120 };
-    s.busId = w.vehicles!.spawn('vehicle.school-bus', busAt);
-    const bus = w.vehicles!.cars.get(s.busId)!;
+    s.busId = w.systems.vehicles!.spawn('vehicle.school-bus', busAt);
+    const bus = w.systems.vehicles!.cars.get(s.busId)!;
     bus.entity.hidden = true;
     bus.entity.vehicle!.braced = true;
     bus.physics.body.setEnabled(false);
     for (let i = 0; i < 6; i++) {
-      const id = w.infected!.spawn(i % 2 ? 'infected.sprinter' : 'infected.runner', busAt, { state: 'chase', offNav: true }),
+      const id = w.systems.infected!.spawn(i % 2 ? 'infected.sprinter' : 'infected.runner', busAt, { state: 'chase', offNav: true }),
         e = w.entities.get(id)!;
       e.hidden = true;
       e.infected!.hidden = true;
@@ -328,7 +329,7 @@ export class LevelNineDriving {
     const w = this.w,
       s = this.state;
     this.car.physics.enableTransportShell();
-    w.vehicles!.cars.get(s.busId)?.physics.enableTransportShell();
+    w.systems.vehicles!.cars.get(s.busId)?.physics.enableTransportShell();
     for (const handle of this.rampHandles) w.physics.removeBlocker(handle);
     this.rampHandles.length = 0;
     for (const [i, ramp] of cfg.ramps.entries()) {
@@ -350,31 +351,39 @@ export class LevelNineDriving {
         wall: { x: ramp.x + 6, y: 1, z: ramp.z, halfX: 12, halfY: 1, halfZ: 3.3 },
       });
     }
-    w.interactables!.unblock(s.gateId);
-    w.interactables!.unblock(s.bridgeGateId);
+    w.systems.interactables!.unblock(s.gateId);
+    w.systems.interactables!.unblock(s.bridgeGateId);
     const gate = w.entities.get(s.gateId),
       bridgeGate = w.entities.get(s.bridgeGateId);
     if (gate) gate.health.current = s.gateClosed ? 1 : 0;
     if (bridgeGate) bridgeGate.health.current = s.evacuationDone ? 0 : 1;
-    if (s.gateClosed) w.interactables!.block(s.gateId, { x: cfg.gate.x, y: 0.8, z: 0, halfX: 0.25, halfY: 0.8, halfZ: cfg.gate.halfZ });
+    if (s.gateClosed)
+      w.systems.interactables!.block(s.gateId, { x: cfg.gate.x, y: 0.8, z: 0, halfX: 0.25, halfY: 0.8, halfZ: cfg.gate.halfZ });
     if (!s.evacuationDone)
-      w.interactables!.block(s.bridgeGateId, { x: cfg.bridgeGate.x, y: 1, z: 0, halfX: 0.35, halfY: 1, halfZ: cfg.bridgeGate.halfZ });
+      w.systems.interactables!.block(s.bridgeGateId, {
+        x: cfg.bridgeGate.x,
+        y: 1,
+        z: 0,
+        halfX: 0.35,
+        halfY: 1,
+        halfZ: cfg.bridgeGate.halfZ,
+      });
     for (const id of s.trucks) {
-      w.interactables!.unblock(id);
+      w.systems.interactables!.unblock(id);
       const truck = w.entities.get(id);
       if (truck && !s.evacuationDone)
-        w.interactables!.block(id, { x: truck.transform.x, z: truck.transform.z, y: 0.9, halfX: 1.429, halfY: 0.9, halfZ: 3.464 });
+        w.systems.interactables!.block(id, { x: truck.transform.x, z: truck.transform.z, y: 0.9, halfX: 1.429, halfY: 0.9, halfZ: 3.464 });
     }
-    w.interactables!.unblock(s.tankerId);
+    w.systems.interactables!.unblock(s.tankerId);
     if (!s.tankerExploded)
-      w.interactables!.block(s.tankerId, { ...cfg.tanker, y: 1, halfX: 1.4, halfY: 1, halfZ: 4, entityId: s.tankerId });
+      w.systems.interactables!.block(s.tankerId, { ...cfg.tanker, y: 1, halfX: 1.4, halfY: 1, halfZ: 4, entityId: s.tankerId });
     if (s.busId && s.busLineAt === null) {
-      const bus = w.vehicles!.cars.get(s.busId);
+      const bus = w.systems.vehicles!.cars.get(s.busId);
       if (bus) {
         bus.physics.body.setEnabled(false);
         bus.entity.hidden = true;
       }
-    } else if (s.busId && s.busStoppedAt === null) w.vehicles!.autopilot.set(s.busId, this.busIntent);
+    } else if (s.busId && s.busStoppedAt === null) w.systems.vehicles!.autopilot.set(s.busId, this.busIntent);
   }
   /** True when nothing solid lies on the APC's heading (or `yaw`) for `metres`; `bodies` false ignores moving bodies (infected, vehicles). */
   laneClear(metres = 8, yaw = this.car.entity.transform.yaw, bodies = true): boolean {
@@ -386,7 +395,7 @@ export class LevelNineDriving {
     for (let d = car.physics.def.length / 2 + r + 0.5; d <= car.physics.def.length / 2 + r + metres; d += 1) {
       const x = p.x + dCos(yaw) * d,
         z = p.z - dSin(yaw) * d;
-      if (!w.infected!.nav.clear(x, z, r) || !w.solids.clear({ x, y: p.y, z }, r, car.entity.id, bodies)) return false;
+      if (!w.systems.infected!.nav.clear(x, z, r) || !w.solids.clear({ x, y: p.y, z }, r, car.entity.id, bodies)) return false;
     }
     return true;
   }
@@ -404,7 +413,7 @@ export class LevelNineDriving {
       p = car.entity.transform,
       a = cfg.bridgeStart;
     if (p.x >= cfg.bridge.x) return;
-    const bus = s.busId ? w.vehicles!.cars.get(s.busId) : undefined;
+    const bus = s.busId ? w.systems.vehicles!.cars.get(s.busId) : undefined;
     const busNear = !!bus && !bus.entity.hidden && dHypot(bus.entity.transform.x - p.x, bus.entity.transform.z - p.z) < 18;
     if (!always && !busNear && this.laneClear()) return;
     const place = (c: { entity: EntitySnapshot; physics: typeof car.physics }, x: number, z: number, yaw: number) => {
@@ -425,7 +434,12 @@ export class LevelNineDriving {
       for (const behind of a.busBehindM)
         for (const z of a.busZ) {
           const x = a.x - behind;
-          if (!spot && w.chunks?.resident(x, z) && w.infected!.nav.clear(x, z, 3) && w.solids.clear({ x, y: 0.7, z }, 3, bus.entity.id))
+          if (
+            !spot &&
+            w.systems.chunks?.resident(x, z) &&
+            w.systems.infected!.nav.clear(x, z, 3) &&
+            w.solids.clear({ x, y: 0.7, z }, 3, bus.entity.id)
+          )
             spot = { x, z };
         }
       if (spot) place(bus, spot.x, spot.z, 0);
@@ -467,10 +481,10 @@ export class LevelNineDriving {
   /** Live infected at the passenger door or on the hull; survivors wait inside while any are there. */
   doorThreats(): number {
     const w = this.w,
-      door = w.vehicles!.passengerDoor(this.car.entity.id),
+      door = w.systems.vehicles!.passengerDoor(this.car.entity.id),
       carId = this.car.entity.id;
     let n = 0;
-    for (const e of w.infected!.active)
+    for (const e of w.systems.infected!.active)
       if (
         e.health.current > 0 &&
         !e.hidden &&
@@ -518,7 +532,7 @@ export class LevelNineDriving {
   get hatch(): boolean {
     return (
       l9Of(this.mission)?.state.phase === 'driving' &&
-      this.w.vehicles!.active === this.car.entity.id &&
+      this.w.systems.vehicles!.active === this.car.entity.id &&
       this.holding(this.car.entity.id) &&
       !!this.state.hatchOpen
     );
@@ -546,9 +560,9 @@ export class LevelNineDriving {
       if (p.x < cfg.gate.x - cfg.guardDeployM) break;
       const e = w.entities.get(id);
       if (!e?.passengerOf || !s.trucks.includes(e.passengerOf) || !e.civilian?.ally?.post) continue;
-      const nav = w.infected!.nav,
+      const nav = w.systems.infected!.nav,
         post = e.civilian.ally.post;
-      if (!w.chunks?.resident(post.x, post.z)) continue;
+      if (!w.systems.chunks?.resident(post.x, post.z)) continue;
       const cell = nav.nearestCell(post.x, post.z, 0.35);
       if (cell < 0) continue;
       Object.assign(e.transform, { x: nav.x(cell), z: nav.z(cell), y: 0.7 });
@@ -624,7 +638,7 @@ export class LevelNineDriving {
     this.poseHatch();
     for (const id of this.hatch ? s.roster : []) {
       const e = w.entities.get(id);
-      if (alive(e) && e.civilian?.ally) updateAlly(w, e, (a, b, target) => w.combat!.query.visible(a, b, target), this.hatch);
+      if (alive(e) && e.civilian?.ally) updateAlly(w, e, (a, b, target) => w.systems.combat!.query.visible(a, b, target), this.hatch);
     }
   }
   updateDialogue(): void {
@@ -639,7 +653,7 @@ export class LevelNineDriving {
       // Closing the hatch hides the courier inside the cab; it must not clear
       // her seat ownership. Checkpoint restore and combat both consult this
       // relation, while Vehicles.active remains the authoritative driver link.
-      if (this.w.vehicles!.active === this.car.entity.id) {
+      if (this.w.systems.vehicles!.active === this.car.entity.id) {
         player.hidden = true;
         player.passengerOf = this.car.entity.id;
       }
@@ -725,7 +739,7 @@ export class LevelNineDriving {
     if (this.state.evacuationAt !== null && !this.state.evacuationDone) {
       const gap =
         this.car.physics.hullDistance(bus.transform.x, bus.transform.z) -
-        this.w.vehicles!.cars.get(this.state.busId)!.physics.def.length / 2;
+        this.w.systems.vehicles!.cars.get(this.state.busId)!.physics.def.length / 2;
       const allowed = 2.5 + Math.max(0, gap - 4.5) * 0.6;
       if (gap <= 4.5 || (bus.vehicle?.speed ?? 0) > allowed) {
         intent.throttle = 0;
@@ -735,12 +749,12 @@ export class LevelNineDriving {
   };
   /** Collision residency follows the bus independently of the APC's chosen terrain. */
   busSupport(): { x: number; z: number } | null {
-    const car = this.w.vehicles?.cars.get(l9Of(this.mission)!.state.carId);
+    const car = this.w.systems.vehicles?.cars.get(l9Of(this.mission)!.state.carId);
     if (!car) return null;
     const s = this.state,
       p = car.entity.transform;
     if (s.busLineAt === null) return p.x > 110 && p.x < 330 ? busRoadTarget(this, p.x - 125) : null;
-    return this.w.vehicles!.cars.get(s.busId)?.entity.transform ?? null;
+    return this.w.systems.vehicles!.cars.get(s.busId)?.entity.transform ?? null;
   }
   updateConvoy(): void {
     const s = this.state,
@@ -770,7 +784,7 @@ export class LevelNineDriving {
         bar = `[${'■'.repeat(filled)}${'·'.repeat(10 - filled)}]`;
       const head = `Hold the bridgehead · gate opens in 0:${String(seconds).padStart(2, '0')} ${bar} · ${s.evacuated.length}/${living} survivors at the trucks`;
       const hint =
-        this.w.vehicles!.active === this.car.entity.id
+        this.w.systems.vehicles!.active === this.car.entity.id
           ? 'shoot from the hatch · E climb out'
           : 'fight by the APC · E next to it to get back in';
       // r42-l9pin (r41-vqa P2-4: survivors died with no word on the HUD): name the loss for 4 s.
@@ -784,7 +798,7 @@ export class LevelNineDriving {
       s.evacuationDone &&
       p.x < cfg.bridge.x &&
       l9Of(this.mission)?.state.phase === 'driving' &&
-      this.w.vehicles!.active !== this.car.entity.id
+      this.w.systems.vehicles!.active !== this.car.entity.id
     )
       return 'Gate open · get back in the APC (E next to it)';
     if (s.stallAt !== null && !s.restarted) {
@@ -797,7 +811,7 @@ export class LevelNineDriving {
     if ((s.busRamAt ?? 0) > tick && !this.holding(this.car.entity.id))
       return `School bus lining up a ram · dodge now! ${Math.ceil(((s.busRamAt ?? tick) - tick) / 60)} s`;
     if (s.stallAt !== null && s.restarted && tick - s.stallAt < stallTicks + 180)
-      return this.w.vehicles!.active === this.car.entity.id
+      return this.w.systems.vehicles!.active === this.car.entity.id
         ? 'Engine restarted — drive! (W)'
         : 'Engine restarted — back in the APC (E at the door)';
     const alphas = s.setPieces?.alphas ?? [];

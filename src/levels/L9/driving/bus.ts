@@ -32,7 +32,7 @@ export function bus(controller: LevelNineDriving): void {
   megaSightings(controller);
   startBusLine(controller);
   if (s.busLineAt === null) return;
-  const bus = w.vehicles!.cars.get(s.busId);
+  const bus = w.systems.vehicles!.cars.get(s.busId);
   if (!bus) return;
   if (s.busStoppedAt === null && w.tick % 6 === 0) emitEngine(w, s.busId, bus.physics.speed);
   const ramAt = s.busRamAt ?? 0;
@@ -46,9 +46,9 @@ export function bus(controller: LevelNineDriving): void {
     // guards shoot the bus to a burning wreck where it stands (no blast near the courier); its infected spill out as part of the hold.
     s.busStoppedAt = w.tick;
     s.busRamAt = 0;
-    w.vehicles!.autopilot.delete(s.busId);
+    w.systems.vehicles!.autopilot.delete(s.busId);
     stopEngine(w, s.busId);
-    w.vehicles!.damage(s.busId, Math.max(0, bus.entity.health.current - bus.entity.health.max * 0.1));
+    w.systems.vehicles!.damage(s.busId, Math.max(0, bus.entity.health.current - bus.entity.health.max * 0.1));
     controller.signal('bus-wrecked', s.busId);
   }
   busRam(controller, bus, ramAt);
@@ -62,7 +62,7 @@ export function bus(controller: LevelNineDriving): void {
     });
   if (s.busStoppedAt === null && ((bus.physics.stuck && blocked) || bus.entity.health.current <= 0)) {
     s.busStoppedAt = w.tick;
-    w.vehicles!.autopilot.delete(s.busId);
+    w.systems.vehicles!.autopilot.delete(s.busId);
     stopEngine(w, s.busId);
     controller.signal('bus-stopped', s.busId);
   }
@@ -78,7 +78,7 @@ export function bus(controller: LevelNineDriving): void {
       e.infected!.hidden = false;
       delete e.attachedTo;
       w.spatial.set(e.id, e.transform.x, e.transform.z);
-      w.infected!.pursueTarget(e.id, 1);
+      w.systems.infected!.pursueTarget(e.id, 1);
       pursueCrossingVehicle(w, e.id);
       s.busReleased++;
       controller.signal('bus-spill', e.id);
@@ -142,8 +142,8 @@ export function startBusLine(controller: LevelNineDriving): void {
     // Spawn at a point well behind the courier on the authored asphalt, even
     // when the APC has taken a gravel shortcut or a wide off-road detour.
     const at = busRoadTarget(controller, p.x - 125);
-    if (!w.chunks?.resident(at.x, at.z) || !w.infected!.nav.clear(at.x, at.z, 2)) return;
-    const bus = w.vehicles!.cars.get(s.busId)!;
+    if (!w.systems.chunks?.resident(at.x, at.z) || !w.systems.infected!.nav.clear(at.x, at.z, 2)) return;
+    const bus = w.systems.vehicles!.cars.get(s.busId)!;
     const tangent = busRoadTarget(controller, at.x + 2);
     const yaw = -dAtan2(tangent.z - at.z, tangent.x - at.x);
     // Admit the complete bus hull beyond the widest camera envelope, rather
@@ -156,7 +156,7 @@ export function startBusLine(controller: LevelNineDriving): void {
             z: at.z - dSin(yaw) * along + dCos(yaw) * side,
             y,
           };
-          if (w.infected!.director.inFrame(point, 1.2, true)) return;
+          if (w.systems.infected!.director.inFrame(point, 1.2, true)) return;
         }
     }
     const pose = { ...at, y: bus.physics.def.suspension + bus.physics.def.wheelRadius + 0.15, yaw };
@@ -167,7 +167,7 @@ export function startBusLine(controller: LevelNineDriving): void {
     bus.physics.body.setEnabled(true);
     bus.entity.hidden = false;
     bus.entity.vehicle!.braced = false;
-    w.vehicles!.autopilot.set(s.busId, controller.busIntent);
+    w.systems.vehicles!.autopilot.set(s.busId, controller.busIntent);
     s.busLineAt = w.tick;
     // PO 2026-11-21: "Why is there a school bus coming out of nowhere?" Every run explains the infected bus; Dale's
     // personal beat follows when he is aboard.
@@ -183,7 +183,7 @@ export function startBusLine(controller: LevelNineDriving): void {
 /** The bus telegraphs and rams the APC (capped, spaced), then falls back; a stalled ram ends at its timer. */
 export function busRam(
   controller: LevelNineDriving,
-  bus: NonNullable<ReturnType<NonNullable<SimWorld['vehicles']>['cars']['get']>>,
+  bus: NonNullable<ReturnType<NonNullable<SimWorld['systems']['vehicles']>['cars']['get']>>,
   ramAt: number,
 ): void {
   const s = controller.state,
@@ -240,19 +240,19 @@ export function busRam(
         });
       }
     if (lateral > 4.5 || !physicalContact) {
-      w.vehicles!.damage(s.busId, 600);
+      w.systems.vehicles!.damage(s.busId, 600);
       // Brake after a missed ram. A sideways impulse here used to launch
       // the bus off the asphalt even when its steering followed the road.
       s.busStunUntil = w.tick + 180;
       controller.signal('bus-ram-missed', bus.entity.id);
       if (bus.entity.health.current <= 0) {
         s.busStoppedAt = w.tick;
-        w.vehicles!.autopilot.delete(s.busId);
+        w.systems.vehicles!.autopilot.delete(s.busId);
         stopEngine(w, s.busId);
         controller.signal('bus-wrecked', s.busId);
       }
     } else if (s.busRams <= busRamCap) {
-      w.vehicles!.damage(car.entity.id, 40);
+      w.systems.vehicles!.damage(car.entity.id, 40);
       controller.signal('bus-ram', bus.entity.id);
     }
   }

@@ -50,13 +50,13 @@ export async function pickupApproachFixture(tier: Tier) {
       await world.init();
       try {
         world.loadScenario('horde-arena', 1);
-        const id = world.combat!.pickups.spawn(weapon, { x: 3.5, z: 0 }, false, {
+        const id = world.systems.combat!.pickups.spawn(weapon, { x: 3.5, z: 0 }, false, {
           retain: true,
           interactTicks: 60,
           ...(shelf ? { surfaceY: 0.8 } : {}),
         });
         const sample = await approach(world, id);
-        const loadout = world.combat!.runner.loadout.state;
+        const loadout = world.systems.combat!.runner.loadout.state;
         cells.push({
           kind: weapon,
           shelf,
@@ -74,7 +74,7 @@ export async function pickupApproachFixture(tier: Tier) {
     try {
       world.loadScenario('horde-arena', 1);
       world.entities.get(1)!.health.current = 40;
-      const id = world.pickups!.spawn('medkit', { x: 3.5, z: 0 });
+      const id = world.systems.pickups!.spawn('medkit', { x: 3.5, z: 0 });
       const sample = await approach(world, id);
       cells.push({ kind: 'medkit', shelf: false, ...sample, effect: world.entities.get(1)!.health.current > 40 });
     } finally {

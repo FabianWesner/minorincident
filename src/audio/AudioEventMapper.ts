@@ -292,9 +292,9 @@ export class AudioEventMapper {
       if (event.actor === 'infected') return true;
       const surface = event.surface ?? surfaceAt(this.host.graph.map, event.position);
       const weatherStep =
-        this.host.world.weather?.kind === 'snow'
+        this.host.world.systems.weather?.kind === 'snow'
           ? 'weather.footstep.snow'
-          : this.host.world.weather?.rain
+          : this.host.world.systems.weather?.rain
             ? 'weather.footstep.wet'
             : `footstep.${event.actor}.${surface}`;
       this.host.play(weatherStep, { position: event.position }, source);

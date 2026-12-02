@@ -13,7 +13,7 @@ export class PropFixtureView extends Group {
     materials: Materials,
   ) {
     super();
-    this.batch = new InstancedMesh(this.box, materials.get('woodWarm'), world.props!.items.length);
+    this.batch = new InstancedMesh(this.box, materials.get('woodWarm'), world.systems.props!.items.length);
     this.batch.castShadow = true;
     this.batch.receiveShadow = true;
     this.batch.frustumCulled = false;
@@ -22,7 +22,7 @@ export class PropFixtureView extends Group {
   }
   update(): void {
     this.uploads = 0;
-    for (const [index, p] of this.world.props!.items.entries()) {
+    for (const [index, p] of this.world.systems.props!.items.entries()) {
       const key = `${p.pose.p}/${p.pose.q}/${p.body.isEnabled()}`;
       if (this.poses[index] === key) continue;
       this.poses[index] = key;

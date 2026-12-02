@@ -20,7 +20,7 @@ import {
   prechargeAssaultDelay,
   roadblockGroups,
 } from './tuning';
-type L10Anchor = NonNullable<SimWorld['missions']>['def']['anchors'][string];
+type L10Anchor = NonNullable<SimWorld['systems']['missions']>['def']['anchors'][string];
 type L10Group = (typeof cureEncounters)[number] | (typeof curePaceEncounters)[number];
 type L10Slot = ReturnType<typeof cureEncounterSlots>[number];
 /** The per-tick state the group steps share (`LevelTenEncounters.update`). */
@@ -127,7 +127,7 @@ export class EncounterCohorts {
   /** A released roadblock spawns its gate; a mounted approach must dismount, and an opened gate ends the cohort (true: skip). */
   private holdRoadblock(group: L10Group, c: GroupTick): boolean {
     const w = this.world,
-      chunks = w.chunks!;
+      chunks = w.systems.chunks!;
     const { player, released } = c;
     const roadblock = roadblockGroups.includes(group.id);
     if (roadblock && released.includes(group.id)) {
@@ -137,7 +137,7 @@ export class EncounterCohorts {
         // Span the road and the underpass rim detour with the same barrier.
         const gateZ = group.id === 'setpiece-dark-underpass' ? 74 : 95;
         const halfZ = roadblockHalfZ;
-        gateId = w.interactables!.spawn(
+        gateId = w.systems.interactables!.spawn(
           'gate',
           { x: group.at[0], z: gateZ },
           {
@@ -151,16 +151,20 @@ export class EncounterCohorts {
         // Roadblocks are encounter barriers, not early-use switches. Keep E
         // available to dismount the rider until the safe-admitted cohort is cleared.
         w.entities.get(gateId)!.interactable!.enabled = false;
-        w.interactables!.block(gateId, { x: group.at[0], y: 0.7, z: gateZ, halfX: 0.2, halfY: 1.2, halfZ }, { faceReach: true });
+        w.systems.interactables!.block(gateId, { x: group.at[0], y: 0.7, z: gateZ, halfX: 0.2, halfY: 1.2, halfZ }, { faceReach: true });
         gates[group.id] = gateId;
       }
       const gate = gateId === undefined ? undefined : w.entities.get(gateId);
-      if (gate && w.vehicles?.bicycle.riding && dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 36)
+      if (
+        gate &&
+        w.systems.vehicles?.bicycle.riding &&
+        dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 36
+      )
         (this.owner.state.roadblockMountedApproach ??= {})[group.id] = true;
       if (
         gate &&
         this.owner.state.roadblockMountedApproach?.[group.id] &&
-        !w.vehicles?.bicycle.riding &&
+        !w.systems.vehicles?.bicycle.riding &&
         dHypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 30
       )
         (this.owner.state.roadblockDismounted ??= {})[group.id] = true;
@@ -291,9 +295,9 @@ export class EncounterCohorts {
   private admitSlots(group: L10Group, c: GroupTick, admission: L10Slot[], assault: boolean, wave: number, clock: number): void {
     const roadblock = roadblockGroups.includes(group.id);
     const w = this.world,
-      ai = w.infected!,
-      chunks = w.chunks!,
-      mission = w.missions!;
+      ai = w.systems.infected!,
+      chunks = w.systems.chunks!,
+      mission = w.systems.missions!;
     const { lanes, pendingScares } = c;
     for (const slot of admission) {
       const key = `${slot.key}:${wave}`;

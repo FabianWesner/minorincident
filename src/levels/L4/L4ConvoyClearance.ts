@@ -135,7 +135,7 @@ export class L4ConvoyClearance {
   }
   /** Used for initial placement and bus doors; checks ALL vehicles and navigation before placing anyone. */
   safePoint(p: Point, radius: number, ahead = false): Point {
-    const nav = this.world.infected!.nav;
+    const nav = this.world.systems.infected!.nav;
     const q = findClear(
       p,
       { from: 0, to: 16, step: 0.25, rays: 32 },
@@ -152,7 +152,8 @@ export class L4ConvoyClearance {
       if (old && !this.overlaps(old, convoyFootprint(e))) {
         this.place(e, old);
         if (e.locomotion) resetResponse(e.locomotion);
-      } else if (this.world.infected!.director.offscreen(e.transform)) this.place(e, this.safePoint(e.transform, convoyFootprint(e)));
+      } else if (this.world.systems.infected!.director.offscreen(e.transform))
+        this.place(e, this.safePoint(e.transform, convoyFootprint(e)));
     }
   }
   private lookahead(): number {
@@ -177,7 +178,7 @@ export class L4ConvoyClearance {
     // Once parked, normal navigation owns pedestrian routes. Renewing kerb
     // orders beside an idle bus would keep evacuees from ever joining the queue.
     if (this.state().phase !== 'convoy') return;
-    const nav = this.world.infected!.nav,
+    const nav = this.world.systems.infected!.nav,
       distance = this.lookahead();
     for (const e of this.world.entities.iterate()) {
       const c = e.civilian;

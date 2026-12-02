@@ -53,7 +53,7 @@ const multiply = (a: number[], b: number[]) => [
  * sitter stood up this tick.
  */
 export function followSeat(world: SimWorld, e: EntitySnapshot): boolean {
-  const props = world.props,
+  const props = world.systems.props,
     c = e.civilian!,
     step = c.scheduleStep ?? 0,
     activity = c.schedule?.[step];
@@ -155,7 +155,7 @@ export function followSeat(world: SimWorld, e: EntitySnapshot): boolean {
 }
 
 /** Binds a seat activity once to the nearest movable prop whose home pose is under the authored seat. */
-function bindSeatProp(props: NonNullable<SimWorld['props']>, activity: CivilianActivity): void {
+function bindSeatProp(props: NonNullable<SimWorld['systems']['props']>, activity: CivilianActivity): void {
   const seat = activity.seat!;
   // Bind once to the nearest movable prop whose home pose is under the authored seat.
   let best: (typeof props.items)[number] | undefined,

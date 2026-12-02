@@ -22,12 +22,13 @@ export class L3ArmyObservation {
     const update = world.update.bind(world);
     world.update = () => {
       const before = world.tick;
-      this.active = world.missions!.state.phase === 'playing' && phases(world, 'L3').some(row => row.key === 'step/checkpoint');
+      this.active = world.systems.missions!.state.phase === 'playing' && phases(world, 'L3').some(row => row.key === 'step/checkpoint');
       this.checkpoint ||= this.active;
       update();
       if (world.tick === before) return;
       if (this.active) this.ticks += world.tick - before;
-      if (this.army === null && world.entities.get(1)!.transform.x >= l3.map.zoneX) this.army = world.missions!.state.l3!.squad.length;
+      if (this.army === null && world.entities.get(1)!.transform.x >= l3.map.zoneX)
+        this.army = world.systems.missions!.state.l3!.squad.length;
       this.checkpoint ||= phases(world, 'L3').some(row => row.key === 'step/checkpoint');
     };
   }

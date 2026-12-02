@@ -8,7 +8,7 @@ export function runL6(world: SimWorld, profile: L6Profile = 'complete', maxSecon
     start = world.tick;
   let peak = 0;
   const off = world.events.on('sim.tick', () => {
-    peak = Math.max(peak, world.infected!.population.living);
+    peak = Math.max(peak, world.systems.infected!.population.living);
   });
   for (const type of ['l6.breach1', 'l6.breach2', 'l6.abandon', 'l6.exit', 'l6.straggler', 'l6.rejoined', 'l6.gate-closed'] as const)
     world.events.on(type, e => timeline.push({ type: e.type, t: (e.tick - start) / 60 }));
@@ -19,7 +19,7 @@ export function runL6(world: SimWorld, profile: L6Profile = 'complete', maxSecon
   }
   off();
   world.clearInput();
-  const m = world.missions!,
+  const m = world.systems.missions!,
     s = m.state.l6!;
   return {
     outcome: m.state.phase === 'result' ? 'complete' : 'timeout',

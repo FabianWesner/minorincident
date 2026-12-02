@@ -8,7 +8,7 @@ class LevelNineCamera implements LevelView {
   constructor(private readonly host: LevelViewHost) {}
   camera({ steering }: LevelCameraFrame): void {
     const { world, view } = this.host;
-    const drive = l9Of(world.missions)?.state.driving;
+    const drive = l9Of(world.systems.missions)?.state.driving;
     view.airborne = steering && !!drive?.jump;
     if (drive && drive.jumped.length !== this.landings) {
       if (drive.jumped.length > this.landings) view.shake(0.8);

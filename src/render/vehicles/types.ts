@@ -5,7 +5,7 @@ import type { VehicleFeedbackEvent } from '../vfx/VehicleFeedback';
 import type { AssetQuality } from '../../assets/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 export type GroundHeight = ((x: number, z: number) => number | null) | null;
-export type Car = NonNullable<SimWorld['vehicles']>['cars'] extends Map<number, infer C> ? C : never;
+export type Car = NonNullable<SimWorld['systems']['vehicles']>['cars'] extends Map<number, infer C> ? C : never;
 export type Occupancy = { actorId: number; seat: string; driver: boolean };
 /** What a car id holds besides its active record. */
 export interface CarState {

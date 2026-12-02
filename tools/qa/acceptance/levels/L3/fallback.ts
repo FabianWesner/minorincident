@@ -6,7 +6,7 @@ export async function l3FallbackProbe() {
   const { world, mission } = await loadMission('L3', 1);
   try {
     const s = mission.state.l3!,
-      ids = Array.from({ length: 8 }, (_, i) => world.infected!.spawn('infected.runner', { x: -110 + i * 2, z: -28 }));
+      ids = Array.from({ length: 8 }, (_, i) => world.systems.infected!.spawn('infected.runner', { x: -110 + i * 2, z: -28 }));
     const controller = l3Of(mission)! as unknown as { checkFallback(): void; fallback(cause: string): void };
     let calls: string[] = [];
     controller.fallback = cause => {
