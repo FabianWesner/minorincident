@@ -22,9 +22,10 @@ export interface FollowContext {
 /** One tick of one follower; true = the strategy owns the tick. */
 export type FollowerStrategy = (world: SimWorld, e: EntitySnapshot, ctx: FollowContext) => boolean;
 
-/** formation = moving slot computed by the controller; column/hold = an authored slot; boarding/scripted without a
- * slot = the level moved the follower itself this tick (vehicle boarding, a shelter post). */
-export type FollowMode = 'formation' | 'column' | 'hold' | 'boarding' | 'scripted';
+/** formation = moving slot computed by the controller (a level formation or the shared survivor band); column/hold = an
+ * authored slot; companion = the dog's follow band, lead and shoulder; escort = a hero escort walking to the courier;
+ * boarding/scripted without a slot = the level moved the follower itself this tick (vehicle boarding, a shelter post). */
+export type FollowMode = 'formation' | 'column' | 'hold' | 'companion' | 'escort' | 'boarding' | 'scripted';
 
 /** A target the follower walks to: `reachM` is the stop distance, `startM` the distance beyond which it sets off. */
 export interface Slot {
@@ -34,12 +35,9 @@ export interface Slot {
   startM?: number;
 }
 
-/** Slots on the courier's walked trail: row back `firstM + row·rowM`, side `(column - 1)·sideM` (three columns). */
+/** Slots on the courier's walked trail (`Followers.trail`, recorded per `LevelRules.followers.trail`): row back
+ * `firstM + row·rowM`, side `(column - 1)·sideM` (three columns). */
 export interface TrailFormation {
-  /** Trail recording: a new point every `stepM`, cleared after a `resetM` jump, at most `cap` points. */
-  stepM: number;
-  resetM: number;
-  cap: number;
   firstM: number;
   rowM: number;
   sideM: number;
@@ -73,11 +71,14 @@ export interface FormationPlan {
   startM: number;
 }
 
-/** One pace rule: `baseMs`, plus `ramp.perM` per metre the slot is beyond `ramp.fromM`, capped at `capMs`; near a moving
- * courier the cap is her pace times `nearK` (`farK` beyond `splitM`, within `withinM` of her). */
+/** One pace rule: `baseMs`, plus `ramp.perM` per metre the slot (or, `rampFrom: 'courier'`, the courier) is beyond
+ * `ramp.fromM`, capped at `capMs`; with `courierK` the pace rides on the courier: max(baseMs, courierK·her speed + ramp).
+ * Near a moving courier the cap is her pace times `nearK` (`farK` beyond `splitM`, within `withinM` of her). */
 export interface PaceRule {
   baseMs: number;
   ramp?: { fromM: number; perM: number };
+  rampFrom?: 'slot' | 'courier';
+  courierK?: number;
   capMs?: number;
   courier?: { nearK: number; farK: number; splitM: number; withinM: number; movingMs: number };
 }
@@ -85,8 +86,54 @@ export interface PaceRule {
 /** The grid a planned follower routes on: a level grid, the courier grid with large corpses closed, or the 0.4 m body grid. */
 export type FollowNav = NavGrid | 'corpses' | 'body';
 
+/** The shared survivor band (levels without a plan): the survivorFollow numbers, plus a scripted entry point. */
+export interface BandPlan {
+  walkMs: number;
+  runMs: number;
+  maxM: number;
+  waitCallM: number;
+  waitEveryS: number;
+  coverM: number;
+  reactS: number;
+  /** The level's scripted entry goal (into a shelter): walked first, no cover reaction. */
+  ingress?: Point;
+}
+
+/** The companion's follow: band, beside/threshold/shoulder/rider spots, lead and pace (FollowMode 'companion'). */
+export interface CompanionFollow {
+  /** It sets off beyond `startM` from the courier (or out of her sight) and rests within `stopM` once she stands. */
+  band: { startM: number; stopM: number };
+  /** Parks this far to the side of the courier (an escort walks behind her); undefined = follows her centre. */
+  besideM?: number;
+  /** A point it must clear first (a hangar threshold); null = none. */
+  threshold: Point | null;
+  /** The escort shoulder spot beside the moving courier (trotted in bursts with sniff pauses while calm); null = none. */
+  shoulder: Point | null;
+  /** Her bicycle's heading while she rides (the dog runs alongside); null = she walks. */
+  rider: number | null;
+  riderCapMs: number;
+  /** Lead (s) ahead of the courier: under threat at a sprint, while she moves, otherwise `baseS`; a scripted phase
+   * overrides lead and pace near her. */
+  lead: { underThreatS: number | null; movingS: number | null; baseS: number };
+  phase?: { leadS: number; paceMs: number; paceWithinM: number };
+  minPaceMs: number;
+  /** Route budget beyond 6 m; null = the ordinary budget. */
+  farBudget: number | null;
+  /** Picks a clear resting spot away from loot when the courier stands. */
+  rest: boolean;
+  /** The warning ladder holds it (it stands and faces the threat near a standing courier). */
+  warning: boolean;
+}
+
+/** What a plan's tick did: held its slot, walked, found no route, or the level moved it (no slot); companion only:
+ * rest (resting spot), frozen (warning hold), idle (inside the band). */
+export type FollowResult = 'held' | 'walked' | 'no-route' | 'level' | 'rest' | 'frozen' | 'idle';
+
 export interface FollowPlan {
   mode: FollowMode;
+  /** The shared survivor band (mode formation, levels without a plan). */
+  band?: BandPlan;
+  companion?: CompanionFollow;
   /** Authored target (column, hold, scripted); a formation plan's slot comes from `formation`. */
   slot?: Slot;
   formation?: FormationPlan;

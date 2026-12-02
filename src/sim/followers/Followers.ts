@@ -7,20 +7,23 @@ import type { RouteState } from '../steering/route';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { runPlan, unjam, type ControllerParts } from './controller';
+import { observeCourierProgress } from './companion';
 import { FarRoutes } from './farRoute';
 import { CourierTrail } from './formations';
 import { followerGoal, followerRoute } from './goal';
 import { FollowerNavs } from './navs';
 import { followerInCombat } from './pace';
-import { updateSurvivor } from './survivor';
+import { sharedPlan, updateSurvivor } from './survivor';
 import { clampFollowSpeed, trackingFor } from './tracking';
-import type { FollowContext, FollowerKind, FollowerStrategy } from './types';
+import type { FollowContext, FollowerKind, FollowerStrategy, FollowPlan, FollowResult } from './types';
 
 /**
  * The follower controller: the one entry point every follower tick, follow-speed clamp, tracking response and
  * follower combat test goes through (survivors, allies, escorts, the companion and the followers a level plans).
- * Planned followers (LevelFollowerHooks.plan) run through `follow` (controller.ts computes slot, pace and target);
- * the shared survivor and ally ticks are registered strategies, called at their original point of the tick.
+ * Every follow move is a FollowPlan run by controller.ts (slot, pace and target): a level's plan
+ * (LevelFollowerHooks.plan) or the shared survivor band through `follow`, the companion's follow band, a hero escort's
+ * and a defending survivor's moves through `run`. The survivor and ally ticks are registered strategies, called at
+ * their original point of the tick. `observeCourier` records the one courier trail and her progress once per tick.
  */
 export class Followers {
   private readonly strategies: Record<FollowerKind, FollowerStrategy> = {
@@ -32,14 +35,38 @@ export class Followers {
   readonly trail = new CourierTrail();
   private readonly parts: ControllerParts;
   constructor(private readonly world: SimWorld) {
-    this.parts = { trail: this.trail, navs: new FollowerNavs(world), far: new FarRoutes(world), around: new Map() };
+    this.parts = {
+      trail: this.trail,
+      navs: new FollowerNavs(world),
+      far: new FarRoutes(world),
+      around: new Map(),
+      companion: { progress: { x: NaN, z: NaN, tick: 0 }, yieldUntil: 0 },
+    };
   }
-  /** One tick of a follower the level plans (LevelFollowerHooks.plan); false = the level has no plan for it. */
-  follow(e: EntitySnapshot): boolean {
-    const plan = this.world.hooks.followers?.plan?.(this.world, e);
+  /** One tick of a follower the level plans (LevelFollowerHooks.plan), or with `shared` a follow-mode survivor's
+   * shared band; false = no plan for it. */
+  follow(e: EntitySnapshot, shared = false): boolean {
+    const plan = this.world.hooks.followers?.plan?.(this.world, e) ?? (shared ? sharedPlan(this.world, e) : undefined);
     if (!plan) return false;
     runPlan(this.world, e, plan, this.parts);
     return true;
+  }
+  /** One tick of follower `e` by an owner's plan (the companion, a hero escort, a defending survivor). */
+  run(e: EntitySnapshot, plan: FollowPlan): FollowResult {
+    return runPlan(this.world, e, plan, this.parts);
+  }
+  /** Records the courier's walked trail (while she is alive and shown) and her progress; once per tick, before any
+   * follower moves (Npcs.update). */
+  observeCourier(): void {
+    const player = this.world.entities.get(1);
+    if (!player) return;
+    if (player.health.current > 0 && !player.hidden) this.trail.record(player.transform, this.world.rules.followers.trail);
+    observeCourierProgress(this.world, this.parts.companion);
+  }
+  /** Forgets the courier's progress and the companion's yield (a respawn or a sealed door). */
+  resetCompanion(progress = true): void {
+    if (progress) this.parts.companion.progress.x = NaN;
+    this.parts.companion.yieldUntil = 0;
   }
   /** Drops the transient controller state (walked trail, steps round the courier) after a checkpoint restore. */
   reset(): void {

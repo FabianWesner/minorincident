@@ -129,7 +129,7 @@ export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Point, n
     routed,
     flow,
     routeRadius,
-    trail: companion ? () => world.npcs!.companion.trailPoint(companion) : undefined,
+    trail: companion ? () => world.followers.trail.ahead(companion.transform) : undefined,
   };
 }
 

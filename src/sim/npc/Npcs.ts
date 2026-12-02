@@ -92,6 +92,7 @@ export class Npcs {
   }
   update(): void {
     this.density();
+    this.world.followers.observeCourier();
     this.civilians.update();
     this.world.followers.update();
     this.traffic.update();

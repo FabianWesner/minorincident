@@ -86,8 +86,9 @@ export interface FollowerDefence {
   readonly group?: Vec2;
   /** An injured straggler the story protects (it limps to its protector instead of fleeing). */
   readonly straggler?: boolean;
-  /** The level's own travel for this follower: the follower tick result, or undefined when the level does not take over. */
-  travel?(armed: boolean, group: Vec2): boolean | undefined;
+  /** The level's FollowPlan owns this follower's travel now (no self-defence flight or regroup run); 'disengage' = an
+   *  armed follower drops its target first. */
+  readonly planned?: 'keep' | 'disengage';
 }
 
 /**

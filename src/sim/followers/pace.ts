@@ -40,14 +40,22 @@ export function escortCatchUp(behind: number): number {
   return behind > 4.3 ? 1.2 : 1.05;
 }
 
-/** The one pace of a planned follower (m/s): the rule's base pace plus its catch-up ramp for `gapToSlot`, capped by
- * `capMs` or, near a moving courier, by her pace times the band factor. */
+/** The one pace of a planned follower (m/s): the rule's base pace (or, with `courierK`, the courier's pace scaled, never
+ * below the base) plus its catch-up ramp for the gap to the slot (or the courier), capped by `capMs` or, near a moving
+ * courier, by her pace times the band factor. */
 export function planPace(rule: PaceRule, gapToSlot: number, courierSpeed: number, gapToCourier: number): number {
   const band = rule.courier,
-    ramp = rule.ramp;
+    ramp = rule.ramp,
+    gap = rule.rampFrom === 'courier' ? gapToCourier : gapToSlot;
   const cap =
     band && courierSpeed > band.movingMs && gapToCourier <= band.withinM
       ? courierSpeed * (gapToCourier > band.splitM ? band.farK : band.nearK)
       : (rule.capMs ?? Infinity);
-  return Math.min(cap, ramp && gapToSlot > ramp.fromM ? rule.baseMs + (gapToSlot - ramp.fromM) * ramp.perM : rule.baseMs);
+  const extra = ramp && gap > ramp.fromM ? (gap - ramp.fromM) * ramp.perM : 0;
+  return Math.min(cap, rule.courierK !== undefined ? Math.max(rule.baseMs, courierSpeed * rule.courierK + extra) : rule.baseMs + extra);
+}
+
+/** A defending survivor's run pace (m/s): the level's column pace, a limp when injured, else the survivors' run. */
+export function defencePace(column: boolean, injured: boolean): number {
+  return column ? survivorFollow.columnMs : injured ? survivorFollow.limpMs : survivorFollow.runMs;
 }
