@@ -14,7 +14,6 @@ export const level10Rules = levelRules({
       pursueM: 160,
       delayS: 15,
     },
-    megaKillPersistsAcrossRetry: false,
   },
   mega: {
     profile: megaProfiles.armouredTrail,

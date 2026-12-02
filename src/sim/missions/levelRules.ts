@@ -321,8 +321,6 @@ export interface LevelRules {
       readonly pursueM: number;
       readonly delayS: number;
     } | null;
-    /** A killed pursuing Mega stays dead across a death retry. */
-    readonly megaKillPersistsAcrossRetry: boolean;
   };
 }
 
@@ -441,7 +439,7 @@ export const defaultLevelRules: LevelRules = {
     column: false,
     closeThreatPriority: false,
   },
-  respawn: { threatDelayS: null, keepsFocus: false, retryMercy: null, megaKillPersistsAcrossRetry: true },
+  respawn: { threatDelayS: null, keepsFocus: false, retryMercy: null },
 };
 
 type RulesOverrides = { readonly [G in keyof LevelRules]?: Partial<LevelRules[G]> };

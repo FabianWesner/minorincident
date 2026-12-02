@@ -87,8 +87,8 @@ const liteSpotShadow = Fn(({ depthTexture, shadowCoord, depthLayer }: ShadowFilt
 });
 const activeSunShadow = activeShadowFilter(stableSunShadow);
 const activeSpotShadow = activeShadowFilter(stableSunShadow);
-const l9SunShadow = activeShadowFilter(quadSunShadow);
-const l9SpotShadow = activeShadowFilter(liteSpotShadow);
+const softOpenGroundSunShadow = activeShadowFilter(quadSunShadow);
+const softOpenGroundSpotShadow = activeShadowFilter(liteSpotShadow);
 
 /** One sun, a hemisphere and shared stylized lighting uniforms. Shadows follow the visible ground region. */
 export class Lighting {
@@ -301,9 +301,9 @@ export class Lighting {
     const p = timeOfDay[name];
     this.corpseRim.value = p.corpseRim ?? 0;
     (this.sun.shadow as typeof this.sun.shadow & { filterNode: typeof stableSunShadow }).filterNode =
-      p.shadowFilter === 'crossing' ? l9SunShadow : p.shadowFilter === 'active' ? activeSunShadow : stableSunShadow;
+      p.shadowFilter === 'soft-open-ground' ? softOpenGroundSunShadow : p.shadowFilter === 'active' ? activeSunShadow : stableSunShadow;
     (this.spot.shadow as typeof this.spot.shadow & { filterNode: typeof stableSunShadow }).filterNode =
-      p.shadowFilter === 'crossing' ? l9SpotShadow : p.shadowFilter === 'active' ? activeSpotShadow : stableSunShadow;
+      p.shadowFilter === 'soft-open-ground' ? softOpenGroundSpotShadow : p.shadowFilter === 'active' ? activeSpotShadow : stableSunShadow;
     this.look.setPreset(p.look ?? {});
     this.roadLiftColor.value.set(p.roadColor ?? '#86a8c0');
     if (this.environment) {
