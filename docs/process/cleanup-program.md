@@ -496,3 +496,12 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   phase). 240 s outcomes (high; low identical): L3 retry complete -> tick-budget; L7 retry complete at 202 s (was 102 s);
   L1 retry 142 s (116 s); other cases keep their outcome (times move with the clock shift: L2 complete 148 s (172 s),
   L5 complete 226 s (238 s)).
+- qa:accept `--level L3 --skip-browser --tier high` (L3 retry outcome changed): 3 fresh failing rows L3-02 (wave 2
+  admissions 34/35), L3-07 (segment-1 officers fixture: player damage/deaths now > 0), L3-11 (attack rate 47-53/min on
+  seeds 1-3, target 3-40), plus G-13; 13 incomplete; checkpoints control identical (6 clauses PASS). The committed
+  comparison report is LOW, so the rows need a main HIGH run to attribute (open, orchestrator).
+- Open: tests/engine/l4-contact.test.ts "outside-wire routing" fails again: 3 bodies (ids 351/356/369) stand still 5 s
+  inside the west breach mouth (x ≈ -36.3, z 3.8-6.8). It passes with the old hand reset lists; keeping only the keys
+  initRecord re-sets (heardTargetId, hitByPlayer, pathGrid, armyApproach, downedAt) also passes, i.e. the trajectory
+  is sensitive to the record's key order, not to a leaked value (a fragile row, see "Known pre-existing failures").
+  save-progression "L1-L10 starts clamp" timed out remotely (31.7 s > 30 s); green locally.
