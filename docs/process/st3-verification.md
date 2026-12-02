@@ -14,7 +14,7 @@ L2 native clauses pass on both tiers: ordinary route 32 escape-area infected, 4 
 
 Re-recorded both halves with tiers-equal: all cases equal across tiers. Both strict-full comparisons pass 30/30. Below, high and low have identical deltas; each row represents both cases. Unlisted empty inputs are unchanged. Sample end ticks are checkpointed at 120-tick intervals, not exact completion times.
 
-| Level | Input    | First changed tick | Old last sample | New last sample | tick-budget |
+| Level | Input    | First changed tick | Old last sample | New last sample | New outcome |
 | ----- | -------- | -----------------: | --------------: | --------------: | ----------- |
 | L1    | complete |                840 |            6840 |            6840 | complete    |
 | L1    | retry    |                840 |            7680 |            7800 | complete    |
@@ -47,3 +47,7 @@ Both TypeScript projects clean. Lint: 0 errors, 151 warnings. Ratchet unchanged 
 ## Open items
 
 Fresh L2-11 review/PO closure remains required. Ally run slice reduction still needs a specific long-retreat reachability outcome check; a low expansion percentile alone does not establish that long routes complete.
+
+## Retreat comparison follow-up
+
+A 240 s L8 trace of live ally run orders compared the committed 800-expansion slice with an isolated 48,000-slice ablation. Actor 37 never moved during multiple long orders with 800; it moved with 48,000. Actors 35 and 40 also made less progress at 800. This contradicts completion of the ally-routing requirement: replace the budget-only reduction with shorter reachable goals, then repeat measurements and fingerprints. The current commit is an intermediate result.
