@@ -2,6 +2,7 @@ import { dAtan2, dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { policeAllies } from '../../data/allyRoster';
 import { l8EncounterGates, l8PlazaCell, l8Route, inRect } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
+import type { Anchor } from '../../sim/missions/types';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
 import { FIXED_DT } from '../../core/Clock';
 import { vehicleDef } from '../../data/vehicles';
@@ -320,7 +321,7 @@ export class LevelEightZoo {
     s.outlets = [];
     s.perimeterOutlets = perimeterGates.map(({ x, z }) => ({ x, z }));
     this.syncPerimeterGates();
-    this.mission.def.anchors['l8-route'] = { x: 0, z: 0, radius: 6 };
+    this.mission.placeAnchor('l8-route', { x: 0, z: 0, radius: 6 });
     this.bosses.updateGates();
     // The carried group has just unloaded from L7's evacuation bus inside the perimeter.
     // Leave the APC's west-side driver door clear for the final approach.
@@ -331,7 +332,7 @@ export class LevelEightZoo {
     w.physics.addBlocker(wall);
     w.events.emit({ type: 'world.blocker.changed', tick: w.tick, id: bus.id, blocked: true, wall });
     s.carId = w.vehicles!.spawn('vehicle.military-apc', this.point({ x: 96, z: 74 }, 3.5), -Math.PI / 2);
-    Object.assign(this.mission.def.anchors.exit, this.boardingRing(), { radius: 2 });
+    this.moveAnchor('exit', this.boardingRing(), { radius: 2 });
     this.mission.state.actors.apc = s.carId;
   }
   /** The carried L7 group (or twelve standalone survivors) unloads at the arrival plaza. */
@@ -453,7 +454,7 @@ export class LevelEightZoo {
     s.broadcastAt = t + 20 * 60;
     s.haleGreetingAt = t + 38 * 60;
     // The guided tour is skipped; the opening objective points at the real breach gate.
-    Object.assign(this.mission.def.anchors['l8-route'], this.mission.def.anchors['zoo-gate']);
+    this.moveAnchor('l8-route', this.mission.def.anchors['zoo-gate']);
     this.mission.checkpoint('sanctuary');
   }
   door(): Point {
@@ -462,6 +463,10 @@ export class LevelEightZoo {
       def = car.physics.def,
       z = def.width / 2 + 1;
     return { x: p.x + dCos(p.yaw) * def.doorX + dSin(p.yaw) * z, z: p.z - dSin(p.yaw) * def.doorX + dCos(p.yaw) * z };
+  }
+  /** Moves a runtime anchor (keeping its other fields) through the mission's anchor API. */
+  private moveAnchor(name: string, ...at: Partial<Anchor>[]): void {
+    this.mission.placeAnchor(name, Object.assign({ ...this.mission.def.anchors[name] }, ...at));
   }
   /** The torus clears the solid hull while remaining within the real door's boarding reach. */
   private boardingRing(): Point {
@@ -708,7 +713,7 @@ export class LevelEightZoo {
     if (arrivalCalmTicks || !keeper || !c || keeper.infection || keeper.health.current <= 0 || c.state !== 'calm') {
       s.guideDone = 1;
       const gate = guideRoute.at(-1)!;
-      Object.assign(this.mission.def.anchors['l8-route'], { x: gate.x, z: gate.z });
+      this.moveAnchor('l8-route', { x: gate.x, z: gate.z });
       return;
     }
     c.pauseUntil = t + 2; // the shared tour schedule stays suspended while she leads
@@ -737,7 +742,7 @@ export class LevelEightZoo {
     }
     if (distance(keeper.transform, target) > 1) return;
     const nextStop = guideRoute[Math.min(s.guideLeg + 1, guideRoute.length - 1)];
-    Object.assign(this.mission.def.anchors['l8-route'], { x: nextStop.x, z: nextStop.z });
+    this.moveAnchor('l8-route', { x: nextStop.x, z: nextStop.z });
     if (++s.guideLeg >= guideRoute.length) {
       s.guideDone = 2;
       s.guideArrivedAt = t;
@@ -1141,7 +1146,7 @@ export class LevelEightZoo {
       s.perimeterGateSounded = [false, false, false, false];
       // The parked hull has settled by the alarm. Capture its boarding action
       // point once; minor physics impulses must not steer the objective ring.
-      Object.assign(this.mission.def.anchors.exit, this.boardingRing());
+      this.moveAnchor('exit', this.boardingRing());
       this.mission.setState('breached', true);
       if (!s.heavyWeaponsSurrendered) {
         s.heavyWeaponsSurrendered = true;
@@ -1185,23 +1190,23 @@ export class LevelEightZoo {
   /** The route marker: the plaza ring during the opening shock, none while seated or holding the group's spot, else the escape route. */
   private updateMarker(seated: boolean): void {
     if (!this.breached) {
-      Object.assign(this.mission.def.anchors['l8-route'], this.mission.def.anchors['zoo-gate']);
+      this.moveAnchor('l8-route', this.mission.def.anchors['zoo-gate']);
       const step = this.mission.def.steps.find(value => value.id === 'sanctuary');
       if (step) {
         step.text = 'Clear the zoo';
         step.anchor = 'l8-route';
         step.waypoint = true;
       }
-      this.mission.state.marker = 'l8-route';
-    } else if (seated) this.mission.state.marker = null;
+      this.mission.setMarker('l8-route');
+    } else if (seated) this.mission.setMarker(null);
     // PO 2026-11-18: "Back to the plaza!" must show the plaza on the radar, whichever step is active.
     else if (this.protecting()) {
       // No destination marker while she holds the group's spot (the arrival plaza where the breach catches them, not the
       // sealed central plaza cell); the ring returns only once she leaves it (PO 2026-11-18 'Back to the plaza!').
       const arrival = this.mission.def.anchors.arrival,
         at = this.w.entities.get(1)!.transform;
-      Object.assign(this.mission.def.anchors['l8-route'], { x: arrival.x, z: arrival.z });
-      this.mission.state.marker = dHypot(at.x - arrival.x, at.z - arrival.z) <= 12 ? null : 'l8-route';
+      this.moveAnchor('l8-route', { x: arrival.x, z: arrival.z });
+      this.mission.setMarker(dHypot(at.x - arrival.x, at.z - arrival.z) <= 12 ? null : 'l8-route');
     } else if (this.mission.state.steps.escape.status === 'active' || this.mission.state.steps.depart.status === 'active') {
       this.escapeMarker();
     }
@@ -1272,13 +1277,13 @@ export class LevelEightZoo {
           text = stage.text;
         }
       }
-      Object.assign(this.mission.def.anchors['l8-route'], { x: at.x, z: at.z });
+      this.moveAnchor('l8-route', { x: at.x, z: at.z });
       if (step) {
         step.text = text;
         step.anchor = 'l8-route';
         step.waypoint = true;
       }
-      this.mission.state.marker = 'l8-route';
+      this.mission.setMarker('l8-route');
     } else {
       if (step) {
         const ids = this.passengers(),
@@ -1303,7 +1308,7 @@ export class LevelEightZoo {
         step.anchor = 'exit';
         step.waypoint = !boarding || allAboard;
       }
-      this.mission.state.marker = 'exit';
+      this.mission.setMarker('exit');
     }
   }
   /** Tunnel and plaza pressure: hatch bursts while protecting the group, a camping courier hunted, first-crossing cohorts and arrivals. */
@@ -1936,8 +1941,8 @@ export class LevelEightZoo {
     delete this.state.boardForcedAt;
     if (!this.breached) {
       const guide = guideRoute.at(-1)!;
-      Object.assign(this.mission.def.anchors['l8-route'], { x: guide.x, z: guide.z });
-      this.mission.state.marker = 'l8-route';
+      this.moveAnchor('l8-route', { x: guide.x, z: guide.z });
+      this.mission.setMarker('l8-route');
     }
     this.w.openDoors.clear();
     for (const [id, door] of data.doors) this.w.openDoors.set(id, { ...door, at: door.at + delta });
@@ -1972,7 +1977,7 @@ export class LevelEightZoo {
       this.state.lionUntil = 0;
       this.state.guideRouteVersion = 6;
     }
-    if (!this.breached) Object.assign(this.mission.def.anchors['l8-route'], this.mission.def.anchors['zoo-gate']);
+    if (!this.breached) this.moveAnchor('l8-route', this.mission.def.anchors['zoo-gate']);
     for (const key of [
       'broadcastAt',
       'greetingAt',
