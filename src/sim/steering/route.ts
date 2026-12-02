@@ -6,6 +6,7 @@
  * (`direct`). Everything is serializable
  * plain data: checkpoints, retries and the state hash carry it, and `routeTicks` rebases its deadlines.
  */
+import type { PathSearchSnapshot } from '../nav/SearchState';
 import { dHypot } from '../../core/deterministicMath';
 
 type Point = { x: number; z: number };
@@ -21,7 +22,7 @@ export interface RouteState {
   grid?: number;
   /** An immediate search still running (budget used up, graph not exhausted): resumed every call from its anchor cell
    * `from` toward cell `to`, even after the body left `from`; unfinished since `since`. */
-  pending?: { from: number; to: number; since: number };
+  pending?: { from: number; to: number; since: number; search?: PathSearchSnapshot };
   /** The one failed-route back-off: no new search toward (x, z) before `until`; `strikes` failures in a row since `since`. */
   retry?: { x: number; z: number; until: number; strikes: number; since: number };
   /** The one stall detector's mark (`watchStall`). */

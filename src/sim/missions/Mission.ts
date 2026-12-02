@@ -1,5 +1,6 @@
 import { ticksCeil } from '../../core/maths';
 import { actorRadius } from '../world/SolidRegistry';
+import { captureRouteSearches } from '../steering/steer';
 import { cloneData } from '../../core/clone';
 import { transactArsenal } from '../progression/arsenal';
 import { activeInteractions } from './interaction';
@@ -633,11 +634,13 @@ export class Mission {
     }
     const entities = this.world.entities.values();
     const checkpointEntities = this.controller?.filterCaptured?.(entities, this.state.checkpoint) ?? entities;
+    const savedEntities = cloneData(checkpointEntities);
+    captureRouteSearches(checkpointEntities, savedEntities);
     // perf-w5d: the same snapshot as query({}) (structuredClone of every entity), copied about 3x faster.
     return {
       tick: this.world.tick,
       state: cloneData(this.state),
-      entities: cloneData(checkpointEntities),
+      entities: savedEntities,
       agentKeys: this.world.entities.agentKeys.snapshot(),
       ...(arsenal ? { combatSequence: this.world.systems.combat?.runner.lastAttackId ?? 0, arsenal } : {}),
       seams: captureSeams(this.world),

@@ -15,6 +15,43 @@ export class PathSearch {
   readonly states: number[] = [];
 }
 
+/** Plain-data form carried by checkpointed route state. */
+export type PathSearchSnapshot = Pick<
+  PathSearch,
+  'from' | 'to' | 'revision' | 'size' | 'state' | 'heap' | 'cells' | 'parents' | 'costs' | 'states'
+>;
+
+export function restorePathSearch(snapshot?: PathSearchSnapshot): PathSearch {
+  const search = new PathSearch();
+  if (!snapshot) return search;
+  search.from = snapshot.from;
+  search.to = snapshot.to;
+  search.revision = snapshot.revision;
+  search.size = snapshot.size;
+  search.state = snapshot.state;
+  search.heap.push(...snapshot.heap);
+  search.cells.push(...snapshot.cells);
+  search.parents.push(...snapshot.parents);
+  search.costs.push(...snapshot.costs);
+  search.states.push(...snapshot.states);
+  return search;
+}
+
+export function snapshotPathSearch(search: PathSearch): PathSearchSnapshot {
+  return {
+    from: search.from,
+    to: search.to,
+    revision: search.revision,
+    size: search.size,
+    state: search.state,
+    heap: [...search.heap],
+    cells: [...search.cells],
+    parents: [...search.parents],
+    costs: [...search.costs],
+    states: [...search.states],
+  };
+}
+
 export class SearchRevisions {
   private readonly changedCells = new Map<number, number[]>();
   private historyFloor = 0;
