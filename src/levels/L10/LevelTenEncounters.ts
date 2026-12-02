@@ -125,13 +125,17 @@ const cureEncounterTicks = tickFields<CureEncounterState>({
   nextAssaultAt: 'notTick',
   lastAssaultAdmission: 'notTick',
 });
+function freshDeath(): { died: boolean; ledger: Set<string> } {
+  return { died: false, ledger: new Set() };
+}
+
 /** Once-only moving hunters; bounded finale waves leave time to clear stairs and cool the gun. */
 export class LevelTenEncounters {
   /** Living members of released cohorts at the courier's death; re-admitted after the checkpoint restore, never re-spawned. */
   private readonly carried = new Map<string, CarriedMember>();
-  /** Slot keys as they stood at the death; only these are consumed by the following restore. */
-  private readonly deathLedger = new Set<string>();
-  private died = false;
+  /** The courier's death, handed to the following restore (outside the seam): fresh at construction and after every
+   * restore. `ledger`: slot keys as they stood at the death; only these are consumed by that restore. */
+  private death = freshDeath();
   /** Consecutive roadblock presses that left a member more than 25 m from the courier (runtime only). */
   private readonly roadblockPresses = new Map<number, number>();
   /** The respawn's cleared ring: carried members are not re-admitted inside it until its pursuit delay ends. */
@@ -193,14 +197,13 @@ export class LevelTenEncounters {
       // stay dead across the restore, living ones are carried back into play.
       // The ledger is captured here, before any death-window admission adds
       // keys the checkpoint never held; only these slots are consumed.
-      this.died = true;
       // Survivors still waiting for admission must survive another retry.
-      this.deathLedger.clear();
+      this.death = { died: true, ledger: new Set() };
       const sleeping = new Map([...(this.world.chunks?.inactiveEntities() ?? [])].map(actor => [actor.id, actor]));
       const courier = this.world.entities.get(1)!.transform;
       for (const [key, id] of Object.entries(this.state.spawned)) {
         if (key.startsWith('dispersal-assault:')) continue;
-        this.deathLedger.add(key);
+        this.death.ledger.add(key);
         const actor = this.world.entities.get(id) ?? sleeping.get(id);
         if (!actor || actor.corpse || (actor.health.current <= 0 && (actor.infected?.recoverAt ?? -1) < 0)) continue;
         const group = this.encounterFor(key);
@@ -271,8 +274,10 @@ export class LevelTenEncounters {
   /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`). */
   readonly ticks = cureEncounterTicks;
   restore(value: unknown): void {
+    const { died, ledger } = this.death;
+    this.death = freshDeath();
     const retainedAssault =
-      this.died && this.world.missions?.state.states['cure-installed']
+      died && this.world.missions?.state.states['cure-installed']
         ? {
             assaultTicks: this.state.assaultTicks,
             assaultWave: this.state.assaultWave,
@@ -281,7 +286,7 @@ export class LevelTenEncounters {
             assaultAnnouncedWave: this.state.assaultAnnouncedWave,
           }
         : undefined;
-    const retainedRoadblock = this.died
+    const retainedRoadblock = died
       ? {
           mountedApproach: structuredClone(this.state.roadblockMountedApproach ?? {}),
           dismounted: structuredClone(this.state.roadblockDismounted ?? {}),
@@ -296,8 +301,7 @@ export class LevelTenEncounters {
     // failed attempt are kept), so the release loop can never hand the
     // courier a fresh full cohort on every retry. Survivors wait for
     // re-admission where they stood, so nothing stacks either.
-    const discarded = this.died ? [...this.deathLedger] : [];
-    this.died = false;
+    const discarded = died ? [...ledger] : [];
     this.state = incoming;
     this.state.weapons ??= {};
     if (retainedRoadblock) {

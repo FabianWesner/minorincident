@@ -13,7 +13,8 @@ import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
 import { deriveStoryLock } from '../../sim/missions/worldFlags';
 import { dHypot } from '../../core/deterministicMath';
-import { Boarding, boardingTicks } from '../../sim/vehicles/Boarding';
+import { Boarding, boardingTicks, type BoardingState } from '../../sim/vehicles/Boarding';
+import type { StallMark } from '../../sim/steering/route';
 import { tickFields } from '../../core/ticks';
 
 export interface L7DepartureState {
@@ -40,8 +41,8 @@ export class LevelSevenDeparture {
   /** Set by Game once the handover has been started, so it happens once. */
   handedOver = false;
   private blocker: number | undefined;
-  private readonly clearingGuards = new Set<number>();
-  private readonly evacuatedGuards = new Set<number>();
+  private clearingGuards = new Set<number>();
+  private evacuatedGuards = new Set<number>();
   private readonly anchor = l7CorridorAnchors['l7-bus-boarding'].position;
   private departureClearanceWait = 0;
   private readonly wall: CoverWall = { x: l7Bus.x, y: 1.5, z: l7Bus.z, halfX: 4.68, halfY: 1.5, halfZ: 1.48 };
@@ -54,6 +55,7 @@ export class LevelSevenDeparture {
       vehicleId: 0,
       handover: 'hide',
       door: { x: cfg.door.x, z: cfg.door.z },
+      doorYaw: Math.PI,
       // Three columns with distinct rows: wrapping rows packed later arrivals onto earlier queue spots.
       queue: { at: cfg.queue, back: { x: 1, z: 0 }, columns: 3, rowM: 0.9, colM: 0.8 },
       signals: 'l7',
@@ -356,16 +358,18 @@ export class LevelSevenDeparture {
     state: { obj: { startedAt: 'tick', readyAt: 'tick' } },
     boarding: { obj: boardingTicks },
   });
+  /** A pre-F6 checkpoint is upgraded before its ticks are rebased. */
+  migrate(saved: unknown): DepartureSnapshot {
+    return migrateDeparture(saved as LegacyDepartureSnapshot);
+  }
   restore(saved: unknown): void {
-    const record = saved as ReturnType<LevelSevenDeparture['snapshot']>,
+    const record = saved as DepartureSnapshot,
       w = this.world;
     this.state = structuredClone(record.state);
     this.handedOver = record.handedOver;
     this.boarding.restore(record.boarding);
-    this.clearingGuards.clear();
-    for (const id of record.clearingGuards ?? []) this.clearingGuards.add(id);
-    this.evacuatedGuards.clear();
-    for (const id of record.evacuatedGuards ?? []) this.evacuatedGuards.add(id);
+    this.clearingGuards = new Set(record.clearingGuards);
+    this.evacuatedGuards = new Set(record.evacuatedGuards);
     if (this.blocker !== undefined) {
       w.physics.removeBlocker(this.blocker);
       this.blocker = undefined;
@@ -375,6 +379,33 @@ export class LevelSevenDeparture {
     w.events.emit({ type: 'world.blocker.changed', tick: w.tick, id: NAV_BUS, blocked, wall: this.wall });
     w.physics.playerCollider?.setEnabled(!this.cinematic);
   }
+}
+
+type DepartureSnapshot = ReturnType<LevelSevenDeparture['snapshot']>;
+/** A checkpoint taken before the boarding service (F6) kept the boarding inside the departure state. */
+type LegacyDepartureSnapshot = Omit<DepartureSnapshot, 'boarding'> & {
+  boarding?: DepartureSnapshot['boarding'];
+  tick?: number;
+  state: L7DepartureState & { boarded?: number[]; entering?: Record<number, number>; assisting?: number[]; lastEnterAt?: number };
+  from?: [number, { x: number; z: number }][];
+  progress?: [number, { stall?: StallMark; repathed?: boolean }][];
+};
+
+/** Old mid-boarding checkpoints: the boarded, entering and walked-through followers, the door-step origins, the admission
+ * clock and the stall marks move into the boarding state (queue spots are re-assigned from the roster slots). */
+export function migrateDeparture(saved: LegacyDepartureSnapshot): DepartureSnapshot {
+  if (saved.boarding) return saved as DepartureSnapshot;
+  const { boarded, entering, assisting, lastEnterAt, ...state } = saved.state;
+  const boarding: BoardingState = {
+    boarded: [...(boarded ?? [])],
+    entering: { ...entering },
+    from: Object.fromEntries((saved.from ?? []).map(([id, at]) => [id, { ...at }])),
+    assisting: [...(assisting ?? [])],
+    lastEnterAt: lastEnterAt ?? -1e9,
+    spots: {},
+    progress: Object.fromEntries((saved.progress ?? []).map(([id, progress]) => [id, structuredClone(progress)])),
+  };
+  return { ...saved, state, boarding };
 }
 
 declare module '../../sim/world/types' {

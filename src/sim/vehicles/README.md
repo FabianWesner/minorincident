@@ -5,8 +5,12 @@ Its `veh.military-apc` shell selects the authored `unarmed` variant; the base sh
 without gun/turret/muzzle if that variant has not arrived yet. Opaque set-piece cabs get
 a glazed driver opening and E09 door pivots in presentation; authored translucent cabs bypass that fallback. Transport never grants a weapon.
 
-Group boarding goes through `Boarding.ts` (the one boarding service: queue at the door, walk-in, the reference cadence,
-stall recovery, hand-over by `boardPassenger` or `seatHidden`); levels supply the order data. Escape encounters guide each living survivor to the usual driver doorway (`doorX`,
+Group boarding goes through `Boarding.ts` (the one boarding service: a queue at the door or authored spots per member
+across several vehicles, walk-in with an optional authored waypoint, the reference cadence, stall recovery and the
+authored fallback walk, hand-over by `boardPassenger` (`seat`) or `seatHidden` (`hide`: a door step, or a sit-down in
+place without a door)); levels supply the order data and say when admission opens (`walk(e, { admit, fallback })`).
+Users: L7 bus (queue, door step), L8 APC (queue, seat), L2 Engine 3 (crew and corgi: flank spots, sit-down, rear-sill
+step), L9 trucks (per-truck spots, gate waypoint, in-place sit-down, fallback walk). Escape encounters guide each living survivor to the usual driver doorway (`doorX`,
 `width / 2 + .55`, transformed by chassis yaw), then call `boardPassenger(carId, actorId)`.
 The method rejects remote/moving/dead boarding. The existing crowd draws the step-in for
 42 ticks; boarding finishes at 60 ticks. Calls do not cap the campaign roster to visual seats.

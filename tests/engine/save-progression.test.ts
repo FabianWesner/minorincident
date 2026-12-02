@@ -1266,3 +1266,40 @@ test('save migration: a saved mission lighting preset under its former level nam
   expect(resume.checkpoint.state.timeOfDay, 'a current name is kept').toBe('night-run');
   expect(raw.cureResume.current.state.timeOfDay, 'the raw save is not mutated').toBe('L6');
 });
+
+test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwrapped boarding, L8 door records); an old L10 resume loads', async () => {
+  const seams = {
+    l10Encounters: { spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0, pressureTick: 900 },
+    l8: {
+      doors: [['door-a', { x: 1, z: 2, at: 700 }]],
+      boarding: { state: { entering: { 5: 880 }, lastEnterAt: 850, progress: {} }, tick: 900 },
+    },
+  };
+  const raw = { version: 2, cureResume: { current: { tick: 900, seams }, checkpoint: { tick: 600, seams: { l8: { doors: [] } } } } };
+  const migrated = migrate(raw) as { version: number; cureResume: { current: { seams: typeof seams }; checkpoint: { seams: unknown } } };
+  expect(migrated.version).toBe(3);
+  expect(migrated.cureResume.current.seams.l10Encounters).toEqual({ spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 });
+  expect(migrated.cureResume.current.seams.l8).toEqual({
+    doors: [{ id: 'door-a', door: { x: 1, z: 2, at: 700 } }],
+    boarding: { entering: { 5: 880 }, lastEnterAt: 850, progress: {} },
+  });
+  expect(migrated.cureResume.checkpoint.seams).toEqual({ l8: { doors: [] } });
+  expect(raw.cureResume.current.seams.l10Encounters.pressureTick, 'the raw save is not mutated').toBe(900);
+
+  // A real pre-F7 L10 resume (v2, encounter seam with pressureTick) decodes and resumes on the saved clock.
+  const f = JSON.parse(gunzipSync(readFileSync('tests/fixtures/saves/qa/s146-l10-farm-melee-contact.json.gz')).toString());
+  const decoded = decodeSave(JSON.stringify(f.campaign));
+  expect(decoded.status).toBe('ok');
+  if (decoded.status !== 'ok') return;
+  expect(decoded.save.version).toBe(3);
+  expect(JSON.stringify(decoded.save.cureResume)).not.toContain('pressureTick');
+  const world = await loadLevel('L10', 1, decoded.save);
+  try {
+    world.missions!.loadResume(decoded.save.cureResume!);
+    expect(world.tick).toBe(decoded.save.cureResume!.current.tick);
+    for (let i = 0; i < 120; i++) world.update();
+    expect(world.missions!.state.phase).toBe('playing');
+  } finally {
+    world.dispose();
+  }
+}, 120_000);

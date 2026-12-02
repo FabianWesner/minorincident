@@ -41,6 +41,8 @@ export interface SnapshotSeam {
   restore(snapshot: unknown): void;
   /** Tick fields of the snapshot value (a `TickFields` of its type), rebased by `restoreSeams` before `restore` (src/core/ticks.ts). */
   readonly ticks?: object;
+  /** Upgrades a snapshot of an older shape to the current one; `restoreSeams` applies it before the rebase. */
+  migrate?(snapshot: unknown): unknown;
 }
 
 /** Inputs a level may need while the world assembles (the extra loadComposition arguments). */

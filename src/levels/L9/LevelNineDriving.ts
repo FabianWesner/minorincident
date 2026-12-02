@@ -1,4 +1,4 @@
-import { seatHidden } from '../../sim/vehicles/Boarding';
+import { Boarding, boardingTicks, emptyBoarding, seatHidden, type BoardingSpot, type BoardingState } from '../../sim/vehicles/Boarding';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l9Course as cfg, l9SetPieceTuning } from './data';
@@ -49,9 +49,8 @@ export interface L9DrivingState {
   hugAt: number | null;
   hugDone: boolean;
   hugSpot?: { x: number; z: number; dogX: number; dogZ: number };
-  truckEntering: Record<number, number>;
-  /** Visible, timed walk to the trucks when ordinary civilian routing has taken too long after defense. */
-  fallbackBoarding?: Record<number, { x: number; z: number }>;
+  /** Evacuees on foot boarding the trucks (the boarding service's state; truckBoarding). */
+  walk?: BoardingState;
   busId: number;
   busPassengers: number[];
   busReleased: number;
@@ -91,7 +90,7 @@ export const l9DrivingTicks = tickFields<L9DrivingState>({
   gateAt: 'tick',
   evacuationAt: 'tick',
   hugAt: 'tick',
-  truckEntering: { values: 'tick' },
+  walk: { obj: boardingTicks },
   busHitAt: 'tick',
   busStoppedAt: 'tick',
   busLineAt: 'tick',
@@ -130,8 +129,6 @@ const emptyDriving = (): L9DrivingState => ({
   evacuationDone: false,
   hugAt: null,
   hugDone: false,
-  truckEntering: {},
-  fallbackBoarding: {},
   busId: 0,
   busPassengers: [],
   busReleased: 0,
@@ -509,19 +506,15 @@ export class LevelNineDriving {
    * nearest pose with 8 m of clear lane (behind, then to the sides, at 6-18 m), facing the clearest heading with a bias east.
    * Boarders ride along; no infected stat changes and nobody is removed.
    */
-  /** Per evacuee, failed route ticks and how many truck spots were skipped (transient; a restore starts over). */
-  private readonly spotFail = new Map<number, number>();
-  private readonly spotSkip = new Map<number, number>();
-  private readonly truckApproach = new Map<number, { x: number; z: number }>();
+  private boardingService?: Boarding;
   /**
    * Progress at the evacuation checkpoint that survives a death reload (the mission snapshot rewinds it). The passive courier at
    * the open hatch died every ~23 s and each reload restarted the 30 s hold: a loop. From the 2nd death on, the reload keeps the hold
    * and wait progress and the survivors already at the trucks.
    */
-  private evacDeaths = 0;
-  private evacProgress = 0;
-  private evacSaved: number[] = [];
-  private evacReapply: number[] = [];
+  /** Evacuation fail-forward ledger (outside the seam): deaths at the evacuation checkpoint, the hold progress and the
+   * seated evacuees to re-apply. */
+  private evac = freshEvacLedger();
   /**
    * r42-l9pin follow-up (orchestrator: 'find why the deployed guards don't thin the pack'): the line held its fixed posts at
    * (447-459, -7). The APC stops anywhere in the bay, so the pack at its door was 10-25 m away and mostly behind the hull: 36-44 hits in
@@ -1310,8 +1303,8 @@ export class LevelNineDriving {
       this.walkers(w.tick - s.evacuationAt);
       return;
     }
-    this.evacProgress = Math.max(this.evacProgress, w.tick - s.evacuationAt);
-    for (const id of s.evacuated) if (!this.evacSaved.includes(id)) this.evacSaved.push(id);
+    this.evac.progress = Math.max(this.evac.progress, w.tick - s.evacuationAt);
+    for (const id of s.evacuated) if (!this.evac.saved.includes(id)) this.evac.saved.push(id);
     this.keepSaved();
     const passengers = this.car.entity.vehicle!.passengers ?? [];
     // Defence completion ends the clear-door wait; release the remaining passengers at the existing stagger.
@@ -1457,165 +1450,75 @@ export class LevelNineDriving {
     const research = w.entities.get(s.samId);
     if (alive(research) && research.passengerOf === undefined) w.vehicles!.boardPassenger(car.entity.id, research.id, Infinity);
   }
-  /** Evacuees on foot walk to the truck row and sit in (also after the gate opened: a late walker finishes visibly, never teleports). */
+  /** Evacuees on foot walk to the truck row and sit in (also after the gate opened: a late walker finishes visibly, never
+   * teleports). A grabbed evacuee waits for its struggle. */
   private walkers(waited: number): void {
     const w = this.w,
-      s = this.state;
+      s = this.state,
+      boarding = this.truckBoarding();
+    boarding.advance();
     for (const id of s.evacuating) {
       const e = w.entities.get(id);
-      if (!alive(e) || e.passengerOf || s.evacuated.includes(id)) continue;
+      if (!alive(e) || e.passengerOf || s.evacuated.includes(id) || e.civilian!.state === 'grabbed') continue;
       if (e.civilian?.survivor?.key === 'rosa' && !s.hugDone && !this.hugCorgi(e)) continue;
-      const slot = s.roster.filter(other => other !== s.samId).indexOf(id);
-      // The bus can push the camp wreck into the eastern boarding lane.
-      // Use the clear side of the actual truck, outside its body/nav margin;
-      // routing to the blocked side only reaches a nearby cell and circles.
-      // An APC parked in the truck lane covered the slot (and its 5 m fallback): Mia had no route and the evacuation never
-      // finished. Try the slot, its fallback, then the far side of each truck, and take the first open spot.
-      const base = { x: cfg.evacuation.truckX + (slot % 3) * 9 + 2.5, z: cfg.evacuation.truckZ + 1 + Math.floor(slot / 3) * 1.1 };
-      const spots = [
-        base,
-        { x: base.x - 5, z: base.z },
-        ...[0, 1, 2].flatMap(i => [
-          { x: cfg.evacuation.truckX + i * 9 + 2.5, z: cfg.evacuation.truckZ - 1.5 },
-          { x: cfg.evacuation.truckX + i * 9 - 2.5, z: cfg.evacuation.truckZ - 1.5 },
-        ]),
-      ];
-      const open = (p: { x: number; z: number }) =>
-        w.infected!.nav.clear(p.x, p.z, 0.5) && w.solids.clear({ ...p, y: e.transform.y }, 0.35, e.id, false);
-      const usable = spots.filter(open),
-        skip = this.spotSkip.get(id) ?? 0;
-      const cached = this.truckApproach.get(id);
-      const nearest =
-        waited >= cfg.evacuation.doorWaitTicks && usable.length > 0 && (cached !== undefined || s.truckEntering[id] === undefined);
-      // Lock the closest clear lane after defence. Indexing a filtered list
-      // changes the destination when the bus moves a wreck into another slot.
-      let target = nearest
-        ? cached && open(cached)
-          ? cached
-          : usable.reduce((best, spot) => (dist(e.transform, spot) < dist(e.transform, best) ? spot : best))
-        : usable.length
-          ? usable[skip % usable.length]
-          : base;
-      if (nearest && target !== cached) {
-        this.truckApproach.set(id, target);
-        e.civilian!.path.length = 0;
-        e.civilian!.goal = -1;
-        e.civilian!.pathIndex = 0;
-      }
       e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
       if (e.civilian!.survivor) e.civilian!.survivor!.mode = 'hidden';
-      // After ten seconds of post-defense routing, visibly walk the remaining
-      // survivor to the nearest clear boarding point. This is a movement beat,
-      // not a relocation: the actor remains alive, targetable, and in the world.
-      const fallback = (s.fallbackBoarding ??= {})[id];
-      let usingFallback = false;
-      if (waited >= cfg.evacuation.fallbackTicks) {
-        usingFallback = true;
-        target = this.fallbackWalk(e, id, fallback, usable, target);
-      }
-      // The far truck sits beyond the bridge-gate wall end: from an APC parked north of the bay the walk
-      // around it exceeds the default 1600-node search (r27-l9apc, --zero run: Okafor stood forever).
-      const before = { x: e.transform.x, z: e.transform.z };
-      // Boarding is only valid while the survivor remains beside the truck.
-      // Combat knockdowns and body pushes can interrupt the 45-tick sit-down
-      // animation; retaining the timestamp in that case strands the survivor
-      // because the movement code below treats them as already arrived.
-      const boardingRange = usingFallback ? 4 : 1.2;
-      if (s.truckEntering[id] !== undefined && dist(e.transform, target) >= boardingRange) {
-        delete s.truckEntering[id];
-        if (e.civilian!.story?.clip === 'npc-sit-down') e.civilian!.story = null;
-      }
-      const approaching = s.truckEntering[id] === undefined;
-      // A shortcut stop can disembark west of the closed gate and its side
-      // fence. Approach the open end before turning east toward the trucks.
-      const approach =
-        e.transform.x < cfg.gate.x + 1 && target.x > cfg.gate.x && e.transform.z < 15 ? { x: cfg.gate.x - 3, z: 16 } : target;
-      const moved = approaching && !usingFallback && w.followers.move(e, approach, cfg.evacuation.runMs, e.civilian!, 0.6, 8000);
-      // A reachable nearby cell can still leave an evacuee stationary short of the truck.
-      if (approaching && !usingFallback && (!moved || (dist(e.transform, target) >= 1.2 && dist(e.transform, before) < 0.001))) {
-        // No route to this spot for 1.5 s: take the next open one.
-        const failed = (this.spotFail.get(id) ?? 0) + 1;
-        this.spotFail.set(id, failed);
-        if (failed >= 90) {
-          this.spotFail.set(id, 0);
-          this.spotSkip.set(id, skip + 1);
-          if (usable.length) this.truckApproach.set(id, usable[(skip + 1) % usable.length]);
-          // Crowd pushes can strand the actor away from its cached corridor.
-          // A new boarding approach needs a route from the current position.
-          e.civilian!.path.length = 0;
-          e.civilian!.goal = -1;
-          e.civilian!.pathIndex = 0;
-        }
-      } else this.spotFail.set(id, 0);
-      w.spatial.set(id, e.transform.x, e.transform.z);
-      if (dist(e.transform, target) < boardingRange) {
-        s.truckEntering[id] ??= w.tick;
-        e.civilian!.story = { clip: 'npc-sit-down', start: s.truckEntering[id] };
-        if (usingFallback && dist(e.transform, target) >= 1.2) {
-          const dx = target.x - e.transform.x,
-            dz = target.z - e.transform.z,
-            length = dHypot(dx, dz),
-            step = Math.min(length, 4 / 45);
-          if (length) {
-            w.solids.wrote(e, 'npc.move');
-            e.transform.x += (dx / length) * step;
-            e.transform.z += (dz / length) * step;
-            e.transform.yaw = dAtan2(dz, dx);
-            w.spatial.set(id, e.transform.x, e.transform.z);
-          }
-        }
-        if (w.tick - s.truckEntering[id] < 45) continue;
-        s.evacuated.push(id);
-        seatHidden(
-          w,
-          e,
-          s.trucks.reduce((best, truck) =>
-            dist(w.entities.get(truck)!.transform, e.transform) < dist(w.entities.get(best)!.transform, e.transform) ? truck : best,
-          ),
-        );
-        this.signal('survivor-evacuated', id);
-        if (e.civilian?.survivor?.key === 'okafor') this.line('L9.okafor');
-      }
+      boarding.walk(e, { fallback: waited >= cfg.evacuation.fallbackTicks });
     }
   }
-  /** Put survivors that were already at the trucks before a reload back there (hidden in the truck, out of the APC). */
-  /** After ten seconds of post-defence routing the survivor visibly walks to the nearest reachable clear boarding point. */
-  private fallbackWalk(
-    e: EntitySnapshot,
-    id: number,
-    fallback: { x: number; z: number } | undefined,
-    usable: { x: number; z: number }[],
-    target: { x: number; z: number },
-  ): { x: number; z: number } {
-    const w = this.w,
-      s = this.state;
-    let rescueTarget = fallback;
-    if (!rescueTarget) {
-      const nav = w.infected!.nav,
-        from = nav.nearestCell(e.transform.x, e.transform.z, 0.5);
-      const routeLength = (spot: { x: number; z: number }) => {
-        const path: number[] = [];
-        return from >= 0 && nav.reachPath(from, spot, path, Infinity) ? path.length : Infinity;
-      };
-      const reachable = usable.map(spot => ({ spot, length: routeLength(spot) })).filter(item => Number.isFinite(item.length));
-      rescueTarget = reachable.length
-        ? reachable.reduce((best, item) => (item.length < best.length ? item : best)).spot
-        : usable
-            .filter(spot => w.infected!.nav.visible(e.transform, spot, 0.45))
-            .reduce((best, spot) => (dist(e.transform, spot) < dist(e.transform, best) ? spot : best), target);
-      s.fallbackBoarding![id] = rescueTarget;
-    }
-    const dx = rescueTarget.x - e.transform.x,
-      dz = rescueTarget.z - e.transform.z,
-      remaining = dHypot(dx, dz);
-    e.hidden = false;
-    delete e.passengerOf;
-    if (remaining >= 1.2) {
-      e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-      w.followers.move(e, rescueTarget, 7, e.civilian!, 0.6, 8000);
-    }
-    this.spotFail.set(id, 0);
-    return rescueTarget;
+  /** The truck boarding (the one boarding service): spots beside the truck row per evacuee (its roster slot's spot, 5 m
+   * back, then the far side of each truck: the bus can push the camp wreck or an APC can park in the boarding lane), the
+   * walk round the closed gate's open end, the next spot after 1.5 s jammed, a 45-tick sit-down in place into the
+   * nearest truck; from `fallbackTicks` a visible 7 m/s walk to the nearest spot with a route, admitted within 4 m. */
+  private truckBoarding(): Boarding {
+    const e = cfg.evacuation;
+    this.boardingService ??= new Boarding(this.w, {
+      vehicleId: this.state.trucks[0],
+      handover: 'hide',
+      clip: 'npc-sit-down',
+      spots: member => this.truckSpots(member),
+      via: (member, spot) =>
+        member.transform.x < cfg.gate.x + 1 && spot.x > cfg.gate.x && member.transform.z < 15 ? { x: cfg.gate.x - 3, z: 16 } : spot,
+      onAboard: member => {
+        this.state.evacuated.push(member.id);
+        this.signal('survivor-evacuated', member.id);
+        if (member.civilian?.survivor?.key === 'okafor') this.line('L9.okafor');
+      },
+      config: {
+        admitRadiusM: 0.85,
+        gapTicks: 0,
+        enterTicks: 45,
+        approachMs: e.runMs,
+        budget: 8000,
+        farM: Infinity,
+        jam: { mode: 'moved', ticks: 90, minM: 0.25, strikes: 1 },
+        fallback: { ms: 7, admitM: 4, budget: 8000 },
+      },
+    });
+    return this.boardingService.attach((this.state.walk ??= emptyBoarding()));
+  }
+  private truckSpots(e: EntitySnapshot): BoardingSpot[] {
+    const s = this.state,
+      ev = cfg.evacuation,
+      slot = s.roster.filter(other => other !== s.samId).indexOf(e.id);
+    const base = { x: ev.truckX + (slot % 3) * 9 + 2.5, z: ev.truckZ + 1 + Math.floor(slot / 3) * 1.1 };
+    const spots = [
+      base,
+      { x: base.x - 5, z: base.z },
+      ...[0, 1, 2].flatMap(i => [
+        { x: ev.truckX + i * 9 + 2.5, z: ev.truckZ - 1.5 },
+        { x: ev.truckX + i * 9 - 2.5, z: ev.truckZ - 1.5 },
+      ]),
+    ];
+    const truck = (p: { x: number; z: number }) =>
+      s.trucks.reduce((best, id) =>
+        dist(this.w.entities.get(id)!.transform, p) < dist(this.w.entities.get(best)!.transform, p) ? id : best,
+      );
+    return spots.map(p => ({ ...p, vehicleId: truck(p) }));
+  }
+  /** True while evacuee `e` walks the fallback to the trucks (exempt from crowd separation). */
+  fallingBack(e: EntitySnapshot): boolean {
+    return !!this.state.walk?.fallback?.[e.id];
   }
   /** A seated APC evacuee moves straight into its truck (slot by roster order). */
   private toTruck(e: EntitySnapshot): void {
@@ -1629,10 +1532,10 @@ export class LevelNineDriving {
   private keepSaved(): void {
     const w = this.w,
       s = this.state;
-    if (!this.evacReapply.length) return;
+    if (!this.evac.reapply.length) return;
     const vehicle = this.car.entity.vehicle!,
-      seatedIds = new Set(this.evacReapply);
-    this.evacReapply = [];
+      seatedIds = new Set(this.evac.reapply);
+    this.evac.reapply = [];
     for (const id of seatedIds) {
       const e = w.entities.get(id);
       if (!alive(e) || s.evacuated.includes(id)) continue;
@@ -1853,21 +1756,19 @@ export class LevelNineDriving {
     const s = this.state;
     if (s.evacuationAt !== null && !s.evacuationDone) {
       // A death at the evacuation checkpoint. The 1st reload starts the hold over; from the 2nd on it keeps the progress (fail forward).
-      this.evacDeaths++;
-      if (this.evacDeaths >= 2) {
-        s.evacuationAt -= Math.min(this.evacProgress, cfg.evacuation.capTicks + cfg.evacuation.defendTicks);
-        this.evacReapply = [...this.evacSaved];
-      } else {
-        this.evacProgress = 0;
-        this.evacSaved = [];
-      }
-    } else {
-      this.evacDeaths = 0;
-      this.evacProgress = 0;
-      this.evacSaved = [];
-    }
+      const deaths = this.evac.deaths + 1;
+      if (deaths >= 2) {
+        s.evacuationAt -= Math.min(this.evac.progress, cfg.evacuation.capTicks + cfg.evacuation.defendTicks);
+        this.evac.deaths = deaths;
+        this.evac.reapply = [...this.evac.saved];
+      } else this.evac = { ...freshEvacLedger(), deaths, reapply: this.evac.reapply };
+    } else this.evac = { ...freshEvacLedger(), reapply: this.evac.reapply };
     if (s.setPieces) this.setPieces.restore(s.setPieces);
   }
+}
+
+function freshEvacLedger(): { deaths: number; progress: number; saved: number[]; reapply: number[] } {
+  return { deaths: 0, progress: 0, saved: [], reapply: [] };
 }
 
 /** Test-only seam: the same LevelNineDriving typed with its private members exposed, so tests can drive them directly.

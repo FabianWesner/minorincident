@@ -182,8 +182,9 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
     unstick: { radius: radius * 0.6 },
     move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, tick, radius, specialSpeed !== undefined),
   });
-  // Only the wide window means a wide-grid pocket; a body pinned against a solid walks out (Unstick).
-  if (result === 'stuck' && wideWindow) {
+  // A wide-grid pocket (the stall window, or a search the wide grid cannot route at all, e.g. a breach mouth narrower than
+  // the wide clearance): walk the admission grid. A body pinned against a solid walks out (Unstick).
+  if ((result === 'stuck' && wideWindow) || (result === 'no-route' && wide)) {
     delete b.escape;
     b.wideFallbackUntil = tick + 600;
   }

@@ -24,6 +24,8 @@ export const level2Hooks: LevelSimHooks = {
     displacedBlocked: at => !clearOfL2Script(at),
   },
   drivesActor: (world, e, point) => point === 'companion-boarding' && !!l2Of(world.missions)?.boardCompanion(e),
+  /** The crew walks to Engine 3 and boards through the boarding service during the alarm. */
+  civilians: { step: (world, e, point) => (point === 'free' && l2Of(world.missions)?.boardCrew(e) ? 'skip' : undefined) },
   /** The truck crew (the driver is part of it) and the trapped civilians until the doors open. */
   protects(world, e, how, playing) {
     const l2 = world.missions?.state.l2;

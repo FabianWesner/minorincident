@@ -1,5 +1,6 @@
 /** L2 mission state (MissionState.l2): serializable, snapshotted by checkpoints. */
 import { tickFields } from '../../core/ticks';
+import { boardingTicks, type BoardingState } from '../../sim/vehicles/Boarding';
 /** Serializable L2 controller state. Ticks are sim ticks, 0 = not yet. */
 export interface L2State {
   phase: 'calm' | 'alarm' | 'ride' | 'arrived' | 'doors' | 'collapse' | 'escape' | 'checkpoint' | 'done';
@@ -14,10 +15,9 @@ export interface L2State {
   gateClosedAt: number;
   /** Start tick for the deterministic, one-at-a-time Engine 3 boarding beat. */
   boardingAt?: number;
-  companionBoard?: { x: number; z: number };
-  companionEnter?: { tick: number; x: number; z: number };
+  /** The crew and corgi boarding Engine 3 (from the alarm; the boarding service's state). */
+  boarding?: BoardingState;
   companionExit?: { x: number; z: number };
-  crewBoardFrom?: ({ x: number; y: number; z: number } | null)[];
   crewExitTo?: ({ x: number; z: number } | null)[];
   truckId: number;
   seated: boolean;
@@ -75,7 +75,7 @@ export const l2Ticks = tickFields<L2State>({
   pending: { each: { obj: { at: 'tick' } } },
   trips: { each: { obj: { at: 'tick' } } },
   flee: { each: { obj: { at: 'tick' } } },
-  companionEnter: { obj: { tick: 'tick' } },
+  boarding: { obj: boardingTicks },
   keepBackAt: 'tick',
   runKidAt: 'tick',
   say: { obj: { at: 'tick', until: 'tick' } },
