@@ -785,3 +785,33 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   `world.districtWallThicknessM`, `perception.shotAwareness`, `companion.minPaceMs`, `infected.routeBudget`,
   `infected.alphaHpScale`, `infected.pounceRangeM`, `mega.profile`.
 - Nightly tests/nightly/campaign.test.ts fails on main (authored pursuit links clear static colliders: cure-route-25→26 decor-cure-vignette-r4-road-8, cure-route-40→43 l10-setpiece-sinkhole) — L10 authoring/collider P3 item.
+
+## Lane V2b outcome (R10/R2 view leftovers + CT renames, 2026-12-02)
+
+- `catalogIds/no-id-branch` 115 → 0 in src/render, src/ui, src/audio; the rule is an error for src/sim and the view now.
+  New rule `catalogIds/no-id-match` (warn, ratchet 9) catches the same branch written as a match: `startsWith`/`endsWith`/
+  `includes`/`indexOf`/`test`/`match` with a specific catalog id (`'bld.gym:'`, `['weapon.bat', …].includes(id)`) and regex
+  literals naming ids (`/^infected\.(lion|zebra)$/`). Kind and namespace tests (`'veh.'`, `/^bld\./`, `'upgrade.perk.'`) are
+  not flagged. View matches 25 → 0; sim matches 16 → 9.
+- View traits live in data: `InfectedDef.view` (crawls, deathClip, attackStyle, lurchGait, corpse reach/radius, aerial),
+  `ActionDef.view` (muzzleNode, torch, meleePrototype, endingHolster, heldScale, pickupAsset, longZoom) and `ActionDef.sound`
+  (pumpAfterS, noRoomTail, tailPriority, swingRate, flameLoop, surfaceImpacts), `VehicleDef.view` (placeholderPaint, seat fits),
+  and src/assets/viewTraits.ts for individual models (LOD policy, foliage height, coach roster, nightFill, K9 vest, prone death,
+  child height ratios, canes, …). Existing sim traits are reused where they mean the same thing (`alpha`, `flock`, `regular`,
+  `dogLook`, `riotShield`, `armoured`, `rocket`, `bareHands`/`kick`). render/heldActionScale.ts deleted.
+- Facade signs are all data (src/data/facadeSigns.ts): `z` faces (supermarket, pharmacy, gym), the diner's Food Court board
+  (`onlyLabel`), the reptile-house board with brackets (`centre-x` + `fromBase` + `brackets`), own-board assets (`face: 'own'`)
+  and the hospital `lod2Board`. DistrictBuild has no asset id left.
+- Cure mist: Blasts exposes a puff-pool API (`puff`, `sourceVisible`, `focus`, `addPuffSource`, `softGroundMist`); the mist
+  is src/levels/L10/views/CureMist.ts (same RNG stream, same 4 Hz cadence before the fires). Presentation hooks
+  `effects.tideReached`/`pullOut` deleted (only Blasts read them).
+- Sim: Damage emits `calmingHitSource` (data/actions/catalog.ts, the silentHitSources entry); `infectionCleared.level` is any
+  valid level number (L10 declares 10). New action traits `bombSlot` (molotov/pipe-bomb share a slot), `aimsAtPoint`
+  (rocket, flamethrower skip aim assist with an aim point) and infected `solidCorpse` replace id lists in Loadout, Combat and
+  SolidRegistry; Save's required courier moves come from `bareHands`/`kick`. CT renames: `CivilianState.zooAnimal` →
+  `enclosureAnimal`, `InfectedState.cureRegion`/`InfectedSpawn.cureRegion` → `encounterRegion`; saved bodies migrate through
+  `renamedCivilianKeys`/`renamedInfectedKeys` (test in save-progression).
+- Open (`no-id-match` 9, all sim): Population (flower beds, seat props), placementClearance (service props), VegetationFire
+  (burnable vegetation), destruction (car wrecks) need sim-side asset traits (manifest `world` data); WeatherSystem paw prints
+  (`infected.(dog|cat)`); Campaign/arsenal fire-axe presets. Vfx still matches action ids by substring (`explos`, `rocket`,
+  `shotgun`, heavy-blade regex) and AudioEventMapper derives impact cues from the id suffix; neither is caught by the rule.
