@@ -3,10 +3,9 @@ import { assetIO } from '../assets/io';
 import { triangleCount } from '../assets/delivery';
 import { compositions } from '../../src/content/compositions';
 import { compositionLayouts } from '../sim-runner/load';
-import { levelTwoLayouts } from '../../src/levels/L2/layout';
-import { levelThreeLayouts } from '../../src/levels/L3/layout';
-import { levelFourLayouts } from '../../src/levels/L4/layout';
-import { levelFiveLayouts } from '../../src/content/districts/fairhaven/aftermathLayout';
+import { assembleLevel } from '../../src/sim/root/assembleLevel';
+import { levelPackage } from '../../src/sim/level/levelRegistry';
+import type { LevelId } from '../../src/sim/level/level';
 import type { AssetDef } from '../../src/assets/types';
 import { variantPath } from '../../src/assets/types';
 const dir = 'docs/scenes/l3-roofs';
@@ -36,13 +35,12 @@ for (const def of manifest.filter(d => /^(bld\.|house\.|int\.)/.test(d.id))) {
   assets.push({ id: def.id, lods });
 }
 const placements = [];
-for (const level of ['L1', 'L2', 'L3', 'L4', 'L5', 'L6']) {
-  let layouts = await compositionLayouts(level);
-  if (level === 'L2') layouts = levelTwoLayouts(layouts);
-  if (level === 'L3') layouts = levelThreeLayouts(layouts);
-  if (level === 'L4') layouts = levelFourLayouts(layouts);
-  if (level === 'L5') layouts = levelFiveLayouts(layouts);
-  for (const layout of layouts)
+for (const level of ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'] as LevelId[]) {
+  const layouts = await compositionLayouts(level);
+  const campaign = levelPackage(level)?.campaign.preset?.();
+  const aftermath = levelPackage(level)?.campaign.carryIn?.(campaign).aftermath ?? null;
+  const prepared = assembleLevel(null, { layoutLevel: level, layouts, aftermath })!;
+  for (const layout of prepared)
     for (const p of layout.placements.filter(
       p => /^(bld\.|house\.|int\.)/.test(p.assetId) && p.minTier <= compositions[level].tier && p.maxTier >= compositions[level].tier,
     ))

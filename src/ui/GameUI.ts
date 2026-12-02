@@ -530,7 +530,7 @@ export class GameUI {
         const loadout = campaignLoadout({ ...(this.game.campaign ?? newCampaign()), racks: { LEFT: left, RIGHT: right } }, id);
         this.game.world.combat.rackCapacity = loadout.size;
         this.game.world.combat.setLoadout(loadout.LEFT, loadout.RIGHT);
-      } else if (levelPackage(id)?.campaign.startsUnarmed) this.game.world.combat?.clearLoadout();
+      }
       this.applySettings(false);
       this.show(null);
       if (!this.game.audio.snapshot().background) this.game.clock.resume();
