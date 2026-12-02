@@ -292,10 +292,10 @@ export class InfectedSystem {
     for (const e of this.active) if (e.health.current > 0) this.crowd.push(this.obstacleOf(e));
     if (this.world.player) this.world.player.locomotion.crowd = this.crowd;
   }
-  /** Crowd-lane A* cells: a quarter of the level's route budget per request per tick, four budgets per tick in all. */
+  /** Crowd-lane A* cells: a quarter of the level's route budget per request, with a 1.5-budget lane cap per tick. */
   private routeBudget(cells: number): void {
     this.paths.budget.crowd.perRequest = Math.max(1, Math.floor(cells / 4));
-    this.paths.budget.crowd.lane = cells * 4;
+    this.paths.budget.crowd.lane = Math.floor(cells * 1.5);
   }
   private obstacleOf(e: EntitySnapshot) {
     let obstacle = this.obstacles.get(e);

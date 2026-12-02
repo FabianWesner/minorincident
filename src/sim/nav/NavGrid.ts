@@ -2,7 +2,7 @@ import type { ScenarioDefinition } from '../district/loader';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
 /** One caller-owned budgeted A* search (a PathQueue request, a follower route): the open heap plus parent/cost/state
- * of every cell it touched, valid for one grid revision. After a failed search `cells` is the explored start pocket
+ * of every cell it touched, valid while grid edits leave those cells unchanged. After a failed search `cells` is the explored start pocket
  * (`escapeCell` reads it) and `size` the cells it expanded. */
 export class PathSearch {
   from = -1;
@@ -126,6 +126,9 @@ export class NavGrid {
   private head = 0;
   private tail = 0;
   private readonly blockers = new Map<number, Wall>();
+  /** Cell transitions by grid revision, so searches can survive unrelated live blocker edits. */
+  private readonly changedCells = new Map<number, number[]>();
+  private historyFloor = 0;
   private readonly blockerBuckets = new Map<number, Map<number, Map<number, Wall>>>();
   /** Optional active-district footprint, supplied by campaign assembly without importing render data. */
   mask: ((x: number, z: number) => boolean) | null = null;
@@ -464,6 +467,8 @@ export class NavGrid {
     this.reachComplete = false;
     this.reachComponent = null;
     this.indexWalls();
+    this.changedCells.clear();
+    this.historyFloor = this.revision;
     this.nearestBlockers.clear();
     this.blockerGeometry.clear();
     for (const [id, wall] of this.blockers) {
@@ -500,6 +505,7 @@ export class NavGrid {
         this.indexBlocker(id, wall, wall);
         this.target = -1;
         this.invalidateNearest(wall);
+        this.recordChangedCells([]);
         return;
       }
       this.blockerGeometry.set(id, geometry);
@@ -512,8 +518,10 @@ export class NavGrid {
     // Keep old bounds even when the caller mutates its retained wall object in place.
     if (blocked) this.nearestBlockers.set(id, { x: wall.x, z: wall.z, halfX: wall.halfX, halfZ: wall.halfZ });
     else this.nearestBlockers.delete(id);
-    if (previousBounds) this.updateBlockerCells(previousBounds);
-    this.updateBlockerCells(wall);
+    const changed = new Set<number>();
+    if (previousBounds) this.updateBlockerCells(previousBounds, changed);
+    this.updateBlockerCells(wall, changed);
+    this.recordChangedCells([...changed]);
     this.target = -1;
     if (previousBounds) this.invalidateNearest(previousBounds);
     this.invalidateNearest(wall);
@@ -546,7 +554,7 @@ export class NavGrid {
       if (Math.abs(memo.x - wall.x) <= wall.halfX + pad && Math.abs(memo.z - wall.z) <= wall.halfZ + pad) this.nearestMemo.splice(i, 1);
     }
   }
-  private updateBlockerCells(wall: Pick<Wall, 'x' | 'z' | 'halfX' | 'halfZ'>): void {
+  private updateBlockerCells(wall: Pick<Wall, 'x' | 'z' | 'halfX' | 'halfZ'>, changed?: Set<number>): void {
     const pad = this.clearance + this.cellSize;
     const x0 = Math.max(0, Math.floor((wall.x - wall.halfX - pad - this.center.x + this.ground.width / 2) / this.cellSize));
     const x1 = Math.min(this.width - 1, Math.ceil((wall.x + wall.halfX + pad - this.center.x + this.ground.width / 2) / this.cellSize));
@@ -555,8 +563,31 @@ export class NavGrid {
     for (let z = z0; z <= z1; z++)
       for (let x = x0; x <= x1; x++) {
         const cell = z * this.width + x;
-        this.blocked[cell] = Number(!this.clear(this.x(cell), this.z(cell), this.clearance));
+        const next = Number(!this.clear(this.x(cell), this.z(cell), this.clearance));
+        if (this.blocked[cell] !== next) {
+          this.blocked[cell] = next;
+          changed?.add(cell);
+        }
       }
+  }
+  private recordChangedCells(cells: number[]): void {
+    this.changedCells.set(this.revision, cells);
+    while (this.changedCells.size > 2048) this.changedCells.delete(this.changedCells.keys().next().value!);
+  }
+  /** A search may resume across blocker revisions when none of its discovered cells changed. */
+  private canResume(search: PathSearch): boolean {
+    if (search.revision === this.revision) return true;
+    if (search.revision < this.historyFloor) return false;
+    let discovered: Set<number> | undefined;
+    for (let revision = search.revision + 1; revision <= this.revision; revision++) {
+      const changed = this.changedCells.get(revision);
+      if (!changed) return false;
+      if (changed.length) {
+        discovered ??= new Set(search.cells);
+        if (changed.some(cell => discovered!.has(cell))) return false;
+      }
+    }
+    return true;
   }
   visible(from: { x: number; z: number }, to: { x: number; z: number }, radius: number): boolean {
     if (!this.mask && !this.walls.length && !this.blockers.size) return this.clear(to.x, to.z, radius);
@@ -1328,12 +1359,14 @@ export class NavGrid {
       s.heap.length = s.cells.length = s.parents.length = s.costs.length = s.states.length = 0;
       return (s.state = 'failed');
     }
-    const resumes = s.state === 'partial' && s.from === from && s.to === to && s.revision === this.revision;
+    const resumes = s.state === 'partial' && s.from === from && s.to === to && this.canResume(s);
     // A resident frontier is still live in the workspace: resume it in place.
     if (!(resident && resumes)) {
-      if (resumes) this.rehydrate(s);
-      else this.begin(from);
-    }
+      if (resumes) {
+        this.rehydrate(s);
+        this.searchRevision = this.revision;
+      } else this.begin(from);
+    } else this.searchRevision = this.revision;
     const state = this.expand(from, to, out, budget);
     s.from = from;
     s.to = to;

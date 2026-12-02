@@ -89,8 +89,9 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
     if (e.infected.pressureTarget?.id === 1) delete e.infected.pressureTarget;
     const brain = e.infected.human;
     if (brain) {
-      if (brain.mode === 'chase' && brain.targetId === 1) {
+      if ((brain.mode === 'chase' || (brain.mode === 'attack' && brain.attackReturnMode === 'chase')) && brain.targetId === 1) {
         brain.mode = 'wander';
+        delete brain.attackReturnMode;
         brain.targetId = 0;
         if (e.health.current > 0) e.infected.state = 'wander';
       }

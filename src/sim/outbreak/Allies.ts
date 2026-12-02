@@ -63,9 +63,8 @@ function gunHitChance(gun: AllyGun, distance: number): number {
   if (distance <= gun.nearM) return gun.hitNear;
   return gun.hitNear + (gun.hitFar - gun.hitNear) * Math.min(1, (distance - gun.nearM) / Math.max(1e-6, gun.rangeM - gun.nearM));
 }
-// A retreat order (`a.run`) can cross a whole district: the straggler route from the station to the relocated army
-// boom needs ~32k A* nodes, far beyond the 1600-node per-tick NPC budget. The route is cached once found.
-const runBudget = 48_000;
+// Run orders use immediate A*: keep each slice bounded so several squad actors cannot monopolize one tick.
+const runBudget = 800;
 
 /** The ally follows its squad leader at `leader`: the follower controller's squad plan (followers/squad.ts). Run orders
  * (`a.run`), firing-position steps and combat moves are orders, not follow moves; they walk through `Followers.move`. */

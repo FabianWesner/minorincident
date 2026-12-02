@@ -67,7 +67,11 @@ export function steerHuman(
  * keeps steering straight at its human and lets the stall detector decide). */
 function react(sys: RoutingContext, e: EntitySnapshot, brain: HumanBrain, result: SteerResult, survivor: boolean): void {
   if (result === 'stuck') giveUp(sys, e, brain);
-  else if (result === 'no-route' && !survivor && brain.mode !== 'chase') giveUp(sys, e, brain);
+  else if (result === 'no-route' && !survivor && intentMode(brain) !== 'chase') giveUp(sys, e, brain);
+}
+
+function intentMode(brain: HumanBrain): HumanBrain['mode'] {
+  return brain.mode === 'attack' ? (brain.attackReturnMode ?? 'chase') : brain.mode;
 }
 
 /**
@@ -113,7 +117,7 @@ function courierDetour(
 export function giveUp(sys: RoutingContext, e: EntitySnapshot, brain: HumanBrain): void {
   const tick = sys.world.tick;
   dropPath(e.infected!);
-  if (brain.mode === 'chase') {
+  if (intentMode(brain) === 'chase') {
     brain.ignoreId = brain.targetId;
     brain.ignoreUntil = tick + ticks(6);
     startSearch(sys, e, brain, { x: e.transform.x, z: e.transform.z }, { x: 0, z: 0 });

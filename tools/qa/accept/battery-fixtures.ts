@@ -17,6 +17,24 @@ export function l3HumanCensus(humans: { archetype: string; speed: number }[]) {
 }
 export const l3HumansPass = (census: ReturnType<typeof l3HumanCensus>) => census.count > 0 && census.fraction! <= 0.05;
 
+async function l2AxeBridge(add: Add, observations: Record<string, unknown>): Promise<void> {
+  const { world, mission } = await loadMission('L2', 1);
+  try {
+    const report = runL2(world, mission, 'complete', { maxSeconds: 600 }),
+      radio = report.radio;
+    observations['L2/axe-route-bridge-start'] = { radio, outcome: report.outcome };
+    add(
+      'L2-11',
+      'native axe-route bridge-start escape-area census, groups, chase share and scattered singles',
+      radio,
+      '≥25 living escape-area infected;≥3 admitted groups of≥4;≤20% chasing;6 distinct scattered singles along the walk',
+      radio ? radio.escapeArea >= 25 && radio.groupsOf4 >= 3 && radio.chasingFraction <= 0.2 && radio.scatteredSingles >= 6 : undefined,
+    );
+  } finally {
+    world.dispose();
+  }
+}
+
 /** PO 11-05: a real squad hit replaces the old kill-share floor; segment kills are not required. */
 export function l3SegmentOnePass(report: Pick<ReturnType<typeof runL3>, 's1' | 'outcome' | 'deaths'>): boolean | undefined {
   return report.s1?.completed ? report.s1.officerHits > 0 && report.s1.damage < 100 : undefined;
@@ -348,6 +366,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
         world.dispose();
       }
     }
+    await l2AxeBridge(add, observations);
   }
   if (level === 'L3') {
     for (const profile of ['complete', 'newbie', 'idle'] as const) {

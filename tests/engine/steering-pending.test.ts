@@ -34,7 +34,11 @@ test('steering: an immediate search longer than its budget stays pending (no str
     if (result === 'waiting') walker.transform.x += 0.3;
     starts.add(nav.nearestCell(walker.transform.x, walker.transform.z, 0.3));
   });
-  for (let i = 0; i < 120 && !route.path.length; i++) w.update();
+  for (let i = 0; i < 120 && !route.path.length; i++) {
+    w.update();
+    // Unrelated live blockers revise the grid while this long search is pending.
+    nav.setBlocker(990003, { x: 18, z: -3, halfX: 0.2, halfZ: 0.2 } as never, i % 2 === 0);
+  }
   expect(route.path.length, `route found (results ${results.join(',')})`).toBeGreaterThan(0);
   expect(pendingTicks, 'the search spanned several ticks').toBeGreaterThanOrEqual(2);
   expect(starts.size, 'the body changed its start cell meanwhile').toBeGreaterThan(1);

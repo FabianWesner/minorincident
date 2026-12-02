@@ -48,7 +48,11 @@ export function windup(sys: MeleeContext, e: EntitySnapshot, target = victimOf(s
   b.attackId = sys.nextAttackId();
   // Starting an ordinary attack consumes its cycle even if a hit interrupts
   // the windup. Otherwise a short flinch grants another immediate attempt.
-  if (b.human) b.cooldown = sys.world.tick + ticks(campaignTuning.infected.attackCycleS);
+  if (b.human) {
+    b.cooldown = sys.world.tick + ticks(campaignTuning.infected.attackCycleS);
+    b.human.attackReturnMode = b.human.mode === 'attack' ? (b.human.attackReturnMode ?? 'chase') : b.human.mode;
+    b.human.mode = 'attack';
+  }
   b.until = sys.world.tick + ticksCeil(def.windup);
   e.combat!.attacking = true;
   // A runner's lunge is a short homing burst; charges, pounces and leaps keep

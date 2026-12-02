@@ -132,11 +132,13 @@ export function updateHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infect
     if (b.state === 'attack') {
       b.state = 'chase';
       e.combat!.attacking = false;
+      resumeAfterAttack(brain);
     }
     return;
   }
   if (sys.hooks.drivesActor?.(sys.world, e, 'human-brain')) return;
   if (b.state === 'attack') return updateHumanAttack(sys, e, b, brain);
+  if (brain.mode === 'attack') resumeAfterAttack(brain);
   if (attackMetroGate(sys, e, b, brain)) return;
   if (brain.mode === 'bite') {
     updateBite(sys, e, b, brain);
@@ -179,6 +181,7 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
     brain.lookYaw = -dAtan2(p.z - e.transform.z, p.x - e.transform.x);
   }
   b.state = 'chase';
+  resumeAfterAttack(brain);
   b.cooldown = Math.max(
     b.cooldown,
     tick + (serviceGate ? 60 : Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
@@ -192,6 +195,12 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
     m.vz *= 2.5 / v;
     m.ax = m.az = 0;
   }
+}
+
+/** Restore the intent that owned movement before this attack windup. */
+function resumeAfterAttack(brain: HumanBrain): void {
+  brain.mode = brain.attackReturnMode ?? 'chase';
+  delete brain.attackReturnMode;
 }
 
 /**

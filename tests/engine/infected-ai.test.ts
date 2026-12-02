@@ -710,6 +710,7 @@ test('every human and animal role validates and spawns with its catalog health a
     brain.targetId = 1;
     brain.pauseUntil = 0;
     for (let i = 0; i < 180 && e.infected!.state !== 'attack'; i++) step(w, 1);
+    expect(brain.mode, 'an active windup is not counted as chasing').toBe('attack');
     const start = e.transform.x;
     expect(start).toBeGreaterThan(2);
     expect(start).toBeLessThanOrEqual(campaignTuning.infected.lungeRangeM);
@@ -721,10 +722,16 @@ test('every human and animal role validates and spawns with its catalog health a
       w.events.events().filter(event => event.type === 'combat.hit' && event.sourceId === e.id),
       'no damage before the telegraph finishes',
     ).toHaveLength(0);
-    step(w, 45);
+    let returnedToChase = false;
+    for (let i = 0; i < 45; i++) {
+      const attacking = e.infected!.state === 'attack';
+      step(w, 1);
+      if (attacking && e.infected!.state !== 'attack' && brain.mode === 'chase') returnedToChase = true;
+    }
     const hits = w.events.events().filter(event => event.type === 'combat.hit' && event.sourceId === e.id && event.targetId === 1);
     expect(hits.length, 'the moving approach must physically reach a stationary courier').toBeGreaterThan(0);
     expect(Math.hypot(e.transform.x, e.transform.z), 'the attack never extends its physical strike reach').toBeLessThanOrEqual(1.25);
+    expect(returnedToChase, 'a resolved attack returns to chase intent').toBe(true);
 
     const resting = await arena();
     resting.scenario = 'L5';
