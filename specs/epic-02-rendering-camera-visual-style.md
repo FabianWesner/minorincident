@@ -11,7 +11,7 @@ E01 / E04, E10, E15, E17, E18.
 **Out:** district content (E10) and VFX particles (E15).
 
 ## Deliverables
-`src/render/{Renderer,View,Lighting,PaletteMaterial,Materials,InstancedGroup,Occlusion,PostFx}.ts`, `src/data/palette.ts`, `src/data/timeOfDay.ts`, and the scenario `tests/fixtures/scenarios/lookdev.ts` (a test street with a house, fence, lamp, car placeholder, survivor placeholder, and 5 infected placeholders).
+`src/render/{Renderer,View,Lighting,PaletteMaterial,Materials,InstancedGroup,Occlusion,PostFx}.ts`, `src/data/palette.ts`, `src/data/timeOfDay.ts`, and the scenario `src/debug/scenarios/lookdev.ts` (a test street with a house, fence, lamp, car placeholder, survivor placeholder, and 5 infected placeholders).
 
 ## Bruno references
 Reuse first, per the [reuse map](08-bruno-reuse-map.md). Read these before writing new code:
