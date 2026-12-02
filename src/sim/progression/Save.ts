@@ -1,7 +1,7 @@
 import { corgiArchetype } from '../../data/npcs';
 import { vehicleTraits } from '../../data/vehicles';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'three/addons/libs/fflate.module.js';
-import { levelPackage, levelPackages } from '../missions/levelRegistry';
+import { isLevelId, levelPackage, levelPackages } from '../missions/levelRegistry';
 import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
@@ -462,7 +462,7 @@ function validResultsAndUpgrades(save: CampaignSave): boolean {
     (!record(save.results) ||
       Object.entries(save.results).some(
         ([id, result]) =>
-          !/^L(?:[1-9]|10)$/.test(id) ||
+          !isLevelId(id) ||
           !record(result) ||
           !['time', 'kills', 'knockdowns', 'damage', 'deaths', 'rescued'].every(
             k => typeof result[k] === 'number' && Number.isFinite(result[k]) && Number(result[k]) >= 0,
