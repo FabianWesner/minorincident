@@ -289,7 +289,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
 /** Phase 5: provocation by hits, the Alpha's sight/hearing acquisition and its territory leash. */
 export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): boolean {
   if (
-    sys.world.rules.infected.answersCourierShots &&
+    sys.world.rules.infected.shotRetargetTicks !== null &&
     sys.world.tick >= (b.shotRefreshAt ?? 0) &&
     sys.hearing.courierShotNearby(e) &&
     !b.pursuit &&
@@ -312,9 +312,9 @@ export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: Inf
   const territory = provoker ? undefined : b.territory;
   return !!territory && leashToTerritory(sys, e, b, territory);
 }
-/** A courier shot nearby re-targets the body on her (at most once a second). */
+/** A courier shot nearby retargets the body and starts its configured cooldown. */
 function answerCourierShot(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): void {
-  b.shotRefreshAt = sys.world.tick + 60;
+  b.shotRefreshAt = sys.world.tick + sys.world.rules.infected.shotRetargetTicks!;
   delete b.pressureTarget;
   if (b.human) {
     const gateApproach = b.human.focusId === 1 && b.human.focusBiasM === 30 && sys.world.tick < (b.human.focusUntil ?? 0);
@@ -330,7 +330,8 @@ function alphaAcquire(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState
   const seen = authoredSight ? sys.hearing.closest(e, b.heardTargetId ?? 0) : sys.hearing.closestHeard(e);
   if (seen) {
     const newHeard =
-      !sys.world.rules.infected.alphaKeepsTargetOnHearing &&
+      sys.world.rules.infected.alphaHearingRetargetM > 0 &&
+      dHypot(seen.position.x - e.transform.x, seen.position.z - e.transform.z) <= sys.world.rules.infected.alphaHearingRetargetM &&
       (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id &&
       !sys.hearing.sees(e, seen.position);
     delete b.investigate;

@@ -212,7 +212,10 @@ export class Perception {
     if (!player || this.world.tick >= (this.shotUntil.get(1) ?? 0)) return false;
     const distance = dHypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
     const shot = this.world.rules.perception.shotAwareness;
-    return distance <= shot.rangeM && (!shot.los || this.lineOfSight(e.transform, player.transform));
+    return (
+      (shot.occludedM > 0 && distance <= shot.occludedM) ||
+      (shot.visibleM > 0 && distance <= shot.visibleM && this.lineOfSight(e.transform, player.transform))
+    );
   }
   /** Clear line of sight between two ground points (static cover walls + active dynamic blockers). */
   lineOfSight(from: Vec2, to: Vec2): boolean {

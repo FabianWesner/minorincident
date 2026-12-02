@@ -5,8 +5,12 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 
 export class L10Services implements LevelWorldServices {
   encounters: LevelTenEncounters | null = null;
+  pursuit: SnapshotSeam | null = null;
   seams(): Record<string, SnapshotSeam> {
-    return this.encounters ? { l10Encounters: this.encounters } : {};
+    return {
+      ...(this.encounters ? { l10Encounters: this.encounters } : {}),
+      ...(this.pursuit ? { megaPursuit: this.pursuit } : {}),
+    };
   }
   stateSnapshot(): Record<string, unknown> {
     return {};

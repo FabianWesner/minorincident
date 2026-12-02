@@ -10,7 +10,6 @@ import type { FollowerMotionStrategy } from '../followers/motionStrategy';
 import type { CompanionGuide } from '../npc/companionGuide';
 import type { ConcealmentStrategy } from '../ai/concealmentStrategy';
 import type { ResidencyStrategy } from '../world/residencyStrategy';
-import type { RetryStrategy } from '../missions/retryStrategy';
 import type { DamageStrategy } from '../combat/damageStrategy';
 /**
  * The contract between the mission engine / shared systems and a level package (src/levels/LN). Shared code knows a
@@ -74,8 +73,8 @@ export function controlledLevel<T>(mission: Mission | null | undefined, id: Leve
 export interface SnapshotSeam {
   /** Serializable state, structured-cloneable; called when a checkpoint is captured. */
   snapshot(): unknown;
-  /** Restores a value returned by `snapshot` (its `ticks` already rebased); called after the entity restore of a checkpoint. */
-  restore(snapshot: unknown): void;
+  /** Restores an already-rebased snapshot after the entities. `respawn` distinguishes checkpoint retry from live-save resume. */
+  restore(snapshot: unknown, respawn?: boolean): void;
   /** Tick fields of the snapshot value (a `TickFields` of its type), rebased by `restoreSeams` before `restore` (src/core/ticks.ts). */
   readonly ticks?: object;
   /** Upgrades a snapshot of an older shape to the current one; `restoreSeams` applies it before the rebase. */
@@ -178,10 +177,6 @@ export interface LevelSimHooks {
   readonly residency?: ResidencyStrategy;
   /** Damage (Damage, the Mega). */
   readonly damage?: DamageStrategy;
-  /** The campaign Mega Alpha (MegaPursuit, checkpointSeams). */
-  /** @singleLevel Checkpoint-dependent pursuit retention and fairness require the finale story state. */
-  /** Death and respawn (Respawn, TrapRescue). */
-  readonly respawn?: RetryStrategy;
 }
 
 /** Courier melee base damage: fists, bat and bat finisher (a bat hit with base >= `finisherFromBase`). */

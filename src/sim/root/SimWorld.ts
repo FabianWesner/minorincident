@@ -73,6 +73,8 @@ export class SimWorld implements Lifecycle {
   /** s178 campaign difficulty: 'simple' is byte-identical to the pre-difficulty sim; 'hard' turns auto-healing
    * and friendly fire on (set by applyCampaign from the campaign save, 'simple' for every bare fixture load). */
   difficulty: Difficulty = 'simple';
+  /** Live protection ring from the last respawn. Derived on respawn, not restored from the discarded checkpoint. */
+  respawnRing: { x: number; z: number; radius: number; until: number } | null = null;
   readonly physics = new Physics();
   readonly solids = new SolidRegistry(this);
   // The fixed-tick record contains only type/tick. Keep every logged record,
@@ -733,6 +735,7 @@ export class SimWorld implements Lifecycle {
     this.systems.weather = null;
     this.systems.lightPower = null;
     this.difficulty = 'simple';
+    this.respawnRing = null;
     this.systems.vehicles?.dispose();
     this.systems.vehicles = null;
     this.carriedSurvivors = undefined;

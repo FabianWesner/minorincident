@@ -24,7 +24,7 @@ import { levelTenMission } from './mission';
 import { l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
-import type { LevelFlag } from '../../sim/level/worldFlags';
+import { applyPopulationPolicy, type LevelFlag } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { levelTenDialogue } from './dialogue';
 import { dHypot } from '../../core/deterministicMath';
@@ -44,8 +44,18 @@ function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undef
 /** One reusable ride for the evac road trial, the Mega pursuit, the finale minigun, then the encounters with their tick. */
 function installWorld(world: SimWorld): void {
   const services = l10Services(world);
+  applyPopulationPolicy(world.systems.infected!.population, { strict: true });
   if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
-  installMegaPursuit(world, { route: curePursuitRoute });
+  const pursuit = installMegaPursuit(world, { route: curePursuitRoute });
+  services.pursuit = {
+    snapshot: () => pursuit.snapshot(),
+    ticks: pursuit.ticks,
+    restore(snapshot, respawn = true) {
+      const ready = world.systems.missions?.state.checkpoint === 'cure-disperse-ready';
+      // The finale restores its captured alive/dead state; the dispersal checkpoint also retains the captured position.
+      pursuit.restore(snapshot, respawn && !ready, false);
+    },
+  };
   const d = world.systems.districts!.districts.find(d => d.id === 'D-CURE');
   const at = d?.layout.anchors['dispersal-origin'];
   if (d && at) world.installMountedGun(finaleGunPlacement({ x: at.position[0] + d.origin[0], z: at.position[2] + d.origin[1] }));

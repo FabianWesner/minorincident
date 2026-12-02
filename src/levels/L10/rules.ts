@@ -23,12 +23,10 @@ export const level10Rules = levelRules({
     arena: l10MegaArena,
     profile: megaProfiles.armouredTrail,
     trailGaps: [{ state: 'cure-installed', gapM: 300 }],
-    retainedCheckpoints: ['cure-disperse-ready'],
   },
   respawn: { mercy },
   infected: {
     concealedPathCost: 1 / 0.85,
-    strictDirector: true,
     outliveClearedInfection: true,
     outrunGapM: campaignTuning.infected.visionRangeM,
     alphaMix: ['brute', 'thrower', 'screamer', 'leaper', 'armoured'],

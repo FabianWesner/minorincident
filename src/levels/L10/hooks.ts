@@ -131,10 +131,6 @@ export const level10Hooks: LevelSimHooks = {
       );
     },
   },
-  /** Death-retry survivors are re-admitted after the respawn clear and respect its ring and delay. */
-  respawn: {
-    afterClear: (world, anchor, pursueM, delayTicks) => l10EncountersOf(world)?.holdCarried(anchor, pursueM, delayTicks),
-  },
   damage: {
     /** Nothing hurts the courier inside the cure hangar. */
     immune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),

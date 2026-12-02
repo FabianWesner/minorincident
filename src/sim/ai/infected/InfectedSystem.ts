@@ -111,7 +111,6 @@ export class InfectedSystem {
     if (concealedCost !== null) this.concealedPathCost(concealedCost);
     this.population = new PopulationBudget(this);
     this.director = new SpawnDirector(this);
-    if (world.rules.infected.strictDirector) this.population.strict = true;
     this.props = new PropThrows(world);
     this.alphaSupport = new AlphaSupportMoves(this);
     for (let i = 0; i < 350; i++) {

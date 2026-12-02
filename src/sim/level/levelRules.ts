@@ -59,8 +59,8 @@ export interface LevelRules {
   readonly perception: {
     /** Radius of the close awareness (m). */
     readonly hearingM: number;
-    /** A courier shot alerts infected within this range (m); `los` = only with line of sight. */
-    readonly shotAwareness: { readonly rangeM: number; readonly los: boolean };
+    /** Courier-shot awareness radii (m) in sight and through cover; 0 disables the respective radius. */
+    readonly shotAwareness: { readonly visibleM: number; readonly occludedM: number };
     /** Infected answer a shot only within this range (m); null = the shot's own radius. */
     readonly shotHearingM: number | null;
     /** A human infected rushes a heard shot only inside this distance (m); null = anywhere in hearing. */
@@ -109,9 +109,8 @@ export interface LevelRules {
     readonly squadAimsWhileFollowing: boolean;
     /** Braking actors take the default braking response instead of keeping their tracking response. */
     readonly brakesUntracked: boolean;
-    /** Followers travel as a hurried party: resting followers neither look around nor set off on a personal beat, and
-     *  walking followers do not sway. */
-    readonly hurried: boolean;
+    /** Maximum resting follower glance speed (rad/s); 0 disables idle glances and their rest tracking. */
+    readonly idleTurnRadS: number;
   };
   /** The companion (Companion, AgentMotion, Npcs). */
   readonly companion: {
@@ -146,8 +145,8 @@ export interface LevelRules {
     readonly panicSpreadM: number;
     /** A cowering civilian stands up once no threat is near (cleanup phase). */
     readonly clearsStaleCower: boolean;
-    /** Arriving infected in the regular infected model batches keep the native infected renderer (no civilian appearance). */
-    readonly nativeInfectedModels: boolean;
+    /** Native model roster whose arriving infected keep their original renderer instead of a civilian appearance. */
+    readonly nativeInfectedModels: readonly string[];
     /** Refuge doors: door refuges are reached exactly and close behind a sheltering civilian; edge refuges shelter instead of
      *  escaping. */
     readonly refugeDoors: boolean;
@@ -200,8 +199,6 @@ export interface LevelRules {
     readonly profile: MegaProfile;
     /** Fairness gaps (m) activated by mission states, in priority order; empty uses the profile gap. */
     readonly trailGaps: readonly { readonly state: string; readonly gapM: number }[];
-    /** Checkpoints retaining a living pursuer at its saved pose. */
-    readonly retainedCheckpoints: readonly string[];
   };
   /** Infected navigation and brains (InfectedSystem and src/sim/ai/infected). */
   readonly infected: {
@@ -209,11 +206,12 @@ export interface LevelRules {
     readonly nativeContactArchetypes: readonly string[];
     /** Every nth regular spawn is a sprinter; null = preserve the requested archetype. */
     readonly sprinterEvery: number | null;
-    /** The human brain resolves a retreat lunge reached during its move. */
-    readonly retreatLunge: boolean /** A press with a 30 m focus bias is a gate-side press: it keeps its courier focus over other noticed people (unless at
-     *  grab contact) and through a sighting. */;
-    readonly gatePress: boolean /** A nearby courier shot re-targets bodies on her (at most once a second). */;
-    readonly answersCourierShots: boolean;
+    /** Maximum post-move retreat-lunge reach (m), capped by the attack reach; 0 disables post-move lunges. */
+    readonly retreatLungeLimitM: number;
+    /** A press with a 30 m focus bias keeps its courier focus over other noticed people and through a sighting. */
+    readonly gatePress: boolean;
+    /** Minimum ticks between retargeting on courier shots; null disables it. */
+    readonly shotRetargetTicks: number | null;
     /** Walls only the infected respect: builds the admission grid (and the wide grid) with them; null = no admission grid. */
     readonly infectedOnlyWalls: readonly CoverWall[] | null;
     /** Clearance (m) of the admission grid; null = the infected grid's own clearance. */
@@ -222,12 +220,12 @@ export interface LevelRules {
     readonly wideClearanceM: number | null;
     /** Infected navigation cost inside concealing cover; null = cover adds no path cost. */
     readonly concealedPathCost: number | null;
-    /** An Alpha that hears a new target out of sight keeps its current one. */
-    readonly alphaKeepsTargetOnHearing: boolean;
-    /** The human brain on the high tier resolves bite contact reached during its move. */
-    readonly contactBiteOnMove: boolean;
-    /** Infected chasing a standing courier take ring slots round her. */
-    readonly courierRingSlots: boolean;
+    /** Maximum distance for an Alpha to switch pursuit on hearing another target (m); 0 keeps the current pursuit. */
+    readonly alphaHearingRetargetM: number;
+    /** Maximum bite contact reach during movement (m), capped by contact reach; 0 disables moving bites. */
+    readonly movingBiteLimitM: number;
+    /** Maximum radius for a ring slot around a standing courier (m); 0 disables the ring. */
+    readonly courierRingMaxM: number;
     /** A turn at a full cap never takes a downed body's slot. */
     readonly keepsDownedHorde: boolean;
     /** This world's infected stay infected when the campaign's infection is cleared. */
@@ -239,8 +237,6 @@ export interface LevelRules {
     /** Minimum courier distance for retiring an idle off-screen infected to free a slot (m); Infinity retains every body. */
     readonly retirementDistanceM: number;
 
-    /** The spawn director starts strict (downed bodies keep their slot). */
-    readonly strictDirector: boolean;
     /** A* expansion budget per tick for the infected routes. */
     readonly routeBudget: number;
     /** Alpha health factor. */
@@ -300,7 +296,7 @@ export const defaultLevelRules: LevelRules = {
   },
   perception: {
     hearingM: 2,
-    shotAwareness: { rangeM: 12, los: true },
+    shotAwareness: { visibleM: 12, occludedM: 0 },
     shotHearingM: null,
     shotRushM: null,
     closeAwarenessM: 0,
@@ -321,7 +317,7 @@ export const defaultLevelRules: LevelRules = {
     escortCombat: false,
     squadAimsWhileFollowing: false,
     brakesUntracked: false,
-    hurried: false,
+    idleTurnRadS: 1.8,
   },
   companion: {
     rejoinPathBudget: 16000,
@@ -340,7 +336,7 @@ export const defaultLevelRules: LevelRules = {
     survivorPickupM: 0,
     panicSpreadM: 0,
     clearsStaleCower: false,
-    nativeInfectedModels: false,
+    nativeInfectedModels: [],
     refugeDoors: false,
   },
   allies: {
@@ -355,26 +351,25 @@ export const defaultLevelRules: LevelRules = {
   },
   weather: { timeline: null, fogZones: [] },
   props: { alarmsArmOn: null, wire: null, raisedSlots: {}, serviceGate: null, keepsUnknownPushables: false, playerBarricades: false },
-  mega: { arena: null, profile: megaProfiles.roaming, trailGaps: [], retainedCheckpoints: [] },
+  mega: { arena: null, profile: megaProfiles.roaming, trailGaps: [] },
   infected: {
     nativeContactArchetypes: [],
     sprinterEvery: null,
-    retreatLunge: false,
+    retreatLungeLimitM: 0,
     gatePress: false,
-    answersCourierShots: false,
+    shotRetargetTicks: null,
     infectedOnlyWalls: null,
     admissionClearanceM: null,
     wideClearanceM: null,
     concealedPathCost: null,
-    alphaKeepsTargetOnHearing: false,
-    contactBiteOnMove: false,
-    courierRingSlots: false,
+    alphaHearingRetargetM: Infinity,
+    movingBiteLimitM: 0,
+    courierRingMaxM: 0,
     keepsDownedHorde: false,
     outliveClearedInfection: false,
     pressMarksArmyApproach: false,
     outrunGapM: Infinity,
     retirementDistanceM: Infinity,
-    strictDirector: false,
     routeBudget: 2000,
     alphaHpScale: 1,
     alphaMix: null,

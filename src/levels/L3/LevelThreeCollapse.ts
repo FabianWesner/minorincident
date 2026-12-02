@@ -186,6 +186,7 @@ export class LevelThreeCollapse {
   prepare(): void {
     const { world, state } = this.mission;
     state.l3 = fresh();
+    if (world.trapRescue) world.trapRescue.carriedActorIds = state.l3.squadIds;
     if (!world.systems.infected || !world.systems.npcs) return;
     this.alarmCoverWalls.length = this.alarmCoverSources.length = 0;
     for (const district of world.systems.districts?.districts ?? []) {
@@ -734,6 +735,7 @@ export class LevelThreeCollapse {
     const spent = this.retry.spentSpills;
     this.retry = freshRetry(true);
     const s = this.mission.state.l3;
+    if (this.world.trapRescue) this.world.trapRescue.carriedActorIds = s?.squadIds ?? [];
     if (!s) return;
     this.reserveWaves();
     this.relief.count(this.mission.state.checkpoint ?? 'start');

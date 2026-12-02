@@ -102,7 +102,6 @@ export class LevelTenEncounters {
   /** Consecutive roadblock presses that left a member more than 25 m from the courier (runtime only). */
   private readonly roadblockPresses = new Map<number, number>();
   /** The respawn's cleared ring: carried members are not re-admitted inside it until its pursuit delay ends. */
-  private retryHold: { x: number; z: number; radius: number; until: number } | null = null;
   state: CureEncounterState = { spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 };
   private readonly cohorts: EncounterCohorts;
   constructor(private readonly world: SimWorld) {
@@ -774,10 +773,6 @@ export class LevelTenEncounters {
       group => !group.assault && cureEncounterSlots(group).some(slot => `${slot.key}:0` === key),
     );
   }
-  /** Called by the respawn right after its threat clear (Respawn.respawnAtCheckpoint). */
-  holdCarried(at: { x: number; z: number }, radius: number, delayTicks: number): void {
-    this.retryHold = { x: at.x, z: at.z, radius, until: this.world.tick + delayTicks };
-  }
   /**
    * Re-admit death-retry survivors where they stood, or on their authored slot when that spot is no longer a fair admission.
    * Members that stood at the courier's death (her killers) always return to their authored slot: re-admitted where she fell,
@@ -803,7 +798,7 @@ export class LevelTenEncounters {
         member.archetype === 'infected.alpha' &&
         cureRegularAlphaCount(cureAlphaPopulation(w), member.region) >= cureAlphaCap(member.region);
       if (!room || dogs || alphas) continue;
-      const hold = this.retryHold && w.tick < this.retryHold.until ? this.retryHold : null;
+      const hold = w.respawnRing && w.tick < w.respawnRing.until ? w.respawnRing : null;
       const fair = (x: number, z: number) =>
         !insideCureHangar({ x, z }) &&
         chunks.resident(x, z) &&

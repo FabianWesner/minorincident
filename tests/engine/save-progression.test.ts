@@ -1236,7 +1236,7 @@ async function l10CarriedRetry(): Promise<void> {
     for (const id of [killer, bystander]) ai.release(world.entities.get(id)!);
     const anchor = { x: slot.x - 80, z: slot.z };
     Object.assign(player.transform, anchor);
-    encounters.holdCarried(anchor, 160, 900);
+    world.respawnRing = { ...anchor, radius: 160, until: world.tick + 900 };
     const admit = () => l10Internals(encounters).admitCarried(1);
     const admitted = (key: string) => {
       const id = encounters.state.spawned[key];

@@ -157,7 +157,7 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       // Followers and gunners can overwrite walking yaw with an aim/formation pose. Leave other controllers and passive nudges alone.
       if (!c || c.pet || c.enclosureAnimal || e.infected || e.health.current <= 0) continue;
       if (!c.survivor && !ally?.follow && !ally?.gun && ally?.role !== 'officer' && ally?.role !== 'soldier') continue;
-      if (!world.rules.followers.hurried && c.survivor?.mode === 'follow') idleSurvivor(world, e);
+      if (c.survivor?.mode === 'follow') idleSurvivor(world, e);
       if (motion?.updatedAt !== world.tick || dHypot(motion.vx, motion.vz) <= 0.12) {
         if (ally) delete ally.aimMoveAt;
         continue;
@@ -313,6 +313,8 @@ export function yieldsTo(e: EntitySnapshot): boolean {
 /** A resting follower records when it came to rest and, once settled, looks around
  * (toward threats, the courier, a neighbour or a personal glance) instead of freezing in its last walking yaw. */
 function idleSurvivor(world: SimWorld, e: EntitySnapshot): void {
+  const turnRadS = world.rules.followers.idleTurnRadS;
+  if (turnRadS <= 0) return;
   const s = e.civilian!.survivor!,
     motion = e.locomotion,
     tick = world.tick;
@@ -328,5 +330,5 @@ function idleSurvivor(world: SimWorld, e: EntitySnapshot): void {
   if (yaw === undefined) return;
   // An easy head-and-shoulders turn: quick for a large glance, slowing as it settles.
   const delta = angleDelta(e.transform.yaw, yaw);
-  e.transform.yaw += Math.max(-1.8, Math.min(1.8, delta * 2.5)) * FIXED_DT;
+  e.transform.yaw += Math.max(-turnRadS, Math.min(turnRadS, delta * 2.5)) * FIXED_DT;
 }

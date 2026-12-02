@@ -46,7 +46,7 @@ export class Followers {
   /** One tick of a follower the level plans (LevelFollowerHooks.plan), or with `shared` a follow-mode survivor's
    * shared band; false = no plan for it. */
   follow(e: EntitySnapshot, shared = false): boolean {
-    const plan = this.world.hooks.followers?.plan?.(this.world, e) ?? (shared ? sharedPlan(this.world, e) : undefined);
+    const plan = this.world.hooks.followers?.plan?.(this.world, e, shared) ?? (shared ? sharedPlan(e) : undefined);
     if (!plan) return false;
     runPlan(this.world, e, plan, this.parts);
     return true;

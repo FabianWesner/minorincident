@@ -26,7 +26,7 @@ export const level3Rules = levelRules({
   world: { npcTable: npcTable(3) },
   infected: {
     sprinterEvery: l3.infected.sprinterEvery,
-    retreatLunge: true,
+    retreatLungeLimitM: Infinity,
     alphaMix: ['brute', 'brute', 'thrower'],
     infectedOnlyWalls: l3BaseCollision,
     ignoresDistantShots: true,

@@ -288,8 +288,9 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   steerHuman(sys, e, brain, target.position, distance <= lunge ? Math.min(7, brain.runSpeed * 1.25) : brain.runSpeed, false, true);
   // The level may also resolve contact reached during this move (separation runs afterwards).
   if (
-    sys.world.rules.infected.contactBiteOnMove &&
-    dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= contact &&
+    sys.world.rules.infected.movingBiteLimitM > 0 &&
+    dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <=
+      Math.min(contact, sys.world.rules.infected.movingBiteLimitM) &&
     victimEntity &&
     combatHeightReachable(e, victimEntity) &&
     sys.humanPerception!.lineOfSight(e.transform, target.position)
@@ -322,8 +323,7 @@ function chaseCourier(
   }
   if (
     distance > 1.7 &&
-    distance < 7 &&
-    sys.world.rules.infected.courierRingSlots &&
+    distance < sys.world.rules.infected.courierRingMaxM &&
     courierStill(sys) &&
     takeRingSlot(sys, e, brain, target, distance)
   )
@@ -332,9 +332,10 @@ function chaseCourier(
   // A level may have a short retreat lunge. Resolve reaching it during this
   // move before crowd separation can push the runner outside it again.
   if (
-    sys.world.rules.infected.retreatLunge &&
+    sys.world.rules.infected.retreatLungeLimitM > 0 &&
     sys.world.tick >= b.cooldown &&
-    dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= lunge &&
+    dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <=
+      Math.min(lunge, sys.world.rules.infected.retreatLungeLimitM) &&
     (sys.humanPerception!.lineOfSight(e.transform, target.position) ||
       dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= 1.6)
   ) {

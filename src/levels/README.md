@@ -59,16 +59,16 @@ as a callback or rename a boolean as an enum to preserve a one-level behavior br
 
 Examples of numeric and table data:
 
-| Data                                          | Meaning                                                                              | Neutral default                    |
-| --------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------- |
-| `perception.hearingFloorM`                    | Fixed hearing radius instead of per-target motion radii                              | `null`                             |
-| `perception.closeAwarenessM`                  | Close-awareness query radius for ordinary infected                                   | `0` (Alpha awareness only)         |
-| `followers.briskSwayM`                        | Lateral sway amplitude during brisk travel                                           | `null` (use ordinary `swayM`)      |
-| `companion.rejoinPathBudget`                  | A\* expansion budget for catch-up destinations outside direct sight                  | `16000`; `0` requires direct sight |
-| `director.frameRadiusM`, `fallbackFrameScale` | Protected camera radius and frame scale before camera position is known              | `0`, `1`                           |
-| `vehicles.surfaceCaps`                        | Speed caps and exempt surfaces by district                                           | `[]`                               |
-| `respawn.mercy`                               | Retry clear radius, pursuit radius and delay by checkpoint                           | `{}`                               |
-| `mega.trailGaps`, `retainedCheckpoints`       | Pursuit fairness distances by mission state and checkpoints retaining the saved pose | `[]`, `[]`                         |
+| Data                                          | Meaning                                                                 | Neutral default                    |
+| --------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
+| `perception.hearingFloorM`                    | Fixed hearing radius instead of per-target motion radii                 | `null`                             |
+| `perception.closeAwarenessM`                  | Close-awareness query radius for ordinary infected                      | `0` (Alpha awareness only)         |
+| `followers.briskSwayM`                        | Lateral sway amplitude during brisk travel                              | `null` (use ordinary `swayM`)      |
+| `companion.rejoinPathBudget`                  | A\* expansion budget for catch-up destinations outside direct sight     | `16000`; `0` requires direct sight |
+| `director.frameRadiusM`, `fallbackFrameScale` | Protected camera radius and frame scale before camera position is known | `0`, `1`                           |
+| `vehicles.surfaceCaps`                        | Speed caps and exempt surfaces by district                              | `[]`                               |
+| `respawn.mercy`                               | Retry clear radius, pursuit radius and delay by checkpoint              | `{}`                               |
+| `mega.trailGaps`                              | Pursuit fairness distances by mission state                             | `[]`                               |
 
 The same data rule applies inside imported profiles. `mega.profile` carries armour phase/multiplier/cone values,
 a raw-damage stagger threshold, cruise speed multipliers and limits, an entry distance, and support move rosters by
@@ -80,6 +80,13 @@ unchanged speed scale, and `0` for an entry/pickup/panic radius. Civilian weapon
 
 Finale assault entrance staging lives in `L10/encounters/assault.ts`. It issues ordinary `pursueTarget`/`press` commands
 through the infected API and owns the immediate charging pose; the shared infected system has no level assault switch.
+
+Checkpoint owners supply the complete restore command through a `SnapshotSeam`, including retry/resume context. L10
+owns its pursuit restore policy in `installWorld`; the shared checkpoint engine restores the supplied seam after mission
+state, with no level-specific retention query. `respawnRing` publishes the shared respawn's current protected radius and
+deadline for admission owners to read. A trap-rescue owner supplies its carried actor roster through
+`trapRescue.carriedActorIds` and rebinds it after restore. A level's follower plan includes its authored ingress point;
+the shared follower controller walks the same plan data for every level.
 
 Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes, then run high-tier acceptance for
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain

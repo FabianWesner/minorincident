@@ -451,3 +451,14 @@ interface ApcTick {
   c: number;
   s: number;
 }
+
+/** A body forcibly relocated off the hull releases both sides of its attachment ledger. */
+export function detachApcBoarder(world: SimWorld, entity: EntitySnapshot): void {
+  if (entity.attachedTo === undefined) return;
+  const vehicle = world.entities.get(entity.attachedTo)?.vehicle;
+  if (!vehicle) return;
+  vehicle.attached = vehicle.attached.filter(id => id !== entity.id);
+  if (vehicle.apcBoarders) delete vehicle.apcBoarders[entity.id];
+  delete entity.attachedTo;
+  entity.transform.y = (world.systems.districts?.groundHeight(entity.transform.x, entity.transform.z) ?? 0) + 0.7;
+}

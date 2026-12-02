@@ -40,19 +40,6 @@ export const level9Hooks: LevelSimHooks = {
     return mode === 'held' && crashPhases.includes(l9?.state.phase ?? '');
   },
   residency: { support: world => l9Of(world.systems.missions)?.driving.busSupport() },
-  respawn: {
-    /** An infected pushed off the respawn anchor lets go of the APC. */
-    push(world, e) {
-      if (e.attachedTo === undefined) return;
-      const vehicle = world.entities.get(e.attachedTo)?.vehicle;
-      if (vehicle) {
-        vehicle.attached = vehicle.attached.filter(id => id !== e.id);
-        if (vehicle.apcBoarders) delete vehicle.apcBoarders[e.id];
-        delete e.attachedTo;
-        e.transform.y = (world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
-      }
-    },
-  },
   drivesActor(world, e, point) {
     const l9 = l9Of(world.systems.missions);
     if (point === 'pose') return !!l9?.driving.ownsPose(e);

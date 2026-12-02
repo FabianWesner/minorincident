@@ -27,6 +27,6 @@ export const level5Rules = levelRules({
     alphaMix: ['brute', 'thrower', 'leaper'],
     ignoresDistantShots: true,
     alphaAuthoredSight: true,
-    alphaKeepsTargetOnHearing: true,
+    alphaHearingRetargetM: 0,
   },
 });

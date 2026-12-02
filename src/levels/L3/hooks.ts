@@ -29,7 +29,6 @@ export const level3Hooks: LevelSimHooks = {
       squadMember: (world, id) => !!world.systems.missions?.state.l3?.squad.some(m => m.id === id),
     },
   },
-  respawn: { rescueSquad: world => world.systems.missions?.state.l3?.squadIds },
   /** The survivors waiting for the evacuation are no target; they and the squad leader (until the fallback) stay human. */
   protects(world, e, how, playing) {
     const l3s = world.systems.missions?.state.l3;

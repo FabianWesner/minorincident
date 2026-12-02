@@ -2,6 +2,7 @@
 import type { LevelSimHooks } from '../../sim/level/level';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l5 } from './data';
+import { survivorFollow } from '../../data/survivorRoster';
 import { levelFiveLayouts } from '../../content/districts/fairhaven/aftermathLayout';
 import { l5Of } from './access';
 
@@ -11,7 +12,10 @@ export const level5Hooks: LevelSimHooks = {
   /** The party queues for the Metro shaft. */
   contact: { queueing: world => !!world.systems.missions?.state.l5?.metroAt },
   followers: {
-    ingress: (world, e) => l5Of(world.systems.missions)?.ingress(e) ?? undefined,
+    plan(world, e, shared) {
+      if (!shared || e.civilian?.survivor?.mode !== 'follow') return undefined;
+      return { mode: 'formation', band: { ...survivorFollow, ingress: l5Of(world.systems.missions)?.ingress(e) ?? undefined } };
+    },
   },
   civilians: {
     /** The metro ingress owns the following survivors; the sheltered station residents keep their indoor routines. */

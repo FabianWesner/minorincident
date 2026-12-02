@@ -9,7 +9,9 @@ export const level7Rules = levelRules({
   perception: { shotHearingM: 35 },
   world: { reservesCarriedIds: true, districtWallThicknessM: 0.35 },
   followers: {
-    hurried: true,
+    startDelayScale: 0,
+    swayM: 0,
+    idleTurnRadS: 0,
     brakesUntracked: true,
     tracking: { companion: 'shared', brisk: 'own', calm: 'own' },
     speedClamp: { ms: l7Departure.followMs, catchUp: 'courier-pace' },

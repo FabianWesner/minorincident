@@ -63,7 +63,7 @@ export function followerGoal(
       speed = Math.min(speed, leaderSpeed + catchUp);
   }
   const survivor = e.civilian?.survivor;
-  if (!world.rules.followers.hurried && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
+  if (survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
     // A resting follower sets off a personal beat after it is asked to (it holds where it stands meanwhile).
     if (reacting(world, e, target, stop)) return { x: e.transform.x, z: e.transform.z, stop: Infinity, speed: 0 };
     target = sway(world, e, target, nav);
@@ -172,6 +172,7 @@ function contactYield(world: SimWorld, e: EntitySnapshot, nav: NavGrid): void {
 
 /** True while a follower that rested for half a second still waits out its personal reaction delay. */
 function reacting(world: SimWorld, e: EntitySnapshot, target: Point, stop: number): boolean {
+  if (world.rules.followers.startDelayScale <= 0) return false;
   const s = e.civilian!.survivor!,
     tick = world.tick,
     delay = startDelayTicks(e, world.rules.followers.startDelayScale);
