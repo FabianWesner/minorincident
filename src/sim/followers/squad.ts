@@ -2,7 +2,7 @@ import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
 import { dist } from '../../core/maths';
 import type { Point } from '../npc/types';
 import { npcStep } from '../locomotion/walk';
-import { rampPullback } from '../outbreak/Allies';
+import { rampPullback } from '../outbreak/AllyTactics';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 

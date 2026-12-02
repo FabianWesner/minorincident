@@ -1,4 +1,4 @@
-import { allyOnScreen } from '../../sim/outbreak/Allies';
+import { allyOnScreen } from '../../sim/outbreak/AllyTactics';
 import { Rng } from '../../core/Rng';
 import { l4, l4FuelCrater, l4Edges, l4Emergence, l4Glass } from './data';
 import type { EntitySnapshot } from '../../sim/world/types';
