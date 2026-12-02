@@ -75,6 +75,8 @@ export interface ActionDef {
   companion?: boolean;
   /** Burns fuel: refills whenever the stream is idle (never a magazine reload) and stays in hand while empty. */
   fuel?: boolean;
+  /** Campaign arsenal must retain this weapon. */
+  requiredArsenal?: boolean;
   /** Campaign: never needs a magazine or reload, on every level. */
   bottomless?: boolean;
   /** The one weapon a motorbike rider may hold and fire. */
@@ -125,6 +127,8 @@ export interface ActionDef {
 }
 /** View traits of an action. */
 export interface ActionViewTraits {
+  /** Kill dismemberment behavior. */
+  dismember?: 'blade' | 'point-blank' | 'explosive';
   /** Model node its shots leave from (default `muzzle`). */
   muzzleNode?: string;
   /** Carries the switchable rifle torch under its muzzle. */
@@ -142,6 +146,11 @@ export interface ActionViewTraits {
 }
 /** Sound traits of an action. */
 export interface ActionSoundTraits {
+  /** Authored impact cues and body layer. */
+  impactCue?: string;
+  meleeCue?: string;
+  meleeBody?: 'wood' | 'metal' | 'punch';
+  heavyMelee?: true;
   /** A pump racks the next shell this many seconds after the shot. */
   pumpAfterS?: number;
   /** Its shots leave no room tail. */

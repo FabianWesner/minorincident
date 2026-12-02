@@ -13,7 +13,11 @@ export function levelRackWeapons(level: string | null | undefined): readonly str
 
 /** Apply a single grant/removal before the mission captures its checkpoint at tick end. No encounter side effects. */
 export function transactArsenal(world: SimWorld, add: string[], remove: string[]): void {
-  if ([...add, ...remove].some(id => !catalog[id]) || add.some(id => remove.includes(id)) || remove.includes('weapon.fire-axe'))
+  if (
+    [...add, ...remove].some(id => !catalog[id]) ||
+    add.some(id => remove.includes(id)) ||
+    remove.some(id => catalog[id]?.requiredArsenal)
+  )
     throw new Error('Invalid arsenal transaction');
   const save = world.progression?.campaign;
   if (!save || !world.combat) throw new Error('Arsenal transaction needs campaign progression and combat');

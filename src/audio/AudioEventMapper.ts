@@ -58,15 +58,6 @@ export const animalVoice = (archetype?: string): string | undefined => {
       ? name
       : undefined;
 };
-/** Melee weapons without their own recorded hit take reuse the nearest existing one (blades like the machete, blunt tools like the bat or crowbar). */
-const fleshLike: Record<string, string> = {
-  knife: 'machete',
-  katana: 'machete',
-  'fire-axe': 'machete',
-  'nail-bat': 'bat',
-  shovel: 'crowbar',
-  'police-baton': 'bat',
-};
 /** Maps the real producer events and lab events through the same ordered cue path. */
 export class AudioEventMapper {
   private vehicleHitAt = -Infinity;
@@ -538,9 +529,10 @@ export class AudioEventMapper {
   private hitCue(event: GameEvent, { source, entity, position }: CueContext): boolean {
     if (event.type === 'combat.hit' || event.type === 'combat.kill') {
       const target = this.host.world.entities.get(event.targetId);
-      const surfaceImpacts = !!actionTraits(event.actionId)?.sound?.surfaceImpacts;
-      if (event.type === 'combat.hit' && surfaceImpacts && event.amount > 0 && event.damageType !== 'melee') {
-        const cue = `weapon.impact.${event.actionId.replace(/^weapon\./, '')}`;
+      const sound = actionTraits(event.actionId)?.sound;
+      const surfaceImpacts = !!sound?.surfaceImpacts;
+      if (event.type === 'combat.hit' && surfaceImpacts && sound?.impactCue && event.amount > 0 && event.damageType !== 'melee') {
+        const cue = sound?.impactCue;
         if (target?.infected) this.host.play(`${cue}.infected`, { position: target.transform }, source);
         else if (event.cause === 'prop' || target?.faction === 'environment')
           this.host.play(`${cue}.hard`, { position: target?.transform ?? position }, source);
@@ -560,26 +552,19 @@ export class AudioEventMapper {
         else if (event.amount > 0 && target.health.current > 0) this.host.play('infected.hurt', { position: target.transform }, target.id);
       }
       if (event.type === 'combat.hit' && event.amount > 0 && event.damageType === 'melee') {
-        const weapon = event.actionId.split('.').at(-1)!;
         const targetPosition = target?.transform ?? position;
-        const flesh = fleshLike[weapon] ?? weapon;
-        const ownImpact = `weapon.impact.${weapon}`;
-        this.host.play(
-          audioCues[ownImpact] ? ownImpact : audioCues[`flesh.${flesh}`] ? `flesh.${flesh}` : 'flesh.fists',
-          { position: targetPosition },
-          source,
-        );
+        this.host.play(sound?.meleeCue ?? 'flesh.fists', { position: targetPosition }, source);
         // Layered hit: transient (flesh) + body of the weapon + low thump, each with its own variation.
-        const body = /bat|baton/.test(weapon) ? 'wood' : /crowbar|machete|knife|katana|axe|shovel/.test(weapon) ? 'metal' : 'punch',
-          heavy = weapon === 'kick' || weapon === 'bat' || weapon === 'fire-axe' || event.amount >= 20;
+        const body = sound?.meleeBody ?? 'punch',
+          heavy = !!sound?.heavyMelee || event.amount >= 20;
         this.host.play(`impact.body.${body}`, { position: targetPosition, gain: heavy ? 1 : 0.8 }, source);
         this.host.play('impact.thump', { position: targetPosition, gain: heavy ? 1 : 0.6 }, source);
         this.host.graph.buses.ambience.gain.setTargetAtTime(0.7, this.host.context.currentTime, 0.02);
         this.ambienceDuckUntil = this.host.context.currentTime + 0.5;
       }
       if (event.type === 'combat.hit' && event.amount > 0 && event.damageType !== 'melee') {
-        const cue = `weapon.impact.${event.actionId.replace(/^weapon\./, '')}`;
-        if ((!surfaceImpacts || !target?.infected) && audioCues[cue])
+        const cue = sound?.impactCue;
+        if (cue && (!surfaceImpacts || !target?.infected) && audioCues[cue])
           this.host.play(cue, { position: target?.transform ?? position }, source);
       }
     }

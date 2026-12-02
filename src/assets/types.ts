@@ -49,7 +49,7 @@ export interface AssetDef {
   /** Implementation of a non-model presentation without a shipped image. */
   presentationSource?: string;
   /** District code placeholder palette and collision ownership. */
-  world?: { token: import('../data/palette').PaletteToken; solid: boolean };
+  world?: { token: import('../data/palette').PaletteToken; solid: boolean; vegetationFire?: 'tree' | 'low'; civilianCar?: true };
   category: 'vehicle' | 'character' | 'infected' | 'weapon' | 'prop' | 'building' | 'tile' | 'fx' | 'ui' | 'accessory';
   /** Crowd accessory (hat or hair piece) parented to a base rig's head node; see assets/<id>/notes.md. */
   accessory?: AccessoryDef;

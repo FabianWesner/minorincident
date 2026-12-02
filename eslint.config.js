@@ -449,7 +449,7 @@ export default tseslint.config(
     // id matches (startsWith/includes/regex) ratchet toward 0 (tools/qa/lint-baseline.json).
     files: ['src/sim/**/*.ts', 'src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
     plugins: { catalogIds },
-    rules: { 'catalogIds/no-id-branch': 'error', 'catalogIds/no-id-match': 'warn' },
+    rules: { 'catalogIds/no-id-branch': 'error', 'catalogIds/no-id-match': 'error' },
   },
   {
     // Everything that feeds the simulation (and the bots that drive the fingerprint) is platform-identical.

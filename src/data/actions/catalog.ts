@@ -2,6 +2,28 @@ import { noiseForAction } from '../noise';
 import { actions as fixtures } from './fixtures';
 import { validateAction, type ActionDef } from './schema';
 
+/** Presentation traits are keyed by action so effects and recorded cues are authored independently of names. */
+const presentation: Readonly<Record<string, { view?: ActionDef['view']; sound?: ActionDef['sound'] }>> = {
+  'weapon.fists': { sound: { meleeCue: 'flesh.fists' } },
+  'weapon.kick': { sound: { meleeCue: 'flesh.kick', heavyMelee: true } },
+  'weapon.bat': { sound: { meleeCue: 'flesh.bat', meleeBody: 'wood', heavyMelee: true } },
+  'weapon.crowbar': { sound: { meleeCue: 'flesh.crowbar', meleeBody: 'metal' } },
+  'weapon.machete': { view: { dismember: 'blade' }, sound: { meleeCue: 'flesh.machete', meleeBody: 'metal' } },
+  'weapon.knife': { sound: { meleeCue: 'flesh.machete', meleeBody: 'metal' } },
+  'weapon.katana': { view: { dismember: 'blade' }, sound: { meleeCue: 'flesh.machete', meleeBody: 'metal' } },
+  'weapon.fire-axe': { view: { dismember: 'blade' }, sound: { meleeCue: 'weapon.impact.fire-axe', meleeBody: 'metal', heavyMelee: true } },
+  'weapon.nail-bat': { sound: { meleeCue: 'flesh.bat', meleeBody: 'wood' } },
+  'weapon.shovel': { view: { dismember: 'blade' }, sound: { meleeCue: 'flesh.crowbar', meleeBody: 'metal' } },
+  'weapon.police-baton': { sound: { meleeCue: 'flesh.bat', meleeBody: 'wood' } },
+  'weapon.shotgun': { view: { dismember: 'point-blank' }, sound: { impactCue: 'weapon.impact.shotgun' } },
+  'weapon.rocket-launcher': { view: { dismember: 'explosive' } },
+  'weapon.handgun': { sound: { impactCue: 'weapon.impact.handgun' } },
+  'weapon.army-mg': { sound: { impactCue: 'weapon.impact.army-mg' } },
+  'weapon.hunting-rifle': { sound: { impactCue: 'weapon.impact.hunting-rifle' } },
+  'weapon.nail-gun': { sound: { impactCue: 'weapon.impact.nail-gun' } },
+  'weapon.assault-rifle': { sound: { impactCue: 'weapon.impact.assault-rifle' } },
+  'weapon.flamethrower': { sound: { impactCue: 'weapon.impact.flamethrower' } },
+};
 /** Full M1–M3 roster. Seconds/metres/HP; upgrades modify the named hooks in E13.
  * Utility actions intentionally deal no damage. E27 consumes the smoke/fire definitions. */
 const base: ActionDef = { ...fixtures['weapon.bat'], effect: null, pellets: 1, distanceFalloff: null };
@@ -191,6 +213,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       // PO 10-10: axe x1.25.
       {
         ...melee('fire-axe', 'wpn.fire-axe', 56, 2.1, 100, 0.5, 2, 0.4),
+        requiredArsenal: true,
         fallbackRank: 1,
         view: { endingHolster: true },
         roundhouse: {
@@ -343,7 +366,12 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       },
     ] satisfies ActionDef[]
   ).map(definition => {
-    const def = validateAction(definition);
+    const traits = presentation[definition.id];
+    const def = validateAction({
+      ...definition,
+      ...(traits?.view && { view: { ...definition.view, ...traits.view } }),
+      ...(traits?.sound && { sound: { ...definition.sound, ...traits.sound } }),
+    });
     return [def.id, def];
   }),
 );

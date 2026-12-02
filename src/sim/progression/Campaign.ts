@@ -288,7 +288,7 @@ export function handedOverFrom(from: LevelId): CampaignSave {
 export function rewardedRun(through: number, axeBefore: number | null = null): CampaignSave {
   const save = newCampaign();
   for (let level = 1; level <= through; level++) {
-    if (level === axeBefore && !save.ownedActions.includes('weapon.fire-axe')) save.ownedActions.push('weapon.fire-axe');
+    if (level === axeBefore && !save.ownedActions.some(id => catalog[id]?.requiredArsenal)) save.ownedActions.push('weapon.fire-axe');
     autoRewards(save, levelAt(level)!);
   }
   return save;
@@ -297,7 +297,7 @@ export function rewardedRun(through: number, axeBefore: number | null = null): C
 /** Preset building block: `rewardedRun(through)` plus the fire axe and the authored mid-campaign racks. */
 export function armedRun(through: number): CampaignSave {
   const save = rewardedRun(through);
-  if (!save.ownedActions.includes('weapon.fire-axe')) save.ownedActions.push('weapon.fire-axe');
+  if (!save.ownedActions.some(id => catalog[id]?.requiredArsenal)) save.ownedActions.push('weapon.fire-axe');
   save.racks = { LEFT: ['weapon.fire-axe', 'weapon.bat'], RIGHT: ['weapon.army-mg', 'weapon.handgun', 'weapon.kick'] };
   return save;
 }

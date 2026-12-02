@@ -54,6 +54,8 @@ export interface InfectedDef {
   revivable?: true;
   /** Without an authored variant its look is a seeded dog model. */
   dogLook?: true;
+  /** Leaves paw prints in snow. */
+  pawTracks?: true;
   /** Vaults low sandbag walls. */
   vaultsSandbags?: true;
   /** Crawls: never climbs a barricade, even where a level lets the infected climb wire. */
@@ -200,7 +202,10 @@ export const humanInfected: readonly InfectedDef[] = [
 export const dogTuning = { runFactor: 1.65, windupS: 0.65, cooldownS: 2, damage: 10, reachM: 1.1 } as const;
 function dogDef(): InfectedDef {
   return {
-    ...role('dog', 30, campaignTuning.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS, { dogLook: true }),
+    ...role('dog', 30, campaignTuning.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS, {
+      dogLook: true,
+      pawTracks: true,
+    }),
     damage: dogTuning.damage,
     range: dogTuning.reachM,
     attackInterval: dogTuning.windupS + dogTuning.cooldownS,
@@ -208,7 +213,7 @@ function dogDef(): InfectedDef {
 }
 export const animalInfected: readonly InfectedDef[] = [
   dogDef(),
-  role('cat', 15, 6, 'cling', 0.2, 0.4, { percher: true }),
+  role('cat', 15, 6, 'cling', 0.2, 0.4, { percher: true, pawTracks: true }),
   { ...role('crow', 20, 9, 'dive', 1, 0.6, { flock: true }), weight: 5 },
   {
     ...role('lion', 400, 7.5, 'pin', 0.6, 0.6, {

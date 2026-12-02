@@ -5,7 +5,7 @@ import { megaAlpha } from '../../data/megaAlpha';
 import { Group, Vector3, type BufferGeometry, type Node } from 'three/webgpu';
 import { Rng } from '../../core/Rng';
 import { infectedDef, infectedTraits } from '../../data/infected';
-import { airBursts } from '../../data/explosions';
+import { airBursts, explosionDefs } from '../../data/explosions';
 import type { ActionDef } from '../../data/actions/schema';
 import { catalog, mountedActions, silentHitSources } from '../../data/actions/catalog';
 import type { EffectKind, TelegraphKind, GameEvent } from '../../sim/world/types';
@@ -82,7 +82,6 @@ const eventTypes = [
   'outbreak.infection',
 ] as const;
 const limbs = 5;
-const heavyBlade = /machete|axe|katana|shovel/;
 const telegraphShapes = { lunge: 1, charge: 2, splash: 1, bloated: 4 } as const;
 const angle0 = (area: { dx: number; dz: number }) => Math.atan2(area.dz, area.dx);
 type TelegraphEvent = Extract<GameEvent, { type: 'telegraph' }>;
@@ -869,10 +868,10 @@ export class Vfx extends Group {
       this.targets.blood(this.coverage);
     }
     const explosive =
-      (Boolean(def?.splash) && def?.effect?.kind !== 'fire') || event.actionId.includes('explos') || event.actionId.includes('rocket');
-    const heavy = heavyBlade.test(event.actionId);
+      (Boolean(def?.splash) && def?.effect?.kind !== 'fire') || def?.view?.dismember === 'explosive' || !!explosionDefs[event.actionId];
+    const heavy = def?.view?.dismember === 'blade';
     const shotgun =
-      event.actionId.includes('shotgun') &&
+      def?.view?.dismember === 'point-blank' &&
       Math.hypot(
         event.position.x - (this.world.entities.get(event.sourceId)?.transform.x ?? 0),
         event.position.z - (this.world.entities.get(event.sourceId)?.transform.z ?? 0),
