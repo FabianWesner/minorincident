@@ -216,7 +216,7 @@ export class SimWorld implements Lifecycle {
   }
   private storyHeld = false;
   private readonly drivingCombatInput = emptyInput();
-  private scheme: import('../../input/InputFrame').Scheme = 'mouse-only';
+  private scheme: import('../../core/InputFrame').Scheme = 'mouse-only';
   private rng: Rng | null = null;
   async init(): Promise<void> {
     await this.physics.init();
@@ -637,7 +637,7 @@ export class SimWorld implements Lifecycle {
     for (const p of data.pickups ?? []) this.pickups!.spawn(p.kind, pos(p.position), p.item);
   }
   /** Device frames are borrowed for this tick; snapshots are independently copied. */
-  applyInput(frame: InputFrame, scheme: import('../../input/InputFrame').Scheme): void {
+  applyInput(frame: InputFrame, scheme: import('../../core/InputFrame').Scheme): void {
     this.input = frame;
     this.scheme = scheme;
   }

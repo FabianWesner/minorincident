@@ -5,7 +5,7 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { apcDurability, apcFloor, vehicleBoardingTicks, vehicleDef } from '../../data/vehicles';
 import { vehicleExplosion } from '../../data/explosions';
 import { survivor } from '../../data/survivor';
-import type { InputFrame, Scheme } from '../../input/InputFrame';
+import type { InputFrame, Scheme } from '../../core/InputFrame';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { rebaseEntity } from '../world/rebase';

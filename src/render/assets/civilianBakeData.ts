@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, Group, Object3D, InterleavedBuffer, InterleavedBufferAttribute } from 'three';
-import type { PreparedCivilian } from '../render/npc/prepareCivilianGeometry';
+import type { PreparedCivilian } from '../npc/prepareCivilianGeometry';
 
 type ArraySpec = {
   name: string;
@@ -32,7 +32,7 @@ type Header = {
   strideScale: number;
   userData: Record<string, unknown>;
 };
-export { decompressCivilianBake } from './bakeCompression';
+export { decompressCivilianBake } from '../../assets/bakeCompression';
 /** Lossless build output: a small JSON header followed by aligned Float32/Uint32 arrays. */
 export function encodeCivilianBake(baked: PreparedCivilian): Uint8Array {
   if (!baked.clip.binds || !baked.geometry.hasAttribute('_skin')) throw new Error('Crowd delivery requires a v2 skinned figure');

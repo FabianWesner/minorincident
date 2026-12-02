@@ -1,7 +1,7 @@
 // Aim assist runs for every ranged weapon with mouse, keyboard and touch. Q-196 (PO 10-26): "the heroine is shooting
 // somewhere else, not to the Zombies. Like 45 degree to the other direction, although there is a Zombie in front of me."
 import { afterEach, expect, test } from 'vitest';
-import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
+import { emptyInput, type InputFrame } from '../../src/core/InputFrame';
 import type { AimAssistSetting } from '../../src/sim/combat/AimAssist';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 

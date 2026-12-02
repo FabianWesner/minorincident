@@ -39,7 +39,7 @@ import type { Mission } from '../sim/missions/Mission';
 import type { ObjectiveView } from '../presentation/objectiveView';
 import type { ObjectiveDef } from '../sim/missions/types';
 import type { Level } from '../sim/progression/Campaign';
-import { viewProbes } from '../render/viewProbes';
+import { viewProbes } from '../presentation/viewProbes';
 const text: typeof domText = (element, value) => domText(element, devicePrompt(value, document.body.classList.contains('touch-ui')));
 const sides = ['LEFT', 'RIGHT'] as const;
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));

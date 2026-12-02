@@ -1,5 +1,5 @@
 import { prefetchLevelAssets } from './prefetchAssets';
-import type { LevelPrefetch } from '../sim/missions/levelShell';
+import type { LevelPrefetch } from '../../sim/missions/levelShell';
 
 self.onmessage = async ({
   data,

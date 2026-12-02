@@ -1,5 +1,5 @@
 import { infectedClips, framesPerClip } from './crowdClipNames';
-import { crowdLimbParts } from '../../assets/crowdParts';
+import { crowdLimbParts } from '../assets/crowdParts';
 // Runtime adaptation of Bruno InstancedGroup.js (MIT).
 import {
   AnimationMixer,
@@ -26,7 +26,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { characterNodes } from '../../data/survivor';
 import { authoredClips, groundClips, sampleClip, strideScale } from './clips';
 import type { CharacterRig } from './rig';
-import type { CrowdClip } from '../../assets/crowd';
+import type { CrowdClip } from '../assets/crowd';
 import { authoredSoles } from './footSoles';
 type SkinnedCrowdClip = CrowdClip & { binds: Float32Array };
 type BakedCrowd = {

@@ -1,4 +1,4 @@
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { l8Of } from '../../src/levels/L8/access';
 /** Controller fixture only: real conversion and charge, with the other arenas already clear. */

@@ -12,7 +12,7 @@ import { l7CorridorAnchors } from '../../../src/levels/L7/corridor';
 import { fistsOnlyRoute, fistsCompletionPass } from './l6-fists-route';
 import { cure } from '../../../src/levels/L10/district';
 import { cureWeaponPickups } from '../../../src/levels/L10/encounters';
-import { emptyInput } from '../../../src/input/InputFrame';
+import { emptyInput } from '../../../src/core/InputFrame';
 import { transactArsenal } from '../../../src/sim/progression/arsenal';
 import { l6Of } from '../../../src/levels/L6/access';
 import { l7DepartureOf, l7EncountersOf } from '../../../src/levels/L7/services';

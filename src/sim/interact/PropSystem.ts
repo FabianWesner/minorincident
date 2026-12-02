@@ -483,7 +483,7 @@ export class PropSystem {
   /** Upgrade seam; false by default. Heavy props retain collision until unlocked. */
   shoulderPush = false;
   /** Called before player intent so the existing locomotion controller applies the push penalty. */
-  pushSpeed(input: import('../../input/InputFrame').InputFrame): number {
+  pushSpeed(input: import('../../core/InputFrame').InputFrame): number {
     const p = this.world.entities.get(1)!;
     const length = dHypot(input.move.x, input.move.z);
     if (!length || this.world.vehicles?.active != null || p.riding !== undefined) return 1;

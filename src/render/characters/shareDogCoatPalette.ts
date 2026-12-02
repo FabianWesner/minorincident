@@ -1,5 +1,5 @@
 import { BufferAttribute, type BufferGeometry } from 'three/webgpu';
-import type { CrowdClip } from '../../assets/crowd';
+import type { CrowdClip } from '../assets/crowd';
 /** Only palette variants with identical surfaces and poses may share an animated draw. */
 export function shareDogCoatPalette(base: BufferGeometry, cream: BufferGeometry, baseClip: CrowdClip, creamClip: CrowdClip): boolean {
   if (base.userData.crowdAtlas || cream.userData.crowdAtlas) return false;

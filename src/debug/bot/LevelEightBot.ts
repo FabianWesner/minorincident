@@ -2,7 +2,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { L8ArenaBot } from './L8ArenaBot';
 import { l8BossArenas, l8Route } from '../../levels/L8/data/bosses';
 import { strikeAt } from './helpers';
-import { emptyInput, type InputFrame } from '../../input/InputFrame';
+import { emptyInput, type InputFrame } from '../../core/InputFrame';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { Walker } from './Walker';
 import { corpseDetour } from '../../sim/steering/corpseDetour';

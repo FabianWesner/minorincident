@@ -25,8 +25,8 @@ import {
 import { fract, normalWorld, positionWorld, uv, vec2, vec4 } from 'three/tsl';
 import type { View } from './View';
 import type { AssetQuality } from '../assets/types';
-import { staticBatch } from '../assets/staticBatch';
-import { AssetRegistry } from '../assets/registry';
+import { staticBatch } from './assets/staticBatch';
+import { AssetRegistry } from './assets/registry';
 import type { SimWorld } from '../sim/root/SimWorld';
 
 import { isDoor } from '../sim/interact/Interactables';

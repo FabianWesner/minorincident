@@ -15,14 +15,14 @@ import {
 } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute } from 'three/tsl';
-import type { AssetRegistry } from '../../assets/registry';
+import type { AssetRegistry } from '../assets/registry';
 import { longGunHolds } from '../characters/GunAim';
 import type { Materials } from '../Materials';
 import { crowdWeaponAssets, crowdWeaponGeometry, isCrowdGun, type CrowdGun } from './crowdWeapons';
 import type { CivilianProp } from '../../sim/npc/types';
 import { staticInstanceAttributes } from '../StaticInstanceAttributes';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
-import { viewProbes } from '../viewProbes';
+import { viewProbes } from '../../presentation/viewProbes';
 
 /** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
 export const cupSocket: [number, number, number] = [0.035, -0.095, -0.07];

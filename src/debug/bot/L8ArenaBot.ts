@@ -1,4 +1,4 @@
-import { emptyInput, type InputFrame } from '../../input/InputFrame';
+import { emptyInput, type InputFrame } from '../../core/InputFrame';
 import { l8BossArenas, l8Route, inRect, type L8BossId } from '../../levels/L8/data/bosses';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';

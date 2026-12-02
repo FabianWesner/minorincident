@@ -1,4 +1,4 @@
-import { emptyInput, type InputFrame } from '../../input/InputFrame';
+import { emptyInput, type InputFrame } from '../../core/InputFrame';
 import { cornBlocksSight } from '../../levels/L10/farm';
 import { cure } from '../../levels/L10/district';
 import type { SimWorld } from '../../sim/root/SimWorld';

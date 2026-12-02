@@ -14,7 +14,7 @@ import { l3Dressing } from '../layout';
 import { L3_GATES } from '../LevelThreeCollapse';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
-import { AssetRegistry } from '../../../assets/registry';
+import { AssetRegistry } from '../../../render/assets/registry';
 import { VehicleOccupant } from '../../../render/characters/VehicleOccupant';
 
 type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number };

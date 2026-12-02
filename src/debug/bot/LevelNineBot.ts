@@ -1,5 +1,5 @@
 import type { EntitySnapshot } from '../../sim/world/types';
-import { emptyInput, type InputFrame } from '../../input/InputFrame';
+import { emptyInput, type InputFrame } from '../../core/InputFrame';
 import { crossing, crossingRouteLength } from '../../content/districts/crossing';
 import type { Point } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/root/SimWorld';

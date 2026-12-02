@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { stateHash } from '../../src/sim/world/stateHash';
 import { loadLevel, runLevel, type RunnerLevel } from './levels';
 

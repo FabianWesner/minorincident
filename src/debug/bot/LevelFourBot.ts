@@ -1,6 +1,6 @@
 import { Rng } from '../../core/Rng';
 import { l4 } from '../../levels/L4/data';
-import { emptyInput, type InputFrame } from '../../input/InputFrame';
+import { emptyInput, type InputFrame } from '../../core/InputFrame';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { chasingCourier, dist, heldKit, jammed, nearestKit, newStuck, strikeAt, visibleThreats, walkTo, type P } from './helpers';

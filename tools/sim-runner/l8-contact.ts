@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { loadLevel } from './levels';
 import { LevelEightBot } from '../../src/debug/bot/LevelEightBot';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { observeAttackStarts } from '../qa/threat/attackStarts';
 import { l8Of } from '../../src/levels/L8/access';
 const out = 'test-results/l8-contact';

@@ -1,4 +1,4 @@
-import type { InputFrame } from '../../input/InputFrame';
+import type { InputFrame } from '../../core/InputFrame';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Walker } from './Walker';

@@ -31,7 +31,7 @@ import { SimWorld } from '../../src/sim/root/SimWorld';
 import { followFrustum, loadL3 } from '../../tools/sim-runner/l3Bots';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { followTenFrustum } from '../../tools/sim-runner/l10';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { boxContact } from '../../src/sim/world/SolidGeometry';
 import { l10EncountersOf } from '../../src/levels/L10/services';
 import { l3Of } from '../../src/levels/L3/access';

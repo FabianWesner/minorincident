@@ -1,5 +1,5 @@
 import { BoxGeometry, Mesh, type Material, type Object3D } from 'three';
-import { highwayJointSegments } from '../content/districts/highwayRamp';
+import { highwayJointSegments } from '../../content/districts/highwayRamp';
 
 /** Add the integral concrete joins to every LOD of the shipped L3 ramp. */
 export function addHighwayRailJoints(root: Object3D, material: Material): BoxGeometry[] {

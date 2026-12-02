@@ -11,7 +11,7 @@ import { Bindings, bindingStorageKey } from '../../src/input/Bindings';
 import { Buttons } from '../../src/input/Buttons';
 import { ClickPick } from '../../src/input/ClickPick';
 import { Keyboard } from '../../src/input/devices/Keyboard';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { InputSystem } from '../../src/input/InputSystem';
 import { Recorder } from '../../src/input/Recorder';
 import { Settings } from '../../src/ui/Settings';

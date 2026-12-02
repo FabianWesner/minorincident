@@ -1,5 +1,5 @@
 import { SimWorld } from '../../../src/sim/root/SimWorld';
-import { emptyInput } from '../../../src/input/InputFrame';
+import { emptyInput } from '../../../src/core/InputFrame';
 import { loadLevel } from '../../sim-runner/levels';
 import type { Tier } from './probe';
 

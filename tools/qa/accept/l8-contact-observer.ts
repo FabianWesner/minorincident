@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { emptyInput } from '../../../src/input/InputFrame';
+import { emptyInput } from '../../../src/core/InputFrame';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import type { EntitySnapshot } from '../../../src/sim/world/types';

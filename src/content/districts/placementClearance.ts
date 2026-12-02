@@ -1,7 +1,7 @@
 import { staticCollision } from '../../assets/staticCollision';
-import { inside } from '../../content/districts/validate';
-import { placementColliders } from '../../content/districts/placementColliders';
-import type { DistrictLayout, Placement, Tier } from '../../content/districts/types';
+import { inside } from './validate';
+import { placementColliders } from './placementColliders';
+import type { DistrictLayout, Placement, Tier } from './types';
 import { dCos, dSin } from '../../core/deterministicMath';
 
 /**

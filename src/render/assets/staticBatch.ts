@@ -1,4 +1,4 @@
-import { groundDepth } from '../render/GroundLayers';
+import { groundDepth } from '../GroundLayers';
 // Adapted from Bruno Simon folio-2025 Materials.js (MIT).
 import {
   type Node,
@@ -21,10 +21,10 @@ import {
   type Material,
 } from 'three/webgpu';
 import { attribute, float, luminance, varying, cameraPosition, normalWorld, positionWorld, vec3 } from 'three/tsl';
-import { paletteTokens, type PaletteToken } from '../data/palette';
-import { anchorsFor } from '../data/placedLights';
-import type { Materials } from '../render/Materials';
-import { PaletteMaterial } from '../render/PaletteMaterial';
+import { paletteTokens, type PaletteToken } from '../../data/palette';
+import { anchorsFor } from '../../data/placedLights';
+import type { Materials } from '../Materials';
+import { PaletteMaterial } from '../PaletteMaterial';
 
 /** Elements processed between cooperative yield points of the batching steps. */
 // Frequent checkpoints keep the existing time budget meaningful for quantized/interleaved

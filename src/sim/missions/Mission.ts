@@ -13,7 +13,7 @@ import { levelPackage } from '../level/levelRegistry';
 import type { LevelController } from '../level/level';
 import { SimPhase } from '../../core/EventBus';
 import { WorldHumans } from '../ai/Perception';
-import type { InputFrame } from '../../input/InputFrame';
+import type { InputFrame } from '../../core/InputFrame';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import { rebaseTick, rebaseTicks } from '../../core/ticks';

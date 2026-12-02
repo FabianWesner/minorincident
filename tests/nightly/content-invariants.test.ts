@@ -22,7 +22,7 @@ import { levelEightLayouts } from '../../src/levels/L8/layout';
 import { levelTenLayouts } from '../../src/levels/L10/layout';
 import { districtDecor } from '../../src/sim/district/decor';
 import { cure } from '../../src/levels/L10/district';
-import { solidOverlaps } from '../../src/sim/district/placementClearance';
+import { solidOverlaps } from '../../src/content/districts/placementClearance';
 import { stripStrayDecorations } from '../../src/render/decorationFilter';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { stripGlbTextures } from '../../tools/assets/stripGlbTextures';

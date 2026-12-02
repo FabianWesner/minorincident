@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest';
 import { Clock } from '../../src/core/Clock';
 import { Recorder } from '../../src/input/Recorder';
-import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
+import { emptyInput, type InputFrame } from '../../src/core/InputFrame';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { stateHash } from '../../src/sim/world/stateHash';
 import { fnv1a } from '../../src/core/Rng';

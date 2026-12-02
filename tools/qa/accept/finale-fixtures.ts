@@ -1,7 +1,7 @@
 import { loadLevel } from '../../sim-runner/levels';
 import type { Tier } from './probe';
 import type { Clause } from './evaluate';
-import { emptyInput } from '../../../src/input/InputFrame';
+import { emptyInput } from '../../../src/core/InputFrame';
 import { cureFinaleText } from '../../../src/levels/L10/LevelTenFinale';
 import { CureFront, cureReached } from '../../../src/levels/L10/CureFront';
 import type { Mission } from '../../../src/sim/missions/Mission';

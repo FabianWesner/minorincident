@@ -3,7 +3,7 @@
 import { actionTraits } from '../data/actions/catalog';
 import { presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import type { Bindings } from '../input/Bindings';
-import type { InputFrame, Scheme } from '../input/InputFrame';
+import type { InputFrame, Scheme } from '../core/InputFrame';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { GameEvent } from '../sim/world/types';
 import { node, text, setHidden, attribute } from './dom';

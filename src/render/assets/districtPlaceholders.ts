@@ -1,9 +1,9 @@
 import { ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, Mesh, SphereGeometry, Shape, type BufferGeometry } from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { PaletteToken } from '../data/palette';
-import type { Materials } from '../render/Materials';
-import type { WorldAssetDef } from './worldDefinitions';
+import type { PaletteToken } from '../../data/palette';
+import type { Materials } from '../Materials';
+import type { WorldAssetDef } from '../../assets/worldDefinitions';
 type Vec3 = [number, number, number];
 type PartGroup = { token: PaletteToken; emissive: number; window: boolean; geometries: BufferGeometry[] };
 /** Primitive builders shared by the placeholder shapes; `glow`/`power` light the windows when `lit`. */

@@ -5,7 +5,7 @@ import { preset, type ProgressionPreset } from '../../../src/sim/progression/Cam
 import physicsAssets from '../../../src/data/physicsAssets';
 import { l4, l4Route, l4ConvoyStations, l4ConvoyPose } from '../../../src/levels/L4/data';
 import { l7Departure } from '../../../src/levels/L7/data';
-import { emptyInput } from '../../../src/input/InputFrame';
+import { emptyInput } from '../../../src/core/InputFrame';
 import { bicycleGeometry } from '../../../src/data/bicycleGeometry';
 import { l4PerimeterWalls } from '../../../src/levels/L4/perimeter';
 import { oracle, obbHitsAabb } from './oracles';

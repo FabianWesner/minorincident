@@ -13,7 +13,7 @@ import { applyCampaign } from '../../src/sim/progression/apply';
 import { heldAction } from '../../src/sim/progression/selection';
 import { readFileSync } from 'node:fs';
 import { Rng } from '../../src/core/Rng';
-import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
+import { emptyInput, type InputFrame } from '../../src/core/InputFrame';
 import { compositions } from '../../src/content/compositions';
 import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
 import { levelIds, type LevelId } from '../../src/sim/level/level';

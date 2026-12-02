@@ -11,10 +11,10 @@ import {
   type Material,
   type Scene,
 } from 'three/webgpu';
-import { AssetRegistry } from '../../../assets/registry';
-import { staticBatchAsync } from '../../../assets/staticBatch';
+import { AssetRegistry } from '../../../render/assets/registry';
+import { staticBatchAsync } from '../../../render/assets/staticBatch';
 import { InstancedGroup } from '../../../render/InstancedGroup';
-import { loadGate } from '../../../assets/loadGate';
+import { loadGate } from '../../../render/assets/loadGate';
 import { retargetClip } from '../../../render/characters/clips';
 import { epiloguePull } from '../LevelTenEpilogue';
 import type { SimWorld } from '../../../sim/root/SimWorld';

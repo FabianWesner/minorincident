@@ -1,11 +1,11 @@
-import manifest from './manifest.json' with { type: 'json' };
-import { compositions } from '../content/compositions';
-import type { DistrictLayout } from '../content/districts/types';
+import manifest from '../../assets/manifest.json' with { type: 'json' };
+import { compositions } from '../../content/compositions';
+import type { DistrictLayout } from '../../content/districts/types';
 import { assetUrl } from './assetUrl';
 import { districtAssetUrls } from './DistrictAssets';
-import { atLeast, type AssetDef } from './types';
-import { catalog } from '../data/actions/catalog';
-import type { LevelPrefetch } from '../sim/missions/levelShell';
+import { atLeast, type AssetDef } from '../../assets/types';
+import { catalog } from '../../data/actions/catalog';
+import type { LevelPrefetch } from '../../sim/missions/levelShell';
 
 const definitions = new Map((manifest as AssetDef[]).map(def => [def.id, def]));
 const definition = (id: string): AssetDef => {

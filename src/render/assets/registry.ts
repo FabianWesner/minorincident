@@ -1,4 +1,4 @@
-import { groundDepth, groundLayers } from '../render/GroundLayers';
+import { groundDepth, groundLayers } from '../GroundLayers';
 // Adapted from Bruno Simon's ResourcesLoader (MIT): loaders + promise cache.
 import {
   Box3,
@@ -16,10 +16,10 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import manifest from './manifest.json' with { type: 'json' };
-import { atLeast, variantPath, type AssetDef, type AssetQuality } from './types';
+import manifest from '../../assets/manifest.json' with { type: 'json' };
+import { atLeast, variantPath, type AssetDef, type AssetQuality } from '../../assets/types';
 import { placeholder } from './placeholders';
-import type { Materials } from '../render/Materials';
+import type { Materials } from '../Materials';
 import { AssetMaterials } from './materials';
 import { loadGltf } from './loadGate';
 import { applyVehicleDecay, vehicleDecayFallback } from './vehicleDecay';

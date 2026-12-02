@@ -1,6 +1,6 @@
 import { BoxGeometry, CapsuleGeometry, Group, Mesh, MeshBasicNodeMaterial, SphereGeometry } from 'three/webgpu';
 import { color, positionLocal, mix } from 'three/tsl';
-import type { AssetDef } from './types';
+import type { AssetDef } from '../../assets/types';
 
 /** Contract-complete placeholders keep gameplay independent of art status. */
 export function placeholder(def: AssetDef): Group {

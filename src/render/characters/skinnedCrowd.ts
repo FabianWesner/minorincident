@@ -6,7 +6,7 @@
 import { BufferAttribute, DataTexture, Matrix4 } from 'three';
 import { float, Fn, If, attribute, int, ivec2, mat4, normalFlat, textureLoad } from 'three/tsl';
 import type { Node, TextureNode } from 'three/webgpu';
-import { crowdBlendedMatrix, poseTexture, type CrowdClip } from '../../assets/crowd';
+import { crowdBlendedMatrix, poseTexture, type CrowdClip } from '../assets/crowd';
 
 /** Inverse rest (bind) matrices of every clip part, in the bake's world frame. */
 export function restInverses(parts: { matrixWorld: Matrix4 }[]): Float32Array {

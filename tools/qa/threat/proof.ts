@@ -1,6 +1,6 @@
 import { installKitingPolicy, finishKitingReceipt } from './kiting';
 import { ControlIntent } from '../../../src/sim/entities/ControlIntent';
-import { emptyInput, type InputFrame } from '../../../src/input/InputFrame';
+import { emptyInput, type InputFrame } from '../../../src/core/InputFrame';
 import { observeAttackStarts } from './attackStarts';
 import { loadLevel } from '../../sim-runner/levels';
 import { SimObserver } from '../accept/observer';

@@ -9,7 +9,7 @@ import {
   Sphere,
   type Material,
 } from 'three/webgpu';
-import type { Materials } from '../render/Materials';
+import type { Materials } from '../Materials';
 import { staticBatchMaterial } from './staticBatch';
 
 type Attribute = {

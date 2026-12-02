@@ -11,7 +11,7 @@ import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/pr
 import { l5 } from '../../../src/levels/L5/data';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { stateHash } from '../../../src/sim/world/stateHash';
-import { emptyInput } from '../../../src/input/InputFrame';
+import { emptyInput } from '../../../src/core/InputFrame';
 import { L4HoldCensus } from '../threat/l4-hold';
 import { SimObserver, type AcceptanceObservation, type ThreatObservation } from './observer';
 import { l8Of } from '../../../src/levels/L8/access';

@@ -1,5 +1,5 @@
 import { SimWorld } from '../../../src/sim/root/SimWorld';
-import { emptyInput } from '../../../src/input/InputFrame';
+import { emptyInput } from '../../../src/core/InputFrame';
 
 export async function axeFixture() {
   const cells = [];

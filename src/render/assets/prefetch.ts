@@ -1,6 +1,6 @@
 import { prefetchLevelAssets } from './prefetchAssets';
-import { levelPackage } from '../sim/level/levelRegistry';
-import type { LevelPrefetch } from '../sim/missions/levelShell';
+import { levelPackage } from '../../sim/level/levelRegistry';
+import type { LevelPrefetch } from '../../sim/missions/levelShell';
 
 const started = new Set<string>();
 /** Warm the same HTTP assets off the gameplay thread, with bounded request concurrency. */

@@ -1,5 +1,5 @@
 import { resolvePosition } from '../../content/districts/validate';
-import { emptyInput } from '../../input/InputFrame';
+import { emptyInput } from '../../core/InputFrame';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 import { PathSearch } from '../../sim/nav/NavGrid';

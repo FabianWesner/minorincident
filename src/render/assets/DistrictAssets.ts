@@ -1,34 +1,34 @@
-import { cornMaterial } from '../render/Corn';
-import { groundDepth } from '../render/GroundLayers';
-import { spinNodes } from '../data/spinNodes';
+import { cornMaterial } from '../Corn';
+import { groundDepth } from '../GroundLayers';
+import { spinNodes } from '../../data/spinNodes';
 import { Box3, Color, Group, Mesh, Object3D, Vector3, type BufferGeometry, type WebGPURenderer, type Material } from 'three/webgpu';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { PaletteToken } from '../data/palette';
-import { paletteTokens } from '../data/palette';
-import type { Materials } from '../render/Materials';
-import { PaletteMaterial } from '../render/PaletteMaterial';
+import type { PaletteToken } from '../../data/palette';
+import { paletteTokens } from '../../data/palette';
+import type { Materials } from '../Materials';
+import { PaletteMaterial } from '../PaletteMaterial';
 import { placeholder } from './districtPlaceholders';
-import { isStructuralOccluder, worldAssets } from './worldDefinitions';
+import { isStructuralOccluder, worldAssets } from '../../assets/worldDefinitions';
 import { AssetRegistry } from './registry';
-import { atLeast, variantPath } from './types';
-import type { AssetQuality } from './types';
-import { dinerSign } from '../render/DinerSign';
+import { atLeast, variantPath } from '../../assets/types';
+import type { AssetQuality } from '../../assets/types';
+import { dinerSign } from '../DinerSign';
 import { attribute } from 'three/tsl';
-import { surfaceDetail } from '../render/SurfaceDetail';
-import { anchorsFor } from '../data/placedLights';
+import { surfaceDetail } from '../SurfaceDetail';
+import { anchorsFor } from '../../data/placedLights';
 import { staticBatchSharingKey, staticBatch, staticBatchAsync } from './staticBatch';
-import { buildingDoors } from '../data/buildingDoors';
+import { buildingDoors } from '../../data/buildingDoors';
 import { loadGate, loadGltf } from './loadGate';
-import { productionIds } from './productionIds';
-import staticBakes from './staticBakes.json';
+import { productionIds } from '../../assets/productionIds';
+import staticBakes from '../../assets/staticBakes.json';
 import { decodeStaticBake } from './staticBakeData';
 import { decompressCivilianBake } from './civilianBakeData';
 import { addHighwayRailJoints } from './highwayRailJoints';
 import { openFireStationBays } from './fireStationBays';
 import { vehicleDecayFallback } from './vehicleDecay';
-import { lodHeightSlack, occluderMinHeight } from '../render/SeeThrough';
+import { lodHeightSlack, occluderMinHeight } from '../SeeThrough';
 /** Low furniture keeps every fragment; fences/walls can still hide the courier from a nearer camera position. */
 export const isUncutProp = (id: string, drawnHeight = Infinity): boolean =>
   worldAssets[id]?.category === 'prop' &&
@@ -38,7 +38,7 @@ export const isUncutProp = (id: string, drawnHeight = Infinity): boolean =>
 /** Deduplicated runtime URLs for the placement tiers requested by HTTP prefetch. */
 export function districtAssetUrls(
   id: string,
-  definition: (id: string) => import('./types').AssetDef,
+  definition: (id: string) => import('../../assets/types').AssetDef,
   lods: ('lod1' | 'lod2')[] = ['lod1', 'lod2'],
   decay?: string,
 ): string[] {

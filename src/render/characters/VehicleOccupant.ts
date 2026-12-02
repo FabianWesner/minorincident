@@ -20,7 +20,7 @@ import { characterNodes } from '../../data/survivor';
 import type { Materials } from '../Materials';
 import { retargetClip, sampleClip } from './clips';
 import { LimbIK } from './LimbIK';
-import type { AssetRegistry } from '../../assets/registry';
+import type { AssetRegistry } from '../assets/registry';
 import { prepareCivilianRig } from '../npc/prepareCivilianGeometry';
 import { useCourierDepth } from './courierDepth';
 import { talkClip } from '../npc/talkingNpc';

@@ -3,7 +3,7 @@
  * main.ts in QA builds before the game is created; production never imports it.
  */
 import { attribute } from '../ui/dom';
-import { viewProbes } from '../render/viewProbes';
+import { viewProbes } from '../presentation/viewProbes';
 
 export function installViewProbes(params: URLSearchParams): void {
   const test = params.has('test');

@@ -1,4 +1,4 @@
-import type { Vec2 } from '../core/maths';
+import type { Vec2 } from './maths';
 export interface Button {
   down: boolean;
   held: boolean;

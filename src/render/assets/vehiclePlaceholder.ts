@@ -1,5 +1,5 @@
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicNodeMaterial, type Material } from 'three/webgpu';
-import type { VehicleDef } from '../data/vehicles';
+import type { VehicleDef } from '../../data/vehicles';
 /** Contract-complete arcade vehicle used until the catalog asset is integrated. */
 export function vehiclePlaceholder(def: VehicleDef, paint?: Material): Group {
   const root = new Group();

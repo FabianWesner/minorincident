@@ -1,6 +1,6 @@
 import { InputLogEncoder, type CommandKind, type LogChunkInfo } from './codec';
 import type { SendResult } from './client';
-import type { InputFrame, Scheme } from '../input/InputFrame';
+import type { InputFrame, Scheme } from '../core/InputFrame';
 
 export interface ChunkTransport {
   post(url: string, body: Uint8Array, final: boolean): Promise<SendResult>;

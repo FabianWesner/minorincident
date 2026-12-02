@@ -19,7 +19,7 @@ import { SimWorld } from '../../src/sim/root/SimWorld';
 import { missionControls } from '../../src/sim/missions/controls';
 import { loadLevel } from '../qa/invariants/world';
 import { checkRocketCadence, checkRocketEndpoints } from '../helpers/l7Uat';
-import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
+import { emptyInput, type InputFrame } from '../../src/core/InputFrame';
 import { weaponRoles } from '../../src/data/weaponRoles';
 import { weaponName } from '../../src/data/weaponNames';
 import { testInternals as combatInternals } from '../../src/sim/combat/Combat';

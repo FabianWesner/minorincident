@@ -1,8 +1,8 @@
 // Adapted from Bruno Simon folio-2025 Materials.js (MIT).
 import { Color, Mesh, Scene, type Texture, type Material, type Object3D } from 'three/webgpu';
-import { palette, type PaletteToken } from '../data/palette';
-import { Materials } from '../render/Materials';
-import { Lighting } from '../render/Lighting';
+import { palette, type PaletteToken } from '../../data/palette';
+import { Materials } from '../Materials';
+import { Lighting } from '../Lighting';
 
 /** Imported assets use the same shadow, bounce and fog graph as the world. */
 export class AssetMaterials {

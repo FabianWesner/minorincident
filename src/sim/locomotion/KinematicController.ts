@@ -3,7 +3,7 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { faceMotion, motionResponse, resetResponse, respond, playerMotionLimits } from '../../core/MotionResponse';
 import { FIXED_DT } from '../../core/Clock';
 import { survivor } from '../../data/survivor';
-import type { InputFrame } from '../../input/InputFrame';
+import type { InputFrame } from '../../core/InputFrame';
 import type { Physics } from '../../physics/Physics';
 import type { NavGrid } from '../nav/NavGrid';
 import type { Transform } from '../world/types';

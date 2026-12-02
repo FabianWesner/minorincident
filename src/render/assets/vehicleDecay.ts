@@ -1,5 +1,5 @@
 import { Color, Mesh, type Material, type Object3D } from 'three/webgpu';
-import type { AssetDef } from './types';
+import type { AssetDef } from '../../assets/types';
 
 /** Authored variants take priority; catalog vehicles can reuse their intact shell. */
 export function vehicleDecayFallback(def: AssetDef, decay?: string): boolean {

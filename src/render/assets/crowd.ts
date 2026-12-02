@@ -28,7 +28,7 @@ import {
   If,
   nodeObject,
 } from 'three/tsl';
-import { palette } from './palette';
+import { palette } from '../../assets/palette';
 
 export interface CrowdClip {
   parts: string[];

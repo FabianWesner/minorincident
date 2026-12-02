@@ -27,10 +27,10 @@ import {
   type Object3D,
 } from 'three/webgpu';
 import { productionObstacleAssets } from './EntityAssets';
-import { AssetRegistry } from '../assets/registry';
+import { AssetRegistry } from './assets/registry';
 import { atLeast } from '../assets/types';
 import { disposeTransportCab, openTransportCab, prepareTransportModel } from './transportModel';
-import { vehiclePlaceholder } from '../assets/vehiclePlaceholder';
+import { vehiclePlaceholder } from './assets/vehiclePlaceholder';
 import { color, Fn, mix, positionGeometry, sin, uniform } from 'three/tsl';
 import { PaletteMaterial } from './PaletteMaterial';
 import type { VehicleFeedbackEvent } from './vfx/VehicleFeedback';

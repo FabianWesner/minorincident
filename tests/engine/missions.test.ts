@@ -4,7 +4,7 @@ import { rebaseEntity } from '../../src/sim/world/rebase';
 import { afterEach, expect, test, vi } from 'vitest';
 import { herdTurn } from '../../src/sim/ai/infected/humanBrain';
 import { SimPhase } from '../../src/core/EventBus';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { respawnAtCheckpoint } from '../../src/sim/missions/Respawn';
 import { missionControls } from '../../src/sim/missions/controls';
 import { validateMission } from '../../src/sim/missions/schema';

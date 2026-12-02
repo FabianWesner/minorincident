@@ -33,7 +33,7 @@ export interface LevelShell {
   touchInteract?(world: SimWorld): boolean;
 }
 
-/** Assets the menus warm in the HTTP cache beyond the level's layout placements (src/assets/prefetch.ts). Plain data: it is
+/** Assets the menus warm in the HTTP cache beyond the level's layout placements (src/render/assets/prefetch.ts). Plain data: it is
  *  posted to the prefetch worker. */
 export interface LevelPrefetch {
   /** Authored dressing and extra assets, in request order. */

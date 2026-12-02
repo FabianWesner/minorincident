@@ -1,7 +1,7 @@
 import { rebaseTicks } from '../../src/core/ticks';
 import { infectedTicks } from '../../src/sim/world/entityTicks';
 import { expect, test, vi } from 'vitest';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { Box3, PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { ColliderDesc, Ray, ShapeType } from '@dimforge/rapier3d-compat';
 import {
@@ -31,7 +31,7 @@ import {
 import { bossHitFlashChip, bossHitFlashExposed } from '../../src/render/vfx/Vfx';
 import { bossHitFlashTicks, hitFlashTicks } from '../../src/render/CrowdView';
 import { pickBodies } from '../../src/render/characters/PickBodies';
-import { viewProbes } from '../../src/render/viewProbes';
+import { viewProbes } from '../../src/presentation/viewProbes';
 import { updateAlly } from '../../src/sim/outbreak/Allies';
 import { respawnAtCheckpoint } from '../../src/sim/missions/Respawn';
 import { markerAnchor } from '../../src/presentation/markerAnchor';

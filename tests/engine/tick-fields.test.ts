@@ -5,7 +5,7 @@
  * checks that a restore keeps the age / remaining time of every tick field of the restored entities and level state.
  */
 import { describe, expect, it } from 'vitest';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { rebaseTicks, tickFields, type AnyTickFields } from '../../src/core/ticks';
 import { entityTicks } from '../../src/sim/world/entityTicks';
 import { missionStateTicks } from '../../src/sim/missions/types';

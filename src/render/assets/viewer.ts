@@ -17,13 +17,13 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Crowd } from './crowd';
 import { AssetRegistry, type PlaceholderLog } from './registry';
-import { PaletteMaterial } from '../render/PaletteMaterial';
-import { anchorsFor } from '../data/placedLights';
-import { footprint } from '../render/LightField';
-import { Lighting } from '../render/Lighting';
-import { Materials } from '../render/Materials';
-import manifest from './manifest.json' with { type: 'json' };
-import type { AssetDef } from './types';
+import { PaletteMaterial } from '../PaletteMaterial';
+import { anchorsFor } from '../../data/placedLights';
+import { footprint } from '../LightField';
+import { Lighting } from '../Lighting';
+import { Materials } from '../Materials';
+import manifest from '../../assets/manifest.json' with { type: 'json' };
+import type { AssetDef } from '../../assets/types';
 
 export interface AssetViewerApi {
   ready: Promise<void>;

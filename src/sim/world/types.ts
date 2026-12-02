@@ -1,6 +1,6 @@
 import type { SurvivorState } from '../../data/survivor';
-import type { InputFrame, Scheme } from '../../input/InputFrame';
-export { emptyInput, type InputFrame } from '../../input/InputFrame';
+import type { InputFrame, Scheme } from '../../core/InputFrame';
+export { emptyInput, type InputFrame } from '../../core/InputFrame';
 export interface Transform {
   x: number;
   y: number;

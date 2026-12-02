@@ -2,7 +2,7 @@
 // read one mission interaction descriptor. Split from missions.test.ts so this ~140 s all-level sweep runs
 // in parallel with the rest of `npm test` (4-min budget); behaviour and assertions are unchanged.
 import { expect, test } from 'vitest';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { missionControls } from '../../src/sim/missions/controls';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import { isMissionInteraction } from '../../src/render/InteractionView';

@@ -588,7 +588,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   const { MeshBasicNodeMaterial } = await import('three/webgpu');
   const depth = groundDepth(new MeshBasicNodeMaterial(), groundLayers.puddle);
   expect([depth.polygonOffset, depth.polygonOffsetFactor, depth.polygonOffsetUnits]).toEqual([true, 0, -56]);
-  const { staticBatch, staticBatchSharingKey } = await import('../../src/assets/staticBatch');
+  const { staticBatch, staticBatchSharingKey } = await import('../../src/render/assets/staticBatch');
   const { Group, Mesh, PlaneGeometry } = await import('three/webgpu');
   const source = new Group(),
     a = groundDepth(new MeshBasicNodeMaterial(), 0),

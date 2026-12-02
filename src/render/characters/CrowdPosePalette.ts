@@ -1,4 +1,4 @@
-import { clipTexture, type CrowdClip } from '../../assets/crowd';
+import { clipTexture, type CrowdClip } from '../assets/crowd';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 

@@ -6,7 +6,7 @@ import { inside } from '../../content/districts/validate';
 import { campaignTuning } from '../../data/campaignTuning';
 import { survivor } from '../../data/survivor';
 import { bicycleHandling } from '../../data/vehicles';
-import type { InputFrame } from '../../input/InputFrame';
+import type { InputFrame } from '../../core/InputFrame';
 import type { NoBikeZone } from '../outbreak/types';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';

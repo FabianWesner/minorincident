@@ -10,7 +10,7 @@
  * time to `evacuation-complete`, APC distance driven after it.
  * Usage: POLICY=passive TIER=high node --import tsx/esm tools/diag/l9-evac-hold.ts [seed] */
 import { runLevel } from '../sim-runner/levels';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { objectiveText } from '../../src/presentation/objectiveText';
 import { l9Of } from '../../src/levels/L9/access';
 import type { SimWorld } from '../../src/sim/root/SimWorld';

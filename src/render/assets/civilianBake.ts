@@ -1,8 +1,8 @@
-import type { PreparedCivilian } from '../render/npc/prepareCivilianGeometry';
+import type { PreparedCivilian } from '../npc/prepareCivilianGeometry';
 import { decodeCivilianBake } from './civilianBakeData';
-import { registerDeathPoseRepair, type DeathPoseRepair } from '../render/characters/deathPose';
-import deliveries from './civilianBakes.json' with { type: 'json' };
-import { viewProbes } from '../render/viewProbes';
+import { registerDeathPoseRepair, type DeathPoseRepair } from '../characters/deathPose';
+import deliveries from '../../assets/civilianBakes.json' with { type: 'json' };
+import { viewProbes } from '../../presentation/viewProbes';
 export const civilianBakeStats = { workers: 0, submitted: 0, completed: 0, prebuilt: 0, failed: 0 };
 type Job = {
   id: number;
@@ -30,7 +30,7 @@ function drain(): void {
   while (queue.length && workers.length < limit) {
     let worker: Worker;
     try {
-      worker = new Worker(new URL('../render/npc/civilianBake.worker.ts', import.meta.url), { type: 'module' });
+      worker = new Worker(new URL('../npc/civilianBake.worker.ts', import.meta.url), { type: 'module' });
     } catch {
       unavailable = true;
       for (const slot of workers.splice(0)) {

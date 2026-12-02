@@ -5,7 +5,7 @@ import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'thre
 import { npcs } from '../../src/data/npcs';
 import { loadLevel } from '../qa/invariants/world';
 import { loadLevel as loadRunnerLevel } from '../../tools/sim-runner/levels';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { preset } from '../../src/sim/progression/Campaign';
 import { missionControls } from '../../src/sim/missions/controls';
 import { adultMaleStandingHeight, civilianHeight, fitCivilianHeight, heroineStandingHeight } from '../../src/render/npc/figureHeight';

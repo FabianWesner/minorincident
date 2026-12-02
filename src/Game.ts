@@ -60,11 +60,11 @@ import type { DistrictLayout, LevelComposition, Tier } from './content/districts
 import { SimWorld } from './sim/root/SimWorld';
 import { DistrictWorld } from './sim/world/DistrictWorld';
 import { loadMeasure } from './assets/loadTiming';
-import { assetUrl } from './assets/assetUrl';
-import { prefetchLevel } from './assets/prefetch';
+import { assetUrl } from './render/assets/assetUrl';
+import { prefetchLevel } from './render/assets/prefetch';
 import { compositions } from './content/compositions';
-import { civilianBakeStats } from './assets/civilianBake';
-import { loadGate } from './assets/loadGate';
+import { civilianBakeStats } from './render/assets/civilianBake';
+import { loadGate } from './render/assets/loadGate';
 
 /** The level after `id` in campaign order; undefined after the last level and for any other id. */
 function nextLevelId(id: string): LevelId | undefined {
