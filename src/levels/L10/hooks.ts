@@ -11,7 +11,7 @@ import { cure } from './district';
 import { cureCrossingLines } from './crossingStories';
 import { cureEvacuationLane } from './vignettes';
 import { cureDistrictDecor } from './decor';
-import { l10RetryMercy } from './rules';
+import { l10MegaArena, l10RetryMercy } from './rules';
 
 /** Authored road lanes a vegetation fire never crosses. */
 const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route), ...cureCrossingLines.map(r => r.line)];
@@ -142,6 +142,7 @@ export const level10Hooks: LevelSimHooks = {
     mercy: world => (l10RetryMercy.checkpoints.includes(world.missions?.state.checkpoint ?? '') ? l10RetryMercy : undefined),
   },
   mega: {
+    arena: () => l10MegaArena,
     /** Once the cure is installed a retry should not add minutes of empty waiting: the trail gap shrinks to 300 m. */
     trailGapM: world => (world.missions?.state.states['cure-installed'] ? 300 : undefined),
     /** A restore at the dispersal checkpoint keeps the living Mega where it was. */

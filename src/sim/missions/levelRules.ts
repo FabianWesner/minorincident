@@ -52,8 +52,6 @@ export interface LevelRules {
     readonly hearingM: number;
     /** A courier shot alerts infected within this range (m); `los` = only with line of sight. */
     readonly shotAwareness: { readonly rangeM: number; readonly los: boolean };
-    /** Target choice counts the courier this many metres farther (negative = closer); null = the system's pressure bias. */
-    readonly playerPriorityM: number | null;
   };
   /** Spawn director (SpawnDirector). */
   readonly director: {
@@ -79,12 +77,8 @@ export interface LevelRules {
   };
   /** The companion (Companion, AgentMotion, Npcs). */
   readonly companion: {
-    /** Lead (s) while the courier moves; null = the base lead. */
-    readonly leadMovingS: number | null;
     /** Minimum follow pace (m/s). */
     readonly minPaceMs: number;
-    /** Route budget for a dog more than 6 m away; null = the ordinary budget. */
-    readonly farRouteBudget: number | null;
     /** The companion picks a clear resting spot away from loot. */
     readonly clearRestingSpot: boolean;
   };
@@ -92,24 +86,16 @@ export interface LevelRules {
   readonly weather: {
     /** The level's weather keys over time (WeatherSystem); null = clear all level long. */
     readonly timeline: readonly WeatherKey[] | null;
-    /** Fog while the courier is within `radiusM` of a mission anchor (story-position weather: no snow/rain inside). */
-    readonly fogZones: readonly { readonly anchor: string; readonly radiusM: number }[];
   };
   /** Pushable props and barricades (PropSystem, Barricades). */
   readonly props: {
     /** The courier may build barricades (worlds without a level always may). */
     readonly playerBarricades: boolean;
-    /** Archetype of the level's service gates: a barricade leaf drawn open or shut, braced by low props (a quarter of its
-     *  height), attacked by the human brain when it blocks a remembered pursuit; null = none. */
-    readonly serviceGate: string | null;
   };
   /** The campaign Mega Alpha (MegaPursuit, AlphaSupportMoves). */
   readonly mega: {
     /** How this level's Mega fights and pursues (`megaProfiles` in src/data/megaAlpha.ts). */
     readonly profile: MegaProfile;
-    /** The arena disc (`radiusM` round the mission anchor `anchor`) that holds the Mega in phase 3 and while the courier holds
-     *  her position; the mission state `enteredState` records that the Mega has entered it; null = none. */
-    readonly arena: { readonly anchor: string; readonly radiusM: number; readonly enteredState: string } | null;
   };
   /** Infected navigation and brains (InfectedSystem and src/sim/ai/infected). */
   readonly infected: {
@@ -131,8 +117,6 @@ export interface LevelRules {
     readonly authoredApproach: boolean;
     /** The human brain ignores distant shots (unless the campaign tuning lets the infected hear the courier). */
     readonly ignoresDistantShots: boolean;
-    /** Infected answer a shot only within this range (m); null = the shot's own radius. */
-    readonly shotHearingM: number | null;
     /** Which press focus a new sighting keeps: 'none', only one on the sighted target ('same-target'), or every one ('always'). */
     readonly sightingKeepsFocus: 'none' | 'same-target' | 'always';
     /** Alphas use authored sight (they see or lose a target, and investigate gunfire distractions) instead of hearing. */
@@ -164,7 +148,6 @@ export const defaultLevelRules: LevelRules = {
   perception: {
     hearingM: 2,
     shotAwareness: { rangeM: 12, los: true },
-    playerPriorityM: null,
   },
   director: { characterCaps: null, frameMarginM: 0 },
   followers: {
@@ -176,17 +159,14 @@ export const defaultLevelRules: LevelRules = {
     trail: { stepM: 0.5, resetM: 6, cap: 800 },
   },
   companion: {
-    leadMovingS: null,
     minPaceMs: 4.5,
-    farRouteBudget: null,
     clearRestingSpot: false,
   },
-  weather: { timeline: null, fogZones: [] },
+  weather: { timeline: null },
   props: {
     playerBarricades: false,
-    serviceGate: null,
   },
-  mega: { profile: megaProfiles.roaming, arena: null },
+  mega: { profile: megaProfiles.roaming },
   infected: {
     infectedOnlyWalls: null,
     admissionClearanceM: null,
@@ -195,7 +175,6 @@ export const defaultLevelRules: LevelRules = {
     alphaMix: null,
     authoredApproach: false,
     ignoresDistantShots: false,
-    shotHearingM: null,
     sightingKeepsFocus: 'none',
     alphaAuthoredSight: false,
     arrivalHold: 'none',

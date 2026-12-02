@@ -9,7 +9,7 @@ export const level8Rules = levelRules({
     routeFollowers: 'companion-and-followers',
     trail: { stepM: 0.5, resetM: 4, cap: 800 },
   },
-  companion: { leadMovingS: 0.8, minPaceMs: 4.8, farRouteBudget: 16000, clearRestingSpot: true },
+  companion: { minPaceMs: 4.8, clearRestingSpot: true },
   infected: {
     sightingKeepsFocus: 'same-target',
     arrivalHold: 'gate-press',

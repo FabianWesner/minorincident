@@ -128,7 +128,8 @@ export function hearNoise(
   // Some levels ignore distant shots; elsewhere infected investigate the heard point (a chase/bite keeps its target).
   if (sys.humanPerception && !campaignTuning.infected.hearsPlayer && rules.ignoresDistantShots) return;
   // A level may cap the answering range (packs that otherwise hold their authored road lanes).
-  const heard = rules.shotHearingM === null ? radius : Math.min(radius, rules.shotHearingM);
+  const hearingM = sys.world.hooks.infected?.shotHearingM?.(sys.world),
+    heard = hearingM === undefined ? radius : Math.min(radius, hearingM);
   for (const e of sys.active)
     if (e.health.current > 0 && dHypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
       if (sourceId !== undefined && sys.world.combat?.effects.inSmoke(e.transform)) continue;

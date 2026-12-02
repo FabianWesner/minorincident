@@ -12,10 +12,8 @@ export const level7Rules = levelRules({
     trail: { stepM: 0.4, resetM: 6, cap: 800 },
   },
   companion: { clearRestingSpot: true },
-  // Packs answer reports only within 35 m and otherwise hold their authored road lanes.
   infected: {
     alphaMix: ['brute', 'thrower', 'screamer'],
-    shotHearingM: 35,
     sightingKeepsFocus: 'always',
     alphaHpScale: 1.5,
   },

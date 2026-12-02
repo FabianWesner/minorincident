@@ -127,6 +127,13 @@ export interface LevelSimHooks {
     /** Close awareness hears a fixed floor radius (`rules.perception.hearingM`) plus the courier's running and shots, instead
      *  of per-target radii from each human's motion. */
     hearingFloor?(world: SimWorld): boolean;
+    /** Target choice counts the courier this many metres farther (negative = closer); undefined = the system's pressure bias. */
+    courierPriorityM?(world: SimWorld): number | undefined;
+  };
+  /** Weather (WeatherSystem). */
+  readonly weather?: {
+    /** Fog while the courier is within `radiusM` of a mission anchor (story-position weather: no snow/rain inside). */
+    fogZones?(world: SimWorld): readonly { readonly anchor: string; readonly radiusM: number }[];
   };
   /** Pushable props, toys and barricades (Toys, Barricades, InteractionView). */
   readonly props?: {
@@ -140,6 +147,9 @@ export interface LevelSimHooks {
     raisedSlotY?(world: SimWorld, slotId: string): number | undefined;
     /** A saved pushable whose placement id is unknown (regenerated route dressing) is kept at its saved pose (PropSystem). */
     keepsUnknownPushables?(world: SimWorld): boolean;
+    /** Archetype of the level's service gates: a barricade leaf drawn open or shut, braced by low props (a quarter of its
+     *  height), attacked by the human brain when it blocks a remembered pursuit; undefined = none. */
+    serviceGate?(world: SimWorld): string | undefined;
   };
   /** Authored spawn quotas: 'request' validates a queued request, 'queue' may defer it this tick, 'make' validates an Alpha as
    *  it is made. Throws on an authoring error (or a full authored quota at 'make'). */
@@ -190,6 +200,9 @@ export interface LevelSimHooks {
   };
   /** The campaign Mega Alpha (MegaPursuit, checkpointSeams). */
   readonly mega?: {
+    /** The arena disc (`radiusM` round the mission anchor `anchor`) that holds the Mega in phase 3 and while the courier holds
+     *  her position; the pursuit sets the mission state `enteredState` once the Mega has entered it; undefined = none. */
+    arena?(world: SimWorld): MegaArena | undefined;
     /** The trail pursuer's respawn fairness gap (m) at this point of the story; undefined = the profile's gap. */
     trailGapM?(world: SimWorld): number | undefined;
     /** A restore at the current checkpoint keeps a living Mega at its captured position (no respawn fairness gap). */
@@ -217,6 +230,13 @@ export interface CourierMelee {
   readonly bat: number;
   readonly batFinisher: number;
   readonly finisherFromBase: number;
+}
+
+/** A Mega arena disc (`LevelSimHooks.mega.arena`). */
+export interface MegaArena {
+  readonly anchor: string;
+  readonly radiusM: number;
+  readonly enteredState: string;
 }
 
 /** Where the spawn director asks `admitSpawn`. */
@@ -298,6 +318,8 @@ export interface LevelInfectedHooks {
   nativeContactArchetypes?(world: SimWorld): readonly string[];
   /** The human brain rushes a heard shot only within this range (m); undefined = anywhere in hearing. */
   shotRushM?(world: SimWorld): number | undefined;
+  /** Infected answer a shot only within this range (m); undefined = the shot's own radius. */
+  shotHearingM?(world: SimWorld): number | undefined;
   /** An Alpha that hears a new target out of sight keeps its current one. */
   alphaKeepsTargetOnHearing?(world: SimWorld): boolean;
   /** A turn at a full cap may retire an idle off-screen street infected. */
@@ -338,6 +360,10 @@ export interface LevelCompanionHooks {
   flowCatchup?(world: SimWorld): boolean;
   /** Lead (s) when the courier sprints with infected near the dog; undefined = the base lead. */
   leadUnderThreatS?(world: SimWorld): number | undefined;
+  /** Lead (s) while the courier moves; undefined = the base lead. */
+  leadMovingS?(world: SimWorld): number | undefined;
+  /** Route budget for a dog more than 6 m away; undefined = the ordinary budget. */
+  farRouteBudget?(world: SimWorld): number | undefined;
   /** Contact yield: the companion yields to bodies whose route it blocks after this many ticks of rejected contact, and
    *  parks beside an escort; undefined = no contact yield. */
   contactYieldTicks?(world: SimWorld): number | undefined;

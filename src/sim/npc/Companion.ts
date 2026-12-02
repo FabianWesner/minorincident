@@ -406,10 +406,14 @@ export class Companion {
       shoulder: goal?.(world, 'shoulder', player, e) ?? null,
       rider: bicycle?.riding === true ? bicycle.entity!.bicycle!.heading : null,
       riderCapMs: campaignTuning.corgi.riderSpeedCapMs,
-      lead: { underThreatS: world.hooks.companion?.leadUnderThreatS?.(world) ?? null, movingS: rules.leadMovingS, baseS: 0.25 },
+      lead: {
+        underThreatS: world.hooks.companion?.leadUnderThreatS?.(world) ?? null,
+        movingS: world.hooks.companion?.leadMovingS?.(world) ?? null,
+        baseS: 0.25,
+      },
       phase: world.hooks.companion?.phase?.(world),
       minPaceMs: rules.minPaceMs,
-      farBudget: rules.farRouteBudget,
+      farBudget: world.hooks.companion?.farRouteBudget?.(world) ?? null,
       rest: rules.clearRestingSpot,
       warning: this.safe && this.warn(e, c, player.transform),
     };

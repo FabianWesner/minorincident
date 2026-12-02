@@ -1,4 +1,5 @@
 import { megaCueInterval } from '../../data/megaPresentation';
+import type { MegaArena } from '../missions/level';
 import { TickSlot } from '../../core/SimPhase';
 import { megaAlpha } from '../../data/megaAlpha';
 import { Status } from '../combat/Status';
@@ -344,7 +345,7 @@ export class MegaPursuit {
   private holdArena(
     e: EntitySnapshot,
     player: EntitySnapshot,
-    rule: NonNullable<SimWorld['rules']['mega']['arena']>,
+    rule: MegaArena,
     arena: { x: number; z: number },
     leash: number,
     mission: NonNullable<SimWorld['missions']>,
@@ -399,7 +400,7 @@ export class MegaPursuit {
       return false;
     }
     const mission = this.world.missions,
-      rule = this.world.rules.mega.arena,
+      rule = this.world.hooks.mega?.arena?.(this.world),
       arena = rule && mission?.def.anchors[rule.anchor],
       leash = rule?.radiusM ?? null;
     if (

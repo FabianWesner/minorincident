@@ -18,7 +18,11 @@ export const level7Hooks: LevelSimHooks = {
   /** A knocked-down evacuee is not walked across the street while its body is still on the ground. */
   civilians: { knockedFollowersWait: () => true },
   /** An evacuee's bite costs its shown health first; only the bite that empties it kills or turns. */
-  infected: { woundsFollower: (world, target, biter) => !!l7EncountersOf(world)?.woundFollower(target, biter) },
+  infected: {
+    woundsFollower: (world, target, biter) => !!l7EncountersOf(world)?.woundFollower(target, biter),
+    /** Packs answer reports only within 35 m and otherwise hold their authored road lanes. */
+    shotHearingM: () => 35,
+  },
   followers: {
     plan: (world, e) => l7EncountersOf(world)?.plan(e),
     /** The evacuation is hurried: no resting group nature, and braking drops the tracking response. */
