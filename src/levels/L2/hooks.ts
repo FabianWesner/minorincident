@@ -6,7 +6,6 @@ import { markDestructible, neighbourhoodStock } from '../../sim/district/destruc
 import { l2TruckPath } from './data';
 import { levelTwoLayouts } from './layout';
 import { l2BarricadeSlots } from './barricades';
-import { clearOfL2Script } from './continuity';
 import { l2Of } from './access';
 
 const truck = vehicleDef('vehicle.fire-engine');
@@ -24,7 +23,6 @@ export const level2Hooks: LevelSimHooks = {
     },
     placement: {
       pickupBlocked: (at, radius) => truckLane.some(h => overlaps(at, h, radius + 0.3)),
-      displacedBlocked: at => !clearOfL2Script(at),
     },
   },
   drivesActor: (world, e, point) => point === 'companion-boarding' && !!l2Of(world.systems.missions)?.boardCompanion(e),

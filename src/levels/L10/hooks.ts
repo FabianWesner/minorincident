@@ -1,6 +1,5 @@
 /** Level 10 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
-import { megaAlpha } from '../../data/megaAlpha';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { cureHangar, insideCureHangar } from './data/story';
 import { levelTenLayouts, markL10Solids } from './layout';
@@ -31,7 +30,6 @@ function crossesRoad(a: { x: number; z: number }, b: { x: number; z: number }): 
     }),
   );
 }
-import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from './alphaContracts';
 import { hangarBoundary } from './hangarBoundary';
 
 /** The cure site's parked stock, ruins, guard posts and the dispersal plant are destructible. */
@@ -91,24 +89,6 @@ export const level10Hooks: LevelSimHooks = {
         );
       },
     },
-  },
-  /** Regular Alphas need an authored cure region with room under its cap (the Mega is exempt). */
-  admitSpawn(world, archetype, options, stage) {
-    const region = options.encounterRegion as CureRegion | undefined;
-    if (stage === 'request') {
-      if (archetype === 'infected.alpha' && options.variant !== megaAlpha.asset && !region)
-        throw new RangeError('L10 regular Alpha requires an authored cure region');
-      if (region) cureAlphaCap(region);
-      return 'ok';
-    }
-    if (stage === 'queue')
-      return archetype === 'infected.alpha' && region && cureRegularAlphaCount(cureAlphaPopulation(world), region) >= cureAlphaCap(region)
-        ? 'defer'
-        : 'ok';
-    if (!region) throw new RangeError('L10 regular Alpha requires an authored cure region');
-    if (cureRegularAlphaCount(cureAlphaPopulation(world), region) >= cureAlphaCap(region))
-      throw new Error('L10 regular Alpha region cap reached');
-    return 'ok';
   },
   damage: {
     /** Nothing hurts the courier inside the cure hangar. */

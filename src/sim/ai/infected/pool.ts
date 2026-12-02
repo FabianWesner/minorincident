@@ -4,6 +4,7 @@
  * Context (`PoolContext`): active, counters, director, hooks, humanPerception, humanSpawns, nav, perches, pool, rules,
  * world; plus what awareness.ts, humanBrain.ts need.
  */
+import { spawnAdmission } from '../../population/spawnQuotas';
 import { cloneData } from '../../../core/clone';
 import { solidLargeCorpse } from '../../world/SolidRegistry';
 import { dogModel } from '../../../data/dogAppearance';
@@ -151,7 +152,7 @@ export function spawn(
   // No spawn may stand in for, or be drawn as, the player's corgi.
   if (isCorgiModel(id) || isCorgiModel(opts.variant)) throw new RangeError('The corgi is never an infected spawn');
   infectedDef(id); // throws on an unknown archetype before any other check
-  if (infectedTraits(id)?.alpha && opts.variant !== megaAlpha.asset) sys.hooks.admitSpawn?.(sys.world, id, opts, 'make');
+  spawnAdmission(sys.world, id, opts, 'make');
   const perch = perchFor(sys, id, position, opts.perched);
   if (perch) position = perch;
   checkSpawnSlot(sys, id, position, opts);

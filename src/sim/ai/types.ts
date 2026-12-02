@@ -2,9 +2,9 @@ import type { InfectedSpecialMove } from '../../data/infected';
 import type { RouteState } from '../steering/route';
 
 /** Serializable AI and crowd animation intent; all timers are fixed sim ticks. */
-/** Options of an infected spawn request (the spawn director, the pool and a level's `admitSpawn`). */
+/** Options of an infected spawn request (the spawn director, the pool and regional quota admission). */
 export interface InfectedSpawn {
-  /** Authored region an Alpha belongs to (its level's quota, `admitSpawn`). */
+  /** Authored region an Alpha belongs to (the authored regional quota). */
   encounterRegion?: string;
   state?: InfectedState['state'];
   yaw?: number;

@@ -37,7 +37,6 @@ import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
 import type { LevelFlag, LevelWorldFlags } from './worldFlags';
 import type { StoryShot } from '../missions/story';
-import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/types';
 
 type Vec2 = { x: number; z: number };
 
@@ -143,10 +142,6 @@ export interface FollowerDefence {
 export interface LevelSimHooks {
   /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */
   readonly layout?: LevelLayoutHooks;
-  /** Authored spawn quotas: 'request' validates a queued request, 'queue' may defer it this tick, 'make' validates an Alpha as
-   *  it is made. Throws on an authoring error (or a full authored quota at 'make'). */
-  /** @singleLevel Authored region caps validate and defer spawns at three admission stages; shared population caps cannot express these quotas. */
-  admitSpawn?(world: SimWorld, archetype: string, options: InfectedSpawnOptions, stage: SpawnStage): 'ok' | 'defer';
   /** The level drives this actor at a fixed point of its shared tick (boss arenas, a sealed boundary, a scripted column, the
    *  courier's respawn placement); true = consumed. */
   drivesActor?(world: SimWorld, e: EntitySnapshot, point: ActorPoint): boolean;
@@ -187,12 +182,9 @@ export interface MegaArena {
   readonly enteredState: string;
 }
 
-/** Where the spawn director asks `admitSpawn`. */
-export type SpawnStage = 'request' | 'queue' | 'make';
-
 /** Layout preparation (SimWorld.loadComposition, DistrictWorld, NPC install, hazards, pickups). */
 export interface LevelLayoutHooks {
-  /** Authored set-piece clearance rejects pickup positions and carried-in displaced props. */
+  /** Authored set-piece clearance rejects pickup positions. */
   readonly placement?: PlacementStrategy;
 
   /** Authored fire-proof surfaces and road segments constrain vegetation fire spread. */

@@ -106,6 +106,10 @@ Owners observe `InfectedSystem.events` (`brains.ready`, `alpha.roar`) and issue 
 `ChunkResidency.events` announces `preparing` before selection, saving and restoration; owners publish moving `supportPoints`,
 `heldActors` and `pinnedActors` rosters there. The shared systems never query the level for these decisions.
 
+Regional spawn admission reads `director.spawnQuotas`: archetype/model rosters and separate total-stock and
+living/recovering caps per region. `Infinity` removes the respective cap. Carried-displacement exclusions use
+`props.displacedExclusions`, authored boxes and polyline margins shared with aftermath capture.
+
 Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes, then run high-tier acceptance for
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
 identical full fingerprints.

@@ -9,6 +9,7 @@ import type { CoverWall } from '../combat/HitQuery';
 import { megaProfiles, type MegaProfile } from '../../data/megaAlpha';
 import type { AlphaType } from '../../data/alphaTypes';
 import type { WeatherKey } from '../../data/weather';
+import type { PlacementExclusion } from '../district/placementExclusions';
 import type { NpcTable } from '../../data/npcs';
 
 /** A follower's steering response: 'own' = the actor's ordinary response; 'shared' = the follower response; 'brisk' =
@@ -83,6 +84,12 @@ export interface LevelRules {
   };
   /** Spawn director (SpawnDirector). */
   readonly director: {
+    /** Regional quotas for authored spawn rosters; null leaves admission to the shared population budget. */
+    readonly spawnQuotas: {
+      readonly archetypes: readonly string[];
+      readonly exemptVariants: readonly string[];
+      readonly regions: Readonly<Record<string, { readonly total: number; readonly recovering: number }>>;
+    } | null;
     /** Character cap a rising body must leave room under; null = unbounded. */
     readonly characterCaps: number | null;
     /** Spawns keep this guard band (m) outside the camera frame. */
@@ -193,6 +200,8 @@ export interface LevelRules {
   };
   /** Pushable props and barricades (PropSystem, Barricades). */
   readonly props: {
+    /** Reserved set-piece boxes and route corridors excluded from carried displacement; empty keeps every location. */
+    readonly displacedExclusions: readonly PlacementExclusion[];
     /** Story event that arms parked car alarms; null leaves them dormant until armAlarms(). */
     readonly alarmsArmOn: GameEvent['type'] | null;
     /** Low-wire barricade group and the native archetypes that vault it; null means none. */
@@ -320,7 +329,7 @@ export const defaultLevelRules: LevelRules = {
     courierPriorityM: null,
     concealedSightM: null,
   },
-  director: { characterCaps: null, frameMarginM: 0, frameRadiusM: 0, fallbackFrameScale: 1 },
+  director: { spawnQuotas: null, characterCaps: null, frameMarginM: 0, frameRadiusM: 0, fallbackFrameScale: 1 },
   followers: {
     tracking: { companion: 'own', brisk: 'shared', calm: 'temperament' },
     speedClamp: null,
@@ -367,7 +376,15 @@ export const defaultLevelRules: LevelRules = {
     finishAreas: [],
   },
   weather: { timeline: null, fogZones: [] },
-  props: { alarmsArmOn: null, wire: null, raisedSlots: {}, serviceGate: null, keepsUnknownPushables: false, playerBarricades: false },
+  props: {
+    displacedExclusions: [],
+    alarmsArmOn: null,
+    wire: null,
+    raisedSlots: {},
+    serviceGate: null,
+    keepsUnknownPushables: false,
+    playerBarricades: false,
+  },
   mega: { arena: null, profile: megaProfiles.roaming, trailGaps: [] },
   infected: {
     nativeContactArchetypes: [],
