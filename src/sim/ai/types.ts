@@ -84,14 +84,14 @@ export interface InfectedState extends RouteState {
     | 'search'
     | 'attracted'
     | 'bite';
-  /** `at`: the ground point the vault wrote last tick (a body not found there did not take the step). */
+  /** `landingHeld`: ticks spent at the top of the arc waiting for an occupied landing to clear. */
   vault?: {
     started: number;
     pausedAt?: number;
     from: { x: number; z: number };
     to: { x: number; z: number };
     height: number;
-    at?: { x: number; z: number };
+    landingHeld?: number;
   };
   grabNextTick: number;
   combo: number;

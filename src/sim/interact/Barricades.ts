@@ -3,6 +3,7 @@ import { infectedDef, infectedTraits } from '../../data/infected';
 import { isLevelId } from '../level/levelRegistry';
 import type { CoverWall } from '../combat/HitQuery';
 import type { EntitySnapshot } from '../world/types';
+import { actorRadius } from '../world/SolidRegistry';
 import type { SimWorld } from '../root/SimWorld';
 import type { PushProp } from './PropSystem';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
@@ -459,19 +460,31 @@ export class Barricades {
     }
     const vault = brain.vault;
     if (!vault) return false;
-    // The vault clock runs on its own, so a body the solids held back (a landing blocked by another body) would
-    // otherwise cover the whole remaining arc in one step later. A step not taken ends the vault where the body is.
-    if (vault.at && dHypot(attacker.transform.x - vault.at.x, attacker.transform.z - vault.at.z) > 0.25) {
-      delete brain.vault;
-      return false;
+    const duration = vault.height >= 1 ? 60 : 72;
+    // The body lands in one step at the end of the arc (the barrier cells stay blocked on the nav), so the landing must
+    // be free of other bodies: an occupied landing holds the body just short of it for up to a second, then the
+    // vault ends on this side (the solids would otherwise project the landing into the body standing there).
+    if (vault.landingHeld !== undefined || this.world.tick - vault.started >= duration - 1) {
+      if (!this.landingFree(attacker, vault.to)) {
+        vault.landingHeld = (vault.landingHeld ?? 0) + 1;
+        if (vault.landingHeld > 60) {
+          delete brain.vault;
+          brain.path.length = 0;
+          brain.goal = -1;
+          return false;
+        }
+        vault.started = this.world.tick - (duration - 2);
+      } else if (vault.landingHeld !== undefined) {
+        delete vault.landingHeld;
+        vault.started = this.world.tick - duration;
+      }
     }
-    const t = Math.min(1, (this.world.tick - vault.started) / (vault.height >= 1 ? 60 : 72));
+    const t = Math.min(1, (this.world.tick - vault.started) / duration);
     // Taller wire-topped barriers require lifting clear before traversing, then landing beyond the far face.
     const travel = vault.height >= 1 ? Math.max(0, Math.min(1, (t - 0.3) / 0.4)) : t;
     attacker.transform.x = vault.from.x + (vault.to.x - vault.from.x) * travel;
     attacker.transform.z = vault.from.z + (vault.to.z - vault.from.z) * travel;
     attacker.transform.y = 0.7 + dSin(t * Math.PI) * (vault.height + 0.35);
-    vault.at = { x: attacker.transform.x, z: attacker.transform.z };
     this.world.spatial.set(attacker.id, attacker.transform.x, attacker.transform.z);
     if (t === 1) {
       delete brain.vault;
@@ -480,6 +493,18 @@ export class Barricades {
     }
     return true;
   }
+  /** No other living character overlaps a vault landing at `to` (corpses, props and the vaulting body itself aside). */
+  private landingFree(attacker: EntitySnapshot, to: { x: number; z: number }): boolean {
+    const r = actorRadius(attacker);
+    for (const id of this.world.spatial.query({ x: to.x, z: to.z, r: r + 1 }, this.landingScratch, false)) {
+      const other = id === attacker.id ? undefined : this.world.entities.get(id);
+      const actor = !!other && (other.id === 1 || !!other.infected || !!other.civilian || !!other.companion || !!other.escort);
+      if (!actor || other.corpse || other.hidden || other.health.current <= 0 || other.passengerOf !== undefined) continue;
+      if (dHypot(other.transform.x - to.x, other.transform.z - to.z) < r + actorRadius(other)) return false;
+    }
+    return true;
+  }
+  private readonly landingScratch: number[] = [];
   /** Combat distance to the rail face, rather than its midpoint (wide gates remain attackable). */
   withinReach(attacker: EntitySnapshot, target: EntitySnapshot): boolean {
     const w = target.barricade ? this.wall(target) : this.world.props?.navWalls.get(target.id);
