@@ -1251,10 +1251,9 @@ export class LevelEightZoo {
     } else {
       if (step) {
         const ids = this.passengers(),
-          seats = w.entities.get(s.carId)!.vehicle!.passengers ?? [];
-        const count = ids.filter(id => seats.some(seat => seat.id === id && seat.phase === 'seated')).length;
+          { aboard: count, total } = this.boardingService?.status(ids) ?? { aboard: 0, total: ids.length };
         const boarding = this.boarding();
-        const allAboard = count === ids.length;
+        const allAboard = count === total;
         // PO 2026-11-30: name the farthest member still away from the APC (like L3's 'Waiting for your squad').
         const door = w.vehicles!.passengerDoor(s.carId);
         const away = boarding
@@ -1265,9 +1264,9 @@ export class LevelEightZoo {
           : [];
         const lag = away.length ? ` · ${away.length} still coming, farthest ${Math.round(distance(away[0].transform, door))} m away` : '';
         step.text = allAboard
-          ? `Board the armored vehicle · ${count}/${ids.length} aboard`
+          ? `Board the armored vehicle · ${count}/${total} aboard`
           : boarding
-            ? `Cover the survivors while they board · ${count}/${ids.length} aboard${lag}`
+            ? `Cover the survivors while they board · ${count}/${total} aboard${lag}`
             : 'Lead the group to the armored vehicle';
         step.anchor = 'exit';
         step.waypoint = !boarding || allAboard;
