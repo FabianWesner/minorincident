@@ -1,23 +1,22 @@
+import { InfectionLifecycle } from './InfectionLifecycle';
+import { PedestrianPopulation } from './PedestrianPopulation';
 import { infectedTraits } from '../../data/infected';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { angleDelta } from '../../core/MotionResponse';
-import { leastCrowdedModel, crowdAppearance, shirtTones, regularInfectedModels } from '../../data/crowdAppearance';
-import { isCorgi, storyProtected } from '../targeting/storyProtection';
+import { storyProtected } from '../targeting/storyProtection';
 import { SimPhase } from '../../core/EventBus';
-import { draw, seedOf } from '../../core/Rng';
-import { agentOf, keyed, lookOf } from '../world/AgentKeys';
+import { keyed } from '../world/AgentKeys';
 import { onBeat, phaseOf } from '../../core/agent';
 import { campaignTuning } from '../../data/campaignTuning';
-import { civilianRoles, pedestrianLooks, frailLook } from '../../data/npcs';
+import { pedestrianLooks } from '../../data/npcs';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../npc/types';
-import { keepsLook, type Appearance } from './appearance';
 import { HumanTargets } from './humans';
 import { defendHuman } from '../npc/defence';
 import { combatHeightReachable } from '../targeting/height';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
-import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier } from './types';
+import type { LosBlockerRegistry, SpeedTier } from './types';
 import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { walkNpc, npcStep } from '../locomotion/walk';
@@ -25,12 +24,6 @@ import { walkNpc, npcStep } from '../locomotion/walk';
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
 const cowerThreatM = 15;
-/** Seconds of each transformation phase except collapse, which takes the rest of the 3.0 +/- 0.5 s (section 5.7). */
-const phaseS = { stagger: 0.5, eyes: 0.7, rise: 0.6 } as const;
-/** PO 11-29: longest wait (s) of a turned body for a free infected slot before it stays dead. */
-export const holdS = 30;
-/** Skin blend toward ash-green at the end of the collapse (section 5.7: 0 to 40 %). */
-const skinBlend = 0.4;
 const mobile = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
 
 /** A refuge doorstep (people shelter outside its closed door) or an off-map exit. */
@@ -64,11 +57,6 @@ export interface PedestrianOptions {
   walkSpeed?: number;
 }
 
-/** HP multiplier of the infected archetype a turned armed ally becomes, by ally role.
- * PO 2026-10-13: "When a solidier becomes a Zombie, then this Zombie has 50% more health";
- * "When a police officer becomes a Zombie, then this Zombie has 25% more health". Other roles are unchanged. */
-const TURNED_ALLY_HP: Readonly<Record<string, number>> = { soldier: 1.5, officer: 1.25 };
-
 /**
  * Pedestrians and systemic outbreak (specs/epic-19 sections 5.1, 5.7, 5.9). Replaces the E08 civilian lifecycle
  * when installed (`world.npcs.civilians.outbreak`): routines, notice (sight cone + hearing), startle, flight to
@@ -90,13 +78,20 @@ export class Outbreak {
   private readonly rescue = new Set<number>();
   /** People convulsing on the ground this tick: witnesses notice them like an infected. */
   private readonly turning: EntitySnapshot[] = [];
-  private emitting = false;
+  private readonly pedestrians: PedestrianPopulation;
+  private readonly infections: InfectionLifecycle;
   private readonly offs: (() => void)[] = [];
   constructor(
     readonly world: SimWorld,
     readonly options: OutbreakOptions,
   ) {
     this.humans = new HumanTargets(world);
+    this.pedestrians = new PedestrianPopulation(world);
+    this.infections = new InfectionLifecycle(this, {
+      state: (e, state, duration) => this.state(e, state, duration),
+      dropProp: e => this.dropProp(e),
+      rescued: e => this.rescued(e),
+    });
     const ai = world.infected!;
     ai.population.levelCap = campaignTuning.director.capHigh;
     this.refuges = options.refuges.map(r => ({ id: r.id, ...this.snap(r) }));
@@ -130,13 +125,14 @@ export class Outbreak {
     );
     this.offs.push(
       world.events.on('outbreak.bite', event => {
-        if (event.type === 'outbreak.bite' && !this.emitting) this.externalBite(event);
+        if (event.type === 'outbreak.bite' && !this.infections.emitting) this.infections.externalBite(event);
       }),
     );
     // Lane C's brain grabs on contact and owns the 1.0 s hold and the rescue; the victim only mirrors it here.
     this.offs.push(
       world.events.on('civilian.grabbed', event => {
-        if (event.type === 'civilian.grabbed' && !this.emitting && this.aiBites()) this.grabbedBy(event.targetId, event.sourceId);
+        if (event.type === 'civilian.grabbed' && !this.infections.emitting && this.aiBites())
+          this.grabbedBy(event.targetId, event.sourceId);
       }),
     );
     this.offs.push(
@@ -180,142 +176,16 @@ export class Outbreak {
     const cell = nav.nearestCell(p.x, p.z);
     return cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : { x: p.x, z: p.z };
   }
-  private range(own: { rng: number }, [min, max]: readonly [number, number]): number {
-    return min + draw(own) * (max - min);
-  }
   /** A scream or blast; pedestrians within 12 m notice it (infected never hear). */
   hear(position: Vec2): void {
     this.heard.push({ x: position.x, z: position.z, tick: this.world.tick });
   }
 
-  /** Shirt tone of a look ordinal (`lookOf`): stable through a turn and independent of unrelated spawns. */
-  private shirtOf(look: number): string {
-    return shirtTones[crowdAppearance(look).shirt];
-  }
-  private crowdModel(at: Point, own: { rng: number }, infected = false): string {
-    const extra = this.world.hooks.civilians?.infectedCrowdModels?.(this.world) ?? [];
-    const models = infected && extra.length ? [...pedestrianLooks.models, ...extra] : pedestrianLooks.models;
-    const counts = new Map<string, number>(models.map(model => [model, 0]));
-    for (const e of this.world.entities.iterate())
-      if (
-        !e.hidden &&
-        e.health.current > 0 &&
-        Boolean(e.infected) === infected &&
-        keepsLook(e) &&
-        dHypot(e.transform.x - at.x, e.transform.z - at.z) < 30 &&
-        counts.has(e.appearance!.asset)
-      )
-        counts.set(e.appearance!.asset, counts.get(e.appearance!.asset)! + 1);
-    return leastCrowdedModel(models, counts, Math.floor(draw(own) * 0x100000000));
-  }
-
-  /** One pedestrian with a seeded look, speeds and a calm routine. Returns the entity id.
-   * `admit = false` hands placement to the alarm caller in this same synchronous transaction. */
   spawnPedestrian(position: Point, options: PedestrianOptions = {}, admit = true): number {
-    const civilians = this.world.npcs!.civilians;
-    // The pedestrian's own stream from its first draw: role, look and schedule draws come from the same per-agent
-    // stream its identity continues after `Civilians.spawn` (same seed key as AgentKeys.assign).
-    let own: { rng: number } = { rng: seedOf(this.world.seed, `civilian:${this.world.entities.agentKeys.peek('civilian')}`) };
-    const role = options.role ?? civilianRoles[Math.floor(draw(own) * civilianRoles.length)].role;
-    const model = options.child ? 'npc.civilian-kid' : (options.model ?? this.crowdModel(position, own));
-    const waypoints = options.waypoints ?? [position];
-    // Plain loops become civlife walks; a point with something to face becomes a short look (window, flowers, partner).
-    const schedule: CivilianActivity[] =
-      options.schedule ??
-      waypoints.map((target, i) =>
-        options.faces?.[i]
-          ? {
-              activity: 'look',
-              anchor: 'l1/look',
-              target,
-              facing: options.faces[i]!,
-              ticks: ticks(2 + draw(own) * 6),
-              prop: (options.handProp as CivilianProp) ?? undefined,
-            }
-          : { activity: 'walk', anchor: 'l1/walk', target, ticks: 1, prop: (options.handProp as CivilianProp) ?? undefined },
-      );
-    const id = civilians.spawn(role, position, { waypoints: schedule.map(s => s.target), model, schedule, child: options.child }, admit);
-    const e = this.world.entities.get(id)!,
-      c = e.civilian!;
-    e.agent!.rng = own.rng;
-    own = e.agent!;
-    e.transform.yaw = options.yaw ?? draw(own) * Math.PI * 2;
-    const tier: SpeedTier =
-      options.tier ??
-      (frailLook(model) || role === 'bathrobe-neighbor'
-        ? 'frail'
-        : role === 'jogger' || draw(own) < pedestrianLooks.athleticShare
-          ? 'athletic'
-          : 'average');
-    e.appearance = {
-      entityId: id,
-      asset: model,
-      tint: this.freeTint(position, model, options.tint ?? this.shirtOf(lookOf(e)), id),
-      accessories: [...(options.accessories ?? [])],
-      handProp: options.handProp ?? schedule.find(s => s.prop)?.prop ?? null,
-      tier,
-    } satisfies Appearance;
-    c.panic = {
-      walkSpeed: options.walkSpeed ?? this.range(own, civ.walkSpeed) * (frailLook(model) ? pedestrianLooks.frail.walkFactor : 1),
-      fleeSpeed: this.range(own, civ.fleeSpeed) * (tier === 'frail' ? 0.9 : 1),
-      startleTicks: ticks(this.range(own, civ.startleS)),
-      refuge: null,
-      target: null,
-      repickAt: 0,
-      noticed: -1,
-    };
-    c.pauseUntil = this.world.tick + Math.floor(draw(own) * 90);
-    return id;
+    return this.pedestrians.spawnPedestrian(position, options, admit);
   }
-
-  /**
-   * QA1-07: never two people with the same silhouette and shirt within 25 m (pedestrians and infected alike, e.g. lab
-   * staff spawned with one requested tint). Keeps the requested tint when it is free, else the next free palette tint.
-   */
-  private freeTint(at: Vec2, asset: string, tint: string, self: number): string {
-    const taken = new Set<string>();
-    for (const o of this.world.entities.iterate())
-      if (o.id !== self && o.appearance?.asset === asset && keepsLook(o) && dHypot(o.transform.x - at.x, o.transform.z - at.z) < 25)
-        taken.add(o.appearance.tint.toLowerCase());
-    if (!taken.has(tint.toLowerCase())) return tint;
-    const shirts = pedestrianLooks.shirts,
-      start = Math.max(0, shirts.indexOf(tint as (typeof shirts)[number]));
-    for (let k = 1; k <= shirts.length; k++) {
-      const t = shirts[(start + k) % shirts.length];
-      if (!taken.has(t)) return t;
-    }
-    return tint;
-  }
-  /**
-   * Every infected is somebody: lab exits, house residents (and a pooled record reused under a new id) get a
-   * pedestrian look (random civilian model, free tint) so they render with the turned treatment, never the old runner.
-   * Runs in the AI phase and again at cleanup, so spawns from later phases are dressed before the frame renders.
-   */
   dressInfected(): void {
-    for (const e of this.world.infected!.active) {
-      if (e.appearance?.entityId === e.id || e.health.current <= 0 || !infectedTraits(e.archetype)?.civilianLook) continue;
-      // An arriving horde may share the seven existing infected model batches.
-      // Original people already own an appearance and keep it through a turn.
-      const variant = e.infected?.variant;
-      if (this.world.hooks.civilians?.nativeInfectedModels?.(this.world) && regularInfectedModels.some(model => model === variant)) {
-        // The native infected renderer owns these seven batches. Giving them
-        // an appearance would route them to the NPC renderer, which loads only
-        // npc.* models, and make the arriving horde invisible.
-        delete e.appearance;
-        continue;
-      }
-      const asset = this.crowdModel(e.transform, agentOf(e), true);
-      const tier: SpeedTier = e.infected?.human?.tier ?? (frailLook(asset) ? 'frail' : 'average');
-      e.appearance = {
-        entityId: e.id,
-        asset,
-        tint: this.freeTint(e.transform, asset, this.shirtOf(lookOf(e)), e.id),
-        accessories: [],
-        handProp: null,
-        tier,
-        bornInfected: true,
-      };
-    }
+    this.pedestrians.dressInfected();
   }
   update(): void {
     const world = this.world,
@@ -346,7 +216,7 @@ export class Outbreak {
         continue;
       }
       if (e.infection) {
-        this.transform(e);
+        this.infections.transform(e);
         continue;
       }
       if (c.state === 'grabbed') {
@@ -966,7 +836,7 @@ export class Outbreak {
     if (broken) {
       this.rescue.delete(c.attacker);
       this.rescued(e);
-    } else if (tick >= c.until) this.bite(e, attacker!);
+    } else if (tick >= c.until) this.infections.bite(e, attacker!);
   }
   private rescued(e: EntitySnapshot): void {
     const c = e.civilian!,
@@ -1038,260 +908,14 @@ export class Outbreak {
     } else if (target) this.face(e, target, 0.2);
     if (!this.aiBites() && onBeat(keyed(e), this.world.tick, 2)) this.contact(e);
   }
-  private bite(e: EntitySnapshot, attacker: EntitySnapshot): void {
-    if (!combatHeightReachable(attacker, e)) {
-      this.rescued(e);
-      return;
-    }
-    this.state(e, 'bitten');
-    this.world.npcs!.civilians.release(attacker.id);
-    // Every bite turns; at the cap the body waits for a slot (transform), it is no longer killed on the spot.
-    const event: BiteEvent = {
-      tick: this.world.tick,
-      type: 'outbreak.bite',
-      sourceId: attacker.id,
-      targetId: e.id,
-      position: { x: e.transform.x, z: e.transform.z },
-      turns: true,
-    };
-    this.stats.bites++;
-    this.emitting = true;
-    this.world.events.emit(event);
-    this.emitting = false;
-    this.infect(e, attacker.id);
-  }
-  /** Lane C may report a completed bite itself; the victim is handled exactly once. */
-  private externalBite(event: BiteEvent): void {
-    const e = this.world.entities.get(event.targetId),
-      c = e?.civilian;
-    if (!e || isCorgi(e) || storyProtected(this.world, e) || !c?.panic || e.infection || !(mobile.has(c.state) || c.state === 'grabbed'))
-      return;
-    this.stats.bites++;
-    if (c.state === 'grabbed') this.world.npcs!.civilians.release(c.attacker);
-    if (event.turns) this.infect(e, event.sourceId);
-    else this.kill(e);
-  }
-  /**
-   * PO 2026-11-29: a fatal hit by an infected (Alpha melee, special knockdowns, the officer's last hit) turns the
-   * human like a bite instead of leaving a dead body. Returns true when the victim is (now) turning; the caller then
-   * must not finish it. Health stays at 1 during the 3 s so damage and rescue code do not treat it as dead.
-   */
   fatalByInfected(e: EntitySnapshot, sourceId: number): boolean {
-    const c = e.civilian;
-    if (
-      !c?.panic ||
-      (c.pet && !c.zooAnimal) ||
-      e.infected ||
-      isCorgi(e) ||
-      storyProtected(this.world, e) ||
-      c.state === 'finished' ||
-      c.state === 'infected'
-    )
-      return false;
-    if (!e.infection) {
-      if (c.state === 'grabbed') this.world.npcs!.civilians.release(c.attacker);
-      e.health.current = Math.max(1, e.health.current);
-      this.infect(e, sourceId);
-      if (e.infection) this.stats.bites++;
-    }
-    if (!e.infection) return false;
-    e.health.current = Math.max(1, e.health.current);
-    return true;
+    return this.infections.fatalByInfected(e, sourceId);
   }
-  private kill(e: EntitySnapshot): void {
-    this.stats.killed++;
-    this.dropProp(e);
-    e.civilian!.eyesGlow = false;
-    // Allied fighters use health for rescue membership and friendly-fire clearance. A fatal bite at the director cap
-    // must leave a dead fighter, not a 100-HP "finished" body that still blocks the line and counts as a survivor.
-    e.health.current = 0;
-    this.state(e, 'finished');
-    this.world.events.emit({ type: 'civilian.finished', tick: this.world.tick, id: e.id });
-  }
-
-  /** Start the 3.0 +/- 0.5 s transformation of the same entity (stagger, collapse, eyes, rise). */
   infect(e: EntitySnapshot, sourceId: number): void {
-    if (isCorgi(e) || storyProtected(this.world, e) || e.infection || e.infected || e.civilian?.state === 'finished') return;
-    this.humans.invalidate();
-    const tick = this.world.tick,
-      total = ticks(civ.transformS + (draw(agentOf(e)) * 2 - 1) * civ.transformJitterS);
-    this.dropProp(e);
-    e.infection = {
-      entityId: e.id,
-      progress: 0,
-      phase: 'stagger',
-      tier: e.appearance?.tier ?? 'average',
-      startedTick: tick,
-      endsTick: tick + total,
-      biteSourceId: sourceId,
-    };
-    const c = e.civilian!;
-    c.veins = 0;
-    c.eyesGlow = false;
-    c.attacker = sourceId;
-    if (c.state !== 'bitten') this.state(e, 'bitten', ticks(phaseS.stagger));
-    else c.until = tick + ticks(phaseS.stagger);
-    // No room at the bite: the body turns but waits for a slot without owning one (authored arrivals stay ahead).
-    if (!this.world.infected!.population.riseRoom(e, true)) e.infection.holdUntil = e.infection.endsTick + ticks(holdS);
-    this.world.events.emit({ type: 'outbreak.infection', tick, entityId: e.id, phase: 'stagger', progress: 0 });
-    // Once the flamingo fight is active, a remaining authored bird turns in
-    // place without a collapse/rise that reads like a killed bird returning.
-    if (this.world.hooks.civilians?.turnsInPlace?.(this.world, e)) this.rise(e);
+    this.infections.infect(e, sourceId);
   }
-  private transform(e: EntitySnapshot): void {
-    const inf = e.infection!,
-      c = e.civilian!,
-      tick = this.world.tick;
-    if (c.state === 'finished') {
-      delete e.infection;
-      this.stats.killed++;
-      return;
-    }
-    // PO 11-29: ready to rise at a full infected cap -> stay down with open eyes and retry once a second for a free
-    // director slot; only after holdS without one does the body stay dead (corpses persist).
-    let held = false;
-    if (tick >= inf.endsTick - ticks(phaseS.rise) && inf.phase !== 'rise' && inf.phase !== 'infected') {
-      const waiting = inf.holdUntil !== undefined;
-      if (waiting && !onBeat(keyed(e), tick, 60)) held = true;
-      else if (!this.world.infected!.population.riseRoom(e)) {
-        held = true;
-        inf.holdUntil ??= tick + ticks(holdS);
-      } else if (waiting) inf.endsTick = tick + ticks(phaseS.rise);
-      if (held && tick >= inf.holdUntil!) {
-        delete e.infection;
-        this.kill(e);
-        return;
-      }
-    }
-    const total = inf.endsTick - inf.startedTick,
-      elapsed = tick - inf.startedTick;
-    inf.progress = Math.min(1, elapsed / total);
-    const phase: InfectionPhase = held
-      ? 'eyes'
-      : elapsed < ticks(phaseS.stagger)
-        ? 'stagger'
-        : tick < inf.endsTick - ticks(phaseS.rise + phaseS.eyes)
-          ? 'collapse'
-          : tick < inf.endsTick - ticks(phaseS.rise)
-            ? 'eyes'
-            : tick < inf.endsTick
-              ? 'rise'
-              : 'infected';
-    const ground = total - ticks(phaseS.stagger) - ticks(phaseS.rise);
-    c.veins = skinBlend * Math.max(0, Math.min(1, (elapsed - ticks(phaseS.stagger)) / ground));
-    c.eyesGlow = phase === 'eyes' || phase === 'rise';
-    if (phase !== inf.phase) {
-      inf.phase = phase;
-      if (phase === 'collapse') this.state(e, 'down', inf.endsTick - ticks(phaseS.rise) - tick);
-      else if (phase === 'eyes') this.world.events.emit({ type: 'civilian.eyes', tick, id: e.id });
-      else if (phase === 'rise') this.state(e, 'rising', ticks(phaseS.rise));
-      if (phase !== 'infected') this.world.events.emit({ type: 'outbreak.infection', tick, entityId: e.id, phase, progress: inf.progress });
-    }
-    if (phase === 'stagger' && !c.zooAnimal) {
-      // Bite reaction: a short stumble away from the biter, clutching the wound.
-      const source = this.world.entities.get(inf.biteSourceId)?.transform ?? c.threat;
-      const dx = e.transform.x - source.x,
-        dz = e.transform.z - source.z,
-        d = dHypot(dx, dz) || 1;
-      npcStep(this.world, e, ((dx / d) * 0.6) / 60, ((dz / d) * 0.6) / 60);
-      this.world.spatial.set(e.id, e.transform.x, e.transform.z);
-    }
-    if (phase === 'infected') this.rise(e);
-  }
-  /** The same entity becomes an infected: same id, asset, tint, accessories; speed from its tier (section 5.4). */
-  private rise(e: EntitySnapshot, bitten = true, admit = true): void {
-    const ai = this.world.infected!,
-      tick = this.world.tick,
-      c = e.civilian!,
-      inf = e.infection!;
-    // A conversion keeps the admitted actor's pose. The coarse route margin is
-    // not another spawn owner; the shared admission query checks the new body below.
-    const at = { x: e.transform.x, z: e.transform.z };
-    let id: number;
-    // This pooled record supplies the brain/combat data only. Admit the real
-    // actor below, after its original ID and pose have been retained.
-    try {
-      id = ai.spawn(
-        c.zooAnimal ? `infected.${c.zooAnimal}` : 'infected.runner',
-        at,
-        { variant: c.variant, yaw: e.transform.yaw, state: 'idle', perched: false, tier: inf.tier },
-        true,
-      );
-    } catch {
-      // A real conversion that cannot be admitted right now waits for a slot like a held body (transform).
-      const until = inf.holdUntil ?? tick + ticks(holdS);
-      if (bitten && tick < until) {
-        inf.holdUntil = until;
-        inf.phase = 'eyes';
-        inf.endsTick = tick + ticks(phaseS.rise);
-        this.state(e, 'down');
-        return;
-      }
-      delete e.infection;
-      this.kill(e);
-      return;
-    }
-    const pooled = this.world.entities.get(id)!;
-    // The person re-keys as an infected (the pooled record's fresh identity) and keeps the look it had alive.
-    e.agent = { ...pooled.agent!, look: e.agent?.look ?? pooled.agent!.look };
-    this.world.entities.delete(id);
-    this.world.spatial.delete(id);
-    ai.active[ai.active.indexOf(pooled)] = e;
-    e.kind = 'infected';
-    e.faction = 'infected';
-    e.archetype = pooled.archetype;
-    e.infected = pooled.infected;
-    e.combat = pooled.combat;
-    e.health = pooled.health;
-    const hp = TURNED_ALLY_HP[c.ally?.role ?? ''];
-    if (hp) {
-      e.health.max *= hp;
-      e.health.current = e.health.max;
-    }
-    Object.assign(e.transform, at);
-    // Lane C's brain already gave it the tier run speed; without it (tests, old levels) use the tier base +/- jitter.
-    if (!c.zooAnimal && !e.infected!.human)
-      e.infected!.speed = campaignTuning.speedTiers[inf.tier].baseMs * (1 + (draw(e.agent) * 2 - 1) * campaignTuning.speedTiers.jitter);
-    delete e.civilian;
-    delete e.infection;
-    delete e.motion;
-    if (c.zooAnimal) delete e.locomotion;
-    if (admit) this.world.solids.admit(e, 'outbreak.rise');
-    this.humans.invalidate();
-    for (const pet of this.world.entities.iterate()) if (pet.civilian?.owner === e.id) pet.civilian.owner = null;
-    this.world.spatial.set(e.id, e.transform.x, e.transform.z);
-    if (!bitten) return;
-    this.stats.turned++;
-    this.world.events.emit({ type: 'outbreak.infection', tick, entityId: e.id, phase: 'infected', progress: 1 });
-    this.world.events.emit({
-      type: 'civilian.turned',
-      tick,
-      id: e.id,
-      infectedId: e.id,
-      variant: c.variant,
-      position: { x: e.transform.x, z: e.transform.z },
-    });
-  }
-
-  /**
-   * Turn a pedestrian immediately (no on-screen transformation), keeping id and look. For scripted beats that happen out
-   * of sight, e.g. the lab technician inside the facility or the off-screen horde. Not counted as a bite.
-   * The alarm caller can own final placement by passing `admit = false`; ordinary conversions admit here.
-   */
   turnNow(e: EntitySnapshot, tier?: SpeedTier, admit = true): void {
-    if (isCorgi(e) || storyProtected(this.world, e)) return;
-    if (tier && e.appearance) e.appearance.tier = tier;
-    e.infection = {
-      entityId: e.id,
-      progress: 1,
-      phase: 'infected',
-      tier: e.appearance?.tier ?? 'average',
-      startedTick: this.world.tick,
-      endsTick: this.world.tick,
-      biteSourceId: 0,
-    };
-    e.hidden = false;
-    this.rise(e, false, admit);
+    this.infections.turnNow(e, tier, admit);
   }
   /** Live pedestrians (not escaped, not turning, not dead). */
   liveCivilians(): number {
