@@ -25,7 +25,7 @@ export const level9Hooks: LevelSimHooks = {
   allies: { rescueFirst: (world, id) => !!l9Of(world.missions)?.driving.state.evacuating.includes(id) },
   contact: {
     /** The timed evacuation escort must not be pinned or reversed by the crowd it crosses (infected still attack it). */
-    separationExempt: (world, e) => !!l9Of(world.missions)?.driving.state.fallbackBoarding?.[e.id],
+    separationExempt: (world, e) => !!l9Of(world.missions)?.driving.fallingBack(e),
     /** Match the crowded pack's single correction pass during the truck walk; three civilian passes could undo the next
      *  tick's entire forward step. */
     singleSeparationPass: (world, e) => l9Of(world.missions)?.driving.state.evacuationAt != null && !!e.civilian?.survivor,
