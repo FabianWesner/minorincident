@@ -2299,7 +2299,7 @@ export class LevelFourWar {
     s.soldiersAtBreak = this.liveSoldiers().length;
     world.events.emit({ type: 'l4.lineBreaks', tick, cause });
     // The gate opens a moment later (the fuel-truck chain lands on this tick; l4-po-round perf: the break frame peaked at 54 ms).
-    this.gateOpenAt = tick + ticks(0.4);
+    this.pending.gateOpenAt = tick + ticks(0.4);
     this.escapeWindow();
     this.spectacle.withdrawHeli();
     this.spectacle.detonateFuelTruck();
@@ -2311,10 +2311,11 @@ export class LevelFourWar {
     if (!this.mission.state.states['line-broken']) this.mission.setState('line-broken', true);
     const [x, z] = l4.director.escape.checkpoint;
     this.mission.requestCheckpoint('line-break', this.snap({ x, z }, 0.35));
-    this.breakRadioAt = tick + ticks(3);
+    this.pending.breakRadioAt = tick + ticks(3);
   }
-  private breakRadioAt = 0;
-  private gateOpenAt = 0;
+  /** Line-break follow-ups outside the mission snapshot (the break radio, the delayed gate opening): fresh at
+   * construction and on every retry (a pending one belongs to the discarded timeline). */
+  private pending = freshPending();
   /** Record the nearest safe camp post behind the surviving line without moving the courier. */
   campCheckpoint(id: string, line: number): void {
     const player = this.world.entities.get(1)!.transform;
@@ -2842,12 +2843,12 @@ export class LevelFourWar {
           this.mission.requestCheckpoint('line-break');
         }
         this.emergeCollapse();
-        if (this.breakRadioAt && tick >= this.breakRadioAt) {
-          this.breakRadioAt = 0;
+        if (this.pending.breakRadioAt && tick >= this.pending.breakRadioAt) {
+          this.pending.breakRadioAt = 0;
           this.mission.radio('L4.break');
         }
-        if (this.gateOpenAt && tick >= this.gateOpenAt) {
-          this.gateOpenAt = 0;
+        if (this.pending.gateOpenAt && tick >= this.pending.gateOpenAt) {
+          this.pending.gateOpenAt = 0;
           this.openGate();
         }
         if (s.director.burnAt && tick >= s.director.burnAt) this.burnCars();
@@ -2876,8 +2877,7 @@ export class LevelFourWar {
   restore(): void {
     const s = this.mission.state.l4;
     if (!s) return;
-    // A break-radio line still pending belongs to the discarded timeline.
-    this.breakRadioAt = 0;
+    this.pending = freshPending();
     // The parked convoy is a nav blocker; the live ones come from the entities restored with the snapshot.
     if (s.phase !== 'convoy') {
       this.parkNav(true);
@@ -2887,7 +2887,6 @@ export class LevelFourWar {
     const camp = s.phase === 'plaza' || s.phase === 'war';
     this.gateNav(camp);
     this.perimeter(this.s.phase === 'war');
-    this.gateOpenAt = 0;
     if (!camp)
       for (const id of s.gateIds) {
         const e = this.world.entities.get(id);
@@ -2901,6 +2900,10 @@ export class LevelFourWar {
   }
 }
 void l4Anchors;
+
+function freshPending() {
+  return { breakRadioAt: 0, gateOpenAt: 0 };
+}
 
 /** Test-only seam: the same LevelFourWar typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */

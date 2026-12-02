@@ -41,8 +41,8 @@ export class LevelSevenDeparture {
   /** Set by Game once the handover has been started, so it happens once. */
   handedOver = false;
   private blocker: number | undefined;
-  private readonly clearingGuards = new Set<number>();
-  private readonly evacuatedGuards = new Set<number>();
+  private clearingGuards = new Set<number>();
+  private evacuatedGuards = new Set<number>();
   private readonly anchor = l7CorridorAnchors['l7-bus-boarding'].position;
   private departureClearanceWait = 0;
   private readonly wall: CoverWall = { x: l7Bus.x, y: 1.5, z: l7Bus.z, halfX: 4.68, halfY: 1.5, halfZ: 1.48 };
@@ -368,10 +368,8 @@ export class LevelSevenDeparture {
     this.state = structuredClone(record.state);
     this.handedOver = record.handedOver;
     this.boarding.restore(record.boarding);
-    this.clearingGuards.clear();
-    for (const id of record.clearingGuards ?? []) this.clearingGuards.add(id);
-    this.evacuatedGuards.clear();
-    for (const id of record.evacuatedGuards ?? []) this.evacuatedGuards.add(id);
+    this.clearingGuards = new Set(record.clearingGuards);
+    this.evacuatedGuards = new Set(record.evacuatedGuards);
     if (this.blocker !== undefined) {
       w.physics.removeBlocker(this.blocker);
       this.blocker = undefined;

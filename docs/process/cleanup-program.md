@@ -596,3 +596,29 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   initRecord re-sets (heardTargetId, hitByPlayer, pathGrid, armyApproach, downedAt) also passes, i.e. the trajectory
   is sensitive to the record's key order, not to a leaked value (a fragile row, see "Known pre-existing failures").
   save-progression "L1-L10 starts clamp" timed out remotely (31.7 s > 30 s); green locally.
+
+## Wave 3 F7b outcome (F7 follow-ups, 2026-12-02)
+- l4-contact "outside-wire": not a key-order effect (traces of the F7 reset and the "keep initRecord keys" variant were
+  state-identical and both failed). Root cause: `spawn` built the human brain (`initHumanBrain`: speed-tier phase from
+  `ordinalOf(e)`, wander speed/pause from `agentRng(e)`) before `agentKeys.assign` gave the pooled record its new identity.
+  Pre-F7 the brain read the previous life's agent; after the F7 factory reset every brain read `unkeyed(0)`, so all
+  runners shared one speed. The identity is assigned first now (src/sim/ai/infected/pool.ts). That exposed a real stall:
+  an Alpha in the outer west breach mouth had no wide-grid route (mouth narrower than the wide clearance; the wide stall
+  window only fires within 10 m of the goal); a wide `no-route` now uses the existing `wideFallbackUntil` admission grid
+  (routing.ts). Tests: tests/engine/infected-pool-reset.test.ts (a pool-reuse fight is identical with every pooled record's
+  keys inserted in reverse order; brains keyed by their own ordinal, no previous-life leak — fails on F7).
+- Live-save resume continues the saved clock (`continueClock`, src/sim/world/rebase.ts; Mission.loadResume and the L9
+  crash resume). Test: tick-fields "live-save resume round trip" L1-L10 + L9 crash.
+- Controller state outside the snapshot from one factory: L3 `freshRetry`, L4 `freshPending`, L8 arenas `freshRuntime`,
+  L9 `freshEvacLedger`, L10 `freshDeath`; L7 sets built from the record. Remaining restore-hook assignments are snapshot
+  restores/migrations (L8 zoo `openDoors`, `lionUntil`/`outlets`), a physics handle (L7 blocker) and a service cache (L8
+  `boardingService`).
+- Campaign save v3: `migrateResumeSeams` (L10 `pressureTick` dropped, boarding `{state,tick}` unwrapped, L8 door tuples →
+  records) on the v2→v3 step and for QA fixture resume records; test decodes the real pre-F7 L10 fixture and resumes it.
+- base.json re-recorded on the merged tree (Mac, tiers equal). 240 s outcomes vs main: L3 complete and retry now
+  `complete` (main tick-budget); all other cases keep their outcome (times move: L2 complete 216 s, L7 complete 144 s /
+  retry 214 s, L1 114/116 s).
+- The L10 coarse Mega pursuit fixture (infected-ai) runs god mode: a runner now killed the parked courier and the death
+  retry replaced the Mega record the test held.
+- L3 HIGH acceptance attribution: main before F7 (04546573) HIGH `--skip-browser` also reports 3 fresh FAIL rows and 13
+  incomplete (row ids not pulled from the runner) → the rows are not caused by F7; P3 list. F7b HIGH: L3 2 fresh FAIL / 14 incomplete (F7: 3); L4 complete bot `complete`, fixtures 11 clauses 0 errors (summary pending at hand-in).

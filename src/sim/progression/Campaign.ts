@@ -36,7 +36,7 @@ export interface CampaignLevelRecords {}
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface CampaignWorldRecords {}
 export interface CampaignSave extends CampaignLevelRecords {
-  version: 2;
+  version: 3;
   seed: number;
   character: SurvivorVariant;
   unlockedLevel: Level;
@@ -99,7 +99,7 @@ export function nextLevelAfter(finished: number): Level | null {
 export function newCampaign(character: SurvivorVariant = 'female', seed = 1): CampaignSave {
   if (!Number.isSafeInteger(seed) || !['female', 'male'].includes(character)) throw new RangeError('Invalid campaign');
   return {
-    version: 2,
+    version: 3,
     seed,
     character,
     unlockedLevel: 1,

@@ -3,7 +3,7 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { stopEngine } from '../../sim/vehicles/ConvoySound';
 import { survivor } from '../../data/survivor';
 import type { Transform } from '../../sim/world/types';
-import { rebaseEntity } from '../../sim/world/rebase';
+import { continueClock, rebaseEntity } from '../../sim/world/rebase';
 import { rebaseTicks, tickFields } from '../../core/ticks';
 import type { Mission } from '../../sim/missions/Mission';
 import { deriveStoryLock, type LevelWorldFlags } from '../../sim/missions/worldFlags';
@@ -111,9 +111,9 @@ export class LevelNineCrash {
       Object.assign(w.entities.get(1)!, structuredClone(saved.player));
       w.entities.replace(structuredClone(saved.vehicle));
       for (const actor of saved.actors ?? []) w.entities.replace(structuredClone(actor));
-      // A resumed world starts a fresh clock but the saved record carries absolute ticks (the APC's impact stall alone
-      // froze it for 2.5 min after Continue): the record's entities and state are rebased once, as a retry does.
-      const delta = w.tick - saved.tick,
+      // The saved record carries absolute ticks: the resumed world continues the saved clock, so the record's entities
+      // and state keep their ages (the rebase is a no-op unless this world's clock already ran past the save).
+      const delta = continueClock(w, saved.tick),
         restored = [1, saved.vehicle.id, ...(saved.actors ?? []).map(e => e.id)];
       for (const id of restored) rebaseEntity(w, w.entities.get(id)!, delta);
       const record = structuredClone(saved);

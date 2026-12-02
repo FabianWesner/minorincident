@@ -1112,6 +1112,8 @@ test('every human and animal role validates and spawns with its catalog health a
   {
     const w = await loadLevel('L10', 1, undefined, 0, { quality: 'low' });
     worlds.push(w);
+    // The courier must not die here: a death retry restores the checkpoint (new Mega record and pursuit state).
+    w.combat!.damage.god = true;
     const courier = w.entities.get(1)!;
     Object.assign(courier.transform, { x: 4002, z: -30 });
     w.physics.playerBody!.setTranslation({ x: 4002, y: courier.transform.y, z: -30 }, true);
