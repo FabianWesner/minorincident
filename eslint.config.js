@@ -84,6 +84,16 @@ function collectLevelFiles(dir) {
         levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
         levelMissionIds.set(match[1], levels);
       }
+      // Named anchor tables are often iterated to populate the mission, without literal record indexing.
+      if (entry.name === 'anchors.ts') {
+        const tables = /(?:export\s+)?const\s+\w*[Aa]nchors\s*(?::[^=]+)?=\s*\{([\s\S]*?)\n\};/g;
+        for (const table of source.matchAll(tables))
+          for (const match of table[1].matchAll(/['"]([^'"]+)['"]\s*:/g)) {
+            const levels = levelMissionIds.get(match[1]) ?? new Set();
+            levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
+            levelMissionIds.set(match[1], levels);
+          }
+      }
       // Builders can seed an anchor record directly or register actors with dot notation.
       const declared = [
         ...source.matchAll(/\b(?:state|s)\.actors\.([A-Za-z_$][\w$]*)/g),
@@ -274,6 +284,14 @@ const levelIds = {
                 : null;
           const namedList =
             collection?.type === 'VariableDeclarator' || (!!collectionName && /(?:actor|anchor|item|gate|mission)/i.test(collectionName));
+          const keyOwner =
+            parent.type === 'Property' && parent.key === node && parent.parent.type === 'ObjectExpression' ? parent.parent.parent : null;
+          // These records are keyed by shared weapon and building vocabularies, not mission identities.
+          const sharedRecord =
+            keyOwner?.type === 'VariableDeclarator' &&
+            keyOwner.id.typeAnnotation &&
+            /\b(?:FacadeSign|NoiseKind)\b/.test(context.sourceCode.getText(keyOwner.id.typeAnnotation));
+          const namedKey = !!keyOwner && !sharedRecord;
           if (
             indexedId ||
             namedCollection ||
@@ -284,6 +302,7 @@ const levelIds = {
                 declaredId ||
                 namedField ||
                 namedList ||
+                namedKey ||
                 (resolvedAnchor && !context.filename.includes('/src/content/'))))
           )
             context.report({

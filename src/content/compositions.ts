@@ -103,7 +103,7 @@ compositions.L4 = {
     },
   ],
 };
-/** L5 "Aftermath" (E23): the same streets hours later, W5 (devastated, power out) at sunset; the twin is authored in `content/districts/fairhaven/aftermathLayout.ts`. */
+/** L5 "Aftermath" (E23): the same streets hours later, W5 (devastated, power out) at sunset; the twin is authored in `levels/L5/aftermathLayout.ts`. */
 compositions.L5 = {
   id: 'L5',
   tier: 5,

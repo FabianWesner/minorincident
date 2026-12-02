@@ -3,7 +3,7 @@ import { l5Fires } from '../../content/districts/fairhaven/aftermath';
 import { l7Rocket } from './data';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { DistrictLayout, Placement, PlacementTransform, Point } from '../../content/districts/types';
-import { levelFiveLayouts, l5ShellAssets } from '../../content/districts/fairhaven/aftermathLayout';
+import { levelPackages } from '../../sim/level/levelRegistry';
 import { l7CorridorAnchors, l7CorridorItems } from './corridor';
 import northgateGround from '../../../public/assets/layouts/D-FAIR.w6.ground.json' with { type: 'json' };
 import physicsAssets from '../../data/physicsAssets';
@@ -58,9 +58,11 @@ const westYardFence = ({ position: [x, , z] }: Placement) =>
 const corridorYardFence = ({ position: [x, , z] }: Placement) => Math.abs(z - 40.6) < 0.1 && x > -53 && x < -25;
 
 export function levelSevenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
-  return levelFiveLayouts(layouts).map(layout => {
+  const aftermath = levelPackages().find(level => level.aftermathLayout)?.aftermathLayout;
+  if (!aftermath) throw new Error('No aftermath layout registered');
+  return aftermath.prepare(layouts).map(layout => {
     if (layout.district !== 'D-FAIR') return layout;
-    l7Retire(layout);
+    l7Retire(layout, aftermath.shellAssets);
     const add = l7Adder(layout);
     l7Northgate(layout);
     l7Dress(layout, add);
@@ -71,7 +73,7 @@ export function levelSevenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
 }
 
 /** W6 retention: city shells, road furniture, rubble and wrecks stay; the concourse, rescue signs, lake wall, cellar and east backyards go. */
-function l7Retire(layout: DistrictLayout): void {
+function l7Retire(layout: DistrictLayout, shellAssets: readonly string[]): void {
   // Explicit W5 retention: keep city shells, road furniture, rubble, wrecks and
   // their colliders. The underground concourse and signs of rescue expire.
   const remove = new Set(
@@ -97,7 +99,7 @@ function l7Retire(layout: DistrictLayout): void {
   for (const c of layout.colliders) if (c.id.startsWith('dressing:cellar-')) remove.add(c.id);
   for (const p of layout.placements) if (p.maxTier === 5 && !remove.has(p.id)) p.maxTier = 6;
   for (const c of layout.colliders) if (c.maxTier === 5 && ![...remove].some(id => c.id === id || c.id.startsWith(id + '/'))) c.maxTier = 6;
-  for (const p of layout.placements) if (l5ShellAssets.includes(p.assetId)) p.decay = 'w6';
+  for (const p of layout.placements) if (shellAssets.includes(p.assetId)) p.decay = 'w6';
   layout.layers.push({ tier: 6, remove: [...remove], disableLights: [...layout.lightGroups.map(g => g.id), 'l7-dead'] });
 }
 

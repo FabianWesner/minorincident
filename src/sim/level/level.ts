@@ -34,7 +34,7 @@ import type {
   Trigger,
 } from '../missions/types';
 import type { TickFields } from '../../core/ticks';
-import type { DistrictGameplay, DistrictId, LevelComposition } from '../../content/districts/types';
+import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { TownAftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
@@ -98,6 +98,8 @@ export interface LevelPackageViews {}
 export interface LevelPackage extends LevelPackageViews {
   /** Optional district gameplay authored with this level. */
   readonly districtGameplay?: DistrictGameplay;
+  /** Reusable damaged-district layout and its shell assets. */
+  readonly aftermathLayout?: { prepare(layouts: DistrictLayout[]): DistrictLayout[]; readonly shellAssets: readonly string[] };
   /** Per-district overrides supplied by the active level. */
   readonly districtOverrides?: Readonly<Partial<Record<DistrictId, LevelComposition['districts'][number]['overrides']>>>;
   readonly id: LevelId;

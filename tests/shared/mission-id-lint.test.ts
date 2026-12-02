@@ -28,7 +28,12 @@ test('shared code rejects single-level mission IDs', async () => {
     "const missionAnchors = ['fire-bay-trigger'];",
     "const values = ['corgi-toy'];",
     "const values = ['corgi-toy'] as const;",
+    "const missionActors = { 'arena-gate-switch': 1 };",
+    "const arbitrary = { 'arena-gate-switch': 1 };",
+    "const arbitrary = { 'machine-gun': 1 };",
     "const anchorId = 'cure-crash';",
+    "const arbitrary = 'l4-start';",
+    "const arbitrary = 'l5-out';",
     "const point = anchor('fire-bay-trigger');",
     'const value = mission.state.actors[`arena-gate-switch`];',
   ]) {

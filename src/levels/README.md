@@ -7,9 +7,8 @@ layer with them; packages import it, it imports no package). The registries: `re
 views and district art; imported by Game.ts) and `audio.ts` (every package's audio part; imported by views.ts and the audio
 build). A package never imports another package (ESLint `level/no-cross-package-import`, ratcheted); what two levels share
 lives in shared code or is asked of every package through a hook (e.g. `heldByLaterSetPiece` in src/sim/district/continuity.ts). Shared infrastructure lives elsewhere: district content in
-`src/content/districts` (with the crossing route geometry `crossing.ts`, the cure finale lanes `cureFinale.ts` and Fairhaven over
-time in `fairhaven/`: the L4 camp `camp.ts`, the L5 aftermath facts `aftermath.ts` and its W5 layout `aftermathLayout.ts`, which L4, L5 and L7 read),
-`src/content/compositions.ts` and its photo spots `src/content/photoSpots.ts` (content never imports a level), district mechanics (loader, continuity, lawn fire, barrier joints,
+`src/content/districts` (with the crossing route geometry `crossing.ts`, the cure finale lanes `cureFinale.ts` and the shared Fairhaven facts in `fairhaven/camp.ts` and `fairhaven/aftermath.ts`). L5 owns its W5 layout in `L5/aftermathLayout.ts` and exposes it to L7 through the registry.
+Other shared infrastructure includes `src/content/compositions.ts` and its photo spots `src/content/photoSpots.ts` (content never imports a level), district mechanics (loader, continuity, lawn fire, barrier joints,
 ground cover, placement clearance, destructible stock) in `src/sim/district`, the campaign graph helper in
 `src/sim/missions/campaignMission.ts`. Campaign-wide data several levels share lives in `src/data`.
 
