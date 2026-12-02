@@ -6,6 +6,7 @@ import { l2Dressing } from './layout';
 import { l1AftermathDressing } from './continuity';
 import { level2Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import { l2Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level2Rules } from './rules';
 import { level2Hooks } from './hooks';
@@ -15,6 +16,7 @@ import { levelTwoPresentation } from './presentation';
 import { levelTwoDialogue } from './dialogue';
 
 export class L2Controller implements LevelController {
+  readonly stateTicks = { l2: { obj: l2Ticks } } as const;
   readonly id = 'L2';
   readonly autoContinue = true;
   constructor(
@@ -33,8 +35,8 @@ export class L2Controller implements LevelController {
   advance(): boolean {
     return this.level.advance();
   }
-  onRestored(delta: number): void {
-    this.level.restore(delta);
+  onRestored(): void {
+    this.level.restore();
   }
   worldFlags() {
     return this.level.worldFlags();

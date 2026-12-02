@@ -59,26 +59,26 @@ export interface L2State {
   lurkers?: number[];
 }
 
-/** Checkpoint rebase of the L2 timeline (`LevelTwoRescue.restore`; `say` is cleared there instead). */
+/** Tick fields of the L2 state (rebased by Mission.restore through the controller's `stateTicks`). */
 export const l2Ticks = tickFields<L2State>({
-  alarmAt: 'truthy',
-  departAt: 'truthy',
-  arrivedAt: 'truthy',
-  crewExitAt: 'truthy',
-  atDoorsAt: 'truthy',
-  doorsOpenAt: 'truthy',
-  radioAt: 'truthy',
-  crossedAt: 'truthy',
-  gateClosedAt: 'truthy',
-  boardingAt: 'truthy',
-  ambush: { each: { obj: { at: 'truthy' } } },
-  pending: { each: { obj: { at: 'truthy' } } },
-  trips: { each: { obj: { at: 'always' } } },
-  flee: { each: { obj: { at: 'always' } } },
-  companionEnter: { obj: { tick: 'skip' } },
-  keepBackAt: 'skip',
-  runKidAt: 'skip',
-  say: 'skip',
+  alarmAt: 'tick',
+  departAt: 'tick',
+  arrivedAt: 'tick',
+  crewExitAt: 'tick',
+  atDoorsAt: 'tick',
+  doorsOpenAt: 'tick',
+  radioAt: 'tick',
+  crossedAt: 'tick',
+  gateClosedAt: 'tick',
+  boardingAt: 'tick',
+  ambush: { each: { obj: { at: 'tick' } } },
+  pending: { each: { obj: { at: 'tick' } } },
+  trips: { each: { obj: { at: 'tick' } } },
+  flee: { each: { obj: { at: 'tick' } } },
+  companionEnter: { obj: { tick: 'tick' } },
+  keepBackAt: 'tick',
+  runKidAt: 'tick',
+  say: { obj: { at: 'tick', until: 'tick' } },
 });
 
 declare module '../../sim/missions/types' {

@@ -4,8 +4,7 @@ import { campaignTuning } from '../../data/campaignTuning';
 import type { L1AccidentEventName } from './events';
 import { installGroveOutbreak } from '../../sim/outbreak/install';
 import type { Mission } from '../../sim/missions/Mission';
-import { l1Ticks, type L1State } from './state';
-import { rebaseTicks } from '../../core/ticks';
+import type { L1State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { L1Story } from './L1Story';
 import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } from '../../sim/outbreak/HouseEmergence';
@@ -200,9 +199,8 @@ export class LevelOneOutbreak {
   }
 
   /** Checkpoint restore (tests/debug `loadCheckpoint` only; gameplay deaths use `respawn`): shift the story timeline. */
-  restore(delta: number): void {
+  restore(): void {
     const l1 = this.l1;
-    rebaseTicks(l1, l1Ticks, delta);
     if (l1.exitIds.length) respawnAtCheckpoint(this.mission.world, this.mission.world.entities.get(1)!.transform);
   }
 

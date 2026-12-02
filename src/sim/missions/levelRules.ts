@@ -106,6 +106,8 @@ export interface LevelRules {
     readonly escortCombat: boolean;
     /** A routed follower whose goal is farther than this (m) takes the courier's reverse flow field first. */
     readonly flowBeyondM: number;
+    /** The courier's walked trail (Followers.trail): a point every `stepM`, cleared after a `resetM` jump, at most `cap`. */
+    readonly trail: { readonly stepM: number; readonly resetM: number; readonly cap: number };
   };
   /** Allies following the courier as a squad (`followers.routeFollowers: 'companion-and-squad'`). */
   readonly squad: {
@@ -377,6 +379,7 @@ export const defaultLevelRules: LevelRules = {
     routeFollowers: 'none',
     escortCombat: false,
     flowBeyondM: 30,
+    trail: { stepM: 0.5, resetM: 6, cap: 800 },
   },
   squad: { catchUpCapMs: null, aimsWhileFollowing: false },
   companion: {

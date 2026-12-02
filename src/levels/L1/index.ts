@@ -3,6 +3,7 @@
  * around the L1 story controller (LevelOneOutbreak).
  */
 import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import { l1Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level1Rules } from './rules';
 import { level1Hooks } from './hooks';
@@ -13,6 +14,7 @@ import { captureL1Aftermath, l1AftermathRecord } from './aftermath';
 import { levelOneDialogue } from './dialogue';
 
 export class L1Controller implements LevelController {
+  readonly stateTicks = { l1: { obj: l1Ticks } } as const;
   readonly id = 'L1';
   constructor(readonly level: LevelOneOutbreak) {}
   prepare(): void {
@@ -48,8 +50,8 @@ export class L1Controller implements LevelController {
   keepsWorldOnDeath(): boolean {
     return true;
   }
-  onEntitiesRestored(delta: number): void {
-    this.level.restore(delta);
+  onEntitiesRestored(): void {
+    this.level.restore();
   }
 }
 

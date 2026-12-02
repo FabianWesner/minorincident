@@ -48,8 +48,7 @@ import { convoyFootprint, L4ConvoyClearance } from './L4ConvoyClearance';
 import { respawnRule } from '../../sim/missions/Respawn';
 import { L4Collapse, freshDirector, postLine } from './L4Collapse';
 import type { Mission } from '../../sim/missions/Mission';
-import { l4Ticks, type L4State } from './state';
-import { rebaseTicks } from '../../core/ticks';
+import type { L4State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
@@ -2874,11 +2873,11 @@ export class LevelFourWar {
     if (this.s.phase === 'collapse') this.escapeWindow(this.world.entities.get(1)!.survivor!.checkpoint);
   }
   /** Checkpoint restore: shift the timeline. Entities (soldiers, convoy, tank, infected, pickups) come back from the snapshot. */
-  restore(delta: number): void {
+  restore(): void {
     const s = this.mission.state.l4;
     if (!s) return;
-    rebaseTicks(s, l4Ticks, delta);
-    if (this.breakRadioAt) this.breakRadioAt += delta;
+    // A break-radio line still pending belongs to the discarded timeline.
+    this.breakRadioAt = 0;
     // The parked convoy is a nav blocker; the live ones come from the entities restored with the snapshot.
     if (s.phase !== 'convoy') {
       this.parkNav(true);

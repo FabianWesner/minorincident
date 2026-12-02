@@ -46,24 +46,24 @@ export interface L5State {
   deadAtMetro: number;
 }
 
-/** Checkpoint rebase of the L5 timeline (`LevelFiveAftermath.restore`; `idleAnchor` is dropped there instead). */
+/** Tick fields of the L5 state (rebased by Mission.restore through the controller's `stateTicks`). */
 export const l5Ticks = tickFields<L5State>({
-  emergeFadeAt: 'truthy',
-  startAt: 'truthy',
-  emergedAt: 'truthy',
-  searchAt: 'truthy',
-  accountedAt: 'truthy',
-  metroAt: 'truthy',
-  shutterAt: 'truthy',
-  doneAt: 'truthy',
-  waitedAt: 'truthy',
-  survivors: { each: { obj: { foundAt: 'truthy', cueAt: 'truthy', lostAt: 'truthy' } } },
-  idleCallAt: 'defined',
-  courierAttackAt: 'defined',
-  cue: { obj: { until: 'always' } },
-  alarm: { obj: { until: 'always' } },
-  lastShot: { values: 'always' },
-  idleAnchor: { obj: { tick: 'skip' } },
+  emergeFadeAt: 'tick',
+  startAt: 'tick',
+  emergedAt: 'tick',
+  searchAt: 'tick',
+  accountedAt: 'tick',
+  metroAt: 'tick',
+  shutterAt: 'tick',
+  doneAt: 'tick',
+  waitedAt: 'tick',
+  survivors: { each: { obj: { foundAt: 'tick', cueAt: 'tick', lostAt: 'tick' } } },
+  idleCallAt: 'tick',
+  courierAttackAt: 'tick',
+  cue: { obj: { until: 'tick' } },
+  alarm: { obj: { until: 'tick' } },
+  lastShot: { values: 'tick' },
+  idleAnchor: { obj: { tick: 'tick' } },
 });
 
 declare module '../../sim/missions/types' {

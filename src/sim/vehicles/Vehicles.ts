@@ -7,8 +7,8 @@ import { vehicleExplosion } from '../../data/explosions';
 import { survivor } from '../../data/survivor';
 import type { InputFrame, Scheme } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
-import { transferEntityTicks, vehicleRebuildTicks, vehicleTransferTicks, type EntitySnapshot } from '../world/types';
-import { rebaseTicks } from '../../core/ticks';
+import type { EntitySnapshot } from '../world/types';
+import { rebaseEntity } from '../world/rebase';
 import { Status } from '../combat/Status';
 import { Bicycle } from './Bicycle';
 import { Obstacles } from './Obstacles';
@@ -1549,8 +1549,7 @@ export class Vehicles {
     for (const entity of [vehicle, ...payload.occupants])
       if (entity.id !== 1 && this.world.entities.get(entity.id)) throw new Error(`Transport identity collision: ${entity.id}`);
     const delta = this.world.tick - payload.tick;
-    for (const actor of payload.occupants) rebaseTicks(actor, transferEntityTicks, delta);
-    rebaseTicks(vehicle.vehicle, vehicleTransferTicks, delta);
+    for (const entity of [vehicle, ...payload.occupants]) rebaseEntity(this.world, entity, delta);
     vehicle.vehicle.attached = [];
     delete vehicle.vehicle.scripted; // The destination level owns driving after the departure shot.
     // A campaign handover leaves the old district's infected behind, retaining the ID sequence.
@@ -1613,7 +1612,7 @@ export class Vehicles {
     });
   }
   /** Native vehicle resources are rebuilt after E12 entity restore or world replacement. */
-  rebuild(worldReset = false, delta = 0): void {
+  rebuild(worldReset = false): void {
     this.obstacles.rebuild(worldReset);
     if (!worldReset) for (const car of this.cars.values()) car.physics.dispose();
     this.cars.clear();
@@ -1622,7 +1621,6 @@ export class Vehicles {
     for (const entity of this.world.entities.iterate()) {
       if (!entity.vehicle) continue;
       const state = entity.vehicle;
-      rebaseTicks(state, vehicleRebuildTicks, delta);
       const physics = new VehicleBody(vehicleDef(entity.archetype), this.world.physics.world!, entity.transform, entity.transform.yaw);
       physics.overspeedDamp = apcFloor.overspeedDamp;
       Object.assign(physics.transform, entity.transform);

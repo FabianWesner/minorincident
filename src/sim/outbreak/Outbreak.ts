@@ -1301,9 +1301,8 @@ export class Outbreak {
       if (e.civilian?.panic && !e.civilian.zooAnimal && !e.hidden && !e.infection && mobile.has(e.civilian.state)) count++;
     return count;
   }
-  /** Checkpoint restore (after `Npcs.restore` shifted entity timers by `delta`): layer-level clocks only. */
-  restore(delta: number): void {
-    this.started = this.started < 0 ? -1 : this.started + delta;
+  /** Checkpoint restore: transient hearing and rescue bookkeeping of the discarded timeline (`started` comes back with the seam). */
+  restore(): void {
     this.heard.length = 0;
     this.rescue.clear();
     this.humans.invalidate();

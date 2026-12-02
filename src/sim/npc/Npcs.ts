@@ -1,7 +1,4 @@
 import type { SimWorld } from '../world/SimWorld';
-import { npcEntityTicks } from '../world/types';
-import { rebaseTicks } from '../../core/ticks';
-import { rebaseRecovery } from '../ai/infected/restore';
 import { civilianRoles, type NpcTable } from '../../data/npcs';
 import { Traffic } from './Traffic';
 import { Companion } from './Companion';
@@ -50,8 +47,8 @@ export class Npcs {
     this.ambientTarget = count;
     this.populate(Math.floor(count));
   }
-  /** Checkpoint restoration rebinds E07's pooled brains and preserves remaining NPC timer durations. */
-  restore(delta: number): void {
+  /** Checkpoint restoration rebinds E07's pooled brains (entity timers were rebased by `rebaseEntity`). */
+  restore(): void {
     const ai = this.world.infected!;
     for (const e of ai.active) ai.pool.push(e);
     ai.active.length = 0;
@@ -61,12 +58,9 @@ export class Npcs {
         ai.pool.pop();
         ai.active.push(e);
       }
-      rebaseTicks(e, npcEntityTicks, delta);
-      if (e.infected) ai.restoreSpecialTimers(e.infected, delta);
-      if (e.infected) rebaseRecovery(e.infected, delta);
     }
     this.civilians.restore();
-    this.civilians.outbreak?.restore(delta);
+    this.civilians.outbreak?.restore();
   }
   /** Stop density maintenance (owns its population through the outbreak layer). */
   setAmbient(count: number): void {
@@ -92,6 +86,7 @@ export class Npcs {
   }
   update(): void {
     this.density();
+    this.world.followers.observeCourier();
     this.civilians.update();
     this.world.followers.update();
     this.traffic.update();

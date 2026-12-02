@@ -50,11 +50,12 @@ export function columnSlot(leader: Point, lane: number, rank: number, rowM: numb
   return { x: leader.x - rank * rowM, z: leader.z + (lane - 1) * laneM };
 }
 
-/** The courier's recent walked line, newest last (transient). Trail formations and the companion's escort shoulder read it. */
+/** The courier's recent walked line, newest last (transient), recorded once per tick by `Followers.observeCourier`.
+ * Trail formations, the companion's escort shoulder and a companion whose grid route failed read it. */
 export class CourierTrail {
   readonly points: Point[] = [];
   /** Records the courier at `at`: a new point every `stepM`, cleared after a jump of more than `resetM`. */
-  record(at: Point, spec: Pick<TrailFormation, 'stepM' | 'resetM' | 'cap'>): void {
+  record(at: Point, spec: { stepM: number; resetM: number; cap: number }): void {
     const last = this.points.at(-1),
       d = last ? dHypot(at.x - last.x, at.z - last.z) : Infinity;
     if (last && d < spec.stepM) return;
@@ -88,6 +89,20 @@ export class CourierTrail {
       ahead = at;
     }
     return null;
+  }
+  /** The trail point `aheadPoints` points past the one nearest `at` within `withinM` (she fit through there), or null
+   * when `at` is off the trail. */
+  ahead(at: Point, withinM: number, aheadPoints: number): Point | null {
+    let best = -1,
+      distance = withinM;
+    for (let i = 0; i < this.points.length; i++) {
+      const d = dHypot(this.points[i].x - at.x, this.points[i].z - at.z);
+      if (d < distance) {
+        best = i;
+        distance = d;
+      }
+    }
+    return best < 0 ? null : this.points[Math.min(this.points.length - 1, best + aheadPoints)];
   }
   /** The last walked step (`fallback`, the courier's velocity, while there is none). */
   walked(fallback: Point): Point {

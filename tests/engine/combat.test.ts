@@ -679,7 +679,7 @@ test('loadout: both sides keep independent aims, racks wrap both ways with a swi
   step(r, 6);
   expect(attacks(r)).toHaveLength(1);
   expect(r.events.events()).toContainEqual({
-    tick: 16,
+    tick: 17,
     type: 'loadout.switched',
     sourceId: 1,
     side: 'LEFT',
@@ -808,7 +808,7 @@ test('melee: the swing hits inside its arc/range once per target and respects ma
     expect(ready - w.tick).toBeGreaterThan(12);
     tap();
     step(w, ready - w.tick + 1);
-    expect(attacks(w).map(e => e.tick)).toEqual(mouseAttack ? [1, ready] : [1]);
+    expect(attacks(w).map(e => e.tick)).toEqual(mouseAttack ? [2, ready] : [2]);
     expect(w.entities.get(1)!.transform.x).toBe(start.x);
     expect(w.entities.get(1)!.transform.z).toBe(start.z);
   }
@@ -840,9 +840,9 @@ test('guns: held fire cadence, reload timing, infinite reserve and seeded, bound
   const slot = w.combat!.runner.loadout.state.LEFT.rack[0];
   // PO 2026-11-20: an empty magazine reloads in hand (no switch back to fists while it reloads).
   expect(w.combat!.runner.loadout.current('LEFT').id).toBe('weapon.pistol');
-  expect(attacks(w).map(e => e.tick)).toEqual([7, 22, 37, 52, 67, 82]);
+  expect(attacks(w).map(e => e.tick)).toEqual([8, 23, 38, 53, 68, 83]);
   expect(slot.magazine).toBe(0);
-  expect(slot.reloadUntil).toBe(142);
+  expect(slot.reloadUntil).toBe(143);
   expect(slot.reserve).toBe('infinite');
   w.clearInput();
   step(w, 60);
@@ -1185,7 +1185,7 @@ test('explosives: landing clamps to range, fuse, distance falloff, cover line of
   step(w, 1);
   expect(w.events.events()).toContainEqual({
     type: 'combat.exploded',
-    tick: 91,
+    tick: 92,
     sourceId: 1,
     attackId: 1,
     radius: 4,
@@ -1359,7 +1359,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
     if (health(front, frontRiot) === 0) frontKillTick = front.tick;
   }
   expect(health(front, frontRiot)).toBe(0);
-  const frontSeconds = (frontKillTick - 6) / 60;
+  const frontSeconds = (frontKillTick - 7) / 60;
   // Exact damage accounting follows the authored shield strain; the acceptance
   // limit is <=6s, with no minimum duration or frontal/flank ratio requirement.
   expect(frontSeconds).toBeCloseTo((expectedFrontShots - 1) * 0.1);

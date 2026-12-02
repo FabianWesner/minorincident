@@ -41,8 +41,8 @@ export interface InfectionState {
    * free slot and stays dead only if none frees before this tick. */
   holdUntil?: number;
 }
-/** Checkpoint rebase of a bitten pedestrian's transformation (every restore path). */
-export const infectionTicks = tickFields<InfectionState>({ startedTick: 'always', endsTick: 'always', holdUntil: 'skip' });
+/** Tick fields of a bitten pedestrian's transformation. */
+export const infectionTicks = tickFields<InfectionState>({ startedTick: 'tick', endsTick: 'tick', holdUntil: 'tick' });
 export type SpeedTier = 'frail' | 'average' | 'athletic';
 
 /** Emitted when an infected completes a bite (after the 1.0 s grab and the rescue window). */

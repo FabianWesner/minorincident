@@ -15,12 +15,12 @@ import { SimPhase } from '../../core/EventBus';
 import { WorldHumans } from '../ai/Perception';
 import type { InputFrame } from '../../input/InputFrame';
 import type { SimWorld } from '../world/SimWorld';
-import { combatRetryTicks, loadoutSideTicks, retryEntityTicks, type EntitySnapshot, type GameEvent } from '../world/types';
-import { infectedRetryTicks } from '../ai/types';
-import { rebaseRecovery } from '../ai/infected/restore';
-import { rebaseTicks } from '../../core/ticks';
+import type { EntitySnapshot, GameEvent } from '../world/types';
+import { rebaseTick, rebaseTicks } from '../../core/ticks';
+import { rebaseEntity } from '../world/rebase';
 import { validateMission } from './schema';
 import { deriveWorldFlags } from './worldFlags';
+import { missionStateTicks } from './types';
 import type {
   Anchor,
   FailReason,
@@ -728,6 +728,8 @@ export class Mission {
     const previous = this.state as unknown as Record<string, unknown>;
     for (const key of Object.keys(previous)) if (!(key in checkpoint.state)) delete previous[key];
     Object.assign(this.state, structuredClone(checkpoint.state));
+    rebaseTicks(this.state, missionStateTicks, delta);
+    if (this.controller?.stateTicks) rebaseTicks(this.state, this.controller.stateTicks, delta);
     this.state.stats = stats;
     this.state.failure = null;
     this.state.phase = 'playing';
@@ -738,17 +740,12 @@ export class Mission {
     this.pendingCheckpoints.length = 0;
     this.markerObjective = this.def.steps.find(s => this.state.steps[s.id].status === 'active')?.id ?? null;
     this.pendingMarker = null;
-    for (const step of Object.values(this.state.steps)) if (step.status === 'active') step.started += delta;
     if (checkpoint.arsenal && this.world.progression?.campaign)
       Object.assign(this.world.progression.campaign, structuredClone(checkpoint.arsenal));
     const entities = structuredClone(checkpoint.entities);
     this.controller?.patchRestoredEntities?.(entities, retained);
-    // Combat timers are absolute ticks. A live-save resume restarts the clock, so a Mega staggered at capture (tick ~50000) stayed stunned
-    // for minutes after loading. Keep the remaining time instead (the player's own vitals are reset separately).
-    for (const e of entities) if (e.id !== 1 && e.combat) rebaseTicks(e.combat, combatRetryTicks, delta);
-    // Mid-front saves may contain a fall still in flight; preserve its age on a fresh tick-zero clock.
-    if (this.state.cureFront)
-      for (const e of entities) if (e.infected?.state === 'dead' && e.infected.recoverAt < 0 && !e.corpse) e.infected.deadAt += delta;
+    // Every tick field keeps its age or remaining time (a live-save resume restarts the clock).
+    for (const e of entities) rebaseEntity(this.world, e, delta);
     // Consumed health pickups stay consumed (00 §6.2: a respawn keeps the level's pickups; PO 2026-10-07 med packs never respawn).
     const consumed = new Set<number>(this.world.chunks?.consumedPickups());
     for (const e of this.world.entities.iterate())
@@ -769,7 +766,6 @@ export class Mission {
     player.survivor!.diedAt = null;
     if (player.pendingAdmission) this.world.physics.playerCollider!.setEnabled(false);
     else if (pendingCollider !== undefined) this.world.physics.playerCollider!.setEnabled(pendingCollider);
-    for (const entity of entities) rebaseTicks(entity, retryEntityTicks, delta);
     if (!this.world.npcs && this.world.infected) {
       this.world.infected.pool.push(...this.world.infected.active);
       this.world.infected.active.length = 0;
@@ -779,22 +775,22 @@ export class Mission {
     if (checkpoint.agentKeys) this.world.entities.agentKeys.restore(checkpoint.agentKeys);
     // Healthy checkpoint victims can be bitten again; the old bite exclusion belongs to the discarded timeline.
     if (this.world.infected?.hearing.humans instanceof WorldHumans) this.world.infected.hearing.humans.bitten.clear();
-    if (!this.world.npcs && this.world.infected) this.restoreInfected(delta);
+    if (!this.world.npcs && this.world.infected) this.restoreInfected();
     this.world.spatial.reset();
     for (const entity of this.world.entities.iterate()) this.world.spatial.set(entity.id, entity.transform.x, entity.transform.z);
     this.world.physics.playerBody!.setTranslation(player.transform, true);
     this.world.player!.restoreVitals(this.world.tick);
     this.world.previousPlayer = { ...player.transform };
     const live: EntitySnapshot = player;
-    if (live.weapons && this.world.combat) this.restoreLoadout(live.weapons, entities, checkpoint, delta);
+    if (live.weapons && this.world.combat) this.restoreLoadout(live.weapons, entities, checkpoint);
     if (!live.weapons) this.world.combat?.clearLoadout();
-    this.world.npcs?.restore(delta);
-    this.controller?.onEntitiesRestored?.(delta);
+    this.world.npcs?.restore();
+    this.controller?.onEntitiesRestored?.();
     this.restoreFires(checkpoint, delta, resume);
-    restoreSeams(this.world, checkpoint.seams, !resume);
+    restoreSeams(this.world, checkpoint.seams, delta, !resume);
     this.controller?.afterSeams?.(retained, resume);
     if (this.state.tier !== null) this.world.setTier(this.state.tier);
-    this.world.vehicles?.rebuild(false, delta);
+    this.world.vehicles?.rebuild(false);
     this.world.hazards?.debris.reset();
     this.world.interactables?.rebuildBlockers();
     this.world.barricades?.rebuild();
@@ -804,7 +800,7 @@ export class Mission {
       zone.inside = this.state.volumes[zone.index];
       zone.entered = zone.exited = false;
     });
-    this.controller?.onRestored?.(delta);
+    this.controller?.onRestored?.();
     deriveWorldFlags(this.world);
     if (resume) {
       player.health.current = checkpoint.entities.find(e => e.id === 1)!.health.current;
@@ -815,28 +811,20 @@ export class Mission {
     this.world.solids.reservePlayerStart();
     if (!resume) this.emit({ type: 'checkpoint.restored', id });
   }
-  /** Fixture worlds without NPCs: the restored infected rejoin the active list with rebased timers and no path. */
-  private restoreInfected(delta: number): void {
+  /** Fixture worlds without NPCs: the restored infected rejoin the active list with no path. */
+  private restoreInfected(): void {
     const ai = this.world.infected!;
     ai.active.length = 0;
     ai.director.queue.length = 0;
     for (const entity of this.world.entities.iterate())
       if (entity.infected) {
-        ai.restoreSpecialTimers(entity.infected, delta);
-        rebaseTicks(entity.infected, infectedRetryTicks, delta);
-        rebaseRecovery(entity.infected, delta);
         entity.infected.path.length = 0;
         if (!entity.corpse) ai.active.push(entity);
       }
     this.world.player!.locomotion.crowd = [];
   }
-  /** Re-applies the checkpoint's weapon racks (combat sequence, rack capacity, no companion slot selected) with rebased timers. */
-  private restoreLoadout(
-    saved: NonNullable<EntitySnapshot['weapons']>,
-    entities: EntitySnapshot[],
-    checkpoint: MissionCheckpoint,
-    delta: number,
-  ): void {
+  /** Re-applies the checkpoint's weapon racks (combat sequence, rack capacity, no companion slot selected; timers already rebased). */
+  private restoreLoadout(saved: NonNullable<EntitySnapshot['weapons']>, entities: EntitySnapshot[], checkpoint: MissionCheckpoint): void {
     const combat = this.world.combat!;
     const sequence = Math.max(checkpoint.combatSequence ?? 0, ...(entities.find(e => e.infected?.pursuit)?.infected?.megaRocketIds ?? []));
     // A rack grown past the campaign size (rocket: five right-hand weapons) must fit when the retry record is applied to a fresh load (Continue).
@@ -846,12 +834,10 @@ export class Mission {
       saved.RIGHT.rack.map(s => s.id),
       sequence,
     );
-    if (saved.corgiReady) saved.corgiReady += delta;
     Object.assign(combat.runner.loadout.state, saved);
     for (const side of [saved.LEFT, saved.RIGHT])
       if (actionTraits(side.rack[side.index]?.id ?? '')?.companion)
         side.index = side.rack.findIndex(slot => !actionTraits(slot.id)?.companion);
-    for (const side of [saved.LEFT, saved.RIGHT]) rebaseTicks(side, loadoutSideTicks, delta);
     combat.projectiles.length = 0;
     combat.effects.zones.length = 0;
   }
@@ -863,7 +849,7 @@ export class Mission {
       field.restore(
         (checkpoint.fieldFire ?? field.cells.map(cell => ({ ...cell, state: 'intact' as const, ignitedAt: 0 }))).map(cell => ({
           ...cell,
-          ignitedAt: cell.state === 'burning' ? cell.ignitedAt + delta : cell.ignitedAt,
+          ignitedAt: rebaseTick(cell.ignitedAt, delta),
         })),
       );
       field.restore(scorched);
@@ -874,7 +860,7 @@ export class Mission {
       vegetation.restore(
         (checkpoint.vegetationFire ?? vegetation.objects.map(o => ({ ...o, state: 'intact' as const, at: 0 }))).map(o => ({
           ...o,
-          at: o.state === 'burning' ? o.at + delta : o.at,
+          at: rebaseTick(o.at, delta),
         })),
       );
       vegetation.restore(charred);
@@ -899,4 +885,6 @@ export const testInternals = (target: Mission) =>
     pendingMarker: Mission['pendingMarker'];
     satisfied: Mission['satisfied'];
     activate: Mission['activate'];
+    capture: Mission['capture'];
+    checkpoints: Mission['checkpoints'];
   };

@@ -1,4 +1,5 @@
 // NPC core: civilians (panic, grab, turning), escorts and the corgi use one NPC system in every level.
+import { rebaseEntity } from '../../src/sim/world/rebase';
 import { afterEach, expect, test, vi } from 'vitest';
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { npcs } from '../../src/data/npcs';
@@ -415,7 +416,8 @@ test('followers: loose persistent formation, personal start beat, gaze toward ne
     // Restoring onto a later world clock preserves the reaction time still owed.
     if (i === 2) {
       w.tick += 600;
-      w.npcs!.restore(600);
+      for (const e of w.entities.iterate()) rebaseEntity(w, e, 600);
+      w.npcs!.restore();
     }
     w.followers.move(follower, goal, 3, c, 0);
     w.tick++;
@@ -803,12 +805,12 @@ test("corgi: failed routing in L1 waits 2 s, then follows the courier's recorded
     player.health.current = player.health.max;
     for (let i = 0; i < 12; i++) {
       player.transform.x = start.x + i * 0.6;
-      w.npcs!.companion.update();
+      w.followers.observeCourier();
     }
     dog.transform.x = start.x;
     dog.transform.z = start.z;
     w.spatial.set(dog.id, start.x, start.z);
-    const trail = w.npcs!.companion.trailPoint(dog);
+    const trail = w.followers.trail.ahead(dog.transform, 3, 4);
     const wrote = vi.spyOn(w.solids, 'wrote'),
       steps = () => wrote.mock.calls.filter(([e, writer]) => e === dog && writer === 'npc.move').length,
       path = { path: [] as number[], goal: -1, pathIndex: 0 };

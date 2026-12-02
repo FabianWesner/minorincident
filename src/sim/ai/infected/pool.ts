@@ -20,7 +20,7 @@ import { initHumanBrain, type HumanBrainContext } from './humanBrain';
 import { perceive, type AwarenessContext } from './awareness';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin } from '../../../core/deterministicMath';
-import { dropPath, resetRoute } from '../../steering/route';
+import { dropPath } from '../../steering/route';
 
 export type PoolContext = Pick<
   InfectedSystem,
@@ -44,70 +44,27 @@ export type PoolContext = Pick<
 /** Runner/sprinter look tally around a new spawn (scratch, reset before each use). */
 const modelCounts = new Map<string, number>(regularInfectedModels.map(model => [model, 0]));
 
-const transientEntityKeys = [
-  'motion',
-  'ashDeath',
-  'emerging',
-  'doorLane',
-  'infectionRise',
-  'appearance',
-  'noiseTarget',
-  'attachedTo',
-  'hidden',
-  'corpse',
-  'squashed',
-  'corpseThrown',
-  'corpseBlast',
-] as const satisfies readonly (keyof EntitySnapshot)[];
-const transientInfectedKeys = [
-  'wideFallbackUntil',
-  'scripted',
-  'clearingStreet',
-  'breachApproach',
-  'flankTarget',
-  'investigate',
-  'model',
-  'birdDeadMask',
-  'roar',
-  'pursuit',
-  'megaStaggerReady',
-  'pipeBombReady',
-  'staggerReady',
-  'megaRocketIds',
-  'proximityNotice',
-  'provoked',
-  'pressureTarget',
-  'arenaBoss',
-  'arenaCarrier',
-  'megaPhase',
-  'megaWeakTicks',
-  'megaBurnTicks',
-  'megaArmourBroken',
-  'knockdowns',
-  'cureRegion',
-  'territory',
-  'vault',
-  'specialAttack',
-  'specialCooldowns',
-  'specialRecoveryUntil',
-  'alphaType',
-  'alphaSpecialStarted',
-  'birdMotion',
-  'birdVertical',
-] as const satisfies readonly (keyof InfectedState)[];
-const transientCombatKeys = ['reaction', 'shieldStress', 'shieldBrokenAt', 'shieldBrokenUntil'] as const;
-/** Clears every optional field a previous life may have left on a pooled record; spawn then sets the required ones.
- * A new optional field on EntitySnapshot/InfectedState that must not survive a respawn belongs in these lists. */
+/** Factory reset of a pooled record: it becomes exactly a fresh `pooledInfected()`. Every key a previous life added is
+ * dropped (no hand list of transient fields), arrays are refilled in place; spawn then sets the archetype's values. */
 export function resetInfectedState(entity: EntitySnapshot): void {
-  for (const key of transientEntityKeys) delete entity[key];
-  const b = entity.infected!;
-  for (const key of transientInfectedKeys) delete b[key];
-  resetRoute(b);
-  if (b.human) {
-    delete b.human.focusId;
-    delete b.human.focusUntil;
+  resetFrom((template ??= pooledInfected()) as unknown as Fields, entity as unknown as Fields);
+}
+type Fields = Record<string, unknown>;
+let template: EntitySnapshot | undefined;
+function resetFrom(from: Fields, target: Fields): void {
+  for (const key of Object.keys(target)) if (!(key in from)) delete target[key];
+  for (const [key, value] of Object.entries(from)) {
+    const current = target[key];
+    if (Array.isArray(value)) {
+      if (Array.isArray(current)) {
+        current.length = 0;
+        for (const item of value) current.push(item);
+      } else target[key] = [...value];
+    } else if (value && typeof value === 'object') {
+      if (current && typeof current === 'object' && !Array.isArray(current)) resetFrom(value as Fields, current as Fields);
+      else target[key] = cloneData(value);
+    } else target[key] = value;
   }
-  for (const key of transientCombatKeys) delete entity.combat![key];
 }
 /** A prewarmed, idle pool record (the system allocates 350 at load). */
 export function pooledInfected(): EntitySnapshot {
@@ -201,8 +158,8 @@ export function spawn(
   const entity = sys.pool.pop();
   if (!entity) throw new Error('Infected pool exhausted');
   if (cadenced) sys.humanSpawns++;
-  entity.locomotion = motionResponse();
   resetInfectedState(entity);
+  entity.locomotion = motionResponse();
   initRecord(sys, entity, id, position, perch, opts);
   sys.world.entities.adopt(entity);
   sys.world.entities.agentKeys.assign(entity, 'infected', sys.world.seed);

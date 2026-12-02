@@ -102,7 +102,7 @@ export class Escorts {
         // Cover is the nearest collision-safe point on a wall's far side, reachable by the shared grid.
         if (!c.cover) this.findCover(e, c, threat);
         c.state = 'cover';
-        if (c.cover) this.world.followers.move(e, c.cover, 5, c, 0.2);
+        if (c.cover) this.world.followers.run(e, { mode: 'hold', slot: { ...c.cover, reachM: 0.2 }, pace: { baseMs: 5 } });
         else {
           const dx = e.transform.x - threat.transform.x,
             dz = e.transform.z - threat.transform.z,
@@ -135,7 +135,13 @@ export class Escorts {
       } else {
         c.cover = null;
         c.state = c.order;
-        if (c.order === 'follow' && (!stopped || distance > 5)) this.world.followers.move(e, player.transform, 5.5, c, 2.5);
+        // Follow: walk to the courier while she moves, or once more than 5 m from her.
+        if (c.order === 'follow')
+          this.world.followers.run(e, {
+            mode: 'escort',
+            slot: { x: player.transform.x, z: player.transform.z, reachM: 2.5, startM: stopped ? 5 : -1 },
+            pace: { baseMs: 5.5 },
+          });
       }
       this.world.spatial.set(e.id, e.transform.x, e.transform.z);
     }

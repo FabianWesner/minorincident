@@ -12,6 +12,7 @@ export const level7Rules = levelRules({
     groupNature: false,
     rejectedMomentumStep: 'departure',
     routeFollowers: 'companion-and-followers',
+    trail: { stepM: 0.4, resetM: 6, cap: 800 },
   },
   companion: { clearRestingSpot: true },
   // Packs answer reports only within 35 m and otherwise hold their authored road lanes.
