@@ -66,8 +66,13 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
     b.recoverAt = tick + 30;
     return;
   }
-  // Bodies emerging from cover (tent residents) wait for a clear footprint before visibly standing back up.
-  if (e.emerging && !sys.world.solids.clear(e.transform, e.combat!.radius, e.id)) return;
+  // A body stands up only on a clear footprint (a living body may have stepped onto it while it lay): the nearest clear
+  // spot within 1.5 m, else it waits. Bodies emerging from cover (tent residents) wait for their own spot to clear.
+  if (
+    !sys.world.solids.clear(e.transform, c.radius, e.id) &&
+    (e.emerging || !sys.world.solids.relocate(e, e.transform, 'infected.recover', 1.5))
+  )
+    return;
   e.health.current = e.health.max;
   b.recoverAt = -1;
   b.downedAt = undefined;

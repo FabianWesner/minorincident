@@ -15,6 +15,7 @@ import type { EntitySnapshot } from './types';
 
 /** Tick fields of a steering route (part of every routed actor's descriptor). */
 export const routeTicks = tickFields<RouteState>({
+  pending: { obj: { since: 'tick' } },
   retry: { obj: { until: 'tick', since: 'tick' } },
   stall: { obj: { at: 'tick' } },
   escape: { obj: { until: 'tick' } },

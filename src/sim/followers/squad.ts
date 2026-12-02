@@ -20,11 +20,12 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     d = dist(e.transform, p);
   const leader = world.entities.get(f.targetId)!;
   const spread = rampPullback(world, leader);
+  const escortSquad = !!world.hooks.allies?.escortSquad?.(world);
   const calm = !a.targetId && !a.strikeAt;
   // Intent remains nonzero against a wall; the swept step is the pace the
   // formation can actually follow this tick, including sliding and stopping.
   const tracking =
-    world.rules.allies.tracksCourierStep &&
+    !!world.hooks.allies?.tracksCourierStep?.(world) &&
     unthreatened &&
     calm &&
     f.targetId === 1 &&
@@ -70,7 +71,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
       if (!nav.clear(goal.x, goal.z, 0.4) || !nav.visible(e.transform, goal, 0.4)) continue;
       // A moving escort squad clears the courier's lane at its normal pace;
       // a 60% sidestep stranded whichever officer began inside the band.
-      world.followers.move(e, goal, moving && world.rules.allies.escortSquad ? f.moveMs : f.moveMs * 0.6, e.civilian!, 0.15);
+      world.followers.move(e, goal, moving && escortSquad ? f.moveMs : f.moveMs * 0.6, e.civilian!, 0.15);
       break;
     }
     return true;
@@ -83,9 +84,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     // formation behind the travel direction instead of swinging every slot
     // across the courier whenever she switches targets.
     const forward =
-      moving && (world.rules.allies.escortSquad || world.rules.allies.runsWithLeader) && velocity
-        ? -dAtan2(velocity.z, velocity.x)
-        : leader.transform.yaw;
+      moving && (escortSquad || world.rules.allies.runsWithLeader) && velocity ? -dAtan2(velocity.z, velocity.x) : leader.transform.yaw;
     // The closer rest slots fix the 3–6 m calm-follow band. During a fight
     // retain the prior depth so officers do not move into the infected line.
     const behind = calm ? 3.8 + Math.floor((f.slot % 6) / 2) * 0.6 : 4 + Math.floor((f.slot % 6) / 2);
@@ -105,7 +104,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     // A calm officer walking to a moving slot settles where the arrival ramp ((distance - stop) * 4) matches
     // her pace, i.e. stop + pace / 4 behind it (1.2 m at the street pace). Aim that far ahead of the slot so the officer
     // stands on it; Npcs.move grants the matching catch-up headroom. Fights keep the old movement.
-    if (calm && moving && world.rules.allies.escortSquad && velocity && goal !== p) {
+    if (calm && moving && escortSquad && velocity && goal !== p) {
       // A large lead shortens the actual courier-to-officer distance to about
       // 2.8 m at walking pace, crossing the squad's 3 m minimum while the
       // follower closes the old slot. Preserve room for the moving formation.
@@ -118,7 +117,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
       // The van divides the deck: a clear resting spot need not have a
       // straight sight line to the courier. Shared navigation routes around it;
       // destinations stay on the level deck and clear of the van and rails.
-      const spots = world.rules.allies.restingDeck!.spots.filter(
+      const spots = world.hooks.allies!.restingDeck!(world)!.spots.filter(
         ({ x, z }) => nav.clear(x, z, 0.4) && world.solids.clear({ x, z, y: e.transform.y }, 0.4, e.id, false),
       );
       const squad = [...world.entities.iterate()]
@@ -131,7 +130,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
       !world.followers.move(
         e,
         goal,
-        d > f.maxM + 2 || (moving && world.rules.allies.escortSquad) ? f.moveMs : f.moveMs * 0.9,
+        d > f.maxM + 2 || (moving && escortSquad) ? f.moveMs : f.moveMs * 0.9,
         e.civilian!,
         goal === p ? f.minM : spread ? 0.15 : 0.5,
       ) &&

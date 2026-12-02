@@ -41,7 +41,10 @@ function response(world: SimWorld, e: EntitySnapshot, kind: TrackingResponse): P
       return leader && dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) > 0.2 ? followerTracking : undefined;
     }
     case 'temperament':
-      return { ...motionLimits, acceleration: motionLimits.acceleration * responseScale(e, world.rules.followers.temperament) };
+      return {
+        ...motionLimits,
+        acceleration: motionLimits.acceleration * responseScale(e, !world.hooks.followers?.sameTemperament?.(world)),
+      };
   }
 }
 

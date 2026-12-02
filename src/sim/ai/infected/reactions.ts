@@ -137,7 +137,8 @@ export function hearNoise(
         e.infected!.state = 'scatter';
         e.infected!.scatterUntil = sys.world.tick + 300;
       } else if (e.infected!.human && source && partyMember(source)) {
-        if (rules.shotRushM === null || dHypot(e.transform.x - position.x, e.transform.z - position.z) <= rules.shotRushM)
+        const rushM = sys.world.hooks.infected?.shotRushM?.(sys.world);
+        if (rushM === undefined || dHypot(e.transform.x - position.x, e.transform.z - position.z) <= rushM)
           rush(sys, e.id, position, sys.world.tick + 360);
       } else alert(sys, e);
     }
@@ -328,7 +329,7 @@ function alphaAcquire(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState
   const seen = authoredSight ? sys.hearing.closest(e, b.heardTargetId ?? 0) : sys.hearing.closestHeard(e);
   if (seen) {
     const newHeard =
-      sys.rules.alphaRetargetsByHearing &&
+      !sys.world.hooks.infected?.alphaKeepsTargetOnHearing?.(sys.world) &&
       (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id &&
       !sys.hearing.sees(e, seen.position);
     delete b.investigate;

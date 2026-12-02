@@ -48,3 +48,30 @@ test('steering: a routed body pinned against a solid corpse the route grid does 
   expect(walkedOut, 'the pinned walker walks out of the wedge').toBeGreaterThan(1.2);
   expect(w.solids.offenders).toEqual([]);
 }, 60_000);
+
+test('infected: a downed body that recovers under a living one stands up on the nearest clear spot', async () => {
+  const w = new SimWorld();
+  worlds.push(w);
+  await w.init();
+  w.loadScenario('horde-arena', 1);
+  for (const enemy of [...w.infected!.active]) w.infected!.release(enemy);
+  const ai = w.infected!,
+    down = w.entities.get(ai.spawn('infected.runner', { x: 6, z: 0 }, { state: 'idle' }))!;
+  down.health.current = 0;
+  Object.assign(down.infected!, { state: 'dead', deadAt: w.tick - 60, recoverAt: w.tick + 3 });
+  // A living body steps onto the lying one (bodies on the ground are not solid).
+  const standing = w.entities.get(ai.spawn('infected.runner', { x: 9, z: 0 }, { state: 'idle' }))!;
+  w.solids.relocate(standing, { x: 6.2, y: standing.transform.y, z: 0 }, 'test.place', 0.01, false);
+  const need = actorRadius(down) + actorRadius(standing),
+    gap = () => Math.hypot(down.transform.x - standing.transform.x, down.transform.z - standing.transform.z);
+  expect(gap(), 'the living body stands on the lying one').toBeLessThan(need);
+  // Measured as it stands up, before the tick's separation pass (which cannot resolve an overlap inside a packed crowd).
+  let standingGap = -1;
+  w.events.on('infected.recovered', event => {
+    if (event.type === 'infected.recovered' && event.sourceId === down.id) standingGap = gap();
+  });
+  for (let i = 0; i < 6 && down.health.current <= 0; i++) w.update();
+  expect(down.health.current, 'it recovered').toBe(down.health.max);
+  expect(standingGap, 'it stands up clear of the living body').toBeGreaterThanOrEqual(need - 0.021);
+  expect(w.solids.offenders).toEqual([]);
+}, 60_000);

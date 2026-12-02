@@ -1,7 +1,6 @@
 /** Level 1 values for the shared systems (src/sim/level/levelRules.ts lists every field and its default). */
 import { levelRules } from '../../sim/level/levelRules';
 import { npcTable } from '../../data/npcs';
-import { l1v2 } from './data';
 
 export const level1Rules = levelRules({
   weather: {
@@ -10,16 +9,6 @@ export const level1Rules = levelRules({
       { tick: 45 * 60, kind: 'clouds', blend: 40 },
     ],
   },
-  combat: {
-    playerMelee: {
-      fists: l1v2.combat.unarmedDamage[0],
-      bat: l1v2.combat.batDamage,
-      batFinisher: l1v2.combat.batFinisherDamage,
-      finisherFromBase: 30,
-    },
-  },
   world: { npcTable: npcTable(1) },
-  props: { clearExitAnchor: 'garage-door', alarmsArmOn: 'l1.blast' },
-  outbreak: { infectedCrowdModels: ['inf.common-worker'], retiresFarInfected: true, noiseEvents: ['l1.blast', 'l1.screams'] },
   infected: { infectedOnlyWalls: [], admissionClearanceM: 0.35, ignoresDistantShots: true },
 });

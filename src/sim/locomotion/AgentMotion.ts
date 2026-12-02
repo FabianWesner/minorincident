@@ -183,7 +183,7 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       world.tick >= (a.reloadUntil ?? 0) &&
       dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <= (a.gun?.rangeM ?? civicAllies.officer.rangeM + 4);
     // Retreating squad aims continuously while its feet follow the courier.
-    if (aiming && world.rules.squad.aimsWhileFollowing && a!.follow) continue;
+    if (aiming && world.hooks.followers?.squadAimsWhileFollowing?.(world) && a!.follow) continue;
     if (aiming && world.tick >= (a!.aimMoveRestUntil ?? 0)) {
       a!.aimMoveAt ??= world.tick;
       if (world.tick - a!.aimMoveAt < 120) continue;
@@ -215,7 +215,7 @@ function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: 
       // seal a follower's route. Let just the companion yield to break symmetry
       // (storefront: a dog standing on a follower's only waypoint locked both for good).
       if (
-        world.rules.companion.contactYield &&
+        contactYieldTicks(world) !== undefined &&
         response?.updatedAt === world.tick &&
         distance / FIXED_DT <= 1.2 &&
         !forced(e, world.tick, world)
@@ -258,7 +258,7 @@ function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: 
   const courier = world.entities.get(1),
     held = courier && world.solids.blockingBody(1);
   if (
-    world.rules.companion.contactYield &&
+    contactYieldTicks(world) !== undefined &&
     courier &&
     held?.companion &&
     (world.inputFrame.move.x || world.inputFrame.move.z) &&
@@ -266,7 +266,7 @@ function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: 
     dHypot(courier.transform.x - world.previousPlayer.x, courier.transform.z - world.previousPlayer.z) / FIXED_DT <= 1.2
   )
     rejectedCompanions.set(held, courier);
-  if (world.rules.companion.contactYield)
+  if (contactYieldTicks(world) !== undefined)
     for (const e of world.entities.iterate())
       if (e.companion) {
         const c = e.companion;
@@ -303,8 +303,9 @@ function heldBySpacing(world: SimWorld, e: EntitySnapshot): EntitySnapshot | und
       return o;
   return undefined;
 }
-/** Ticks of the dog's body holding a follower or the courier before it steps aside (the level's `companion.yieldTicks`). */
-export const companionYieldTicks = (world: SimWorld): number => world.rules.companion.yieldTicks;
+/** Ticks of the dog's body holding a follower or the courier before it steps aside (the level's contact yield); undefined =
+ *  the companion never yields on contact. */
+export const contactYieldTicks = (world: SimWorld): number | undefined => world.hooks.companion?.contactYieldTicks?.(world);
 export function yieldsTo(e: EntitySnapshot): boolean {
   return e.id === 1 || (!e.companion && courierFollower(e));
 }

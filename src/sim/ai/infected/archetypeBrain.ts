@@ -91,6 +91,7 @@ export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b
   if (updateCling(sys, e, b, player, distance)) return;
   if (b.state === 'idle' || b.state === 'wander') return idleOrWander(sys, e, b, player);
   if (b.state === 'migration') return;
+  if (b.state === 'attracted') return investigateNoise(sys, e, b);
   if (b.state === 'alerted') {
     if (b.heardTargetId) turnToward(e, victimOf(sys, e).transform);
     if (sys.world.tick >= b.until) b.state = 'chase';
@@ -103,6 +104,18 @@ export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b
   if (b.state === 'stagger') b.state = 'chase';
   if (b.state === 'attack') return updateAttack(sys, e, b, player);
   if (b.state === 'chase') chase(sys, e, b, player, dx, dz, distance);
+}
+
+/** A body that heard a noise (`reactions` noise answer) walks to the heard point until `until`, then idles there. */
+function investigateNoise(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState): void {
+  const at = b.investigate;
+  if (at && sys.world.tick < b.until) {
+    if (!Status.stunned(e, sys.world.tick) && dHypot(e.transform.x - at.x, e.transform.z - at.z) > 1.5) seek(sys, e, at);
+    place(sys, e);
+    return;
+  }
+  delete b.investigate;
+  b.state = 'idle';
 }
 
 /** A region chaser the courier has outrun (and nobody pressures) goes back to wandering (`rules.releasesOutrunChasers`). */

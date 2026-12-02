@@ -714,3 +714,54 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   story mechanism and M4 commits are neutral: with deadlineTicks/killedBosses/step kills+events projected out of the hash
   on both sides, e25c61ad and c4b14760 are 60/60 identical (core and full digest). base.json re-recorded on the Mac
   (--tiers-equal: all cases equal); every case keeps its 240 s outcome.
+## Lane ST2 outcome (pending immediate route searches, 2026-12-02)
+- Bug (lane PN): `steer`'s immediate solve treated a budget-exhausted A* search as a failed route (strike, 60-tick
+  back-off), and NavGrid.search resumes only from the same start cell while the body kept moving, so long routes were
+  found only when the body got pinned. PN's `fleeRouteBudget = 12000` workaround (Outbreak flee/fleeHaven) is deleted.
+- Fix in the one core (steering/steer.ts, route.ts): `RouteState.pending {from, to, since}` (descriptor in `routeTicks`,
+  cleared by `dropPath`). A partial search is pending (result `waiting`, no strike), resumed from its anchor start cell
+  wherever the body walked, toward its goal cell while the goal stays within 2 m; the old cached route stays walkable
+  meanwhile (searches write into a scratch). Failure = exhausted search, a resumed search that started over (grid
+  revision changed under its frontier), or 4 pending calls; a failed pending search backs off once per call it spent,
+  so a hopeless search costs no more budgets over time than one failed call per back-off. A found route keeps serving a
+  goal cell that moved within 2 m. `steerRoute` (bots, L4 cellar guide, far routes) is unchanged in behaviour.
+- Bugs found while verifying (own commits): a recovering infected stood up inside a living body (L4 collision invariant,
+  writer cleanup.separation) → get-up relocates to the nearest clear spot within 1.5 m or waits (bodies.ts); a brainless
+  archetype answering a noise stood `attracted` forever (only the Alpha consumed `investigate`) → it walks to the heard
+  point and idles after `until` (archetypeBrain.ts; l4-contact outside-wire stall, riot 335). L8: Hale's retreat, the
+  door staging, the arena gate wait and escort posts aim at the reachable cell nearest the authored point.
+- Tests: steering-pending (moving start, budget 200, found on the 4th call, no strike), steering-solids (get-up gap),
+  infected-investigate. tests/engine + tests/shared: 214/217 on a loaded runner (3 timeouts); the 3 pass locally.
+- A* expansions per tick (complete bot HIGH 240 s, vs main 6535d188): L4 mean 1066 → 1480, p95 3713 → 6000 (the crowd
+  PathQueue 500-lane: 7.1 M → 11.1 M, archetypes that now answer noises route); L8 1516 → 2180, p95 4115 → 6315 (L8
+  ally runs, Allies.ts runBudget 48 k: frontier lost to grid revision churn every few ticks; bounded by the scaled
+  back-off).
+- Fingerprint re-recorded (runners, tiers equal). Divergence (first tick, high = low): L1 600, L2 4200/4080, L3 1560,
+  L4 240, L5 120, L6 4080/7800, L7 120 (also empty), L8 1320 (also empty), L9 6000/10200, L10 2880. 240 s outcomes: L1
+  retry 116 → 128 s; L2 216/210 → 194/188 s; **L3 complete/retry complete 214/238 s → tick-budget** (completes at 420 s
+  budget, 5 deaths vs main's 2); L5 218/234 → 212/226 s; L6 208 → 196 s; L7 144/214 → 184/164 s; L4 complete stays
+  tick-budget (was mission-failed before the get-up fix); others unchanged.
+- qa:accept HIGH `--skip-browser`: L2-13 PASS; L2 fresh FAIL L2-11 (chasing 11/53 = 20.8 % > 20 %; main 10/54 = 18.5 %)
+  while main's fresh FAIL L2-12 (attack rate 31.3 > 30) passes; L4 only L4-07 (as main).
+
+## Wave 3 LR1 outcome (L1–L5 single-level LevelRules fields, 2026-12-02)
+
+- Rule: `LevelRules` holds a shared concept's number or switch that every level has (the default is the world without a
+  level); a behaviour or value only one level has is a `LevelSimHooks` member in that level's `hooks.ts`, which the
+  shared reader asks (absent = the old default). `src/levels/README.md` lists the members per concept.
+- Moved to hooks (42 fields): L1 `layout.clearExitAnchor`, `props.alarmsArmOn`, `damage.courierMelee` (was
+  `combat.playerMelee`), `civilians.infectedCrowdModels`/`noiseEvents`, `infected.retiresFarInfected`; L2
+  `layout.keepsAftermath`/`rejectsDisplacedOnRoads`, `civilians.contagiousPanic`; L3 `followers.squadCatchUpCapMs`/
+  `squadAimsWhileFollowing` (the `squad` group), `companion.leadUnderThreatS`, `infected.sprinterEvery`,
+  `infected.farCrowdSlots` (absorbs the old `crowdSlotsSuspended` hook), `allies.escortSquad`/`tracksCourierStep`/
+  `restingDeck`/`compound`; L4 `props.wire` (was `wireGroup` + `wireClimbers`), `infected.wideClearanceM`/
+  `pressMarksArmyApproach`/`contactBiteOnMove`/`courierRingSlots`/`nativeContactArchetypes`/`keepsDownedHorde`,
+  `civilians.nativeInfectedModels`/`clearsStaleCower`/`refugeDoors`, `allies.perimeter`/`civiliansGuardHaven`/
+  `releasesRunAtPost`; L5 `perception.closeAwarenessAll`/`hearingFloor`, `followers.sameTemperament` (inverse of
+  `temperament`)/`briskSkipsSway`/`escortCombat`, `companion.contactYieldTicks` (was `contactYield` + `yieldTicks`),
+  `infected.shotRushM`/`alphaKeepsTargetOnHearing` (inverse of `alphaRetargetsByHearing`), `civilians.armsSurvivors`.
+- `followers.flowBeyondM` -> `FLOW_BEYOND_M` in src/sim/followers/goal.ts.
+- Kept as shared concepts (every level's system reads them, L3/L4/L5 only tune them): `perception.hearingM`,
+  `followers.startDelayScale`, `followers.swayM`, `director.characterCaps`, `director.frameMarginM`,
+  `respawn.threatDelayS`.
+- Left: `infected.authoredApproach` (L4) — read in src/sim/ai/infected/routing.ts (lane ST2); move it to a hook after ST2.

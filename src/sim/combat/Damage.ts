@@ -357,7 +357,7 @@ export class Damage {
     if (hit.type === 'melee' && !combatHeightReachable(source, target)) return null;
     if (this.world.hooks.damage?.immune?.(this.world, hit, source, target)) return null;
     // A level's authored courier melee values (fists, bat, bat finisher) replace the weapon roster's at the damage seam.
-    const melee = this.world.rules.combat.playerMelee;
+    const melee = this.world.hooks.damage?.courierMelee?.(this.world);
     if (melee && source.id === 1 && hit.type === 'melee') {
       if (act?.courierMelee === 'fists') hit = { ...hit, base: melee.fists };
       else if (act?.courierMelee === 'bat') hit = { ...hit, base: hit.base >= melee.finisherFromBase ? melee.batFinisher : melee.bat };
