@@ -394,7 +394,7 @@ export class MegaPursuit {
       return false;
     }
     const mission = this.world.missions,
-      rule = this.world.hooks.mega?.arena?.(this.world),
+      rule = this.world.rules.mega.arena ?? undefined,
       arena = rule && mission?.def.anchors[rule.anchor],
       leash = rule?.radiusM ?? null;
     if (

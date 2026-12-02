@@ -84,7 +84,7 @@ export function installNpcSystems(world: SimWorld): void {
   if (world.chunks) definition.ground = world.chunks.bounds();
   // Steering samples this boundary every 20 cm. Authored rectangular districts
   // need only range checks, preserving inside()'s inclusive minimum/exclusive maximum.
-  const contains = hooksOf(districts.level).layout?.contains;
+  const contains = hooksOf(districts.level).layout?.geometry?.contains;
   const masks = districts.districts.map(d => {
     const p = d.layout.bounds;
     if (contains) return (x: number, z: number) => contains(x - d.origin[0], z - d.origin[1]);

@@ -1,7 +1,7 @@
 /**
  * Destructible stock: a level opts parts of its authored layouts into the destruction system (vehicles, timber sheds,
  * metal props) before the district colliders and the sim destruction owner are built. The level package decides which
- * placements (its `layout.prepare` hook); this module owns the copy-and-mark mechanics and the shared stock rules.
+ * placements (its `layout.geometry.prepare` strategy); this module owns the copy-and-mark mechanics and the shared stock rules.
  */
 import { worldAssets } from '../../assets/worldDefinitions';
 import type { DistrictLayout, Placement } from '../../content/districts/types';

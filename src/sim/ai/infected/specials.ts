@@ -378,7 +378,7 @@ export function updateSpecial(sys: SpecialsContext, e: EntitySnapshot): boolean 
     a = b.specialAttack,
     tick = sys.world.tick;
   if (!a) return tick < (b.specialRecoveryUntil ?? 0);
-  const authoredOverpassThrow = !!b.pursuit && a.stage !== 'recovery' && !!sys.hooks.infected?.authoredSpecial?.(sys.world, a);
+  const authoredOverpassThrow = !!b.pursuit && a.stage !== 'recovery' && !!sys.hooks.infected?.staging?.authoredSpecial?.(sys.world, a);
   const spec = infectedSpecialMoves[a.move];
   if (a.stage === 'telegraph' && spec.lockFacing === 'turn') {
     const yaw = -dAtan2(a.area.dz, a.area.dx),

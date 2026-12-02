@@ -24,10 +24,10 @@ export interface TownAftermath {
 export const MAX_BODIES = 12;
 
 /**
- * A later level's set piece holds this spot (its `layout.displacedBlocked`), so a record of it could never be restored there:
+ * A later level's set piece holds this spot (its `layout.placement.displacedBlocked`), so a record of it could never be restored there:
  * the capturing package leaves it out (before the body cap). Asked of every package, so no package names the one that
  * plays next in the town.
  */
 export function heldByLaterSetPiece(at: { x: number; z: number }): boolean {
-  return levelPackages().some(p => hooksOf(p).layout?.displacedBlocked?.(at) === true);
+  return levelPackages().some(p => hooksOf(p).layout?.placement?.displacedBlocked?.(at) === true);
 }

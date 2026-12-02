@@ -129,7 +129,7 @@ function brakeIdle(world: SimWorld): void {
         world.tick,
         actorRadius(e),
         false,
-        world.hooks.followers?.brakesUntracked?.(world) ? undefined : world.followers.tracking(e),
+        world.rules.followers.brakesUntracked ? undefined : world.followers.tracking(e),
       );
       world.spatial.set(e.id, e.transform.x, e.transform.z);
       // Braking retains the authored approach distance. The windup owns facing,
@@ -157,7 +157,7 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       // Followers and gunners can overwrite walking yaw with an aim/formation pose. Leave other controllers and passive nudges alone.
       if (!c || c.pet || c.enclosureAnimal || e.infected || e.health.current <= 0) continue;
       if (!c.survivor && !ally?.follow && !ally?.gun && ally?.role !== 'officer' && ally?.role !== 'soldier') continue;
-      if (!world.hooks.followers?.hurried?.(world) && c.survivor?.mode === 'follow') idleSurvivor(world, e);
+      if (!world.rules.followers.hurried && c.survivor?.mode === 'follow') idleSurvivor(world, e);
       if (motion?.updatedAt !== world.tick || dHypot(motion.vx, motion.vz) <= 0.12) {
         if (ally) delete ally.aimMoveAt;
         continue;
@@ -183,7 +183,7 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       world.tick >= (a.reloadUntil ?? 0) &&
       dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <= (a.gun?.rangeM ?? civicAllies.officer.rangeM + 4);
     // Retreating squad aims continuously while its feet follow the courier.
-    if (aiming && world.hooks.followers?.squadAimsWhileFollowing?.(world) && a!.follow) continue;
+    if (aiming && world.rules.followers.squadAimsWhileFollowing && a!.follow) continue;
     if (aiming && world.tick >= (a!.aimMoveRestUntil ?? 0)) {
       a!.aimMoveAt ??= world.tick;
       if (world.tick - a!.aimMoveAt < 120) continue;
@@ -305,7 +305,7 @@ function heldBySpacing(world: SimWorld, e: EntitySnapshot): EntitySnapshot | und
 }
 /** Ticks of the dog's body holding a follower or the courier before it steps aside (the level's contact yield); undefined =
  *  the companion never yields on contact. */
-export const contactYieldTicks = (world: SimWorld): number | undefined => world.hooks.companion?.contactYieldTicks?.(world);
+export const contactYieldTicks = (world: SimWorld): number | undefined => world.rules.companion.contactYieldTicks ?? undefined;
 export function yieldsTo(e: EntitySnapshot): boolean {
   return e.id === 1 || (!e.companion && courierFollower(e));
 }

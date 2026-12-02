@@ -1,3 +1,4 @@
+import { arenaFireBoundary } from './allyTactics';
 /** Level 8 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import { sideOf } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
@@ -5,7 +6,7 @@ import type { LevelSimHooks } from '../../sim/level/level';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { actorRadius } from '../../sim/world/SolidRegistry';
-import { inRect, l8EncounterGates, l8Route, primateClimbTree } from './data/bosses';
+import { inRect, l8EncounterGates, l8Route } from './data/bosses';
 import { pursueTarget } from '../../sim/ai/infected/reactions';
 import { l8Of } from './access';
 import { levelEightLayouts } from './layout';
@@ -121,15 +122,12 @@ function gateLeg(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean 
   return true;
 }
 
-const primateActivity = { climbWaypoint: 2, climbFacing: primateClimbTree };
-
 export const level8Hooks: LevelSimHooks = {
-  layout: { prepare: layouts => levelEightLayouts(layouts) },
+  layout: { geometry: { prepare: layouts => levelEightLayouts(layouts) } },
   infected: {
-    scriptedLeg: gateLeg,
-    /** A 30 m focus-bias press is the gate-side press: it keeps the courier through other people and a sighting. */
-    gatePress: () => true,
-    answersCourierShots: () => true,
+    approach: {
+      scriptedLeg: gateLeg,
+    },
   },
   /** The zoo story drives its followers. */
   followers: { plan: (world, e) => l8Of(world.missions)?.plan(e) },
@@ -140,9 +138,6 @@ export const level8Hooks: LevelSimHooks = {
     goal: (world, kind, player, dog) =>
       kind === 'lookout' ? arenaLookout(world, player, dog) : kind === 'shoulder' ? l8Of(world.missions)?.escortShoulder() : null,
     lookoutNav: world => l8Of(world.missions)?.followerNav(),
-    /** The dog keeps a longer lead while the courier moves and routes far with a large budget. */
-    leadMovingS: () => 0.8,
-    farRouteBudget: () => 16000,
   },
   /** The boss arenas drive their bosses and carriers. */
   drivesActor(world, e, point) {
@@ -164,26 +159,18 @@ export const level8Hooks: LevelSimHooks = {
   civilians: {
     /** After the breach the boarding column owns the following survivors. */
     step: (world, _e, point) => (point === 'column' && l8Of(world.missions)?.breached ? 'survivor' : undefined),
-    enclosuresOpen: world => !!l8Of(world.missions)?.breached,
-    /** The primates climb their tree at waypoint 2. */
-    enclosureActivity: () => primateActivity,
-    /** Once the flamingo fight is active, a remaining authored bird turns in place (no collapse/rise that reads like a killed bird returning). */
-    turnsInPlace(world, e) {
-      const zoo = l8Of(world.missions);
-      return (
-        !!zoo &&
-        e.civilian?.enclosureAnimal === 'flamingo' &&
-        zoo.bosses.state.some(arena => arena.id === 'flamingo' && arena.phase > 0 && arena.phase < 3)
-      );
+    enclosures: {
+      enclosuresOpen: world => !!l8Of(world.missions)?.breached,
+      /** Once the flamingo fight is active, a remaining authored bird turns in place (no collapse/rise that reads like a killed bird returning). */
+      turnsInPlace(world, e) {
+        const zoo = l8Of(world.missions);
+        return (
+          !!zoo &&
+          e.civilian?.enclosureAnimal === 'flamingo' &&
+          zoo.bosses.state.some(arena => arena.id === 'flamingo' && arena.phase > 0 && arena.phase < 3)
+        );
+      },
     },
   },
-  allies: {
-    /** Allies waiting outside never shoot into the active arena's fight zone. */
-    holdsFireAt(world, at) {
-      const zoo = l8Of(world.missions);
-      const arena = zoo?.state.arenas.find(v => v.phase === 1 || v.phase === 2);
-      const zone = arena && l8Route.find(v => v.id === arena.id)?.zone;
-      return !!zone && inRect(at, zone);
-    },
-  },
+  allies: { tactics: arenaFireBoundary },
 };

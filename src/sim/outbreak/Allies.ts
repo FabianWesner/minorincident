@@ -144,7 +144,7 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
   const level = world.hooks.allies;
   const travelFacing =
     shooter &&
-    !(level?.escortSquad?.(world) && a.follow) &&
+    !(world.rules.allies.escortSquad && a.follow) &&
     c.state !== 'grabbed' &&
     tick < (a.aimMoveRestUntil ?? 0) &&
     dHypot(e.locomotion?.vx ?? 0, e.locomotion?.vz ?? 0) > 0.12;
@@ -155,7 +155,7 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
   // The subway's walking formation owns a retreating guard's one movement
   // intent, including its mouth/side-floor recovery. Pending shots and contact
   // shoves keep their timing without repeatedly planting it behind the column.
-  const retreatRun = !!a.run && c.survivor?.mode === 'follow' && !!world.hooks.allies?.columnRetreat?.(world);
+  const retreatRun = !!a.run && c.survivor?.mode === 'follow' && world.rules.allies.columnRetreat;
   if (retreatRun && c.state !== 'grabbed') world.followers.follow(e);
   // Hit flinch: any health lost since the last tick plays the hurt clip and holds fire for a quarter second.
   if (a.lastHp !== undefined && e.health.current < a.lastHp - 0.5 && c.state !== 'grabbed') {
@@ -175,7 +175,7 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
 function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: number; z: number }, id: number) => boolean): AllyTick {
   const { world, e, c, a, tick, ai, shooter, level } = b;
   const visible = (from: EntitySnapshot['transform'], to: EntitySnapshot['transform'], id: number) => {
-    if (a.arenaWait && level?.holdsFireAt?.(world, to)) return false;
+    if (a.arenaWait && level?.tactics?.canFireAt?.(world, to) === false) return false;
     return shooter ? (from.y > 2.5 || sees(from, to, id)) && world.combat!.query.shotVisible(from, to, id) : sees(from, to, id);
   };
   const player = world.entities.get(1);
@@ -183,30 +183,8 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
   // repeated self-defence shots must not pin all of them beside the van.
   if (a.follow && player && dist(e.transform, player.transform) <= 12 && rampPullback(world, player) && c.state !== 'grabbed')
     regroup(world, e, player.transform);
-  // A breached heavy inside the level's perimeter can be finished only by a nearby soldier. The shared
-  // down/recovery rule remains intact for the player and every other level.
-  const finishable = (target: EntitySnapshot) => {
-    const p = target.transform,
-      wall = level?.perimeter?.(world);
-    return (
-      !!wall &&
-      a.role === 'soldier' &&
-      !!a.gun &&
-      !!infectedTraits(target.archetype)?.alpha &&
-      target.health.current <= 0 &&
-      (target.infected?.recoverAt ?? -1) >= tick &&
-      !target.corpse &&
-      p.x > wall.x0 &&
-      p.x < wall.x1 &&
-      p.z > wall.z0 &&
-      p.z < wall.z1 &&
-      dist(p, e.transform) <= 6
-    );
-  };
-  // The army covers the retreat. Continue the ordinary self-defence shot while moving through the open checkpoint.
-  if (a.follow && a.run && player && level?.coversRetreat?.(world, e, player) && c.state !== 'grabbed') {
-    world.followers.move(e, a.run, a.follow.moveMs, c, 0.5);
-  }
+  const finishable = (target: EntitySnapshot) => level?.tactics?.canFinish?.(world, e, target) ?? false;
+  if (a.follow && a.run && player && c.state !== 'grabbed') level?.tactics?.retreat?.(world, e, player);
   const heard = (target: EntitySnapshot) => ai.hearing.hears(e, target.transform);
   const defence = (target: EntitySnapshot) => a.role === 'officer' && dist(target.transform, e.transform) <= pt.defendM;
   const policeRule = (target: EntitySnapshot) =>
@@ -218,7 +196,7 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
   // Armed civilians may protect only their own patch or the real shelter they use;
   // they do not leave the camp to hunt a distant street wave.
   const civilianDefence = (target: EntitySnapshot) => {
-    if (a.role !== 'civilian' || !level?.civiliansGuardHaven?.(world)) return true;
+    if (a.role !== 'civilian' || !world.rules.allies.civiliansGuardHaven) return true;
     const haven = c.panic?.haven;
     return dist(target.transform, e.transform) <= 8 || (!!haven && dHypot(target.transform.x - haven.x, target.transform.z - haven.z) <= 8);
   };
@@ -315,11 +293,11 @@ function allyStaysCalm(t: AllyTick): boolean | undefined {
 /** The squad follow state; regroups (ending the tick with a boolean) when the fighter falls behind its leader. */
 function allyFollowState(t: AllyTick): AllyFollow | boolean {
   const { world, e, a, tick, ai, finishable, defence, heard, visible, policeCanEngage } = t;
-  const escortSquad = !!world.hooks.allies?.escortSquad?.(world);
+  const escortSquad = world.rules.allies.escortSquad;
   const leader = a.follow ? world.entities.get(a.follow.targetId) : undefined,
     follower = !!a.follow && !!leader && leader.health.current > 0;
   const leaderMoving = follower && dHypot(leader!.survivor?.velocity.x ?? 0, leader!.survivor?.velocity.z ?? 0) > 0.5;
-  const squadRun = follower && (escortSquad || !!world.hooks.allies?.runsWithLeader?.(world)) && leaderMoving;
+  const squadRun = follower && (escortSquad || world.rules.allies.runsWithLeader) && leaderMoving;
   // Visible threats within the escort's engagement range interrupt regrouping.
   let forced: EntitySnapshot | undefined;
   // Breakout (the first seconds after the fallback call): the squad gets out with the player instead of holding the yard.
@@ -441,7 +419,6 @@ function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun
     score = Infinity;
   const fx = dCos(e.transform.yaw),
     fz = -dSin(e.transform.yaw);
-  const compound = a.role === 'soldier' ? world.hooks.allies?.compound?.(world) : undefined;
   const alphaPriority = (candidate: EntitySnapshot | undefined) => allyAlphaPriority(t, candidate);
   for (const o of ai.active) {
     if (
@@ -481,14 +458,11 @@ function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun
     if (!policeCanEngage(o)) continue;
     const current = o.id === a.targetId;
     if (!current && d > 1.2 && (dx * fx + dz * fz) / d < half && !shooter && !heard(o)) continue;
-    // The line protects the resting compound: a breach or a body getting up inside takes precedence over the
-    // next outside pursuer. Visibility, cover, range and friendly-fire clearance still apply.
-    const breach = !!compound && o.transform.x >= compound.minX;
+    const baseScore = d - (o.infected?.human?.mode === 'bite' ? 8 : 0) - (current ? 1.5 : 0);
+    const authoredScore = world.hooks.allies?.tactics?.scoreTarget?.(world, e, o, baseScore) ?? baseScore;
     const courierThreat =
-      a.role === 'officer' && follower && world.hooks.allies?.escortSquad?.(world)
-        ? Math.max(0, 10 - dist(o.transform, leader!.transform)) * 3
-        : 0;
-    const s = d - (o.infected?.human?.mode === 'bite' ? 8 : 0) - (current ? 1.5 : 0) - (breach ? compound.coverM : 0) - courierThreat;
+      a.role === 'officer' && follower && world.rules.allies.escortSquad ? Math.max(0, 10 - dist(o.transform, leader!.transform)) * 3 : 0;
+    const s = authoredScore - courierThreat;
     const alpha = alphaPriority(o),
       bestAlpha = alphaPriority(best);
     // A candidate that cannot outrank the current visible choice needs no
@@ -522,21 +496,13 @@ function allyAlphaPriority(t: AllyTick, candidate: EntitySnapshot | undefined): 
   if (a.role === 'officer' && held && held.health.current > 0 && (held.id === 1 || held.civilian?.ally || held.escort || held.companion))
     return 4;
   if (a.role !== 'soldier') return 0;
-  // The evacuation detail rescues an active grab before returning to its Alpha target.
-  if (candidate?.infected?.human?.mode === 'bite' && world.hooks.allies?.rescueFirst?.(world, candidate.infected.human.biteTargetId))
-    return 4;
-  if (
-    !!world.hooks.allies?.closeThreatFirst?.(world) &&
-    candidate &&
+  if (!candidate) return 0;
+  const closeThreat =
+    world.rules.allies.closeThreatFirst &&
     candidate.health.current > 0 &&
-    (dist(candidate.transform, e.transform) <= 2.5 || (player && dist(candidate.transform, player.transform) <= 4))
-  )
-    return 2;
-  if (!candidate || !infectedTraits(candidate.archetype)?.alpha) return 0;
-  if (finishable(candidate)) return 3;
-  const p = candidate.transform,
-    wall = world.hooks.allies?.perimeter?.(world);
-  return wall && p.x > wall.x0 && p.x < wall.x1 && p.z > wall.z0 && p.z < wall.z1 ? 2 : 1;
+    (dist(candidate.transform, e.transform) <= 2.5 || (!!player && dist(candidate.transform, player.transform) <= 4));
+  const rank = closeThreat ? 2 : !infectedTraits(candidate.archetype)?.alpha ? 0 : finishable(candidate) ? 3 : 1;
+  return world.hooks.allies?.tactics?.rankTarget?.(world, e, candidate, rank) ?? rank;
 }
 
 /** A pending strike lands on its own victim when the shot or swing is still allowed. */
@@ -666,7 +632,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   }
   // Completing a fallback while firing must release the run order,
   // otherwise it suppresses firing-position movement forever at the post.
-  if (world.hooks.allies?.releasesRunAtPost?.(world) && a.run && dist(e.transform, a.run) <= 0.35) a.run = null;
+  if (world.rules.allies.releasesRunAtPost && a.run && dist(e.transform, a.run) <= 0.35) a.run = null;
   // Defend while obeying retreat orders and catching up; only a contact shove plants the officer.
   if (!finishing && c.state !== 'grabbed' && dist(e.transform, target.transform) > pt.batonReachM) {
     if (a.run && !retreatRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
@@ -689,7 +655,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   // Every shooter fights on the move (PO 2026-10-13); scripted runs and the raised army deck keep their own movement.
   // A subway guard catching the column keeps shooting, but a firing-position
   // backstep must not override its retreat movement. Contact shoves still run.
-  const columnRun = a.run && c.survivor?.mode === 'follow' && !!world.hooks.allies?.columnRetreat?.(world);
+  const columnRun = a.run && c.survivor?.mode === 'follow' && world.rules.allies.columnRetreat;
   if (
     !finishing &&
     shooter &&

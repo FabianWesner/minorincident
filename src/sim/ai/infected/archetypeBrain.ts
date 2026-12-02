@@ -121,7 +121,7 @@ function investigateNoise(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infe
 /** A region chaser the courier has outrun (and nobody pressures) goes back to wandering (`hooks.infected.releasesOutrunChasers`). */
 function releaseOutrunChaser(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   if (
-    !!sys.hooks.infected?.releasesOutrunChasers?.(sys.world) &&
+    sys.world.rules.infected.releasesOutrunChasers &&
     b.encounterRegion &&
     !b.pursuit &&
     b.state === 'chase' &&
@@ -278,7 +278,7 @@ export function chase(
     distance <= strikeRange(sys, e, player) ||
     (-dx * dCos(packAngle) - dz * dSin(packAngle)) / Math.max(0.01, distance) >= 0.85;
   // During the short scripted Mega reveal nobody starts a new swing at the courier; they keep closing in, so pressure resumes right after.
-  const revealHold = !!sys.hooks.infected?.swingsHeld?.(sys.world);
+  const revealHold = !!sys.hooks.infected?.staging?.swingsHeld?.(sys.world);
   if (
     !revealHold &&
     packReady &&
