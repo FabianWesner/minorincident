@@ -390,6 +390,28 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   survivor formation (survivor.ts for levels without a plan) are not yet plans; scripted level walks (L1/L2/L9 beats,
   L7 departure, L8 guards/keeper/boarding) stay with their owners.
 
+## Wave 3 F5c outcome (follower controller finished, 2026-12-02)
+- Every follow move is a FollowPlan run by `runPlan` (src/sim/followers/controller.ts): the shared survivor band is the
+  default plan (`sharedPlan`, band.ts; `Followers.follow(e, true)`), the companion's follow is mode `companion` with
+  `CompanionFollow` data (band, beside, threshold, shoulder, rider heading, lead, pace; followers/companion.ts), its
+  lookout/hide/contact-yield moves, hero escorts (`escort`, cover `hold`) and the defence flight (`scripted`) go through
+  `Followers.run`. One PaceRule (`courierK`, `rampFrom`), defence paces as data (`defencePace`), `FollowerDefence.travel`
+  → `planned: 'keep' | 'disengage'`. One courier trail: `Followers.observeCourier` (Npcs.update, before any follower)
+  records it per `LevelRules.followers.trail` (default 0.5/6/800, L8 reset 4 m); `Companion.trailPoint` and the
+  per-plan trail recording are deleted (`CourierTrail.ahead`, 2 m look-ahead).
+- Fingerprint (merged with ST, Mac, tiers equal): 52/60 identical to main; L1-L6, L9, L10 identical (companion, escort,
+  defence and band moves are sim-neutral). L7 complete/retry diverge from tick 120 and L8 from 5760/5880: the shared
+  continuous trail (L7 formation was recorded sparsely at 0.4 m, the companion separately at 0.5 m; L8 only while its
+  plan ran). 240 s: L7 complete 108 s → 158 s, retry 102 s → 118 s; L8 unchanged (tick-budget).
+- Long complete bot (HIGH): L8 seeds 1/2/3 384/384/386 s → 387/384/398 s, 0 deaths. L7 seeds 1/3/4 109/133/145 s, 0/1/1
+  deaths → 159/312/120 s, 3/5/1 deaths; seed 2 crashes in a pre-existing bug (below). L7 is seed-chaotic (F5b note) but
+  worse on 2 of 3 seeds: open (candidate: start the L7 formation's trail use when its formation becomes active).
+- Found: `PropThrows.positionSpecial` (src/sim/ai/PropThrows.ts:516) writes `spatial.set(f.objectId)` for a thrown
+  object entity that was already deleted; `HitQuery.melee` then reads an undefined entity (TypeError) — L7 seed 2 on F5c.
+  Not fixed here.
+- Still outside the controller: scripted level walks (L1/L2/L9 beats, L7 departure, L8 guards/keeper/boarding — F6),
+  ally tactics (Allies.ts `a.run`/`a.follow`), the companion's fetch.
+
 ## P3 re-measure list (collected 2026-12-02)
 - Complete bot: L3 4 deaths / tick-budget (since F4b), L7 retry tick-budget at 240 s (since F5).
 - L5 G-13 follower pace (survivor 12 seeds 2/3: 0.94/0.905; survivor 28 already failed) and L5-05 bounded reach 1/3 seeds.
