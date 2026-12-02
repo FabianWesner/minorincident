@@ -23,6 +23,8 @@ export class Civilians {
   turns = 0;
   /** Residents whom armed members cover when grabbed; empty keeps ordinary civilian guard coverage. */
   residentCoverage: readonly number[] = [];
+  /** Speed of an officer completing an unopposed firing-position step; zero lets formation regrouping take over. */
+  officerStepMs = 0;
   private readonly held = new Set<number>();
   /** Panic/infection layer; when set it owns every pedestrian it spawned (see src/sim/outbreak/Outbreak.ts). */
   outbreak: import('../outbreak/Outbreak').Outbreak | null = null;

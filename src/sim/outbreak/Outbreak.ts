@@ -32,6 +32,12 @@ export interface Refuge {
   x: number;
   z: number;
 }
+/** Numeric approach and optional entry cadence for an authored refuge. */
+export interface RefugeApproach {
+  stopM: number;
+  reachM: number;
+  entryWaitTicks?: number;
+}
 interface OutbreakOptions {
   /** Refuge doors and map edges a fleeing pedestrian runs to (anchors `refuge-door-*`, `edge-in-*`). */
   refuges: Refuge[];
@@ -76,6 +82,10 @@ export class Outbreak {
   /** Optional dynamic line-of-sight blockers (gates, car-wash curtain) registered by lane C/F. */
   blockers: LosBlockerRegistry | null = null;
   readonly refuges: Refuge[];
+  readonly refugeApproaches = new Map<string, RefugeApproach>();
+  readonly exitRefuges = new Set<string>();
+  /** Delay before a sheltered person may enter a door; Infinity leaves no pending entry timer. */
+  shelterWaitTicks = Infinity;
   private readonly heard: { x: number; z: number; tick: number }[] = [];
   /** ally-combat-feel: allied gunshots of the last second (shooter and target); calm unarmed people within `gunfireM` stop what they do. */
   private readonly gunfire: { x: number; z: number; tx: number; tz: number; tick: number }[] = [];
@@ -99,6 +109,7 @@ export class Outbreak {
     const ai = world.systems.infected!;
     ai.population.levelCap = campaignTuning.director.capHigh;
     this.refuges = options.refuges.map(r => ({ id: r.id, ...this.snap(r) }));
+    for (const refuge of this.refuges) if (refuge.id.startsWith('edge')) this.exitRefuges.add(refuge.id);
     const hear = (event: { type: string; position?: Vec2; anchor?: string }) => {
       const p = event.position ?? (event.anchor ? options.anchors?.[event.anchor] : undefined);
       if (p) this.hear(p);
@@ -311,12 +322,8 @@ export class Outbreak {
       if (c.story?.clip === 'npc-cower') c.story = null;
       return;
     }
-    if (
-      this.world.rules.civilians.refugeDoors &&
-      anchor === 'refuge/shelter' &&
-      c.panic?.refuge?.startsWith('refuge-door-') &&
-      !c.panic.refuge.startsWith('refuge-door-camp-')
-    ) {
+    const approach = this.refugeApproaches.get(c.panic?.refuge ?? '');
+    if (anchor === 'refuge/shelter' && c.panic && approach?.entryWaitTicks !== undefined) {
       const refuge = this.refuges.find(r => r.id === c.panic!.refuge)!;
       const peers = [...this.world.entities.iterate()].filter(
         other => other !== e && !other.hidden && other.health.current > 0 && other.civilian?.panic?.refuge === refuge.id,
@@ -651,8 +658,8 @@ export class Outbreak {
       return;
     }
     const before = { x: e.transform.x, z: e.transform.z };
-    const doorSlot = this.world.rules.civilians.refugeDoors && panic.refuge?.startsWith('refuge-door-');
-    walkNpc(this.world, e, panic.target, panic.fleeSpeed, c, doorSlot ? 0.02 : 0.2);
+    const approach = this.refugeApproaches.get(panic.refuge ?? '');
+    walkNpc(this.world, e, panic.target, panic.fleeSpeed, c, approach?.stopM ?? 0.2);
     if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
       // No route: run straight away from the threat instead of freezing.
       const dx = e.transform.x - c.threat.x,
@@ -660,8 +667,8 @@ export class Outbreak {
         d = dHypot(dx, dz) || 1;
       npcStep(this.world, e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
     }
-    if (dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z) <= (doorSlot ? 0.06 : pedestrianLooks.refugeReachM)) {
-      if (panic.refuge?.startsWith('edge') && !this.world.rules.civilians.refugeDoors) this.escape(e);
+    if (dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z) <= (approach?.reachM ?? pedestrianLooks.refugeReachM)) {
+      if (this.exitRefuges.has(panic.refuge ?? '')) this.escape(e);
       else this.shelter(e);
     }
   }
@@ -722,7 +729,8 @@ export class Outbreak {
     c.scheduleStep = 0;
     c.activityUntil = 0;
     c.pauseUntil = 0;
-    if (this.world.rules.civilians.refugeDoors) c.panic!.doorAt = this.world.tick + 120;
+    const wait = this.refugeApproaches.get(c.panic!.refuge ?? '')?.entryWaitTicks ?? this.shelterWaitTicks;
+    if (Number.isFinite(wait)) c.panic!.doorAt = this.world.tick + wait;
     c.story = !c.ally && this.threatNear(e) ? { clip: 'npc-cower', start: this.world.tick } : null;
     e.hidden = false;
     this.world.spatial.set(e.id, at.x, at.z);

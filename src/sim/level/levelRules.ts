@@ -162,9 +162,6 @@ export interface LevelRules {
     readonly clearsStaleCower: boolean;
     /** Native model roster whose arriving infected keep their original renderer instead of a civilian appearance. */
     readonly nativeInfectedModels: readonly string[];
-    /** Refuge doors: door refuges are reached exactly and close behind a sheltering civilian; edge refuges shelter instead of
-     *  escaping. */
-    readonly refugeDoors: boolean;
   };
   readonly allies: {
     /** A narrow resting deck, where a stopped squad settles at clear authored spots; null = ordinary street band. */
@@ -364,7 +361,6 @@ export const defaultLevelRules: LevelRules = {
     panicSpreadM: 0,
     clearsStaleCower: false,
     nativeInfectedModels: [],
-    refugeDoors: false,
   },
   allies: {
     restingDeck: null,

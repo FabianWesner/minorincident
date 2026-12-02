@@ -416,15 +416,11 @@ function visitNeighbour(s: SeparationState, id: number): void {
  * neighbours in its first-pass query) uses one (two at a driven hull). */
 function separationPasses(s: SeparationState): void {
   const { world, bodies, reaches, query, neighbors, contacts, visit } = s;
-  const hooks = world.hooks;
   for (let pass = 0; pass < 3; pass++)
     for (const body of bodies) {
-      // The timed evacuation escort must not be pinned or reversed by the
-      // crowd it is crossing. Infected brains still attack and damage it.
-      if (hooks.contact?.separationExempt?.(world, body.entity)) continue;
-      // Match the crowded pack's single correction pass during the truck walk;
-      // three civilian passes could undo the next tick's entire forward step.
-      if (pass && body.neighbours > 6 && !body.infected && hooks.contact?.singleSeparationPass?.(world, body.entity)) continue;
+      const limits = world.solids.separationPasses.get(body.entity.id),
+        budget = body.neighbours > 6 ? (limits?.crowded ?? 3) : (limits?.ordinary ?? 3);
+      if (pass >= budget) continue;
       if (pass && body.neighbours > 6 && body.infected && !body.human && (!body.hullContact || pass > 1)) continue;
       s.countNeighbours = pass === 0;
       if (s.countNeighbours) body.neighbours = 0;

@@ -213,9 +213,6 @@ export interface LevelCivilianHooks {
 export interface LevelAllyHooks {
   /** Authored allied target selection and retreat behavior. */
   readonly tactics?: AllyCombatStrategy;
-  /** Officers keep finishing their firing-position steps without a target (station phase). */
-  /** @singleLevel The station-to-street transition determines whether an idle officer finishes a firing step or regroups. */
-  officersHoldSteps?(world: SimWorld): boolean;
   /** Allied rifle stagger on this infected; undefined = the ordinary 0.25. */
   stagger?(world: SimWorld, victim: EntitySnapshot): number | undefined;
 }
@@ -232,12 +229,6 @@ export interface LevelContactHooks {
    *  (no pushing into the same body again). */
   /** @singleLevel Departure formation owns contact recovery while its column moves past corpses and other evacuees. */
   keepsResolvedMomentum?(world: SimWorld): boolean;
-  /** This body is exempt from crowd separation (a timed escort crossing a crowd). */
-  /** @singleLevel A timed evacuation escort must cross a crowd without separation reversing its scripted travel. */
-  separationExempt?(world: SimWorld, e: EntitySnapshot): boolean;
-  /** This civilian takes a single separation pass in a large crowd. */
-  /** @singleLevel Crowded truck evacuation matches one correction pass without changing separation elsewhere. */
-  singleSeparationPass?(world: SimWorld, e: EntitySnapshot): boolean;
   /** Traffic detours round a standing courier's inner combat rings. */
   /** @singleLevel The war and collapse phases route traffic around the stationary courier combat rings. */
   courierRingDetour?(world: SimWorld): boolean;

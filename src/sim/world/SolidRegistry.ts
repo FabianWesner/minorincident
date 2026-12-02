@@ -1,8 +1,9 @@
+import { actorRadius, courierFollower, solidLargeCorpse } from './bodyGeometry';
+export { actorRadius, courierFollower, solidLargeCorpse } from './bodyGeometry';
 import { ClearanceVolumes } from './ClearanceVolumes';
 import { SolidPlacement } from './SolidPlacement';
 import { StaticSolids } from './StaticSolids';
 import { tolerance, skin, type Point, type BodyProof, type CollisionOffender } from './solidTypes';
-import { infectedTraits } from '../../data/infected';
 import { goldenAngle, onBeat } from '../../core/agent';
 import { keyed } from './AgentKeys';
 import { groundAgent } from './grounding';
@@ -13,25 +14,9 @@ import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+
 /** Maximum static repair distance per tick for the pursuit body. */
 const pursuitRepairStep = 0.3;
-/** One physical footprint. Reach, crowd spacing and animation envelopes are owned by combat/presentation. */
-export function actorRadius(e: EntitySnapshot): number {
-  // Corgi uses a 0.88 m wide capsule, with fore/aft probes for its longer body.
-  if (e.health.current <= 0 && e.infected?.variant?.includes('mega-alpha')) return 1.45;
-  if (e.health.current <= 0 && infectedTraits(e.archetype)?.alpha) return 1;
-  return e.companion ? 0.44 : e.survivor ? survivor.radius : (e.combat?.radius ?? 0.35);
-}
-export function solidLargeCorpse(e: EntitySnapshot): boolean {
-  // The flock's dead birds are small; a pile of them must never wall the courier in (the flights leave 20+ corpses). The zoo flamingo (civilian) stays solid like before.
-  if (infectedTraits(e.archetype)?.smallCorpse) return false;
-  // Corpses on a high platform must not block its narrow stairs.
-  if (e.infected?.megaPhase && e.transform.y > 2) return false;
-  return (
-    e.health.current <= 0 &&
-    (!!e.civilian?.enclosureAnimal || !!infectedTraits(e.archetype)?.solidCorpse || !!e.infected?.variant?.includes('mega-alpha'))
-  );
-}
 // A courage-hiding pet is invisible and follows without crowd contact; navigation still keeps it outside static walls.
 function actor(e: EntitySnapshot): boolean {
   return (
@@ -43,23 +28,6 @@ function actor(e: EntitySnapshot): boolean {
     !e.pendingAdmission &&
     e.infected?.thrownBy === undefined &&
     e.passengerOf === undefined
-  );
-}
-/** Living members of the courier's group are soft contact for her capsule.
- * Character separation still gives the follower room; physical admission and
- * the final transaction must not turn a packed group into a movement wall. */
-export function courierFollower(e: EntitySnapshot): boolean {
-  return (
-    e.health.current > 0 &&
-    !e.hidden &&
-    !e.infected &&
-    !e.infection &&
-    !e.infectionRise &&
-    (e.civilian?.survivor?.mode === 'follow' ||
-      e.civilian?.ally?.follow?.targetId === 1 ||
-      (e.civilian?.ally?.role === 'firefighter' && !e.civilian.ally.hold) ||
-      (e.escort && e.escort.state !== 'dead') ||
-      !!e.companion)
   );
 }
 /** Passengers and clingers have an explicit owner. Cosmetics (dead bodies, debris) have no actor mask. */
@@ -153,6 +121,7 @@ export class SolidRegistry {
       return dx * dx + dz * dz <= (this.rollbackRadius + maximum) ** 2;
     },
   };
+
   private readonly unresolved: EntitySnapshot[] = [];
   private readonly live: (EntitySnapshot | undefined)[] = [];
   private committing = false;
@@ -235,6 +204,8 @@ export class SolidRegistry {
   private infectedNav: import('../nav/NavGrid').NavGrid | undefined;
   private readonly scenery: StaticSolids;
   private readonly placement: SolidPlacement;
+  /** Numeric solver iteration limits by actor; absent entries use three ordinary passes. */
+  readonly separationPasses = new Map<number, { ordinary: number; crowded: number }>();
   readonly clearance: ClearanceVolumes;
   constructor(private readonly world: SimWorld) {
     this.clearance = new ClearanceVolumes(world);
@@ -955,6 +926,7 @@ export class SolidRegistry {
   }
   reset(): void {
     this.clearance.reset();
+    this.separationPasses.clear();
     this.startClearance = undefined;
     this.scenery.barriers.clear();
     this.scenery.barrierRevision = 0;

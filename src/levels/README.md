@@ -132,6 +132,17 @@ at boarding and restore, and releases passenger support at disembarkation; ordin
 share one expanded-hull query. Companion braking uses numeric `companion.brakeResponse` limits, retaining its tracking
 response when no override is authored.
 
+Crowd separation reads per-actor ordinary/crowded pass budgets from `SolidRegistry.separationPasses` (three by default).
+L9 publishes its evacuation limits after movement and restores them from its boarding state. Physical radius and
+courier-group queries live in `sim/world/bodyGeometry.ts`, with the existing solid-registry exports preserved.
+
+Refuges use `Outbreak.refugeApproaches` (stop distance, arrival radius and optional entry wait), `exitRefuges` IDs and
+`shelterWaitTicks` (Infinity leaves no timer). L4 authors door approaches, outdoor camp shelters and retained edge
+refuges explicitly; shared flight and entry never ask the level which behavior to run.
+
+`Civilians.officerStepMs` sets the speed for completing unopposed firing-position steps. Zero hands movement back to
+formation regrouping; L3 publishes the station speed or zero from its phase before actors run.
+
 Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes, then run high-tier acceptance for
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
 identical full fingerprints.

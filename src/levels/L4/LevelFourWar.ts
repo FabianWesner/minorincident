@@ -247,6 +247,19 @@ export class LevelFourWar {
       .filter(n => n.startsWith('refuge-door-'))
       .map(name => ({ name, ...this.anchor(name) }));
   }
+  /** Door approach geometry and entry cadence; camp shelters remain outdoors and map edges are shelters here. */
+  private configureRefuges(outbreak: Outbreak): void {
+    outbreak.exitRefuges.clear();
+    outbreak.refugeApproaches.clear();
+    outbreak.shelterWaitTicks = 120;
+    for (const refuge of outbreak.refuges)
+      if (refuge.id.startsWith('refuge-door-'))
+        outbreak.refugeApproaches.set(refuge.id, {
+          stopM: 0.02,
+          reachM: 0.06,
+          ...(refuge.id.startsWith('refuge-door-camp-') ? {} : { entryWaitTicks: 120 }),
+        });
+  }
   human(e: EntitySnapshot | undefined): boolean {
     return !!e && e.health.current > 0 && !!e.civilian && !e.infection && e.civilian.state !== 'finished' && !e.hidden;
   }
@@ -281,6 +294,7 @@ export class LevelFourWar {
     for (const [k, [x, z]] of l4.campShelters.entries())
       if (!outbreak.refuges.some(r => r.id === `refuge-door-camp-${k + 1}`))
         outbreak.refuges.push({ id: `refuge-door-camp-${k + 1}`, x, z });
+    this.configureRefuges(outbreak);
     outbreak.options.reachable = (from, r) => this.s.phase !== 'war' || within(from) === within(r);
     derivePopulationPolicy(world);
     reserveSlots(this);

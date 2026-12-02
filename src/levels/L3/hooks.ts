@@ -35,8 +35,6 @@ export const level3Hooks: LevelSimHooks = {
   },
   allies: {
     tactics: compoundDefence,
-    /** Once the retreat reaches the streets, targetless officers regroup rather than finishing the station's old firing position. */
-    officersHoldSteps: world => !!l3Of(world.systems.missions) && story(world)?.phase !== 'corridor',
     /** Station-wave arrivals barely stagger under rifle fire. */
     stagger: (world, victim) =>
       l3Of(world.systems.missions) && story(world)?.waves.some(q => q.dir === 'station' && q.id === victim.id) ? 0.1 : undefined,

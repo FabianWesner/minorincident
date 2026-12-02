@@ -26,13 +26,6 @@ export const level9Hooks: LevelSimHooks = {
   },
   /** Soldiers rescue a grabbed evacuee first. */
   allies: { tactics: evacuationRescue },
-  contact: {
-    /** The timed evacuation escort must not be pinned or reversed by the crowd it crosses (infected still attack it). */
-    separationExempt: (world, e) => !!l9Of(world.systems.missions)?.driving.fallingBack(e),
-    /** Match the crowded pack's single correction pass during the truck walk; three civilian passes could undo the next
-     *  tick's entire forward step. */
-    singleSeparationPass: (world, e) => l9Of(world.systems.missions)?.driving.state.evacuationAt != null && !!e.civilian?.survivor,
-  },
   /** The courier fights from the APC's hatch; the crash sequence and the Mega's exit hold her. */
   courierMode(world, mode) {
     const l9 = l9Of(world.systems.missions);

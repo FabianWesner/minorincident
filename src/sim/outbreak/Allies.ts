@@ -723,7 +723,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
 
 /** Without a fight: finish a firing-position step, run orders, follow the squad, or keep the post. */
 function allyOrders(t: AllyTick, f: AllyFollow): boolean {
-  const { world, e, c, a, tick, shooter, level, retreatRun } = t;
+  const { world, e, c, a, tick, shooter, retreatRun } = t;
   const { follower, leader, breakout, leaderMoving, closeThreat } = f;
   // Losing a target must not cancel a move to cover halfway through the step.
   // A walking leader takes priority over the old firing position, including inside
@@ -734,13 +734,11 @@ function allyOrders(t: AllyTick, f: AllyFollow): boolean {
       !leaderMoving &&
       dist(e.transform, leader!.transform) >= a.follow!.minM &&
       dist(e.transform, leader!.transform) <= a.follow!.maxM);
-  // Once the retreat reaches the streets, targetless officers regroup rather
-  // than finishing the station's old firing position. Other levels keep their orders.
-  const stationFight = !world.systems.missions || !!level?.officersHoldSteps?.(world);
-  if (shooter && (a.role !== 'officer' || stationFight) && a.step && !a.run && inFormation && c.state !== 'grabbed') {
+  const stepMs = a.role === 'officer' && world.systems.missions ? (world.systems.npcs?.civilians.officerStepMs ?? 0) : tacticFor(a).stepMs;
+  if (shooter && stepMs > 0 && a.step && !a.run && inFormation && c.state !== 'grabbed') {
     if (tick >= a.step.until || dist(e.transform, a.step) <= 0.15) a.step = undefined;
     else {
-      world.followers.move(e, a.step, tacticFor(a).stepMs, c, 0.1);
+      world.followers.move(e, a.step, stepMs, c, 0.1);
       return true;
     }
   }

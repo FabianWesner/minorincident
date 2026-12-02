@@ -2,6 +2,8 @@
  * Level 3 "The Police Collapse" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L3 controller (LevelThreeCollapse).
  */
+import { allyTactics } from '../../data/allyCombat';
+import { l3Of } from './access';
 import { infectedHumanBite } from '../../data/infected';
 import { l3Dressing } from './layout';
 import { level3Preset } from './preset';
@@ -60,6 +62,8 @@ export const levelThree: LevelPackage = {
     const profile = { biteDamage: infectedHumanBite.damage, shoveTicks: infectedHumanBite.shoveTicks, meleeScale: 1 };
     ai.events.on('brains.ready', () => {
       ai.configureContactDamage(world.systems.missions?.state.l3?.squad.map(member => member.id) ?? [], profile);
+      const state = l3Of(world.systems.missions)?.s;
+      world.systems.npcs!.civilians.officerStepMs = state && state.phase !== 'corridor' ? allyTactics.officer.stepMs : 0;
     });
   },
   mission: resolve => levelThreeMission(resolve),
