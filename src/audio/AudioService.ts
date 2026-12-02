@@ -15,7 +15,7 @@ import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic } from './StreamedMusic';
 import { levelMusic, stemBank, storyBeat, type LevelMusic } from './levelAudio';
 import { isMusicThreat } from './MusicThreat';
-import type { SoundArc } from './soundArc';
+import type { SoundArc } from '../presentation/soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
 import { isLevelId, levelPackage } from '../sim/level/levelRegistry';
 import { BaseAlarm } from './BaseAlarm';

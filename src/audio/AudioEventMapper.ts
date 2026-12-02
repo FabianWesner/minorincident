@@ -10,7 +10,7 @@ import { surfaceAt, zoneAt, dbGain } from './acoustics';
 import type { MusicIntensity } from './MusicDirector';
 import { campaignTuning } from '../data/campaignTuning';
 import { humanInfected } from '../data/infected';
-import type { SoundArc } from './soundArc';
+import type { SoundArc } from '../presentation/soundArc';
 import type { BaseAlarm } from './BaseAlarm';
 import { levelAudios, levelMusic } from './levelAudio';
 import { levelConfig } from '../presentation/levelPresentation';

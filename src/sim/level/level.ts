@@ -23,7 +23,6 @@ import type { DistrictWorld } from '../world/DistrictWorld';
 import type { TownAftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
 import type { LevelRules } from './levelRules';
-import type { LevelPresentation } from '../../presentation/levelPresentation';
 import type { LevelFlag, LevelWorldFlags } from './worldFlags';
 import type { StoryShot } from '../missions/story';
 import type { NavGrid } from '../nav/NavGrid';
@@ -63,7 +62,11 @@ export interface LevelCarryIn {
 }
 
 /** Everything the engine knows about one level. Registered once per process by src/levels/install.ts. */
-export interface LevelPackage {
+/** View-side members of a level package, declared by src/presentation/levelPresentation.ts (`presentation`) through
+ * module augmentation, so the sim contract names no view type. */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface LevelPackageViews {}
+export interface LevelPackage extends LevelPackageViews {
   readonly id: LevelId;
   /** The level's name on the level list and the loading card ("The Failed Rescue"). */
   readonly title: string;
@@ -79,8 +82,6 @@ export interface LevelPackage {
   createController(mission: Mission): LevelController | null;
   /** Campaign/composition-root policy (Game.ts, tools/sim-runner/levels.ts). */
   readonly campaign: LevelCampaign;
-  /** What shared views may ask about this level (levelPresentation.ts). */
-  readonly presentation?: LevelPresentation;
   /** The level's decisions inside the shared systems; read through `world.hooks`. */
   readonly hooks?: LevelSimHooks;
   /** The level's subtitle lines by line id (`'LN.name'`), copied into the shared table (src/data/dialogue.ts) at registration. */

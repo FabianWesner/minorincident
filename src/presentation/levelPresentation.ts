@@ -776,6 +776,13 @@ export interface LevelPresentation {
   readonly audio?: AudioPresentation;
 }
 
+declare module '../sim/level/level' {
+  interface LevelPackageViews {
+    /** What shared views may ask about this level (this file). */
+    readonly presentation?: LevelPresentation;
+  }
+}
+
 const none: LevelPresentation = {};
 
 /** Anything bound to a level: a SimWorld or a DistrictWorld (`level`), or a mission (`world.level`). */

@@ -14,7 +14,7 @@ import type { DistrictView } from './DistrictView';
 import type { Lighting } from './Lighting';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
 import type { LevelId } from '../sim/level/level';
-import type { SoundArc } from '../audio/soundArc';
+import type { SoundArc } from '../presentation/soundArc';
 
 /** What GameView lends a level view. */
 export interface LevelViewHost {
