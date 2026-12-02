@@ -11,8 +11,8 @@ import {
   type PerspectiveCamera,
 } from 'three/webgpu';
 import { materialOpacity } from 'three/tsl';
-import { seeThroughHole } from '../SeeThrough';
-import { Rng } from '../../core/Rng';
+import { seeThroughHole } from '../../../render/SeeThrough';
+import { Rng } from '../../../core/Rng';
 
 /** Opaque accident props that the shared soft particle pool cannot do: dark smoke puffs (alpha-faded billboards with a
  * firm body) and hard glass shards / dark debris with ballistic motion. Pooled plain meshes are camera culled while

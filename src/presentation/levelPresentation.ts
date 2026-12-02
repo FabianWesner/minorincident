@@ -307,24 +307,12 @@ export interface ActorViewConfig {
   readonly flatCorpsePiles: boolean;
 }
 
-/** Effects: melee splash, missile trails, the lab accident, smoke plumes, ground fog, flock landings. */
+/** Effects: melee splash, missile trails, smoke plumes, ground fog, flock landings. */
 export interface EffectsViewConfig {
   /** Infected melee splash uses the short 1 m reach (keyed by mission). */
   readonly closeMeleeVfx: boolean;
   /** Thrown bodies of Alpha missiles draw trails (keyed by scenario). */
   readonly livingMissileTrails: boolean;
-  /** Lab accident timing (flicker to blast and the blast shake, seconds); undefined = no lab accident effects. */
-  readonly accident?: {
-    readonly flickerS: number;
-    readonly blastShakeS: number;
-    /** The story events that drive the FX: light flicker, blast, smoke, infected exit. */
-    readonly events: {
-      readonly flicker: GameEvent['type'];
-      readonly blast: GameEvent['type'];
-      readonly smoke: GameEvent['type'];
-      readonly exit: GameEvent['type'];
-    };
-  };
   /** Persistent smoke columns east of `fromX` (authored plumes chosen by their projected stems). */
   readonly smokePlumes?: { readonly fromX: number; readonly plumes: readonly SmokePlume[] };
   /** Low ground-fog sources near the courier until the cure is released. */
@@ -349,7 +337,7 @@ export interface LevelViewConfig {
   readonly hud: HudViewConfig;
   /** NPC, passenger, escort and corpse staging. */
   readonly actors: ActorViewConfig;
-  /** Effects: melee splash, missile trails, the lab accident, smoke plumes, ground fog, flock landings. */
+  /** Effects: melee splash, missile trails, smoke plumes, ground fog, flock landings. */
   readonly effects: EffectsViewConfig;
   /** Crowd choices (CrowdView, CivilianCrowd). */
   readonly crowd: CrowdViewConfig;

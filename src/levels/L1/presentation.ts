@@ -2,7 +2,6 @@
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { pedestrianLooks } from '../../data/npcs';
 
-import { l1v2 } from './data';
 import { dHypot } from '../../core/deterministicMath';
 
 /** The crowd models of the delivery route, lab outbreak and fire-station rescue; no police or soldiers. */
@@ -45,11 +44,6 @@ export const levelOnePresentation: LevelPresentation = {
     },
     effects: {
       closeMeleeVfx: true,
-      accident: {
-        flickerS: l1v2.accident.eventAtS.blast - l1v2.accident.eventAtS.flicker,
-        blastShakeS: l1v2.accident.blastShakeS,
-        events: { flicker: 'l1.flicker', blast: 'l1.blast', smoke: 'l1.smoke', exit: 'l1.infectedExit' },
-      },
     },
     crowd: { castOnly: true, heroTiers: true, stagedModels },
     audio: { extractionStinger: 'l1.outro.sting' },
