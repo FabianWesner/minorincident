@@ -25,7 +25,21 @@ export const cureEscapeGaps = [
   { x: 925, z: -12, detourZ: -52 },
   { x: 2110, z: -2, detourZ: 38 },
 ] as const;
-export { cureRackCapacity } from '../../../data/campaignArsenal';
+/** L10 rack capacity: leaves room for carried actions and checkpoint compatibility. */
+export const cureRackCapacity = 32;
+/** The weapons the courier can gain in L10 (the hangar armory, the farm and the route); the HUD's rack slots. */
+export const cureRackPickups = [
+  'weapon.machete',
+  'weapon.handgun',
+  'weapon.shotgun',
+  'weapon.assault-rifle',
+  'weapon.hunting-rifle',
+  'weapon.nail-gun',
+  'weapon.flamethrower',
+  'weapon.rocket-launcher',
+  'weapon.molotov',
+  'weapon.pipe-bomb',
+] as const;
 /** Exact line IDs from docs/design/story-script.md. Durations are active simulation ticks. */
 export const cureHangarConversation = [
   ['L10.voss-intro', 180],

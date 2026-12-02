@@ -22,7 +22,7 @@ import type { Materials } from '../../../render/Materials';
 import type { View } from '../../../render/View';
 import { groundTide } from '../../../render/GroundTide';
 import { cameraFraming } from '../../../data/cameraFraming';
-import { GlowPuffs } from '../../../render/CureGlow';
+import { GlowPuffs } from './CureGlow';
 import { l10Closing } from '../closing';
 
 /** [asset, x, z, yaw?, scale?]. Shot space: the camera looks from +x/+z towards the origin. */

@@ -7,7 +7,8 @@
 import { launchBrowser } from '../browser-pool/client';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { newCampaign, type CampaignSave, type Level } from '../../src/sim/progression/Campaign';
+import { newCampaign, type CampaignSave } from '../../src/sim/progression/Campaign';
+import { levelAt } from '../../src/sim/level/level';
 import type { Game } from '../../src/Game';
 
 const [origin, destination, targets = '2,3,4,5,6,7,8,9,10', quality = 'low', backend = 'webgl2'] = process.argv.slice(2);
@@ -58,9 +59,9 @@ try {
         async ({ save, level }) => {
           await window.__SS__!.ready;
           const g = (window.__SCENE__ as unknown as { game: Game }).game;
-          await g.continueCampaign(save, level as Level);
+          await g.continueCampaign(save, level);
         },
-        { save: before, level: target - 1 },
+        { save: before, level: levelAt(target - 1)! },
       );
       // The outgoing level remains fully resident. Let ordinary background
       // streaming start, as it does during a real campaign, before the handover.
@@ -105,7 +106,7 @@ try {
               foreground: g.view.renderer.foregroundCompile,
             });
           };
-          await g.continueCampaign(save, level as Level);
+          await g.continueCampaign(save, level);
           const end = performance.now();
           stopped = true;
           cardChanged();
@@ -137,7 +138,7 @@ try {
             loading: !document.querySelector<HTMLElement>('[data-testid="level-transition"]')?.hidden,
           };
         },
-        { save: after, level: target },
+        { save: after, level: levelAt(target)! },
       );
       if (profiler) {
         writeFileSync(resolve(out, `L${target - 1}-L${target}.cpuprofile`), JSON.stringify((await profiler.send('Profiler.stop')).profile));

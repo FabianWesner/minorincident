@@ -1,4 +1,4 @@
-import { levelIds } from '../sim/level/level';
+import { levelIds, levelNumber } from '../sim/level/level';
 import { levelPackage } from '../sim/level/levelRegistry';
 import { DefaultLoadingManager } from 'three/webgpu';
 import { dialogue } from '../data/dialogue';
@@ -41,7 +41,7 @@ export class LevelTransition {
     this.level = id;
     this.retry.hidden = true;
     const level = levelPackage(id);
-    this.heading.textContent = level ? `Level ${Number(id.slice(1))} · ${level.title}` : 'Loading neighborhood';
+    this.heading.textContent = level ? `Level ${levelNumber(level.id)} · ${level.title}` : 'Loading neighborhood';
     this.story.textContent = dialogue[`${id}.briefing`] ?? 'Getting the neighborhood ready.';
     if (!continuing) {
       this.progress.value = 0;

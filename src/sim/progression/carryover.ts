@@ -1,29 +1,31 @@
 import type { SimWorld } from '../root/SimWorld';
 import type { MissionResult } from '../missions/types';
 import { levelPackage } from '../level/levelRegistry';
-import { autoRewards, carriedRackMax, lastLevel, type CampaignSave, type Level } from './Campaign';
+import { autoRewards, carriedRackMax, type CampaignSave } from './Campaign';
+import { lastLevelNumber, levelNumber, type LevelId } from '../level/level';
 import { heldAction } from './selection';
 import { actionTraits } from '../../data/actions/catalog';
 
 /** Record the completed run before any result-screen navigation or level unload. Replays update aftermath without granting rewards again.
  *  The level's `campaign` decides what it records, how its racks are handed over and whether it grants rewards. */
-export function completeCampaignLevel(save: CampaignSave, level: Level, result: MissionResult, world: SimWorld): void {
-  const campaign = levelPackage(`L${level}`)?.campaign;
+export function completeCampaignLevel(save: CampaignSave, level: LevelId, result: MissionResult, world: SimWorld): void {
+  const campaign = levelPackage(level)?.campaign,
+    n = levelNumber(level);
   campaign?.recordCompletion?.(save, result, world);
   save.results ??= {};
-  save.results[`L${level}`] = structuredClone(result);
+  save.results[level] = structuredClone(result);
   const held = world.entities.get(1)?.weapons;
   if (held) save.selectedAction = heldAction(held);
   if (campaign?.completed?.(save, world)) return;
   const holding = held ? { LEFT: held.LEFT.rack.map(s => s.id), RIGHT: held.RIGHT.rack.map(s => s.id) } : null;
-  if (level !== save.completedLevels + 1) {
+  if (n !== save.completedLevels + 1) {
     if (holding) carry(save, holding, false);
     campaign?.handedOver?.(save);
     return;
   }
   if (campaign?.directHandover) {
-    save.completedLevels = level;
-    save.unlockedLevel = Math.max(save.unlockedLevel, Math.min(lastLevel, level + 1)) as Level;
+    save.completedLevels = n;
+    save.unlockedLevel = Math.max(save.unlockedLevel, Math.min(lastLevelNumber, n + 1));
     if (holding) carry(save, holding, !!campaign.exactRacks);
     campaign.handedOver?.(save);
     return;

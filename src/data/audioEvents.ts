@@ -106,8 +106,6 @@ export type AudioSystemEvent =
     }
   | {
       type: 'dialogue';
-      /** Instrumental campus recording; text remains available with audio disabled. */
-      recording?: 'cure';
       tick: number;
       position?: SoundPosition;
       text: string;

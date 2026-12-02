@@ -114,7 +114,7 @@ interface AllyBase {
   shooter: boolean;
   level: SimWorld['hooks']['allies'];
   travelFacing: boolean;
-  subwayRun: boolean;
+  retreatRun: boolean;
 }
 /** `AllyBase` plus the target filters (sight, camera, police and self-defence rules) of this tick. */
 interface AllyTick extends AllyBase {
@@ -164,8 +164,8 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
   // The subway's walking formation owns a retreating guard's one movement
   // intent, including its mouth/side-floor recovery. Pending shots and contact
   // shoves keep their timing without repeatedly planting it behind the column.
-  const subwayRun = !!a.run && c.survivor?.mode === 'follow' && !!world.hooks.allies?.columnRetreat?.(world);
-  if (subwayRun && c.state !== 'grabbed') world.followers.follow(e);
+  const retreatRun = !!a.run && c.survivor?.mode === 'follow' && !!world.hooks.allies?.columnRetreat?.(world);
+  if (retreatRun && c.state !== 'grabbed') world.followers.follow(e);
   // Hit flinch: any health lost since the last tick plays the hurt clip and holds fire for a quarter second.
   if (a.lastHp !== undefined && e.health.current < a.lastHp - 0.5 && c.state !== 'grabbed') {
     a.flinchUntil = tick + 16;
@@ -177,7 +177,7 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
   a.lastHp = e.health.current;
   if (c.story?.clip === 'hurt' && tick >= (a.flinchUntil ?? 0)) c.story = null;
   if (tick < (a.flinchUntil ?? 0)) return true;
-  return { world, e, c, a, tick, ai, shooter, level, travelFacing, subwayRun };
+  return { world, e, c, a, tick, ai, shooter, level, travelFacing, retreatRun };
 }
 
 /** The target filters of this tick; also runs the pull-back regroup and the covered-retreat move in their original order. */
@@ -660,7 +660,7 @@ function allyStrikeHit(t: AllyTick, victim: EntitySnapshot, gun: AllyGun | undef
 
 /** Engages the current target: finish move, retreat-aware movement, facing, tactics, line-of-fire hold and the next attack. */
 function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: number, gun: AllyGun | undefined, ff: AllyMelee): boolean {
-  const { world, e, c, a, tick, shooter, subwayRun, travelFacing, visible, finishable, defence } = t;
+  const { world, e, c, a, tick, shooter, retreatRun, travelFacing, visible, finishable, defence } = t;
   const { follower, leader, breakout, squadRun, closeThreat } = f;
   if (!visible(e.transform, target.transform, target.id)) {
     a.targetId = 0;
@@ -678,7 +678,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   if (world.hooks.allies?.releasesRunAtPost?.(world) && a.run && dist(e.transform, a.run) <= 0.35) a.run = null;
   // Defend while obeying retreat orders and catching up; only a contact shove plants the officer.
   if (!finishing && c.state !== 'grabbed' && dist(e.transform, target.transform) > pt.batonReachM) {
-    if (a.run && !subwayRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
+    if (a.run && !retreatRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
     else if (follower && (breakout || squadRun || dist(e.transform, leader!.transform) > a.follow!.leashM))
       regroup(world, e, leader!.transform, !closeThreat);
   }
@@ -737,7 +737,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
 
 /** Without a fight: finish a firing-position step, run orders, follow the squad, or keep the post. */
 function allyOrders(t: AllyTick, f: AllyFollow): boolean {
-  const { world, e, c, a, tick, shooter, level, subwayRun } = t;
+  const { world, e, c, a, tick, shooter, level, retreatRun } = t;
   const { follower, leader, breakout, leaderMoving, closeThreat } = f;
   // Losing a target must not cancel a move to cover halfway through the step.
   // A walking leader takes priority over the old firing position, including inside
@@ -763,7 +763,7 @@ function allyOrders(t: AllyTick, f: AllyFollow): boolean {
       a.run = null;
       return true;
     }
-    if (!subwayRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
+    if (!retreatRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
     return true;
   }
   if (follower) return regroup(world, e, leader!.transform, !closeThreat);

@@ -79,6 +79,7 @@ export const levelNine: LevelPackage = {
   shell: { touchInteract: world => l9Of(world.missions)?.driving.canRepair() === true },
   campaign: {
     rackSize: 4,
+    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] },
     preset: level9Preset,
     /** The crossing starts on the road once the view is ready (no briefing). */
     autoBegin: 'view',
@@ -94,6 +95,8 @@ export const levelNine: LevelPackage = {
     directHandover: true,
     saveRecord: l9CrashRecord,
     validSave: validCrossingHandover,
+    /** The crash took the arsenal: the committed hand-over keeps it as history. */
+    lostWeapons: save => (save.crossingHandover ? (save.crossingHandover.lostWeapons ?? []) : undefined),
     resumable: save => !!save.l9Crash && !save.crossingHandover,
     /** The live crash record while the courier is alive and the crossing is not committed yet. */
     liveSave(save, world) {

@@ -3,7 +3,7 @@
  * before the Mission (evac motorbike, Mega pursuit, mounted gun, encounters) and the Mission adapter around the finale
  * controller (LevelTenFinale), including what a death retry keeps.
  */
-import { cureRackCapacity } from '../../data/campaignArsenal';
+import { cureRackCapacity, cureRackPickups } from './data/story';
 import { adoptLiveArsenal } from '../../sim/progression/Campaign';
 import { level10Preset } from './preset';
 import type { LevelController, LevelInteraction, LevelPackage } from '../../sim/level/level';
@@ -162,6 +162,15 @@ export class L10Controller implements LevelController {
         : undefined,
     };
   }
+  /** The route timing includes its playable epilogue; title and credits have their own presentation clock. */
+  storyTicksAfterRoute(): number | undefined {
+    const { epilogue, cureFront, counters } = this.mission.state;
+    return epilogue && cureFront ? Math.max(0, cureFront.elapsed - counters['epilogue-ticks']) : undefined;
+  }
+  /** The ending plays on after the result. */
+  continuesAfterResult(): boolean {
+    return !!this.mission.state.epilogue;
+  }
   /** A death after the cure was released replays the release instead of restoring a checkpoint. */
   interceptRetry(): boolean {
     if (!this.mission.state.cureFront) return false;
@@ -213,6 +222,11 @@ export const levelTen: LevelPackage = {
   createController: (mission: Mission) => new L10Controller(new LevelTenFinale(mission), mission),
   campaign: {
     rackSize: cureRackCapacity,
+    /** Starts empty by story (the hangar rack). */
+    startRack: { LEFT: [], RIGHT: [] },
+    rackPickups: cureRackPickups,
+    /** The finale's guns need no reloads. */
+    bottomlessRanged: true,
     preset: level10Preset,
     directHandover: true,
     normalizeSave: enforceCureArsenal,
@@ -227,6 +241,8 @@ export const levelTen: LevelPackage = {
       signal: name => name === 'cure-released' || name.startsWith('epilogue-'),
     },
     resumable: save => !!save.cureResume,
+    /** The finale's resume point exists only after the crossing hand-over was committed. */
+    validSave: save => save.cureResume === undefined || !!save.crossingHandover,
     /** A finished run keeps no resume point; otherwise every checkpointed save refreshes it with the live arsenal. */
     liveSave(save, world, live) {
       const phase = world.missions?.state.phase;

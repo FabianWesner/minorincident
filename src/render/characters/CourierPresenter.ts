@@ -105,8 +105,7 @@ export class CourierPresenter {
       riding === undefined
         ? undefined
         : (this.world.entities.get(riding) as { bicycle?: { pedal: number; steer: number } } | undefined)?.bicycle;
-    const ending = this.world.missions?.state;
-    const closing = ending?.epilogue && ending.counters['epilogue-ticks'] >= 45 * 60;
+    const closing = !!presentationOf(this.world).story?.closing?.(this.world);
     const closingPose = closing
       ? { ...survivor, scriptedClip: 'npc-sit' as const, animation: 'idle' as const, velocity: { x: 0, z: 0 } }
       : undefined;
@@ -128,7 +127,7 @@ export class CourierPresenter {
       !!input.strafe && !carPose && riding === undefined,
     );
     if (seat) character.position.set(seat.x, seat.y, seat.z);
-    character.showCure(!!presentationOf(this.world).courier?.carriesStoryProp?.(this.world));
+    character.showStoryProp(!!presentationOf(this.world).courier?.carriesStoryProp?.(this.world));
     if (character.skinActive) character.glanceAt(this.threat(current));
     // Riding: the pelvis sits on the saddle, measured from the bike's `seat` node every frame (any heading, lean or turn).
     if (character.skinActive) character.applyRideContacts(riding !== undefined ? bicycle?.riderContacts() : undefined);

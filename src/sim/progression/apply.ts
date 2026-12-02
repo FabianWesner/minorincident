@@ -1,18 +1,19 @@
-import { levelPackage } from '../level/levelRegistry';
+import { isLevelId, levelPackage } from '../level/levelRegistry';
+import { levelAt, type LevelId } from '../level/level';
 import { action, actionTraits, catalog } from '../../data/actions/catalog';
 import type { ActionDef } from '../../data/actions/schema';
-import { levelStartWeapons } from '../../data/levelStartWeapons';
 import type { SimWorld } from '../root/SimWorld';
-import { gearTier, modifiers, powerScore, rackSize, type CampaignSave } from './Campaign';
+import { gearTier, modifiers, powerScore, type CampaignSave } from './Campaign';
 import { restoreSelectedAction } from './selection';
 export { restoreSelectedAction } from './selection';
 /** Materialize once at a level/loadout boundary, never in a simulation/render tick. */
 function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
   const m = modifiers(save),
-    defs: Record<string, ActionDef> = {};
+    defs: Record<string, ActionDef> = {},
+    bottomlessRanged = !!levelPackage(levelAt(save.unlockedLevel))?.campaign.bottomlessRanged;
   for (const original of Object.values(catalog)) {
     const d = structuredClone(original);
-    if (d.bottomless || (save.unlockedLevel === 10 && d.category === 'ranged' && !d.fuel)) {
+    if (d.bottomless || (bottomlessRanged && d.category === 'ranged' && !d.fuel)) {
       d.magazine = 0;
       d.reloadTime = 0;
       d.upgradeHooks = d.upgradeHooks.filter(h => h !== 'magazine' && h !== 'reloadTime');
@@ -54,8 +55,8 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
     world.vehicles.progressionBoost = 1 + m.boost;
   }
   if (world.combat) {
-    const level = /^L([1-9]|10)$/.exec(world.scenario ?? '');
-    const startLevel = level ? Number(level[1]) : save.unlockedLevel;
+    const startLevel = isLevelId(world.scenario) ? world.scenario : levelAt(save.unlockedLevel);
+    if (!startLevel) throw new RangeError(`Invalid campaign level ${save.unlockedLevel}`);
     const { size, LEFT, RIGHT } = campaignLoadout(save, startLevel);
     save.racks = { LEFT: [...LEFT], RIGHT: [...RIGHT] };
     world.progression.campaign!.racks = { LEFT: [...LEFT], RIGHT: [...RIGHT] };
@@ -73,16 +74,17 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
   }
 }
 /** Materialize the authored start racks; carried weapons and save selection do not change a level's opening set. */
-export function campaignLoadout(save: CampaignSave, level: number): { size: number; LEFT: string[]; RIGHT: string[] } {
-  const authored = levelStartWeapons[level as keyof typeof levelStartWeapons];
-  if (!authored) throw new RangeError(`Invalid campaign level ${level}`);
+export function campaignLoadout(save: CampaignSave, level: LevelId): { size: number; LEFT: string[]; RIGHT: string[] } {
+  const campaign = levelPackage(level)?.campaign;
+  if (!campaign) throw new RangeError(`Invalid campaign level ${level}`);
+  const authored = campaign.startRack;
   // A level may keep a deliberately unarmed save unarmed at its boundary. Authored campaign arsenals still apply to
   // ordinary saves that own any other weapon.
-  if (levelPackage(`L${level}`)?.campaign.keepsUnarmed && save.ownedActions.every(unarmed)) {
+  if (campaign.keepsUnarmed && save.ownedActions.every(unarmed)) {
     const LEFT = save.racks.LEFT.filter(unarmed);
     const RIGHT = save.racks.RIGHT.filter(unarmed);
     return {
-      size: Math.max(rackSize(level), LEFT.length, RIGHT.length),
+      size: Math.max(campaign.rackSize, LEFT.length, RIGHT.length),
       LEFT: LEFT.length ? LEFT : ['weapon.fists'],
       RIGHT: RIGHT.length ? RIGHT : ['weapon.kick'],
     };
@@ -95,7 +97,7 @@ export function campaignLoadout(save: CampaignSave, level: number): { size: numb
     for (const id of save.racks[side]) {
       if (catalog[id]?.category === 'ability') (side === 'LEFT' ? LEFT : RIGHT).push(id);
     }
-  const size = Math.max(rackSize(level), LEFT.length, RIGHT.length);
+  const size = Math.max(campaign.rackSize, LEFT.length, RIGHT.length);
   return { size, LEFT, RIGHT };
 }
 /** The courier's innate unarmed moves: the fists and the kick. */

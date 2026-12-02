@@ -348,7 +348,7 @@ function startHerdFollowers(
   }
 }
 /** Zoo animals pick their special from the archetype's `zooMoves` distance bands (InfectedDef). */
-export function tryZooSpecial(sys: SpecialsContext, e: EntitySnapshot, target: EntitySnapshot): boolean {
+export function tryAnimalSpecial(sys: SpecialsContext, e: EntitySnapshot, target: EntitySnapshot): boolean {
   const bands = infectedTraits(e.archetype)?.zooMoves;
   if (!bands) return false;
   const distance = dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z);

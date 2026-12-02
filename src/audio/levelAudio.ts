@@ -43,10 +43,17 @@ export interface LevelMusic {
   /** The pursuit score: the finale recordings, the looping heartbeat cue under danger, the hunt's own floors, and a
    * sanctuary where the score drops to calm. */
   readonly pursuit?: { readonly heartbeat?: string; sanctuary?(world: SimWorld): boolean };
-  /** The cure hymn plays over the spreading cure. */
-  readonly cureHymn?: boolean;
+  /** A procedural layer that plays over the level's spreading tide (presentation `effects.tide`), on the music bus. */
+  readonly tideLayer?: (context: AudioContext, bus: AudioNode) => TideLayer;
   /** Layered stems at this tempo (the `music-<level>` bank, `stemCues`); a level without them plays only its streamed score. */
   readonly stems?: { readonly bpm: number };
+}
+
+/** A procedural music layer driven by the tide's age. */
+export interface TideLayer {
+  /** Seconds since the tide was released. */
+  update(seconds: number): void;
+  dispose(): void;
 }
 
 export interface LevelAudio {

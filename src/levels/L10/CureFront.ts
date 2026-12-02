@@ -1,10 +1,10 @@
 import { cureRadius } from '../../data/cureDust';
 import { curedPerson, recoverCuredPeople } from './CuredPeople';
 import { curePursuitRoute } from './district';
-import { cureCanKill } from '../../sim/targeting/storyProtection';
+import { infectedOnlyTarget } from '../../sim/targeting/storyProtection';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';
-import type { CureFrontState } from '../../sim/missions/types';
+import type { CureFrontState } from './state';
 import { dHypot } from '../../core/deterministicMath';
 
 /** Connected route branches are reached in order; all radii use one simulation clock. */
@@ -51,7 +51,7 @@ export class CureFront {
       front = state.cureFront;
     if (!front) return;
     const affect = (e: EntitySnapshot, resident: boolean): boolean => {
-      if (e.id === 1 || !cureCanKill(e) || e.corpse || e.health.current <= 0 || !cureReached(front, e.transform)) return false;
+      if (e.id === 1 || !infectedOnlyTarget(e) || e.corpse || e.health.current <= 0 || !cureReached(front, e.transform)) return false;
       const healthy = curedPerson(e, world.tick);
       if (resident) {
         world.infected?.release(e);
@@ -65,7 +65,7 @@ export class CureFront {
       return true;
     };
     for (const e of world.entities.iterate()) affect(e, true);
-    world.chunks?.applyCure(
+    world.chunks?.applyToSleeping(
       e => affect(e, false),
       chunk =>
         front.fronts.some(

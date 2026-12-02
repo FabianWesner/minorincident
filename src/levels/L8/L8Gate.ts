@@ -1,6 +1,8 @@
 import { isSanctuaryHeavy } from './data/gate';
+import { actionTraits } from '../../data/actions/catalog';
 import { transactArsenal } from '../../sim/progression/arsenal';
 import { restoreSelectedAction } from '../../sim/progression/selection';
+import type { CampaignSave } from '../../sim/progression/Campaign';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { Mission } from '../../sim/missions/Mission';
 
@@ -33,4 +35,17 @@ export function surrenderHeavyWeapons(w: SimWorld, mission: Mission): string[] {
     w.combat.setLoadout(left.length ? left : ['weapon.fists'], right.length ? right : ['weapon.kick']);
   }
   return carried;
+}
+
+/** The sanctuary gate takes heavy weapons for good (the hangar issues them again): out of the racks, ownership and selection
+ *  of the save the level hands over (`campaign.handedOver`). */
+export function dropSanctuaryHeavy(save: CampaignSave): void {
+  const keep = (ids: string[], fallback: string) => {
+    const kept = ids.filter(id => !isSanctuaryHeavy(id));
+    return kept.length ? kept : [fallback];
+  };
+  save.ownedActions = save.ownedActions.filter(id => !isSanctuaryHeavy(id));
+  save.racks = { LEFT: keep(save.racks.LEFT, 'weapon.fists'), RIGHT: keep(save.racks.RIGHT, 'weapon.kick') };
+  if (save.selectedAction && isSanctuaryHeavy(save.selectedAction))
+    save.selectedAction = save.racks.RIGHT.find(id => !actionTraits(id)?.kick) ?? save.racks.LEFT[0];
 }

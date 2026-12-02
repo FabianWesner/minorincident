@@ -36,7 +36,7 @@ import {
   type MeleeContext,
 } from './melee';
 import { place, type BodiesContext } from './bodies';
-import { startSpecial, tryZooSpecial, type SpecialsContext } from './specials';
+import { startSpecial, tryAnimalSpecial, type SpecialsContext } from './specials';
 import { seek, type RoutingContext } from './routing';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
@@ -63,7 +63,7 @@ export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b
     e.combat!.attacking = false;
   }
   const player = victimOf(sys, e);
-  releaseFarCureChaser(sys, e, b, player);
+  releaseOutrunChaser(sys, e, b, player);
   senseSmokeAndHearing(sys, e, b, player);
   if (sys.world.inspectionGhost && b.targetId <= 1 && !['idle', 'wander', 'migration'].includes(b.state)) {
     b.state = 'idle';
@@ -119,7 +119,7 @@ function investigateNoise(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infe
 }
 
 /** A region chaser the courier has outrun (and nobody pressures) goes back to wandering (`hooks.infected.releasesOutrunChasers`). */
-function releaseFarCureChaser(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
+function releaseOutrunChaser(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   if (
     !!sys.hooks.infected?.releasesOutrunChasers?.(sys.world) &&
     b.cureRegion &&
@@ -257,7 +257,7 @@ export function chase(
   if (
     !sys.world.inspectionGhost &&
     combatHeightReachable(e, player) &&
-    (sys.alphaSupport.tryStart(e, player) || tryZooSpecial(sys, e, player))
+    (sys.alphaSupport.tryStart(e, player) || tryAnimalSpecial(sys, e, player))
   )
     return;
   if (

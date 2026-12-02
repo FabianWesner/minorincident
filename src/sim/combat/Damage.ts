@@ -5,7 +5,7 @@ import { ticksCeil, type Vec2 } from '../../core/maths';
 import { megaAlpha } from '../../data/megaAlpha';
 import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse, specialMoveOfAction } from '../../data/infected';
 import { actionTraits, environmentalFireIds } from '../../data/actions/catalog';
-import { cureCanKill, storyProtected } from '../targeting/storyProtection';
+import { infectedOnlyTarget, storyProtected } from '../targeting/storyProtection';
 import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';
 import { Status } from '../status/Status';
 import { combatHeightReachable } from '../targeting/height';
@@ -195,7 +195,8 @@ export class Damage {
   }
   /** Cure bypasses armor, boss HP floors and recovery; uses death events without blast/gib feedback. */
   cure(target: EntitySnapshot, resident = true): void {
-    if (target.id === 1 || !cureCanKill(target) || target.corpse || (target.health.current <= 0 && target.infected!.recoverAt < 0)) return;
+    if (target.id === 1 || !infectedOnlyTarget(target) || target.corpse || (target.health.current <= 0 && target.infected!.recoverAt < 0))
+      return;
     const amount = Math.max(0, target.health.current),
       b = target.infected!;
     if (resident) this.world.infected?.down(target, true);

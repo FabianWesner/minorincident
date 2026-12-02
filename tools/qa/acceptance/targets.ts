@@ -4,10 +4,11 @@
  * threat/phases.ts) check. Each record names its row in docs/qa/level-acceptance.md, the observed window, the metric,
  * floor/ceiling, the tier rule and the sample rule; `doc` lists the exact fragments the row text must contain, built
  * from the same numbers (checked by tools/qa/acceptance/check-doc.ts). Counts and arsenals that the game authors in
- * src/data are read from there, never copied here.
+ * src/data or a level package are read from there, never copied here.
  */
+import '../../../src/levels/install';
 import type { RunnerLevel } from '../../sim-runner/levels';
-import { levelStartWeapons } from '../../../src/data/levelStartWeapons';
+import { levelPackage } from '../../../src/sim/level/levelRegistry';
 import { runOutRule } from '../../../src/sim/missions/Respawn';
 
 export type Tier = 'low' | 'high';
@@ -192,7 +193,7 @@ export const globalTargets = {
 
 /** G-16: the exact opening arsenal per level, read from the authored racks. */
 export function startArsenal(level: RunnerLevel): string[] {
-  const racks = levelStartWeapons[Number(level.slice(1)) as keyof typeof levelStartWeapons];
+  const racks = levelPackage(level)!.campaign.startRack;
   return [...racks.LEFT, ...racks.RIGHT];
 }
 

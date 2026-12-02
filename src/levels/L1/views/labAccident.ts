@@ -1,9 +1,9 @@
-import type { Vec2 } from '../../core/maths';
-import { Rng } from '../../core/Rng';
-import type { LevelViewConfig } from '../../presentation/levelPresentation';
-import type { SimWorld } from '../../sim/root/SimWorld';
-import type { GameEvent } from '../../sim/world/types';
-import type { FxPool } from './FxPool';
+import type { Vec2 } from '../../../core/maths';
+import { Rng } from '../../../core/Rng';
+import { l1v2 } from '../data';
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import type { GameEvent } from '../../../sim/world/types';
+import type { FxPool } from '../../../render/vfx/FxPool';
 import { Quaternion } from 'three/webgpu';
 import { SmokeColumn } from './labAccidentSmoke';
 
@@ -21,6 +21,13 @@ export interface LabAccidentTargets {
   /** Pull the game camera toward the accident (world point, weight 0..1) so the player sees it. */
   camera?(x: number, z: number, weight: number): void;
 }
+/** The accident timing (flicker to blast and the blast shake, seconds) and the story events that drive the FX. */
+export const labAccidentTiming = {
+  flickerS: l1v2.accident.eventAtS.blast - l1v2.accident.eventAtS.flicker,
+  blastShakeS: l1v2.accident.blastShakeS,
+  events: { flicker: 'l1.flicker', blast: 'l1.blast', smoke: 'l1.smoke', exit: 'l1.infectedExit' },
+} as const satisfies { flickerS: number; blastShakeS: number; events: Record<string, GameEvent['type']> };
+
 export interface LabAccidentHost {
   particles: FxPool;
   time: number;
@@ -73,8 +80,8 @@ export class LabAccidentFx {
     private readonly host: LabAccidentHost,
     private readonly targets: LabAccidentTargets,
     private readonly anchor: (name: string) => Vec2 | undefined = () => undefined,
-    /** The level's accident timing (flicker to blast, blast shake). */
-    private readonly timing: NonNullable<LevelViewConfig['effects']['accident']>,
+    /** The accident timing (flicker to blast, blast shake). */
+    private readonly timing: typeof labAccidentTiming = labAccidentTiming,
   ) {
     this.rng = new Rng(world.seed, 'lab-accident');
     this.column = new SmokeColumn();

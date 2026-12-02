@@ -63,6 +63,9 @@ export const levelTwo: LevelPackage = {
   shell: { prefetchNextEarly: world => world.missions?.state.phase === 'playing' && world.tick >= 300 },
   campaign: {
     rackSize: 2,
+    /** A weapon found in an earlier level stays in every later rack (PO 2026-11-25). */
+    startRack: { LEFT: ['weapon.bat'], RIGHT: [] },
+    rackPickups: ['weapon.fire-axe'],
     unlocks: ['weapon.molotov'],
     preset: level2Preset,
     carryIn: campaign => ({ aftermath: campaign?.world?.L1 ?? null }),

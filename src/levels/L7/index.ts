@@ -2,6 +2,7 @@
  * Level 7 package: mission graph, layout preparation, campaign policy, the world services that exist before the
  * Mission (encounters, departure; `installWorld`) and the Mission adapter that reaches them.
  */
+import { l7DefaultArsenal, l7ExitRocket } from './data';
 import { level7Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -102,6 +103,8 @@ export const levelSeven: LevelPackage = {
   },
   campaign: {
     rackSize: 4,
+    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] },
+    rackPickups: [...l7DefaultArsenal.LEFT, ...l7DefaultArsenal.RIGHT, l7ExitRocket],
     preset: level7Preset,
     carryIn: campaign => ({ aftermath: null, carriedSurvivors: campaign?.results?.L6?.escapedSurvivors }),
     directHandover: true,

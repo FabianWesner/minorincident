@@ -73,3 +73,8 @@ export function objectiveView(mission: Mission | null | undefined, player: { x: 
 export function storyHidesHud(world: SimWorld): boolean {
   return !!storyShot(world)?.hideHud;
 }
+
+/** The level's ending runs: the health bars and the cinematic UI mode stay hidden through all of it. */
+export function endingRuns(world: SimWorld): boolean {
+  return !!presentationOf(world).story?.ending?.(world);
+}

@@ -12,7 +12,7 @@ import { level8Hooks } from './hooks';
 import { LevelEightZoo } from './LevelEightZoo';
 import { levelEightMission } from './mission';
 import { levelEightPresentation } from './presentation';
-import { dropSanctuaryHeavy } from '../../sim/progression/Campaign';
+import { dropSanctuaryHeavy } from './L8Gate';
 import { l8Of } from './access';
 import { recordL8Transport } from './transport';
 import { levelEightDialogue } from './dialogue';
@@ -105,6 +105,11 @@ export const levelEight: LevelPackage = {
   shell: { heavyLoad: true },
   campaign: {
     rackSize: 4,
+    /** The rocket launcher stays a limited special (L7/L8 only). */
+    startRack: {
+      LEFT: ['weapon.fire-axe'],
+      RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle', 'weapon.rocket-launcher'],
+    },
     preset: level8Preset,
     carryIn: campaign => ({
       aftermath: null,

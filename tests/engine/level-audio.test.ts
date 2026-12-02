@@ -50,7 +50,7 @@ test('each level package owns its score: recordings, story beats and gates (Leve
   expect(levelMusic('L2')?.streams.combat).toBeUndefined();
   expect(levelMusic('L10')?.finaleStreams?.combat).toBe('tension-L7');
   expect(levelMusic('L5')?.ready).toBeTypeOf('function');
-  expect(levelMusic('L10')?.cureHymn).toBe(true);
+  expect(typeof levelMusic('L10')?.tideLayer).toBe('function');
   expect(levelMusic('sandbox')).toBeUndefined();
 
   const mission = (id: string, extra: object): MissionState =>

@@ -1,8 +1,8 @@
 import { megaBuildingOverlap } from '../helpers/megaBuildingOverlap';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { newCampaign, type Level } from '../../src/sim/progression/Campaign';
-import { nextLevel } from '../../src/sim/level/level';
+import { newCampaign } from '../../src/sim/progression/Campaign';
+import { levelAt, nextLevel } from '../../src/sim/level/level';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { validateSave } from '../../src/sim/progression/Save';
 import { runLevel, type LevelReport, type RunnerLevel } from '../../tools/sim-runner/levels';
@@ -63,7 +63,7 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           expect(world.progression!.campaign!.world?.infectionCleared?.level).toBe(10);
           expect(world.events.events().filter(e => e.type === 'level.completed' && e.id === 'L10')).toHaveLength(1);
         }
-        completeCampaignLevel(save, n as Level, result, world);
+        completeCampaignLevel(save, levelAt(n)!, result, world);
         if (n === 10) {
           // Game.saveCampaign materializes the live L10 arsenal/world after completion.
           const live = world.progression!.campaign!;

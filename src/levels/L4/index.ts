@@ -68,6 +68,8 @@ export const levelFour: LevelPackage = {
   shell: { warmup: warmL4Alarm },
   campaign: {
     rackSize: 3,
+    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun'] },
+    rackPickups: ['weapon.army-mg'],
     unlocks: ['weapon.army-mg', 'weapon.rocket-launcher', 'weapon.pipe-bomb'],
     preset: level4Preset,
     /** The safe-space doorway actually used, with the outward heading for the L5 return. */

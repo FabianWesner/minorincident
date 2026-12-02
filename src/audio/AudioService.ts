@@ -1,4 +1,3 @@
-import { CureHymn } from './CureHymn';
 import { AudioEventMapper, animalVoice } from './AudioEventMapper';
 import { isMega } from '../data/megaPresentation';
 import type { Lifecycle } from '../core/Lifecycle';
@@ -13,7 +12,7 @@ import { MusicDirector, type MusicIntensity, type MusicTransition } from './Musi
 import { HordeClusters, type HordePoint } from './HordeClusters';
 import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic } from './StreamedMusic';
-import { levelMusic, stemBank, storyBeat, type LevelMusic } from './levelAudio';
+import { levelMusic, stemBank, storyBeat, type LevelMusic, type TideLayer } from './levelAudio';
 import { isMusicThreat } from './MusicThreat';
 import type { SoundArc } from '../presentation/soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
@@ -21,7 +20,7 @@ import { isLevelId, levelPackage } from '../sim/level/levelRegistry';
 import { BaseAlarm } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
-import { type AudioViewConfig, presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
+import { type AudioViewConfig, type LevelTide, presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import { storyShot } from '../sim/missions/story';
 export interface AudioSettings {
   muted: boolean;
@@ -73,7 +72,7 @@ export class AudioService implements Lifecycle {
   readonly graph: AudioGraph;
   readonly registry: AudioRegistry;
   readonly score: StreamedMusic;
-  private hymn: CureHymn | null = null;
+  private tideLayer: TideLayer | null = null;
   readonly log: CueLog[] = [];
   readonly horde = new HordeClusters();
   music = new MusicDirector(defaultScoreLevel);
@@ -776,8 +775,8 @@ export class AudioService implements Lifecycle {
     const t = this.context.currentTime;
     this.cullDistantVoices(player, t);
     this.fieldFireAudio(player, t);
-    const front = this.world.missions?.state.cureFront;
-    this.cureAudio(front);
+    const front = presentationOf(this.world).effects?.tide?.(this.world);
+    this.tideAudio(front);
     this.weatherAudio(player);
     this.minigunWhir();
     this.reloadSounds(player);
@@ -825,13 +824,13 @@ export class AudioService implements Lifecycle {
     } else this.stopLoop('field:fire');
     this.fieldFireIds = new Set(burning.map(cell => cell.id));
   }
-  private cureAudio(front: NonNullable<SimWorld['missions']>['state']['cureFront']): void {
-    if (front && this.levelScore?.cureHymn) {
-      this.hymn ??= new CureHymn(this.context, this.graph.buses.music);
-      this.hymn.update(front.elapsed / 60);
+  private tideAudio(front: LevelTide | undefined): void {
+    if (front && this.levelScore?.tideLayer) {
+      this.tideLayer ??= this.levelScore.tideLayer(this.context, this.graph.buses.music);
+      this.tideLayer.update(front.elapsed / 60);
     }
-    if (front) this.loop('cure:ventilation', 'generator.idle', { position: { ...front.fronts[0], y: 2 }, gain: 0.55, lowpass: 1800 });
-    else this.stopLoop('cure:ventilation');
+    if (front) this.loop('tide:vent', 'generator.idle', { position: { ...front.fronts[0], y: 2 }, gain: 0.55, lowpass: 1800 });
+    else this.stopLoop('tide:vent');
   }
   private weatherAudio(player: EntitySnapshot): void {
     const weather = this.world.weather;
@@ -891,7 +890,7 @@ export class AudioService implements Lifecycle {
     this.graph.setListener(player.transform);
     for (const v of this.graph.active.values()) this.graph.updateEmitter(v);
     for (const p of this.world.combat?.projectiles ?? [])
-      if (p.attack.def.id === 'weapon.rocket-launcher')
+      if (p.attack.def.rocket)
         this.loop(
           `rocket:${p.attack.id}`,
           'weapon.rocket-whoosh',
@@ -987,7 +986,7 @@ export class AudioService implements Lifecycle {
       }
   }
   /** Shelter radio, calm bed, the road siren and the ambience one-shots. */
-  private levelBeds(player: EntitySnapshot, t: number, front: NonNullable<SimWorld['missions']>['state']['cureFront']): void {
+  private levelBeds(player: EntitySnapshot, t: number, front: LevelTide | undefined): void {
     const underground = presentationOf(this.world).audio?.underground?.(this.world);
     if (underground?.shelterRadio && this.world.tick - this.shelterRadioAt >= 600) {
       this.shelterRadioAt = this.world.tick;
@@ -1099,8 +1098,8 @@ export class AudioService implements Lifecycle {
     this.unsubscribers.length = 0;
     this.alarm.stop();
     this.graph.reset();
-    this.hymn?.dispose();
-    this.hymn = null;
+    this.tideLayer?.dispose();
+    this.tideLayer = null;
     this.score.reset();
     this.radio.reset();
     this.loops.clear();
