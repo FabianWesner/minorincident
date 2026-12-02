@@ -101,8 +101,9 @@ export interface FollowerDefence {
  * The decisions a level takes inside the shared systems: one optional member per concept, grouped by the system that asks.
  * Shared code reads them through `world.level?.hooks` (bound once per world, see SimWorld.level); every member receives the
  * world, and an implementation reaches its own state through its package's typed accessors (`l8Of(world.missions)`,
- * `l7EncountersOf(world)`). This is the one place a level changes shared behaviour; numbers live in LevelRules, views in
- * LevelPresentation, the mission lifecycle in LevelController.
+ * `l7EncountersOf(world)`). This is the one place a level changes shared behaviour (a one-level switch is a member here, not a
+ * LevelRules flag); tuning values of shared mechanisms live in LevelRules, views in LevelPresentation, the mission lifecycle
+ * in LevelController.
  */
 export interface LevelSimHooks {
   /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */

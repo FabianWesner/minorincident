@@ -15,8 +15,8 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 
 | What | Where (in `src/levels/LN/`) | Contract |
 |---|---|---|
-| A number or switch of a shared system | `rules.ts` | `LevelRules` (`src/sim/missions/levelRules.ts`), read as `world.rules` |
-| A decision inside a shared system | `hooks.ts` | `LevelSimHooks` (`src/sim/missions/level.ts`), read as `world.hooks` |
+| A tuning value of a shared mechanism (a number or setting any level could choose, with a neutral default) | `rules.ts` | `LevelRules` (`src/sim/missions/levelRules.ts`), read as `world.rules` |
+| A decision inside a shared system, including a one-level switch and values that name the level's slots, checkpoints, mission states, districts or power groups | `hooks.ts` | `LevelSimHooks` (`src/sim/missions/level.ts`), read as `world.hooks` |
 | The level's own story events on the shared bus | `events.ts` | `LevelEventMap` augmentation (`src/sim/missions/events.ts`) |
 | The mission lifecycle, checkpoints, its own vehicles and interactions | `index.ts` (`LNController`) | `LevelController` |
 | Story shots: mission cinematics as data (`MissionDef.cinematics`, pause the sim) and the live scripted beat (input lock, hidden HUD, optional camera, closing score) as a function of level state | `mission.ts`, `index.ts` (`LNController.story`) | `StoryShot` / `storyShot(world)` (`src/sim/missions/story.ts`), the only read for input lock, HUD, story camera, caption and closing music; the input lock is applied by `deriveStoryLock` |
