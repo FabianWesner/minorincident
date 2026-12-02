@@ -1,8 +1,9 @@
 /**
  * RouteState: the one per-actor route record every steering call reads and writes (`steer`, steer.ts). Actor
  * components that walk (infected, civilian, companion, escort) carry it as their own fields; the Mega Alpha keeps one
- * per grid. It holds the cached grid path, the one failed-route back-off (`retry`), the one stall detector's mark
- * (`stall`), the one pocket walk-out (`escape`) and the straight-view cache (`direct`). Everything is serializable
+ * per grid. It holds the cached grid path, the unfinished immediate search (`pending`), the one failed-route back-off
+ * (`retry`), the one stall detector's mark (`stall`), the one pocket walk-out (`escape`) and the straight-view cache
+ * (`direct`). Everything is serializable
  * plain data: checkpoints, retries and the state hash carry it, and `routeTicks` rebases its deadlines.
  */
 import { tickFields } from '../../core/ticks';
@@ -19,6 +20,9 @@ export interface RouteState {
   hold?: number;
   /** District index the cached route belongs to (a changed district drops it). */
   grid?: number;
+  /** An immediate search still running (budget used up, graph not exhausted): resumed every call from its anchor cell
+   * `from` toward cell `to`, even after the body left `from`; unfinished since `since`. */
+  pending?: { from: number; to: number; since: number };
   /** The one failed-route back-off: no new search toward (x, z) before `until`; `strikes` failures in a row since `since`. */
   retry?: { x: number; z: number; until: number; strikes: number; since: number };
   /** The one stall detector's mark (`watchStall`). */
@@ -53,6 +57,7 @@ export interface StallWindow {
 }
 
 export const routeTicks = tickFields<RouteState>({
+  pending: { obj: { since: 'tick' } },
   retry: { obj: { until: 'tick', since: 'tick' } },
   stall: { obj: { at: 'tick' } },
   escape: { obj: { until: 'tick' } },
@@ -63,11 +68,12 @@ export function freshRoute(): RouteState {
   return { path: [], goal: -1, pathIndex: 0 };
 }
 
-/** Drop the cached path and straight-view cache (the next steer looks and searches again). */
+/** Drop the cached path, the unfinished search and the straight-view cache (the next steer looks and searches again). */
 export function dropPath(route: RouteState): void {
   route.path.length = 0;
   route.goal = -1;
   route.pathIndex = 0;
+  delete route.pending;
   delete route.direct;
 }
 
