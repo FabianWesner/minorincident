@@ -1,4 +1,5 @@
 /** Level 7 values for the shared systems (src/sim/level/levelRules.ts lists every field and its default). */
+import { motionLimits } from '../../core/MotionResponse';
 import { levelRules } from '../../sim/level/levelRules';
 import { l7Areas } from './layout';
 import { l7Departure } from './data';
@@ -13,13 +14,12 @@ export const level7Rules = levelRules({
     startDelayScale: 0,
     swayM: 0,
     idleTurnRadS: 0,
-    brakesUntracked: true,
     tracking: { companion: 'shared', brisk: 'own', calm: 'own' },
     speedClamp: { ms: l7Departure.followMs, catchUp: 'courier-pace' },
     routeFollowers: 'companion-and-followers',
     trail: { stepM: 0.4, resetM: 6, cap: 800 },
   },
-  companion: { clearRestingSpot: true },
+  companion: { clearRestingSpot: true, brakeResponse: motionLimits },
   infected: {
     alphaMix: ['brute', 'thrower', 'screamer'],
     sightingKeepsFocus: 'always',

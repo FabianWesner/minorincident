@@ -129,7 +129,7 @@ function brakeIdle(world: SimWorld): void {
         world.tick,
         actorRadius(e),
         false,
-        world.rules.followers.brakesUntracked ? undefined : world.followers.tracking(e),
+        (e.companion ? world.rules.companion.brakeResponse : null) ?? world.followers.tracking(e),
       );
       world.spatial.set(e.id, e.transform.x, e.transform.z);
       // Braking retains the authored approach distance. The windup owns facing,

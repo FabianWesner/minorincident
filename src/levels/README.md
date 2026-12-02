@@ -127,6 +127,11 @@ uses `allies.leaderRunFromMs` (Infinity disables it). Retry focus retention uses
 all focus). Directed approaches use a numeric interruption radius and retained focus-bias value. Far companion lookouts
 use the shared body grid, while `Companion.flowFromM` supplies the route-distance threshold for a scripted interval.
 
+`SolidRegistry.clearance` holds moving hull dimensions, passenger IDs and numeric body envelopes. L4 publishes these
+at boarding and restore, and releases passenger support at disembarkation; ordinary clearance and convoy movement
+share one expanded-hull query. Companion braking uses numeric `companion.brakeResponse` limits, retaining its tracking
+response when no override is authored.
+
 Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes, then run high-tier acceptance for
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
 identical full fingerprints.

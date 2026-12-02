@@ -1,3 +1,4 @@
+import type { respond } from '../../core/MotionResponse';
 import type { GameEvent } from '../world/types';
 /**
  * Per-level values that shared systems read. A level package supplies only the values that differ from
@@ -121,13 +122,13 @@ export interface LevelRules {
     readonly escortCombat: boolean;
     /** Aim hold while following (ticks), before the ordinary travel-facing rest; Infinity holds continuously. */
     readonly followAimTicks: number;
-    /** Braking actors take the default braking response instead of keeping their tracking response. */
-    readonly brakesUntracked: boolean;
     /** Maximum resting follower glance speed (rad/s); 0 disables idle glances and their rest tracking. */
     readonly idleTurnRadS: number;
   };
   /** The companion (Companion, AgentMotion, Npcs). */
   readonly companion: {
+    /** Braking acceleration/jerk response; null retains the companion's tracking response. */
+    readonly brakeResponse: NonNullable<Parameters<typeof respond>[3]> | null;
     /** A* expansion budget for catch-up relocations without direct sight; 0 requires a visible destination. */
     readonly rejoinPathBudget: number;
     /** Minimum follow pace (m/s). */
@@ -342,10 +343,10 @@ export const defaultLevelRules: LevelRules = {
     briskSwayM: null,
     escortCombat: false,
     followAimTicks: 120,
-    brakesUntracked: false,
     idleTurnRadS: 1.8,
   },
   companion: {
+    brakeResponse: null,
     rejoinPathBudget: 16000,
     minPaceMs: 4.5,
     clearRestingSpot: false,

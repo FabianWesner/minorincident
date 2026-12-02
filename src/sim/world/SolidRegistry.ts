@@ -1,3 +1,4 @@
+import { ClearanceVolumes } from './ClearanceVolumes';
 import { SolidPlacement } from './SolidPlacement';
 import { StaticSolids } from './StaticSolids';
 import { tolerance, skin, type Point, type BodyProof, type CollisionOffender } from './solidTypes';
@@ -12,7 +13,6 @@ import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
-
 /** Maximum static repair distance per tick for the pursuit body. */
 const pursuitRepairStep = 0.3;
 /** One physical footprint. Reach, crowd spacing and animation envelopes are owned by combat/presentation. */
@@ -153,7 +153,6 @@ export class SolidRegistry {
       return dx * dx + dz * dz <= (this.rollbackRadius + maximum) ** 2;
     },
   };
-
   private readonly unresolved: EntitySnapshot[] = [];
   private readonly live: (EntitySnapshot | undefined)[] = [];
   private committing = false;
@@ -236,8 +235,10 @@ export class SolidRegistry {
   private infectedNav: import('../nav/NavGrid').NavGrid | undefined;
   private readonly scenery: StaticSolids;
   private readonly placement: SolidPlacement;
+  readonly clearance: ClearanceVolumes;
   constructor(private readonly world: SimWorld) {
-    this.scenery = new StaticSolids(world, this.contact, this.nearby, () => this.maxActor);
+    this.clearance = new ClearanceVolumes(world);
+    this.scenery = new StaticSolids(world, this.contact, this.nearby, () => this.maxActor, this.clearance);
     this.placement = new SolidPlacement(world, this, this.scenery, this.contact, this.nearby, {
       maxActor: () => this.maxActor,
       committing: () => this.committing,
@@ -272,7 +273,7 @@ export class SolidRegistry {
     this.placement.bodyConflict = false;
     if (!Number.isFinite(at.x) || !Number.isFinite(at.y) || !Number.isFinite(at.z) || !Number.isFinite(radius) || radius <= 0) return false;
     const e = ignoreId === undefined ? undefined : this.world.entities.get(ignoreId);
-    if (e && this.world.hooks.contact?.convoy?.clearOfMovingVehicles?.(this.world, at, e, radius) === false) return false;
+    if (!this.clearance.clear(at, radius, e)) return false;
     if (this.hasSolids() && !this.scenery.clearStatics(at, radius, e, e?.companion ? Math.min(limit, skin) : limit)) return false;
     if (!bodies) return true;
     this.query.x = at.x;
@@ -953,6 +954,7 @@ export class SolidRegistry {
     };
   }
   reset(): void {
+    this.clearance.reset();
     this.startClearance = undefined;
     this.scenery.barriers.clear();
     this.scenery.barrierRevision = 0;

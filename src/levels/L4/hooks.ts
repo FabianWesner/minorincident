@@ -48,10 +48,6 @@ export const level4Hooks: LevelSimHooks = {
     },
   },
   contact: {
-    convoy: {
-      passengerHull: (world, e) => l4Of(world.systems.missions)?.passengerHull(e),
-      clearOfMovingVehicles: (world, at, e, radius) => l4Of(world.systems.missions)?.clearOfMovingVehicles(at, e, radius),
-    },
     /** Traffic detours round the standing courier's combat rings during the war and the collapse. */
     courierRingDetour(world) {
       const phase = story(world)?.phase;

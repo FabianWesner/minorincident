@@ -1,4 +1,3 @@
-import type { VehicleClearanceStrategy } from '../world/vehicleClearanceStrategy';
 import type { CombatStaging } from '../ai/infected/combatStaging';
 import type { AuthoredApproachStrategy } from '../ai/infected/authoredApproachStrategy';
 import type { LayoutGeometryStrategy } from '../district/layoutGeometryStrategy';
@@ -242,9 +241,6 @@ export interface LevelContactHooks {
   /** Traffic detours round a standing courier's inner combat rings. */
   /** @singleLevel The war and collapse phases route traffic around the stationary courier combat rings. */
   courierRingDetour?(world: SimWorld): boolean;
-  /** Moving convoy clearance uses the same hull model for passengers and nearby bodies. */
-  /** @singleLevel Posed moving vehicles supply passenger support and clearance from the same convoy geometry. */
-  readonly convoy?: VehicleClearanceStrategy;
 }
 
 /** Fixed points of the shared actor ticks where a level may take an actor over (`drivesActor`). */
