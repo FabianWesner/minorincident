@@ -28,6 +28,9 @@ import type { FollowNav, FollowPlan, FollowResult, FormationPlan } from './types
 /** The per-world state the controller keeps between ticks (transient). */
 export interface ControllerParts {
   trail: CourierTrail;
+  /** The trail formations' window: they read the courier trail from sequence `since`, set when a trail formation runs
+   * after a tick without one (a formation starts on the courier's walk from then, not on her walk before it). */
+  window: { since: number; tick: number };
   navs: FollowerNavs;
   far: FarRoutes;
   around: Map<number, Point>;
@@ -40,24 +43,33 @@ function resolveNav(world: SimWorld, e: EntitySnapshot, nav: FollowNav | undefin
   return nav === 'corpses' ? parts.navs.corpses() : nav === 'body' ? parts.navs.body() : nav;
 }
 
+/** The first trail sequence a trail formation reads this tick (opens a new window after a tick without one). */
+function trailWindow(world: SimWorld, parts: ControllerParts): number {
+  const w = parts.window;
+  if (w.tick < world.tick - 1) w.since = parts.trail.newest();
+  w.tick = world.tick;
+  return w.since;
+}
+
 /** The formation slot of follower `e` this tick (before any authored override). */
 function formationTarget(world: SimWorld, e: EntitySnapshot, f: FormationPlan, nav: NavGrid, parts: ControllerParts): Point {
   const p = world.entities.get(1)!,
     v = p.survivor!.velocity,
     slot = e.civilian!.survivor!.slot;
-  const trail = f.trail;
+  const trail = f.trail,
+    since = trail ? trailWindow(world, parts) : 0;
   const heading = leaderHeading(p.transform.yaw, v);
   let goal: Point | null = null;
   if (trail?.active) {
     const centre = { x: 0, z: 0 };
-    goal = trailSlot(parts.trail, p.transform, trail, slot, centre);
+    goal = trailSlot(parts.trail, p.transform, trail, slot, centre, since);
     // A lateral slot beside the walked trail can cross a wreck's edge: use the walked centre line instead.
     if (goal && trail.centreFallback && !(nav.clear(goal.x, goal.z, 0.35) && nav.visible(centre, goal, 0.35))) goal = centre;
   }
   if (!goal) {
     let rows = heading;
     if (f.walkedHeading && dHypot(v.x, v.z) <= 0.8) {
-      const walked = parts.trail.walked(v),
+      const walked = parts.trail.walked(v, since),
         length = dHypot(walked.x, walked.z);
       rows = length > 0.01 ? { x: walked.x / length, z: walked.z / length } : leaderHeading(p.transform.yaw);
     }
