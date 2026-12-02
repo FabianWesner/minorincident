@@ -170,13 +170,14 @@ export class SolidRegistry {
     return this.live[this.bodyRejections[id]];
   }
   /**
-   * True when the last commit rolled this body's step back against something that does not walk away: a static, a hull
-   * or a solid large corpse. A living neighbour's rejection is crowd contact and is not counted.
+   * True when the last commit rolled this body's step back against a solid large corpse: a body that never walks away and
+   * that no route grid knows. Living neighbours are crowd contact; statics, hulls and barriers are projected along
+   * (pressing on a closed barrier is a wait, not a stall).
    */
   pinned(id: number): boolean {
     if (!this.rejected[id]) return false;
     const blocker = this.live[this.bodyRejections[id]];
-    return !blocker || blocker.health.current <= 0;
+    return !!blocker && blocker.health.current <= 0;
   }
   /**
    * Whether body `e` can walk straight from `from` to `to` past the dynamic solids the route grids do not know: no static
