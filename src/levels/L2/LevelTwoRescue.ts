@@ -1,4 +1,4 @@
-import { seatHidden } from '../../sim/vehicles/Boarding';
+import { Boarding, emptyBoarding, rebaseBoarding, seatHidden, type BoardingSpot } from '../../sim/vehicles/Boarding';
 import { ordinalOf } from '../../sim/world/AgentKeys';
 import { L2TruckDrive } from './L2TruckDrive';
 import { Rng } from '../../core/Rng';
@@ -105,6 +105,9 @@ export class LevelTwoRescue {
   private driver: L2TruckDrive | null = null;
   private route: { pts: Point[]; cum: number[]; length: number } | null = null;
   private readonly alarmDelayTicks: number;
+  private boardingService?: Boarding;
+  /** Flank spot per boarding member (crew by seat order, the corgi after them); the truck is parked while they board. */
+  private readonly seats = new Map<number, BoardingSpot>();
   constructor(private readonly mission: Mission) {
     const [min, max] = l2.calm.alarmS;
     this.alarmDelayTicks = ticks(min + new Rng(mission.world.seed, 'l2-story').next() * (max - min));
@@ -433,15 +436,38 @@ export class LevelTwoRescue {
     world.events.emit({ type: 'l2.alarm', tick });
     if (!this.mission.state.states.alarm) this.mission.setState('alarm', true);
     this.mission.radio('L2.call');
-    // The crew drops everything and runs to the truck (within 2 s), then boards.
-    for (const [i, id] of this.s.crewIds.entries()) {
-      const e = world.entities.get(id),
-        a = e?.civilian?.ally;
-      if (!a) continue;
-      e!.civilian!.story = null;
-      a.run = this.seat(i);
-      a.runSpeed = l2.calm.crewRunMs;
+    // The crew drops everything and runs to the truck (within 2 s), then boards once the courier is in (crewBoarding).
+    this.s.boarding = emptyBoarding();
+  }
+  /** Engine 3's boarding (the one boarding service): the crew and then the corgi run to authored spots along the
+   * camera-facing flank, sit down one after another and climb over the rear sill. Null before the alarm. */
+  private crewBoarding(): Boarding | null {
+    const s = this.mission.state.l2;
+    if (!s?.boarding) return null;
+    if (!this.boardingService) {
+      const t = this.world.entities.get(s.truckId)!.transform;
+      this.seats.clear();
+      this.boardingService = new Boarding(this.world, {
+        vehicleId: s.truckId,
+        handover: 'hide',
+        door: { x: t.x - dCos(t.yaw) * 3.5 + dSin(t.yaw) * 0.35, z: t.z + dSin(t.yaw) * 3.5 + dCos(t.yaw) * 0.35 },
+        liftM: 0.65,
+        clip: 'npc-sit-down',
+        spots: e => {
+          const index = s.crewIds.includes(e.id) ? s.crewIds.indexOf(e.id) : s.crewIds.length;
+          if (!this.seats.has(index)) this.seats.set(index, { ...this.seat(index), vehicleId: s.truckId });
+          return [this.seats.get(index)!];
+        },
+        config: { admitRadiusM: 0.85, gapTicks: 24, enterTicks: 24, approachMs: l2.calm.crewRunMs },
+      });
     }
+    return this.boardingService.attach(s.boarding);
+  }
+  /** A crew member's alarm tick (the civilian 'free' takeover): it walks to its flank spot and boards once the courier is in. */
+  boardCrew(e: EntitySnapshot): boolean {
+    const s = this.mission.state.l2;
+    if (!s || s.phase !== 'alarm' || !s.crewIds.includes(e.id)) return false;
+    return !!this.crewBoarding()?.walk(e, { admit: s.seated });
   }
   /** Boarding points along the camera-facing (+x) flank (crew) and the crew door (player): the boarding reads from the screen side. */
   private seat(i: number): Point {
@@ -456,7 +482,7 @@ export class LevelTwoRescue {
       0.35,
     );
   }
-  /** The protected corgi uses its normal deterministic path and trot before boarding last. */
+  /** The corgi's boarding (crewBoarding, last aboard) and its exit at the arrival. */
   boardCompanion(e: EntitySnapshot): boolean {
     const s = this.mission.state.l2,
       c = e.companion;
@@ -479,33 +505,12 @@ export class LevelTwoRescue {
       }
       return true;
     }
-    if (!s.companionBoard || s.phase !== 'alarm' || !s.seated) return false;
-    const target = s.companionBoard!,
-      reached = dHypot(e.transform.x - target.x, e.transform.z - target.z) < 1;
-    let crewAboard = true;
-    for (const id of s.crewIds) {
-      const rider = this.world.entities.get(id);
-      if (rider && rider.health.current > 0 && !rider.infected && !rider.hidden) {
-        crewAboard = false;
-        break;
-      }
-    }
-    if (!s.companionEnter && reached && crewAboard && this.world.tick >= (s.boardingAt ?? this.world.tick) + ticks(2.4))
-      s.companionEnter = { tick: this.world.tick, x: e.transform.x, z: e.transform.z };
-    if (s.companionEnter) {
-      const t = this.world.entities.get(s.truckId)!.transform,
-        u = Math.min(1, (this.world.tick - s.companionEnter.tick) / ticks(0.25));
-      const doorX = t.x - dCos(t.yaw) * 3.5 + dSin(t.yaw) * 0.35,
-        doorZ = t.z + dSin(t.yaw) * 3.5 + dCos(t.yaw) * 0.35;
-      e.transform.x = s.companionEnter.x + (doorX - s.companionEnter.x) * u;
-      e.transform.z = s.companionEnter.z + (doorZ - s.companionEnter.z) * u;
-      e.transform.y = 0.3 + 0.45 * u;
-      this.world.spatial.set(e.id, e.transform.x, e.transform.z);
-      if (u >= 1) {
-        seatHidden(this.world, e, s.truckId);
-        if (c.velocity) c.velocity.x = c.velocity.z = 0;
-      }
-    } else this.world.followers.move(e, target, 4.4, c, 0.3, 2400);
+    if (s.phase !== 'alarm' || !s.seated) return false;
+    const boarding = this.crewBoarding();
+    if (!boarding) return false;
+    // The corgi boards last: after the crew, 2.4 s after the courier climbed in.
+    boarding.walk(e, { admit: boarding.done(s.crewIds) && this.world.tick >= (s.boardingAt ?? this.world.tick) + ticks(2.4) });
+    if (boarding.aboard(e.id) && c.velocity) c.velocity.x = c.velocity.z = 0;
     return true;
   }
   private takeAxe(): void {
@@ -535,11 +540,9 @@ export class LevelTwoRescue {
     if (world.vehicles) world.vehicles.transition = { carId: this.s.truckId, kind: 'enter', tick, side: 1, from: { ...player.transform } };
     this.s.seated = true;
     this.s.boardingAt = tick;
-    this.s.companionBoard = this.seat(0);
     player.hidden = false;
     player.survivor!.scriptedClip = 'enter-car';
     player.survivor!.animationTick = tick;
-    this.s.crewBoardFrom = this.s.crewIds.map(() => null);
     world.physics.playerCollider!.setEnabled(false);
     world.player!.locomotion.reset();
     this.mission.setState('boarded', true);
@@ -660,7 +663,7 @@ export class LevelTwoRescue {
       const p = s.crewExitTo[i]!,
         u = Math.min(1, elapsed / ticks(0.6)),
         weight = u * u * (3 - 2 * u);
-      const y = s.crewBoardFrom?.[i]?.y ?? 0.7;
+      const y = (world.districts?.groundHeight(p.x, p.z) ?? 0) + 0.7;
       e.hidden = false;
       e.transform.x = t.x + (p.x - t.x) * (0.55 + 0.45 * weight);
       e.transform.z = t.z + (p.z - t.z) * (0.55 + 0.45 * weight);
@@ -1021,50 +1024,7 @@ export class LevelTwoRescue {
         player.survivor!.animationTick = boardedAt;
       }
     }
-    for (const [i, id] of s.crewIds.entries()) {
-      const e = world.entities.get(id),
-        a = e?.civilian?.ally;
-      if (!e || !a || e.hidden) continue;
-      if (e.health.current <= 0 || e.infected) continue;
-      // Seated crew have no station routine: its expiry otherwise makes them exit inside the moving truck.
-      // Wait for the courier's interaction, then finish the existing walk
-      // clip with the authored sit-down/climb pose, staggered by seat order.
-      const start = (s.boardingAt ?? tick) + i * 24;
-      // The truck's navigation clearance can stop a runner short of the
-      // target cell. Hand off to the step animation once within reach.
-      if (s.seated && a.run && dHypot(a.run.x - e.transform.x, a.run.z - e.transform.z) < 1.2) a.run = null;
-      let earlierBoarded = true;
-      for (let j = 0; j < i; j++) {
-        const previous = world.entities.get(s.crewIds[j]);
-        if (previous && previous.health.current > 0 && !previous.infected && !previous.hidden) {
-          earlierBoarded = false;
-          break;
-        }
-      }
-      if (s.seated && !a.run && tick >= start && earlierBoarded) {
-        const story = e.civilian!.story;
-        if (story?.clip !== 'npc-sit-down') {
-          e.civilian!.story = { clip: 'npc-sit-down', start: tick };
-          (s.crewBoardFrom ??= [])[i] = { x: e.transform.x, y: e.transform.y, z: e.transform.z };
-          e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-        } else if (tick - story.start >= ticks(0.4)) seatHidden(world, e, s.truckId);
-        else {
-          const from = s.crewBoardFrom?.[i],
-            truck = world.entities.get(s.truckId)!.transform;
-          if (from) {
-            const u = (tick - story.start) / ticks(0.4),
-              weight = u * u * (3 - 2 * u);
-            // Cross the rear sill into the enclosed body before hiding.
-            const doorX = truck.x - dCos(truck.yaw) * 3.5 + dSin(truck.yaw) * 0.35;
-            const doorZ = truck.z + dSin(truck.yaw) * 3.5 + dCos(truck.yaw) * 0.35;
-            e.transform.x = from.x + (doorX - from.x) * weight;
-            e.transform.z = from.z + (doorZ - from.z) * weight;
-            e.transform.y = from.y + 0.65 * weight;
-            world.spatial.set(id, e.transform.x, e.transform.z);
-          }
-        }
-      }
-    }
+    this.crewBoarding()?.advance();
     const crewIn = s.crewIds.every(id => {
       const e = world.entities.get(id);
       return !e || e.health.current <= 0 || !!e.infected || e.hidden === true;
@@ -1542,6 +1502,7 @@ export class LevelTwoRescue {
     this.mercyDue = true;
     this.respawnRelief.count(this.mission.state.checkpoint ?? 'start');
     rebaseTicks(s, l2Ticks, delta);
+    if (s.boarding) rebaseBoarding(s.boarding, delta);
     s.say = null;
     this.kinematic();
     for (const id of Object.keys(WALLS)) {
