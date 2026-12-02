@@ -224,7 +224,7 @@ export class LevelThreeCollapse {
     // froze kited pursuers and cancelled their windups: "I walk and shoot backwards, so no Zombie can attack me").
     world.events.on('player.died', () => {
       this.lastDeathX = world.entities.get(1)!.transform.x;
-      this.spentSpills = structuredClone(this.mission.state.l3?.spills ?? {});
+      this.retry.spentSpills = structuredClone(this.mission.state.l3?.spills ?? {});
     });
     world.events.on('outbreak.bite', e => {
       if (e.type === 'outbreak.bite') this.bitten(e.targetId);
@@ -1095,18 +1095,18 @@ export class LevelThreeCollapse {
     const { world, state } = this.mission,
       s = state.l3;
     if (!s) return;
-    if (this.mercyDue) this.mercy();
+    if (this.retry.mercyDue) this.mercy();
     const tick = world.tick,
       player = world.entities.get(1)!;
     // The failed encounter can be a long detour from its checkpoint. Start its
     // existing pursuit delay on approach, rather than consuming it on the return walk.
     if (
       (s.phase === 'corridor' || s.phase === 'fallback') &&
-      player.transform.x < this.retryApproachX &&
+      player.transform.x < this.retry.approachX &&
       tick % 30 === 0 &&
-      this.retryIgnoreUntil > 0
+      this.retry.ignoreUntil > 0
     ) {
-      this.retryIgnoreUntil = tick + ticks(l3.mercy.respawnDelayS);
+      this.retry.ignoreUntil = tick + ticks(l3.mercy.respawnDelayS);
       for (const e of world.infected!.active) this.delayRetryPursuit(e);
     }
     if (s.phase === 'yard') {
@@ -1185,10 +1185,9 @@ export class LevelThreeCollapse {
   }
   private rescueReachable?: Uint8Array;
   private boom?: ArmyCheckpointBoom;
-  private readonly pullbackSlots = new Map<number, Point>();
   /** Distinct resting spots inside the arm, clear of the checkpoint's parked van. */
   private pullbackSlot(e: EntitySnapshot, slot: number): Point {
-    const previous = this.pullbackSlots.get(e.id);
+    const previous = this.retry.pullbackSlots.get(e.id);
     if (previous) return previous;
     const w = this.world,
       at = { x: l3.map.zoneX + 3 + Math.floor(slot / 4) * 1.8, z: ((slot % 4) - 1.5) * 1.8 };
@@ -1199,10 +1198,10 @@ export class LevelThreeCollapse {
         p.x >= l3.map.zoneX + 1.3 &&
         w.infected!.nav.clear(p.x, p.z, 0.4) &&
         w.solids.clear({ ...p, y: e.transform.y }, 0.4, e.id, false) &&
-        ![...this.pullbackSlots.values()].some(other => dist(other, p) < 1.6),
+        ![...this.retry.pullbackSlots.values()].some(other => dist(other, p) < 1.6),
     );
     if (p) {
-      this.pullbackSlots.set(e.id, p);
+      this.retry.pullbackSlots.set(e.id, p);
       return p;
     }
     return e.transform;
@@ -1419,14 +1418,9 @@ export class LevelThreeCollapse {
     }
     return false;
   }
-  /** Checkpoint restore: shift the timeline. Entities (officers, squad, infected, pickups) come back from the snapshot. */
-  /** Death-loop relief (data: `l3.mercy`), applied on the first tick after a respawn. */
-  private mercyDue = false;
   private lastDeathX = -Infinity;
-  private mercyFrom = Infinity;
-  private mercyTo = -Infinity;
-  /** Side-street spills used before the last death (kept through the checkpoint restore). */
-  private spentSpills: L3State['spills'] = {};
+  /** Controller state outside the mission snapshot: one fresh record at construction and on every retry. */
+  private retry = freshRetry(false);
   private readonly relief = new RespawnRelief(l3.mercy);
   private mercyFraction(later = 0): number {
     return this.relief.fraction(this.mission.state.checkpoint ?? 'start', later);
@@ -1437,14 +1431,11 @@ export class LevelThreeCollapse {
     if (f <= 0 || (this.s.phase !== 'corridor' && this.s.phase !== 'fallback')) return entries;
     let i = 0;
     return entries.filter(q => {
-      if (q.id !== 0 || q.home.x <= this.mercyFrom || q.home.x >= this.mercyTo) return true;
+      if (q.id !== 0 || q.home.x <= this.retry.mercyFrom || q.home.x >= this.retry.mercyTo) return true;
       const before = Math.floor(i++ * f);
       return Math.floor(i * f) === before;
     });
   }
-  private retryApproachX = Infinity;
-  private retryEndX = -Infinity;
-  private retryIgnoreUntil = 0;
   /** Keep the existing retry delay on the distant failed encounter, including its later arrivals. */
   private delayRetryPursuit(e: EntitySnapshot, x = e.transform.x): void {
     const b = e.infected?.human;
@@ -1452,13 +1443,13 @@ export class LevelThreeCollapse {
       !b ||
       e.corpse ||
       (e.health.current <= 0 && e.infected!.recoverAt < 0) ||
-      x < this.retryApproachX ||
-      x > this.retryEndX ||
-      this.world.tick >= this.retryIgnoreUntil
+      x < this.retry.approachX ||
+      x > this.retry.endX ||
+      this.world.tick >= this.retry.ignoreUntil
     )
       return;
     b.ignoreId = 1;
-    b.ignoreUntil = Math.max(b.ignoreUntil, this.retryIgnoreUntil);
+    b.ignoreUntil = Math.max(b.ignoreUntil, this.retry.ignoreUntil);
     if (b.targetId === 1 && b.mode === 'chase') {
       b.targetId = 0;
       b.mode = 'wander';
@@ -1466,7 +1457,7 @@ export class LevelThreeCollapse {
     }
   }
   private mercy(): void {
-    this.mercyDue = false;
+    this.retry.mercyDue = false;
     const { world } = this.mission,
       s = this.s,
       ai = world.infected;
@@ -1480,12 +1471,12 @@ export class LevelThreeCollapse {
       [, b] = l3.mercy.aheadM,
       reach = Math.max(b, this.lastDeathX - p.x + 30),
       ahead = (x: number) => x > p.x - l3.mercy.behindM && x < p.x + reach;
-    this.mercyFrom = p.x - l3.mercy.behindM;
-    this.mercyTo = p.x + reach;
+    this.retry.mercyFrom = p.x - l3.mercy.behindM;
+    this.retry.mercyTo = p.x + reach;
     if (this.lastDeathX - p.x > 30) {
-      this.retryApproachX = this.lastDeathX - 30;
-      this.retryEndX = this.lastDeathX + 30;
-      this.retryIgnoreUntil = world.tick + ticks(l3.mercy.respawnDelayS);
+      this.retry.approachX = this.lastDeathX - 30;
+      this.retry.endX = this.lastDeathX + 30;
+      this.retry.ignoreUntil = world.tick + ticks(l3.mercy.respawnDelayS);
       for (const e of ai.active) this.delayRetryPursuit(e);
     }
     if (live > 0)
@@ -1496,20 +1487,17 @@ export class LevelThreeCollapse {
       );
     s.pending = this.easePending(s.pending as Pending[]);
   }
+  /** Checkpoint restore: shift the timeline. Entities (officers, squad, infected, pickups) come back from the snapshot. */
   restore(): void {
-    this.pullbackSlots.clear();
+    const spent = this.retry.spentSpills;
+    this.retry = freshRetry(true);
     const s = this.mission.state.l3;
     if (!s) return;
     this.reserveWaves();
-    this.retryApproachX = Infinity;
-    this.retryEndX = -Infinity;
-    this.retryIgnoreUntil = 0;
-    this.mercyDue = true;
     this.relief.count(this.mission.state.checkpoint ?? 'start');
     // Brief l3-polish (real-input death loop on the Boulevard): a side street that already spilled stays spent after a respawn
     // instead of refilling the street for every retry.
-    for (const [k, v] of Object.entries(this.spentSpills)) if (v.n > (s.spills[k]?.n ?? 0)) s.spills[k] = { n: v.n, at: this.world.tick };
-    this.spentSpills = {};
+    for (const [k, v] of Object.entries(spent)) if (v.n > (s.spills[k]?.n ?? 0)) s.spills[k] = { n: v.n, at: this.world.tick };
     this.barrier(!!s.barrierClosedAt);
     for (const id of Object.keys(L3_GATES)) {
       const handle = this.walls.get(id);
@@ -1521,6 +1509,22 @@ export class LevelThreeCollapse {
       else emitBlocker(this.world, 900_400 + Object.keys(L3_GATES).indexOf(id), false, L3_GATES[id]);
     }
   }
+}
+
+/** The L3 controller's retry bookkeeping (not in the mission snapshot): death-loop relief (`l3.mercy`, applied on the
+ * first tick after a respawn: `mercyDue`) and its window, the delayed pursuit of the failed encounter, the side-street
+ * spills used before the death (`spentSpills`, carried into the restore) and the pull-back resting slots. */
+function freshRetry(mercyDue: boolean) {
+  return {
+    mercyDue,
+    mercyFrom: Infinity,
+    mercyTo: -Infinity,
+    approachX: Infinity,
+    endX: -Infinity,
+    ignoreUntil: 0,
+    spentSpills: {} as L3State['spills'],
+    pullbackSlots: new Map<number, Point>(),
+  };
 }
 
 /** Persistent arrival feedback, shared by both objective HUDs. Time is simulation time. */

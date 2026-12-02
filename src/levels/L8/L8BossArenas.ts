@@ -72,11 +72,15 @@ export const arenaTicks = tickFields<L8ArenaState>({
   diveAt: 'tick',
   zoneAt: 'tick',
 });
+/** The last gate state each arena gate announced, and the tick since which a live arena animal has stood outside its
+ * shut enclosure (stray clocks of a discarded timeline go with a restore). */
+function freshRuntime() {
+  return { gateStates: new Map<string, boolean>(), strays: new Map<number, number>() };
+}
 /** Arena state belongs to the L8 checkpoint seam. Turns retain the original healthy animal's entity ID. */
 export class L8BossArenas {
-  private readonly gateStates = new Map<string, boolean>();
-  /** Tick since which a live arena animal has stood outside its shut enclosure. */
-  private readonly strays = new Map<number, number>();
+  /** Runtime state outside the checkpoint seam: fresh at construction and on every restore. */
+  private runtime = freshRuntime();
   constructor(private readonly mission: Mission) {}
   private get w() {
     return this.mission.world;
@@ -135,13 +139,13 @@ export class L8BossArenas {
   /** Every cell door follows `l8GateClosed`; the plaza and yard keep their own locks. */
   updateGates(): void {
     const breached = this.state.some(a => a.id === 'elephant' && !!a.breachAt);
-    if (this.gateStates.get('breach') !== breached) {
-      this.gateStates.set('breach', breached);
+    if (this.runtime.gateStates.get('breach') !== breached) {
+      this.runtime.gateStates.set('breach', breached);
       this.barrier('l8.yard-wall.2', 900812, { ...l8YardWalls[2], y: 1.5, halfY: 1.5 }, !breached);
     }
     const yardClosed = this.state.some(a => a.id !== 'elephant' && a.phase !== 3);
-    if (this.gateStates.get('yard') !== yardClosed) {
-      this.gateStates.set('yard', yardClosed);
+    if (this.runtime.gateStates.get('yard') !== yardClosed) {
+      this.runtime.gateStates.set('yard', yardClosed);
       l8PathWalls.forEach((wall, i) => this.barrier(`l8.path-wall.${i}`, 900890 + i, { ...wall, y: 1.5, halfY: 1.5 }, true));
       l8YardWalls.forEach((wall, i) =>
         this.barrier(`l8.yard-wall.${i}`, 900810 + i, { ...wall, y: 1.5, halfY: 1.5 }, !(i === 2 && breached)),
@@ -156,8 +160,8 @@ export class L8BossArenas {
         .map(e => e.transform),
     };
     const pathClosed = l8GateClosed('path.0', ctx);
-    if (this.gateStates.get('pond-path') !== pathClosed) {
-      this.gateStates.set('pond-path', pathClosed);
+    if (this.runtime.gateStates.get('pond-path') !== pathClosed) {
+      this.runtime.gateStates.set('pond-path', pathClosed);
       this.barrier('l8.path-wall.0', 900890, { ...l8PathWalls[0], y: 1.5, halfY: 1.5 }, pathClosed);
     }
     l8Route.forEach((stage, i) => {
@@ -168,16 +172,16 @@ export class L8BossArenas {
         if (!box) continue;
         const key = `${stage.id}.${side}`,
           closed = l8GateClosed(key, ctx);
-        if (this.gateStates.get(key) === closed) continue;
-        this.gateStates.set(key, closed);
+        if (this.runtime.gateStates.get(key) === closed) continue;
+        this.runtime.gateStates.set(key, closed);
         this.barrier(`l8.route-gate.${key}`, navId, { ...box, y: 1.5, halfY: 1.5 }, closed);
       }
     });
     Object.entries(l8PlazaGates).forEach(([side, box], i) => {
       const key = `plaza.${side}`,
         closed = l8GateClosed(key, ctx);
-      if (this.gateStates.get(key) === closed) return;
-      this.gateStates.set(key, closed);
+      if (this.runtime.gateStates.get(key) === closed) return;
+      this.runtime.gateStates.set(key, closed);
       this.barrier(`l8.plaza-gate.${side}`, 900860 + i, { ...box, y: 1.5, halfY: 1.5 }, closed);
     });
     l8ConnectorGates.forEach((box, i) => {
@@ -186,8 +190,8 @@ export class L8BossArenas {
       // Reopen the lane network for the elephant finale after the earlier fights.
       const finalApproachOpen = this.state.filter(a => a.id !== 'elephant').every(a => a.phase === 3);
       const closed = l8GateClosed(key, ctx) && !finalApproachOpen;
-      if (this.gateStates.get(key) === closed) return;
-      this.gateStates.set(key, closed);
+      if (this.runtime.gateStates.get(key) === closed) return;
+      this.runtime.gateStates.set(key, closed);
       this.barrier(`l8.connector-gate.${i}`, 900880 + i, { ...box, y: 1.5, halfY: 1.5 }, closed);
     });
     // The elephant's drive-out gate shuts while he is loose in the yard.
@@ -196,8 +200,8 @@ export class L8BossArenas {
       const eastBreachAt = l8Of(this.mission)!.state.perimeterGateBreaks?.[3];
       const eastBreachOpen = eastBreachAt != null && this.w.tick >= eastBreachAt;
       const closed = !!this.mission.state.states.breached && elephant.phase !== 3 && !eastBreachOpen;
-      if (this.gateStates.get('elephant') !== closed) {
-        this.gateStates.set('elephant', closed);
+      if (this.runtime.gateStates.get('elephant') !== closed) {
+        this.runtime.gateStates.set('elephant', closed);
         this.barrier(
           'l8.arena-gate.elephant',
           900830 + l8BossArenas.findIndex(a => a.id === 'elephant'),
@@ -208,13 +212,13 @@ export class L8BossArenas {
       // The solo yard closes behind the courier once the outside party clears
       // the threshold. The east perimeter breach remains available to attackers.
       const entryClosed = yardClosed || (elephant.phase > 0 && elephant.phase < 3 && !!elephant.armed);
-      if (this.gateStates.get('elephantEntry') !== entryClosed) {
-        this.gateStates.set('elephantEntry', entryClosed);
+      if (this.runtime.gateStates.get('elephantEntry') !== entryClosed) {
+        this.runtime.gateStates.set('elephantEntry', entryClosed);
         this.barrier('l8.arena-gate.elephant-entry', 900834, { ...l8EncounterGates.elephantEntry, y: 1.5, halfY: 1.5 }, entryClosed);
       }
       const exitClosed = elephant.phase !== 3;
-      if (this.gateStates.get('elephantExit') !== exitClosed) {
-        this.gateStates.set('elephantExit', exitClosed);
+      if (this.runtime.gateStates.get('elephantExit') !== exitClosed) {
+        this.runtime.gateStates.set('elephantExit', exitClosed);
         this.barrier('l8.arena-gate.elephant-exit', 900835, { ...l8EncounterGates.elephantExit, y: 1.5, halfY: 1.5 }, exitClosed);
       }
     }
@@ -511,11 +515,11 @@ export class L8BossArenas {
             ? Math.sign(e.transform.x - entryGate.x) !== Math.sign(def.centre.x - entryGate.x)
             : Math.sign(e.transform.z - entryGate.z) !== Math.sign(def.centre.z - entryGate.z);
         if (!across || dist(e.transform, entryGate) > 14 || doorway(e) || e.infected!.specialAttack) {
-          this.strays.delete(e.id);
+          this.runtime.strays.delete(e.id);
           continue;
         }
-        const since = this.strays.get(e.id) ?? w.tick;
-        this.strays.set(e.id, since);
+        const since = this.runtime.strays.get(e.id) ?? w.tick;
+        this.runtime.strays.set(e.id, since);
         if (w.tick - since < 120) continue;
         const dx = def.centre.x - entryGate.x,
           dz = def.centre.z - entryGate.z,
@@ -523,7 +527,7 @@ export class L8BossArenas {
         if (w.solids.relocate(e, { x: entryGate.x + (dx / d) * 4, z: entryGate.z + (dz / d) * 4, y: e.transform.y }, 'l8.arena-stray', 3)) {
           e.infected!.path.length = 0;
           e.infected!.goal = -1;
-          this.strays.delete(e.id);
+          this.runtime.strays.delete(e.id);
         }
       }
     const pendingTurns = arena.ids.some(id => {
@@ -1936,8 +1940,7 @@ export class L8BossArenas {
   /** After the seam restored (and rebased) the arenas: stray clocks of the discarded timeline go; a live arena opens with
    * 3 s before the next move (the gorilla used to pound her 0.3 s after the restore). */
   restore(): void {
-    this.gateStates.clear();
-    this.strays.clear();
+    this.runtime = freshRuntime();
     this.updateGates();
     for (const a of this.state)
       if (a.phase === 1 || a.phase === 2) {

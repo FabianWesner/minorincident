@@ -518,10 +518,9 @@ export class LevelNineDriving {
    * the open hatch died every ~23 s and each reload restarted the 30 s hold: a loop. From the 2nd death on, the reload keeps the hold
    * and wait progress and the survivors already at the trucks.
    */
-  private evacDeaths = 0;
-  private evacProgress = 0;
-  private evacSaved: number[] = [];
-  private evacReapply: number[] = [];
+  /** Evacuation fail-forward ledger (outside the seam): deaths at the evacuation checkpoint, the hold progress and the
+   * seated evacuees to re-apply. */
+  private evac = freshEvacLedger();
   /**
    * r42-l9pin follow-up (orchestrator: 'find why the deployed guards don't thin the pack'): the line held its fixed posts at
    * (447-459, -7). The APC stops anywhere in the bay, so the pack at its door was 10-25 m away and mostly behind the hull: 36-44 hits in
@@ -1310,8 +1309,8 @@ export class LevelNineDriving {
       this.walkers(w.tick - s.evacuationAt);
       return;
     }
-    this.evacProgress = Math.max(this.evacProgress, w.tick - s.evacuationAt);
-    for (const id of s.evacuated) if (!this.evacSaved.includes(id)) this.evacSaved.push(id);
+    this.evac.progress = Math.max(this.evac.progress, w.tick - s.evacuationAt);
+    for (const id of s.evacuated) if (!this.evac.saved.includes(id)) this.evac.saved.push(id);
     this.keepSaved();
     const passengers = this.car.entity.vehicle!.passengers ?? [];
     // Defence completion ends the clear-door wait; release the remaining passengers at the existing stagger.
@@ -1629,10 +1628,10 @@ export class LevelNineDriving {
   private keepSaved(): void {
     const w = this.w,
       s = this.state;
-    if (!this.evacReapply.length) return;
+    if (!this.evac.reapply.length) return;
     const vehicle = this.car.entity.vehicle!,
-      seatedIds = new Set(this.evacReapply);
-    this.evacReapply = [];
+      seatedIds = new Set(this.evac.reapply);
+    this.evac.reapply = [];
     for (const id of seatedIds) {
       const e = w.entities.get(id);
       if (!alive(e) || s.evacuated.includes(id)) continue;
@@ -1853,21 +1852,19 @@ export class LevelNineDriving {
     const s = this.state;
     if (s.evacuationAt !== null && !s.evacuationDone) {
       // A death at the evacuation checkpoint. The 1st reload starts the hold over; from the 2nd on it keeps the progress (fail forward).
-      this.evacDeaths++;
-      if (this.evacDeaths >= 2) {
-        s.evacuationAt -= Math.min(this.evacProgress, cfg.evacuation.capTicks + cfg.evacuation.defendTicks);
-        this.evacReapply = [...this.evacSaved];
-      } else {
-        this.evacProgress = 0;
-        this.evacSaved = [];
-      }
-    } else {
-      this.evacDeaths = 0;
-      this.evacProgress = 0;
-      this.evacSaved = [];
-    }
+      const deaths = this.evac.deaths + 1;
+      if (deaths >= 2) {
+        s.evacuationAt -= Math.min(this.evac.progress, cfg.evacuation.capTicks + cfg.evacuation.defendTicks);
+        this.evac.deaths = deaths;
+        this.evac.reapply = [...this.evac.saved];
+      } else this.evac = { ...freshEvacLedger(), deaths, reapply: this.evac.reapply };
+    } else this.evac = { ...freshEvacLedger(), reapply: this.evac.reapply };
     if (s.setPieces) this.setPieces.restore(s.setPieces);
   }
+}
+
+function freshEvacLedger(): { deaths: number; progress: number; saved: number[]; reapply: number[] } {
+  return { deaths: 0, progress: 0, saved: [], reapply: [] };
 }
 
 /** Test-only seam: the same LevelNineDriving typed with its private members exposed, so tests can drive them directly.

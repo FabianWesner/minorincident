@@ -36,7 +36,7 @@ export class LevelSevenEncounters {
   state: L7EncounterState = { started: false, roster: [], arrivals: [], finalReady: false, passageReady: false, waitAt: 0 };
   private launcherId = 0;
   private prepared = false;
-  private readonly seen = new Set<string>();
+  private seen = new Set<string>();
   private readonly spawnRoute: number[] = [];
   constructor(
     private readonly world: SimWorld,
@@ -641,8 +641,7 @@ export class LevelSevenEncounters {
     this.prepared = record.prepared;
     this.world.followers.reset();
     this.world.followers.trail.points.push(...(record.trail ?? []));
-    this.seen.clear();
-    for (const arrival of this.state.arrivals) this.seen.add(`${arrival.group}:${arrival.id}`);
+    this.seen = new Set(this.state.arrivals.map(arrival => `${arrival.group}:${arrival.id}`));
     const director = this.world.infected!.director;
     director.queue.splice(0, director.queue.length, ...structuredClone(record.queue));
     this.reserveSlots();
