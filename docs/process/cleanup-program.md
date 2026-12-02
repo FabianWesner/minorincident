@@ -785,3 +785,30 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   `world.districtWallThicknessM`, `perception.shotAwareness`, `companion.minPaceMs`, `infected.routeBudget`,
   `infected.alphaHpScale`, `infected.pounceRangeM`, `mega.profile`.
 - Nightly tests/nightly/campaign.test.ts fails on main (authored pursuit links clear static colliders: cure-route-25→26 decor-cure-vignette-r4-road-8, cure-route-40→43 l10-setpiece-sinkhole) — L10 authoring/collider P3 item.
+
+## Lane V3 outcome (review round 3 R5/R6/R7/R9 + m4, 2026-12-02, WIP handed to Codex)
+
+Done (behaviour-neutral; fingerprint 60/60 identical before the main merge; qa:accept --skip-browser HIGH L2 and L8
+before/after JSON identical apart from hash/revision fields):
+- R5: one headless loader `tools/sim-runner/load.ts` (`loadLevel`, `loadMission`, `compositionLayouts`, `readPublicJson`)
+  on `loadLayouts` + the package `carryIn`/`reservedIds`/`onLoaded`; loadL1..loadL6 deleted; tests/qa/invariants/world.ts
+  uses it (no hand-coded carry-in); player.test and roof-audit read layouts through it.
+- R6: per-level rows `tools/qa/acceptance/levels/LN/rows.ts` registered in `levelRows` (registry.ts); evaluate.ts keeps
+  the shared rows (`RowContext`). The level-named accept modules live in the level folders (l1-spread → L1/spread.ts,
+  l3-* → L3/, l4-fixtures → L4/fixtures.ts, l5-* → L5/, l6-* → L6/, l7-* → L7/, l8-* → L8/).
+- R9: threat l3*/l4-hold, r6-l3-kite, fix55-l2-visibility, l4-boundary-refuge → level folders; observer hash walks the
+  level folders recursively (rows.ts excluded). Deleted l1Route.ts, l10-q2-negative.ts, zoo-s3-capture.ts, NpcPatrol.ts
+  and the 5 dead test helpers (m4).
+
+Open (next lane):
+- R6 rest: tools/qa/accept/fixtures.ts `runFixtures` still branches per level (keep the per-level check order: a
+  per-level fixture plan table); tools/qa/threat/waves.ts WaveObserver L4/L6/L8/L10 branches → per-level wave hooks on
+  the probes (verify with qa:threat). evaluateSeed is still 274 lines (shared rows; split it).
+- R7 not started. Note: the page observers are serialized with `fn.toString()` but import level internals (l9Of,
+  l7EncountersOf, l6Of); those references cannot resolve in the page. Pass the threat windows (threatSteps/threatPhases)
+  as a JSON argument; the browser fight predicate today differs from the native windows (L10 charge-active vs step/hold,
+  L9 always), so changing it changes browser fight-frame selection: needs one browser run to confirm.
+- R9 rest: bots in one place (src/debug/bot vs tools/sim-runner/lNBots wrappers); tools/diag l*-files, tools/l5|l6|l9,
+  tools/q249, tools/scenelab level scripts; one input-recording format (m6).
+- Pre-existing failures (same with the old loader): contract.test "3 scripted actors" (L6/low seated pose bench) and
+  "6 objectives" (L4 ride/quartermaster/hide/bar marker suppressed at activation).
