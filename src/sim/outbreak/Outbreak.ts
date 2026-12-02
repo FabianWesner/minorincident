@@ -321,8 +321,7 @@ export class Outbreak {
     const world = this.world,
       ai = world.infected!,
       tick = world.tick,
-      civilians = world.hooks.civilians,
-      rules = world.rules.outbreak;
+      civilians = world.hooks.civilians;
     if (this.started < 0 && ai.active.some(a => a.health.current > 0)) this.started = tick;
     this.dressInfected();
     while (this.heard.length && this.heard[0].tick < tick - 1) this.heard.shift();
@@ -358,7 +357,7 @@ export class Outbreak {
       if (e.combat?.statuses.some(status => status.kind === 'stunned' && status.expires > tick)) continue;
       // Travel and kerb-yield orders must not walk a knocked-down evacuee
       // across the street while its displayed body is still on the ground.
-      if (rules.knockedFollowersWait && c.survivor?.mode === 'follow' && tick < c.knockedUntil) continue;
+      if (civilians?.knockedFollowersWait?.(world) && c.survivor?.mode === 'follow' && tick < c.knockedUntil) continue;
       if (c.state === 'calm') this.shelterCower(e);
       if (civilians?.step?.(world, e, 'calm') === 'routine') {
         this.routine(e);
@@ -989,7 +988,7 @@ export class Outbreak {
     const c = e.civilian!,
       tick = this.world.tick,
       civilians = this.world.hooks.civilians,
-      activities = c.zooAnimal === 'monkey' ? this.world.rules.outbreak.animalActivities : null,
+      activities = c.zooAnimal === 'monkey' ? (civilians?.enclosureActivity?.(this.world) ?? null) : null,
       monkey = !!activities;
     if (monkey) {
       const activity = c.animalActivity;

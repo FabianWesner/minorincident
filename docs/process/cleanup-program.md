@@ -765,3 +765,22 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   `followers.startDelayScale`, `followers.swayM`, `director.characterCaps`, `director.frameMarginM`,
   `respawn.threatDelayS`.
 - Left: `infected.authoredApproach` (L4) — read in src/sim/ai/infected/routing.ts (lane ST2); move it to a hook after ST2.
+
+## Wave 3 LR2 outcome (L6–L10 single-level LevelRules fields, 2026-12-02)
+
+- Same rule as LR1. Moved to hooks (32 fields): L6 `layout.anchorPowered` (was `world.anchorPowerGroups`),
+  `props.raisedSlotY` (was `raisedSlots`)/`serviceGate`, `perception.courierPriorityM` (was `playerPriorityM`),
+  `weather.fogZones`, `allies.columnRetreat` (was `allies.column`), `respawn.keepsFocus`; L7
+  `followers.brakesUntracked` (inverse of `brakeTracking`)/`hurried` (inverse of `groupNature`),
+  `civilians.knockedFollowersWait`, `allies.runsWithLeader`/`closeThreatFirst` (was `closeThreatPriority`),
+  `infected.shotHearingM`; L8 `companion.leadMovingS`/`farRouteBudget`, `infected.gatePress`/`answersCourierShots`,
+  `civilians.enclosureActivity` (was `outbreak.animalActivities`); L9 `props.keepsUnknownPushables`,
+  `vehicles.floorSpeedCapMs` (was `vehicles.offRoad`; the district/asphalt test lives in L9); L10
+  `infected.rocketZoomFrame` (was `director.rocketZoomFrame`)/`strictDirector`/`outliveClearedInfection` (inverse of
+  `clearedInfectionCures`)/`assaultCharges` (was `authoredAssaultCharges`)/`releasesOutrunChasers`,
+  `sight.concealedPathCost`/`concealedSightM`, `companion.rejoinNeedsSight`, `mega.arena`/`trailGapM` (was
+  `reducedGap`)/`keptOnRestore` (was `keptAtCheckpoint`), `respawn.mercy` (was `retryMercy`). New hook groups: `props`
+  members, `weather`, `vehicles`, `mega`. The LevelRules groups `vehicles`, `outbreak` and `allies` are gone.
+- Kept as shared concepts (the shared system applies them in every level; L7/L8/L10 only tune them):
+  `world.districtWallThicknessM`, `perception.shotAwareness`, `companion.minPaceMs`, `infected.routeBudget`,
+  `infected.alphaHpScale`, `infected.pounceRangeM`, `mega.profile`.
