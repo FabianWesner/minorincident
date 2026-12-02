@@ -1,0 +1,229 @@
+{
+  "house.driveway.anchor": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.65,
+    "restitution": 0.08,
+    "centerOfMass": [0, 0.10015975311398506, 0],
+    "pushable": false,
+    "kickable": false,
+    "barricadeValue": 0.5,
+    "barricadeHP": 80,
+    "vaultable": true,
+    "flammable": false,
+    "burnTime": 20,
+    "explosive": null,
+    "sounds": "prop.metal-light",
+    "boxes": [
+      {
+        "min": [-1.4756423830986023, -1.341104505225843e-9, -1.5061078667640686],
+        "max": [1.5243576169013977, 0.11999999865889549, 1.4938921332359314]
+      }
+    ],
+    "source": "public/assets/models/house.driveway.anchor.glb",
+    "hash": "bbaf7d40536c7378bfae2a81920f2e4397c6722252ac670a5aa2bb2f332f2817"
+  },
+  "house.driveway.empty": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.65,
+    "restitution": 0.08,
+    "centerOfMass": [0, 0.10015975311398506, 0],
+    "pushable": false,
+    "kickable": false,
+    "barricadeValue": 0.5,
+    "barricadeHP": 80,
+    "vaultable": true,
+    "flammable": false,
+    "burnTime": 20,
+    "explosive": null,
+    "sounds": "prop.metal-light",
+    "boxes": [
+      {
+        "min": [-1.4756423830986023, -1.341104505225843e-9, -1.5061078667640686],
+        "max": [1.5243576169013977, 0.11999999865889549, 1.4938921332359314]
+      }
+    ],
+    "source": "public/assets/models/house.driveway.empty.glb",
+    "hash": "eed6437a3d87f035dc699918e6882cd9c22b43a3cb85bfa54834a68a8c72a64e"
+  },
+  "house.driveway.hoop": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.65,
+    "restitution": 0.08,
+    "centerOfMass": [0, 1.1587500214576723, 0],
+    "pushable": false,
+    "kickable": false,
+    "barricadeValue": 0.5,
+    "barricadeHP": 80,
+    "vaultable": false,
+    "flammable": false,
+    "burnTime": 20,
+    "explosive": null,
+    "sounds": "prop.metal-light",
+    "boxes": [
+      {
+        "min": [-0.9356423592567444, 0.1549999475479127, -0.9761078929901124],
+        "max": [-0.8156423592567443, 2.2049999475479125, -0.8561078929901123]
+      },
+      {
+        "min": [-1.4756423830986023, -1.4400000013411045, -0.0661078667640686],
+        "max": [1.5243576169013977, 1.5599999986588955, 0.053892133235931394]
+      }
+    ],
+    "source": "public/assets/models/house.driveway.hoop.glb",
+    "hash": "ab41171f43b1f9337ac0fe8a8c57bc042c6962d00334db49a59b2f6683ba273a"
+  },
+  "house.garage.closed": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.65,
+    "restitution": 0.08,
+    "centerOfMass": [0, 1.0507500171661377, 0],
+    "pushable": false,
+    "kickable": false,
+    "barricadeValue": 0.5,
+    "barricadeHP": 80,
+    "vaultable": false,
+    "flammable": false,
+    "burnTime": 20,
+    "explosive": null,
+    "sounds": "prop.metal-light",
+    "boxes": [
+      {
+        "min": [0.22613416671752928, 0.9900000429153443, -2.2057281303405762],
+        "max": [0.5061341667175293, 1.1700000429153443, -0.0457281303405761]
+      },
+      {
+        "min": [0.22613416671752928, 0.9900000429153443, 0.05427186012268059],
+        "max": [0.5061341667175293, 1.1700000429153443, 2.2142718601226807]
+      },
+      {
+        "min": [0.19613416671752928, 2.1250000190734863, -1.2957281351089478],
+        "max": [0.5361341667175293, 2.3350000190734863, 1.3042718648910523]
+      },
+      {
+        "min": [-0.643865818977356, 2.98023217215615e-10, -1.2957281351089478],
+        "max": [0.596134181022644, 0.14000000029802323, 1.3042718648910523]
+      },
+      { "min": [-0.04999999046325684, -1.9299999046325684, -1.02], "max": [0.030000009536743165, -0.01999990463256829, 1.02] }
+    ],
+    "source": "public/assets/models/house.garage.closed.glb",
+    "hash": "a602f69d47b0973f672e4d89be264e4ab746cd7644623385e47f09c414ab7ff9"
+  },
+  "house.garage.half": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.65,
+    "restitution": 0.08,
+    "centerOfMass": [0, 1.0530000686645509, 0],
+    "pushable": false,
+    "kickable": false,
+    "barricadeValue": 0.5,
+    "barricadeHP": 80,
+    "vaultable": false,
+    "flammable": false,
+    "burnTime": 20,
+    "explosive": null,
+    "sounds": "prop.metal-light",
+    "boxes": [
+      {
+        "min": [0.22613416671752928, 0.9950000381469727, -2.2057281303405762],
+        "max": [0.5061341667175293, 1.1750000381469727, -0.0457281303405761]
+      },
+      {
+        "min": [0.22613416671752928, 0.9950000381469727, 0.05427186012268059],
+        "max": [0.5061341667175293, 1.1750000381469727, 2.2142718601226807]
+      },
+      {
+        "min": [0.19613416671752928, 2.1300001335144043, -1.2957281351089478],
+        "max": [0.5361341667175293, 2.3400001335144043, 1.3042718648910523]
+      },
+      {
+        "min": [-0.643865818977356, 0.004999995529651635, -1.2957281351089478],
+        "max": [0.596134181022644, 0.14499999552965165, 1.3042718648910523]
+      },
+      { "min": [-0.04999999046325684, -0.9999998712539673, -1.02], "max": [0.030000009536743165, -0.019999871253967294, 1.02] }
+    ],
+    "source": "public/assets/models/house.garage.half.glb",
+    "hash": "482a91e316822e5ad2b43d8b82b16d613e0b28e2588612c91ac7d79e175970cf"
+  },
+  "house.garage.open": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.65,
+    "restitution": 0.08,
+    "centerOfMass": [0, 1.0530000686645509, 0],
+    "pushable": false,
+    "kickable": false,
+    "barricadeValue": 0.5,
+    "barricadeHP": 80,
+    "vaultable": false,
+    "flammable": false,
+    "burnTime": 20,
+    "explosive": null,
+    "sounds": "prop.metal-light",
+    "boxes": [
+      {
+        "min": [0.22613416671752928, 0.9950000381469727, -2.2057281303405762],
+        "max": [0.5061341667175293, 1.1750000381469727, -0.0457281303405761]
+      },
+      {
+        "min": [0.22613416671752928, 0.9950000381469727, 0.05427186012268059],
+        "max": [0.5061341667175293, 1.1750000381469727, 2.2142718601226807]
+      },
+      {
+        "min": [0.19613416671752928, 2.1300001335144043, -1.2957281351089478],
+        "max": [0.5361341667175293, 2.3400001335144043, 1.3042718648910523]
+      },
+      {
+        "min": [-0.643865818977356, 0.004999995529651635, -1.2957281351089478],
+        "max": [0.596134181022644, 0.14499999552965165, 1.3042718648910523]
+      },
+      { "min": [-0.04999999046325684, -0.16999979019165046, -1.02], "max": [0.030000009536743165, -0.019999790191650324, 1.02] }
+    ],
+    "source": "public/assets/models/house.garage.open.glb",
+    "hash": "67674c9dc54b9f1fca581d348ff02739bb09980e48896eaa66220c189a6473cc"
+  },
+  "house.porch-a": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.65,
+    "restitution": 0.08,
+    "centerOfMass": [0, 0.5132250308990479, 0],
+    "pushable": false,
+    "kickable": false,
+    "barricadeValue": 0.5,
+    "barricadeHP": 80,
+    "vaultable": false,
+    "flammable": false,
+    "burnTime": 20,
+    "explosive": null,
+    "sounds": "prop.metal-light",
+    "boxes": [{ "min": [-0.6601808071136475, 0, -1.162092685699463], "max": [0.6601808071136475, 1.1405000686645508, 1.162092685699463] }],
+    "source": "public/assets/models/house.porch-a.glb",
+    "hash": "5adb778d013e62bf7b8cf6a85be5df433fde5c1dcde908856b9479f819c7b8aa"
+  },
+  "house.porch-b": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.65,
+    "restitution": 0.08,
+    "centerOfMass": [0, 0.4886999845504761, 0],
+    "pushable": false,
+    "kickable": false,
+    "barricadeValue": 0.5,
+    "barricadeHP": 80,
+    "vaultable": false,
+    "flammable": false,
+    "burnTime": 20,
+    "explosive": null,
+    "sounds": "prop.metal-light",
+    "boxes": [
+      { "min": [-1.2027499675750732, 0, -0.6772500276565552], "max": [1.2027499675750732, 1.0859999656677246, 0.6772500276565552] }
+    ],
+    "source": "public/assets/models/house.porch-b.glb",
+    "hash": "c7e8c48151aae47794984c9eaaa4067fdbae7275873ec9325e768f97cf5771ff"
+  }
+}

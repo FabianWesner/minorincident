@@ -1,6 +1,7 @@
 // Navigation core: one NavGrid (collider-baked, dynamic blockers, budgeted A*) moves every infected, ally and pet in all levels.
 import { afterEach, expect, test } from 'vitest';
-import { NavGrid, PathSearch } from '../../src/sim/nav/NavGrid';
+import { PathSearch } from '../../src/sim/nav/SearchState';
+import { NavGrid } from '../../src/sim/nav/NavGrid';
 import { bakeWalkGrid, WalkGrid } from '../../src/sim/world/WalkGrid';
 import { goalReach, stepUpM } from '../../src/sim/steering/TrapRescue';
 import type { DistrictLayout, Placement } from '../../src/content/districts/types';

@@ -1,6 +1,6 @@
 /** The escape transport (APC + occupants) this level hands to the crossing through the campaign save. */
 import type { CampaignSave } from '../../sim/progression/Campaign';
-import type { VehicleTransfer } from '../../sim/vehicles/Vehicles';
+import type { VehicleTransfer } from '../../sim/vehicles/types';
 
 /** Pre-crash runs and replays replace the pending transport. After the crossing's crash, a replay must not combine a new APC
  *  with the committed hand-over. */

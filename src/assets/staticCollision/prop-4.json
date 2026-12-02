@@ -1,0 +1,84 @@
+{
+  "prop.light-tower-trailer": {
+    "source": "public/assets/models/prop.light-tower-trailer.glb",
+    "hash": "08b2379485a64aa6d6df8dd970cf90f4ffcf431bf91a978a56d996f1c302b1e6",
+    "boxes": [
+      { "min": [-1.17, 0.18, -1.26], "max": [1.16, 1.65, 1.26] },
+      { "min": [0.8432, 0.455, 0.124], "max": [1.6568, 0.585, 0.5361] },
+      { "min": [0.8432, 0.455, -0.5361], "max": [1.6568, 0.585, -0.124] },
+      { "min": [1.52, 0.47, -0.12], "max": [1.94, 0.73, 0.12] },
+      { "min": [1.5289, 0.18, -0.2127], "max": [1.7992, 0.5043, 0.2127] }
+    ]
+  },
+  "prop.plank-stack": {
+    "source": "public/assets/models/prop.plank-stack.glb",
+    "hash": "4aa2498eda51c020d0da800f6ed40a8ada540c76bf2a2e044c63d5e8e578be0a",
+    "boxes": [
+      { "min": [-1.1714, 0.18, -0.4262], "max": [1.3175, 0.2936, -0.1592] },
+      { "min": [-1.3458, 0.4326, -0.4228], "max": [1.3265, 0.6746, 0.4223] },
+      { "min": [-0.852, 0.18, -0.4841], "max": [-0.788, 0.7282, 0.4841] },
+      { "min": [0.788, 0.18, -0.4841], "max": [0.852, 0.7282, 0.4841] }
+    ]
+  },
+  "prop.sandbag-pallet": {
+    "source": "public/assets/models/prop.sandbag-pallet.glb",
+    "hash": "23fe728e8137efdd82549edfe7fc4bbd810a29726e3b551e6359b53b6e153c43",
+    "boxes": [
+      { "min": [-0.689, 0.1955, -0.595], "max": [-0.511, 0.2505, 0.595] },
+      { "min": [-0.489, 0.1955, -0.595], "max": [-0.311, 0.2505, 0.595] },
+      { "min": [-0.289, 0.1955, -0.595], "max": [-0.111, 0.2505, 0.595] },
+      { "min": [-0.089, 0.1955, -0.595], "max": [0.089, 0.2505, 0.595] },
+      { "min": [0.111, 0.1955, -0.595], "max": [0.289, 0.2505, 0.595] },
+      { "min": [0.311, 0.1955, -0.595], "max": [0.489, 0.2505, 0.595] },
+      { "min": [0.511, 0.1955, -0.595], "max": [0.689, 0.2505, 0.595] },
+      { "min": [-0.6807, 0.2325, -0.5688], "max": [0.682, 1.1455, 0.5679] }
+    ]
+  },
+  "prop.dumpster": {
+    "source": "public/assets/models/prop.dumpster.glb",
+    "hash": "3c628def3d65cb515fd7234fa9321a922b378e6ecd505e84685ba5f94b993d72",
+    "boxes": [
+      { "min": [-0.62, 0.3, -1.05], "max": [0.62, 0.39, 1.05] },
+      { "min": [-0.655, 0.37, 1.0015], "max": [0.655, 1.65, 1.3065] },
+      { "min": [-0.655, 0.37, -1.3065], "max": [0.655, 1.65, -1.0015] },
+      { "min": [-0.6745, 0.375, -1.125], "max": [-0.5695, 1.65, 1.125] },
+      { "min": [0.5695, 0.375, -1.125], "max": [0.6745, 1.65, 1.125] }
+    ]
+  },
+  "prop.sofa": {
+    "source": "public/assets/models/prop.sofa.glb",
+    "hash": "c87b2a1f52870e737ca9606f42c678de7d564c9bfa8b81ebe3a1c0ab741b1abd",
+    "boxes": [{ "min": [-0.515, 0.18, -1.26], "max": [0.545, 1.25, 1.26] }]
+  },
+  "prop.pallet": {
+    "source": "public/assets/models/prop.pallet.glb",
+    "hash": "1a37b399aeaa9eb0f834e322c4fc30fc6c49d0f2baea0fea8b228d71c0f632f8",
+    "boxes": []
+  },
+  "prop.vending-cart": {
+    "source": "public/assets/models/prop.vending-cart.glb",
+    "hash": "71d27c11c5ae4caea805f6f4011a6177f9b17df349d3048689d13d3bb04365a0",
+    "boxes": [
+      { "min": [-0.885, 0.18, -0.648], "max": [0.885, 1.65, 0.648] },
+      { "min": [-1.19, 0.98, 0.363], "max": [-0.7766, 1.2105, 0.417] },
+      { "min": [-1.19, 0.98, -0.417], "max": [-0.7766, 1.2105, -0.363] },
+      { "min": [-1.219, 1.1545, -0.39], "max": [-1.161, 1.2125, 0.39] }
+    ]
+  },
+  "prop.fire-extinguisher": {
+    "source": "public/assets/models/prop.fire-extinguisher.glb",
+    "hash": "f1b6ac771f7f477de7e0dab782b8cc746afc1c8fdab50b73de1bdeadf352afac",
+    "boxes": [
+      { "min": [-0.201, 0.208, -0.201], "max": [0.201, 0.258, 0.201] },
+      { "min": [-0.19, 0.18, -0.19], "max": [0.1985, 0.972, 0.19] },
+      { "min": [-0.023, 0.9382, -0.3002], "max": [0.023, 1.1386, 0.03] },
+      { "min": [-0.0325, 1.0095, -0.015], "max": [0.0325, 1.0565, 0.085] },
+      { "min": [-0.022, 0.2676, 0.1074], "max": [0.022, 0.9395, 0.3349] }
+    ]
+  },
+  "prop.tear-gas-canister": {
+    "source": "public/assets/models/prop.tear-gas-canister.glb",
+    "hash": "82788e62e7786fc624059361a4655040177dc07fc5c01bf49e7d84e741c78fcd",
+    "boxes": [{ "min": [0.0357, 0.3074, -0.084], "max": [0.3058, 0.6531, 0.058] }]
+  }
+}

@@ -386,7 +386,7 @@ export class Damage {
     )
       return null;
     if (storyProtected(this.world, target)) {
-      if (hit.knockback > 0) this.world.knockback(target, hit.direction, hit.knockback);
+      if (hit.knockback > 0) this.world.knockback.apply(target, hit.direction, hit.knockback);
       return null;
     }
     if (
@@ -577,7 +577,7 @@ export class Damage {
       );
     if (target.id === 1 && this.world.combat?.effects.shielded(target.transform)) amount = 0;
     if (target.id === 1 && this.god && amount > 0) this.godAbsorbed += amount;
-    if (target.id === 1 && (this.god || this.world.inspectionGhost)) amount = 0;
+    if (target.id === 1 && (this.god || this.world.debug.inspectionGhost)) amount = 0;
     if (target.id === 1 && this.world.player)
       amount = this.world.player.damage(amount, this.world.tick, !!specialMoveOfAction(hit.actionId)?.independentHits);
     else {
@@ -627,7 +627,8 @@ export class Damage {
       target.combat.attacking = false;
     }
     const from = { x: target.transform.x, z: target.transform.z };
-    if (knockback > 0 && target.faction !== 'environment') this.world.knockback(target, hit.direction, knockback, act?.knockbackTicks ?? 1);
+    if (knockback > 0 && target.faction !== 'environment')
+      this.world.knockback.apply(target, hit.direction, knockback, act?.knockbackTicks ?? 1);
     if (target.combat && target.faction === 'infected' && (!mega || megaReact || target.health.current === 0)) {
       this.reactInfected(r, from);
     }
@@ -709,7 +710,7 @@ export class Damage {
         continue;
       }
       const otherFrom = { x: other.transform.x, z: other.transform.z };
-      this.world.knockback(other, hit.direction, 0.5);
+      this.world.knockback.apply(other, hit.direction, 0.5);
       other.combat.staggerUntil = Math.max(other.combat.staggerUntil, this.world.tick + 54);
       other.combat.attacking = false;
       other.combat.reaction = {

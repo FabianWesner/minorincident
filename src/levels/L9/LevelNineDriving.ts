@@ -1,15 +1,14 @@
-import { Boarding, boardingTicks, emptyBoarding, seatHidden, type BoardingSpot, type BoardingState } from '../../sim/vehicles/Boarding';
-import type { SimWorld } from '../../sim/root/SimWorld';
+import { Boarding, boardingTicks, type BoardingState } from '../../sim/vehicles/Boarding';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l9Course as cfg, l9SetPieceTuning } from './data';
 import { survivorRoster } from '../../data/survivorRoster';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { updateAlly } from '../../sim/outbreak/Allies';
 import { allyState } from '../../sim/npc/types';
-import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
+import { emitEngine } from '../../sim/vehicles/ConvoySound';
 import type { Mission } from '../../sim/missions/Mission';
 import type { EntitySnapshot } from '../../sim/world/types';
-import type { DriveIntent, VehicleBody } from '../../sim/vehicles/VehicleBody';
+import type { DriveIntent } from '../../sim/vehicles/VehicleBody';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { clearThreat } from '../../sim/missions/Respawn';
@@ -19,6 +18,9 @@ import { crossing } from '../../content/districts/crossing';
 import { dist } from '../../core/maths';
 import { l9Of } from './access';
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
+import { spawnSetPieces, seat, coverDoor, breakFree, course, waves } from './driving/course';
+import { busRoadTarget, bus } from './driving/bus';
+import { evacuate } from './driving/evacuation';
 
 export interface L9DrivingState {
   prepared: boolean;
@@ -153,34 +155,34 @@ const emptyDriving = (): L9DrivingState => ({
 });
 /** Total number of damaging bus rams per level (40 durability each). */
 const tuneStall = l9SetPieceTuning.stall;
-const busRamCap = 3;
+export const busRamCap = 3;
 const stallTicks = 20 * 60;
 /** Hold hint: on the hatch she may climb out; on foot she gets back in at the door. */
 const w1 = (w: { vehicles?: { active: number | null } | null }) =>
   w.vehicles?.active != null ? 'shoot boarders · E climb out and fight' : 'fight around the APC · E next to it to get back in';
-const busTelegraphTicks = 90;
+export const busTelegraphTicks = 90;
 /**
  * l9-evac-redesign (PO 2026-11-30: "I'm somehow stuck, I cannot move the car anymore ... not clear for how long I need to do it"; "the
  * bus is not doing anything"). The bridgehead hand-off is one fixed, visible countdown (`defendTicks`): the APC stops in the bay with
  * the hatch open, the survivors walk straight to the trucks under the guard line, the guards stop the chasing bus at the gate, and
  * when the countdown ends the bridge gate opens and the APC is free, whatever happened. Reinforcements are two authored packs.
  */
-const handoffWaves = [
+export const handoffWaves = [
   { at: 300, size: 5 },
   { at: 840, size: 5 },
 ];
 const busCalloutTicks = 240;
 /** The chasing bus brakes this far before the evacuation gate once the hand-off has started. */
-const busGateStopM = 14;
-const alive = (e: EntitySnapshot | undefined): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && !e.infection;
+export const busGateStopM = 14;
+export const alive = (e: EntitySnapshot | undefined): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && !e.infection;
 
 /** L9's physical road challenges, exposed hatch defense and visible bridgehead handoff. */
 export class LevelNineDriving {
   /** The pursuing bus has its own authored asphalt route; APC shortcuts never steer it off the road. */
-  private readonly busRoad = crossing.routes.find(route => route.id === 'road')!.points;
+  readonly busRoad = crossing.routes.find(route => route.id === 'road')!.points;
   private readonly rampHandles: number[] = [];
   readonly setPieces: LevelNineSetPieces;
-  constructor(private readonly mission: Mission) {
+  constructor(readonly mission: Mission) {
     this.setPieces = new LevelNineSetPieces(
       mission.world,
       () => l9Of(this.mission)!.state.carId,
@@ -188,22 +190,22 @@ export class LevelNineDriving {
       (name, actorId) => this.signal(name, actorId),
     );
   }
-  private get w() {
+  get w() {
     return this.mission.world;
   }
   get state(): L9DrivingState {
     return (l9Of(this.mission)!.state.driving ??= emptyDriving());
   }
-  private get car() {
+  get car() {
     return this.w.vehicles!.cars.get(l9Of(this.mission)!.state.carId)!;
   }
-  private signal(name: string, actorId?: number) {
+  signal(name: string, actorId?: number) {
     this.w.events.emit({ type: 'mission.signal', tick: this.w.tick, name: `l9.${name}`, ...(actorId === undefined ? {} : { actorId }) });
   }
-  private line(id: string, delay = 0): void {
+  line(id: string, delay = 0): void {
     this.state.lines.push({ id, at: this.w.tick + delay });
   }
-  private checkpoint(id: string, anchor?: { x: number; z: number }): void {
+  checkpoint(id: string, anchor?: { x: number; z: number }): void {
     if (
       this.w.entities.get(1)!.health.current > 0 &&
       this.w.vehicles!.active === l9Of(this.mission)!.state.carId &&
@@ -248,7 +250,7 @@ export class LevelNineDriving {
             gun: { damage: 40, shotS: 1.5, rangeM: 35, nearM: 12, hitNear: 0.8, hitFar: 0.3 },
             hold: true,
           };
-        this.seat(e);
+        seat(this, e);
       }
     s.roster = (vehicle.passengers ?? []).map(p => p.id).filter(id => !!w.entities.get(id)?.civilian);
     s.samId =
@@ -318,62 +320,8 @@ export class LevelNineDriving {
         foundAt: 0,
       };
     }
-    this.spawnSetPieces();
+    spawnSetPieces(this);
     this.rebuild();
-  }
-
-  /** The static set pieces: gas station, railway crossings aligned to their routes, tanker and crater, gates and road obstacles. */
-  private spawnSetPieces(): void {
-    const s = this.state,
-      w = this.w;
-    spawnSetPiece(w, 'bld.gas-station', { x: 418, z: 41 });
-    // Each route crosses the railway at the stall plane. Align each crossing's
-    // road axis to its actual segment, including the two diagonal return legs.
-    for (const route of crossing.routes) {
-      const i = route.points.findIndex((p, index) => index > 0 && route.points[index - 1][0] <= cfg.railX && p[0] >= cfg.railX);
-      if (i < 1) continue;
-      const [ax, az] = route.points[i - 1],
-        [bx, bz] = route.points[i];
-      const z = az + ((bz - az) * (cfg.railX - ax)) / (bx - ax);
-      spawnSetPiece(w, 'kit.rail-crossing', { x: cfg.railX, z, y: -0.54, yaw: -dAtan2(bz - az, bx - ax) });
-    }
-    s.tankerId = spawnSetPiece(w, 'veh.fuel-truck', { ...cfg.tanker, yaw: Math.PI / 2 }).id;
-    const crater = spawnSetPiece(w, 'decay.fuel-truck-crater', cfg.tanker);
-    crater.hidden = true;
-    s.tankerWreckId = crater.id;
-    s.gateId = spawnSetPiece(w, 'l9.evac-gate', cfg.gate).id;
-    s.bridgeGateId = spawnSetPiece(w, 'l9.bridge-gate', { x: cfg.bridgeGate.x, z: 0 }).id;
-    // The reusable obstacle owner handles native collision, fracture and debris.
-    for (const [x, z, kind] of [
-      [-468, -4, 'barricade'],
-      [-468, -1.5, 'barricade'],
-      [-468, 1, 'barricade'],
-      [-468, 3.5, 'barricade'],
-      [-478, -11, 'jersey-barrier'],
-      [-478, 11, 'jersey-barrier'],
-      [-155, -330, 'barricade'],
-      [-155, -327.5, 'barricade'],
-      [-155, -332.5, 'barricade'],
-      [-130, 240, 'fence'],
-      [-130, 242.4, 'fence'],
-      [-130, 237.6, 'fence'],
-      [cfg.gate.x, cfg.gate.sideZ, 'fence'],
-      [cfg.gate.x, -cfg.gate.sideZ, 'fence'],
-    ] as const)
-      s.obstacleIds.push(w.vehicles!.obstacles.spawn(kind, { x, z }));
-  }
-  private seat(e: EntitySnapshot): void {
-    const car = this.car,
-      vehicle = car.entity.vehicle!;
-    (vehicle.passengers ??= []).push({
-      id: e.id,
-      seat: vehicle.passengers?.length ?? 0,
-      phase: 'seated',
-      started: this.w.tick,
-      from: { ...e.transform },
-      pauseUntil: 0,
-    });
-    seatHidden(this.w, e, car.entity.id);
   }
   /** Restored native fixtures share the ordinary entity state and checkpoint. */
   rebuild(): void {
@@ -498,8 +446,8 @@ export class LevelNineDriving {
     }
     clearThreat(w, a);
   }
-  private recoveryAt: number[] = [];
-  private lastRecovery = 0;
+  recoveryAt: number[] = [];
+  lastRecovery = 0;
   /**
    * r39-markers (r38-vqa P2-2: 'APC stood still for 53 s, nose on a jersey barrier, school bus behind it, two leapers on the hull; the
    * stuck recovery did not reverse it out'). The reverse recovery (Vehicles: stuck -> 1.5 s of reverse) has nowhere to go when the
@@ -507,7 +455,7 @@ export class LevelNineDriving {
    * nearest pose with 8 m of clear lane (behind, then to the sides, at 6-18 m), facing the clearest heading with a bias east.
    * Boarders ride along; no infected stat changes and nobody is removed.
    */
-  private boardingService?: Boarding;
+  boardingService?: Boarding;
   /**
    * Progress at the evacuation checkpoint that survives a death reload (the mission snapshot rewinds it). The passive courier at
    * the open hatch died every ~23 s and each reload restarted the 30 s hold: a loop. From the 2nd death on, the reload keeps the hold
@@ -515,58 +463,7 @@ export class LevelNineDriving {
    */
   /** Evacuation fail-forward ledger (outside the seam): deaths at the evacuation checkpoint, the hold progress and the
    * seated evacuees to re-apply. */
-  private evac = freshEvacLedger();
-  /**
-   * r42-l9pin follow-up (orchestrator: 'find why the deployed guards don't thin the pack'): the line held its fixed posts at
-   * (447-459, -7). The APC stops anywhere in the bay, so the pack at its door was 10-25 m away and mostly behind the hull: 36-44 hits in
-   * 90 s from four rifles, and the door never cleared. During the evacuation the guards take a fan of posts 7 m out from the passenger
-   * door (clear nav cells only), facing it, with the hull behind the pack instead of between.
-   */
-  private coverDoor(): void {
-    const s = this.state,
-      w = this.w;
-    if (s.evacuationAt === null || s.evacuationDone) return;
-    const c = this.car.entity.transform,
-      door = w.vehicles!.passengerDoor(this.car.entity.id),
-      nav = w.infected!.nav;
-    const dx = door.x - c.x,
-      dz = door.z - c.z,
-      len = dHypot(dx, dz) || 1,
-      nx = dx / len,
-      nz = dz / len;
-    const guards = s.soldiers.filter(
-      id =>
-        id !== s.samId &&
-        alive(w.entities.get(id)) &&
-        w.entities.get(id)!.passengerOf === undefined &&
-        !!w.entities.get(id)!.civilian?.ally,
-    );
-    guards.forEach((id, i) => {
-      const a = w.entities.get(id)!.civilian!.ally!,
-        side = (i - (guards.length - 1) / 2) * 3;
-      const want = { x: door.x + nx * cfg.evacuation.guardOutM - nz * side, z: door.z + nz * cfg.evacuation.guardOutM + nx * side };
-      if (a.post && dist(a.post, want) < 1.5) return;
-      const cell = nav.nearestCell(want.x, want.z, 0.35);
-      if (cell < 0) return;
-      a.post = { x: nav.x(cell), z: nav.z(cell) };
-    });
-  }
-  /** Evacuees are still seated in the APC inside the wait window. */
-  private waiting(): boolean {
-    const s = this.state;
-    const courier = this.w.entities.get(1)!,
-      waited = s.evacuationAt === null ? 0 : this.w.tick - s.evacuationAt;
-    if (courier.health.current <= courier.health.max * cfg.evacuation.releaseCourierHp) return false;
-    // l9-evac-redesign: they wait inside for a clear door at most `doorWaitTicks`, then walk under the guard line (the countdown never stretches).
-    return (
-      s.evacuationAt !== null &&
-      !s.evacuationDone &&
-      waited < cfg.evacuation.doorWaitTicks &&
-      (this.car.entity.vehicle!.passengers ?? []).some(
-        p => p.id !== s.samId && !this.w.entities.get(p.id)?.companion && p.phase === 'seated',
-      )
-    );
-  }
+  evac = freshEvacLedger();
   /** Live infected at the passenger door or on the hull; survivors wait inside while any are there. */
   doorThreats(): number {
     const w = this.w,
@@ -584,104 +481,7 @@ export class LevelNineDriving {
     return n;
   }
   /** Where the hull stood when the driver last made progress with the gas held. */
-  private pin: { x: number; z: number; tick: number } | null = null;
-  private breakFree(): void {
-    const w = this.w,
-      car = this.car,
-      state = car.entity.vehicle!,
-      p = car.entity.transform,
-      tick = w.tick;
-    if (state.recoveringUntil !== this.lastRecovery) {
-      this.lastRecovery = state.recoveringUntil;
-      if (state.recoveringUntil > tick) this.recoveryAt = [...this.recoveryAt.filter(t => tick - t < 1200), tick];
-    }
-    const driving = w.vehicles!.active === car.entity.id && !this.holding(car.entity.id) && l9Of(this.mission)!.state.phase === 'driving';
-    // r42-l9pin (r41-vqa P1-1: APC frozen 330 s at the bay with the gas held, no recovery ever counted). The recovery count depends on
-    // the stuck window, which a held brake, an impact stall or the handbrake keep clearing or pausing. Watch the driver's own input
-    // instead: gas held (W, stick, or LMB in mouse-only) and the hull not `pin.moveM` from where it stood `pin.ticks` ago = pinned.
-    const input = w.inputFrame,
-      gas = Math.abs(input.drive?.throttle ?? 0) > 0.5 || dHypot(input.move.x, input.move.z) > 0.5 || input.left.held;
-    if (!driving || !gas) this.pin = null;
-    else if (!this.pin || dist(p, this.pin) > cfg.pin.moveM) this.pin = { x: p.x, z: p.z, tick };
-    // l9-evac-redesign: leaving the bay after the gate opens must never feel stuck; a pinned hull there is set free after 2.5 s.
-    const pinTicks = this.state.evacuationDone && p.x < cfg.bridge.x ? cfg.pin.bayTicks : cfg.pin.ticks;
-    const pinned = !!this.pin && tick - this.pin.tick >= pinTicks;
-    if (!driving || (!pinned && (this.recoveryAt.length < 3 || car.physics.speed > 1.5))) return;
-    const def = car.physics.def,
-      r = def.width / 2 + 0.3;
-    // The whole hull (rear bumper to nose) plus an 8 m lane ahead must be clear; r41 put the rear half inside the shut gate. `bodies`
-    // false on the second pass: a pile around the hull must not veto every pose (boarders ride along, the rest are shoved by the hull).
-    const fits = (x: number, z: number, yaw: number, bodies: boolean) => {
-      if (!w.chunks?.resident(x, z)) return false;
-      for (let d = -def.length / 2 - 0.3; d <= def.length / 2 + 8; d += 1) {
-        const px = x + dCos(yaw) * d,
-          pz = z - dSin(yaw) * d;
-        if (!w.infected!.nav.clear(px, pz, r) || !w.solids.clear({ x: px, y: p.y, z: pz }, r, car.entity.id, bodies)) return false;
-      }
-      return true;
-    };
-    // Prefer no hop through a wall: the straight move from here to the new pose crosses no static solid (gate, fence, barrier).
-    const reach = (x: number, z: number) => {
-      const length = dHypot(x - p.x, z - p.z);
-      for (let d = 0.5; d < length; d += 0.5)
-        if (!w.solids.clear({ x: p.x + ((x - p.x) * d) / length, y: p.y, z: p.z + ((z - p.z) * d) / length }, 0.2, car.entity.id, false))
-          return false;
-      return true;
-    };
-    const yaws = [0, p.yaw, p.yaw + 0.6, p.yaw - 0.6, p.yaw + 1.2, p.yaw - 1.2, p.yaw + Math.PI].sort(
-      (a, b) => dCos(b) - dCos(a) + (b === p.yaw ? 0.25 : 0) - (a === p.yaw ? 0.25 : 0),
-    );
-    // Passes: clear of bodies and reachable; reachable through a pile; last resort (a closed pocket) any clear pose.
-    for (const [bodies, straight] of [
-      [true, true],
-      [false, true],
-      [false, false],
-    ] as const)
-      for (const dist of [6, 9, 12, 15, 18])
-        for (const side of [-Math.PI, -Math.PI / 2, Math.PI / 2, -Math.PI * 0.75, Math.PI * 0.75, (Math.PI / 4) * 0]) {
-          const x = p.x + dCos(p.yaw + side) * dist,
-            z = p.z - dSin(p.yaw + side) * dist;
-          if (straight && !reach(x, z)) continue;
-          for (const yaw of yaws) {
-            if (!fits(x, z, yaw, bodies)) continue;
-            this.pin = null;
-            car.physics.body.wakeUp();
-            this.placeCar(car, x, z, yaw);
-            const player = w.entities.get(1)!;
-            Object.assign(player.transform, { x, z, yaw });
-            w.physics.playerBody!.setTranslation(player.transform, true);
-            w.previousPlayer = { ...player.transform };
-            w.spatial.set(1, x, z);
-            for (const id of state.attached) {
-              const e = w.entities.get(id);
-              if (e) {
-                e.transform.x = x;
-                e.transform.z = z;
-                w.spatial.set(id, x, z);
-              }
-            }
-            state.recoveringUntil = 0;
-            car.physics.clearStuck();
-            this.recoveryAt = [];
-            w.events.emit({ type: 'vehicle.recovering', tick, sourceId: car.entity.id });
-            return;
-          }
-        }
-  }
-  private placeCar(c: { entity: EntitySnapshot; physics: VehicleBody }, x: number, z: number, yaw: number): void {
-    const w = this.w,
-      y = c.physics.def.suspension + c.physics.def.wheelRadius + 0.15,
-      pose = { x, y, z, yaw };
-    Object.assign(c.entity.transform, pose);
-    Object.assign(c.physics.previous, pose);
-    c.physics.body.setTranslation(pose, true);
-    c.physics.body.setRotation({ x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) }, true);
-    c.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    c.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    c.physics.speed = c.physics.forwardSpeed = 0;
-    if (c.entity.vehicle) c.entity.vehicle.speed = c.entity.vehicle.forwardSpeed = 0;
-    w.spatial.set(c.entity.id, x, z);
-  }
+  pin: { x: number; z: number; tick: number } | null = null;
   /** The APC is on a boost strip's 4 s engine boost. */
   boosting(id: number): boolean {
     return id === l9Of(this.mission)?.state.carId && this.w.tick < (this.state.boostUntil ?? -1) && !this.holding(id);
@@ -766,9 +566,9 @@ export class LevelNineDriving {
       s.route = p.z < -150 ? 'road' : p.z > 120 ? 'countryside' : 'dry-shortcut';
       this.signal(`route.${s.route}`);
     }
-    this.course();
-    this.bus();
-    this.breakFree();
+    course(this);
+    bus(this);
+    breakFree(this);
     this.setPieces.update(
       (s.setPieces ??= emptySetPieces()),
       s.restarted ? null : s.stallAt,
@@ -810,9 +610,9 @@ export class LevelNineDriving {
       if (s.repairTicks === 1) this.signal('repair-started');
       if (s.repairTicks === cfg.repair.ticks) this.signal('repair-finished');
     }
-    this.evacuate();
-    this.coverDoor();
-    this.waves();
+    evacuate(this);
+    coverDoor(this);
+    waves(this);
     // Once the stopped crew opens it, a bus nudge cannot magically close the
     // hatch and disable the player's weapon in the middle of the defence.
     // PO 2026-11-25: "This kind of fighting is not fun. I cannot move." During a hold (stall, evacuation) the hatch stays open and
@@ -861,93 +661,7 @@ export class LevelNineDriving {
     this.w.physics.playerBody!.setNextKinematicTranslation(player.transform);
     // No passenger is rendered through the hull during the hatch defense.
   }
-  private course(): void {
-    const w = this.w,
-      s = this.state,
-      car = this.car,
-      p = car.entity.transform;
-    const tanker = w.entities.get(s.tankerId);
-    if (tanker && !s.tankerExploded) {
-      // r32-l9fun near miss: the leaking tanker catches as the APC comes within 30 m and goes up just after it has passed
-      // (or 2 s after a scrape), so the blast and its slow-motion land behind the hull instead of under it.
-      const gap = car.physics.hullDistance(tanker.transform.x, tanker.transform.z),
-        scraped = gap < 3;
-      if (s.tankerFuseAt === null && (scraped || (gap < 30 && p.x < tanker.transform.x))) {
-        s.tankerFuseAt = w.tick + (scraped ? 120 : 300);
-        this.signal('tanker-armed', tanker.id);
-        w.events.emit({ type: 'vfx.effect', tick: w.tick, kind: 'fire', position: { ...tanker.transform }, radius: 1.5 });
-      }
-      if (s.tankerFuseAt !== null && s.tankerFuseAt - w.tick > 120 && scraped) s.tankerFuseAt = w.tick + 120;
-      if (s.tankerFuseAt !== null && (w.tick >= s.tankerFuseAt || (s.tankerFuseAt - w.tick > 120 && p.x > tanker.transform.x + 10))) {
-        s.tankerExploded = true;
-        tanker.health.current = 0;
-        tanker.hidden = true;
-        w.entities.get(s.tankerWreckId)!.hidden = false;
-        w.interactables!.unblock(s.tankerId);
-        w.explosions!.blast('explosion.gas-tanks', tanker.transform, { sourceId: tanker.id });
-        this.signal('tanker-exploded', tanker.id);
-      }
-    }
-    if (!s.stampede.length && s.route === 'dry-shortcut' && p.x > -210 && p.x < -110) {
-      const at = { x: -80, z: -115 };
-      if (dist(at, p) >= 105 && w.chunks?.resident(at.x, at.z)) {
-        for (let i = 0; i < 5 && w.infected!.population.admits(1, 'reserved'); i++) {
-          const start = { x: at.x + (i - 2) * 4, z: at.z - (i % 2) * 5 };
-          if (dist(start, p) < 105 || !w.infected!.director.safe('infected.zebra', start)) continue;
-          const id = w.infected!.spawn('infected.zebra', start, { state: 'chase', yaw: -Math.PI / 2 });
-          w.entities.get(id)!.infected!.scripted = { x: start.x, z: 100 };
-          s.stampede.push(id);
-        }
-        if (s.stampede.length) {
-          this.signal('zebra-stampede');
-          this.mission.radio('L9.zoo-stampede');
-        } // PO 2026-11-21: "Why there are zebras in level 9?"
-      }
-    }
-    if (s.fireAt === null && dist(p, cfg.fire) < 95) {
-      s.fireAt = w.tick;
-      this.signal('fire-countdown');
-    }
-    if (s.fireAt !== null && !s.fireIds.length && w.tick - s.fireAt >= cfg.fire.closeTicks) {
-      for (let z = 232; z <= 248; z += 3) s.fireIds.push(w.hazards!.spawn('fire', { x: cfg.fire.x, z }, { radius: 3, duration: 3600 }));
-      this.signal('fire-closed');
-    }
-    if (s.fireIds.length && Math.abs(p.x - cfg.fire.x) < 5 && Math.abs(p.z - cfg.fire.z) < 12 && w.tick % 30 === 0)
-      w.vehicles!.damage(car.entity.id, 20);
-    // r32-l9fun boost strips: crossing one at speed gives a 4 s engine boost (Vehicles reads boosting()).
-    for (const b of cfg.boosts)
-      if (
-        Math.abs(p.x - b.x) < cfg.boost.halfX &&
-        Math.abs(p.z - b.z) < cfg.boost.halfZ &&
-        car.physics.speed > cfg.boost.minSpeed &&
-        !(w.tick < (s.boostUntil ?? -1))
-      ) {
-        s.boostUntil = w.tick + cfg.boost.ticks;
-        this.signal('boost');
-      }
-    const flying = car.physics.wheels.every(wheel => !wheel.contact);
-    for (const ramp of cfg.ramps) {
-      if (s.jumped.includes(ramp.id) || Math.abs(p.z - ramp.z) > 5) continue;
-      if (p.x > ramp.x - 3 && p.x < ramp.x + 8 && p.y > 2) s.jump ??= { id: ramp.id, airborne: true };
-      // Airtime: all four wheels off the ground after the ramp lip (r32-l9fun jump proof).
-      if (s.jump?.id === ramp.id && flying) s.takeoffAt ??= w.tick;
-      if (s.jump?.id === ramp.id && p.x > ramp.x + 16 && p.y < 1.8 && !flying) {
-        const hard = car.physics.speed < 7;
-        (s.airtime ??= []).push({
-          id: ramp.id,
-          ticks: s.takeoffAt == null ? 0 : w.tick - s.takeoffAt,
-          speed: Math.round(car.physics.speed * 10) / 10,
-          hard,
-        });
-        s.jumped.push(ramp.id);
-        s.jump = null;
-        s.takeoffAt = null;
-        this.signal(`jump.${ramp.id}`);
-        if (hard) w.vehicles!.damage(car.entity.id, 40);
-      }
-    }
-  }
-  private readonly busIntent = (intent: DriveIntent, bus: EntitySnapshot): void => {
+  readonly busIntent = (intent: DriveIntent, bus: EntitySnapshot): void => {
     if ((this.state.busStunUntil ?? 0) > this.w.tick) {
       intent.throttle = 0;
       intent.brake = true;
@@ -970,7 +684,7 @@ export class LevelNineDriving {
         nearestX = x;
       }
     }
-    const target = this.busRoadTarget(nearestX + 6);
+    const target = busRoadTarget(this, nearestX + 6);
     if (bus.transform.x >= 450) target.z = 3;
     const dx = target.x - bus.transform.x,
       dz = target.z - bus.transform.z;
@@ -988,8 +702,8 @@ export class LevelNineDriving {
       intent.throttle = 0;
       intent.brake = true;
     }
-    const roadHere = this.busRoadTarget(nearestX),
-      roadAhead = this.busRoadTarget(nearestX + 1);
+    const roadHere = busRoadTarget(this, nearestX),
+      roadAhead = busRoadTarget(this, nearestX + 1);
     const roadLength = dHypot(roadAhead.x - roadHere.x, roadAhead.z - roadHere.z) || 1;
     const followingX = (12 * Math.abs(roadAhead.x - roadHere.x)) / roadLength;
     if (bus.transform.x >= this.car.entity.transform.x - followingX) {
@@ -1019,257 +733,14 @@ export class LevelNineDriving {
       }
     }
   };
-  private busRoadTarget(x: number): { x: number; z: number } {
-    const points = this.busRoad;
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1]!,
-        b = points[i]!;
-      if (x <= b[0]) {
-        const t = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0])));
-        return { x, z: a[1] + (b[1] - a[1]) * t };
-      }
-    }
-    const end = points.at(-1)!;
-    return { x: end[0], z: end[1] };
-  }
   /** Collision residency follows the bus independently of the APC's chosen terrain. */
   busSupport(): { x: number; z: number } | null {
     const car = this.w.vehicles?.cars.get(l9Of(this.mission)!.state.carId);
     if (!car) return null;
     const s = this.state,
       p = car.entity.transform;
-    if (s.busLineAt === null) return p.x > 110 && p.x < 330 ? this.busRoadTarget(p.x - 125) : null;
+    if (s.busLineAt === null) return p.x > 110 && p.x < 330 ? busRoadTarget(this, p.x - 125) : null;
     return this.w.vehicles!.cars.get(s.busId)?.entity.transform ?? null;
-  }
-  private bus(): void {
-    const s = this.state,
-      w = this.w,
-      car = this.car,
-      p = car.entity.transform;
-    this.megaSightings();
-    this.startBusLine();
-    if (s.busLineAt === null) return;
-    const bus = w.vehicles!.cars.get(s.busId);
-    if (!bus) return;
-    if (s.busStoppedAt === null && w.tick % 6 === 0) emitEngine(w, s.busId, bus.physics.speed);
-    const ramAt = s.busRamAt ?? 0;
-    if (
-      s.evacuationAt !== null &&
-      s.busStoppedAt === null &&
-      !bus.entity.hidden &&
-      (bus.physics.speed < 1.5 || bus.entity.transform.x >= cfg.gate.x - busGateStopM)
-    ) {
-      // l9-evac-redesign (PO 2026-11-30: "I can see the bus, but the bus is not doing anything"): the chase has a visible end. The
-      // guards shoot the bus to a burning wreck where it stands (no blast near the courier); its infected spill out as part of the hold.
-      s.busStoppedAt = w.tick;
-      s.busRamAt = 0;
-      w.vehicles!.autopilot.delete(s.busId);
-      stopEngine(w, s.busId);
-      w.vehicles!.damage(s.busId, Math.max(0, bus.entity.health.current - bus.entity.health.max * 0.1));
-      this.signal('bus-wrecked', s.busId);
-    }
-    this.busRam(bus, ramAt);
-    let blocked = false;
-    if (bus.physics.stuck)
-      w.physics.world!.contactPairsWith(bus.physics.collider, collider => {
-        if (collider.handle === car.physics.collider.handle) return;
-        w.physics.world!.contactPair(bus.physics.collider, collider, manifold => {
-          if (Math.abs(manifold.normal().y) < 0.7) blocked = true;
-        });
-      });
-    if (s.busStoppedAt === null && ((bus.physics.stuck && blocked) || bus.entity.health.current <= 0)) {
-      s.busStoppedAt = w.tick;
-      w.vehicles!.autopilot.delete(s.busId);
-      stopEngine(w, s.busId);
-      this.signal('bus-stopped', s.busId);
-    }
-    for (let i = s.busReleased; i < s.busPassengers.length; i++) {
-      const e = w.entities.get(s.busPassengers[i]);
-      if (!e) continue;
-      Object.assign(e.transform, bus.entity.transform);
-      const delivering = this.holding(car.entity.id) && dist(bus.entity.transform, p) < 30 && bus.physics.speed < 6;
-      if (
-        (delivering || bus.physics.speed < 3 || s.busStoppedAt !== null) &&
-        w.tick % (delivering ? 15 : 90) === 0 &&
-        i === s.busReleased
-      ) {
-        e.transform.z += 2.1;
-        e.transform.x -= 2;
-        e.hidden = false;
-        e.infected!.hidden = false;
-        delete e.attachedTo;
-        w.spatial.set(e.id, e.transform.x, e.transform.z);
-        w.infected!.pursueTarget(e.id, 1);
-        pursueCrossingVehicle(w, e.id);
-        s.busReleased++;
-        this.signal('bus-spill', e.id);
-        break;
-      }
-    }
-  }
-  /** Three staged glimpses of the Mega: across the road behind the APC, then pacing the distant fields (it cannot block or fight). */
-  private megaSightings(): void {
-    const s = this.state,
-      w = this.w,
-      car = this.car,
-      p = car.entity.transform;
-    // The first glimpse crosses the road behind the APC; the next two pace
-    // the distant fields. The staged actor cannot block or fight the convoy.
-    const sightings = (s.megaSightings ??= []),
-      mega = w.entities.get(s.megaId);
-    if (mega && p.x < 400) {
-      if (!s.megaSighting)
-        for (const [index, x] of [-260, -90, 100].entries()) {
-          if (sightings.includes(index) || p.x < x || p.x > x + 24) continue;
-          sightings.push(index);
-          s.megaSighting = { index, startedAt: w.tick, roadZ: p.z };
-          if (index === 0) {
-            this.line('L9.mega-what');
-            this.line('L9.mega-drive', 120);
-          }
-          this.signal(`mega-sighting-${index + 1}`, mega.id);
-          break;
-        }
-      const sighting = s.megaSighting;
-      if (sighting) {
-        const t = (w.tick - sighting.startedAt) / 180;
-        if (t < 1) {
-          const z = sighting.index === 0 ? sighting.roadZ - 12 + t * 24 : p.z + (sighting.index === 1 ? -26 : 28);
-          Object.assign(mega.transform, { x: p.x - 20, y: 0.7, z, yaw: sighting.index === 0 ? -Math.PI / 3 : p.yaw });
-          mega.hidden = false;
-          mega.infected!.hidden = false;
-          mega.infected!.state = 'chase';
-          mega.contactExempt = car.entity.id;
-          mega.combat!.damageMultiplier = 0;
-          w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
-        } else {
-          mega.hidden = true;
-          mega.infected!.hidden = true;
-          w.spatial.delete(mega.id);
-          delete s.megaSighting;
-        }
-      }
-    }
-  }
-  /** The school bus enters well behind the courier on the authored asphalt and starts its chase. */
-  private startBusLine(): void {
-    const s = this.state,
-      w = this.w,
-      car = this.car,
-      p = car.entity.transform;
-    if (s.busLineAt === null && p.x > 110 && p.x < 330) {
-      // Spawn at a point well behind the courier on the authored asphalt, even
-      // when the APC has taken a gravel shortcut or a wide off-road detour.
-      const at = this.busRoadTarget(p.x - 125);
-      if (!w.chunks?.resident(at.x, at.z) || !w.infected!.nav.clear(at.x, at.z, 2)) return;
-      const bus = w.vehicles!.cars.get(s.busId)!;
-      const tangent = this.busRoadTarget(at.x + 2);
-      const yaw = -dAtan2(tangent.z - at.z, tangent.x - at.x);
-      // Admit the complete bus hull beyond the widest camera envelope, rather
-      // than relying on the APC setback alone to hide a tall transport.
-      for (let along = -bus.physics.def.length / 2; along <= bus.physics.def.length / 2; along += 1) {
-        for (const side of [-bus.physics.def.width / 2, 0, bus.physics.def.width / 2])
-          for (const y of [0, 2, 4]) {
-            const point = {
-              x: at.x + dCos(yaw) * along + dSin(yaw) * side,
-              z: at.z - dSin(yaw) * along + dCos(yaw) * side,
-              y,
-            };
-            if (w.infected!.director.inFrame(point, 1.2, true)) return;
-          }
-      }
-      const pose = { ...at, y: bus.physics.def.suspension + bus.physics.def.wheelRadius + 0.15, yaw };
-      Object.assign(bus.entity.transform, pose);
-      Object.assign(bus.physics.previous, pose);
-      bus.physics.body.setTranslation(pose, true);
-      bus.physics.body.setRotation({ x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) }, true);
-      bus.physics.body.setEnabled(true);
-      bus.entity.hidden = false;
-      bus.entity.vehicle!.braced = false;
-      w.vehicles!.autopilot.set(s.busId, this.busIntent);
-      s.busLineAt = w.tick;
-      // PO 2026-11-21: "Why is there a school bus coming out of nowhere?" Every run explains the infected bus; Dale's
-      // personal beat follows when he is aboard.
-      this.line('L9.bus.warning');
-      if (s.roster.some(id => alive(w.entities.get(id)) && w.entities.get(id)!.civilian?.survivor?.key === 'dale')) {
-        this.line('L9.bus.dale', 150);
-        this.line('L9.bus.dale-beat', 330);
-      }
-      this.signal('bus-chase', s.busId);
-    }
-  }
-  /** The bus telegraphs and rams the APC (capped, spaced), then falls back; a stalled ram ends at its timer. */
-  private busRam(bus: NonNullable<ReturnType<NonNullable<SimWorld['vehicles']>['cars']['get']>>, ramAt: number): void {
-    const s = this.state,
-      w = this.w,
-      car = this.car,
-      p = car.entity.transform;
-    if (
-      s.busStoppedAt === null &&
-      !ramAt &&
-      !this.holding(car.entity.id) &&
-      s.busRams < busRamCap &&
-      w.tick - s.busHitAt >= 300 &&
-      Math.max(bus.physics.speed, car.physics.speed) > 2 &&
-      dist(bus.entity.transform, p) < Math.max(18, 42 - bus.physics.speed * 2) &&
-      Math.abs(bus.entity.transform.z - p.z) < 8
-    ) {
-      s.busRamAt = w.tick + busTelegraphTicks;
-      s.busRamZ = p.z;
-      this.signal('bus-ram-windup', bus.entity.id);
-      w.events.emit({
-        type: 'vehicle.sound',
-        tick: w.tick,
-        sourceId: bus.entity.id,
-        position: { x: bus.entity.transform.x, y: bus.entity.transform.y, z: bus.entity.transform.z },
-        velocity: { x: bus.physics.forwardSpeed, z: 0 },
-        rpm: 0,
-        speed: bus.physics.speed,
-        health: bus.entity.health.current / bus.entity.health.max,
-        phase: 'horn',
-      });
-      // Reuse the pooled directional telegraph renderer for a broad red lane
-      // on the road, aimed along the APC's current heading.
-      w.events.emit({
-        type: 'telegraph',
-        tick: w.tick,
-        sourceId: bus.entity.id,
-        attackId: 0x4000_0000 + w.tick,
-        special: 'alpha.charge',
-        move: 'alpha.charge',
-        duration: busTelegraphTicks / 60,
-        target: { id: 1, x: p.x, z: p.z },
-        area: { x: p.x, z: p.z, dx: dCos(p.yaw), dz: -dSin(p.yaw), radius: 2.5 },
-      });
-    } else if (ramAt && w.tick >= ramAt) {
-      const lateral = Math.abs(p.z - (s.busRamZ ?? p.z));
-      s.busRamAt = 0;
-      s.busHitAt = w.tick;
-      s.busRams++;
-      let physicalContact = false;
-      for (let i = 0; i < bus.physics.body.numColliders(); i++)
-        for (let j = 0; j < car.physics.body.numColliders(); j++) {
-          w.physics.world!.contactPair(bus.physics.body.collider(i), car.physics.body.collider(j), manifold => {
-            if (Math.abs(manifold.normal().y) < 0.7 && manifold.numContacts() > 0) physicalContact = true;
-          });
-        }
-      if (lateral > 4.5 || !physicalContact) {
-        w.vehicles!.damage(s.busId, 600);
-        // Brake after a missed ram. A sideways impulse here used to launch
-        // the bus off the asphalt even when its steering followed the road.
-        s.busStunUntil = w.tick + 180;
-        this.signal('bus-ram-missed', bus.entity.id);
-        if (bus.entity.health.current <= 0) {
-          s.busStoppedAt = w.tick;
-          w.vehicles!.autopilot.delete(s.busId);
-          stopEngine(w, s.busId);
-          this.signal('bus-wrecked', s.busId);
-        }
-      } else if (s.busRams <= busRamCap) {
-        w.vehicles!.damage(car.entity.id, 40);
-        this.signal('bus-ram', bus.entity.id);
-      }
-    }
   }
   updateConvoy(): void {
     const s = this.state,
@@ -1282,411 +753,9 @@ export class LevelNineDriving {
       if (w.tick % 6 === 0) emitEngine(w, id, 5);
     }
   }
-  private evacuate(): void {
-    const w = this.w,
-      s = this.state,
-      p = this.car.entity.transform;
-    const inBay = p.x >= cfg.bay.x0 && p.x <= cfg.bay.x1 && Math.abs(p.z) <= cfg.bay.halfZ;
-    // l9-evac-redesign: driving into the ring starts the hand-off at any speed (`holding` brakes the hull to a scripted stop, no hunting
-    // for a stop speed); a stop anywhere else in the bay starts it too. The hatch opens for the countdown.
-    if (
-      s.evacuationAt === null &&
-      (dist(p, cfg.evacuation) < cfg.evacuation.radius || (inBay && this.car.physics.speed < 1)) &&
-      w.vehicles!.active === this.car.entity.id
-    ) {
-      s.evacuationAt = w.tick;
-      s.hatchOpen = true;
-      this.checkpoint('evac-point');
-      this.signal('evacuation-started');
-    }
-    if (s.evacuationAt === null) return;
-    if (s.evacuationDone) {
-      this.walkers(w.tick - s.evacuationAt);
-      return;
-    }
-    this.evac.progress = Math.max(this.evac.progress, w.tick - s.evacuationAt);
-    for (const id of s.evacuated) if (!this.evac.saved.includes(id)) this.evac.saved.push(id);
-    this.keepSaved();
-    const passengers = this.car.entity.vehicle!.passengers ?? [];
-    // Defence completion ends the clear-door wait; release the remaining passengers at the existing stagger.
-    // A courier at the open hatch at or below half health ends the wait at once: with the crew inside, the pack bit her instead and
-    // the W-only probe looped 12 deaths (each reloads evac-point and restarts the hold).
-    const waited = w.tick - s.evacuationAt,
-      courier = w.entities.get(1)!,
-      hurt = courier.health.current <= courier.health.max * cfg.evacuation.releaseCourierHp;
-    // A dense crowd can make every ordinary disembark slot fail its clearance
-    // test. After the same ten-second grace window, stage a real stand-up/exit
-    // animation to the nearest clear point beside the passenger door.
-    if (waited >= cfg.evacuation.fallbackTicks) this.forceDisembark(passengers);
-    if (w.tick % 45 === 0 && (this.doorThreats() === 0 || hurt || !this.waiting())) {
-      const next = passengers.find(
-        p => p.id !== s.samId && alive(w.entities.get(p.id)) && !w.entities.get(p.id)?.companion && p.phase === 'seated',
-      );
-      if (next && w.vehicles!.disembarkPassenger(this.car.entity.id, next.id)) s.evacuating.push(next.id);
-    }
-    this.walkers(waited);
-    const living = s.roster.filter(id => id !== s.samId && alive(w.entities.get(id)));
-    if (s.living !== undefined && living.length < s.living) {
-      const gone = s.roster.find(
-        id =>
-          id !== s.samId &&
-          !alive(w.entities.get(id)) &&
-          !s.evacuated.includes(id) &&
-          w.entities.get(id)?.civilian?.survivor?.key !== s.lost?.key,
-      );
-      const key = w.entities.get(gone ?? -1)?.civilian?.survivor?.key ?? 'a survivor';
-      s.lost = { key, at: w.tick };
-      this.signal('survivor-lost', gone);
-    }
-    s.living = living.length;
-    const corgi = [...w.entities.iterate()].find(e => e.companion);
-    const rosaWaiting = s.roster.some(id => {
-      const e = w.entities.get(id);
-      return alive(e) && e.civilian?.survivor?.key === 'rosa' && !s.hugDone;
-    });
-    if (corgi && corgi.passengerOf === undefined && !rosaWaiting) {
-      if (corgi.contactExempt !== undefined) {
-        delete corgi.contactExempt;
-        delete corgi.companion!.transitionUntil;
-        corgi.transform.y = 0.3;
-      }
-      corgi.companion!.transitionUntil = w.tick + 2;
-      const door = w.vehicles!.passengerDoor(this.car.entity.id);
-      w.followers.move(corgi, door, 2.5, corgi.companion!, 0.15);
-      w.vehicles!.boardPassenger(this.car.entity.id, corgi.id, this.doorReach(corgi, door));
-    }
-    const dogAboard = !corgi || this.car.entity.vehicle!.passengers?.some(p => p.id === corgi.id && p.phase === 'seated');
-    const research = w.entities.get(s.samId);
-    if (alive(research) && research.passengerOf !== this.car.entity.id) {
-      w.followers.move(research, w.vehicles!.passengerDoor(this.car.entity.id), 3, research.civilian!, 0.2);
-      w.vehicles!.boardPassenger(this.car.entity.id, research.id, this.doorReach(research, w.vehicles!.passengerDoor(this.car.entity.id)));
-    }
-    const researchAboard = !alive(research) || this.car.entity.vehicle!.passengers?.some(p => p.id === research.id && p.phase === 'seated');
-    // l9-evac-redesign: the countdown is the whole hold. At zero the gate opens whatever happened: anyone still seated hands over to the
-    // trucks through the APC's rear door, walkers finish their walk visibly (walkers()), and the corgi and Sam climb in at once.
-    if (w.tick - s.evacuationAt >= cfg.evacuation.defendTicks) {
-      if (!dogAboard || !researchAboard || living.some(id => !s.evacuated.includes(id))) this.release(corgi);
-      s.evacuationDone = true;
-      s.boostUntil = w.tick + 420;
-      this.line('L9.sam-stays');
-      this.rebuild();
-      this.signal('evacuation-complete');
-      // A bridge retry restarts on the authored bridge-start pose (safeBridgeStart), so the checkpoint records that pose.
-      this.checkpoint('bridge', { x: cfg.bridgeStart.x, z: cfg.bridgeStart.z });
-    }
-  }
-  /** Countdown over: nobody holds the gate. Seated evacuees transfer to their truck, the corgi and Sam board the APC immediately. */
-  /** A dense crowd can fail every ordinary disembark slot: stage a real stand-up/exit to the nearest clear point beside the door. */
-  private forceDisembark(passengers: NonNullable<NonNullable<EntitySnapshot['vehicle']>['passengers']>): void {
-    const w = this.w,
-      s = this.state;
-    for (const id of s.roster) {
-      const actor = w.entities.get(id);
-      if (id === s.samId || !alive(actor) || s.evacuated.includes(id)) continue;
-      if (actor.passengerOf !== this.car.entity.id) {
-        if (actor.passengerOf !== undefined && s.trucks.includes(actor.passengerOf)) s.evacuated.push(id);
-        else if (!s.evacuating.includes(id)) s.evacuating.push(id);
-        continue;
-      }
-      const passenger = passengers.find(row => row.id === id);
-      if (!passenger || passenger.phase !== 'seated') continue;
-      const door = w.vehicles!.passengerDoor(this.car.entity.id),
-        truck = s.trucks
-          .map(tid => w.entities.get(tid)!)
-          .reduce((best, candidate) =>
-            dist(candidate.transform, actor.transform) < dist(best.transform, actor.transform) ? candidate : best,
-          );
-      const angle = dAtan2(truck.transform.z - door.z, truck.transform.x - door.x),
-        offsets = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, Math.PI];
-      let exit: { x: number; z: number } | undefined;
-      for (const radius of [1.6, 2.4, 3.2, 4.2])
-        for (const offset of offsets) {
-          const spot = { x: door.x + dCos(angle + offset) * radius, z: door.z + dSin(angle + offset) * radius };
-          if (
-            !exit &&
-            w.infected!.nav.clear(spot.x, spot.z, 0.5) &&
-            w.solids.clear({ ...spot, y: actor.transform.y }, 0.35, id, false) &&
-            ![...w.entities.iterate()].some(
-              other =>
-                other.id !== id &&
-                !other.hidden &&
-                other.health.current > 0 &&
-                (other.civilian || other.survivor) &&
-                dist(other.transform, spot) < 1.1,
-            )
-          )
-            exit = spot;
-        }
-      if (!exit) continue;
-      passenger.phase = 'exit';
-      passenger.side = 1;
-      passenger.started = w.tick;
-      passenger.from = { ...actor.transform };
-      passenger.to = { ...exit, y: actor.transform.y, yaw: this.car.entity.transform.yaw };
-      if (!s.evacuating.includes(id)) s.evacuating.push(id);
-    }
-  }
-  private release(corgi: EntitySnapshot | undefined): void {
-    const w = this.w,
-      s = this.state,
-      car = this.car,
-      vehicle = car.entity.vehicle!;
-    for (const id of s.roster) {
-      const e = w.entities.get(id);
-      if (id === s.samId || !alive(e) || s.evacuated.includes(id) || e.passengerOf !== car.entity.id) continue;
-      vehicle.passengers = (vehicle.passengers ?? []).filter(p => p.id !== id);
-      this.toTruck(e);
-    }
-    if (!s.hugDone) {
-      s.hugDone = true;
-      const rosa = s.roster.map(id => w.entities.get(id)).find(e => e?.civilian?.survivor?.key === 'rosa');
-      if (rosa?.civilian?.story?.clip === 'npc-hug') rosa.civilian.story = null;
-    }
-    if (corgi && corgi.passengerOf === undefined) {
-      delete corgi.contactExempt;
-      delete corgi.companion!.transitionUntil;
-      corgi.transform.y = 0.3;
-      w.vehicles!.boardPassenger(car.entity.id, corgi.id, Infinity);
-    }
-    const research = w.entities.get(s.samId);
-    if (alive(research) && research.passengerOf === undefined) w.vehicles!.boardPassenger(car.entity.id, research.id, Infinity);
-  }
-  /** Evacuees on foot walk to the truck row and sit in (also after the gate opened: a late walker finishes visibly, never
-   * teleports). A grabbed evacuee waits for its struggle. */
-  private walkers(waited: number): void {
-    const w = this.w,
-      s = this.state,
-      boarding = this.truckBoarding();
-    boarding.advance();
-    for (const id of s.evacuating) {
-      const e = w.entities.get(id);
-      if (!alive(e) || e.passengerOf || s.evacuated.includes(id) || e.civilian!.state === 'grabbed') continue;
-      if (e.civilian?.survivor?.key === 'rosa' && !s.hugDone && !this.hugCorgi(e)) continue;
-      e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-      if (e.civilian!.survivor) e.civilian!.survivor!.mode = 'hidden';
-      boarding.walk(e, { fallback: waited >= cfg.evacuation.fallbackTicks });
-    }
-  }
-  /** The truck boarding (the one boarding service): spots beside the truck row per evacuee (its roster slot's spot, 5 m
-   * back, then the far side of each truck: the bus can push the camp wreck or an APC can park in the boarding lane), the
-   * walk round the closed gate's open end, the next spot after 1.5 s jammed, a 45-tick sit-down in place into the
-   * nearest truck; from `fallbackTicks` a visible 7 m/s walk to the nearest spot with a route, admitted within 4 m. */
-  private truckBoarding(): Boarding {
-    const e = cfg.evacuation;
-    this.boardingService ??= new Boarding(this.w, {
-      vehicleId: this.state.trucks[0],
-      handover: 'hide',
-      clip: 'npc-sit-down',
-      spots: member => this.truckSpots(member),
-      via: (member, spot) =>
-        member.transform.x < cfg.gate.x + 1 && spot.x > cfg.gate.x && member.transform.z < 15 ? { x: cfg.gate.x - 3, z: 16 } : spot,
-      onAboard: member => {
-        this.state.evacuated.push(member.id);
-        this.signal('survivor-evacuated', member.id);
-        if (member.civilian?.survivor?.key === 'okafor') this.line('L9.okafor');
-      },
-      config: {
-        admitRadiusM: 0.85,
-        gapTicks: 0,
-        enterTicks: 45,
-        approachMs: e.runMs,
-        budget: 8000,
-        farM: Infinity,
-        jam: { mode: 'moved', ticks: 90, minM: 0.25, strikes: 1 },
-        fallback: { ms: 7, admitM: 4, budget: 8000 },
-      },
-    });
-    return this.boardingService.attach((this.state.walk ??= emptyBoarding()));
-  }
-  private truckSpots(e: EntitySnapshot): BoardingSpot[] {
-    const s = this.state,
-      ev = cfg.evacuation,
-      slot = s.roster.filter(other => other !== s.samId).indexOf(e.id);
-    const base = { x: ev.truckX + (slot % 3) * 9 + 2.5, z: ev.truckZ + 1 + Math.floor(slot / 3) * 1.1 };
-    const spots = [
-      base,
-      { x: base.x - 5, z: base.z },
-      ...[0, 1, 2].flatMap(i => [
-        { x: ev.truckX + i * 9 + 2.5, z: ev.truckZ - 1.5 },
-        { x: ev.truckX + i * 9 - 2.5, z: ev.truckZ - 1.5 },
-      ]),
-    ];
-    const truck = (p: { x: number; z: number }) =>
-      s.trucks.reduce((best, id) =>
-        dist(this.w.entities.get(id)!.transform, p) < dist(this.w.entities.get(best)!.transform, p) ? id : best,
-      );
-    return spots.map(p => ({ ...p, vehicleId: truck(p) }));
-  }
   /** True while evacuee `e` walks the fallback to the trucks (exempt from crowd separation). */
   fallingBack(e: EntitySnapshot): boolean {
     return !!this.state.walk?.fallback?.[e.id];
-  }
-  /** A seated APC evacuee moves straight into its truck (slot by roster order). */
-  private toTruck(e: EntitySnapshot): void {
-    const s = this.state,
-      slot = s.roster.filter(other => other !== s.samId).indexOf(e.id);
-    seatHidden(this.w, e, s.trucks[Math.max(0, slot) % 3]);
-    s.evacuated.push(e.id);
-    s.evacuating = s.evacuating.filter(other => other !== e.id);
-    this.signal('survivor-evacuated', e.id);
-  }
-  private keepSaved(): void {
-    const w = this.w,
-      s = this.state;
-    if (!this.evac.reapply.length) return;
-    const vehicle = this.car.entity.vehicle!,
-      seatedIds = new Set(this.evac.reapply);
-    this.evac.reapply = [];
-    for (const id of seatedIds) {
-      const e = w.entities.get(id);
-      if (!alive(e) || s.evacuated.includes(id)) continue;
-      vehicle.passengers = (vehicle.passengers ?? []).filter(p => p.id !== id);
-      this.toTruck(e);
-    }
-  }
-  /**
-   * A diagonally parked APC puts the passenger door inside the hull's nav margin, so a companion routed to it
-   * halts on the nearest clear cell, 1.3 to 3 m out, just beyond the default 1.2 m / 0.7 m boarding radius, and the evacuation
-   * never completes. A companion standing on the outer side of the door (farther from the hull centre than the door) within
-   * 2 m may board; one beyond or across the hull may not.
-   */
-  private doorReach(e: EntitySnapshot, door: { x: number; z: number }): number | undefined {
-    const c = this.car.entity.transform;
-    const outside = dHypot(e.transform.x - c.x, e.transform.z - c.z) >= dHypot(door.x - c.x, door.z - c.z);
-    return outside ? 2 : undefined;
-  }
-  private hugCorgi(rosa: EntitySnapshot): boolean {
-    const w = this.w,
-      s = this.state,
-      corgi = [...w.entities.iterate()].find(e => e.companion);
-    if (!corgi) {
-      s.hugDone = true;
-      return true;
-    }
-    // An unstarted goodbye cannot hold the evacuation after defence. Crowds
-    // can keep the pair apart even when both positions are clear.
-    // l9-evac-redesign: the goodbye is a quiet beat; with infected closing in she runs for the trucks instead.
-    const pressed =
-      s.hugAt === null &&
-      w.infected!.active.some(i => i.health.current > 0 && !i.hidden && dist(i.transform, rosa.transform) < cfg.evacuation.hugClearM);
-    if (s.hugAt === null && s.evacuationAt !== null && (pressed || w.tick - s.evacuationAt >= cfg.evacuation.fallbackTicks)) {
-      s.hugDone = true;
-      rosa.civilian!.story = null;
-      delete corgi.contactExempt;
-      delete corgi.companion!.transitionUntil;
-      return true;
-    }
-    // Rosa can already be beside the rear entry when the dog's exit ends.
-    // Their shared embrace space must be exempt during disembarking too.
-    corgi.contactExempt = rosa.id;
-    if (corgi.passengerOf) {
-      w.vehicles!.disembarkPassenger(this.car.entity.id, corgi.id);
-      return false;
-    }
-    const p = this.car.entity.transform,
-      c = dCos(p.yaw),
-      side = dSin(p.yaw),
-      nav = w.infected!.nav;
-    const clear = (spot: NonNullable<L9DrivingState['hugSpot']>) =>
-      nav.clear(spot.x, spot.z, 0.35) &&
-      nav.clear(spot.dogX, spot.dogZ, 0.9) &&
-      w.solids.clear({ ...spot, y: 0.7 }, 0.35, rosa.id, false) &&
-      w.solids.clear({ x: spot.dogX, z: spot.dogZ, y: 0.3 }, 0.9, corgi.id, false);
-    if (s.hugAt === null && s.hugSpot && !clear(s.hugSpot)) delete s.hugSpot;
-    if (!s.hugSpot) {
-      // Prefer space beside Rosa: an APC against a barrier can separate two
-      // individually clear points into different walking pockets.
-      for (const radius of [0, 0.8, 1.6, 2.4]) {
-        for (let i = 0; i < 8; i++) {
-          const angle = (i * Math.PI) / 4;
-          const x = rosa.transform.x + dCos(angle) * radius,
-            z = rosa.transform.z + dSin(angle) * radius;
-          const candidate = { x, z, dogX: x + 0.7, dogZ: z };
-          if (clear(candidate)) {
-            s.hugSpot = candidate;
-            break;
-          }
-        }
-        if (s.hugSpot) break;
-      }
-    }
-    if (!s.hugSpot) {
-      // A clear point across the hull can be unreachable from Rosa's exit.
-      // Keep the paired goodbye on her side before trying the opposite side.
-      const nearSide = (rosa.transform.x - p.x) * side + (rosa.transform.z - p.z) * c >= 0 ? 1 : -1;
-      search: for (const sign of [nearSide, -nearSide])
-        for (const along of [-1, -2, 0, 1])
-          for (const across of [3.5, 4.5, 5.5]) {
-            const x = p.x + c * along + side * across * sign,
-              z = p.z - side * along + c * across * sign;
-            const candidate = { x, z, dogX: x + side * 0.7 * sign, dogZ: z + c * 0.7 * sign };
-            if (clear(candidate)) {
-              s.hugSpot = candidate;
-              break search;
-            }
-          }
-    }
-    const spot = s.hugSpot;
-    if (!spot) return false;
-    // They must enter each other's personal space before the authored lift.
-    // Keep the same paired exemption through approach and embrace.
-    corgi.contactExempt = rosa.id;
-    corgi.companion!.transitionUntil = w.tick + 2;
-    w.followers.move(rosa, spot, 2, rosa.civilian!, 0.4);
-    if (s.hugAt === null) w.followers.move(corgi, { x: spot.dogX, z: spot.dogZ }, 2.5, corgi.companion!, 0.25);
-    if (dist(rosa.transform, spot) > 0.8 || (s.hugAt === null && dist(corgi.transform, rosa.transform) > 1.2)) return false;
-    s.hugAt ??= w.tick;
-    rosa.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-    rosa.civilian!.story = { clip: 'npc-hug', start: s.hugAt };
-    corgi.contactExempt = rosa.id;
-    corgi.companion!.transitionUntil = w.tick + 2;
-    const facing = rosa.transform.yaw;
-    Object.assign(corgi.transform, {
-      x: rosa.transform.x + dCos(facing) * 0.3,
-      y: 1.05,
-      z: rosa.transform.z - dSin(facing) * 0.3,
-      yaw: facing + Math.PI / 2,
-    });
-    w.solids.wrote(corgi, 'l9.corgi-goodbye');
-    w.spatial.set(corgi.id, corgi.transform.x, corgi.transform.z);
-    if (w.tick - s.hugAt < 120) return false;
-    s.hugDone = true;
-    rosa.civilian!.story = null;
-    corgi.transform.y = 0.3;
-    delete corgi.contactExempt;
-    delete corgi.companion!.transitionUntil;
-    this.signal('corgi-goodbye', rosa.id);
-    return true;
-  }
-  /** Reinforcements enter from beyond the largest driving frame, then run in. */
-  private waves(): void {
-    const w = this.w,
-      s = this.state;
-    // No reinforcements while the evacuees wait inside for a clear door: with waves every 6 s the guards never cleared it
-    // and the 45 s fallback walked them into the refilled pack (14 of 19 losses at 47-55 s). Waves resume once they are out.
-    const handoff = s.evacuationAt !== null && !s.evacuationDone;
-    // l9-evac-redesign: the hand-off gets two authored packs (handoffWaves), not a wave every 6 s for as long as the hold lasts.
-    let size = 8;
-    if (handoff) {
-      const due = handoffWaves.findIndex(wave => w.tick - s.evacuationAt! >= wave.at && s.nextWave <= s.evacuationAt! + wave.at);
-      if (due < 0) return;
-      size = handoffWaves[due].size;
-      s.nextWave = s.evacuationAt! + handoffWaves[due].at + 1;
-    } else if (w.tick < s.nextWave || !this.holding(this.car.entity.id)) return;
-    const at = this.car.entity.transform,
-      ai = w.infected!;
-    // One slot stays spare.
-    for (let i = 0; i < size && ai.population.admits(1, 'reserved', { cap: ai.population.cap - 1 }); i++) {
-      const angle = Math.PI + (i - 3.5) * 0.13,
-        p = { x: at.x + dCos(angle) * 105, z: at.z + dSin(angle) * 105 },
-        archetype = ['infected.sprinter', 'infected.dog', 'infected.runner', 'infected.armored'][i % 4];
-      if (!w.chunks?.resident(p.x, p.z) || !ai.director.safe(archetype, p)) continue;
-      const id = ai.spawn(archetype, p, { state: 'chase' });
-      ai.pursueTarget(id, 1);
-      pursueCrossingVehicle(w, id);
-      s.waves.push(id);
-    }
-    if (!handoff) s.nextWave = w.tick + 360;
   }
   text(): string {
     const s = this.state,

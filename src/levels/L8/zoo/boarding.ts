@@ -1,0 +1,90 @@
+/**
+ * L8 zoo boarding: the APC boarding of the group and their wait slots. Functions of the LevelEightZoo controller.
+ */
+import { dHypot } from '../../../core/deterministicMath';
+import { l8EncounterGates, l8Route, inRect } from '../data/bosses';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import type { Point } from '../../../sim/npc/types';
+import { dist as distance } from '../../../core/maths';
+import { findClear } from '../../../core/findClear';
+import { Boarding } from '../../../sim/vehicles/Boarding';
+import { type LevelEightZoo, jamWindow, releaseArenaWait } from '../LevelEightZoo';
+
+/** The APC boarding (the one boarding service at the L7 cadence): a queue four abreast running out from the passenger
+ * door, the seat hand-over, the jam nudge and the PO 2026-11-30 P1 guard (nobody climbed in for 5 s while members wait:
+ * the nearest is recovered). Created when boarding first starts: the parked hull has settled by then. */
+export function apcBoarding(controller: LevelEightZoo): Boarding {
+  if (controller.boardingService) return controller.boardingService;
+  const w = controller.w,
+    door = w.vehicles!.passengerDoor(controller.state.carId),
+    car = w.entities.get(controller.state.carId)!.transform,
+    length = dHypot(door.x - car.x, door.z - car.z) || 1,
+    back = { x: (door.x - car.x) / length, z: (door.z - car.z) / length };
+  return (controller.boardingService = new Boarding(w, {
+    vehicleId: controller.state.carId,
+    handover: 'seat',
+    door,
+    queue: { at: { x: door.x + back.x * 1.7, z: door.z + back.z * 1.7 }, back, columns: 4, rowM: 0.9, colM: 0.85 },
+    config: { jam: jamWindow, idleTicks: 300 },
+  }));
+}
+
+/** The wait spot outside the next cage while its fight runs or the courier is at its gate (null otherwise): only the
+ * courier and the corgi enter; followers resume after it is clear. Sets and clears the arena-wait marks. */
+export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: number): Point | null {
+  const w = controller.w,
+    s = controller.state,
+    c = e.civilian!,
+    p = w.entities.get(1)!;
+  const active = s.arenas.find(a => a.phase === 1 || a.phase === 2);
+  const next = active ?? s.arenas.find(a => a.phase !== 3);
+  const nextIndex = next ? s.arenas.indexOf(next) : -1,
+    prior = nextIndex > 0 ? s.arenas[nextIndex - 1] : undefined;
+  const routeOpen = nextIndex === 0 ? !!s.sealedAt : prior?.phase === 3;
+  const stage = next && l8Route.find(r => r.id === next.id);
+  const gate = stage?.entry ?? (next?.id === 'elephant' ? l8EncounterGates.elephantEntry : undefined);
+  const waiting = routeOpen && !!stage && !!gate && (!!active || inRect(p.transform, stage.zone) || distance(p.transform, gate) <= 12);
+  const ally = c.ally;
+  if (!waiting || !stage || !gate) {
+    if (c.survivor!.arenaWait || ally?.arenaWait) releaseArenaWait(c);
+    return null;
+  }
+  const outwardX = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
+    outwardZ = gate.z - (stage.zone.z0 + stage.zone.z1) / 2;
+  const length = dHypot(outwardX, outwardZ) || 1,
+    nx = outwardX / length,
+    nz = outwardZ / length,
+    tx = -nz,
+    tz = nx;
+  const goal = {
+    x: gate.x + nx * (2.8 + Math.floor(slot / 5) * 1.6) + tx * (((slot % 5) - 2) * 1.2),
+    z: gate.z + nz * (2.8 + Math.floor(slot / 5) * 1.6) + tz * (((slot % 5) - 2) * 1.2),
+  };
+  // Hale's first elephant charge beat requires him at the yard entrance,
+  // including when he has joined the survivor roster.
+  if (e.id === s.haleId && next?.id === 'elephant') Object.assign(goal, { x: gate.x + nx * 4, z: gate.z + nz * 4 });
+  c.survivor!.arenaWait = true;
+  if (ally) {
+    ally.arenaWait = true;
+    ally.hold = true;
+  }
+  // PO 2026-11-30 ("in the primate cage some are just standing outside"): a wait spot must also be in direct reach of
+  // the ground in front of the gate (rear rows of a full roster landed beyond the corridor fence in the next lane);
+  // otherwise the nearest such spot is used (cached per stage and slot).
+  const key = `${stage.id}:${slot}`,
+    cached = controller.waitSlots.get(e.id);
+  if (cached?.key === key) Object.assign(goal, cached.at);
+  else {
+    const nav = w.infected!.nav;
+    const front = { x: gate.x + nx * 1.6, z: gate.z + nz * 1.6 };
+    const usable = (q: Point) => !inRect(q, stage.zone) && nav.clear(q.x, q.z, 0.35) && nav.visible(front, q, 0.35);
+    if (!usable(goal)) {
+      const candidate = findClear({ ...goal }, { from: 1, to: 8, step: 1 }, usable);
+      if (candidate) Object.assign(goal, candidate);
+      if (!usable(goal)) Object.assign(goal, front);
+    }
+    controller.waitSlots.set(e.id, { key, at: { x: goal.x, z: goal.z } });
+  }
+  // A blocked wait spot never falls back to the courier inside the cage: the follower stands where it is.
+  return w.infected!.nav.clear(goal.x, goal.z, 0.35) ? goal : { x: e.transform.x, z: e.transform.z };
+}

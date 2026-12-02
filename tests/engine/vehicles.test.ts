@@ -24,6 +24,7 @@ import { l8Of } from '../../src/levels/L8/access';
 import { testInternals as outbreakInternals } from '../../src/sim/outbreak/Outbreak';
 import { testInternals as vehiclesInternals } from '../../src/sim/vehicles/Vehicles';
 import { testInternals as l9Internals } from '../../src/levels/L9/LevelNineDriving';
+import { spawnDummy } from '../../src/debug/dummies';
 
 async function car(id = 'vehicle.sedan') {
   const physics = new Physics();
@@ -352,7 +353,7 @@ async function vehicleRunOver(): Promise<void> {
   world.loadScenario('combat-arena', 1);
   try {
     const player = world.entities.get(1)!;
-    const targetId = world.spawnDummy('infected.dummy', { x: player.transform.x, z: player.transform.z }, { hp: 100 });
+    const targetId = spawnDummy(world, 'infected.dummy', { x: player.transform.x, z: player.transform.z }, { hp: 100 });
     const target = world.entities.get(targetId)!;
     const carId = world.vehicles!.spawn('vehicle.sedan', { x: target.transform.x, z: target.transform.z });
     const car = world.vehicles!.cars.get(carId)!;
@@ -1868,7 +1869,7 @@ async function motorbikeRide(): Promise<void> {
     expect(bike.riding).toBe(true);
     const dog = world.entities.get(dogId)!;
     expect(dog.passengerOf).toBe(bike.entity!.id);
-    const target = world.spawnDummy('infected.dummy', { x: player.transform.x + 5, z: player.transform.z }, { hp: 1000 });
+    const target = spawnDummy(world, 'infected.dummy', { x: player.transform.x + 5, z: player.transform.z }, { hp: 1000 });
     for (let i = 0; i < 30; i++) {
       world.setInput({ aim: { x: 1, z: 0 }, left: { down: i === 0, held: true, up: false } });
       world.update();

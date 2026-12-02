@@ -14,6 +14,7 @@ import { SimWorld } from '../../src/sim/root/SimWorld';
 import { verifyDestructionRollout } from './destruction-rollout.fixture';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { testInternals as l10Internals } from '../../src/levels/L10/LevelTenEncounters';
+import { spawnDummy } from '../../src/debug/dummies';
 import { loadMission } from '../../tools/sim-runner/load';
 
 const worlds: SimWorld[] = [];
@@ -273,7 +274,7 @@ test('explosions: every class follows its damage curve, full cover shields, rail
       d = explosionDef(id),
       at = { x: 0, z: -18 };
     const ids = [0, 0.5, 1].map(f =>
-      w.spawnDummy('infected.dummy', { x: at.x + d.radius * f * (f === 1 ? 0.999 : 1), z: at.z }, { hp: 5000 }),
+      spawnDummy(w, 'infected.dummy', { x: at.x + d.radius * f * (f === 1 ? 0.999 : 1), z: at.z }, { hp: 5000 }),
     );
     w.explosions!.blast(id, at);
     [0, 0.5, 0.999].forEach((f, i) => {
@@ -283,8 +284,8 @@ test('explosions: every class follows its damage curve, full cover shields, rail
     });
   }
   const c = await world('blast-lab', true),
-    behind = c.spawnDummy('infected.dummy', { x: -7, z: 0 }, { hp: 500 }),
-    open = c.spawnDummy('infected.dummy', { x: -1.5, z: 3.5 }, { hp: 500 });
+    behind = spawnDummy(c, 'infected.dummy', { x: -7, z: 0 }, { hp: 500 }),
+    open = spawnDummy(c, 'infected.dummy', { x: -1.5, z: 3.5 }, { hp: 500 });
   const rail = c.barricades!.spawn({ id: 'blast-rail', groupId: 'g', a: { x: 2, z: 2 }, b: { x: 4, z: 2 }, height: 1, initialHp: 300 });
   c.explosions!.blast('explosion.propane', { x: -4.5, z: 0 });
   expect(c.entities.get(behind)!.health.current).toBe(500);

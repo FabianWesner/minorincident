@@ -1,54 +1,20 @@
+import { SolidPlacement } from './SolidPlacement';
+import { StaticSolids } from './StaticSolids';
+import { tolerance, skin, type Point, type BodyProof, type CollisionOffender } from './solidTypes';
 import { infectedTraits } from '../../data/infected';
 import { goldenAngle, onBeat } from '../../core/agent';
 import { keyed } from './AgentKeys';
 import { groundAgent } from './grounding';
 import { resetResponse } from '../../core/MotionResponse';
-import { staticCollision } from '../../assets/staticCollision';
-import { vehicleDef } from '../../data/vehicles';
 import { survivor } from '../../data/survivor';
 import { SpatialHash, type ContactCells } from '../spatial/SpatialHash';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
-import { boxContact, type SolidBox, type Contact } from './SolidGeometry';
+import { type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
-import { findClear } from '../../core/findClear';
 
-type Point = { x: number; z: number; y: number; yaw?: number };
-interface BodyProof {
-  tick: number;
-  radius: number;
-  exemption: number | string | undefined;
-  blocked: number;
-  blocker: number;
-  crowded: boolean;
-  crowdUntil: number;
-}
-interface Hull {
-  entity: EntitySnapshot;
-  boxes: SolidBox[];
-  pose: Transform;
-  dirty: boolean;
-  quiet: number;
-  quietTick: number;
-  nav?: SolidBox;
-  navYaw?: number;
-  navGrid?: import('../nav/NavGrid').NavGrid;
-}
-interface CollisionOffender {
-  tick: number;
-  actor: number;
-  other: number | string;
-  depth: number;
-  inside: boolean;
-  writer: string;
-}
-const tolerance = 0.02,
-  skin = 0.001;
-/** The Mega's static repair is spread over ticks at this rate: its coarse off-grid travel can end ~1 m deep in a blocker,
- * and one full projection moved it 1.05 m in a single tick (low/complete s 706.78 at 3200,86; the bound is 1 m/tick). */
+/** Maximum static repair distance per tick for the pursuit body. */
 const pursuitRepairStep = 0.3;
-/** Non-vehicle hulls (the tank prop) that join the grid routes as parked hulls once they rest. */
-const parkedHullArchetypes: ReadonlySet<string> = new Set(['veh.tank']);
 /** One physical footprint. Reach, crowd spacing and animation envelopes are owned by combat/presentation. */
 export function actorRadius(e: EntitySnapshot): number {
   // Corgi uses a 0.88 m wide capsule, with fore/aft probes for its longer body.
@@ -59,8 +25,7 @@ export function actorRadius(e: EntitySnapshot): number {
 export function solidLargeCorpse(e: EntitySnapshot): boolean {
   // The flock's dead birds are small; a pile of them must never wall the courier in (the flights leave 20+ corpses). The zoo flamingo (civilian) stays solid like before.
   if (infectedTraits(e.archetype)?.smallCorpse) return false;
-  // Rage can die across the platform's sole 1.3 m stair. Keep its rendered
-  // body, but let the courier step over it like other fallen infected there.
+  // Corpses on a high platform must not block its narrow stairs.
   if (e.infected?.megaPhase && e.transform.y > 2) return false;
   return (
     e.health.current <= 0 &&
@@ -133,14 +98,7 @@ export class SolidRegistry {
   deferred = 0;
   /** Commits that held a body on its side of a closed sim barrier (r36-l8gates diagnostics). */
   barrierHolds = 0;
-  private readonly barriers = new Map<string, SolidBox>();
-  private barrierRevision = 0;
   private committedBarrierRevision = -1;
-  private readonly blockerOwners = new Map<string, number>();
-  private readonly hulls = new Map<number, Hull>();
-  private hullRevision = -1;
-  private readonly hullCandidates: EntitySnapshot[] = [];
-  private readonly hullIndex = new SpatialHash();
   /** Contact queries use 2 m cells; AI and hearing retain the shared 4 m grid. */
   private readonly bodyIndex = new SpatialHash(2);
   private readonly query = { x: 0, z: 0, r: 0 };
@@ -150,7 +108,6 @@ export class SolidRegistry {
   private proposed = new WeakMap<EntitySnapshot, Transform>();
   private validated = new WeakMap<EntitySnapshot, BodyProof>();
   private readonly nearby: number[] = [];
-  private readonly hullNeighbors: number[] = [];
   private readonly bodies: EntitySnapshot[] = [];
   private bodyIds: number[] = [];
   private previousBodyIds: number[] = [];
@@ -178,35 +135,6 @@ export class SolidRegistry {
     const blocker = this.live[this.bodyRejections[id]];
     return !!blocker && blocker.health.current <= 0;
   }
-  /**
-   * Whether body `e` can walk straight from `from` to `to` past the dynamic solids the route grids do not know: no static
-   * or hull stops a `reach`-radius sweep (callers pass a fraction of the body for a body pressed against a wall), and its
-   * full footprint never goes deeper into a solid large corpse (a body touching one may walk along or away from it).
-   * Living bodies are not counted (they make room).
-   */
-  clearLeg(e: EntitySnapshot, from: { x: number; z: number }, to: { x: number; z: number }, reach: number): boolean {
-    const dx = to.x - from.x,
-      dz = to.z - from.z,
-      length = dHypot(dx, dz);
-    if (length < 1e-6) return true;
-    this.syncHulls();
-    const start = { x: from.x, y: e.transform.y, z: from.z },
-      direction = { x: dx / length, z: dz / length };
-    if (this.sweepSolids(start, reach, e, direction, length) < length - 1e-3) return false;
-    const radius = actorRadius(e),
-      near = this.world.spatial.query({ x: from.x + dx / 2, z: from.z + dz / 2, r: length / 2 + radius + this.maxActor }, [], false);
-    for (const id of near) {
-      const body = this.world.entities.get(id);
-      if (!body || body === e || body.health.current > 0 || !actor(body) || !layers(start, body.transform)) continue;
-      const need = radius + actorRadius(body),
-        bx = body.transform.x - from.x,
-        bz = body.transform.z - from.z,
-        along = Math.max(0, Math.min(length, bx * direction.x + bz * direction.z)),
-        closest = dHypot(bx - direction.x * along, bz - direction.z * along);
-      if (closest < Math.min(need, dHypot(bx, bz)) - 1e-6) return false;
-    }
-    return true;
-  }
   private readonly movedIds: boolean[] = [];
   private unreservedMoving = 0;
   private rollbackX = 0;
@@ -229,8 +157,6 @@ export class SolidRegistry {
   private readonly unresolved: EntitySnapshot[] = [];
   private readonly live: (EntitySnapshot | undefined)[] = [];
   private committing = false;
-  private bodyConflict = false;
-  private bodyConflictId = 0;
   private clearPoint!: Point;
   private clearEntity: EntitySnapshot | undefined;
   private clearId: number | undefined;
@@ -251,12 +177,12 @@ export class SolidRegistry {
       reach = this.clearRadius + (this.committing ? this.bodyRadii[id] : actorRadius(other)) - this.clearLimit;
     if (
       this.clearEntity?.companion || other.companion
-        ? !this.companionContact(this.clearPoint, this.clearRadius, this.clearEntity, other, this.clearLimit)
+        ? !this.placement.companionContact(this.clearPoint, this.clearRadius, this.clearEntity, other, this.clearLimit)
         : dx * dx + dz * dz >= reach * reach
     )
       return true;
-    this.bodyConflict = true;
-    this.bodyConflictId = id;
+    this.placement.bodyConflict = true;
+    this.placement.bodyConflictId = id;
     return false;
   };
   // The live roster already excludes passengers. Read cached transforms directly,
@@ -275,37 +201,14 @@ export class SolidRegistry {
       reach = this.clearRadius + this.bodyRadii[id] - this.clearLimit;
     if (
       this.clearEntity?.companion || this.live[id]?.companion
-        ? !this.companionContact(this.clearPoint, this.clearRadius, this.clearEntity, this.live[id]!, this.clearLimit)
+        ? !this.placement.companionContact(this.clearPoint, this.clearRadius, this.clearEntity, this.live[id]!, this.clearLimit)
         : dx * dx + dz * dz >= reach * reach
     )
       return true;
-    this.bodyConflict = true;
-    this.bodyConflictId = id;
+    this.placement.bodyConflict = true;
+    this.placement.bodyConflictId = id;
     return false;
   };
-  private companionContact(at: Point, radius: number, e: EntitySnapshot | undefined, other: EntitySnapshot, limit: number): boolean {
-    const mine = !!e?.companion,
-      dog = mine ? e! : other,
-      p = mine ? at : other.transform,
-      q = mine ? other.transform : at;
-    const dx = q.x - p.x,
-      dz = q.z - p.z,
-      yaw = mine ? (at.yaw ?? dog.transform.yaw) : dog.transform.yaw,
-      nx = dCos(yaw),
-      nz = -dSin(yaw);
-    const along = Math.max(-0.4, Math.min(0.4, dx * nx + dz * nz)),
-      x = dx - nx * along,
-      z = dz - nz * along;
-    const reach = radius + actorRadius(other),
-      squared = x * x + z * z;
-    if (squared >= (reach - limit) ** 2) return false;
-    const distance = Math.sqrt(squared),
-      sign = mine ? -1 : 1;
-    this.contact.depth = reach - distance;
-    this.contact.nx = distance ? (sign * x) / distance : -nz;
-    this.contact.nz = distance ? (sign * z) / distance : nx;
-    return true;
-  }
   private readonly occupancyCells: ContactCells = {
     epoch: 0,
     radius: id => {
@@ -322,307 +225,55 @@ export class SolidRegistry {
     },
   };
   private readonly contact: Contact = { depth: 0, nx: 0, nz: 0, inside: false };
-  private maxHull = 0;
   private maxActor: number = survivor.radius;
   private startClearance: { x: number; z: number } | undefined;
   private hasSolids(): boolean {
-    return this.barriers.size > 0 || this.hulls.size > 0 || this.world.infected?.infectedNav.hasSolids === true;
+    return this.scenery.barriers.size > 0 || this.scenery.hulls.size > 0 || this.world.infected?.infectedNav.hasSolids === true;
   }
-  private readonly changedActors = new Set<number>();
-  private readonly changedHulls = new Set<number>();
-  private changedTick = -1;
   private navRevision = -1;
   private nav: import('../nav/NavGrid').NavGrid | undefined;
   private infectedNavRevision = -1;
   private infectedNav: import('../nav/NavGrid').NavGrid | undefined;
-  constructor(private readonly world: SimWorld) {}
-  /** Low vaultable barriers are physical for everyone while AI retains its authored approach routes. */
-  setBarrier(id: string, wall: SolidBox | null): void {
-    if (wall) {
-      // Reserve the contact tolerance outside the drawn face, so grounded feet never enter the wire.
-      this.barriers.set(id, { ...wall, halfX: wall.halfX + tolerance + skin, halfZ: wall.halfZ + tolerance + skin });
-    } else if (!this.barriers.delete(id)) return;
-    this.barrierRevision++;
-  }
-
-  /** Does the straight centre path from `a` to `b` cross the drawn core of a sim barrier (a closed gate)?
-   * End-point clearance alone let a shove, a projection or a nearest-free-spot search put a body on the far side of a 0.5 m gate. */
-  crossesBarrier(a: Point, b: Point): boolean {
-    if (!this.barriers.size) return false;
-    const dx = b.x - a.x,
-      dz = b.z - a.z;
-    if (!dx && !dz) return false;
-    for (const box of this.barriers.values()) {
-      if (!(box.y + box.halfY > a.y - 0.6 && box.y - box.halfY < a.y + 0.65)) continue;
-      const hx = box.halfX - tolerance - skin,
-        hz = box.halfZ - tolerance - skin;
-      const c = dCos(box.yaw ?? 0),
-        s = dSin(box.yaw ?? 0),
-        ox = a.x - box.x,
-        oz = a.z - box.z;
-      const lx = ox * c - oz * s,
-        lz = ox * s + oz * c,
-        vx = dx * c - dz * s,
-        vz = dx * s + dz * c;
-      // A body already inside the wall (a gate shut on it) may leave either way.
-      if (Math.abs(lx) < hx && Math.abs(lz) < hz) continue;
-      let t0 = 0,
-        t1 = 1;
-      for (const [o, v, h] of [
-        [lx, vx, hx],
-        [lz, vz, hz],
-      ] as const) {
-        if (Math.abs(v) < 1e-9) {
-          if (Math.abs(o) > h) {
-            t0 = 2;
-            break;
-          }
-          continue;
-        }
-        let near = (-h - o) / v,
-          far = (h - o) / v;
-        if (near > far) [near, far] = [far, near];
-        t0 = Math.max(t0, near);
-        t1 = Math.min(t1, far);
-        if (t0 > t1) break;
-      }
-      if (t0 <= t1) return true;
-    }
-    return false;
-  }
-
-  /** Vehicles, ambient traffic and setpieces all register by stable entity ID, including on restore. */
-  register(e: EntitySnapshot): void {
-    const previous = this.hulls.get(e.id);
-    if (e.hidden || previous?.entity === e) return;
-    if (previous) this.parkedHull(previous, false);
-    let boxes: SolidBox[];
-    if (e.vehicle) {
-      const def = vehicleDef(e.archetype);
-      boxes = [{ x: 0, z: 0, y: 0, halfX: def.length / 2, halfZ: def.width / 2, halfY: 0.3 }];
-    } else {
-      const shape = staticCollision[e.archetype];
-      if (!shape || !(e.traffic || (e.kind === 'setpiece' && e.archetype.startsWith('veh.')))) return;
-      boxes = shape.boxes.map(b => ({
-        x: (b.min[0] + b.max[0]) / 2,
-        y: (b.min[1] + b.max[1]) / 2 - (e.traffic ? 0.5 : 0.7),
-        z: (b.min[2] + b.max[2]) / 2,
-        halfX: (b.max[0] - b.min[0]) / 2,
-        halfY: (b.max[1] - b.min[1]) / 2,
-        halfZ: (b.max[2] - b.min[2]) / 2,
-      }));
-    }
-    for (const b of boxes) this.maxHull = Math.max(this.maxHull, dHypot(Math.abs(b.x) + b.halfX, Math.abs(b.z) + b.halfZ));
-    this.hulls.set(e.id, { entity: e, boxes, pose: { ...e.transform }, dirty: true, quiet: 0, quietTick: this.world.tick });
-    this.hullIndex.set(e.id, e.transform.x, e.transform.z);
-  }
-  private syncHulls(): boolean {
-    let changed = false;
-    if (this.changedTick !== this.world.tick) {
-      this.changedActors.clear();
-      this.changedHulls.clear();
-      this.changedTick = this.world.tick;
-    }
-    if (this.hullRevision !== this.world.entities.revision) {
-      this.hullRevision = this.world.entities.revision;
-      this.hullCandidates.length = 0;
-      for (const e of this.world.entities.iterate()) if (e.vehicle || e.traffic || e.kind === 'setpiece') this.hullCandidates.push(e);
-    }
-    // Retain hidden candidates: a hull may reappear without a membership change.
-    // Swept specials can query repeatedly in one tick without rescanning every actor.
-    for (const e of this.hullCandidates) this.register(e);
-    for (const [id, h] of this.hulls) {
-      const e = this.world.entities.get(id),
-        p = h.entity.transform;
-      if (e !== h.entity || e.hidden) {
-        this.parkedHull(h, false);
-        this.hulls.delete(id);
-        this.hullIndex.delete(id);
-        changed = true;
-        continue;
-      }
-      const stable = dHypot(h.pose.x - p.x, h.pose.z - p.z) < 0.01;
-      if (!stable) h.quiet = 0;
-      else if (h.quietTick !== this.world.tick) h.quiet++;
-      h.quietTick = this.world.tick;
-      // Parked hulls participate in ordinary grid routes. Moving convoy/traffic still use their existing yielding/sweeps.
-      if (e.vehicle || e.traffic || parkedHullArchetypes.has(e.archetype))
-        this.parkedHull(h, h.quiet >= 15 && (e.vehicle?.speed ?? e.traffic?.speed ?? 0) < 0.2);
-      if (h.dirty || h.pose.x !== p.x || h.pose.z !== p.z || h.pose.y !== p.y || h.pose.yaw !== p.yaw) {
-        this.hullIndex.set(id, p.x, p.z);
-        Object.assign(h.pose, p);
-        h.dirty = false;
-        changed = true;
-        this.changedHulls.add(id);
-        this.world.spatial.query({ x: p.x, z: p.z, r: this.maxHull + this.maxActor }, this.nearby, false);
-        for (const actorId of this.nearby) this.changedActors.add(actorId);
-      }
-    }
-    return changed;
-  }
-  private parkedHull(h: Hull, blocked: boolean): void {
-    const e = h.entity,
-      id = -e.id,
-      p = e.transform,
-      nav = this.world.infected?.nav;
-    if (!nav || (!blocked && !h.nav)) return;
-    if (blocked && h.nav && h.navGrid === nav && dHypot(h.nav.x - p.x, h.nav.z - p.z) < 0.25 && Math.abs((h.navYaw ?? 0) - p.yaw) < 0.1)
-      return;
-    let wall = h.nav;
-    if (blocked) {
-      const c = dCos(p.yaw),
-        s = dSin(p.yaw);
-      let x0 = Infinity,
-        x1 = -Infinity,
-        z0 = Infinity,
-        z1 = -Infinity,
-        y0 = Infinity,
-        y1 = -Infinity;
-      for (const b of h.boxes) {
-        const x = p.x + c * b.x + s * b.z,
-          z = p.z - s * b.x + c * b.z;
-        const hx = Math.abs(c) * b.halfX + Math.abs(s) * b.halfZ,
-          hz = Math.abs(s) * b.halfX + Math.abs(c) * b.halfZ;
-        x0 = Math.min(x0, x - hx);
-        x1 = Math.max(x1, x + hx);
-        z0 = Math.min(z0, z - hz);
-        z1 = Math.max(z1, z + hz);
-        y0 = Math.min(y0, p.y + b.y - b.halfY);
-        y1 = Math.max(y1, p.y + b.y + b.halfY);
-      }
-      wall = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, y: (y0 + y1) / 2, halfX: (x1 - x0) / 2, halfZ: (z1 - z0) / 2, halfY: (y1 - y0) / 2 };
-      h.nav = wall;
-      h.navYaw = p.yaw;
-      h.navGrid = nav;
-      this.aliasBlocker(id, e.id);
-    } else {
-      delete h.nav;
-      delete h.navYaw;
-      delete h.navGrid;
-    }
-    this.world.events.emit({ type: 'world.blocker.changed', tick: this.world.tick, id, blocked, wall: wall! });
-  }
-  /** A parked nav blocker and its registered hull are one solid for explicit passenger relationships. */
-  aliasBlocker(blockerId: number, hullId: number): void {
-    this.blockerOwners.set(`blocker:${blockerId}`, hullId);
-  }
-  private solids(at: Point, radius: number, e: EntitySnapshot | undefined, visit: (box: SolidBox, id: number | string) => void): void {
-    // The corgi's centre is 0.3 m above support, unlike a standing human's 0.7 m.
-    // Its feet must clear the supporting floor rather than collide with it.
-    const bottom = at.y - (e?.companion ? 0.25 : 0.6),
-      top = at.y + (e?.companion ? 0.3 : 0.65);
-    for (const [id, box] of this.barriers)
-      if (
-        box.y + box.halfY > bottom &&
-        box.y - box.halfY < top &&
-        Math.abs(at.x - box.x) <= box.halfX + radius &&
-        Math.abs(at.z - box.z) <= box.halfZ + radius
-      )
-        visit(box, id);
-    const owner = e?.passengerOf ?? e?.attachedTo;
-    const activity = e?.civilian?.schedule?.[e.civilian.scheduleStep ?? 0];
-    const seatOwner = activity?.seatProp ? this.world.props?.items.find(p => p.id === activity.seatProp)?.entityId : undefined;
-    const nav = e?.infected ? this.world.infected?.infectedNav : this.world.infected?.nav;
-    // A scripted door walk crosses the open aperture on its bounded authored lane.
-    const lane = e?.doorLane,
-      along = lane ? (at.x - lane.x) * lane.ox + (at.z - lane.z) * lane.oz : 0;
-    if (
-      !lane ||
-      along <= (lane.start ?? 0) ||
-      along > lane.end ||
-      Math.abs((at.x - lane.x) * -lane.oz + (at.z - lane.z) * lane.ox) >= lane.half
-    )
-      nav?.visitSolids(at.x, at.z, radius, (box, id) => {
-        // Height rejects most nearby roofs/supports before any ownership lookup.
-        if (!(box.y + box.halfY > bottom && box.y - box.halfY < top)) return;
-        // Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column.
-        if (
-          (box as { navOnly?: boolean }).navOnly &&
-          (e?.id === 1 || e?.companion || (!!e && this.world.hooks.followers?.crossesNavOnly?.(this.world, e)))
-        )
-          return;
-        // Navigation uses an AABB for the route bake; exact contact uses its canonical OBB below.
-        const hullOwner = this.blockerOwners.get(id);
-        if (hullOwner !== undefined && this.hulls.has(hullOwner)) return;
-        if (
-          at === e?.transform &&
-          ((owner !== undefined && this.blockerOwners.get(id) === owner) || (seatOwner !== undefined && id === `blocker:${seatOwner}`))
-        )
-          return;
-        visit(box.navFootprint ? { ...box, ...box.navFootprint } : box, id);
-      });
-    if (!this.hulls.size) return;
-    const passenger = owner ?? (e?.hidden ? this.world.hooks.contact?.passengerHull?.(this.world, e) : undefined);
-    this.hullIndex.query({ x: at.x, z: at.z, r: this.maxHull + radius }, this.hullNeighbors, false);
-    const worldBox: SolidBox = { x: 0, y: 0, z: 0, halfX: 0, halfZ: 0, halfY: 0 };
-    for (const id of this.hullNeighbors) {
-      const h = this.hulls.get(id);
-      if (!h || h.entity.hidden || (e && at === e.transform && passenger === id)) continue;
-      const p = h.entity.transform,
-        c = dCos(p.yaw),
-        s = dSin(p.yaw);
-      for (const b of h.boxes) {
-        Object.assign(worldBox, b, { x: p.x + c * b.x + s * b.z, z: p.z - s * b.x + c * b.z, y: p.y + b.y, yaw: p.yaw });
-        if (worldBox.y + b.halfY > bottom && worldBox.y - b.halfY < (e?.companion ? top : at.y + 0.6)) visit(worldBox, id);
-      }
-    }
-  }
-  private clearStatics(at: Point, radius: number, e: EntitySnapshot | undefined, limit: number): boolean {
-    let clear = true;
-    const probe = (p: Point) =>
-      this.solids(p, radius, e, b => {
-        const c = boxContact(b, p.x, p.z, radius, this.contact);
-        if (c.inside || c.depth > limit) clear = false;
-      });
-    probe(at);
-    if (e?.companion) {
-      const yaw = at.yaw ?? e.transform.yaw,
-        dx = dCos(yaw) * 0.4,
-        dz = -dSin(yaw) * 0.4;
-      probe({ ...at, x: at.x + dx, z: at.z + dz });
-      probe({ ...at, x: at.x - dx, z: at.z - dz });
-    }
-    return clear;
-  }
-  /** Exact static contacts at a pose, for diagnostics and collision audits. */
-  staticContacts(at: Point, radius: number, ignoreId?: number): { id: number | string; depth: number; inside: boolean }[] {
-    const contacts: { id: number | string; depth: number; inside: boolean }[] = [];
-    const e = ignoreId === undefined ? undefined : this.world.entities.get(ignoreId);
-    this.solids(at, radius, e, (box, id) => {
-      const c = boxContact(box, at.x, at.z, radius, this.contact);
-      if (c.inside || c.depth > 0) contacts.push({ id, depth: c.depth, inside: c.inside });
+  private readonly scenery: StaticSolids;
+  private readonly placement: SolidPlacement;
+  constructor(private readonly world: SimWorld) {
+    this.scenery = new StaticSolids(world, this.contact, this.nearby, () => this.maxActor);
+    this.placement = new SolidPlacement(world, this, this.scenery, this.contact, this.nearby, {
+      maxActor: () => this.maxActor,
+      committing: () => this.committing,
+      writer: e => this.writers.get(e),
+      startClearance: () => this.startClearance,
+      reserveStart: start => {
+        this.startClearance = start;
+      },
+      actor,
+      pairExempt,
+      layers,
+      actorRadius,
     });
-    return contacts;
   }
-  /** Project every footprint probe, including the corgi's head/rear, along the contacted face. */
-  private projectStatics(at: Point, radius: number, e: EntitySnapshot | undefined): boolean {
-    let moved = false;
-    const project = (dx: number, dz: number) =>
-      this.solids(dx || dz ? { ...at, x: at.x + dx, z: at.z + dz } : at, radius, e, b => {
-        const c = boxContact(b, at.x + dx, at.z + dz, radius, this.contact);
-        if (c.depth > skin) {
-          at.x += c.nx * c.depth;
-          at.z += c.nz * c.depth;
-          moved = true;
-        }
-      });
-    project(0, 0);
-    if (e?.companion) {
-      const yaw = at.yaw ?? e.transform.yaw,
-        dx = dCos(yaw) * 0.4,
-        dz = -dSin(yaw) * 0.4;
-      project(dx, dz);
-      project(-dx, -dz);
-    }
-    return moved;
+  setBarrier(id: string, wall: SolidBox | null): void {
+    this.scenery.setBarrier(id, wall);
+  }
+  crossesBarrier(a: Point, b: Point): boolean {
+    return this.scenery.crossesBarrier(a, b);
+  }
+  register(e: EntitySnapshot): void {
+    this.scenery.register(e);
+  }
+  aliasBlocker(blockerId: number, hullId: number): void {
+    this.scenery.aliasBlocker(blockerId, hullId);
+  }
+  staticContacts(at: Point, radius: number, ignoreId?: number) {
+    return this.scenery.staticContacts(at, radius, ignoreId);
   }
   /** Radius and height aware occupancy, shared by spawn, checkpoint, relocation and exits. */
   clear(at: Point, radius: number, ignoreId?: number, bodies = true, limit = skin): boolean {
-    this.bodyConflict = false;
+    this.placement.bodyConflict = false;
     if (!Number.isFinite(at.x) || !Number.isFinite(at.y) || !Number.isFinite(at.z) || !Number.isFinite(radius) || radius <= 0) return false;
     const e = ignoreId === undefined ? undefined : this.world.entities.get(ignoreId);
     if (e && this.world.hooks.contact?.clearOfMovingVehicles?.(this.world, at, e, radius) === false) return false;
-    if (this.hasSolids() && !this.clearStatics(at, radius, e, e?.companion ? Math.min(limit, skin) : limit)) return false;
+    if (this.hasSolids() && !this.scenery.clearStatics(at, radius, e, e?.companion ? Math.min(limit, skin) : limit)) return false;
     if (!bodies) return true;
     this.query.x = at.x;
     this.query.z = at.z;
@@ -641,50 +292,14 @@ export class SolidRegistry {
       this.committing ? this.visitCommittedClear : this.visitClear,
       this.committing && this.maxActor > radius * 2 ? this.occupancyCells : undefined,
     );
-    return !this.bodyConflict;
+    return !this.placement.bodyConflict;
   }
-  /** Starts and restored checkpoints reserve 80 cm around the courier, preserving NPC identities. */
   reservePlayerStart(): void {
-    const player = this.world.entities.get(1);
-    if (!player || player.passengerOf !== undefined || player.hidden) return;
-    this.startClearance = { x: player.transform.x, z: player.transform.z };
-    for (const e of this.world.entities.iterate()) {
-      if (e.id === 1 || !actor(e) || !layers(e.transform, player.transform)) continue;
-      if (dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 0.8) this.admit(e, 'checkpoint.spawn-clearance');
-    }
+    this.placement.reservePlayerStart();
   }
-  /** Shared static sweep for special movement and connected admission searches. */
-  private sweepSolids(
-    p: Point,
-    radius: number,
-    e: EntitySnapshot | undefined,
-    direction: { x: number; z: number },
-    distance: number,
-  ): number {
-    const q = this.world.combat!.query;
-    this.solids(p, radius + distance, e, box => {
-      const contact = boxContact(box, p.x, p.z, radius, this.contact);
-      // A clear/touching circle may leave or slide along this convex wall.
-      // The expanded-box ray otherwise reports an immediate zero-length hit.
-      if (!contact.inside && contact.depth <= skin && contact.nx * direction.x + contact.nz * direction.z >= 0) return;
-      const c = dCos(box.yaw ?? 0),
-        s = dSin(box.yaw ?? 0);
-      const dx = p.x - box.x,
-        dz = p.z - box.z;
-      distance = Math.min(
-        distance,
-        q.wallDistance(
-          { x: 0, z: 0, y: box.y, halfX: box.halfX, halfZ: box.halfZ, halfY: box.halfY },
-          { x: dx * c - dz * s, z: dx * s + dz * c, y: p.y },
-          { x: direction.x * c - direction.z * s, z: direction.x * s + direction.z * c },
-          distance,
-          radius,
-        ),
-      );
-    });
-    return distance;
+  clearLeg(e: EntitySnapshot, from: { x: number; z: number }, to: { x: number; z: number }, reach: number): boolean {
+    return this.placement.clearLeg(e, from, to, reach);
   }
-  /** A charge may push a contacted body; an obstructed push stops the mover. */
   sweep(
     e: EntitySnapshot,
     direction: { x: number; z: number },
@@ -694,65 +309,8 @@ export class SolidRegistry {
     bodies = true,
     contact?: (other: EntitySnapshot) => void,
   ): number {
-    this.syncHulls();
-    const p = e.transform;
-    distance = this.sweepSolids(p, radius, e, direction, distance);
-    if (e.companion) {
-      const dx = dCos(p.yaw) * 0.4,
-        dz = -dSin(p.yaw) * 0.4;
-      distance = this.sweepSolids({ ...p, x: p.x + dx, z: p.z + dz }, radius, e, direction, distance);
-      distance = this.sweepSolids({ ...p, x: p.x - dx, z: p.z - dz }, radius, e, direction, distance);
-    }
-    if (!bodies) return distance;
-    const neighbors: number[] = [];
-    this.world.spatial.query(
-      { x: p.x, z: p.z, r: distance + (e.companion ? radius + 0.4 : radius) + this.maxActor + (contact ? tolerance : 0) },
-      neighbors,
-      false,
-    );
-    for (const id of neighbors) {
-      const other = this.world.entities.get(id);
-      if (!other || other === e || !actor(other) || pairExempt(e, other) || !layers(p, other.transform)) continue;
-      const t = other.transform,
-        dx = t.x - p.x,
-        dz = t.z - p.z;
-      const along = dx * direction.x + dz * direction.z,
-        lateral = dx * direction.z - dz * direction.x;
-      const reach = actorRadius(e) + actorRadius(other),
-        side2 = lateral * lateral;
-      // Contact damage includes the registry's 2 cm tolerance, before a push can
-      // move the contacted body. Each special owns its per-body hit set.
-      const closest = Math.max(0, Math.min(distance, along));
-      if (contact && (along - closest) ** 2 + side2 <= (reach + tolerance) ** 2) contact(other);
-      if (side2 >= reach * reach || along < 0) continue;
-      const entry = Math.max(0, along - Math.sqrt(reach * reach - side2));
-      if (entry >= distance) continue;
-      if (push) {
-        const x = p.x + direction.x * distance,
-          z = p.z + direction.z * distance;
-        const ox = t.x - x,
-          oz = t.z - z,
-          length = dHypot(ox, oz);
-        const to = {
-          x: x + (length ? ox / length : direction.x) * (reach + skin),
-          z: z + (length ? oz / length : direction.z) * (reach + skin),
-          y: t.y,
-        };
-        if (push === 'side') {
-          // A locked herd line sheds the body to its contacted side, rather
-          // than carrying it ahead of the first zebra for the whole charge.
-          const side = lateral < 0 ? -1 : 1,
-            shift = side * (reach + skin) - lateral;
-          to.x = t.x + direction.z * shift;
-          to.z = t.z - direction.x * shift;
-        }
-        if (!this.crossesBarrier(t, to) && this.relocate(other, to, 'special.swept-contact', 0, false)) continue;
-      }
-      distance = Math.max(0, entry - skin);
-    }
-    return distance;
+    return this.placement.sweep(e, direction, distance, radius, push, bodies, contact);
   }
-  /** Bounded nearest-first search. null means retain the request; never accept the blocked anchor. */
   find(
     at: Point,
     radius: number,
@@ -762,88 +320,7 @@ export class SolidRegistry {
     playerClearance = 0,
     reachableFromPlayer = false,
   ): Point | null {
-    const nav = this.world.infected?.nav,
-      e = ignoreId === undefined ? undefined : this.world.entities.get(ignoreId);
-    let connected = false;
-    const blockers: { entity: EntitySnapshot; reach2: number }[] = [];
-    const direction = { x: 0, z: 0 };
-    const player = playerClearance ? this.world.entities.get(1) : undefined;
-    const fits = (p: Point) => {
-      const courier = reachableFromPlayer ? this.world.entities.get(1) : undefined;
-      if (courier && nav && !nav.visible(courier.transform, p, radius)) return false;
-      if (
-        playerClearance &&
-        player &&
-        ignoreId !== 1 &&
-        layers(p, player.transform) &&
-        dHypot(p.x - player.transform.x, p.z - player.transform.z) < playerClearance
-      )
-        return false;
-      if (navigation && nav && !nav.contains(p.x, p.z, radius)) return false;
-      // Adjacent admission probes often hit the same body. As in commit(), a
-      // previous contact is an exact rejection witness, never a free-space
-      // proof. Clear probes still run the complete registry query. Transaction
-      // and companion footprints retain their existing specialized checks.
-      for (let i = blockers.length - 1; i >= 0; i--) {
-        const { entity, reach2 } = blockers[i];
-        if ((p.x - entity.transform.x) ** 2 + (p.z - entity.transform.z) ** 2 < reach2) {
-          this.bodyConflict = true;
-          this.bodyConflictId = entity.id;
-          return false;
-        }
-      }
-      if (!this.clear(p, radius, ignoreId)) {
-        const blocker = this.bodyConflict ? this.world.entities.get(this.bodyConflictId) : undefined;
-        // All candidates in this synchronous search keep the anchor's height.
-        // Cache a few exact contact circles, checking their fixed masks once.
-        if (
-          !this.committing &&
-          blocker &&
-          !e?.companion &&
-          !blocker.companion &&
-          actor(blocker) &&
-          !pairExempt(e, blocker) &&
-          layers(at, blocker.transform)
-        ) {
-          if (blockers.length === 8) blockers.shift();
-          blockers.push({ entity: blocker, reach2: (radius + actorRadius(blocker) - skin) ** 2 });
-        }
-        return false;
-      }
-      if (!connected) return p === at || !this.crossesBarrier(at, p);
-      if (p === at) return true;
-      const dx = p.x - at.x,
-        dz = p.z - at.z,
-        distance = dHypot(dx, dz);
-      if (!distance) return true;
-      direction.x = dx / distance;
-      direction.z = dz / distance;
-      return this.sweepSolids(at, radius, e, direction, distance) >= distance - 1e-6;
-    };
-    if (fits(at)) return { ...at };
-    if (range <= 0) return null;
-    // Congestion may displace a spawn within its walkable region, but cannot
-    // teleport it through a wall. An anchor actually inside a solid still needs
-    // nearest-outside admission (for example, an Alpha requested in a tank).
-    connected = this.clear(at, radius, ignoreId, false, 0);
-    // Use the exact APC projection before quantized search rings, retaining near-contact ram/door distances.
-    if (range > 0) {
-      const projected = { ...at };
-      for (let pass = 0; pass < 8; pass++) {
-        const changed = this.projectStatics(projected, radius, e);
-        if (!changed) break;
-      }
-      if (dHypot(projected.x - at.x, projected.z - at.z) <= range && fits(projected)) return projected;
-    }
-    const p = findClear(at, { from: 0.25, to: range, step: 0.25, arc: 0.4 }, q => fits({ ...q, y: at.y }));
-    return p ? { ...p, y: at.y } : null;
-  }
-  private spawnClearance(e: EntitySnapshot, writer: string): number {
-    if (e.id === 1 || !writer.includes('spawn')) return 0;
-    if (writer === 'checkpoint.spawn-clearance') return 0.8;
-    const p = this.world.entities.get(1),
-      start = this.startClearance;
-    return start && p && !p.hidden && dHypot(p.transform.x - start.x, p.transform.z - start.z) < 0.5 ? 0.8 : 0;
+    return this.placement.find(at, radius, ignoreId, range, navigation, playerClearance, reachableFromPlayer);
   }
   /** Preserve identity/counts when no safe spot is available; AI cannot move a pending actor. */
   admit(e: EntitySnapshot, writer: string, range = 4, navigation = true): boolean {
@@ -851,7 +328,7 @@ export class SolidRegistry {
     this.maxActor = Math.max(this.maxActor, actorRadius(e) + (e.companion ? 0.4 : 0));
     this.committed.delete(e);
     this.validated.delete(e);
-    this.syncHulls();
+    this.scenery.syncHulls();
     this.writers.set(e, writer);
     const to = this.find(
       e.transform,
@@ -859,7 +336,7 @@ export class SolidRegistry {
       e.id,
       range,
       navigation,
-      this.spawnClearance(e, writer),
+      this.placement.spawnClearance(e, writer),
       writer === 'companion.respawn',
     );
     if (!to) {
@@ -882,28 +359,20 @@ export class SolidRegistry {
     Object.assign(e.transform, to);
     if (e.pendingAdmission) {
       e.pendingAdmission.hidden = hidden;
-      this.releasePending(e);
+      this.placement.releasePending(e);
     }
     this.publish(e, true);
     this.admitted++;
     return true;
   }
-  private releasePending(e: EntitySnapshot): void {
-    const pending = e.pendingAdmission;
-    if (!pending) return;
-    e.hidden = pending.hidden;
-    if (e.id === 1 && pending.colliderEnabled !== undefined) this.world.physics.playerCollider?.setEnabled(pending.colliderEnabled);
-    if (e.survivor && e.health.current > 0 && pending.graceTicks) e.survivor.invulnerableUntil = this.world.tick + pending.graceTicks;
-    delete e.pendingAdmission;
-  }
   relocate(e: EntitySnapshot, at: Point, writer: string, range = 1.5, navigation = true): boolean {
-    this.syncHulls();
+    this.scenery.syncHulls();
     const to = this.find(at, actorRadius(e), e.id, range, navigation);
     if (!to) return false;
     Object.assign(e.transform, to);
     // A teleport starts a new motion transaction: momentum from the old spot must not carry a body backwards from its new one (a swept shove keeps it).
     if (e.locomotion && writer !== 'special.swept-contact') resetResponse(e.locomotion);
-    this.releasePending(e);
+    this.placement.releasePending(e);
     this.writers.set(e, writer);
     this.publish(e, true);
     this.committed.set(e, { ...e.transform });
@@ -947,17 +416,17 @@ export class SolidRegistry {
   }
   /** Last phase, after cleanup + .25. Projection is bounded; unresolved motion rolls back to a safe prior pose. */
   commit(): void {
-    this.syncHulls();
+    this.scenery.syncHulls();
     const nav = this.world.infected?.nav,
       infectedNav = this.world.infected?.infectedNav;
     const staticChanged =
-      this.barrierRevision !== this.committedBarrierRevision ||
+      this.scenery.barrierRevision !== this.committedBarrierRevision ||
       nav !== this.nav ||
       nav?.revision !== this.navRevision ||
       infectedNav !== this.infectedNav ||
       infectedNav?.revision !== this.infectedNavRevision;
     const full = this.world.tick % 60 === 0 || staticChanged;
-    this.committedBarrierRevision = this.barrierRevision;
+    this.committedBarrierRevision = this.scenery.barrierRevision;
     this.nav = nav;
     this.navRevision = nav?.revision ?? -1;
     this.infectedNav = infectedNav;
@@ -996,9 +465,9 @@ export class SolidRegistry {
         this.bodyRejections[e.id] = blocker.id;
         this.rejectProposal(e);
       } else if (!this.clear(p, radius, e.id, true, tolerance)) {
-        if (this.bodyConflict) {
-          this.bodyRejections[e.id] = this.bodyConflictId;
-          if (proof) proof.blocker = this.bodyConflictId;
+        if (this.placement.bodyConflict) {
+          this.bodyRejections[e.id] = this.placement.bodyConflictId;
+          if (proof) proof.blocker = this.placement.bodyConflictId;
         }
         this.rejectProposal(e);
       }
@@ -1030,7 +499,7 @@ export class SolidRegistry {
     this.bodies.length = this.moved.length = 0;
     this.hasPairExemptions = false;
     for (const e of this.world.entities.iterate()) {
-      if (e.pendingAdmission && e.health.current <= 0) this.releasePending(e);
+      if (e.pendingAdmission && e.health.current <= 0) this.placement.releasePending(e);
       if (e.pendingAdmission) {
         // Vehicle/checkpoint rebuilds can reset the Rapier mask before this final
         // phase. The admission owner keeps an uncommitted player body inactive.
@@ -1050,12 +519,12 @@ export class SolidRegistry {
           e.id,
           pending.range ?? 4,
           pending.navigation ?? true,
-          this.spawnClearance(e, pending.writer),
+          this.placement.spawnClearance(e, pending.writer),
           pending.writer === 'companion.respawn',
         );
         if (to) {
           Object.assign(e.transform, to);
-          this.releasePending(e);
+          this.placement.releasePending(e);
           this.admitted++;
           this.publish(e);
         } else {
@@ -1101,11 +570,11 @@ export class SolidRegistry {
   private collectMoved(full: boolean): void {
     // Scripted writers and revived actors may not have updated the shared index. Changed
     // hulls inspect the complete current actor index before selecting the tick's guard set.
-    for (const id of this.changedHulls) {
-      const h = this.hulls.get(id);
+    for (const id of this.scenery.changedHulls) {
+      const h = this.scenery.hulls.get(id);
       if (!h) continue;
-      this.world.spatial.query({ x: h.pose.x, z: h.pose.z, r: this.maxHull + this.maxActor }, this.nearby, false);
-      for (const actorId of this.nearby) this.changedActors.add(actorId);
+      this.world.spatial.query({ x: h.pose.x, z: h.pose.z, r: this.scenery.maxHull + this.maxActor }, this.nearby, false);
+      for (const actorId of this.nearby) this.scenery.changedActors.add(actorId);
     }
     for (const e of this.bodies) {
       const radius = this.bodyRadii[e.id],
@@ -1113,7 +582,7 @@ export class SolidRegistry {
         p = e.transform;
       if (
         full ||
-        this.changedActors.has(e.id) ||
+        this.scenery.changedActors.has(e.id) ||
         !old ||
         old.x !== p.x ||
         old.z !== p.z ||
@@ -1197,7 +666,7 @@ export class SolidRegistry {
           dz = old.z - other.transform.z;
         if (
           e.companion || other.companion
-            ? this.companionContact(old, radius, e, other, tolerance)
+            ? this.placement.companionContact(old, radius, e, other, tolerance)
             : dx * dx + dz * dz < (radius + this.bodyRadii[other.id] - tolerance) ** 2
         ) {
           this.bodyRejections[other.id] = e.id;
@@ -1223,7 +692,7 @@ export class SolidRegistry {
       old &&
       !this.failures &&
       !staticChanged &&
-      !this.changedActors.has(e.id) &&
+      !this.scenery.changedActors.has(e.id) &&
       proof.tick === this.world.tick - 1 &&
       proof.radius === radius &&
       proof.exemption === exemption(e)
@@ -1257,8 +726,8 @@ export class SolidRegistry {
     // Check solids first, preserving the original static/body classification;
     // projection and the retry cadence below remain exactly the same.
     if (blocked && this.clear(p, radius, e.id, false, tolerance)) {
-      this.bodyConflict = true;
-      this.bodyConflictId = blocker.id;
+      this.placement.bodyConflict = true;
+      this.placement.bodyConflictId = blocker.id;
     } else valid = this.clear(p, radius, e.id, true, tolerance);
     if (valid && proof) proof.blocked = 0;
     if (!valid) {
@@ -1269,7 +738,7 @@ export class SolidRegistry {
     this.publish(e);
     // This is the moved/new guard: each accepted position was checked against all reserved
     // bodies and solids. Full audits independently check the complete index once per second.
-    if (!valid) this.auditActor(e);
+    if (!valid) this.placement.auditActor(e);
   }
   /** Repairs a failed proposal: crowd hold, projection passes, the courier sweep, the pursuit limit and the fallback pose. Undefined ends the actor's turn. */
   private repairProposal(
@@ -1282,7 +751,7 @@ export class SolidRegistry {
   ): boolean | undefined {
     const p = e.transform;
     let crowded = false;
-    if (this.bodyConflict && e.infected && proof) {
+    if (this.placement.bodyConflict && e.infected && proof) {
       if (proof.crowdUntil <= this.world.tick) {
         // The contact query has a one-body reach: twelve nonpenetrating
         // centres cannot fit there. Count the local crowd in a 2 m ring.
@@ -1343,7 +812,7 @@ export class SolidRegistry {
     let valid = false;
     for (let pass = 0; pass < 4; pass++) {
       let moved = false;
-      if (this.hasSolids()) moved = this.projectStatics(p, radius, e);
+      if (this.hasSolids()) moved = this.scenery.projectStatics(p, radius, e);
       this.bodyIndex.query({ x: p.x, z: p.z, r: (e.companion ? radius + 0.4 : radius) + this.maxActor }, this.nearby, false);
       for (const id of this.nearby) {
         const other = this.live[id];
@@ -1356,7 +825,7 @@ export class SolidRegistry {
         // Preserve the infected crowd's bounded correction; full clearance below still checks the capsule.
         // The dog and friendly walkers use the capsule normal to keep queues moving.
         if (e.companion || (other.companion && !e.infected)) {
-          if (!this.companionContact(p, radius, e, other, tolerance)) continue;
+          if (!this.placement.companionContact(p, radius, e, other, tolerance)) continue;
           ({ depth, nx, nz } = this.contact);
         } else {
           if (squared >= (reach - tolerance) ** 2) continue;
@@ -1443,7 +912,7 @@ export class SolidRegistry {
   private finish(full: boolean): void {
     // The live roster already owns eligibility. Only a deferred admission can
     // leave it during this transaction; no damage or cleanup runs inside commit.
-    if (full) for (const e of this.bodies) if (this.live[e.id] === e) this.auditActor(e);
+    if (full) for (const e of this.bodies) if (this.live[e.id] === e) this.placement.auditActor(e);
     for (const e of this.bodies)
       if (this.live[e.id] === e) {
         const old = this.committedPoses[e.id];
@@ -1472,38 +941,6 @@ export class SolidRegistry {
       }
     this.committing = false;
   }
-  private record(e: EntitySnapshot, other: number | string, depth: number, inside: boolean): void {
-    this.failures++;
-    if (this.offenders.length === 64) this.offenders.shift();
-    this.offenders.push({ tick: this.world.tick, actor: e.id, other, depth, inside, writer: this.writers.get(e) ?? 'tick/contact-commit' });
-  }
-  private auditActor(e: EntitySnapshot): void {
-    const p = e.transform,
-      radius = actorRadius(e);
-    const probe = (at: Point) =>
-      this.solids(at, radius, e, (b, id) => {
-        const c = boxContact(b, at.x, at.z, radius, this.contact);
-        if (c.inside || c.depth > tolerance + 1e-6) this.record(e, id, c.depth, c.inside);
-      });
-    probe(p);
-    if (e.companion) {
-      const dx = dCos(p.yaw) * 0.4,
-        dz = -dSin(p.yaw) * 0.4;
-      probe({ ...p, x: p.x + dx, z: p.z + dz });
-      probe({ ...p, x: p.x - dx, z: p.z - dz });
-    }
-    this.world.spatial.query({ x: p.x, z: p.z, r: (e.companion ? radius + 0.4 : radius) + this.maxActor }, this.nearby, false);
-    for (const id of this.nearby) {
-      const other = this.world.entities.get(id);
-      if (id === e.id || !other || !actor(other) || pairExempt(e, other) || !layers(p, other.transform)) continue;
-      if (e.companion || other.companion) {
-        if (this.companionContact(p, radius, e, other, tolerance + 1e-6)) this.record(e, id, this.contact.depth, false);
-      } else {
-        const depth = radius + actorRadius(other) - dHypot(p.x - other.transform.x, p.z - other.transform.z);
-        if (depth > tolerance + 1e-6) this.record(e, id, depth, false);
-      }
-    }
-  }
   snapshot() {
     const pending = this.world.entities.values().filter(e => e.pendingAdmission);
     return {
@@ -1517,19 +954,19 @@ export class SolidRegistry {
   }
   reset(): void {
     this.startClearance = undefined;
-    this.barriers.clear();
-    this.barrierRevision = 0;
+    this.scenery.barriers.clear();
+    this.scenery.barrierRevision = 0;
     this.committedBarrierRevision = -1;
     this.previousBodyIds.length =
       this.bodyIds.length =
       this.bodies.length =
       this.moved.length =
       this.nearby.length =
-      this.hullNeighbors.length =
+      this.scenery.hullNeighbors.length =
         0;
-    this.changedActors.clear();
-    this.changedHulls.clear();
-    this.changedTick = -1;
+    this.scenery.changedActors.clear();
+    this.scenery.changedHulls.clear();
+    this.scenery.changedTick = -1;
     this.rejected.length = this.bodyRejections.length = this.movedIds.length = 0;
     this.unresolved.length = 0;
     this.live.length =
@@ -1541,11 +978,11 @@ export class SolidRegistry {
         0;
     this.hasPairExemptions = false;
     this.committing = false;
-    this.blockerOwners.clear();
-    this.hulls.clear();
-    this.hullRevision = -1;
-    this.hullCandidates.length = 0;
-    this.hullIndex.reset();
+    this.scenery.blockerOwners.clear();
+    this.scenery.hulls.clear();
+    this.scenery.hullRevision = -1;
+    this.scenery.hullCandidates.length = 0;
+    this.scenery.hullIndex.reset();
     this.bodyIndex.reset();
     this.committed = new WeakMap();
     this.proposed = new WeakMap();
@@ -1553,7 +990,7 @@ export class SolidRegistry {
     this.writers = new WeakMap();
     this.offenders.length = 0;
     this.failures = this.admitted = this.deferred = 0;
-    this.maxHull = 0;
+    this.scenery.maxHull = 0;
     this.maxActor = survivor.radius;
     this.navRevision = this.infectedNavRevision = -1;
     this.nav = this.infectedNav = undefined;

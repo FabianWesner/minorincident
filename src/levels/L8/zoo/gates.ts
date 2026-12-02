@@ -1,0 +1,232 @@
+import { ringPoints } from '../../../core/findClear';
+/**
+ * L8 zoo gates: reachability, moved anchors, the boarding ring, the perimeter gates (sync, release, sealed entries,
+ * seal) and recycling stranded infected. Functions of the LevelEightZoo controller.
+ */
+import { dCos, dSin } from '../../../core/deterministicMath';
+import { l8PlazaCell, l8Route, inRect } from '../data/bosses';
+import type { Anchor } from '../../../sim/missions/types';
+import { actorRadius } from '../../../sim/world/SolidRegistry';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import type { Point } from '../../../sim/npc/types';
+import { dist as distance } from '../../../core/maths';
+import { navFor } from '../../../sim/steering/grids';
+import { nearestReachableCell } from '../../../sim/steering/steer';
+import { type LevelEightZoo, perimeterGates } from '../LevelEightZoo';
+
+/** The cell nearest `at` (within 8 m) that ally `e` can reach on its follower grid, else `at`: a run or retreat goal in a
+ * car's or gate's nav margin would send its 48k-node route search after an unreachable cell. The flood of the ally's
+ * component is reused until the grid changes. */
+export function reachable(controller: LevelEightZoo, e: EntitySnapshot, at: Point): Point {
+  const nav = navFor(controller.w, e, 'follower'),
+    from = nav.startCell(e.transform, actorRadius(e));
+  if (from < 0) return at;
+  const r = controller.reach;
+  if (!r || r.nav !== nav || r.revision !== nav.revision || !r.flood[from])
+    controller.reach = { nav, revision: nav.revision, flood: nav.reachableFrom(from) };
+  let cell = nearestReachableCell(nav, from, at.x, at.z, controller.reach!.flood);
+  if (cell < 0) {
+    let distance = Infinity;
+    for (let candidate = 0; candidate < controller.reach!.flood.length; candidate++) {
+      if (!controller.reach!.flood[candidate]) continue;
+      const d = (nav.x(candidate) - at.x) ** 2 + (nav.z(candidate) - at.z) ** 2;
+      if (d < distance) {
+        distance = d;
+        cell = candidate;
+      }
+    }
+  }
+  return cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : { x: e.transform.x, z: e.transform.z };
+}
+
+/** Moves a runtime anchor (keeping its other fields) through the mission's anchor API. */
+export function moveAnchor(controller: LevelEightZoo, name: string, ...at: Partial<Anchor>[]): void {
+  controller.mission.placeAnchor(name, Object.assign({ ...controller.mission.def.anchors[name] }, ...at));
+}
+
+/** The torus clears the solid hull while remaining within the real door's boarding reach. */
+export function boardingRing(controller: LevelEightZoo): Point {
+  const door = controller.door(),
+    yaw = controller.w.entities.get(controller.state.carId)!.transform.yaw;
+  return { x: door.x + dSin(yaw) * 0.25, z: door.z + dCos(yaw) * 0.25 };
+}
+
+export function syncPerimeterGates(controller: LevelEightZoo): void {
+  const w = controller.w,
+    s = controller.state;
+  s.perimeterGateBreaks ??= [null, null, null, null];
+  s.perimeterGateReleased ??= [false, false, false, false];
+  s.perimeterGateSounded ??= [false, false, false, false];
+  perimeterGates.forEach((gate, i) => {
+    const id = 8200 + i,
+      open = s.perimeterGateBreaks![i] !== null && w.tick >= s.perimeterGateBreaks![i]!;
+    if (open) w.interactables!.unblock(id);
+    else w.interactables!.block(id, { x: gate.x, y: 2, z: gate.z, halfX: gate.halfX, halfY: 2, halfZ: gate.halfZ, entityId: id });
+  });
+}
+
+/** Gate arrivals begin outside the zoo only when SpawnDirector confirms a safe, unseen, clear point. */
+export function releaseGate(controller: LevelEightZoo, index: number, count = 1, targetId = 1, archetype = 'infected.runner'): number[] {
+  const w = controller.w,
+    ai = w.infected!,
+    gate = perimeterGates[index],
+    spawned: number[] = [];
+  if (!gate) return spawned;
+  // After the seal a broken perimeter gate opens only onto the outer ring, which the closed route gates cut off from
+  // the courier. A cohort hunting her then climbs in over the cell fence nearest that gate, out of view.
+  const fence = targetId === 1 && controller.state.sealedAt ? sealedEntry(controller, gate) : undefined;
+  if (fence === null) return spawned;
+  for (let n = 0; n < count; n++) {
+    const spread = ((n % 3) - 1) * 0.8,
+      origin = fence ?? gate.spawn;
+    const at = gate.halfX > gate.halfZ ? { x: origin.x + spread, z: origin.z } : { x: origin.x, z: origin.z + spread };
+    // Other arrivals and pending turns may fill the director between waves.
+    // Keep the mission running and admit only the capacity that remains.
+    if (!ai.population.admits(1, 'reserved')) break;
+    if (!ai.director.safe(archetype, at)) continue;
+    const target =
+      targetId === 1 && controller.protecting()
+        ? [...controller.followers(), w.entities.get(1)!]
+            .filter(e => e.health.current > 0 && !e.infection && !e.infected)
+            .sort((a, b) => distance(at, a.transform) - distance(at, b.transform))[0]
+        : undefined;
+    const pursuedTarget = target?.id ?? targetId;
+    const id = ai.spawn(archetype, at, { state: 'chase' });
+    const entity = w.entities.get(id)!;
+    if (targetId !== 1) entity.infected!.arenaCarrier = targetId;
+    ai.pursueTarget(id, pursuedTarget, pursuedTarget === 1 ? 30 : undefined);
+    if (fence) {
+      controller.state.arrivals.push({ id, outlet: index, tick: w.tick, alpha: archetype === 'infected.alpha' });
+      spawned.push(id);
+      continue;
+    }
+    if (index === 0) {
+      // The south cohort crosses the opened perimeter mouth before reacquiring its target.
+      entity.infected!.scripted = { x: spread, z: -82 };
+      entity.infected!.breachApproach = 'south-gate';
+    }
+    if (index === 2) {
+      // The west opening is narrow in X; keep the cohort lined up within its Z span.
+      entity.infected!.scripted = { x: -112, z: spread };
+      entity.infected!.breachApproach = 'west-gate';
+    }
+    if (index === 1) {
+      // The ticket pavilion blocks the direct sight line from the north
+      // opening; route the outside cohort through the gate and around it.
+      entity.infected!.scripted = { x: spread, z: 82 };
+      entity.infected!.breachApproach = 'north-gate';
+    }
+    if (index === 3) {
+      // The east perimeter opening is a narrow mouth off the ring road;
+      // send its outside cohort through the actual breach before pursuit. v3-D1 follow-up: the walk-in point lies west of the
+      // yard's inner fence (x 110, z 38..66); from the old point (115, 80) a runner chasing south entered the dead-end strip
+      // between that fence and the perimeter wall and paced against the yard wall (high, tick 18960: 0 % bounded reach).
+      // Only the post-seal leg cohort uses it; the opening breach cohort keeps its tuned mouth point.
+      entity.infected!.scripted = controller.state.sealedAt ? { x: 107, z: 73 } : { x: 115, z: 80 };
+      entity.infected!.breachApproach = 'gate';
+    }
+    controller.state.arrivals.push({ id, outlet: index, tick: w.tick, alpha: archetype === 'infected.alpha' });
+    spawned.push(id);
+  }
+  return spawned;
+}
+
+/** Post-seal arrival point for a perimeter gate: undefined when the gate still reaches the courier's cell, otherwise the
+ * out-of-view clear point 18-26 m from her in her own reachable cell (never inside an enclosure) that lies closest to the
+ * gate and has a walk of at most twice the straight distance; null when there is none. */
+export function sealedEntry(controller: LevelEightZoo, gate: (typeof perimeterGates)[number]): Point | null | undefined {
+  const ai = controller.w.infected!,
+    p = controller.w.entities.get(1)!.transform,
+    grid = ai.navigation.grid(p),
+    from = grid.nearestCell(p.x, p.z);
+  if (from < 0) return null;
+  const reach = grid.reachableFrom(from),
+    inner = { x: gate.x * 0.95, z: gate.z * 0.95 },
+    mouth = grid.nearestCell(inner.x, inner.z);
+  if (mouth >= 0 && reach[mouth]) return undefined;
+  const route: number[] = [];
+  let best: Point | null = null,
+    bestGap = Infinity;
+  ringPoints(p, { from: 18, to: 26, step: 2, rays: 24 }, (at, r) => {
+    const cell = grid.cell(at.x, at.z),
+      gap = distance(at, inner);
+    if (
+      gap >= bestGap ||
+      cell < 0 ||
+      !reach[cell] ||
+      grid.blocked[cell] ||
+      l8Route.some(stage => inRect(at, stage.zone)) ||
+      !ai.director.safe('infected.runner', at) ||
+      !grid.path(cell, from, route, 20000) ||
+      route.length * grid.cellSize > 2 * r
+    )
+      return false;
+    best = at;
+    bestGap = gap;
+    return false;
+  });
+  return best;
+}
+
+/** After the seal the zoo is a line of gated cells. Infected left in a cell the courier cannot
+ * reach press on the route fences and never threaten anyone. Like L6's sealed tail (recycleFallenBehind), an ordinary
+ * unengaged one that is out of view returns its living slot to the pool (never a corpse). Arena animals, carriers,
+ * scripted arrivals and anything inside an enclosure keep their place. */
+export function recycleStranded(controller: LevelEightZoo): void {
+  const w = controller.w,
+    ai = w.infected!,
+    s = controller.state,
+    p = w.entities.get(1)!.transform,
+    grid = ai.navigation.grid(p);
+  const from = grid.nearestCell(p.x, p.z);
+  if (from < 0) return;
+  const reach = grid.reachableFrom(from),
+    arenaIds = new Set(s.arenas.flatMap(a => a.ids));
+  // L8-06 (high, tick 17640: 0 % bounded reach): the K9 dog kept its exemption after its job. Its keeper was long gone, so it
+  // idled in the outer south strip for ~4 min, heard the gorilla fight and pressed on the gorilla-house west fence (37.4, -42.4)
+  // 24 m from the courier with no route under 108 m. It is protected only while its keeper is still an unbitten civilian.
+  const keeper = w.entities.get(s.pondKeeperId),
+    dogBusy = !s.keeperAttacked && !!keeper?.civilian && !keeper.infection && keeper.health.current > 0;
+  for (const e of [...ai.active]) {
+    const b = e.infected,
+      freeDog = e.id === s.dogId && !dogBusy;
+    if (
+      !b ||
+      e.health.current <= 0 ||
+      e.corpse ||
+      e.hidden ||
+      e.emerging ||
+      e.pendingAdmission ||
+      b.arenaBoss ||
+      (b.arenaCarrier && !freeDog) ||
+      b.scripted
+    )
+      continue;
+    // The flamingo interceptor keeps its job only while its bird is still an unbitten civilian.
+    const bird = w.entities.get(s.animals[5]),
+      intercepting = e.id === s.animalInterceptionId && !s.animalBiteStarted && !!bird?.civilian && !bird.infection;
+    if (arenaIds.has(e.id) || (e.id === s.dogId && !freeDog) || intercepting || e.combat?.attacking || b.specialAttack || e.infectionRise)
+      continue;
+    if (l8Route.some(stage => inRect(e.transform, stage.zone)) || ai.navigation.grid(e.transform) !== grid) continue;
+    const cell = grid.nearestCell(e.transform.x, e.transform.z, actorRadius(e));
+    if (cell < 0 || reach[cell] || !ai.director.offscreen(e.transform, e.transform.y - 0.7)) continue;
+    ai.release(e);
+    // A pooled ID may come back as an ordinary arrival; -1 keeps the dog spawned once without retargeting that body.
+    if (freeDog) s.dogId = -1;
+    s.strandedRecycled = (s.strandedRecycled ?? 0) + 1;
+  }
+}
+
+/** After the opening hold the plaza doors shut once the courier and the whole group stand inside the plaza cell (a straggler stuck outside for 45 s is left to rejoin later). */
+export function trySeal(controller: LevelEightZoo): void {
+  const s = controller.state,
+    w = controller.w,
+    p = w.entities.get(1)!.transform;
+  if (s.sealedAt || !controller.breached || controller.protecting() || !inRect(p, l8PlazaCell)) return;
+  const outside = controller.followers().filter(e => !inRect(e.transform, l8PlazaCell));
+  if (outside.length && w.tick < s.breachedAt + (s.protectAway ?? 0) + 75 * 60) return;
+  s.sealedAt = w.tick;
+  controller.bosses.updateGates();
+  controller.mission.checkpoint('sealed');
+  controller.say('L8.route-flamingo');
+}

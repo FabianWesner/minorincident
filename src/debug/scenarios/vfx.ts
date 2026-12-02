@@ -2,6 +2,7 @@ import { registerScenarioSetup } from '../../sim/world/scenarioSetups';
 import { combatArena } from './combat-arena';
 import type { ScenarioDefinition } from '../../sim/district/loader';
 import type { SimWorld } from '../../sim/root/SimWorld';
+import { spawnDummy } from '../dummies';
 
 /** Reproducible, isolated E15 photo spots. Every effect is a view of a typed sim event. */
 export const vfxScenarios: Record<string, ScenarioDefinition> = Object.fromEntries(
@@ -13,7 +14,7 @@ export function installVfxScenario(world: SimWorld): void {
     world.combat!.setLoadout(['weapon.machete'], ['weapon.grenade']);
     return;
   }
-  const id = world.spawnDummy('infected.dummy', world.scenario === 'blood-probe' ? { x: -4, z: -4 } : { x: 3, z: 0 });
+  const id = spawnDummy(world, 'infected.dummy', world.scenario === 'blood-probe' ? { x: -4, z: -4 } : { x: 3, z: 0 });
   const effect = (
     kind: Extract<import('../../sim/world/types').GameEvent, { type: 'vfx.effect' }>['kind'],
     x: number,

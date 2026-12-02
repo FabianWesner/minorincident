@@ -1,7 +1,7 @@
 import { SimPhase } from '../../core/EventBus';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
-import type { LabActor } from './SceneLab';
+import type { LabActor } from './labTypes';
 import type { SceneSpec } from './spec';
 import { applyCampaign } from '../../sim/progression/apply';
 import { preset } from '../../sim/progression/Campaign';

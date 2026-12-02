@@ -1,0 +1,74 @@
+{
+  "decay.looted-store": {
+    "class": "heavy",
+    "mass": 100,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.022856950759887695, 1, 0.45254701375961304],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [{ "min": [-1.045335054397583, 0, -0.8899999856948853], "max": [1.0910489559173584, 2, 1.7950940132141113] }],
+    "source": "public/assets/models/decay.looted-store.glb",
+    "hash": "aed7c0833d5df11720005bdcfea7561be95a7fc2057ca8f61dfce1dca2c69fc3"
+  },
+  "decay.damaged-sign": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.13033050298690796, 1.0125000476837158, 0.2302200049161911],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [
+      { "min": [-0.6458759903907776, 0, -0.1503089964389801], "max": [0.9065369963645935, 2.0250000953674316, 0.6107490062713623] }
+    ],
+    "source": "public/assets/models/decay.damaged-sign.glb",
+    "hash": "086308496ddb15fafb68879bee991d16670da01af774edb9a5a690492a5bd6a2"
+  },
+  "decay.makeshift-barricade": {
+    "class": "heavy",
+    "mass": 180,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.75, -0.12908601760864258],
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "sounds": "prop.wood-medium",
+    "boxes": [{ "min": [-1.6, -2.384185793236071e-8, -0.7750000014901162], "max": [1.6, 1.299999976158142, 0.5749999985098839] }],
+    "source": "public/assets/models/decay.makeshift-barricade.glb",
+    "hash": "1c633cbd17b3134ee25607695b62f74501238d33912114b6c17fbfd38a247045"
+  },
+  "decay.burned-facade.brick": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.01694399118423462, 2.086121082305908, 0.019999980926513672],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [{ "min": [-0.625, 0, -2.2100000381469727], "max": [0.6588879823684692, 4.172242164611816, 2.25] }],
+    "source": "public/assets/models/decay.burned-facade.brick.glb",
+    "hash": "1cd303da95e958552cb98c6410cd5121ae69256e09b18d4d2a4ee13a1059aa75"
+  },
+  "decay.burned-facade.diner": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.01694399118423462, 2.194999933242798, 0.02359950542449951],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [{ "min": [-0.625, 0, -2.202800989151001], "max": [0.6588879823684692, 4.389999866485596, 2.25] }],
+    "source": "public/assets/models/decay.burned-facade.diner.glb",
+    "hash": "a9a372f8eb0bacf73141210f8d94ae1cb024147182f9bad1310734be99ba1646"
+  }
+}

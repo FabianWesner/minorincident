@@ -6,6 +6,10 @@ import { loadLevel as loadTieredLevel } from './world';
 import { l5, l5Wanderers } from '../../../src/levels/L5/data';
 import { l4Of } from '../../../src/levels/L4/access';
 import { testInternals as l4Internals } from '../../../src/levels/L4/LevelFourWar';
+import { arrive } from '../../../src/levels/L4/war/convoy';
+import { turn } from '../../../src/levels/L4/war/population';
+import { openGate } from '../../../src/levels/L4/war/perimeter';
+import { waves } from '../../../src/levels/L4/war/waves';
 
 // The 793be6bd3 AI monkeypatch predates the PO's L6 pressure and L9 redesigns; it is no longer a production baseline.
 // Exact authored wave counts remain below and in waves.test.ts. Keep the accepted L5 population contract here.
@@ -82,17 +86,18 @@ for (const tier of ['high', 'low'] as const)
           const m = w.missions!,
             s = m.state.l4!;
           const c = l4Internals(l4Of(m)!);
+          const war = l4Of(m)!;
           const route = l4Route(),
             stations = l4ConvoyStations(route.length);
           for (const [i, id] of s.convoyIds.entries()) Object.assign(w.entities.get(id)!.transform, l4RoutePose(route, stations.end[i]));
-          c.arrive();
+          arrive(war);
           const player = w.entities.get(1)!;
           Object.assign(player.transform, { x: -27, z: 4 });
           w.physics.playerBody!.setTranslation(player.transform, true);
           w.physics.playerBody!.setNextKinematicTranslation(player.transform);
           w.combat!.damage.god = true;
           followFrustum(w);
-          c.turn();
+          turn(war);
           // This fixture isolates each wave's full lifetime from the story's first-of line-break cancellation.
           // Production wave authoring, queue limits, spawner, admission, obstacles and movement all stay active.
           vi.spyOn(c, 'checkLineBreak').mockImplementation(() => {});
@@ -120,7 +125,7 @@ for (const tier of ['high', 'low'] as const)
           s.phase = collapse ? 'collapse' : 'war';
           s.wave = wave;
           s.collapseWaves = wave;
-          if (collapse) c.openGate();
+          if (collapse) openGate(war);
           s.waveAt = collapse ? Infinity : w.tick;
           s.collapseWaveAt = collapse ? w.tick : Infinity;
           // Measure this finite street wave independently of recurring exterior
@@ -139,7 +144,7 @@ for (const tier of ['high', 'low'] as const)
           const deadlineTicks = Math.ceil(
             (Math.ceil(expected / ring / l4.war.group[0]) * l4.war.groupEveryS[1] + approach / 1.6 + 15) * 60,
           );
-          c.waves();
+          waves(war);
           s.waveAt = s.collapseWaveAt = Infinity;
           const ids: number[] = [],
             origins: number[] = [],

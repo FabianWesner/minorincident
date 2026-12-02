@@ -61,3 +61,62 @@ A live actor trace confirms actor 37 moves again and all sampled run targets are
 Both halves were re-recorded again with tiers-equal: all cases equal. Relative to the earlier ST3 fixture, only L4 complete/retry (first difference tick 3120) and all L8 cases (1320) change, identically on both tiers. All 240 s outcomes remain as in the table above. Strict-full comparisons pass: 30/30 L1–L5 and 30/30 L6–L10 cases identical.
 
 The earlier retreat comparison warning is resolved by these corrections. The remaining external item is fresh L2-11 review/PO closure against the current criterion; no acceptance threshold or report status was loosened.
+
+## Merge with gf-split main
+
+Kept main’s LevelEightZoo controller and relocated the reachability correction to `src/levels/L8/zoo/gates.ts`. Extracted caller-owned PathSearch and SearchRevisions from `NavGrid.ts` into `src/sim/nav/SearchState.ts`; all importers use that module directly. NavGrid is 997 physical lines. No re-export shim.
+
+Both TypeScript configs clean; lint 0 errors/117 warnings; ratchet only max-lines-per-function:117. Architecture 4/4. Both fingerprint recordings tiers-equal; compact one-line baseline regenerated with JSON.stringify without indentation.
+
+Per-case differences versus main’s saved baseline (high/low listed separately):
+
+| Level | Tier | Input    | First changed tick | Old samples | New samples |
+| ----- | ---- | -------- | -----------------: | ----------: | ----------: |
+| L1    | high | complete |                840 |          57 |          57 |
+| L1    | high | retry    |                840 |          64 |          65 |
+| L1    | low  | complete |                840 |          57 |          57 |
+| L1    | low  | retry    |                840 |          64 |          65 |
+| L2    | high | complete |               4080 |          74 |          85 |
+| L2    | high | retry    |               4200 |          96 |          92 |
+| L2    | low  | complete |               4080 |          74 |          85 |
+| L2    | low  | retry    |               4200 |          96 |          92 |
+| L3    | high | complete |               1560 |         120 |         109 |
+| L3    | high | retry    |               1560 |         120 |         120 |
+| L3    | low  | complete |               1560 |         120 |         109 |
+| L3    | low  | retry    |               1560 |         120 |         120 |
+| L4    | high | complete |               2040 |         120 |         120 |
+| L4    | high | retry    |               2040 |         120 |         120 |
+| L4    | low  | complete |               2040 |         120 |         120 |
+| L4    | low  | retry    |               2040 |         120 |         120 |
+| L5    | high | complete |               5760 |         106 |         106 |
+| L5    | high | retry    |               8520 |         113 |         113 |
+| L5    | low  | complete |               5760 |         106 |         106 |
+| L5    | low  | retry    |               8520 |         113 |         113 |
+| L6    | high | complete |               3720 |          98 |          98 |
+| L6    | high | retry    |               7080 |         120 |         120 |
+| L6    | low  | complete |               3720 |          98 |          98 |
+| L6    | low  | retry    |               7080 |         120 |         120 |
+| L7    | high | empty    |                480 |          16 |          16 |
+| L7    | high | complete |                120 |          92 |          92 |
+| L7    | high | retry    |                120 |          79 |          82 |
+| L7    | low  | empty    |                480 |          16 |          16 |
+| L7    | low  | complete |                120 |          92 |          92 |
+| L7    | low  | retry    |                120 |          79 |          82 |
+| L8    | high | empty    |               1320 |          16 |          16 |
+| L8    | high | complete |               1320 |         120 |         120 |
+| L8    | high | retry    |               1320 |         120 |         120 |
+| L8    | low  | empty    |               1320 |          16 |          16 |
+| L8    | low  | complete |               1320 |         120 |         120 |
+| L8    | low  | retry    |               1320 |         120 |         120 |
+| L9    | high | complete |                240 |          88 |          88 |
+| L9    | high | retry    |                240 |         120 |         120 |
+| L9    | low  | complete |                240 |          88 |          88 |
+| L9    | low  | retry    |                240 |         120 |         120 |
+| L10   | high | empty    |               1800 |          16 |          16 |
+| L10   | high | complete |                720 |         120 |         120 |
+| L10   | high | retry    |                720 |         120 |         120 |
+| L10   | low  | empty    |               1800 |          16 |          16 |
+| L10   | low  | complete |                720 |         120 |         120 |
+| L10   | low  | retry    |                720 |         120 |         120 |
+
+Unlisted cases are identical to main. Remote engine/shared initially 223/224: sparse checkout omitted the tracked flamingo skin, restored from another checkout for a focused retry. Focused render-contract retry passes. Full remote engine/shared rerun also passes 35 files / 224 tests, exit 0. Both fresh strict-full fingerprint comparisons pass 30/30, totaling 60/60. The restored skin matches main blob de519f6f868d8a3ed6afc5c4f6288595e118b8e3 exactly.

@@ -289,7 +289,7 @@ export class L2TruckDrive {
             stagger: 1.4,
             knockdown: true,
           });
-        else world.knockback(e, direction, shove);
+        else world.knockback.apply(e, direction, shove);
       }
   }
   /** Keep the driverless kinematic truck out of the player vehicle controls. */

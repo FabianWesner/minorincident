@@ -12,7 +12,7 @@ export const SCRIPTED_WALKER_NOTICE_M = 9;
 /**
  * Residents coming out of a house's front door (beat 9, PO rule 2026-10-07: "10 ... come out of the house ... No
  * random spawns"; PO P1 10-08: "a zombie spawning out of nowhere"). Each resident is placed inside the house behind
- * the door, the door swings open (SimWorld.openDoor; DistrictView draws the authored leaf open) and stays open, and the
+ * the door, the door swings open (SimWorld.doors.open; DistrictView draws the authored leaf open) and stays open, and the
  * resident stumbles out over the threshold, across the porch and down its steps to the path, where the normal infected
  * AI takes over. Nobody ever appears on the yard or the pavement. Shared by LevelOneOutbreak and Scene Lab (`emerge`),
  * so the lab scene runs the game's own emergence.
@@ -167,7 +167,7 @@ export function doorExit(
   return { sx: step.x, sz: step.z, route, ox: best[0], oz: best[1] };
 }
 
-/** World id of a house door for SimWorld.openDoor / `gate.changed` (the refuge-door number, as before; else the house). */
+/** World id of a house door for SimWorld.doors.open / `gate.changed` (the refuge-door number, as before; else the house). */
 export const doorId = (door: Pick<HouseDoor, 'door' | 'house'>) => (door.door ? `door-${door.door}` : `door-${door.house}`);
 
 /** Floor height `s` metres past the threshold (inside: the porch/hall floor), eased over 10 cm at each tread edge. */
@@ -232,7 +232,7 @@ export function emergeResident(
     end: dHypot(house.sx - house.x, house.sz - house.z) + 0.05,
   };
   world.solids.admit(e, 'house.emergence', 0, false);
-  world.openDoor(doorId(house), { x: house.x, z: house.z, nx: house.nx, nz: house.nz }, tick);
+  world.doors.open(doorId(house), { x: house.x, z: house.z, nx: house.nx, nz: house.nz }, tick);
   (house.walking ??= []).push({ id, until, leg: -1, ...(opts.lateral ? { lane: opts.lateral } : {}) });
   house.ids.push(id);
   return id;
@@ -263,7 +263,7 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
     end = (house.sx - house.x) * house.nx + (house.sz - house.z) * house.nz,
     step = (house.speedMs ?? emergeSpeedMs) / 60;
   // Nobody steps into the doorway before the leaves have swung open (DistrictView: doorSwingS 0.4 s, eased; 27 ticks).
-  const opened = world.openDoors.get(doorId(house)),
+  const opened = world.doors.opened.get(doorId(house)),
     swinging = !!opened && tick < opened.at + 27;
   for (let i = walking.length - 1; i >= 0; i--) {
     const w = walking[i],

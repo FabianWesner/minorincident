@@ -1,0 +1,7 @@
+{
+  "veh.wreck": {
+    "source": "public/assets/models/veh.sedan-green.wrecked.glb",
+    "hash": "c60cb1ac6a975af62279d91b9e2cac41a06e800a5ca8af8ef5f6a09786743898",
+    "boxes": [{ "min": [-2.193, 0.18, -0.8012], "max": [2.1281, 1.65, 0.9] }]
+  }
+}

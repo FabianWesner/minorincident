@@ -14,7 +14,8 @@
  */
 import { phaseOf } from '../../core/agent';
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
-import type { NavGrid, PathSearch } from '../nav/NavGrid';
+import type { PathSearch } from '../nav/SearchState';
+import type { NavGrid } from '../nav/NavGrid';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { actorRadius } from '../world/SolidRegistry';

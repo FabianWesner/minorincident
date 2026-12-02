@@ -224,7 +224,7 @@ export interface VehicleSpec {
   /** E31: L9 floor policy (zero HP stays driveable at 60% speed, staged damage). `health` sets the durability. */ floor?: boolean;
   /** The courier drives it (active vehicle): `path` becomes her driving input; lamps, hull rim and aura as in play. */ driven?: boolean;
   health?: number;
-  decay?: import('../../sim/vehicles/Vehicles').VehicleState['decay'];
+  decay?: import('../../sim/vehicles/types').VehicleState['decay'];
   id?: string;
   asset: string;
   at: [number, number];

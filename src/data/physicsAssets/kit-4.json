@@ -1,0 +1,21 @@
+{
+  "kit.zoo-tunnel-mouth": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.8,
+    "restitution": 0.05,
+    "centerOfMass": [0, 2.380000114440918, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.stone-heavy",
+    "boxes": [
+      {
+        "min": [-3.3000000000000003, -2.3841857821338408e-8, -2.8000000000000003],
+        "max": [3.3000000000000003, 3.799999976158142, 2.8000000000000003]
+      }
+    ],
+    "source": "public/assets/models/kit.zoo-tunnel-mouth.glb",
+    "hash": "0d7e0e6971b4fb06ddac002fd106ff2eea6037a6a48546641feadf43fcf7dc71"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "int.fire-station-bay": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.01399993896484375, 2.1500000953674316, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [
+      { "min": [-6, 2.0500000953674316, -7.050000095367432], "max": [6, 2.2500000953674317, -2.7500000953674317] },
+      { "min": [-6, -1.7881393449270533e-9, -5], "max": [6, 0.15999999821186067, 5] },
+      { "min": [-6.000000095367431, 9.536743172944284e-8, -5], "max": [-5.800000095367432, 4.300000095367432, 5] }
+    ],
+    "source": "public/assets/models/int.fire-station-bay.glb",
+    "hash": "d8215e75136b7350ef61dab64e48c1b9dcd6febf4ec89a83f522f92d9912028e"
+  }
+}

@@ -35,7 +35,8 @@ export class HumanTargets implements HumanTargetQuery {
     this.byId.clear();
     for (const e of this.world.entities.iterate()) {
       const hooks = this.world.hooks;
-      if (!isLiveHuman(e) || hooks.protects?.(this.world, e, 'untargeted', false) || (e.id === 1 && this.world.inspectionGhost)) continue;
+      if (!isLiveHuman(e) || hooks.protects?.(this.world, e, 'untargeted', false) || (e.id === 1 && this.world.debug.inspectionGhost))
+        continue;
       let target = this.records.get(e);
       if (!target) {
         target = {

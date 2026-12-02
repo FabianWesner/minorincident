@@ -169,7 +169,7 @@ export const trafficTicks = tickFields<Traffic>({ yieldUntil: 'tick' });
 export const infectionTicks = tickFields<InfectionState>({ startedTick: 'tick', endsTick: 'tick', holdUntil: 'tick' });
 
 type Combat = NonNullable<EntitySnapshot['combat']>;
-type VehicleState = import('../vehicles/Vehicles').VehicleState;
+type VehicleState = import('../vehicles/types').VehicleState;
 type SideState = import('../combat/Loadout').LoadoutState['LEFT'];
 type ActionSlot = SideState['rack'][number];
 

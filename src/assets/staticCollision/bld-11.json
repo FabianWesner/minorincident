@@ -1,0 +1,20 @@
+{
+  "bld.cure-warehouse": {
+    "source": "public/assets/models/bld.cure-warehouse.glb",
+    "hash": "74b07414954ca4f90e4265a90dd226f923ef9905953879de61d54154439bfeaa",
+    "boxes": [
+      { "min": [-9.3001, 0.18, -16], "max": [12.6498, 1.65, 16] },
+      { "min": [13.4765, 0.18, 12.7699], "max": [13.7236, 1.1998, 13.0302] },
+      { "min": [13.4765, 0.18, -13.0302], "max": [13.7236, 1.1998, -12.7699] }
+    ]
+  },
+  "bld.cure-service-building": {
+    "source": "public/assets/models/bld.cure-service-building.glb",
+    "hash": "0967e1bca8a67d0255214e3394d57e70f201f7960a430dc1aef71e4bab567591",
+    "boxes": [
+      { "min": [-5.1651, 0.18, -4.1], "max": [5.2, 1.65, 4.1] },
+      { "min": [5.7763, 0.18, 3.7699], "max": [6.0236, 1.2001, 4.0299] },
+      { "min": [5.7763, 0.18, -4.0299], "max": [6.0236, 1.2001, -3.7699] }
+    ]
+  }
+}

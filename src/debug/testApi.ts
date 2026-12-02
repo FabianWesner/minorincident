@@ -31,9 +31,10 @@ import { replayApi } from '../telemetry/replayDriver';
 import { validateSave } from '../sim/progression/Save';
 import type { CampaignSave, CampaignSettings, ProgressionPreset } from '../sim/progression/Campaign';
 import { l8Of } from '../levels/L8/access';
+import { spawnDummy } from './dummies';
 export type { ProgressionPreset } from '../sim/progression/Campaign';
 export type Settings = Omit<Parameters<Game['view']['settings']>[0], 'quality'> &
-  Partial<import('../audio/AudioService').AudioSettings> & {
+  Partial<import('../audio/types').AudioSettings> & {
     aimAssist?: import('../sim/combat/AimAssist').AimAssistSetting;
     quality?: CampaignSettings['quality'];
     textSize?: 1 | 1.25 | 1.5;
@@ -632,9 +633,9 @@ function spawnEntity(game: Game, ...[id, pos, opts]: Parameters<SSTestApi['spawn
     return game.world.pickups.spawn(kind as PickupKind, pos, (opts as { item?: string } | undefined)?.item);
   if (game.world.combat && (id.startsWith('weapon.') || id.startsWith('ability.'))) return game.world.combat.pickups.spawn(id, pos);
   // Patient Zero is a mission combat actor, outside the pooled E07 archetype catalog.
-  if (id === 'infected.patient-zero' && game.world.combat) return game.world.spawnDummy(id, pos, opts);
+  if (id === 'infected.patient-zero' && game.world.combat) return spawnDummy(game.world, id, pos, opts);
   if (game.world.infected) return game.world.infected.spawn(id, pos, opts);
-  if (game.world.combat) return game.world.spawnDummy(id, pos, opts);
+  if (game.world.combat) return spawnDummy(game.world, id, pos, opts);
   throw new Error('Load an infected or combat scenario before spawning');
 }
 /** World look (grading/palette) probes. */

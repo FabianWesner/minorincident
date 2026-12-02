@@ -1,0 +1,36 @@
+{
+  "veh.courier-van": {
+    "source": "public/assets/models/veh.courier-van.glb",
+    "hash": "7bcfdc8b56f6a12e06db5c6a4b5ca557da3f3fb7ffdd4cff81127060f175d088",
+    "boxes": [{ "min": [-2.7225, 0.18, -1.355], "max": [2.7225, 1.65, 1.355] }]
+  },
+  "veh.military-truck": {
+    "source": "public/assets/models/veh.military-truck.glb",
+    "hash": "806aeb2ec7dc06694f74b4466894f1d46f230712985bb61954bb45e5defc3f4d",
+    "boxes": [{ "min": [-3.4633, 0.18, -1.429], "max": [3.4633, 1.65, 1.429] }]
+  },
+  "veh.box-truck": {
+    "source": "public/assets/models/veh.box-truck.glb",
+    "hash": "83b3dc5ed55d3c8a8f1206f12e3e26586af1aebdaf780aa3c398991a1f7e942e",
+    "boxes": [{ "min": [-3.4632, 0.18, -1.2142], "max": [3.3222, 1.65, 1.2142] }]
+  },
+  "veh.semi-trailer": {
+    "source": "public/assets/models/veh.semi-trailer.glb",
+    "hash": "af338c67835a661dfb73e32913a92268d284669283843c6767bb74116f0a764a",
+    "boxes": [{ "min": [-8.6851, 0.18, -1.3929], "max": [8.45, 1.65, 1.3929] }]
+  },
+  "veh.helicopter": {
+    "source": "public/assets/models/veh.helicopter.glb",
+    "hash": "17f256444ce251af2fbb044a0ad5b9f94d95f8050d33cca7e171e77d004247ac",
+    "boxes": [
+      { "min": [-0.7236, 0.18, 1.23], "max": [3.1897, 0.3327, 1.37] },
+      { "min": [-0.7236, 0.18, -1.37], "max": [3.1897, 0.3327, -1.23] },
+      { "min": [-0.8125, 0.18, -1.3565], "max": [3.6918, 1.65, 1.3565] }
+    ]
+  },
+  "veh.train-freight": {
+    "source": "public/assets/models/veh.train-freight.glb",
+    "hash": "b14241524bb4d7ec7c83215236f565f1160a10863ff6fc8f055c6977b07b396a",
+    "boxes": [{ "min": [-12.374, 0.18, -1.9399], "max": [12.3559, 1.65, 1.9399] }]
+  }
+}

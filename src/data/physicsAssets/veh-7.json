@@ -1,0 +1,16 @@
+{
+  "veh.evac-bus": {
+    "class": "heavy",
+    "mass": 9000,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.014999866485595703, 1.527500033378601, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [{ "min": [-4.6, 0.2749999761581421, -1.525], "max": [4.6, 2.774999976158142, 1.525] }],
+    "source": "public/assets/models/veh.evac-bus.glb",
+    "hash": "ff61f315f5ecbb9ef439b39d5cee671719899c8e6d5bbf5d93431b27c27dc2cf"
+  }
+}

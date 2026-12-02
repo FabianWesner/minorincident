@@ -112,7 +112,7 @@ export function buildLayout(id: string, force = false): { rebuilt: boolean; sour
   return { rebuilt: true, sourceHash };
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  writePhysicsMetadata();
+  await writePhysicsMetadata();
   const id = process.argv.slice(2).find(arg => !arg.startsWith('--'));
   for (const district of id && id !== '--changed' ? [id] : districts)
     console.log(district, buildLayout(district, process.argv.includes('--force')));

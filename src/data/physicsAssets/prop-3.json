@@ -1,0 +1,21 @@
+{
+  "prop.medical-cooler": {
+    "class": "light",
+    "mass": 8,
+    "friction": 0.65,
+    "restitution": 0.12,
+    "centerOfMass": [0, 0.3, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": false,
+    "reset": "spawn",
+    "boxes": [
+      {
+        "min": [-0.2479960181263109, 0.000004303301825436812, -0.4173319637775421],
+        "max": [0.293495968773665, 0.9975058297673373, 0.4173319935798645]
+      }
+    ],
+    "source": "public/assets/models/prop.medical-cooler.glb",
+    "hash": "4194e42784b69e3454250977da2b4cc56ece85127a4f5d2d1c8cff5630b84b98"
+  }
+}

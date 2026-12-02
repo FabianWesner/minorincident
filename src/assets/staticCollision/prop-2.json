@@ -1,0 +1,11 @@
+{
+  "prop.stop-here-sign-trailer": {
+    "source": "public/assets/models/prop.stop-here-sign-trailer.glb",
+    "hash": "9a48a393d3fc78e2c63c5f7a5295e03259d0d7a81857681acfab240ff09286b4",
+    "boxes": [
+      { "min": [-1.4075, 0.18, -1.16], "max": [0.4325, 1.083, 1.16] },
+      { "min": [-1.2975, 0.435, -0.535], "max": [1.4025, 1.65, 0.535] },
+      { "min": [-0.6775, 1.52, -1.32], "max": [-0.378, 1.65, 1.32] }
+    ]
+  }
+}

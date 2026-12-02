@@ -184,7 +184,7 @@ test('the courier: knockback and post-physics writes never cross a thin solid; s
   const k = await arena();
   k.infected!.nav.setBlocker(987654, { x: 10, z: 0, y: 0.7, halfX: 0.1, halfZ: 3, halfY: 0.7 }, true);
   const alpha = k.entities.get(k.infected!.spawn('infected.alpha', { x: 9, z: 0 }, { state: 'idle' }))!;
-  k.knockback(alpha, { x: 1, z: 0 }, 0.6);
+  k.knockback.apply(alpha, { x: 1, z: 0 }, 0.6);
   expect(alpha.transform.x + alpha.combat!.radius).toBeLessThanOrEqual(9.9 + 0.02);
 
   // Walkable stair risers exist in Rapier without a combat-cover/nav wall.
@@ -196,7 +196,7 @@ test('the courier: knockback and post-physics writes never cross a thin solid; s
   const riser = stairs.physics.addBlocker({ x: 12, z: 0, y: 0.65, halfX: 0.15, halfZ: 2, halfY: 0.65 });
   stairs.physics.update();
   stairs.physics.world!.propagateModifiedBodyPositionsToColliders();
-  stairs.knockback(stairCourier, { x: 1, z: 0 }, 3);
+  stairs.knockback.apply(stairCourier, { x: 1, z: 0 }, 3);
   stairs.physics.world!.propagateModifiedBodyPositionsToColliders();
   expect(stairCourier.transform.x).toBeLessThan(11.51);
   expect(
@@ -215,8 +215,8 @@ test('the courier: knockback and post-physics writes never cross a thin solid; s
     g.events.emit({ type: 'world.blocker.changed', tick: g.tick, id: 987656, blocked: true, wall: gate });
     expect(g.solids.relocate(c, { x: 11.36, z: 0, y: 0.705 }, 'test.at-gate', 0, false)).toBe(true);
     tick(g, 2);
-    if (shove === 'knockback') g.knockback(c, { x: 1, z: 0 }, 3);
-    if (shove === 'alpha-throw') g.knockback(c, { x: 0.96, z: 0.28 }, 6);
+    if (shove === 'knockback') g.knockback.apply(c, { x: 1, z: 0 }, 3);
+    if (shove === 'alpha-throw') g.knockback.apply(c, { x: 0.96, z: 0.28 }, 6);
     if (shove === 'squeeze') {
       g.solids.setBarrier('test.landed-crate', { x: 10.95, z: 0, y: 1, halfX: 0.5, halfZ: 0.5, halfY: 1 });
     }
@@ -227,7 +227,7 @@ test('the courier: knockback and post-physics writes never cross a thin solid; s
     if (shove === 'infected') {
       const runner = g.entities.get(g.infected!.spawn('infected.runner', { x: 11.3, z: 2 }, { state: 'idle' }))!;
       tick(g, 1);
-      g.knockback(runner, { x: 1, z: 0 }, 3.2);
+      g.knockback.apply(runner, { x: 1, z: 0 }, 3.2);
       tick(g, 2);
       expect(runner.transform.x, shove).toBeLessThan(12);
       continue;

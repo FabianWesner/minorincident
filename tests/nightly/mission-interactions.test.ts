@@ -76,10 +76,10 @@ test('interactions: ring, input and view predicates agree for every interact ste
         mission.begin();
         missionControls(levelWorld).teleport(1, mission.def.anchors['parcel-counter']);
         mission.completeObjective('pickup');
-        expect(levelWorld.openDoors.has('l1-depot-clerk'), 'clerk holds the depot open while crossing').toBe(true);
+        expect(levelWorld.doors.opened.has('l1-depot-clerk'), 'clerk holds the depot open while crossing').toBe(true);
         for (let tick = 0; tick < 720 && mission.state.l1!.clerkId; tick++) levelWorld.update();
         expect(mission.state.l1!.clerkId).toBe(0);
-        expect(levelWorld.openDoors.has('l1-depot-clerk'), 'depot closes after the clerk returns').toBe(false);
+        expect(levelWorld.doors.opened.has('l1-depot-clerk'), 'depot closes after the clerk returns').toBe(false);
         missionControls(levelWorld).teleport(1, mission.def.anchors['lab-door']);
         levelWorld.setInput({ interact: true });
         levelWorld.update();

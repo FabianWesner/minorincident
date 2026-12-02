@@ -6,7 +6,8 @@ import { goldenAngle, onBeat, personal, personalHash, phaseOf, sideOf, type Agen
 import { personal as groupPersonal } from '../../src/sim/group/groupNature';
 import { AgentKeys } from '../../src/sim/world/AgentKeys';
 import type { EntitySnapshot } from '../../src/sim/world/types';
-import { NavGrid, PathSearch } from '../../src/sim/nav/NavGrid';
+import { PathSearch } from '../../src/sim/nav/SearchState';
+import { NavGrid } from '../../src/sim/nav/NavGrid';
 import { PathQueue } from '../../src/sim/nav/PathQueue';
 
 const record = () => ({ id: 0 }) as unknown as EntitySnapshot;

@@ -1,0 +1,11 @@
+{
+  "prop.cure-mil-fence": {
+    "source": "public/assets/models/prop.cure-mil-fence.glb",
+    "hash": "653acbeb73c28cb7933fa8d64b73c5bf35d7ddf89ec3ab8d5fb8b95559049d7a",
+    "boxes": [
+      { "min": [-1.45, 0.18, -0.035], "max": [1.45, 1.65, 0.035] },
+      { "min": [-1.56, 0.18, -0.06], "max": [-1.44, 1.65, 0.06] },
+      { "min": [1.44, 0.18, -0.06], "max": [1.56, 1.65, 0.06] }
+    ]
+  }
+}

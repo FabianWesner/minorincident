@@ -88,7 +88,6 @@ export class Mission {
       stats: { time: 0, kills: 0, knockdowns: 0, damage: 0, deaths: 0, rescued: 0, optionalObjectives: [] },
       result: null,
     };
-    world.mission = this.state;
     this.controller?.init?.();
     this.rebuildGates();
     for (const step of def.steps) {

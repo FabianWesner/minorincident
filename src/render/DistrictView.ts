@@ -1,3 +1,6 @@
+import { assetView } from '../assets/viewTraits';
+import { districtLodState, districtPlaceholderDraws } from './district/diagnostics';
+import { DistrictMechanisms } from './district/DistrictMechanisms';
 import { viewConfigOf } from '../presentation/levelPresentation';
 import { GroundField } from './GroundField';
 import {
@@ -16,12 +19,9 @@ import {
 } from 'three/webgpu';
 import { DestructionView } from './DestructionView';
 import type { Destruction } from '../sim/destruction/Destruction';
-import { attribute, luminance, uniform } from 'three/tsl';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
 import type { PushProp } from '../sim/interact/PropSystem';
 import type { DistrictAssets } from './assets/DistrictAssets';
-import { spinNodes } from '../data/spinNodes';
-import { buildingDoors, doorwayOf, doorZone, doorSwingS } from '../data/buildingDoors';
 import type { Materials } from './Materials';
 import { worldAssets } from '../assets/worldDefinitions';
 import { InstancedGroup } from './InstancedGroup';
@@ -36,8 +36,6 @@ import { buildDistrict, DistrictParts, freezeBatch, type DressingEntry, type Lod
 import { DistrictOcclusion } from './district/DistrictOcclusion';
 import type { DistrictOverview, LevelViews } from './levelView';
 import { districtArts } from './districtArt';
-import { assetView } from '../assets/viewTraits';
-import { facadeSignOfAsset } from '../data/facadeSigns';
 
 // Repeated fence panels dominated V1 (109k faces in each view/shadow pass).
 // Preserve the adjacent panels; farther boards need their silhouette, not fine bevels.
@@ -60,38 +58,6 @@ export class DistrictView extends Group {
   readonly batches = this.parts.batches;
   private readonly dressingEntries = this.parts.dressingEntries;
   readonly windows = this.parts.windows;
-  private readonly machineGuns = this.parts.machineGuns;
-  private readonly machineGunPoint = new Vector3();
-  private readonly machineGunHeading = new Vector3();
-  private readonly machineGunInverse = new Matrix4();
-  /** HMG nests retain their authored gun/muzzle hierarchy so shots rotate the
-   * actual barrel and originate at its socket, including every nested transform. */
-  machineGunState() {
-    return this.machineGuns.map(n => ({
-      muzzle: n.muzzle.getWorldPosition(new Vector3()).toArray(),
-      gun: n.gun.getWorldPosition(new Vector3()).toArray(),
-    }));
-  }
-  aimMachineGun(at: { x: number; z: number }, direction: { x: number; z: number }): Vector3 | null {
-    let nest: (typeof this.machineGuns)[number] | undefined,
-      distance = Infinity;
-    for (const candidate of this.machineGuns) {
-      const p = candidate.root.getWorldPosition(this.machineGunPoint),
-        d = Math.hypot(p.x - at.x, p.z - at.z);
-      if (d < distance) {
-        nest = candidate;
-        distance = d;
-      }
-    }
-    if (!nest || distance > 3) return null;
-    nest.root.updateWorldMatrix(true, true);
-    const heading = this.machineGunHeading
-      .set(direction.x, 0, direction.z)
-      .transformDirection(this.machineGunInverse.copy(nest.gun.parent!.matrixWorld).invert());
-    nest.gun.rotation.y = -Math.atan2(heading.z, heading.x);
-    nest.root.updateWorldMatrix(true, true);
-    return nest.muzzle.getWorldPosition(new Vector3());
-  }
   private readonly lodBatches = this.parts.lodBatches;
   private readonly destructionView = new DestructionView();
   private readonly destructionActive = new Map<string, boolean>();
@@ -142,6 +108,7 @@ export class DistrictView extends Group {
   private readonly saved = new Map<Mesh, Material | Material[]>();
   /** Courier see-through, interiors, roofs and the bar line of sight (district/DistrictOcclusion). */
   readonly occlusion: DistrictOcclusion;
+  private readonly mechanisms: DistrictMechanisms;
   constructor(
     readonly world: DistrictWorld,
     private readonly materials: Materials,
@@ -154,6 +121,7 @@ export class DistrictView extends Group {
     private readonly overviewFactory?: LevelViews['overview'],
   ) {
     super();
+    this.mechanisms = new DistrictMechanisms(this.parts, materials, () => this.frameSeconds);
     this.occlusion = new DistrictOcclusion(
       this.parts,
       world,
@@ -172,6 +140,42 @@ export class DistrictView extends Group {
     this.foliage = new Foliage(materials, phase);
     this.add(this.foliage);
     this.foliage.setQuality(low);
+  }
+  machineGunState() {
+    return this.mechanisms.machineGunState();
+  }
+  aimMachineGun(at: { x: number; z: number }, direction: { x: number; z: number }) {
+    return this.mechanisms.aimMachineGun(at, direction);
+  }
+  updateDoors(bodies: Iterable<{ x: number; z: number }>, held: Iterable<{ x: number; z: number }> = []): void {
+    this.mechanisms.updateDoors(bodies, held);
+  }
+  updateArmyBoom(open: number): void {
+    this.mechanisms.updateArmyBoom(open);
+  }
+  doorState() {
+    return this.mechanisms.doorState();
+  }
+  setMachineryActive(on: boolean): void {
+    this.mechanisms.setMachineryActive(on);
+  }
+  machineryProbe() {
+    return this.mechanisms.machineryProbe();
+  }
+  marketDoors(open: boolean, instant = false): void {
+    this.mechanisms.marketDoors(open, instant);
+  }
+  marketDoorOpenness() {
+    return this.mechanisms.marketDoorOpenness();
+  }
+  marketDoorPlacements() {
+    return this.mechanisms.marketDoorPlacements();
+  }
+  northgate(closed: boolean): void {
+    this.mechanisms.northgate(closed);
+  }
+  powerCircuits(on: (assetId: string) => boolean): void {
+    this.mechanisms.powerCircuits(on);
   }
   async load(seed: number, focus?: { x: number; z: number }, heroAtSpawn = false): Promise<void> {
     this.phase.value = 0;
@@ -270,68 +274,6 @@ export class DistrictView extends Group {
     return this.occlusion.seeThroughAudit();
   }
   /** Door openness (0 closed .. 1 open) per doored placement, eased toward its target. */
-  private readonly doorOpen = new Map<Object3D, { entry: LodBatch; k: number; applied: number; way: ReturnType<typeof doorwayOf> }>();
-  /**
-   * Buildings with animated street doors (src/data/buildingDoors.ts) swing their leaves open while someone stands in or
-   * walks up to the doorway and close behind them.
-   * `held` doors (SimWorld.openDoors: a threshold point, e.g. a house the residents come out of) stay open. Each
-   * placement swings on its own (several houses share one batch).
-   */
-  updateDoors(bodies: Iterable<{ x: number; z: number }>, held: Iterable<{ x: number; z: number }> = []): void {
-    const seconds = this.frameSeconds;
-    const doored = this.lodBatches.filter(entry => buildingDoors[entry.id]?.leaves.length);
-    if (!doored.length) return;
-    const list = [...bodies],
-      holds = [...held];
-    for (const entry of doored) {
-      const def = buildingDoors[entry.id];
-      for (const ref of entry.refs) {
-        // Authored building placements do not move; only their leaf instance buffers do.
-        let state = this.doorOpen.get(ref);
-        if (!state) {
-          const way = doorwayOf(
-            {
-              assetId: entry.id,
-              position: [ref.position.x, ref.position.y, ref.position.z],
-              yaw: 2 * Math.atan2(ref.quaternion.y, ref.quaternion.w),
-              scale: [ref.scale.x, ref.scale.y, ref.scale.z],
-            },
-            entry.origin,
-          );
-          this.doorOpen.set(ref, (state = { entry, k: 0, applied: -1, way }));
-        }
-        const way = state.way;
-        // Scripted single leaves sweep the full aperture width; reserve body clearance before allowing them to close.
-        const open =
-          !!way &&
-          (holds.some(h => Math.hypot(h.x - way.centre.x, h.z - way.centre.z) < 1) ||
-            list.some(
-              b =>
-                doorZone(way, b) &&
-                (!def.scripted || (b.x - way.centre.x) * way.out.x + (b.z - way.centre.z) * way.out.z < way.width + 0.35),
-            ));
-        state.k = Math.max(0, Math.min(1, state.k + ((open ? 1 : -1) * seconds) / doorSwingS));
-        const eased = state.k * state.k * (3 - 2 * state.k);
-        if (state.applied === eased) continue;
-        state.applied = eased;
-        for (const group of [entry.hero, entry.near, entry.far])
-          for (const leaf of def.leaves) {
-            const closed = leaf.closed ?? 0;
-            group.pose(leaf.node, closed + (leaf.open - closed) * eased, ref);
-          }
-      }
-    }
-  }
-  /** The checkpoint can stream in after the mission first raises its arm; cache on each placement. */
-  updateArmyBoom(open: number): void {
-    for (const entry of this.lodBatches)
-      if (entry.id === 'kit.army-checkpoint')
-        for (const ref of entry.refs) {
-          if (ref.userData.armyBoomPose === open) continue;
-          ref.userData.armyBoomPose = open;
-          for (const group of [entry.hero, entry.near, entry.far]) group.pose('gateArm', (Math.PI / 2) * open, ref, 'x');
-        }
-  }
   /** Visit every placement of an asset with its three LOD groups (a level view poses its set pieces through this; cache
    * the applied pose on `ref.userData` so a late-streamed placement still receives it). A visit that moves the
    * placement itself returns true: its batch is recomposed. */
@@ -358,17 +300,6 @@ export class DistrictView extends Group {
     return this.overviewView;
   }
   /** Openness of every doored placement (Scene Lab door gate). */
-  doorState(): { assetId: string; position: [number, number, number]; open: number }[] {
-    return [...this.doorOpen].map(([ref, state]) => ({
-      assetId: state.entry.id,
-      position: [ref.position.x + state.entry.origin[0], ref.position.y, ref.position.z + state.entry.origin[1]] as [
-        number,
-        number,
-        number,
-      ],
-      open: state.k,
-    }));
-  }
   setFoliageVisible(visible: boolean): void {
     this.foliage.visible = visible;
   }
@@ -388,34 +319,7 @@ export class DistrictView extends Group {
   advance(seconds: number): void {
     this.frameSeconds = seconds;
     this.phase.value += seconds;
-    this.updateSpin(seconds);
-  }
-  private spinActive = false;
-  private spinLevel = 0;
-  private readonly spinAngles = new Map<string, number>();
-  /** Machinery running (a level's finale) or idle: fans, turbine rotors and valve wheels pick their rate from this. */
-  setMachineryActive(on: boolean): void {
-    this.spinActive = on;
-  }
-  /** Scene Lab reads the same rotation nodes that are written to the rendered batches. */
-  machineryProbe() {
-    return { active: this.spinActive, level: this.spinLevel, angles: Object.fromEntries(this.spinAngles) };
-  }
-  /** One shared angle per rotation node, written only into that node's split batch (no extra draw calls per placement). */
-  private updateSpin(seconds: number): void {
-    this.spinLevel += (+this.spinActive - this.spinLevel) * (1 - Math.exp(-1.2 * seconds));
-    for (const entry of this.lodBatches) {
-      const nodes = spinNodes[entry.id];
-      if (!nodes || !entry.refs.length) continue;
-      for (const spin of nodes) {
-        const key = `${entry.id}/${spin.node}`;
-        const rate = spin.idle + (spin.active - spin.idle) * this.spinLevel;
-        if (rate < 1e-4 && this.spinAngles.has(key)) continue;
-        const angle = ((this.spinAngles.get(key) ?? 0) + rate * seconds) % (Math.PI * 2);
-        this.spinAngles.set(key, angle);
-        for (const group of [entry.hero, entry.near, entry.far]) group.pose(spin.node, angle, undefined, spin.axis);
-      }
-    }
+    this.mechanisms.updateSpin(seconds);
   }
   private lodPrefetchMetres = 0;
   /** Ending panorama: retain the coarse whole-level terrain and a bounded set of LOD2 landmarks. */
@@ -453,7 +357,7 @@ export class DistrictView extends Group {
       this.cameraGameLod === view.inspectionGameLod
     ) {
       for (const entry of this.dirtyEntries) this.partition(entry, view);
-      this.updateSigns();
+      this.mechanisms.updateSigns(this.overview);
       this.dirtyEntries.clear();
       return;
     }
@@ -465,7 +369,7 @@ export class DistrictView extends Group {
     this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse));
     for (const entry of this.lodBatches) this.partition(entry, view);
     for (const entry of this.dressingEntries) this.partitionDressing(entry);
-    this.updateSigns();
+    this.mechanisms.updateSigns(this.overview);
     this.dirtyEntries.clear();
   }
   /** Collapse and darken crop instances as their field cells burn. */
@@ -507,47 +411,6 @@ export class DistrictView extends Group {
     }
   }
   /** Keep each atlas quad only while its supporting building has a real drawn LOD. */
-  private updateSigns(): void {
-    for (const batch of this.parts.signBatches) {
-      const flags = batch.supports
-        .map(support =>
-          !this.overview &&
-          this.lodBatches.some(
-            entry =>
-              entry.id === support.asset &&
-              entry.origin[0] === batch.origin[0] &&
-              entry.origin[1] === batch.origin[1] &&
-              [entry.hero, entry.near, entry.far].some(
-                lod =>
-                  lod.visible &&
-                  !lod.userData.placeholder &&
-                  (!facadeSignOfAsset(support.asset)?.lod2Board ||
-                    lod === entry.far ||
-                    (lod === entry.hero && entry.heroShown === 'lod2') ||
-                    (lod === entry.near && !entry.nearLoaded)) &&
-                  lod.references.some(
-                    ref =>
-                      !ref.userData.occluder &&
-                      !ref.userData.lensOccluder &&
-                      ref.position.distanceToSquared(this.signPosition.fromArray(support.position)) < 0.0001,
-                  ),
-              ),
-          )
-            ? '1'
-            : '0',
-        )
-        .join('');
-      if (batch.visible === flags) continue;
-      batch.visible = flags;
-      const indices: number[] = [];
-      for (let i = 0; i < flags.length; i++) if (flags[i] === '1') indices.push(...batch.indicesBySign[i]);
-      const index = batch.geometry.getIndex()!;
-      index.array.set(indices);
-      index.needsUpdate = true;
-      batch.geometry.setDrawRange(0, indices.length);
-    }
-  }
-  private readonly signPosition = new Vector3();
   private partitionDressing(entry: DressingEntry): void {
     const { batch, refs, origin, center, radius } = entry,
       next: Object3D[] = [];
@@ -1001,77 +864,6 @@ export class DistrictView extends Group {
     old.removeFromParent();
     old.dispose();
   }
-  private marketDoorK: number | null = null;
-  /**
-   * Grove Market doors (kit.market-doors): both glazed leaves swing 100 degrees outward when the
-   * firefighters force the doors. The target follows the mission state every frame, so the open pose survives the checkpoint,
-   * a restore and a reload (the first call jumps to the target instead of animating); changes ease over 0.45 s.
-   */
-  marketDoors(open: boolean, instant = false): void {
-    const target = open ? 1 : 0,
-      from = this.marketDoorK ?? target;
-    const k =
-      instant || this.marketDoorK === null
-        ? target
-        : from + Math.sign(target - from) * Math.min(Math.abs(target - from), this.frameSeconds / 0.45);
-    this.marketDoorK = k;
-    const eased = 1 - (1 - k) * (1 - k);
-    for (const entry of this.lodBatches)
-      if (entry.id === 'kit.market-doors')
-        for (const ref of entry.refs) {
-          if (ref.userData.marketDoorPose === eased) continue;
-          ref.userData.marketDoorPose = eased;
-          for (const group of [entry.hero, entry.near, entry.far]) {
-            group.pose('marketLeafL', 1.75 * eased, ref);
-            group.pose('marketLeafR', -1.75 * eased, ref);
-          }
-        }
-  }
-  /** Scene Lab door gate: the current openness (0 closed, 1 open) of the market doors, null before the first update. */
-  marketDoorOpenness(): number | null {
-    return this.marketDoorK;
-  }
-  /** Scene Lab door gate: every market door placement with its pose and leaf batches. */
-  marketDoorPlacements(): { pose: number | null; leaves: string[] }[] {
-    return this.lodBatches
-      .filter(e => e.id === 'kit.market-doors')
-      .flatMap(e => e.refs.map(ref => ({ pose: ref.userData.marketDoorPose ?? null, leaves: e.hero.doors })));
-  }
-  /** The exit streams in late; every new placement must receive its current pose. */
-  northgate(closed: boolean): void {
-    for (const e of this.lodBatches)
-      if (e.id === 'int.metro-exit')
-        for (const ref of e.refs) {
-          if (ref.userData.northgateClosed === closed) continue;
-          ref.userData.northgateClosed = closed;
-          for (const b of [e.hero, e.near, e.far]) b.pose('exitGate', closed ? 0 : Math.PI * 0.55, ref);
-        }
-  }
-  private readonly circuitMaterials = new Map<string, { material: Material; power: { value: number } }>();
-  /** Power circuits by asset (a level running its own mains and emergency lights): lit windows of every asset follow
-   * `on(assetId)`. One resident shader per light group; power changes only its uniform. */
-  powerCircuits(on: (assetId: string) => boolean): void {
-    for (const entry of this.lodBatches) {
-      const lit = on(entry.id);
-      entry.lit = lit;
-      let state = this.circuitMaterials.get(entry.id);
-      for (const batch of [entry.hero, entry.near, entry.far])
-        batch.traverse(node => {
-          if (!(node instanceof Mesh) || node.name !== 'window-light') return;
-          if (!state) {
-            const power = uniform(lit ? 1 : 0),
-              base = this.materials.sample(attribute('_palette', 'float'));
-            const glow = base.div(luminance(base).max(0.001)).mul(2).mul(power);
-            const material = this.materials.shaded(base.mul(power.oneMinus().mul(0.08)), glow).seeThrough();
-            material.name = 'emi_static-windows';
-            state = { material, power };
-            this.circuitMaterials.set(entry.id, state);
-          }
-          if (node.material !== state.material) node.material = state.material;
-        });
-      if (state) state.power.value = lit ? 1 : 0;
-    }
-  }
   /** Scripted weather blackout reuses the authored unpowered asset variants. */
   blackout(): void {
     for (const entry of this.lodBatches)
@@ -1145,36 +937,11 @@ export class DistrictView extends Group {
     }
   }
   /** Scene Lab probe: current detail band of every static instance (`culled` outside the frustum), district-local positions. */
-  lodState(): { assetId: string; origin: [number, number]; position: [number, number, number]; lod: Lod | 'culled' }[] {
-    return this.lodBatches.flatMap(entry =>
-      entry.refs.map(ref => ({
-        assetId: entry.id,
-        origin: entry.origin,
-        position: ref.position.toArray() as [number, number, number],
-        lod: entry.hero.references.includes(ref)
-          ? ('lod0' as const)
-          : entry.near.references.includes(ref)
-            ? ('lod1' as const)
-            : entry.far.references.includes(ref)
-              ? ('lod2' as const)
-              : ('culled' as const),
-      })),
-    );
+  lodState() {
+    return districtLodState(this.lodBatches);
   }
-  /** Placements drawn this frame from a coarser mesh than the band selected for them (the tier's real mesh has not arrived,
-   * so a placeholder is shown). `lod` is the selected band, `shown` the mesh actually drawn. */
-  placeholderDraws(): { assetId: string; lod: Lod; shown: Lod; x: number; z: number }[] {
-    const out: { assetId: string; lod: Lod; shown: Lod; x: number; z: number }[] = [];
-    for (const entry of this.lodBatches)
-      for (const [lod, batch, shown] of [
-        ['lod0', entry.hero, entry.heroShown],
-        ['lod1', entry.near, entry.nearLoaded ? 'lod1' : 'lod2'],
-      ] as const) {
-        if (shown === lod || !batch.references.length) continue;
-        for (const ref of batch.references)
-          out.push({ assetId: entry.id, lod, shown, x: ref.position.x + entry.origin[0], z: ref.position.z + entry.origin[1] });
-      }
-    return out;
+  placeholderDraws() {
+    return districtPlaceholderDraws(this.lodBatches);
   }
   getState() {
     return {
@@ -1218,8 +985,7 @@ export class DistrictView extends Group {
   dispose(): void {
     this.overviewView?.dispose();
     this.disposed = true;
-    for (const { material } of this.circuitMaterials.values()) material.dispose();
-    this.circuitMaterials.clear();
+    this.mechanisms.dispose();
     this.foliage.dispose();
     this.destructionView.dispose();
     this.destructionSources.clear();

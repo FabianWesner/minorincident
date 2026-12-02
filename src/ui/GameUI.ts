@@ -12,7 +12,8 @@ import { Hud } from './Hud';
 import { debugFlagEnabled } from './debugFlag';
 import { button, node, setHidden } from './dom';
 import { Settings, type UISettings } from './Settings';
-import { audioCredits, codeCredits, technologyCredits, toolchainCredits, originalCredit, type Credit } from '../data/credits';
+import { codeCredits, technologyCredits, toolchainCredits, originalCredit, type Credit } from '../data/credits';
+import { audioCredits } from '../data/credits/audio';
 import { madeBy } from '../data/madeBy';
 import './ui.css';
 

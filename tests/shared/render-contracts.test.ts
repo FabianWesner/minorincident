@@ -1,3 +1,6 @@
+import { VfxTelegraphs } from '../../src/render/vfx/effects/VfxTelegraphs';
+import type { VfxState } from '../../src/render/vfx/effects/VfxState';
+import type { VfxServices } from '../../src/render/vfx/effects/VfxServices';
 import { GroundField } from '../../src/render/GroundField';
 // Shared render contracts: every crowd figure, corpse and prop in all levels goes through these paths. The compiled-program
 // GPU-limit ground truth is tests/e2e/crowd-gpu-limits.spec.ts; these node tests pin the CPU-side layouts and math it relies on.
@@ -1993,6 +1996,9 @@ test('materials: palette program keys match Three through weather and node chang
     telegraphs: { remove: vi.fn() },
     effect: vi.fn(),
   }) as unknown as Vfx;
+  Object.assign(fx, {
+    services: { telegraphs: new VfxTelegraphs(fx as unknown as VfxState, { effect: fx.effect.bind(fx) } as VfxServices) },
+  });
   tells.set(7, { sourceId: 2, slot: 0, kind: 'charge' });
   fx.updateSpecialState();
   expect(tells.size).toBe(0);

@@ -1,0 +1,19 @@
+{
+  "prop.stop-here-sign-trailer": {
+    "class": "heavy",
+    "mass": 450,
+    "friction": 0.8,
+    "restitution": 0.05,
+    "pushable": false,
+    "kickable": false,
+    "vaultable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [
+      { "min": [-1.3475000143051148, 0.2000000238418579, -0.8], "max": [0.2524999856948853, 1.5000000238418578, 0.8] },
+      { "min": [-0.7075000143051148, 1.5199999046325683, -1.32], "max": [-0.3875000143051147, 3.1799999046325684, 1.32] }
+    ],
+    "source": "public/assets/models/prop.stop-here-sign-trailer.glb",
+    "hash": "91973a14c8d84167a1d2cebb69a1ab6b27a0412f69b335906dbb03644becec37"
+  }
+}

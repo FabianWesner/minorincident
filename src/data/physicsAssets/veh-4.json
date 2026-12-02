@@ -1,0 +1,18 @@
+{
+  "veh.fuel-truck": {
+    "class": "heavy",
+    "mass": 14000,
+    "friction": 0.7,
+    "restitution": 0.03,
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "centerOfMass": [0, 1.4, 0],
+    "boxes": [
+      { "min": [1.5499999046325685, 0.40000002384185795, -1.6], "max": [5.649999904632568, 2.800000023841858, 1.6] },
+      { "min": [-5.450000047683716, 0.9250000953674316, -1.55], "max": [2.049999952316284, 3.3750000953674317, 1.55] }
+    ],
+    "source": "public/assets/models/veh.fuel-truck.glb",
+    "hash": "15cdf6bc3dd473b42e7cdecbb253b1f520fae895a0722a4e3c6f45baad3e457f"
+  }
+}

@@ -973,7 +973,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                 done: id === 'pickup' ? !l1.clerkId : l1.delivered,
                 entity: entity ? { hidden: entity.hidden, at: { ...entity.transform }, story: entity.civilian?.story ?? null } : null,
                 drawn: window.__SS__!.crowdFigures().find(figure => figure.id === actor)?.drawn ?? false,
-                doors: [...world.openDoors.keys()],
+                doors: [...world.doors.opened.keys()],
               };
             }, beat);
             log({ handoverSample: state });

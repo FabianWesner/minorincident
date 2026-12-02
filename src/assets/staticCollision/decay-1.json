@@ -1,0 +1,35 @@
+{
+  "decay.dropped-belongings": {
+    "source": "public/assets/models/decay.dropped-belongings.glb",
+    "hash": "ebc710dafbbfb79a4c69ed3652f606da29b5153ddd1e0813f0babf1e1a5252d8",
+    "boxes": [
+      { "min": [-0.7583, 0.18, -0.2801], "max": [-0.0418, 0.31, 0.2801] },
+      { "min": [0.1079, 0.18, -0.3902], "max": [0.5921, 0.46, 0.0302] }
+    ]
+  },
+  "decay.broken-glass": {
+    "source": "public/assets/models/decay.broken-glass.glb",
+    "hash": "7cf7aa8398351b4c5286dad701a92c5fd471aea496702f7bb24e925f283b2dd4",
+    "boxes": []
+  },
+  "decay.furniture-barricade": {
+    "source": "public/assets/models/prop.sofa.glb",
+    "hash": "c87b2a1f52870e737ca9606f42c678de7d564c9bfa8b81ebe3a1c0ab741b1abd",
+    "boxes": [{ "min": [-0.515, 0.18, -1.26], "max": [0.545, 1.25, 1.26] }]
+  },
+  "decay.burned-facade": {
+    "source": "public/assets/models/decay.burned-facade.glb",
+    "hash": "e90071e27f8310e920fb84035945b4cb2b4f98337076c99542dbd1fb9ba7ab4b",
+    "boxes": [
+      { "min": [0.2452, 0.18, -1.5501], "max": [0.6548, 0.3925, -1.1498] },
+      { "min": [0.2958, 0.22, -0.679], "max": [0.8642, 0.32, 0.8791] },
+      { "min": [-0.5884, 0.22, -0.5509], "max": [-0.3116, 0.32, 0.351] },
+      { "min": [0.3578, 0.18, -1.9758], "max": [0.8023, 0.4383, -1.5242] },
+      { "min": [0.4544, 0.21, -1.7924], "max": [0.8456, 0.3101, -0.8075] },
+      { "min": [-0.2, 0.2, -2.4], "max": [0.2, 1.65, 2.4] },
+      { "min": [0.17, 0.9, 1.35], "max": [0.27, 1.65, 1.45] },
+      { "min": [0.19, 0.78, 0.4], "max": [0.33, 0.9, 1.5] },
+      { "min": [0.17, 0.9, -0.55], "max": [0.27, 1.65, -0.45] }
+    ]
+  }
+}

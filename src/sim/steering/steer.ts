@@ -10,7 +10,8 @@
  */
 import { dHypot } from '../../core/deterministicMath';
 import { onBeat } from '../../core/agent';
-import { PathSearch, type NavGrid } from '../nav/NavGrid';
+import { PathSearch } from '../nav/SearchState';
+import { type NavGrid } from '../nav/NavGrid';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../root/SimWorld';
 import { keyed } from '../world/AgentKeys';

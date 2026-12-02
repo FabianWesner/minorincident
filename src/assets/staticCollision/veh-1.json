@@ -1,0 +1,76 @@
+{
+  "veh.fire-engine": {
+    "source": "public/assets/models/veh.fire-engine.glb",
+    "hash": "8b1ee49e89b12ffe057abd7ec39daf7142713595190566724ad634822869c238",
+    "boxes": [
+      { "min": [-3.7, 0.18, -0.8119], "max": [0.3949, 1.65, 0.8119] },
+      { "min": [0.3949, 0.18, -1.0453], "max": [3.6584, 1.65, 1.0453] },
+      { "min": [-3.3844, 0.4896, -0.4578], "max": [3.2598, 0.7345, 0.4578] }
+    ]
+  },
+  "veh.sedan-red": {
+    "source": "public/assets/models/veh.sedan-red.glb",
+    "hash": "e0de63a3714004f013eb538f51301197804f66e23c0a8f35cd12bab31cbc9c6b",
+    "boxes": [{ "min": [-2.293, 0.18, -1.144], "max": [2.303, 1.6075, 1.144] }]
+  },
+  "veh.sedan-blue": {
+    "source": "public/assets/models/veh.sedan-blue.glb",
+    "hash": "6624c0cab0758043abb08d334eedc9e98efd749afbac8cb1a7efe95b3afd9cbf",
+    "boxes": [{ "min": [-2.2595, 0.18, -1.08], "max": [2.2495, 1.65, 1.08] }]
+  },
+  "veh.sedan-white": {
+    "source": "public/assets/models/veh.sedan-white.glb",
+    "hash": "768cf4bd65d3e99d2db8bc04c235bf125ae7b8c4cb0a8db2e5ec2619f3a4df04",
+    "boxes": [{ "min": [-2.4018, 0.18, -1.193], "max": [2.3482, 1.65, 1.193] }]
+  },
+  "veh.school-bus": {
+    "source": "public/assets/models/veh.school-bus.glb",
+    "hash": "4a964523ace868e520073d56027df3283a42cf61b391cb7a30185c4d8f2c5731",
+    "boxes": [{ "min": [-4.0608, 0.18, -1.3108], "max": [3.9463, 1.65, 1.3429] }]
+  },
+  "veh.suv-dark": {
+    "source": "public/assets/models/veh.suv-dark.glb",
+    "hash": "1b21b21713becfc86423ffd813aaf3cfc1c63065701feac9519ea12e4b4238c3",
+    "boxes": [{ "min": [-2.54, 0.18, -1.37], "max": [2.6035, 1.65, 1.37] }]
+  },
+  "veh.pickup-red": {
+    "source": "public/assets/models/veh.pickup-red.glb",
+    "hash": "6303e6ea184eeb53e8c3e73522676de9f2dbd211d7ebd203b216022c8fddec3a",
+    "boxes": [{ "min": [-2.5605, 0.18, -1.275], "max": [2.538, 1.65, 1.275] }]
+  },
+  "veh.pickup-white": {
+    "source": "public/assets/models/veh.pickup-white.glb",
+    "hash": "cedef8650aaac86cf3cd2e4a947350109eb45a3f7596b5559d12d7678b6774fe",
+    "boxes": [{ "min": [-2.1813, 0.18, -0.9], "max": [2.1483, 1.65, 0.9] }]
+  },
+  "veh.sedan-green": {
+    "source": "public/assets/models/veh.sedan-green.glb",
+    "hash": "64372914b11dd315cd653330cfad50f1f61cb9217a82de9c8b5daeeb87e8d7c1",
+    "boxes": [{ "min": [-2.1466, 0.18, -0.9], "max": [2.1466, 1.65, 0.9] }]
+  },
+  "veh.suv-green": {
+    "source": "public/assets/models/veh.suv-green.glb",
+    "hash": "7aa8df85ee202ac12d5c472f4240b7ea2a6f1a5659541f6c18b1b4ba807b0a4f",
+    "boxes": [{ "min": [-2.2105, 0.18, -0.95], "max": [2.2105, 1.65, 0.95] }]
+  },
+  "veh.police-sedan": {
+    "source": "public/assets/models/veh.police-sedan.glb",
+    "hash": "5a29fa4c3161c95239e9d335419fc8fc64e18a0281ad9b82221bf172a4834e63",
+    "boxes": [{ "min": [-2.702, 0.18, -1.16], "max": [2.6985, 1.65, 1.16] }]
+  },
+  "veh.police-suv": {
+    "source": "public/assets/models/veh.police-suv.glb",
+    "hash": "ec02474bc652fbc55f59975b42ef978c0ace8ad0a2e2cae81d9526e27c4a4b30",
+    "boxes": [{ "min": [-2.646, 0.18, -1.25], "max": [2.6225, 1.65, 1.25] }]
+  },
+  "veh.ambulance": {
+    "source": "public/assets/models/veh.ambulance.glb",
+    "hash": "f57cb71098d6f217d5ec0265cbe3bd6004b782dc977d006132811170abe15072",
+    "boxes": [{ "min": [-3.35, 0.18, -1.25], "max": [3.2935, 1.65, 1.25] }]
+  },
+  "veh.jeep-red": {
+    "source": "public/assets/models/veh.jeep-red.glb",
+    "hash": "6351929704a2a6044a4886d250c4aa3a77f9c98bf5297422209d2226226e254d",
+    "boxes": [{ "min": [-2.112, 0.18, -1.182], "max": [2.0885, 1.65, 1.182] }]
+  }
+}

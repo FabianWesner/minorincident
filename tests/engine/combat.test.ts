@@ -23,6 +23,7 @@ import { emptyInput, type InputFrame } from '../../src/core/InputFrame';
 import { weaponRoles } from '../../src/data/weaponRoles';
 import { weaponName } from '../../src/data/weaponNames';
 import { testInternals as combatInternals } from '../../src/sim/combat/Combat';
+import { spawnDummy } from '../../src/debug/dummies';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -48,7 +49,7 @@ function fire(w: SimWorld, side: Side = 'LEFT', aim = { x: 1, z: 0 }, aimPoint?:
   const attack = w.combat!.runner.running[side];
   if (attack?.def.category === 'ranged' && w.tick < attack.activeAt) step(w, attack.activeAt - w.tick);
 }
-const dummy = (w: SimWorld, x: number, z = 0, hp = 100) => w.spawnDummy('infected.dummy', { x, z }, { hp });
+const dummy = (w: SimWorld, x: number, z = 0, hp = 100) => spawnDummy(w, 'infected.dummy', { x, z }, { hp });
 const health = (w: SimWorld, id: number) => w.entities.get(id)!.health.current;
 const walls = (w: SimWorld) => w.combat!.query.walls as CoverWall[];
 const attacks = (w: SimWorld) => w.events.events().filter(e => e.type === 'combat.attack');
@@ -310,11 +311,11 @@ async function checkFireAshPersistence(): Promise<void> {
   const walkerId = w.infected!.spawn('infected.runner', { x: fixed.x - 2, z: fixed.z });
   const walker = w.entities.get(walkerId)!;
   for (let i = 0; i < 20; i++) {
-    w.knockback(walker, { x: 1, z: 0 }, 0.2);
+    w.knockback.apply(walker, { x: 1, z: 0 }, 0.2);
     step(w, 1);
   }
   expect(walker.transform.x).toBeGreaterThan(fixed.x);
-  w.knockback(target, { x: 1, z: 0 }, 3);
+  w.knockback.apply(target, { x: 1, z: 0 }, 3);
   w.explosions!.blast('explosion.rocket', { x: fixed.x + 1, z: fixed.z });
   step(w, 120);
   expect(target.transform).toEqual(fixed);
@@ -360,7 +361,7 @@ async function checkWeaponControlRoles(): Promise<void> {
   moveAgent(target, 5, 0, w.combat!.query as never, w.tick, 0.4, true);
   expect(target.transform.x).toBe(before);
   expect(target.locomotion.vx).toBe(0);
-  w.knockback(target, { x: 1, z: 0 }, 2);
+  w.knockback.apply(target, { x: 1, z: 0 }, 2);
   expect(target.transform.x).toBe(before);
   w.entities.delete(pinned);
   w.spatial.delete(pinned);
@@ -1228,7 +1229,7 @@ test('explosives: landing clamps to range, fuse, distance falloff, cover line of
 
   const f = await arena();
   equip(f);
-  const escort = f.spawnDummy('escort.dummy', { x: 0, z: 0 }, { faction: 'escort' });
+  const escort = spawnDummy(f, 'escort.dummy', { x: 0, z: 0 }, { faction: 'escort' });
   fire(f, 'RIGHT', { x: 1, z: 0 }, { x: 0, z: 0 });
   step(f, 90);
   expect(health(f, escort)).toBe(0);
@@ -1298,7 +1299,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
   for (const degrees of [-65, -60, -20, 0, 20, 60, 65, 90, 180]) {
     const w = await arena();
     equip(w, ['weapon.pistol']);
-    const id = w.spawnDummy('infected.riot', { x: 3, z: 0 }, { yaw: Math.PI + (degrees * Math.PI) / 180 });
+    const id = spawnDummy(w, 'infected.riot', { x: 3, z: 0 }, { yaw: Math.PI + (degrees * Math.PI) / 180 });
     fire(w);
     expect(health(w, id), `${degrees}°`).toBeCloseTo(
       Math.abs(degrees) <= riotShieldResponse.faceHalfAngleDeg ? 100 - 20 * riotShieldResponse.chipFraction : 80,
@@ -1399,7 +1400,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
   const closeCases = [0.5, 1, 2, 5].flatMap(distance => ['front', 'side', 'back'].map(side => ({ distance, side })));
   for (const [index, probe] of closeCases.entries()) {
     const x = index * 10,
-      id = close.spawnDummy('infected.riot', { x, z: 0 }, { yaw: 0 });
+      id = spawnDummy(close, 'infected.riot', { x, z: 0 }, { yaw: 0 });
     const origin =
       probe.side === 'front'
         ? { x: x + probe.distance, z: 0 }
@@ -1425,7 +1426,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
     expect(health(close, id), `${probe.side} shot at ${probe.distance} m moves the bar`).toBeLessThan(100);
   }
   for (const distance of [0.5, 1, 2, 5]) {
-    const id = close.spawnDummy('infected.riot', { x: 0, z: distance * 10 }, { yaw: 0 });
+    const id = spawnDummy(close, 'infected.riot', { x: 0, z: distance * 10 }, { yaw: 0 });
     const origin = { x: 0, z: distance * 10 + distance };
     expect(
       close.combat!.damage.apply({
@@ -1447,7 +1448,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
   for (const distance of [2, 5, 10])
     for (const degrees of [0, 30, 60, 90, 135, 180]) {
       const x = 100 + distance * (degrees + 180),
-        id = close.spawnDummy('infected.riot', { x, z: 0 }, { yaw: 0 });
+        id = spawnDummy(close, 'infected.riot', { x, z: 0 }, { yaw: 0 });
       const radians = (degrees * Math.PI) / 180,
         origin = { x: x + distance * Math.cos(radians), z: -distance * Math.sin(radians) };
       const amount = close.combat!.damage.apply({
@@ -1468,7 +1469,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
       const flight = await arena();
       flight.scenario = 'L4';
       equip(flight, ['weapon.army-mg']);
-      const target = flight.spawnDummy('infected.riot', { x: distance, z: 0 }, { yaw: Math.PI + radians });
+      const target = spawnDummy(flight, 'infected.riot', { x: distance, z: 0 }, { yaw: Math.PI + radians });
       fire(flight, 'LEFT', { x: 1, z: 0 });
       step(flight, Math.ceil((distance / 95) * 60) + 5);
       expect(100 - health(flight, target), `actual projectile ${degrees}° at ${distance} m`).toBeCloseTo(degrees <= 30 ? 14 * 0.18 : 14);
@@ -1580,7 +1581,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
   for (const level of Array.from({ length: 10 }, (_, i) => `L${i + 1}`)) {
     const counter = await arena();
     counter.scenario = level;
-    const id = counter.spawnDummy('infected.riot', { x: 0, z: 0 }, { hp: 500, yaw: 0 });
+    const id = spawnDummy(counter, 'infected.riot', { x: 0, z: 0 }, { hp: 500, yaw: 0 });
     const target = counter.entities.get(id)!;
     const bullet = {
       attackId: 1,
@@ -1610,7 +1611,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
       flight.scenario = level;
       equip(flight, ['weapon.army-mg']);
       Object.assign(flight.entities.get(1)!.transform, { x: distance, z: 0 });
-      const id = flight.spawnDummy('infected.riot', { x: 0, z: 0 });
+      const id = spawnDummy(flight, 'infected.riot', { x: 0, z: 0 });
       fire(flight, 'LEFT', { x: -1, z: 0 });
       step(flight, 5);
       expect(health(flight, id), `${level} actual projectile from ${distance} m`).toBe(distance < 1.15 ? 86 : 97.48);

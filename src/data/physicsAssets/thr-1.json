@@ -1,0 +1,46 @@
+{
+  "thr.molotov": {
+    "class": "light",
+    "mass": 0.65,
+    "friction": 0.55,
+    "restitution": 0.08,
+    "centerOfMass": [0, 0.15, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": true,
+    "boxes": [],
+    "source": "public/assets/models/thr.molotov.glb",
+    "hash": "4e84cfafe04bdf4d135ea415a7d541be2000124bf163193655a62d66cd4dcace"
+  },
+  "thr.pipe-bomb": {
+    "class": "light",
+    "mass": 1.2,
+    "friction": 0.65,
+    "restitution": 0.12,
+    "centerOfMass": [0, 0, 0.08200000067055226],
+    "pushable": true,
+    "kickable": true,
+    "barricadeValue": 0,
+    "barricadeHP": 0,
+    "vaultable": true,
+    "flammable": false,
+    "explosive": null,
+    "sounds": "prop.metal-light",
+    "boxes": [],
+    "source": "public/assets/models/thr.pipe-bomb.glb",
+    "hash": "db32e8aa939a8caea75d83fe3121a68f3af99b0b6e51d4837bbb9d5ac9f23862"
+  },
+  "thr.firecracker-lure": {
+    "class": "light",
+    "mass": 0.35,
+    "friction": 0.6,
+    "restitution": 0.15,
+    "centerOfMass": [0, 0.1, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": true,
+    "boxes": [],
+    "source": "public/assets/models/thr.firecracker-lure.glb",
+    "hash": "35678edead457d5970fbb901604125b813dd478671ce84fcd4588558e092260e"
+  }
+}

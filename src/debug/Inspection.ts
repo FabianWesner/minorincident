@@ -159,7 +159,7 @@ export class Inspection {
     if (!this.game.driver || (on && options?.courier === 'ghost')) this.game.world.clearInput();
     if (on && options?.courier) this.mode = options.courier;
     this.courier.value = this.mode;
-    this.game.world.inspectionGhost = on && this.mode === 'ghost';
+    this.game.world.debug.inspectionGhost = on && this.mode === 'ghost';
     if (on && this.mode === 'ghost') {
       this.game.driver?.dispose?.();
       this.game.driver = null;
@@ -265,7 +265,7 @@ export class Inspection {
   }
   update(seconds: number): void {
     if (!this.enabled) return;
-    this.game.world.inspectionGhost = this.mode === 'ghost';
+    this.game.world.debug.inspectionGhost = this.mode === 'ghost';
     const checkpoint = this.game.world.missions?.state.checkpoint ?? null;
     if (this.checkpoint !== checkpoint) {
       this.checkpoint = checkpoint;
@@ -276,7 +276,7 @@ export class Inspection {
       this.following = null;
       this.target.copy(this.game.view.view.cameraTarget);
       this.refreshAnchors();
-      this.game.world.inspectionGhost = this.mode === 'ghost';
+      this.game.world.debug.inspectionGhost = this.mode === 'ghost';
     }
     const speed = Math.min(seconds, 0.1) * (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 40 : 10);
     const x = Number(this.keys.has('KeyD') || this.keys.has('ArrowRight')) - Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft'));
@@ -464,6 +464,6 @@ export class Inspection {
     this.abort.abort();
     this.panel.remove();
     this.game.view.view.inspectionPose = null;
-    this.game.world.inspectionGhost = false;
+    this.game.world.debug.inspectionGhost = false;
   }
 }

@@ -3,8 +3,7 @@
  * them in their tick phases and is the object every system receives. It sits above all other sim packages (it imports
  * the systems; they only take `SimWorld` as a type), while sim/world keeps the leaf types and stores.
  */
-import { infectedTraits } from '../../data/infected';
-import { SolidRegistry, actorRadius } from '../world/SolidRegistry';
+import { SolidRegistry } from '../world/SolidRegistry';
 import { Destruction } from '../destruction/Destruction';
 import { cloneData } from '../../core/clone';
 import { ChunkResidency } from '../world/ChunkResidency';
@@ -62,20 +61,14 @@ import type { Difficulty } from '../progression/Campaign';
 import { dHypot } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { Followers } from '../followers/Followers';
+import { Doors } from '../world/Doors';
+import { Knockback } from '../combat/knockback';
 
 /** Headless composition root: survivor gameplay and the preserved E01/E02 cube fixtures. */
-/** An open building door (see SimWorld.openDoors). */
-interface OpenDoor {
-  x: number;
-  z: number;
-  nx: number;
-  nz: number;
-  at: number;
-}
 
 export class SimWorld implements Lifecycle {
-  /** Explicit inspection courier option; false for every normal game and bot run. */
-  inspectionGhost = false;
+  /** Debug modes the QA build sets (src/debug/Inspection.ts); all off for every normal game and bot run. */
+  readonly debug = { /** The inspection courier: nothing targets or damages the player. */ inspectionGhost: false };
   /** s178 campaign difficulty: 'simple' is byte-identical to the pre-difficulty sim; 'hard' turns auto-healing
    * and friendly fire on (set by applyCampaign from the campaign save, 'simple' for every bare fixture load). */
   difficulty: Difficulty = 'simple';
@@ -160,8 +153,6 @@ export class SimWorld implements Lifecycle {
     return next;
   }
   vehicles: Vehicles | null = null;
-  /** Level-owned records survive player death; scenario unload clears them. */
-  mission: GameStateSnapshot['mission'] = null;
   progression: GameStateSnapshot['progression'] = null;
   weather: WeatherSystem | null = null;
   /** Authored practical-light circuits and breakage; independent of graphics settings. */
@@ -198,22 +189,10 @@ export class SimWorld implements Lifecycle {
   /** Story beats (E19 PO UAT): while set, player input is replaced by `scripted` (or nothing); any press
    * (click, key, tap, move) marks `skip` for the beat owner to fast-forward. */
   storyLock: { scripted: InputFrame | null; skip: boolean } | null = null;
-  /**
-   * Building doors standing open (shared door-open helper): `x, z` the threshold point, `nx, nz` the outward normal, `at`
-   * the tick it opened. Gameplay owns the state (deterministic, checkpoint-safe through its owner); the district view
-   * swings the authored door leaf open (DistrictView.syncDoors). Open with `openDoor`, never by writing the map.
-   */
-  readonly openDoors = new Map<string, OpenDoor>();
-  /** Open a building door once (idempotent): the leaf swings out and `gate.changed` fires for audio and tests. */
-  openDoor(id: string, door: Omit<OpenDoor, 'at'>, tick = this.tick): void {
-    if (this.openDoors.has(id)) return;
-    this.openDoors.set(id, { ...door, at: tick });
-    this.events.emit({ type: 'gate.changed', tick, id, open: true });
-  }
-  /** Release a story's held door; the view still waits for bodies to clear its sweep. */
-  closeDoor(id: string): void {
-    if (this.openDoors.delete(id)) this.events.emit({ type: 'gate.changed', tick: this.tick, id, open: false });
-  }
+  /** Building doors standing open (src/sim/world/Doors.ts). */
+  readonly doors = new Doors(this.events, () => this.tick);
+  /** Authored shoves swept against cover, solids and the walk grid (src/sim/combat/knockback.ts). */
+  readonly knockback = new Knockback(this);
   private storyHeld = false;
   private readonly drivingCombatInput = emptyInput();
   private scheme: import('../../core/InputFrame').Scheme = 'mouse-only';
@@ -375,7 +354,7 @@ export class SimWorld implements Lifecycle {
     this.events.on(
       'sim.tick',
       () => {
-        for (const entity of this.entities.iterate()) if (entity.knockbackSlide) this.slideKnockback(entity);
+        for (const entity of this.entities.iterate()) if (entity.knockbackSlide) this.knockback.slide(entity);
       },
       TickSlot.knockback,
     );
@@ -527,7 +506,7 @@ export class SimWorld implements Lifecycle {
     this.events.on(
       'sim.tick',
       () => {
-        if (this.tick % 60 !== 0 || this.inspectionGhost || worldFlag(this, 'hostilesCalmed')) return;
+        if (this.tick % 60 !== 0 || this.debug.inspectionGhost || worldFlag(this, 'hostilesCalmed')) return;
         const player = this.entities.get(1)!;
         for (const fire of this.districts!.fires)
           if ((player.transform.x - fire.x) ** 2 + (player.transform.z - fire.z) ** 2 <= fire.radius ** 2)
@@ -723,7 +702,7 @@ export class SimWorld implements Lifecycle {
       scenario: this.scenario,
       player: this.getEntity(1),
       entities,
-      mission: structuredClone(this.mission),
+      mission: structuredClone(this.missions?.state ?? null),
       progression: structuredClone(this.progression),
       rng: this.rng ? [this.rng.snapshot()] : [],
       perf: {
@@ -734,104 +713,6 @@ export class SimWorld implements Lifecycle {
       },
     };
   }
-  spawnDummy(
-    archetype: string,
-    pos: { x: number; z: number },
-    opts: {
-      hp?: number;
-      armor?: number;
-      yaw?: number;
-      shield?: boolean;
-      faction?: string;
-      radius?: number;
-      reactive?: boolean;
-      ramDamage?: number;
-    } = {},
-  ): number {
-    if (!this.combat) throw new Error('Load combat-arena before spawning dummies');
-    const hp = opts.hp ?? 100,
-      armor = opts.armor ?? 0,
-      yaw = opts.yaw ?? 0,
-      radius = opts.radius ?? 0.4;
-    if (![pos.x, pos.z, hp, armor, yaw, radius].every(Number.isFinite) || hp <= 0 || armor < 0 || armor > 1 || radius <= 0)
-      throw new RangeError('Invalid dummy');
-    const entity = this.entities.create({
-      kind: opts.faction === 'escort' ? 'escort' : 'infected',
-      archetype,
-      transform: { ...pos, y: 0.7, yaw },
-      health: { current: hp, max: hp },
-      faction: opts.faction ?? 'infected',
-      combat: {
-        radius,
-        armor,
-        shield: opts.shield ?? !!infectedTraits(archetype)?.riotShield,
-        staggerUntil: 0,
-        attacking: false,
-        damageMultiplier: 1,
-        statuses: [],
-      },
-    });
-    if (opts.ramDamage !== undefined) entity.ramDamage = opts.ramDamage;
-    if (opts.reactive && entity.faction === 'infected') entity.hearing = { mode: 'idle', target: { x: pos.x, z: pos.z }, lureUntil: 0 };
-    this.spatial.set(entity.id, pos.x, pos.z);
-    this.events.emit({ type: 'entity.spawned', tick: this.tick, id: entity.id });
-    return entity.id;
-  }
-  /** E05 impulse is the authored displacement in metres, swept against full cover. */
-  knockback(entity: EntitySnapshot, direction: { x: number; z: number }, impulse: number, ticks = 1): void {
-    if (entity.ashDeath) return;
-    if (entity.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > this.tick)) return;
-    if (ticks > 1) {
-      entity.knockbackSlide = { x: direction.x * impulse, z: direction.z * impulse, ticks };
-      this.slideKnockback(entity);
-      return;
-    }
-    this.solids.wrote(entity, 'combat.knockback');
-    const distance = this.combat!.query.clearDistance(entity.transform, direction, impulse + (entity.combat?.radius ?? 0.4));
-    let move = Math.max(0, Math.min(impulse, distance - (entity.combat?.radius ?? 0.4)));
-    // Sim barriers (arena/plaza gates, yard walls) are neither combat cover nor Rapier colliders. A one-tick
-    // shove (charge 3.2 m, zebra kick/elephant swipe 3 m, Alpha throw 6 m, blasts) moved the courier's capsule straight
-    // past a 0.5 m gate and the commit only validated the clear far side. Sweep the real footprint against every static solid.
-    if (entity.id === 1 && move > 0) move = Math.min(move, this.solids.sweep(entity, direction, move, actorRadius(entity), false, false));
-    const nav = entity.infected ? this.infected?.infectedNav : this.infected?.nav;
-    // Thin static colliders (picket fences, hedges) are on the walk grid, not in the combat wall query: knocked bodies
-    // slide along them instead of passing through (PO #14).
-    if (entity.id === 1) {
-      // Walkable stairs/decks are Rapier solids without combat-cover walls.
-      // Sweep the real capsule so an impulse cannot strand it inside a riser.
-      const physics = this.physics,
-        displacement = { x: direction.x * move, y: 0, z: direction.z * move };
-      // Synchronize this capsule's current pose after any earlier impulse.
-      physics.playerCollider!.setTranslation(physics.playerBody!.translation());
-      physics.characterController!.computeColliderMovement(
-        physics.playerCollider!,
-        displacement,
-        undefined,
-        physics.playerCollider!.collisionGroups(),
-      );
-      physics.characterController!.computedMovement(displacement);
-      entity.transform.x += displacement.x;
-      entity.transform.y += displacement.y;
-      entity.transform.z += displacement.z;
-    } else if (nav) nav.move(entity.transform, direction.x * move, direction.z * move, entity.combat?.radius ?? 0.3);
-    else {
-      entity.transform.x += direction.x * move;
-      entity.transform.z += direction.z * move;
-    }
-    this.spatial.set(entity.id, entity.transform.x, entity.transform.z);
-    if (entity.id === 1) this.physics.playerBody!.setTranslation(entity.transform, true);
-  }
-  private slideKnockback(entity: EntitySnapshot): void {
-    const slide = entity.knockbackSlide!;
-    const x = slide.x / slide.ticks,
-      z = slide.z / slide.ticks,
-      distance = dHypot(x, z);
-    // Reuse the real wall sweep and navigation slide on every step; interpolating only a final endpoint can cut corners.
-    if (distance > 0) this.knockback(entity, { x: x / distance, z: z / distance }, distance);
-    slide.x -= x;
-    slide.z -= z;
-    if (--slide.ticks <= 0) delete entity.knockbackSlide;
-  }
   reset(): void {
     this.solids.reset();
     // Reachability belongs to the departing mission's grid, including during the next level's pickup assembly.
@@ -840,7 +721,7 @@ export class SimWorld implements Lifecycle {
     this.trapRescue = null;
     this.chunks?.dispose();
     this.chunks = null;
-    this.inspectionGhost = false;
+    this.debug.inspectionGhost = false;
     this.weather = null;
     this.lightPower = null;
     this.difficulty = 'simple';
@@ -854,7 +735,6 @@ export class SimWorld implements Lifecycle {
     this.storyLock = null;
     this.missions?.dispose();
     this.missions = null;
-    this.mission = null;
     this.progression = null;
     this.infected = null;
     this.npcs = null;
@@ -880,7 +760,7 @@ export class SimWorld implements Lifecycle {
     this.previousPlayer = null;
     this.rng = null;
     this.clearInput();
-    this.openDoors.clear();
+    this.doors.opened.clear();
   }
   dispose(): void {
     this.reset();

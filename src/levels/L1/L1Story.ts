@@ -225,7 +225,7 @@ export class L1Story {
       if (nav && way) clerk.doorLane = doorLaneOf(way, route);
     }
     this.start('pickup', id, way?.door ?? home);
-    if (way) world.openDoor('l1-depot-clerk', { x: way.door.x, z: way.door.z, nx: way.out.x, nz: way.out.z });
+    if (way) world.doors.open('l1-depot-clerk', { x: way.door.x, z: way.door.z, nx: way.out.x, nz: way.out.z });
     const b = this.l1.beat!;
     b.ax = home.x;
     b.az = home.z;
@@ -275,7 +275,7 @@ export class L1Story {
       player = world.entities.get(1)!;
     if (!clerk) {
       l1.carrying = true;
-      world.closeDoor('l1-depot-clerk');
+      world.doors.close('l1-depot-clerk');
       this.finish();
       return;
     }
@@ -322,7 +322,7 @@ export class L1Story {
       this.place(clerk, home.x, home.z, home);
       l1.clerkId = 0;
       l1.clerkRoute = null;
-      world.closeDoor('l1-depot-clerk');
+      world.doors.close('l1-depot-clerk');
       this.finish();
     }
   }

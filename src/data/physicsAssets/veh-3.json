@@ -1,0 +1,81 @@
+{
+  "veh.military-truck": {
+    "class": "heavy",
+    "mass": 6800,
+    "friction": 0.8,
+    "restitution": 0.04,
+    "centerOfMass": [0, 1.1, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "boxes": [{ "min": [-3.3299999993294476, 0.5299999713897705, -1.775], "max": [3.270000000670552, 3.0299999713897705, 1.775] }],
+    "source": "public/assets/models/veh.military-truck.glb",
+    "hash": "806aeb2ec7dc06694f74b4466894f1d46f230712985bb61954bb45e5defc3f4d"
+  },
+  "veh.box-truck": {
+    "class": "heavy",
+    "mass": 4200,
+    "friction": 0.8,
+    "restitution": 0.03,
+    "centerOfMass": [-0.4, 1.1, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "boxes": [
+      { "min": [1.3000000095367432, 0.9700000095367431, -1.07], "max": [3.180000009536743, 3.010000009536743, 1.07] },
+      { "min": [-3.199999988079071, 1.4399999141693116, -1.305], "max": [1.300000011920929, 3.7399999141693114, 1.305] },
+      { "min": [-3.3000000014901163, 0.06499999523162847, -1.09], "max": [3.099999998509884, 1.1949999952316284, 1.09] }
+    ],
+    "source": "public/assets/models/veh.box-truck.glb",
+    "hash": "c1d6939071bb092117f678ab14c8f8150f86129a389b0a2e51e01465d42faf28"
+  },
+  "veh.semi-trailer": {
+    "class": "heavy",
+    "mass": 18000,
+    "friction": 0.8,
+    "restitution": 0.03,
+    "centerOfMass": [-0.4, 1.1, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "boxes": [
+      { "min": [3.149999809265137, 1.2499999523162841, -1.475], "max": [6.2499998092651365, 3.849999952316284, 1.475] },
+      { "min": [-8.35, 0, -1.225], "max": [8.35, 1.5, 1.225] },
+      { "min": [6.024999904632568, 1.05, -1.05], "max": [8.174999904632568, 2.45, 1.05] },
+      { "min": [-8.399999952316284, 1.7799999713897705, -1.525], "max": [2.8000000476837155, 4.2799999713897705, 1.525] }
+    ],
+    "source": "public/assets/models/veh.semi-trailer.glb",
+    "hash": "f7546a6613c938bc956f74d6f1873b50f5e7be6f962af798c6539c74fd87a9d4"
+  },
+  "veh.helicopter": {
+    "class": "heavy",
+    "mass": 2200,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "centerOfMass": [0, 0, 1.8],
+    "boxes": [
+      { "min": [-1.0581650972366332, 0.6799594163894653, -1.15], "max": [3.7418349027633666, 2.6799594163894653, 1.15] },
+      { "min": [-4.788165092468262, 2.1599595451354983, -0.26], "max": [-0.7881650924682617, 2.679959545135498, 0.26] }
+    ],
+    "source": "public/assets/models/veh.helicopter.glb",
+    "hash": "70cef665f32cb1fb50b8285464cc32b9ae4223d2e364fb031987bd036dc81845"
+  },
+  "veh.train-freight": {
+    "class": "heavy",
+    "mass": 98000,
+    "friction": 0.8,
+    "restitution": 0.02,
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "boxes": [
+      { "min": [-11.784000492095947, 0.9299999999999999, -2.05], "max": [-1.0840004920959476, 4.07, 2.05] },
+      { "min": [-0.48400020599365234, 0.9299999999999999, -2.1], "max": [12.015999794006348, 4.07, 2.1] }
+    ],
+    "source": "public/assets/models/veh.train-freight.glb",
+    "hash": "c8d0e10bb68d07295241d2821b5ae07d26c25d29fb77a56de3d55bcfccf301cc"
+  }
+}

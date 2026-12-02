@@ -65,7 +65,7 @@ export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b
   const player = victimOf(sys, e);
   releaseOutrunChaser(sys, e, b, player);
   senseSmokeAndHearing(sys, e, b, player);
-  if (sys.world.inspectionGhost && b.targetId <= 1 && !['idle', 'wander', 'migration'].includes(b.state)) {
+  if (sys.world.debug.inspectionGhost && b.targetId <= 1 && !['idle', 'wander', 'migration'].includes(b.state)) {
     b.state = 'idle';
     b.grabUntil = 0;
     e.combat!.attacking = false;
@@ -77,7 +77,7 @@ export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b
       (b.special === 'cling' && dHypot(player.transform.x - b.grabX, player.transform.z - b.grabZ) >= 3))
   )
     b.grabUntil = 0;
-  if (b.special === 'dive' && !sys.world.inspectionGhost) {
+  if (b.special === 'dive' && !sys.world.debug.inspectionGhost) {
     updateFlock(e, sys.world.tick, player.transform);
     if (sys.world.tick < b.scatterUntil) {
       b.state = 'scatter';
@@ -187,7 +187,7 @@ function followLure(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedSt
 /** A perched clinger drops when the victim comes close; a clinging one rides the victim. True ends the tick. */
 function updateCling(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot, distance: number): boolean {
   if (b.special === 'cling' && b.hidden) {
-    if (distance > 5 || sys.world.inspectionGhost) return true;
+    if (distance > 5 || sys.world.debug.inspectionGhost) return true;
     b.hidden = false;
     b.perched = false;
     if (!b.heardTargetId) b.state = 'chase';
@@ -209,7 +209,7 @@ function updateCling(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedS
 
 /** Idle bodies start a short wander on a staggered four-second beat; both notice a visible player. */
 function idleOrWander(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
-  if (!sys.world.inspectionGhost && seesPlayer(sys, e, player)) alert(sys, e);
+  if (!sys.world.debug.inspectionGhost && seesPlayer(sys, e, player)) alert(sys, e);
   if (b.state === 'wander') {
     moveAgent(e, (b.dx * b.speed) / 2, (b.dz * b.speed) / 2, sys.infectedNav, sys.world.tick);
     place(sys, e);
@@ -255,7 +255,7 @@ export function chase(
 ): void {
   if (nativeCivilianContact(sys, e, player, distance)) return;
   if (
-    !sys.world.inspectionGhost &&
+    !sys.world.debug.inspectionGhost &&
     combatHeightReachable(e, player) &&
     (sys.alphaSupport.tryStart(e, player) || tryAnimalSpecial(sys, e, player))
   )
@@ -263,7 +263,7 @@ export function chase(
   if (
     !!infectedTraits(e.archetype)?.alpha &&
     combatHeightReachable(e, player) &&
-    !sys.world.inspectionGhost &&
+    !sys.world.debug.inspectionGhost &&
     sys.world.tick >= b.cooldown &&
     sys.world.tick >= (b.specialRecoveryUntil ?? 0) &&
     tryAlphaSpecial(sys, e, b, player, dx, dz, distance)

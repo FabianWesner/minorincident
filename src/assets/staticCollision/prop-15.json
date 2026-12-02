@@ -1,0 +1,11 @@
+{
+  "prop.cure-garden-wall": {
+    "source": "public/assets/models/prop.cure-garden-wall.glb",
+    "hash": "2edd775de5a8f4fc4ef89b26b62654eb32076ff08661e24975dea4bbab23127c",
+    "boxes": [
+      { "min": [-1.71, 0.18, -0.23], "max": [1.58, 1.65, 0.23] },
+      { "min": [1.23, 0.18, -0.27], "max": [1.77, 1.56, 0.27] },
+      { "min": [-1.77, 1.44, -0.27], "max": [-1.23, 1.56, 0.27] }
+    ]
+  }
+}
