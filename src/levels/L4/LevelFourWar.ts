@@ -58,7 +58,7 @@ import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '.
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { steerRoute } from '../../sim/steering/steer';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear } from '../../core/findClear';
 
 const NAV_CONVOY = 900_500,
   NAV_GATE = 900_520;

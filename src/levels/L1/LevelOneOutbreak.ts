@@ -14,7 +14,7 @@ import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear } from '../../core/findClear';
 
 /** Story-only numbers; spec section 3 beats 4 to 6. Everything systemic lives in the C/D lanes. */
 const story = {

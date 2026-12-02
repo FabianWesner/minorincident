@@ -19,7 +19,7 @@ import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
-import { clearOnNav, findClear, ringPoints } from '../../sim/steering/findClear';
+import { clearOnNav, findClear, ringPoints } from '../../core/findClear';
 import { dropPath } from '../../sim/steering/route';
 
 /** Beat controller; all mutable state is checkpointed on the mission. Infection remains the shared outbreak system. */

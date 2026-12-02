@@ -11,7 +11,7 @@ import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { boxContact, type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
-import { findClear } from '../steering/findClear';
+import { findClear } from '../../core/findClear';
 
 type Point = { x: number; z: number; y: number; yaw?: number };
 interface BodyProof {

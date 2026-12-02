@@ -9,7 +9,7 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { L4State } from './state';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear } from '../../core/findClear';
 import { dropPath } from '../../sim/steering/route';
 
 /** Clearance includes knees, bent torso, bags and quadruped length, rather than just the combat capsule. */

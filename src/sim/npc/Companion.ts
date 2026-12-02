@@ -1,7 +1,7 @@
 import { actionTraits } from '../../data/actions/catalog';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { actorRadius, type SolidRegistry } from '../world/SolidRegistry';
-import { findClear } from '../steering/findClear';
+import { findClear } from '../../core/findClear';
 import { dropPath } from '../steering/route';
 import { combatHeightReachable } from '../targeting/height';
 import { infectedDef } from '../../data/infected';

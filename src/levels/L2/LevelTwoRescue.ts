@@ -12,7 +12,7 @@ import { clearOfL2Script } from './continuity';
 import type { Mission } from '../../sim/missions/Mission';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
 import { relocatePlayer } from '../../sim/missions/kit/placement';
-import { snapToClear } from '../../sim/steering/findClear';
+import { snapToClear } from '../../core/findClear';
 import type { L2State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
@@ -24,7 +24,7 @@ import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 import { dCos, dSin, dHypot, dAtan2 } from '../../core/deterministicMath';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear } from '../../core/findClear';
 
 const NAV_TRUCK = 900_201;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
@@ -164,7 +164,7 @@ export class LevelTwoRescue {
   }
   /** Nearest point with `r` clearance (ring search, 0.5 m steps up to 6 m). */
   private snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world, p, r);
+    return snapToClear(this.world.infected!.nav, p, r);
   }
   private outbreak(): Outbreak {
     return this.world.npcs!.civilians.outbreak!;
@@ -1397,7 +1397,7 @@ export class LevelTwoRescue {
         )
           continue;
         const to = snapToClear(
-          this.world,
+          this.world.infected!.nav,
           { x: l2.checkpoint.gateX - 2.4, z: Math.min(z1 - 0.6, Math.max(z0 + 0.6, e.transform.z)) },
           e.combat?.radius ?? 0.45,
         );

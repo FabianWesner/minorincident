@@ -8,7 +8,7 @@ import { allyState } from '../../sim/npc/types';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
-import { snapToClear } from '../../sim/steering/findClear';
+import { snapToClear } from '../../core/findClear';
 import type { L3State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -19,7 +19,7 @@ import { emitGunfire, spawnCorpse, spawnMedkits } from '../../sim/missions/kit/p
 import { RespawnRelief, takeCalmCheckpoints, thinEvenly } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
 import { dAtan2, dPow, dHypot } from '../../core/deterministicMath';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear } from '../../core/findClear';
 
 type Dir = 'river' | 'blvd' | 'oak' | 'commerce' | 'station';
 const DIRS: readonly Dir[] = ['commerce', 'river', 'blvd', 'oak'];
@@ -163,7 +163,7 @@ export class LevelThreeCollapse {
     return this.world.npcs!.civilians.outbreak!;
   }
   private snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world, p, r);
+    return snapToClear(this.world.infected!.nav, p, r);
   }
   private doors(): { name: string; x: number; z: number }[] {
     return Object.keys(this.mission.def.anchors)

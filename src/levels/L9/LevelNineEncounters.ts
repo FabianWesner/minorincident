@@ -1,7 +1,7 @@
 import { l9Groups, l9Encounters, l9SetPieceTuning } from './data';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear } from '../../core/findClear';
 
 /** L9 admissions may move an authored spawn point up to 4 m (rings of 12 rays every 0.5 m): the first point `accept` takes. */
 export const l9SpawnSpot = (at: { x: number; z: number }, accept: (p: { x: number; z: number }) => boolean) =>

@@ -23,7 +23,7 @@ import { L8BossArenas, arenaTicks, type L8ArenaState } from './L8BossArenas';
 import { tickFields } from '../../core/ticks';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 import { dist as distance } from '../../core/maths';
-import { findClear, ringPoints } from '../../sim/steering/findClear';
+import { findClear, ringPoints } from '../../core/findClear';
 import { navFor } from '../../sim/steering/grids';
 import { nearestReachableCell } from '../../sim/steering/steer';
 import { Boarding, approachBesideHull, boardingTicks } from '../../sim/vehicles/Boarding';

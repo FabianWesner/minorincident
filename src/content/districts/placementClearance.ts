@@ -3,7 +3,7 @@ import { inside } from './validate';
 import { placementColliders } from './placementColliders';
 import type { DistrictLayout, Placement, Tier } from './types';
 import { dCos, dSin } from '../../core/deterministicMath';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear } from '../../core/findClear';
 
 /**
  * Footprint test shared by the level layout rules (dressing, additions) and the layout overlap gate. A footprint is the

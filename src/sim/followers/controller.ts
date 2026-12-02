@@ -1,7 +1,7 @@
 import { dHypot } from '../../core/deterministicMath';
 import { dist } from '../../core/maths';
 import type { NavGrid } from '../nav/NavGrid';
-import { snapToClear } from '../steering/findClear';
+import { snapToClear } from '../../core/findClear';
 import type { Point } from '../npc/types';
 import { navFor } from '../steering/grids';
 import { watchStall } from '../steering/route';
@@ -77,7 +77,7 @@ function formationTarget(world: SimWorld, e: EntitySnapshot, f: FormationPlan, n
     };
   }
   if (nav.clear(goal.x, goal.z, 0.35)) return goal;
-  return f.blocked === 'snap' ? snapToClear(world, goal, 0.35) : p.transform;
+  return f.blocked === 'snap' ? snapToClear(world.infected!.nav, goal, 0.35) : p.transform;
 }
 
 /** One tick of follower `e` by `plan`. Survivor plans keep the spatial index; the companion and escorts update theirs. */
