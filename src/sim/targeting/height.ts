@@ -1,3 +1,7 @@
+/**
+ * Vertical reach of attacks: whether two bodies stand on the same floor for melee, bites and hits. Infected brains,
+ * NPC defence, allies and damage all ask it, so it sits below combat and the actor systems with storyProtection.ts.
+ */
 import type { EntitySnapshot } from '../world/types';
 import { survivor } from '../../data/survivor';
 

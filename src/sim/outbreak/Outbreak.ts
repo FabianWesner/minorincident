@@ -2,7 +2,7 @@ import { infectedTraits } from '../../data/infected';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { angleDelta } from '../../core/MotionResponse';
 import { leastCrowdedModel, crowdAppearance, shirtTones, regularInfectedModels } from '../../data/crowdAppearance';
-import { isCorgi, storyProtected } from '../combat/storyProtection';
+import { isCorgi, storyProtected } from '../targeting/storyProtection';
 import { SimPhase } from '../../core/EventBus';
 import { draw, seedOf } from '../../core/Rng';
 import { agentOf, keyed, lookOf } from '../world/AgentKeys';
@@ -15,7 +15,7 @@ import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../np
 import { keepsLook, type Appearance } from './appearance';
 import { HumanTargets } from './humans';
 import { defendHuman } from '../npc/defence';
-import { combatHeightReachable } from '../combat/height';
+import { combatHeightReachable } from '../targeting/height';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
 import type { BiteEvent, InfectionPhase, LosBlockerRegistry, SpeedTier } from './types';
 import { ticks, type Vec2 } from '../../core/maths';

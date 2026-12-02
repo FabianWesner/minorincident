@@ -4,7 +4,7 @@ import { armyAllies } from '../../data/allyRoster';
 import { l3, l3ArmyOffset, l3Street, l3Segment, l3WeaponPickup } from './data';
 import { l3Dressing, l3AlarmCoverId, l3AlarmCoverBox } from './layout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
-import { allyState } from '../../sim/outbreak/Allies';
+import { allyState } from '../../sim/npc/types';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';

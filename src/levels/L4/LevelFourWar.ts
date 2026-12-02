@@ -40,7 +40,7 @@ import { l4AlphaEmergence } from './layout';
 import { infectedDef } from '../../data/infected';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { populateGrove } from '../../sim/outbreak/Population';
-import { allyState } from '../../sim/outbreak/Allies';
+import { allyState } from '../../sim/npc/types';
 import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
 import { L4Spectacle } from './L4Spectacle';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';

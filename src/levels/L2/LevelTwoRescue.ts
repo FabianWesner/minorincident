@@ -4,7 +4,7 @@ import { L2TruckDrive } from './L2TruckDrive';
 import { Rng } from '../../core/Rng';
 import { l2, l2Station, l2StationLooks, l2Truck, l2TruckRoute, l2WeaponPickup, type GlassRole } from './data';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
-import { allyState } from '../../sim/outbreak/Allies';
+import { allyState } from '../../sim/npc/types';
 import { seatAnchor } from '../../sim/npc/seats';
 import { groundAgent } from '../../sim/world/grounding';
 import { l2Dressing } from './layout';

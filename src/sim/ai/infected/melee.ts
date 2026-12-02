@@ -4,13 +4,13 @@
  * Context (`MeleeContext`): director, hooks, infectedNav, nextAttackId, rules, world; plus what bodies.ts, physical.ts
  * need.
  */
-import { isCorgi } from '../../combat/storyProtection';
+import { isCorgi } from '../../targeting/storyProtection';
 import { moveAgent } from '../../locomotion/AgentMotion';
 import { animalSpine } from '../CharacterSeparation';
 import { noise } from '../../../data/noise';
 import { infectedDef, infectedTraits } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
-import { combatHeightReachable } from '../../combat/height';
+import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
 import { place, type BodiesContext } from './bodies';
 import { physicalPropVisible, type PhysicalContext } from './physical';

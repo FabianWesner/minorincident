@@ -9,7 +9,7 @@ import { solidLargeCorpse } from '../../world/SolidRegistry';
 import { dogModel } from '../../../data/dogAppearance';
 import { megaAlpha } from '../../../data/megaAlpha';
 import { leastCrowdedModel, regularInfectedModels } from '../../../data/crowdAppearance';
-import { isCorgiModel } from '../../combat/storyProtection';
+import { isCorgiModel } from '../../targeting/storyProtection';
 import { motionResponse } from '../../../core/MotionResponse';
 import { INFECTED_TOUGHNESS, infectedDef, infectedTraits, humanSpeedTier } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';

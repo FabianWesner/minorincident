@@ -11,7 +11,7 @@ import { compositions } from '../../src/content/compositions';
 import { spawnSetPiece } from '../../src/sim/missions/kit/setPiece';
 import type { MissionDef } from '../../src/sim/missions/types';
 import { SimWorld } from '../../src/sim/root/SimWorld';
-import { allyState } from '../../src/sim/outbreak/Allies';
+import { allyState } from '../../src/sim/npc/types';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {

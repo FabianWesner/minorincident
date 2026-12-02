@@ -52,7 +52,7 @@ import { installGroveOutbreak } from '../../sim/outbreak/install';
 import { doorExit, emergeResident, layoutHouseDoors, walkResidents, type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { standNear } from '../../sim/npc/gardening';
 import { seatAnchor } from '../../sim/npc/seats';
-import { allyState } from '../../sim/outbreak/Allies';
+import { allyState } from '../../sim/npc/types';
 import { infectedDef, type InfectedDef } from '../../data/infected';
 import { l4 } from '../../levels/L4/data';
 import { cameraFraming } from '../../data/cameraFraming';

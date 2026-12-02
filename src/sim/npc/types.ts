@@ -1,3 +1,4 @@
+import { civicAllies } from '../../data/allyRoster';
 import type { RouteState } from '../steering/route';
 
 export type ZooSpecies = 'lion' | 'gorilla' | 'elephant' | 'zebra' | 'flamingo' | 'monkey' | 'lioness';
@@ -298,3 +299,19 @@ export type NpcEvent =
     }
   | { tick: number; type: 'escort.order'; id: number; order: 'wait' | 'follow' }
   | { tick: number; type: 'escort.downed' | 'escort.revived'; id: number };
+
+/** Fresh allied-fighter component (E20 §5.2): no immunity, no survival flag; it is an ordinary live human otherwise. */
+export function allyState(role: AllyState['role'], post: { x: number; z: number } | null = null, hold = false): AllyState {
+  return {
+    role,
+    engaged: false,
+    run: null,
+    runSpeed: civicAllies.firefighter.moveMs,
+    post: post ? { ...post } : null,
+    hold,
+    targetId: 0,
+    nextAttack: 0,
+    hits: 0,
+    forceUntil: 0,
+  };
+}

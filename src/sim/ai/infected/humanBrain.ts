@@ -15,7 +15,7 @@ import { Rng } from '../../../core/Rng';
 import { agentRng, keyed, ordinalOf } from '../../world/AgentKeys';
 import { goldenAngle, onBeat, phaseOf } from '../../../core/agent';
 import { Status } from '../../status/Status';
-import { combatHeightReachable } from '../../combat/height';
+import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
 import { courierStill, perceive, sight, startSearch, type AwarenessContext } from './awareness';

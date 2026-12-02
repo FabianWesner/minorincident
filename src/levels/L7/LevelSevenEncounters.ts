@@ -1,4 +1,5 @@
-import { allyState, readyCarriedAlly } from '../../sim/outbreak/Allies';
+import { readyCarriedAlly } from '../../sim/outbreak/Allies';
+import { allyState } from '../../sim/npc/types';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';

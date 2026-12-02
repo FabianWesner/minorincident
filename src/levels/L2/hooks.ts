@@ -1,7 +1,7 @@
 /** Level 2 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { vehicleDef } from '../../data/vehicles';
-import { overlaps, type Hull } from '../../sim/interact/PickupPlacement';
+import { overlaps, type Hull } from '../../sim/steering/PickupPlacement';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l2TruckPath } from './data';
 import { levelTwoLayouts } from './layout';

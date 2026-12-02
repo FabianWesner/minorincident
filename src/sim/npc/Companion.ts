@@ -1,7 +1,7 @@
 import { actionTraits } from '../../data/actions/catalog';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { actorRadius } from '../world/SolidRegistry';
-import { combatHeightReachable } from '../combat/height';
+import { combatHeightReachable } from '../targeting/height';
 import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { npcs, corgiArchetype } from '../../data/npcs';

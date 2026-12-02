@@ -4,7 +4,7 @@
  * Context (`ReactionsContext`): active, approachParty, director, hearing, humanPerception, rules, world; plus what
  * archetypeBrain.ts, awareness.ts, bodies.ts, humanSearch.ts, routing.ts, specialLifecycle.ts need.
  */
-import { isCorgi } from '../../combat/storyProtection';
+import { isCorgi } from '../../targeting/storyProtection';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanBrain } from '../Search';
 import { Status } from '../../status/Status';

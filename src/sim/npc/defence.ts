@@ -2,11 +2,11 @@ import { civicAllies } from '../../data/allyRoster';
 import { survivorFollow } from '../../data/survivorRoster';
 import { defencePace } from '../followers/pace';
 import { leaveSeat } from './MorningRoutines';
-import { storyProtected } from '../combat/storyProtection';
+import { storyProtected } from '../targeting/storyProtection';
 import type { FollowerDefence } from '../level/level';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import { combatHeightReachable } from '../combat/height';
+import { combatHeightReachable } from '../targeting/height';
 import { dHypot } from '../../core/deterministicMath';
 import { npcStep } from '../locomotion/walk';
 

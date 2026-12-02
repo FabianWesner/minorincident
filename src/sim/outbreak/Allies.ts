@@ -16,31 +16,15 @@ import type { SimWorld } from '../root/SimWorld';
 import type { SpawnDirector } from '../ai/SpawnDirector';
 import type { EntitySnapshot } from '../world/types';
 import type { AllyGun, AllyState, Civilian, Point } from '../npc/types';
-import { combatHeightReachable } from '../combat/height';
+import { combatHeightReachable } from '../targeting/height';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
-import { rampPullback } from '../followers/squad';
 
 const civ = armedCivilians;
 /** The police tactics every officer uses (allyTactics.officer adds only its own stillS). */
 const pt = allyTactics.officer;
 const half = dCos(((civicAllies.coneDeg / 2) * Math.PI) / 180);
-/** Fresh allied-fighter component (E20 §5.2): no immunity, no survival flag; it is an ordinary live human otherwise. */
-export function allyState(role: AllyState['role'], post: { x: number; z: number } | null = null, hold = false): AllyState {
-  return {
-    role,
-    engaged: false,
-    run: null,
-    runSpeed: civicAllies.firefighter.moveMs,
-    post: post ? { ...post } : null,
-    hold,
-    targetId: 0,
-    nextAttack: 0,
-    hits: 0,
-    forceUntil: 0,
-  };
-}
 /** A level handover keeps the gun but starts a new clock and discards the previous fight's orders/targets. */
 export function readyCarriedAlly(e: EntitySnapshot, tick: number): void {
   const c = e.civilian!,
@@ -1068,4 +1052,15 @@ function firingSpot(
     best ??= { x, z };
   }
   return best;
+}
+/** On the level's narrow resting deck a calm squad pulls in behind its leader instead of keeping the street band. */
+export function rampPullback(world: SimWorld, leader: EntitySnapshot): boolean {
+  // The level's narrow resting deck; ordinary street pursuit keeps its existing band.
+  const deck = world.rules.allies.restingDeck;
+  return (
+    !!deck &&
+    leader.transform.x >= deck.x0 &&
+    leader.transform.x <= deck.x1 &&
+    dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) <= 0.5
+  );
 }

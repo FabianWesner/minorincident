@@ -5,9 +5,9 @@
  */
 import { megaAlpha } from '../../../data/megaAlpha';
 import { infectedSpecialMoves, type InfectedAreaStrike, type InfectedTravel } from '../../../data/infected';
-import { storyProtected } from '../../combat/storyProtection';
+import { storyProtected } from '../../targeting/storyProtection';
 import { infectedContactDistance } from '../CharacterSeparation';
-import { combatHeightReachable } from '../../combat/height';
+import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
 import { steerFlockDive } from '../Flock';
 import { place, type BodiesContext } from './bodies';

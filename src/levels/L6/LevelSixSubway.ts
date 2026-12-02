@@ -1,6 +1,7 @@
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
-import { readyCarriedAlly, allyState } from '../../sim/outbreak/Allies';
+import { readyCarriedAlly } from '../../sim/outbreak/Allies';
+import { allyState } from '../../sim/npc/types';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
 import { seatAnchor } from '../../sim/npc/seats';

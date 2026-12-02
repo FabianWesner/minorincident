@@ -1,7 +1,7 @@
 import { alarmVictim, defendHuman } from './defence';
-import { combatHeightReachable } from '../combat/height';
+import { combatHeightReachable } from '../targeting/height';
 import { dogModel } from '../../data/dogAppearance';
-import { storyProtected } from '../combat/storyProtection';
+import { storyProtected } from '../targeting/storyProtection';
 import { draw } from '../../core/Rng';
 import { agentOf, keyed, lookOf } from '../world/AgentKeys';
 import { onBeat, sideOf } from '../../core/agent';
