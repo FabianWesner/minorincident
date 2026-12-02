@@ -7,8 +7,8 @@
  * stays down, or a far idle infected retires). Spawning, safety and queueing stay in SpawnDirector.
  *
  * The rule every admission follows (levels supply only their cap, their share of it and their reservations):
- * - A turning human is an infected-to-be: it owns a slot from the bite until it rises (`pendingTurns`, recounted every
- *   tick over all humans, including civilians in their rising pose). A body the level holds at the cap (holdUntil)
+ * - A turning human is an infected-to-be: it owns a slot from the bite until it rises (`pendingTurns`, counted live over
+ *   all humans, including civilians in their rising pose). A body the level holds at the cap (holdUntil)
  *   owns nothing until it gets a free slot (`riseRoom`).
  * - An infected of weight w needs a free pool record and room >= w (`admits`); `ordinary` admissions leave every
  *   reservation and every turn free, an owner admitting its announced arrivals (`reserved`) leaves the turns free.
@@ -54,8 +54,6 @@ export class PopulationBudget {
   downedExcluded = false;
   private readonly holds = new Map<string, number>();
   private total = 0;
-  private turns = 0;
-  private turnsAt = { tick: -1, epoch: -1 };
   constructor(private readonly host: PopulationHost) {}
 
   get cap(): number {
@@ -112,15 +110,9 @@ export class PopulationBudget {
     for (const e of this.host.world.entities.iterate()) if (e !== except && ownsTurnSlot(e)) n++;
     return n;
   }
-  /** Slots owned by turning humans, counted once per tick (and again after a restore). */
+  /** Slots owned by turning humans now (a bite in this tick already counts for the next admission). */
   get pendingTurns(): number {
-    const { tick, entities } = this.host.world;
-    if (this.turnsAt.tick !== tick || this.turnsAt.epoch !== entities.restoreEpoch) this.syncTurning();
-    return this.turns;
-  }
-  private syncTurning(): number {
-    this.turnsAt = { tick: this.host.world.tick, epoch: this.host.world.entities.restoreEpoch };
-    return (this.turns = this.turning());
+    return this.turning();
   }
 
   // ---- Room
