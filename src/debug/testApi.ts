@@ -34,7 +34,7 @@ import { l8Of } from '../levels/L8/access';
 import { spawnDummy } from './dummies';
 export type { ProgressionPreset } from '../sim/progression/Campaign';
 export type Settings = Omit<Parameters<Game['view']['settings']>[0], 'quality'> &
-  Partial<import('../audio/AudioService').AudioSettings> & {
+  Partial<import('../audio/types').AudioSettings> & {
     aimAssist?: import('../sim/combat/AimAssist').AimAssistSetting;
     quality?: CampaignSettings['quality'];
     textSize?: 1 | 1.25 | 1.5;

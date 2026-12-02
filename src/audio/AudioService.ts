@@ -1,3 +1,5 @@
+import type { AudioSettings, CueLog, AudioHost } from './types';
+import { AudioFeedback } from './AudioFeedback';
 import { AudioEventMapper, animalVoice } from './AudioEventMapper';
 import { isMega } from '../data/megaPresentation';
 import type { Lifecycle } from '../core/Lifecycle';
@@ -22,39 +24,6 @@ import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
 import { type AudioViewConfig, type LevelTide, presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import { storyShot } from '../sim/missions/story';
-export interface AudioSettings {
-  muted: boolean;
-  captions: boolean;
-  noiseRings: boolean;
-  mono: boolean;
-  haptics: boolean;
-  tinnitus: boolean;
-  gore: 'Off' | 'Reduced' | 'Full';
-}
-export interface CueLog {
-  cue: string;
-  time: number;
-  tick: number;
-  sourceId?: number;
-  position?: SoundPosition;
-  gain: number;
-  rate: number;
-  voice: number;
-  variant: string;
-  lowpass: number;
-}
-interface AudioHost {
-  readyForBackground?(): boolean;
-  settingsChanged?(patch: Partial<AudioSettings>): void;
-  pause(): void;
-  resume(): void;
-  release(): void;
-  offscreen(position: SoundPosition): boolean;
-  project(position: SoundPosition): {
-    x: number;
-    y: number;
-  };
-}
 /** E16 ownership: one context/graph for the game, rebind after sim resets, no simulation decisions.
  * Background behavior ports Bruno setMute, extending it to suspend/pagehide/freeze/interrupted. */
 export class AudioService implements Lifecycle {
@@ -76,10 +45,16 @@ export class AudioService implements Lifecycle {
   readonly log: CueLog[] = [];
   readonly horde = new HordeClusters();
   music = new MusicDirector(defaultScoreLevel);
-  readonly captions: {
-    text: string;
-    expires: number;
-  }[] = [];
+  private readonly feedback = new AudioFeedback({
+    settings: this.settings,
+    time: () => this.context.currentTime,
+    available: () => this.available(),
+    project: position => this.host.project(position),
+    set: patch => this.set(patch),
+    background: () => this.background,
+    resume: () => this.host.resume(),
+  });
+  readonly captions = this.feedback.captions;
   private readonly unsubscribers: (() => void)[] = [];
   private readonly loops = new Map<string, GraphVoice>();
   private fieldFireIds = new Set<string>();
@@ -127,17 +102,6 @@ export class AudioService implements Lifecycle {
   private scheduledTransition: MusicTransition | null = null;
   /** A story-gated score (`LevelMusic.ready`) plays: ambience until the story opens it, then the calm recording. */
   private storyScore = false;
-  private readonly captionElement = document.createElement('output');
-  private readonly captionStyle = document.createElement('style');
-  private readonly ringElement = document.createElement('div');
-  private readonly controls = document.createElement('details');
-  private readonly pauseElement = document.createElement('div');
-  private readonly rings: {
-    position: SoundPosition;
-    radius: number;
-    expires: number;
-    element: HTMLElement;
-  }[] = [];
   constructor(
     private readonly world: SimWorld,
     private readonly host: AudioHost,
@@ -156,7 +120,7 @@ export class AudioService implements Lifecycle {
     this.registry = new AudioRegistry(this.context);
     this.alarm = new BaseAlarm(
       this.graph,
-      text => this.caption(text, undefined, 4),
+      text => this.feedback.caption(text, undefined, 4),
       () => viewConfigOf(this.world).audio.baseAlarm,
     );
     // The score runs through its own trim node so the in-bus radio can lower it while it plays.
@@ -184,8 +148,8 @@ export class AudioService implements Lifecycle {
       play: (id, options, sourceId) => this.play(id, options, sourceId),
       loop: (key, id, options, sourceId) => this.loop(key, id, options, sourceId),
       stopLoop: key => this.stopLoop(key),
-      caption: (text, position, duration) => this.caption(text, position, duration),
-      ring: (position, radius) => this.ring(position, radius),
+      caption: (text, position, duration) => this.feedback.caption(text, position, duration),
+      ring: (position, radius) => this.feedback.ring(position, radius),
       haptic: kind => this.haptic(kind),
       musicIntensity: input => this.musicIntensity(input),
       stinger: (kind, level) => this.stinger(kind, level),
@@ -210,7 +174,7 @@ export class AudioService implements Lifecycle {
     document.addEventListener('freeze', this.freeze);
     document.addEventListener('resume', this.thaw);
     this.context.addEventListener('statechange', this.statechange);
-    this.mount();
+    this.feedback.mount();
     await this.registry.prepare(defaultScoreLevel, false);
     if (this.context.state === 'running' && !this.unlocked) await this.context.suspend();
     if (document.hidden || !document.hasFocus()) await this.away();
@@ -281,64 +245,6 @@ export class AudioService implements Lifecycle {
   private get hasScore(): boolean {
     return !!levelMusic(this.world.scenario);
   }
-  private mount(): void {
-    this.captionElement.dataset.audioCaptions = '';
-    this.captionElement.setAttribute('role', 'status');
-    this.captionElement.setAttribute('aria-live', 'polite');
-    this.captionElement.style.cssText =
-      'position:fixed;left:50%;transform:translateX(-50%);color:#fff;background:#182333eb;padding:10px;border-radius:8px;font:16px sans-serif;pointer-events:none;white-space:pre-line';
-    this.captionElement.hidden = true;
-    this.captionStyle.textContent = `[data-audio-captions]{bottom:max(104px,var(--mission-caption-bottom,0px));width:max-content;max-width:90vw;box-sizing:border-box}
-            @media(pointer:coarse){[data-audio-captions]{bottom:max(168px,var(--mission-caption-bottom,0px))}}
-            @media(pointer:coarse) and (orientation:landscape){[data-audio-captions]{bottom:max(12px,var(--mission-caption-bottom,0px));max-width:calc(100vw - 360px)}}`;
-    document.head.append(this.captionStyle);
-    this.ringElement.dataset.noiseRings = '';
-    this.ringElement.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden';
-    if (__QA_HOOKS__) {
-      this.controls.hidden = !new URLSearchParams(location.search).has('debug');
-      this.controls.dataset.audioControls = '';
-      this.controls.style.cssText =
-        'position:fixed;top:96px;left:12px;background:#182333;color:white;padding:8px;font:14px sans-serif;max-width:250px';
-      const summary = document.createElement('summary');
-      summary.textContent = 'Sound';
-      this.controls.append(summary);
-      for (const [key, label] of [
-        ['muted', 'Mute'],
-        ['captions', 'Sound captions'],
-        ['noiseRings', 'Noise rings'],
-        ['mono', 'Mono audio'],
-        ['haptics', 'Haptics'],
-        ['tinnitus', 'Tinnitus effect'],
-      ] as const) {
-        const row = document.createElement('label'),
-          input = document.createElement('input');
-        row.style.display = 'block';
-        input.type = 'checkbox';
-        input.name = key;
-        input.checked = this.settings[key];
-        input.addEventListener('change', () => this.set({ [key]: input.checked }));
-        row.append(input, label);
-        this.controls.append(row);
-      }
-      document.body.append(this.controls);
-    }
-    this.pauseElement.dataset.audioPause = '';
-    this.pauseElement.hidden = true;
-    this.pauseElement.style.cssText =
-      'position:fixed;inset:35% 20%;padding:24px;background:#182333ef;color:white;text-align:center;font:20px sans-serif;border-radius:12px';
-    const text = document.createElement('p');
-    text.textContent = 'Game paused';
-    const button = document.createElement('button');
-    button.textContent = 'Resume';
-    button.addEventListener('click', () => {
-      if (!this.background) {
-        this.host.resume();
-        this.pauseElement.hidden = true;
-      }
-    });
-    this.pauseElement.append(text, button);
-    document.body.append(this.ringElement, this.captionElement, this.pauseElement);
-  }
   set(patch: Partial<AudioSettings>, persist = true): void {
     const accepted: Partial<AudioSettings> = {};
     for (const key of ['muted', 'captions', 'noiseRings', 'mono', 'haptics', 'tinnitus'] as const)
@@ -349,13 +255,13 @@ export class AudioService implements Lifecycle {
       if (typeof patch[key] === 'boolean') this.settings[key] = patch[key]!;
     if (patch.gore && ['Off', 'Reduced', 'Full'].includes(patch.gore)) this.settings.gore = patch.gore;
     if (patch.mono !== undefined) this.graph.setMono(this.settings.mono);
-    for (const input of this.controls.querySelectorAll<HTMLInputElement>('input'))
+    for (const input of this.feedback.controls.querySelectorAll<HTMLInputElement>('input'))
       input.checked = this.settings[input.name as keyof AudioSettings] === true;
     if (!this.settings.captions) {
-      this.captions.length = 0;
-      this.captionElement.hidden = true;
+      this.feedback.captions.length = 0;
+      this.feedback.captionElement.hidden = true;
     }
-    if (!this.settings.noiseRings) this.clearRings();
+    if (!this.settings.noiseRings) this.feedback.clearRings();
     try {
       if (persist) localStorage.setItem('minor-incident.audio', JSON.stringify(this.settings));
     } catch {
@@ -431,15 +337,15 @@ export class AudioService implements Lifecycle {
     this.radio.pause();
     this.host.pause();
     this.host.release();
-    this.pauseElement.hidden = false;
+    this.feedback.pauseElement.hidden = false;
     const gain = this.graph.master.gain;
     // Remove the entire envelope: a suspended context cannot advance an old ramp.
     gain.cancelScheduledValues(0);
     gain.value = 0;
     for (const v of this.graph.active.values()) if (!v.source.loop) v.stop();
-    this.captions.length = 0;
-    this.captionElement.hidden = true;
-    this.clearRings();
+    this.feedback.captions.length = 0;
+    this.feedback.captionElement.hidden = true;
+    this.feedback.clearRings();
     if (this.context.state !== 'closed') await this.context.suspend().catch(() => {});
   }
   private async return(): Promise<void> {
@@ -504,7 +410,7 @@ export class AudioService implements Lifecycle {
       voice: v.id,
     });
     if (this.log.length > 10000) this.log.splice(0, 1000);
-    if (result.cue.caption) this.caption(result.cue.caption, options.position, Math.min(4, result.cue.duration + 1));
+    if (result.cue.caption) this.feedback.caption(result.cue.caption, options.position, Math.min(4, result.cue.duration + 1));
     return v;
   }
   private readonly reloading = new WeakMap<object, number>();
@@ -539,54 +445,6 @@ export class AudioService implements Lifecycle {
   private stopLoop(key: string): void {
     this.loops.get(key)?.stop();
     this.loops.delete(key);
-  }
-  private caption(text: string, position?: SoundPosition, duration = 2): void {
-    if (!this.settings.captions || !this.available()) return;
-    let direction = '';
-    if (position) {
-      const p = this.host.project(position);
-      direction = p.x < 0.4 ? 'left' : p.x > 0.6 ? 'right' : p.y < 0.4 ? 'ahead' : 'behind';
-    }
-    this.captions.push({ text: `[${text}${direction ? `, ${direction}` : ''}]`, expires: this.context.currentTime + duration });
-    if (this.captions.length > 4) this.captions.shift();
-    this.showCaptions();
-  }
-  private showCaptions(): void {
-    this.captionElement.textContent = this.captions.map(c => c.text).join('\n');
-    this.captionElement.hidden = !this.settings.captions || !this.captions.length;
-  }
-  private ring(position: SoundPosition, radius: number): void {
-    if (!this.settings.noiseRings) return;
-    const element = document.createElement('div');
-    element.dataset.noiseRing = '';
-    element.style.cssText =
-      'position:absolute;border:2px solid #ffd670;border-radius:50%;transform:translate(-50%,-50%);box-sizing:border-box';
-    this.ringElement.append(element);
-    this.rings.push({ position: { ...position, y: 0 }, radius, expires: this.context.currentTime + 0.8, element });
-    this.updateRings();
-  }
-  private updateRings(): void {
-    const t = this.context.currentTime;
-    for (let i = this.rings.length - 1; i >= 0; i--) {
-      const r = this.rings[i];
-      if (t >= r.expires) {
-        r.element.remove();
-        this.rings.splice(i, 1);
-        continue;
-      }
-      const p = this.host.project(r.position),
-        edge = this.host.project({ x: r.position.x + r.radius, z: r.position.z - r.radius });
-      const size = Math.abs(edge.x - p.x) * innerWidth * 2;
-      r.element.style.left = `${p.x * innerWidth}px`;
-      r.element.style.top = `${p.y * innerHeight}px`;
-      r.element.style.width = `${size}px`;
-      r.element.style.height = `${size * 0.5}px`;
-      r.element.style.opacity = String((r.expires - t) / 0.8);
-    }
-  }
-  private clearRings(): void {
-    for (const r of this.rings) r.element.remove();
-    this.rings.length = 0;
   }
   private haptic(kind: 'hit' | 'explosion' | 'crash'): void {
     if (this.settings.haptics && navigator.vibrate)
@@ -785,8 +643,8 @@ export class AudioService implements Lifecycle {
     this.survivorFootsteps();
     if (this.arc) this.updateArc(player.transform, t);
     this.levelBeds(player, t, front);
-    this.expireCaptions(t);
-    if (this.rings.length) this.updateRings();
+    this.feedback.expireCaptions(t);
+    if (this.feedback.rings.length) this.feedback.updateRings();
     this.graph.lowHealth(player.health.current / player.health.max < 0.25);
     if (player.health.current / player.health.max < 0.25 && t >= this.quietMusicUntil) {
       this.loop('heartbeat', 'stinger.low-hp', { gain: 0.3 });
@@ -1016,15 +874,6 @@ export class AudioService implements Lifecycle {
         gain: this.audio.quietDb !== undefined ? dbGain(this.audio.quietDb) : 1,
       });
   }
-  private expireCaptions(t: number): void {
-    let changed = false;
-    for (let i = this.captions.length - 1; i >= 0; i--)
-      if (this.captions[i].expires <= t) {
-        this.captions.splice(i, 1);
-        changed = true;
-      }
-    if (changed) this.showCaptions();
-  }
   /** Sound arc: calm beds fade (-12 dB in 3 s) after the blast, chaos layer follows the infected count. */
   private updateArc(listener: SoundPosition, t: number): void {
     const arc = this.arc!,
@@ -1087,7 +936,7 @@ export class AudioService implements Lifecycle {
       errors: [...this.registry.errors, ...this.score.errors],
       cues: [...this.log],
       clusters: this.horde.clusters.map(c => ({ ...c })),
-      captions: this.captions.map(c => c.text),
+      captions: this.feedback.captions.map(c => c.text),
     };
   }
   reset(): void {
@@ -1109,9 +958,9 @@ export class AudioService implements Lifecycle {
     this.sirenAt = -2700;
     this.footsteps.clear();
     this.log.length = 0;
-    this.captions.length = 0;
-    this.clearRings();
-    this.captionElement.hidden = true;
+    this.feedback.captions.length = 0;
+    this.feedback.clearRings();
+    this.feedback.captionElement.hidden = true;
     this.started = false;
     this.starting = false;
     this.loaded = false;
@@ -1138,10 +987,10 @@ export class AudioService implements Lifecycle {
     this.context.removeEventListener('statechange', this.statechange);
     this.graph.dispose();
     void this.context.close();
-    this.captionElement.remove();
-    this.captionStyle.remove();
-    this.ringElement.remove();
-    this.controls.remove();
-    this.pauseElement.remove();
+    this.feedback.captionElement.remove();
+    this.feedback.captionStyle.remove();
+    this.feedback.ringElement.remove();
+    this.feedback.controls.remove();
+    this.feedback.pauseElement.remove();
   }
 }
