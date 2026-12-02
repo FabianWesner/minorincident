@@ -13,7 +13,7 @@ import { formationSlot, leaderHeading } from '../../sim/followers/formations';
 import type { FollowPlan } from '../../sim/followers/types';
 import { dist as distance } from '../../core/maths';
 import { l7DepartureOf } from './services';
-import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/missions/worldFlags';
+import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/level/worldFlags';
 import { dAtan2 } from '../../core/deterministicMath';
 import { tickFields } from '../../core/ticks';
 

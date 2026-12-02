@@ -7,7 +7,7 @@ import { Minigun, type MinigunSnapshot } from './Minigun';
 import { Rng } from '../../core/Rng';
 import { Status } from './Status';
 import { dCos, dSin, dHypot, dAtan2, dTan } from '../../core/deterministicMath';
-import { worldFlag } from '../missions/worldFlags';
+import { worldFlag } from '../level/worldFlags';
 
 interface MountedGunSnapshot extends MinigunSnapshot {
   mounted: boolean;

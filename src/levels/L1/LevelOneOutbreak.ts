@@ -11,7 +11,7 @@ import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } fro
 import { respawnAtCheckpoint } from '../../sim/missions/Respawn';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
-import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
 import { findClear } from '../../sim/steering/findClear';

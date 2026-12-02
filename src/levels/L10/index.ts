@@ -6,7 +6,7 @@
 import { cureRackCapacity } from '../../data/campaignArsenal';
 import { adoptLiveArsenal } from '../../sim/progression/Campaign';
 import { level10Preset } from './preset';
-import type { LevelController, LevelInteraction, LevelPackage } from '../../sim/missions/level';
+import type { LevelController, LevelInteraction, LevelPackage } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
 import type { Anchor } from '../../sim/missions/types';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
@@ -24,7 +24,7 @@ import { levelTenMission } from './mission';
 import { l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
-import type { LevelFlag } from '../../sim/missions/worldFlags';
+import type { LevelFlag } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { levelTenDialogue } from './dialogue';
 import { dHypot } from '../../core/deterministicMath';

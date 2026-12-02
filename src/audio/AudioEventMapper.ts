@@ -14,7 +14,7 @@ import type { SoundArc } from './soundArc';
 import type { BaseAlarm } from './BaseAlarm';
 import { levelAudios, levelMusic } from './levelAudio';
 import { levelConfig } from '../presentation/levelPresentation';
-import { levelPackage } from '../sim/missions/levelRegistry';
+import { levelPackage } from '../sim/level/levelRegistry';
 
 /** What every cue handler of one event shares: the audio clock, the source entity and the sound position. */
 interface CueContext {

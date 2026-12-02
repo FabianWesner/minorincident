@@ -17,7 +17,7 @@ import { levelMusic, stemBank, storyBeat, type LevelMusic } from './levelAudio';
 import { isMusicThreat } from './MusicThreat';
 import type { SoundArc } from './soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
-import { isLevelId, levelPackage } from '../sim/missions/levelRegistry';
+import { isLevelId, levelPackage } from '../sim/level/levelRegistry';
 import { BaseAlarm } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';

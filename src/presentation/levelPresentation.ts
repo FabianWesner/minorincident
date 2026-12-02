@@ -10,7 +10,7 @@ import type { SimWorld } from '../sim/world/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { Anchor } from '../sim/missions/types';
 import type { Mission } from '../sim/missions/Mission';
-import type { LevelPackage } from '../sim/missions/level';
+import type { LevelPackage } from '../sim/level/level';
 import type { LightAnchor } from '../data/lights';
 
 type Point = { x: number; z: number };

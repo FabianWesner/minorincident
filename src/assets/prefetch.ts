@@ -1,5 +1,5 @@
 import { prefetchLevelAssets } from './prefetchAssets';
-import { levelPackage } from '../sim/missions/levelRegistry';
+import { levelPackage } from '../sim/level/levelRegistry';
 import type { LevelPrefetch } from '../sim/missions/levelShell';
 
 const started = new Set<string>();

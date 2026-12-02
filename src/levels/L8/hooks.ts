@@ -1,7 +1,7 @@
-/** Level 8 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
+/** Level 8 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import { sideOf } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
-import type { LevelSimHooks } from '../../sim/missions/level';
+import type { LevelSimHooks } from '../../sim/level/level';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { actorRadius } from '../../sim/world/SolidRegistry';

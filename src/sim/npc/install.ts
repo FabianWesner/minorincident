@@ -8,7 +8,7 @@ import { Npcs } from './Npcs';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import { inside } from '../../content/districts/validate';
 import { isOutbreakDistrict } from '../../content/districts/types';
-import { hooksOf, rulesOf } from '../missions/levelRules';
+import { hooksOf, rulesOf } from '../level/levelRules';
 /** Minimal campaign integration: assemble navigation from the loaded, decayed district colliders. */
 export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySnapshot): void {
   const districts = world.districts!;

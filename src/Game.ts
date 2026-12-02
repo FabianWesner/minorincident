@@ -44,8 +44,8 @@ import { AudioService } from './audio/AudioService';
 import { Matrix4 } from 'three';
 import { missionSandbox } from '../tests/fixtures/scenarios/mission-sandbox';
 import { resolveCampaignMission } from './sim/missions/campaignMission';
-import { levelIds, type LevelId, type LevelPackage } from './sim/missions/level';
-import { levelPackage } from './sim/missions/levelRegistry';
+import { levelIds, type LevelId, type LevelPackage } from './sim/level/level';
+import { levelPackage } from './sim/level/levelRegistry';
 import { Combat } from './sim/combat/Combat';
 import type { TelemetrySink } from './telemetry/sink';
 import { InputSystem } from './input/InputSystem';
@@ -73,7 +73,7 @@ function nextLevelId(id: string): LevelId | undefined {
 }
 
 /** Injected composition root, with staged initialization adapted from Bruno Game.js. Level-agnostic: a level changes what
- * happens here only through its package (LevelPackage.campaign / shell, src/sim/missions/level.ts). */
+ * happens here only through its package (LevelPackage.campaign / shell, src/sim/level/level.ts). */
 export class Game {
   readonly quality: Quality;
   private overlay: PerfOverlay | null = null;

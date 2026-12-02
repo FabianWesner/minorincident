@@ -13,7 +13,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import { levelIds, type LevelId } from '../../src/sim/missions/level';
+import { levelIds, type LevelId } from '../../src/sim/level/level';
 import { NavGrid } from '../../src/sim/nav/NavGrid';
 import type { SimWorld } from '../../src/sim/world/SimWorld';
 import { LevelRunStopped, loadLevel, runLevel, type CompletionPolicy } from '../sim-runner/levels';

@@ -1,5 +1,5 @@
-/** Level 7 values for the shared systems (src/sim/missions/levelRules.ts lists every field and its default). */
-import { levelRules } from '../../sim/missions/levelRules';
+/** Level 7 values for the shared systems (src/sim/level/levelRules.ts lists every field and its default). */
+import { levelRules } from '../../sim/level/levelRules';
 import { l7Departure } from './data';
 
 export const level7Rules = levelRules({

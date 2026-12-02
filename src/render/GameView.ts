@@ -1,6 +1,6 @@
 import { groundTide } from './GroundTide';
 import type { LevelView, LevelViewHost, LevelViewRegistry, LevelViews } from './levelView';
-import { isLevelId } from '../sim/missions/levelRegistry';
+import { isLevelId } from '../sim/level/levelRegistry';
 import { type LevelViewConfig, presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { updateCorn } from './Corn';
 import { solidLargeCorpse } from '../sim/world/SolidRegistry';

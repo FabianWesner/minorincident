@@ -1,6 +1,6 @@
 import type { SimWorld } from '../world/SimWorld';
 import type { MissionResult } from '../missions/types';
-import { levelPackage } from '../missions/levelRegistry';
+import { levelPackage } from '../level/levelRegistry';
 import { autoRewards, carriedRackMax, lastLevel, type CampaignSave, type Level } from './Campaign';
 import { heldAction } from './selection';
 import { actionTraits } from '../../data/actions/catalog';

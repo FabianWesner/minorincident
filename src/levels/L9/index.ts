@@ -3,7 +3,7 @@
  * (LevelNineCrash).
  */
 import { level9Preset } from './preset';
-import type { LevelController, LevelPackage, LevelVehiclePolicy, SnapshotSeam } from '../../sim/missions/level';
+import type { LevelController, LevelPackage, LevelVehiclePolicy, SnapshotSeam } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level9Rules } from './rules';
 import { level9Hooks } from './hooks';

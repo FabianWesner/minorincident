@@ -30,7 +30,7 @@ import { pickBodies } from './characters/PickBodies';
 import { staticInstanceAttributes } from './StaticInstanceAttributes';
 import { EntityCache } from './EntityCache';
 import { viewProbes } from './viewProbes';
-import { worldFlag } from '../sim/missions/worldFlags';
+import { worldFlag } from '../sim/level/worldFlags';
 
 /** All five followers keep a full bar; larger groups keep a compact health pip for every follower. */
 export const followerBarsAlwaysMax = 5;

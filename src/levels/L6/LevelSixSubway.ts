@@ -13,7 +13,7 @@ import type { Point } from '../../sim/npc/types';
 import type { FollowPlan } from '../../sim/followers/types';
 import { columnSlot } from '../../sim/followers/formations';
 import type { Mission } from '../../sim/missions/Mission';
-import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';

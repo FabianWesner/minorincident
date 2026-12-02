@@ -5,7 +5,7 @@ import { motionLimits, type respond } from '../locomotion/MotionResponse';
 import { responseScale } from '../outbreak/groupNature';
 import type { Point } from '../npc/types';
 import type { SimWorld } from '../world/SimWorld';
-import type { TrackingResponse } from '../missions/levelRules';
+import type { TrackingResponse } from '../level/levelRules';
 import type { EntitySnapshot } from '../world/types';
 import { escortCatchUp, followerInCombat } from './pace';
 

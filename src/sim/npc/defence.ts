@@ -3,7 +3,7 @@ import { survivorFollow } from '../../data/survivorRoster';
 import { defencePace } from '../followers/pace';
 import { leaveSeat } from './MorningRoutines';
 import { storyProtected } from './storyProtection';
-import type { FollowerDefence } from '../missions/level';
+import type { FollowerDefence } from '../level/level';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { combatHeightReachable } from '../combat/height';

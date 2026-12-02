@@ -3,7 +3,7 @@ import { infectedDef, populationWeight } from '../../data/infected';
 import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { CoverWall } from '../combat/HitQuery';
 import { dHypot3, dCos, dSin, dHypot } from '../../core/deterministicMath';
-import { worldFlag } from '../missions/worldFlags';
+import { worldFlag } from '../level/worldFlags';
 /** Conservative ground camera footprint, authored with the gameplay camera. Expanded 10% at query time. */
 interface CameraEnvelope {
   x: number;

@@ -1,6 +1,6 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { infectedDef, infectedTraits } from '../../data/infected';
-import { isLevelId } from '../missions/levelRegistry';
+import { isLevelId } from '../level/levelRegistry';
 import type { CoverWall } from '../combat/HitQuery';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';

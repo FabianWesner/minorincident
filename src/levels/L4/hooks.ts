@@ -1,5 +1,5 @@
-/** Level 4 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
-import type { LevelSimHooks } from '../../sim/missions/level';
+/** Level 4 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
+import type { LevelSimHooks } from '../../sim/level/level';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { l4BreakableLine, levelFourLayouts } from './layout';
 import { worldAssets } from '../../assets/worldDefinitions';

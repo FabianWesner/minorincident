@@ -20,7 +20,7 @@ import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './speci
 import { steerHuman, seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot } from '../../../core/deterministicMath';
-import { worldFlag } from '../../missions/worldFlags';
+import { worldFlag } from '../../level/worldFlags';
 
 export type GatesContext = Pick<InfectedSystem, 'alphaSupport' | 'director' | 'hearing' | 'hooks' | 'infectedNav' | 'rules' | 'world'> &
   ArchetypeBrainContext &

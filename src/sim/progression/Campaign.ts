@@ -3,7 +3,7 @@ import { actionTraits, catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import { isSanctuaryHeavy } from '../../data/campaignArsenal';
-import { levelPackage, levelPackages } from '../missions/levelRegistry';
+import { levelPackage, levelPackages } from '../level/levelRegistry';
 /** Campaign through The Cure (specs/po-levels-9-10-2026-10-13.md). */
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.

@@ -3,7 +3,7 @@ import { policeAllies } from '../../data/allyRoster';
 import { l8EncounterGates, l8PlazaCell, l8Route, inRect } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
 import type { Anchor } from '../../sim/missions/types';
-import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { emitEngine } from '../../sim/vehicles/ConvoySound';

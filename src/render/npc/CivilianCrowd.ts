@@ -85,7 +85,7 @@ import { keepsLook } from '../../sim/outbreak/appearance';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { prepareCivilianGeometry, prepareCivilianRig, type PreparedCivilian } from './prepareCivilianGeometry';
 import { EntityCache, fixedEpoch } from '../EntityCache';
-import { levelPackage } from '../../sim/missions/levelRegistry';
+import { levelPackage } from '../../sim/level/levelRegistry';
 const finishedPose = (e: EntitySnapshot) => ({ ...e.transform, y: e.transform.y - 0.7 });
 // Cache prepared CPU geometry, including LOD simplification; each scene owns a clone.
 const preparedCrowds = new Map<string, PreparedCivilian>();

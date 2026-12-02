@@ -6,7 +6,7 @@ import { l3Dressing, l3AlarmCoverId, l3AlarmCoverBox } from './layout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { allyState } from '../../sim/outbreak/Allies';
 import type { Mission } from '../../sim/missions/Mission';
-import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
 import { snapToClear } from '../../sim/missions/kit/placement';
 import type { L3State } from './state';

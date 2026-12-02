@@ -5,8 +5,8 @@
  * The record is deterministic (sim state only, stable order, rounded).
  */
 import type { PropSnapshot } from '../interact/PropSystem';
-import { levelPackages } from '../missions/levelRegistry';
-import { hooksOf } from '../missions/levelRules';
+import { levelPackages } from '../level/levelRegistry';
+import { hooksOf } from '../level/levelRules';
 
 export interface TownAftermath {
   version: 1;

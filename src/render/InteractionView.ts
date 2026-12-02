@@ -35,7 +35,7 @@ import type { Materials } from './Materials';
 import './interaction.css';
 import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { EntityCache } from './EntityCache';
-import { worldFlag } from '../sim/missions/worldFlags';
+import { worldFlag } from '../sim/level/worldFlags';
 const assetIds: Record<string, string> = {
   'hazard.propane': 'haz.propane-tank',
   'hazard.barrel': 'haz.propane-tank',

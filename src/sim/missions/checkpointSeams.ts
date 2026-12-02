@@ -5,7 +5,7 @@
 import type { SimWorld } from '../world/SimWorld';
 import { cloneData } from '../../core/clone';
 import { rebaseTicks, type TickFields } from '../../core/ticks';
-import { levelIds, type SnapshotSeam } from './level';
+import { levelIds, type SnapshotSeam } from '../level/level';
 
 const headNames = ['outbreak', 'infected', 'props', 'destruction', 'chunks'] as const;
 const tailNames = ['megaPursuit', 'mountedGun'] as const;

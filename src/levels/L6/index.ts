@@ -3,7 +3,7 @@
  * (LevelSixSubway).
  */
 import { level6Preset } from './preset';
-import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { LevelController, LevelPackage } from '../../sim/level/level';
 import { l6Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level6Rules } from './rules';

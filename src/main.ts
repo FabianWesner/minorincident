@@ -2,7 +2,7 @@
 import './levels/install';
 import { Game } from './Game';
 import { installAssetVersions } from './assets/assetUrl';
-import { levelIds } from './sim/missions/level';
+import { levelIds } from './sim/level/level';
 
 installAssetVersions();
 

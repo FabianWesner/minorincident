@@ -12,7 +12,7 @@ import type { EntitySnapshot } from '../world/types';
 import { followSeat, leaveSeat, updateRoutine } from './MorningRoutines';
 import type { Civilian, CivilianActivity, CivilianState, Point, ZooSpecies } from './types';
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
-import { worldFlag } from '../missions/worldFlags';
+import { worldFlag } from '../level/worldFlags';
 import { walkNpc } from './walk';
 const mobileStates = new Set<CivilianState>(['calm', 'alarmed', 'flee', 'hide']);
 const grabStates = new Set<CivilianState>(['calm', 'alarmed', 'flee']);

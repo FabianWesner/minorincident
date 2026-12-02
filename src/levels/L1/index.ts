@@ -2,7 +2,7 @@
  * Level 1 "Stop the Outbreak" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L1 story controller (LevelOneOutbreak).
  */
-import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { LevelController, LevelPackage } from '../../sim/level/level';
 import { l1Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level1Rules } from './rules';

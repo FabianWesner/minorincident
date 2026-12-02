@@ -54,7 +54,7 @@ import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import { dist, ticks } from '../../core/maths';
 import { emitGunfire, spawnMedkits } from '../../sim/missions/kit/props';
-import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { steerRoute } from '../../sim/steering/steer';

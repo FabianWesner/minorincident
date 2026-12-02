@@ -15,7 +15,7 @@ import { specialHit, finishSpecial, cancelSpecial, releaseMegaGrab, type Special
 import { seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dSin, dAtan2, dCos } from '../../../core/deterministicMath';
-import { worldFlag } from '../../missions/worldFlags';
+import { worldFlag } from '../../level/worldFlags';
 
 export type PhysicalContext = Pick<InfectedSystem, 'world'> & BodiesContext & RoutingContext & SpecialLifecycleContext;
 

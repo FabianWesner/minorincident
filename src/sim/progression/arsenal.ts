@@ -1,7 +1,7 @@
 import { catalog } from '../../data/actions/catalog';
 import { rackSize } from './Campaign';
 import type { SimWorld } from '../world/SimWorld';
-import { levelPackage } from '../missions/levelRegistry';
+import { levelPackage } from '../level/levelRegistry';
 
 /** Apply a single grant/removal before the mission captures its checkpoint at tick end. No encounter side effects. */
 export function transactArsenal(world: SimWorld, add: string[], remove: string[]): void {

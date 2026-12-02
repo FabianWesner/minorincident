@@ -12,7 +12,7 @@ import { dCos, dSin, dAtan2, dHypot } from '../../core/deterministicMath';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
 import { clearSpot, forwardCell, tryEscape } from '../steering/Unstick';
-import { worldFlag } from '../missions/worldFlags';
+import { worldFlag } from '../level/worldFlags';
 import { steer, type SteerResult } from '../steering/steer';
 import { dropPath, freshRoute, watchStall, type StallMark } from '../steering/route';
 import { findClear } from '../steering/findClear';

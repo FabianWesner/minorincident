@@ -7,7 +7,7 @@ import type { InputFrame, Scheme } from '../input/InputFrame';
 import type { SimWorld } from '../sim/world/SimWorld';
 import type { GameEvent } from '../sim/world/types';
 import { node, text, setHidden, attribute } from './dom';
-import { levelPackage } from '../sim/missions/levelRegistry';
+import { levelPackage } from '../sim/level/levelRegistry';
 export const onboardingKey = 'minor-incident.onboarding.v1';
 const lessons = ['move', 'evade', 'interact', 'pickup', 'attack', 'selector', 'second-side', 'vehicle'] as const;
 type Lesson = (typeof lessons)[number];

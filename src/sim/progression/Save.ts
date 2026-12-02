@@ -1,7 +1,7 @@
 import { corgiArchetype } from '../../data/npcs';
 import { vehicleTraits } from '../../data/vehicles';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'three/addons/libs/fflate.module.js';
-import { levelPackages } from '../missions/levelRegistry';
+import { levelPackages } from '../level/levelRegistry';
 import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
@@ -10,7 +10,7 @@ import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 export const SAVE_KEY = 'minor-incident.campaign';
 /** The level whose mid-level resume the save carries (`cureResume`) validates and migrates it. */
-function resumeCodec(): NonNullable<import('../missions/level').LevelCampaign['resume']> {
+function resumeCodec(): NonNullable<import('../level/level').LevelCampaign['resume']> {
   const codec = levelPackages().find(p => p.campaign.resume)?.campaign.resume;
   if (!codec) throw new Error('No level package owns the campaign resume');
   return codec;

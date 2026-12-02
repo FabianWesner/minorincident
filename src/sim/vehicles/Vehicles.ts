@@ -14,7 +14,7 @@ import { Bicycle } from './Bicycle';
 import { Obstacles } from './Obstacles';
 import { VehicleBody } from './VehicleBody';
 import { emitEngine } from './ConvoySound';
-import type { LevelVehiclePolicy } from '../missions/level';
+import type { LevelVehiclePolicy } from '../level/level';
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 import { infectedTraits } from '../../data/infected';
 /** Mission APC re-entry reach from any point of the hull (see hullEntry). */

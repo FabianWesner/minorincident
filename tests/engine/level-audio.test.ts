@@ -3,7 +3,7 @@ import '../../src/levels/audio';
 import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues';
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { levelConfig } from '../../src/presentation/levelPresentation';
-import { levelPackage } from '../../src/sim/missions/levelRegistry';
+import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
 import { MusicDirector } from '../../src/audio/MusicDirector';
 import type { MissionState } from '../../src/sim/missions/types';

@@ -13,7 +13,7 @@ import { combatHeightReachable } from './height';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
-import { worldFlag } from '../missions/worldFlags';
+import { worldFlag } from '../level/worldFlags';
 import { npcStep } from '../npc/walk';
 export interface DamageEvent {
   attackId: number;

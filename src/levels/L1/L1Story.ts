@@ -6,7 +6,7 @@ import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './door
 import { allyState } from '../../sim/outbreak/Allies';
 import { civicAllies } from '../../data/allyRoster';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
-import { deriveStoryLock } from '../../sim/missions/worldFlags';
+import { deriveStoryLock } from '../../sim/level/worldFlags';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
 
 type BeatId = NonNullable<L1State['beat']>['id'];

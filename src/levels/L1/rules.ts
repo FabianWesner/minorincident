@@ -1,5 +1,5 @@
-/** Level 1 values for the shared systems (src/sim/missions/levelRules.ts lists every field and its default). */
-import { levelRules } from '../../sim/missions/levelRules';
+/** Level 1 values for the shared systems (src/sim/level/levelRules.ts lists every field and its default). */
+import { levelRules } from '../../sim/level/levelRules';
 import { npcTable } from '../../data/npcs';
 import { l1v2 } from './data';
 

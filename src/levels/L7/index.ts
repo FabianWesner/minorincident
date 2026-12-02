@@ -3,12 +3,12 @@
  * Mission (encounters, departure; `installWorld`) and the Mission adapter that reaches them.
  */
 import { level7Preset } from './preset';
-import type { LevelController, LevelPackage } from '../../sim/missions/level';
+import type { LevelController, LevelPackage } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
 import { level7Rules } from './rules';
 import { level7Hooks } from './hooks';
 import { LevelSevenEncounters, l7Population } from './LevelSevenEncounters';
-import type { LevelWorldFlags } from '../../sim/missions/worldFlags';
+import type { LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { LevelSevenDeparture } from './LevelSevenDeparture';
 import type { SimWorld } from '../../sim/world/SimWorld';

@@ -15,9 +15,9 @@ import { Npcs } from '../npc/Npcs';
 import { npcTable } from '../../data/npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
-import { levelPackage } from '../missions/levelRegistry';
-import { hooksOf, rulesOf, type LevelRules } from '../missions/levelRules';
-import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../missions/level';
+import { levelPackage } from '../level/levelRegistry';
+import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
+import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../level/level';
 import type { MissionDef } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';
 import { runScenarioSetup } from './scenarioSetups';
@@ -55,7 +55,7 @@ import {
 } from './types';
 import type { Difficulty } from '../progression/Campaign';
 import { dHypot } from '../../core/deterministicMath';
-import { worldFlag } from '../missions/worldFlags';
+import { worldFlag } from '../level/worldFlags';
 import { Followers } from '../followers/Followers';
 
 /** Headless composition root: survivor gameplay and the preserved E01/E02 cube fixtures. */

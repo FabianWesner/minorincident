@@ -17,7 +17,7 @@ import { groundBurn } from '../combat/Status';
 import { overlapsBuilding, overlapsPaving, overlapsRoad } from '../../content/districts/validate';
 import { lawnFireCells } from '../district/lawnFire';
 import type { DistrictLayout } from '../../content/districts/types';
-import { hooksOf } from '../missions/levelRules';
+import { hooksOf } from '../level/levelRules';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 export const hazardKinds = [
   'propane',

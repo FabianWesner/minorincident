@@ -1,4 +1,4 @@
-import { levelPackage } from '../missions/levelRegistry';
+import { levelPackage } from '../level/levelRegistry';
 import { action, actionTraits, catalog } from '../../data/actions/catalog';
 import type { ActionDef } from '../../data/actions/schema';
 import { levelStartWeapons } from '../../data/levelStartWeapons';
