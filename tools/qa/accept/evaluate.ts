@@ -217,7 +217,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
     'G-16',
     'weapons offered in the ordinary initial racks',
     offered,
-    `exact authored set (src/data/levelStartWeapons): ${JSON.stringify(expected)}`,
+    `exact authored set (the level package's campaign.startRack): ${JSON.stringify(expected)}`,
     offered.length === expected.length && expected.every(id => offered.includes(id)),
   );
   add(

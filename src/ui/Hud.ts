@@ -27,7 +27,7 @@ import {
   drivingHold,
   escapeVehicle,
   explicitConsolePrompt,
-  finaleConsoleStep,
+  finaleConsoleAction,
   hidesHomePin,
   roadblockGates,
   showsDiscoveries,
@@ -38,7 +38,7 @@ import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
 import type { ObjectiveView } from '../presentation/objectiveView';
 import type { ObjectiveDef } from '../sim/missions/types';
-import type { Level } from '../sim/progression/Campaign';
+import { levelRackWeapons } from '../sim/progression/arsenal';
 import { viewProbes } from '../render/viewProbes';
 const text: typeof domText = (element, value) => domText(element, devicePrompt(value, document.body.classList.contains('touch-ui')));
 const sides = ['LEFT', 'RIGHT'] as const;
@@ -48,14 +48,13 @@ type ShownWeapon = { id: string; name: string; stats: string; progress: number; 
 type RackEntry = { side: 'LEFT' | 'RIGHT'; index: number; id: string };
 /** The rack's owned tiles (one per number key, the selected or best variant) and the holes of this level's rack. */
 function weaponRackTiles(mission: Mission | null | undefined, entries: RackEntry[], shown: ShownWeapon | null) {
-  const levelNumber = Number(mission?.def.id.replace(/^L/, ''));
-  const rackSlots =
-    Number.isInteger(levelNumber) && levelNumber >= 1 && levelNumber <= 10
-      ? weaponRackSlots(
-          levelNumber as Level,
-          entries.map(entry => entry.id),
-        )
-      : [];
+  const levelWeapons = levelRackWeapons(mission?.def.id);
+  const rackSlots = levelWeapons
+    ? weaponRackSlots(
+        levelWeapons,
+        entries.map(entry => entry.id),
+      )
+    : [];
   const levelKeys = new Set(rackSlots.map(slot => slot.key));
   const displayEntries = [
     ...new Set(
@@ -766,13 +765,9 @@ export class Hud {
     if (!objective && !done) text(this.trackerText, '');
     const distance = view.regrouping ? null : view.distance;
     if (objective) text(this.trackerText, `${view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
-    const finaleStep = finaleConsoleStep(mission);
-    setHidden(this.finaleAction, !finaleStep);
-    if (finaleStep)
-      text(
-        this.finaleAction,
-        finaleStep.id === 'install' ? 'Install cure' : finaleStep.id === 'hold' ? 'Activate dispersal console' : 'Release cure',
-      );
+    const finaleAction = finaleConsoleAction(mission);
+    setHidden(this.finaleAction, !finaleAction);
+    if (finaleAction) text(this.finaleAction, finaleAction);
     // Explain standing interactions in their ring; optional objectives remain visible alongside the main task.
     if (objective && mission) {
       const optional = mission.def.steps.filter(

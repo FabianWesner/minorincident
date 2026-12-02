@@ -23,7 +23,7 @@ for (const tier of ['low', 'high'] as const) {
       undefined,
       'auto',
       save,
-      (world, result) => completeCampaignLevel(save, level === 'L5' ? 5 : 6, result, world),
+      (world, result) => completeCampaignLevel(save, level === 'L5' ? 'L5' : 'L6', result, world),
       0,
       { quality: tier },
     );

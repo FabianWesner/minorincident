@@ -60,6 +60,8 @@ export const levelSix: LevelPackage = {
   createController: (mission: Mission) => new L6Controller(new LevelSixSubway(mission), mission),
   campaign: {
     rackSize: 3,
+    /** L5's dropped rifles are survivor-only pickups, so the courier first carries the assault rifle in L7 (PO 2026-11-26). */
+    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun'] },
     /** A deliberately unarmed save (the fists-only challenge) stays unarmed at the level boundary. */
     keepsUnarmed: true,
     preset: level6Preset,

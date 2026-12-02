@@ -443,7 +443,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
       900,
       'auto',
       campaign,
-      (world, result) => completeCampaignLevel(campaign, 9, result, world),
+      (world, result) => completeCampaignLevel(campaign, 'L9', result, world),
       0,
       { quality: tier },
     );

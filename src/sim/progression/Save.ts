@@ -1,11 +1,12 @@
 import { corgiArchetype } from '../../data/npcs';
 import { vehicleTraits } from '../../data/vehicles';
 import { gzipSync, gunzipSync, strFromU8, strToU8 } from 'three/addons/libs/fflate.module.js';
-import { levelPackages } from '../missions/levelRegistry';
+import { isLevelId, levelPackage, levelPackages } from '../missions/levelRegistry';
 import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
-import { eligible, lastLevel, meetsPrerequisite, validRacks, type CampaignSave } from './Campaign';
+import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, validRacks, type CampaignSave } from './Campaign';
+import { lastLevelNumber, levelAt } from '../missions/level';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 export const SAVE_KEY = 'minor-incident.campaign';
@@ -309,10 +310,10 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     !['female', 'male'].includes(String(raw.character)) ||
     !Number.isInteger(raw.unlockedLevel) ||
     Number(raw.unlockedLevel) < 1 ||
-    Number(raw.unlockedLevel) > lastLevel ||
+    Number(raw.unlockedLevel) > lastLevelNumber ||
     !Number.isInteger(raw.completedLevels) ||
     Number(raw.completedLevels) < 0 ||
-    Number(raw.completedLevels) > lastLevel ||
+    Number(raw.completedLevels) > lastLevelNumber ||
     (Number(raw.completedLevels) >= Number(raw.unlockedLevel) &&
       !(Number(raw.completedLevels) >= 6 && Number(raw.unlockedLevel) >= Number(raw.completedLevels)))
   )
@@ -320,7 +321,8 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   if (raw.difficulty !== undefined && !['simple', 'hard'].includes(String(raw.difficulty))) return false;
   if (
     !strings(raw.ownedActions) ||
-    (raw.crossingHandover === undefined && (!raw.ownedActions.includes('weapon.fists') || !raw.ownedActions.includes('weapon.kick'))) ||
+    (lostWeapons(raw as unknown as CampaignSave) === undefined &&
+      (!raw.ownedActions.includes('weapon.fists') || !raw.ownedActions.includes('weapon.kick'))) ||
     raw.ownedActions.some(id => !Object.hasOwn(catalog, id)) ||
     !strings(raw.upgrades) ||
     raw.upgrades.some(id => !Object.hasOwn(upgrades, id)) ||
@@ -335,11 +337,15 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   // A scripted loss may leave a known historical selection; loadout restoration resolves and logs its fallback.
   if (raw.selectedAction !== undefined && (typeof raw.selectedAction !== 'string' || !Object.hasOwn(catalog, raw.selectedAction)))
     return false;
-  if (!validRacks(save, save.racks, save.unlockedLevel, true) || save.upgrades.length !== Math.min(5, save.completedLevels) * 2)
+  if (
+    !validRacks(save, save.racks, save.unlockedLevel, true) ||
+    save.upgrades.length !== rewardLevels().filter(n => n <= save.completedLevels).length * 2
+  )
     return false;
   const expectedLevel = save.completedLevels + (save.pending?.phase === 'unlock' || save.pending?.phase === 'cards' ? 2 : 1);
   // A finished save written before the later levels existed keeps unlockedLevel 6; every later completion unlocks the next level.
-  if (save.unlockedLevel !== Math.min(lastLevel, expectedLevel) && !(save.completedLevels === 6 && save.unlockedLevel === 6)) return false;
+  if (save.unlockedLevel !== Math.min(lastLevelNumber, expectedLevel) && !(save.completedLevels === 6 && save.unlockedLevel === 6))
+    return false;
   if (!validSettings(save) || !validProgressRecords(save)) return false;
   if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;
   if (save.transport !== undefined && !validTransport(save.transport)) return false;
@@ -381,7 +387,7 @@ function validSettings(save: CampaignSave): boolean {
   }
   return true;
 }
-/** Usage counters, the cleared-infection record and the cure-front resume (level 10 only). */
+/** Usage counters, the cleared-infection record and the mid-level resume (of the unlocked level, its `campaign.resume`). */
 function validProgressRecords(save: CampaignSave): boolean {
   if (
     Object.entries(save.usage).some(
@@ -409,8 +415,7 @@ function validProgressRecords(save: CampaignSave): boolean {
     )
       return false;
     if (
-      save.unlockedLevel !== 10 ||
-      !save.crossingHandover ||
+      !levelPackage(levelAt(save.unlockedLevel))?.campaign.resume ||
       !resumeCodec().valid(resume.current) ||
       !resumeCodec().valid(resume.checkpoint) ||
       resume.current.state.checkpoint !== resume.checkpoint.state.checkpoint ||
@@ -457,7 +462,7 @@ function validResultsAndUpgrades(save: CampaignSave): boolean {
     (!record(save.results) ||
       Object.entries(save.results).some(
         ([id, result]) =>
-          !/^L(?:[1-9]|10)$/.test(id) ||
+          !isLevelId(id) ||
           !record(result) ||
           !['time', 'kills', 'knockdowns', 'damage', 'deaths', 'rescued'].every(
             k => typeof result[k] === 'number' && Number.isFinite(result[k]) && Number(result[k]) >= 0,
@@ -467,7 +472,7 @@ function validResultsAndUpgrades(save: CampaignSave): boolean {
       ))
   )
     return false;
-  const history = [...save.ownedActions, ...(save.crossingHandover?.lostWeapons ?? [])];
+  const history = [...save.ownedActions, ...(lostWeapons(save) ?? [])];
   const prefix = { ...save, ownedActions: history, upgrades: [] as string[] };
   for (const id of save.upgrades) {
     if (
@@ -482,14 +487,14 @@ function validResultsAndUpgrades(save: CampaignSave): boolean {
 }
 /** A pending unlock/cards/racks step matches the completed and unlocked levels. */
 function validPending(save: CampaignSave): boolean {
-  if (save.completedLevels >= 6 && save.pending) return false;
+  const rewarded = rewardLevels();
+  if (save.completedLevels > Math.max(...rewarded) && save.pending) return false;
   if (save.pending) {
     const p = save.pending;
     if (
       !record(p) ||
       !Number.isInteger(p.level) ||
-      p.level < 1 ||
-      p.level > 5 ||
+      !rewarded.includes(p.level) ||
       !['unlock', 'cards', 'racks'].includes(p.phase) ||
       !strings(p.cards) ||
       p.cards.some(id => !Object.hasOwn(upgrades, id)) ||

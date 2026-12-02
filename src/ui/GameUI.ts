@@ -1,11 +1,11 @@
 // Adapted from folio-2025 Menu.js / Modals.js by Bruno Simon (MIT, 41046b5):
 // named screens, visibility classes, first focus, and separate gameplay input context.
-import { storyHidesHud } from '../presentation/objectiveView';
-import { levelIds, nextLevel } from '../sim/missions/level';
-import { levelPackage } from '../sim/missions/levelRegistry';
+import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
+import { levelIds, levelNumber, nextLevel, type LevelId } from '../sim/missions/level';
+import { levelPackage, levelPackages } from '../sim/missions/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json';
 import type { Game } from '../Game';
-import { debugCampaign, newCampaign, resumableLevel, type CampaignSave, type Difficulty, type Level } from '../sim/progression/Campaign';
+import { debugCampaign, newCampaign, resumableLevel, type CampaignSave, type Difficulty } from '../sim/progression/Campaign';
 import { campaignLoadout } from '../sim/progression/apply';
 import { defaultBindings, type Action } from '../data/bindings';
 import { Hud } from './Hud';
@@ -16,7 +16,7 @@ import { audioCredits, codeCredits, technologyCredits, toolchainCredits, origina
 import { madeBy } from '../data/madeBy';
 import './ui.css';
 
-const resumeLevel = (save: CampaignSave | null): number | null => (save ? resumableLevel(save) : null);
+const resumeLevel = (save: CampaignSave | null): LevelId | null => (save ? resumableLevel(save) : null);
 
 type Screen = 'title' | 'character' | 'levels' | 'pause' | 'settings' | 'credits' | 'upgrades' | 'rack' | 'loading' | null;
 export class GameUI {
@@ -34,7 +34,7 @@ export class GameUI {
   private difficulty: Difficulty = 'simple';
   private characterDifficulty: HTMLSelectElement | null = null;
   private settingsDifficulty: HTMLSelectElement | null = null;
-  private nextLevel: string = levelIds[0];
+  private nextLevel: LevelId = levelIds[0];
   private started = false;
   private missionPhase = '';
   private readonly debugEnabled: boolean;
@@ -168,8 +168,10 @@ export class GameUI {
     lockHint.className = 'lock-hint';
     lockHint.setAttribute('role', 'status');
     lockHint.hidden = true;
-    for (let i = 1; i <= 10; i++) {
-      const b = button(`level-L${i}`, `L${i} · ${levelPackage(`L${i}`)!.title}`, () => {
+    for (const level of levelPackages()) {
+      const id = level.id,
+        i = levelNumber(id);
+      const b = button(`level-${id}`, `${id} · ${level.title}`, () => {
         // Locked levels stay focusable (aria-disabled) so a tap or keyboard focus can explain why; activation is blocked.
         // Debug builds (?debug=1) keep the lock styling but let a click start the level anyway.
         if (b.getAttribute('aria-disabled') === 'true' && !this.debugEnabled) {
@@ -177,7 +179,7 @@ export class GameUI {
           lockHint.hidden = false;
           return;
         }
-        void this.load(`L${i}`, false, resumeLevel(this.game.campaign) === i);
+        void this.load(id, false, resumeLevel(this.game.campaign) === id);
       });
       b.addEventListener('focus', () => {
         if (b.getAttribute('aria-disabled') === 'true') {
@@ -185,10 +187,10 @@ export class GameUI {
           lockHint.hidden = false;
         } else lockHint.hidden = true;
       });
-      const row = node('div', `level-row-L${i}`);
+      const row = node('div', `level-row-${id}`);
       row.className = 'level-row';
-      const restart = button(`level-restart-L${i}`, 'Restart', () => {
-        void this.load(`L${i}`);
+      const restart = button(`level-restart-${id}`, 'Restart', () => {
+        void this.load(id);
       });
       restart.setAttribute('aria-label', `Restart Level ${i}`);
       restart.hidden = true;
@@ -506,7 +508,7 @@ export class GameUI {
     if (this.game.world.combat) this.game.world.combat.assist.setting = value.aimAssist;
     if (persist) this.game.campaignSettings(value);
   }
-  private async load(id: string, racks = false, resume = false): Promise<void> {
+  private async load(id: LevelId, racks = false, resume = false): Promise<void> {
     const left: string[] = [],
       right: string[] = [];
     if (racks)
@@ -517,17 +519,14 @@ export class GameUI {
         }
     this.show('loading');
     try {
-      if (this.debugEnabled && !resume) this.game.campaign = debugCampaign(Number(id.slice(1)) as Level, this.game.campaign);
-      if (this.game.campaign) await this.game.continueCampaign(this.game.campaign, resume ? undefined : (Number(id.slice(1)) as Level));
+      if (this.debugEnabled && !resume) this.game.campaign = debugCampaign(id, this.game.campaign);
+      if (this.game.campaign) await this.game.continueCampaign(this.game.campaign, resume ? undefined : id);
       else {
         await this.game.loadLevel(id);
         this.game.world.player?.select(this.variant, 0);
       }
       if (racks && left.length && right.length && this.game.world.combat) {
-        const loadout = campaignLoadout(
-          { ...(this.game.campaign ?? newCampaign()), racks: { LEFT: left, RIGHT: right } },
-          Number(id.slice(1)),
-        );
+        const loadout = campaignLoadout({ ...(this.game.campaign ?? newCampaign()), racks: { LEFT: left, RIGHT: right } }, id);
         this.game.world.combat.rackCapacity = loadout.size;
         this.game.world.combat.setLoadout(loadout.LEFT, loadout.RIGHT);
       } else if (levelPackage(id)?.campaign.startsUnarmed) this.game.world.combat?.clearLoadout();
@@ -554,20 +553,22 @@ export class GameUI {
       const unlocked = this.game.campaign?.unlockedLevel ?? 1,
         resume = resumeLevel(this.game.campaign);
       this.root.querySelector<HTMLElement>('.lock-hint')!.hidden = true;
-      for (let i = 1; i <= 10; i++) {
-        const b = this.root.querySelector<HTMLButtonElement>(`[data-testid=level-L${i}]`)!,
+      for (const level of levelPackages()) {
+        const id = level.id,
+          i = levelNumber(id),
+          b = this.root.querySelector<HTMLButtonElement>(`[data-testid=level-${id}]`)!,
           locked = i > unlocked;
         if (locked) b.setAttribute('aria-disabled', 'true');
         else b.removeAttribute('aria-disabled');
         b.classList.toggle('is-locked', locked);
-        b.textContent = `${locked ? '🔒 ' : ''}L${i} · ${levelPackage(`L${i}`)!.title}`;
+        b.textContent = `${locked ? '🔒 ' : ''}${id} · ${level.title}`;
         b.classList.toggle('is-recommended', i === unlocked);
-        if (!locked && i === resume) {
-          const tag = node('small', `level-resume-L${i}`, 'Resume');
+        if (!locked && id === resume) {
+          const tag = node('small', `level-resume-${id}`, 'Resume');
           tag.className = 'resume-tag';
           b.append(tag);
         }
-        this.root.querySelector<HTMLButtonElement>(`[data-testid=level-restart-L${i}]`)!.hidden = locked || i !== resume;
+        this.root.querySelector<HTMLButtonElement>(`[data-testid=level-restart-${id}]`)!.hidden = locked || id !== resume;
         if (locked) {
           b.title = `Complete Level ${i - 1} first`;
           b.setAttribute('aria-label', `Level ${i}, locked. Complete Level ${i - 1} first`);
@@ -684,7 +685,7 @@ export class GameUI {
         this.show('upgrades');
       }
     }
-    document.body.classList.toggle('cinematic-ui', storyHidesHud(this.game.world) || !!mission?.state.epilogue);
+    document.body.classList.toggle('cinematic-ui', storyHidesHud(this.game.world) || endingRuns(this.game.world));
     this.hud.update();
     setHidden(
       this.pauseButton,

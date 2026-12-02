@@ -33,7 +33,7 @@ interface OwnedCollider {
 export class ChunkResidency {
   private readonly loaded = new Set<string>();
   private readonly inactive = new Map<string, string>();
-  private readonly cureChecked = new Map<string, string>();
+  private readonly sleepingChecked = new Map<string, string>();
   private readonly inactiveCounts = new Map<string, number>();
   /** Living (or recovering) ordinary infected held in each chunk's sleeping records; derived, never serialized. */
   private readonly inactiveLiving = new Map<string, number>();
@@ -329,9 +329,9 @@ export class ChunkResidency {
     for (const json of this.inactive.values()) for (const record of JSON.parse(json) as SleepingEntity[]) yield record.entity;
   }
   /** Mutate compact sleeping snapshots without loading any region assets, physics or AI. */
-  applyCure(affect: (entity: EntitySnapshot) => boolean, reached?: (chunk: TerrainChunk) => boolean): void {
+  applyToSleeping(affect: (entity: EntitySnapshot) => boolean, reached?: (chunk: TerrainChunk) => boolean): void {
     for (const [id, json] of this.inactive) {
-      if (this.cureChecked.get(id) === json || (reached && !reached(this.lookup.get(id)!))) continue;
+      if (this.sleepingChecked.get(id) === json || (reached && !reached(this.lookup.get(id)!))) continue;
       const records = JSON.parse(json) as SleepingEntity[];
       let changed = false;
       for (const record of records)
@@ -345,7 +345,7 @@ export class ChunkResidency {
         this.waiting.delete(id);
       }
       if (!records.some(r => r.entity.infected && !r.entity.corpse && (r.entity.health.current > 0 || r.entity.infected.recoverAt >= 0)))
-        this.cureChecked.set(id, updated);
+        this.sleepingChecked.set(id, updated);
     }
   }
   consumedPickups(): number[] {
@@ -402,7 +402,7 @@ export class ChunkResidency {
       if (!this.world.entities.get(p.entityId)) this.world.props!.unloadChunk(p.entityId);
     const consumed = new Set(this.consumedPickups());
     this.inactive.clear();
-    this.cureChecked.clear();
+    this.sleepingChecked.clear();
     this.inactiveCounts.clear();
     this.inactiveLiving.clear();
     this.waiting.clear();
@@ -461,7 +461,7 @@ export class ChunkResidency {
     for (const c of this.colliders) if (c.handle !== undefined) this.world.physics.removeBlocker(c.handle);
     this.loaded.clear();
     this.inactive.clear();
-    this.cureChecked.clear();
+    this.sleepingChecked.clear();
     this.inactiveCounts.clear();
     this.inactiveLiving.clear();
     this.waiting.clear();

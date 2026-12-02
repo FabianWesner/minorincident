@@ -57,6 +57,8 @@ export const levelThree: LevelPackage = {
   createController: (mission: Mission) => new L3Controller(new LevelThreeCollapse(mission), mission),
   campaign: {
     rackSize: 2,
+    startRack: { LEFT: ['weapon.bat', 'weapon.fire-axe'], RIGHT: [] },
+    rackPickups: ['weapon.handgun'],
     /** The handgun from the armory is carried on (the next level starts with it). */
     unlocks: ['weapon.handgun'],
     preset: level3Preset,

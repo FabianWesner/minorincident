@@ -5,7 +5,8 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
-import { debugCampaign, type Level } from '../../src/sim/progression/Campaign';
+import { debugCampaign } from '../../src/sim/progression/Campaign';
+import type { LevelId } from '../../src/sim/missions/level';
 import { crossing } from '../../src/content/districts/crossing';
 import { cure } from '../../src/levels/L10/district';
 import { prepareStop, readyFrame, tour, type Finding, type TourStop } from './ab-tour';
@@ -296,7 +297,7 @@ try {
         const { stop, zoom, id } = variant;
         console.log(`[${side}] ${id}: reaching ${stop.setup ?? stop.checkpoint ?? 'start'}`);
         try {
-          const save = debugCampaign(Number(stop.level.slice(1)) <= 4 ? 10 : (Number(stop.level.slice(1)) as Level), null);
+          const save = debugCampaign(Number(stop.level.slice(1)) <= 4 ? 'L10' : (stop.level as LevelId), null);
           save.settings.quality = 'low';
           save.seed = seed;
           save.character = values.survivor === 'male' ? 'male' : 'female';

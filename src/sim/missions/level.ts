@@ -36,6 +36,12 @@ export function nextLevel(id: string): LevelId | undefined {
 export function levelNumber(id: LevelId): number {
   return levelIds.indexOf(id) + 1;
 }
+/** The level with campaign number `n` (1 → L1); undefined outside the campaign. The save keeps progress as numbers. */
+export function levelAt(n: number): LevelId | undefined {
+  return Number.isInteger(n) && n >= 1 ? levelIds[n - 1] : undefined;
+}
+/** The campaign's last level number (the highest a save can unlock). */
+export const lastLevelNumber = levelIds.length;
 
 /** The story object a mission's controller wraps (`controller.level`) when level `id` is loaded, else null. Each package
  *  exports a typed accessor over it (`l8Of(mission)` in src/levels/L8/access.ts); shared code never calls it. */
@@ -502,7 +508,7 @@ export interface LevelContactHooks {
   /** The vehicle hull a hidden passenger rides in. */
   passengerHull?(world: SimWorld, e: EntitySnapshot): number | undefined;
   /** false = the point is inside a moving convoy's clearance for this body. */
-  clearOfConvoy?(world: SimWorld, at: Vec2, e: EntitySnapshot, radius: number): boolean | undefined;
+  clearOfMovingVehicles?(world: SimWorld, at: Vec2, e: EntitySnapshot, radius: number): boolean | undefined;
 }
 
 /** Fixed points of the shared actor ticks where a level may take an actor over (`drivesActor`). */
@@ -522,6 +528,16 @@ export type ActorPoint =
 export interface LevelCampaign {
   /** Racks per side at this level's start. */
   readonly rackSize: number;
+  /** The authored weapons each rack starts with (empty = the fists / the kick). Carried saves and pickups never expand a
+   *  rack beyond this; abilities a save racks are kept. */
+  readonly startRack: { readonly LEFT: readonly string[]; readonly RIGHT: readonly string[] };
+  /** Authored weapons the courier can pick up in this level besides the start rack (the HUD shows their slots as holes). */
+  readonly rackPickups?: readonly string[];
+  /** While this level is the furthest unlocked one, ranged weapons without fuel need no magazine or reload. */
+  readonly bottomlessRanged?: boolean;
+  /** Weapons a scripted loss of this level took for good (upgrade history, outfit tier); undefined = the save holds no such
+   *  loss. A save with a loss may lack the fists and the kick. */
+  lostWeapons?(save: CampaignSave): readonly string[] | undefined;
   /** Actions the first completion of this level unlocks for good (part of the shared reward flow). */
   readonly unlocks?: readonly string[];
   /** A deliberately unarmed save (fists and kick only) stays unarmed at this level's start instead of taking its arsenal. */
@@ -614,6 +630,10 @@ export interface LevelController {
   end?(): void;
   /** Go straight to progression after the result. */
   readonly autoContinue?: boolean;
+  /** Go straight to progression after this result (the level's ending carries on by itself). */
+  continuesAfterResult?(): boolean;
+  /** Ticks at the end of the run that are story, not route (subtracted from the result time); undefined = none. */
+  storyTicksAfterRoute?(): number | undefined;
   /** Checkpoint to use on a failure. */
   failCheckpoint?(reason: FailReason, reached: (id: string) => boolean): string | undefined;
   /** Death keeps the live world instead of restoring a checkpoint. */

@@ -803,7 +803,7 @@ export class SceneLab {
       save.unlockedLevel = 9;
       applyCampaign(world, save);
       world.events.on('level.completed', e => {
-        if (e.type === 'level.completed') completeCampaignLevel(save, 9, e.result, world);
+        if (e.type === 'level.completed') completeCampaignLevel(save, 'L9', e.result, world);
       });
     }
     const mission = world.loadMission(def);

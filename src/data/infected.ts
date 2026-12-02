@@ -10,6 +10,8 @@ export const riotShieldResponse = { chipFraction: 0.18, faceHalfAngleDeg: 35, br
 export interface InfectedDef {
   /** Shared world-space health bar; healthy animals never qualify. */
   bar?: boolean;
+  /** A zoo animal (view): its own night coat fill and the shared zoo surface graph, healthy or infected. */
+  zoo?: true;
   id: string;
   hp: number;
   speed: number;
@@ -170,8 +172,9 @@ export const animalInfected: readonly InfectedDef[] = [
       ],
     }),
     bar: true,
+    zoo: true,
   },
-  { ...role('lioness', 400, 7.5, 'pin', 0.55, 0.6), asset: 'inf.lioness', bar: true },
+  { ...role('lioness', 400, 7.5, 'pin', 0.55, 0.6), asset: 'inf.lioness', bar: true, zoo: true },
   {
     ...role('gorilla', 1200, 4.5, 'prop-throw', 0.7, 0.8, {
       barricadeFactor: 6,
@@ -181,6 +184,7 @@ export const animalInfected: readonly InfectedDef[] = [
       ],
     }),
     bar: true,
+    zoo: true,
   },
   {
     ...role('elephant', 800, 3.5, 'elephant', 1.2, 0.7, {
@@ -193,6 +197,7 @@ export const animalInfected: readonly InfectedDef[] = [
       ],
     }),
     bar: true,
+    zoo: true,
   },
   {
     ...role('zebra', 120, 6, 'zebra', 0.45, 0.6, {
@@ -202,9 +207,14 @@ export const animalInfected: readonly InfectedDef[] = [
       ],
     }),
     bar: true,
+    zoo: true,
   },
-  { ...role('flamingo', 10, 5, 'peck', 0.25, 0.35, { smallCorpse: true, zooMoves: [{ maxM: 12, moves: ['flamingo.dive'] }] }), bar: true },
-  { ...role('monkey', 45, 6, 'cling', 0.3, 0.6), asset: 'inf.monkey', bar: true },
+  {
+    ...role('flamingo', 10, 5, 'peck', 0.25, 0.35, { smallCorpse: true, zooMoves: [{ maxM: 12, moves: ['flamingo.dive'] }] }),
+    bar: true,
+    zoo: true,
+  },
+  { ...role('monkey', 45, 6, 'cling', 0.3, 0.6), asset: 'inf.monkey', bar: true, zoo: true },
 ];
 export const infectedDefinitions = [...humanInfected, ...animalInfected];
 const infectedById = new Map(infectedDefinitions.map(def => [def.id, def]));

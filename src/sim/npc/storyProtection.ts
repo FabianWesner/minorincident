@@ -27,6 +27,6 @@ export function isCorgiModel(model: string | undefined): boolean {
   return !!model && /corgi/i.test(model);
 }
 /** The cure front and every other infected-only effect: only living entities flagged infected, never the corgi. */
-export function cureCanKill(entity: { companion?: unknown; archetype?: string; infected?: unknown }): boolean {
+export function infectedOnlyTarget(entity: { companion?: unknown; archetype?: string; infected?: unknown }): boolean {
   return !!entity.infected && !isCorgi(entity);
 }

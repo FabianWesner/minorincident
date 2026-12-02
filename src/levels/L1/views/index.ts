@@ -1,10 +1,11 @@
 /**
- * Level 1 views: the fire station bay shutter that rolls down behind the courier at the end of the level, and the
- * L1 music arc director (L1Arc) that the audio service builds for this level.
+ * Level 1 views: the fire station bay shutter that rolls down behind the courier at the end of the level, the lab
+ * accident (LabAccidentView) and the L1 music arc director (L1Arc) that the audio service builds for this level.
  */
 import { BoxGeometry, Color, Group, Mesh } from 'three/webgpu';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { L1ArcDirector } from './L1Arc';
+import { LabAccidentView } from './LabAccidentView';
 
 /** Close the bay only after the player enters. No ending camera, fade or scripted movement. */
 class FireShutter implements LevelView {
@@ -64,6 +65,6 @@ class FireShutter implements LevelView {
 }
 
 export const levelOneViews: LevelViews = {
-  create: (host, stage) => (stage === 'actors' ? [new FireShutter(host)] : []),
+  create: (host, stage) => (stage === 'actors' ? [new FireShutter(host), new LabAccidentView(host)] : []),
   soundArc: (seed, epoch) => new L1ArcDirector(seed, epoch),
 };

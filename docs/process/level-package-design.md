@@ -288,7 +288,7 @@ storyProtected?(e: EntitySnapshot): boolean;
 contactExempt?(e: EntitySnapshot): boolean;
 /** Passenger hull and convoy clearance (SolidRegistry.ts:511, 580 L4). */
 passengerHull?(e: EntitySnapshot): unknown;
-clearOfConvoy?(at: { x: number; z: number }, e: EntitySnapshot, radius: number): boolean | undefined;
+clearOfMovingVehicles?(at: { x: number; z: number }, e: EntitySnapshot, radius: number): boolean | undefined;
 /** Squad ids the trap rescue carries along (TrapRescue.ts:203 L3). */
 rescueSquad?(): readonly number[];
 
@@ -505,7 +505,7 @@ Compatibility getters: `Mission.prototype.lN` are defined by `src/levels/LN/comp
 | Member | Readers | Destination |
 |---|---|---|
 | `l2.boardCompanion` | Companion.ts:362 | H `companionOverride` |
-| `l4.passengerHull`, `l4.clearOfConvoy` | SolidRegistry.ts:511, 580 | H `passengerHull`, `clearOfConvoy` |
+| `l4.passengerHull`, `l4.clearOfMovingVehicles` | SolidRegistry.ts:511, 580 | H `passengerHull`, `clearOfMovingVehicles` |
 | `l5.ingress` | Survivors.ts:66 | H `survivorIngress` |
 | `l5.metroStatus` | objectiveText.ts:66, Hud.ts:1227 | P `objectiveText`, `hudLines` |
 | `l5.fading` | Game.ts:261 | P `fade` |

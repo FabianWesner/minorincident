@@ -784,3 +784,4 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
 - Kept as shared concepts (the shared system applies them in every level; L7/L8/L10 only tune them):
   `world.districtWallThicknessM`, `perception.shotAwareness`, `companion.minPaceMs`, `infected.routeBudget`,
   `infected.alphaHpScale`, `infected.pounceRangeM`, `mega.profile`.
+- Nightly tests/nightly/campaign.test.ts fails on main (authored pursuit links clear static colliders: cure-route-25→26 decor-cure-vignette-r4-road-8, cure-route-40→43 l10-setpiece-sinkhole) — L10 authoring/collider P3 item.

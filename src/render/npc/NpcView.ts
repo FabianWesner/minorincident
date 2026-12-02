@@ -395,7 +395,9 @@ export class NpcView extends Group {
     hero.root.position.set(presented.x, presented.y - (e.escort || e.civilian?.pet === 'dog' ? 0.7 : 0.3), presented.z);
     hero.root.rotation.set(0, presented.yaw, 0);
     if (e.companion?.riding && this.sidecarSeat?.(this.point)) hero.root.position.copy(this.point);
-    const closingCast = presentationOf(this.world).camera?.closingPose?.(this.world, e);
+    const presentation = presentationOf(this.world),
+      ending = presentation.story?.ending?.(this.world);
+    const closingCast = presentation.camera?.closingPose?.(this.world, e);
     if (closingCast) {
       hero.root.position.set(closingCast.x, closingCast.y - 0.7, closingCast.z);
       hero.root.rotation.y = closingCast.yaw;
@@ -406,12 +408,12 @@ export class NpcView extends Group {
         hero.head.add(this.toyBall);
         this.toyBall.position.set(0.28, -0.08, 0);
       }
-      this.toyBall.visible = !this.world.missions.state.epilogue || this.world.missions.state.epilogue.phase === 'thanks';
+      this.toyBall.visible = !ending || ending.phase === 'thanks';
     }
-    const closing = e.companion && this.world.missions?.state.epilogue && this.world.missions.state.counters['epilogue-ticks'] >= 45 * 60;
+    const closing = e.companion && ending && presentation.story?.closing?.(this.world);
     if (closing) {
       const seat = closingSeat(this.world);
-      const returnTime = this.world.missions!.state.epilogue!.phase === 'thanks' ? this.world.missions!.state.epilogue!.phaseTicks / 60 : 6;
+      const returnTime = ending.phase === 'thanks' ? ending.phaseTicks / 60 : 6;
       // Settle beside the seated courier, facing her; the head is aligned to her near knee below.
       hero.root.position.set(seat.x + 0.48 + Math.max(0, 4.5 - returnTime * 1.5), 0.08, seat.z + 0.48);
       hero.root.rotation.y = Math.PI / 2;
@@ -431,16 +433,13 @@ export class NpcView extends Group {
       distance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60);
     const warn = e.companion?.warn;
     // The corgi sits down next to her as the cure is released (story-script epilogue beat 1).
-    if (hero.animator && e.companion) hero.animator.sitAfter = e.companion.riding ? 0 : this.world.missions?.state.cureFront ? 0.8 : 4;
+    if (hero.animator && e.companion)
+      hero.animator.sitAfter = e.companion.riding ? 0 : presentation.effects?.tideSpreading?.(this.world) ? 0.8 : 4;
     if (hero.animator)
       hero.animator.update(
         time,
-        closing
-          ? this.world.missions!.state.epilogue!.phase === 'thanks' && this.world.missions!.state.epilogue!.phaseTicks < 180
-            ? 1.5
-            : 0
-          : motion.speed,
-        closing ? this.world.missions!.state.epilogue!.phaseTicks / 40 : distance,
+        closing ? (ending.phase === 'thanks' && ending.phaseTicks < 180 ? 1.5 : 0) : motion.speed,
+        closing ? ending.phaseTicks / 40 : distance,
         warn && { stage: warn.stage, toward: this.world.entities.get(warn.threat)?.transform ?? null },
       );
     else hero.humanAnimator!.update(time, closingCast ? 0 : motion.speed, distance, down);

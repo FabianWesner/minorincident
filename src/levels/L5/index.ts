@@ -67,6 +67,8 @@ export const levelFive: LevelPackage = {
   },
   campaign: {
     rackSize: 3,
+    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg'] },
+    rackPickups: ['weapon.shotgun'],
     preset: level5Preset,
     /** The survivors who reached the Metro station, the station's occupants and the rescued people, handed over to L6. */
     recordCompletion: (save, result) => {

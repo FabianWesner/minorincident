@@ -24,8 +24,8 @@ import {
   resetCampaignStoryForReplay,
   revealCards,
   type CampaignSave,
-  type Level,
 } from '../../src/sim/progression/Campaign';
+import { levelAt } from '../../src/sim/missions/level';
 import { campaignLoadout, restoreSelectedAction } from '../../src/sim/progression/apply';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { recordL8Transport } from '../../src/levels/L8/transport';
@@ -96,7 +96,7 @@ const fakeWorld = (racks: CampaignSave['racks'], selectedAction = 'weapon.handgu
     },
   }) as never;
 const resume = (save: CampaignSave, level: number) => {
-  const l = campaignLoadout(save, level as Level);
+  const l = campaignLoadout(save, levelAt(level)!);
   return new Loadout(l.LEFT, l.RIGHT, undefined, l.size);
 };
 
@@ -206,11 +206,11 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     checkpoint.ownedActions = [...new Set([...checkpoint.ownedActions, ...checkpoint.racks.LEFT, ...checkpoint.racks.RIGHT])];
     checkpoint.selectedAction = handgun;
     expect(validateSave(checkpoint), `L${level} mid-level checkpoint fixture`).toBe(true);
-    let boundary = campaignLoadout(fresh, level);
+    let boundary = campaignLoadout(fresh, levelAt(level)!);
     for (const save of [progressed, fresh, checkpoint]) {
       const decoded = decodeSave(JSON.stringify(save));
       expect(decoded.status, `L${level} save reload`).toBe('ok');
-      const loadout = campaignLoadout(save, level);
+      const loadout = campaignLoadout(save, levelAt(level)!);
       expect(weapons(loadout), `L${level} ${save === fresh ? 'fresh handover' : 'finished L10 save'}`).toEqual(
         [...expected[level - 1]].sort(),
       );
@@ -253,13 +253,13 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
         combat: { projectiles: [], setLoadout: vi.fn() },
         progression: { pickups: [], campaign: fresh },
       };
-      completeCampaignLevel(fresh, 9, result, world as never);
-    } else completeCampaignLevel(fresh, level as Level, result, fakeWorld(holding, selected));
+      completeCampaignLevel(fresh, 'L9', result, world as never);
+    } else completeCampaignLevel(fresh, levelAt(level)!, result, fakeWorld(holding, selected));
     expect(validateSave(fresh), `L${level} handover save`).toBe(true);
   }
   // Each saved state gets the same authored list, and the L8 gate takes only the rocket.
   const l8 = preset('L8-default'),
-    l8Start = campaignLoadout(l8, 8);
+    l8Start = campaignLoadout(l8, 'L8');
   expect(
     [...l8Start.LEFT, ...l8Start.RIGHT].filter(id => id.startsWith('weapon.') && !['weapon.fists', 'weapon.kick'].includes(id)).sort(),
   ).toEqual([axe, handgun, mg, shotgun, rifle, rocket].sort());
@@ -683,7 +683,7 @@ test('selection fallback: lost or empty weapons fall back to the best usable own
 test('bare hands are innate and hidden while carrying melee; L8 keeps the launcher until the gate breach', async () => {
   const save = preset('L8-default');
   expect([...save.racks.LEFT, ...save.racks.RIGHT]).not.toContain('weapon.fists');
-  const live = campaignLoadout(save, 8),
+  const live = campaignLoadout(save, 'L8'),
     input = new Loadout(live.LEFT, live.RIGHT, undefined, live.size);
   expect(live.LEFT).toEqual(['weapon.fire-axe']);
   input.input({ ...emptyInput(), selectedWeaponKey: 1 }, 1);
@@ -693,11 +693,11 @@ test('bare hands are innate and hidden while carrying melee; L8 keeps the launch
   // PO 2026-11-10: the launcher arrives at L8 but the gate soldier collects it; L9 never offers it, even to an older save still carrying it.
   const rocket = 'weapon.rocket-launcher',
     stale = preset('L8-default');
-  expect(campaignLoadout(stale, 8).RIGHT).toContain(rocket);
-  expect(campaignLoadout(stale, 9).RIGHT).not.toContain(rocket);
+  expect(campaignLoadout(stale, 'L8').RIGHT).toContain(rocket);
+  expect(campaignLoadout(stale, 'L9').RIGHT).not.toContain(rocket);
   stale.selectedAction = rocket;
   stale.completedLevels = 7;
-  completeCampaignLevel(stale, 8, result, fakeWorld(stale.racks, rocket));
+  completeCampaignLevel(stale, 'L8', result, fakeWorld(stale.racks, rocket));
   expect([...stale.racks.LEFT, ...stale.racks.RIGHT, ...stale.ownedActions, stale.selectedAction]).not.toContain(rocket);
   expect(validateSave(stale)).toBe(true);
   expect(decodeSave(JSON.stringify(stale)).status).toBe('ok');
@@ -757,7 +757,7 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
     const save = preset(`L${level}-default`);
     if (level === 6) {
       expect(save.ownedActions).toContain('weapon.shotgun');
-      expect(campaignLoadout(save, 6).RIGHT, 'default L6 retains the actual L5 shotgun handover').toContain('weapon.shotgun');
+      expect(campaignLoadout(save, 'L6').RIGHT, 'default L6 retains the actual L5 shotgun handover').toContain('weapon.shotgun');
     }
     expect(validateSave(save), `L${level}`).toBe(true);
     expect(decodeSave(JSON.stringify(save)), `L${level}`).toEqual({ status: 'ok', save });
@@ -837,8 +837,8 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   expect(decodeSave(encodeSave(hard))).toEqual({ status: 'ok', save: hard });
   expect(validateSave({ ...fresh, difficulty: 'nightmare' as never })).toBe(false);
   expect(decodeSave(encodeSave({ ...fresh, difficulty: 'nightmare' as never })).status).toBe('error');
-  expect(debugCampaign(3, hard).difficulty, 'a debug level-list start keeps the difficulty').toBe('hard');
-  expect(debugCampaign(3, fresh).difficulty).toBeUndefined();
+  expect(debugCampaign('L3', hard).difficulty, 'a debug level-list start keeps the difficulty').toBe('hard');
+  expect(debugCampaign('L3', fresh).difficulty).toBeUndefined();
 
   const cure = preset('L10-default'),
     definition = levelTenMission(() => ({ x: 0, z: 0, radius: 2 }));
@@ -1068,27 +1068,27 @@ test('crossing handover: needs the finished ending, commits once, drops weapons 
     occupants: [{ id: 1, transform: pose, health }],
   } as never;
   expect(recordL8Transport(save, transport)).toBe(false);
-  completeCampaignLevel(save, 8, result, fakeWorld(save.racks, 'weapon.fire-axe'));
+  completeCampaignLevel(save, 'L8', result, fakeWorld(save.racks, 'weapon.fire-axe'));
   expect(save.transport).toBeUndefined();
   expect(validateSave(save)).toBe(true);
   expect(decodeSave(JSON.stringify(save)).status).toBe('ok');
   const preCrashReplay = preset('L9-default');
   expect(recordL8Transport(preCrashReplay, transport)).toBe(true);
-  completeCampaignLevel(preCrashReplay, 8, result, fakeWorld(preCrashReplay.racks, 'weapon.fire-axe'));
+  completeCampaignLevel(preCrashReplay, 'L8', result, fakeWorld(preCrashReplay.racks, 'weapon.fire-axe'));
   expect(decodeSave(JSON.stringify(preCrashReplay)).status).toBe('ok');
 });
 
 test('rewards: a saved reward screen round-trips at each phase and cannot be claimed twice; gear tiers follow the default path', () => {
   const save = newCampaign();
   save.ownedActions.push('weapon.bat');
-  beginRewards(save, 1);
+  beginRewards(save, 'L1');
   expect(validateSave(save)).toBe(true);
   revealCards(save);
   expect(validateSave(save)).toBe(true);
   pickUpgrades(save, save.pending!.cards.slice(0, 2));
   expect(validateSave(save)).toBe(true);
   finishRewards(save, save.racks);
-  expect(() => beginRewards(save, 1)).toThrow();
+  expect(() => beginRewards(save, 'L1')).toThrow();
   expect([2, 3, 4, 5, 6].map(level => gearTier(preset(`L${level as 2 | 3 | 4 | 5 | 6}-default`)))).toEqual([0, 1, 2, 3, 4]);
   // Ending credits name the L8 survivors who got out and remember the ones lost.
   expect(epilogueSurvivorLines(['dale', 'rosa', 'okafor', 'mia', 'sam'])).toEqual([

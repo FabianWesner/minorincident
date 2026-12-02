@@ -92,7 +92,7 @@ const levelIds = {
       },
     },
     // Level identity in a declared name the member rule above cannot see: variables, functions and imported bindings
-    // named after a level (`l6GateIsCurrent`, `l1Roles`, `l2Walk`). Its own rule id gives it its own ratchet count.
+    // named after a level (`l6GateIsCurrent`, `l1Roles`, `l2Walk`). (An error since it reached 0.)
     'no-level-identifier': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {
@@ -393,12 +393,12 @@ export default tseslint.config(
     ],
     ignores: ['src/sim/missions/level.ts'],
     plugins: { level: levelIds },
-    // The level rules reached 0 and are errors; no-level-identifier is a ratchet (tools/qa/lint-baseline.json).
+    // The level rules reached 0 and are errors.
     rules: {
       'level/no-level-id-literal': 'error',
       'level/no-level-identity': 'error',
       'level/no-mission-state-literal': 'error',
-      'level/no-level-identifier': 'warn',
+      'level/no-level-identifier': 'error',
     },
   },
   {
@@ -422,6 +422,12 @@ export default tseslint.config(
     files: ['src/sim/**/*.ts'],
     plugins: { catalogIds },
     rules: { 'catalogIds/no-id-branch': 'error' },
+  },
+  {
+    // View code reads view traits from data too (review round 3 R10); ratchet (tools/qa/lint-baseline.json) toward 0.
+    files: ['src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
+    plugins: { catalogIds },
+    rules: { 'catalogIds/no-id-branch': 'warn' },
   },
   {
     // Everything that feeds the simulation (and the bots that drive the fingerprint) is platform-identical.

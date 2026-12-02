@@ -623,7 +623,7 @@ export class SolidRegistry {
     this.bodyConflict = false;
     if (!Number.isFinite(at.x) || !Number.isFinite(at.y) || !Number.isFinite(at.z) || !Number.isFinite(radius) || radius <= 0) return false;
     const e = ignoreId === undefined ? undefined : this.world.entities.get(ignoreId);
-    if (e && this.world.hooks.contact?.clearOfConvoy?.(this.world, at, e, radius) === false) return false;
+    if (e && this.world.hooks.contact?.clearOfMovingVehicles?.(this.world, at, e, radius) === false) return false;
     if (this.hasSolids() && !this.clearStatics(at, radius, e, e?.companion ? Math.min(limit, skin) : limit)) return false;
     if (!bodies) return true;
     this.query.x = at.x;

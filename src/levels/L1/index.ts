@@ -71,6 +71,8 @@ export const levelOne: LevelPackage = {
   createController: (mission: Mission) => new L1Controller(new LevelOneOutbreak(mission)),
   campaign: {
     rackSize: 1,
+    startRack: { LEFT: [], RIGHT: [] },
+    rackPickups: ['weapon.bat'],
     /** The baseball bat found in the garage is the permanent unlock, not a choice. */
     unlocks: ['weapon.bat'],
     startsUnarmed: true,
