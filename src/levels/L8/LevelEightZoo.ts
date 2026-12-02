@@ -4,11 +4,7 @@ import { l8EncounterGates, l8PlazaCell, l8Route, inRect } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
 import type { Anchor } from '../../sim/missions/types';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
-import { FIXED_DT } from '../../core/Clock';
-import { vehicleDef } from '../../data/vehicles';
 import { actorRadius } from '../../sim/world/SolidRegistry';
-import { faceMotion, motionResponse, respond } from '../../sim/locomotion/MotionResponse';
-import { Status } from '../../sim/combat/Status';
 import { emitEngine } from '../../sim/vehicles/ConvoySound';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { spawnCorpse } from '../../sim/missions/kit/props';
@@ -20,15 +16,12 @@ import { zooStaffLook } from './data/zooStaff';
 import { readyCarriedAlly, allyState } from '../../sim/outbreak/Allies';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { requireClearPoint } from '../../sim/missions/kit/placement';
-import { corpseDetour } from '../../sim/steering/corpseDetour';
 import type { FollowPlan, PaceRule } from '../../sim/followers/types';
-import { planPace } from '../../sim/followers/pace';
 import { L8BossArenas, type L8ArenaState } from './L8BossArenas';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 import { dist as distance } from '../../core/maths';
 import { findClear } from '../../sim/steering/findClear';
-import { watchStall } from '../../sim/steering/route';
-import { nudge } from '../../sim/steering/Unstick';
+import { Boarding, approachBesideHull } from '../../sim/vehicles/Boarding';
 /** Boarding and escort jams: under 0.25 m of travel in 1.5 s (the one stall detector, one window). */
 const jamWindow = { mode: 'moved', ticks: 90, minM: 0.25, strikes: 1 } as const;
 
@@ -78,10 +71,6 @@ export interface L8ZooState {
   infectionFeedLineAt?: number;
   infectionStoryLines?: number;
   lastJoinCue?: number;
-  /** PO 11-30 boarding: first boarding tick, last admission through the APC door, last stall-guard admission. */
-  boardingAt?: number;
-  lastBoardAt?: number;
-  boardForcedAt?: number;
   /** Keeper killed during the breach, retained in the lion enclosure. */
   lionStoryKeeperId?: number;
   /** Outbreak arrivals already placed inside the broken zebra paddock. */
@@ -142,8 +131,12 @@ const l8Trail = {
 };
 /** The zoo's one escort pace: 4.8 m/s plus 0.6 per metre beyond 2 m of the slot, at most 6.4; near a moving courier at most
  * 1.12x her pace (1.2x beyond 5 m) so nearby evacuees walk with her instead of sprinting into their slots. */
-const l8BoardingPace: PaceRule = { baseMs: 4.8, ramp: { fromM: 2, perM: 0.6 }, capMs: 6.4 };
-const l8FollowerPace: PaceRule = { ...l8BoardingPace, courier: { nearK: 1.12, farK: 1.2, splitM: 5, withinM: 10, movingMs: 0.8 } };
+const l8FollowerPace: PaceRule = {
+  baseMs: 4.8,
+  ramp: { fromM: 2, perM: 0.6 },
+  capMs: 6.4,
+  courier: { nearK: 1.12, farK: 1.2, splitM: 5, withinM: 10, movingMs: 0.8 },
+};
 const sIsClosed = (breakAt: number | null | undefined, tick: number) => breakAt == null || tick < breakAt;
 /** Zoo story owns timing/entrances; the shared outbreak owns all bites, rescues and same-id transformations. */
 export class LevelEightZoo {
@@ -197,8 +190,7 @@ export class LevelEightZoo {
   private rosterCacheRevision = -1;
   private rosterCache: number[] = [];
   private passengersCache: number[] = [];
-  private readonly seatedPassengers = new Set<number>();
-  private readonly boardingDetours = new Map<number, { goal: Point; path: Point[]; tick: number }>();
+  private boardingService?: Boarding;
   private readonly cacheStops: (() => void)[] = [];
   constructor(private readonly mission: Mission) {
     this.bosses = new L8BossArenas(mission);
@@ -1009,7 +1001,7 @@ export class LevelEightZoo {
     ) {
       // Hale's retreat remains physical while he fires. Repeated rifle windups
       // must not pin him hundreds of metres behind the final door staging.
-      if (!this.approachBoardingSpot(hale, this.door(), 6)) w.followers.move(hale, this.door(), 6, hale.civilian, 0.2, 48000);
+      if (!approachBesideHull(w, hale, s.carId, this.door(), 6)) w.followers.move(hale, this.door(), 6, hale.civilian, 0.2, 48000);
     }
     if (!this.breached) this.guide();
     else this.trySeal();
@@ -1088,7 +1080,7 @@ export class LevelEightZoo {
     this.departure();
     if (w.vehicles!.groupBoarded(s.carId, this.passengers()) && !s.departureAt) this.mission.setState('aboard', true);
   }
-  /** Departure: the group climbs in after 10 s in the driver's seat, and a stalled boarding helps the nearest member through the door. */
+  /** Departure: the group climbs in after 10 s in the driver's seat; the boarding service advances and watches stalls. */
   private departure(): void {
     const w = this.w,
       s = this.state,
@@ -1098,39 +1090,9 @@ export class LevelEightZoo {
     // has sat in the driver's seat for 10 s, every living group member still outside climbs in.
     if (w.vehicles!.active === s.carId && s.arenas.every(arena => arena.phase === 3) && !s.departureAt) {
       s.driverAt ||= t;
-      if (t - s.driverAt >= 600) {
-        const seats = w.entities.get(s.carId)!.vehicle!.passengers ?? [],
-          door = w.vehicles!.passengerDoor(s.carId);
-        for (const id of this.passengers()) {
-          const e = w.entities.get(id);
-          if (!e || e.health.current <= 0 || e.infected || e.passengerOf !== undefined || seats.some(seat => seat.id === id)) continue;
-          e.transform.x = door.x;
-          e.transform.z = door.z;
-          w.vehicles!.boardPassenger(s.carId, id, 99);
-        }
-      }
+      if (t - s.driverAt >= 600) this.apcBoarding().admitAll(this.passengers());
     } else if (!s.departureAt) s.driverAt = 0;
-    // PO 2026-11-30 P1 guard: boarding never stalls. When nobody has climbed in for 5 s while members are still outside, the
-    // nearest one is helped through the door (the same placement as the driver-seat fallback above), then one every 1/3 s
-    // until the group moves again on its own.
-    if (this.boarding() && !s.departureAt) {
-      s.boardingAt ??= t;
-      const since = Math.max(s.lastBoardAt ?? 0, s.boardingAt);
-      if (t - since >= 300 && t - (s.boardForcedAt ?? -1e9) >= 20) {
-        const door = w.vehicles!.passengerDoor(s.carId);
-        const outside = this.passengers()
-          .map(id => w.entities.get(id))
-          .filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && e.passengerOf === undefined)
-          .sort((a, b) => distance(a.transform, door) - distance(b.transform, door) || a.id - b.id);
-        const next = outside[0];
-        if (next) {
-          next.transform.x = door.x;
-          next.transform.z = door.z;
-          w.spatial.set(next.id, door.x, door.z);
-          if (w.vehicles!.boardPassenger(s.carId, next.id, 99)) s.boardForcedAt = t;
-        }
-      }
-    }
+    if (this.boarding() && !s.departureAt) this.apcBoarding().watch(this.passengers());
   }
   /** The calm ends: the breach starts once the calm time has run out. */
   private breachWhenDue(): void {
@@ -1555,141 +1517,32 @@ export class LevelEightZoo {
     this.update();
     return !!this.mission.state.states.breached;
   }
-  /** Shared follow AI yields to the transport approach only during the escape. */
+  /** The companion boards with the group during the escape (the level companion takeover). */
   companion(e: EntitySnapshot): boolean {
-    if (!this.boarding()) return false;
-    const w = this.w,
-      door = w.vehicles!.passengerDoor(this.state.carId);
-    if (distance(e.transform, door) < 0.7) {
-      if (w.vehicles!.boardPassenger(this.state.carId, e.id)) this.state.lastBoardAt = w.tick;
-    } else {
-      const target = this.boardingTarget(e, door);
-      this.unjamBoarding(e, target);
-      if (!this.approachBoardingSpot(e, target, 8)) w.followers.move(e, target, 8, e.companion!, 0.2, 2400);
-    }
-    return true;
+    return this.boarding() && this.apcBoarding().walk(e);
   }
   /** Newly rescued zoo residents also belong to the complete living group. */
   roster(): number[] {
     this.refreshRoster();
     return [...this.rosterCache];
   }
-  /** A boarding member jammed between the fallen elephant and the packed group
-   * (r27-l8board: queue head stuck 30+ s) has no legal step: every proposal is
-   * rejected by the atomic contact commit. After 1.5 s without 0.25 m of progress (the one stall detector) it is
-   * nudged at most 1.5 m along its route to the nearest physically clear spot (Unstick), then walks on. */
-  private unjamBoarding(e: EntitySnapshot, target: Point): void {
-    if (distance(e.transform, target) < 1) return;
-    if (watchStall(e.companion ?? e.civilian!, e.transform, target, this.w.tick, jamWindow))
-      nudge(this.w, e, target, { stepM: 1.5, rangeM: 1.5, writer: 'l8.board-unjam' });
-  }
-  private boardingTarget(e: EntitySnapshot, goal: Point): Point {
-    const w = this.w;
-    // Large fallen animals stay solid but do not enter the static nav grid.
-    // Retain swept detour legs so a companion cannot hold the queue against
-    // the elephant's body after winning the fight.
-    let detour = this.boardingDetours.get(e.id);
-    if (detour && (w.tick < detour.tick || dHypot(detour.goal.x - goal.x, detour.goal.z - goal.z) > 0.5)) {
-      this.boardingDetours.delete(e.id);
-      detour = undefined;
-    }
-    while (detour?.path.length && dHypot(e.transform.x - detour.path[0].x, e.transform.z - detour.path[0].z) < 0.3) detour.path.shift();
-    if (!detour?.path.length) {
-      const path = corpseDetour(w, e, goal);
-      if (path) {
-        detour = { goal: { ...goal }, path, tick: w.tick };
-        this.boardingDetours.set(e.id, detour);
-      } else {
-        this.boardingDetours.delete(e.id);
-        detour = undefined;
-      }
-    }
-    return detour?.path[0] ?? goal;
-  }
-  /** The parked nav AABB encloses free space beside a rotated hull. Use the
-   * canonical physical sweep for the final clear approach, without changing
-   * capsule collision, movement response, speed or the actual boarding reach. */
-  private approachBoardingSpot(e: EntitySnapshot, door: Point, speed: number): boolean {
+  /** The APC boarding (the one boarding service at the L7 cadence): a queue four abreast running out from the passenger
+   * door, the seat hand-over, the jam nudge and the PO 2026-11-30 P1 guard (nobody climbed in for 5 s while members wait:
+   * the nearest is recovered). Created when boarding first starts: the parked hull has settled by then. */
+  private apcBoarding(): Boarding {
+    if (this.boardingService) return this.boardingService;
     const w = this.w,
-      radius = actorRadius(e);
-    let dx = door.x - e.transform.x,
-      dz = door.z - e.transform.z,
-      distance = dHypot(dx, dz),
-      stop = 0.2;
-    if (distance <= stop) return false;
-    let direction = { x: dx / distance, z: dz / distance };
-    // The nearest nav-grid point can be farther than 3 m from the door.
-    // A physically clear approach must be allowed from there as well; otherwise
-    // the corgi holds the head of the passenger queue forever.
-    if (w.solids.sweep(e, direction, distance, radius, false, false) < distance - 0.001) {
-      // A follower already inside the conservative parked AABB cannot obtain
-      // any visible grid start. Walk to its nearest physically clear exterior,
-      // then let the ordinary route planner take over around the vehicle.
-      const car = w.entities.get(this.state.carId)!,
-        p = car.transform,
-        def = vehicleDef(car.archetype);
-      const c = Math.abs(dCos(p.yaw)),
-        s = Math.abs(dSin(p.yaw));
-      const hx = (c * def.length) / 2 + (s * def.width) / 2,
-        hz = (s * def.length) / 2 + (c * def.width) / 2;
-      if (Math.abs(e.transform.x - p.x) >= hx + radius || Math.abs(e.transform.z - p.z) >= hz + radius) return false;
-      // Existing contact commits permit up to2cm penetration. Project that
-      // shallow contact out before sweeping away; never shrink the capsule.
-      if (!w.solids.clear(e.transform, radius, e.id, false, 0))
-        w.solids.relocate(e, { ...e.transform }, 'l8.apc-door-contact', 0.02, false);
-      const margin = radius + 0.3;
-      const exits = [
-        { x: p.x - hx - margin, z: e.transform.z },
-        { x: p.x + hx + margin, z: e.transform.z },
-        { x: e.transform.x, z: p.z - hz - margin },
-        { x: e.transform.x, z: p.z + hz + margin },
-      ];
-      exits.sort((a, b) => dHypot(a.x - e.transform.x, a.z - e.transform.z) - dHypot(b.x - e.transform.x, b.z - e.transform.z));
-      const exit = exits.find(at => {
-        const x = at.x - e.transform.x,
-          z = at.z - e.transform.z,
-          length = dHypot(x, z);
-        return (
-          w.infected!.nav.clear(at.x, at.z, radius, true) &&
-          length > 0.05 &&
-          w.solids.sweep(e, { x: x / length, z: z / length }, length, radius, false, false) >= length - 0.001
-        );
-      });
-      if (!exit) return false;
-      dx = exit.x - e.transform.x;
-      dz = exit.z - e.transform.z;
-      distance = dHypot(dx, dz);
-      stop = 0.05;
-      direction = { x: dx / distance, z: dz / distance };
-    }
-    const state = (e.locomotion ??= motionResponse());
-    if (state.updatedAt === w.tick) return true;
-    const velocity = Math.min(speed, Math.max(0, distance - stop) * 4) * Status.speed(e);
-    respond(state, direction.x * velocity, direction.z * velocity);
-    state.updatedAt = w.tick;
-    const magnitude = dHypot(state.vx, state.vz);
-    if (magnitude > 0) {
-      const heading = { x: state.vx / magnitude, z: state.vz / magnitude };
-      // As with normal NPC movement, the shared commit resolves body contacts.
-      const step = w.solids.sweep(e, heading, magnitude * FIXED_DT, radius, false, false);
-      w.solids.wrote(e, 'l8.apc-door-approach');
-      e.transform.x += heading.x * step;
-      e.transform.z += heading.z * step;
-      const actualX = (heading.x * step) / FIXED_DT,
-        actualZ = (heading.z * step) / FIXED_DT;
-      if (e.companion?.velocity) {
-        e.companion.velocity.x = actualX;
-        e.companion.velocity.z = actualZ;
-      }
-      if (dHypot(actualX - state.vx, actualZ - state.vz) > 0.05) {
-        state.vx = actualX;
-        state.vz = actualZ;
-        state.ax = state.az = 0;
-      }
-      e.transform.yaw = faceMotion(state, e.transform.yaw, actualX, actualZ);
-      w.spatial.set(e.id, e.transform.x, e.transform.z);
-    }
-    return true;
+      door = w.vehicles!.passengerDoor(this.state.carId),
+      car = w.entities.get(this.state.carId)!.transform,
+      length = dHypot(door.x - car.x, door.z - car.z) || 1,
+      back = { x: (door.x - car.x) / length, z: (door.z - car.z) / length };
+    return (this.boardingService = new Boarding(w, {
+      vehicleId: this.state.carId,
+      handover: 'seat',
+      door,
+      queue: { at: { x: door.x + back.x * 1.7, z: door.z + back.z * 1.7 }, back, columns: 4, rowM: 0.9, colM: 0.85 },
+      config: { jam: jamWindow, idleTicks: 300 },
+    }));
   }
   /** A zoo follower's plan (LevelFollowerHooks.plan): the authored stops (plaza gathering, wait spots outside the next
    * cage), the formation (the walked trail while the breached party moves, compressed rows otherwise, a short regroup
@@ -1699,14 +1552,7 @@ export class LevelEightZoo {
       s = this.state,
       c = e.civilian!,
       p = w.entities.get(1)!;
-    if (this.boarding()) {
-      c.state = 'calm';
-      c.story = null;
-      c.survivor!.cover = false;
-      if (this.breached) c.survivor!.briskAt = w.tick;
-      this.boardFollower(e);
-      return { mode: 'boarding' };
-    }
+    if (this.boarding() && this.apcBoarding().walk(e)) return { mode: 'boarding' };
     const slot = c.survivor!.slot;
     // Catch-up and the tightly spaced APC queue need the shared follower response: civilian steering overshoots these
     // changing targets.
@@ -1816,71 +1662,6 @@ export class LevelEightZoo {
     // A blocked wait spot never falls back to the courier inside the cage: the follower stands where it is.
     return w.infected!.nav.clear(goal.x, goal.z, 0.35) ? goal : { x: e.transform.x, z: e.transform.z };
   }
-  /** Boarding the APC: a queue two or more abreast beside the door (a 2.5 m centre passage for the head), the corpse
-   * detour, the boarding unjam and the door approach; anyone within 2.6 m of the door climbs in, one every 12 ticks. */
-  private boardFollower(e: EntitySnapshot): void {
-    const w = this.w,
-      s = this.state,
-      c = e.civilian!,
-      p = w.entities.get(1)!;
-    const door = w.vehicles!.passengerDoor(s.carId);
-    let target: Point = door;
-    let queueIndex = 0;
-    const vehicle = w.vehicles!.cars.get(s.carId)!.entity.vehicle!;
-    this.refreshRoster();
-    const passengers = this.passengersCache;
-    // Build the seated lookup once for this call, rather than scanning every vehicle seat for every group member.
-    const seated = this.seatedPassengers;
-    seated.clear();
-    for (const passenger of vehicle.passengers ?? []) if (passenger.phase === 'seated') seated.add(passenger.id);
-    let ahead = 0;
-    for (const id of passengers) {
-      if (seated.has(id)) continue;
-      if (id === e.id) {
-        queueIndex = ahead;
-        break;
-      }
-      // PO 2026-11-30 P1 ('they just stopped onboarding ... 21/35'): only members near the APC hold a queue place.
-      const other = w.entities.get(id);
-      if (!other || other.passengerOf !== undefined || distance(other.transform, door) > 15) continue;
-      ahead++;
-    }
-    if (queueIndex) {
-      const car = w.entities.get(s.carId)!,
-        dx = door.x - car.transform.x,
-        dz = door.z - car.transform.z,
-        length = dHypot(dx, dz) || 1;
-      // Keep the complete roster near the APC (G-13's ten-metre waiting distance); metre spacing keeps 0.35 m capsules clear.
-      const columns = Math.max(2, Math.ceil((passengers.length - 1) / 12) * 2);
-      const column = (queueIndex - 1) % columns,
-        row = Math.floor((queueIndex - 1) / columns),
-        half = columns / 2;
-      const side = (column < half ? -1 : 1) * (1.45 + (column % half) * 0.85);
-      const queue = {
-        x: door.x + (dx / length) * (1.7 + row * 0.82) - (dz / length) * side,
-        z: door.z + (dz / length) * (1.7 + row * 0.82) + (dx / length) * side,
-      };
-      // An occupied queue slot is soft crowding, not a reason to strand this survivor across the plaza.
-      target = w.infected!.nav.clear(queue.x, queue.z, actorRadius(e)) ? queue : door;
-    }
-    target = this.boardingTarget(e, target);
-    this.unjamBoarding(e, target);
-    // PO 2026-11-30 ('They should just jump into the car very quickly'): anyone of the group within 2.6 m of the door
-    // climbs in, one every 12 ticks; the hull's enter animation carries them from where they stand.
-    const admit =
-      distance(e.transform, door) < 2.6 && w.tick - (s.lastBoardAt ?? -1e9) >= 12 && w.vehicles!.boardPassenger(s.carId, e.id, 2.6);
-    if (admit) {
-      s.lastBoardAt = w.tick;
-      return;
-    }
-    if (distance(e.transform, target) <= 0.3) return;
-    const speed = planPace(l8BoardingPace, distance(e.transform, target), 0, distance(e.transform, p.transform));
-    // PO 2026-11-30: a member still far from the APC when boarding starts walks there on the long-range route by itself.
-    const separated = this.breached && distance(e.transform, door) > 10;
-    if (separated) w.followers.unjam(e, target);
-    if (!this.approachBoardingSpot(e, target, speed))
-      w.followers.move(e, target, speed, c, 0.2, separated ? 16000 : 2400, separated ? w.followers.bodyNav() : undefined);
-  }
   /** Reachable arena wait spot per follower (key = stage:slot); transient. */
   private readonly waitSlots = new Map<number, { key: string; at: Point }>();
   /** The corgi's escort spot: on the walked trail 1.2 m behind the courier, 1.4 m to her left (ahead of the survivors' first row). */
@@ -1919,6 +1700,7 @@ export class LevelEightZoo {
       state: structuredClone(this.state),
       prepared: this.prepared,
       doors: [...this.w.openDoors].map(([id, door]) => [id, { ...door }] as const),
+      boarding: this.boardingService?.snapshot(),
       tick: this.w.tick,
     };
   }
@@ -1935,10 +1717,8 @@ export class LevelEightZoo {
           if (this.w.entities.get(id)?.infected && this.w.entities.get(id)!.health.current > 0) this.bosses.turned(id);
     }
     this.bosses.restore(delta);
-    // A restore restarts the boarding clocks (the stall guard waits its full 5 s again).
-    delete this.state.boardingAt;
-    delete this.state.lastBoardAt;
-    delete this.state.boardForcedAt;
+    this.boardingService = undefined;
+    if (data.boarding) this.apcBoarding().restore(data.boarding);
     if (!this.breached) {
       const guide = guideRoute.at(-1)!;
       this.moveAnchor('l8-route', { x: guide.x, z: guide.z });
@@ -2003,10 +1783,6 @@ declare module '../../sim/world/types' {
     l8?: L8ZooState;
   }
 }
-
-/** Test-only seam: the same LevelEightZoo typed with its private members exposed, so tests can drive them directly.
- * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
-export const testInternals = (target: LevelEightZoo) => target as unknown as { unjamBoarding: LevelEightZoo['unjamBoarding'] };
 
 /** A follower leaves its arena wait: the survivor and ally hold, post and run orders are released. */
 function releaseArenaWait(c: NonNullable<EntitySnapshot['civilian']>): void {
