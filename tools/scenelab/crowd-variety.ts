@@ -1,3 +1,4 @@
+import { diagnosticPackages } from '../qa/acceptance/levels/registry';
 /** Before/after native-GPU crowd variety and E18 measurements, under e2e-lock. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { SceneSession, readSpec, stopServer, evaluate } from './session';
@@ -14,7 +15,11 @@ try {
     });
     try {
       await session.open();
-      for (const name of process.argv.includes('--perf-only') ? [] : ['l2-fight', 'infected-20', 'l1-street']) {
+      for (const name of process.argv.includes('--perf-only')
+        ? []
+        : [...diagnosticPackages().flatMap(p => p.crowdScenes), { order: 1, name: 'infected-20' }]
+            .sort((a, b) => a.order - b.order)
+            .map(p => p.name)) {
         const spec = readSpec(`tests/scenes/crowd-variety/${name}.json`);
         if (tier === 'low')
           spec.camera = { mode: 'game', target: spec.camera && 'target' in spec.camera ? spec.camera.target : [0, 1], zoom: 1.45 };

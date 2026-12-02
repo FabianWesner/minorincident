@@ -11,7 +11,7 @@ import { validateMission } from '../../src/sim/missions/schema';
 import { objectiveTypes, type MissionDef } from '../../src/sim/missions/types';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { isCurrentOpenGate as isCurrentOpenL6Gate } from '../../src/levels/L6/gates';
-import { LevelSixBot } from '../../src/levels/L6/debug/LevelSixBot';
+import { LevelSixBot } from '../../tools/qa/acceptance/levels/L6/bot';
 import { LevelSixSubway } from '../../src/levels/L6/LevelSixSubway';
 import { loadLevel as loadMissionLevel } from '../qa/invariants/world';
 import { missionSandbox } from '../../src/debug/scenarios/mission-sandbox';

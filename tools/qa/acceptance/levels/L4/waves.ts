@@ -9,6 +9,7 @@ export function observeWaves(
   war: L4State,
   tick: number,
 ): void {
+  cursors.l4 ??= 0;
   for (const side of ['west', 'north', 'south'] as const) {
     const breach = war.breaches?.[side];
     if (!breach?.openAt) continue;
@@ -68,4 +69,14 @@ export const l4WaveHooks = {
     const state = context.world.systems.missions!.state.l4;
     if (state) observeWaves(context, state, context.world.tick);
   },
+};
+
+import type { WavePolicy } from '../../../threat/waveHooks';
+export const wavePolicy: WavePolicy = {
+  hooks: l4WaveHooks,
+  shared: false,
+  acceptance: [
+    { prefix: 'breach-', exact: false },
+    { prefix: 'war-0@', exact: false },
+  ],
 };

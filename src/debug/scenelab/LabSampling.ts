@@ -1,13 +1,10 @@
-import { cureScene } from '../../levels/L10/debug/sceneIds';
-/** Scene Lab per-frame actor, contact, pursuit and mission probe sampling in its existing order. */
-import { cureReached } from '../../levels/L10/CureFront';
-import { convoyFootprint, convoyOverlaps } from '../../levels/L4/L4ConvoyClearance';
+import { levelTool } from '../../sim/level/levelTools';
+
 import { propFootprint } from '../../sim/interact/PropSystem';
 import { Vector3 } from 'three';
 import type { Game } from '../../game/Game';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
-import { truckBodyOverlap, truckWallOverlap } from '../../levels/L2/L2TruckDrive';
 
 import { inDoorway } from '../../data/buildingDoors';
 import { megaAlpha } from '../../data/megaAlpha';
@@ -178,7 +175,7 @@ export class LabSampling {
       player = this.world.entities.get(1);
     if (!stats || !mission || !player) return;
     const state = mission.state,
-      console = mission.def.anchors[cureScene.console];
+      console = mission.def.anchors[levelTool('cure-scene-ids').console];
     const distance = console ? Math.hypot(player.transform.x - console.x, player.transform.z - console.z) : Infinity;
     const charge = state.counters['charge-ticks'] ?? 0,
       phase = state.epilogue?.phase ?? null;
@@ -205,7 +202,7 @@ export class LabSampling {
       if (actor.kind !== 'infected') {
         stats.health[actor.id] ??= e.health.current;
         stats.healthyDamage = Math.max(stats.healthyDamage, stats.health[actor.id] - e.health.current);
-      } else if (state.cureFront && cureReached(state.cureFront, e.transform) && e.health.current > 0) stats.lateDeaths++;
+      } else if (state.cureFront && levelTool('cure-reached')(state.cureFront, e.transform) && e.health.current > 0) stats.lateDeaths++;
     }
     if (
       phase === 'title' &&
@@ -359,22 +356,7 @@ export class LabSampling {
   }
   /** Frames in which a live body overlaps an L4 convoy vehicle. */
   sampleConvoyOverlap(): void {
-    const convoy = this.world.systems.missions?.state.l4?.convoyIds;
-    if (
-      convoy &&
-      [...this.world.entities.iterate()].some(
-        e =>
-          !e.hidden &&
-          !e.corpse &&
-          e.health.current > 0 &&
-          (e.civilian || e.infected || e.companion || e.escort || e.id === 1) &&
-          convoy.some((id, i) => {
-            const v = this.world.entities.get(id);
-            return !!v && convoyOverlaps(v.transform, i, e.transform, convoyFootprint(e));
-          }),
-      )
-    )
-      this.state.convoyOverlapFrames++;
+    if (levelTool('convoy-overlap-sample')(this.world)) this.state.convoyOverlapFrames++;
   }
   /** Loose courier attachments (gap to their bone), every 10th frame. */
   sampleCourierAttachments(probes: LabProbes): void {
@@ -650,10 +632,10 @@ export class LabSampling {
           !b.hidden &&
           (b.civilian || b.infected || b.companion || b.vehicle || b.traffic || b.kind === 'physics-prop')
         ) {
-          if (truckBodyOverlap(e.transform, def.length, def.width, b, this.world)) motion.overlaps++;
+          if (levelTool('truck-body-overlap')(e.transform, def.length, def.width, b, this.world)) motion.overlaps++;
         }
       for (const wall of this.world.systems.infected!.nav.walls)
-        if (truckWallOverlap(e.transform, def.length, def.width, wall)) motion.overlaps++;
+        if (levelTool('truck-wall-overlap')(e.transform, def.length, def.width, wall)) motion.overlaps++;
     }
   }
   /** Chassis tilt and sideways slip, and dark frames of a driven intact vehicle. */

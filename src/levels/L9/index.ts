@@ -1,4 +1,6 @@
 import { gameplay as districtGameplay } from './districtGameplay';
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools } from './labApi';
 /**
  * Level 9 crash package: mission graph, campaign policy and the Mission adapter around the L9 controller
  * (LevelNineCrash).
@@ -69,6 +71,7 @@ export class L9Controller implements LevelController {
 
 export const levelNine: LevelPackage = {
   districtGameplay,
+  tools: levelToolingEnabled ? labTools : undefined,
   dialogue: levelNineDialogue,
   presentation: levelNinePresentation,
   id: 'L9',

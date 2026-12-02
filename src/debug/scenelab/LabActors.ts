@@ -1,8 +1,7 @@
+import { levelTool } from '../../sim/level/levelTools';
 /** Authored Scene Lab actor creation, emergence, vehicle routes and scripted actor commands. */
 import { ticks } from '../../core/maths';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
-import { l3 } from '../../levels/L3/data';
-import { l2 } from '../../levels/L2/data';
 import type { Game } from '../../game/Game';
 import type { Point } from '../../content/districts/types';
 import type { CivilianActivity, CivilianProp } from '../../sim/npc/types';
@@ -12,9 +11,7 @@ import { doorExit, emergeResident, layoutHouseDoors, walkResidents } from '../..
 import { standNear } from '../../sim/npc/gardening';
 import { seatAnchor } from '../../sim/npc/seats';
 import { allyState } from '../../sim/npc/types';
-import { l4 } from '../../levels/L4/data';
 import { doorwayOf } from '../../data/buildingDoors';
-import { doorRoute, routeAt, routeLength } from '../../levels/L1/doorRoute';
 import { alphaLooks } from '../../data/alphaLooks';
 import { type Action, type ActorSpec, type PropSpec, type SceneSpec } from './spec';
 import { rad, LabActor, toPoint } from './labTypes';
@@ -516,7 +513,7 @@ export class LabActors {
     if (ally.role === 'firefighter') {
       // The L1/L2 allied firefighter (axe swing, l2.allies.firefighter numbers), engaged where he stands.
       c.ally = { ...allyState('firefighter', { x: e.transform.x, z: e.transform.z }), engaged: true };
-      e.health = { current: l2.allies.firefighter.hp, max: l2.allies.firefighter.hp };
+      e.health = { current: levelTool('rescue-data').allies.firefighter.hp, max: levelTool('rescue-data').allies.firefighter.hp };
     } else if (ally.weapon || ally.role === 'civilian') {
       // The L4 allied fighter v3 setup (LevelFourWar.spawnSoldiers / engageAll): soldier rifle, HMG crew, armed civilians.
       const w = ally.weapon ?? 'rifle',
@@ -524,13 +521,13 @@ export class LabActors {
         post = { x: e.transform.x, z: e.transform.z };
       const gun =
         w === 'hmg'
-          ? l4.soldiers.hmg
+          ? levelTool('convoy-data').soldiers.hmg
           : w === 'rifle'
-            ? l4.soldiers.rifle
+            ? levelTool('convoy-data').soldiers.rifle
             : w === 'pistol'
-              ? l4.civilians.pistol
+              ? levelTool('convoy-data').civilians.pistol
               : w === 'hunting-rifle'
-                ? l4.civilians.rifle
+                ? levelTool('convoy-data').civilians.rifle
                 : null;
       c.ally = {
         ...allyState(role, gun ? post : null, !!gun),
@@ -542,22 +539,24 @@ export class LabActors {
               weapon: (w === 'rifle' || w === 'hmg' || w === 'pistol' || w === 'hunting-rifle' ? w : 'rifle') as 'rifle',
               range: gun.rangeM,
             }
-          : { melee: { ...l4.civilians.melee }, range: 8 }),
+          : { melee: { ...levelTool('convoy-data').civilians.melee }, range: 8 }),
       };
       e.health = {
-        current: role === 'soldier' ? l4.soldiers.hp : l4.civilians.hp,
-        max: role === 'soldier' ? l4.soldiers.hp : l4.civilians.hp,
+        current: role === 'soldier' ? levelTool('convoy-data').soldiers.hp : levelTool('convoy-data').civilians.hp,
+        max: role === 'soldier' ? levelTool('convoy-data').soldiers.hp : levelTool('convoy-data').civilians.hp,
       };
       if (e.appearance) e.appearance.handProp = w === 'hmg' ? 'rifle' : w;
     } else {
       // The L3 allied fighter v2 setup (LevelThreeCollapse.officer/fallback): a gun, engaged, a post or a squad slot.
       const role = ally.role ?? 'officer',
         leader = ally.follow ? this.state.actors.get(ally.follow)?.entity : undefined,
-        f = l3.officers.squad,
+        f = levelTool('collapse-data').officers.squad,
         slot = ally.slot ?? 0;
       c.ally = {
         ...allyState(role, leader ? null : { x: e.transform.x, z: e.transform.z }, !leader),
-        gun: { ...(role === 'soldier' ? l3.soldiers.gun : leader ? f.gun : l3.officers.gun) },
+        gun: {
+          ...(role === 'soldier' ? levelTool('collapse-data').soldiers.gun : leader ? f.gun : levelTool('collapse-data').officers.gun),
+        },
         engaged: true,
         runSpeed: f.moveMs,
       };
@@ -572,8 +571,8 @@ export class LabActors {
           moveMs: f.moveMs - slot * f.slowerMs,
         };
       e.health = {
-        current: role === 'soldier' ? l3.soldiers.hp : l3.officers.hp,
-        max: role === 'soldier' ? l3.soldiers.hp : l3.officers.hp,
+        current: role === 'soldier' ? levelTool('collapse-data').soldiers.hp : levelTool('collapse-data').officers.hp,
+        max: role === 'soldier' ? levelTool('collapse-data').soldiers.hp : levelTool('collapse-data').officers.hp,
       };
     }
   }
@@ -649,7 +648,7 @@ export class LabActors {
         d = Math.hypot(dx, dz) || 1;
       meet = { x: t.transform.x + (dx / d) * (h.standoff ?? 1.05), z: t.transform.z + (dz / d) * (h.standoff ?? 1.05) };
     } else meet = toPoint(h.meet);
-    let route = doorRoute(this.world.systems.infected!.nav, way, meet);
+    let route = levelTool('door-route')(this.world.systems.infected!.nav, way, meet);
     if (h.legacy && typeof h.meet === 'string') {
       // Pre-fix geometry (A/B evidence; run with `--query doors=0`): the depot clerk from "behind the counter" on the
       // courier's line (L1Story before 2026-10-08), the technician spawn -> lab-exit-front -> meeting point in straight lines.
@@ -689,7 +688,7 @@ export class LabActors {
     this.teleport(e, route[0]);
     this.state.handovers.set(actor.id, {
       route,
-      length: routeLength(route),
+      length: levelTool('door-route-length')(route),
       start: this.world.tick + 1,
       pause: ticks(h.pauseS ?? 2.2),
       ...(typeof h.meet === 'string' ? { face: this.state.actors.get(h.meet)!.entity } : {}),
@@ -711,7 +710,7 @@ export class LabActors {
         if (c.story?.clip !== clip || c.story.prop !== prop) c.story = { clip, start: this.world.tick, ...(prop ? { prop } : {}) };
       };
       const put = (m: number, forward: boolean) => {
-        const q = routeAt(h.route, m);
+        const q = levelTool('door-route-at')(h.route, m);
         e.transform.x = q.x;
         e.transform.z = q.z;
         this.world.spatial.set(e.id, q.x, q.z);

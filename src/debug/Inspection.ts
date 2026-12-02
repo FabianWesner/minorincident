@@ -1,7 +1,7 @@
 import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import type { Game } from '../game/Game';
 import type { CameraPose } from '../render/View';
-import { startBot } from './bot/levelBots';
+import { startBot } from '../../tools/qa/acceptance/levels/bots';
 
 export type CourierMode = 'ghost' | 'bot' | 'unchanged';
 export interface InspectionAnchor {

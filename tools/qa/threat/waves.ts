@@ -2,8 +2,8 @@ import { observeAttackStarts } from './attackStarts';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import type { RunnerLevel } from '../../sim-runner/levels';
-import { levelWaveHooks } from '../acceptance/levels/waveHooks';
-import type { Wave, WaveHookContext } from './waveHooks';
+import { levelQaPackages } from '../acceptance/levels/registry';
+import type { Wave, WaveHookContext, LevelWaveHook, WavePrefix } from './waveHooks';
 
 export interface WaveReceipt {
   key: string;
@@ -32,7 +32,9 @@ export class WaveObserver {
   private readonly waves = new Map<string, Wave>();
   private readonly assigned = new Set<string>();
   private readonly attacks = new Map<string, number>();
-  private readonly cursors = { l4: 0, l6: 0, l8: 0 };
+  private readonly cursors: Record<string, number> = {};
+  private readonly hooks: LevelWaveHook[];
+  private readonly acceptancePrefixes: WavePrefix[];
   private readonly edgeQueues = new Map<number, { wave: Wave; remaining: number }[]>();
   constructor(
     private readonly world: SimWorld,
@@ -40,16 +42,16 @@ export class WaveObserver {
     private readonly identity: (e: EntitySnapshot) => string,
     private readonly enabled = true,
   ) {
+    const policies = levelQaPackages();
+    this.hooks = policies.filter(qa => qa.wave.shared || qa.id === this.level).map(qa => qa.wave.hooks);
+    this.acceptancePrefixes = policies.flatMap(qa => qa.wave.acceptance);
     if (!enabled) return;
     observeAttackStarts(world, (sourceId, targetId, tick) => {
       if (targetId !== 1) return;
       const e = world.entities.get(sourceId);
       if (e) this.attacks.set(identity(e), tick);
     });
-    world.events.on('l2.doorsOpen', e => {
-      if (e.type === 'l2.doorsOpen') this.wave('market-ambush', e.tick, 'l2.doorsOpen');
-    });
-    levelWaveHooks[this.level]?.bind?.(this.hookContext());
+    for (const hook of this.hooks) hook.bind?.(this.hookContext());
   }
   private hookContext(): WaveHookContext {
     return {
@@ -93,29 +95,13 @@ export class WaveObserver {
   }
   beforeTick(): void {
     if (!this.enabled || this.world.systems.missions!.state.phase !== 'playing') return;
-    levelWaveHooks[this.level]?.beforeTick?.(this.hookContext());
+    for (const hook of this.hooks) hook.beforeTick?.(this.hookContext());
   }
   afterTick(): void {
     if (!this.enabled) return;
     const w = this.world,
-      state = w.systems.missions!.state,
       t = w.tick;
-    const rescue = state.l2;
-    if (rescue?.doorsOpenAt) {
-      const wave = this.wave('market-ambush', rescue.doorsOpenAt, 'l2.doorsOpen', rescue.ambush.length);
-      for (const [i, q] of rescue.ambush.entries()) this.add(wave, q.id, String(i));
-    }
-    const station = state.l3;
-    if (station)
-      for (const group of new Set(station.waves.map(q => q.wave))) {
-        const entries = station.waves.filter(q => q.wave === group),
-          start = Math.min(...entries.map(q => q.at));
-        if (t < start || (station.phase !== 'attack' && !entries.some(q => q.id))) continue;
-        const wave = this.wave(`station-${group}`, start, 'L3 scheduled wave.at (before admission)', entries.length);
-        wave.scheduledUntil = Math.max(...entries.map(q => q.at));
-        for (const [i, q] of entries.entries()) this.add(wave, q.id, String(i));
-      }
-    levelWaveHooks[this.level]?.afterTick?.(this.hookContext());
+    for (const hook of this.hooks) hook.afterTick?.(this.hookContext());
     for (const wave of this.waves.values())
       for (const [token, id] of wave.members) {
         const contact = this.attacks.get(token);
@@ -135,14 +121,9 @@ export class WaveObserver {
   }
   finish(): WaveReceipt[] {
     return [...this.waves.values()].map(wave => {
-      const acceptanceWave =
-        wave.key === 'market-ambush' ||
-        wave.key.startsWith('station-') ||
-        wave.key.startsWith('breach-') ||
-        wave.key.startsWith('l6.breach') ||
-        wave.key.startsWith('tunnel-breach') ||
-        wave.key === 'dispersal-assault' ||
-        wave.key.startsWith('war-0@');
+      const acceptanceWave = this.acceptancePrefixes.some(rule =>
+        rule.exact ? wave.key === rule.prefix : wave.key.startsWith(rule.prefix),
+      );
       const receipt: WaveReceipt = {
         key: wave.key,
         source: wave.source,
@@ -158,7 +139,8 @@ export class WaveObserver {
         spawnedWithinEighteenSeconds: [...wave.births.values()].filter(tick => tick <= wave.start + 18 * 60).length,
       };
       const baseFlags = acceptanceWave ? waveFlags(receipt) : [];
-      receipt.flags = levelWaveHooks[this.level]?.finish?.(this.hookContext(), receipt, baseFlags) ?? baseFlags;
+      receipt.flags = baseFlags;
+      for (const hook of this.hooks) receipt.flags = hook.finish?.(this.hookContext(), receipt, baseFlags) ?? receipt.flags;
       return receipt;
     });
   }

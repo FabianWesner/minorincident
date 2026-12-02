@@ -1,14 +1,24 @@
+import { levelQa, diagnosticPackages } from '../qa/acceptance/levels/registry';
+import type { LevelId } from '../../src/sim/level/level';
+import type { ProgressionPreset } from '../../src/sim/progression/Campaign';
 // Seeds a progressed campaign save (an L<n>-default preset through the game's own campaign API) into a playtest profile,
 // so `play.ts --mode continue --entry continue --keep-profile` resumes it from the menu. From visual-qa-13e2.
 // usage (under tools/e2e-lock.sh): tsx tools/playtest/seed.ts <origin> <profileDir> <female|male> [L6-default] [weapons|fists] [checkpoint] [anchor]
 import { launchProfile } from '../browser-pool/client';
 import { resolve } from 'node:path';
 import { playtestSave } from './startup';
-import { cure } from '../../src/levels/L10/district';
 import type { Game } from '../../src/game/Game';
-const [origin, profile, heroine = 'female', presetName = 'L6-default', kind = 'weapons', checkpoint, anchor] = process.argv.slice(2);
+const [
+  origin,
+  profile,
+  heroine = 'female',
+  presetName = diagnosticPackages().find(p => p.defaultSeedPreset)!.defaultSeedPreset!,
+  kind = 'weapons',
+  checkpoint,
+  anchor,
+] = process.argv.slice(2);
 const level = presetName.split('-')[0];
-const at = checkpoint && level === 'L10' ? cure.anchors[anchor ?? checkpoint] : undefined;
+const at = levelQa(level as LevelId).diagnostics.seedAnchor(checkpoint, anchor);
 if (anchor && !at) throw new Error(`Unknown diagnostic seed anchor ${anchor}`);
 const context = await launchProfile(resolve(profile), {
   headless: true,
@@ -23,7 +33,7 @@ try {
     async ({ presetName, level, checkpoint, at }) => {
       const a = window.__SS__!;
       await a.ready;
-      await a.loadLevel(level as 'L6', { seed: 1, progression: presetName as 'L6-default', checkpoint });
+      await a.loadLevel(level as LevelId, { seed: 1, progression: presetName as ProgressionPreset, checkpoint });
       if (at) {
         a.pause();
         a.teleport('player', { x: at[0], z: at[1] });

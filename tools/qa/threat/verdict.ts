@@ -10,15 +10,12 @@ import type { ThreatObservation } from '../accept/observer';
 import { followerWaitFlags } from '../accept/census';
 import { followerCoverageFlags, followerPaceChecks } from '../acceptance/levels/registry';
 import { threatSteps } from './phases';
-import { L4HoldCensus } from '../acceptance/levels/L4/hold';
 import { focusedCriteria } from './criteria';
-import { armyLineVerdict, type ArmyLineVerdict } from '../acceptance/levels/L3/armyLine';
 import { followerPaceVerdict, type FollowerPaceSeed, type FollowerPaceVerdict } from './followerPace';
 import { stageId, type StageResult } from './stageJobs';
-import type { L3SurvivalSeed } from '../acceptance/levels/L3/survivalSeeds';
 import type { KitingReceipt } from './kiting';
-import { l6Entries } from '../../../src/levels/L6/data';
-import { combatTargets, extraThreatWindows, kitingTargets, skilledTargets } from '../acceptance/targets';
+import { levelQa } from '../acceptance/levels/registry';
+import { combatTarget, extraThreatWindowsFor, kitingTargets } from '../acceptance/targets';
 
 export interface LevelReceipt {
   level: RunnerLevel;
@@ -32,14 +29,6 @@ export interface LevelReceipt {
   passiveRun: LevelReport | null;
   passiveObservation: ThreatObservation | null;
   passiveFlags: string[];
-  l6EarlyClose?: { run: LevelReport | null; observation: ThreatObservation | null };
-  highHold?: ReturnType<L4HoldCensus['finish']>;
-  lowHold?: ReturnType<L4HoldCensus['finish']>;
-  highStationary?: ReturnType<L4HoldCensus['finish']>;
-  lowStationary?: ReturnType<L4HoldCensus['finish']>;
-  /** L3-06 army line over seeds 1–3 (tools/qa/acceptance/levels/L3/armyLine.ts). */
-  l3Army?: ArmyLineVerdict;
-  l3SurvivalSeeds?: L3SurvivalSeed[];
   followerPace?: FollowerPaceVerdict;
   passiveFollowerPace?: FollowerPaceVerdict;
   followerPaceSeeds?: FollowerPaceSeed[];
@@ -74,11 +63,12 @@ export async function levelReceipts(
     return result;
   };
   for (const level of selected) {
-    const multiSeedPace = level === 'L5' || level === 'L7';
+    const policy = levelQa(level).native.verdict;
+    const multiSeedPace = policy.multiSeedPace;
     const levelStages = [...stages.values()].filter(row => row.job.level === level);
     const wallSeconds = (Math.max(...levelStages.map(row => row.endedAt)) - Math.min(...levelStages.map(row => row.startedAt))) / 1000;
     const skilledStage = stage(stageId(level, false));
-    const skilled = skilledStage.l3 ?? skilledStage.native;
+    const skilled = policy.source(skilledStage);
     const run = skilled?.run ?? null,
       observation = skilled?.observation ?? null;
     const definitions = skilled?.definitions ?? [],
@@ -88,7 +78,7 @@ export async function levelReceipts(
     if (!run?.completed) flags.push(`INCOMPLETE_NATIVE_POLICY:${run?.outcome ?? 'error'}`);
     if (!observation?.phases.length) flags.push('MISSING_PHASE_OBSERVATIONS');
     if (quality !== 'low') flags.push(`WRONG_POPULATION_TIER:${quality}`);
-    for (const id of Object.keys(threatSteps[level])) {
+    for (const id of Object.keys(threatSteps(level))) {
       if (!definitions.some(step => step.id === id)) flags.push(`THREAT_INVENTORY_DRIFT:${id}`);
       if (!observation?.phases.some(row => row.key === `step/${id}`)) flags.push(`UNOBSERVED_THREAT_STEP:${id}`);
     }
@@ -98,46 +88,12 @@ export async function levelReceipts(
     const passiveStage = stage(stageId(level, true));
     const passiveRun = passiveStage.native?.run ?? null,
       passiveObservation = passiveStage.native?.observation ?? null;
-    const earlyStage = level === 'L6' ? stage('L6/early-close/1') : undefined;
-    const l6EarlyClose = earlyStage
-      ? { run: earlyStage.native?.run ?? null, observation: earlyStage.native?.observation ?? null }
-      : undefined;
     const passiveFlags: string[] = passiveStage.error ? [`AUDIT_ERROR:${passiveStage.error}`] : [];
-    if (level === 'L6' && (earlyStage?.error || !l6EarlyClose?.run?.completed))
-      passiveFlags.push(`L6_EARLY_CLOSE_INCOMPLETE:${earlyStage?.error ?? l6EarlyClose?.run?.outcome ?? 'missing'}`);
-    if (level === 'L6') {
-      const admissionFlags = (source: ThreatObservation | null, label: string): string[] => {
-        const trace = source?.l6Admissions;
-        if (!trace) return [`${label}:MISSING_L6_ADMISSION_TRACE`];
-        const allowed = new Set(l6Entries.map(entry => entry.door)),
-          out: string[] = [];
-        for (const spawn of trace.spawns) {
-          if (spawn.wave <= 2) {
-            if (spawn.door === 0 || spawn.door === 1) continue; // authored shelter breach
-            out.push(`${label}:ILLEGAL_L6_BREACH_DOOR_${spawn.door}_WAVE_${spawn.wave}`);
-            continue;
-          }
-          if (!allowed.has(spawn.door)) out.push(`${label}:ILLEGAL_L6_ENTRY_DOOR_${spawn.door}_WAVE_${spawn.wave}`);
-          const hatch = trace.hatches.find(entry => entry.door === spawn.door);
-          if (hatch?.closedAt && spawn.tick >= hatch.closedAt && (!hatch.brokenAt || spawn.tick < hatch.brokenAt))
-            out.push(`${label}:SPAWN_THROUGH_CLOSED_L6_HATCH_${spawn.door}`);
-        }
-        return out;
-      };
-      passiveFlags.push(...admissionFlags(observation, 'skilled'));
-      passiveFlags.push(...admissionFlags(l6EarlyClose?.observation ?? null, 'early-close'));
-      for (const row of l6EarlyClose?.observation?.phases ?? [])
-        passiveFlags.push(...row.flags.map(flag => `early-close/${row.key}:${flag}`));
-      for (const wave of l6EarlyClose?.observation?.waves ?? [])
-        passiveFlags.push(...wave.flags.map(flag => `early-close/wave/${wave.key}:${flag}`));
-    }
-    // L9 has no bounded passive observation window: both its skilled and passive
-    // driving routes must reach the evacuation. Other passive policies may end
-    // at their documented observation cap with a tick-budget outcome.
-    if (level === 'L9' && !passiveRun?.completed) passiveFlags.push(`INCOMPLETE_NATIVE_POLICY:${passiveRun?.outcome ?? 'error'}`);
+    const extras = policy.early(stage, observation, passiveFlags);
+    if (policy.passiveCompletion && !passiveRun?.completed) passiveFlags.push(`INCOMPLETE_NATIVE_POLICY:${passiveRun?.outcome ?? 'error'}`);
     const kiting = skilled?.kiting ?? null;
     if (!kiting) passiveFlags.push('MISSING_KITING_POLICY_RECEIPT');
-    else if (kiting.kitingSeconds === 0 && level !== 'L9') passiveFlags.push('MISSING_KITING_ON_FOOT_SAMPLE');
+    else if (kiting.kitingSeconds === 0 && policy.kitingOnFoot) passiveFlags.push('MISSING_KITING_ON_FOOT_SAMPLE');
     else if (kiting.kitingSeconds > 0 && kiting.attacksPerMinute < kitingTargets.attacksPerMinute)
       passiveFlags.push(`KITING_BELOW_ATTACKS_PER_MINUTE_${kitingTargets.attacksPerMinute}:${kiting.attacksPerMinute.toFixed(2)}`);
     if (kiting && kiting.kitingSeconds > 0 && (kiting.hitsPerMinute ?? 0) < kitingTargets.landedHitsPerMinute)
@@ -152,36 +108,20 @@ export async function levelReceipts(
     // The acceptance hard rule applies to competent combat as well as passive
     // threat potential. Interrupted windups and group grabs are real attempts.
     for (const row of observation?.phases ?? [])
-      if (row.threat && row.attacks + row.groupAttacks === 0 && !(level === 'L10' && row.key === 'step/hold'))
+      if (row.threat && row.attacks + row.groupAttacks === 0 && !policy.zeroAttackExempt(row.key))
         passiveFlags.push(`${row.key}:SKILLED_ZERO_ATTACK_WINDUPS`);
     // L10-11 explicitly measures a stationary ground policy. The skilled route
     // uses the protected minigun platform and must survive/complete instead.
-    const skilledFloors =
-      level === 'L2'
-        ? { key: skilledTargets.l2Bridge.window, rate: skilledTargets.l2Bridge.perMinute.min }
-        : level === 'L5'
-          ? { key: skilledTargets.l5Look.window, rate: skilledTargets.l5Look.perMinute }
-          : null;
+    const skilledFloors = policy.skilledFloor;
     if (skilledFloors) {
       const row = observation?.phases.find(p => p.key === skilledFloors.key);
       if (!row || row.attacksPerMinute + row.groupAttacksPerMinute < skilledFloors.rate)
         passiveFlags.push(`${skilledFloors.key}:SKILLED_BELOW_ATTACKS_PER_MINUTE_${skilledFloors.rate}`);
     }
-    if (level === 'L6') {
-      const target = skilledTargets.l6Retreat,
-        retreat = observation?.phases.find(row => row.key === target.window);
-      // PO 2026-11-26 "Ship easier L6": the 50 % L6 retreat is gated at first player attack <= 75 s and >= 1.5/min (11/min stays the reported target).
-      if (!retreat || retreat.firstAttackSeconds === null || retreat.firstAttackSeconds > target.firstAttackSeconds)
-        passiveFlags.push('step/retreat:SKILLED_FIRST_PLAYER_ATTACK_OVER_75_SECONDS');
-      if (!retreat || retreat.attacksPerMinute < target.playerPerMinute)
-        passiveFlags.push('step/retreat:SKILLED_PLAYER_ATTACKS_PER_MINUTE_BELOW_1_5');
-      if (!retreat || retreat.groupAttacksPerMinute < target.followerPerMinute)
-        passiveFlags.push('step/retreat:SKILLED_FOLLOWER_ATTACKS_PER_MINUTE_BELOW_5');
-      if ((run?.damageTaken ?? 0) < target.damageHp) passiveFlags.push('SKILLED_DAMAGE_BELOW_30_HP');
-    }
+    policy.skilled(observation, run, passiveFlags);
     if (!passiveRun && !passiveObservation) passiveFlags.push('INCOMPLETE_PASSIVE_POLICY:error');
     if (!passiveObservation?.phases.length) passiveFlags.push('MISSING_PASSIVE_OBSERVATIONS');
-    for (const id of Object.keys(threatSteps[level]))
+    for (const id of Object.keys(threatSteps(level)))
       if (!passiveObservation?.phases.some(row => row.key === `step/${id}`)) passiveFlags.push(`UNOBSERVED_PASSIVE_CRITERION_STEP:${id}`);
     for (const row of passiveObservation?.phases ?? [])
       passiveFlags.push(
@@ -190,7 +130,7 @@ export async function levelReceipts(
           .map(flag => `${row.key}:${flag}`),
       );
     const floors = new Map<string, { attacks: number; reachability?: number; includeGroup: boolean; firstAttack?: number }>();
-    const combatRow = combatTargets[level];
+    const combatRow = combatTarget(level);
     if (combatRow)
       floors.set(combatRow.window, {
         attacks: combatRow.perMinute,
@@ -198,13 +138,13 @@ export async function levelReceipts(
         includeGroup: combatRow.includeGroup,
         firstAttack: combatRow.passiveClock === 'window' ? combatRow.firstAttackSeconds : undefined,
       });
-    for (const extra of extraThreatWindows[level] ?? [])
+    for (const extra of extraThreatWindowsFor(level) ?? [])
       floors.set(extra.window, { attacks: extra.perMinute, includeGroup: extra.includeGroup });
     for (const row of passiveObservation?.phases ?? []) {
       const step = row.key.startsWith('step/') ? row.key.slice(5) : row.key.startsWith('phase/') ? row.key.slice(6) : '';
       const floor = floors.get(row.key);
       if (!floor) continue;
-      const complete = (level === 'L3' || level === 'L4') && passiveRun?.objectiveTimeline.some(objective => objective.id === step);
+      const complete = policy.completedWindows && passiveRun?.objectiveTimeline.some(objective => objective.id === step);
       if ((row.seconds >= 20 || complete) && row.attacksPerMinute + (floor.includeGroup ? row.groupAttacksPerMinute : 0) < floor.attacks)
         passiveFlags.push(`${row.key}:BELOW_ATTACKS_PER_MINUTE_${floor.attacks}`);
       if (
@@ -231,46 +171,12 @@ export async function levelReceipts(
       passiveRun,
       passiveObservation,
       passiveFlags,
-      ...(l6EarlyClose ? { l6EarlyClose } : {}),
+      ...extras,
       kiting,
       wallSeconds,
       nativeStateHash: skilled?.nativeStateHash ?? null,
     };
-    if (level === 'L4') {
-      const hold = stage('L4/high-hold');
-      if (hold.error || !hold.highHold) throw new Error(`Missing L4 high hold: ${hold.error ?? 'no census'}`);
-      receipt.highHold = hold.highHold;
-      console.log(`[qa:threat] L4 high hold: ${JSON.stringify(receipt.highHold)}`);
-      const lowHold = stage('L4/low-hold');
-      if (lowHold.error || !lowHold.lowHold) throw new Error(`Missing L4 low hold: ${lowHold.error ?? 'no census'}`);
-      receipt.lowHold = lowHold.lowHold;
-      console.log(`[qa:threat] L4 low hold: ${JSON.stringify(receipt.lowHold)}`);
-      const highStationary = stage('L4/high-stationary');
-      if (highStationary.error || !highStationary.highStationary)
-        throw new Error(`Missing L4 high stationary census: ${highStationary.error ?? 'no census'}`);
-      receipt.highStationary = highStationary.highStationary;
-      console.log(`[qa:threat] L4 high stationary: ${JSON.stringify(receipt.highStationary)}`);
-      const lowStationary = stage('L4/low-stationary');
-      if (lowStationary.error || !lowStationary.lowStationary)
-        throw new Error(`Missing L4 low stationary census: ${lowStationary.error ?? 'no census'}`);
-      receipt.lowStationary = lowStationary.lowStationary;
-      console.log(`[qa:threat] L4 low stationary: ${JSON.stringify(receipt.lowStationary)}`);
-    }
-    if (level === 'L3') {
-      receipt.l3Army = armyLineVerdict(
-        [1, 2, 3].map(seed => stage(stageId(level, false, seed)).l3?.army ?? { seed, valid: false, army: null, attacksPerMinute: null }),
-      );
-      receipt.l3SurvivalSeeds = [1, 2, 3].map(
-        seed =>
-          stage(stageId(level, false, seed)).l3?.survival ?? {
-            seed,
-            valid: false,
-            s1: null,
-            density: { near30: [], maxConcurrent: 0, cap: 0 },
-          },
-      );
-      console.log(`[qa:threat] L3 army line over seeds 1–3: ${JSON.stringify(receipt.l3Army)}`);
-    }
+    policy.enrich(receipt, stage);
     if (multiSeedPace) {
       const extraSeeds = (passive: boolean): FollowerPaceSeed[] =>
         [2, 3].map(seed => {

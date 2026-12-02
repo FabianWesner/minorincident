@@ -230,7 +230,16 @@ const levelIds = {
         const levelKey = key =>
           (key.type === 'Identifier' && LEVEL_KEY.test(key.name)) || (key.type === 'Literal' && LEVEL_KEY.test(String(key.value)));
         return {
-          Literal: node => typeof node.value === 'string' && DISTRICT_ID.test(node.value) && report(node, `District id '${node.value}'`),
+          Literal: node => {
+            if (typeof node.value !== 'string') return;
+            if (DISTRICT_ID.test(node.value)) report(node, `District id '${node.value}'`);
+            if (!LEVEL_KEY.test(node.value)) return;
+            const parent = node.parent;
+            const compared = parent.type === 'BinaryExpression' || parent.type === 'SwitchCase';
+            const membership =
+              parent.type === 'ArrayExpression' && parent.parent.type === 'MemberExpression' && parent.parent.property.name === 'includes';
+            if (compared || membership) report(node, `Level identity branch '${node.value}'`);
+          },
           Property: node => {
             if (node.parent.type !== 'ObjectExpression' || node.computed) return;
             if (levelKey(node.key)) report(node, `Object keyed by level '${node.key.name ?? node.key.value}'`);
@@ -800,6 +809,16 @@ export default tseslint.config(
     rules: { 'level/no-cross-package-import': 'error' },
   },
   {
+    // Tooling and debug code are shared too; only a per-level QA folder may name level identity.
+    files: ['tools/**/*.{ts,js,mjs}', 'src/debug/**/*.ts'],
+    ignores: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
+    plugins: { level: levelIds },
+    rules: {
+      'level/no-level-id-literal': 'error',
+      'level/no-level-identity': 'error',
+    },
+  },
+  {
     // Shared data never imports a level package or level data (levels provide their values or own the data).
     files: ['src/data/**/*.ts'],
     rules: {
@@ -854,6 +873,11 @@ export default tseslint.config(
     files: ['src/**/*.ts'],
     plugins: { sourceSize },
     rules: { 'max-lines': ['error', { max: 1000 }], 'sourceSize/no-growth': 'error' },
+  },
+  {
+    // Tooling is brought under the same limit gradually; the warning count is ratcheted in tools/qa/lint-baseline.json.
+    files: ['tools/**/*.{ts,tsx,js,mjs,cjs}'],
+    rules: { 'max-lines': ['warn', { max: 1000 }] },
   },
   {
     // All of src holds the 100-line limit (no function over 100 lines; cleanup S5-S7, ST).

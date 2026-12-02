@@ -1,3 +1,4 @@
+import { diagnosticPackages } from '../qa/acceptance/levels/registry';
 /** L2 trapped civilians behind the supermarket glass: every glass-role clip is played at the real `l2.rescue.atGlass`
  * positions and every arm/hand joint is probed against the glass planes. Gate: no hand/forearm joint (plus a hand-mesh
  * margin) passes the glass. Usage: tsx tools/scenelab/trapped-glass.ts [outDir] [--probe] (--probe only prints). */
@@ -29,7 +30,7 @@ try {
     time: 'midday',
     tier: 1,
     layout: {
-      district: 'D-GROVE',
+      district: diagnosticPackages().find(p => p.glassDistrict)!.glassDistrict!,
       level: 'L2',
       bbox: [
         [-64, -50],

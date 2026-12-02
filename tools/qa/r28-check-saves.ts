@@ -1,3 +1,4 @@
+import { diagnosticPackages } from './acceptance/levels/registry';
 // Decode every save in a directory at the CURRENT source and resume it natively (no browser).
 //   npx tsx tools/qa/r28-check-saves.ts <dir> [--no-resume] [--json out.json]
 // Files: `<label>.json.gz` = gzip of the localStorage string (see make-checkpoint.ts) or of plain save JSON.
@@ -41,7 +42,7 @@ for (const f of files) {
   Object.assign(row, {
     unlocked: save.unlockedLevel,
     completed: save.completedLevels,
-    l9Crash: !!save.l9Crash,
+    ...Object.assign({}, ...diagnosticPackages().map(p => p.saveSummary(save))),
     levelResume: save.levelResume?.current.state.checkpoint,
     dropped: r.dropped,
   });

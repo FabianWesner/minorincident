@@ -4,7 +4,7 @@
 // and the arena starting (phase >= 1) = "dead time". Prints one RESULT line.
 import { loadLevel } from '../../../../sim-runner/load';
 import { followFrustum } from '../L3/runner';
-import { LevelEightBot } from '../../../../../src/levels/L8/debug/LevelEightBot';
+import { LevelEightBot } from './bot';
 import { preset } from '../../../../../src/sim/progression/Campaign';
 import { l8Route, inRect } from '../../../../../src/levels/L8/data/bosses';
 const seed = Number(process.argv[2] ?? 1),

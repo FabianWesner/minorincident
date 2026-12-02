@@ -22,14 +22,10 @@ export interface ProbeContext {
   readonly prompts: { wait: number; attack: number; lost: number };
 }
 
-/** Follower alarm prompts ('l7.follower-alarm' is emitted by the L5, L6 and L7 escorts) counted into the wait receipt. */
-export function countFollowerAlarms(ctx: ProbeContext): void {
-  ctx.world.events.on('l7.follower-alarm', event => {
-    if (event.type === 'l7.follower-alarm') ctx.prompts[event.kind]++;
-  });
-}
-
 export interface LevelProbe {
+  acceptance?(): object;
+  capture?(world: SimWorld): object;
+  threatReceipt?(world: SimWorld): object;
   // Acceptance observation.
   /** Extra subscriptions of the acceptance observation (installed once, before the level begins). */
   installAcceptance?(world: SimWorld): void;

@@ -1,7 +1,7 @@
+import { type LevelTool } from '../../sim/level/levelTools';
 /** Per-scene probe ledgers and authored actor state shared by Scene Lab services. */
 import { Mesh, Object3D, Raycaster, Vector3, type SkinnedMesh } from 'three';
 import { AssetRegistry } from '../../render/assets/registry';
-import { type TruckRideState } from '../../levels/L2/L2TruckDrive';
 import { type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { type InfectedDef } from '../../data/infected';
 import { type Doorway } from '../../data/buildingDoors';
@@ -45,7 +45,7 @@ export class LabState {
       yaw: number;
       yawRateMaxDegS: number;
       overlaps: number;
-      ride?: TruckRideState;
+      ride?: LevelTool<'truck-ride-state'>;
       tiltMaxDeg?: number;
       tiltFrame?: number;
       slipMaxDeg?: number;

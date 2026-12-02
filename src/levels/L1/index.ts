@@ -1,4 +1,6 @@
 import { gameplay as districtGameplay } from './districtGameplay';
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools, labLayout } from './labApi';
 /**
  * Level 1 "Stop the Outbreak" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L1 story controller (LevelOneOutbreak).
@@ -61,6 +63,8 @@ export class L1Controller implements LevelController {
 
 export const levelOne: LevelPackage = {
   districtGameplay,
+  tools: levelToolingEnabled ? labTools : undefined,
+  lab: levelToolingEnabled ? { layout: labLayout } : undefined,
   dialogue: levelOneDialogue,
   presentation: levelOnePresentation,
   id: 'L1',

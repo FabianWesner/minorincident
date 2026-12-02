@@ -1,15 +1,16 @@
+import { diagnosticPackages } from '../qa/acceptance/levels/registry';
 /** Sequential SceneSession children share one serial, ten-minute pool reservation. */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 // Retain a full second after the old tank cutoff: a native brute first enters
 // visibility at frame 1319 and plants at 1321. All original samples still gate.
-const modes = {
-  L9: { level: 'L9', frames: 9000 },
-  'l7-bus': { level: 'L7', frames: 1200 },
-  'l4-parked': { level: 'L4', frames: 1200 },
-  'l4-tank': { level: 'L4', frames: 1380 },
-};
+const modes = Object.fromEntries(
+  diagnosticPackages()
+    .flatMap(p => p.vehicleModes)
+    .sort((a, b) => a.order - b.order)
+    .map(p => [p.id, p]),
+);
 const requested = process.argv[2] ?? 'all';
 if (requested !== 'all' && !Object.hasOwn(modes, requested)) throw new Error('Expected all, L9, l7-bus, l4-parked or l4-tank');
 const selected = requested === 'all' ? (Object.keys(modes) as (keyof typeof modes)[]) : [requested as keyof typeof modes];
@@ -28,10 +29,10 @@ for (const mode of selected) {
       env: {
         ...process.env,
         REVIEW_LEVEL: modes[mode].level,
-        REVIEW_FIXTURE: mode === 'L9' ? undefined : mode,
+        REVIEW_FIXTURE: modes[mode].fixture,
         REVIEW_TIER: tier,
         CAMPAIGN_MOTION_FRAMES: String(modes[mode].frames),
-        CAMPAIGN_CAPTURE_FROM: mode === 'L9' ? '8885' : '120',
+        CAMPAIGN_CAPTURE_FROM: modes[mode].captureFrom,
       },
     });
     let receipt: { sourceHash: string; sourceStable: boolean; pass: boolean } | undefined;

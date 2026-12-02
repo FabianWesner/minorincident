@@ -1,3 +1,4 @@
+import { levelQa } from '../acceptance/levels/registry';
 import type { InputFrame } from '../../../src/core/InputFrame';
 import { Walker } from '../../../src/sim/bot/Walker';
 import { phases } from './phases';
@@ -47,6 +48,7 @@ export function installKitingPolicy(
   level: RunnerLevel,
   style: KitingStyle = 'retreat',
 ): () => boolean {
+  const policy = levelQa(level).native.kiting;
   const applyInput = world.applyInput.bind(world);
   receipt.style = style;
   receipt.minimumHordeSize = minimumHordeSize;
@@ -138,19 +140,7 @@ export function installKitingPolicy(
       sampleDirection = null;
       return frame;
     }
-    // L5's opening street encounter precedes activation of the look objective.
-    const l5Encounter = level === 'L5' && ['emerged', 'search'].includes(world.systems.missions?.state.l5?.phase ?? '');
-    // L10 has street combat in all seven regions, before its final hold step.
-    // Requiring that late objective can hide a real early encounter behind a
-    // native route failure; cured/epilogue actors are never combat samples.
-    const l10Encounter = level === 'L10' && !world.systems.missions?.state.states['cure-released'];
-    if (
-      sampleUntil === null &&
-      world.systems.missions &&
-      !l5Encounter &&
-      !l10Encounter &&
-      !phases(world, level).some(phase => phase.threat)
-    )
+    if (sampleUntil === null && world.systems.missions && !policy.encounter(world) && !phases(world, level).some(phase => phase.threat))
       return frame;
     if (world.storyLock) {
       kitingNow = false;
@@ -174,9 +164,7 @@ export function installKitingPolicy(
           !!entity.infected.specialAttack ||
           brain?.mode === 'chase' ||
           brain?.mode === 'bite';
-        // L3's protected station fight explicitly biases infected toward police.
-        // Those attacks cannot supply the courier's pressing-horde denominator.
-        if (level === 'L3' && world.systems.missions?.state.l3?.phase === 'attack' && !targetsCourier(entity)) return false;
+        if (!policy.includes(world, entity, targetsCourier)) return false;
         return pressing && !!world.systems.combat?.query.visible(entity.transform, position);
       }) ?? [];
     const buckets = new Map<string, { x: number; z: number; count: number }>(),
@@ -226,14 +214,11 @@ export function installKitingPolicy(
       separation > 0.01 &&
       separation <= 30;
     // L2/L5's first distant chaser is an approach, not yet a close encounter.
-    const pursuitRange = level === 'L2' || level === 'L5' ? 6 : 12;
+    const pursuitRange = policy.pursuitRange;
     const closePursuer = threats.some(entity => {
       // The horde can also threaten followers, but at least one nearby attacker
       // must pursue the courier before replacing her input for this encounter.
-      return (
-        targetsCourier(entity) &&
-        (level === 'L1' || Math.hypot(entity.transform.x - position!.x, entity.transform.z - position!.z) <= pursuitRange)
-      );
+      return targetsCourier(entity) && Math.hypot(entity.transform.x - position!.x, entity.transform.z - position!.z) <= pursuitRange;
     });
     // A lone opening enemy killed before reaching the courier is successful
     // combat, not evidence of a moving-target miss. Sample a pressing horde;
@@ -383,7 +368,7 @@ export function installKitingPolicy(
     if (!threats.length) diagnostics.framesWithoutThreats++;
     const selectedSide = player.weapons.selectedSide;
     const rocket = world.systems.combat?.runner.loadout.current(selectedSide).id === 'weapon.rocket-launcher';
-    if (rocket && nextRocketFireTick < 0) nextRocketFireTick = world.tick + (level === 'L8' ? 600 : 300);
+    if (rocket && nextRocketFireTick < 0) nextRocketFireTick = world.tick + policy.rocketDelayTicks;
     const fire = rocket
       ? { down: world.tick >= nextRocketFireTick, held: false, up: false }
       : { down: !selectedButtonHeld, held: true, up: false };
@@ -414,7 +399,7 @@ export function installKitingPolicy(
   // L1's shared generator uses partial setInput patches rather than applyInput.
   // Keep its native patch state separate so injected aim/fire never leaks into
   // the next patch after the encounter (or across a checkpoint clearInput).
-  if (level === 'L1') {
+  if (policy.patchInputs) {
     const setInput = world.setInput.bind(world),
       clearInput = world.clearInput.bind(world);
     let nativeFrame = structuredClone(world.deviceInput);

@@ -1,3 +1,4 @@
+import type { PassivePolicy } from '../qa/acceptance/levels/passivePolicy';
 /**
  * The one headless level loader. Tests, tools, the sim runner, bots and the acceptance fixtures load a campaign level
  * here: the level's layouts through the production `loadLayouts` (read from public/ on disk), the package's
@@ -7,8 +8,6 @@
 import '../../src/levels/install';
 import '../../src/debug/scenarios';
 import { readFileSync } from 'node:fs';
-import type { L4Profile } from '../../src/levels/L4/debug/LevelFourBot';
-import type { L6Profile } from '../../src/levels/L6/debug/LevelSixBot';
 import type { DistrictLayout } from '../../src/content/districts/types';
 import { compositions } from '../../src/content/compositions';
 import { loadLayouts } from '../../src/sim/district/layouts';
@@ -32,8 +31,6 @@ export async function compositionLayouts(level: string): Promise<DistrictLayout[
 export interface LevelRunHooks {
   /** The tier label of the run (reports, fingerprint cases); the simulation has no tier, so it changes nothing. */
   quality?: 'high' | 'low';
-  l9Route?: string;
-  l9Detour?: boolean;
   /** Preserve the native route/objectives while disabling player attacks and incoming damage. */
   passive?: boolean;
   /** QA observation window after native L10 charge activation; not a gameplay timer. */
@@ -44,14 +41,6 @@ export interface LevelRunHooks {
   /** Native observer called after each simulation tick. */
   onTick?: (world: SimWorld) => void;
   beforeDispose?: (world: SimWorld) => void;
-  /** Native L6 adversarial QA policy; gameplay runs keep the ordinary policy. */
-  l6Profile?: L6Profile;
-  /** Native L4 stationary QA policy; gameplay runs keep the ordinary policy. */
-  l4Profile?: L4Profile;
-  /** Follow the same per-turn L4 marker position shown by the HUD in focused native probes. */
-  l4VisibleMarker?: boolean;
-  /** Keep the skilled L10 policy while applying the player's walk modifier. */
-  l10Walk?: boolean;
 }
 /** Internal signal used to end an intentionally partial observer route. */
 export class LevelRunStopped extends Error {
@@ -62,17 +51,11 @@ export class LevelRunStopped extends Error {
 }
 
 /** The world's passive policy: native route and objectives, no player attacks and no incoming damage. */
-function makePassive(world: SimWorld, level: LevelId): void {
+function makePassive(world: SimWorld, policy: PassivePolicy): void {
   const applyInput = world.applyInput.bind(world);
   world.applyInput = (frame, scheme) => {
-    const m = world.systems.missions?.state;
-    // Hold at the native defence position. The skilled policy otherwise
-    // dodges during L4 and flees L3 before its later waves can be observed.
-    const hold = (level === 'L3' && !!m?.l3?.attackAt) || (level === 'L4' && m?.l4?.phase === 'war');
-    // L10 has combat-locked roadblocks before its stationary hold. Use
-    // ordinary combat inputs on approach, then suppress attacks for the
-    // measured hold as in the other passive windows.
-    if (level === 'L10' && !m?.states['cure-installed']) {
+    const hold = policy.hold(world);
+    if (policy.combat(world)) {
       applyInput(frame, scheme);
       return;
     }
@@ -106,12 +89,13 @@ export async function loadLevel(
     const composition = compositions[level],
       layouts = await compositionLayouts(level),
       runCampaign = campaign ?? levelPackage(level)?.campaign.preset?.();
+    const passive = hooks?.passive ? (await import('../qa/acceptance/levels/registry')).levelQa(level).native.passive : undefined;
     assembleLevel(world, {
       composition,
       layouts: propVariant(layouts, props),
       seed,
       campaign: runCampaign,
-      afterComposition: hooks?.passive ? value => makePassive(value, level) : undefined,
+      afterComposition: passive ? value => makePassive(value, passive) : undefined,
       beforeBegin: hooks?.beforeBegin,
     });
     return world;

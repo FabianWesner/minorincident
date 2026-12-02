@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { loadLevel } from '../../../../sim-runner/load';
 import { preset } from '../../../../../src/sim/progression/Campaign';
-import { LevelSixBot } from '../../../../../src/levels/L6/debug/LevelSixBot';
+import { LevelSixBot } from './bot';
 import { Walker } from '../../../../../src/sim/bot/Walker';
 import { followFrustum } from '../L3/runner';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';

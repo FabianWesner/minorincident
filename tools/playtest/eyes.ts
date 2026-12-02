@@ -1,3 +1,17 @@
+export interface LookSettings {
+  civilianFactionAllies: boolean;
+  directorOcclusion: boolean;
+  hatchVisibility: boolean;
+  attachedVisibility: boolean;
+  epilogue: boolean;
+}
+export const ordinaryLookSettings: LookSettings = {
+  civilianFactionAllies: false,
+  directorOcclusion: false,
+  hatchVisibility: false,
+  attachedVisibility: false,
+  epilogue: false,
+};
 /**
  * What the playtest driver "sees" each decision, gathered in one page round trip.
  *
@@ -74,8 +88,6 @@ export interface Eyes {
   view: { w: number; h: number };
 }
 
-export const canShootVehicleObjective = (level: string | null, objective: string): boolean =>
-  level === 'L9' && /hold the hatch|hold out/i.test(objective);
 export const captureZooms = [1, 1.5] as const;
 export const visibleBoarder = (
   passenger: boolean,
@@ -84,67 +96,26 @@ export const visibleBoarder = (
   view: { w: number; h: number },
 ): boolean => passenger && figureDrawn && screen.x >= 0 && screen.x < view.w && screen.y >= 0 && screen.y < view.h;
 
-export function visibleGroupTarget(
-  level: string | null,
+/** Finds the visible group's centre when it is outside the configured range. */
+export function visibleGroupCentre(
   player: { x: number; z: number },
   allies: { x: number; z: number; hp: number; drawn: boolean; corpse: boolean; kind?: string; following?: boolean }[],
-  leash = 8,
-  step?: string | null,
+  range: number,
+  followingOnly = false,
 ): { x: number; z: number } | null {
-  if (level !== 'L7' && !(level === 'L5' && step === 'look') && !(level === 'L6' && (step === 'retreat' || step === 'exit'))) return null;
-  const group = allies.filter(a => a.drawn && a.hp > 0 && !a.corpse && a.kind !== 'companion' && (level !== 'L5' || a.following));
+  const group = allies.filter(a => a.drawn && a.hp > 0 && !a.corpse && a.kind !== 'companion' && (!followingOnly || a.following));
   if (!group.length) return null;
   const centre = group.reduce((p, a) => ({ x: p.x + a.x / group.length, z: p.z + a.z / group.length }), { x: 0, z: 0 });
-  // L7's eight-row column is longer than the generic 8 m escort leash.
-  // Match its HUD's 18 m group range instead of walking back into the column.
-  const range = level === 'L7' ? 18 : level === 'L5' ? Math.min(leash, 5) : leash;
   return Math.hypot(player.x - centre.x, player.z - centre.z) > range ? centre : null;
 }
 
-/** Leave a stationary escort ring clear for a nearby follower to pass through. */
-export class EscortClearance {
-  private ring: { x: number; z: number } | null = null;
-  private bearing: { x: number; z: number } | null = null;
-  private goal: { x: number; z: number } | null = null;
-  sample(
-    level: string | null,
-    step: string | null,
-    player: { x: number; z: number },
-    ring: { x: number; z: number } | null,
-    allies: { x: number; z: number; hp: number; drawn: boolean; corpse: boolean; kind?: string }[],
-    stalledSeconds: number,
-  ): { x: number; z: number } | null {
-    if (level !== 'L6' || step !== 'retreat' || !ring) {
-      this.ring = this.bearing = this.goal = null;
-      return null;
-    }
-    const distance = this.ring ? Math.hypot(ring.x - this.ring.x, ring.z - this.ring.z) : 0;
-    if (this.ring && distance > 0.5) {
-      this.bearing = { x: (ring.x - this.ring.x) / distance, z: (ring.z - this.ring.z) / distance };
-      this.goal = null;
-    }
-    this.ring = { ...ring };
-    if (
-      !this.goal &&
-      this.bearing &&
-      stalledSeconds >= 8 &&
-      Math.hypot(player.x - ring.x, player.z - ring.z) < 1.2 &&
-      allies.some(a => a.drawn && a.hp > 0 && !a.corpse && a.kind !== 'companion' && Math.hypot(a.x - player.x, a.z - player.z) < 3)
-    ) {
-      this.goal = { x: ring.x + this.bearing.x * 3.5, z: ring.z + this.bearing.z * 3.5 };
-    }
-    // Retain the clearance position while this ring waits; returning immediately
-    // to the ring would put the courier back in the follower's path.
-    return this.goal;
-  }
-}
-
 /** Runs in the page. Keep it self-contained (no closures). */
-export function look(): Eyes {
+export function look(settings: Record<string, LookSettings> = {}): Eyes {
   const a = window.__SS__!;
   const q = <T extends HTMLElement = HTMLElement>(id: string) => document.querySelector<T>(`[data-testid="${id}"]`);
   const shown = (el: HTMLElement | null) => !!el && !el.hidden && el.offsetParent !== null;
   const m = a.missions.state();
+  const policy = settings[m?.id ?? ''];
   const active = m ? (Object.entries(m.steps).find(([, s]) => s.status === 'active')?.[0] ?? null) : null;
   const liveTracker = q('objective-tracker');
   const tracker = shown(liveTracker) ? liveTracker : q('mission-tracker');
@@ -184,19 +155,19 @@ export function look(): Eyes {
     for (const e of near) {
       if (e.id === 1 || e.hidden) continue;
       // Named followers and L6's community retain their civilian faction.
-      const civilianAlly = e.faction !== 'infected' && (!!e.civilian?.survivor || (m?.id === 'L6' && !!e.civilian));
+      const civilianAlly = e.faction !== 'infected' && (!!e.civilian?.survivor || (policy?.civilianFactionAllies && !!e.civilian));
       const ally = e.faction === 'survivor' || e.faction === 'escort' || !!e.companion || !!e.escort || civilianAlly;
       const enemy = e.faction === 'infected' && !e.emerging && !e.infectionRise;
       if (!ally && !enemy) continue;
       if (enemy && (e.corpse || e.health.current <= 0)) continue;
       // The ground navigation ray also blocks on waist-high cover. L4 sees
       // submitted bodies over that cover; solid buildings still occlude them.
-      if (enemy && m?.id === 'L4') {
+      if (enemy && policy?.directorOcclusion) {
         const world = (window.__SCENE__ as unknown as { game: { world: import('../../src/sim/root/SimWorld').SimWorld } }).game.world;
         if (world.systems.infected?.director.occluded(e.transform)) continue;
       } else if (
-        !(enemy && m?.id === 'L9' && /hold the hatch|hold out/i.test(document.body.innerText)) &&
-        !(m?.id === 'L9' && e.attachedTo !== undefined && figures.has(e.id)) &&
+        !(enemy && policy?.hatchVisibility && /hold the hatch|hold out/i.test(document.body.innerText)) &&
+        !(policy?.attachedVisibility && e.attachedTo !== undefined && figures.has(e.id)) &&
         !bossInView(e) &&
         !a.input.visible(e.transform)
       )
@@ -219,7 +190,7 @@ export function look(): Eyes {
       if (document.elementFromPoint(aim.x, aim.y)?.closest('button, input, select, textarea, [role="button"], [role="dialog"]')) continue;
       const drawn = enemy
         ? figures.has(e.id)
-        : (a.input.visible(e.transform) || (m?.id === 'L9' && e.attachedTo !== undefined && figures.has(e.id))) &&
+        : (a.input.visible(e.transform) || (policy?.attachedVisibility && e.attachedTo !== undefined && figures.has(e.id))) &&
           s.x >= 0 &&
           s.x < view.w &&
           s.y >= 0 &&
@@ -271,7 +242,7 @@ export function look(): Eyes {
     phase: m?.phase ?? null,
     step: active,
     checkpoint: m?.checkpoint ?? null,
-    ending: m?.id === 'L10' && !!m.epilogue && m.epilogue.phase !== 'done',
+    ending: !!policy?.epilogue && !!m?.epilogue && m.epilogue.phase !== 'done',
     completed: m ? Object.values(m.steps).filter(s => s.status === 'completed').length : 0,
     objective: shown(objective) ? (objective!.textContent ?? '') : trackerText,
     tracker: trackerText,

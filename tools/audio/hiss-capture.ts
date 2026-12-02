@@ -1,3 +1,5 @@
+import { levelQa } from '../qa/acceptance/levels/registry';
+import type { RunnerLevel } from '../sim-runner/levels';
 /** R15 live production graph recorder. Raw multichannel WAVs stay in /tmp.
  * Run through tools/e2e-lock.sh; one headless pooled browser, sequential levels.
  * `before` removes only the R15 guard from the served module to reproduce HEAD.
@@ -131,7 +133,7 @@ try {
       return {wav:btoa(binary),names,sampleRate:ctx.sampleRate,frames,start,end,compressorReduction:reduction};
     }`;
     const result = (await page.evaluate(
-      `(${record})(${JSON.stringify({ seconds, fire: level === 'L10', spawn: level === 'L1' || level === 'L4' })})`,
+      `(${record})(${JSON.stringify({ seconds, ...levelQa(level as RunnerLevel).diagnostics.hiss })})`,
     )) as { wav: string; [key: string]: unknown };
     const { wav, ...metadata } = result;
     writeFileSync(`${out}/${mode}-${level}.wav`, Buffer.from(wav, 'base64'));

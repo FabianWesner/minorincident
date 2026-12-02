@@ -1,3 +1,5 @@
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools, labLayout } from './labApi';
 /**
  * Level 5 "Aftermath" package: mission graph, layout preparation, campaign policy and the Mission adapter around the
  * L5 controller (LevelFiveAftermath).
@@ -50,6 +52,8 @@ export class L5Controller implements LevelController {
 
 export const levelFive: LevelPackage = {
   aftermathLayout: { prepare: levelFiveLayouts, shellAssets: l5ShellAssets },
+  tools: levelToolingEnabled ? labTools : undefined,
+  lab: levelToolingEnabled ? { layout: labLayout } : undefined,
   dialogue: levelFiveDialogue,
   presentation: levelFivePresentation,
   id: 'L5',

@@ -50,7 +50,7 @@ export interface QaScenarioHooks {
 
 /** The Game-side hooks of the QA scenarios: perf probes that load a campaign level, and the sandbox mission. */
 export const qaScenarioHooks: QaScenarioHooks = {
-  levelProbe: name => performanceLevels[name],
+  levelProbe: name => performanceLevels()[name],
   installLevelProbe: installPerformanceLevel,
   mission: name => (name === 'mission-sandbox' ? missionSandbox() : undefined),
 };

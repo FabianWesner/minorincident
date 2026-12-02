@@ -1,7 +1,7 @@
 import '../../../../../src/levels/install';
 import { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
-import { LevelFiveBot, type L5Profile } from '../../../../../src/levels/L5/debug/LevelFiveBot';
+import { LevelFiveBot, type L5Profile } from './bot';
 import { followFrustum } from '../L3/runner';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 
@@ -133,7 +133,10 @@ export function runL5(
       last.set(f.id, { x: f.transform.x, z: f.transform.z });
     }
     // Non-combat time: no infected within 12 m of the courier.
-    if (live.length && !world.systems.infected!.active.some(e => e.health.current > 0 && !e.hidden && dist(e.transform, player.transform) < 12)) {
+    if (
+      live.length &&
+      !world.systems.infected!.active.some(e => e.health.current > 0 && !e.hidden && dist(e.transform, player.transform) < 12)
+    ) {
       calm++;
       if (live.every(f => dist(f.transform, player.transform) <= 8)) together++;
     }

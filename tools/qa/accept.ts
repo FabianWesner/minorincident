@@ -1,3 +1,4 @@
+import { levelQa } from './acceptance/levels/registry';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -5,10 +6,9 @@ import { runnerLevels, type RunnerLevel } from '../sim-runner/levels';
 import { runStages, stageId } from './threat/stageJobs';
 import { levelReceipts, type AuditReceipt } from './threat/verdict';
 import { renderReport } from './threat/report';
-import { armyLineVerdict } from './acceptance/levels/L3/armyLine';
-import { l3ArmySeeds } from './acceptance/levels/L3/armySeeds';
 import { probeLevel, provenance, type NativeReceipt, type Tier } from './accept/probe';
-import { atomicJson, buildLevelReport, isMachineRow, machineVerdict, reportRoot, writeIndexes } from './accept/report';
+import { buildLevelReport, isMachineRow, machineVerdict, writeIndexes } from './accept/report';
+import { atomicJson, reportRoot } from './accept/output';
 import { fixtureHash, runFixtures, type FixtureReceipt } from './accept/fixtures';
 import { checkpointHash, checkpointProbe, type CheckpointReceipt } from './accept/checkpoints';
 import { browserHash, browserProbes } from './accept/browser';
@@ -75,43 +75,10 @@ if (stages) {
 function sharedReceipt(level: RunnerLevel): Promise<NativeReceipt> | NativeReceipt | null {
   const base = stages?.get(stageId(level, false))?.acceptance;
   if (!base) return null;
-  return (async () => {
-    if (level === 'L3') {
-      const army = base.threat?.l3Squad?.army ?? null,
-        checkpoint = base.threat?.phases.find(phase => phase.key === 'step/checkpoint');
-      base.l3Army = armyLineVerdict([
-        { seed: 1, valid: !!base.run?.completed && army !== null, army, attacksPerMinute: checkpoint?.attacksPerMinute ?? null },
-        ...(await l3ArmySeeds('low')),
-      ]);
-    }
-    if (level === 'L5')
-      base.seedReceipts = [
-        await probeLevel(level, 'low', 'complete', provenance(identity.revision, level), 2),
-        await probeLevel(level, 'low', 'complete', provenance(identity.revision, level), 3),
-      ];
-    if (level === 'L5' || level === 'L7')
-      base.followerPaceSeeds = [
-        {
-          seed: 1,
-          outcome: base.run?.outcome,
-          nativeStateHash: base.nativeStateHash ?? undefined,
-          valid: !!base.run?.completed && !base.error,
-          companions: base.observation?.corgi.ids ?? [],
-          phases: base.threat?.phases ?? [],
-        },
-        ...[2, 3].map(
-          seed =>
-            stages!.get(stageId(level, false, seed))?.follower ?? {
-              seed,
-              valid: false,
-              companions: [],
-              phases: [],
-              error: 'Missing seed stage',
-            },
-        ),
-      ];
-    return base;
-  })();
+  return levelQa(level).stageReceipt(base, {
+    revision: identity.revision,
+    follower: seed => stages!.get(stageId(level, false, seed))?.follower,
+  });
 }
 for (const level of selected) {
   // Native, fixture and checkpoint receipts carry the level's sim-layer hash; browser receipts its view-layer hash.

@@ -45,6 +45,7 @@ export class Walker {
     stop: number,
     key: string,
     avoidCorpses = false,
+    elevatedCorpses = true,
   ): { x: number; z: number } | null {
     const p = world.entities.get(1)!.transform;
     if (dist(p, target) <= stop) return null;
@@ -62,7 +63,7 @@ export class Walker {
           e => solidLargeCorpse(e) && !e.hidden && Math.abs(e.transform.y - p.y) < 1.2 && dist(p, e.transform) < 35,
         );
       const origin = this.elevatedOrigin?.();
-      const elevated = p.y > 2 && !!origin;
+      const elevated = p.y > 2 && elevatedCorpses && !!origin;
       const signature = `${elevated}:` + bodies.map(e => `${e.id}:${e.transform.x.toFixed(2)}:${e.transform.z.toFixed(2)}`).join('|');
       if (
         !this.bodyGrid ||

@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { loadLevel } from '../../../../sim-runner/load';
-import { LevelEightBot } from '../../../../../src/levels/L8/debug/LevelEightBot';
+import { LevelEightBot } from './bot';
 import { emptyInput } from '../../../../../src/core/InputFrame';
 import { observeAttackStarts } from '../../../threat/attackStarts';
 import { l8Of } from '../../../../../src/levels/L8/access';

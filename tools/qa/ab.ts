@@ -1,3 +1,4 @@
+import { levelQa, levelQaPackages } from './acceptance/levels/registry';
 import { type Page } from '@playwright/test';
 import { launchBrowser } from '../browser-pool/client';
 import { preview } from 'vite';
@@ -7,9 +8,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, st
 import { basename, resolve } from 'node:path';
 import { debugCampaign } from '../../src/sim/progression/Campaign';
 import type { LevelId } from '../../src/sim/level/level';
-import { crossing } from '../../src/content/districts/crossing';
-import { cure } from '../../src/levels/L10/district';
-import { prepareStop, readyFrame, tour, type Finding, type TourStop } from './ab-tour';
+import { prepareStop, readyFrame, tour, tourBrowserScript, type TourStop } from './ab-tour';
 import { perceptualDiff } from './ab-metrics';
 
 const { values } = parseArgs({
@@ -18,7 +17,7 @@ const { values } = parseArgs({
     candidate: { type: 'string' },
     'dist-dir': { type: 'string', default: 'dist' },
     inject: { type: 'string' },
-    levels: { type: 'string', default: 'L1-L10' },
+    levels: { type: 'string', default: `${levelQaPackages()[0].id}-${levelQaPackages().at(-1)!.id}` },
     threshold: { type: 'string', default: '.02' },
     out: { type: 'string' },
     seed: { type: 'string', default: '1' },
@@ -122,7 +121,7 @@ function escape(value: unknown) {
 }
 function report(status: 'running' | 'complete' | 'failed') {
   rows.sort((a, b) => b.score - a.score);
-  const findingIds: Finding[] = ['depot-clerk', 'lab-handover', 'hats-glasses', 'sitters-benches', 'l3-gaps', 'l4-tank'];
+  const findingIds = levelQaPackages().flatMap(qa => qa.tourData.findingIds);
   const findings = findingIds.map(id => {
     const relevant = rows.filter(r => r.stop.findings?.includes(id));
     return {
@@ -155,7 +154,9 @@ function report(status: 'running' | 'complete' | 'failed') {
       seed,
       zoom: [1.5, 1],
       vfx: false,
-      earlyLevelSave: 'L10-default',
+      earlyLevelSave: levelQaPackages()
+        .map(qa => qa.tourData.earlySave)
+        .find(Boolean),
     },
     metric: {
       name: 'maximum local perceptual changed coverage',
@@ -270,6 +271,7 @@ try {
         const page = await context.newPage();
         page.setDefaultTimeout(180000);
         await page.addInitScript('globalThis.__name = fn => fn');
+        await page.addInitScript(await tourBrowserScript());
         const pageErrors: string[] = [];
         page.on('pageerror', error => pageErrors.push(error.message));
         page.on('console', message => {
@@ -297,37 +299,28 @@ try {
         const { stop, zoom, id } = variant;
         console.log(`[${side}] ${id}: reaching ${stop.setup ?? stop.checkpoint ?? 'start'}`);
         try {
-          const save = debugCampaign(Number(stop.level.slice(1)) <= 4 ? 'L10' : (stop.level as LevelId), null);
+          const save = debugCampaign(levelQa(stop.level as LevelId).tourData.seedLevel, null);
           save.settings.quality = 'low';
           save.seed = seed;
           save.character = values.survivor === 'male' ? 'male' : 'female';
-          let walkRoute: number[][] | undefined;
-          if (stop.level === 'L10' && stop.checkpoint) {
-            const region = cure.regions.findIndex(r => r.checkpoint === stop.checkpoint),
-              target = cure.anchors[stop.checkpoint];
-            if (!target) throw new Error(`Missing authored L10 checkpoint anchor ${stop.checkpoint}`);
-            walkRoute = [...cure.regions.slice(0, region < 0 ? cure.regions.length : region).flatMap(r => r.route), target].map(p => [
-              ...p,
-            ]);
-          }
-          const proof = await page.evaluate(prepareStop, {
+          const routes = levelQa(stop.level as LevelId).tourData.routes(stop);
+          const proof = await page.evaluate(args => window.__qaTour.prepareStop(args), {
             stop,
             seed,
             save,
             zoom,
-            driveRoute: crossing.routes.find(r => r.id === 'road')!.points,
-            walkRoute,
+            ...routes,
           });
           const frames: Awaited<ReturnType<typeof readyFrame>>[] = [],
             hashes: string[] = [];
           for (let frame = 0; frame < 6; frame++) {
-            const state = await page.evaluate(readyFrame, {
+            const state = await page.evaluate(args => window.__qaTour.readyFrame(args), {
               target: proof.target,
               zoom,
               ticks: frame ? 36 : 0,
               injection: side === 'candidate' ? values.inject : undefined,
               stopId: stop.id,
-              scriptedNpc: proof.l1?.clerkId ?? undefined,
+              scriptedNpc: levelQa(stop.level as LevelId).tourData.scriptedNpc(proof),
             });
             if (state.backend !== 'webgpu' || state.quality !== 'low')
               throw new Error(`Expected WebGPU/low, got ${state.backend}/${state.quality}`);

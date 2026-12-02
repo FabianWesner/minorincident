@@ -1,3 +1,5 @@
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools } from './labApi';
 /**
  * Level 7 package: mission graph, layout preparation, campaign policy, the world services that exist before the
  * Mission (encounters, departure; `installWorld`) and the Mission adapter that reaches them.
@@ -81,6 +83,7 @@ export class L7Controller implements LevelController {
 
 export const levelSeven: LevelPackage = {
   districtOverrides: { 'D-FAIR': { spawns: [{ anchor: 'l7-night-exit' }] } },
+  tools: levelToolingEnabled ? labTools : undefined,
   dialogue: levelSevenDialogue,
   presentation: levelSevenPresentation,
   id: 'L7',

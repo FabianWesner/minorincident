@@ -1,4 +1,6 @@
 import { gameplay as districtGameplay } from './districtGameplay';
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools } from './labApi';
 /**
  * Level 8 zoo package: mission graph, layout preparation, campaign policy and the Mission adapter around the L8
  * controller (LevelEightZoo: sanctuary, boss arenas, internal outbreak, armored escape).
@@ -98,6 +100,7 @@ export const levelEight: LevelPackage = {
   dialogue: levelEightDialogue,
   presentation: levelEightPresentation,
   id: 'L8',
+  tools: levelToolingEnabled ? labTools : undefined,
   title: 'The Zoo',
   rules: level8Rules,
   hooks: level8Hooks,

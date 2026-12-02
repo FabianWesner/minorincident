@@ -4,7 +4,7 @@ import { triangleCount } from '../assets/delivery';
 import { compositions } from '../../src/content/compositions';
 import { compositionLayouts } from '../sim-runner/load';
 import { preparePresetLayouts } from '../../src/sim/level/prepareLevelLayouts';
-import type { LevelId } from '../../src/sim/level/level';
+import { levelPackages } from '../../src/sim/level/levelRegistry';
 import type { AssetDef } from '../../src/assets/types';
 import { variantPath } from '../../src/assets/types';
 const dir = 'docs/scenes/l3-roofs';
@@ -34,7 +34,8 @@ for (const def of manifest.filter(d => /^(bld\.|house\.|int\.)/.test(d.id))) {
   assets.push({ id: def.id, lods });
 }
 const placements = [];
-for (const level of ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'] as LevelId[]) {
+for (const pkg of levelPackages()) {
+  const level = pkg.id;
   const layouts = await compositionLayouts(level);
   const prepared = preparePresetLayouts(level, layouts);
   for (const layout of prepared)

@@ -1,5 +1,5 @@
+import { retreatTarget, targets } from './targets';
 /** L6 acceptance rows: the level's clauses evaluated from one native receipt (tools/qa/accept/evaluate.ts runs the shared rows). */
-import { extraThreatWindows, skilledTargets } from '../../targets';
 import type { RowContext } from '../../../accept/evaluate';
 
 export function l6Rows(ctx: RowContext): void {
@@ -61,11 +61,11 @@ export function l6Rows(ctx: RowContext): void {
       'L6-07',
       'retreat player/group windups per minute',
       phase('step/retreat') ? phase('step/retreat')!.attacksPerMinute + phase('step/retreat')!.groupAttacksPerMinute : null,
-      extraThreatWindows.L6![0].perMinute,
+      targets.extra![0].perMinute,
       Infinity,
     );
-    number('L6-07', 'actual HP lost during retreat', observation.l6RetreatDamage, skilledTargets.l6Retreat.damageHp, Infinity);
-    number('L6-07', 'retreat concurrent infected cap', observation.phasePeaks.retreat?.alive, 0, skilledTargets.l6Retreat.concurrentCap);
+    number('L6-07', 'actual HP lost during retreat', observation.l6RetreatDamage, retreatTarget.damageHp, Infinity);
+    number('L6-07', 'retreat concurrent infected cap', observation.phasePeaks.retreat?.alive, 0, retreatTarget.concurrentCap);
     const result = state.result;
     add(
       'L6-12',
