@@ -1,7 +1,7 @@
 import '../../src/levels/install';
 import { runLevel, runnerLevels, type CompletionPolicy, type RunnerLevel } from './levels';
 import { measureHorde } from '../performance/sim';
-import { runL1, type L1Profile } from './l1Bots';
+import { runL1, type L1Profile } from '../qa/acceptance/levels/L1/runner';
 import { loadMission } from './load';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';

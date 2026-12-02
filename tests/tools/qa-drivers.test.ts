@@ -1,5 +1,5 @@
 import { campaignCombatWeapon } from '../../tools/playtest/combat';
-import { installScreamObserver } from '../../tools/playtest/scream-observer';
+import { installThreatObserver } from '../../tools/playtest/threat-observer';
 // QA drivers used by every pre-deploy check: the real-input playtest driver (tools/playtest) and Scene Lab specs.
 // A broken stuck detector or spec validator silently turns the PO-style QA green.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -51,7 +51,8 @@ test('playtest stuck detection: following a moving ring is progress; a parked co
     frame = fn;
   });
   try {
-    installScreamObserver();
+    installThreatObserver(false, {}, { threat: false, l6Hold: false, scream: true });
+    (window as unknown as { __startScreamObserver: () => void }).__startScreamObserver();
     frame(0);
     expect(listeners.get('telegraph')).toHaveLength(1);
     for (const level of ['L6', 'L7', 'L9', 'L10']) {

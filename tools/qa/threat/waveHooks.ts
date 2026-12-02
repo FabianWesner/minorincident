@@ -1,0 +1,31 @@
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../src/sim/world/types';
+import type { WaveReceipt } from './waves';
+
+/** Shared callbacks and cursors used by the level-owned wave admission hooks. */
+export interface Wave {
+  key: string;
+  source: string;
+  start: number;
+  expected: number | null;
+  members: Map<string, number>;
+  firstAttack: number | null;
+  births: Map<string, number>;
+  visible: Set<string>;
+  scheduledUntil: number;
+}
+export interface WaveHookContext {
+  world: SimWorld;
+  identity(entity: EntitySnapshot): string;
+  wave(key: string, start: number, source: string, expected?: number | null): Wave;
+  findWave(key: string): Wave | undefined;
+  add(wave: Wave, id: number, ledger: string): boolean;
+  cursors: { l4: number; l6: number; l8: number };
+  edgeQueues: Map<number, { wave: Wave; remaining: number }[]>;
+}
+export interface LevelWaveHook {
+  bind?(context: WaveHookContext): void;
+  beforeTick?(context: WaveHookContext): void;
+  afterTick?(context: WaveHookContext): void;
+  finish?(context: WaveHookContext, receipt: WaveReceipt, baseFlags: string[]): string[] | undefined;
+}

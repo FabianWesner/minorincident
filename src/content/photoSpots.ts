@@ -47,7 +47,7 @@ export const l5PhotoSpots: Spots = [
   ['l5-metro-doors', [0, 10, 10]],
 ];
 
-/** L6 spots: name and the anchor's ground point [x, z] (tools/l6/build-layout.ts places the anchors). */
+/** L6 spots: name and the anchor's ground point [x, z]. */
 export const l6PhotoSpots = [
   ['l6-shelter-calm', [0, -2]],
   ['l6-first-breach', [-10, -14]],

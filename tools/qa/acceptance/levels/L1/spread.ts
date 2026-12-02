@@ -1,5 +1,5 @@
 import { loadLevel } from '../../../../sim-runner/load';
-import { runL1 } from '../../../../sim-runner/l1Bots';
+import { runL1 } from './runner';
 import { missionControls } from '../../../../../src/sim/missions/controls';
 import type { Tier } from '../../../accept/probe';
 

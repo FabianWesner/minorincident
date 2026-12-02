@@ -184,25 +184,21 @@ test('keyboard aim (Q-196): WASD/arrows follow the screen at every camera yaw; k
   c.pointer(1200, 350);
   expect(c.sample().aimSource).toBe('assist');
   const recording = Recorder.parse(Recorder.serialize(c.input.recorder.stop()));
-  const legacy = Recorder.parse(
-    JSON.stringify({
-      ...recording,
-      frames: [
-        {
-          ...recording.frames[0],
-          moveTarget: { x: 20, z: 20 },
-          attackTarget: { id: 3, side: 'LEFT' },
-          attackInPlace: true,
-          pointerGround: true,
-          pointerTarget: true,
-        },
-      ],
-    }),
-  );
+  const recorder = new Recorder();
+  recorder.start({ seed: 1, level: 'L1' });
+  recorder.capture({
+    ...emptyInput(),
+    moveTarget: { x: 20, z: 20 },
+    attackTarget: { id: 3, side: 'LEFT' },
+    attackInPlace: true,
+    pointerGround: true,
+    pointerTarget: true,
+  });
+  const sanitized = Recorder.frames(recorder.stop())[0];
   for (const key of ['moveTarget', 'attackTarget', 'attackInPlace', 'pointerGround', 'pointerTarget'])
-    expect(legacy.frames[0]).not.toHaveProperty(key);
+    expect(sanitized).not.toHaveProperty(key);
   c.input.recorder.play(recording);
-  for (const frame of recording.frames) expect(c.sample()).toEqual(frame);
+  for (const frame of Recorder.frames(recording)) expect(c.sample()).toEqual(frame);
   c.input.recorder.reset();
   c.pointer(1100, 430);
   c.click(1100, 430);
@@ -445,20 +441,16 @@ test('weapon selection: one fixed order drives number keys, cycling and touch sl
   const firstThrown = thrown.current(thrown.state.selectedSide).id;
   thrown.input({ ...emptyInput(), selectedWeaponKey: 10 }, 60);
   expect(new Set([firstThrown, thrown.current(thrown.state.selectedSide).id])).toEqual(new Set(['weapon.molotov', 'weapon.pipe-bomb']));
-  const recorded = { seed: 1, level: 'L10', frames: [{ ...emptyInput(), selectedWeaponKey: 3 }] };
-  const legacyRecording = Recorder.parse(JSON.stringify({ ...recorded, version: 1 }));
   const legacyRack = new Loadout(['weapon.fire-axe', 'weapon.machete'], ['weapon.handgun']);
-  legacyRack.input(legacyRecording.frames[0], 30);
+  legacyRack.input({ ...emptyInput(), selectedWeaponKey: 3, legacyWeaponOrder: true }, 30);
   expect(legacyRack.current(legacyRack.state.selectedSide).id).toBe('weapon.fire-axe');
   legacyRack.input({ ...emptyInput(), selectedLegacyWeaponKey: 1 }, 60);
   expect(legacyRack.current(legacyRack.state.selectedSide).id).toBe('weapon.fists');
-  const currentRecording = Recorder.parse(JSON.stringify({ ...recorded, version: 2 }));
   const currentRack = new Loadout(['weapon.fire-axe', 'weapon.machete'], ['weapon.handgun']);
-  currentRack.input(currentRecording.frames[0], 30);
+  currentRack.input({ ...emptyInput(), selectedPositionWeaponKey: 3 }, 30);
   expect(currentRack.current(currentRack.state.selectedSide).id).toBe('weapon.handgun'); // historical rack position 3
-  const fixedRecording = Recorder.parse(JSON.stringify({ ...recorded, version: 3 }));
   const fixedRack = new Loadout(['weapon.fire-axe', 'weapon.machete'], ['weapon.handgun']);
-  fixedRack.input(fixedRecording.frames[0], 30);
+  fixedRack.input({ ...emptyInput(), selectedWeaponKey: 3 }, 30);
   expect(fixedRack.current(fixedRack.state.selectedSide).id).toBe('weapon.fire-axe'); // fixed key 3 is a hole
   const legacyCycle = new Loadout(['weapon.fire-axe'], ['weapon.army-mg', 'weapon.shotgun']);
   legacyCycle.input({ ...emptyInput(), selectedPositionWeaponKey: 2, legacyWeaponOrder: true }, 30);
@@ -568,4 +560,19 @@ test('onboarding switch-weapon hint counts distinct carried weapons, not the lur
   expect(carriedWeapons({ LEFT: rack('weapon.bat'), RIGHT: rack('weapon.bat') })).toBe(1);
   expect(carriedWeapons(undefined)).toBe(0);
   expect(carriedWeapons({ LEFT: rack('weapon.bat'), RIGHT: rack('weapon.pistol', 'ability.corgi-lure') })).toBe(2);
+});
+
+test('historic recordings migrate into MIR1 with their original weapon-key semantics', () => {
+  for (const version of [1, 2, 3]) {
+    const recording = Recorder.parse(
+      JSON.stringify({ version, seed: 1, level: 'L1', checkpoint: 'gate', frames: [{ ...emptyInput(), selectedWeaponKey: 3 }] }),
+    );
+    const frame = Recorder.frames(recording)[0];
+    expect(recording.format).toBe('MIR1');
+    expect(recording.checkpoint).toBe('gate');
+    expect(frame.legacyWeaponOrder).toBe(version < 3 ? true : undefined);
+    expect(frame.selectedLegacyWeaponKey).toBe(version === 1 ? 3 : undefined);
+    expect(frame.selectedPositionWeaponKey).toBe(version === 2 ? 3 : undefined);
+    expect(frame.selectedWeaponKey).toBe(version === 3 ? 3 : undefined);
+  }
 });

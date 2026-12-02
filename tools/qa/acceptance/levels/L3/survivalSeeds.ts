@@ -1,4 +1,4 @@
-import { runL3 } from '../../../../sim-runner/l3Bots';
+import { runL3 } from './runner';
 import { loadMission } from '../../../../sim-runner/load';
 
 export interface L3SurvivalSeed {

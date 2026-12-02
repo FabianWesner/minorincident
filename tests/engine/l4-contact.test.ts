@@ -35,7 +35,7 @@ import { viewProbes } from '../../src/presentation/viewProbes';
 import { updateAlly } from '../../src/sim/outbreak/Allies';
 import { respawnAtCheckpoint } from '../../src/sim/missions/Respawn';
 import { markerAnchor } from '../../src/presentation/markerAnchor';
-import { runL4 } from '../../tools/sim-runner/l4Bots';
+import { runL4 } from '../../tools/qa/acceptance/levels/L4/runner';
 import { loadLevel, loadMission } from '../../tools/sim-runner/load';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../src/sim/world/types';

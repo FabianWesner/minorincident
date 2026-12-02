@@ -1,6 +1,6 @@
 import { type LevelReport } from '../../../../sim-runner/levels';
 import { loadLevel } from '../../../../sim-runner/load';
-import { runL3 } from '../../../../sim-runner/l3Bots';
+import { runL3 } from './runner';
 import { preset } from '../../../../../src/sim/progression/Campaign';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import { SimObserver, type AcceptanceObservation, type ThreatObservation } from '../../../accept/observer';

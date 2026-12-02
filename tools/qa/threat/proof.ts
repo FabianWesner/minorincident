@@ -21,7 +21,8 @@ import {
 } from '../accept/census';
 import { followerCoverageFlags } from '../acceptance/levels/registry';
 import { isConfinedInClosedL8Pen, isSealedInL8Enclosure } from '../acceptance/levels/L8';
-import { WaveObserver, l6EntryFlags, l6HatchReopenFlags, waveFlags } from './waves';
+import { WaveObserver, waveFlags } from './waves';
+import { l6EntryFlags, l6HatchReopenFlags } from '../acceptance/levels/L6/waves';
 import { EventBus } from '../../../src/core/EventBus';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';

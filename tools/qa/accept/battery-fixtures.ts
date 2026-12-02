@@ -1,7 +1,7 @@
 import { armyLineVerdict } from '../acceptance/levels/L3/armyLine';
 import { l3SeedVerdict } from '../acceptance/levels/L3/seedVote';
-import { runL2 } from '../../sim-runner/l2Bots';
-import { runL3 } from '../../sim-runner/l3Bots';
+import { runL2 } from '../acceptance/levels/L2/runner';
+import { runL3 } from '../acceptance/levels/L3/runner';
 import { l3, l3Street, l3WaveCount } from '../../../src/levels/L3/data';
 import { l3CourierFight } from '../../../src/levels/L3/LevelThreeCollapse';
 import type { RunnerLevel } from '../../sim-runner/levels';

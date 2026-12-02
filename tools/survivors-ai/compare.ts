@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { runL5 } from '../sim-runner/l5Bots';
+import { runL5 } from '../qa/acceptance/levels/L5/runner';
 import { loadMission } from '../sim-runner/load';
 
 /** Fixed PO comparison: no cheats, identical seeds/profiles/budgets on main and this lane. Does not change any balance pin. */

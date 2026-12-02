@@ -343,7 +343,7 @@ export class InputSystem implements Lifecycle {
     if (this.feed) return this.feed.next() ?? this.frameNeutral();
     if (this.recorder.playing) return this.recorder.next() ?? this.frameNeutral();
     if (this.injected) {
-      this.recorder.capture(this.injected);
+      this.recorder.capture(this.injected, this.scheme);
       this.tap?.(this.injected, this.scheme);
       return this.injected;
     }
@@ -407,7 +407,7 @@ export class InputSystem implements Lifecycle {
     }
     this.takeQueuedActions(frame);
     this.updateWalkHint(frame);
-    this.recorder.capture(frame);
+    this.recorder.capture(frame, this.scheme);
     this.tap?.(frame, this.scheme);
     return frame;
   }
