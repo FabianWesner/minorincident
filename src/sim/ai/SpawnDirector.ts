@@ -224,16 +224,14 @@ export class SpawnDirector {
     this.camera.x = player.transform.x;
     this.camera.z = player.transform.z;
     const population = this.ai.population;
-    let count = population.living;
     for (let i = 0; i < this.queue.length; ) {
       const request = this.queue[i],
         weight = populationWeight(request.archetype, request.options.birds ?? 20);
       if (
-        count + weight > population.cap - population.reserved - population.pendingTurns ||
+        !population.admits(weight) ||
         !(request.turning
           ? this.ai.infectedNav.clear(request.position.x, request.position.z, infectedDef(request.archetype).radius)
-          : this.safe(request.archetype, request.position, request.options.perched)) ||
-        !this.ai.pool.length
+          : this.safe(request.archetype, request.position, request.options.perched))
       ) {
         i++;
         continue;
@@ -243,7 +241,6 @@ export class SpawnDirector {
         continue;
       }
       this.ai.spawn(request.archetype, request.position, request.options);
-      count += weight;
       this.queue.splice(i, 1);
     }
   }

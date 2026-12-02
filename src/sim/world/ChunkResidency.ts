@@ -244,8 +244,8 @@ export class ChunkResidency {
     const batches = new Map<string, SleepingEntity[]>();
     const ai = this.world.infected,
       excess = new Set<number>();
-    if (ai && ai.population.room() < 0) {
-      let count = ai.population.living;
+    let over = ai ? ai.population.excess() : 0;
+    if (ai && over > 0) {
       const player = this.world.entities.get(1)!.transform;
       // Door walkers have a live scripted route keyed by entity ID. Sleeping one
       // during emergence makes its controller lose the route before it wakes.
@@ -259,9 +259,9 @@ export class ChunkResidency {
           b.id - a.id,
       );
       for (const e of candidates) {
-        if (count <= ai.population.cap - ai.population.reserved - ai.population.pendingTurns) break;
+        if (over <= 0) break;
         excess.add(e.id);
-        count -= populationWeight(e.archetype, e.infected!.birds);
+        over -= populationWeight(e.archetype, e.infected!.birds);
       }
     }
     for (const e of this.world.entities.iterate())
@@ -295,12 +295,12 @@ export class ChunkResidency {
       ai = w.infected;
     for (const id of this.loaded) {
       const saved = this.inactive.get(id);
-      if (!saved || (this.waiting.has(id) && ai && ai.population.living >= ai.population.cap)) continue;
+      if (!saved || (this.waiting.has(id) && ai && ai.population.room('ceiling') <= 0)) continue;
       const waiting: SleepingEntity[] = [];
       for (const record of JSON.parse(saved) as SleepingEntity[]) {
         const e = record.entity;
         const weight = populationWeight(e.archetype, e.infected?.birds ?? 0);
-        if (e.infected && !e.corpse && (!ai || ai.population.room() < weight || !ai.pool.length)) {
+        if (e.infected && !e.corpse && (!ai || !ai.population.admits(weight))) {
           waiting.push(record);
           continue;
         }

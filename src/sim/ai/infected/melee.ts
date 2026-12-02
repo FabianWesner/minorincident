@@ -214,8 +214,7 @@ function strikeAssignedTarget(sys: MeleeContext, e: EntitySnapshot, damage: numb
 /** A reviver raises one downed runner nearby when the director has room. True when it did. */
 function reviveDowned(sys: MeleeContext, e: EntitySnapshot): boolean {
   const downed = revivable(sys, e);
-  if (!downed || sys.population.living + (sys.population.strict && !sys.population.downedExcluded ? 0 : 1) > sys.population.cap)
-    return false;
+  if (!downed || sys.population.room('ceiling') < (sys.population.strict && !sys.population.downedExcluded ? 0 : 1)) return false;
   downed.health.current = downed.health.max;
   downed.infected!.recoverAt = -1;
   downed.infected!.revived = true;

@@ -25,8 +25,15 @@ export interface PopulationHost {
 }
 
 /** Room kinds: `ordinary` admissions leave every reservation and turn free; `reserved` admissions (an owner admitting the
- * arrivals it reserved for) leave only the turns free. */
-export type RoomKind = 'ordinary' | 'reserved';
+ * arrivals it reserved for) leave only the turns free; `ceiling` is the bare cap (the spawn invariant, chunk wake gate). */
+export type RoomKind = 'ordinary' | 'reserved' | 'ceiling';
+
+/** A level's view of the cap for one admission: its own share of the cap (`cap`), and how many reserved slots this
+ * admission may draw on (`release`: an owner admitting its own announced arrival). */
+export interface RoomShare {
+  cap?: number;
+  release?: number;
+}
 
 export class PopulationBudget {
   /** The level's living cap on the high tier (the low tier halves it unless the level sets its own). */
@@ -104,9 +111,20 @@ export class PopulationBudget {
   }
 
   // ---- Room
-  /** Free slots for an admission of `kind` (may be negative at an over-full cap). */
-  room(kind: RoomKind = 'ordinary'): number {
-    return this.cap - (kind === 'ordinary' ? this.total : 0) - this.pendingTurns - this.living;
+  /** Free slots for an admission of `kind` (may be negative at an over-full cap), within `share` of the cap. */
+  room(kind: RoomKind = 'ordinary', share?: RoomShare): number {
+    const cap = share?.cap ?? this.cap;
+    if (kind === 'ceiling') return cap - this.living;
+    const reserved = kind === 'ordinary' ? Math.max(0, this.total - (share?.release ?? 0)) : 0;
+    return cap - reserved - this.pendingTurns - this.living;
+  }
+  /** An infected of `weight` may be admitted now: a free pool record and room for its weight. */
+  admits(weight = 1, kind: RoomKind = 'ordinary', share?: RoomShare): boolean {
+    return this.host.pool.length > 0 && this.room(kind, share) >= weight;
+  }
+  /** Living weight over the room of `kind` (0 when within it): what a trim must retire. */
+  excess(kind: RoomKind = 'ordinary', share?: RoomShare): number {
+    return Math.max(0, -this.room(kind, share));
   }
   /** A rising body under `downedExcluded` is an admission: it needs a free living slot and the level's character headroom. */
   recoveryRoom(): boolean {
