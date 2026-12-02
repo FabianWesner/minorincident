@@ -1,0 +1,331 @@
+/**
+ * L8 boss tactics: gorilla cover, the courier's motion and its prediction, the attack cycle, lobs at a group,
+ * hunting, roof traversal, unwedging and scavenging. Functions of the L8BossArenas controller.
+ */
+import { phaseOf } from '../../../core/agent';
+import { keyed } from '../../../sim/world/AgentKeys';
+import { l8Route, inRect } from '../data/bosses';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import { actorRadius } from '../../../sim/world/SolidRegistry';
+import { dist } from '../../../core/maths';
+import { l8Of } from '../access';
+import { dHypot, dAtan2, dCos, dSin } from '../../../core/deterministicMath';
+import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
+import { start, walk } from './moves';
+
+/** r42-arenas (r41-vqa: 'the gorilla is dead in ~7 s to the MG ... and never hits her'). Its HP is untouched; a gorilla that loses >= 90 HP in 1.5 s
+ * while she is still more than 6 m away breaks line of sight behind the nearest standing pillar for ~2 s, then comes out at a run with a pound, so a
+ * stand-and-spray courier gets the fight on the animal's terms (a cover dance, then claws) instead of deleting it from the doorway. */
+export function gorillaCover(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaState, p: EntitySnapshot): boolean {
+  const w = arenas.w,
+    boss = e.infected!.arenaBoss!,
+    b = e.infected!;
+  const mark = boss.hpMark;
+  if (!mark || w.tick - mark.at > 90) boss.hpMark = { hp: e.health.current, at: w.tick };
+  const gap = dist(e.transform, p.transform);
+  if (boss.cover) {
+    const c = boss.cover;
+    if (w.tick >= c.until || gap < 3) {
+      delete boss.cover;
+      boss.coverAt = w.tick + 240;
+      boss.approach = 'gorilla.pound';
+      boss.hpMark = { hp: e.health.current, at: w.tick };
+      return false;
+    }
+    if (dist(e.transform, c) > 1) {
+      walk(arenas, e, c, 8.5);
+      c.hold = w.tick;
+      return true;
+    }
+    c.until = Math.min(c.until, (c.hold ?? w.tick) + 90);
+    return true;
+  }
+  if (arena.phase < 1 || w.tick < (boss.coverAt ?? 0) || gap <= 6 || !mark || mark.hp - e.health.current < 90 || w.tick - mark.at > 90)
+    return false;
+  // Hide spot: a point beside a standing pillar that the courier's rifle line does not reach (the pillars are thin in x and long in z, so the spot depends on where she stands).
+  const spots = (w.destruction?.objects.filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed) ?? [])
+    .flatMap(o =>
+      [
+        [-2.4, -2.4],
+        [-2.4, 0],
+        [-2.4, 2.4],
+        [2.4, -2.4],
+        [2.4, 0],
+        [2.4, 2.4],
+        [0, -3.2],
+        [0, 3.2],
+      ].map(([ox, oz]) => ({ x: o.home.p[0] + ox, z: o.home.p[2] + oz })),
+    )
+    .filter(c => !w.combat!.query.shotVisible(p.transform, { ...c, y: 0.7 }) && dist(c, p.transform) > 5)
+    .sort((a, c) => dist(p.transform, a) + 0.3 * dist(e.transform, a) - dist(p.transform, c) - 0.3 * dist(e.transform, c));
+  if (!spots.length) {
+    boss.coverAt = w.tick + 240;
+    return false;
+  }
+  b.path.length = 0;
+  b.goal = -1;
+  boss.cover = { ...spots[0], until: w.tick + 240 };
+  return true;
+}
+
+/** Lead uses resolved past movement, including a sustained turn. Changing direction after the cue beats it. */
+export function observeMotion(arenas: L8BossArenas, arena: L8ArenaState, p: EntitySnapshot): void {
+  const w = arenas.w;
+  const observed = arena.ids.some(id => {
+    const e = w.entities.get(id);
+    return (
+      e?.infected &&
+      e.health.current > 0 &&
+      dist(e.transform, p.transform) <= 32 &&
+      (w.combat!.query.visible(e.transform, p.transform) || w.infected!.hearing.hears(e, p.transform, 1))
+    );
+  });
+  if (!observed) return;
+  const last = arena.track,
+    dt = last ? (w.tick - last.at) / 60 : 0;
+  const dx = last ? p.transform.x - last.x : 0,
+    dz = last ? p.transform.z - last.z : 0;
+  const valid = dt > 0 && dt < 0.1 && dHypot(dx, dz) < 1;
+  const vx = valid ? dx / dt : 0,
+    vz = valid ? dz / dt : 0;
+  const turn =
+    last && dHypot(vx, vz) > 1 && dHypot(last.vx, last.vz) > 1
+      ? Math.max(-1.2, Math.min(1.2, dAtan2(last.vx * vz - last.vz * vx, last.vx * vx + last.vz * vz) / dt))
+      : 0;
+  arena.track = { x: p.transform.x, z: p.transform.z, vx, vz, turn: (last?.turn ?? 0) * 0.8 + turn * 0.2, at: w.tick };
+}
+
+export function predict(arenas: L8BossArenas, e: EntitySnapshot, seconds: number, arena: L8ArenaState): { x: number; z: number } {
+  const p = arenas.w.entities.get(1)!.transform,
+    t = arena.track;
+  if (!t)
+    return arenas.w.combat!.query.visible(e.transform, p) && dist(e.transform, p) <= 32
+      ? { x: p.x, z: p.z }
+      : { x: e.transform.x + dCos(e.transform.yaw) * 6, z: e.transform.z - dSin(e.transform.yaw) * 6 };
+  if (arenas.w.tick - t.at > 2) return { x: t.x, z: t.z };
+  if (Math.abs(t.turn) < 0.05) return { x: p.x + t.vx * seconds, z: p.z + t.vz * seconds };
+  const angle = t.turn * seconds,
+    s = dSin(angle),
+    c = dCos(angle);
+  return { x: p.x + (t.vx * s + t.vz * (c - 1)) / t.turn, z: p.z + (t.vx * (1 - c) + t.vz * s) / t.turn };
+}
+
+export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaState): void {
+  const live = arena.ids.map(id => arenas.w.entities.get(id)).filter((v): v is EntitySnapshot => !!v?.infected && v.health.current > 0);
+  if (arena.id === 'flamingo') {
+    // Launch birds with a clear lane first, so a flock does not waste its
+    // dives immediately colliding with its own members or the enclosure.
+    const p = arenas.w.entities.get(1)!;
+    const lanes = live
+      .filter(bird => !bird.infected!.specialAttack)
+      .map(bird => {
+        const target = predict(arenas, bird, Math.min(2.5, 0.6 + dist(bird.transform, p.transform) / 17), arena);
+        const dx = target.x - bird.transform.x,
+          dz = target.z - bird.transform.z,
+          length = dHypot(dx, dz) || 1;
+        const clear = arenas.w.solids.sweep(bird, { x: dx / length, z: dz / length }, length, bird.combat!.radius, false, true);
+        return { bird, length, clear };
+      })
+      .sort((a, b) => b.clear / b.length - a.clear / a.length || a.length - b.length);
+    for (const { bird } of lanes.slice(0, 3)) start(arenas, bird, 'flamingo.dive', 36, 15, 1.1);
+  } else if (arena.id === 'zebra') {
+    const side = arena.cycle % 2 ? 1 : -1,
+      predicted = predict(arenas, e, 2.2, arena);
+    arena.lane = { x: Math.max(46, Math.min(74, predicted.x)), side, staging: true, startedAt: arenas.w.tick };
+  } else if (arena.id === 'lion') {
+    if (live.length > 1 && arena.cycle % 2 === 0) {
+      start(arenas, e, 'lion.roar', 36, 0, 8);
+      const lioness = live.find(v => v.infected!.arenaBoss!.slot === 1);
+      if (lioness && !lioness.infected!.specialAttack) hunt(arenas, lioness, true);
+    } else hunt(arenas, e, false);
+  } else if (arena.id === 'elephant') {
+    // PO 2026-11-30 ('far too weak and boring. Doesn't make any special moves'): the climax cycles charge, trumpet and stomp.
+    // Trumpet (0.8 s, trunk up): calls the infected of the yard to her and two runners through the nearest broken gate.
+    // Stomp (1 s rear-up, 6 m ring): radial shockwave, 30 HP and a short knockdown; from afar it is a charge instead.
+    const d = dist(e.transform, arenas.w.entities.get(1)!.transform),
+      turn = arena.cycle % 3;
+    if (turn === 1) start(arenas, e, 'elephant.trumpet', 48, 0, 0);
+    else if (turn === 2 && d <= 9) start(arenas, e, 'elephant.stomp', 60, 0, 6);
+    else start(arenas, e, 'elephant.charge', arena.phase === 2 ? 42 : 54, 44, 1.75);
+  } else if (arena.id === 'gorilla') {
+    const pillar =
+      arena.phase === 2 && arena.cycle % 2 === 0
+        ? arenas.w.destruction?.objects
+            .filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed)
+            .sort(
+              (a, b) => dist(e.transform, { x: a.home.p[0], z: a.home.p[2] }) - dist(e.transform, { x: b.home.p[0], z: b.home.p[2] }),
+            )[0]
+        : undefined;
+    if (arena.cycle % 4 === 1) e.infected!.arenaBoss!.approach = 'gorilla.roar';
+    // A ledge visit is at most two telegraphed throws (it was three, and a static courier on the floor could barely hit back),
+    // and the climb waits for its 10 s floor time after the last visit.
+    else if (arena.cycle % 4 === 2 && arenas.w.tick >= (arena.ledgeAt ?? 0)) {
+      e.infected!.arenaBoss!.ledgeThrow = true;
+      e.infected!.arenaBoss!.barrage = 2;
+    } else if (dist(e.transform, arenas.w.entities.get(1)!.transform) < 3.8) start(arenas, e, 'gorilla.grab-slam', 42, 0, 2.8);
+    else if (dist(e.transform, arenas.w.entities.get(1)!.transform) < 5 && arenas.w.infected!.props.nearestObject(e, 25, true)) {
+      e.infected!.arenaBoss!.barrage = 3;
+      scavenge(arenas, e);
+    } else if (pillar) e.infected!.arenaBoss!.smashId = pillar.id;
+    else e.infected!.arenaBoss!.approach = 'gorilla.pound';
+  } else {
+    // PO 2026-11-30 ('They should do more, eg attacking my survivors while I fight'): every other cycle one monkey grabs debris
+    // and lobs it over the fence at the waiting group (telegraphed landing ring; it stays inside its pen).
+    const thrower =
+      arena.cycle % 2 === 0
+        ? lobAtGroup(
+            arenas,
+            arena,
+            live.filter(
+              m =>
+                !m.infected!.arenaBoss!.roof &&
+                !m.infected!.arenaBoss!.traversal &&
+                ![2, 5, 6].includes(m.infected!.arenaBoss!.slot) &&
+                !m.infected!.specialAttack,
+            ),
+          )
+        : undefined;
+    for (const member of live) {
+      if (
+        member === thrower ||
+        member.infected!.arenaBoss!.roof ||
+        member.infected!.arenaBoss!.traversal ||
+        (member.infected!.arenaBoss!.slot === 6 && arena.phase < 2)
+      )
+        continue;
+      if ((arena.cycle + phaseOf(keyed(member), 3)) % 3 === 0) scavenge(arenas, member);
+      else start(arenas, member, 'monkey.grab', 48 + member.infected!.arenaBoss!.slot * 2, 10, 0.8);
+    }
+  }
+}
+
+/** PO 2026-11-30: one monkey at a time picks up debris inside the pen and lobs it at the nearest waiting survivor (8 HP and a short
+ * knockdown on a survivor; the lob arcs over the fence and the gate barrier). The animal never leaves the pen. */
+export function lobAtGroup(arenas: L8BossArenas, arena: L8ArenaState, candidates: EntitySnapshot[]): EntitySnapshot | undefined {
+  const w = arenas.w,
+    stage = l8Route.find(r => r.id === arena.id)!,
+    gate = stage.entry;
+  if (!gate || arena.phase < 1 || arena.phase > 2 || arena.ids.some(id => !!w.entities.get(id)?.infected?.arenaBoss?.throwAt))
+    return undefined;
+  const group = l8Of(arenas.mission)!
+    .followers()
+    .filter(
+      f =>
+        f.health.current > 0 &&
+        !f.infected &&
+        !f.infection &&
+        f.passengerOf === undefined &&
+        !inRect(f.transform, stage.zone) &&
+        dist(f.transform, gate) <= 14,
+    )
+    .sort((a, b) => dist(a.transform, gate) - dist(b.transform, gate) || a.id - b.id);
+  const thrower = candidates
+    .filter(c => !c.infected!.arenaBoss!.scavengeId && w.infected!.props.nearestObject(c, 25))
+    .sort((a, b) => dist(a.transform, gate) - dist(b.transform, gate) || a.id - b.id)[0];
+  if (!group.length || !thrower) return undefined;
+  thrower.infected!.arenaBoss!.throwAt = { id: group[0].id, x: group[0].transform.x, z: group[0].transform.z };
+  scavenge(arenas, thrower);
+  if (!thrower.infected!.arenaBoss!.scavengeId && !thrower.infected!.specialAttack) {
+    delete thrower.infected!.arenaBoss!.throwAt;
+    return undefined;
+  }
+  w.events.emit({ type: 'mission.signal', tick: w.tick, name: `l8.arena.${arena.id}.lob`, actorId: thrower.id });
+  arenas.announce('A monkey is lobbing debris at your group!');
+  return thrower;
+}
+
+export function hunt(arenas: L8BossArenas, e: EntitySnapshot, flank: boolean): void {
+  const p = arenas.w.entities.get(1)!.transform;
+  // The flanker aims behind the courier's facing, rather than merely choosing
+  // a point to the side of its own current position.
+  let at = { x: p.x - dCos(p.yaw) * 7, z: p.z + dSin(p.yaw) * 7 };
+  if (!flank) {
+    const covers = [
+      [-64, -30],
+      [-55, -36],
+      [-66, -40],
+    ].map(([x, z]) => {
+      const cx = x - p.x,
+        cz = z - p.z,
+        cd = dHypot(cx, cz) || 1;
+      return { x: x + (cx / cd) * 2, z: z + (cz / cd) * 2 };
+    });
+    at = covers.sort((a, b) => dist(e.transform, a) - dist(e.transform, b))[0];
+  }
+  e.infected!.arenaBoss!.hunt = { ...at, until: arenas.w.tick + (flank ? 150 : 120), flank };
+  if (!flank) arenas.announce('A low growl behind the rocks — watch for the pounce.');
+}
+
+/** Existing roof is real cover; the fixed climb/drop arc is body-clear and serialized, with no position jump. */
+export function traverse(arenas: L8BossArenas, e: EntitySnapshot, to: { x: number; y: number; z: number }, roof: boolean): void {
+  const boss = e.infected!.arenaBoss!;
+  boss.traversal = { start: arenas.w.tick, from: { x: e.transform.x, y: e.transform.y, z: e.transform.z }, to, roof };
+  e.infected!.perched = true;
+  e.combat!.attacking = false;
+}
+
+export function traverseStep(arenas: L8BossArenas, e: EntitySnapshot): void {
+  const boss = e.infected!.arenaBoss!,
+    t = boss.traversal!,
+    f = Math.min(1, (arenas.w.tick - t.start) / 90);
+  arenas.w.solids.wrote(e, 'l8.monkey-roof');
+  Object.assign(e.transform, {
+    x: t.from.x + (t.to.x - t.from.x) * f,
+    y: t.from.y + (t.to.y - t.from.y) * f + dSin(Math.PI * f) * 2,
+    z: t.from.z + (t.to.z - t.from.z) * f,
+  });
+  arenas.w.spatial.set(e.id, e.transform.x, e.transform.z);
+  if (f === 1) {
+    boss.roof = t.roof;
+    e.infected!.perched = t.roof;
+    delete boss.traversal;
+    // The descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
+    // for minutes. Settle on the nearest clear floor instead.
+    if (!t.roof) arenas.w.solids.relocate(e, { x: t.to.x, y: 0.7, z: t.to.z }, 'l8.gorilla-landing', 6);
+  }
+}
+
+/** A body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
+ * with a free line toward the courier, at most 4.5 m away, so the fight always advances. */
+export function unwedge(arenas: L8BossArenas, e: EntitySnapshot, goal: { x: number; z: number }): boolean {
+  const w = arenas.w,
+    r = actorRadius(e),
+    i = e.infected!;
+  i.path.length = 0;
+  i.goal = -1;
+  const gx = goal.x - e.transform.x,
+    gz = goal.z - e.transform.z,
+    gd = dHypot(gx, gz) || 1;
+  let best: { x: number; z: number } | null = null,
+    bestScore = -Infinity;
+  for (const ring of [1.5, 2.5, 3.5, 4.5])
+    for (let k = 0; k < 16; k++) {
+      const a = (k * Math.PI) / 8,
+        c = { x: e.transform.x + dCos(a) * ring, z: e.transform.z + dSin(a) * ring };
+      if (!w.solids.clear({ x: c.x, y: 0.7, z: c.z }, r + 0.15, e.id, false)) continue;
+      const dx = goal.x - c.x,
+        dz = goal.z - c.z,
+        d = dHypot(dx, dz) || 1,
+        probe = { ...e, transform: { ...e.transform, x: c.x, z: c.z } } as EntitySnapshot;
+      const free = w.solids.sweep(probe, { x: dx / d, z: dz / d }, Math.min(3, d), r, false, false);
+      const score = Math.min(free, 3) * 2 + (gd - d) - ring * 0.3;
+      if (free >= 1.5 && score > bestScore) {
+        best = c;
+        bestScore = score;
+      }
+    }
+  return !!best && w.solids.relocate(e, { x: best.x, y: 0.7, z: best.z }, 'l8.gorilla-unwedge', 0.5);
+}
+
+export function scavenge(arenas: L8BossArenas, e: EntitySnapshot): void {
+  const object = arenas.w.infected!.props.nearestObject(e, 25, (e.infected!.arenaBoss!.barrage ?? 0) > 0);
+  if (object) {
+    e.infected!.arenaBoss!.scavengeId = object.id;
+    delete e.infected!.arenaBoss!.scavengeProgress;
+  } else {
+    e.infected!.arenaBoss!.barrage = 0;
+    delete e.infected!.arenaBoss!.throwAt;
+    if (e.archetype === 'infected.monkey') start(arenas, e, 'monkey.grab', 60, 10, 0.8);
+    else e.infected!.arenaBoss!.approach = 'gorilla.pound';
+  }
+}
