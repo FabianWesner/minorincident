@@ -1,4 +1,6 @@
-import { anchor, type DistrictGameplay } from './types';
+import { anchor, type DistrictGameplay } from '../../content/districts/types';
+
+/** Subway district gameplay authored by the level. */
 export const gameplay: DistrictGameplay = {
   id: 'D-SUBWAY',
   playerStart: anchor('player-start'),

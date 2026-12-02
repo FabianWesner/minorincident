@@ -25,7 +25,7 @@
   "src/sim/combat/Combat.ts": 809,
   "src/sim/missions/Mission.ts": 911,
   "src/sim/nav/NavGrid.ts": 946,
-  "src/sim/outbreak/Outbreak.ts": 951,
+  "src/sim/outbreak/Outbreak.ts": 947,
   "src/sim/vehicles/Bicycle.ts": 883,
   "src/sim/vehicles/Vehicles.ts": 936,
   "src/sim/world/SolidRegistry.ts": 925,

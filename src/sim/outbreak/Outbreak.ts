@@ -14,7 +14,7 @@ import { pedestrianLooks } from '../../data/npcs';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../npc/types';
-import { HumanTargets } from './humans';
+import { countActivePedestrians, HumanTargets } from './humans';
 import { defendHuman } from '../npc/defence';
 import { combatHeightReachable } from '../targeting/height';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
@@ -920,11 +920,7 @@ export class Outbreak {
   }
   /** Live pedestrians (not escaped, not turning, not dead). */
   liveCivilians(): number {
-    let count = 0;
-    for (const e of this.world.entities.iterate())
-      if (e.civilian?.panic && !e.civilian.enclosureAnimal && !e.hidden && !e.infection && activeCivilianStates.has(e.civilian.state))
-        count++;
-    return count;
+    return countActivePedestrians(this.world);
   }
   /** Checkpoint restore: transient hearing and rescue bookkeeping of the discarded timeline (`started` comes back with the seam). */
   restore(): void {

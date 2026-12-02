@@ -8,7 +8,6 @@ import { gameplay as park } from './D-PARK';
 import { gameplay as edge } from './D-EDGE';
 import { gameplay as corridor } from './D-CORRIDOR';
 import { gameplay as fair } from './D-FAIR';
-import { gameplay as subway } from './D-SUBWAY';
 export const districtGameplay: Partial<Record<DistrictId, DistrictGameplay>> = {
   'D-RES': res,
   'D-MAIN': main,
@@ -19,5 +18,4 @@ export const districtGameplay: Partial<Record<DistrictId, DistrictGameplay>> = {
   'D-EDGE': edge,
   'D-CORRIDOR': corridor,
   'D-FAIR': fair,
-  'D-SUBWAY': subway,
 };

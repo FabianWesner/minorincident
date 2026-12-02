@@ -1,3 +1,4 @@
+import { gameplay as districtGameplay } from './districtGameplay';
 /**
  * Level 6 "Subway" package: mission graph, campaign policy and the Mission adapter around the L6 controller
  * (LevelSixSubway).
@@ -50,6 +51,7 @@ export class L6Controller implements LevelController {
 }
 
 export const levelSix: LevelPackage = {
+  districtGameplay,
   dialogue: levelSixDialogue,
   presentation: levelSixPresentation,
   id: 'L6',

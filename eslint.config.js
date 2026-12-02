@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import tseslint from 'typescript-eslint';
+import ts from 'typescript';
 
 // Each existing file above 800 lines may shrink, while new files and growth stop at their recorded limit.
 const sourceSizeBaseline = JSON.parse(fs.readFileSync(new URL('./eslint-size-baseline.json', import.meta.url), 'utf8'));
@@ -73,36 +74,95 @@ const DISTRICT_ID = /^D-[A-Z]+$/;
 const LEVEL_KEY = /^L\d+$/;
 const LEVEL_MEMBER = /^l\d+[A-Z_]?/;
 const levelMissionIds = new Map();
+const levelMissionDeclarations = new Map();
+const levelGateIds = new Set();
+function recordMissionId(id, file, declaration = false) {
+  const level = /(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1];
+  if (!level) return;
+  for (const index of declaration ? [levelMissionIds, levelMissionDeclarations] : [levelMissionIds]) {
+    const levels = index.get(id) ?? new Set();
+    levels.add(level);
+    index.set(id, levels);
+  }
+}
 function collectLevelFiles(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory() && entry.name !== 'debug' && entry.name !== 'views') collectLevelFiles(file);
     else if (entry.name.endsWith('.ts')) {
       const source = fs.readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/\bgates\s*\[\s*['"]([^'"]+)['"]\s*\]/g)) levelGateIds.add(match[1]);
       for (const match of source.matchAll(/\b(?:actors|anchors|items|gates)\s*\[\s*['"]([^'"]+)['"]\s*\]/g)) {
-        const levels = levelMissionIds.get(match[1]) ?? new Set();
-        levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
-        levelMissionIds.set(match[1], levels);
+        const suffix = source.slice(match.index + match[0].length);
+        recordMissionId(match[1], file, /^\s*(?:\?\?|\|\||&&)?=(?!=|>)/.test(suffix));
       }
-      // Named anchor tables are often iterated to populate the mission, without literal record indexing.
-      if (entry.name === 'anchors.ts') {
-        const tables = /(?:export\s+)?const\s+\w*[Aa]nchors\s*(?::[^=]+)?=\s*\{([\s\S]*?)\n\};/g;
-        for (const table of source.matchAll(tables))
-          for (const match of table[1].matchAll(/['"]([^'"]+)['"]\s*:/g)) {
-            const levels = levelMissionIds.get(match[1]) ?? new Set();
-            levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
-            levelMissionIds.set(match[1], levels);
+      // Mission anchor tables and [name, point] layout loops declare IDs without indexed string access.
+      const recordObject =
+        entry.name === 'anchors.ts' ||
+        entry.name === 'mission.ts' ||
+        /\b\w*(?:anchors|actors|items|gates)\s*(?::[^=;\n]+)?=\s*\{/i.test(source);
+      const tupleLoop = /\b(?:anchors|actors)\s*\[/.test(source) && /\bfor\s*\(\s*const\s*\[/.test(source);
+      if (recordObject || tupleLoop) {
+        const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+        const unwrap = expression => {
+          while (
+            expression &&
+            (ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression) || ts.isParenthesizedExpression(expression))
+          )
+            expression = expression.expression;
+          return expression;
+        };
+        const add = id => recordMissionId(id, file, true);
+        const visit = node => {
+          const declaration =
+            recordObject &&
+            ts.isVariableDeclaration(node) &&
+            ts.isIdentifier(node.name) &&
+            (/anchors$/i.test(node.name.text) || /^(?:mission|state|def)(?:Actors|Items|Gates)$/.test(node.name.text))
+              ? node.initializer
+              : null;
+          const assignment =
+            recordObject &&
+            ts.isBinaryExpression(node) &&
+            node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+            ts.isPropertyAccessExpression(node.left) &&
+            /^(?:anchors|actors|items|gates)$/.test(node.left.name.text) &&
+            /(?:mission|state|def)/i.test(node.left.expression.getText(tree))
+              ? node.right
+              : null;
+          const object = unwrap(declaration ?? assignment);
+          if (object && ts.isObjectLiteralExpression(object))
+            for (const property of object.properties) {
+              let key = property.name;
+              if (key && ts.isComputedPropertyName(key)) key = key.expression;
+              if (key && (ts.isIdentifier(key) || ts.isStringLiteral(key) || ts.isNoSubstitutionTemplateLiteral(key))) add(key.text);
+            }
+          if (tupleLoop && ts.isForOfStatement(node) && ts.isVariableDeclarationList(node.initializer)) {
+            const binding = node.initializer.declarations[0]?.name;
+            const iterable = unwrap(node.expression);
+            const first = binding && ts.isArrayBindingPattern(binding) ? binding.elements[0] : undefined;
+            if (first && ts.isBindingElement(first) && ts.isIdentifier(first.name) && iterable && ts.isArrayLiteralExpression(iterable)) {
+              const name = first.name.text;
+              const safeName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              if (new RegExp(`\\b(?:anchors|actors)\\s*\\[\\s*${safeName}\\s*\\]`).test(node.statement.getText(tree)))
+                for (const tuple of iterable.elements) {
+                  if (!ts.isArrayLiteralExpression(tuple)) continue;
+                  const id = tuple.elements[0];
+                  if (id && (ts.isStringLiteral(id) || ts.isNoSubstitutionTemplateLiteral(id))) add(id.text);
+                }
+            }
           }
+          ts.forEachChild(node, visit);
+        };
+        visit(tree);
       }
       // Builders can seed an anchor record directly or register actors with dot notation.
-      const declared = [
-        ...source.matchAll(/\b(?:state|s)\.actors\.([A-Za-z_$][\w$]*)/g),
-        ...source.matchAll(/\bconst\s+anchors\s*:\s*Record<[^>]+>\s*=\s*\{\s*['"]([^'"]+)['"]\s*:/g),
-      ];
+      const declared = [...source.matchAll(/\bactors\.([A-Za-z_$][\w$]*)/g)].filter(
+        match => match[1] !== 'length' && !/^\s*\(/.test(source.slice(match.index + match[0].length)),
+      );
       for (const match of declared) {
-        const levels = levelMissionIds.get(match[1]) ?? new Set();
-        levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
-        levelMissionIds.set(match[1], levels);
+        const suffix = source.slice(match.index + match[0].length);
+        recordMissionId(match[1], file, /^\s*(?:\?\?|\|\||&&)?=(?!=|>)/.test(suffix));
       }
       // Mission builders also resolve arrays of anchor names before populating the anchor record.
       if (entry.name === 'mission.ts') {
@@ -110,35 +170,41 @@ function collectLevelFiles(dir) {
           /(?:const\s+names\s*=|const\s+anchors\s*=\s*Object\.fromEntries\s*\(\s*|for\s*\(\s*const\s+name\s+of)\s*\[([\s\S]*?)\]/g;
         for (const match of source.matchAll(lists))
           for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
-            const levels = levelMissionIds.get(id[1]) ?? new Set();
-            levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
-            levelMissionIds.set(id[1], levels);
+            recordMissionId(id[1], file, true);
           }
       }
       if (entry.name !== 'mission.ts') continue;
       // Objective, gate and trigger records declare anchor references as fields.
       for (const match of source.matchAll(/\b(?:anchor|insideAnchor)\s*:\s*['"]([^'"]+)['"]/g)) {
-        const levels = levelMissionIds.get(match[1]) ?? new Set();
-        levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
-        levelMissionIds.set(match[1], levels);
+        recordMissionId(match[1], file);
       }
       for (const match of source.matchAll(/\bitems\s*\.\s*push\s*\(([^)]*)\)/gs))
         for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
-          const levels = levelMissionIds.get(id[1]) ?? new Set();
-          levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
-          levelMissionIds.set(id[1], levels);
+          recordMissionId(id[1], file, true);
         }
       for (const match of source.matchAll(/\bitems\s*:\s*\[([^\]]*)\]/gs))
         for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
-          const levels = levelMissionIds.get(id[1]) ?? new Set();
-          levels.add(/(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1]);
-          levelMissionIds.set(id[1], levels);
+          recordMissionId(id[1], file, true);
         }
     }
   }
 }
 collectLevelFiles(new URL('./src/levels', import.meta.url).pathname);
-const singleLevelMissionIds = new Set([...levelMissionIds].filter(([, levels]) => levels.size === 1).map(([id]) => id));
+// Names used as physical anchors by multiple shared districts are not owned by one mission.
+const districtAnchorUse = new Map();
+const districtDirectory = new URL('./src/content/districts', import.meta.url).pathname;
+for (const name of fs.readdirSync(districtDirectory).filter(name => /^D-.*\.ts$/.test(name))) {
+  const source = fs.readFileSync(path.join(districtDirectory, name), 'utf8');
+  for (const match of source.matchAll(/\banchor\s*\(\s*['"]([^'"]+)['"]/g)) {
+    const districts = districtAnchorUse.get(match[1]) ?? new Set();
+    districts.add(name);
+    districtAnchorUse.set(match[1], districts);
+  }
+}
+const sharedDistrictAnchors = new Set([...districtAnchorUse].filter(([, districts]) => districts.size > 1).map(([id]) => id));
+const singleLevelMissionIds = new Set(
+  [...levelMissionIds].filter(([id, references]) => (levelMissionDeclarations.get(id) ?? references).size === 1).map(([id]) => id),
+);
 const levelIds = {
   rules: {
     'no-level-id-literal': {
@@ -220,6 +286,9 @@ const levelIds = {
           'map',
         ]);
         const MISSION = /^(missions?|state|def|m|s)$/;
+        // These words also have established, typed meanings in shared civilian and weapon data.
+        const civilianProps = new Set(['parcel', 'bat']);
+        const weaponKinds = new Set(['bat', 'axe', 'handgun']);
         const nameOf = node =>
           node.type === 'Identifier'
             ? node.name
@@ -234,6 +303,24 @@ const levelIds = {
             node,
             message: 'Mission-state name in shared code: read a world flag (src/sim/level/worldFlags.ts) or level data.',
           });
+        // An explicitly typed civilian hand prop is a shared presentation value, not a mission item.
+        const civilianPropArgument = (node, call) => {
+          if (call.callee.type !== 'Identifier') return false;
+          let scope = context.sourceCode.getScope(node);
+          while (scope) {
+            const variable = scope.set.get(call.callee.name);
+            if (variable) {
+              const declaration = variable.defs.find(def => def.node.type === 'VariableDeclarator')?.node;
+              const fn = declaration?.init;
+              if (fn?.type !== 'ArrowFunctionExpression' && fn?.type !== 'FunctionExpression') return false;
+              const parameter = fn.params[call.arguments.indexOf(node)];
+              const type = parameter?.typeAnnotation?.typeAnnotation;
+              return type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && type.typeName.name === 'CivilianProp';
+            }
+            scope = scope.upper;
+          }
+          return false;
+        };
         const checkId = (node, value) => {
           const parent = node.parent;
           const indexedId =
@@ -253,24 +340,99 @@ const levelIds = {
             parent.arguments[0] === node &&
             parent.callee.type === 'MemberExpression' &&
             ['collect', 'setGate'].includes(parent.callee.property.name);
+          if (!indexedId && !namedCollection && !missionCall && !singleLevelMissionIds.has(value)) return;
+          const rawOther = parent.type === 'BinaryExpression' ? (parent.left === node ? parent.right : parent.left) : null;
+          const binaryOther = rawOther?.type === 'ChainExpression' ? rawOther.expression : rawOther;
           const comparedId =
             parent.type === 'BinaryExpression' &&
             ['===', '!=='].includes(parent.operator) &&
-            ((parent.left === node && /^(id|key|item)$/.test(nameOf(parent.right) ?? '')) ||
-              (parent.right === node && /^(id|key|item)$/.test(nameOf(parent.left) ?? '')));
+            /^(id|key|item)$/.test(nameOf(binaryOther ?? {}) ?? '');
+          let propScope = binaryOther?.type === 'Identifier' ? context.sourceCode.getScope(node) : null;
+          let propType = '';
+          while (propScope && binaryOther?.type === 'Identifier') {
+            const variable = propScope.set.get(binaryOther.name);
+            if (variable) {
+              const annotation = variable.defs[0]?.name?.typeAnnotation;
+              if (annotation) propType = context.sourceCode.getText(annotation);
+              break;
+            }
+            propScope = propScope.upper;
+          }
+          const otherName = nameOf(binaryOther ?? {});
+          const sharedComparison =
+            (value === 'exit' && ['phase', 'kind'].includes(otherName)) ||
+            (value === 'bat' && otherName === 'courierMelee') ||
+            (civilianProps.has(value) && binaryOther?.type === 'Identifier' && /\bCivilianProp\b/.test(propType));
           const resolvedAnchor =
             parent.type === 'CallExpression' &&
             parent.arguments[0] === node &&
             parent.callee.type === 'Identifier' &&
             parent.callee.name === 'anchor';
+          const sharedPhysicalAnchor =
+            resolvedAnchor && context.filename.includes('/src/content/districts/') && sharedDistrictAnchors.has(value);
+          const vehicleFixture =
+            value === 'apc' &&
+            parent.type === 'CallExpression' &&
+            parent.callee.type === 'MemberExpression' &&
+            ['get', 'set'].includes(nameOf(parent.callee.property)) &&
+            parent.callee.object.type === 'MemberExpression' &&
+            parent.callee.object.object.type === 'ThisExpression' &&
+            nameOf(parent.callee.object.property) === 'vehicles';
+          const sharedPropArgument = civilianProps.has(value) && parent.type === 'CallExpression' && civilianPropArgument(node, parent);
+          const conditionalOwner = parent.type === 'ConditionalExpression' ? parent.parent : null;
+          const errorMessage =
+            value === 'exit' &&
+            conditionalOwner?.type === 'TemplateLiteral' &&
+            conditionalOwner.parent.type === 'NewExpression' &&
+            nameOf(conditionalOwner.parent.callee) === 'Error';
+          const sharedPropChoice =
+            civilianProps.has(value) && conditionalOwner?.type === 'CallExpression' && civilianPropArgument(parent, conditionalOwner);
           const wrapped = ['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion'].includes(parent.type);
           const contextNode = wrapped ? parent.parent : parent;
           const valueNode = wrapped ? parent : node;
-          const declaredId = contextNode.type === 'VariableDeclarator' && contextNode.id.type === 'Identifier';
+          const assignment = contextNode.type === 'AssignmentExpression' && contextNode.right === valueNode ? contextNode.left : null;
+          const assignmentObject = assignment?.type === 'MemberExpression' && !assignment.computed ? assignment.object : null;
+          let bindingScope = assignmentObject?.type === 'Identifier' ? context.sourceCode.getScope(node) : null;
+          let assignmentType = '';
+          while (bindingScope && assignmentObject?.type === 'Identifier') {
+            const variable = bindingScope.set.get(assignmentObject.name);
+            if (variable) {
+              const declaration = variable.defs.find(def => def.node.type === 'VariableDeclarator')?.node;
+              if (declaration?.id.typeAnnotation) assignmentType = context.sourceCode.getText(declaration.id.typeAnnotation);
+              break;
+            }
+            bindingScope = bindingScope.upper;
+          }
+          const sharedAssignment =
+            assignment?.type === 'MemberExpression' &&
+            !assignment.computed &&
+            ((nameOf(assignment.property) === 'phase' && value === 'exit') ||
+              (nameOf(assignment.property) === 'id' && value === 'headlamp' && /\btypeof\s+footprint\b/.test(assignmentType)));
           const namedField =
             contextNode.type === 'Property' &&
             contextNode.value === valueNode &&
             /^(actor|anchor|item|gate)(Id)?$/.test(nameOf(contextNode.key) ?? '');
+          const propertyObject = contextNode.type === 'Property' ? contextNode.parent : null;
+          const propertyName = contextNode.type === 'Property' ? nameOf(contextNode.key) : null;
+          const sibling = name =>
+            propertyObject?.type === 'ObjectExpression'
+              ? propertyObject.properties.find(p => p.type === 'Property' && nameOf(p.key) === name)?.value
+              : null;
+          const asset = sibling('asset');
+          const kind = sibling('kind');
+          const objectOwner = propertyObject?.type === 'ObjectExpression' ? propertyObject.parent : null;
+          const ownerType = objectOwner?.type === 'VariableDeclarator' ? objectOwner.id.typeAnnotation : null;
+          const sharedProperty =
+            (propertyName === 'id' && context.filename.includes('/src/content/districts/') && sharedDistrictAnchors.has(value)) ||
+            (propertyName === 'id' &&
+              value === 'apc' &&
+              asset?.type === 'Literal' &&
+              typeof asset.value === 'string' &&
+              asset.value.startsWith('veh.')) ||
+            (propertyName === 'id' && value === 'exit' && kind?.type === 'Literal' && kind.value === 'gate' && !levelGateIds.has(value)) ||
+            (['phase', 'kind'].includes(propertyName) && value === 'exit') ||
+            (propertyName === 'courierMelee' && value === 'bat') ||
+            (weaponKinds.has(value) && ownerType && /\bPickupFanfare\b/.test(context.sourceCode.getText(ownerType)));
           const arrayOwner = parent.type === 'ArrayExpression' ? parent.parent : null;
           const collection =
             arrayOwner && ['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion'].includes(arrayOwner.type)
@@ -284,26 +446,49 @@ const levelIds = {
                 : null;
           const namedList =
             collection?.type === 'VariableDeclarator' || (!!collectionName && /(?:actor|anchor|item|gate|mission)/i.test(collectionName));
-          const keyOwner =
-            parent.type === 'Property' && parent.key === node && parent.parent.type === 'ObjectExpression' ? parent.parent.parent : null;
-          // These records are keyed by shared weapon and building vocabularies, not mission identities.
-          const sharedRecord =
-            keyOwner?.type === 'VariableDeclarator' &&
-            keyOwner.id.typeAnnotation &&
-            /\b(?:FacadeSign|NoiseKind)\b/.test(context.sourceCode.getText(keyOwner.id.typeAnnotation));
-          const namedKey = !!keyOwner && !sharedRecord;
+          const listVariable =
+            arrayOwner?.type === 'ForOfStatement' && arrayOwner.left.type === 'VariableDeclaration'
+              ? nameOf(arrayOwner.left.declarations[0]?.id ?? {})
+              : null;
+          const setOwner = arrayOwner?.type === 'NewExpression' && nameOf(arrayOwner.callee) === 'Set' ? arrayOwner.parent : null;
+          const setName = setOwner?.type === 'VariableDeclarator' ? nameOf(setOwner.id) : null;
+          const includes = arrayOwner?.type === 'MemberExpression' && nameOf(arrayOwner.property) === 'includes' ? arrayOwner.parent : null;
+          const included = includes?.type === 'CallExpression' ? nameOf(includes.arguments[0] ?? {}) : null;
+          const sharedList =
+            (weaponKinds.has(value) && (listVariable === 'weapon' || (!!setName && /weapon/i.test(setName)) || included === 'weapon')) ||
+            (value === 'exit' && included === 'edge');
+          let sharedType = false;
+          if (parent.type === 'TSLiteralType')
+            for (let ancestor = parent.parent, depth = 0; ancestor && depth < 6; ancestor = ancestor.parent, depth++) {
+              if (civilianProps.has(value) && ancestor.type === 'TSTypeAliasDeclaration' && ancestor.id.name === 'CivilianProp') {
+                sharedType = true;
+                break;
+              }
+              if (
+                ancestor.type === 'TSPropertySignature' &&
+                ((value === 'bat' && ['courierMelee', 'weapon'].includes(nameOf(ancestor.key))) ||
+                  (value === 'exit' && ['edge', 'phase', 'kind'].includes(nameOf(ancestor.key))))
+              ) {
+                sharedType = true;
+                break;
+              }
+            }
+          const sharedUse =
+            sharedPhysicalAnchor ||
+            vehicleFixture ||
+            sharedPropArgument ||
+            errorMessage ||
+            sharedPropChoice ||
+            (parent.type === 'BinaryExpression' && sharedComparison) ||
+            sharedAssignment ||
+            (contextNode.type === 'Property' && contextNode.value === valueNode && sharedProperty) ||
+            (parent.type === 'ArrayExpression' && sharedList && !namedList) ||
+            sharedType;
           if (
             indexedId ||
             namedCollection ||
             missionCall ||
-            (singleLevelMissionIds.has(value) &&
-              (listedId ||
-                comparedId ||
-                declaredId ||
-                namedField ||
-                namedList ||
-                namedKey ||
-                (resolvedAnchor && !context.filename.includes('/src/content/'))))
+            (singleLevelMissionIds.has(value) && (!sharedUse || comparedId || namedField || namedList))
           )
             context.report({
               node,

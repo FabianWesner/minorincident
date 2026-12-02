@@ -1,9 +1,18 @@
-import { visibleCivilianStates } from '../../core/civilianStates';
+import { activeCivilianStates, visibleCivilianStates } from '../../core/civilianStates';
 import type { Vec2 } from '../../core/maths';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { HumanTarget, HumanTargetQuery } from './types';
 import { SpatialHash } from '../spatial/SpatialHash';
+
+/** Count live pedestrians for outbreak statistics. */
+export function countActivePedestrians(world: SimWorld): number {
+  let count = 0;
+  for (const e of world.entities.iterate())
+    if (e.civilian?.panic && !e.civilian.enclosureAnimal && !e.hidden && !e.infection && activeCivilianStates.has(e.civilian.state))
+      count++;
+  return count;
+}
 
 /** Civilian states in which a pedestrian is a live human (perceivable, chaseable, biteable). */
 function isLiveHuman(e: EntitySnapshot): boolean {

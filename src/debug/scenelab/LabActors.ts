@@ -5,7 +5,7 @@ import { l3 } from '../../levels/L3/data';
 import { l2 } from '../../levels/L2/data';
 import type { Game } from '../../game/Game';
 import type { Point } from '../../content/districts/types';
-import type { CivilianActivity } from '../../sim/npc/types';
+import type { CivilianActivity, CivilianProp } from '../../sim/npc/types';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { doorExit, emergeResident, layoutHouseDoors, walkResidents } from '../../sim/outbreak/HouseEmergence';
@@ -707,7 +707,7 @@ export class LabActors {
       const walk = Math.max(1, Math.round((h.length / 1.6) * 60)),
         t = this.world.tick - h.start,
         c = e.civilian;
-      const present = (clip: string, prop?: 'parcel') => {
+      const present = (clip: string, prop?: CivilianProp) => {
         if (c.story?.clip !== clip || c.story.prop !== prop) c.story = { clip, start: this.world.tick, ...(prop ? { prop } : {}) };
       };
       const put = (m: number, forward: boolean) => {
