@@ -57,7 +57,7 @@ export function walkNpc(
 }
 
 /** One motor step of an NPC body (dx, dz in metres this tick): crowd locomotion with the follower tracking response (a
- * fleeing civilian bolts with `fleeMotionLimits`); a civilian or escort step into traffic is undone. Passengers and bodies
+ * panicking civilian bolts with `fleeMotionLimits`); a civilian or escort step into traffic is undone. Passengers and bodies
  * waiting for admission do not move. */
 export function npcStep(world: SimWorld, e: EntitySnapshot, dx: number, dz: number, nav: NavGrid = navFor(world, e, 'follower')): void {
   if (e.passengerOf !== undefined || e.pendingAdmission) return;
@@ -75,10 +75,16 @@ export function npcStep(world: SimWorld, e: EntitySnapshot, dx: number, dz: numb
     world.tick,
     actorRadius(e),
     e.civilian?.ally?.follow?.spacingAt === world.tick,
-    world.followers.tracking(e) ?? (e.civilian?.state === 'flee' ? fleeMotionLimits : undefined),
+    world.followers.tracking(e) ?? (panicking(e) ? fleeMotionLimits : undefined),
   );
   if ((e.civilian || e.escort) && world.npcs!.traffic.overlaps(e.transform)) {
     e.transform.x = x;
     e.transform.z = z;
   }
+}
+
+/** A civilian in panic flight (survivors and allies reuse the flee state for their own walks and keep their response). */
+function panicking(e: EntitySnapshot): boolean {
+  const c = e.civilian;
+  return c?.state === 'flee' && !c.survivor && !c.ally;
 }
