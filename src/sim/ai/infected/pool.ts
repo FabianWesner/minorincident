@@ -160,9 +160,10 @@ export function spawn(
   if (cadenced) sys.humanSpawns++;
   resetInfectedState(entity);
   entity.locomotion = motionResponse();
+  // The new identity first: the human brain draws its speed and reaction from the agent's own key and stream.
+  sys.world.entities.agentKeys.assign(entity, 'infected', sys.world.seed);
   initRecord(sys, entity, id, position, perch, opts);
   sys.world.entities.adopt(entity);
-  sys.world.entities.agentKeys.assign(entity, 'infected', sys.world.seed);
   assignLook(sys, entity, id, position, opts);
   sys.active.push(entity);
   sys.world.spatial.set(entity.id, position.x, position.z);
