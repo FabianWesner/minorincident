@@ -1,6 +1,7 @@
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { LevelRunStopped, runLevel, type LevelReport, type RunnerLevel } from '../../sim-runner/levels';
+import { runLevel, type LevelReport, type RunnerLevel } from '../../sim-runner/levels';
+import { LevelRunStopped } from '../../sim-runner/load';
 import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { L4HoldCensus } from './l4-hold';

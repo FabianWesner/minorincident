@@ -2,7 +2,7 @@
 // Usage: node --import tsx/esm tools/diag/l8-gate-squeeze-probe.ts
 // l8-before-gorilla: the courier stands against the closed gorilla exit gate (x = 82) and a solid (a thrown prop) appears on her
 // from the arena side, or a 3 m knockback / swept push shoves her east. Prints where she ends: x > 82 = through the gate.
-import { loadLevel } from '../sim-runner/levels';
+import { loadLevel } from '../sim-runner/load';
 import { readFixture } from '../qa/fixture-io';
 import { decodeSave } from '../../src/sim/progression/Save';
 import { emptyInput } from '../../src/input/InputFrame';

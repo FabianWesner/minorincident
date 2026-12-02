@@ -5,7 +5,8 @@ import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { emptyInput } from '../../src/input/InputFrame';
 import { stateHash } from '../../src/sim/world/stateHash';
-import { loadLevel, runLevel, type RunnerLevel } from './levels';
+import { runLevel, type RunnerLevel } from './levels';
+import { loadLevel } from './load';
 
 let traceMath = false;
 if (process.env.HASH_MATH_TRACE) {

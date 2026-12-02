@@ -1,10 +1,5 @@
 import '../../src/levels/install';
-import { readFileSync } from 'node:fs';
 import { l4 } from '../../src/levels/L4/data';
-import { compositions } from '../../src/content/compositions';
-import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
-import { preset } from '../../src/sim/progression/Campaign';
-import { applyCampaign } from '../../src/sim/progression/apply';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import { LevelFourBot, type L4Profile, type L4RouteChoice } from '../../src/debug/bot/LevelFourBot';
@@ -48,20 +43,6 @@ export interface L4Report {
   edges: number[];
   deathsAt: string[];
   battleAfterBarred: number;
-}
-export async function loadL4(seed: number): Promise<{ world: SimWorld; mission: Mission }> {
-  const world = new SimWorld();
-  await world.init();
-  const composition = compositions.L4;
-  world.loadComposition(
-    composition,
-    composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
-    seed,
-  );
-  applyCampaign(world, preset('L4-default'));
-  const mission = world.loadMission(resolveCampaignMission('L4', world.districts!));
-  mission.begin();
-  return { world, mission };
 }
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 

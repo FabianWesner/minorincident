@@ -6,7 +6,7 @@ import { View } from '../../src/render/View';
 import { missionControls } from '../../src/sim/missions/controls';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { SpawnDirector } from '../../src/sim/ai/SpawnDirector';
-import { loadLevel } from '../../tools/sim-runner/levels';
+import { loadLevel } from '../../tools/sim-runner/load';
 import { l8Of } from '../../src/levels/L8/access';
 
 const worlds: SimWorld[] = [];

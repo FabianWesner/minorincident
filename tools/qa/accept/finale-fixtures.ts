@@ -1,4 +1,4 @@
-import { loadLevel } from '../../sim-runner/levels';
+import { loadLevel } from '../../sim-runner/load';
 import type { Tier } from './probe';
 import type { Clause } from './evaluate';
 import { emptyInput } from '../../../src/input/InputFrame';

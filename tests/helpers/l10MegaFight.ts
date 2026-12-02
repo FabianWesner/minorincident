@@ -1,5 +1,5 @@
 import { decodeSave } from '../../src/sim/progression/Save';
-import { loadLevel } from '../../tools/sim-runner/levels';
+import { loadLevel } from '../../tools/sim-runner/load';
 import { emptyInput } from '../../src/input/InputFrame';
 import { readFixture } from '../../tools/qa/fixture-io';
 import { cureFinaleText } from '../../src/levels/L10/LevelTenFinale';

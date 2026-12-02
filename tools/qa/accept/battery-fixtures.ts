@@ -1,12 +1,13 @@
 import { armyLineVerdict } from '../threat/l3ArmyLine';
 import { l3SeedVerdict } from '../threat/l3SeedVote';
-import { loadL2, runL2 } from '../../sim-runner/l2Bots';
-import { loadL3, runL3 } from '../../sim-runner/l3Bots';
+import { runL2 } from '../../sim-runner/l2Bots';
+import { runL3 } from '../../sim-runner/l3Bots';
 import { l3, l3Street, l3WaveCount } from '../../../src/levels/L3/data';
 import { l3CourierFight } from '../../../src/levels/L3/LevelThreeCollapse';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import type { Tier } from './probe';
 import { l3Of } from '../../../src/levels/L3/access';
+import { loadMission } from '../../sim-runner/load';
 
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
 export function l3HumanCensus(humans: { archetype: string; speed: number }[]) {
@@ -26,7 +27,7 @@ export function l3SegmentOnePass(report: Pick<ReturnType<typeof runL3>, 's1' | '
 export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, observations: Record<string, unknown>): Promise<void> {
   if (level === 'L2') {
     for (const profile of ['no-axe', 'idle', 'aggressive'] as const) {
-      const { world, mission } = await loadL2(1);
+      const { world, mission } = await loadMission('L2', 1);
       try {
         const bench = mission.state.l2!.benchIds.filter(id => !!world.entities.get(id)?.civilian).length;
         const opening = { at: null as { x: number; z: number } | null };
@@ -246,7 +247,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
     // fighter killed the horde it was counting (15→9), so the census measured the
     // bot's own kills; the mortal aggressive death clause keeps the lesson's
     // mortality half.
-    const { world, mission } = await loadL2(1);
+    const { world, mission } = await loadMission('L2', 1);
     try {
       const route = { samples: 0, maxDoorDistanceM: 0, outside15mTicks: 0 };
       const doors = ['l2-door-front', 'l2-door-loading'].map(key => mission.def.anchors[key]);
@@ -288,7 +289,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
     // by the ordinary-route clause above on the same target; the bridge walk singles
     // it asserts come from the ordinary walk as well.
     for (const opening of ['side', 'alarm'] as const) {
-      const { world, mission } = await loadL2(1);
+      const { world, mission } = await loadMission('L2', 1);
       try {
         const trace: { tick: number; x: number; z: number }[] = [],
           alarms: { tick: number; sourceId: number; x: number; z: number }[] = [];
@@ -350,7 +351,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
   }
   if (level === 'L3') {
     for (const profile of ['complete', 'newbie', 'idle'] as const) {
-      const { world, mission } = await loadL3(1);
+      const { world, mission } = await loadMission('L3', 1);
       try {
         const waveAdmissions: { wave: number; dir: string; source: string; id: number; archetype: string; appearance: string | null }[] =
           [];
@@ -541,7 +542,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
           });
           seedRuns.push(squadRow(1, report));
           for (const seed of [2, 3]) {
-            const extra = await loadL3(seed);
+            const extra = await loadMission('L3', seed);
             try {
               const extraReport = runL3(extra.world, extra.mission, 'complete', { seed, maxSeconds: 600, god: false });
               measurementRuns.push({ seed, report: extraReport });
@@ -644,7 +645,7 @@ export async function batteryFixtures(level: RunnerLevel, tier: Tier, add: Add, 
         if (profile === 'newbie') {
           const newbieSeeds = [{ seed: 1, outcome: report.outcome, share: report.lowHpShare }];
           for (const seed of [2, 3]) {
-            const extra = await loadL3(seed);
+            const extra = await loadMission('L3', seed);
             try {
               const r = runL3(extra.world, extra.mission, 'newbie', { seed, maxSeconds: 600, god: false });
               newbieSeeds.push({ seed, outcome: r.outcome, share: r.lowHpShare });

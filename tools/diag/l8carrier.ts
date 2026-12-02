@@ -2,7 +2,7 @@
 // Usage: node --import tsx/esm tools/diag/l8carrier.ts [seed] [quiet]
 // Per boss arena: seconds between the courier standing inside the arena trigger geometry (entry < 12 m, or inside 0.75 R)
 // and the arena starting (phase >= 1) = "dead time". Prints one RESULT line.
-import { loadLevel } from '../sim-runner/levels';
+import { loadLevel } from '../sim-runner/load';
 import { followFrustum } from '../sim-runner/l3Bots';
 import { LevelEightBot } from '../../src/debug/bot/LevelEightBot';
 import { preset } from '../../src/sim/progression/Campaign';

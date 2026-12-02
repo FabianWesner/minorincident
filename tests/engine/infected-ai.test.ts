@@ -28,8 +28,8 @@ import { l6HatchAlphas } from '../../src/levels/L6/data';
 import { PropSystem } from '../../src/sim/interact/PropSystem';
 import { damageAmount } from '../../src/sim/combat/Damage';
 import { SimWorld } from '../../src/sim/world/SimWorld';
-import { followFrustum, loadL3 } from '../../tools/sim-runner/l3Bots';
-import { loadLevel } from '../../tools/sim-runner/levels';
+import { followFrustum } from '../../tools/sim-runner/l3Bots';
+import { loadLevel, loadMission } from '../../tools/sim-runner/load';
 import { followTenFrustum } from '../../tools/sim-runner/l10';
 import { emptyInput } from '../../src/input/InputFrame';
 import { boxContact } from '../../src/sim/world/SolidGeometry';
@@ -1288,7 +1288,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
 
   // A delayed L3 gunfire spill remembers the noise, not the shooter's later
   // live position. Losing a designated officer must not grant a player target.
-  const { world: retreat, mission } = await loadL3(1);
+  const { world: retreat, mission } = await loadMission('L3', 1);
   worlds.push(retreat);
   const player = retreat.entities.get(1)!;
   Object.assign(player.transform, { x: 120, z: 0 });
@@ -1323,7 +1323,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
 
   // PO 2026-11-10 ("L3 police team doesn't loose any health"): infected that reach a following squad officer land their normal
   // melee hit (runner damage, no bite), wear his shown health down and kill him with the last hit.
-  const { world: duel } = await loadL3(1);
+  const { world: duel } = await loadMission('L3', 1);
   worlds.push(duel);
   for (const e of [...duel.infected!.active]) duel.infected!.release(e);
   const ds = duel.missions!.state.l3!,

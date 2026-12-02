@@ -7,7 +7,8 @@ import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import { stateHash } from '../../src/sim/world/stateHash';
 import { fnv1a } from '../../src/core/Rng';
-import { loadLevel, type RunnerLevel } from '../../tools/sim-runner/levels';
+import { type RunnerLevel } from '../../tools/sim-runner/levels';
+import { loadLevel } from '../../tools/sim-runner/load';
 import { EntityStore } from '../../src/sim/world/EntityStore';
 
 // Replaces the D-CURE build assertion that required exactly 97 pushables. Stream/save reservations

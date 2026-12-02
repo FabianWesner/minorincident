@@ -6,7 +6,7 @@ import { inRect, l8Route, l8EncounterGates } from '../../src/levels/L8/data/boss
 import { l9Course } from '../../src/levels/L9/data';
 import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { decodeSave } from '../../src/sim/progression/Save';
-import { loadLevel } from '../../tools/sim-runner/levels';
+import { loadLevel } from '../../tools/sim-runner/load';
 import { readFixture } from '../../tools/qa/fixture-io';
 import { l9Of } from '../../src/levels/L9/access';
 

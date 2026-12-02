@@ -1,12 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { loadL5, runL5 } from '../sim-runner/l5Bots';
+import { runL5 } from '../sim-runner/l5Bots';
+import { loadMission } from '../sim-runner/load';
 
 /** Fixed PO comparison: no cheats, identical seeds/profiles/budgets on main and this lane. Does not change any balance pin. */
 const label = process.argv[2] ?? 'branch';
 const reports = [];
 for (const seed of [1, 2, 3])
   for (const profile of ['complete', 'newbie', 'evade-only'] as const) {
-    const { world, mission } = await loadL5(seed);
+    const { world, mission } = await loadMission('L5', seed);
     let allyAttacks = 0;
     const armed = new Set<string>();
     world.events.on('ally.attack', e => {

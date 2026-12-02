@@ -7,7 +7,8 @@ import { gunzipSync } from 'node:zlib';
 import { parseArgs } from 'node:util';
 import { basename, resolve } from 'node:path';
 import { decodeSave, migrate, validateSave } from '../../src/sim/progression/Save';
-import { loadLevel, type RunnerLevel } from '../sim-runner/levels';
+import { type RunnerLevel } from '../sim-runner/levels';
+import { loadLevel } from '../sim-runner/load';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

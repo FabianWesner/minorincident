@@ -7,12 +7,13 @@
  * Usage: node --import tsx/esm tools/qa/r6-l3-kite.ts [--tier low|high] [--seeds 1,2,3] [--seconds 120] [--mortal] [--policy kite|complete]
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { loadL3, runL3, followFrustum } from '../sim-runner/l3Bots';
+import { runL3, followFrustum } from '../sim-runner/l3Bots';
 import { l3RouteDirection } from '../../src/levels/L3/navigation';
 import { l3Segment } from '../../src/levels/L3/data';
 import { emptyInput } from '../../src/input/InputFrame';
 import { visibleThreats } from '../../src/debug/bot/helpers';
 import { LevelThreeBot } from '../../src/debug/bot/LevelThreeBot';
+import { loadMission } from '../sim-runner/load';
 
 const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -27,7 +28,7 @@ const out = arg('out', `test-results/r6-l3/kite-${policy}-${tier}${mortal ? '-mo
 
 const rows = [];
 for (const seed of seeds) {
-  const { world, mission } = await loadL3(seed);
+  const { world, mission } = await loadMission('L3', seed);
   // Ordinary play to the fallback, then a short way into the corridor.
   runL3(world, mission, 'complete', {
     seed,

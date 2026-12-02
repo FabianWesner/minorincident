@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { npcs } from '../../src/data/npcs';
 import { loadLevel } from '../qa/invariants/world';
-import { loadLevel as loadRunnerLevel } from '../../tools/sim-runner/levels';
+import { loadLevel as loadRunnerLevel } from '../../tools/sim-runner/load';
 import { emptyInput } from '../../src/input/InputFrame';
 import { preset } from '../../src/sim/progression/Campaign';
 import { missionControls } from '../../src/sim/missions/controls';

@@ -1,5 +1,5 @@
 // PO 11-26: L6 retreat, the corgi respawned outside the tunnel at gate-90 (player 110.18, 15.62, y 1.27).
-import { loadLevel } from '../sim-runner/levels';
+import { loadLevel } from '../sim-runner/load';
 const w = await loadLevel('L6', 1);
 const p = w.entities.get(1)!;
 Object.assign(p.transform, { x: 110.18, z: 15.62, y: 1.27 });

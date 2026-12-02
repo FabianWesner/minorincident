@@ -2,13 +2,13 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { assetIO } from '../assets/io';
 import { triangleCount } from '../assets/delivery';
 import { compositions } from '../../src/content/compositions';
+import { compositionLayouts } from '../sim-runner/load';
 import { levelTwoLayouts } from '../../src/levels/L2/layout';
 import { levelThreeLayouts } from '../../src/levels/L3/layout';
 import { levelFourLayouts } from '../../src/levels/L4/layout';
 import { levelFiveLayouts } from '../../src/content/districts/fairhaven/aftermathLayout';
 import type { AssetDef } from '../../src/assets/types';
 import { variantPath } from '../../src/assets/types';
-import type { DistrictLayout } from '../../src/content/districts/types';
 const dir = 'docs/scenes/l3-roofs';
 mkdirSync(dir, { recursive: true });
 const manifest = JSON.parse(readFileSync('src/assets/manifest.json', 'utf8')) as AssetDef[];
@@ -37,9 +37,7 @@ for (const def of manifest.filter(d => /^(bld\.|house\.|int\.)/.test(d.id))) {
 }
 const placements = [];
 for (const level of ['L1', 'L2', 'L3', 'L4', 'L5', 'L6']) {
-  let layouts = compositions[level].districts.map(
-    d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8')) as DistrictLayout,
-  );
+  let layouts = await compositionLayouts(level);
   if (level === 'L2') layouts = levelTwoLayouts(layouts);
   if (level === 'L3') layouts = levelThreeLayouts(layouts);
   if (level === 'L4') layouts = levelFourLayouts(layouts);

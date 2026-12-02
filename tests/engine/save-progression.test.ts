@@ -34,7 +34,7 @@ import { decodeSave, encodeSave, migrate, SaveStore, validateSave } from '../../
 import { migrateCureResume } from '../../src/levels/L10/cureSave';
 import { l1Of } from '../../src/levels/L1/access';
 import { debugFlagEnabled } from '../../src/ui/debugFlag';
-import { loadLevel } from '../../tools/sim-runner/levels';
+import { loadLevel } from '../../tools/sim-runner/load';
 import { cureHangarWeapons, levelTenMission } from '../../src/levels/L10/mission';
 import { surrenderHeavyWeapons } from '../../src/levels/L8/L8Gate';
 import { weaponKey } from '../../src/data/weaponKeys';

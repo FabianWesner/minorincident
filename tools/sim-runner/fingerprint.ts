@@ -15,7 +15,8 @@ import { emptyInput } from '../../src/input/InputFrame';
 import { createHash } from 'node:crypto';
 import { canonicalJson, stateHash } from '../../src/sim/world/stateHash';
 import type { SimWorld } from '../../src/sim/world/SimWorld';
-import { loadLevel, runLevel, type RunnerLevel } from './levels';
+import { runLevel, type RunnerLevel } from './levels';
+import { loadLevel } from './load';
 
 type Row = { tick: number; hash: string; full?: string };
 type Input = 'empty' | 'complete' | 'retry';

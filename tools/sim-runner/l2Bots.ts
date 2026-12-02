@@ -1,11 +1,5 @@
 import '../../src/levels/install';
-import { readFileSync } from 'node:fs';
 import { l2, l2RescueView } from '../../src/levels/L2/data';
-import type { TownAftermath } from '../../src/sim/district/continuity';
-import { compositions } from '../../src/content/compositions';
-import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
-import { preset } from '../../src/sim/progression/Campaign';
-import { applyCampaign } from '../../src/sim/progression/apply';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import type { EntitySnapshot } from '../../src/sim/world/types';
@@ -79,21 +73,6 @@ export interface L2Report {
   scatteredSingleAdmissions: { id: number; tick: number; x: number; z: number }[];
 }
 /** `aftermath`: an L1 run's carryover (CampaignSave.world.L1); null = scripted canon only (level select). */
-export async function loadL2(seed: number, aftermath: TownAftermath | null = null): Promise<{ world: SimWorld; mission: Mission }> {
-  const world = new SimWorld();
-  await world.init();
-  const composition = compositions.L2;
-  world.loadComposition(
-    composition,
-    composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
-    seed,
-    aftermath,
-  );
-  applyCampaign(world, preset('L2-default'));
-  const mission = world.loadMission(resolveCampaignMission('L2', world.districts!));
-  mission.begin();
-  return { world, mission };
-}
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 export function inCheckpointZone(p: { x: number; z: number }): boolean {
   const [z0, z1] = l2.checkpoint.gateZ;

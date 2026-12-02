@@ -1,9 +1,4 @@
 import '../../src/levels/install';
-import { readFileSync } from 'node:fs';
-import { compositions } from '../../src/content/compositions';
-import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
-import { preset } from '../../src/sim/progression/Campaign';
-import { applyCampaign } from '../../src/sim/progression/apply';
 import { SimWorld } from '../../src/sim/world/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import { LevelFiveBot, type L5Profile } from '../../src/debug/bot/LevelFiveBot';
@@ -37,20 +32,6 @@ export interface L5Report {
   gunshots: number;
   /** E20-AC11-style omniscience audit, plus the director: queued requests and infected that appeared out of nowhere (neither at the start nor a turned person). */
   audit: { sightViolations: number; nonSightAlerts: number; directorQueueMax: number; newInfected: number };
-}
-export async function loadL5(seed: number, progression = true): Promise<{ world: SimWorld; mission: Mission }> {
-  const world = new SimWorld();
-  await world.init();
-  const composition = compositions.L5;
-  world.loadComposition(
-    composition,
-    composition.districts.map(d => JSON.parse(readFileSync(`public/assets/layouts/${d.id}.layout.json`, 'utf8'))),
-    seed,
-  );
-  if (progression) applyCampaign(world, preset('L5-default'));
-  const mission = world.loadMission(resolveCampaignMission('L5', world.districts!));
-  mission.begin();
-  return { world, mission };
 }
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 

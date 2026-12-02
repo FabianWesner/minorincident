@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { loadLevel } from './levels';
+import { loadLevel } from './load';
 import { LevelEightBot } from '../../src/debug/bot/LevelEightBot';
 import { emptyInput } from '../../src/input/InputFrame';
 import { observeAttackStarts } from '../qa/threat/attackStarts';
