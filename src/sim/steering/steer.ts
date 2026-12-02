@@ -541,7 +541,9 @@ function routeStep(
     return 'ok';
   }
   const to = nav.nearestCell(target.x, target.z, radius);
-  if (to !== route.goal || route.pathIndex >= route.path.length) {
+  // In steer (tick given) a goal cell that moved within pendingGoalM keeps the cached route (a moving formation slot).
+  const kept = to === route.goal || (tick !== undefined && sameGoal(nav, to, route.goal));
+  if (!kept || route.pathIndex >= route.path.length) {
     const result = nearest
       ? reachRoute(nav, position, target, route, radius, budget)
       : searchRoute(nav, position, route, to, radius, budget, tick);
@@ -558,6 +560,11 @@ function routeStep(
   if (followPath(nav, position, route, radius, waypoint, budget, lookAheadCells)) return 'ok';
   route.goal = -1;
   return 'none';
+}
+
+/** Goal cells a and b (both valid) lie within pendingGoalM of each other. */
+function sameGoal(nav: NavGrid, a: number, b: number): boolean {
+  return a >= 0 && b >= 0 && dHypot(nav.x(a) - nav.x(b), nav.z(a) - nav.z(b)) <= pendingGoalM;
 }
 
 /** Install a found route (the cells after `from`): the visible start cell leads so the first corner is rounded. */
@@ -593,7 +600,7 @@ function searchRoute(
   tick?: number,
 ): 'found' | 'pending' | 'none' {
   const p = tick === undefined ? undefined : route.pending,
-    resume = !!p && to >= 0 && dHypot(nav.x(to) - nav.x(p.to), nav.z(to) - nav.z(p.to)) <= pendingGoalM,
+    resume = !!p && sameGoal(nav, to, p.to),
     from = resume ? p!.from : startCell(nav, position, radius),
     goalCell = resume ? p!.to : to,
     state = routeSearch(nav, route, from, goalCell, budget);
@@ -603,10 +610,12 @@ function searchRoute(
     install(route, from, searched, to);
     return 'found';
   }
-  if (state === 'partial' && tick !== undefined) {
+  // A resumed search that started over (the grid changed under its frontier) makes no progress: a failure, not pending.
+  const lost = resume && state === 'partial' && routeSearches.get(route)!.search.size === nav.expansions;
+  if (state === 'partial' && tick !== undefined && !lost) {
     route.pending = { from, to: goalCell, since: p?.since ?? tick };
     return 'pending';
   }
   delete route.pending;
-  return resume && from !== startCell(nav, position, radius) ? 'pending' : 'none';
+  return !lost && resume && from !== startCell(nav, position, radius) ? 'pending' : 'none';
 }
