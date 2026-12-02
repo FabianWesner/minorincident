@@ -450,6 +450,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   FAIL before F6 too (acceptance-status.md).
 
 ## Wave 3 F6b outcome (boarding service completed, 2026-12-02)
+
 - `Boarding` now takes what L2 and L9 needed as order data: `spots(e)` (authored spots per member in preference order,
   each with its vehicle; kept while open, else the next open one after the skipped ones), `via(e, spot)` (an authored
   waypoint), a `hide` hand-over without `door` (sit-down in place at the spot; pushed beyond its reach the member stands
@@ -480,6 +481,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   final merged tree: L2 152.7 s / 0, L9 178.1 s / 0.
 
 ## Wave 3 M6b merge (F6b onto F7/F5c, 2026-12-02)
+
 - One rebase mechanism: `rebaseBoarding` and the L2/L9 hand rebases are deleted. The boarding state's ticks are
   `boardingTicks` only; L2 names `state.l2.boarding` in `l2Ticks`, L9 `driving.state.walk` in `l9DrivingTicks`
   (`{ obj: boardingTicks }`), so Mission.restore (L2), the l9 seam and the L9 crash resume rebase it; L7/L8 seams as
@@ -555,6 +557,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   incomplete; checkpoints control identical (L4 6, L8 15 clauses). tests/engine + tests/shared 187/187 (l4-contact green).
 
 ## Wave 3 F7 outcome (one tick rebase rule + factory reset, 2026-12-02)
+
 - One rule (src/core/ticks.ts): a field declared `tick` moves by the restore delta iff `0 < v < MAX_SAFE_INTEGER`;
   `notTick` marks a tick-named field that is not a sim tick (search probe indices, chunk sleep bookkeeping, the L10
   assault clock `nextAssaultAt`/`lastAssaultAdmission`, Mega `tick`). The guard zoo (always/truthy/defined/gt0/gte0/
@@ -598,6 +601,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   save-progression "L1-L10 starts clamp" timed out remotely (31.7 s > 30 s); green locally.
 
 ## Wave 3 F7b outcome (F7 follow-ups, 2026-12-02)
+
 - l4-contact "outside-wire": not a key-order effect (traces of the F7 reset and the "keep initRecord keys" variant were
   state-identical and both failed). Root cause: `spawn` built the human brain (`initHumanBrain`: speed-tier phase from
   `ordinalOf(e)`, wander speed/pause from `agentRng(e)`) before `agentKeys.assign` gave the pooled record its new identity.
@@ -622,3 +626,34 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   retry replaced the Mega record the test held.
 - L3 HIGH acceptance attribution: main before F7 (04546573) HIGH `--skip-browser` also reports 3 fresh FAIL rows and 13
   incomplete (row ids not pulled from the runner) → the rows are not caused by F7; P3 list. F7b HIGH: L3 2 fresh FAIL / 14 incomplete (F7: 3); L4 complete bot `complete`, fixtures 11 clauses 0 errors (summary pending at hand-in).
+
+## Wave 3 F5d outcome (followers finished, 2026-12-02)
+
+- L7 "regression from F5c" (one continuous courier trail): not a follower defect. A per-formation trail window (a trail
+  formation reads the trail from where the courier stood when it began, restarting after a `resetM` jump; checkpoint
+  kept the window) reproduced the pre-F5c formation trail almost exactly (L7 complete identical to the F7 base up to a
+  1e-5 m slot difference at tick 190, from the finer trail spacing while no formation ran). The L7 complete bot is
+  chaotic: a 1e-5 m change moves a seed between ~110 s and 300-900 s, and every slow run is a death cascade on the
+  corridor run (each death restarts at x≈270 with 100-190 infected chasing; the run is a damage race).
+  Long complete bot, L7 seeds 1-16 (sum time / deaths): pre-F5c 04546573 seeds 1-10: no cascades (seed 5 crashed, the
+  PropThrows bug below); F7 base 1fa3723d (F7, no F5c) 3112 s / 30 deaths (seed 3: 909 s, 13 deaths); main bc85b466
+  2841 s / 26; window 2693 s / 22. After merging F7b (main 6535d188), seeds 1-24: main 3823 s / 31 deaths; window
+  4418 s / 48 and one collision-invariant failure (seed 16, `l7.bus-clearance` 0.64 m penetration, actors 584/583).
+  The window was reverted (commits 70678e96, 15e5a86a): the slow seeds since F5c come from F7's retry timing (correctly
+  rebased timers make a restarted corridor run harder; F7 base without F5c already cascades) plus seed chaos.
+- PropThrows: a thrown object whose entity is removed in flight (a living missile released by the pool when it died, a
+  body unloaded with its chunk) now ends its flight, and positioning never re-adds a missing entity to the spatial index
+  (`removedInFlight`, `placeThrown`). Reproduced on 04546573 L7 seed 5 (runner 276 thrown by Alpha 249, released at
+  tick 2264, HitQuery.ray TypeError). tests/engine/thrown-object-lifecycle.test.ts fails without the fix.
+- Follow moves outside the controller: the ally squad follow (`squadRegroup`, every `a.follow` regroup in Allies.ts) is
+  the controller's `squad` plan (`FollowPlan.squad`), the companion's fetch a `companion` slot plan. Run orders
+  (`a.run`), firing-position steps, combat moves and scripted level walks stay `Followers.move` walks; the rule is in
+  src/sim/followers/README.md.
+- Measured on the merged tree (main 6535d188): fingerprint compare against the committed base.json 60/60 identical,
+  tiers equal (the squad/fetch plans and the PropThrows lifecycle are sim-neutral on every case; base.json unchanged),
+  so L7/L8 bot numbers, 240 s outcomes and qa:accept equal main's. L8 seeds 1-3 (window variant, pre-F7b tree):
+  417.9/381.2/377.0 s, deaths 2/0/0 vs main 412.4/393.8/367.4 s, 2/0/0. tests/engine + tests/shared remote: 29/32 files;
+  l4-contact (known, 300 s timeout), navigation and save-progression timed out at 30 s on a loaded runner and pass
+  locally (with checkL7Navigation/checkCorpseCatchup and the L7 pharmacy no-pop check).
+- Open: the `l7.bus-clearance` penetration (seed 16 above, a collision-invariant failure); the L7 corridor death cascade
+  on retries (P3: bot fragility vs F7 retry timing; is a restarted corridor run fair?).
