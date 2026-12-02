@@ -51,3 +51,13 @@ Fresh L2-11 review/PO closure remains required. Ally run slice reduction still n
 ## Retreat comparison follow-up
 
 A 240 s L8 trace of live ally run orders compared the committed 800-expansion slice with an isolated 48,000-slice ablation. Actor 37 never moved during multiple long orders with 800; it moved with 48,000. Actors 35 and 40 also made less progress at 800. This contradicts completion of the ally-routing requirement: replace the budget-only reduction with shorter reachable goals, then repeat measurements and fingerprints. The current commit is an intermediate result.
+
+## Final retreat correction
+
+`src/sim/steering/steer.ts` accepts a caller-selected pending-search lifetime; `src/sim/locomotion/walk.ts` gives authored ally run orders enough 800-node slices for the former 48,000-node total allowance. Ordinary movement retains its four-tick limit. `src/levels/L8/LevelEightZoo.ts` now floods from the same body-visible start cell used by movement and selects the nearest cell anywhere in that component when the local 8 m probe fails, instead of restoring an unreachable authored target.
+
+A live actor trace confirms actor 37 moves again and all sampled run targets are reachable; actors 35 and 40 regain the longer-retreat progress lost with the budget-only reduction. L4 all-tick mean 913/p95 3480; L8 mean 908/p95 3800. L3 remains complete at 219.52 s with 2 deaths. Both TypeScript projects and lint/ratchet pass unchanged counts. Architecture 4/4 and the required remote suite 224/224 pass on the final source. Requested L2 HIGH acceptance exits 0 with both native clauses passing, 0 fresh failing rows; overall review status remains open.
+
+Both halves were re-recorded again with tiers-equal: all cases equal. Relative to the earlier ST3 fixture, only L4 complete/retry (first difference tick 3120) and all L8 cases (1320) change, identically on both tiers. All 240 s outcomes remain as in the table above. Strict-full comparisons pass: 30/30 L1–L5 and 30/30 L6–L10 cases identical.
+
+The earlier retreat comparison warning is resolved by these corrections. The remaining external item is fresh L2-11 review/PO closure against the current criterion; no acceptance threshold or report status was loosened.

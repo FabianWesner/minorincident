@@ -487,18 +487,28 @@ export class LevelEightZoo {
       z = def.width / 2 + 1;
     return { x: p.x + dCos(p.yaw) * def.doorX + dSin(p.yaw) * z, z: p.z - dSin(p.yaw) * def.doorX + dCos(p.yaw) * z };
   }
-  /** The cell nearest `at` (within 8 m) that ally `e` can reach on its follower grid, else `at`: a run or retreat goal in a
-   * car's or gate's nav margin would send its 48k-node route search after an unreachable cell. The flood of the ally's
-   * component is reused until the grid changes. */
+  /** The cell nearest `at` in the ally's reachable component. Start from the same body-visible cell as movement,
+   * and fall back to the component boundary when the authored point is farther than the local 8 m probe. */
   private reachable(e: EntitySnapshot, at: Point): Point {
     const nav = navFor(this.w, e, 'follower'),
-      from = nav.nearestCell(e.transform.x, e.transform.z, actorRadius(e));
+      from = nav.startCell(e.transform, actorRadius(e));
     if (from < 0) return at;
     const r = this.reach;
     if (!r || r.nav !== nav || r.revision !== nav.revision || !r.flood[from])
       this.reach = { nav, revision: nav.revision, flood: nav.reachableFrom(from) };
-    const cell = nearestReachableCell(nav, from, at.x, at.z, this.reach!.flood);
-    return cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : at;
+    let cell = nearestReachableCell(nav, from, at.x, at.z, this.reach!.flood);
+    if (cell < 0) {
+      let distance = Infinity;
+      for (let candidate = 0; candidate < this.reach!.flood.length; candidate++) {
+        if (!this.reach!.flood[candidate]) continue;
+        const d = (nav.x(candidate) - at.x) ** 2 + (nav.z(candidate) - at.z) ** 2;
+        if (d < distance) {
+          distance = d;
+          cell = candidate;
+        }
+      }
+    }
+    return cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : { x: e.transform.x, z: e.transform.z };
   }
   /** Moves a runtime anchor (keeping its other fields) through the mission's anchor API. */
   private moveAnchor(name: string, ...at: Partial<Anchor>[]): void {

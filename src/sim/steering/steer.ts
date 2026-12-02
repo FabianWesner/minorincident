@@ -30,6 +30,8 @@ export interface QueuedSolve {
 /** Immediate bounded A* (followers, companion, the Mega): `budget` expansions, resumed across calls. */
 export interface ImmediateSolve {
   budget: number;
+  /** Authored long orders may retain their frontier across more small slices. */
+  pendingTicks?: number;
 }
 
 export interface SteerOptions {
@@ -335,8 +337,9 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
     strike(route, e, tick, true);
     return escapeFrom(world, e, route, o, 'no-cell', null);
   }
-  const since = route.pending?.since,
-    expired = since !== undefined && tick - since >= pendingMaxTicks;
+  const pendingTicks = s.pendingTicks ?? pendingMaxTicks,
+    since = route.pending?.since,
+    expired = since !== undefined && tick - since >= pendingTicks;
   if (expired) delete route.pending;
   const waiting = !expired && backingOff(route, tick, goal.x, goal.z, immediateSameGoalM);
   let step: RouteStep = 'none';
@@ -353,7 +356,7 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
   if (!waiting) {
     strike(route, e, tick, true);
     const r = route.retry!;
-    if (since !== undefined) r.until = tick + (r.until - tick) * Math.min(pendingMaxTicks, tick - since + 1);
+    if (since !== undefined) r.until = tick + (r.until - tick) * Math.min(pendingTicks, tick - since + 1);
   }
   // A body cut off on a grid pocket the body itself fits out of walks its leader's trail after 2 s without a route.
   const trail = o.unstick.trail && tick - route.retry!.since >= 120 ? o.unstick.trail() : null;
