@@ -1,0 +1,7 @@
+{
+  "veh.military-apc": {
+    "source": "public/assets/models/veh.military-apc.glb",
+    "hash": "4276fd38dac06b807ea505a1ae412e8ada4c1831353c49bb92e673b2fa8a007e",
+    "boxes": [{ "min": [-2.845, 0.18, -1.555], "max": [2.845, 1.65, 1.555] }]
+  }
+}

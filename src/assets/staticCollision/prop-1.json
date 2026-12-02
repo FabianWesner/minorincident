@@ -1,0 +1,17 @@
+{
+  "prop.shopping-cart": {
+    "source": "public/assets/models/prop.shopping-cart.glb",
+    "hash": "8366d070a9515a724de4974374a12fc74049c814873bf10cf46dec70124fefe0",
+    "boxes": [
+      { "min": [-0.468, 0.4045, -0.3175], "max": [0.5575, 0.98, 0.318] },
+      { "min": [-0.6375, 0.2294, 0.267], "max": [-0.3985, 1.115, 0.3475] },
+      { "min": [-0.6375, 0.2294, -0.3475], "max": [-0.3985, 1.115, -0.267] },
+      { "min": [-0.625, 1.055, -0.27], "max": [-0.575, 1.105, 0.27] }
+    ]
+  },
+  "prop.folding-chair": {
+    "source": "public/assets/models/prop.folding-chair.glb",
+    "hash": "d9bd9a6e6a83bceb3cf7d6358f04a6a5cf546e7431f5b2e70db6db0bb9df8458",
+    "boxes": [{ "min": [-0.2959, 0.18, -0.273], "max": [0.3, 1.0352, 0.273] }]
+  }
+}

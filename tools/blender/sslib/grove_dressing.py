@@ -27,8 +27,8 @@ def rot(yaw, lx, lz):
 
 
 def load_static(root):
-    text = (root / 'src/assets/staticCollision.ts').read_text()
-    return {m.group(1): json.loads(m.group(2))['boxes'] for m in re.finditer(r'^  "([^"]+)": (\{.*\}),?$', text, re.M)}
+    parts = sorted((root / 'src/assets/staticCollision').glob('*.json'))
+    return {asset: data['boxes'] for part in parts for asset, data in json.loads(part.read_text()).items()}
 
 
 class Grove:

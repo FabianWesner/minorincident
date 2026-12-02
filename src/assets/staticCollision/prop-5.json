@@ -1,0 +1,138 @@
+{
+  "prop.gas-pump": {
+    "source": "public/assets/models/prop.gas-pump.glb",
+    "hash": "685aa1a397e514f2c7d4818bf1261cc98fddcbd5b3184f9ee78b983091eebe1c",
+    "boxes": [
+      { "min": [-0.295, 0.18, -0.415], "max": [0.295, 0.2525, 0.415] },
+      { "min": [-0.2745, 0.215, -0.385], "max": [0.337, 1.65, 0.4385] },
+      { "min": [-0.0362, 0.3081, 0.3874], "max": [0.169, 1.65, 0.9198] }
+    ]
+  },
+  "prop.jukebox": {
+    "source": "public/assets/models/prop.jukebox.glb",
+    "hash": "edb6463ddd9921854d462bffe3479fa8d3ace7a31c6de7612c71f20a101d3eba",
+    "boxes": [{ "min": [-0.3463, 0.18, -0.5281], "max": [0.4189, 1.65, 0.53] }]
+  },
+  "prop.light-tower": {
+    "source": "public/assets/models/prop.light-tower.glb",
+    "hash": "737cd8dbe59ca40ccc8de9ce5507053ef8d9c1c78bf9cdd00e4d50532b928622",
+    "boxes": [{ "min": [-1.215, 0.18, -0.93], "max": [1.226, 1.65, 0.93] }]
+  },
+  "prop.porta-potty": {
+    "source": "public/assets/models/prop.porta-potty.glb",
+    "hash": "cb9dfb05ca9bc05a997f7dad94b466f3a163da4087b6e57583dbd8d402472135",
+    "boxes": [
+      { "min": [-0.55, 0.18, -0.55], "max": [0.55, 0.215, 0.55] },
+      { "min": [-0.55, 0.18, 0.5125], "max": [0.55, 1.65, 0.5675] },
+      { "min": [-0.42, 0.25, 0.57], "max": [0.42, 0.99, 0.602] },
+      { "min": [-0.42, 1.195, 0.57], "max": [0.42, 1.65, 0.602] },
+      { "min": [-0.557, 0.18, 0.531], "max": [-0.483, 1.65, 0.603] },
+      { "min": [0.483, 0.18, 0.531], "max": [0.557, 1.65, 0.603] },
+      { "min": [-0.55, 0.18, -0.5675], "max": [0.55, 1.65, -0.5125] },
+      { "min": [-0.42, 0.25, -0.602], "max": [0.42, 0.99, -0.57] },
+      { "min": [-0.42, 1.195, -0.602], "max": [0.42, 1.65, -0.57] },
+      { "min": [-0.557, 0.18, -0.603], "max": [-0.483, 1.65, -0.531] },
+      { "min": [0.483, 0.18, -0.603], "max": [0.557, 1.65, -0.531] },
+      { "min": [-0.5675, 0.18, -0.55], "max": [-0.5125, 1.65, 0.55] },
+      { "min": [-0.5995, 0.2825, -0.415], "max": [-0.5745, 1.0175, 0.415] },
+      { "min": [-0.5995, 1.1675, -0.415], "max": [-0.5745, 1.65, 0.415] },
+      { "min": [0.517, 0.2, 0.46], "max": [0.577, 1.65, 0.54] },
+      { "min": [0.517, 0.2, -0.54], "max": [0.577, 1.65, -0.46] },
+      { "min": [-0.5, 0.195, -0.4525], "max": [-0.02, 1.65, 0.39] },
+      { "min": [0.643, 0.41, 0.45], "max": [0.673, 0.53, 0.48] },
+      { "min": [0.643, 1.06, 0.45], "max": [0.673, 1.18, 0.48] },
+      { "min": [0.6305, 1.445, -0.265], "max": [0.6575, 1.65, 0.265] },
+      { "min": [0.584, 0.229, -0.4317], "max": [0.614, 1.65, 0.4317] }
+    ]
+  },
+  "prop.vending-machine": {
+    "source": "public/assets/models/prop.vending-machine.glb",
+    "hash": "c5d4953e4cd785ba3eb41a6f75d1d6b399b49535fba6b688e31f62032d163227",
+    "boxes": [{ "min": [-0.35, 0.18, -0.5], "max": [0.4065, 1.65, 0.5] }]
+  },
+  "prop.barricade": {
+    "source": "public/assets/models/prop.barricade.glb",
+    "hash": "f1e403b2c74a9603b2c3877a0a36fed441ca08e4f170646502d14b8ca80b2f3d",
+    "boxes": [
+      { "min": [-0.4897, 0.18, 0.805], "max": [0.4897, 1.6481, 0.975] },
+      { "min": [-0.1075, 1.609, 0.7825], "max": [0.1075, 1.65, 0.9975] },
+      { "min": [-0.4897, 0.18, -0.975], "max": [0.4897, 1.6481, -0.805] },
+      { "min": [-0.1075, 1.609, -0.9975], "max": [0.1075, 1.65, -0.7825] },
+      { "min": [-0.5805, 0.2305, -1.125], "max": [-0.3659, 0.6625, 1.125] },
+      { "min": [-0.3448, 1.1405, -1.125], "max": [-0.1301, 1.5725, 1.125] },
+      { "min": [0.3659, 0.2305, -1.125], "max": [0.5805, 0.6625, 1.125] },
+      { "min": [0.1301, 1.1405, -1.125], "max": [0.3448, 1.5725, 1.125] }
+    ]
+  },
+  "prop.bench": {
+    "source": "public/assets/models/prop.bench.glb",
+    "hash": "2613806d58ca2d59ece3fe574094f9a2e8ac278b3faf99d610876cf2a151df67",
+    "boxes": [{ "min": [-0.3945, 0.18, -0.95], "max": [0.345, 1.0899, 0.95] }]
+  },
+  "prop.fire-hydrant": {
+    "source": "public/assets/models/prop.fire-hydrant.glb",
+    "hash": "2262d25e93a28db55f1e449f09b799542a48f991f067c4a2f76cdb042e35aeea",
+    "boxes": [{ "min": [-0.253, 0.18, -0.253], "max": [0.3585, 1.082, 0.3585] }]
+  },
+  "prop.hedge": {
+    "source": "public/assets/models/prop.hedge.glb",
+    "hash": "9ba8a20e3ca3bb8c020d74c4956dec218ba9545cb8e59bd9d198a73b55cbd67d",
+    "boxes": [{ "min": [-1.15, 0.18, -0.4405], "max": [1.15, 1.5632, 0.4405] }]
+  },
+  "prop.mailbox-blue": {
+    "source": "public/assets/models/prop.mailbox-blue.glb",
+    "hash": "717e5324ecf9f16ccf1cc05da839591fedfab5f01a6d948d19d9116a1d2ab5f3",
+    "boxes": [{ "min": [-0.365, 0.18, -0.471], "max": [0.365, 1.539, 0.471] }]
+  },
+  "prop.picket-fence": {
+    "source": "public/assets/models/prop.picket-fence.glb",
+    "hash": "f94075d6d6d693406c0488098c38dbe38ea60fc056d63f2b317b14509fa7d220",
+    "boxes": [
+      { "min": [-0.1255, 0.18, 1.0396], "max": [0.1255, 1.3389, 1.3203] },
+      { "min": [-0.1255, 0.18, -1.3203], "max": [0.1255, 1.3389, -1.0396] },
+      { "min": [-0.1125, 0.745, -1.18], "max": [0.0025, 0.905, 1.18] },
+      { "min": [-0.025, 0.18, 0.775], "max": [0.105, 1.1388, 1.025] },
+      { "min": [-0.025, 0.18, 0.415], "max": [0.105, 1.1388, 0.665] },
+      { "min": [-0.025, 0.18, 0.055], "max": [0.105, 1.1388, 0.305] },
+      { "min": [-0.025, 0.18, -0.305], "max": [0.105, 1.1388, -0.055] },
+      { "min": [-0.025, 0.18, -0.665], "max": [0.105, 1.1388, -0.415] },
+      { "min": [-0.025, 0.18, -1.025], "max": [0.105, 1.1388, -0.775] }
+    ]
+  },
+  "prop.street-lamp": {
+    "source": "public/assets/models/prop.street-lamp.glb",
+    "hash": "398aa1d87c935e9ac051efb0b1eb29b70990176515a3c609e014db5ece7ece62",
+    "boxes": [{ "min": [-0.2823, 0.18, -0.2823], "max": [0.2823, 1.65, 0.2823] }]
+  },
+  "prop.street-sign": {
+    "source": "public/assets/models/prop.street-sign.glb",
+    "hash": "e723bc9dbe03e29080e167f7733cdd92cc59480e89f373cbeea43bbf6e3c6eaa",
+    "boxes": [{ "min": [-0.058, 0.385, 0.272], "max": [0.058, 1.65, 0.388] }]
+  },
+  "prop.traffic-cone": {
+    "source": "public/assets/models/prop.traffic-cone.glb",
+    "hash": "720ceb0c0e3d21569d7224f70dd774a6261d4619d0c9df84f6af27c08c4a6c7f",
+    "boxes": [{ "min": [-0.1379, 0.18, -0.1379], "max": [0.1379, 0.646, 0.1379] }]
+  },
+  "prop.trash-bin": {
+    "source": "public/assets/models/prop.trash-bin.glb",
+    "hash": "d14f84d7b30df56ca30b8a7a7851165221e2cc57f1f9a38735b186117012e84a",
+    "boxes": [
+      { "min": [-0.35, 0.18, 0.225], "max": [0.354, 1.172, 0.915] },
+      { "min": [-0.3178, 0.18, -0.8135], "max": [0.325, 1.218, -0.1665] }
+    ]
+  },
+  "prop.utility-pole": {
+    "source": "public/assets/models/prop.utility-pole.glb",
+    "hash": "a35616d5df82c4bb318bc35c6fb2ca081c239036f55a823a49a9a51002021a89",
+    "boxes": [
+      { "min": [-0.3301, 0.18, -0.3101], "max": [0.33, 0.3, 0.31] },
+      { "min": [-0.2801, 0.18, -0.28], "max": [0.28, 1.65, 0.2801] }
+    ]
+  },
+  "prop.tree": {
+    "source": "public/assets/models/prop.street-tree.glb",
+    "hash": "10c8d5f4889fef34d5bfff7eeae40060c2198bdaf7f3afb8e1e9caa2b3df8c58",
+    "boxes": [{ "min": [-0.2156, 0.18, -0.219], "max": [0.2324, 1.65, 0.2261] }]
+  }
+}

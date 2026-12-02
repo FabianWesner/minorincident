@@ -1,0 +1,15 @@
+{
+  "prop.cure-canister": {
+    "source": "public/assets/models/prop.cure-canister.glb",
+    "hash": "c8500ddcd83c92ac85903fc6216d428937b41a6eabda3b93a11925e8f6a06068",
+    "boxes": [{ "min": [-0.2375, 0.18, -0.17], "max": [0.19, 0.7, 0.17] }]
+  },
+  "prop.cure-canister-pedestal": {
+    "source": "public/assets/models/prop.cure-canister-pedestal.glb",
+    "hash": "0087190c1acfbda046e1c3d3724e3346aa6490df18ba517edd670c204ac7c758",
+    "boxes": [
+      { "min": [-0.5533, 0.18, -0.5533], "max": [0.5533, 0.24, 0.5533] },
+      { "min": [-0.4, 0.24, -0.4], "max": [0.4, 1.65, 0.4] }
+    ]
+  }
+}

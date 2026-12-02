@@ -1,0 +1,44 @@
+{
+  "prop.bus-stop": {
+    "source": "public/assets/models/bld.bus-stop.glb",
+    "hash": "944e12c3c1e08220879e294d218677bcaad1db5e02709de35237ed5ff0655f09",
+    "boxes": [
+      { "min": [-0.69, 0.3525, 2.048], "max": [0.69, 0.4475, 2.3309] },
+      { "min": [-0.69, 0.3525, -2.3309], "max": [0.69, 0.4475, -2.048] },
+      { "min": [-0.825, 0.23, -2.2017], "max": [-0.695, 0.37, 2.2017] },
+      { "min": [-0.855, 0.18, 2.0726], "max": [0.855, 1.65, 2.3063] },
+      { "min": [-0.855, 0.18, -2.3063], "max": [0.855, 1.65, -2.0726] },
+      { "min": [-0.4393, 0.18, 1.1316], "max": [0.4293, 1.39, 1.3284] },
+      { "min": [-0.4393, 0.18, -1.3284], "max": [0.4293, 1.39, -1.1316] },
+      { "min": [-0.3797, 0.7447, -1.6113], "max": [-0.2203, 0.9553, 1.6113] },
+      { "min": [-0.3797, 0.9947, -1.6113], "max": [-0.2203, 1.2053, 1.6113] },
+      { "min": [-0.3797, 1.2447, -1.6113], "max": [-0.2203, 1.4553, 1.6113] },
+      { "min": [-0.24, 0.505, -1.6113], "max": [0.4, 0.635, 1.6113] }
+    ]
+  },
+  "prop.tent": {
+    "source": "public/assets/models/prop.tent.glb",
+    "hash": "7e09c53008957938d9e46fe5e77e1bea95d4d6fa933fbe5ba6e774a84be5d298",
+    "boxes": [{ "min": [-1.46, 0.18, -1.5205], "max": [1.4628, 1.65, 1.5205] }]
+  },
+  "prop.street-tree": {
+    "source": "public/assets/models/prop.street-tree.glb",
+    "hash": "10c8d5f4889fef34d5bfff7eeae40060c2198bdaf7f3afb8e1e9caa2b3df8c58",
+    "boxes": [{ "min": [-0.2156, 0.18, -0.219], "max": [0.2324, 1.65, 0.2261] }]
+  },
+  "prop.street-tree-blossom": {
+    "source": "public/assets/models/prop.street-tree-blossom.glb",
+    "hash": "49858db6d9980e4e38faeacac2c89b9daa2ebf2f4aa167321f091c47d6316eb9",
+    "boxes": [{ "min": [-0.2156, 0.18, -0.219], "max": [0.2324, 1.65, 0.2261] }]
+  },
+  "prop.garden-bush": {
+    "source": "public/assets/models/prop.garden-bush.glb",
+    "hash": "d39d818434e58f8abf7d550bceb08781ceab052328656a74c4bee00aeb263ae4",
+    "boxes": [{ "min": [-1, 0.18, -0.9], "max": [1, 1.55, 0.9] }]
+  },
+  "prop.garden-bush-small": {
+    "source": "public/assets/models/prop.garden-bush-small.glb",
+    "hash": "1f36536dea9376805f05005fdbc28374e4abc0c6ecd00061dd633745162c8e96",
+    "boxes": [{ "min": [-0.6, 0.18, -0.55], "max": [0.6, 0.85, 0.55] }]
+  }
+}

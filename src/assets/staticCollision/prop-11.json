@@ -1,0 +1,31 @@
+{
+  "prop.axe-rack": {
+    "source": "public/assets/models/prop.axe-rack.glb",
+    "hash": "6ccdfa3b5faba5b5a8c2ae6ac70f01e0d2ad7db98831a9770233f10384dc5e5d",
+    "boxes": [{ "min": [-0.375, 0.18, -0.09], "max": [0.455, 1.5, 0.2] }]
+  },
+  "prop.checkpoint-gate": {
+    "source": "public/assets/models/prop.checkpoint-gate.glb",
+    "hash": "43778fbffc08bbdd00371d0687d7d919059700556b139422c87d6a7eeff8e741",
+    "boxes": [
+      { "min": [-2.13, 1.29, -0.09], "max": [-1.87, 1.47, 0.09] },
+      { "min": [-2.25, 0.18, -0.25], "max": [-1.75, 1.22, 0.25] },
+      { "min": [-2.1, 1.03, -0.08], "max": [2.5, 1.23, 0.08] }
+    ]
+  },
+  "prop.jersey-barrier": {
+    "source": "public/assets/models/prop.jersey-barrier.glb",
+    "hash": "f7ecb9b84e9cf2b90ac23a0de55b720a7918f8d254ed1120dd73d55621a88e45",
+    "boxes": [{ "min": [-1.5, 0.18, -0.343], "max": [1.5, 0.95, 0.343] }]
+  },
+  "prop.crowd-fence": {
+    "source": "public/assets/models/prop.crowd-fence.glb",
+    "hash": "6bfefd2bfc32e25afb7050b68cee010c1d4f415a7240e3e5f4b9acead3bb51ce",
+    "boxes": [{ "min": [-1.15, 0.18, -0.025], "max": [1.15, 1.125, 0.025] }]
+  },
+  "prop.armory-table": {
+    "source": "public/assets/models/prop.armory-table.glb",
+    "hash": "972a44de6e8092c8a9c79831fe6bbf9caefd4ab3762eb5e8f3c6207469893037",
+    "boxes": [{ "min": [-1, 0.18, -0.4], "max": [1, 1.08, 0.4] }]
+  }
+}

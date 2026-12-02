@@ -1,0 +1,15 @@
+{
+  "prop.cure-container-stack": {
+    "source": "public/assets/models/prop.cure-container-stack.glb",
+    "hash": "dc9dadb03f48822c744980d2d6e10afea007a7f952408ed621b9f739f209e0c9",
+    "boxes": [
+      { "min": [-3, 0.18, -2.595], "max": [3.07, 1.65, -0.105] },
+      { "min": [-3, 0.18, 0.105], "max": [3.07, 1.65, 2.595] }
+    ]
+  },
+  "prop.cure-drum-stack": {
+    "source": "public/assets/models/prop.cure-drum-stack.glb",
+    "hash": "07f9a2a1ae9f5772b46a6da4db04c1442f4f6054c1d2576c936099fdc901a993",
+    "boxes": [{ "min": [-0.64, 0.18, -0.535], "max": [0.64, 1.65, 0.535] }]
+  }
+}
