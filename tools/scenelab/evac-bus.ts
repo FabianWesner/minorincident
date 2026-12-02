@@ -41,6 +41,58 @@ async function load(level: string) {
     { level, tier },
   );
 }
+/** Canvas pixels that change when the one passenger is hidden, around its projected centre; asserts it shows. */
+async function passengerPixelCount(name: string, zoom: number): Promise<number> {
+  // Same paused simulation frame, canvas only: UI pulses cannot count as
+  // passenger pixels. Restore normal presentation before the next shot.
+  const point = await session.page.evaluate(() => {
+    const game = window.__EVAC_GAME__!;
+    const assets = (game.view as unknown as { entityAssets: { passengers: Map<number, VehicleOccupant> } }).entityAssets;
+    const copy = [...assets.passengers.values()].find(copy => copy.visible)!;
+    const centre = copy.localToWorld(copy.position.clone().set(0, 0.25, 0));
+    return game.view.project(centre.x, centre.y, centre.z);
+  });
+  const shown = PNG.sync.read(await session.page.locator('canvas').first().screenshot());
+  await session.page.evaluate(() => {
+    const assets = (
+      window.__EVAC_GAME__!.view as unknown as {
+        entityAssets: { updatePassengers(): void; restorePassengers?: () => void; passengers: Map<number, { visible: boolean }> };
+      }
+    ).entityAssets;
+    assets.restorePassengers = assets.updatePassengers;
+    assets.updatePassengers = () => {
+      for (const copy of assets.passengers.values()) copy.visible = false;
+    };
+  });
+  await session.ready();
+  const hidden = PNG.sync.read(await session.page.locator('canvas').first().screenshot());
+  await session.page.evaluate(() => {
+    const assets = (window.__EVAC_GAME__!.view as unknown as { entityAssets: { updatePassengers(): void; restorePassengers?: () => void } })
+      .entityAssets;
+    assets.updatePassengers = assets.restorePassengers!;
+    delete assets.restorePassengers;
+  });
+  await session.ready();
+  let passengerPixels = 0;
+  const screenX = (point[0] * 0.5 + 0.5) * shown.width,
+    screenY = (0.5 - point[1] * 0.5) * shown.height;
+  for (let y = Math.max(0, Math.floor(screenY - 55 / zoom)); y < Math.min(shown.height, screenY + 55 / zoom); y++)
+    for (let x = Math.max(0, Math.floor(screenX - 30 / zoom)); x < Math.min(shown.width, screenX + 30 / zoom); x++) {
+      const i = (y * shown.width + x) * 4;
+      // A 12/255 change includes the dark clothing in the night coach.
+      if (
+        Math.abs(shown.data[i] - hidden.data[i]) > 12 ||
+        Math.abs(shown.data[i + 1] - hidden.data[i + 1]) > 12 ||
+        Math.abs(shown.data[i + 2] - hidden.data[i + 2]) > 12
+      )
+        passengerPixels++;
+    }
+  assert.ok(
+    passengerPixels >= 100 / zoom ** 2,
+    `${name} z${zoom}: only ${passengerPixels} passenger pixels; passenger must be visible through the hull`,
+  );
+  return passengerPixels;
+}
 async function capture(name: string, at: number[], expected?: number, busId?: number) {
   for (const zoom of [0.5, 1, 1.5]) {
     await session.page.evaluate(
@@ -99,57 +151,7 @@ async function capture(name: string, at: number[], expected?: number, busId?: nu
       });
     await session.screenshot(`${out}/${name}-z${zoom}.png`);
     let passengerPixels: number | undefined;
-    if (expected === 1) {
-      // Same paused simulation frame, canvas only: UI pulses cannot count as
-      // passenger pixels. Restore normal presentation before the next shot.
-      const point = await session.page.evaluate(() => {
-        const game = window.__EVAC_GAME__!;
-        const assets = (game.view as unknown as { entityAssets: { passengers: Map<number, VehicleOccupant> } }).entityAssets;
-        const copy = [...assets.passengers.values()].find(copy => copy.visible)!;
-        const centre = copy.localToWorld(copy.position.clone().set(0, 0.25, 0));
-        return game.view.project(centre.x, centre.y, centre.z);
-      });
-      const shown = PNG.sync.read(await session.page.locator('canvas').first().screenshot());
-      await session.page.evaluate(() => {
-        const assets = (
-          window.__EVAC_GAME__!.view as unknown as {
-            entityAssets: { updatePassengers(): void; restorePassengers?: () => void; passengers: Map<number, { visible: boolean }> };
-          }
-        ).entityAssets;
-        assets.restorePassengers = assets.updatePassengers;
-        assets.updatePassengers = () => {
-          for (const copy of assets.passengers.values()) copy.visible = false;
-        };
-      });
-      await session.ready();
-      const hidden = PNG.sync.read(await session.page.locator('canvas').first().screenshot());
-      await session.page.evaluate(() => {
-        const assets = (
-          window.__EVAC_GAME__!.view as unknown as { entityAssets: { updatePassengers(): void; restorePassengers?: () => void } }
-        ).entityAssets;
-        assets.updatePassengers = assets.restorePassengers!;
-        delete assets.restorePassengers;
-      });
-      await session.ready();
-      passengerPixels = 0;
-      const screenX = (point[0] * 0.5 + 0.5) * shown.width,
-        screenY = (0.5 - point[1] * 0.5) * shown.height;
-      for (let y = Math.max(0, Math.floor(screenY - 55 / zoom)); y < Math.min(shown.height, screenY + 55 / zoom); y++)
-        for (let x = Math.max(0, Math.floor(screenX - 30 / zoom)); x < Math.min(shown.width, screenX + 30 / zoom); x++) {
-          const i = (y * shown.width + x) * 4;
-          // A 12/255 change includes the dark clothing in the night coach.
-          if (
-            Math.abs(shown.data[i] - hidden.data[i]) > 12 ||
-            Math.abs(shown.data[i + 1] - hidden.data[i + 1]) > 12 ||
-            Math.abs(shown.data[i + 2] - hidden.data[i + 2]) > 12
-          )
-            passengerPixels++;
-        }
-      assert.ok(
-        passengerPixels >= 100 / zoom ** 2,
-        `${name} z${zoom}: only ${passengerPixels} passenger pixels; passenger must be visible through the hull`,
-      );
-    }
+    if (expected === 1) passengerPixels = await passengerPixelCount(name, zoom);
     const actual = await session.page.evaluate(busId => {
       const api = window.__SS__!,
         render = api.getState().render;
@@ -182,48 +184,52 @@ async function capture(name: string, at: number[], expected?: number, busId?: nu
   }
   writeFileSync(`${out}/receipt.json`, JSON.stringify({ tier, backend, rows: receipt, errors: session.errors }, null, 2));
 }
+/** L3: each dressed evacuation coach, with the courier in front of it. */
+async function auditL3() {
+  await load('L3');
+  const coaches = l3Dressing.filter(d => d.assetId === 'veh.evac-bus');
+  for (const [index, coach] of coaches.entries()) {
+    // Keep the courier in front of the subject: behind it, the normal
+    // foreground-occlusion system legitimately cuts the coach out of the shot.
+    await session.page.evaluate(async coach => {
+      window.__SS__!.teleport('player', { x: coach.x + 6, z: coach.z + 5 });
+      await window.__SS__!.step(1);
+    }, coach);
+    await capture(`l3-bus${index}`, [coach.x, 1.4, coach.z]);
+  }
+}
+/** L4: the convoy coaches with their seated evacuees, then again after they unload. */
+async function auditL4() {
+  await load('L4');
+  const buses = await session.page.evaluate(() => {
+    const game = window.__EVAC_GAME__!,
+      s = game.world.missions!.state.l4!;
+    return s.convoyIds
+      .filter(id => game.world.entities.get(id)!.archetype === 'veh.evac-bus')
+      .map(id => ({ id, position: game.world.entities.get(id)!.transform, count: s.evacueeIds.length / 2 }));
+  });
+  for (const [index, bus] of buses.entries()) await capture(`l4-bus${index}`, [bus.position.x, 1.4, bus.position.z], bus.count, bus.id);
+  await session.page.evaluate(async () => {
+    const api = window.__SS__!;
+    for (let i = 0; i < 45 && api.missions.state()?.l4?.seated; i++) {
+      api.pause();
+      await api.step(60);
+    }
+  });
+  for (const [index, bus] of buses.entries()) {
+    const at = await session.page.evaluate(id => window.__EVAC_GAME__!.world.entities.get(id)!.transform, bus.id);
+    await capture(`l4-unloaded${index}`, [at.x, 1.4, at.z], 0, bus.id);
+  }
+}
 async function audit() {
   try {
     await session.open();
     session.page.on('framenavigated', frame => {
       if (frame === session.page.mainFrame()) console.log(`navigation: ${frame.url()}`);
     });
-    if (!negative && !onlyL7) {
-      await load('L3');
-      const coaches = l3Dressing.filter(d => d.assetId === 'veh.evac-bus');
-      for (const [index, coach] of coaches.entries()) {
-        // Keep the courier in front of the subject: behind it, the normal
-        // foreground-occlusion system legitimately cuts the coach out of the shot.
-        await session.page.evaluate(async coach => {
-          window.__SS__!.teleport('player', { x: coach.x + 6, z: coach.z + 5 });
-          await window.__SS__!.step(1);
-        }, coach);
-        await capture(`l3-bus${index}`, [coach.x, 1.4, coach.z]);
-      }
-    }
+    if (!negative && !onlyL7) await auditL3();
     if (onlyL3) return;
-    if (!onlyL7) {
-      await load('L4');
-      const buses = await session.page.evaluate(() => {
-        const game = window.__EVAC_GAME__!,
-          s = game.world.missions!.state.l4!;
-        return s.convoyIds
-          .filter(id => game.world.entities.get(id)!.archetype === 'veh.evac-bus')
-          .map(id => ({ id, position: game.world.entities.get(id)!.transform, count: s.evacueeIds.length / 2 }));
-      });
-      for (const [index, bus] of buses.entries()) await capture(`l4-bus${index}`, [bus.position.x, 1.4, bus.position.z], bus.count, bus.id);
-      await session.page.evaluate(async () => {
-        const api = window.__SS__!;
-        for (let i = 0; i < 45 && api.missions.state()?.l4?.seated; i++) {
-          api.pause();
-          await api.step(60);
-        }
-      });
-      for (const [index, bus] of buses.entries()) {
-        const at = await session.page.evaluate(id => window.__EVAC_GAME__!.world.entities.get(id)!.transform, bus.id);
-        await capture(`l4-unloaded${index}`, [at.x, 1.4, at.z], 0, bus.id);
-      }
-    }
+    if (!onlyL7) await auditL4();
     await load('L7');
     const l7 = await session.page.evaluate(rosterSize => {
       const w = window.__EVAC_GAME__!.world,

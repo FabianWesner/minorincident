@@ -278,6 +278,211 @@ function* merge(parts: Part[]): Generator<void, BufferGeometry> {
   geometry.boundingSphere = new Sphere(center, Math.sqrt(radius));
   return geometry;
 }
+/** Per-vertex colours (dimmed when an emissive part is unlit) and palette swatch indices of one district mesh. */
+function* vertexSwatches(
+  node: Mesh,
+  material: Material & { color: import('three').Color; vertexColors: boolean },
+  count: number,
+  emissive: boolean,
+  lit: boolean,
+  materials: Materials | undefined,
+  paletteHydrant: boolean,
+): Generator<void, { colors: Float32Array; indices: Float32Array }> {
+  const colors = new Float32Array(count * 3),
+    indices = new Float32Array(count),
+    vertexColor = node.geometry.getAttribute('color');
+  // Per-mesh constants are hoisted: this loop runs for every vertex of every district prototype.
+  const base = material.color.toArray(),
+    dim = emissive && !lit ? 0.08 : 1;
+  const token = material.name.replace(/^(pal|emi)_/, '') as PaletteToken,
+    tokenIndex = paletteTokens.indexOf(token);
+  const perVertex = material.vertexColors && vertexColor,
+    quantize = material.vertexColors || tokenIndex < 0;
+  const hydrantShift = paletteHydrant && token === 'survivorRed' ? paletteTokens.length : 0;
+  const scratch = new Color(),
+    local = new Map<number, number>();
+  const swatch = (r: number, g: number, b: number): number => {
+    if (!materials) return 0;
+    // Same 1/4096 key as Materials.nearest, packed into one exact integer instead of a string.
+    const key = (Math.round(r * 4096) * 8193 + Math.round(g * 4096)) * 8193 + Math.round(b * 4096);
+    let index = local.get(key);
+    if (index === undefined) {
+      index = materials.nearest(scratch.setRGB(r, g, b));
+      local.set(key, index);
+    }
+    return index;
+  };
+  const constant = quantize && !perVertex ? swatch(base[0] * dim, base[1] * dim, base[2] * dim) : tokenIndex;
+  for (let i = 0; i < count; i++) {
+    let r = base[0],
+      g = base[1],
+      b = base[2];
+    if (perVertex) {
+      r *= vertexColor.getX(i);
+      g *= vertexColor.getY(i);
+      b *= vertexColor.getZ(i);
+    }
+    r *= dim;
+    g *= dim;
+    b *= dim;
+    colors[i * 3] = r;
+    colors[i * 3 + 1] = g;
+    colors[i * 3 + 2] = b;
+    // Authored vertex-color assets are quantized to the shared sheet; figures keep their swatches.
+    indices[i] = (quantize ? (perVertex ? swatch(r, g, b) : constant) : tokenIndex) - hydrantShift;
+    if (i % slice === slice - 1) yield;
+  }
+  return { colors, indices };
+}
+/** Normalized room coordinates of a window mesh (horizontal axis by its wider side, vertical by height). */
+function* windowRoomUvs(node: Mesh, count: number, windowUv: Float32Array): Generator<void> {
+  const positions = node.geometry.getAttribute('position'),
+    box = new Box3(),
+    point = new Vector3();
+  // GLTF material primitives may share the whole building's vertex buffer.
+  // Normalize the room against this window's referenced vertices only.
+  const index = node.geometry.index;
+  for (let k = 0; k < (index?.count ?? count); k++) {
+    const i = index ? index.getX(k) : k;
+    box.expandByPoint(point.set(positions.getX(i), positions.getY(i), positions.getZ(i)));
+    if (k % slice === slice - 1) yield;
+  }
+  const horizontal = box.max.x - box.min.x > box.max.z - box.min.z ? 0 : 2;
+  for (let i = 0; i < count; i++) {
+    windowUv[i * 2] =
+      (positions.getComponent(i, horizontal) - box.min.getComponent(horizontal)) /
+      Math.max(0.01, box.max.getComponent(horizontal) - box.min.getComponent(horizontal));
+    windowUv[i * 2 + 1] = (positions.getY(i) - box.min.y) / Math.max(0.01, box.max.y - box.min.y);
+    if (i % slice === slice - 1) yield;
+  }
+}
+/** Interleaves the power/window/gloss inputs into one vertex buffer when more than one is present. */
+function* packVertexInputs(geometry: BufferGeometry): Generator<void> {
+  const packedInputs = ['_light', '_surface', '_window', '_windowUV']
+    .filter(name => geometry.hasAttribute(name))
+    .map(name => ({ name, input: geometry.getAttribute(name) }));
+  if (packedInputs.length > 1) {
+    const stride = packedInputs.reduce((n, { input }) => n + input.itemSize, 0),
+      count = geometry.getAttribute('position').count;
+    const values = new Float32Array(count * stride);
+    // merge() produced contiguous Float32 attributes. Copy them directly rather
+    // than dispatching an attribute accessor for every component of every vertex.
+    let componentOffset = 0;
+    for (const { input } of packedInputs) {
+      const source = input.array,
+        size = input.itemSize;
+      for (let vertex = 0; vertex < count; vertex++) {
+        for (let c = 0; c < size; c++) values[vertex * stride + componentOffset + c] = source[vertex * size + c];
+        if (vertex % slice === slice - 1) yield;
+      }
+      componentOffset += size;
+    }
+    const data = new InterleavedBuffer(values, stride);
+    let offset = 0;
+    for (const { name, input } of packedInputs) {
+      geometry.setAttribute(name, new InterleavedBufferAttribute(data, input.itemSize, offset));
+      offset += input.itemSize;
+    }
+  }
+}
+/** Merges one bucket's parts and keeps only the vertex inputs its material reads. */
+function* mergeBucket(
+  parts: Part[],
+  emissive: boolean,
+): Generator<void, { geometry: BufferGeometry; hasSurface: boolean; hasWindows: boolean }> {
+  // Keep shared vertices: expanding detailed meshes to triangle soup triples
+  // the retained position/normal/color arrays. Normalize only mixed primitives.
+  const geometry = yield* merge(parts);
+  const hasSurface = parts.some(part => part.surface[0] > 0);
+  const hasWindows = emissive && parts.some(part => part.window[0] > 0);
+  // Matte building bodies need neither reflection sampling nor window inputs.
+  // Keep those graphs/vertex buffers only on batches which actually use them.
+  if (!hasSurface) geometry.deleteAttribute('_surface');
+  if (!emissive) geometry.deleteAttribute('_light');
+  if (!hasWindows) {
+    geometry.deleteAttribute('_window');
+    geometry.deleteAttribute('_windowUV');
+  }
+  // Power/window/gloss inputs share one vertex buffer. With position, normal,
+  // color, palette, per-instance power/tint and matrix this stays within the
+  // portable WebGPU limit of eight buffers (separate window inputs needed nine).
+  yield* packVertexInputs(geometry);
+  if (emissive) geometry.setAttribute('_lightBase', new BufferAttribute(new Float32Array(geometry.getAttribute('position').count), 1));
+  return { geometry, hasSurface, hasWindows };
+}
+/** Emissive node name -> index of the light anchor whose ss_light lists it. */
+function emissiveAnchorIndices(source: Object3D, anchorList: ReturnType<typeof anchorsFor>): Map<string, number> {
+  const emissiveAnchors = new Map<string, number>();
+  source.traverse(node => {
+    if (!node.userData.ss_light) return;
+    const data = typeof node.userData.ss_light === 'string' ? JSON.parse(node.userData.ss_light) : node.userData.ss_light;
+    const index = anchorList.findIndex(a => a.name === (node.userData.name ?? node.name));
+    if (index >= 0) for (const name of data.emissiveNodes ?? []) emissiveAnchors.set(name, index);
+  });
+  return emissiveAnchors;
+}
+/** Index of the light anchor that powers this mesh, or -1. */
+function lightAnchorIndex(
+  node: Object3D,
+  materialName: string,
+  emissive: boolean,
+  emissiveAnchors: Map<string, number>,
+  assetId: string | undefined,
+  anchorCount: number,
+): number {
+  // Delivery bundling combines material primitives under their semantic parent.
+  // Match the authored parent + material reference through that hierarchy.
+  let anchorIndex = -1;
+  for (let part: Object3D | null = node; part && anchorIndex < 0; part = part.parent) {
+    const name = part.userData.name ?? part.name;
+    anchorIndex = emissiveAnchors.get(name) ?? emissiveAnchors.get(`${name}_${materialName}`) ?? -1;
+  }
+  // The packed street lamp omits its lantern mesh name; its only light owns all emissive geometry.
+  if (emissive && anchorIndex < 0 && assetId === 'prop.street-lamp' && anchorCount === 1) anchorIndex = 0;
+  return anchorIndex;
+}
+/** The evacuation coach's clear panes as their own transparent mesh. */
+function coachGlazing(node: Mesh, material: Material, position: Float32Array, normal: Float32Array): Mesh {
+  const geometry = node.geometry.clone();
+  geometry.setAttribute('position', new BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new BufferAttribute(normal, 3));
+  const glazing = new Mesh(geometry, material instanceof PaletteMaterial ? material.frozenCopy() : material.clone());
+  glazing.name = 'coach-glazing';
+  glazing.receiveShadow = true;
+  return glazing;
+}
+/** Visible meshes of the prototype, skipping foliage proxies and anything under a hidden or proxy parent. */
+function visibleMeshes(source: Object3D): Mesh[] {
+  const meshes: Mesh[] = [];
+  source.traverse(node => {
+    if (!(node instanceof Mesh) || node.userData.foliageProxy) return;
+    for (let parent: Object3D | null = node; parent; parent = parent.parent) if (!parent.visible || parent.userData.foliageProxy) return;
+    meshes.push(node);
+  });
+  return meshes;
+}
+/** One batch mesh named and flagged by its bucket (light, roof, door leaf, interior). */
+function bucketMesh(
+  geometry: BufferGeometry,
+  material: Material,
+  bucket: number,
+  doorNames: string[],
+  doorNodes: (Object3D | null)[],
+): Mesh {
+  const mesh = new Mesh(geometry, material);
+  const emissive = (bucket & 1) === 1,
+    isRoof = (bucket & 2) === 2,
+    door = ((bucket & 65535) >> 2) - 1;
+  mesh.name = isRoof ? (emissive ? 'roof-light' : 'roof') : emissive ? 'window-light' : 'static-body';
+  if (door >= 0) {
+    mesh.userData.door = doorNames[door];
+    doorNodes[door]!.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
+  }
+  if ((bucket & 65536) !== 0) mesh.userData.interior = true;
+  mesh.castShadow = !emissive;
+  mesh.receiveShadow = true;
+  return mesh;
+}
 /** District placements never animate their parts. Store world swatch indices (figure batches retain vertex colors),
  * keeping glowing windows separate for power and the window mask. Written as resumable steps so the
  * background loader can spread one large prototype over several frames (staticBatchAsync). */
@@ -290,13 +495,7 @@ function* steps(
 ): Generator<void, Group> {
   source.updateMatrixWorld(true);
   const anchorList = /^veh\./.test(source.userData.assetId ?? '') ? [] : anchorsFor(source.userData.assetId ?? '');
-  const emissiveAnchors = new Map<string, number>();
-  source.traverse(node => {
-    if (!node.userData.ss_light) return;
-    const data = typeof node.userData.ss_light === 'string' ? JSON.parse(node.userData.ss_light) : node.userData.ss_light;
-    const index = anchorList.findIndex(a => a.name === (node.userData.name ?? node.name));
-    if (index >= 0) for (const name of data.emissiveNodes ?? []) emissiveAnchors.set(name, index);
-  });
+  const emissiveAnchors = emissiveAnchorIndices(source, anchorList);
   const world = source.userData.paletteWorld !== false;
   const footprint = /^bld\./.test(source.userData.assetId ?? '') ? new Box3().setFromObject(source) : null;
   const buckets = new Map<number, Part[]>(),
@@ -308,11 +507,7 @@ function* steps(
   const doorNodes = doorNames.map(name => source.getObjectByName(name) ?? null),
     hinge = new Matrix4(),
     leafFrame = new Matrix4();
-  source.traverse(node => {
-    if (!(node instanceof Mesh) || node.userData.foliageProxy) return;
-    for (let parent: Object3D | null = node; parent; parent = parent.parent) if (!parent.visible || parent.userData.foliageProxy) return;
-    meshes.push(node);
-  });
+  meshes.push(...visibleMeshes(source));
   for (const node of meshes) {
     const material = (Array.isArray(node.material) ? node.material[0] : node.material) as Material & {
       color: import('three').Color;
@@ -338,99 +533,21 @@ function* steps(
     // The evacuation coach has an open cabin behind authored clear panes.
     // Merging those panes into the opaque body concealed its seats/passengers.
     if (source.userData.assetId === 'veh.evac-bus' && material.transparent) {
-      const geometry = node.geometry.clone();
-      geometry.setAttribute('position', new BufferAttribute(position, 3));
-      geometry.setAttribute('normal', new BufferAttribute(normal, 3));
-      const glazing = new Mesh(geometry, material instanceof PaletteMaterial ? material.frozenCopy() : material.clone());
-      glazing.name = 'coach-glazing';
-      glazing.receiveShadow = true;
-      result.add(glazing);
+      result.add(coachGlazing(node, material, position, normal));
       continue;
     }
     const count = position.length / 3,
-      colors = new Float32Array(count * 3),
-      indices = new Float32Array(count),
-      vertexColor = node.geometry.getAttribute('color');
-    // Per-mesh constants are hoisted: this loop runs for every vertex of every district prototype.
-    const base = material.color.toArray(),
-      dim = emissive && !lit ? 0.08 : 1;
-    const token = material.name.replace(/^(pal|emi)_/, '') as PaletteToken,
-      tokenIndex = paletteTokens.indexOf(token);
-    const perVertex = material.vertexColors && vertexColor,
-      quantize = material.vertexColors || tokenIndex < 0;
-    const hydrantShift = source.userData.paletteHydrant && token === 'survivorRed' ? paletteTokens.length : 0;
-    const scratch = new Color(),
-      local = new Map<number, number>();
-    const swatch = (r: number, g: number, b: number): number => {
-      if (!materials) return 0;
-      // Same 1/4096 key as Materials.nearest, packed into one exact integer instead of a string.
-      const key = (Math.round(r * 4096) * 8193 + Math.round(g * 4096)) * 8193 + Math.round(b * 4096);
-      let index = local.get(key);
-      if (index === undefined) {
-        index = materials.nearest(scratch.setRGB(r, g, b));
-        local.set(key, index);
-      }
-      return index;
-    };
-    const constant = quantize && !perVertex ? swatch(base[0] * dim, base[1] * dim, base[2] * dim) : tokenIndex;
-    for (let i = 0; i < count; i++) {
-      let r = base[0],
-        g = base[1],
-        b = base[2];
-      if (perVertex) {
-        r *= vertexColor.getX(i);
-        g *= vertexColor.getY(i);
-        b *= vertexColor.getZ(i);
-      }
-      r *= dim;
-      g *= dim;
-      b *= dim;
-      colors[i * 3] = r;
-      colors[i * 3 + 1] = g;
-      colors[i * 3 + 2] = b;
-      // Authored vertex-color assets are quantized to the shared sheet; figures keep their swatches.
-      indices[i] = (quantize ? (perVertex ? swatch(r, g, b) : constant) : tokenIndex) - hydrantShift;
-      if (i % slice === slice - 1) yield;
-    }
+      { colors, indices } = yield* vertexSwatches(node, material, count, emissive, lit, materials, source.userData.paletteHydrant === true);
     let interior = false;
     if (/^bld\./.test(source.userData.assetId ?? ''))
       for (let parent: Object3D | null = node; parent; parent = parent.parent) if (parent.name === 'interior') interior = true;
     const bucket =
       (emissive ? 1 : 0) + (roof ? 2 : 0) + (door >= 0 ? 4 * (door + 1) : 0) + Number(material.userData.groundLayer ?? 0) * 131072;
-    // Delivery bundling combines material primitives under their semantic parent.
-    // Match the authored parent + material reference through that hierarchy.
-    let anchorIndex = -1;
-    for (let part: Object3D | null = node; part && anchorIndex < 0; part = part.parent) {
-      const name = part.userData.name ?? part.name;
-      anchorIndex = emissiveAnchors.get(name) ?? emissiveAnchors.get(`${name}_${material.name}`) ?? -1;
-    }
-    // The packed street lamp omits its lantern mesh name; its only light owns all emissive geometry.
-    if (emissive && anchorIndex < 0 && source.userData.assetId === 'prop.street-lamp' && anchorList.length === 1) anchorIndex = 0;
+    const anchorIndex = lightAnchorIndex(node, material.name, emissive, emissiveAnchors, source.userData.assetId, anchorList.length);
     const light = new Float32Array(count).fill(anchorIndex);
     const window = new Float32Array(count).fill(anchorList[anchorIndex]?.type === 'window' ? 1 : 0),
       windowUv = new Float32Array(count * 2);
-    if (window[0] > 0) {
-      const positions = node.geometry.getAttribute('position'),
-        box = new Box3(),
-        point = new Vector3();
-      // GLTF material primitives may share the whole building's vertex buffer.
-      // Normalize the room against this window's referenced vertices only.
-      const index = node.geometry.index;
-      for (let k = 0; k < (index?.count ?? count); k++) {
-        const i = index ? index.getX(k) : k;
-        box.expandByPoint(point.set(positions.getX(i), positions.getY(i), positions.getZ(i)));
-        if (k % slice === slice - 1) yield;
-      }
-      const horizontal = box.max.x - box.min.x > box.max.z - box.min.z ? 0 : 2;
-      for (let i = 0; i < count; i++) {
-        windowUv[i * 2] =
-          (positions.getComponent(i, horizontal) - box.min.getComponent(horizontal)) /
-          Math.max(0.01, box.max.getComponent(horizontal) - box.min.getComponent(horizontal));
-        windowUv[i * 2 + 1] = (positions.getY(i) - box.min.y) / Math.max(0.01, box.max.y - box.min.y);
-        if (i % slice === slice - 1) yield;
-      }
-    }
-
+    if (window[0] > 0) yield* windowRoomUvs(node, count, windowUv);
     const part = {
       position,
       normal,
@@ -451,52 +568,8 @@ function* steps(
     }
   }
   for (const [bucket, parts] of buckets) {
-    const emissive = (bucket & 1) === 1,
-      isRoof = (bucket & 2) === 2,
-      door = ((bucket & 65535) >> 2) - 1;
-    // Keep shared vertices: expanding detailed meshes to triangle soup triples
-    // the retained position/normal/color arrays. Normalize only mixed primitives.
-    const geometry = yield* merge(parts);
-    const hasSurface = parts.some(part => part.surface[0] > 0);
-    const hasWindows = emissive && parts.some(part => part.window[0] > 0);
-    // Matte building bodies need neither reflection sampling nor window inputs.
-    // Keep those graphs/vertex buffers only on batches which actually use them.
-    if (!hasSurface) geometry.deleteAttribute('_surface');
-    if (!emissive) geometry.deleteAttribute('_light');
-    if (!hasWindows) {
-      geometry.deleteAttribute('_window');
-      geometry.deleteAttribute('_windowUV');
-    }
-    // Power/window/gloss inputs share one vertex buffer. With position, normal,
-    // color, palette, per-instance power/tint and matrix this stays within the
-    // portable WebGPU limit of eight buffers (separate window inputs needed nine).
-    const packedInputs = ['_light', '_surface', '_window', '_windowUV']
-      .filter(name => geometry.hasAttribute(name))
-      .map(name => ({ name, input: geometry.getAttribute(name) }));
-    if (packedInputs.length > 1) {
-      const stride = packedInputs.reduce((n, { input }) => n + input.itemSize, 0),
-        count = geometry.getAttribute('position').count;
-      const values = new Float32Array(count * stride);
-      // merge() produced contiguous Float32 attributes. Copy them directly rather
-      // than dispatching an attribute accessor for every component of every vertex.
-      let componentOffset = 0;
-      for (const { input } of packedInputs) {
-        const source = input.array,
-          size = input.itemSize;
-        for (let vertex = 0; vertex < count; vertex++) {
-          for (let c = 0; c < size; c++) values[vertex * stride + componentOffset + c] = source[vertex * size + c];
-          if (vertex % slice === slice - 1) yield;
-        }
-        componentOffset += size;
-      }
-      const data = new InterleavedBuffer(values, stride);
-      let offset = 0;
-      for (const { name, input } of packedInputs) {
-        geometry.setAttribute(name, new InterleavedBufferAttribute(data, input.itemSize, offset));
-        offset += input.itemSize;
-      }
-    }
-    if (emissive) geometry.setAttribute('_lightBase', new BufferAttribute(new Float32Array(geometry.getAttribute('position').count), 1));
+    const emissive = (bucket & 1) === 1;
+    const { geometry, hasSurface, hasWindows } = yield* mergeBucket(parts, emissive);
     const material = staticBatchMaterial(
       materials,
       emissive,
@@ -509,15 +582,7 @@ function* steps(
       cache,
       Math.floor(bucket / 131072),
     );
-    const mesh = new Mesh(geometry, material);
-    mesh.name = isRoof ? (emissive ? 'roof-light' : 'roof') : emissive ? 'window-light' : 'static-body';
-    if (door >= 0) {
-      mesh.userData.door = doorNames[door];
-      doorNodes[door]!.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
-    }
-    if ((bucket & 65536) !== 0) mesh.userData.interior = true;
-    mesh.castShadow = !emissive;
-    mesh.receiveShadow = true;
+    const mesh = bucketMesh(geometry, material, bucket, doorNames, doorNodes);
     result.add(mesh);
   }
   return result;

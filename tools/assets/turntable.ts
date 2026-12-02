@@ -42,8 +42,48 @@ export function referenceFor(id: string): string {
   if (def?.rigidDrawBase && def.rigidDrawBase !== id) return referenceFor(def.rigidDrawBase);
   return path;
 }
-export async function captureTurntable(page: Page, id: string, directory: string, baseURL: string, decay?: string): Promise<number[]> {
-  mkdirSync(directory, { recursive: true });
+/** Whether any non-background pixel lies on the canvas border. */
+function touchesEdge(png: Buffer): boolean {
+  const pixels = PNG.sync.read(png),
+    background = [...pixels.data.subarray(0, 3)];
+  const foreground = (x: number, y: number) => background.some((v, c) => Math.abs(pixels.data[(y * pixels.width + x) * 4 + c] - v) > 8);
+  for (let x = 0; x < pixels.width; x++) if (foreground(x, 0) || foreground(x, pixels.height - 1)) return true;
+  for (let y = 0; y < pixels.height; y++) if (foreground(0, y) || foreground(pixels.width - 1, y)) return true;
+  return false;
+}
+/** Bounding box and first/second moments of the non-background (silhouette) pixels. */
+function silhouette(pixels: PNG) {
+  const background = [...pixels.data.subarray(0, 3)];
+  let left = pixels.width,
+    top = pixels.height,
+    right = 0,
+    bottom = 0,
+    count = 0,
+    sumX = 0,
+    sumY = 0,
+    sumXX = 0,
+    sumYY = 0,
+    sumXY = 0;
+  for (let y = 0; y < pixels.height; y++)
+    for (let x = 0; x < pixels.width; x++) {
+      const offset = (y * pixels.width + x) * 4;
+      if (background.some((v, c) => Math.abs(pixels.data[offset + c] - v) > 8)) {
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+        count++;
+        sumX += x;
+        sumY += y;
+        sumXX += x * x;
+        sumYY += y * y;
+        sumXY += x * y;
+      }
+    }
+  return { left, top, right, bottom, count, sumX, sumY, sumXX, sumYY, sumXY };
+}
+/** Shows the asset in the GLB viewer (reusing a loaded viewer), on the decay variant when given, toolbar hidden. */
+async function openAsset(page: Page, id: string, baseURL: string, decay?: string): Promise<void> {
   if (await page.evaluate(() => Boolean(window.__ASSET__?.selectAsset))) {
     await page.evaluate(id => window.__ASSET__!.selectAsset!(id), id);
   } else {
@@ -60,16 +100,12 @@ export async function captureTurntable(page: Page, id: string, directory: string
   await page.locator('#toolbar').evaluate(toolbar => {
     toolbar.style.visibility = 'hidden';
   });
+}
+export async function captureTurntable(page: Page, id: string, directory: string, baseURL: string, decay?: string): Promise<number[]> {
+  mkdirSync(directory, { recursive: true });
+  await openAsset(page, id, baseURL, decay);
   const images: string[] = [],
     occupancies: number[] = [];
-  const touchesEdge = (png: Buffer): boolean => {
-    const pixels = PNG.sync.read(png),
-      background = [...pixels.data.subarray(0, 3)];
-    const foreground = (x: number, y: number) => background.some((v, c) => Math.abs(pixels.data[(y * pixels.width + x) * 4 + c] - v) > 8);
-    for (let x = 0; x < pixels.width; x++) if (foreground(x, 0) || foreground(x, pixels.height - 1)) return true;
-    for (let y = 0; y < pixels.height; y++) if (foreground(0, y) || foreground(pixels.width - 1, y)) return true;
-    return false;
-  };
   const fullCanvas = async (): Promise<Buffer> => {
     let png = await page.locator('canvas').screenshot();
     for (let attempt = 0; touchesEdge(png) && attempt < 8; attempt++) {
@@ -89,33 +125,7 @@ export async function captureTurntable(page: Page, id: string, directory: string
     // again; the camera still fits the complete model (no image crop).
     for (let attempt = 0; attempt < 4 && coverage(png) < 0.1; attempt++) {
       const pixels = PNG.sync.read(png),
-        background = [...pixels.data.subarray(0, 3)];
-      let left = pixels.width,
-        top = pixels.height,
-        right = 0,
-        bottom = 0,
-        count = 0,
-        sumX = 0,
-        sumY = 0,
-        sumXX = 0,
-        sumYY = 0,
-        sumXY = 0;
-      for (let y = 0; y < pixels.height; y++)
-        for (let x = 0; x < pixels.width; x++) {
-          const offset = (y * pixels.width + x) * 4;
-          if (background.some((v, c) => Math.abs(pixels.data[offset + c] - v) > 8)) {
-            left = Math.min(left, x);
-            right = Math.max(right, x);
-            top = Math.min(top, y);
-            bottom = Math.max(bottom, y);
-            count++;
-            sumX += x;
-            sumY += y;
-            sumXX += x * x;
-            sumYY += y * y;
-            sumXY += x * y;
-          }
-        }
+        { left, top, right, bottom, count, sumX, sumY, sumXX, sumYY, sumXY } = silhouette(pixels);
       if (left > right || top > bottom) break;
       if (attempt >= 2)
         roll =
@@ -139,21 +149,7 @@ export async function captureTurntable(page: Page, id: string, directory: string
     // renderer itself. Capture remains a full canvas image, with no image crop.
     for (let fit = 0; fit < 2 && coverage(png) < 0.1; fit++) {
       const pixels = PNG.sync.read(png),
-        background = [...pixels.data.subarray(0, 3)];
-      let left = pixels.width,
-        top = pixels.height,
-        right = 0,
-        bottom = 0;
-      for (let y = 0; y < pixels.height; y++)
-        for (let x = 0; x < pixels.width; x++) {
-          const offset = (y * pixels.width + x) * 4;
-          if (background.some((v, c) => Math.abs(pixels.data[offset + c] - v) > 8)) {
-            left = Math.min(left, x);
-            right = Math.max(right, x);
-            top = Math.min(top, y);
-            bottom = Math.max(bottom, y);
-          }
-        }
+        { left, top, right, bottom } = silhouette(pixels);
       if (left > right || top > bottom) break;
       await page.evaluate(bounds => window.__ASSET__!.frame?.(bounds), [
         left / pixels.width,

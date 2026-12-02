@@ -9,23 +9,67 @@ import { requiredLods, triangleCount } from './delivery';
 import { geometryHash, validateDocument } from './validate';
 import { normalizeForward, normalizeScale, generateStumpCaps, optimizeAsset } from './optimize';
 
+/** The definition of a decay variant: its node contract, budgets, dimensions and authored LOD triangles. */
+function decayDef(def: AssetDef, decay: string): AssetDef {
+  return {
+    ...def,
+    ...def.decayNodes?.[decay],
+    budget: {
+      ...def.budget,
+      triangles: def.decayTriangleBudget ?? def.budget.triangles,
+      ...def.decayBudget,
+      ...def.decayBudgets?.[decay],
+    },
+    dimensions: { ...def.dimensions, ...def.decayDimensions },
+    authoredLodTriangles: def.decayAuthoredLodTriangles ?? def.authoredLodTriangles,
+  };
+}
+/** Builds one required LOD into the stage (the supplied authored LOD, or a generated reduction) and validates it. */
+async function stageLod(
+  def: AssetDef,
+  lod: ReturnType<typeof requiredLods>[number],
+  decay: string | undefined,
+  stage: string,
+  raw: string,
+  io: Awaited<ReturnType<typeof assetIO>>,
+  label: (lod: number) => string,
+): Promise<[string, string]> {
+  const ratio = lod === 'lod1' ? 0.12 : 0.03;
+  const supplied = variantPath(`assets/${def.id}/model.${lod}.glb`, decay);
+  const output = def.lods?.[lod] && variantPath(def.lods[lod]!, decay);
+  if (!output) throw new Error(`Missing manifest ${lod} path`);
+  const staged = `${stage}/${basename(output)}`;
+  const generatedRatio = def.generatedLodRatios?.[lod];
+  const generated =
+    existsSync(supplied) &&
+    (await io.read(supplied))
+      .getRoot()
+      .listScenes()
+      .some(scene => scene.getExtras().deliveryLodGenerated === true);
+  const useSupplied = !generated && generatedRatio === undefined && existsSync(supplied);
+  if (def.authoredLodTriangles && !useSupplied) throw new Error(`${def.id}: missing authored ${lod} (${supplied})`);
+  await optimizeAsset(
+    useSupplied ? supplied : raw,
+    staged,
+    def,
+    useSupplied ? 1 : (generatedRatio ?? (lod === 'lod1' && def.category === 'infected' ? 0.1 : ratio)),
+  );
+  const validation = validateDocument(
+    await io.read(staged),
+    def,
+    readFileSync(staged).length,
+    lod === 'lod1' ? 1 : 2,
+    undefined,
+    label(lod === 'lod1' ? 1 : 2),
+  );
+  if (validation.errors.length) throw new Error(`${lod} invalid: ${validation.errors.join('; ')}`);
+  return [staged, output];
+}
 /** A script failure aborts before replacing any committed runtime output. */
 export async function buildAsset(def: AssetDef, options: { quality?: 'high' | 'low'; decay?: string } = {}): Promise<string> {
   if (!def.script) throw new Error(`No build script for ${def.id}`);
   if (options.decay && !def.decayVariants.includes(options.decay)) throw new Error(`Unknown decay variant ${options.decay}`);
-  if (options.decay)
-    def = {
-      ...def,
-      ...def.decayNodes?.[options.decay],
-      budget: {
-        ...def.budget,
-        triangles: def.decayTriangleBudget ?? def.budget.triangles,
-        ...def.decayBudget,
-        ...def.decayBudgets?.[options.decay],
-      },
-      dimensions: { ...def.dimensions, ...def.decayDimensions },
-      authoredLodTriangles: def.decayAuthoredLodTriangles ?? def.authoredLodTriangles,
-    };
+  if (options.decay) def = decayDef(def, options.decay);
   const label = (lod: number) => `${def.id}${options.decay ? '.' + options.decay : ''}:lod${lod}`;
   const raw = `.cache/assets/${def.id}.glb`;
   mkdirSync('.cache/assets', { recursive: true });
@@ -70,36 +114,7 @@ export async function buildAsset(def: AssetDef, options: { quality?: 'high' | 'l
     outputs.push([staged, output]);
     if (requiredLods(def, triangleCount(document)).length) {
       for (const lod of requiredLods(def, triangleCount(document))) {
-        const ratio = lod === 'lod1' ? 0.12 : 0.03;
-        const supplied = variantPath(`assets/${def.id}/model.${lod}.glb`, options.decay);
-        const output = def.lods?.[lod] && variantPath(def.lods[lod]!, options.decay);
-        if (!output) throw new Error(`Missing manifest ${lod} path`);
-        const staged = `${stage}/${basename(output)}`;
-        const generatedRatio = def.generatedLodRatios?.[lod];
-        const generated =
-          existsSync(supplied) &&
-          (await io.read(supplied))
-            .getRoot()
-            .listScenes()
-            .some(scene => scene.getExtras().deliveryLodGenerated === true);
-        const useSupplied = !generated && generatedRatio === undefined && existsSync(supplied);
-        if (def.authoredLodTriangles && !useSupplied) throw new Error(`${def.id}: missing authored ${lod} (${supplied})`);
-        await optimizeAsset(
-          useSupplied ? supplied : raw,
-          staged,
-          def,
-          useSupplied ? 1 : (generatedRatio ?? (lod === 'lod1' && def.category === 'infected' ? 0.1 : ratio)),
-        );
-        const validation = validateDocument(
-          await io.read(staged),
-          def,
-          readFileSync(staged).length,
-          lod === 'lod1' ? 1 : 2,
-          undefined,
-          label(lod === 'lod1' ? 1 : 2),
-        );
-        if (validation.errors.length) throw new Error(`${lod} invalid: ${validation.errors.join('; ')}`);
-        outputs.push([staged, output]);
+        outputs.push(await stageLod(def, lod, options.decay, stage, raw, io, label));
       }
     }
     const hash = geometryHash(document);

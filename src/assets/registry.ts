@@ -99,25 +99,7 @@ export class AssetRegistry {
       return placeholder(def);
     };
     if (!atLeast(def.status, 'integrated')) return fallback(`status ${def.status}`);
-    if (def.decalTexture) {
-      try {
-        const texture = await new TextureLoader().loadAsync('/' + def.decalTexture.replace(/^public\//, ''));
-        texture.colorSpace = SRGBColorSpace;
-        this.decalTextures.add(texture);
-        const material = new MeshBasicNodeMaterial({ map: texture, transparent: true, depthWrite: false });
-        groundDepth(material, groundLayers.footprint);
-        const geometry = new PlaneGeometry(def.dimensions.x, def.dimensions.z);
-        geometry.rotateX(-Math.PI / 2);
-        const mesh = new Mesh(geometry, material);
-        mesh.name = 'root';
-        mesh.position.y = 0.015;
-        const root = new Group();
-        root.add(mesh);
-        return root;
-      } catch (error) {
-        return fallback(String(error));
-      }
-    }
+    if (def.decalTexture) return this.decalPrototype(def, def.decalTexture, fallback);
     const highPath = lowGlb ?? (lod === 'lod0' ? def.glb : (def.lods?.[lod] ?? def.glb));
     // Keep the L8 gorilla's charcoal coat stable across quality tiers. Its
     // reduced atlas variant shifts the nighttime body toward pale grey; the
@@ -163,22 +145,7 @@ export class AssetRegistry {
       }
       root.userData.assetId = def.id;
       root.userData.assetTextureMode = def.textureMode;
-      if (def.textureMode) {
-        const maps = new Set<import('three').Texture>();
-        root.traverse(node => {
-          if (!(node instanceof Mesh)) return;
-          for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
-            const map = (material as import('three').MeshStandardMaterial).map;
-            // crowd-texture-quality: the oblique game camera minifies faces along one axis; isotropic mips smeared them.
-            if (map) {
-              map.anisotropy = Math.max(map.anisotropy, 8);
-              this.figureTextures.add(map);
-              maps.add(map);
-            }
-          }
-        });
-        if (def.textureAtlasLow) await Promise.all([...maps].map(map => this.prepareAtlasTiers(map, def)));
-      }
+      if (def.textureMode) await this.prepareTextureMode(root, def);
       root.userData.diner = def.id === 'bld.joes-diner';
       root.userData.paletteWorld = !def.textureMode && !/^(char|npc|inf)\./.test(def.id);
       root.userData.paletteHydrant = def.id === 'prop.fire-hydrant';
@@ -205,6 +172,43 @@ export class AssetRegistry {
       }
       return fallback(String(error));
     }
+  }
+  /** A flat ground decal built from the asset's texture. */
+  private async decalPrototype(def: AssetDef, decalTexture: string, fallback: (reason: string) => Group): Promise<Object3D> {
+    try {
+      const texture = await new TextureLoader().loadAsync('/' + decalTexture.replace(/^public\//, ''));
+      texture.colorSpace = SRGBColorSpace;
+      this.decalTextures.add(texture);
+      const material = new MeshBasicNodeMaterial({ map: texture, transparent: true, depthWrite: false });
+      groundDepth(material, groundLayers.footprint);
+      const geometry = new PlaneGeometry(def.dimensions.x, def.dimensions.z);
+      geometry.rotateX(-Math.PI / 2);
+      const mesh = new Mesh(geometry, material);
+      mesh.name = 'root';
+      mesh.position.y = 0.015;
+      const root = new Group();
+      root.add(mesh);
+      return root;
+    } catch (error) {
+      return fallback(String(error));
+    }
+  }
+  /** Sharpens and registers the figure textures of a texture-mode asset and builds its atlas tiers. */
+  private async prepareTextureMode(root: Object3D, def: AssetDef): Promise<void> {
+    const maps = new Set<import('three').Texture>();
+    root.traverse(node => {
+      if (!(node instanceof Mesh)) return;
+      for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+        const map = (material as import('three').MeshStandardMaterial).map;
+        // crowd-texture-quality: the oblique game camera minifies faces along one axis; isotropic mips smeared them.
+        if (map) {
+          map.anisotropy = Math.max(map.anisotropy, 8);
+          this.figureTextures.add(map);
+          maps.add(map);
+        }
+      }
+    });
+    if (def.textureAtlasLow) await Promise.all([...maps].map(map => this.prepareAtlasTiers(map, def)));
   }
   /** Decoded RGBA8 atlas allocation, including generated mip levels (not file bytes). */
   textureMemory(): { count: number; decodedBytes: number } {

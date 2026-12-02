@@ -387,16 +387,10 @@ export default tseslint.config(
     rules: { 'testSeams/no-test-internals': 'error' },
   },
   {
-    // The presentation folders hold the 100-line limit (no function over 100 lines; cleanup S5).
-    files: ['src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
-    rules: { 'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }] },
-  },
-  {
-    // The simulation, level, content and data folders hold the 100-line limit (cleanup S6). The exceptions are files
-    // concurrent lanes own at the time of S6 (steering; X3: time of day, music,
-    // interactables); they stay on the repo-wide warning until their owners split them.
-    files: ['src/sim/**/*.ts', 'src/levels/**/*.ts', 'src/content/**/*.ts', 'src/data/**/*.ts'],
-    ignores: ['src/sim/steering/**', 'src/data/timeOfDay*', 'src/data/music*', 'src/sim/interact/Interactables.ts'],
+    // All of src holds the 100-line limit (no function over 100 lines; cleanup S5-S7). Steering stays on the
+    // repo-wide warning until lane ST splits it.
+    files: ['src/**/*.ts'],
+    ignores: ['src/sim/steering/**'],
     rules: { 'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }] },
   },
   {

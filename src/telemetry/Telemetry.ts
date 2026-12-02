@@ -200,6 +200,15 @@ export class Telemetry implements TelemetrySink {
       this.probe = new RunProbe();
       this.probe.attach(world);
     }
+    this.beginRecording(start, id, tier);
+    const stops = this.subscribeWorld(world);
+    this.stopWorld = () => {
+      for (const stop of stops) stop();
+    };
+  }
+  /** Starts the input replay for this attempt with everything needed to reproduce it. */
+  private beginRecording(start: LevelStartInfo, id: string, tier: Game['quality']['tier']): void {
+    const world = this.world;
     try {
       this.recorder.begin(
         start.id,
@@ -222,6 +231,9 @@ export class Telemetry implements TelemetrySink {
     } catch (error) {
       console.warn('Replay recording disabled for this attempt', error);
     }
+  }
+  /** World event listeners that track the death cause and push death, checkpoint, pickup and completion events. */
+  private subscribeWorld(world: Game['world']): (() => void)[] {
     const events = world.events,
       stops: (() => void)[] = [];
     stops.push(
@@ -292,9 +304,7 @@ export class Telemetry implements TelemetrySink {
         void this.client.flush();
       }),
     );
-    this.stopWorld = () => {
-      for (const stop of stops) stop();
-    };
+    return stops;
   }
   restarting(): void {
     if (!this.attempt) return;

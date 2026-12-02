@@ -4,67 +4,86 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PaletteToken } from '../data/palette';
 import type { Materials } from '../render/Materials';
 import type { WorldAssetDef } from './worldDefinitions';
+type Vec3 = [number, number, number];
+type PartGroup = { token: PaletteToken; emissive: number; window: boolean; geometries: BufferGeometry[] };
+/** Primitive builders shared by the placeholder shapes; `glow`/`power` light the windows when `lit`. */
+interface PlaceholderKit {
+  add: (token: PaletteToken, g: BufferGeometry, p: Vec3, emissive?: number, window?: boolean) => void;
+  box: (token: PaletteToken, size: Vec3, p: Vec3, emissive?: number, window?: boolean) => void;
+  glow: PaletteToken;
+  power: number;
+  lit: boolean;
+}
 /** Correct-scale code assets until art is integrated. Merge each palette group before instancing. */
 export function placeholder(def: WorldAssetDef, materials: Materials, lit = true): Group {
-  const { x, y, z } = def.dimensions,
-    root = new Group(),
-    parts = new Map<
-      string,
-      {
-        token: PaletteToken;
-        emissive: number;
-        window: boolean;
-        geometries: BufferGeometry[];
-      }
-    >();
+  const root = new Group(),
+    parts = new Map<string, PartGroup>();
   root.userData.placeholder = true;
-  const add = (token: PaletteToken, g: BufferGeometry, p: [number, number, number], emissive = 0, window = false) => {
+  const add = (token: PaletteToken, g: BufferGeometry, p: Vec3, emissive = 0, window = false) => {
     g.translate(...p);
     const key = `${token}:${emissive}:${window}`;
     if (!parts.has(key)) parts.set(key, { token, emissive, window, geometries: [] });
     parts.get(key)!.geometries.push(g);
   };
-  const box = (token: PaletteToken, size: [number, number, number], p: [number, number, number], emissive = 0, window = false) =>
+  const box = (token: PaletteToken, size: Vec3, p: Vec3, emissive = 0, window = false) =>
     add(token, new RoundedBoxGeometry(...size, 1, Math.min(...size, 0.2) * 0.15), p, emissive, window);
   const glow = lit ? 'windowGlow' : 'backpackTeal',
     power = lit ? 2 : 0,
+    kit: PlaceholderKit = { add, box, glow, power, lit };
+  if (def.category === 'building') placeholderBuilding(def, kit);
+  else if (def.category === 'vehicle') placeholderVehicle(def, kit);
+  else placeholderProp(def, kit);
+  mergeParts(root, parts, materials);
+  return root;
+}
+
+function placeholderBuilding(def: WorldAssetDef, { add, box, glow, power }: PlaceholderKit): void {
+  const { x, y, z } = def.dimensions,
     token = def.world.token;
-  if (def.category === 'building') {
-    const house = def.id.startsWith('bld.house') || def.id === 'bld.park-lodge';
-    box(token, [x, y * 0.65, z * 0.94], [0, y * 0.325, 0]);
-    if (house) {
-      const shape = new Shape();
-      shape.moveTo(-x / 2, 0);
-      shape.lineTo(0, y * 0.35);
-      shape.lineTo(x / 2, 0);
-      shape.closePath();
-      add('brick', new ExtrudeGeometry(shape, { depth: z, bevelEnabled: false }), [0, y * 0.65, -z / 2]);
-      box('picketWhite', [x * 0.55, 0.16, z * 0.2], [0, 0.12, z * 0.45]);
-      for (const xx of [-x * 0.22, x * 0.22]) box('picketWhite', [0.18, y * 0.4, 0.18], [xx, y * 0.2, z * 0.45]);
-    } else {
-      box('uiDark', [x, 0.3, z], [0, y - 0.15, 0]);
-      box('picketWhite', [x * 0.96, 0.25, z * 0.97], [0, y * 0.7, 0]);
+  const house = def.id.startsWith('bld.house') || def.id === 'bld.park-lodge';
+  box(token, [x, y * 0.65, z * 0.94], [0, y * 0.325, 0]);
+  if (house) {
+    const shape = new Shape();
+    shape.moveTo(-x / 2, 0);
+    shape.lineTo(0, y * 0.35);
+    shape.lineTo(x / 2, 0);
+    shape.closePath();
+    add('brick', new ExtrudeGeometry(shape, { depth: z, bevelEnabled: false }), [0, y * 0.65, -z / 2]);
+    box('picketWhite', [x * 0.55, 0.16, z * 0.2], [0, 0.12, z * 0.45]);
+    for (const xx of [-x * 0.22, x * 0.22]) box('picketWhite', [0.18, y * 0.4, 0.18], [xx, y * 0.2, z * 0.45]);
+  } else {
+    box('uiDark', [x, 0.3, z], [0, y - 0.15, 0]);
+    box('picketWhite', [x * 0.96, 0.25, z * 0.97], [0, y * 0.7, 0]);
+  }
+  for (const xx of [-x * 0.27, x * 0.27]) {
+    box('picketWhite', [x * 0.23, y * 0.23, 0.12], [xx, y * 0.4, z * 0.47]);
+    box(glow, [x * 0.2, y * 0.2, 0.05], [xx, y * 0.4, z * 0.48], power, true);
+  }
+  box('woodWarm', [x * 0.14, y * 0.4, 0.14], [0, y * 0.2, z * 0.47]);
+  // Side windows make the high 3/4 silhouettes readable in both orientations.
+  for (const zz of [-z * 0.25, z * 0.25]) box(glow, [0.06, y * 0.2, z * 0.22], [x * 0.48, y * 0.4, zz], power, true);
+}
+
+function placeholderVehicle(def: WorldAssetDef, { add, box, lit }: PlaceholderKit): void {
+  const { x, y, z } = def.dimensions,
+    token = def.world.token;
+  const wreck = def.id === 'veh.wreck';
+  box(token, [x * 0.94, y * 0.4, z * 0.95], [0, y * 0.4, 0]);
+  box('backpackTeal', [x * 0.45, y * 0.35, z * 0.8], [-x * 0.06, y * 0.7, 0]);
+  box(token, [x * 0.46, 0.1, z * 0.85], [-x * 0.06, y * 0.94, 0]);
+  for (const xx of [-x * 0.28, x * 0.28])
+    for (const zz of [-z * 0.44, z * 0.44]) {
+      const g = new CylinderGeometry(y * 0.22, y * 0.22, z * 0.15, 10);
+      g.rotateX(Math.PI / 2);
+      add('uiDark', g, [xx, y * 0.22, zz]);
     }
-    for (const xx of [-x * 0.27, x * 0.27]) {
-      box('picketWhite', [x * 0.23, y * 0.23, 0.12], [xx, y * 0.4, z * 0.47]);
-      box(glow, [x * 0.2, y * 0.2, 0.05], [xx, y * 0.4, z * 0.48], power, true);
-    }
-    box('woodWarm', [x * 0.14, y * 0.4, 0.14], [0, y * 0.2, z * 0.47]);
-    // Side windows make the high 3/4 silhouettes readable in both orientations.
-    for (const zz of [-z * 0.25, z * 0.25]) box(glow, [0.06, y * 0.2, z * 0.22], [x * 0.48, y * 0.4, zz], power, true);
-  } else if (def.category === 'vehicle') {
-    const wreck = def.id === 'veh.wreck';
-    box(token, [x * 0.94, y * 0.4, z * 0.95], [0, y * 0.4, 0]);
-    box('backpackTeal', [x * 0.45, y * 0.35, z * 0.8], [-x * 0.06, y * 0.7, 0]);
-    box(token, [x * 0.46, 0.1, z * 0.85], [-x * 0.06, y * 0.94, 0]);
-    for (const xx of [-x * 0.28, x * 0.28])
-      for (const zz of [-z * 0.44, z * 0.44]) {
-        const g = new CylinderGeometry(y * 0.22, y * 0.22, z * 0.15, 10);
-        g.rotateX(Math.PI / 2);
-        add('uiDark', g, [xx, y * 0.22, zz]);
-      }
-    if (!wreck) for (const zz of [-z * 0.28, z * 0.28]) box('windowGlow', [0.05, 0.2, 0.25], [x * 0.47, y * 0.45, zz], lit ? 1 : 0);
-  } else if (def.foliage) {
+  if (!wreck) for (const zz of [-z * 0.28, z * 0.28]) box('windowGlow', [0.05, 0.2, 0.25], [x * 0.47, y * 0.45, zz], lit ? 1 : 0);
+}
+
+function placeholderProp(def: WorldAssetDef, { add, box, glow, lit }: PlaceholderKit): void {
+  const { x, y, z } = def.dimensions,
+    token = def.world.token;
+  if (def.foliage) {
     add('foliage', new SphereGeometry(0.5, 16, 10).scale(x, y, z), [0, y / 2, 0]);
   } else if (def.id === 'prop.tree') {
     add('woodWarm', new CylinderGeometry(0.15, 0.3, y * 0.55, 8), [0, y * 0.275, 0]);
@@ -109,6 +128,9 @@ export function placeholder(def: WorldAssetDef, materials: Materials, lit = true
     box(token, [x, y, z], [0, y / 2, 0]);
     box('uiDark', [x * 0.7, y * 0.25, 0.06], [0, y * 0.7, z / 2]);
   }
+}
+
+function mergeParts(root: Group, parts: Map<string, PartGroup>, materials: Materials): void {
   for (const { token, emissive, window, geometries } of parts.values()) {
     // Primitive attribute layouts are normalized before merging (extrudes may omit UVs).
     for (const g of geometries) {
@@ -123,5 +145,4 @@ export function placeholder(def: WorldAssetDef, materials: Materials, lit = true
     mesh.receiveShadow = true;
     root.add(mesh);
   }
-  return root;
 }

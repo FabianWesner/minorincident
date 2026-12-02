@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Matrix4, Quaternion, Vector3, Color } from 'three';
 import manifest from '../../src/assets/manifest.json';
-import type { Document, Node } from '@gltf-transform/core';
+import type { Buffer, Document, Material, Mesh, Node } from '@gltf-transform/core';
 import {
   dedup,
   prune,
@@ -91,6 +91,68 @@ export function normalizeScale(document: Document, def: AssetDef): void {
   }
 }
 
+/** Closed annulus, outer wall and bone stub of one generated cap; distant caps use fewer sides. */
+function stumpCapMesh(
+  document: Document,
+  buffer: Buffer,
+  materials: Material[],
+  rx: number,
+  rz: number,
+  depth: number,
+  segments: number,
+): Mesh {
+  const mesh = document.createMesh();
+  for (let part = 0; part < 2; part++) {
+    const positions: number[] = [],
+      indices: number[] = [];
+    const vertex = (x: number, y: number, z: number) => {
+      positions.push(x, y, z);
+      return positions.length / 3 - 1;
+    };
+    const ring = (r: number, y: number) =>
+      Array.from({ length: segments }, (_, i) =>
+        vertex(Math.cos((i * 2 * Math.PI) / segments) * rx * r, y, Math.sin((i * 2 * Math.PI) / segments) * rz * r),
+      );
+    const outer = ring(part ? 0.3 : 1, 0),
+      top = ring(part ? 0.3 : 1, part ? depth * 2 : -depth);
+    const inner = part ? [] : ring(0.3, 0);
+    for (let i = 0; i < segments; i++) {
+      const j = (i + 1) % segments;
+      if (part) indices.push(outer[i], top[i], top[j], outer[i], top[j], outer[j]);
+      else indices.push(outer[i], top[j], top[i], outer[i], outer[j], top[j], outer[i], inner[j], outer[j], outer[i], inner[i], inner[j]);
+    }
+    if (part) {
+      const tip = vertex(0, depth * 2, 0);
+      for (let i = 0; i < segments; i++) indices.push(tip, top[(i + 1) % segments], top[i]);
+    }
+    const flatPositions: number[] = [],
+      flatNormals: number[] = [];
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = indices.slice(i, i + 3).map(id => new Vector3().fromArray(positions, id * 3));
+      const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize().toArray();
+      for (const point of [a, b, c]) {
+        flatPositions.push(...point.toArray());
+        flatNormals.push(...normal);
+      }
+    }
+    mesh.addPrimitive(
+      document
+        .createPrimitive()
+        .setMaterial(materials[part])
+        .setAttribute('POSITION', document.createAccessor().setType('VEC3').setArray(new Float32Array(flatPositions)).setBuffer(buffer))
+        .setAttribute('NORMAL', document.createAccessor().setType('VEC3').setArray(new Float32Array(flatNormals)).setBuffer(buffer))
+        .setIndices(
+          document
+            .createAccessor()
+            .setType('SCALAR')
+            .setArray(Uint16Array.from(indices, (_, i) => i))
+            .setBuffer(buffer),
+        ),
+    );
+  }
+  return mesh;
+}
+
 /** Repair zero-scale exporter placeholders at the surviving side of each joint. */
 export function generateStumpCaps(document: Document, def: AssetDef, segments = 8): void {
   if (def.category !== 'infected') return;
@@ -156,56 +218,7 @@ export function generateStumpCaps(document: Document, def: AssetDef, segments = 
       }
     }
     const depth = Math.min(rx, rz) * 0.25;
-    const mesh = document.createMesh();
-    // Closed annulus, outer wall and bone stub; distant caps use fewer sides.
-    for (let part = 0; part < 2; part++) {
-      const positions: number[] = [],
-        indices: number[] = [];
-      const vertex = (x: number, y: number, z: number) => {
-        positions.push(x, y, z);
-        return positions.length / 3 - 1;
-      };
-      const ring = (r: number, y: number) =>
-        Array.from({ length: segments }, (_, i) =>
-          vertex(Math.cos((i * 2 * Math.PI) / segments) * rx * r, y, Math.sin((i * 2 * Math.PI) / segments) * rz * r),
-        );
-      const outer = ring(part ? 0.3 : 1, 0),
-        top = ring(part ? 0.3 : 1, part ? depth * 2 : -depth);
-      const inner = part ? [] : ring(0.3, 0);
-      for (let i = 0; i < segments; i++) {
-        const j = (i + 1) % segments;
-        if (part) indices.push(outer[i], top[i], top[j], outer[i], top[j], outer[j]);
-        else indices.push(outer[i], top[j], top[i], outer[i], outer[j], top[j], outer[i], inner[j], outer[j], outer[i], inner[i], inner[j]);
-      }
-      if (part) {
-        const tip = vertex(0, depth * 2, 0);
-        for (let i = 0; i < segments; i++) indices.push(tip, top[(i + 1) % segments], top[i]);
-      }
-      const flatPositions: number[] = [],
-        flatNormals: number[] = [];
-      for (let i = 0; i < indices.length; i += 3) {
-        const [a, b, c] = indices.slice(i, i + 3).map(id => new Vector3().fromArray(positions, id * 3));
-        const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize().toArray();
-        for (const point of [a, b, c]) {
-          flatPositions.push(...point.toArray());
-          flatNormals.push(...normal);
-        }
-      }
-      mesh.addPrimitive(
-        document
-          .createPrimitive()
-          .setMaterial(materials[part])
-          .setAttribute('POSITION', document.createAccessor().setType('VEC3').setArray(new Float32Array(flatPositions)).setBuffer(buffer))
-          .setAttribute('NORMAL', document.createAccessor().setType('VEC3').setArray(new Float32Array(flatNormals)).setBuffer(buffer))
-          .setIndices(
-            document
-              .createAccessor()
-              .setType('SCALAR')
-              .setArray(Uint16Array.from(indices, (_, i) => i))
-              .setBuffer(buffer),
-          ),
-      );
-    }
+    const mesh = stumpCapMesh(document, buffer, materials, rx, rz, depth, segments);
     parent.addChild(cap);
     cap
       .setTranslation(limb.getTranslation())
