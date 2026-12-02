@@ -62,8 +62,6 @@ import type { TimeOfDay } from '../data/timeOfDay';
 import { Vector2, Vector3, Vector4 } from 'three';
 import { VehicleFeedback } from './vfx/VehicleFeedback';
 import { Vfx, type VfxSettings } from './vfx/Vfx';
-import { LabAccidentFx } from './vfx/labAccident';
-import { labAccidentTargets, anchorLookup } from './vfx/labAccidentView';
 import { DistrictAssets } from '../assets/DistrictAssets';
 import { Grass, windPhase } from './Grass';
 import { DistrictView } from './DistrictView';
@@ -212,8 +210,6 @@ export class GameView implements Lifecycle {
   private mountedGunView: MountedGunView | null = null;
   weather: WeatherView | null = null;
   vfx: Vfx | null = null;
-  private labAccident: LabAccidentFx | null = null;
-  private labWindows: ReturnType<typeof labAccidentTargets> | null = null;
   private vehicleFeedback: VehicleFeedback | null = null;
   private readonly vfxSettings: VfxSettings = {};
   private destination: Mesh | null = null;
@@ -477,7 +473,7 @@ export class GameView implements Lifecycle {
         this.quality === 'low',
         'survivor',
         false,
-        false,
+        undefined,
         this.world.scenario === 'survivor' ? player?.survivor?.variant : undefined,
       );
       this.scene.add(this.character);
@@ -725,7 +721,7 @@ export class GameView implements Lifecycle {
       this.quality === 'low',
       isLevelId(this.world.districts!.composition.id) || this.world.districts!.composition.scene?.courier ? 'courier' : 'survivor',
       this.qa?.skinnedCourier ?? true,
-      viewConfigOf(this.world).courier.storyPropModel,
+      viewConfigOf(this.world).courier.storyProp,
       this.config().courier.variantFromSurvivor ? (this.missionHidden ? null : player?.survivor?.variant) : undefined,
       this.config().courier.headlamp,
     );
@@ -882,20 +878,6 @@ export class GameView implements Lifecycle {
     });
     this.vfx.set({ ...this.vfxSettings, quality: this.quality });
     this.scene.add(this.vfx);
-    const labTiming = this.config().effects.accident;
-    if (labTiming) {
-      const targets = labAccidentTargets(
-        this.scene,
-        s => this.view.shake(s),
-        (x, z, w) => this.view.pull(x, z, w),
-      );
-      this.labWindows = targets;
-      this.labAccident = new LabAccidentFx(this.world, this.vfx, targets, anchorLookup(this.world), labTiming);
-      this.labAccident.flashReduction = !!this.vfxSettings.flashReduction;
-      this.labAccident.facing = this.camera.quaternion;
-      this.labAccident.column.camera = this.camera;
-      this.scene.add(this.labAccident.column);
-    }
     this.crowd?.setGoreEnabled(this.vfx.snapshot().enabled && this.vfx.snapshot().gore === 'Full');
     this.courier.capture(this.world.entities.get(1)?.survivor);
   }
@@ -912,9 +894,8 @@ export class GameView implements Lifecycle {
     if (this.config().courier.headlamp) this.character?.showHeadlamp(true);
     // Include hidden infected/LOD/VFX/decay variants, and warm their actual HDR/MSAA pass.
     const focus = this.camera.getWorldDirection(new Vector3()).multiplyScalar(20).add(this.camera.position);
-    const unwarm = this.labWindows?.prewarmWindows();
     const restore = this.vfx?.prewarm(focus.x, focus.z);
-    this.labAccident?.prewarm();
+    const unwarm = this.levelViewList.map(view => view.warm?.());
     const renderWarm = (): void => {
       // Reserved inactive maps can already exist from the loading preview. Warm
       // every caster in both maps, rather than waiting for the first hero lamp.
@@ -999,7 +980,7 @@ export class GameView implements Lifecycle {
       }
     } finally {
       restore?.();
-      unwarm?.();
+      for (const restoreView of unwarm) restoreView?.();
       restorePrewarmed();
       if (this.config().courier.headlamp) this.character?.showHeadlamp(!!presentationOf(this.world).courier?.headlamp?.(this.world));
     }
@@ -1188,7 +1169,10 @@ export class GameView implements Lifecycle {
         return view.materials;
       },
       view: this.view,
+      camera: this.camera,
       quality: () => this.quality,
+      vfx: () => this.vfx,
+      flashReduction: () => !!this.vfxSettings.flashReduction,
       districts: () => this.districts,
       lighting: () => this.lighting,
       warmHidden: batch => this.warmHidden(batch),
@@ -1246,7 +1230,7 @@ export class GameView implements Lifecycle {
     const dt = Math.min(1, seconds);
     this.playSeconds += dt;
     this.vfx?.advance(dt);
-    this.labAccident?.advance(dt);
+    for (const view of this.levelViewList) view.frame?.(dt);
     const target = this.inCellar() ? 1 : 0;
     this.cellarBlend += (target - this.cellarBlend) * (1 - Math.exp(-8 * dt));
     if (Math.abs(target - this.cellarBlend) < 0.001) this.cellarBlend = target;
@@ -1431,7 +1415,6 @@ export class GameView implements Lifecycle {
     if (patch.gore !== undefined) this.vfxSettings.gore = patch.gore;
     if (patch.flashReduction !== undefined) {
       this.vfxSettings.flashReduction = patch.flashReduction;
-      if (this.labAccident) this.labAccident.flashReduction = patch.flashReduction;
     }
     if (patch.quality !== undefined) this.vfxSettings.quality = patch.quality;
     if (patch.slowMotion !== undefined) this.vfxSettings.slowMotion = patch.slowMotion;
@@ -1851,7 +1834,8 @@ export class GameView implements Lifecycle {
   private updateSceneryAndLights(current: Transform | undefined, walkVelocity: Parameters<DistrictView['updateLods']>[1]): void {
     this.vfx?.refreshFlameJet();
     const flashOpacity = String(
-      Math.max(this.weather?.flash ?? 0, this.vfx?.flash ?? 0, this.labAccident?.flash ?? 0) * (1 - this.cellarBlend),
+      Math.max(this.weather?.flash ?? 0, this.vfx?.flash ?? 0, ...this.levelViewList.map(view => view.flash?.() ?? 0)) *
+        (1 - this.cellarBlend),
     );
     if (this.flashOverlay.style.opacity !== flashOpacity) this.flashOverlay.style.opacity = flashOpacity;
     this.fixtureProps?.update();
@@ -2235,15 +2219,6 @@ export class GameView implements Lifecycle {
       this.npcs.dispose();
       this.npcs = null;
     }
-    if (this.labAccident) {
-      this.scene.remove(this.labAccident.column);
-      this.labAccident.dispose();
-      this.labAccident = null;
-    }
-    // The window callbacks retain meshes and their loading closure. Leaving
-    // this owner alive after the first level pins the retired district through later levels.
-    this.labWindows?.dispose();
-    this.labWindows = null;
     if (this.vfx) {
       this.scene.remove(this.vfx);
       this.vfx.dispose();

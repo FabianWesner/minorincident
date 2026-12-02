@@ -1,7 +1,7 @@
-import type { Vec2 } from '../../core/maths';
+import type { Vec2 } from '../../../core/maths';
 import { Mesh, MeshBasicNodeMaterial, type Object3D } from 'three/webgpu';
 import type { LabAccidentTargets } from './labAccident';
-import type { DistrictWorld } from '../../sim/world/DistrictWorld';
+import type { DistrictWorld } from '../../../sim/world/DistrictWorld';
 
 /** The clinic annex ships static-batched: all its glowing windows are one `window-light` mesh inside the instanced group
  * `inst:bld.clinic-annex` (one group per LOD). Individual `window_*` nodes do not survive batching, so the whole facade

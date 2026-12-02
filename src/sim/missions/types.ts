@@ -110,27 +110,10 @@ export interface StepState {
   events: Record<string, number>;
   interaction: number;
 }
-/** Authoritative cure distance is metres; elapsed is fixed ticks, independent of render quality. */
-export interface CureFrontState {
-  releasedAt: number;
-  elapsed: number;
-  radius: number;
-  fronts: { x: number; z: number; distance: number }[];
-  affectedIds: number[];
-}
 /** Per-level mission state, declared by each level package (src/levels/LN/state.ts) through module augmentation. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelStates {}
 export interface MissionState extends LevelStates {
-  cureFront?: CureFrontState;
-  /** Release-relative presentation clock and once-only cast ledger, saved with the mission/chunks. */
-  epilogue?: {
-    phase: 'playable' | 'title' | 'credits' | 'thanks' | 'done';
-    phaseTicks: number;
-    survivors: number[];
-    approaching: number[];
-    groupsAuthored: boolean;
-  };
   id: string;
   phase: 'briefing' | 'playing' | 'cinematic' | 'retry' | 'result' | 'progression';
   volumes: boolean[];

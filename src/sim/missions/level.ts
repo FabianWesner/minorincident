@@ -630,6 +630,10 @@ export interface LevelController {
   end?(): void;
   /** Go straight to progression after the result. */
   readonly autoContinue?: boolean;
+  /** Go straight to progression after this result (the level's ending carries on by itself). */
+  continuesAfterResult?(): boolean;
+  /** Ticks at the end of the run that are story, not route (subtracted from the result time); undefined = none. */
+  storyTicksAfterRoute?(): number | undefined;
   /** Checkpoint to use on a failure. */
   failCheckpoint?(reason: FailReason, reached: (id: string) => boolean): string | undefined;
   /** Death keeps the live world instead of restoring a checkpoint. */

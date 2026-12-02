@@ -73,7 +73,8 @@ interface VariantOptions {
   low: boolean;
   outfit: 'survivor' | 'courier';
   skin: boolean;
-  cure: boolean;
+  /** Asset id of the carried story prop (on the backpack socket); undefined = none. */
+  storyProp: string | undefined;
   lamp: boolean;
   loader: GLTFLoader;
 }
@@ -85,7 +86,7 @@ type LoadedCharacter = Awaited<ReturnType<typeof loadCharacter>> & {
   tierGear?: { mesh: SkinnedMesh; tierTris: number[] };
   body: Set<Mesh>;
   headlamp?: Group;
-  cure?: Group;
+  storyProp?: Group;
   aim: GunAim;
   sockets: Record<'LEFT' | 'RIGHT', { socket: import('three').Object3D; hand: import('three').Object3D }>;
 };
@@ -166,13 +167,13 @@ export class CharacterView extends Group {
     low = false,
     outfit: 'survivor' | 'courier' = 'survivor',
     skin = false,
-    cure = false,
+    storyProp: string | undefined = undefined,
     selected?: SurvivorVariant | null,
     lamp = false,
   ): Promise<void> {
-    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, cure, variant, lamp);
+    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, variant, lamp);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, cure, lamp, loader };
+    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, lamp, loader };
     // null arms later preparation while a speculative awaits the menu choice.
     for (const variant of selected === null ? [] : selected ? [selected] : (['female', 'male'] as const)) {
       if (this.characters.has(variant)) continue;
@@ -181,7 +182,7 @@ export class CharacterView extends Group {
     if (!this.parcel) this.makeParcel(materials);
   }
   private async initVariant(variant: SurvivorVariant, o: VariantOptions): Promise<void> {
-    const { materials, bloodFeedback, low, outfit, cure, lamp, loader } = o;
+    const { materials, bloodFeedback, low, outfit, storyProp, lamp, loader } = o;
     const id = `char.${outfit}-${variant}`,
       def = (manifest as AssetDef[]).find(asset => asset.id === id);
     const { character, isSkin } = await this.loadVariantModel(variant, o, def);
@@ -232,7 +233,7 @@ export class CharacterView extends Group {
         soleHeight: r.footL.getWorldPosition(this.scratchA).y - r.root.getWorldPosition(this.scratchB).y,
       });
     }
-    const canister = cure ? await this.loadCanister(o, character) : undefined;
+    const prop = storyProp ? await this.loadStoryProp(o, storyProp, character) : undefined;
     const headlamp = lamp ? await this.loadHeadlamp(o, variant, character) : undefined;
     const animator = new KeyframeAnimator(character.rig, pilot ? skinClips : undefined, character.model);
     const living = animator.bones ? new CourierLiving(character.rig, animator.bones, variant === 'female' ? 1 : 2) : undefined;
@@ -245,7 +246,7 @@ export class CharacterView extends Group {
       tierGear,
       body,
       headlamp,
-      cure: canister,
+      storyProp: prop,
       aim: new GunAim(
         character.rig.armR,
         character.rig.foreArmR,
@@ -371,19 +372,19 @@ export class CharacterView extends Group {
     for (const material of oldMaterials) material.dispose();
     return vertexMaterial;
   }
-  /** The carried cure canister on the backpack socket (hidden until the story shows it). */
-  private async loadCanister(o: VariantOptions, character: VariantModel): Promise<Group> {
+  /** The carried story prop on the backpack socket (hidden until the story shows it). */
+  private async loadStoryProp(o: VariantOptions, assetId: string, character: VariantModel): Promise<Group> {
     const { materials, low, loader } = o;
-    const def = (manifest as AssetDef[]).find(asset => asset.id === 'prop.cure-canister')!;
+    const def = (manifest as AssetDef[]).find(asset => asset.id === assetId)!;
     const canister = (await loader.loadAsync('/' + (low ? (def.lods?.lod1 ?? def.glb) : def.glb).replace(/^public\//, ''))).scene;
     canister.traverse(node => {
       if (!(node instanceof Mesh)) return;
       const remap = (source: Material): Material => {
         const material =
           node.geometry.hasAttribute('color') && !source.name.startsWith('emi_')
-            ? materials.fromVertexColors('cure:carried')
+            ? materials.fromVertexColors('story-prop:carried')
             : materials.fromColor(
-                `cure:${source.name}`,
+                `story-prop:${source.name}`,
                 (source as import('three').MeshStandardMaterial).color,
                 source.name.startsWith('emi_') ? 0.6 : 0,
               );
@@ -395,7 +396,7 @@ export class CharacterView extends Group {
       };
       node.material = Array.isArray(node.material) ? node.material.map(remap) : remap(node.material);
     });
-    canister.name = 'backpack-cure';
+    canister.name = 'backpack-story-prop';
     canister.visible = false;
     // Cancel the asset's presentation turn: its frame faces the bag, window faces backward.
     canister.updateMatrixWorld(true);
@@ -498,8 +499,8 @@ export class CharacterView extends Group {
     const forward = this.scratchA.set(head.matrixWorld.elements[0], head.matrixWorld.elements[1], head.matrixWorld.elements[2]);
     return Math.hypot(forward.x, forward.z) < 1e-4 ? this.facing : Math.atan2(-forward.z, forward.x);
   }
-  showCure(carried: boolean): void {
-    for (const character of this.characters.values()) if (character.cure) character.cure.visible = carried;
+  showStoryProp(carried: boolean): void {
+    for (const character of this.characters.values()) if (character.storyProp) character.storyProp.visible = carried;
   }
   private carEvaluation = -1;
   private readonly carRest = new Map<import('three').Object3D, Quaternion>();
@@ -672,7 +673,7 @@ export class CharacterView extends Group {
   }
   /** Scene Lab guard (floating gear): for every visible mesh on the rig that the survivor GLB does not draw itself
    * (gear, accessories), the largest distance in cm from one of its vertices to the nearest posed body vertex. Held weapons
-   * (hand sockets) and the separately gated headlamp/cure props are skipped. Debug-only: walks posed vertices on the CPU. */
+   * (hand sockets) and the separately gated headlamp/story props are skipped. Debug-only: walks posed vertices on the CPU. */
   looseAttachments(): { name: string; gapCm: number; at: number[] }[] {
     const character = this.characters.get(this.variant);
     if (!character || !this.visible) return [];
@@ -681,7 +682,7 @@ export class CharacterView extends Group {
       character.rig.weaponSocketL,
       character.rig.weaponSocketR,
       ...(character.headlamp ? [character.headlamp] : []),
-      ...(character.cure ? [character.cure] : []),
+      ...(character.storyProp ? [character.storyProp] : []),
     ]);
     const shown = (node: import('three').Object3D): boolean => {
       for (let n: import('three').Object3D | null = node; n; n = n.parent) {
@@ -801,7 +802,7 @@ export class CharacterView extends Group {
     const character = this.characters.get(this.variant);
     return {
       visible: this.visible,
-      cureVisible: character?.cure?.visible ?? false,
+      storyPropVisible: character?.storyProp?.visible ?? false,
       supportHandGap: character?.aim.contactGap ?? 0,
       gunPose: character
         ? Object.fromEntries(

@@ -410,6 +410,12 @@ export default tseslint.config(
     rules: { 'catalogIds/no-id-branch': 'error' },
   },
   {
+    // View code reads view traits from data too (review round 3 R10); ratchet (tools/qa/lint-baseline.json) toward 0.
+    files: ['src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
+    plugins: { catalogIds },
+    rules: { 'catalogIds/no-id-branch': 'warn' },
+  },
+  {
     // Everything that feeds the simulation (and the bots that drive the fingerprint) is platform-identical.
     files: [
       'src/sim/**/*.ts',

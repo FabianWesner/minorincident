@@ -162,6 +162,15 @@ export class L10Controller implements LevelController {
         : undefined,
     };
   }
+  /** The route timing includes its playable epilogue; title and credits have their own presentation clock. */
+  storyTicksAfterRoute(): number | undefined {
+    const { epilogue, cureFront, counters } = this.mission.state;
+    return epilogue && cureFront ? Math.max(0, cureFront.elapsed - counters['epilogue-ticks']) : undefined;
+  }
+  /** The ending plays on after the result. */
+  continuesAfterResult(): boolean {
+    return !!this.mission.state.epilogue;
+  }
   /** A death after the cure was released replays the release instead of restoring a checkpoint. */
   interceptRetry(): boolean {
     if (!this.mission.state.cureFront) return false;

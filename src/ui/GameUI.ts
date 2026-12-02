@@ -1,6 +1,6 @@
 // Adapted from folio-2025 Menu.js / Modals.js by Bruno Simon (MIT, 41046b5):
 // named screens, visibility classes, first focus, and separate gameplay input context.
-import { storyHidesHud } from '../presentation/objectiveView';
+import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
 import { levelIds, levelNumber, nextLevel, type LevelId } from '../sim/missions/level';
 import { levelPackage, levelPackages } from '../sim/missions/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json';
@@ -685,7 +685,7 @@ export class GameUI {
         this.show('upgrades');
       }
     }
-    document.body.classList.toggle('cinematic-ui', storyHidesHud(this.game.world) || !!mission?.state.epilogue);
+    document.body.classList.toggle('cinematic-ui', storyHidesHud(this.game.world) || endingRuns(this.game.world));
     this.hud.update();
     setHidden(
       this.pauseButton,
