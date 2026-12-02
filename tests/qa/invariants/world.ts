@@ -25,8 +25,6 @@ export async function loadLevel(id: LevelId, seed: number, tier: 'high' | 'low' 
       id === 'L8' ? campaign.results?.L7?.companion : undefined,
       reservedCampaignIds(id, campaign),
     );
-    world.npcs!.resetAmbient();
-    world.chunks?.update();
     applyCampaign(world, campaign);
     if (id === 'L7') l7EncountersOf(world)!.prepare();
     world.loadMission(resolveCampaignMission(id, world.districts!)).begin();

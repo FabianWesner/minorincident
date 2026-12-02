@@ -171,7 +171,6 @@ function installZooOutbreak(world: SimWorld): void {
   const m = world.missions!,
     zoo = l8Of(m)!;
   m.begin();
-  world.npcs!.resetAmbient();
   world.combat!.damage.god = true;
   world.missions!.setState('breached', true);
   zoo.state.breachedAt = Math.max(1, world.tick);

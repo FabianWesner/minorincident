@@ -1042,9 +1042,6 @@ export class Game {
   private applyQuality(): void {
     this.view.setQuality(this.quality.tier);
     this.audio.graph.setTier(this.quality.tier);
-    // The simulation has no quality tier. These two refreshes are what a quality change always did to it (kept as is).
-    this.world.chunks?.update();
-    if (this.world.districts) this.world.npcs?.resetAmbient();
   }
   private readonly visibility = (): void => {
     if (document.hidden) {

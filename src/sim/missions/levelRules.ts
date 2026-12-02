@@ -41,8 +41,6 @@ export interface LevelRules {
     readonly reservesCarriedIds: boolean;
     /** Keep the aftermath (props, toys) passed in by the campaign. */
     readonly keepsAftermath: boolean;
-    /** No ambient civilian population: quality changes only set the director tier. */
-    readonly noAmbientCast: boolean;
     /** The civilian density/cap table row of this level (NPC install); null = no ambient NPC tables. */
     readonly npcTable: NpcTable | null;
     /** A level without ambient NPCs still gets the NPC systems and a safe corgi: 'unarmed' starts with fists only and
@@ -332,7 +330,6 @@ export const defaultLevelRules: LevelRules = {
   world: {
     reservesCarriedIds: false,
     keepsAftermath: false,
-    noAmbientCast: false,
     npcTable: null,
     safeCompanionCast: null,
     districtWallThicknessM: 0.08,
