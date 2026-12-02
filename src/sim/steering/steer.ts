@@ -85,6 +85,10 @@ const probe = { x: 0, z: 0 };
 const pinnedStall: StallWindow = { mode: 'moved', ticks: 30, minM: 0.2, strikes: 2 };
 /** Same-goal tolerance (Manhattan) of the immediate solve's back-off: formation slots move every tick. */
 const immediateSameGoalM = 0.25;
+/** Ticks an immediate search may stay pending before it counts as failed: bounds its cost to this many budgets. */
+const pendingMaxTicks = 120;
+/** A pending search keeps its goal cell while the goal stays within this distance (m) of it (a moving formation slot). */
+const pendingGoalM = 2;
 
 export function steer(world: SimWorld, e: EntitySnapshot, route: RouteState, gx: number, gz: number, o: SteerOptions): SteerResult {
   const tick = world.tick,
@@ -186,6 +190,7 @@ function pickWaypoint(world: SimWorld, e: EntitySnapshot, route: RouteState, o: 
   if (!far && seesGoal(route, e, nav, o.radius, tick, o.directEvery)) {
     route.path.length = 0;
     route.goal = -1;
+    delete route.pending;
     waypoint.x = goal.x;
     waypoint.z = goal.z;
     return 'ok';
@@ -315,7 +320,9 @@ function adopt(route: RouteState, request: PathRequest): void {
   route.goal = request.goal;
 }
 
-/** Followers, companion and the Mega: an immediate bounded solve, with the one back-off and the companion trail walk. */
+/** Followers, companion and the Mega: an immediate bounded solve, with the one back-off and the companion trail walk. A
+ * search that used up its budget is pending (`RouteState.pending`): no strike, the body keeps walking its old route (or
+ * waits), and the next call resumes it. Only an exhausted search, or one pending for `pendingMaxTicks`, is a failure. */
 function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o: SteerOptions): 'ok' | SteerResult {
   const s = o.solve as ImmediateSolve,
     nav = o.nav,
@@ -327,17 +334,22 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
     strike(route, e, tick, true);
     return escapeFrom(world, e, route, o, 'no-cell', null);
   }
+  if (route.pending && tick - route.pending.since >= pendingMaxTicks) {
+    delete route.pending;
+    strike(route, e, tick, true);
+  }
   const waiting = backingOff(route, tick, goal.x, goal.z, immediateSameGoalM);
-  const routed =
-    !waiting &&
-    (steerRoute(nav, p, goal, route, o.routeRadius ?? o.radius, waypoint, s.budget, false, o.lookAhead) ||
-      (o.routeRadius !== undefined &&
-        o.routeRadius !== o.radius &&
-        steerRoute(nav, p, goal, route, o.radius, waypoint, s.budget, false, o.lookAhead)));
-  if (routed) {
+  let step: RouteStep = 'none';
+  if (!waiting) {
+    step = routeStep(nav, p, goal, route, o.routeRadius ?? o.radius, waypoint, s.budget, false, o.lookAhead, tick);
+    if (step === 'none' && o.routeRadius !== undefined && o.routeRadius !== o.radius)
+      step = routeStep(nav, p, goal, route, o.radius, waypoint, s.budget, false, o.lookAhead, tick);
+  }
+  if (step === 'ok') {
     delete route.retry;
     return 'ok';
   }
+  if (step === 'pending') return 'waiting';
   if (!waiting) strike(route, e, tick, true);
   // A body cut off on a grid pocket the body itself fits out of walks its leader's trail after 2 s without a route.
   const trail = o.unstick.trail && tick - route.retry!.since >= 120 ? o.unstick.trail() : null;
@@ -368,12 +380,36 @@ export function nearestReachableCell(nav: NavGrid, from: number, x: number, z: n
 /** Coarse look-ahead offsets (path nodes) for budgeted path following. */
 const lookAheadSamples = [40, 30, 22, 15, 10, 6, 3, 1, 0];
 
-/** Each route's own A* frontier: a budgeted search longer than one call resumes on the next (same start, goal, grid). */
-const routeSearches = new WeakMap<object, PathSearch>();
-function routeSearch(nav: NavGrid, route: { path: number[] }, from: number, to: number, budget: number): boolean {
-  let search = routeSearches.get(route);
-  if (!search) routeSearches.set(route, (search = new PathSearch()));
-  return nav.search(search, from, to, budget, route.path) === 'found';
+/** Each route's own A* frontier on its grid: a budgeted search longer than one call resumes on the next (same start,
+ * goal, grid). */
+const routeSearches = new WeakMap<object, { nav: NavGrid; search: PathSearch }>();
+/** Scratch the searches write their route into (a pending search keeps the old cached route walkable). */
+const searched: number[] = [];
+function routeSearch(nav: NavGrid, route: object, from: number, to: number, budget: number): 'found' | 'failed' | 'partial' {
+  let own = routeSearches.get(route);
+  if (!own || own.nav !== nav) routeSearches.set(route, (own = { nav, search: new PathSearch() }));
+  return nav.search(own.search, from, to, budget, searched);
+}
+
+/** The nearest cell to start a route from in straight reach of `position` (a closest cell across a collider corner is
+ * not a reachable starting point), or -1. */
+function startCell(nav: NavGrid, position: Point, radius: number): number {
+  const from = nav.nearestCell(position.x, position.z, radius);
+  if (from < 0 || nav.visible(position, { x: nav.x(from), z: nav.z(from) }, radius)) return from;
+  let best = -1,
+    distance = Infinity;
+  for (let dz = -3; dz <= 3; dz++)
+    for (let dx = -3; dx <= 3; dx++) {
+      const cell = nav.cell(position.x + dx * nav.cellSize, position.z + dz * nav.cellSize);
+      if (cell < 0 || nav.blocked[cell]) continue;
+      const point = { x: nav.x(cell), z: nav.z(cell) },
+        d = (point.x - position.x) ** 2 + (point.z - position.z) ** 2;
+      if (d < distance && nav.visible(position, point, radius)) {
+        best = cell;
+        distance = d;
+      }
+    }
+  return best;
 }
 
 /**
@@ -463,8 +499,30 @@ export function steerRoute(
   nearest = false,
   lookAheadCells = 40,
 ): boolean {
+  return routeStep(nav, position, target, route, radius, waypoint, budget, nearest, lookAheadCells) === 'ok';
+}
+
+/** `ok`: a waypoint was written; `pending`: the search is still running (`steer` only) and there is no old route to walk;
+ * `none`: no route. */
+type RouteStep = 'ok' | 'pending' | 'none';
+type Routed = { path: number[]; goal: number; pathIndex: number; hold?: number; pending?: RouteState['pending'] };
+
+/** `steerRoute` with pending searches: given `tick` (steer), an unfinished search is kept in `route.pending` and resumed
+ * from its anchor cell; meanwhile the old cached route stays walkable. */
+function routeStep(
+  nav: NavGrid,
+  position: Point,
+  target: Point,
+  route: Routed,
+  radius: number,
+  waypoint: Point,
+  budget: number,
+  nearest: boolean,
+  lookAheadCells = 40,
+  tick?: number,
+): RouteStep {
   if (nearest && nav.hasPlayerMask)
-    return steerRoute(nav.forPlayer(radius), position, target, route, radius, waypoint, budget, nearest, lookAheadCells);
+    return routeStep(nav.forPlayer(radius), position, target, route, radius, waypoint, budget, nearest, lookAheadCells, tick);
   if (nearest && nav.playerRouteBounds) {
     const b = nav.playerRouteBounds,
       margin = Math.max(radius, nav.clearance);
@@ -477,37 +535,78 @@ export function steerRoute(
   if (!far && nav.visible(position, target, radius)) {
     route.path.length = 0;
     route.goal = -1;
+    delete route.pending;
     waypoint.x = target.x;
     waypoint.z = target.z;
-    return true;
+    return 'ok';
   }
   const to = nav.nearestCell(target.x, target.z, radius);
   if (to !== route.goal || route.pathIndex >= route.path.length) {
-    let from = nav.nearestCell(position.x, position.z, radius);
-    // A closest cell across a collider corner is not a reachable starting point.
-    if (from >= 0 && !nav.visible(position, { x: nav.x(from), z: nav.z(from) }, radius)) {
-      let distance = Infinity;
-      from = -1;
-      for (let dz = -3; dz <= 3; dz++)
-        for (let dx = -3; dx <= 3; dx++) {
-          const cell = nav.cell(position.x + dx * nav.cellSize, position.z + dz * nav.cellSize);
-          if (cell < 0 || nav.blocked[cell]) continue;
-          const point = { x: nav.x(cell), z: nav.z(cell) },
-            d = (point.x - position.x) ** 2 + (point.z - position.z) ** 2;
-          if (d < distance && nav.visible(position, point, radius)) {
-            from = cell;
-            distance = d;
-          }
-        }
+    const result = nearest
+      ? reachRoute(nav, position, target, route, radius, budget)
+      : searchRoute(nav, position, route, to, radius, budget, tick);
+    // While the new route is searched the body walks the old one, if any.
+    if (result === 'pending')
+      return route.pathIndex < route.path.length && followPath(nav, position, route, radius, waypoint, budget, lookAheadCells)
+        ? 'ok'
+        : 'pending';
+    if (result === 'none') {
+      route.path.length = 0;
+      return 'none';
     }
-    if (!(nearest ? nav.reachPath(from, target, route.path, budget) : routeSearch(nav, route, from, to, budget))) return false;
-    // Align with that visible start before rounding the first corner.
-    if (from >= 0) route.path.unshift(from);
-    route.goal = to;
-    route.pathIndex = 0;
-    route.hold = 0;
   }
-  if (followPath(nav, position, route, radius, waypoint, budget, lookAheadCells)) return true;
+  if (followPath(nav, position, route, radius, waypoint, budget, lookAheadCells)) return 'ok';
   route.goal = -1;
-  return false;
+  return 'none';
+}
+
+/** Install a found route (the cells after `from`): the visible start cell leads so the first corner is rounded. */
+function install(route: Routed, from: number, cells: number[], goalCell: number): void {
+  route.path.length = 0;
+  if (from >= 0) route.path.push(from);
+  for (const cell of cells) route.path.push(cell);
+  route.goal = goalCell;
+  route.pathIndex = 0;
+  route.hold = 0;
+}
+
+/** The `nearest` route (player clicks): toward the reachable cell closest to `target`. */
+function reachRoute(nav: NavGrid, position: Point, target: Point, route: Routed, radius: number, budget: number): 'found' | 'none' {
+  const from = startCell(nav, position, radius);
+  if (!nav.reachPath(from, target, searched, budget)) return 'none';
+  install(route, from, searched, nav.nearestCell(target.x, target.z, radius));
+  return 'found';
+}
+
+/**
+ * A* route to cell `to`. With `tick` (steer) a budget-exhausted search is pending: it keeps its anchor start cell and goal
+ * cell (while `to` stays within `pendingGoalM` of it) and resumes there on the next call, wherever the body has walked
+ * meanwhile. A failed resumed search whose anchor is no longer the body's start cell is retried fresh on the next call.
+ */
+function searchRoute(
+  nav: NavGrid,
+  position: Point,
+  route: Routed,
+  to: number,
+  radius: number,
+  budget: number,
+  tick?: number,
+): 'found' | 'pending' | 'none' {
+  const p = tick === undefined ? undefined : route.pending,
+    resume = !!p && to >= 0 && dHypot(nav.x(to) - nav.x(p.to), nav.z(to) - nav.z(p.to)) <= pendingGoalM,
+    from = resume ? p!.from : startCell(nav, position, radius),
+    goalCell = resume ? p!.to : to,
+    state = routeSearch(nav, route, from, goalCell, budget);
+  if (state === 'found') {
+    delete route.pending;
+    // The route's goal is the target's cell: a slot that moved within pendingGoalM keeps the route.
+    install(route, from, searched, to);
+    return 'found';
+  }
+  if (state === 'partial' && tick !== undefined) {
+    route.pending = { from, to: goalCell, since: p?.since ?? tick };
+    return 'pending';
+  }
+  delete route.pending;
+  return resume && from !== startCell(nav, position, radius) ? 'pending' : 'none';
 }
