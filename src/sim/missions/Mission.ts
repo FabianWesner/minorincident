@@ -55,12 +55,15 @@ export class Mission {
   /** The level's controller (src/levels/LN); null for sandboxes and fixtures without a level. */
   readonly controller: LevelController | null;
   private startTick: number;
+  /** The `type:actor` keys the graph's event triggers count (`step.events` holds only these). */
+  private readonly eventKeys: ReadonlySet<string>;
   constructor(
     readonly world: SimWorld,
     readonly def: MissionDef,
   ) {
     const errors = validateMission(def);
     if (errors.length) throw new Error(errors.join('\n'));
+    this.eventKeys = eventTriggerKeys(def);
     // Before MissionState exists: level controllers may only keep references here.
     this.controller = levelPackage(def.id)?.createController(this) ?? null;
     this.startTick = world.tick;
@@ -69,9 +72,7 @@ export class Mission {
       phase: 'briefing',
       completedObjectives: [],
       volumes: [],
-      killedBosses: [],
-      deadlineTicks: null,
-      steps: Object.fromEntries(def.steps.map(s => [s.id, { status: 'pending', started: 0, kills: [], events: {}, interaction: 0 }])),
+      steps: Object.fromEntries(def.steps.map(s => [s.id, { status: 'pending', started: 0, events: {}, interaction: 0 }])),
       actors: {},
       items: [],
       states: Object.fromEntries(def.states.map(id => [id, false])),
@@ -403,9 +404,8 @@ export class Mission {
         if (event.downed !== undefined) this.state.stats.knockdowns++;
         else this.state.stats.kills++;
       }
-      for (const step of Object.values(this.state.steps))
-        if (step.status === 'active' && !step.kills.includes(event.targetId)) step.kills.push(event.targetId);
     }
+    if (!this.eventKeys.size) return;
     const type = event.type === 'mission.signal' ? event.name : event.type;
     const actor =
       event.type === 'combat.kill'
@@ -421,13 +421,10 @@ export class Mission {
                 event.type === 'barricade.repaired'
               ? event.id
               : undefined;
+    const keys = [`${type}:*`];
+    if (actor) for (const [id, entity] of Object.entries(this.state.actors)) if (entity === actor) keys.push(`${type}:${id}`);
     for (const step of Object.values(this.state.steps))
-      if (step.status === 'active') {
-        step.events[`${type}:*`] = (step.events[`${type}:*`] ?? 0) + 1;
-        if (actor)
-          for (const [id, entity] of Object.entries(this.state.actors))
-            if (entity === actor) step.events[`${type}:${id}`] = (step.events[`${type}:${id}`] ?? 0) + 1;
-      }
+      if (step.status === 'active') for (const key of keys) if (this.eventKeys.has(key)) step.events[key] = (step.events[key] ?? 0) + 1;
   }
   /** Adult rescues count in the result and can drive an optional event objective. */
   civilianSaved(id: number): void {
@@ -665,7 +662,6 @@ export class Mission {
     continueClock(this.world, saved.current.tick);
     this.state.stats = structuredClone(saved.current.state.stats);
     this.startTick = this.world.tick - Math.round(saved.current.state.stats.time * 60);
-    this.state.killedBosses = [...saved.current.state.killedBosses];
     this.restore('resume', true);
     if (saved.current.entities.find(e => e.id === 1)!.health.current <= 0) {
       this.restore(saved.checkpoint.state.checkpoint ?? 'start');
@@ -876,6 +872,20 @@ export class Mission {
     }
     this.gateHandles.clear();
   }
+}
+
+/** Every `type:actor` key an event trigger of the graph counts (`actor` absent = `*`). */
+function eventTriggerKeys(def: MissionDef): Set<string> {
+  const keys = new Set<string>();
+  const visit = (t: Trigger): void => {
+    if (t.kind === 'event') keys.add(`${t.type}:${t.actor ?? '*'}`);
+    else if (t.kind === 'all') t.triggers.forEach(visit);
+  };
+  for (const step of def.steps) {
+    visit(step.complete);
+    for (const fail of step.fail) visit(fail.trigger);
+  }
+  return keys;
 }
 
 /** Test-only seam: the same Mission typed with its private members exposed, so tests can drive them directly.
