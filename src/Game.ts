@@ -1,15 +1,5 @@
 import { cloneData } from './core/clone';
-import { LevelEightBot } from './debug/bot/LevelEightBot';
-import type { LevelSevenBot } from './debug/bot/LevelSevenBot';
-import type { LevelNineBot } from './debug/bot/LevelNineBot';
-import type { LevelTenBot } from './debug/bot/LevelTenBot';
-import { LevelSixBot } from './debug/bot/LevelSixBot';
 import type { Inspection } from './debug/Inspection';
-import { LevelOneBot } from './debug/bot/LevelOneBot';
-import { LevelThreeBot } from './debug/bot/LevelThreeBot';
-import { LevelFourBot } from './debug/bot/LevelFourBot';
-import { LevelFiveBot } from './debug/bot/LevelFiveBot';
-import type { LevelTwoBot } from './debug/bot/LevelTwoBot';
 import { LevelTransition, transitionPaint } from './ui/LevelTransition';
 import { ScreenFade } from './ui/ScreenFade';
 import { GameUI } from './ui/GameUI';
@@ -33,16 +23,14 @@ import { SaveStore } from './sim/progression/Save';
 import { completeCampaignLevel } from './sim/progression/carryover';
 import type { SurvivorVariant } from './data/survivor';
 import type { MissionCheckpoint } from './sim/missions/types';
-import { performanceLevels, installPerformanceLevel } from '../tests/fixtures/scenarios/performance';
+import type { InputDriver } from './input/InputDriver';
+import type { QaScenarioHooks } from './debug/scenarios';
 import { Quality, type QualitySetting } from './core/Quality';
 import { PerfOverlay } from './debug/performance/PerfOverlay';
-import type { BarricadeBot } from './debug/bot/BarricadeBot';
-import { Driver } from './debug/bot/Driver';
 import { createViewQa } from './debug/viewQa';
 import { AudioService } from './audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
-import { missionSandbox } from '../tests/fixtures/scenarios/mission-sandbox';
 import { resolveCampaignMission } from './sim/missions/campaignMission';
 import { levelIds, type LevelId, type LevelPackage } from './sim/missions/level';
 import { levelPackage } from './sim/missions/levelRegistry';
@@ -101,20 +89,10 @@ export class Game {
   campaignUI!: CampaignUI;
   lastLoad: { dataMs: number; simMs: number; viewMs: number } | null = null;
   inspect: Inspection | null = null;
-  driver:
-    | LevelTenBot
-    | LevelNineBot
-    | LevelEightBot
-    | LevelSevenBot
-    | LevelSixBot
-    | BarricadeBot
-    | LevelOneBot
-    | Driver
-    | LevelThreeBot
-    | LevelFourBot
-    | LevelFiveBot
-    | LevelTwoBot
-    | null = null;
+  /** A QA bot playing in place of the player (src/debug/bot); null in the public game. */
+  driver: InputDriver | null = null;
+  /** QA scenario hooks (src/debug/scenarios), set by main.ts in QA builds before init; null in the public game. */
+  qaScenarios: QaScenarioHooks | null = null;
   frameMs = 0;
   simMs = 0;
   simTicks = 0;
@@ -325,7 +303,8 @@ export class Game {
   }
   /** Serialize native-world changes so overlapping API loads cannot leak resources. */
   loadScenario(name: string | null, seed = 1, deferAudio = false): Promise<void> {
-    if (name && performanceLevels[name]) return this.loadLevel(performanceLevels[name].level, { seed }, name);
+    const probe = name ? this.qaScenarios?.levelProbe(name) : undefined;
+    if (name && probe) return this.loadLevel(probe.level, { seed }, name);
     const load = this.levelQueue.then(async () => {
       this.preparedNext = null;
       this.speculative = null;
@@ -341,7 +320,7 @@ export class Game {
         this.campaignUI.reset();
         this.audio.reset();
         this.ui.reset();
-        if (this.driver instanceof LevelOneBot) this.driver.dispose();
+        this.driver?.dispose?.();
         this.driver = null;
         this.input.reset();
         this.view.reset();
@@ -352,7 +331,8 @@ export class Game {
           if (name === 'survivor') this.world.player?.select(this.params.get('survivor') === 'male' ? 'male' : 'female', 0);
           this.quality.startLevel();
           this.applyQuality();
-          if (name === 'mission-sandbox') this.world.loadMission(missionSandbox());
+          const mission = this.qaScenarios?.mission(name);
+          if (mission) this.world.loadMission(mission);
           await this.view.load();
         } else this.view.update();
         this.renderedDistricts = this.world.districts;
@@ -522,7 +502,8 @@ export class Game {
     level: ReturnType<typeof levelPackage>,
     liveResume: boolean,
   ): void {
-    if (performanceScenario && performanceLevels[performanceScenario].spot) this.view.preset(performanceLevels[performanceScenario].spot);
+    const spot = performanceScenario ? this.qaScenarios?.levelProbe(performanceScenario)?.spot : undefined;
+    if (spot) this.view.preset(spot);
     if (level?.campaign.autoBegin === 'view') this.world.missions?.begin();
     // QA fixtures (tests/fixtures/saves/qa): resume a captured mission snapshot at an arbitrary point (arenas). A level with a
     // live resume record restores that one instead.
@@ -614,7 +595,7 @@ export class Game {
     if (!speculative) this.ui.reset();
     this.view.missionHidden = speculative;
     this.view.background = speculative && !this.preloadForeground;
-    if (this.driver instanceof LevelOneBot) this.driver.dispose();
+    this.driver?.dispose?.();
     this.driver = null;
     this.input.reset();
     this.view.reset(
@@ -651,7 +632,7 @@ export class Game {
     if (this.campaign && !liveResume) this.watchCampaign();
     this.quality.startLevel();
     this.applyQuality();
-    if (performanceScenario) installPerformanceLevel(this.world, this.quality.tier, performanceScenario);
+    if (performanceScenario) this.qaScenarios?.installLevelProbe(this.world, this.quality.tier, performanceScenario);
     this.world.missions?.prepare();
     // Restore actors/chunks before asset loading and shader warmup see the resident population.
     if (level?.campaign.autoBegin === 'world') this.world.missions?.begin();
@@ -1118,7 +1099,7 @@ export class Game {
   };
   dispose(): void {
     this.inspect?.dispose();
-    if (this.driver instanceof LevelOneBot) this.driver.dispose();
+    this.driver?.dispose?.();
     this.campaignUI?.dispose();
     this.ui.dispose();
     this.transition.dispose();

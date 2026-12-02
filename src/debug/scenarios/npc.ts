@@ -1,4 +1,4 @@
-import type { ScenarioDefinition } from '../../../src/sim/district/loader';
+import type { ScenarioDefinition } from '../../sim/district/loader';
 const street: ScenarioDefinition = {
   name: 'civ-street',
   survivor: true,
