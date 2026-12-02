@@ -462,3 +462,37 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
 - qa:accept `--skip-browser --tier high`: L4 1 fresh failing row, L4-07 (known since F4b: bounded-path share 51.2 %, committed
   main report 50 %; stationary first attack 11.48 s, P3 list 11.5 s), 17 incomplete; L8 0 fresh failing rows, 11
   incomplete; checkpoints control identical (L4 6, L8 15 clauses). tests/engine + tests/shared 187/187 (l4-contact green).
+
+## Wave 3 F7 outcome (one tick rebase rule + factory reset, 2026-12-02)
+- One rule (src/core/ticks.ts): a field declared `tick` moves by the restore delta iff `0 < v < MAX_SAFE_INTEGER`;
+  `notTick` marks a tick-named field that is not a sim tick (search probe indices, chunk sleep bookkeeping, the L10
+  assault clock `nextAssaultAt`/`lastAssaultAdmission`, Mega `tick`). The guard zoo (always/truthy/defined/gt0/gte0/
+  belowMax/manual/skip) is gone. The sim clock starts at tick 1 (`SimWorld.tick`), so a stamp is never 0 (the L8 "breach
+  at tick 0" special case and the active-step-only `started` shift are gone).
+- Declared once: `entityTicks` (src/sim/world/types.ts, every component; human brain `humanBrainTicks`), applied by
+  `rebaseEntity` (src/sim/world/rebase.ts) on every path: Mission.restore (once, on the checkpoint clones), chunk
+  wake-up and chunk load, transport handover, L9 crash resume. Mission state: `missionStateTicks` + the controller's
+  `stateTicks` (L1-L6 level states), rebased when the state is assigned. Seams: `SnapshotSeam.ticks`, rebased by
+  `restoreSeams(delta)` (outbreak, Mega pursuit, chunks, L7 departure/encounters, L8 zoo + arenas + open doors +
+  boarding, L9 crash/driving/set pieces, L10 encounters; `Boarding.snapshot` is the state, `boardingTicks`).
+- Bugs fixed (leaked / omitted / double): previously unshifted on a retry: combat reaction + shield break, vehicle
+  explode/recover/impact stall on rebuild, slot `lastFuelUse`, ashDeath, noiseTarget, speedBuff, hearing lure, barricade
+  hit, bicycle lock/bump, hazard fuse/active/spread, burning, toy until/rearm, locomotion, player survivor vitals timers,
+  traffic yield, the whole human brain (seen, pause, cue, ignore, search) except L6's two hand shifts, civilian survivor
+  found/brisk/pace, story start, zoo animal activity, ally follow spacing, companion contact/let-pass/warn, infected
+  chargeStep/vault/spearhead/provoked/downedAt, mission subtitle + run-out, outbreak `started` (shifted, then overwritten
+  unshifted by the seam load), L1 rushAt/firefighterNext/labExit.next, L2 keep-back/run-kid/companion enter/say, L3
+  lost/alpha, L4 breach announce/open, L6 say/stray/wait flips/spawn log, L8 arena dive/zone + lastJoinCue + driverAt,
+  L10 pacedPress/farm scare due/roadblock foot fights/finale entry next. Double shifts: L9 crash resume (retry list +
+  Npcs.restore again; it now rebases only the saved record's entities once), L10 encounters (live retained values were
+  merged before the rebase). Discarded-timeline transients dropped: L4 `breakRadioAt`, L8 arena strays; L7 arrivals keep
+  the restored (rebased) record.
+- Factory reset: `resetInfectedState` turns a pooled record into exactly a fresh `pooledInfected()` (no transient key
+  lists; a reused human brain is rebuilt). Dead revive fields (directTick/stuckTick/stuckCount/routeAt/escapeUntil) deleted.
+- Tests: tests/engine/tick-fields.test.ts covers entities, mission/level states and every seam snapshot (fails on an
+  undeclared tick-named field), plus a per-level round trip (checkpoint at 600, restore 301 ticks later: every set tick
+  field of the restored entities, mission state and seams keeps its age; 10/10).
+- Measured: base.json re-recorded on the Mac, `--tiers-equal` all equal; every case moves from its first sample (clock
+  phase). 240 s outcomes (high; low identical): L3 retry complete -> tick-budget; L7 retry complete at 202 s (was 102 s);
+  L1 retry 142 s (116 s); other cases keep their outcome (times move with the clock shift: L2 complete 148 s (172 s),
+  L5 complete 226 s (238 s)).
