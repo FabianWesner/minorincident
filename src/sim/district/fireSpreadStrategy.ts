@@ -2,7 +2,7 @@
 import type { DistrictLayout } from '../../content/districts/types';
 import type { Placement } from '../../content/districts/types';
 type Vec2 = { x: number; z: number };
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface FireSpreadStrategy {
   /** Extra fire-proof surfaces of a district (an evacuation lane) for the fire spread checks. */
   fireSurfaces?(districtId: string, placements: readonly Placement[]): DistrictLayout['surfaces'] | undefined;

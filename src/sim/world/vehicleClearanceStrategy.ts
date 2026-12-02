@@ -1,7 +1,7 @@
 /** Moving convoy clearance shares one model between passenger solid queries and body admission near vehicle hulls. */
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from './types';
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface VehicleClearanceStrategy {
   /** Hull supporting a hidden passenger, if any. */
   passengerHull?(world: SimWorld, entity: EntitySnapshot): number | undefined;

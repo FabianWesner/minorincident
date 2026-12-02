@@ -1,7 +1,7 @@
 /** Authored approach behavior advances scripted legs and determines how an army pursuit closes during a retreat. */
 import type { SimWorld } from '../../root/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface AuthoredApproachStrategy {
   /** This scripted walker is on a level-owned leg sequence (a hit keeps it); with `arrived` the level also advances it. */
   scriptedLeg?(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean;

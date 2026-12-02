@@ -1,11 +1,9 @@
-/** Authored damage exemptions and final-pursuer vulnerability. */
+/** Authored damage exemptions for protected actors. */
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface DamageStrategy {
   /** This hit does nothing at all (protected followers, safe rooms). */
   immune?(world: SimWorld, hit: { actionId: string; type: string }, source: EntitySnapshot, target: EntitySnapshot): boolean;
-  /** The pursuing Mega can be killed for good. */
-  megaVulnerable?(world: SimWorld): boolean;
 }

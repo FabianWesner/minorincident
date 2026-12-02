@@ -1,6 +1,6 @@
 /** Authored set-piece clearance rejects pickup positions and carried-in displaced props. */
 type Vec2 = { x: number; z: number };
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface PlacementStrategy {
   /** A pickup may not be placed here (scripted convoy stops and lanes). */
   pickupBlocked?(at: Vec2, radius: number): boolean;

@@ -1,3 +1,4 @@
+import { chargeArrival, chargeAt } from './encounters/assault';
 import { EncounterCohorts, type GroupTick } from './encounters/cohorts';
 import { RETIRED_SLOT, roadblockHalfZ, pacedSetPieces, assaultWavePeriod, curePressureBudget, lostStragglerM } from './encounters/tuning';
 import { layoutHouseDoors, type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
@@ -624,7 +625,7 @@ export class LevelTenEncounters {
           const id = ai.spawn(archetype, { x, y: support + 0.7, z }, { state: 'chase' });
           const actor = w.entities.get(id)!;
           actor.transform.y = support + 0.7;
-          ai.pursueTarget(id, 1, undefined, true);
+          chargeArrival(ai, id, 1);
           if (actor.infected?.human) {
             actor.infected.human.mode = 'chase';
             actor.infected.human.targetId = 1;
@@ -704,7 +705,7 @@ export class LevelTenEncounters {
               ai.release(e);
               continue;
             }
-            ai.press(e.id, 1, w.tick + 600, undefined, true);
+            chargeAt(ai, e.id, 1, w.tick + 600);
           } else if (e) this.roadblockPresses.delete(e.id);
         }
       }
@@ -821,7 +822,8 @@ export class LevelTenEncounters {
       const id = ai.spawn(member.archetype, at, { state: 'chase', encounterRegion: member.region });
       this.state.spawned[key] = id;
       this.carried.delete(key);
-      ai.pursueTarget(id, 1, undefined, member.group.startsWith('dispersal-assault'));
+      if (member.group.startsWith('dispersal-assault')) chargeArrival(ai, id, 1);
+      else ai.pursueTarget(id, 1);
     }
   }
 }

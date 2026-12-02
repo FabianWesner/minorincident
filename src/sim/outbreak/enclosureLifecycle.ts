@@ -1,7 +1,7 @@
 /** Enclosure lifecycle determines when authored animals leave their activities and how they transform during their fight. */
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface EnclosureLifecycle {
   /** Pens and enclosures are open (animals stop their enclosure activities). */
   enclosuresOpen?(world: SimWorld): boolean;

@@ -189,7 +189,7 @@ export class Perception {
   readonly rangeM = campaignTuning.infected.visionRangeM;
   /** PO 10-16: "Alpha awareness: needs to be level independent". Ordinary infected retain their level rules. */
   private closeAwareness(e: EntitySnapshot): boolean {
-    return this.world.rules.perception.closeAwarenessAll || !!infectedTraits(e.archetype)?.alpha;
+    return this.world.rules.perception.closeAwarenessM > 0 || !!infectedTraits(e.archetype)?.alpha;
   }
   get hearingM(): number {
     return this.world.rules.perception.hearingM;
@@ -269,7 +269,8 @@ export class Perception {
     // Allies share this query for defence; PO #25 changes infected awareness only.
     if (!e.infected) return squared <= 4 && this.lineOfSight(e.transform, target);
     if (!this.closeAwareness(e)) return squared <= 4 && this.lineOfSight(e.transform, target);
-    if (!this.world.rules.perception.hearingFloor) {
+    const hearingFloorM = this.world.rules.perception.hearingFloorM;
+    if (hearingFloorM === null) {
       if (squared > 144) return false;
       let entity = targetId !== undefined ? this.world.entities.get(targetId) : undefined;
       if (targetId === undefined)
@@ -292,7 +293,7 @@ export class Perception {
       return squared <= radius * radius;
     }
     // The original six-metre floor stays, including still/crouched humans.
-    if (squared <= this.hearingM * this.hearingM) return true;
+    if (squared <= hearingFloorM * hearingFloorM) return true;
     if (squared > 144) return false;
     // Only the courier's running/shooting expands the radius. Keep the common
     // six-metre query free of entity lookups and square roots in large hordes.
@@ -310,7 +311,10 @@ export class Perception {
   closestHeard(e: EntitySnapshot): HumanTarget | undefined {
     let best: HumanTarget | undefined,
       distance = Infinity;
-    for (const h of this.humans.within(e.transform, this.closeAwareness(e) ? 12 : this.hearingM)) {
+    for (const h of this.humans.within(
+      e.transform,
+      this.closeAwareness(e) ? this.world.rules.perception.closeAwarenessM || 12 : this.hearingM,
+    )) {
       const d = dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z);
       if (d < distance && this.hears(e, h.position, h.id)) {
         best = h;

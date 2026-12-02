@@ -147,18 +147,12 @@ export class Damage {
         dHypot(origin.x - target.transform.x, origin.z - target.transform.z) <= target.combat.radius + 0.8);
     const faceDot = infectedTraits(target.archetype)?.riotShield ? dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) : 0.5;
     const directionalHit = target.combat?.shield && hit.shotOrigin ? { ...hit, origin } : hit;
-    let amount = damageAmount(
-      directionalHit,
-      target,
-      open,
-      faceDot,
-      !!this.world.hooks.damage?.megaVulnerable?.(this.world),
-      hardFullExplosive,
-    );
+    let amount = damageAmount(directionalHit, target, open, faceDot, worldFlag(this.world, 'bossVulnerable'), hardFullExplosive);
+    const armour = this.world.rules.mega.profile.armour;
     if (
-      this.world.rules.mega.profile.armour &&
+      armour &&
       target.infected?.pursuit &&
-      target.infected.megaPhase === 2 &&
+      target.infected.megaPhase === armour.phase &&
       !target.infected.megaArmourBroken &&
       !hit.actionId.includes('flamethrower') &&
       !hit.actionId.startsWith('environment.')
@@ -166,8 +160,8 @@ export class Damage {
       const dx = origin.x - target.transform.x,
         dz = origin.z - target.transform.z,
         d = dHypot(dx, dz) || 1;
-      const back = (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / d < -0.3;
-      if (!(back && (target.infected.megaWeakTicks ?? 0) > 0)) amount *= 0.35;
+      const back = (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / d < armour.rearDot;
+      if (!(back && (target.infected.megaWeakTicks ?? 0) > 0)) amount *= armour.multiplier;
     }
     const arena = target.infected?.arenaBoss;
     // Allies (soldiers, group) only scratch the animals, so the courier owns the boss fight and the flock is not gone before its title shows.
@@ -401,7 +395,7 @@ export class Damage {
     )
       return null;
     // The installed cure makes the final Mega mortal with every returned weapon.
-    if (target.infected?.pursuit && this.world.hooks.damage?.megaVulnerable?.(this.world)) hit = { ...hit, permanent: true };
+    if (target.infected?.pursuit && worldFlag(this.world, 'bossVulnerable')) hit = { ...hit, permanent: true };
     if (target.health.current <= 0) {
       // Explosives and lethal fire finish a downed infected in every level.
       if (downed(target) && this.amount(hit, target) > 0) {
@@ -537,7 +531,11 @@ export class Damage {
       !authoredOverpassWindup &&
       mega &&
       hit.base * hit.multiplier > 0 &&
-      (hit.stagger > 0 || hit.knockback > 0 || hit.knockdown || hit.knockdownTicks || this.world.rules.mega.profile.alwaysStaggers) &&
+      (hit.stagger > 0 ||
+        hit.knockback > 0 ||
+        hit.knockdown ||
+        hit.knockdownTicks ||
+        hit.base * hit.multiplier > this.world.rules.mega.profile.damageStaggerThreshold) &&
       this.world.tick >= (target.infected!.megaStaggerReady ?? 0)
     ) {
       megaReact = true;

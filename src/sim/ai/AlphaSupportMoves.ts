@@ -1,5 +1,5 @@
 import { humanInfected, infectedSpecialMoves, infectedTraits, type InfectedSpecialMove } from '../../data/infected';
-import { alphaTypes, megaRageSupportMoves, megaSupportMoves, untypedAlphaSupportMoves } from '../../data/alphaTypes';
+import { alphaTypes, megaSupportMoves, untypedAlphaSupportMoves } from '../../data/alphaTypes';
 import { megaAlpha } from '../../data/megaAlpha';
 import type { EntitySnapshot } from '../world/types';
 import type { InfectedSystem } from './infected/InfectedSystem';
@@ -16,8 +16,7 @@ export class AlphaSupportMoves {
   tryStart(e: EntitySnapshot, target: EntitySnapshot): boolean {
     const b = e.infected!,
       tick = this.ai.world.tick;
-    const mega = !!b.pursuit,
-      rage = mega && this.ai.world.rules.mega.profile.ragePhase && b.megaPhase === 2;
+    const mega = !!b.pursuit;
     if (
       !infectedTraits(e.archetype)?.alpha ||
       (b.pursuit && !mega) ||
@@ -27,7 +26,7 @@ export class AlphaSupportMoves {
     )
       return false;
     const moves: readonly InfectedSpecialMove[] = mega
-      ? [...megaSupportMoves, ...(rage ? megaRageSupportMoves : [])]
+      ? [...megaSupportMoves, ...(this.ai.world.rules.mega.profile.supportMovesByPhase[b.megaPhase ?? 0] ?? [])]
       : b.alphaType
         ? alphaTypes[b.alphaType].moves
         : untypedAlphaSupportMoves;
@@ -71,7 +70,7 @@ export class AlphaSupportMoves {
       distance >= (mega ? 10 : 0) &&
       distance <= (mega ? 35 : 25) &&
       ready('alpha.grab-throw') &&
-      ((mega && !!this.ai.world.systems.hazards) || this.ai.props.nearestObject(e, mega ? 3 : rage ? 6 : 2)) &&
+      ((mega && !!this.ai.world.systems.hazards) || this.ai.props.nearestObject(e, mega ? 3 : 2)) &&
       start('alpha.grab-throw')
     )
       return true;

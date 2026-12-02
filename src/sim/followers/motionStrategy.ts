@@ -6,7 +6,7 @@ import type { FollowerDefence } from '../level/level';
 import type { NavGrid } from '../nav/NavGrid';
 type Vec2 = { x: number; z: number };
 
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface FollowerMotionStrategy {
   /** The level's plan for this survivor follower this tick (slot or formation, pace, reactions); the follower
    * controller computes and walks it. Undefined = the shared survivor formation. */

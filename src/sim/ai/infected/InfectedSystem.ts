@@ -357,8 +357,8 @@ export class InfectedSystem {
     return alert(this, entity);
   }
   /** Mission-authored assaults can begin with actors outside perception range. Start an ordinary pursuit after their entrance route. */
-  pursueTarget(id: number, targetId: number, focusBiasM?: number, authoredAssault = false): boolean {
-    return pursueTarget(this, id, targetId, focusBiasM, authoredAssault);
+  pursueTarget(id: number, targetId: number, focusBiasM?: number): boolean {
+    return pursueTarget(this, id, targetId, focusBiasM);
   }
   /** Enables the shared human brain for future spawns; native campaign compositions enable it automatically. */
   configureHumanBrain(humans?: HumanTargetQuery): Perception {
@@ -377,8 +377,8 @@ export class InfectedSystem {
     return rush(this, id, point, untilTick, completeApproach);
   }
   /** Director pressure: direct an arrival at a human, retaining its archetype's movement and attacks. */
-  press(id: number, targetId: number, untilTick: number, focusBiasM?: number, authoredAssault = false): boolean {
-    return press(this, id, targetId, untilTick, focusBiasM, authoredAssault);
+  press(id: number, targetId: number, untilTick: number, focusBiasM?: number): boolean {
+    return press(this, id, targetId, untilTick, focusBiasM);
   }
   /** Archetype steering toward a point (used by scripted walks outside this folder). */
   seek(e: EntitySnapshot, target: { x: number; y?: number; z: number }, specialSpeed?: number): void {

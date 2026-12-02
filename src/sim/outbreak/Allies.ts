@@ -196,9 +196,13 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
   // Armed civilians may protect only their own patch or the real shelter they use;
   // they do not leave the camp to hunt a distant street wave.
   const civilianDefence = (target: EntitySnapshot) => {
-    if (a.role !== 'civilian' || !world.rules.allies.civiliansGuardHaven) return true;
+    if (a.role !== 'civilian') return true;
+    const radius = world.rules.allies.civilianGuardM;
     const haven = c.panic?.haven;
-    return dist(target.transform, e.transform) <= 8 || (!!haven && dHypot(target.transform.x - haven.x, target.transform.z - haven.z) <= 8);
+    return (
+      dist(target.transform, e.transform) <= radius ||
+      (!!haven && dHypot(target.transform.x - haven.x, target.transform.z - haven.z) <= radius)
+    );
   };
   // PO 2026-10-13: a gun only fires at what the player can see (the sim camera frame, at most 22 m from the courier); an infected
   // at arm's length still takes the shove or rifle butt, wherever it is.
@@ -498,9 +502,11 @@ function allyAlphaPriority(t: AllyTick, candidate: EntitySnapshot | undefined): 
   if (a.role !== 'soldier') return 0;
   if (!candidate) return 0;
   const closeThreat =
-    world.rules.allies.closeThreatFirst &&
     candidate.health.current > 0 &&
-    (dist(candidate.transform, e.transform) <= 2.5 || (!!player && dist(candidate.transform, player.transform) <= 4));
+    ((world.rules.allies.closeThreatM.self > 0 && dist(candidate.transform, e.transform) <= world.rules.allies.closeThreatM.self) ||
+      (!!player &&
+        world.rules.allies.closeThreatM.leader > 0 &&
+        dist(candidate.transform, player.transform) <= world.rules.allies.closeThreatM.leader));
   const rank = closeThreat ? 2 : !infectedTraits(candidate.archetype)?.alpha ? 0 : finishable(candidate) ? 3 : 1;
   return world.hooks.allies?.tactics?.rankTarget?.(world, e, candidate, rank) ?? rank;
 }
@@ -632,7 +638,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   }
   // Completing a fallback while firing must release the run order,
   // otherwise it suppresses firing-position movement forever at the post.
-  if (world.rules.allies.releasesRunAtPost && a.run && dist(e.transform, a.run) <= 0.35) a.run = null;
+  if (world.rules.allies.runReleaseM > 0 && a.run && dist(e.transform, a.run) <= world.rules.allies.runReleaseM) a.run = null;
   // Defend while obeying retreat orders and catching up; only a contact shove plants the officer.
   if (!finishing && c.state !== 'grabbed' && dist(e.transform, target.transform) > pt.batonReachM) {
     if (a.run && !retreatRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);

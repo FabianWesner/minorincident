@@ -12,7 +12,6 @@ import type { ConcealmentStrategy } from '../ai/concealmentStrategy';
 import type { ResidencyStrategy } from '../world/residencyStrategy';
 import type { RetryStrategy } from '../missions/retryStrategy';
 import type { DamageStrategy } from '../combat/damageStrategy';
-import type { PursuitStrategy } from '../ai/pursuitStrategy';
 /**
  * The contract between the mission engine / shared systems and a level package (src/levels/LN). Shared code knows a
  * level only through these types and the registry (levelRegistry.ts); it never imports level code. One level is active
@@ -179,15 +178,8 @@ export interface LevelSimHooks {
   readonly residency?: ResidencyStrategy;
   /** Damage (Damage, the Mega). */
   readonly damage?: DamageStrategy;
-  /** Vehicles (Vehicles). */
-  readonly vehicles?: {
-    /** Top speed cap (m/s) of this damage-floor vehicle where it drives now (off the asphalt); undefined = none. */
-    /** @singleLevel The damaged vehicle speed cap depends on the authored route surface under the vehicle. */
-    floorSpeedCapMs?(world: SimWorld, car: EntitySnapshot): number | undefined;
-  };
   /** The campaign Mega Alpha (MegaPursuit, checkpointSeams). */
   /** @singleLevel Checkpoint-dependent pursuit retention and fairness require the finale story state. */
-  readonly mega?: PursuitStrategy;
   /** Death and respawn (Respawn, TrapRescue). */
   readonly respawn?: RetryStrategy;
 }

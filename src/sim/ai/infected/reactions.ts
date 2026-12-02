@@ -145,7 +145,7 @@ export function hearNoise(
     }
 }
 /** Mission-authored assaults can begin with actors outside perception range. Start an ordinary pursuit after their entrance route. */
-export function pursueTarget(sys: ReactionsContext, id: number, targetId: number, focusBiasM?: number, authoredAssault = false): boolean {
+export function pursueTarget(sys: ReactionsContext, id: number, targetId: number, focusBiasM?: number): boolean {
   const e = sys.world.entities.get(id),
     target = sys.world.entities.get(targetId),
     b = e?.infected;
@@ -169,7 +169,7 @@ export function pursueTarget(sys: ReactionsContext, id: number, targetId: number
   b.targetId = 0;
   b.heardTargetId = 0;
   e.combat!.attacking = false;
-  return press(sys, id, targetId, sys.world.tick + 3600, focusBiasM, authoredAssault);
+  return press(sys, id, targetId, sys.world.tick + 3600, focusBiasM);
 }
 /** Authored travel never disables the ordinary senses. Only the courier's party
  * interrupts a set-piece approach; distant camp defenders keep their authored battle. */

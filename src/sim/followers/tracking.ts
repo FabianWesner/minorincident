@@ -43,7 +43,7 @@ function response(world: SimWorld, e: EntitySnapshot, kind: TrackingResponse): P
     case 'temperament':
       return {
         ...motionLimits,
-        acceleration: motionLimits.acceleration * responseScale(e, !world.rules.followers.sameTemperament),
+        acceleration: motionLimits.acceleration * responseScale(e),
       };
   }
 }

@@ -11,7 +11,6 @@ import { cure } from './district';
 import { cureCrossingLines } from './crossingStories';
 import { cureEvacuationLane } from './vignettes';
 import { cureDistrictDecor } from './decor';
-import { l10RetryMercy } from './rules';
 
 /** Authored road lanes a vegetation fire never crosses. */
 const roads = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route), ...cureCrossingLines.map(r => r.line)];
@@ -135,19 +134,10 @@ export const level10Hooks: LevelSimHooks = {
   /** Death-retry survivors are re-admitted after the respawn clear and respect its ring and delay. */
   respawn: {
     afterClear: (world, anchor, pursueM, delayTicks) => l10EncountersOf(world)?.holdCarried(anchor, pursueM, delayTicks),
-    mercy: world => (l10RetryMercy.checkpoints.includes(world.systems.missions?.state.checkpoint ?? '') ? l10RetryMercy : undefined),
-  },
-  mega: {
-    /** Once the cure is installed a retry should not add minutes of empty waiting: the trail gap shrinks to 300 m. */
-    trailGapM: world => (world.systems.missions?.state.states['cure-installed'] ? 300 : undefined),
-    /** A restore at the dispersal checkpoint keeps the living Mega where it was. */
-    keptOnRestore: world => world.systems.missions?.state.checkpoint === 'cure-disperse-ready',
   },
   damage: {
     /** Nothing hurts the courier inside the cure hangar. */
     immune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),
-    /** The installed cure makes the final Mega mortal with every returned weapon. */
-    megaVulnerable: world => !!world.systems.missions?.state.states['cure-installed'],
   },
   companion: {
     /** The follow band could stop the corgi across the hangar threshold when the courier pauses just inside: it continues

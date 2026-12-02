@@ -5,7 +5,7 @@ import type { Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { BarricadeSlot } from '../interact/Barricades';
 import type { LevelCarryIn } from '../level/level';
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface LayoutGeometryStrategy {
   /** Before the DistrictWorld is built: the level's own geometry, the destructible stock, the carried-in aftermath. */
   prepare?(layouts: DistrictLayout[], carry: LevelCarryIn['aftermath']): DistrictLayout[];

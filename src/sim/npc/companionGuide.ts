@@ -4,7 +4,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { NavGrid } from '../nav/NavGrid';
 type Vec2 = { x: number; z: number };
 
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface CompanionGuide {
   /** The level drives the companion this tick, after its door transition (the level's own escort); true = owned. */
   step?(world: SimWorld, e: EntitySnapshot): boolean;

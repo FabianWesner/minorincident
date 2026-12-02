@@ -1,3 +1,4 @@
+import { chargeArrival } from './assault';
 /** Authored cohort release, roadblock holds and paced or assault slot admission in their original tick order. */
 import type { LevelTenEncounters } from '../LevelTenEncounters';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -366,7 +367,8 @@ export class EncounterCohorts {
       const id = ai.spawn(slot.archetype, at, { state: 'chase', yaw: Math.PI, encounterRegion: group.region });
       this.owner.state.spawned[key] = id;
       if (assault) this.owner.state.lastAssaultAdmission = clock;
-      ai.pursueTarget(id, 1, undefined, assault);
+      if (assault) chargeArrival(ai, id, 1);
+      else ai.pursueTarget(id, 1);
       if (assault) break; // Bounded actor setup per director tick.
     }
   }

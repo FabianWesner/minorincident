@@ -84,8 +84,7 @@ export function startDelayTicks(e: EntitySnapshot, scale = 1): number {
 }
 
 /** Tracking acceleration scale: a little individual temperament, the injured lag a little. */
-export function responseScale(e: EntitySnapshot, temperament = true): number {
-  if (!temperament) return 1;
+export function responseScale(e: EntitySnapshot): number {
   return (0.88 + personal(e.id, 31) * 0.24) * (e.civilian?.survivor?.injured ? 0.88 : 1);
 }
 

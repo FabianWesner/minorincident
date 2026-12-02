@@ -276,33 +276,21 @@ export function rush(
   return sent;
 }
 /** Director pressure: direct an arrival at a human, retaining its archetype's movement and attacks. */
-export function press(
-  sys: HumanSearchContext,
-  id: number,
-  targetId: number,
-  untilTick: number,
-  focusBiasM?: number,
-  authoredAssault = false,
-): boolean {
+export function press(sys: HumanSearchContext, id: number, targetId: number, untilTick: number, focusBiasM?: number): boolean {
   const target = sys.world.entities.get(targetId),
     entity = sys.world.entities.get(id),
     state = entity?.infected,
     brain = entity?.infected?.human,
-    rules = sys.rules,
-    charge = authoredAssault && sys.world.rules.infected.assaultCharges;
+    rules = sys.rules;
   if (!target || !entity || !state || entity.health.current <= 0) return false;
-  if (charge) state.pressureTarget = { id: targetId, until: untilTick };
   if (!brain) {
     // The other humanoid archetypes use the native target/chase path rather
     // than the pedestrian search brain. Without a target they wander at distant mouths.
     if (state.state === 'attack' || state.specialAttack || state.grabUntil > sys.world.tick) return false;
     state.heardTargetId = targetId;
-    if (rules.pressHoldsTarget || charge) state.pressureTarget = { id: targetId, until: untilTick };
+    if (rules.pressHoldsTarget) state.pressureTarget = { id: targetId, until: untilTick };
     if (sys.world.rules.infected.pressMarksArmyApproach) state.armyApproach = targetId !== 1;
-    if (charge) {
-      state.state = 'chase';
-      state.until = 0;
-    } else if (state.state === 'idle' || state.state === 'wander' || state.state === 'attracted') {
+    if (state.state === 'idle' || state.state === 'wander' || state.state === 'attracted') {
       state.state = 'alerted';
       state.until = sys.world.tick + hearingReactionTicks;
     }
@@ -315,17 +303,6 @@ export function press(
   if (focusBiasM !== undefined) brain.focusBiasM = focusBiasM;
   else delete brain.focusBiasM;
   const sent = rush(sys, id, target.transform, untilTick);
-  if (sent && charge) {
-    // Finale arrivals are admitted out of frame specifically to run in;
-    // don't spend their entrance distance in the ordinary hearing windup.
-    brain.mode = 'chase';
-    brain.targetId = targetId;
-    brain.pauseUntil = 0;
-    brain.looking = false;
-    brain.hasGoal = false;
-    state.state = 'chase';
-    state.heardTargetId = targetId;
-  }
   return sent;
 }
 export function distraction(sys: HumanSearchContext, event: DistractionEvent): void {

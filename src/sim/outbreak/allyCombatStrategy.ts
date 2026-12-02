@@ -3,7 +3,7 @@
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface AllyCombatStrategy {
   /** Whether an otherwise visible target point may be fired on. */
   canFireAt?(world: SimWorld, at: { x: number; z: number }): boolean;

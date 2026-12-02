@@ -214,7 +214,6 @@ export class PopulationBudget {
   private retireFar(): boolean {
     const world = this.host.world;
     let pick: EntitySnapshot | undefined;
-    if (!world.rules.infected.retiresFarInfected) return false;
     const player = world.entities.get(1)?.transform;
     if (!player) return false;
     let far = 0;
@@ -236,7 +235,7 @@ export class PopulationBudget {
         !!infectedTraits(a.archetype)?.alpha ||
         ['chase', 'attack', 'bite', 'grab'].includes(b.state) ||
         ['chase', 'bite'].includes(b.human?.mode ?? '') ||
-        d <= 30 ||
+        d <= world.rules.infected.retirementDistanceM ||
         d <= far ||
         !this.host.director.offscreen(a.transform, a.transform.y - 0.7)
       )

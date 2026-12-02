@@ -26,5 +26,5 @@ export const level1Rules = levelRules({
     ],
   },
   world: { clearExitAnchor: 'garage-door', npcTable: npcTable(1) },
-  infected: { infectedOnlyWalls: [], admissionClearanceM: 0.35, ignoresDistantShots: true, retiresFarInfected: true },
+  infected: { infectedOnlyWalls: [], admissionClearanceM: 0.35, ignoresDistantShots: true, retirementDistanceM: 30 },
 });

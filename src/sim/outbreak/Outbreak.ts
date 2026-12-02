@@ -243,7 +243,7 @@ export class Outbreak {
       }
       if (c.vehicleYield && c.vehicleYield.until <= tick) delete c.vehicleYield;
       if (civilians?.step?.(world, e, 'free') === 'skip') continue;
-      if (world.rules.civilians.armsSurvivors) world.systems.combat?.pickups.armSurvivor(e);
+      world.systems.combat?.pickups.armSurvivor(e);
       // A mission's column (metro ingress, evacuation, boarding) owns the following group. Self-defence
       // otherwise holds armed walkers back or scatters unarmed evacuees before
       // updateSurvivor can give them the group's route.
@@ -463,15 +463,14 @@ export class Outbreak {
       threat = a.transform;
       best = d;
     }
-    // E20: panic is contagious among people who can see a runner. Other
-    // levels keep their existing infected/hearing-only startle rules.
-    if (this.world.rules.civilians.contagiousPanic)
+    const panicSpreadM = this.world.rules.civilians.panicSpreadM;
+    if (panicSpreadM > 0)
       for (const a of this.world.entities.iterate()) {
         if (a === e || a.health.current <= 0 || a.hidden || a.civilian?.state !== 'flee' || (a.motion?.speed ?? 0) < 2) continue;
         const dx = a.transform.x - e.transform.x,
           dz = a.transform.z - e.transform.z,
           d = dHypot(dx, dz);
-        if (d > range || d >= best) continue;
+        if (d > Math.min(range, panicSpreadM) || d >= best) continue;
         if (d > 0.8 && (dx * fx + dz * fz) / d < half) continue;
         if (!this.sees(e.transform, a.transform, a.id)) continue;
         threat = a.transform;

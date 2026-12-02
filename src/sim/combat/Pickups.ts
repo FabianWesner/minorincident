@@ -36,6 +36,8 @@ export class Pickups {
   /** One ground firearm per living follower. Mission/courier pickups and discarded courier weapons remain reserved. */
   armSurvivor(e: EntitySnapshot): boolean {
     const c = e.civilian;
+    const reachM = this.world.rules.civilians.survivorPickupM;
+    if (reachM <= 0) return false;
     if (
       !c?.survivor ||
       c.survivor.mode !== 'follow' ||
@@ -60,7 +62,7 @@ export class Pickups {
       )
         continue;
       if (
-        dHypot(e.transform.x - item.transform.x, e.transform.z - item.transform.z) > 2 ||
+        dHypot(e.transform.x - item.transform.x, e.transform.z - item.transform.z) > reachM ||
         Math.abs(e.transform.y - 0.7 - (p.surfaceY ?? 0)) > 0.6 ||
         !this.world.systems.infected!.nav.visible(e.transform, item.transform, 0.2)
       )

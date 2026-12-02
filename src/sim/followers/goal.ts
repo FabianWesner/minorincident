@@ -190,8 +190,9 @@ function sway(world: SimWorld, e: EntitySnapshot, target: Point, nav: NavGrid): 
     speed = v ? dHypot(v.x, v.z) : 0;
   // Calm already includes slot wander in its bounded tracking velocity.
   const followers = world.rules.followers;
-  if (!v || speed <= 0.8 || (world.rules.followers.briskSkipsSway && e.civilian?.survivor?.briskAt === world.tick)) return target;
-  const offset = swayOffset(e.id, world.tick, followers.swayM);
+  const amplitude = e.civilian?.survivor?.briskAt === world.tick ? (followers.briskSwayM ?? followers.swayM) : followers.swayM;
+  if (!v || speed <= 0.8 || amplitude === 0) return target;
+  const offset = swayOffset(e.id, world.tick, amplitude);
   const swayed = { x: target.x - (v.z / speed) * offset, z: target.z + (v.x / speed) * offset };
   return nav.clear(swayed.x, swayed.z, 0.4) && nav.visible(e.transform, swayed, 0.35) ? swayed : target;
 }

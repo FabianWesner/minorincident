@@ -1,3 +1,4 @@
+import { surfaceUnder } from '../../content/districts/decorationSurface';
 import type { Car, CarTransition, VehicleState, VehicleTransfer, WreckBox } from './types';
 import { VehiclePassengers } from './VehiclePassengers';
 import { ApcContacts } from './ApcContacts';
@@ -114,9 +115,19 @@ export class Vehicles {
     let share = car.entity.vehicle!.floor
       ? apcFloor.speedShare + ((1 - apcFloor.speedShare) * car.entity.health.current) / car.entity.health.max
       : 1;
-    const capMs = car.entity.vehicle!.floor ? this.world.hooks.vehicles?.floorSpeedCapMs?.(this.world, car.entity) : undefined;
+    const capMs = car.entity.vehicle!.floor ? this.surfaceCap(car.entity) : undefined;
     if (capMs !== undefined) share *= capMs / car.physics.def.topSpeed;
     return share;
+  }
+  /** Apply the authored terrain speed table at the vehicle's current point. */
+  private surfaceCap(car: EntitySnapshot): number | undefined {
+    for (const rule of this.world.rules.vehicles.surfaceCaps) {
+      const district = this.world.systems.districts?.districts.find(d => d.id === rule.district);
+      if (!district) continue;
+      const surface = surfaceUnder(district.layout, car.transform.x - district.origin[0], car.transform.z - district.origin[1]);
+      if (!rule.exemptSurfaces.includes(surface ?? '')) return rule.capMs;
+    }
+    return undefined;
   }
   /** Stage boundaries are inclusive, in percent of max durability. */
   private stageOf(car: Car): number {

@@ -2,7 +2,7 @@
 import type { SimWorld } from '../root/SimWorld';
 type Vec2 = { x: number; z: number };
 
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface ResidencyStrategy {
   /** The moving vehicle's collision support point kept loaded. */
   support?(world: SimWorld): Vec2 | null | undefined;

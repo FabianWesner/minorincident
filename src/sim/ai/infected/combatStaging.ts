@@ -1,7 +1,7 @@
 /** Authored combat staging keeps a scripted reveal and its stunt attacks consistent across shared brains and damage. */
 import type { SimWorld } from '../../root/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
+/** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface CombatStaging {
   /** A scripted beat in which nobody starts a new swing at the courier. */
   swingsHeld?(world: SimWorld): boolean;
