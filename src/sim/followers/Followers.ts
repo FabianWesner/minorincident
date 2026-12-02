@@ -17,12 +17,6 @@ import { sharedPlan, updateSurvivor } from './survivor';
 import { clampFollowSpeed, trackingFor } from './tracking';
 import type { FollowContext, FollowerKind, FollowerStrategy, FollowPlan, FollowResult } from './types';
 
-/** The courier trail in a checkpoint: its points and the open trail-formation window (index into `points`). */
-export interface TrailSnapshot {
-  points: Point[];
-  window: { index: number; at: Point } | null;
-}
-
 /**
  * The follower controller: the one entry point every follower tick, follow-speed clamp, tracking response and
  * follower combat test goes through (survivors, allies, escorts, the companion and the followers a level plans).
@@ -43,7 +37,7 @@ export class Followers {
   constructor(private readonly world: SimWorld) {
     this.parts = {
       trail: this.trail,
-      window: { since: 0, at: null },
+      window: { since: 0, tick: -1 },
       navs: new FollowerNavs(world),
       far: new FarRoutes(world),
       around: new Map(),
@@ -78,27 +72,27 @@ export class Followers {
   /** Drops the transient controller state (walked trail, steps round the courier) after a checkpoint restore. */
   reset(): void {
     this.trail.clear();
-    this.parts.window.at = null;
+    this.parts.window.tick = -1;
     this.parts.around.clear();
     this.parts.far = new FarRoutes(this.world);
     this.parts.navs = new FollowerNavs(this.world);
   }
-  /** The courier trail for a checkpoint: its points and where the trail formations' window starts (null: none open). */
-  trailSnapshot(): TrailSnapshot {
+  /** The courier trail for a checkpoint: its points and, while a trail formation runs, where its window starts. */
+  trailSnapshot(): { points: Point[]; window: number | null } {
     const w = this.parts.window,
-      first = this.trail.newest() - Math.max(0, this.trail.points.length - 1);
+      live = w.tick >= this.world.tick - 1;
     return {
       points: structuredClone(this.trail.points),
-      window: w.at ? { index: Math.max(0, w.since - first), at: { ...w.at } } : null,
+      window: live ? Math.max(0, w.since - this.trail.newest() + this.trail.points.length - 1) : null,
     };
   }
-  /** Restores a `trailSnapshot` after `reset` (an open formation window continues on its restored points). */
-  restoreTrail(saved: TrailSnapshot): void {
+  /** Restores a `trailSnapshot` after `reset` (a live formation window continues on its restored points). */
+  restoreTrail(saved: { points: Point[]; window: number | null }): void {
     const start = this.trail.newest();
     for (const point of saved.points) this.trail.points.push({ ...point });
-    if (!saved.window) return;
-    this.parts.window.since = start + saved.window.index;
-    this.parts.window.at = { ...saved.window.at };
+    if (saved.window === null) return;
+    this.parts.window.since = start + saved.window;
+    this.parts.window.tick = this.world.tick;
   }
   /** Nudges a separated follower that stalled on its way to `target` along its route (Unstick). */
   unjam(e: EntitySnapshot, target: Point): void {
