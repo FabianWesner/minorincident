@@ -51,44 +51,27 @@ export function columnSlot(leader: Point, lane: number, rank: number, rowM: numb
 }
 
 /** The courier's recent walked line, newest last (transient), recorded once per tick by `Followers.observeCourier`.
- * Trail formations, the companion's escort shoulder and a companion whose grid route failed read it. Every point has a
- * sequence number (`seq`, never reused): a reader that starts later (a trail formation) passes `since` and sees only
- * the points recorded from then on. */
+ * Trail formations, the companion's escort shoulder and a companion whose grid route failed read it. */
 export class CourierTrail {
   readonly points: Point[] = [];
-  /** Sequence number of `points[0]` (points shifted out or cleared before it). */
-  private dropped = 0;
   /** Records the courier at `at`: a new point every `stepM`, cleared after a jump of more than `resetM`. */
   record(at: Point, spec: { stepM: number; resetM: number; cap: number }): void {
     const last = this.points.at(-1),
       d = last ? dHypot(at.x - last.x, at.z - last.z) : Infinity;
     if (last && d < spec.stepM) return;
-    if (last && d > spec.resetM) this.clear();
+    if (last && d > spec.resetM) this.points.length = 0;
     this.points.push({ x: at.x, z: at.z });
-    if (this.points.length > spec.cap) {
-      this.points.shift();
-      this.dropped++;
-    }
+    if (this.points.length > spec.cap) this.points.shift();
   }
   clear(): void {
-    this.dropped += this.points.length;
     this.points.length = 0;
   }
-  /** Sequence number of the newest point (of the next one while the trail is empty). */
-  newest(): number {
-    return this.dropped + Math.max(0, this.points.length - 1);
-  }
-  /** Index into `points` of sequence number `since` (0 when it was dropped). */
-  private first(since: number): number {
-    return Math.max(0, since - this.dropped);
-  }
-  /** The point `distanceBack` metres back along the walked trail from `from` (the courier), `side` metres to its left,
-   * on points from sequence `since` on; `centre` receives the point on the trail itself. Null while the trail is too
-   * short. */
-  point(from: Point, distanceBack: number, side: number, centre?: Point, since = 0): Point | null {
+  /** The point `distanceBack` metres back along the walked trail from `from` (the courier), `side` metres to its left;
+   * `centre` receives the point on the trail itself. Null while the trail is too short. */
+  point(from: Point, distanceBack: number, side: number, centre?: Point): Point | null {
     let back = distanceBack,
       ahead: Point = from;
-    for (let i = this.points.length - 1; i >= this.first(since); i--) {
+    for (let i = this.points.length - 1; i >= 0; i--) {
       const at = this.points[i],
         length = dHypot(ahead.x - at.x, ahead.z - at.z);
       if (length > 1e-6 && length >= back) {
@@ -121,26 +104,18 @@ export class CourierTrail {
     }
     return best < 0 ? null : this.points[Math.min(this.points.length - 1, best + aheadPoints)];
   }
-  /** The last walked step on points from sequence `since` on (`fallback`, the courier's velocity, while there is none). */
-  walked(fallback: Point, since = 0): Point {
-    const n = this.points.length;
-    if (n - this.first(since) < 2) return fallback;
-    const previous = this.points[n - 2],
-      newest = this.points[n - 1];
-    return { x: newest.x - previous.x, z: newest.z - previous.z };
+  /** The last walked step (`fallback`, the courier's velocity, while there is none). */
+  walked(fallback: Point): Point {
+    const previous = this.points.at(-2),
+      newest = this.points.at(-1);
+    return previous && newest ? { x: newest.x - previous.x, z: newest.z - previous.z } : fallback;
   }
 }
 
 /** Slot `slot` of a trail formation behind `from` (null while the trail is too short for it). */
-export function trailSlot(trail: CourierTrail, from: Point, spec: TrailFormation, slot: number, centre?: Point, since = 0): Point | null {
+export function trailSlot(trail: CourierTrail, from: Point, spec: TrailFormation, slot: number, centre?: Point): Point | null {
   const loose = spec.natural ? looseSlotOffset(slot) : { back: 0, side: 0 },
     row = Math.floor(slot / 3),
     compressed = spec.compressAfterRows !== undefined ? Math.max(0, row - spec.compressAfterRows) * (spec.compressM ?? 0) : 0;
-  return trail.point(
-    from,
-    spec.firstM + row * spec.rowM + loose.back - compressed,
-    ((slot % 3) - 1) * spec.sideM + loose.side,
-    centre,
-    since,
-  );
+  return trail.point(from, spec.firstM + row * spec.rowM + loose.back - compressed, ((slot % 3) - 1) * spec.sideM + loose.side, centre);
 }

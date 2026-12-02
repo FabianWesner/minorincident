@@ -625,7 +625,7 @@ export class LevelSevenEncounters {
       prepared: this.prepared,
       queue: structuredClone(this.world.infected!.director.queue),
       seen: [...this.seen],
-      trail: this.world.followers.trailSnapshot(),
+      trail: structuredClone(this.world.followers.trail.points),
     };
   }
   /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`). */
@@ -637,7 +637,7 @@ export class LevelSevenEncounters {
     this.state = structuredClone(record.state);
     this.prepared = record.prepared;
     this.world.followers.reset();
-    if (record.trail) this.world.followers.restoreTrail(record.trail);
+    this.world.followers.trail.points.push(...(record.trail ?? []));
     this.seen = new Set(this.state.arrivals.map(arrival => `${arrival.group}:${arrival.id}`));
     const director = this.world.infected!.director;
     director.queue.splice(0, director.queue.length, ...structuredClone(record.queue));
