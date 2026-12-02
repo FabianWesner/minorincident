@@ -415,7 +415,7 @@ export class LevelOneOutbreak {
       const l1 = this.l1,
         w = this.mission.world;
       l1.labExit ??= this.labDoor();
-      if (l1.labExit) w.openDoor(doorId(l1.labExit), { x: l1.labExit.x, z: l1.labExit.z, nx: l1.labExit.nx, nz: l1.labExit.nz }, w.tick);
+      if (l1.labExit) w.doors.open(doorId(l1.labExit), { x: l1.labExit.x, z: l1.labExit.z, nx: l1.labExit.nx, nz: l1.labExit.nz }, w.tick);
     }
     const a = this.anchor(story.anchors[type]);
     this.mission.world.events.emit({ type, tick: this.mission.world.tick, anchor: story.anchors[type], position: { x: a.x, z: a.z } });
@@ -687,7 +687,7 @@ export class LevelOneOutbreak {
     const house = l1.house;
     if (!house.house) return;
     // A checkpoint load keeps the door open (the world map is not part of the mission snapshot).
-    if (house.ids.length) world.openDoor(doorId(house), { x: house.x, z: house.z, nx: house.nx, nz: house.nz }, tick - 60);
+    if (house.ids.length) world.doors.open(doorId(house), { x: house.x, z: house.z, nx: house.nx, nz: house.nz }, tick - 60);
     for (const id of walkResidents(world, house, tick)) ai.rush(id, { x: p.x, z: p.z }, tick + story.exitSearchS * TICKS);
     if (house.ids.length >= h.count || tick < house.next || !ai.pool.length) return;
     // The residents outrank bodies turning or waiting to rise (they wait, Outbreak.transform); at a full cap (turns may have used the
@@ -786,7 +786,7 @@ export class LevelOneOutbreak {
           )
         )
           continue;
-        world.knockback(player, { x: ux, z: uz }, dist);
+        world.knockback.apply(player, { x: ux, z: uz }, dist);
         return;
       }
     }

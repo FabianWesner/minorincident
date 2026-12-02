@@ -112,7 +112,7 @@ export class WorldHumans implements HumanTargetQuery {
       e.health.current <= 0 ||
       e.hidden ||
       !!this.world.hooks.protects?.(this.world, e, 'untargeted', false) ||
-      (e.id === 1 && this.world.inspectionGhost)
+      (e.id === 1 && this.world.debug.inspectionGhost)
     )
       return undefined;
     if (

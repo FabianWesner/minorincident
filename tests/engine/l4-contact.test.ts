@@ -47,6 +47,7 @@ import { testInternals as l4Internals } from '../../src/levels/L4/LevelFourWar';
 import { testInternals as directorInternals } from '../../src/levels/L4/L4Collapse';
 import { testInternals as outbreakInternals } from '../../src/sim/outbreak/Outbreak';
 import { testInternals as barsInternals } from '../../src/render/HealthBars';
+import { spawnDummy } from '../../src/debug/dummies';
 
 async function checkMortalCellarEscape(): Promise<void> {
   const { world, mission } = await loadL4(1);
@@ -788,7 +789,7 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       ai.release(climber);
     }
     Object.assign(courier.transform, { x: -17, z: 3 });
-    const distraction = world.spawnDummy('test.noise-source', { x: -27, z: 3 }, { faction: 'environment' });
+    const distraction = spawnDummy(world, 'test.noise-source', { x: -27, z: 3 }, { faction: 'environment' });
     // Bite/script conversion keeps the person's identity but must receive the
     // same health/bar/damage contract as pooled, scripted and director spawns.
     const outbreak = world.npcs!.civilians.outbreak!;

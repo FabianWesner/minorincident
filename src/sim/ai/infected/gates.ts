@@ -187,7 +187,7 @@ export function roarOrPinHold(sys: GatesContext, e: EntitySnapshot, b: InfectedS
   if ((b.special === 'pin' || b.alphaType === 'leaper') && b.grabHits >= 2) releasePin(sys, e);
   if ((b.special === 'pin' || b.alphaType === 'leaper') && b.grabUntil > sys.world.tick) {
     const held = sys.world.entities.get(b.heardTargetId || 1);
-    if (!held || held.health.current <= 0 || held.hidden || sys.world.inspectionGhost) releasePin(sys, e);
+    if (!held || held.health.current <= 0 || held.hidden || sys.world.debug.inspectionGhost) releasePin(sys, e);
     else {
       if (b.alphaType === 'leaper' && sys.world.tick >= b.grabNextTick && b.grabNextTick > 0) {
         attackVictim(sys, e, 10);

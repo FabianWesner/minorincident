@@ -272,7 +272,7 @@ export class DistrictView extends Group {
   /**
    * Buildings with animated street doors (src/data/buildingDoors.ts) swing their leaves open while someone stands in or
    * walks up to the doorway and close behind them.
-   * `held` doors (SimWorld.openDoors: a threshold point, e.g. a house the residents come out of) stay open. Each
+   * `held` doors (SimWorld.doors: a threshold point, e.g. a house the residents come out of) stay open. Each
    * placement swings on its own (several houses share one batch).
    */
   updateDoors(bodies: Iterable<{ x: number; z: number }>, held: Iterable<{ x: number; z: number }> = []): void {

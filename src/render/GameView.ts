@@ -1943,7 +1943,7 @@ export class GameView implements Lifecycle {
       !!this.lighting && !!timeOfDayPresets[this.lighting.preset].cityNight,
     );
     syncArmyBoom(this.world, this.districts);
-    if (!this.qa?.doorsFrozen) this.districts?.updateDoors(this.doorBodies(), this.world.openDoors.values());
+    if (!this.qa?.doorsFrozen) this.districts?.updateDoors(this.doorBodies(), this.world.doors.opened.values());
     syncDistrictDoors(this.world, this.districts);
     this.wireframe?.update();
   }

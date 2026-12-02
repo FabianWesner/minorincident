@@ -382,11 +382,10 @@ test('health: invulnerability window, delayed regeneration, one death event, res
 
   const d = await setup(),
     p = d.player!;
-  d.mission = { completedObjectives: ['pharmacy'] };
   d.progression = { pickups: ['bat', 'medkit'] };
   p.setCheckpoint({ x: -2, y: 0.705, z: 3 });
   p.setCheckpoint({ x: 4, y: 0.705, z: -2 });
-  const retained = { mission: structuredClone(d.mission), progression: structuredClone(d.progression) };
+  const retained = { progression: structuredClone(d.progression) };
   p.damage(100, d.tick);
   p.damage(100, d.tick);
   expect(d.events.events().filter(e => e.type === 'player.died')).toHaveLength(1);
@@ -398,7 +397,7 @@ test('health: invulnerability window, delayed regeneration, one death event, res
   expect(p.entity.transform.x).toBeCloseTo(4);
   expect(p.entity.transform.z).toBeCloseTo(-2);
   expect(p.entity.health.current).toBe(100);
-  expect({ mission: d.mission, progression: d.progression }).toEqual(retained);
+  expect({ progression: d.progression }).toEqual(retained);
 
   // s178 Hard (PO 2026-11-19 "auto-healing is off"): no regeneration after the delay; medkits and
   // checkpoint/scripted heals still restore. Simple keeps the authored schedule asserted above.

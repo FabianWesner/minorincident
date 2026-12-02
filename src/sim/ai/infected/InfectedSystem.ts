@@ -276,7 +276,7 @@ export class InfectedSystem {
     this.paths.serve(this.world.tick);
     this.director.update();
     this.approachParty.length = 0;
-    if (!this.world.inspectionGhost)
+    if (!this.world.debug.inspectionGhost)
       for (const human of this.world.entities.iterate()) {
         if (human.hidden || human.health.current <= 0 || human.infection || human.infected) continue;
         if (partyMember(human)) this.approachParty.push(human);

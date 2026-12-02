@@ -930,7 +930,7 @@ export class Vehicles {
       (speed > 0.25 || (car.physics.intent.throttle !== 0 && !car.physics.intent.brake)) &&
       target.health.current > 0 &&
       !resistantBody;
-    if (!runOverContact) this.world.knockback(target, { x: s * pushSide, z: c * pushSide }, 0.12);
+    if (!runOverContact) this.world.knockback.apply(target, { x: s * pushSide, z: c * pushSide }, 0.12);
     contact ??= ledger.infected[id] = { contactId: null, separatedAt: null, windupAt: null, attackId: null, cooldownUntil: 0 };
     contact.separatedAt = null;
     if (contact.contactId === null) {
@@ -998,7 +998,7 @@ export class Vehicles {
       if (occupied && tick >= climb.nextHit) {
         const player = this.world.entities.get(1)!;
         // Hatch boarders bypassed Damage.apply, so the god cheat (and the inspection ghost) did not protect the courier.
-        if (player.health.current > 0 && !player.hidden && !this.world.combat?.damage.god && !this.world.inspectionGhost)
+        if (player.health.current > 0 && !player.hidden && !this.world.combat?.damage.god && !this.world.debug.inspectionGhost)
           this.world.player?.damage(10, tick, true);
         climb.nextHit = tick + 60;
       }

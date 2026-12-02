@@ -14,6 +14,7 @@ import { emptyInput } from '../../src/core/InputFrame';
 import { actorRadius } from '../../src/sim/world/SolidRegistry';
 import pharmacyColumnLedger from '../fixtures/l7-pharmacy-column.json';
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
+import { spawnDummy } from '../../src/debug/dummies';
 
 function checkWallGeometry() {
   const geometry = new BoxGeometry(170, 0.9, 0.5),
@@ -464,7 +465,7 @@ async function checkFollowerBites() {
       }
     // Keep this isolated mortality fixture on its only evacuee: the courier
     // must not steal the runner's target between the longer sequence of bites.
-    w.inspectionGhost = true;
+    w.debug.inspectionGhost = true;
     const runner = w.entities.get(
       w.infected!.spawn(
         'infected.runner',
@@ -868,7 +869,7 @@ export async function checkRocketEndpoints() {
     const w = await rockets();
     try {
       const p = w.entities.get(1)!.transform,
-        id = w.spawnDummy('infected.dummy', { x: p.x + 8, z: p.z }, { hp: 100 });
+        id = spawnDummy(w, 'infected.dummy', { x: p.x + 8, z: p.z }, { hp: 100 });
       w.applyInput(
         {
           ...emptyInput(),
@@ -898,7 +899,7 @@ export async function checkRocketEndpoints() {
     try {
       const p = w.entities.get(1)!.transform,
         point = { x: p.x + 6, z: p.z + 4 };
-      const nearby = w.spawnDummy('infected.dummy', { x: point.x, z: point.z - 2 }, { hp: 1000 });
+      const nearby = spawnDummy(w, 'infected.dummy', { x: point.x, z: point.z - 2 }, { hp: 1000 });
       const before = { ...w.entities.get(nearby)!.transform };
       w.applyInput({ ...emptyInput(), aim: { x: 1, z: 0 }, aimPoint: point, left: { down: true, held: false, up: false } }, scheme);
       w.update();
@@ -925,7 +926,7 @@ export async function checkRocketEndpoints() {
     maxRange.update();
     maxRange.clearInput();
     for (let i = 0; i < 85; i++) maxRange.update();
-    const nearby = maxRange.spawnDummy('infected.dummy', { x: p.x + 34, z: p.z + 4.5 }, { hp: 1000 });
+    const nearby = spawnDummy(maxRange, 'infected.dummy', { x: p.x + 34, z: p.z + 4.5 }, { hp: 1000 });
     for (let i = 0; i < 95; i++) maxRange.update();
     const e = maxRange.events.events().find(e => e.type === 'combat.exploded');
     expect(e?.type, 'direction-only max-range impact').toBe('combat.exploded');
@@ -983,8 +984,8 @@ async function checkEarlierImpact(obstacle: 'wall' | 'infected') {
         halfY: 1,
         halfZ: 1,
       });
-    const direct = obstacle === 'infected' ? w.spawnDummy('infected.dummy', { x: p.x + 6, z: p.z }, { hp: 100 }) : undefined;
-    const splash = obstacle === 'infected' ? w.spawnDummy('infected.dummy', { x: p.x + 7, z: p.z + 2.5 }, { hp: 1000 }) : undefined;
+    const direct = obstacle === 'infected' ? spawnDummy(w, 'infected.dummy', { x: p.x + 6, z: p.z }, { hp: 100 }) : undefined;
+    const splash = obstacle === 'infected' ? spawnDummy(w, 'infected.dummy', { x: p.x + 7, z: p.z + 2.5 }, { hp: 1000 }) : undefined;
     w.setInput({ aim: { x: 1, z: 0 }, aimPoint: { x: p.x + 8, z: p.z }, left: { down: true, held: false, up: false } });
     w.update();
     w.clearInput();

@@ -37,6 +37,7 @@ import { l10EncountersOf } from '../../src/levels/L10/services';
 import { l3Of } from '../../src/levels/L3/access';
 import { testInternals as combatInternals } from '../../src/sim/combat/Combat';
 import { testInternals as l3Internals } from '../../src/levels/L3/LevelThreeCollapse';
+import { spawnDummy } from '../../src/debug/dummies';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -162,7 +163,7 @@ async function alphaTypeContracts() {
         };
         let missile: EntitySnapshot | undefined;
         if (move === 'alpha.grab-throw') {
-          const id = w.spawnDummy('corpse.fixture', { x: x + 0.8, z: 0 });
+          const id = spawnDummy(w, 'corpse.fixture', { x: x + 0.8, z: 0 });
           missile = w.entities.get(id)!;
           missile.health.current = 0;
           missile.corpse = true;
@@ -270,7 +271,7 @@ async function alphaTypeContracts() {
       const w = await arena(),
         ai = w.infected!,
         alpha = w.entities.get(ai.spawn('infected.alpha', { x: 10, z: 0 }, { alphaType: 'armoured' }))!;
-      const target = w.entities.get(w.spawnDummy('test.brace', { x: 11, z: 0 }, { hp: 300, faction: 'environment' }))!;
+      const target = w.entities.get(spawnDummy(w, 'test.brace', { x: 11, z: 0 }, { hp: 300, faction: 'environment' }))!;
       target.kind = 'physics-prop';
       expect(ai.attackObstacle(alpha.id, target.id)).toBe(true);
       expect(ai.attackObstacle(alpha.id, target.id)).toBe(false);
@@ -827,7 +828,7 @@ test('every human and animal role validates and spawns with its catalog health a
     w.scenario = 'L6';
     w.infected!.configureHumanBrain();
     const e = spawn(w, 'runner', 1.8),
-      decoy = w.spawnDummy('human.decoy', { x: 24, z: 0 }, { faction: 'civilian' });
+      decoy = spawnDummy(w, 'human.decoy', { x: 24, z: 0 }, { faction: 'civilian' });
     const b = e.infected!,
       brain = b.human!;
     brain.mode = 'chase';

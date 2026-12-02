@@ -34,7 +34,7 @@ try {
           const probe = window as unknown as {
             __s83Rams: { tick: number; id: number; distance: number; health: number }[];
             __s83PropImpulses: { tick: number; prop: string; magnitude: number; nearbyInfected: number[] }[];
-            __s83Knockback?: Game['world']['knockback'];
+            __s83Knockback?: Game['world']['knockback']['apply'];
             __s83Shoves: { tick: number; id: number; distance: number }[];
           };
           probe.__s83Shoves = [];
@@ -60,8 +60,8 @@ try {
               applyImpulse(impulse, wake);
             };
           }
-          const knockback = (probe.__s83Knockback ??= w.knockback.bind(w));
-          w.knockback = (entity, direction, impulse, ticks) => {
+          const knockback = (probe.__s83Knockback ??= w.knockback.apply.bind(w.knockback));
+          w.knockback.apply = (entity, direction, impulse, ticks) => {
             const x = entity.transform.x,
               z = entity.transform.z;
             knockback(entity, direction, impulse, ticks);

@@ -4,6 +4,7 @@ import { afterEach, expect, test } from 'vitest';
 import { emptyInput, type InputFrame } from '../../src/core/InputFrame';
 import type { AimAssistSetting } from '../../src/sim/combat/AimAssist';
 import { SimWorld } from '../../src/sim/root/SimWorld';
+import { spawnDummy } from '../../src/debug/dummies';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -26,7 +27,8 @@ async function setup(setting: AimAssistSetting, weapon = 'weapon.army-mg') {
 function place(w: SimWorld, yaw: number, offsetDegrees: number, distance: number, opts: { hp?: number; faction?: string } = {}): number {
   const p = w.entities.get(1)!.transform,
     angle = -yaw + rad(offsetDegrees);
-  return w.spawnDummy(
+  return spawnDummy(
+    w,
     'infected.dummy',
     { x: p.x + Math.cos(angle) * distance, z: p.z + Math.sin(angle) * distance },
     { hp: opts.hp ?? 1e6, ...(opts.faction ? { faction: opts.faction } : {}) },
@@ -146,7 +148,7 @@ test('target choice: closest to the aim ray within 25° and 18 m, nearer when al
   ] as const) {
     const p = await setup(setting, 'weapon.pistol');
     p.combat!.setLoadout(['weapon.pistol'], ['weapon.grenade']);
-    const id = p.spawnDummy('infected.dummy', { x: 8 * Math.cos(rad(angle)), z: 8 * Math.sin(rad(angle)) }, { hp: 100 });
+    const id = spawnDummy(p, 'infected.dummy', { x: 8 * Math.cos(rad(angle)), z: 8 * Math.sin(rad(angle)) }, { hp: 100 });
     p.clearInput();
     p.setInput({ aim: { x: 1, z: 0 }, left: { down: true, held: true, up: false } });
     p.update();

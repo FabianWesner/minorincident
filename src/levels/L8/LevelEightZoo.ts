@@ -1744,7 +1744,7 @@ export class LevelEightZoo {
     return {
       state: structuredClone(this.state),
       prepared: this.prepared,
-      doors: [...this.w.openDoors].map(([id, door]) => ({ id, door: { ...door } })),
+      doors: [...this.w.doors.opened].map(([id, door]) => ({ id, door: { ...door } })),
       boarding: this.boardingService?.snapshot(),
     };
   }
@@ -1773,8 +1773,8 @@ export class LevelEightZoo {
       this.moveAnchor('l8-route', { x: guide.x, z: guide.z });
       this.mission.setMarker('l8-route');
     }
-    this.w.openDoors.clear();
-    for (const { id, door } of data.doors) this.w.openDoors.set(id, { ...door });
+    this.w.doors.opened.clear();
+    for (const { id, door } of data.doors) this.w.doors.opened.set(id, { ...door });
     this.state.plazaBursts ??= 0;
     this.state.plazaWaveAt ??= 0;
     this.state.sealedAt ??= 0;

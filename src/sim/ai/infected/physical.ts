@@ -285,7 +285,7 @@ export function resolveMegaLeapImpact(sys: PhysicalContext, e: EntitySnapshot): 
       distance = dHypot(dx, dz);
     if (distance > 4 || !sys.world.combat!.query.visible(p, target.transform) || !physicalPropVisible(sys, p, target.transform)) continue;
     if (distance <= 2) physicalHit(sys, e, target, megaAlpha.moves['alpha.pounce'].damage);
-    else if (specialHit(sys, e.id, target.id)) sys.world.knockback(target, { x: dx / (distance || 1), z: dz / (distance || 1) }, 6);
+    else if (specialHit(sys, e.id, target.id)) sys.world.knockback.apply(target, { x: dx / (distance || 1), z: dz / (distance || 1) }, 6);
   }
   sys.world.events.emit({ type: 'mega.move-impact', tick: sys.world.tick, sourceId: e.id, position: { x: p.x, y: p.y, z: p.z } });
 }
@@ -461,7 +461,7 @@ export function resolveAlphaHumanGrab(sys: PhysicalContext, e: EntitySnapshot): 
       const dx = target.transform.x - e.transform.x,
         dz = target.transform.z - e.transform.z,
         length = dHypot(dx, dz) || 1;
-      sys.world.knockback(target, { x: dx / length, z: dz / length }, 6);
+      sys.world.knockback.apply(target, { x: dx / length, z: dz / length }, 6);
     }
     delete a.grabbedId;
     finishSpecial(sys, e.id);
