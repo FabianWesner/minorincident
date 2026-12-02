@@ -55,15 +55,15 @@ export function followerGoal(
   if (follow && leader) {
     // Match nearby formation travel to the courier; a calm officer behind his slot gets headroom over her pace in
     // proportion to the slot error (capped at exactly her pace he could never close a gap once it opened).
-    const capMs = world.hooks.followers?.squadCatchUpCapMs?.(world);
+    const capMs = world.rules.followers.squadCatchUpCapMs;
     const leaderSpeed = dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0);
     const slotError = Math.max(0, dHypot(target.x - e.transform.x, target.z - e.transform.z) - stop);
-    const catchUp = e.civilian!.ally!.targetId ? (capMs !== undefined ? Math.min(capMs, slotError) : 0) : slotError * 2;
+    const catchUp = e.civilian!.ally!.targetId ? (capMs !== null ? Math.min(capMs, slotError) : 0) : slotError * 2;
     if (leaderSpeed > 0.5 && dHypot(e.transform.x - leader.transform.x, e.transform.z - leader.transform.z) <= follow.maxM + 2)
       speed = Math.min(speed, leaderSpeed + catchUp);
   }
   const survivor = e.civilian?.survivor;
-  if (!world.hooks.followers?.hurried?.(world) && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
+  if (!world.rules.followers.hurried && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
     // A resting follower sets off a personal beat after it is asked to (it holds where it stands meanwhile).
     if (reacting(world, e, target, stop)) return { x: e.transform.x, z: e.transform.z, stop: Infinity, speed: 0 };
     target = sway(world, e, target, nav);
@@ -190,7 +190,7 @@ function sway(world: SimWorld, e: EntitySnapshot, target: Point, nav: NavGrid): 
     speed = v ? dHypot(v.x, v.z) : 0;
   // Calm already includes slot wander in its bounded tracking velocity.
   const followers = world.rules.followers;
-  if (!v || speed <= 0.8 || (world.hooks.followers?.briskSkipsSway?.(world) && e.civilian?.survivor?.briskAt === world.tick)) return target;
+  if (!v || speed <= 0.8 || (world.rules.followers.briskSkipsSway && e.civilian?.survivor?.briskAt === world.tick)) return target;
   const offset = swayOffset(e.id, world.tick, followers.swayM);
   const swayed = { x: target.x - (v.z / speed) * offset, z: target.z + (v.x / speed) * offset };
   return nav.clear(swayed.x, swayed.z, 0.4) && nav.visible(e.transform, swayed, 0.35) ? swayed : target;

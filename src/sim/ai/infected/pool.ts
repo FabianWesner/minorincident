@@ -145,7 +145,7 @@ export function spawn(
   opts: InfectedSpawn = {},
   conversion = false,
 ): number {
-  const sprinterEvery = sys.world.hooks.infected?.sprinterEvery?.(sys.world);
+  const sprinterEvery = sys.world.rules.infected.sprinterEvery ?? undefined;
   const cadenced = sprinterEvery !== undefined && !!infectedTraits(id)?.regular;
   if (cadenced) id = (sys.humanSpawns + 1) % sprinterEvery === 0 ? 'infected.sprinter' : 'infected.runner';
   // No spawn may stand in for, or be drawn as, the player's corgi.

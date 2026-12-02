@@ -1,3 +1,4 @@
+import { evacuationRescue } from './allyTactics';
 /** Level 7 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { l7Contains, levelSevenLayouts } from './layout';
@@ -7,27 +8,19 @@ import { l7DepartureOf, l7EncountersOf } from './services';
 import { dHypot } from '../../core/deterministicMath';
 
 export const level7Hooks: LevelSimHooks = {
-  layout: { prepare: layouts => levelSevenLayouts(layouts), contains: l7Contains, decor: northgateDecor },
+  layout: { geometry: { prepare: layouts => levelSevenLayouts(layouts), contains: l7Contains, decor: northgateDecor } },
   /** The evacuation detail rescues a grabbed following evacuee before its Alpha target. */
   allies: {
-    rescueFirst: (world, id) => !!l7EncountersOf(world)?.state.roster.some(r => r.status === 'following' && r.id === id),
-    /** The evacuation detail runs with the moving courier and ranks close infected above Alphas. */
-    runsWithLeader: () => true,
-    closeThreatFirst: () => true,
+    tactics: evacuationRescue,
   },
-  /** A knocked-down evacuee is not walked across the street while its body is still on the ground. */
-  civilians: { knockedFollowersWait: () => true },
   /** An evacuee's bite costs its shown health first; only the bite that empties it kills or turns. */
   infected: {
-    woundsFollower: (world, target, biter) => !!l7EncountersOf(world)?.woundFollower(target, biter),
-    /** Packs answer reports only within 35 m and otherwise hold their authored road lanes. */
-    shotHearingM: () => 35,
+    bites: {
+      woundsFollower: (world, target, biter) => !!l7EncountersOf(world)?.woundFollower(target, biter),
+    },
   },
   followers: {
     plan: (world, e) => l7EncountersOf(world)?.plan(e),
-    /** The evacuation is hurried: no resting group nature, and braking drops the tracking response. */
-    hurried: () => true,
-    brakesUntracked: () => true,
     /**
      * The escape route owns unarmed travel, boarding and rear-guard regrouping. Repeated self-defence flight used to steer
      * a trailing evacuee away from the courier and into frontage pockets; each nearby biter restarted that flight before

@@ -427,12 +427,11 @@ export class SimWorld implements Lifecycle {
     carriedSurvivors?: readonly EntitySnapshot[],
     carriedCompanion?: EntitySnapshot,
     reservedIds?: readonly number[],
-    prepared?: DistrictWorld,
   ): void {
-    const pkg = levelPackage(composition.id),
-      rules = rulesOf(pkg);
-    const prepare = pkg?.hooks?.layout?.prepare;
-    const districts = prepared ?? new DistrictWorld(composition, prepare ? prepare(layouts, aftermath) : layouts, seed);
+    const pkg = levelPackage(composition.id);
+    const rules = rulesOf(pkg);
+    const prepare = pkg?.hooks?.layout?.geometry?.prepare;
+    const districts = new DistrictWorld(composition, prepare ? prepare(layouts, aftermath) : layouts, seed);
     this.loadScenario('survivor', seed);
     if (rules.world.reservesCarriedIds && carriedSurvivors) this.entities.reserveIds(carriedSurvivors.map(e => e.id));
     if (carriedCompanion) this.entities.reserveIds([carriedCompanion.id]);
@@ -441,7 +440,7 @@ export class SimWorld implements Lifecycle {
     this.carriedSurvivors = carriedSurvivors;
     this.scenario = composition.id;
     this.systems.districts = districts;
-    this.systems.aftermath = pkg?.hooks?.layout?.keepsAftermath?.() ? aftermath : null;
+    this.systems.aftermath = rulesOf(pkg).world.keepsAftermath ? aftermath : null;
     this.systems.weather = new WeatherSystem(this, seed);
     this.systems.hazards?.installFieldFire();
     this.systems.lightPower?.install(districts);
@@ -490,7 +489,7 @@ export class SimWorld implements Lifecycle {
     for (const d of districts.districts) {
       this.placeInteractions(d.gameplay.interactions ?? {}, d.origin);
     }
-    for (const slot of districts.level?.hooks?.layout?.barricades?.(districts) ?? []) this.systems.barricades!.spawn(slot);
+    for (const slot of districts.level?.hooks?.layout?.geometry?.barricades?.(districts) ?? []) this.systems.barricades!.spawn(slot);
     for (const d of districts.districts)
       for (const slot of d.gameplay.barricades ?? [])
         this.systems.barricades!.spawn({

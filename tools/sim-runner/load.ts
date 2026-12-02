@@ -12,13 +12,12 @@ import type { L6Profile } from '../../src/debug/bot/LevelSixBot';
 import type { DistrictLayout } from '../../src/content/districts/types';
 import { compositions } from '../../src/content/compositions';
 import { loadLayouts } from '../../src/sim/district/layouts';
-import { preset, reservedCampaignIds, type CampaignSave } from '../../src/sim/progression/Campaign';
-import { applyCampaign } from '../../src/sim/progression/apply';
-import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
+import type { CampaignSave } from '../../src/sim/progression/Campaign';
 import type { LevelId } from '../../src/sim/level/level';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
 import type { Mission } from '../../src/sim/missions/Mission';
 import { SimWorld } from '../../src/sim/root/SimWorld';
+import { assembleLevel } from '../../src/sim/root/assembleLevel';
 import { propVariant } from './propVariants';
 
 /** Reads a public asset URL (`/assets/...`) from the working tree, for `loadLayouts` outside the browser. */
@@ -106,24 +105,15 @@ export async function loadLevel(
     await world.init();
     const composition = compositions[level],
       layouts = await compositionLayouts(level),
-      pkg = levelPackage(level)!,
-      carry = pkg.campaign.carryIn?.(campaign) ?? { aftermath: null };
-    world.loadComposition(
+      runCampaign = campaign ?? levelPackage(level)?.campaign.preset?.();
+    assembleLevel(world, {
       composition,
-      propVariant(layouts, props),
+      layouts: propVariant(layouts, props),
       seed,
-      carry.aftermath,
-      carry.carriedSurvivors,
-      carry.carriedCompanion,
-      reservedCampaignIds(level, campaign),
-    );
-    if (hooks?.passive) makePassive(world, level);
-    if (campaign) applyCampaign(world, campaign);
-    else if (level !== 'L1') applyCampaign(world, preset(`${level}-default`));
-    pkg.campaign.onLoaded?.(world);
-    world.loadMission(resolveCampaignMission(level, world.systems.districts!));
-    hooks?.beforeBegin?.(world);
-    world.systems.missions!.begin();
+      campaign: runCampaign,
+      afterComposition: hooks?.passive ? value => makePassive(value, level) : undefined,
+      beforeBegin: hooks?.beforeBegin,
+    });
     return world;
   } catch (error) {
     world.dispose();

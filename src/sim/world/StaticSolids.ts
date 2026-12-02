@@ -255,7 +255,7 @@ export class StaticSolids {
         visit(box.navFootprint ? { ...box, ...box.navFootprint } : box, id);
       });
     if (!this.hulls.size) return;
-    const passenger = owner ?? (e?.hidden ? this.world.hooks.contact?.passengerHull?.(this.world, e) : undefined);
+    const passenger = owner ?? (e?.hidden ? this.world.hooks.contact?.convoy?.passengerHull?.(this.world, e) : undefined);
     this.hullIndex.query({ x: at.x, z: at.z, r: this.maxHull + radius }, this.hullNeighbors, false);
     const worldBox: SolidBox = { x: 0, y: 0, z: 0, halfX: 0, halfZ: 0, halfY: 0 };
     for (const id of this.hullNeighbors) {

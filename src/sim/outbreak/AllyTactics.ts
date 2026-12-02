@@ -300,7 +300,7 @@ function firingSpot(
 /** On the level's narrow resting deck a calm squad pulls in behind its leader instead of keeping the street band. */
 export function rampPullback(world: SimWorld, leader: EntitySnapshot): boolean {
   // The level's narrow resting deck; ordinary street pursuit keeps its existing band.
-  const deck = world.hooks.allies?.restingDeck?.(world);
+  const deck = world.rules.allies.restingDeck;
   return (
     !!deck &&
     leader.transform.x >= deck.x0 &&

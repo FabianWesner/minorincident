@@ -59,7 +59,7 @@ export function seesPlayer(sys: AwarenessContext, e: EntitySnapshot, player: Ent
   const range =
     14 * (sys.world.systems.weather?.modifiers.infectedSight ?? 1) * (sys.world.systems.lightPower?.sightMultiplier(player.transform) ?? 1);
   const hooks = sys.hooks,
-    concealedM = hooks.sight?.concealedSightM?.(sys.world);
+    concealedM = sys.world.rules.perception.concealedSightM ?? undefined;
   const concealed = (p: { x: number; z: number }) => !!hooks.sight?.concealedAt?.(sys.world, p.x, p.z);
   return (
     distance <=

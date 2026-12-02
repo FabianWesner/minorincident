@@ -1,6 +1,6 @@
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
 import { LevelThreeBot } from '../../../../../src/debug/bot/LevelThreeBot';
-import { followFrustum } from '../../../../sim-runner/l3Bots';
+import { followFrustum } from './runner';
 import type { Tier } from '../../../accept/probe';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';

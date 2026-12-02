@@ -65,7 +65,7 @@ export function heldOrDead(sys: GatesContext, e: EntitySnapshot, b: InfectedStat
 export function pursuitOrVault(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
   // A level-staged stunt uses the Mega's special-move presentation,
   // but MegaPursuit must continue owning the real actor's route and identity.
-  if (b.pursuit && sys.world.hooks.infected?.stagedStunt?.(sys.world, e)) {
+  if (b.pursuit && sys.world.hooks.infected?.staging?.stagedStunt?.(sys.world, e)) {
     updateSpecial(sys, e);
     e.combat!.attacking = false;
     return true;
@@ -125,7 +125,7 @@ export function farCrowdSlot(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
 /** Phase 4: an unnoticed scripted walker keeps its authored point. */
 export function followScript(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
   const provoker = provokerOf(sys, b);
-  const levelLeg = !!sys.hooks.infected?.scriptedLeg?.(sys.world, e, false);
+  const levelLeg = !!sys.hooks.infected?.approach?.scriptedLeg?.(sys.world, e, false);
   // A hit interrupts authored travel, except for actors still crossing an
   // authored breach mouth before they resume ordinary pursuit.
   if (provoker && !levelLeg && !(sys.rules.authoredApproach && b.breachApproach && b.scripted)) {
@@ -135,19 +135,19 @@ export function followScript(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
   }
   // A windup already in progress must resolve before scripted travel resumes.
   if (!b.scripted || b.specialAttack || b.state === 'attack') return false;
-  const retreatRun = b.clearingStreet || (b.armyApproach && !!sys.hooks.infected?.armyRetreating?.(sys.world));
+  const retreatRun = b.clearingStreet || (b.armyApproach && !!sys.hooks.infected?.approach?.armyRetreating?.(sys.world));
   const scriptedSpeed = retreatRun
     ? (b.human?.runSpeed ?? Math.max(b.speed, b.clearingStreet ? 4.8 : 3.4))
     : b.breachApproach
       ? b.human?.runSpeed
       : undefined;
-  const arrival = sys.hooks.infected?.scriptArrivalM?.(sys.world, e) ?? 0.6;
+  const arrival = sys.hooks.infected?.approach?.scriptArrivalM?.(sys.world, e) ?? 0.6;
   const remaining = dHypot(e.transform.x - b.scripted.x, e.transform.z - b.scripted.z);
   if (remaining > arrival) {
     if (!Status.stunned(e, sys.world.tick)) {
       seek(sys, e, b.scripted, scriptedSpeed);
     }
-  } else if (levelLeg) sys.hooks.infected?.scriptedLeg?.(sys.world, e, true);
+  } else if (levelLeg) sys.hooks.infected?.approach?.scriptedLeg?.(sys.world, e, true);
   e.combat!.attacking = false;
   place(sys, e);
   return true;

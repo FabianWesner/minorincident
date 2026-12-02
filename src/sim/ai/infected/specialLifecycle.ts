@@ -48,7 +48,7 @@ export function cancelSpecial(sys: SpecialLifecycleContext, sourceId: number): v
   const e = sys.world.entities.get(sourceId),
     b = e?.infected,
     a = b?.specialAttack;
-  if (a && sys.hooks.infected?.authoredSpecial?.(sys.world, a)) return;
+  if (a && sys.hooks.infected?.staging?.authoredSpecial?.(sys.world, a)) return;
   if (!e || !b || !a) return;
   if (b.pursuit || a.stage === 'active') (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
   releaseMegaGrab(sys, a);

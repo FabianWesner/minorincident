@@ -337,7 +337,7 @@ export function attackVictim(sys: MeleeContext, e: EntitySnapshot, damage: numbe
     });
     return;
   }
-  if (sys.hooks.infected?.squadMember?.(sys.world, targetId)) {
+  if (sys.hooks.infected?.bites?.squadMember?.(sys.world, targetId)) {
     hitSquadMember(sys, e, target, damage * e.combat!.damageMultiplier);
     return;
   }
@@ -364,12 +364,12 @@ export function attackVictim(sys: MeleeContext, e: EntitySnapshot, damage: numbe
     amount,
   });
 }
-/** Native humans (the level's `nativeContactArchetypes` hook) share the outbreak contact hold, rescue and turning rules. */
+/** Native humans (the level's `nativeContactArchetypes` rule) share the outbreak contact hold, rescue and turning rules. */
 export function nativeCivilianContact(sys: MeleeContext, e: EntitySnapshot, target: EntitySnapshot, distance: number): boolean {
   const c = target.civilian;
   if (
     e.infected!.human ||
-    !sys.world.hooks.infected?.nativeContactArchetypes?.(sys.world).includes(e.archetype) ||
+    !sys.world.rules.infected.nativeContactArchetypes.includes(e.archetype) ||
     !c?.panic ||
     target.health.current <= 0 ||
     target.infection ||

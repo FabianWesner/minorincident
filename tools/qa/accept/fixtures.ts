@@ -11,7 +11,7 @@ import { infectedDefinitions } from '../../../src/data/infected';
 import { survivor } from '../../../src/data/survivor';
 import { type RunnerLevel } from '../../sim-runner/levels';
 import { loadLevel, loadMission } from '../../sim-runner/load';
-import { runL1 } from '../../sim-runner/l1Bots';
+import { runL1 } from '../acceptance/levels/L1/runner';
 
 import { campaignTuning } from '../../../src/data/campaignTuning';
 import type { Clause } from './evaluate';
@@ -29,6 +29,7 @@ import { l5Alphas, l5AlphasPass } from '../acceptance/levels/L5/alphas';
 import { l6Trajectories, firstBreachPass } from '../acceptance/levels/L6/trajectories';
 import { l3PressureProbe } from '../acceptance/levels/L3/pressure';
 import { l3 } from '../../../src/levels/L3/data';
+import { fixturesFor } from '../acceptance/levels/fixturePlan';
 
 export const fixtureHash = () =>
   createHash('sha256')
@@ -46,9 +47,9 @@ export const fixtureHash = () =>
     .update(readFileSync(new URL('./axe-fixture.ts', import.meta.url)))
     .update(readFileSync(new URL('./battery-fixtures.ts', import.meta.url)))
     .update(readFileSync(new URL('./edge-fixtures.ts', import.meta.url)))
-    .update(readFileSync('tools/sim-runner/l2Bots.ts'))
-    .update(readFileSync('tools/sim-runner/l3Bots.ts'))
-    .update(readFileSync('tools/sim-runner/l6Bots.ts'))
+    .update(readFileSync('tools/qa/acceptance/levels/L2/runner.ts'))
+    .update(readFileSync('tools/qa/acceptance/levels/L3/runner.ts'))
+    .update(readFileSync('tools/qa/acceptance/levels/L6/runner.ts'))
     .update(readFileSync('src/debug/scenarios/infected.ts'))
     .update(readFileSync('src/debug/scenarios/combat-arena.ts'))
     .update(readFileSync('tools/qa/acceptance/levels/L2/visibility.ts'))
@@ -270,6 +271,7 @@ async function healthBarFixture(tier: Tier, add: Add): Promise<void> {
 }
 
 export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: string, path: string): Promise<FixtureReceipt> {
+  const plan = fixturesFor(level);
   const result: FixtureReceipt = { version: 1, level, tier, sourceHash, fixtureHash: fixtureHash(), checks: [], errors: [] };
   const add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) =>
     result.checks.push({
@@ -289,12 +291,14 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
       result.errors.push(`${name}: ${String(error)}`);
     }
   }
-  if (level === 'L2' || level === 'L3')
+  const tasks: Record<string, () => Promise<void>> = {};
+  tasks['production-batteries'] = async () => {
     await fixture('production input batteries', async () => {
       result.observations = {};
       await batteryFixtures(level, tier, add, result.observations);
     });
-  if (level === 'L2')
+  };
+  tasks['runner-panic'] = async () => {
     await fixture('pedestrian runner panic propagation', async () => {
       const cases = [];
       for (let index = 0; index < 4; index++) {
@@ -354,7 +358,8 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         neighbors.length > 0 && neighbors.every(n => n.reacted !== null && n.reacted - n.firstSeen <= 6),
       );
     });
-  if (level === 'L2')
+  };
+  tasks['ambush-visibility'] = async () => {
     await fixture('rendered ambush visibility', () => {
       const path = 'docs/reports/fix55-a/L2-06-visibility.json';
       type Actor = { id: number; projectedBounds: number[][] };
@@ -414,14 +419,18 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         );
       }
     });
-  if (level === 'L5' || level === 'L6' || level === 'L7' || level === 'L9' || level === 'L10')
+  };
+  tasks['campaign-edges'] = async () => {
     await fixture('campaign edge cases', async () => {
       result.observations ??= {};
       await edgeFixtures(level, tier, add, result.observations);
     });
-  if (level === 'L4') await fixture('L4 camera and bar timers', () => l4TimingFixtures(tier, add));
+  };
+  tasks['camera-bar-timers'] = async () => {
+    await fixture('L4 camera and bar timers', () => l4TimingFixtures(tier, add));
+  };
 
-  if (level === 'L3')
+  tasks['fallback-boundaries'] = async () => {
     await fixture('L3 exact fallback boundaries', async () => {
       const cases = await l3FallbackProbe();
       add(
@@ -432,7 +441,8 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         cases.every(test => test.pass),
       );
     });
-  if (level === 'L3')
+  };
+  tasks['forward-pressure'] = async () => {
     await fixture('L3 forward pressure admission', async () => {
       const pressure = await l3PressureProbe(tier);
       result.observations = { ...result.observations, forwardPressure: pressure };
@@ -462,7 +472,8 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         pressure.stoppedOnAdvance,
       );
     });
-  if (level === 'L1')
+  };
+  tasks['spread-census'] = async () => {
     await fixture('L1 remote spread census', async () => {
       const spread = await l1SpreadProbe(tier),
         checks = l1SpreadChecks(spread);
@@ -493,7 +504,8 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
       );
       result.observations = { ...result.observations, spread };
     });
-  if (level === 'L1')
+  };
+  tasks['bat-acquisition'] = async () => {
     await fixture('L1 ordinary bat acquisition', async () => {
       const world = await loadLevel('L1', 1, undefined, 0, { quality: tier });
       try {
@@ -576,7 +588,8 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         world.dispose();
       }
     });
-  if (level === 'L1')
+  };
+  tasks['tier-run-speed'] = async () => {
     await fixture('L1 tier run speeds', async () => {
       const world = await arena(tier);
       try {
@@ -615,59 +628,64 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         world.dispose();
       }
     });
+  };
 
-  await fixture('health bar eligibility', () => healthBarFixture(tier, add));
+  tasks['health-bars'] = async () => {
+    await fixture('health bar eligibility', () => healthBarFixture(tier, add));
+  };
 
-  await fixture('approach pickups without E', async () => {
-    const cells = [];
-    for (const shelf of [false, true]) {
-      const world = await arena(tier);
-      try {
-        const id = world.systems.combat!.pickups.spawn('weapon.bat', { x: 3.5, z: 0 }, false, {
-          retain: true,
-          interactTicks: 60,
-          ...(shelf ? { surfaceY: 0.8 } : {}),
-        });
-        const at = { ...world.entities.get(id)!.transform };
-        let distance: number | null = null;
-        const stop = world.events.on('pickup.collected', event => {
-          if (event.type === 'pickup.collected' && 'pickupId' in event && event.pickupId === id) {
-            const p = world.entities.get(1)!.transform;
-            distance = Math.hypot(p.x - at.x, p.z - at.z);
+  tasks['approach-pickups'] = async () => {
+    await fixture('approach pickups without E', async () => {
+      const cells = [];
+      for (const shelf of [false, true]) {
+        const world = await arena(tier);
+        try {
+          const id = world.systems.combat!.pickups.spawn('weapon.bat', { x: 3.5, z: 0 }, false, {
+            retain: true,
+            interactTicks: 60,
+            ...(shelf ? { surfaceY: 0.8 } : {}),
+          });
+          const at = { ...world.entities.get(id)!.transform };
+          let distance: number | null = null;
+          const stop = world.events.on('pickup.collected', event => {
+            if (event.type === 'pickup.collected' && 'pickupId' in event && event.pickupId === id) {
+              const p = world.entities.get(1)!.transform;
+              distance = Math.hypot(p.x - at.x, p.z - at.z);
+            }
+          });
+          for (let tick = 0; tick < 90 && distance === null; tick++) {
+            world.applyInput({ ...emptyInput(), move: { x: 1, z: 0 } }, 'keyboard');
+            world.update();
           }
-        });
-        for (let tick = 0; tick < 90 && distance === null; tick++) {
-          world.applyInput({ ...emptyInput(), move: { x: 1, z: 0 } }, 'keyboard');
-          world.update();
+          world.applyInput(emptyInput(), 'keyboard');
+          step(world, 120);
+          stop();
+          const events = world.events
+            .events()
+            .filter(event => event.type === 'pickup.collected' && 'pickupId' in event && event.pickupId === id);
+          cells.push({ shelf, distance, ePressed: false, collected: events.length, originalEntityRemaining: !!world.entities.get(id) });
+        } finally {
+          world.dispose();
         }
-        world.applyInput(emptyInput(), 'keyboard');
-        step(world, 120);
-        stop();
-        const events = world.events
-          .events()
-          .filter(event => event.type === 'pickup.collected' && 'pickupId' in event && event.pickupId === id);
-        cells.push({ shelf, distance, ePressed: false, collected: events.length, originalEntityRemaining: !!world.entities.get(id) });
-      } finally {
-        world.dispose();
       }
-    }
-    add(
-      'G-10',
-      'isolated ground/shelf weapon approach with E continuously false',
-      cells,
-      'one collection per specimen; ground≤1.5 m; shelf≤2.2 m',
-      cells.every(cell => cell.distance !== null && cell.distance <= (cell.shelf ? 2.2 : 1.5) + 1e-6 && cell.collected === 1),
-    );
-    add(
-      'G-11',
-      'pickup remains removed for 120 ticks after transaction',
-      cells,
-      'one transaction and no original entity',
-      cells.every(cell => cell.collected === 1 && !cell.originalEntityRemaining),
-    );
-  });
+      add(
+        'G-10',
+        'isolated ground/shelf weapon approach with E continuously false',
+        cells,
+        'one collection per specimen; ground≤1.5 m; shelf≤2.2 m',
+        cells.every(cell => cell.distance !== null && cell.distance <= (cell.shelf ? 2.2 : 1.5) + 1e-6 && cell.collected === 1),
+      );
+      add(
+        'G-11',
+        'pickup remains removed for 120 ticks after transaction',
+        cells,
+        'one transaction and no original entity',
+        cells.every(cell => cell.collected === 1 && !cell.originalEntityRemaining),
+      );
+    });
+  };
 
-  if (level === 'L6')
+  tasks['pickup-classes'] = async () => {
     await fixture('all pickup classes while walking without E or clicks', async () => {
       const cells = await pickupApproachFixture(tier);
       add(
@@ -678,8 +696,9 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         pickupApproachPass(cells),
       );
     });
+  };
 
-  if (level === 'L2')
+  tasks['axe-roundhouse'] = async () => {
     await fixture('axe single and roundhouse', async () => {
       const cells = await axeFixture(),
         crowd = cells.find(cell => cell.count === 3)!;
@@ -700,8 +719,9 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         crowd.pushes.length === 3 && crowd.pushes.every(push => push.metres >= 2),
       );
     });
+  };
 
-  if (level === 'L6')
+  tasks['first-breach-arrivals'] = async () => {
     await fixture('actual first breach shelter-floor arrivals', async () => {
       const value = await l6Trajectories(tier);
       add(
@@ -712,8 +732,9 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         firstBreachPass(value),
       );
     });
+  };
 
-  if (level === 'L5')
+  tasks['alpha-reachability'] = async () => {
     await fixture('living Alpha reachability after ordinary cellar exit', async () => {
       const value = await l5Alphas(tier);
       add(
@@ -724,8 +745,9 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         l5AlphasPass(value),
       );
     });
+  };
 
-  if (level === 'L5')
+  tasks['shotgun-approach'] = async () => {
     await fixture('initial shotgun approach and close-shell incapacitation', async () => {
       const start = await shotgunStart(tier),
         regular = await shotgunDamage(tier, 'infected.runner'),
@@ -752,8 +774,9 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
         alpha.pass,
       );
     });
+  };
 
-  if (['L1', 'L3', 'L4', 'L5'].includes(level))
+  tasks['native-weapons'] = async () => {
     await fixture('native weapon incapacitation', async () => {
       const cases =
         level === 'L1'
@@ -836,165 +859,181 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
           }
         }
     });
+  };
 
-  if (level === 'L10') {
-    await fixture('finale predicate and cure', () => finaleFixtures(tier, add));
-    await fixture('dog attacks', async () => {
-      const world = await arena(tier);
-      try {
-        const id = world.systems.infected!.spawn('infected.dog', { x: 1, z: 0 }, { state: 'chase' }),
-          dog = world.entities.get(id)!;
-        const hits: { tick: number; amount: number; reach: number; attackId: number }[] = [];
-        world.events.on('combat.hit', event => {
-          if (event.type === 'combat.hit' && event.sourceId === id && event.targetId === 1) {
-            const p = world.entities.get(1)!;
-            hits.push({
-              tick: event.tick,
-              amount: event.amount,
-              reach: Math.hypot(dog.transform.x - p.transform.x, dog.transform.z - p.transform.z),
-              attackId: event.attackId,
-            });
-          }
-        });
-        step(world, 600);
-        const telegraphs = world.events.events().filter(event => event.type === 'telegraph' && event.sourceId === id);
-        const values = { speedRatio: dog.infected!.speed / survivor.speed, hits, telegraphs };
-        add('L10-06', 'native dog speed ratio', values.speedRatio, '1.65× nominal player run', Math.abs(values.speedRatio - 1.65) < 1e-6);
-        add(
-          'L10-06',
-          'actual dog hit damage/reach',
-          hits,
-          '10 HP each; reach≤2 m',
-          hits.length ? hits.every(hit => hit.amount === 10 && hit.reach <= 2) : undefined,
-        );
-        add(
-          'L10-06',
-          'actual dog telegraph duration',
-          telegraphs,
-          '≥0.6 s',
-          telegraphs.length
-            ? telegraphs.every(event => event.type === 'telegraph' && 'duration' in event && event.duration >= 0.6)
-            : undefined,
-        );
-        const cooldowns = hits.slice(1).map((hit, index) => (hit.tick - hits[index].tick) / 60 - 0.65);
-        add(
-          'L10-06',
-          'dog cooldown between hit and next windup',
-          cooldowns,
-          '≥2 s',
-          cooldowns.length ? cooldowns.every(seconds => seconds >= 2 - 1 / 60) : undefined,
-        );
-      } finally {
-        world.dispose();
-      }
-    });
-    await fixture('minigun state machine', () => {
-      const gun = new Minigun();
-      gun.spin = 1;
-      let rounds = 0;
-      for (let tick = 0; tick < 60; tick++) rounds += gun.step(true);
-      add(
-        'L10-10',
-        'minigun rounds and heat per full-speed second',
-        { rounds, heat: gun.heat },
-        '20 rounds; heat+0.125',
-        rounds === 20 && Math.abs(gun.heat - 0.125) < 1e-6,
-      );
-      for (let tick = 0; tick < 600 && !gun.locked; tick++) gun.step(true);
-      add('L10-10', 'minigun overheat lock', gun.snapshot(), 'locked at100%', gun.locked && gun.heat === 1);
-      gun.restore({ heat: 0.4, locked: true });
-      const lockedAt40 = gun.locked;
-      gun.step(false);
-      add(
-        'L10-10',
-        'minigun unlock threshold',
-        { lockedAt40, afterCooling: gun.snapshot() },
-        'still locked at40%, unlock below40%',
-        lockedAt40 && gun.heat < 0.4 && !gun.locked,
-      );
-    });
-    await fixture('Mega damage thresholds', async () => {
-      const world = await loadLevel('L10', 1, undefined, 0, { quality: tier });
-      try {
-        const boss = world.systems.megaPursuit!,
-          id = boss.introduce({ x: 580, z: -12.5 }),
-          entity = world.entities.get(id)!;
-        const hp = entity.health.max,
-          rockets: number[] = [];
-        const courier = world.entities.get(1)!.transform;
-        const barBeforeCure = barEligible(entity, courier, true, !!world.systems.missions!.state.states['cure-installed']);
-        add(
-          'L10-02',
-          'Mega world bar hidden before cure installation',
-          barBeforeCure,
-          'pursuing Mega bar hidden before cure',
-          !barBeforeCure,
-        );
-        let hitSequence = 0;
-        const hit = (actionId: string, base: number, rocket = false) =>
-          world.systems.combat!.damage.apply({
-            attackId: ++hitSequence,
-            actionId,
-            sourceId: 1,
-            targetId: id,
-            origin: { x: 547, z: -12.5 },
-            direction: { x: 1, z: 0 },
-            base,
-            multiplier: 1,
-            type: rocket ? 'explosive' : 'bullet',
-            knockback: 0,
-            stagger: 0,
-            direct: rocket,
+  tasks['finale-opening'] = async () => {
+    {
+      await fixture('finale predicate and cure', () => finaleFixtures(tier, add));
+      await fixture('dog attacks', async () => {
+        const world = await arena(tier);
+        try {
+          const id = world.systems.infected!.spawn('infected.dog', { x: 1, z: 0 }, { state: 'chase' }),
+            dog = world.entities.get(id)!;
+          const hits: { tick: number; amount: number; reach: number; attackId: number }[] = [];
+          world.events.on('combat.hit', event => {
+            if (event.type === 'combat.hit' && event.sourceId === id && event.targetId === 1) {
+              const p = world.entities.get(1)!;
+              hits.push({
+                tick: event.tick,
+                amount: event.amount,
+                reach: Math.hypot(dog.transform.x - p.transform.x, dog.transform.z - p.transform.z),
+                attackId: event.attackId,
+              });
+            }
           });
-        for (let i = 0; i < 20; i++) hit('weapon.rocket-launcher', 99999, true);
-        // PO 2026-11-29 (restating 11-12 "I can hurt it, but it recovers very fast, so I cannot kill it"): before the cure the Mega can
-        // be hurt but never killed — it stays alive at or above its 50 % floor under overwhelming fire and is back to full within 20 s.
-        const afterRockets = entity.health.current;
-        for (let i = 0; i < 200; i++) hit('weapon.rocket-launcher', 99999, true);
-        const floorHp = entity.health.current,
-          alive = floorHp > 0 && !world.systems.missions!.state.states['mega-dead'];
-        step(world, 20 * 60);
-        const recovered = entity.health.current;
-        add(
-          'L10-02',
-          'walk Mega immunity including direct rockets',
-          { hp, afterRockets, floorHp, recovered },
-          'before installation: alive, never below 50% HP under overwhelming fire, back to full within 20 s (PO 2026-11-29)',
-          alive && floorHp >= hp * 0.5 && recovered >= hp,
-        );
-        entity.health.current = hp;
-        world.systems.missions!.state.states['cure-installed'] = true;
-        const barAfterCure = barEligible(entity, courier, true, !!world.systems.missions!.state.states['cure-installed']);
-        add('L10-12', 'Mega world bar shown after cure installation', barAfterCure, 'pursuing Mega bar shown after cure', barAfterCure);
-        const damage = cureHangarWeapons
-          .filter(id => catalog[id].damage > 0)
-          .map(id => {
-            entity.health.current = hp;
-            return { id, amount: hit(id, catalog[id].damage, id === 'weapon.rocket-launcher') };
-          });
-        add(
-          'L10-12',
-          'every damaging returned weapon hurts finale Mega',
-          damage,
-          'positive actual production damage for every damaging hangar weapon',
-          damage.every(row => row.amount > 0),
-        );
-        entity.health.current = hp;
-        for (let i = 0; i < 10; i++) {
-          hit('weapon.rocket-launcher', 99999, true);
-          rockets.push(entity.health.current);
+          step(world, 600);
+          const telegraphs = world.events.events().filter(event => event.type === 'telegraph' && event.sourceId === id);
+          const values = { speedRatio: dog.infected!.speed / survivor.speed, hits, telegraphs };
+          add('L10-06', 'native dog speed ratio', values.speedRatio, '1.65× nominal player run', Math.abs(values.speedRatio - 1.65) < 1e-6);
+          add(
+            'L10-06',
+            'actual dog hit damage/reach',
+            hits,
+            '10 HP each; reach≤2 m',
+            hits.length ? hits.every(hit => hit.amount === 10 && hit.reach <= 2) : undefined,
+          );
+          add(
+            'L10-06',
+            'actual dog telegraph duration',
+            telegraphs,
+            '≥0.6 s',
+            telegraphs.length
+              ? telegraphs.every(event => event.type === 'telegraph' && 'duration' in event && event.duration >= 0.6)
+              : undefined,
+          );
+          const cooldowns = hits.slice(1).map((hit, index) => (hit.tick - hits[index].tick) / 60 - 0.65);
+          add(
+            'L10-06',
+            'dog cooldown between hit and next windup',
+            cooldowns,
+            '≥2 s',
+            cooldowns.length ? cooldowns.every(seconds => seconds >= 2 - 1 / 60) : undefined,
+          );
+        } finally {
+          world.dispose();
         }
+      });
+    }
+  };
+  tasks['finale-weapons'] = async () => {
+    {
+      await fixture('minigun state machine', () => {
+        const gun = new Minigun();
+        gun.spin = 1;
+        let rounds = 0;
+        for (let tick = 0; tick < 60; tick++) rounds += gun.step(true);
         add(
-          'L10-12',
-          'Mega direct rocket9/10 HP threshold',
-          { hp, remaining: rockets },
-          'survives9; dies on10',
-          rockets.slice(0, 9).every(value => value > 0) && rockets[9] <= 0,
+          'L10-10',
+          'minigun rounds and heat per full-speed second',
+          { rounds, heat: gun.heat },
+          '20 rounds; heat+0.125',
+          rounds === 20 && Math.abs(gun.heat - 0.125) < 1e-6,
         );
-      } finally {
-        world.dispose();
-      }
-    });
+        for (let tick = 0; tick < 600 && !gun.locked; tick++) gun.step(true);
+        add('L10-10', 'minigun overheat lock', gun.snapshot(), 'locked at100%', gun.locked && gun.heat === 1);
+        gun.restore({ heat: 0.4, locked: true });
+        const lockedAt40 = gun.locked;
+        gun.step(false);
+        add(
+          'L10-10',
+          'minigun unlock threshold',
+          { lockedAt40, afterCooling: gun.snapshot() },
+          'still locked at40%, unlock below40%',
+          lockedAt40 && gun.heat < 0.4 && !gun.locked,
+        );
+      });
+    }
+  };
+  tasks['finale-mega'] = async () => {
+    {
+      await fixture('Mega damage thresholds', async () => {
+        const world = await loadLevel('L10', 1, undefined, 0, { quality: tier });
+        try {
+          const boss = world.systems.megaPursuit!,
+            id = boss.introduce({ x: 580, z: -12.5 }),
+            entity = world.entities.get(id)!;
+          const hp = entity.health.max,
+            rockets: number[] = [];
+          const courier = world.entities.get(1)!.transform;
+          const barBeforeCure = barEligible(entity, courier, true, !!world.systems.missions!.state.states['cure-installed']);
+          add(
+            'L10-02',
+            'Mega world bar hidden before cure installation',
+            barBeforeCure,
+            'pursuing Mega bar hidden before cure',
+            !barBeforeCure,
+          );
+          let hitSequence = 0;
+          const hit = (actionId: string, base: number, rocket = false) =>
+            world.systems.combat!.damage.apply({
+              attackId: ++hitSequence,
+              actionId,
+              sourceId: 1,
+              targetId: id,
+              origin: { x: 547, z: -12.5 },
+              direction: { x: 1, z: 0 },
+              base,
+              multiplier: 1,
+              type: rocket ? 'explosive' : 'bullet',
+              knockback: 0,
+              stagger: 0,
+              direct: rocket,
+            });
+          for (let i = 0; i < 20; i++) hit('weapon.rocket-launcher', 99999, true);
+          // PO 2026-11-29 (restating 11-12 "I can hurt it, but it recovers very fast, so I cannot kill it"): before the cure the Mega can
+          // be hurt but never killed — it stays alive at or above its 50 % floor under overwhelming fire and is back to full within 20 s.
+          const afterRockets = entity.health.current;
+          for (let i = 0; i < 200; i++) hit('weapon.rocket-launcher', 99999, true);
+          const floorHp = entity.health.current,
+            alive = floorHp > 0 && !world.systems.missions!.state.states['mega-dead'];
+          step(world, 20 * 60);
+          const recovered = entity.health.current;
+          add(
+            'L10-02',
+            'walk Mega immunity including direct rockets',
+            { hp, afterRockets, floorHp, recovered },
+            'before installation: alive, never below 50% HP under overwhelming fire, back to full within 20 s (PO 2026-11-29)',
+            alive && floorHp >= hp * 0.5 && recovered >= hp,
+          );
+          entity.health.current = hp;
+          world.systems.missions!.state.states['cure-installed'] = true;
+          const barAfterCure = barEligible(entity, courier, true, !!world.systems.missions!.state.states['cure-installed']);
+          add('L10-12', 'Mega world bar shown after cure installation', barAfterCure, 'pursuing Mega bar shown after cure', barAfterCure);
+          const damage = cureHangarWeapons
+            .filter(id => catalog[id].damage > 0)
+            .map(id => {
+              entity.health.current = hp;
+              return { id, amount: hit(id, catalog[id].damage, id === 'weapon.rocket-launcher') };
+            });
+          add(
+            'L10-12',
+            'every damaging returned weapon hurts finale Mega',
+            damage,
+            'positive actual production damage for every damaging hangar weapon',
+            damage.every(row => row.amount > 0),
+          );
+          entity.health.current = hp;
+          for (let i = 0; i < 10; i++) {
+            hit('weapon.rocket-launcher', 99999, true);
+            rockets.push(entity.health.current);
+          }
+          add(
+            'L10-12',
+            'Mega direct rocket9/10 HP threshold',
+            { hp, remaining: rockets },
+            'survives9; dies on10',
+            rockets.slice(0, 9).every(value => value > 0) && rockets[9] <= 0,
+          );
+        } finally {
+          world.dispose();
+        }
+      });
+    }
+  };
+  for (const key of plan) {
+    const task = tasks[key];
+    if (!task) throw new Error(`Unknown fixture: ${key}`);
+    await task();
   }
   return result;
 }

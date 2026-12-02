@@ -2,7 +2,7 @@
 // named screens, visibility classes, first focus, and separate gameplay input context.
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
 import { levelIds, levelNumber, nextLevel, type LevelId } from '../sim/level/level';
-import { levelPackage, levelPackages } from '../sim/level/levelRegistry';
+import { levelPackages } from '../sim/level/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json';
 import type { Game } from '../Game';
 import { debugCampaign, newCampaign, resumableLevel, type CampaignSave, type Difficulty } from '../sim/progression/Campaign';
@@ -530,7 +530,7 @@ export class GameUI {
         const loadout = campaignLoadout({ ...(this.game.campaign ?? newCampaign()), racks: { LEFT: left, RIGHT: right } }, id);
         this.game.world.systems.combat.rackCapacity = loadout.size;
         this.game.world.systems.combat.setLoadout(loadout.LEFT, loadout.RIGHT);
-      } else if (levelPackage(id)?.campaign.startsUnarmed) this.game.world.systems.combat?.clearLoadout();
+      }
       this.applySettings(false);
       this.show(null);
       if (!this.game.audio.snapshot().background) this.game.clock.resume();

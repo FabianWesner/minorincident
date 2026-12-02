@@ -5,7 +5,7 @@ import { completeCampaignLevel } from '../../../src/sim/progression/carryover';
 import type { MissionResult } from '../../../src/sim/missions/types';
 import { LevelSixSubway } from '../../../src/levels/L6/LevelSixSubway';
 import type { Tier } from './probe';
-import { runL6 } from '../../sim-runner/l6Bots';
+import { runL6 } from '../acceptance/levels/L6/runner';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { relocatePlayer } from '../../../src/sim/missions/kit/placement';

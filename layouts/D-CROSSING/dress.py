@@ -3,7 +3,7 @@
 Everything here is reuse of the existing kits (prop.tree, bld.*, veh.*, kit.*) plus thin ground overlays that are owned by the
 terrain chunk they fall in. Hard rules kept from L9-D1/D2: nothing on or near a route, detour, cross-country connection,
 sight line, encounter anchor, the crash approach or the player start; tests/unit/levels/l9-district.test.ts is the oracle.
-Detail overlays use only tokens that tools/l9/build-terrain.ts leaves out of the coarse horizon (near-field detail).
+Detail overlays use only tokens that tools/qa/acceptance/levels/L9/build-terrain.ts leaves out of the coarse horizon (near-field detail).
 """
 import random
 
@@ -203,7 +203,7 @@ def in_dry(x, z, margin=0):
 # Heights (m): grass -.006, dry ground -.004, patch/field base -.0025, stripes 0, shoulders .001, edge lines .0085.
 FIELD_BASE, FIELD_STRIPE, SHOULDER = -.0025, .0004, .001
 
-# Terrain chunk glbs may hold 800 triangles (tools/l9/build-terrain.ts); the base road geometry uses up to ~250 of a chunk, so
+# Terrain chunk glbs may hold 800 triangles (tools/qa/acceptance/levels/L9/build-terrain.ts); the base road geometry uses up to ~250 of a chunk, so
 # detail overlays get a per-chunk budget by category and are simply dropped once a chunk is full.
 CHUNK_CAP = {'road': 330, 'field': 200}
 chunk_est = {}

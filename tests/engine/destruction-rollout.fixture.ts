@@ -10,9 +10,9 @@ const sourceLayouts = (level: string): DistrictLayout[] =>
     ({ id }) => JSON.parse(readFileSync(`public/assets/layouts/${id}.layout.json`, 'utf8')) as DistrictLayout,
   );
 
-/** The level's own layout preparation (its `layout.prepare` hook: geometry plus the destructible stock). */
+/** The level's own layout preparation (its `layout.geometry.prepare` strategy: geometry plus the destructible stock). */
 function layoutsFor(level: string): DistrictLayout[] {
-  const prepare = levelPackage(level)?.hooks?.layout?.prepare;
+  const prepare = levelPackage(level)?.hooks?.layout?.geometry?.prepare;
   return prepare ? prepare(sourceLayouts(level), null) : sourceLayouts(level);
 }
 

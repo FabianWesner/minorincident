@@ -363,7 +363,7 @@ export class Damage {
     if (hit.type === 'melee' && !combatHeightReachable(source, target)) return null;
     if (this.world.hooks.damage?.immune?.(this.world, hit, source, target)) return null;
     // A level's authored courier melee values (fists, bat, bat finisher) replace the weapon roster's at the damage seam.
-    const melee = this.world.hooks.damage?.courierMelee?.(this.world);
+    const melee = this.world.rules.damage.courierMelee;
     if (melee && source.id === 1 && hit.type === 'melee') {
       if (act?.courierMelee === 'fists') hit = { ...hit, base: melee.fists };
       else if (act?.courierMelee === 'bat') hit = { ...hit, base: hit.base >= melee.finisherFromBase ? melee.batFinisher : melee.bat };
@@ -530,7 +530,9 @@ export class Damage {
     let megaReact = false;
     const overpassAttack = target.infected?.specialAttack;
     const authoredOverpassWindup =
-      !!overpassAttack && overpassAttack.stage !== 'recovery' && !!this.world.hooks.infected?.authoredSpecial?.(this.world, overpassAttack);
+      !!overpassAttack &&
+      overpassAttack.stage !== 'recovery' &&
+      !!this.world.hooks.infected?.staging?.authoredSpecial?.(this.world, overpassAttack);
     if (
       !authoredOverpassWindup &&
       mega &&

@@ -1,3 +1,4 @@
+import { evacuationRescue } from './allyTactics';
 /** Level 9 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { civilianCar, markDestructible } from '../../sim/district/destruction';
@@ -9,22 +10,20 @@ const crashPhases = ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'];
 
 export const level9Hooks: LevelSimHooks = {
   layout: {
-    /** The crossing's parked stock, sheds and roadblock props are destructible. */
-    prepare: layouts =>
-      markDestructible(
-        layouts,
-        p => {
-          if (civilianCar(p.assetId)) p.destruction = { class: 'vehicle' };
-          if (p.assetId === 'bld.shed' || p.assetId === 'bld.garage-detached') p.destruction = { class: 'timber' };
-          if (p.assetId === 'prop.barricade' || p.assetId === 'prop.jersey-barrier' || p.assetId === 'prop.sandbag-pallet')
-            p.destruction = { class: 'metal-prop' };
-        },
-        district => district === 'D-CROSSING',
-      ),
-  },
-  props: {
-    /** Regenerated route dressing changed placement ids: an older save's streamed pushable keeps its saved pose. */
-    keepsUnknownPushables: () => true,
+    geometry: {
+      /** The crossing's parked stock, sheds and roadblock props are destructible. */
+      prepare: layouts =>
+        markDestructible(
+          layouts,
+          p => {
+            if (civilianCar(p.assetId)) p.destruction = { class: 'vehicle' };
+            if (p.assetId === 'bld.shed' || p.assetId === 'bld.garage-detached') p.destruction = { class: 'timber' };
+            if (p.assetId === 'prop.barricade' || p.assetId === 'prop.jersey-barrier' || p.assetId === 'prop.sandbag-pallet')
+              p.destruction = { class: 'metal-prop' };
+          },
+          district => district === 'D-CROSSING',
+        ),
+    },
   },
   vehicles: {
     /** Off the crossing's asphalt the damaged APC tops out at 12 m/s. */
@@ -36,7 +35,7 @@ export const level9Hooks: LevelSimHooks = {
     },
   },
   /** Soldiers rescue a grabbed evacuee first. */
-  allies: { rescueFirst: (world, id) => !!l9Of(world.systems.missions)?.driving.state.evacuating.includes(id) },
+  allies: { tactics: evacuationRescue },
   contact: {
     /** The timed evacuation escort must not be pinned or reversed by the crowd it crosses (infected still attack it). */
     separationExempt: (world, e) => !!l9Of(world.systems.missions)?.driving.fallingBack(e),

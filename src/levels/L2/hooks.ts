@@ -17,20 +17,20 @@ truckLane.push({ ...l2TruckPath.at(-1)!, length: truck.length, width: truck.widt
 
 export const level2Hooks: LevelSimHooks = {
   layout: {
-    /** The L1 aftermath (props, toys) carries into the same neighbourhood. */
-    prepare: (layouts, aftermath) => markDestructible(levelTwoLayouts(layouts, aftermath), neighbourhoodStock()),
-    pickupBlocked: (at, radius) => truckLane.some(h => overlaps(at, h, radius + 0.3)),
-    barricades: l2BarricadeSlots,
-    displacedBlocked: at => !clearOfL2Script(at),
-    keepsAftermath: () => true,
-    rejectsDisplacedOnRoads: () => true,
+    geometry: {
+      /** The L1 aftermath (props, toys) carries into the same neighbourhood. */
+      prepare: (layouts, aftermath) => markDestructible(levelTwoLayouts(layouts, aftermath), neighbourhoodStock()),
+      barricades: l2BarricadeSlots,
+    },
+    placement: {
+      pickupBlocked: (at, radius) => truckLane.some(h => overlaps(at, h, radius + 0.3)),
+      displacedBlocked: at => !clearOfL2Script(at),
+    },
   },
   drivesActor: (world, e, point) => point === 'companion-boarding' && !!l2Of(world.systems.missions)?.boardCompanion(e),
   /** The crew walks to Engine 3 and boards through the boarding service during the alarm. */
   civilians: {
     step: (world, e, point) => (point === 'free' && l2Of(world.systems.missions)?.boardCrew(e) ? 'skip' : undefined),
-    /** Panic is contagious among people who can see a runner. */
-    contagiousPanic: () => true,
   },
   /** The truck crew (the driver is part of it) and the trapped civilians until the doors open. */
   protects(world, e, how, playing) {

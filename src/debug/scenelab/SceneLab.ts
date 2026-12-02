@@ -2,6 +2,8 @@
 import { setupL2Release, setupL6Subway, setupL3Rendezvous, setupL4Convoy, setupL7Group } from './missionFixtures';
 
 import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../levels/L10/encounters';
+import { assembleLevel } from '../../sim/root/assembleLevel';
+import { levelPackage } from '../../sim/level/levelRegistry';
 import { preset } from '../../sim/progression/Campaign';
 import { assetUrl } from '../../render/assets/assetUrl';
 import type { Game } from '../../Game';
@@ -10,16 +12,9 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { emptyInput } from '../../core/InputFrame';
 import { SimPhase } from '../../core/EventBus';
-import { levelTwoLayouts } from '../../levels/L2/layout';
-import { levelEightLayouts } from '../../levels/L8/layout';
-import { levelTenLayouts } from '../../levels/L10/layout';
 import { L2TruckDrive, truckPoseAt } from '../../levels/L2/L2TruckDrive';
 import { installGroveOutbreak } from '../../levels/grove/outbreak';
 import { infectedDef } from '../../data/infected';
-import { levelThreeLayouts } from '../../levels/L3/layout';
-import { levelFourLayouts } from '../../levels/L4/layout';
-import { levelSevenLayouts } from '../../levels/L7/layout';
-import { levelFiveLayouts } from '../../content/districts/fairhaven/aftermathLayout';
 
 import { CrowdFigureProbe } from '../../render/characters/CrowdFigureProbe';
 import type { TimeOfDay } from '../../data/timeOfDay';
@@ -208,8 +203,7 @@ export class SceneLab extends LabState {
       teleport: (entity: EntitySnapshot, position: { x: number; z: number }) => this.services.actors.teleport(entity, position),
     };
     this.setupWeatherAndProps(world, spec);
-    if (spec.layout?.level === 'L5' || spec.layout?.level === 'L1' || spec.layout?.level === 'L7' || spec.layout?.level === 'L3')
-      world.scenario = spec.layout.level;
+    if (spec.layout?.level) world.scenario = spec.layout.level;
     const outbreak = installGroveOutbreak(world, { civilians: 0 });
     // Simulation ownership follows the authored actor/vehicle, independently of the shot camera.
     const focus = spec.actors?.find(a => a.kind === 'courier')?.at ?? spec.vehicles?.[0]?.at;
@@ -632,19 +626,11 @@ async function layoutSource(spec: SceneSpec): Promise<DistrictLayout | undefined
   if (!spec.layout) return undefined;
   const response = await fetch(assetUrl(`/assets/layouts/${spec.layout.district}.layout.json`));
   if (!response.ok) throw new Error(`Layout ${spec.layout.district} not found`);
-  let source = (await response.json()) as DistrictLayout;
-  // The L3 corridor is played through its layout copy (W2/W3 dressing, wrecks, glass, the army dressing): crop that.
-  if (spec.layout.level === 'L2') [source] = levelTwoLayouts([source]);
-  if (spec.layout.level === 'L8' && spec.layout.district === 'D-ZOO') [source] = levelEightLayouts([source]);
-  if (spec.layout.level === 'L10' && spec.layout.district === 'D-CURE') [source] = levelTenLayouts([source]);
-  if (spec.layout.district === 'D-CORRIDOR') source = levelThreeLayouts([source])[0];
-  // Fairhaven likewise (E22): the army reception, sandbag line, nests, parked cars and the L4 anchors.
-  // ... and its devastated twin hours later (E23, `level: "L5"`): W5 shells, wrecks, craters, glass, the power out.
-  if (spec.layout.district === 'D-FAIR')
-    source = (spec.layout.level === 'L7' ? levelSevenLayouts : spec.layout.level === 'L5' ? levelFiveLayouts : levelFourLayouts)([
-      source,
-    ])[0];
-  return source;
+  const source = (await response.json()) as DistrictLayout;
+  if (!spec.layout.level) return source;
+  const policy = levelPackage(spec.layout.level)?.campaign;
+  const aftermath = policy?.carryIn?.(policy.preset?.()).aftermath ?? null;
+  return assembleLevel(null, { layoutLevel: spec.layout.level, layouts: [source], aftermath })[0];
 }
 
 export function installSceneLab(game: Game): SceneLab {

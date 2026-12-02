@@ -403,13 +403,13 @@ export class Companion {
       rider: bicycle?.riding === true ? bicycle.entity!.bicycle!.heading : null,
       riderCapMs: campaignTuning.corgi.riderSpeedCapMs,
       lead: {
-        underThreatS: world.hooks.companion?.leadUnderThreatS?.(world) ?? null,
-        movingS: world.hooks.companion?.leadMovingS?.(world) ?? null,
+        underThreatS: rules.leadUnderThreatS,
+        movingS: rules.leadMovingS,
         baseS: 0.25,
       },
       phase: world.hooks.companion?.phase?.(world),
       minPaceMs: rules.minPaceMs,
-      farBudget: world.hooks.companion?.farRouteBudget?.(world) ?? null,
+      farBudget: rules.farRouteBudget,
       rest: rules.clearRestingSpot,
       warning: this.safe && this.warn(e, c, player.transform),
     };
@@ -479,7 +479,7 @@ export class Companion {
         // the visible railings are also hard scene boundaries. Catch-up may walk a route around one,
         // but an unseen relocation must not place the corgi on the other side of the barrier.
         if (
-          w.hooks.companion?.rejoinNeedsSight?.(w)
+          w.rules.companion.rejoinNeedsSight
             ? !ai.nav.visible(at, player.transform, radius)
             : !ai.nav.visible(at, player.transform, radius) && !ai.nav.path(from, goal, path, 16000)
         )
