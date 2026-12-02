@@ -6,7 +6,7 @@ import type { HealthBars } from '../../src/render/HealthBars';
 export function installThreatObserver(
   frameTiming = true,
   windows: Record<string, { steps: string[]; phases: string[] }> = {},
-  options: { threat: boolean; l6Hold: boolean; scream: boolean } = { threat: true, l6Hold: false, scream: false },
+  options: { threat: boolean; l6Hold: boolean; scream: boolean; l6HoldPhases?: string[] } = { threat: true, l6Hold: false, scream: false },
 ): void {
   function installL6HoldObserver(): FrameRequestCallback {
     const root = window as unknown as { __SCENE__?: { game: Game }; __l6HoldAudit: Record<string, unknown> };
@@ -37,7 +37,8 @@ export function installThreatObserver(
         m = w?.missions,
         s = m?.state.l6;
       const loading = (g as unknown as { loading: boolean } | undefined)?.loading;
-      const hold = !!s && (s.phase === 'first' || s.phase === 'fails') && !loading && !g!.clock.paused && !root.__l6HoldAudit.capturePaused;
+      const hold =
+        !!s && (options.l6HoldPhases ?? []).includes(s.phase) && !loading && !g!.clock.paused && !root.__l6HoldAudit.capturePaused;
       if (hold && previousHold) {
         frames.push(now - previous);
         frameTicks.push(w!.tick);

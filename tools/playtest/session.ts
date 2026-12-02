@@ -43,6 +43,7 @@ import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
 import { l9Of } from '../../src/levels/L9/access';
 import { l5Of } from '../../src/levels/L5/access';
 import { browserThreatWindows } from '../qa/threat/phases';
+import { holdPhases } from '../qa/acceptance/levels/L6/browser';
 
 /**
  * One browser session of the playtest driver (run under tools/e2e-lock.sh by play.ts).
@@ -346,9 +347,16 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       await page.addInitScript(
         `window.__name = f => f; (${installAcceptanceLedger.toString()})(${observeAttackStarts.toString()}, ${process.env.PLAYTEST_L4_CORPSE_CAPTURES === '1'});`,
       );
-    const observerOptions = { threat: process.env.PLAYTEST_THREAT_AUDIT === '1', l6Hold: process.env.PLAYTEST_L6_HOLD_AUDIT === '1', scream: !!o.screamCaptures };
+    const observerOptions = {
+      threat: process.env.PLAYTEST_THREAT_AUDIT === '1',
+      l6Hold: process.env.PLAYTEST_L6_HOLD_AUDIT === '1',
+      scream: !!o.screamCaptures,
+      l6HoldPhases: holdPhases,
+    };
     if (observerOptions.threat || observerOptions.l6Hold || observerOptions.scream)
-      await page.addInitScript(`(${installThreatObserver.toString()})(${!noFrameTiming}, ${JSON.stringify(browserThreatWindows)}, ${JSON.stringify(observerOptions)});`);
+      await page.addInitScript(
+        `(${installThreatObserver.toString()})(${!noFrameTiming}, ${JSON.stringify(browserThreatWindows)}, ${JSON.stringify(observerOptions)});`,
+      );
     if (process.env.PLAYTEST_SOFTLOCK_AUDIT === '1')
       await page.addInitScript(`window.__name = f => f; (${installSoftlockAudit.toString()})();`);
     if (visibleOnly) await page.addInitScript(`(${installFinalAudit.toString()})();`);
