@@ -1251,8 +1251,10 @@ export class LevelEightZoo {
     } else {
       if (step) {
         const ids = this.passengers(),
-          { aboard: count, total } = this.boardingService?.status(ids) ?? { aboard: 0, total: ids.length };
-        const boarding = this.boarding();
+          boarding = this.boarding();
+        // Before boarding starts nobody rides yet (the service is created on the settled hull).
+        const { aboard: count, total } =
+          this.boardingService || boarding ? this.apcBoarding().status(ids) : { aboard: 0, total: ids.length };
         const allAboard = count === total;
         // PO 2026-11-30: name the farthest member still away from the APC (like L3's 'Waiting for your squad').
         const door = w.vehicles!.passengerDoor(s.carId);

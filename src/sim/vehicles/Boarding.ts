@@ -227,6 +227,11 @@ export class Boarding {
       c.story = null;
     }
     if (how.fallback && this.config.fallback && !this.fallingBack(e.id)) this.fallBack(e);
+    if (this.fallingBack(e.id)) {
+      // The fallback is a visible walk: whatever parked the member is overridden.
+      e.hidden = false;
+      delete e.passengerOf;
+    }
     const spot = this.spot(e);
     if (distance(e.transform, spot) <= this.reach(e)) {
       if (how.admit !== false && w.tick - s.lastEnterAt >= this.config.gapTicks && this.admit(e)) return true;
@@ -514,7 +519,10 @@ export class Boarding {
   status(roster: readonly number[]): { aboard: number; total: number; nearest?: EntitySnapshot } {
     const w = this.world,
       living = roster.filter(id => !outOfPlay(w.entities.get(id)));
-    const waiting = living.filter(id => !this.aboard(id)).map(id => w.entities.get(id)!);
+    // Aboard: handed over by this service, or riding the vehicle already (seated by a level fallback or a checkpoint).
+    const riding = (e: EntitySnapshot) =>
+      e.passengerOf === this.order.vehicleId && !(e.id in this.state.entering) && !this.state.assisting.includes(e.id);
+    const waiting = living.filter(id => !this.aboard(id) && !riding(w.entities.get(id)!)).map(id => w.entities.get(id)!);
     const nearest = waiting
       .map(e => ({ e, d: distance(e.transform, this.order.door ?? this.spot(e)) }))
       .sort((a, b) => a.d - b.d || a.e.id - b.e.id)[0]?.e;
