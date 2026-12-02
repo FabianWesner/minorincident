@@ -1,4 +1,6 @@
 import { civicAllies } from '../../data/allyRoster';
+import { survivorFollow } from '../../data/survivorRoster';
+import { defencePace } from '../followers/pace';
 import { leaveSeat } from './MorningRoutines';
 import { storyProtected } from './storyProtection';
 import type { FollowerDefence } from '../missions/level';
@@ -60,11 +62,18 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   const column = !!record?.column;
   const injured = record?.injured ?? c.survivor?.injured ?? false;
   const group = record?.group ?? world.entities.get(1)!.transform;
-  // A level that owns its followers' unarmed travel (a subway column, an escape route) keeps it: generic panic flight
+  // A level whose plan owns this follower's travel (a subway column, an escape route) keeps it: generic panic flight
   // can carry a threatened follower beyond the courier's covering fire.
-  if (survivor && record?.travel) {
-    const handled = record.travel(!!a, group);
-    if (handled !== undefined) return handled;
+  if (survivor && record?.planned) {
+    c.dangerUntil = 0;
+    if (a && record.planned === 'disengage') {
+      a.targetId = 0;
+      a.strikeAt = 0;
+      a.step = undefined;
+      a.run = null;
+      a.engaged = false;
+    }
+    return world.followers.follow(e);
   }
   if (a && threat) {
     a.engaged = true;
@@ -75,7 +84,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
       delete a.follow;
       a.run = dHypot(e.transform.x - group.x, e.transform.z - group.z) > 5 ? { x: group.x, z: group.z } : null;
       if (column && a.run) a.step = undefined;
-      a.runSpeed = column ? 2.2 : injured ? 1.4 : 3.8;
+      a.runSpeed = defencePace(column, injured);
     }
     return world.followers.step('ally', e, { sees: (from, to) => world.infected!.nav.visible(from, to, 0) });
   }
@@ -124,10 +133,11 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   const goal = shielded
     ? { x: p.x + (toPlayerX / toPlayer) * 4, z: p.z + (toPlayerZ / toPlayer) * 4 }
     : { x: p.x + (x / n) * 4, z: p.z + (z / n) * 4 };
-  const speed = injured && !column ? 1.4 : (c.panic?.fleeSpeed ?? 3.8);
+  const speed = injured && !column ? survivorFollow.limpMs : (c.panic?.fleeSpeed ?? survivorFollow.runMs);
   const stepX = shielded ? toPlayerX / toPlayer : awayX,
     stepZ = shielded ? toPlayerZ / toPlayer : awayZ;
-  if (!world.followers.move(e, goal, speed, c, 0.1)) npcStep(world, e, (stepX * speed) / 60, (stepZ * speed) / 60);
+  const fled = world.followers.run(e, { mode: 'scripted', slot: { ...goal, reachM: 0.1 }, pace: { baseMs: speed } });
+  if (fled === 'no-route') npcStep(world, e, (stepX * speed) / 60, (stepZ * speed) / 60);
   world.spatial.set(e.id, p.x, p.z);
   return true;
 }

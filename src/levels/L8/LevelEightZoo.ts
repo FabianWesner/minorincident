@@ -143,11 +143,9 @@ const perimeterGates = [
   { x: -116, z: 0, halfX: 0.4, halfZ: 2.7, spawn: { x: -126.8, z: 0 } },
   { x: 116, z: 80, halfX: 0.4, halfZ: 2.7, spawn: { x: 126.8, z: 80 } },
 ];
-/** The breached party's walked trail (FollowPlan formation): points every 0.5 m, three columns 1.2 m apart from 2.3 m back. */
+/** The breached party's walked trail (FollowPlan formation; level8Rules.followers.trail records a point every 0.5 m):
+ * three columns 1.2 m apart from 2.3 m back. */
 const l8Trail = {
-  stepM: 0.5,
-  resetM: 4,
-  cap: 160,
   firstM: 2.3,
   rowM: 1.2,
   sideM: 1.2,
@@ -1695,10 +1693,8 @@ export class LevelEightZoo {
   /** The corgi's escort spot: on the walked trail 1.2 m behind the courier, 1.4 m to her left (ahead of the survivors' first row). */
   escortShoulder(): Point | null {
     if (!this.breached) return null;
-    const p = this.w.entities.get(1)!.transform,
-      trail = this.w.followers.trail;
-    trail.record(p, l8Trail);
-    return trail.point(p, 1.2, -1.4);
+    const p = this.w.entities.get(1)!.transform;
+    return this.w.followers.trail.point(p, 1.2, -1.4);
   }
   /** Survivor-body (0.4 m) route grid (the corgi's cage lookout). */
   followerNav(): NavGrid {

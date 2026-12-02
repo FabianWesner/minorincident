@@ -550,6 +550,7 @@ async function checkCorpseCatchup() {
       const before = { ...follower.transform };
       w.tick++;
       w.infected!.nav.flow(player.transform.x, player.transform.z, 1500);
+      w.followers.observeCourier();
       w.followers.follow(follower);
       w.solids.commit();
       expect(Math.hypot(follower.transform.x - before.x, follower.transform.z - before.z), 'catch-up is continuous walking').toBeLessThan(
@@ -620,6 +621,7 @@ async function checkCorpseCatchup() {
     for (let tick = 0; tick < 900; tick++) {
       w.tick++;
       nav.flow(player.transform.x, player.transform.z, 1500);
+      w.followers.observeCourier();
       for (const [id] of packed) {
         const e = w.entities.get(id)!,
           before = { ...e.transform };
@@ -682,6 +684,7 @@ async function checkPharmacyCatchup() {
           const before = { ...follower.transform };
           w.tick++;
           w.infected!.nav.flow(player.transform.x, player.transform.z, 1500);
+          w.followers.observeCourier();
           w.followers.follow(follower);
           w.solids.commit();
           const speed = 6.5;
@@ -746,6 +749,7 @@ function checkLowBoardingCorner(w: SimWorld) {
       [-30, 49],
     ]) {
       Object.assign(player.transform, { x, z });
+      w.followers.observeCourier();
       w.followers.follow(follower);
     }
     // Compact lead slot still follows the walked corner instead of cutting it.
@@ -809,6 +813,7 @@ function checkNearRangeCatchup(w: SimWorld) {
   for (let tick = 0; tick < 900 && !arrived; tick++) {
     w.tick++;
     w.infected!.nav.flow(p.transform.x, p.transform.z, 1500);
+    w.followers.observeCourier();
     for (const [id] of positions) w.followers.follow(w.entities.get(id)!);
     w.solids.commit();
     arrived = Math.hypot(follower.transform.x - p.transform.x, follower.transform.z - p.transform.z) < 18;

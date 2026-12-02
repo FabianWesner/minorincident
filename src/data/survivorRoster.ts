@@ -10,6 +10,9 @@ export const survivorFollow = {
   maxM: 5,
   runMs: 3.8,
   walkMs: 2.6,
+  /** A level column's regroup run and an injured survivor's limp (self defence). */
+  columnMs: 2.2,
+  limpMs: 1.4,
   waitCallM: 10,
   waitEveryS: 12,
   coverM: 8,
