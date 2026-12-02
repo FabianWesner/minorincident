@@ -165,6 +165,7 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
   const at = sys.navigation.target(e.transform, heightGoal ?? goal, target);
   const wide = !!sys.wideNav && nav === sys.wideNav;
   const breachApproach = rules.authoredApproach && !!b.scripted && !!infectedTraits(e.archetype)?.alpha;
+  const wideWindow = wide && (breachApproach || dHypot(at.x - courier.x, at.z - courier.z) < 2);
   const roar =
     b.roar && tick < b.roar.until ? (b.roar.speedUntil === undefined || tick < b.roar.speedUntil ? (b.roar.speedScale ?? 1.25) : 1) : 1;
   const result = steer(world, e, b, at.x, at.z, {
@@ -177,11 +178,12 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
     grid: sys.navigation.district(e.transform),
     flow: !wide && !heightGoal && seekUsesFlow(sys, e, at, goal) ? 'only' : undefined,
     solve: { lane: wide ? 'wide' : 'crowd', goalRadius: armyApproach ? radius : undefined, nearest: wide },
-    stall: wide && (breachApproach || dHypot(at.x - courier.x, at.z - courier.z) < 2) ? { ...wideStall, reachM: radius + 1.5 } : undefined,
+    stall: wideWindow ? { ...wideStall, reachM: radius + 1.5 } : undefined,
     unstick: { radius: radius * 0.6 },
     move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, tick, radius, specialSpeed !== undefined),
   });
-  if (result === 'stuck' && wide) {
+  // Only the wide window means a wide-grid pocket; a body pinned against a solid walks out (Unstick).
+  if (result === 'stuck' && wideWindow) {
     delete b.escape;
     b.wideFallbackUntil = tick + 600;
   }
