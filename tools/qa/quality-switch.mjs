@@ -1,3 +1,4 @@
+import { levelQa } from './acceptance/levels/registry.ts';
 /** Full level-family regression for ordinary Settings changes. Run after build:qa
  * with a preview at QA_ORIGIN, under tools/e2e-lock.sh (one browser slot).
  * QA_BACKENDS/QA_LEVELS narrow diagnostic runs; defaults cover both backends/L1–L10. */
@@ -40,14 +41,17 @@ try {
         window.__SS__.pause();
       });
       for (const level of levels) {
-        await page.evaluate(async level => {
-          const a = window.__SS__;
-          await a.loadLevel(level, { seed: 1, ...(level === 'L4' ? { checkpoint: 'turn' } : {}) });
-          a.missions.begin();
-          a.cheats.god(true);
-          window.__SCENE__.game.ui.show(null);
-          a.resume();
-        }, level);
+        await page.evaluate(
+          async ({ level, checkpoint }) => {
+            const a = window.__SS__;
+            await a.loadLevel(level, { seed: 1, ...(checkpoint ? { checkpoint } : {}) });
+            a.missions.begin();
+            a.cheats.god(true);
+            window.__SCENE__.game.ui.show(null);
+            a.resume();
+          },
+          { level, checkpoint: levelQa(level).diagnostics.qualityCheckpoint },
+        );
         for (const quality of ['low', 'high', 'low', 'high']) {
           await page.keyboard.press('Escape');
           await page.getByTestId('pause-settings').click();

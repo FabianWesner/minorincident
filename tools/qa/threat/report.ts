@@ -4,7 +4,7 @@ import { combatTargets, extraThreatWindows, skilledTargets } from '../acceptance
 import { focusedCriteria } from './criteria';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import { followerSampleMinimum, followerWaitFlags } from '../accept/census';
-import { followerPaceChecks } from '../acceptance/levels/registry';
+import { levelQa, levelQaPackages, followerPaceChecks } from '../acceptance/levels/registry';
 
 const n = (value: number | null) => (value === null ? '—' : value.toFixed(2));
 const escape = (text: string) => text.replaceAll('|', '\\|').replaceAll('\n', ' ');
@@ -36,9 +36,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
     const verdict = !kiting
       ? 'MISSING'
       : kiting.kitingSeconds === 0
-        ? level.level === 'L9'
-          ? 'N/A: driving policy'
-          : 'MISSING on-foot sample'
+        ? levelQa(level.level).report.emptyKiting
         : (kiting.hitsPerMinute ?? 0) >= 2 && (kiting.style !== 'circles' || coverage >= 0.95)
           ? kiting.kitingSeconds < 10
             ? 'PASS (short sample)'
@@ -60,7 +58,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
     mode: 'passive' | 'skilled';
   };
   const specs: Record<string, Spec> = {};
-  for (const target of Object.values(combatTargets)) {
+  for (const target of Object.values(combatTargets())) {
     if (!target) continue;
     specs[target.id] = {
       level: target.level,
@@ -80,7 +78,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
         mode: 'passive',
       };
   }
-  for (const [level, extras] of Object.entries(extraThreatWindows))
+  for (const [level, extras] of Object.entries(extraThreatWindows()))
     for (const extra of extras ?? [])
       specs[`${extra.row} ${extra.window}`] = {
         level: level as RunnerLevel,
@@ -90,7 +88,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
         includeGroup: extra.includeGroup,
         mode: 'passive',
       };
-  const bridge = skilledTargets.l2Bridge;
+  const bridge = skilledTargets.bridge;
   specs[bridge.id] = {
     level: 'L2',
     key: bridge.window,
@@ -124,7 +122,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
       : null;
     const pass = val !== null && val >= spec.floor && (spec.ceiling === undefined || val <= spec.ceiling);
     const complete =
-      (spec.level === 'L3' || spec.level === 'L4') &&
+      levelQa(spec.level).report.completedObjectives &&
       (spec.mode === 'passive' ? level?.passiveRun : level?.run)?.objectiveTimeline.some(o => `step/${o.id}` === spec.key);
     const verdict =
       val === null
@@ -180,22 +178,14 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
   text += `| G-13 | ${[...followerFindings].map(([id, ratio]) => `${id} (${(ratio * 100).toFixed(0)}% of group median)`).join(', ') || 'none'} | ${routePace.join('; ') || '—'}; wait upper bounds: ${routeWait.join(', ') || '—'} | every follower ≥ 95% of group median; ≥10 walking samples for each named follower; stationary >10m lag ≤10% of escort time | ${followerFindings.size || missingPace || waitNotProven ? 'FAIL' : 'PASS'} |\n`;
   for (const row of focusedCriteria(audit.levels))
     text += `| ${row.id} | ${row.passive} | ${row.skilled} | ${row.expected} | ${row.verdict} |\n`;
-  text += '| L6-03/04 | Breach cohorts: see L6 wave table | — | breach 1 4; breach 2 5 | See wave flags |\n';
-  const l8 = audit.levels.find(item => item.level === 'L8'),
-    breach = l8?.passiveObservation?.waves.find(wave => wave.key === 'tunnel-breach');
-  const outletCounts = breach?.outletCohorts?.map(row => row.spawned) ?? [];
-  const breachLedger = breach
-    ? `${breach.spawned}/${breach.expected ?? '—'} across ${outletCounts.length} outlets [${outletCounts.join(', ')}]`
-    : 'not measured';
-  const breachLedgerPass = !!breach && !breach.flags.some(flag => flag.startsWith('BREACH_'));
-  text += `| L8-04 | ${breachLedger} | — | ≥3 outlets ≥20m apart, ≥6 each; no pop-in | ${breachLedgerPass ? 'LEDGER PASS; visual pending' : 'FAIL'} |\n`;
+  const reportRows = levelQaPackages().map(qa => qa.report.threatRows(audit.levels));
+  text += reportRows.map(rows => rows.before).join('');
   text +=
     '| G-22 | See announced-wave table below | Informational | first attack ≤ 20 s; several reachable infected at start | See wave flags |\n';
-  text +=
-    '| L9-03 | Not measured by this harness | Not measured | ≥ 1 group/wanderer in camera frame per 60 s, each route | NOT TESTED (harness gap) |\n';
+  text += reportRows.map(rows => rows.after).join('');
   for (const level of audit.levels) {
     text += `\n## ${level.level}\n\nThreat steps explicitly selected from the loaded mission definition:\n\n`;
-    const entries = Object.entries(threatSteps[level.level]);
+    const entries = Object.entries(threatSteps(level.level));
     text += entries.length
       ? entries
           .map(
@@ -208,18 +198,9 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
     for (const row of level.passiveObservation?.phases ?? []) {
       const skilled = level.observation?.phases.find(other => other.key === row.key);
       const stepId = row.key.startsWith('step/') ? row.key.slice(5) : row.key.startsWith('phase/') ? row.key.slice(6) : '';
-      const criterionRef = (threatSteps[level.level][stepId] ?? '').match(/L\d+-\d+/)?.[0];
-      const criterion =
-        row.key === 'step/escape' && level.level === 'L1'
-          ? '—'
-          : (criterionRef ??
-            (row.key === 'phase/spread' && level.level === 'L1'
-              ? 'L1-08'
-              : row.key === 'phase/collapse' && level.level === 'L2'
-                ? 'L2-07'
-                : row.key === 'phase/escape' && level.level === 'L2'
-                  ? 'L2-12'
-                  : '—'));
+      const criterionRef = (threatSteps(level.level)[stepId] ?? '').match(/L\d+-\d+/)?.[0];
+      const criteria = levelQa(level.level).report.threatCriteria;
+      const criterion = row.key === 'step/escape' && criteria[row.key] ? criteria[row.key] : (criterionRef ?? criteria[row.key] ?? '—');
       const visibleFlags = level.passiveFollowerPace
         ? [
             ...row.flags.filter(flag => !flag.startsWith('SLOW_FOLLOWER:')),
@@ -257,14 +238,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
   text += '## Flag-to-criterion mapping\n\n| Flag | Acceptance criterion |\n|---|---|\n';
   const criteriaForFlag = (flag: string): string => {
     if (flag.includes('SLOW_FOLLOWER') || flag.includes('FOLLOWER_')) return 'G-13';
-    if (flag.startsWith('L3/wave/')) return 'L3-02, G-22';
-    if (flag.startsWith('L4/wave/war-0')) return 'L4-06, G-22';
-    if (flag.startsWith('L4/wave/breach-')) return 'L4-05, G-22';
-    if (flag.startsWith('L8/wave/')) return 'L8-04, L8-06, G-22';
-    if (flag.startsWith('L3/step/defend')) return 'L3-03';
-    if (flag.startsWith('L4/step/hold')) return flag.includes('REACHABILITY') ? 'L4-07' : 'L4-07';
-    if (flag.startsWith('L8/step/escape')) return 'L8-06';
-    if (flag.startsWith('L10/step/hold')) return 'L10-11';
+    for (const rule of levelQaPackages().flatMap(qa => qa.report.flagCriteria)) if (flag.startsWith(rule.prefix)) return rule.criterion;
     return 'see level-specific threat criterion';
   };
   for (const flag of audit.flags) text += `| ${flag} | ${criteriaForFlag(flag)} |\n`;

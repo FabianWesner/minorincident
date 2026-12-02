@@ -1,5 +1,7 @@
+import { sceneLayoutRules } from '../../sim/level/labFixture';
+import type { LevelSceneSpec, LevelVehicleSpec } from '../../sim/level/labFixture';
 import { infectedDefinitions } from '../../data/infected';
-import { isWorldTier } from '../../content/districts/types';
+import { isWorldTier, groveDistrictId } from '../../content/districts/types';
 import { districtGameplay } from '../../content/districts';
 import { vehicleDecayFallback } from '../../render/assets/vehicleDecay';
 import { districtDecor } from '../../sim/district/decor';
@@ -12,28 +14,11 @@ import type { AssetDef } from '../../assets/types';
  * Positions are game metres on the ground plane ([x, z]; props may give [x, y, z]); yaw is in DEGREES about +Y,
  * the same convention as layout placements (a yaw-0 prop faces its authored forward, an actor at yaw 0 faces +X).
  */
-export interface SceneSpec {
+export interface SceneSpec extends LevelSceneSpec {
   /** Measure each named vehicle's retained body pixels against the identical unfaded frame. */
   vehicleSilhouettes?: string[];
-  /** Production L1 start or fire-station closure with a trailing companion. */
-  l1Placement?: 'start' | 'shutter';
-  /** Production L2 start, market release, or bridge arrival after 20 s of rescue simulation. */
-  l2Release?: boolean | 'start' | 'bridge' | 'checkpoint';
   /** Native campaign menu over the game camera; run with --query ui=1. */
   menuScreen?: 'title' | 'levels' | 'credits';
-  /** Production L4 convoy, population, braking and unload controller on an uncropped Fairhaven layout. */
-  l4Convoy?: boolean | 'parked' | 'hold' | 'pickup' | 'tank' | 'first-line';
-  /** Production L3 rendezvous, rescued group and full authored finale crowd. */
-  l3Rendezvous?: boolean;
-  /** Production L6 shelter and gate with the collected equipment. */
-  l6Subway?: 'pickup' | 'lamp' | 'gate' | 'entry' | 'hatch' | 'retreat';
-  /** Production L5 discovery/follower controller, with named prior finds restored before the shot. */
-  l5Aftermath?: {
-    found: string[];
-    /** Initial HP for injured-follower/medicine QA. */ health?: Record<string, number>;
-    alphaAt?: Point;
-    metroIngress?: boolean;
-  };
   /** One R1–R6 production encounter, with the quality tier's authored crowd. */
   cureEncounter?: string;
   /** Production L10 graph/preset at a region checkpoint; fixture anchors stay on its existing slab. */
@@ -45,11 +30,6 @@ export interface SceneSpec {
     /** Release-relative fixture clock for ending frame sequences. */ epilogueElapsed?: number;
     anchors?: Record<string, Point>;
   };
-  /** Use the production L7 formation for authored survivor actors, without starting the mission population. */
-  l7Group?: boolean | 'start';
-  /** With `l7Group`: the production L7 bus (set piece, blocker), boarding of the authored survivors and the departure shot. */
-  /** `follow` retains the game camera on the bus instead of the authored departure shot. */
-  l7Departure?: boolean | 'follow';
   /** Fixture-only eligibility overrides, restored after view initialization. */
   barArchetypes?: string[];
   /** High-tier fixture cap (low uses half), for E18 stress scenes; defaults to L1 caps. */
@@ -220,7 +200,7 @@ export interface ActorSpec {
   loadout?: [string | string[], string | string[]];
   god?: boolean;
 }
-export interface VehicleSpec {
+export interface VehicleSpec extends LevelVehicleSpec {
   /** E31: L9 floor policy (zero HP stays driveable at 60% speed, staged damage). `health` sets the durability. */ floor?: boolean;
   /** The courier drives it (active vehicle): `path` becomes her driving input; lamps, hull rim and aura as in play. */ driven?: boolean;
   health?: number;
@@ -231,10 +211,6 @@ export interface VehicleSpec {
   yaw?: number;
   path?: Point[];
   panic?: boolean;
-  /** Run the real passenger-ride driver, starting at an arc distance (fixture setup only). */ l2Ride?: {
-    distanceM?: number;
-    speedMs?: number;
-  };
 }
 /** Actor commands. Strings are shorthands: 'idle' | 'chase' | 'follow' | 'flee' | 'infect'. */
 export type Action =
@@ -643,6 +619,7 @@ export function validateSpec(spec: SceneSpec, assets: Map<string, AssetDef>): st
 
 /** Synthetic one-district composition: kept layout placements plus spec props, minimal gameplay, flat or baked ground. */
 export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, source?: DistrictLayout): BuiltScene {
+  const layoutRules = sceneLayoutRules(spec);
   const tier = spec.tier ?? 0,
     bbox = spec.layout?.bbox;
   const kept = cropPlacements(spec, tier, source);
@@ -655,7 +632,8 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
       p.visualAabb[k][0] += shift[0];
       p.visualAabb[k][2] += shift[1];
     }
-    if (!spec.l6Subway && !(p.assetId === 'kit.highway-onramp' && p.lightGroup === 'l3-highway')) p.lightGroup = labLightGroup;
+    if (!layoutRules.preserveLights && !layoutRules.protectedLights.some(rule => rule.assetId === p.assetId && rule.id === p.lightGroup))
+      p.lightGroup = labLightGroup;
   }
   spec.props?.forEach((prop, i) => kept.push(placementFor(prop, i, assets)));
   const center: Point = bbox && !spec.layout?.recenter ? [(bbox[0][0] + bbox[1][0]) / 2, (bbox[0][1] + bbox[1][1]) / 2] : [0, 0];
@@ -673,13 +651,13 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
   // Without a courier the (hidden) player waits in a corner, away from the subject.
   // L2 fixtures admit their requested courier pose after mission setup. Start
   // the district at its authored safe spawn before that admission can run.
-  const start = (spec.l1Placement || spec.l2Release) && source?.anchors['player-start']?.position;
+  const start = layoutRules.authoredStart && source?.anchors['player-start']?.position;
   const playerStart: Point = start
     ? [start[0] + shift[0], start[2] + shift[1]]
     : courier?.at
       ? [courier.at[0], courier.at[1]]
       : [x1 - 2, z1 - 2];
-  const district: DistrictId = spec.layout?.district ?? 'D-GROVE';
+  const district: DistrictId = spec.layout?.district ?? groveDistrictId;
   const solid = kept.filter(p => assets.get(p.assetId)?.world?.solid);
   if (source && spec.layout) kept.push(...cropDecor(spec, source, shift));
   const layout: DistrictLayout = {
@@ -704,7 +682,9 @@ export function buildScene(spec: SceneSpec, assets: Map<string, AssetDef>, sourc
     decorations: [],
     lightGroups: [
       { id: labLightGroup, offAt: 6 },
-      ...(kept.some(p => p.lightGroup === 'l3-highway') ? [{ id: 'l3-highway', offAt: 6 as const }] : []),
+      ...layoutRules.protectedLights
+        .filter(rule => kept.some(p => p.lightGroup === rule.id))
+        .map(rule => ({ id: rule.id, offAt: rule.offAt })),
       ...[...new Set(spec.props?.map(p => p.powerGroup).filter((group): group is string => !!group) ?? [])].map(id => ({
         id,
         offAt: spec.props?.some(p => p.powerGroup === id && p.powered === false) ? (0 as Tier) : (6 as Tier),
@@ -789,7 +769,10 @@ function cropGround(
   if (spec.ground === 'district' && source?.layers.some(l => l.tier === 6)) layout.layers.push({ tier: 6, remove: [], disableLights: [] });
   // Metro assemblies contain traversable rooms: their authored supports and walls
   // must survive a crop rather than becoming one solid manifest footprint.
-  if (source && (source.district === 'D-SUBWAY' || kept.some(p => p.assetId === 'int.metro-station' || p.collisionId)))
+  if (
+    source &&
+    (sceneLayoutRules(spec).roomDistricts.includes(source.district) || kept.some(p => p.assetId === 'int.metro-station' || p.collisionId))
+  )
     layout.colliders = source.colliders
       .filter(c => kept.some(p => c.id === p.id || c.id.startsWith(p.id + '/')))
       .filter(
@@ -831,13 +814,9 @@ function cropGround(
     }
     layout.walkable.excluded = source.walkable.excluded.map(polygon => polygon.map(([x, z]) => [x + shift[0], z + shift[1]]));
   }
-  if ((spec.l1Placement || spec.l2Release || spec.l4Convoy || spec.l3Rendezvous || spec.l6Subway) && source)
-    layout.colliders = structuredClone(source.colliders);
-  if (spec.l6Subway && source) layout.lightGroups = structuredClone(source.lightGroups);
-  for (const name of (spec.l1Placement || spec.l2Release || spec.l4Convoy || spec.l3Rendezvous || spec.l5Aftermath || spec.l6Subway) &&
-  source
-    ? Object.keys(source.anchors)
-    : (spec.layout?.anchors ?? [])) {
+  if (sceneLayoutRules(spec).fullColliders && source) layout.colliders = structuredClone(source.colliders);
+  if (sceneLayoutRules(spec).sourceLights && source) layout.lightGroups = structuredClone(source.lightGroups);
+  for (const name of sceneLayoutRules(spec).allAnchors && source ? Object.keys(source.anchors) : (spec.layout?.anchors ?? [])) {
     const anchor = source?.anchors[name];
     if (!anchor) throw new Error(`Unknown layout anchor ${name}`);
     layout.anchors[name] = structuredClone(anchor);
@@ -867,7 +846,7 @@ function labComposition(spec: SceneSpec, district: DistrictId, tier: Tier, playe
   };
   gameplay.barricades = spec.barricadeSlots;
   const composition: LevelComposition = {
-    id: spec.layout?.level === 'L1' ? 'L1' : 'scene-lab',
+    id: sceneLayoutRules(spec).compositionId,
     tier,
     timeOfDay: currentTimeOfDay(spec.time ?? 'morning'),
     districts: [{ id: district, origin: [0, 0], gameplay }],

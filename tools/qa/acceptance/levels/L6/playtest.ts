@@ -685,12 +685,13 @@ export function createCaptures(): import('../../../../playtest/capture-context')
   const state = { fight: false, retreat: false };
   let gatePhoto = false;
   return {
-    before: async (eyes, ctx) => {
-      gatePhoto = await captureShield(eyes, { ...ctx, l6ShieldPhotos, gatePhoto });
-    },
-    after: async (eyes, ctx) => {
-      await captureHold(eyes, { ...ctx, state });
-      await captureRail(eyes, { ...ctx, l6RailCaptures });
+    async observe(phase, eyes, ctx) {
+      if (phase === 'before') gatePhoto = await captureShield(eyes, { ...ctx, l6ShieldPhotos, gatePhoto });
+      if (phase === 'after') {
+        await captureHold(eyes, { ...ctx, state });
+        await captureRail(eyes, { ...ctx, l6RailCaptures });
+      }
+      return false;
     },
   };
 }

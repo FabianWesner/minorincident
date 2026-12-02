@@ -20,9 +20,6 @@ export interface SessionOptions {
   viewport?: { width: number; height: number };
   /** At a bounded L10 batch boundary, use paused Settings to save the live production Resume snapshot. */
   saveOnYield?: boolean;
-  /** Authored road selected by a logged map assist; all driving stays WASD. */
-  l9Route?: 'road' | 'countryside' | 'dry-shortcut';
-  l9Waypoints?: [number, number][];
   routeOnly?: boolean;
   immortal?: boolean;
   screamCaptures?: boolean;

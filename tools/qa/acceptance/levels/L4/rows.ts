@@ -1,5 +1,5 @@
+import { holdTargets } from './targets';
 /** L4 acceptance rows: the level's clauses evaluated from one native receipt (tools/qa/accept/evaluate.ts runs the shared rows). */
-import { l4HoldTargets } from '../../targets';
 import type { RowContext } from '../../../accept/evaluate';
 
 export function l4Rows(ctx: RowContext): void {
@@ -104,27 +104,27 @@ function battleRows(ctx: RowContext): void {
   number('L4-04', 'war living character identity census', scale?.ticks ? scale.peakCharacters?.ids.length : null, 0, 145);
   if (receipt.highHold) {
     const h = receipt.highHold;
-    number('L4-05', 'distinct arrival street edges', h.arrivalEdges.length, l4HoldTargets.edges.min, Infinity);
+    number('L4-05', 'distinct arrival street edges', h.arrivalEdges.length, holdTargets.edges.min, Infinity);
     add(
       'L4-05',
       'separated directions and group limit',
       h,
-      `≥${l4HoldTargets.edges.min} directions ≥${l4HoldTargets.edges.separationDeg}° apart; ≤${l4HoldTargets.edges.maxGroup} at one source/tick`,
-      h.threeDirectionsAtLeast60Degrees && h.maxGroupAtOneSourcePerTick <= l4HoldTargets.edges.maxGroup,
+      `≥${holdTargets.edges.min} directions ≥${holdTargets.edges.separationDeg}° apart; ≤${holdTargets.edges.maxGroup} at one source/tick`,
+      h.threeDirectionsAtLeast60Degrees && h.maxGroupAtOneSourcePerTick <= holdTargets.edges.maxGroup,
     );
     number(
       'L4-06',
       'first physical breach level clock',
       h.firstBreachLevelSeconds,
-      l4HoldTargets.breach.levelSeconds.min,
-      l4HoldTargets.breach.levelSeconds.max,
+      holdTargets.breach.levelSeconds.min,
+      holdTargets.breach.levelSeconds.max,
     );
-    number('L4-06', 'living infected at first breach', h.aliveAtFirstBreach, l4HoldTargets.breach.aliveAtBreach, Infinity);
+    number('L4-06', 'living infected at first breach', h.aliveAtFirstBreach, holdTargets.breach.aliveAtBreach, Infinity);
     number(
       'L4-06',
       'sustained plaza living minimum after +45 s',
       h.holdComplete && h.samplesAfter45Seconds ? h.minPlazaAliveAfter45Seconds : null,
-      l4HoldTargets.breach.plazaAliveAfter45,
+      holdTargets.breach.plazaAliveAfter45,
       Infinity,
     );
   }

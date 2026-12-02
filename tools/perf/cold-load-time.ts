@@ -1,3 +1,5 @@
+import '../../src/levels/install';
+import { levelPackage } from '../../src/sim/level/levelRegistry';
 /** Real menu click -> closed loading card, with an isolated, empty browser context for every sample.
  * Run through tools/e2e-lock.sh (one shared-pool browser). Optional LOAD_TRACE=1 captures diagnostic traces/profiles;
  * keep those samples separate from the unprofiled acceptance distributions.
@@ -118,7 +120,7 @@ for (let run = 0; run < Number(count); run++) {
     })();`);
     // Later levels use an unlocked campaign in a fresh browser context. This avoids
     // an unrelated speculative L1 load in front of the selected level.
-    if (level !== 'L1') {
+    if (levelPackage(level)?.campaign.preset !== undefined) {
       const save = preset(`${level}-default` as Parameters<typeof preset>[0]);
       save.settings.quality = quality as 'low' | 'high';
       if (!validateSave(save)) throw Error(`Invalid ${level} measurement campaign`);
@@ -138,7 +140,7 @@ for (let run = 0; run < Number(count); run++) {
     await page.getByTestId('setting-quality').selectOption(quality);
     await page.getByTestId('settings-back').click();
     await page.getByTestId('start-game').click();
-    if (level === 'L1') await page.getByTestId('character-female').click();
+    if (!levelPackage(level)?.campaign.preset) await page.getByTestId('character-female').click();
     await page.getByTestId(`level-${level}`).waitFor();
     if (wait) await page.waitForTimeout(wait);
     const cdp = diagnostic ? await page.context().newCDPSession(page) : null;

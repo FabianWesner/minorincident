@@ -1,3 +1,5 @@
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools, labLayout } from './labApi';
 /**
  * Level 4 "The Safe City Falls" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L4 controller (LevelFourWar).
@@ -55,6 +57,8 @@ export class L4Controller implements LevelController {
 }
 
 export const levelFour: LevelPackage = {
+  tools: levelToolingEnabled ? labTools : undefined,
+  lab: levelToolingEnabled ? { layout: labLayout } : undefined,
   dialogue: levelFourDialogue,
   presentation: levelFourPresentation,
   id: 'L4',

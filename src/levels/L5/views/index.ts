@@ -1,3 +1,4 @@
+import { poseMetroShutter } from '../metroShutter';
 /**
  * Level 5 views: the Metro finale camera. The ending keeps the player's zoom: the target eases toward the group while it
  * files in, turns across the stairs to separate the silhouettes, then frames the kiosk front so the lowering shutter and
@@ -5,18 +6,6 @@
  */
 import { Vector3 } from 'three/webgpu';
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
-import type { DistrictView } from '../../../render/DistrictView';
-
-/** The metro entrance shutter (0 open .. 1 closed): the authored half-open leaf rises to 1.9 m clearance, then its bar
- * lowers onto the platform. Cached per placement so a late-streamed canopy still receives the current pose. */
-export function poseMetroShutter(districts: DistrictView, closed: number): void {
-  closed = Math.max(0, Math.min(1, closed));
-  districts.eachPlacement('bld.metro-entrance', (ref, groups) => {
-    if (ref.userData.metroShutterClosed === closed) return;
-    ref.userData.metroShutterClosed = closed;
-    for (const group of groups) group.slide('shutter', 0.7 - 1.9 * closed, ref);
-  });
-}
 
 /** The shutter lowers over two seconds once the group is through. */
 class MetroShutter implements LevelView {

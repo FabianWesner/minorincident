@@ -1,3 +1,5 @@
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools, labLayout } from './labApi';
 /**
  * Level 2 "The Failed Rescue" package: mission graph, layout preparation (with the L1 aftermath), campaign policy and
  * the Mission adapter around the L2 set-piece controller (LevelTwoRescue).
@@ -50,6 +52,8 @@ export class L2Controller implements LevelController {
 }
 
 export const levelTwo: LevelPackage = {
+  tools: levelToolingEnabled ? labTools : undefined,
+  lab: levelToolingEnabled ? { layout: labLayout } : undefined,
   dialogue: levelTwoDialogue,
   presentation: levelTwoPresentation,
   id: 'L2',

@@ -2,9 +2,9 @@ import type { NativeReceipt } from './probe';
 import type { PhaseReceipt } from './census';
 import { median } from './census';
 import { followerPaceVerdict } from '../threat/followerPace';
-import { combatTargets, globalTargets, startArsenal, waveRole } from '../acceptance/targets';
+import { combatTarget, globalTargets, startArsenal, waveRole } from '../acceptance/targets';
 import type { RunnerLevel } from '../../sim-runner/levels';
-import { l5 } from '../../../src/levels/L5/data';
+import { levelQa, levelQaPackages } from '../acceptance/levels/registry';
 
 /** Shared acceptance rows over one completed native receipt; level-specific rows stay in the registered row modules. */
 type Observation = NonNullable<NativeReceipt['observation']> & {
@@ -42,11 +42,7 @@ function evaluateGlobalRows({ receipt, observation, threat, initial, competent, 
     globalTargets.infectedPeak.max,
   );
   const moving = observation.markers.filter(marker => marker.maxDisplacement > 0.01);
-  // l6-next is reused for discrete gate destinations; cure-mega changes from console to boss;
-  // l8-route follows the guide/next gate (s56-l8path PO 11-08, r31-nadia); crash-approach names the next
-  // driving stage (r39/r42-l9pin); l4-cellar-door walks the authored escape corners (s147-l4escape).
-  // A maximum span alone cannot distinguish these designed handoffs from forbidden steering.
-  const handoff = ['l6-next', 'cure-mega', 'l8-route', 'crash-approach', 'l4-cellar-door'];
+  const handoff = levelQaPackages().flatMap(qa => qa.acceptance.markerHandoffs);
   const unknownHandoffs = moving.some(marker => handoff.includes(marker.id));
   add(
     'G-08',
@@ -119,7 +115,13 @@ function evaluateGlobalRows({ receipt, observation, threat, initial, competent, 
   return { offered, distances };
 }
 
-function evaluateFollowerPaceRows({ receipt, observation, threat, competent, add }: Pick<SharedRowContext, 'receipt' | 'observation' | 'threat' | 'competent' | 'add'>) {
+function evaluateFollowerPaceRows({
+  receipt,
+  observation,
+  threat,
+  competent,
+  add,
+}: Pick<SharedRowContext, 'receipt' | 'observation' | 'threat' | 'competent' | 'add'>) {
   if (competent) {
     const paces = (threat?.phases ?? [])
       .filter(row => row.key.startsWith('step/'))
@@ -137,7 +139,7 @@ function evaluateFollowerPaceRows({ receipt, observation, threat, competent, add
           ratio: groupMedian ? follower.median / groupMedian : null,
         }));
       });
-    const multiSeed = receipt.level === 'L5' || receipt.level === 'L7';
+    const multiSeed = levelQa(receipt.level).native.verdict.multiSeedPace;
     const paceVerdict = multiSeed ? followerPaceVerdict(receipt.followerPaceSeeds ?? [], { stepsOnly: true, humansOnly: true }) : null;
     const paceValues = multiSeed ? paceVerdict : paces;
     const pacePass = multiSeed
@@ -152,7 +154,7 @@ function evaluateFollowerPaceRows({ receipt, observation, threat, competent, add
       `every ratio ≥${globalTargets.followerPace.ratio}; ≥${globalTargets.followerPace.minSamples} walking samples/follower`,
       pacePass,
     );
-    const escortRow = { L5: 'L5-08', L6: 'L6-08', L7: 'L7-09' }[receipt.level as 'L5' | 'L6' | 'L7'];
+    const escortRow = levelQa(receipt.level).acceptance.escortRow;
     if (escortRow)
       add(
         escortRow,
@@ -170,9 +172,11 @@ function evaluateFollowerPaceRows({ receipt, observation, threat, competent, add
       wait?.upperBoundPercent != null && wait.upperBoundPercent <= globalTargets.followerPace.waitingPercent ? true : undefined,
     );
   }
- }
+}
 
-function evaluateThreatRows({ receipt, observation, threat, state, competent, phase, add, number }: SharedRowContext) {
+function evaluateThreatRows(context: SharedRowContext) {
+  const { receipt, threat, competent, phase, add, number } = context;
+  const policy = levelQa(receipt.level).acceptance;
   // Measure announced cohorts on moving routes and stationary controls.
   // s166-failA scope fix: the criterion's contract is per threat PHASE. The 20 s
   // player-windup clock is defined on the passive policy (level-acceptance threat
@@ -204,17 +208,10 @@ function evaluateThreatRows({ receipt, observation, threat, state, competent, ph
     );
   }
 
-  const attack = combatTargets[receipt.level as RunnerLevel],
+  const attack = combatTarget(receipt.level as RunnerLevel),
     combat = attack && phase(attack.window);
   if (attack && combat) {
-    // L2's native doors objective ends before the ambush has a full contact window.
-    // Do not mistake the pre-opening objective duration for a passive attack clock.
-    // PO 2026-11-28 ("Keep quiet zone"): L5's passive combat clock starts when Mia is found. A stationary courier
-    // that never finds her has no measured L5 combat window, so its hard-rule and rate clauses stay unmeasured.
-    const l5Unclocked =
-      receipt.level === 'L5' &&
-      !competent &&
-      !state.l5?.survivors.some(survivor => survivor.key === l5.firstRescue.route[0] && survivor.status !== 'hidden');
+    const clock = policy.clock(context);
     add(
       attack.id,
       'combat hard rule on actual player windups',
@@ -223,50 +220,37 @@ function evaluateThreatRows({ receipt, observation, threat, state, competent, ph
         playerWindups: combat.attacks,
         groupWindups: combat.groupAttacks,
         attacksPerMinute: combat.attacksPerMinute,
-        ...(l5Unclocked ? { miaFound: false } : {}),
+        ...clock.hardFields,
       },
       'nonzero player windups in each combat policy',
-      l5Unclocked ? undefined : combat.seconds > 1 ? combat.attacks > 0 : undefined,
+      clock.unclocked ? undefined : combat.seconds > 1 ? combat.attacks > 0 : undefined,
     );
     if (!competent && attack.firstAttackSeconds !== undefined) {
-      const miaFound =
-        receipt.level === 'L5' &&
-        state.l5?.survivors.some(survivor => survivor.key === l5.firstRescue.route[0] && survivor.status !== 'hidden');
-      const noClockYet = receipt.level === 'L5' && !miaFound;
       const firstPass =
         combat.firstAttackSeconds !== null
           ? combat.firstAttackSeconds <= attack.firstAttackSeconds
-          : noClockYet
+          : clock.noClockYet
             ? undefined
             : combat.seconds >= attack.firstAttackSeconds
               ? false
               : undefined;
       add(
         attack.id,
-        receipt.level === 'L5'
-          ? 'stationary first real player attack (Mia-found clock)'
-          : 'stationary first real player attack (phase clock)',
-        { seconds: combat.firstAttackSeconds, windowSeconds: combat.seconds, miaFound: receipt.level === 'L5' ? !!miaFound : undefined },
+        clock.firstClause,
+        { seconds: combat.firstAttackSeconds, windowSeconds: combat.seconds, ...clock.firstFields },
         `≤${attack.firstAttackSeconds} s after Mia is found`,
         firstPass,
       );
     }
     // A naturally completed defense is a whole phase even when the first-of
     // fallback rule ends it before twenty seconds. Truncated samples still wait.
-    const finishedDefense =
-      receipt.level === 'L3' &&
-      combat.seconds > 0 &&
-      observation.ledger.some(
-        event => event.type === 'l3.fallback' && Math.abs(event.tick / 60 - combat.startSeconds - combat.seconds) <= 1 / 60 + 1e-6,
-      );
-    const completedAssignedPhase = competent && ['L1', 'L2', 'L3'].includes(receipt.level) && receipt.run?.completed && combat.seconds > 0;
-    // L8's competent route still has an explicit breach-phase attacks/minute
-    // target. The native phase ledger supplies that window after the 60 s calm.
-    if (!competent || ['L1', 'L2', 'L3', 'L5', 'L6', 'L7', 'L8'].includes(receipt.level))
+    const finishedDefense = policy.finishedDefense(context, combat);
+    const completedAssignedPhase = competent && policy.completedPhase && receipt.run?.completed && combat.seconds > 0;
+    if (!competent || policy.skilledRate)
       number(
         attack.id,
         'real player/group windups per minute',
-        !l5Unclocked && (combat.seconds >= 20 || finishedDefense || completedAssignedPhase)
+        !clock.unclocked && (combat.seconds >= 20 || finishedDefense || completedAssignedPhase)
           ? combat.attacksPerMinute + (attack.includeGroup ? combat.groupAttacksPerMinute : 0)
           : null,
         attack.perMinute,
@@ -280,14 +264,7 @@ function evaluateThreatRows({ receipt, observation, threat, state, competent, ph
         attack.reachPercent,
         100,
       );
-    if (receipt.level === 'L4')
-      add(
-        attack.id,
-        'post-opening legal ground or barrier path for every sampled infected',
-        combat.legalPaths ?? null,
-        'every sampled infected has a proven legal route after first physical breach/gate opening; any unproven route keeps the no-permanent-trap clause open',
-        combat.legalPaths?.samples && combat.legalPaths.minimumPercent === 100 ? true : undefined,
-      );
+    policy.report(context, attack, combat);
   }
   return attack;
 }

@@ -1,3 +1,4 @@
+import { levelTool } from '../../sim/level/levelTools';
 import type { MissionDef, ObjectiveType, Trigger } from '../../sim/missions/types';
 /** Every completion comes from a real sim condition or mission entry point; cheats are tested separately. */
 export function missionSandbox(type: ObjectiveType = 'reach'): MissionDef {
@@ -46,7 +47,7 @@ export function missionSandbox(type: ObjectiveType = 'reach'): MissionDef {
       },
     ],
     finish: [type],
-    onStart: [{ kind: 'radio', id: 'L1.briefing' }],
+    onStart: [{ kind: 'radio', id: levelTool('sandbox-radio') }],
     onComplete: [],
   };
 }

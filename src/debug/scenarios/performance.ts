@@ -2,10 +2,9 @@ import { registerScenarioSetup } from '../../sim/world/scenarioSetups';
 import type { ScenarioDefinition } from '../../sim/district/loader';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
-import { Combat } from '../../sim/combat/Combat';
 import { SimPhase } from '../../core/EventBus';
 import type { QualityTier } from '../../core/Quality';
-import { l8Of } from '../../levels/L8/access';
+import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 const arena: ScenarioDefinition = {
   name: 'perf-horde-200',
   survivor: true,
@@ -18,16 +17,8 @@ export const performanceScenarios: Record<string, ScenarioDefinition> = {
   'perf-horde-200': arena,
   'perf-horde-100': { ...arena, name: 'perf-horde-100' },
 };
-export const performanceLevels: Record<string, { level: string; spot: string }> = {
-  'perf-l1-foliage-200': { level: 'L1', spot: 'V5' },
-  // Retain the public probe ID; L6 is now the authored subway shelter.
-  'perf-l6-mainstreet': { level: 'L6', spot: 'D-SUBWAY/W0/l6-shelter-calm' },
-  /** E23: the devastated Fairhaven (W5) at the pair-plaza camera with the worst-cap crowd (the retired L5 convoy bridge was the old stress scene). */
-  'perf-l5-aftermath': { level: 'L5', spot: 'D-FAIR/W5/pair-plaza' },
-  'perf-l8-mixed-outbreak': { level: 'L8', spot: '' },
-  /** E25 night budget: L1's town at night, 41 street lamps (plus windows/signs) in the high light-field window, 60 runners. */
-  'perf-night-street': { level: 'night-street', spot: '' },
-};
+export const performanceLevels = () =>
+  Object.fromEntries(levelToolValues('performance-scenes').flatMap(scenes => scenes.map(scene => [scene.id, scene])));
 /** Street-lamp-densest point of D-GROVE for the 80 m high-tier light-field window. */
 export const nightStreetFocus = { x: -12, z: 4 };
 /** Identical seeded, active runner load for browser counters and the Node runner. */
@@ -44,26 +35,13 @@ export function populateHorde(world: SimWorld, count: number): void {
 /** The perf level includes real campaign geometry/colliders and a worst-cap crowd at its photo spot.
  * Only the debug scenario installs this load; campaign ownership remains with its level epic. */
 export function installPerformanceLevel(world: SimWorld, tier: QualityTier, name: string): void {
-  if (name === 'perf-l8-mixed-outbreak') {
-    installZooOutbreak(world);
+  const scene = performanceLevels()[name] ?? levelTool('performance-default');
+  if (scene.install) {
+    scene.install(world, arena, nightStreetFocus);
     return;
   }
-  if (name === 'perf-night-street') {
-    installNightStreet(world);
-    return;
-  }
-  const district = world.systems.districts!.districts.find(
-    d =>
-      d.id ===
-      (name === 'perf-l6-mainstreet'
-        ? 'D-SUBWAY'
-        : name === 'perf-l1-foliage-200'
-          ? 'D-MAIN'
-          : name === 'perf-l5-aftermath'
-            ? 'D-FAIR'
-            : 'D-EDGE'),
-  )!;
-  const shelter = name === 'perf-l6-mainstreet' ? district.layout.anchors['player-start'].position : null;
+  const district = world.systems.districts!.districts.find(d => d.id === scene.district)!;
+  const shelter = scene.anchor ? district.layout.anchors[scene.anchor].position : null;
   const origin = shelter ? [district.origin[0] + shelter[0], district.origin[1] + shelter[2]] : district.origin;
   const { min, max } = world.systems.districts!.nav;
   const walls: NonNullable<ScenarioDefinition['walls']> = [];
@@ -83,9 +61,9 @@ export function installPerformanceLevel(world: SimWorld, tier: QualityTier, name
   // Prepare the campaign cast before installing the E18 stress cap. Replacing an
   // already-populated AI leaves its actors orphaned in the render entity store;
   // preparing afterwards also replaces the stress cap with L5's campaign cap.
-  if (name !== 'perf-l1-foliage-200') world.systems.missions?.begin();
+  if (!scene.stress) world.systems.missions?.begin();
   const alreadyUpdating = world.systems.infected !== null;
-  if (!world.systems.infected || name === 'perf-l1-foliage-200')
+  if (!world.systems.infected || scene.stress)
     world.systems.infected = new InfectedSystem(world, {
       ...arena,
       name,
@@ -95,16 +73,16 @@ export function installPerformanceLevel(world: SimWorld, tier: QualityTier, name
   world.systems.infected.population.levelCap = 200;
   if (!alreadyUpdating) world.events.on('sim.tick', () => world.systems.infected!.update(), SimPhase.ai);
   world.debug.god = true;
-  const target = name === 'perf-l1-foliage-200' || tier === 'high' ? 200 : 100;
+  const target = scene.stress || tier === 'high' ? 200 : 100;
   const player = world.entities.get(1)!;
   if (!world.systems.infected.nav.clear(origin[0], origin[1], 0.4)) throw new Error('Perf photo spot is blocked');
   // L5 begin places the courier in the cellar. Preserve that authored final
   // pose; the paired photo camera and stress crowd remain at the plaza.
-  if (name !== 'perf-l5-aftermath') Object.assign(player.transform, { x: origin[0], z: origin[1] });
+  if (!scene.preservePose) Object.assign(player.transform, { x: origin[0], z: origin[1] });
   world.previousPlayer = { ...player.transform };
   world.spatial.set(1, player.transform.x, player.transform.z);
   world.physics.playerBody!.setTranslation(player.transform, true);
-  if (name === 'perf-l1-foliage-200') {
+  if (scene.stress) {
     world.systems.missions?.begin();
     world.scenario = name;
     // Hold the stress load at V5: overlapping crowd capsules must not push the
@@ -143,66 +121,7 @@ export function installPerformanceLevel(world: SimWorld, tier: QualityTier, name
 }
 
 /** 60 idle runners around the survivor at the lamp-dense focus; god mode keeps the measurement stable. */
-function installNightStreet(world: SimWorld): void {
-  const { min, max } = world.systems.districts!.nav;
-  world.systems.combat ??= new Combat(world, { ...arena, name: 'perf-night-street', player: { ...world.entities.get(1)!.transform } });
-  const alreadyUpdating = world.systems.infected !== null;
-  world.systems.infected = new InfectedSystem(world, {
-    ...arena,
-    name: 'perf-night-street',
-    ground: { width: max[0] - min[0], depth: max[1] - min[1], center: { x: (min[0] + max[0]) / 2, z: (min[1] + max[1]) / 2 } },
-  });
-  if (!alreadyUpdating) world.events.on('sim.tick', () => world.systems.infected!.update(), SimPhase.ai);
-  world.debug.god = true;
-  const player = world.entities.get(1)!,
-    nav = world.systems.infected.nav;
-  let at = nightStreetFocus;
-  for (let r = 0; r < 12 && !nav.clear(at.x, at.z, 0.4); r++) at = { x: nightStreetFocus.x + r * 0.7, z: nightStreetFocus.z };
-  Object.assign(player.transform, { x: at.x, z: at.z });
-  world.previousPlayer = { ...player.transform };
-  world.spatial.set(1, at.x, at.z);
-  world.physics.playerBody!.setTranslation(player.transform, true);
-  for (let z = -10; z < 12 && world.systems.infected.population.living < 60; z += 1.3)
-    for (let x = -12; x < 12 && world.systems.infected.population.living < 60; x += 1.3) {
-      const p = { x: at.x + x, z: at.z + z };
-      if (Math.hypot(x, z) > 3 && nav.clear(p.x, p.z, 0.4)) world.systems.infected.spawn('infected.runner', p, { state: 'idle' });
-    }
-  if (world.systems.infected.population.living !== 60) throw new Error('Night street lacks crowd positions');
-}
-
 /** E30 worst-cap zoo load: same-id healthy animal conversion, four Alphas, regular humans and the intact safe crowd. */
-function installZooOutbreak(world: SimWorld): void {
-  const m = world.systems.missions!,
-    zoo = l8Of(m)!;
-  m.begin();
-  world.debug.god = true;
-  world.systems.missions!.setState('breached', true);
-  zoo.state.breachedAt = Math.max(1, world.tick);
-  zoo.state.nextWave = Number.MAX_SAFE_INTEGER;
-  const ai = world.systems.infected!,
-    at = { x: -60, z: -12 },
-    player = world.entities.get(1)!;
-  Object.assign(player.transform, at);
-  world.previousPlayer = { ...player.transform };
-  world.spatial.set(1, at.x, at.z);
-  world.physics.playerBody!.setTranslation(player.transform, true);
-  // The stress fixture moves the whole party to its photo spot, as a checkpoint restore does.
-  world.systems.npcs!.companion.respawnNear();
-  for (const id of zoo.state.animals) world.systems.npcs!.civilians.outbreak!.turnNow(world.entities.get(id)!);
-  const species = ['infected.lion', 'infected.gorilla', 'infected.elephant', 'infected.zebra', 'infected.flamingo'];
-  const points = [];
-  for (let z = -48; z < 15; z += 1.4) for (let x = -80; x < -35; x += 1.4) points.push({ x, z });
-  points.sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z));
-  let placed = 0;
-  for (const { x, z } of points) {
-    if (ai.population.living >= ai.population.cap) break;
-    const archetype = placed < 4 ? 'infected.alpha' : placed < 9 ? species[placed - 4] : 'infected.runner';
-    if (!ai.nav.clear(x, z, archetype === 'infected.elephant' ? 1.3 : 0.9)) continue;
-    ai.spawn(archetype, { x, z }, { state: 'idle' });
-    placed++;
-  }
-  if (ai.population.living !== ai.population.cap) throw new Error('Zoo stress fixture lacks mixed crowd positions');
-}
 registerScenarioSetup(['perf-horde-200', 'perf-horde-100'], world => {
   populateHorde(world, world.scenario === 'perf-horde-100' ? 100 : 200);
 });

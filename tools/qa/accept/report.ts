@@ -1,5 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { policyForRow } from '../acceptance/levels/reportPolicy';
+import { atomicJson, reportRoot } from './output';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import { checkKindOrder, deriveCheckKinds, type CheckKind } from './check-kinds';
@@ -8,8 +10,6 @@ import { provenance, type NativeReceipt } from './probe';
 import type { FixtureReceipt } from './fixtures';
 import { latestRelevantCommit, loadReviews, reviewFreshness, validateReviewDirectory, type ReviewDecision } from './reviews';
 
-// A lane can retain new measurements without overwriting evidence cited by a historical review.
-export const reportRoot = process.env.QA_ACCEPT_ROOT ?? 'docs/reports/acceptance';
 type BaselineRow = { id: string; level: string; status: Verdict; value: string; evidence: string[]; method: string };
 interface SourceRow {
   id: string;
@@ -58,11 +58,6 @@ export interface LevelAcceptance {
   globals: AcceptanceRow[];
   rows: AcceptanceRow[];
 }
-export function atomicJson(path: string, value: unknown): void {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(`${path}.tmp`, JSON.stringify(value, null, 2) + '\n');
-  renameSync(`${path}.tmp`, path);
-}
 export function sourceRows(): SourceRow[] {
   const baseline = JSON.parse(readFileSync('docs/reports/batch51-qa/criteria.json', 'utf8')) as { rows: BaselineRow[] };
   const rows: SourceRow[] = [];
@@ -70,6 +65,7 @@ export function sourceRows(): SourceRow[] {
     const cells = line.split('|').map(cell => cell.trim()),
       id = cells[1];
     if (!/^(?:G-\d{2}|L\d+-\d{2})$/.test(id ?? '')) continue;
+    const fallback = policyForRow(id).historical;
     const old =
       baseline.rows.find(row => row.id === id) ??
       (id === 'G-28' || id === 'G-29'
@@ -81,16 +77,8 @@ export function sourceRows(): SourceRow[] {
             evidence: [],
             method: 'Measure the difficulty criterion on current source.',
           }
-        : /^L9-1[0-8]$/.test(id)
-          ? {
-              id,
-              level: 'L9',
-              status: 'NOT CHECKED' as const,
-              value: 'New PO 2026-11-08 driving criterion; no historical qualification.',
-              evidence: [],
-              method:
-                'Measure the complete PO 2026-11-08 criterion on current source at both qualities; keep browser clauses open until reviewed.',
-            }
+        : fallback?.match.test(id)
+          ? { id, ...fallback.value }
           : /^G-2[89]$/.test(id)
             ? {
                 id,
@@ -108,17 +96,7 @@ export function sourceRows(): SourceRow[] {
     throw new Error('Acceptance source inventory changed; reconcile all IDs');
   return rows;
 }
-const subjectiveReview: Record<string, string> = {
-  'L4-11':
-    'PO: does firing at a riot infected feel effective? Review the perceived hit feedback only; HP chips, recoil, TTK, bars and the full-health duel retain objective checks.',
-  'L5-05':
-    'PO: can a competent player still just walk, pick up the survivors and walk away? Review perceived rescue pressure only; reachability, route density, attack rate and first-attack clock retain numeric checks.',
-  'L4-18':
-    'PO: do the war frames read as a huge mixed war? Use the reviewed battle captures; player readability remains an objective inspection.',
-  'L5-14': 'PO: do matched L4/L5 views read as the same place, fallen? Sun intensity reduction remains a numeric clause.',
-  'L7-12':
-    'PO: does L7 read as the worst destruction so far, and do Alpha silhouettes read as human? Use the separately listed quantitative matrix result for player contrast≥3:1.',
-};
+const subjectiveReview: Record<string, string> = {};
 function concise(value: unknown): string {
   const rendered = typeof value === 'string' ? value : JSON.stringify(value);
   return rendered.length > 400 ? `${rendered.slice(0, 400)}… (full values in JSON)` : rendered;
@@ -145,155 +123,30 @@ const remainingChecks: Record<string, string> = {
     'Render eligibility transitions for Alpha and all infected zoo species; current fixture qualifies production eligibility, not world-space bar pixels.',
   'G-25':
     'Complete physical WASD/mouse playthroughs at both qualities for all10 levels; native completion is not browser console qualification.',
-  'L1-01': 'Native mission completion/no-deadline/start-arsenal clauses are fully measured at both qualities.',
-  'L1-02': 'Requalify high-quality civilian count after fix; inspect sidewalk routines and player visibility separately.',
-  'L1-06': 'Inspect native Annex exit stream timing/directions on screen; IDs and technician-first ordering are measured.',
-  'L1-13': 'Fix the measured native fist/bat hit counts (10/3 versus6–7/2), then rerun both qualities.',
-  'L2-01': 'Inspect exact four seated positions on two benches; native alarm/crew clocks and calm combat counts are measured.',
-  'L2-02': 'Actual no-axe pickup avoidance and completion are measured; inspect the rack ring from the game camera.',
-  'L2-03': 'Inspect visible crew/courier overlap; native ride seating and clocks are measured.',
-  'L2-05': 'Inspect panic bang/press/plead loops behind glass; native first-exit clock is measured.',
-  'L2-06':
-    'Fix cited low-tier ambush count; measure direction angular separation and first visible admission rather than authored door count.',
-  'L2-08': 'Fix measured idle snowball/turned-firefighter shortfall; rerun idle full120s contact windows at both qualities.',
-  'L2-09':
-    'Requalify the separately labelled uninterrupted +10/+90s census; count-only protection cannot establish mortality. Retain the15m route qualification and independent mortal death trial.',
-  'L2-15':
-    'Inspect police light bars and visible officer firing; gate timing/crossing and prepared officer/civilian identities are measured.',
-  'L3-01': 'Fire600 real handgun shots and inspect reload/ammo UI; native acquisition clock and two-hit40HP fixture are measured.',
-  'L3-02':
-    'Make tagged yard-cover arrivals visibly clear the truck within2s; qualify actual rendered bodies, not frustum membership. Preserve five directions, wave totals and20% station-door police census. See fix63-a cover sheet.',
-  'L3-04':
-    'Retain the exact first-of threshold ledger; qualify a natural same-ID uniformed officer conversion before fallback at both qualities.',
-  'L3-06':
-    'Moving fire is implemented and reviewed at zoom1.5 low/high. Fix low3–6m follow failures and obtain high calm survivors while retaining at most2 at army; two tighter-controller trials regressed attrition and were reverted. See fix63-a.',
-  'L3-07':
-    'Measure squad gun hits from formation through segment1, including the yard retreat; kills are not required. Retain player damage for the entire same window and review visible firing. See fix64-a.',
-  'L3-08':
-    'Fix segment population/density failures; retain distinction between authored pending slots and actual live concurrent entities.',
-  'L3-11': 'Fix cited competent attack-rate failure; native medkit census and mortal newbie low-health share are now measured.',
-  'L3-12': 'Inspect HUD real-destination distance and route readability; native l3-zone marker coordinates are fixed.',
-  'L3-16':
-    'Review current smoke counterexamples, then recapture all three streets at both zooms/qualities after a game fix. Light and distinct damage remain PO review; smoke count stays objective.',
-  'L4-09': 'Native line/fallback clocks and absence of opening-fight gameplay camera takeovers are measured at both qualities.',
-  'L4-11':
-    'Inspect visible HP chip/recoil and always-shown riot bar; add mortal full-health continuous-fire duel. Isolated frontal/flank TTK is measured.',
-  'L4-16': 'Isolated uninterrupted bar timing is measured; inspect entry roster, low-pass audibility and same-basement L5 handover.',
-  'L5-05':
-    'Reachability/contact clauses are measured; qualify competent route density≥1 infected per40m. Perceived rescue pressure is a separate PO question.',
-  'L5-08':
-    'PO95%/2s checker is wired and boundary-proved. Low followers31/32/28 reach92.12/89.22/85.26% in band and fail; high passes band tolerance. Combat pace and every visible bar remain unqualified. No L5 game change in fix63-a.',
-  'L6-08':
-    'Qualify2.2m/s group and injured-follower speed in controlled walks; inspect every bar. Individual route pace ratios are measured.',
-  'L6-13':
-    'Both mortal unarmed completion/evade attempts time out after repeated deaths; diagnose policy versus game soft-lock before asserting FAIL.',
-  'L7-01':
-    'Inspect approach collection; perform pickup/first-shot frame gate only in orchestrator quiet window. Exit distance is measured.',
-  'L8-06':
-    'The fresh low/high complete breach-phase ledgers record 3.49/3.11 player-plus-group windups per minute against the unchanged 4/min target. Investigate route pressure if small and understood; otherwise retain this measured FAIL. Stationary clocks and reachability also remain part of the row.',
-  'L7-09': 'Inspect all bars and pressing-crowd body orientation; retain the measured individual human pace checks.',
-  'L9-07': 'Fix wreck-objective-before-impact ordering; qualify zero-durability crash and inspect whole APC fall without floating wheels.',
-  'L10-03':
-    'PO 2026-11-08: qualify the ordered farms, restricted zone, safe hangar and delivery journey at about15 minutes; browser place/route review remains open.',
-  'L10-04':
-    'PO 2026-11-08: measure quiet/scare cadence, small moving route groups and no stationary widest-frame arrivals; the finale alone is a crowd fight.',
 };
 /** The manual review a row still needs: objective (O) review text, PO (P) judgement, and the exact clause a review must match. */
 function reviewInstruction(source: SourceRow) {
-  const objectiveReviews: Record<string, string> = {
-    'L6-01': source.expected,
-    'L6-02': source.expected,
-    'L6-04': source.expected,
-    'L6-06': source.expected,
-    'L6-08': source.expected,
-    'L6-09': source.expected,
-    'L6-11': source.expected,
-    'L6-12': source.expected,
-    'L6-14': source.expected,
-
-    'L4-15': source.expected,
-    'L4-02': source.expected,
-    'L4-08': source.expected,
-    'G-11': source.expected,
-    'G-12': source.expected,
-    'G-24': source.expected,
-    'L7-01': source.expected,
-    'L7-08': source.expected,
-    'L10-08': source.expected,
-    'L10-03': source.expected,
-    'L10-12': source.expected,
-    'L10-14': source.expected,
-    'L7-06': source.expected,
-    'L7-11': source.expected,
-    'L8-04': source.expected,
-    'L8-03': source.expected,
-    'L8-10': source.expected,
-    'L8-09': source.expected,
-    'L8-08': source.expected,
-    'L8-07': source.expected,
-    'L9-01': source.expected,
-    'L9-02': source.expected,
-    'L9-06': source.expected,
-    'L9-05': source.expected,
-    'L9-07': source.expected,
-    'L10-07': source.expected, // Personally reviewed minimap frames supplement pursuit and actual audio graph checks.
-    'L10-05': source.expected, // Physical pickup approaches supplement native transaction controls.
-    'L1-02': source.expected,
-    'L1-04': source.expected,
-    'L1-03': 'Inspect the continuous same-actor depot handover, walk back through the shop door and door closure in both qualities.',
-    'L1-06': source.expected,
-    'L1-10': source.expected,
-    'L1-11': source.expected,
-    'L1-12': source.expected,
-    'L1-14': source.expected,
-    'L1-15': source.expected,
-    'L3-01': source.expected,
-    'L3-10': source.expected,
-    'L3-05': source.expected,
-    'L3-14': source.expected,
-    'L3-15': source.expected,
-    'L2-01':
-      'Inspect four civilians seated on two benches in the current low/high opening frames; clocks and calm combat remain native checks.',
-    'L2-03':
-      'Inspect crew and courier visibility during boarding, ride and market arrival in both qualities; opaque engine occlusion is an objective failure.',
-    'L2-02':
-      'Inspect the rack ring clear of the sign and bollards from the game camera in low/high; no-axe completion remains a native check.',
-    'L2-05': source.expected,
-    'L2-06': source.expected,
-    'L2-13': source.expected,
-    'L3-07': source.expected,
-    'L3-06': source.expected,
-    'L3-02': source.expected,
-    'L2-11': source.expected,
-    'L3-13': source.expected,
-    'L3-12': source.expected,
-    'L1-16': source.expected,
-    'L2-14': source.expected,
-    'L2-15': source.expected,
-  };
+  const objectiveReviews: Record<string, string> = { 'G-11': source.expected, 'G-12': source.expected, 'G-24': source.expected };
   const scopedReviews: Record<string, string | null> = {
     'G-13': null,
     'G-15': null,
-    'L6-07': null,
-    'L10-14': source.expected,
     'G-27':
       'For each level, judge whether it looks stunning and list any boring, harmless or babysitting moments. Glitches remain objective defects to list separately.',
-    'L1-17':
-      'Review the morning depot/Annex frames for an inhabited suburb, then the outbreak frames for the feeling that there are too many infected to fight.',
-    'L2-16':
-      'Compare L1 and L2 at matching zoom and quality: does L2 sunlight read higher/harder, and do the streets look wounded while buildings still stand?',
-    'L3-16':
-      'Review Boulevard, Commerce and Oak frames at both zooms/qualities: does the light read late afternoon, and does each street communicate its distinct damage? The required two smoke columns per frame remain an objective check.',
   };
-  const objectiveReview = objectiveReviews[source.id];
+  const policy = policyForRow(source.id);
+  const objectiveValue = policy.objectiveReviews[source.id];
+  const objectiveReview = objectiveValue === true ? source.expected : (objectiveValue ?? objectiveReviews[source.id]);
+  const scoped = { ...scopedReviews, ...policy.scopedReviews };
   const review =
     objectiveReview ??
-    (source.id in scopedReviews
-      ? scopedReviews[source.id]
-      : /\bP\b/.test(source.check) || ['G-27', 'L2-16', 'L3-16', 'L5-11', 'L5-14'].includes(source.id)
-        ? (subjectiveReview[source.id] ?? source.expected.replaceAll('**', ''))
+    (source.id in scoped
+      ? scoped[source.id] === true
+        ? source.expected
+        : scoped[source.id]
+      : /\bP\b/.test(source.check) || source.id === 'G-27' || policy.forceSubjective.includes(source.id)
+        ? (policy.subjectiveReview[source.id] ?? subjectiveReview[source.id] ?? source.expected.replaceAll('**', ''))
         : null);
-  const reviewClause = objectiveReview || source.id === 'L5-11' ? source.expected : undefined;
+  const reviewClause = objectiveReview || policy.expectedClause.includes(source.id) ? source.expected : undefined;
   return { objectiveReview, review, reviewClause };
 }
 
@@ -342,7 +195,7 @@ export function rowResult(source: SourceRow, checks: Clause[]): AcceptanceRow {
       : '';
   const remaining = complete
     ? 'All implemented row clauses measured at both qualities; prior PO findings still need PO closure.'
-    : (remainingChecks[source.id] ?? source.baseline.method);
+    : (policyForRow(source.id).remainingChecks[source.id] ?? remainingChecks[source.id] ?? source.baseline.method);
   const finalRemaining =
     !failed.length && /^(?:Fix|Requalify .*after .*fix)/i.test(remaining)
       ? `Finish the unmeasured clauses of the source criterion; current measured clauses have no fresh FAIL. Required: ${source.expected}`

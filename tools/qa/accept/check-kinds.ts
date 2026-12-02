@@ -1,3 +1,4 @@
+import { policyForRow } from '../acceptance/levels/reportPolicy';
 /**
  * Routing kinds for NOT CHECKED acceptance rows: which lane can measure the
  * remaining clauses. A row can need several kinds; every NOT CHECKED row gets
@@ -46,12 +47,8 @@ const rowKinds: Record<string, CheckKind[]> = {
   // Physical WASD/mouse playthroughs; console errors are not image judgements.
   'G-25': ['browser-input'],
   // L1's scripted accident window plus its blast-frame budget.
-  'L1-05': ['perf-quiet-window'],
   // Riot-hit feel: visible chip/recoil inspection, a mortal continuous-fire duel, PO taste.
-  'L4-11': ['browser-visual', 'browser-input', 'PO'],
   // L9 pit-stop repair is held-E real-input work; the handover census is a driven bridgehead check.
-  'L9-13': ['browser-input'],
-  'L9-18': ['browser-input'],
 };
 
 /** Policies that only a browser input lane can produce. */
@@ -65,7 +62,7 @@ const perfWords = /frame|load\b|p95|cold|handover|hitch|quiet window|worst of|ms
 const inputWords = /real-input|physical|WASD|playthrough|console|Luna|driv(?:e|ing)|soft-lock|mortal|session\.ts|input/i;
 
 export function deriveCheckKinds(input: CheckKindInput): CheckKind[] {
-  const override = rowKinds[input.id];
+  const override = policyForRow(input.id).checkKinds[input.id] ?? rowKinds[input.id];
   if (override) return [...override];
   const kinds = new Set<CheckKind>();
   if (/\bP\b/.test(input.check) || input.review?.tag === 'P') kinds.add('PO');

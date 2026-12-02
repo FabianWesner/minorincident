@@ -1,7 +1,8 @@
 /** Owns the L10 decisions and observations used by real-input playtest sessions. */
 import { rocketAimPoint } from '../../../../playtest/combat';
 import assert from 'node:assert/strict';
-import { campaignEndingComplete, campaignEndingWaiting } from '../../../../playtest/startup';
+import { campaignEndingComplete } from './startup';
+import { campaignEndingWaiting } from '../../../../playtest/startup';
 import { cure } from '../../../../../src/levels/L10/district';
 import { dodgeWalkKeys, markerWalkKeys } from '../../../../playtest/input';
 import type { Page } from 'playwright';

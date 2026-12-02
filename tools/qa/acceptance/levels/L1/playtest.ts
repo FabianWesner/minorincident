@@ -125,5 +125,9 @@ export async function captureHandover(
 /** Keeps the handover burst schedule within this session. */
 export function createCaptures(): import('../../../../playtest/capture-context').LevelCaptures {
   const handoversCaptured = new Set<string>();
-  return { middle: (eyes, ctx) => captureHandover(eyes, { ...ctx, handoversCaptured }) };
+  return {
+    async observe(phase, eyes, ctx) {
+      return phase === 'middle' ? captureHandover(eyes, { ...ctx, handoversCaptured }) : false;
+    },
+  };
 }
