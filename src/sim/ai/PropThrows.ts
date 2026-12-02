@@ -337,6 +337,9 @@ export class PropThrows {
   }
   /** A 12 m/s swept flight, bounded to 25 m. Its scalar progress survives restore without a WASM handle. */
   updateSpecial(source: EntitySnapshot, a: InfectedSpecialAttack): boolean {
+    // A thrown object removed in flight (a living missile released when it died, a body unloaded with its chunk) ends
+    // the flight; positioning never re-adds it to the spatial index.
+    if (this.removedInFlight(a.projectile!.objectId)) return true;
     if (a.projectile?.fromY !== undefined) return this.updateArenaSpecial(source, a);
     const f = a.projectile!;
     if (this.world.tick === f.started) return false;
@@ -513,7 +516,19 @@ export class PropThrows {
         }
       }
     }
-    if (f.objectId >= 0) this.world.spatial.set(f.objectId, x, z);
+    this.placeThrown(f.objectId, x, z);
+  }
+  /** True when thrown object `id` (an entity) no longer exists; its spatial entry is dropped. */
+  private removedInFlight(id: number): boolean {
+    if (id < 0 || this.world.entities.get(id) || this.props.some(p => p.id === id)) return false;
+    this.world.spatial.delete(id);
+    return true;
+  }
+  /** Indexes a thrown object at its flight position while its entity exists (HitQuery reads every indexed entity). */
+  private placeThrown(id: number, x: number, z: number): void {
+    if (id < 0) return;
+    if (this.world.entities.get(id)) this.world.spatial.set(id, x, z);
+    else this.world.spatial.delete(id);
   }
   private launchArenaSpecial(
     source: EntitySnapshot,
@@ -709,7 +724,7 @@ export class PropThrows {
       }
       if (e) Object.assign(e.transform, { x, y: floor + height, z });
     }
-    this.world.spatial.set(f.objectId, x, z);
+    this.placeThrown(f.objectId, x, z);
   }
   settleSpecial(a: InfectedSpecialAttack): void {
     if (a.pickup) {
