@@ -81,7 +81,7 @@ export class PropSystem {
         const id = `${d.id}/${placement.id}`,
           savedPose = poses.get(id);
         // Level assembly rejects displaced furniture on roads. Checkpoint restore below keeps gameplay poses.
-        if (savedPose && rulesOf(districts.level).world.rejectsDisplacedOnRoads && !preserveDisplaced) {
+        if (savedPose && !preserveDisplaced) {
           const dx = savedPose.p[0] - d.origin[0] - placement.position[0],
             dz = savedPose.p[2] - d.origin[1] - placement.position[2];
           const box = {

@@ -37,10 +37,6 @@ export interface FollowerSpeedClamp {
 export interface LevelRules {
   /** World assembly (SimWorld.loadComposition, DistrictWorld, NPC install). */
   readonly world: {
-    /** Carry the previous town's dynamic aftermath into this world. */
-    readonly keepsAftermath: boolean;
-    /** Return displaced furniture on roads to its home pose. */
-    readonly rejectsDisplacedOnRoads: boolean;
     /** Keep this district exit anchor clear of displaced props; null = none. */
     readonly clearExitAnchor: string | null;
     /** Lamp anchors in these circuits follow their anchor power group instead of the placement group. */
@@ -168,6 +164,14 @@ export interface LevelRules {
     readonly runsWithLeader: boolean;
     /** Soldiers prioritize threats within these radii of themselves or their leader (m); 0 disables the respective radius. */
     readonly closeThreatM: { readonly self: number; readonly leader: number };
+    /** Areas where armed soldiers may finish a recovering Alpha; an empty roster leaves them to recover. */
+    readonly finishAreas: readonly {
+      readonly x0: number;
+      readonly x1: number;
+      readonly z0: number;
+      readonly z1: number;
+      readonly reachM: number;
+    }[];
   };
   /** Weather (WeatherSystem). */
   readonly weather: {
@@ -285,8 +289,6 @@ export interface LevelRules {
 
 export const defaultLevelRules: LevelRules = {
   world: {
-    keepsAftermath: false,
-    rejectsDisplacedOnRoads: false,
     clearExitAnchor: null,
     anchorPowerGroups: [],
     reservesCarriedIds: false,
@@ -348,6 +350,7 @@ export const defaultLevelRules: LevelRules = {
     runReleaseM: 0,
     runsWithLeader: false,
     closeThreatM: { self: 0, leader: 0 },
+    finishAreas: [],
   },
   weather: { timeline: null, fogZones: [] },
   props: { alarmsArmOn: null, wire: null, raisedSlots: {}, serviceGate: null, keepsUnknownPushables: false, playerBarricades: false },

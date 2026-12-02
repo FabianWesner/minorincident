@@ -88,6 +88,16 @@ deadline for admission owners to read. A trap-rescue owner supplies its carried 
 `trapRescue.carriedActorIds` and rebinds it after restore. A level's follower plan includes its authored ingress point;
 the shared follower controller walks the same plan data for every level.
 
+Allied targeting asks for one pure `TargetOrder` (priority rank, then distance score). Authored finishing areas are numeric
+bounds and reach in `allies.finishAreas`; shared combat applies the same recovering-Alpha checks everywhere.
+Campaign carry-in supplies aftermath as actual data; composition assembly consumes that input directly. Prop rebuilds
+use the existing `preserveDisplaced` command argument to distinguish saved gameplay poses from fresh assembly, without
+a per-level road-placement switch.
+
+Off-screen brain work uses `InfectedSystem.farBrainEveryTicks`: 1 means full rate. L3 applies six slots on installation
+and restores that cadence from its state; its finale command switches back to full rate directly. The shared brain
+never queries a level callback to decide its scheduling period.
+
 Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes, then run high-tier acceptance for
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
 identical full fingerprints.

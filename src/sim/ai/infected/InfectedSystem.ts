@@ -49,6 +49,8 @@ export class InfectedSystem {
   // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
   /** Gore setting the Damage system passes to `loseLeg`. */
   gore: 'Full' | 'Reduced' | 'Off' = 'Full';
+  /** Decision period for off-screen human crowds (ticks); 1 runs every brain at full rate. Owners apply their current cadence. */
+  farBrainEveryTicks = 1;
   /** Every pathfinding grid of the world and the one blocker fan-out (src/sim/world/NavSet.ts). */
   readonly grids: NavSet;
   readonly props: PropThrows;

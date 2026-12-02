@@ -48,6 +48,7 @@ export function finale(controller: LevelThreeCollapse): void {
   s.finalePacks ??= [];
   s.finaleIds ??= [];
   s.finaleAt ??= w.tick;
+  w.systems.infected!.farBrainEveryTicks = 1;
   const nav = w.systems.infected!.nav;
   controller.rescueReachable ??= nav.reachableFrom(nav.nearestCell(f.barrierX + 2, 0));
 

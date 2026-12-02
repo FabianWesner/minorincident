@@ -227,9 +227,6 @@ export interface LevelInfectedHooks {
   beforeTick?(world: SimWorld): void;
   /** Turn slots kept free for authored arrivals, given the director's reservation. */
   turnReserve?(world: SimWorld, victim: EntitySnapshot, reserved: number): number;
-  /** Far human crowds keep swept motion every tick but decide on six stable slots. */
-  /** @singleLevel The finale returns its distant crowd to full-rate decisions; this is a story-dependent scheduling choice. */
-  farCrowdSlots?(world: SimWorld): boolean;
   /** The Mega's rage roar calls the level's encounter wave. */
   /** @singleLevel A rage roar delegates wave creation to the level encounter service. */
   alphaWave?(world: SimWorld): void;

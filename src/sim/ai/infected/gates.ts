@@ -22,7 +22,10 @@ import type { InfectedSystem } from './InfectedSystem';
 import { dHypot } from '../../../core/deterministicMath';
 import { worldFlag } from '../../level/worldFlags';
 
-export type GatesContext = Pick<InfectedSystem, 'alphaSupport' | 'director' | 'hearing' | 'hooks' | 'infectedNav' | 'rules' | 'world'> &
+export type GatesContext = Pick<
+  InfectedSystem,
+  'alphaSupport' | 'director' | 'farBrainEveryTicks' | 'hearing' | 'hooks' | 'infectedNav' | 'rules' | 'world'
+> &
   ArchetypeBrainContext &
   AwarenessContext &
   BodiesContext &
@@ -101,16 +104,16 @@ export function pursuitOrVault(sys: GatesContext, e: EntitySnapshot, b: Infected
   if (b.pursuit && sys.world.systems.megaPursuit?.drive(e)) return true;
   return sys.world.systems.barricades?.vault(e) ?? false;
 }
-/** Far crowds (where the level asks for it) keep swept motion every tick, with decision work spread over six stable slots.
+/** Far crowds keep swept motion every tick, with decision work spread over the configured stable slots.
  * Nearby humans, reactions and the rescue fight retain the full-rate brain. */
 export function farCrowdSlot(sys: GatesContext, e: EntitySnapshot, b: InfectedState, courier: EntitySnapshot): boolean {
   if (
-    !sys.hooks.infected?.farCrowdSlots?.(sys.world) ||
+    sys.farBrainEveryTicks <= 1 ||
     !b.human ||
     !e.locomotion ||
     b.specialAttack ||
     e.emerging ||
-    onBeat(keyed(e), sys.world.tick, 6) ||
+    onBeat(keyed(e), sys.world.tick, sys.farBrainEveryTicks) ||
     dHypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z) <= 35 ||
     (e.combat?.reaction && sys.world.tick < e.combat.reaction.until) ||
     !sys.director.offscreen(e.transform, e.transform.y - 0.7) ||

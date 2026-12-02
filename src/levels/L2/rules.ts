@@ -5,7 +5,7 @@ import { npcTable } from '../../data/npcs';
 
 export const level2Rules = levelRules({
   weather: { timeline: [{ tick: 0, kind: 'clear' }] },
-  world: { keepsAftermath: true, rejectsDisplacedOnRoads: true, npcTable: npcTable(2) },
+  world: { npcTable: npcTable(2) },
   props: { playerBarricades: true },
   civilians: { panicSpreadM: campaignTuning.civilians.noticeRangeM },
   infected: { infectedOnlyWalls: [], admissionClearanceM: 0.35 },

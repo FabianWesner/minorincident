@@ -443,7 +443,7 @@ export class SimWorld implements Lifecycle {
     this.carriedSurvivors = carriedSurvivors;
     this.scenario = composition.id;
     this.systems.districts = districts;
-    this.systems.aftermath = rulesOf(pkg).world.keepsAftermath ? aftermath : null;
+    this.systems.aftermath = aftermath;
     this.systems.weather = new WeatherSystem(this, seed);
     this.systems.hazards?.installFieldFire();
     this.systems.lightPower?.install(districts);

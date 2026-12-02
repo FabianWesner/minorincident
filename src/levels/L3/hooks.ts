@@ -22,8 +22,6 @@ export const level3Hooks: LevelSimHooks = {
     },
   },
   infected: {
-    /** Far crowds decide on stable slots; at full rate again for the finale. */
-    farCrowdSlots: world => !(l3Of(world.systems.missions) && story(world)?.finaleAt),
     bites: {
       /** The following squad officers. */
       squadMember: (world, id) => !!world.systems.missions?.state.l3?.squad.some(m => m.id === id),

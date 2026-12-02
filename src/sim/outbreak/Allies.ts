@@ -183,7 +183,7 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
   // repeated self-defence shots must not pin all of them beside the van.
   if (a.follow && player && dist(e.transform, player.transform) <= 12 && rampPullback(world, player) && c.state !== 'grabbed')
     regroup(world, e, player.transform);
-  const finishable = (target: EntitySnapshot) => level?.tactics?.canFinish?.(world, e, target) ?? false;
+  const finishable = (target: EntitySnapshot) => finishableAlpha(world, e, target);
   if (a.follow && a.run && player && c.state !== 'grabbed') level?.tactics?.retreat?.(world, e, player);
   const heard = (target: EntitySnapshot) => ai.hearing.hears(e, target.transform);
   const defence = (target: EntitySnapshot) => a.role === 'officer' && dist(target.transform, e.transform) <= pt.defendM;
@@ -413,6 +413,27 @@ function allyFight(t: AllyTick, f: AllyFollow): boolean | undefined {
   return undefined;
 }
 
+/** Finishing a recovering Alpha is ordinary soldier fire constrained by authored areas and reach. */
+function finishableAlpha(world: SimWorld, ally: EntitySnapshot, target: EntitySnapshot): boolean {
+  const a = ally.civilian?.ally;
+  return (
+    a?.role === 'soldier' &&
+    !!a.gun &&
+    !!infectedTraits(target.archetype)?.alpha &&
+    target.health.current <= 0 &&
+    (target.infected?.recoverAt ?? -1) >= world.tick &&
+    !target.corpse &&
+    world.rules.allies.finishAreas.some(
+      area =>
+        target.transform.x > area.x0 &&
+        target.transform.x < area.x1 &&
+        target.transform.z > area.z0 &&
+        target.transform.z < area.z1 &&
+        dist(target.transform, ally.transform) <= area.reachM,
+    )
+  );
+}
+
 /** Rescans the visible infected for the best target (Alpha/rescue priority, then distance score) and keeps it. */
 function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun: AllyGun | undefined): EntitySnapshot | undefined {
   const { world, e, a, tick, ai, shooter, visible, finishable, heard, defence, policeCanEngage } = t;
@@ -420,10 +441,10 @@ function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun
   const spared = (o: EntitySnapshot) => (o.infected?.spearheadUntil ?? -1) > tick && dist(o.transform, e.transform) > spearheadSelfDefenceM;
   // Soldiers concentrate on visible Alphas within their firing range; other allies keep the rescue priority.
   let best: EntitySnapshot | undefined,
-    score = Infinity;
+    score = Infinity,
+    bestAlpha = 0;
   const fx = dCos(e.transform.yaw),
     fz = -dSin(e.transform.yaw);
-  const alphaPriority = (candidate: EntitySnapshot | undefined) => allyAlphaPriority(t, candidate);
   for (const o of ai.active) {
     if (
       (o.health.current <= 0 && !finishable(o)) ||
@@ -463,16 +484,17 @@ function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun
     const current = o.id === a.targetId;
     if (!current && d > 1.2 && (dx * fx + dz * fz) / d < half && !shooter && !heard(o)) continue;
     const baseScore = d - (o.infected?.human?.mode === 'bite' ? 8 : 0) - (current ? 1.5 : 0);
-    const authoredScore = world.hooks.allies?.tactics?.scoreTarget?.(world, e, o, baseScore) ?? baseScore;
+    const baseOrder = { rank: allyAlphaPriority(t, o), score: baseScore };
+    const order = world.hooks.allies?.tactics?.orderTarget?.(world, e, o, baseOrder) ?? baseOrder;
     const courierThreat =
       a.role === 'officer' && follower && world.rules.allies.escortSquad ? Math.max(0, 10 - dist(o.transform, leader!.transform)) * 3 : 0;
-    const s = authoredScore - courierThreat;
-    const alpha = alphaPriority(o),
-      bestAlpha = alphaPriority(best);
+    const s = order.score - courierThreat;
+    const alpha = order.rank;
     // A candidate that cannot outrank the current visible choice needs no
     // cover rays. Keep the exact Alpha/rescue/current-target score and ties.
     if ((alpha > bestAlpha || (alpha === bestAlpha && s < score)) && visible(e.transform, o.transform, o.id)) {
       score = s;
+      bestAlpha = alpha;
       best = o;
     }
   }
@@ -482,7 +504,7 @@ function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun
   return best;
 }
 
-/** Target priority of a candidate: 4 rescue, 3 finishable Alpha, 2 close threat or Alpha inside the perimeter, 1 Alpha, 0 other. */
+/** Default priority: 4 rescue, 3 finishable Alpha, 2 close threat, 1 Alpha, 0 other. Authored ordering may promote it. */
 function allyAlphaPriority(t: AllyTick, candidate: EntitySnapshot | undefined): number {
   const { world, e, a, player, finishable } = t;
   // A committed strike on the party needs rescue fire before distant target priority.
@@ -508,7 +530,7 @@ function allyAlphaPriority(t: AllyTick, candidate: EntitySnapshot | undefined): 
         world.rules.allies.closeThreatM.leader > 0 &&
         dist(candidate.transform, player.transform) <= world.rules.allies.closeThreatM.leader));
   const rank = closeThreat ? 2 : !infectedTraits(candidate.archetype)?.alpha ? 0 : finishable(candidate) ? 3 : 1;
-  return world.hooks.allies?.tactics?.rankTarget?.(world, e, candidate, rank) ?? rank;
+  return rank;
 }
 
 /** A pending strike lands on its own victim when the shot or swing is still allowed. */

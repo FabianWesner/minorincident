@@ -8,7 +8,7 @@ export const level4Rules = levelRules({
   props: { wire: { group: 'l4-wall', climbers: l4InfectedArchetypes } },
   weather: { timeline: [{ tick: 0, kind: 'clear' }] },
   civilians: { clearsStaleCower: true, nativeInfectedModels: regularInfectedModels, refugeDoors: true },
-  allies: { civilianGuardM: 8, runReleaseM: 0.35 },
+  allies: { civilianGuardM: 8, runReleaseM: 0.35, finishAreas: [{ ...l4.perimeter, reachM: 6 }] },
   director: { characterCaps: l4.war.caps.characters, frameMarginM: 6 },
   world: { npcTable: npcTable(4) },
   infected: {

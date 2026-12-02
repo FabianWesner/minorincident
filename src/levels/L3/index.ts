@@ -53,6 +53,9 @@ export const levelThree: LevelPackage = {
   prefetch: () => ({ assets: [...l3Dressing, { assetId: 'decay.broken-glass' }] }),
   rules: level3Rules,
   hooks: level3Hooks,
+  installWorld: world => {
+    world.systems.infected!.farBrainEveryTicks = 6;
+  },
   mission: resolve => levelThreeMission(resolve),
   createController: (mission: Mission) => new L3Controller(new LevelThreeCollapse(mission), mission),
   campaign: {

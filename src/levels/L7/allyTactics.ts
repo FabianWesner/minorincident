@@ -1,11 +1,12 @@
 /** The evacuation detail puts rescue of grabbed, following evacuees ahead of ordinary Alpha priority. */
-import type { AllyCombatStrategy } from '../../sim/outbreak/allyCombatStrategy';
+import { protectEscorted, type AllyCombatStrategy } from '../../sim/outbreak/allyCombatStrategy';
 import { l7EncountersOf } from './services';
 export const evacuationRescue: AllyCombatStrategy = {
-  rankTarget(world, _ally, target, rank) {
-    const brain = target.infected?.human;
-    return brain?.mode === 'bite' && l7EncountersOf(world)?.state.roster.some(r => r.status === 'following' && r.id === brain.biteTargetId)
-      ? 4
-      : rank;
+  orderTarget(world, ally, target, order) {
+    const roster =
+      l7EncountersOf(world)
+        ?.state.roster.filter(r => r.status === 'following')
+        .map(r => r.id) ?? [];
+    return protectEscorted(ally, target, order, roster);
   },
 };
