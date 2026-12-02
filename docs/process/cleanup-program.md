@@ -450,6 +450,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   FAIL before F6 too (acceptance-status.md).
 
 ## Wave 3 F6b outcome (boarding service completed, 2026-12-02)
+
 - `Boarding` now takes what L2 and L9 needed as order data: `spots(e)` (authored spots per member in preference order,
   each with its vehicle; kept while open, else the next open one after the skipped ones), `via(e, spot)` (an authored
   waypoint), a `hide` hand-over without `door` (sit-down in place at the spot; pushed beyond its reach the member stands
@@ -480,6 +481,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   final merged tree: L2 152.7 s / 0, L9 178.1 s / 0.
 
 ## Wave 3 M6b merge (F6b onto F7/F5c, 2026-12-02)
+
 - One rebase mechanism: `rebaseBoarding` and the L2/L9 hand rebases are deleted. The boarding state's ticks are
   `boardingTicks` only; L2 names `state.l2.boarding` in `l2Ticks`, L9 `driving.state.walk` in `l9DrivingTicks`
   (`{ obj: boardingTicks }`), so Mission.restore (L2), the l9 seam and the L9 crash resume rebase it; L7/L8 seams as
@@ -555,6 +557,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   incomplete; checkpoints control identical (L4 6, L8 15 clauses). tests/engine + tests/shared 187/187 (l4-contact green).
 
 ## Wave 3 F7 outcome (one tick rebase rule + factory reset, 2026-12-02)
+
 - One rule (src/core/ticks.ts): a field declared `tick` moves by the restore delta iff `0 < v < MAX_SAFE_INTEGER`;
   `notTick` marks a tick-named field that is not a sim tick (search probe indices, chunk sleep bookkeeping, the L10
   assault clock `nextAssaultAt`/`lastAssaultAdmission`, Mega `tick`). The guard zoo (always/truthy/defined/gt0/gte0/
@@ -598,6 +601,7 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   save-progression "L1-L10 starts clamp" timed out remotely (31.7 s > 30 s); green locally.
 
 ## Wave 3 F7b outcome (F7 follow-ups, 2026-12-02)
+
 - l4-contact "outside-wire": not a key-order effect (traces of the F7 reset and the "keep initRecord keys" variant were
   state-identical and both failed). Root cause: `spawn` built the human brain (`initHumanBrain`: speed-tier phase from
   `ordinalOf(e)`, wander speed/pause from `agentRng(e)`) before `agentKeys.assign` gave the pooled record its new identity.
@@ -622,3 +626,56 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   retry replaced the Mega record the test held.
 - L3 HIGH acceptance attribution: main before F7 (04546573) HIGH `--skip-browser` also reports 3 fresh FAIL rows and 13
   incomplete (row ids not pulled from the runner) → the rows are not caused by F7; P3 list. F7b HIGH: L3 2 fresh FAIL / 14 incomplete (F7: 3); L4 complete bot `complete`, fixtures 11 clauses 0 errors (summary pending at hand-in).
+
+## Wave 3 F8 outcome (bug-fix flags, story mechanism, quality/sim split, 2026-12-02)
+
+- Deleted bug-fix flags: `infected.pocketEscape`, `infected.yieldsFailedRoutes`, `infected.strictHumanRoutes`,
+  `contact.emergingSolid`, `contact.column` (the whole `contact` group; all unread since F2/F4/F4b),
+  `world.playerSupportWhenDisabled` (the courier's ground support now holds while her locomotion is disabled in every
+  level; `KinematicController.supportWhenDisabled` deleted). `followers.rejectedMomentumStep` (the L7 `'departure'` step
+  id) became the contact hook `keepsResolvedMomentum` (L7).
+- Mission state: `deadlineTicks`, `killedBosses` and `StepState.kills` deleted (the L10 cure resume migration drops them
+  from older saves); `step.events` counts only the `type:actor` keys the graph's event triggers name.
+- Quality change (orchestrator decision 2026-12-01): `Game.applyQuality` / `GameUI.applySettings` no longer call
+  `chunks.update()` / `npcs.resetAmbient()`; the sim-runner quality hook, the invariants world, l6Bots, the performance
+  fixture and the player test dropped the same calls. `Npcs.resetAmbient` and `world.noAmbientCast` (its only reader)
+  deleted. Before, an auto-quality change mid-level re-raised the ambient target to the table density after a level had
+  set it to 0 (e.g. L9 without an outbreak).
+- One story mechanism (src/sim/missions/story.ts): `storyShot(world)` returns the running mission cinematic
+  (`MissionDef.cinematics`, pauses the sim; `followsCourier` is cinematic data now) or the controller's live `story()`
+  shot (L1 beat, L2/L4 ride, L7 departure with camera and closing score, L8 departure, L9 crash with camera, L10
+  epilogue). Input lock (`deriveStoryLock`), HUD hiding (`storyHidesHud`), the story camera (GameView, one path), the
+  caption (MissionUI) and the closing music (AudioService) read it. Deleted: `LevelWorldFlags.storyLock`, presentation
+  `camera.shot` / `camera.cinematic` / `cinematicFollowsCourier`, `ShotPose`, `LevelEightZoo.cameraPose`.
+- M4 leftovers: `respawn.megaKillPersistsAcrossRetry` -> `MegaProfile.killSurvivesRetry`; timeOfDay shadow filter value
+  `'crossing'` -> `'soft-open-ground'`. The other M4 items were already closed by T2 (npcTable, fogZones,
+  clearExitAnchor, mega.profile/arena, GunPlacement shield, FollowerTracking values).
+- Open (item 6, single-level LevelRules fields): LevelRules has 108 fields; 88 are set by exactly one level
+  (L1 6, L2 3, L3 10, L4 17, L5 13, L6 7, L7 8, L8 7, L9 3, L10 14), `followers.flowBeyondM` by none (a follower
+  constant). Not moved in F8: many readers sit in steering/followers/allies files owned by the concurrent ST2/F5d lanes,
+  and each move needs a hook or package-owned behaviour per field. Follow-up lane per level group after ST2/F5d merge.
+  L4 (17): director.characterCaps/frameMarginM, props.wireGroup/wireClimbers, infected.wideClearanceM/authoredApproach/
+  pressMarksArmyApproach/contactBiteOnMove/courierRingSlots/nativeContactArchetypes, outbreak.nativeInfectedModels/
+  clearsStaleCower/refugeDoors/keepsDownedHorde, allies.perimeter/civiliansGuardHaven/releasesRunAtPost. L10 (14):
+  director.rocketZoomFrame, companion.rejoinNeedsSight, mega.profile/arena/reducedGap/keptAtCheckpoint,
+  infected.concealedPathCost/concealedSightM/strictDirector/clearedInfectionCures/authoredAssaultCharges/pounceRangeM/
+  releasesOutrunChasers, respawn.retryMercy. L5 (13): perception.closeAwarenessAll/hearingM/hearingFloor,
+  followers.startDelayScale/temperament/swayM/briskSkipsSway/escortCombat, companion.contactYield/yieldTicks,
+  infected.shotRushM/alphaRetargetsByHearing, outbreak.armsSurvivors. L3 (10): squad.catchUpCapMs/aimsWhileFollowing,
+  companion.leadUnderThreatS, infected.sprinterEvery/farCrowdSlots, allies.escortSquad/tracksCourierStep/restingDeck/
+  compound, respawn.threatDelayS. L7 (8): world.districtWallThicknessM, followers.brakeTracking/groupNature,
+  infected.alphaHpScale/shotHearingM, outbreak.knockedFollowersWait, allies.runsWithLeader/closeThreatPriority. L6 (7):
+  world.anchorPowerGroups, perception.playerPriorityM, weather.fogZones, props.serviceGate/raisedSlots, allies.column,
+  respawn.keepsFocus. L8 (7): perception.shotAwareness, companion.leadMovingS/minPaceMs/farRouteBudget,
+  infected.gatePress/answersCourierShots, outbreak.animalActivities. L1 (6): props.clearExitAnchor/alarmsArmOn,
+  combat.playerMelee, outbreak.infectedCrowdModels/noiseEvents/retiresFarInfected. L2 (3): world.keepsAftermath,
+  props.rejectsDisplacedOnRoads, outbreak.contagiousPanic. L9 (3): props.keepsUnknownPushables, infected.routeBudget,
+  vehicles.offRoad.
+- Fingerprint (Mac, 60 cases, vs base.json of 6535d188): the flag + quality commits (e25c61ad) moved 22 cases (L1–L5 22/30,
+  L6–L10 16/30 identical). Attribution: the flags-only commit (b3912ea3) already moves L6/L8/L9 retry and L8 complete
+  (first tick after the scripted retry death at 3000 or a stun: a dead, stunned or pinned courier now keeps the ground
+  hover in every level; L2/L3/L4 complete move the same way); L9/L10 empty from tick 1 and L9 complete at 360 come from
+  dropping the extra load-time `chunks.update()` (D-CROSSING/D-CURE are the streamed districts). Mission state shape,
+  story mechanism and M4 commits are neutral: with deadlineTicks/killedBosses/step kills+events projected out of the hash
+  on both sides, e25c61ad and c4b14760 are 60/60 identical (core and full digest). base.json re-recorded on the Mac
+  (--tiers-equal: all cases equal); every case keeps its 240 s outcome.
