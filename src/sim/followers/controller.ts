@@ -15,12 +15,14 @@ import { leaderHeading, rowsSlot, trailSlot, type CourierTrail } from './formati
 import type { FollowerNavs } from './navs';
 import { planPace } from './pace';
 import { aroundCourier, fleeBiter, yieldToCourier } from './reactions';
+import { squadRegroup } from './squad';
 import type { FollowNav, FollowPlan, FollowResult, FormationPlan } from './types';
 
 /**
  * The follower controller: runs one tick of a FollowPlan (a level's plan, the shared survivor band, the companion's
- * follow, a hero escort's or a defending survivor's move). It computes the slot (formation on the courier's trail or
- * rows, the shared band, the companion's band and lead, or an authored slot), the reactions the plan allows (courier
+ * follow or fetch, an armed ally's squad band, a hero escort's or a defending survivor's move). It computes the slot
+ * (formation on the courier's trail or rows, the shared band, the companion's band and lead, the squad band, or an
+ * authored slot), the reactions the plan allows (courier
  * yield, biter flight, stepping round the courier, far flow route, stall nudge), the pace (one PaceRule) and walks the
  * result through `Followers.move`. Levels and owners supply data only.
  */
@@ -97,6 +99,7 @@ function formationTarget(world: SimWorld, e: EntitySnapshot, f: FormationPlan, n
 export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, parts: ControllerParts): FollowResult {
   if (plan.band) return runBand(world, e, plan.band);
   if (plan.companion) return runCompanion(world, e, plan.companion, parts.companion);
+  if (plan.squad) return squadRegroup(world, e, plan.squad.leader, plan.squad.unthreatened) ? 'walked' : 'idle';
   if (!plan.slot && !plan.formation) return 'level';
   const c = e.civilian!,
     s = c?.survivor,

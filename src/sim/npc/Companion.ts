@@ -369,7 +369,11 @@ export class Companion {
     }
     c.state = pickup ? 'fetch' : 'follow';
     if (pickup) {
-      this.world.followers.move(e, pickup.transform, 9, c, 0.15);
+      this.world.followers.run(e, {
+        mode: 'companion',
+        slot: { x: pickup.transform.x, z: pickup.transform.z, reachM: 0.15 },
+        pace: { baseMs: 9 },
+      });
       if (dHypot(e.transform.x - pickup.transform.x, e.transform.z - pickup.transform.z) < 0.4) {
         Object.assign(pickup.transform, { x: player.transform.x, z: player.transform.z });
         this.world.spatial.set(pickup.id, pickup.transform.x, pickup.transform.z);

@@ -20,7 +20,7 @@ import { combatHeightReachable } from '../combat/height';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
-import { rampPullback, squadRegroup as regroup } from '../followers/squad';
+import { rampPullback } from '../followers/squad';
 
 const civ = armedCivilians;
 /** The police tactics every officer uses (allyTactics.officer adds only its own stillS). */
@@ -82,6 +82,13 @@ function gunHitChance(gun: AllyGun, distance: number): number {
 // A retreat order (`a.run`) can cross a whole district: the straggler route from the station to the relocated army
 // boom needs ~32k A* nodes, far beyond the 1600-node per-tick NPC budget. The route is cached once found.
 const runBudget = 48_000;
+
+/** The ally follows its squad leader at `leader`: the follower controller's squad plan (followers/squad.ts). Run orders
+ * (`a.run`), firing-position steps and combat moves are orders, not follow moves; they walk through `Followers.move`. */
+function regroup(world: SimWorld, e: EntitySnapshot, leader: Point, unthreatened = false): boolean {
+  world.followers.run(e, { mode: 'squad', squad: { leader, unthreatened } });
+  return true;
+}
 
 /**
  * One tick of an allied fighter (firefighter, officer or soldier), called by the outbreak layer for live civilians with
@@ -202,7 +209,7 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
   // Keep the local pull-back formation moving while officers cover the courier;
   // repeated self-defence shots must not pin all of them beside the van.
   if (a.follow && player && dist(e.transform, player.transform) <= 12 && rampPullback(world, player) && c.state !== 'grabbed')
-    regroup(world, e, a, player.transform);
+    regroup(world, e, player.transform);
   // A breached heavy inside the level's perimeter can be finished only by a nearby soldier. The shared
   // down/recovery rule remains intact for the player and every other level.
   const finishable = (target: EntitySnapshot) => {
@@ -364,7 +371,7 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
     a.targetId = 0;
     a.strikeAt = 0;
     a.baton = false;
-    return regroup(world, e, a, leader!.transform, !closeThreat);
+    return regroup(world, e, leader!.transform, !closeThreat);
   }
   if (!a.engaged && !closeThreat) {
     a.targetId = 0;
@@ -388,7 +395,7 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
         : undefined;
     if (!forced) {
       a.targetId = 0;
-      return regroup(world, e, a, leader!.transform, !closeThreat);
+      return regroup(world, e, leader!.transform, !closeThreat);
     }
     a.targetId = forced.id;
   }
@@ -440,7 +447,7 @@ function allyFight(t: AllyTick, f: AllyFollow): boolean | undefined {
   }
   if (a.strikeAt) {
     // A pending gunshot must keep following; contact baton windups still plant.
-    if (squadRun && c.state !== 'grabbed' && !a.baton) regroup(world, e, a, leader!.transform, !closeThreat);
+    if (squadRun && c.state !== 'grabbed' && !a.baton) regroup(world, e, leader!.transform, !closeThreat);
     return true;
   }
   if (c.state === 'grabbed' && target) a.targetId = target.id;
@@ -688,7 +695,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   if (!finishing && c.state !== 'grabbed' && dist(e.transform, target.transform) > pt.batonReachM) {
     if (a.run && !subwayRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
     else if (follower && (breakout || squadRun || dist(e.transform, leader!.transform) > a.follow!.leashM))
-      regroup(world, e, a, leader!.transform, !closeThreat);
+      regroup(world, e, leader!.transform, !closeThreat);
   }
   const dx = target.transform.x - e.transform.x,
     dz = target.transform.z - e.transform.z,
@@ -774,7 +781,7 @@ function allyOrders(t: AllyTick, f: AllyFollow): boolean {
     if (!subwayRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
     return true;
   }
-  if (follower) return regroup(world, e, a, leader!.transform, !closeThreat);
+  if (follower) return regroup(world, e, leader!.transform, !closeThreat);
   // Disengaged fighters follow their routine; a held post (officers) is kept regardless.
   if (!a.engaged && !a.hold) return false;
   const post = a.post;

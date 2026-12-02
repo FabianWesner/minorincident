@@ -23,9 +23,10 @@ export interface FollowContext {
 export type FollowerStrategy = (world: SimWorld, e: EntitySnapshot, ctx: FollowContext) => boolean;
 
 /** formation = moving slot computed by the controller (a level formation or the shared survivor band); column/hold = an
- * authored slot; companion = the dog's follow band, lead and shoulder; escort = a hero escort walking to the courier;
+ * authored slot; companion = the dog's follow band, lead and shoulder (or its fetch, an authored slot); squad = an armed
+ * ally keeping its own band slot round its leader; escort = a hero escort walking to the courier;
  * boarding/scripted without a slot = the level moved the follower itself this tick (vehicle boarding, a shelter post). */
-export type FollowMode = 'formation' | 'column' | 'hold' | 'companion' | 'escort' | 'boarding' | 'scripted';
+export type FollowMode = 'formation' | 'column' | 'hold' | 'companion' | 'squad' | 'escort' | 'boarding' | 'scripted';
 
 /** A target the follower walks to: `reachM` is the stop distance, `startM` the distance beyond which it sets off. */
 export interface Slot {
@@ -125,6 +126,13 @@ export interface CompanionFollow {
   warning: boolean;
 }
 
+/** An armed ally's follow of its leader (`AllyState.follow`, followers/squad.ts): its own slot 3-8 m from `leader`,
+ * clearing her band when she stops or turns, resting-deck spots; `unthreatened` lets a calm ally track her swept step. */
+export interface SquadFollow {
+  leader: Point;
+  unthreatened: boolean;
+}
+
 /** What a plan's tick did: held its slot, walked, found no route, or the level moved it (no slot); companion only:
  * rest (resting spot), frozen (warning hold), idle (inside the band). */
 export type FollowResult = 'held' | 'walked' | 'no-route' | 'level' | 'rest' | 'frozen' | 'idle';
@@ -134,6 +142,7 @@ export interface FollowPlan {
   /** The shared survivor band (mode formation, levels without a plan). */
   band?: BandPlan;
   companion?: CompanionFollow;
+  squad?: SquadFollow;
   /** Authored target (column, hold, scripted); a formation plan's slot comes from `formation`. */
   slot?: Slot;
   formation?: FormationPlan;

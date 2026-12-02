@@ -1,14 +1,15 @@
 import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
 import { dist } from '../../core/maths';
-import type { AllyState, Point } from '../npc/types';
+import type { Point } from '../npc/types';
 import { npcStep } from '../npc/walk';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
 /**
  * Squad follow: an ally following a leader (the courier or the companion) keeps its own slot 3-8 m from the leader,
- * clears her band when she stops or turns, settles on resting-deck spots and regroups when she moves on. The ally tick
- * (outbreak/Allies) calls it whenever its follower is not fighting.
+ * clears her band when she stops or turns, settles on resting-deck spots and regroups when she moves on. It is the
+ * follower controller's 'squad' plan (FollowPlan.squad), which the ally tick (outbreak/Allies) runs through
+ * `Followers.run` whenever its follower regroups.
  */
 
 /** Squad: stay 3-8 m from the player on an own slot around it; regroup when the player moves on (E21 §5.4). Never teleports. */
@@ -22,8 +23,9 @@ export function rampPullback(world: SimWorld, leader: EntitySnapshot): boolean {
     dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) <= 0.5
   );
 }
-export function squadRegroup(world: SimWorld, e: EntitySnapshot, a: AllyState, p: Point, unthreatened = false): boolean {
-  const f = a.follow!,
+export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthreatened: boolean): boolean {
+  const a = e.civilian!.ally!,
+    f = a.follow!,
     d = dist(e.transform, p);
   const leader = world.entities.get(f.targetId)!;
   const spread = rampPullback(world, leader);
