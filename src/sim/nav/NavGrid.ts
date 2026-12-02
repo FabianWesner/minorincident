@@ -1,3 +1,6 @@
+import { heapPush, heapPop } from './searchHeap';
+import { segmentIntersectsWall } from './wallSegments';
+import { ReachFlood } from './ReachFlood';
 import type { ScenarioDefinition } from '../district/loader';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
@@ -16,86 +19,11 @@ export class PathSearch {
   readonly costs: number[] = [];
   readonly states: number[] = [];
 }
-type ReachMemo = { from: number; x: number; z: number; path: number[] };
 /** Radius cuts (m) `move` tries, smallest first, for a body that already stands inside the baked wall margin. */
 const marginSteps = [0.002, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1];
 // Morning population has more than sixteen simultaneous route targets.
 // Retain those exact answers between ticks instead of evicting an entire round.
 const nearestMemoCapacity = 64;
-/** Exact capsule-margin segment test, shared by one-cell and multi-cell queries. */
-function segmentIntersectsWall(
-  wall: Wall,
-  from: { x: number; z: number },
-  to: { x: number; z: number },
-  dx: number,
-  dz: number,
-  radius: number,
-): boolean {
-  if (wall.navFootprint) {
-    const f = wall.navFootprint,
-      c = dCos(f.yaw),
-      s = dSin(f.yaw);
-    const local = (p: { x: number; z: number }) => ({ x: (p.x - f.x) * c - (p.z - f.z) * s, z: (p.x - f.x) * s + (p.z - f.z) * c });
-    const a = local(from),
-      b = local(to);
-    const box = { ...wall, x: 0, z: 0, halfX: f.halfX, halfZ: f.halfZ, navFootprint: undefined };
-    const vx = b.x - a.x,
-      vz = b.z - a.z;
-    if (!segmentIntersectsWall(box, a, b, vx, vz, radius)) return false;
-    // The same rounded rectangle used by the cell bake: two face strips and
-    // four corner circles. A square-expanded slab rejects valid corner routes.
-    if (
-      segmentIntersectsWall({ ...box, halfX: box.halfX + radius }, a, b, vx, vz, 0) ||
-      segmentIntersectsWall({ ...box, halfZ: box.halfZ + radius }, a, b, vx, vz, 0)
-    )
-      return true;
-    const length2 = vx * vx + vz * vz;
-    for (const x of [-box.halfX, box.halfX])
-      for (const z of [-box.halfZ, box.halfZ]) {
-        const t = length2 ? Math.max(0, Math.min(1, ((x - a.x) * vx + (z - a.z) * vz) / length2)) : 0;
-        if ((a.x + t * vx - x) ** 2 + (a.z + t * vz - z) ** 2 < radius * radius) return true;
-      }
-    return false;
-  }
-  const minX = wall.x - wall.halfX - radius,
-    maxX = wall.x + wall.halfX + radius;
-  const minZ = wall.z - wall.halfZ - radius,
-    maxZ = wall.z + wall.halfZ + radius;
-  // Rapier's rounded capsule can rest inside a conservative expanded box
-  // corner. Permit an outward escape, never a route through the solid.
-  if (
-    from.x > minX &&
-    from.x < maxX &&
-    from.z > minZ &&
-    from.z < maxZ &&
-    ((from.x <= wall.x && to.x <= minX) ||
-      (from.x >= wall.x && to.x >= maxX) ||
-      (from.z <= wall.z && to.z <= minZ) ||
-      (from.z >= wall.z && to.z >= maxZ))
-  )
-    return false;
-  let enter = 0,
-    leave = 1;
-  // Keep the exact two slab tests without allocating three arrays per wall.
-  if (dx === 0) {
-    if (from.x <= minX || from.x >= maxX) return false;
-  } else {
-    const a = (minX - from.x) / dx,
-      b = (maxX - from.x) / dx;
-    enter = Math.max(enter, Math.min(a, b));
-    leave = Math.min(leave, Math.max(a, b));
-  }
-  if (enter >= leave) return false;
-  if (dz === 0) {
-    if (from.z <= minZ || from.z >= maxZ) return false;
-  } else {
-    const a = (minZ - from.z) / dz,
-      b = (maxZ - from.z) / dz;
-    enter = Math.max(enter, Math.min(a, b));
-    leave = Math.min(leave, Math.max(a, b));
-  }
-  return enter < leave;
-}
 /** Collider-baked district grid (0.5 m by default). Fixed workspaces serve budgeted A* and shared reverse flow fields. */
 export class NavGrid {
   get hasSolids(): boolean {
@@ -129,6 +57,7 @@ export class NavGrid {
   private readonly blockerBuckets = new Map<number, Map<number, Map<number, Wall>>>();
   /** Optional active-district footprint, supplied by campaign assembly without importing render data. */
   mask: ((x: number, z: number) => boolean) | null = null;
+  private readonly reachFlood = new ReachFlood(this, (x, z, radius) => this.insidePlayerBounds(x, z, radius));
   private playerRoutes: NavGrid | null = null;
   private playerMask: NavGrid['mask'] = null;
   /** A player floor boundary must not change the crowd's routing or sight domain. */
@@ -149,11 +78,8 @@ export class NavGrid {
   /** Story perimeters constrain player routes without closing the battle to infected or soldiers. */
   setPlayerBounds(bounds: NavGrid['playerBounds']): void {
     this.playerBounds = bounds;
-    this.reach.active = false;
-    this.reachMemo = null;
-    this.previousReachMemo = null;
-    this.reachComplete = false;
-    this.reachComponent = null;
+    this.reachFlood.cancel();
+    this.reachFlood.invalidate();
     this.playerRoutes?.setPlayerBounds(bounds);
   }
   /** Clamp click destinations to the same inside face used by the player capsule. */
@@ -459,10 +385,7 @@ export class NavGrid {
   }
   rebake(): void {
     this.playerRoutes = null;
-    this.reachMemo = null;
-    this.previousReachMemo = null;
-    this.reachComplete = false;
-    this.reachComponent = null;
+    this.reachFlood.invalidate();
     this.indexWalls();
     this.nearestBlockers.clear();
     this.blockerGeometry.clear();
@@ -479,18 +402,15 @@ export class NavGrid {
   recenter(center: { x: number; z: number }): void {
     this.center.x = center.x;
     this.center.z = center.z;
-    this.reach.active = false;
-    this.reach.key = -1;
+    this.reachFlood.cancel();
+    this.reachFlood.clearKey();
     this.rebake();
   }
   /** E11 doors and broken props invalidate only their affected cells and cached searches. */
   setBlocker(id: number, wall: Wall, blocked: boolean): void {
     this.revision++;
     this.playerRoutes?.setBlocker(id, this.playerWall(wall), blocked);
-    this.reachMemo = null;
-    this.previousReachMemo = null;
-    this.reachComplete = false;
-    this.reachComponent = null;
+    this.reachFlood.invalidate();
     const previousBounds = this.nearestBlockers.get(id);
     const geometry = blocked ? NavGrid.geometryKey(wall) : '';
     if (blocked) {
@@ -806,280 +726,8 @@ export class NavGrid {
     }
     return count ? this.flowAhead[0] : cell;
   }
-  private push(cell: number, score: number): void {
-    let index = this.heap.length;
-    this.heap.push(cell, score);
-    while (index > 0) {
-      const parent = ((index - 2) >> 2) * 2;
-      if (this.heap[parent + 1] <= score) break;
-      this.heap[index] = this.heap[parent];
-      this.heap[index + 1] = this.heap[parent + 1];
-      index = parent;
-    }
-    this.heap[index] = cell;
-    this.heap[index + 1] = score;
-  }
-  private pop(): number {
-    const cell = this.heap[0],
-      score = this.heap.pop()!,
-      item = this.heap.pop()!;
-    if (this.heap.length) {
-      let index = 0;
-      while (index * 2 + 2 < this.heap.length) {
-        let next = index * 2 + 2;
-        if (next + 2 < this.heap.length && this.heap[next + 3] < this.heap[next + 1]) next += 2;
-        if (this.heap[next + 1] >= score) break;
-        this.heap[index] = this.heap[next];
-        this.heap[index + 1] = this.heap[next + 1];
-        index = next;
-      }
-      this.heap[index] = item;
-      this.heap[index + 1] = score;
-    }
-    return cell;
-  }
-
-  private reachParent: Int32Array | null = null;
-  private reachQueue: Int32Array | null = null;
-  private reachSeen: Uint32Array | null = null;
-  private reachStamp = 0;
-  private reachMemo: ReachMemo | null = null;
-  private previousReachMemo: ReachMemo | null = null;
-  private reachComplete = false;
-  private reachComponent: Uint8Array | null = null;
-  private reachDepth: Int32Array | null = null;
-  private readonly reach = {
-    active: false,
-    key: -1,
-    from: -1,
-    tx: 0,
-    tz: 0,
-    head: 0,
-    tail: 0,
-    best: -1,
-    bestD: Infinity,
-    far: -1,
-    farD: Infinity,
-    stamp: 0,
-  };
-  /** A local lower bound is enough to prove the nearest walkable cell without flooding the district.
-   * If an unchecked cell could be closer, retain the full search. Connectivity and BFS tie order stay with reachPath. */
-  private nearestReachDistance(tx: number, tz: number, minDepth = 0, component?: Uint8Array): number {
-    const cx = Math.max(0, Math.min(this.width - 1, Math.floor(tx))),
-      cz = Math.max(0, Math.min(this.depth - 1, Math.floor(tz)));
-    for (let radius = minDepth || 2; radius <= 32; radius *= 2) {
-      const x0 = Math.max(0, cx - radius),
-        x1 = Math.min(this.width - 1, cx + radius);
-      const z0 = Math.max(0, cz - radius),
-        z1 = Math.min(this.depth - 1, cz + radius);
-      let best = Infinity;
-      for (let z = z0; z <= z1; z++)
-        for (let x = x0; x <= x1; x++) {
-          const cell = z * this.width + x;
-          if (
-            !this.blocked[cell] &&
-            (!component || component[cell]) &&
-            !(minDepth && this.reachSeen![cell] === this.reach.stamp && this.reachDepth![cell] < minDepth)
-          )
-            best = Math.min(best, (x - tx) ** 2 + (z - tz) ** 2);
-        }
-      const dx = Math.max(0, Math.min(this.width - 1, tx)) - tx,
-        dz = Math.max(0, Math.min(this.depth - 1, tz)) - tz;
-      const outside = Math.min(
-        x0 > 0 ? (x0 - 1 - tx) ** 2 + dz ** 2 : Infinity,
-        x1 < this.width - 1 ? (x1 + 1 - tx) ** 2 + dz ** 2 : Infinity,
-        z0 > 0 ? (z0 - 1 - tz) ** 2 + dx ** 2 : Infinity,
-        z1 < this.depth - 1 ? (z1 + 1 - tz) ** 2 + dx ** 2 : Infinity,
-      );
-      if (Number.isFinite(best) && best <= outside) return best;
-    }
-    return -1;
-  }
-  /** Player route (E19 QA1-02): a breadth-first flood from the player's cell (own workspace, never starved by
-   * the crowd's shared A*), time-sliced at `budget` cells per call so no click costs a frame (~1–4 ms for a full
-   * district flood on desktop otherwise). The goal is the reachable cell closest to the click (the click when
-   * reachable; early exit). Returns true with `result` filled when done, false while still flooding. */
   reachPath(from: number, target: { x: number; z: number }, result: number[], budget = Infinity): boolean {
-    // Bots can request the same unreachable destination every tick from the
-    // same start cell. Reuse that exact completed answer until topology changes.
-    // Budgeted player searches still expand on their original tick schedule.
-    const cacheable = budget === Infinity && !this.reach.active;
-    const memo =
-      cacheable && [this.reachMemo, this.previousReachMemo].find(m => m && m.from === from && m.x === target.x && m.z === target.z);
-    if (memo) {
-      if (memo !== this.reachMemo) {
-        this.previousReachMemo = this.reachMemo;
-        this.reachMemo = memo;
-      }
-      result.length = 0;
-      for (const cell of memo.path) result.push(cell);
-      return true;
-    }
-    const count = this.width * this.depth,
-      r = this.reach;
-    // A complete flood's queue/parents/depths are independent of its target.
-    // Scan that same BFS order for a new click without expanding it again.
-    const reuse = cacheable && this.reachComplete && r.from === from,
-      completeTail = r.tail;
-    this.reachParent ??= new Int32Array(count);
-    this.reachQueue ??= new Int32Array(count);
-    this.reachSeen ??= new Uint32Array(count);
-    this.reachDepth ??= new Int32Array(count);
-    const parent = this.reachParent,
-      queue = this.reachQueue,
-      depth = this.reachDepth;
-    const key = this.cell(target.x, target.z);
-    if ((!r.active || r.key !== key) && !this.startReach(from, key, target, reuse, completeTail)) {
-      result.length = 0;
-      return false;
-    }
-    // Only unbounded, ordinary queries may finish early. Budgeted clicks keep their
-    // original tick schedule; exact player destinations still require a clear segment.
-    const component = this.reachComponent?.[from] ? this.reachComponent : undefined;
-    const nearest =
-      cacheable && !this.exactPlayerDestination && !this.playerBounds ? this.nearestReachDistance(r.tx, r.tz, 0, component) : -1;
-    let steps = 0,
-      done = false,
-      nearestFar: number | undefined;
-    while (r.head < r.tail) {
-      if (steps++ >= budget) return false;
-      const cell = queue[r.head++],
-        x = cell % this.width,
-        z = Math.floor(cell / this.width),
-        d = (x - r.tx) ** 2 + (z - r.tz) ** 2;
-      if (d < r.bestD) {
-        r.bestD = d;
-        r.best = cell;
-      }
-      // A player click needs a clear final segment, even when its closest grid cell lies behind a chair corner.
-      if (this.exactPlayerDestination && d < 16 && this.visible({ x: this.x(cell), z: this.z(cell) }, target, this.clearance)) {
-        r.best = cell;
-        done = true;
-        break;
-      }
-      if (!this.exactPlayerDestination && d < 0.5 && depth[cell] >= 4) {
-        done = true;
-        break;
-      } // the click itself is reachable: no need to flood the district
-      if (depth[cell] >= 8 && d < r.farD) {
-        r.farD = d;
-        r.far = cell;
-      }
-      // The first minimum in BFS order is the same answer as a complete flood.
-      // Preserve the distant-click fallback when the nearest cell is beside the start.
-      if (r.bestD === nearest && (depth[r.best] >= 4 || r.bestD <= 4)) {
-        done = true;
-        break;
-      }
-      if (!reuse && r.bestD === nearest && depth[r.best] < 4 && r.bestD > 4 && depth[cell] >= 8) {
-        // BFS has discovered every cell fewer than eight steps away. Exclude
-        // those from the same bound to prove the original slide-along-wall answer.
-        nearestFar ??= this.nearestReachDistance(r.tx, r.tz, 8, component);
-        if (r.farD === nearestFar) {
-          done = true;
-          break;
-        }
-      }
-      if (reuse) continue;
-      this.expandReach(cell, x, z);
-    }
-    this.reachComplete = reuse || (cacheable && !done && r.head === r.tail);
-    if (this.reachComplete && !component) {
-      // Membership survives a moving start; parents/depths do not. Cache only
-      // completed floods, and discard the mask whenever topology changes.
-      this.reachComponent ??= new Uint8Array(count);
-      this.reachComponent.fill(0);
-      for (let i = 0; i < r.tail; i++) this.reachComponent[queue[i]] = 1;
-    }
-    // Repeated clicks behind the same fence must still make progress: when the closest reachable spot is where
-    // the player already stands, take the closest one at least 4 m of walking away (slides along the fence and
-    // around its end, toward the click).
-    let best = r.best;
-    if (!(this.exactPlayerDestination && done) && depth[best] < 4 && r.far >= 0 && r.bestD > 4) best = r.far;
-    result.length = 0;
-    for (let cell = best; cell !== r.from && cell >= 0; cell = parent[cell]) result.push(cell);
-    result.reverse();
-    r.active = false;
-    r.key = -1;
-    // The route begins at the flood's start cell (the player may have moved a few cells while it ran).
-    if (r.from !== from && r.from >= 0) result.unshift(r.from);
-    if (cacheable) {
-      this.previousReachMemo = this.reachMemo;
-      this.reachMemo = { from, x: target.x, z: target.z, path: result.slice() };
-    }
-    return true;
-  }
-  /** Starts a new flood toward `key` (reusing a complete flood's order when allowed); false when the start cell is blocked. */
-  private startReach(from: number, key: number, target: { x: number; z: number }, reuse: boolean, completeTail: number): boolean {
-    const r = this.reach,
-      parent = this.reachParent!,
-      queue = this.reachQueue!,
-      seen = this.reachSeen!,
-      depth = this.reachDepth!;
-    if (from < 0 || this.blocked[from]) {
-      r.active = false;
-      return false;
-    }
-    Object.assign(r, {
-      active: true,
-      key,
-      from,
-      head: 0,
-      tail: 0,
-      best: from,
-      bestD: Infinity,
-      far: -1,
-      farD: Infinity,
-      stamp: ++this.reachStamp,
-      tx: (target.x - this.center.x + this.ground.width / 2) / this.cellSize - 0.5,
-      tz: (target.z - this.center.z + this.ground.depth / 2) / this.cellSize - 0.5,
-    });
-    if (reuse) r.tail = completeTail;
-    else {
-      this.reachComplete = false;
-      seen[from] = r.stamp;
-      parent[from] = -1;
-      depth[from] = 0;
-      queue[r.tail++] = from;
-    }
-    return true;
-  }
-  /** Queues the unvisited, open (and in-bounds for the player) 4-neighbours of a flooded cell. */
-  private expandReach(cell: number, x: number, z: number): void {
-    const r = this.reach,
-      parent = this.reachParent!,
-      queue = this.reachQueue!,
-      seen = this.reachSeen!,
-      depth = this.reachDepth!;
-    for (let k = 0; k < 4; k++) {
-      const n =
-        k === 0
-          ? x > 0
-            ? cell - 1
-            : -1
-          : k === 1
-            ? x + 1 < this.width
-              ? cell + 1
-              : -1
-            : k === 2
-              ? z > 0
-                ? cell - this.width
-                : -1
-              : z + 1 < this.depth
-                ? cell + this.width
-                : -1;
-      if (
-        n >= 0 &&
-        !this.blocked[n] &&
-        seen[n] !== r.stamp &&
-        (!this.playerBounds || this.insidePlayerBounds(this.x(n), this.z(n), this.clearance))
-      ) {
-        seen[n] = r.stamp;
-        parent[n] = cell;
-        depth[n] = depth[cell] + 1;
-        queue[r.tail++] = n;
-      }
-    }
+    return this.reachFlood.path(from, target, result, budget, this.exactPlayerDestination, this.playerBounds);
   }
   /** Cells the last `path`/`search` call's search expanded in total (across the slices of a resumed search). */
   searchSize = 0;
@@ -1220,7 +868,7 @@ export class NavGrid {
     this.searchCells.length = 0;
     this.searchCells.push(from);
     this.heap.length = 0;
-    this.push(from, 0);
+    heapPush(this.heap, from, 0);
     // As with reachPath, stamp visited cells instead of clearing the entire district for each agent.
     this.stampVisits();
     this.pathSeen[from] = this.pathStamp;
@@ -1272,7 +920,7 @@ export class NavGrid {
     while (this.expansions < budget) {
       let best = -1;
       while (this.heap.length) {
-        const candidate = this.pop();
+        const candidate = heapPop(this.heap);
         if (this.open[candidate] === 1) {
           best = candidate;
           break;
@@ -1304,7 +952,7 @@ export class NavGrid {
           this.cost[n] = cost;
           this.parent[n] = best;
           this.open[n] = 1;
-          this.push(n, cost + (Math.abs(nx - tx) + Math.abs(nz - tz)) * 1.00001);
+          heapPush(this.heap, n, cost + (Math.abs(nx - tx) + Math.abs(nz - tz)) * 1.00001);
         }
       }
     }
