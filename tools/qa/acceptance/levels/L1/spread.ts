@@ -1,7 +1,7 @@
-import { loadLevel } from '../../sim-runner/levels';
-import { runL1 } from '../../sim-runner/l1Bots';
-import { missionControls } from '../../../src/sim/missions/controls';
-import type { Tier } from './probe';
+import { loadLevel } from '../../../../sim-runner/load';
+import { runL1 } from '../../../../sim-runner/l1Bots';
+import { missionControls } from '../../../../../src/sim/missions/controls';
+import type { Tier } from '../../../accept/probe';
 
 /** Ordinary opening followed by the criterion's remote idle observer. The live courier is never invulnerable. */
 export async function l1SpreadProbe(tier: Tier) {

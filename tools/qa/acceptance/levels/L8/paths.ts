@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { loadLevel } from '../../sim-runner/levels';
-import { preset } from '../../../src/sim/progression/Campaign';
-import { NavGrid } from '../../../src/sim/ai/NavGrid';
-import { PathProbe } from './census';
-import { provenance } from './probe';
-import { atomicJson } from './report';
+import { loadLevel } from '../../../../sim-runner/load';
+import { preset } from '../../../../../src/sim/progression/Campaign';
+import { NavGrid } from '../../../../../src/sim/ai/NavGrid';
+import { PathProbe } from '../../../accept/census';
+import { provenance } from '../../../accept/probe';
+import { atomicJson } from '../../../accept/report';
 const identity = provenance(undefined, 'L8'),
   rows = [];
 for (const tier of ['low', 'high'] as const) {

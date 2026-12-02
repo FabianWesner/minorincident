@@ -1,11 +1,12 @@
-import { emptyInput, type InputFrame } from '../../../src/input/InputFrame';
-import { LevelThreeBot } from '../../../src/debug/bot/LevelThreeBot';
-import { loadL3, followFrustum } from '../../sim-runner/l3Bots';
-import type { Tier } from './probe';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
-import type { Mission } from '../../../src/sim/missions/Mission';
-import { l3 } from '../../../src/levels/L3/data';
-import { steerRoute } from '../../../src/sim/steering/steer';
+import { emptyInput, type InputFrame } from '../../../../../src/input/InputFrame';
+import { LevelThreeBot } from '../../../../../src/debug/bot/LevelThreeBot';
+import { followFrustum } from '../../../../sim-runner/l3Bots';
+import type { Tier } from '../../../accept/probe';
+import type { SimWorld } from '../../../../../src/sim/world/SimWorld';
+import type { Mission } from '../../../../../src/sim/missions/Mission';
+import { l3 } from '../../../../../src/levels/L3/data';
+import { steerRoute } from '../../../../../src/sim/steering/steer';
+import { loadMission } from '../../../../sim-runner/load';
 /** L3-10 band from the authored pressure count (PO 2026-11-29 halved 25–75 to 13–38). */
 const [minQ, maxQ] = l3.density.pressure.count;
 
@@ -78,7 +79,7 @@ function pressureLedger(world: SimWorld, mission: Mission) {
 
 /** Reach S1 through native inputs, step back, idle, then advance. Protection is count-only. */
 export async function l3PressureProbe(tier: Tier) {
-  const { world, mission } = await loadL3(1);
+  const { world, mission } = await loadMission('L3', 1);
   try {
     world.combat!.damage.god = true;
     const bot = new LevelThreeBot(world, 'complete', 'auto');

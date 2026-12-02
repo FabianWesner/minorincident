@@ -1,10 +1,10 @@
 /** L5-01: real start approach and controlled production shotgun transactions.
  * Only the damage arena disables AI; it does not qualify difficulty. */
 import { writeFileSync } from 'node:fs';
-import { loadLevel } from '../../sim-runner/levels';
-import { SimWorld } from '../../../src/sim/world/SimWorld';
-import { emptyInput } from '../../../src/input/InputFrame';
-import { provenance, type Tier } from './probe';
+import { loadLevel } from '../../../../sim-runner/load';
+import { SimWorld } from '../../../../../src/sim/world/SimWorld';
+import { emptyInput } from '../../../../../src/input/InputFrame';
+import { provenance, type Tier } from '../../../accept/probe';
 
 export async function shotgunStart(tier: Tier) {
   const world = await loadLevel('L5', 1, undefined, 0, { quality: tier });
@@ -120,7 +120,7 @@ export async function shotgunDamage(tier: Tier, archetype: 'infected.runner' | '
     world.dispose();
   }
 }
-if (process.argv[1]?.endsWith('l5-shotgun.ts')) {
+if (process.argv[1]?.endsWith('L5/shotgun.ts')) {
   const rows = [];
   for (const tier of ['low', 'high'] as const)
     rows.push({

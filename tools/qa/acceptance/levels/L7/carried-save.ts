@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { runLevel } from '../../sim-runner/levels';
-import { preset } from '../../../src/sim/progression/Campaign';
-import { completeCampaignLevel } from '../../../src/sim/progression/carryover';
-import { validateSave } from '../../../src/sim/progression/Save';
-import { provenance } from './probe';
-import { atomicJson } from './report';
+import { runLevel } from '../../../../sim-runner/levels';
+import { preset } from '../../../../../src/sim/progression/Campaign';
+import { completeCampaignLevel } from '../../../../../src/sim/progression/carryover';
+import { validateSave } from '../../../../../src/sim/progression/Save';
+import { provenance } from '../../../accept/probe';
+import { atomicJson } from '../../../accept/report';
 
 const identity = provenance(undefined, 'L7'),
   rows = [];

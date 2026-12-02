@@ -1,9 +1,9 @@
-import { loadL3 } from '../../sim-runner/l3Bots';
-import { l3Of } from '../../../src/levels/L3/access';
+import { l3Of } from '../../../../../src/levels/L3/access';
+import { loadMission } from '../../../../sim-runner/load';
 
 /** Isolate the production first-of decision; natural idle runs separately prove actual officer turns and uniforms. */
 export async function l3FallbackProbe() {
-  const { world, mission } = await loadL3(1);
+  const { world, mission } = await loadMission('L3', 1);
   try {
     const s = mission.state.l3!,
       ids = Array.from({ length: 8 }, (_, i) => world.infected!.spawn('infected.runner', { x: -110 + i * 2, z: -28 }));

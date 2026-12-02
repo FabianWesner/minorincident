@@ -1,5 +1,5 @@
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
-import { followerInCombat } from '../../../src/sim/followers/pace';
+import type { SimWorld } from '../../../../../src/sim/world/SimWorld';
+import { followerInCombat } from '../../../../../src/sim/followers/pace';
 
 type Point = { x: number; z: number };
 type Follower = {

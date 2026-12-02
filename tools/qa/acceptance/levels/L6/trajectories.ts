@@ -1,14 +1,14 @@
 /** Read-only native cohort trajectories against authored floor polygons. */
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { runLevel } from '../../sim-runner/levels';
-import { preset } from '../../../src/sim/progression/Campaign';
-import { stateHash } from '../../../src/sim/world/stateHash';
-import { PathProbe } from './census';
-import { l6Doors } from '../../../src/levels/L6/data';
-import { provenance } from './probe';
-import { reportRoot } from './report';
-import type { EntitySnapshot } from '../../../src/sim/world/types';
+import { runLevel } from '../../../../sim-runner/levels';
+import { preset } from '../../../../../src/sim/progression/Campaign';
+import { stateHash } from '../../../../../src/sim/world/stateHash';
+import { PathProbe } from '../../../accept/census';
+import { l6Doors } from '../../../../../src/levels/L6/data';
+import { provenance } from '../../../accept/probe';
+import { reportRoot } from '../../../accept/report';
+import type { EntitySnapshot } from '../../../../../src/sim/world/types';
 const layout = JSON.parse(readFileSync('public/assets/layouts/D-SUBWAY.layout.json', 'utf8')) as {
   surfaces: { surface: string; height: number; polygon: number[][] }[];
 };
@@ -152,7 +152,7 @@ export function sideEntriesPass(row: Awaited<ReturnType<typeof l6Trajectories>>)
     (count - fail) / count >= 0.95
   );
 }
-if (process.argv[1]?.endsWith('l6-trajectories.ts')) {
+if (process.argv[1]?.endsWith('L6/trajectories.ts')) {
   const rows = [];
   for (const tier of ['low', 'high'] as const) {
     const row = await l6Trajectories(tier);

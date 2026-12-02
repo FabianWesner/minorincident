@@ -1,9 +1,9 @@
-import { loadLevel } from '../../sim-runner/levels';
-import { preset } from '../../../src/sim/progression/Campaign';
-import { relocatePlayer } from '../../../src/sim/missions/kit/placement';
-import { emptyInput } from '../../../src/input/InputFrame';
-import { l4 } from '../../../src/levels/L4/data';
-import type { Tier } from './probe';
+import { loadLevel } from '../../../../sim-runner/load';
+import { preset } from '../../../../../src/sim/progression/Campaign';
+import { relocatePlayer } from '../../../../../src/sim/missions/kit/placement';
+import { emptyInput } from '../../../../../src/input/InputFrame';
+import { l4 } from '../../../../../src/levels/L4/data';
+import type { Tier } from '../../../accept/probe';
 
 /** Isolated production timers. Objective advances below are fixture setup only;
  * they are excluded from every route/completion acceptance receipt. */

@@ -1,16 +1,16 @@
 /** Mortal, ordinary-input unarmed diagnostic: shelter orbit then existing evade route,
  * with local steering away from visible pursuers. No health, actor or clock writes. */
 import { writeFileSync } from 'node:fs';
-import { loadLevel } from '../../sim-runner/levels';
-import { preset } from '../../../src/sim/progression/Campaign';
-import { LevelSixBot } from '../../../src/debug/bot/LevelSixBot';
-import { Walker } from '../../../src/debug/bot/Walker';
-import { followFrustum } from '../../sim-runner/l3Bots';
-import { emptyInput, type InputFrame } from '../../../src/input/InputFrame';
-import type { EntitySnapshot } from '../../../src/sim/world/types';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
-import { provenance, type Tier } from './probe';
-import { stateHash } from '../../../src/sim/world/stateHash';
+import { loadLevel } from '../../../../sim-runner/load';
+import { preset } from '../../../../../src/sim/progression/Campaign';
+import { LevelSixBot } from '../../../../../src/debug/bot/LevelSixBot';
+import { Walker } from '../../../../../src/debug/bot/Walker';
+import { followFrustum } from '../../../../sim-runner/l3Bots';
+import { emptyInput, type InputFrame } from '../../../../../src/input/InputFrame';
+import type { EntitySnapshot } from '../../../../../src/sim/world/types';
+import type { SimWorld } from '../../../../../src/sim/world/SimWorld';
+import { provenance, type Tier } from '../../../accept/probe';
+import { stateHash } from '../../../../../src/sim/world/stateHash';
 export function fistsCompletionPass(result: { completed: boolean; offered: string[]; attacks: string[] }): boolean {
   return (
     result.completed &&
@@ -145,7 +145,7 @@ export async function fistsOnlyRoute(tier: Tier) {
     world.dispose();
   }
 }
-if (process.argv[1]?.endsWith('l6-fists-route.ts')) {
+if (process.argv[1]?.endsWith('L6/fists-route.ts')) {
   const tier = process.argv[2] === 'high' ? 'high' : 'low';
   const result = await fistsOnlyRoute(tier);
   writeFileSync(`docs/reports/fix53-b/L6-13-${tier}-diagnostic.json`, JSON.stringify(result, null, 2) + '\n');

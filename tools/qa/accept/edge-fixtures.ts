@@ -1,4 +1,5 @@
-import { loadLevel, runLevel, type RunnerLevel } from '../../sim-runner/levels';
+import { runLevel, type RunnerLevel } from '../../sim-runner/levels';
+import { loadLevel } from '../../sim-runner/load';
 import { preset } from '../../../src/sim/progression/Campaign';
 import { completeCampaignLevel } from '../../../src/sim/progression/carryover';
 import type { MissionResult } from '../../../src/sim/missions/types';
@@ -9,7 +10,7 @@ import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { relocatePlayer } from '../../../src/sim/missions/kit/placement';
 import { l7CorridorAnchors } from '../../../src/levels/L7/corridor';
-import { fistsOnlyRoute, fistsCompletionPass } from './l6-fists-route';
+import { fistsOnlyRoute, fistsCompletionPass } from '../acceptance/levels/L6/fists-route';
 import { cure } from '../../../src/levels/L10/district';
 import { cureWeaponPickups } from '../../../src/levels/L10/encounters';
 import { emptyInput } from '../../../src/input/InputFrame';

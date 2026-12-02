@@ -85,7 +85,7 @@ export function provenance(revision = sourceRevision(), level?: RunnerLevel, lay
     'tools/qa/accept/observer.ts',
     'tools/qa/accept/census.ts',
     'tools/qa/accept/probe.ts',
-    'tools/qa/accept/l5-formation.ts',
+    'tools/qa/acceptance/levels/L5/formation.ts',
     'tools/qa/acceptance/targets.ts',
     ...['tools/qa/acceptance/levels', 'tools/qa/threat', 'tools/sim-runner'].flatMap(dir =>
       readdirSync(dir)
