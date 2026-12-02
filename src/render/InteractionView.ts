@@ -1,7 +1,7 @@
 import { groundDepth, groundLayers } from './GroundLayers';
 import { interactionPromptPosition, type PromptRect } from '../ui/promptPosition';
 export { interactionPromptPosition } from '../ui/promptPosition';
-import { isRingedInteraction, l6GateIsCurrent } from '../sim/missions/interaction';
+import { isRingedInteraction, gateIsCurrent } from '../sim/missions/interaction';
 import { devicePrompt } from '../ui/devicePrompt';
 // Adapted from Bruno Simon InteractivePoints.js / RayCursor.js (MIT):
 // highlighted active point above geometry, range-based reveal, separate presentation state.
@@ -471,10 +471,10 @@ export class InteractionView extends Group {
       );
     return (await this.prototypes.get(key)!).clone(true);
   }
-  /** The level's service-gate leaf (`LevelRules.props.serviceGate`). */
+  /** The level's service-gate leaf (`LevelSimHooks.props.serviceGate`). */
   private serviceGateArchetype(e: EntitySnapshot): boolean {
-    const gate = this.world.rules.props.serviceGate;
-    return gate !== null && e.archetype === gate;
+    const gate = this.world.hooks.props?.serviceGate?.(this.world);
+    return gate !== undefined && e.archetype === gate;
   }
   private async create(e: EntitySnapshot, lod: AssetQuality): Promise<Object3D> {
     if (this.serviceGateArchetype(e)) {
@@ -683,7 +683,7 @@ export class InteractionView extends Group {
       if (
         player &&
         e.interactable &&
-        (!this.serviceGateArchetype(e) || !!gateState?.closed || l6GateIsCurrent(this.world.missions, e.id)) &&
+        (!this.serviceGateArchetype(e) || !!gateState?.closed || gateIsCurrent(this.world.missions, e.id)) &&
         (!e.barricade || this.world.barricades!.playerBuildable(e)) &&
         (e.interactable.enabled || this.serviceGateArchetype(e) || (e.barricade && !e.barricade.intact)) &&
         (!e.interactable.completed || (e.interactable.instant && isDoor(e.interactable.kind)))
@@ -764,7 +764,7 @@ export class InteractionView extends Group {
     const service = this.serviceGateArchetype(selected);
     const label = service ? 'Block the tunnel' : b && !b.intact ? `${c.label} · ${Math.round(b.coverage * 100)}% coverage` : c.label;
     const gate = this.serviceGate(selected.id);
-    const currentGate = !!gate && l6GateIsCurrent(this.world.missions, selected.id);
+    const currentGate = !!gate && gateIsCurrent(this.world.missions, selected.id);
     const purpose = service
       ? gate?.closed
         ? (b?.props.length ?? 0) >= 2

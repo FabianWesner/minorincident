@@ -92,9 +92,6 @@ export function resumableLevel(save: CampaignSave): number | null {
   const pkg = [...levelPackages()].reverse().find(p => p.campaign.resumable?.(save));
   return pkg ? Number(pkg.id.slice(1)) : null;
 }
-export function nextLevelAfter(finished: number): Level | null {
-  return finished >= 1 && finished < lastLevel ? ((finished + 1) as Level) : null;
-}
 /** PO 2026-10-12: the only firearm is the armory handgun; no weapon choice after any level (the machine gun is the army's pickup). */
 export function newCampaign(character: SurvivorVariant = 'female', seed = 1): CampaignSave {
   if (!Number.isSafeInteger(seed) || !['female', 'male'].includes(character)) throw new RangeError('Invalid campaign');

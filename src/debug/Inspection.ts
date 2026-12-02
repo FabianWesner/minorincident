@@ -1,12 +1,7 @@
-import { LevelSixBot } from './bot/LevelSixBot';
 import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import type { Game } from '../Game';
 import type { CameraPose } from '../render/View';
-import { LevelOneBot } from './bot/LevelOneBot';
-import { LevelTwoBot } from './bot/LevelTwoBot';
-import { LevelThreeBot } from './bot/LevelThreeBot';
-import { LevelFourBot } from './bot/LevelFourBot';
-import { LevelFiveBot } from './bot/LevelFiveBot';
+import { startBot } from './bot/levelBots';
 
 export type CourierMode = 'ghost' | 'bot' | 'unchanged';
 export interface InspectionAnchor {
@@ -166,7 +161,7 @@ export class Inspection {
     this.courier.value = this.mode;
     this.game.world.inspectionGhost = on && this.mode === 'ghost';
     if (on && this.mode === 'ghost') {
-      if (this.game.driver instanceof LevelOneBot) this.game.driver.dispose();
+      this.game.driver?.dispose?.();
       this.game.driver = null;
     }
     if (on && this.mode === 'bot' && !this.game.driver) this.startBot();
@@ -185,13 +180,8 @@ export class Inspection {
   }
   private startBot(): void {
     const world = this.game.world;
-    if (world.scenario === 'L1') this.game.driver = new LevelOneBot(world);
-    else if (world.scenario === 'L2') this.game.driver = new LevelTwoBot(world);
-    else if (world.scenario === 'L3') this.game.driver = new LevelThreeBot(world, 'complete');
-    else if (world.scenario === 'L4') this.game.driver = new LevelFourBot(world, 'complete');
-    else if (world.scenario === 'L6') this.game.driver = new LevelSixBot(world, 'complete');
-    else if (world.scenario === 'L5') this.game.driver = new LevelFiveBot(world, 'complete');
-    else throw new Error(`No complete bot registered for ${world.scenario}`);
+    this.game.driver = startBot(world, 'complete') ?? null;
+    if (!this.game.driver) throw new Error(`No complete bot registered for ${world.scenario}`);
   }
   setCamera(pose: CameraPose): void {
     if (![...pose.position, ...pose.target].every(Number.isFinite) || pose.position[1] < 1.5)

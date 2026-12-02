@@ -341,9 +341,9 @@ export class CrowdView extends Group {
     // only needs the plain runner fallback plus scripted infected actors. Without the outbreak layer keep the old set.
     const perfHorde = !!this.world.scenario?.startsWith('perf-horde-'),
       regularCrowd = crowd.regularInfectedCast || perfHorde;
-    const l1Roles = this.castRoles(models, animals, allDefinitions, regularCrowd);
+    const roles = this.castRoles(models, animals, allDefinitions, regularCrowd);
     const definitions =
-      crowd.castOnly || regularCrowd ? allDefinitions.filter(def => l1Roles.has(def.id) || l1Roles.has(def.asset)) : allDefinitions;
+      crowd.castOnly || regularCrowd ? allDefinitions.filter(def => roles.has(def.id) || roles.has(def.asset)) : allDefinitions;
     this.registerDefinitions(definitions);
     if (crowd.dogVests) {
       this.modelAliases.set('inf.dog-k9', this.modelAliases.get('infected.dog')!);
@@ -376,7 +376,7 @@ export class CrowdView extends Group {
     regularCrowd: boolean,
   ): Set<string> {
     const crowd = this.crowd;
-    const l1Roles = new Set<string>(
+    const roles = new Set<string>(
       regularCrowd ||
       crowd.infectedOnlyCast ||
       this.world.npcs?.civilians.outbreak ||
@@ -384,28 +384,28 @@ export class CrowdView extends Group {
         ? ['infected.runner']
         : ['infected.runner', ...civilianRoles.map(role => role.variant), ...models],
     );
-    if (regularCrowd) for (const model of regularInfectedModels) l1Roles.add(model);
+    if (regularCrowd) for (const model of regularInfectedModels) roles.add(model);
     // Roles that enter after loading (waves, scripted packs, encounters) and the level's looks register now,
     // rather than galloping a runner fallback.
-    for (const role of crowd.castRoles?.(this.low ? 'low' : 'high') ?? []) l1Roles.add(role);
-    for (const look of crowd.castLooks) l1Roles.add(look);
+    for (const role of crowd.castRoles?.(this.low ? 'low' : 'high') ?? []) roles.add(role);
+    for (const look of crowd.castLooks) roles.add(look);
     // Ordinary and turned pedestrians keep their CivilianCrowd batches (keepsLook
     // below). Only explicit infected model overrides need this view's NPC assets.
     for (const species of animals) {
-      l1Roles.add(`healthy.${species}`);
-      l1Roles.add(`infected.${species}`);
+      roles.add(`healthy.${species}`);
+      roles.add(`infected.${species}`);
     }
     for (const entity of this.world.entities.iterate()) {
       // A future pet turn or another seeded spawn may use any coat of the same dog rig.
-      if (entity.archetype === 'infected.dog' || entity.civilian?.pet === 'dog') l1Roles.add('inf.dog');
+      if (entity.archetype === 'infected.dog' || entity.civilian?.pet === 'dog') roles.add('inf.dog');
       if (!entity.infected) continue;
-      l1Roles.add(entity.archetype);
+      roles.add(entity.archetype);
       const model = entity.infected.model ?? entity.infected.variant;
-      if (model) l1Roles.add(model);
+      if (model) roles.add(model);
     }
     // Register future Alpha looks before their encounters become resident.
-    if (crowd.futureAlphas) for (const def of allDefinitions) if (alphaLooks['inf.alpha'].includes(def.asset)) l1Roles.add(def.id);
-    return l1Roles;
+    if (crowd.futureAlphas) for (const def of allDefinitions) if (alphaLooks['inf.alpha'].includes(def.asset)) roles.add(def.id);
+    return roles;
   }
   /** Registers each definition under its crowd model key and, on high, an empty hero slot. */
   private registerDefinitions(definitions: ReturnType<typeof crowdDefinitions>): void {

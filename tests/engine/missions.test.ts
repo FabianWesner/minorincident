@@ -14,7 +14,7 @@ import { isCurrentOpenGate as isCurrentOpenL6Gate } from '../../src/levels/L6/ga
 import { LevelSixBot } from '../../src/debug/bot/LevelSixBot';
 import { LevelSixSubway } from '../../src/levels/L6/LevelSixSubway';
 import { loadLevel as loadMissionLevel } from '../qa/invariants/world';
-import { missionSandbox } from '../fixtures/scenarios/mission-sandbox';
+import { missionSandbox } from '../../src/debug/scenarios/mission-sandbox';
 import { l6, l6Entries, l6SpawnCandidates } from '../../src/levels/L6/data';
 import { l6Of } from '../../src/levels/L6/access';
 import { l7EncountersOf } from '../../src/levels/L7/services';

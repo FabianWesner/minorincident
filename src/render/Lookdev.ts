@@ -10,7 +10,7 @@ import {
   type BufferGeometry,
 } from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { infectedPositions } from '../../tests/fixtures/scenarios/lookdev';
+import { infectedPositions } from '../debug/scenarios/lookdev';
 import type { PaletteToken } from '../data/palette';
 import type { Materials } from './Materials';
 import { InstancedGroup } from './InstancedGroup';

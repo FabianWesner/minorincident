@@ -91,6 +91,25 @@ const levelIds = {
         };
       },
     },
+    // Level identity in a declared name the member rule above cannot see: variables, functions and imported bindings
+    // named after a level (`l6GateIsCurrent`, `l1Roles`, `l2Walk`). Its own rule id gives it its own ratchet count.
+    'no-level-identifier': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const check = id =>
+          id?.type === 'Identifier' &&
+          LEVEL_MEMBER.test(id.name) &&
+          context.report({
+            node: id,
+            message: `Name after a level '${id.name}' in shared code: name the mechanism, or move it into the level package.`,
+          });
+        return {
+          VariableDeclarator: node => check(node.id),
+          FunctionDeclaration: node => check(node.id),
+          ImportSpecifier: node => check(node.local),
+        };
+      },
+    },
     // A mission-state or checkpoint name ('cure-released', `found-${id}`, checkpoint === 'cure-disperse-ready') in shared code
     // is a level's story steering a shared system: the level answers a world flag instead (src/sim/missions/worldFlags.ts).
     'no-mission-state-literal': {
@@ -229,6 +248,26 @@ const determinism = {
 // seam, so only tests/ may import it; production code and tools use the public API.
 const testSeams = {
   rules: {
+    // Production code never imports test code (fixtures, helpers): what the running game or a QA build loads lives in src
+    // (QA-only parts in src/debug, installed from main.ts behind __QA_HOOKS__).
+    'no-test-import': {
+      meta: { type: 'problem', schema: [] },
+      create: context => {
+        const tests = path.resolve(import.meta.dirname, 'tests') + path.sep;
+        const check = (node, source) =>
+          typeof source === 'string' &&
+          source.startsWith('.') &&
+          path.resolve(path.dirname(context.filename), source).startsWith(tests) &&
+          context.report({ node, message: 'src imports tests/: move what production or QA code needs into src (QA-only: src/debug).' });
+        return {
+          ImportDeclaration: node => check(node, node.source.value),
+          ImportExpression: node => check(node, node.source.value),
+          ExportNamedDeclaration: node => node.source && check(node, node.source.value),
+          ExportAllDeclaration: node => check(node, node.source.value),
+          TSImportType: node => check(node, node.argument?.literal?.value),
+        };
+      },
+    },
     'no-test-internals': {
       meta: { type: 'problem', schema: [] },
       create: context => ({
@@ -297,7 +336,7 @@ export default tseslint.config(
     },
   },
   {
-    // Ratchet (warnings may only go down; tools/qa/lint-baseline.json): no level logic in shared folders.
+    // No level logic in shared folders (reached 0 from the ratchet; an error now).
     files: [
       'src/sim/**/*.ts',
       'src/core/**/*.ts',
@@ -309,20 +348,20 @@ export default tseslint.config(
     ],
     // The contract itself names the level ids.
     ignores: ['src/sim/missions/level.ts'],
-    rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
+    rules: { 'no-restricted-syntax': ['error', ...noLevelLogic] },
   },
   {
-    // Ratchet (at 0): the composition roots and the shared asset/telemetry code are level-agnostic too.
+    // The composition roots and the shared asset/telemetry code are level-agnostic too.
     files: ['src/assets/**/*.ts', 'src/telemetry/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
+    rules: { 'no-restricted-syntax': ['error', ...noLevelLogic] },
   },
   {
     files: ['src/*.ts'],
-    rules: { 'no-restricted-syntax': ['warn', ...noLevelLogicInRoots] },
+    rules: { 'no-restricted-syntax': ['error', ...noLevelLogicInRoots] },
   },
   {
     files: ['src/content/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['warn', ...noLevelCodeInContent] },
+    rules: { 'no-restricted-syntax': ['error', ...noLevelCodeInContent] },
   },
   {
     files: [
@@ -340,21 +379,26 @@ export default tseslint.config(
     ],
     ignores: ['src/sim/missions/level.ts'],
     plugins: { level: levelIds },
-    // Ratchet (tools/qa/lint-baseline.json); no-level-identity reached 0 and is an error.
-    rules: { 'level/no-level-id-literal': 'warn', 'level/no-level-identity': 'error', 'level/no-mission-state-literal': 'warn' },
+    // The level rules reached 0 and are errors; no-level-identifier is a ratchet (tools/qa/lint-baseline.json).
+    rules: {
+      'level/no-level-id-literal': 'error',
+      'level/no-level-identity': 'error',
+      'level/no-mission-state-literal': 'error',
+      'level/no-level-identifier': 'warn',
+    },
   },
   {
-    // Ratchet (tools/qa/lint-baseline.json): package-to-package imports.
+    // Package-to-package imports (reached 0 from the ratchet; an error now).
     files: ['src/levels/**/*.ts'],
     plugins: { level: levelIds },
-    rules: { 'level/no-cross-package-import': 'warn' },
+    rules: { 'level/no-cross-package-import': 'error' },
   },
   {
     // Shared data never imports a level package or level data (levels provide their values or own the data).
     files: ['src/data/**/*.ts'],
     rules: {
       'no-restricted-syntax': [
-        'warn',
+        'error',
         ...noLevelLogic.filter(r => r.selector.startsWith('ImportDeclaration') || r.selector.startsWith('TSImportType')),
       ],
     },
@@ -391,6 +435,16 @@ export default tseslint.config(
     files: ['src/**/*.ts', 'tools/**/*.ts'],
     plugins: { testSeams },
     rules: { 'testSeams/no-test-internals': 'error' },
+  },
+  {
+    files: ['src/**/*.ts'],
+    plugins: { testSeams },
+    rules: { 'testSeams/no-test-import': 'error' },
+  },
+  {
+    // Ratchet (tools/qa/lint-baseline.json): files over 1000 lines (round-3 review R3-7) may only become fewer.
+    files: ['src/**/*.ts'],
+    rules: { 'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }] },
   },
   {
     // All of src holds the 100-line limit (no function over 100 lines; cleanup S5-S7, ST).

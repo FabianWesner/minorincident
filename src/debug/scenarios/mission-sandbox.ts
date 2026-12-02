@@ -1,4 +1,4 @@
-import type { MissionDef, ObjectiveType, Trigger } from '../../../src/sim/missions/types';
+import type { MissionDef, ObjectiveType, Trigger } from '../../sim/missions/types';
 /** Every completion comes from a real sim condition or mission entry point; cheats are tested separately. */
 export function missionSandbox(type: ObjectiveType = 'reach'): MissionDef {
   const completions: Record<ObjectiveType, Trigger> = {

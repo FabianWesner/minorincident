@@ -1,4 +1,4 @@
-import type { ScenarioDefinition } from '../../../src/sim/district/loader';
+import type { ScenarioDefinition } from '../../sim/district/loader';
 const arena: ScenarioDefinition = {
   name: 'horde-arena',
   ground: { width: 120, depth: 120 },

@@ -114,7 +114,7 @@ interface SSTestApi {
   tick(): number;                          // current sim tick
   // loading
   loadLevel(id: 'L1'|'L2'|'L3'|'L4'|'L5'|'L6'|string, opts?: { seed?: number; checkpoint?: string; tier?: 0|1|2|3|4|5; progression?: ProgressionPreset }): Promise<void>;
-  loadScenario(name: string, opts?: { seed?: number }): Promise<void>;   // tests/fixtures/scenarios/*
+  loadScenario(name: string, opts?: { seed?: number }): Promise<void>;   // src/debug/scenarios/* (QA builds), survivor/empty built in
   // state & events
   getState(): GameStateSnapshot;           // JSON-serializable (player, entities summary, mission, progression, perf counters)
   getEntity(id: number): EntitySnapshot | null;

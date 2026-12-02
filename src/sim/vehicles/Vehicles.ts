@@ -1,6 +1,5 @@
 import { sideOf } from '../../core/agent';
 import { keyed, keyedId } from '../../sim/world/AgentKeys';
-import { surfaceUnder } from '../../content/districts/decorationSurface';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { apcDurability, apcFloor, vehicleBoardingTicks, vehicleDef } from '../../data/vehicles';
 import { vehicleExplosion } from '../../data/explosions';
@@ -200,15 +199,8 @@ export class Vehicles {
     let share = car.entity.vehicle!.floor
       ? apcFloor.speedShare + ((1 - apcFloor.speedShare) * car.entity.health.current) / car.entity.health.max
       : 1;
-    const offRoad = this.world.rules.vehicles.offRoad;
-    if (car.entity.vehicle!.floor && offRoad) {
-      const district = this.world.districts?.districts.find(d => d.id === offRoad.district);
-      if (district) {
-        const p = car.entity.transform;
-        if (surfaceUnder(district.layout, p.x - district.origin[0], p.z - district.origin[1]) !== 'asphalt')
-          share *= offRoad.topSpeedMs / car.physics.def.topSpeed;
-      }
-    }
+    const capMs = car.entity.vehicle!.floor ? this.world.hooks.vehicles?.floorSpeedCapMs?.(this.world, car.entity) : undefined;
+    if (capMs !== undefined) share *= capMs / car.physics.def.topSpeed;
     return share;
   }
   /** Stage boundaries are inclusive, in percent of max durability. */

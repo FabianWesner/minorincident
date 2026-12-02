@@ -1,3 +1,4 @@
+import { nextLevel } from '../sim/missions/level';
 import { devicePrompt } from './devicePrompt';
 import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
 import { checkpointName, presentationOf, viewConfigOf } from '../presentation/levelPresentation';
@@ -11,7 +12,6 @@ import type { Mission } from '../sim/missions/Mission';
 import type { MissionResult } from '../sim/missions/types';
 import './mission.css';
 import { attribute, setHidden, style } from './dom';
-import { nextLevelAfter } from '../sim/progression/Campaign';
 import { storyShot as currentStoryShot } from '../sim/missions/story';
 
 /** Identify in-person speakers when the authored line omits their name. */
@@ -219,7 +219,7 @@ export class MissionUI {
     const presentation = presentationOf(mission.world).objective;
     const failure = (state.failure && presentation?.failureText?.(mission, state.failure)) || state.failure;
     const card = presentation?.resultCard?.(mission);
-    const last = !!card?.campaignEnd && !nextLevelAfter(Number(mission.def.id.slice(1)));
+    const last = !!card?.campaignEnd && !nextLevel(mission.def.id);
     const labels = {
       briefing: ['Mission briefing', mission.def.briefing, 'Begin mission'],
       retry: ['Mission failed', `${failure}. Retry from ${checkpointName(mission.world.level, state.checkpoint)}.`, 'Retry'],

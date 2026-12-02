@@ -93,7 +93,9 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     // formation behind the travel direction instead of swinging every slot
     // across the courier whenever she switches targets.
     const forward =
-      moving && (escortSquad || world.rules.allies.runsWithLeader) && velocity ? -dAtan2(velocity.z, velocity.x) : leader.transform.yaw;
+      moving && (escortSquad || !!world.hooks.allies?.runsWithLeader?.(world)) && velocity
+        ? -dAtan2(velocity.z, velocity.x)
+        : leader.transform.yaw;
     // The closer rest slots fix the 3–6 m calm-follow band. During a fight
     // retain the prior depth so officers do not move into the infected line.
     const behind = calm ? 3.8 + Math.floor((f.slot % 6) / 2) * 0.6 : 4 + Math.floor((f.slot % 6) / 2);

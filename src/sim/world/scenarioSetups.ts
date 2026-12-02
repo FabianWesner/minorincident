@@ -1,9 +1,9 @@
 import type { SimWorld } from './SimWorld';
 
 /**
- * Extra setup for named fixture arenas (cones on the drive course, a horde, a blast car). The fixtures live under
- * tests/fixtures/scenarios and register their setup here when their definitions are loaded, so the simulation never
- * imports test code. `SimWorld.loadScenario` runs the setup of the loaded name once all systems exist.
+ * Extra setup for named QA arenas (cones on the drive course, a horde, a blast car). The arenas live in src/debug/scenarios
+ * (QA builds, tests and tools only) and register their setup here, so the simulation never imports QA or test code.
+ * `SimWorld.loadScenario` runs the setup of the loaded name once all systems exist.
  */
 const setups = new Map<string, (world: SimWorld) => void>();
 

@@ -118,10 +118,10 @@ function investigateNoise(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infe
   b.state = 'idle';
 }
 
-/** A region chaser the courier has outrun (and nobody pressures) goes back to wandering (`rules.releasesOutrunChasers`). */
+/** A region chaser the courier has outrun (and nobody pressures) goes back to wandering (`hooks.infected.releasesOutrunChasers`). */
 function releaseFarCureChaser(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   if (
-    sys.rules.releasesOutrunChasers &&
+    !!sys.hooks.infected?.releasesOutrunChasers?.(sys.world) &&
     b.cureRegion &&
     !b.pursuit &&
     b.state === 'chase' &&

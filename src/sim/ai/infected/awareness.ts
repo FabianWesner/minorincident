@@ -57,12 +57,13 @@ export function seesPlayer(sys: AwarenessContext, e: EntitySnapshot, player: Ent
     dz = player.transform.z - e.transform.z,
     distance = dHypot(dx, dz);
   const range = 14 * (sys.world.weather?.modifiers.infectedSight ?? 1) * (sys.world.lightPower?.sightMultiplier(player.transform) ?? 1);
-  const concealedM = sys.rules.concealedSightM,
-    hooks = sys.hooks;
+  const hooks = sys.hooks,
+    concealedM = hooks.sight?.concealedSightM?.(sys.world);
   const concealed = (p: { x: number; z: number }) => !!hooks.sight?.concealedAt?.(sys.world, p.x, p.z);
   return (
-    distance <= (concealedM === null ? range : Math.min(range, concealed(e.transform) || concealed(player.transform) ? concealedM : 14)) &&
-    !(concealedM !== null && hooks.sight?.blocked?.(sys.world, e.transform, player.transform)) &&
+    distance <=
+      (concealedM === undefined ? range : Math.min(range, concealed(e.transform) || concealed(player.transform) ? concealedM : 14)) &&
+    !(concealedM !== undefined && hooks.sight?.blocked?.(sys.world, e.transform, player.transform)) &&
     (distance === 0 || (dx * dCos(e.transform.yaw) - dz * dSin(e.transform.yaw)) / distance >= dCos((55 * Math.PI) / 180)) &&
     sys.world.combat!.query.visible(e.transform, player.transform) &&
     !sys.world.combat!.effects.smokeBlocks(e.transform, player.transform)
