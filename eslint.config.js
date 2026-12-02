@@ -484,9 +484,9 @@ export default tseslint.config(
     rules: { 'testSeams/no-test-import': 'error' },
   },
   {
-    // Ratchet (tools/qa/lint-baseline.json): files over 1000 lines (round-3 review R3-7) may only become fewer.
+    // Every source module holds the physical 1000-line limit (cleanup GF, round-3 R3-7).
     files: ['src/**/*.ts'],
-    rules: { 'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }] },
+    rules: { 'max-lines': ['error', { max: 1000 }] },
   },
   {
     // All of src holds the 100-line limit (no function over 100 lines; cleanup S5-S7, ST).
