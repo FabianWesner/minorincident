@@ -49,7 +49,7 @@ export interface VfxTargets {
   roll?(strength: number): void;
   focus?(): { x: number; z: number };
   /** E25 light field transient pools (fires, blast flashes, mega tint). */
-  light?: import('./Blasts').BlastLight;
+  light?: import('./blasts/shared').BlastLight;
   /** Shared practical-light radiance for smoke, including powered strobes. */
   field?: import('../LightField').LightField;
   ambient?: Node<'float'>;
