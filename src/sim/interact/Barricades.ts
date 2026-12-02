@@ -459,12 +459,19 @@ export class Barricades {
     }
     const vault = brain.vault;
     if (!vault) return false;
+    // The vault clock runs on its own, so a body the solids held back (a landing blocked by another body) would
+    // otherwise cover the whole remaining arc in one step later. A step not taken ends the vault where the body is.
+    if (vault.at && dHypot(attacker.transform.x - vault.at.x, attacker.transform.z - vault.at.z) > 0.25) {
+      delete brain.vault;
+      return false;
+    }
     const t = Math.min(1, (this.world.tick - vault.started) / (vault.height >= 1 ? 60 : 72));
     // Taller wire-topped barriers require lifting clear before traversing, then landing beyond the far face.
     const travel = vault.height >= 1 ? Math.max(0, Math.min(1, (t - 0.3) / 0.4)) : t;
     attacker.transform.x = vault.from.x + (vault.to.x - vault.from.x) * travel;
     attacker.transform.z = vault.from.z + (vault.to.z - vault.from.z) * travel;
     attacker.transform.y = 0.7 + dSin(t * Math.PI) * (vault.height + 0.35);
+    vault.at = { x: attacker.transform.x, z: attacker.transform.z };
     this.world.spatial.set(attacker.id, attacker.transform.x, attacker.transform.z);
     if (t === 1) {
       delete brain.vault;

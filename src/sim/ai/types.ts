@@ -86,7 +86,15 @@ export interface InfectedState extends RouteState {
     | 'search'
     | 'attracted'
     | 'bite';
-  vault?: { started: number; pausedAt?: number; from: { x: number; z: number }; to: { x: number; z: number }; height: number };
+  /** `at`: the ground point the vault wrote last tick (a body not found there did not take the step). */
+  vault?: {
+    started: number;
+    pausedAt?: number;
+    from: { x: number; z: number };
+    to: { x: number; z: number };
+    height: number;
+    at?: { x: number; z: number };
+  };
   grabNextTick: number;
   combo: number;
   targetId: number;

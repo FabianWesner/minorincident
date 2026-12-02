@@ -375,6 +375,25 @@ async function checkWeaponControlRoles(): Promise<void> {
   expect(w.entities.get(mgTarget)?.combat?.statuses.find(status => status.kind === 'slowed')).toBeUndefined();
 }
 
+test('vault: a body held back by the solids never covers the rest of the arc in one step', async () => {
+  const w = await loadLevel('L1', 1, 'low');
+  worlds.push(w);
+  const climber = w.entities.get(w.infected!.spawn('infected.runner', { x: 2, z: 0 }))!;
+  const from = { x: climber.transform.x, z: climber.transform.z };
+  climber.infected!.vault = { started: w.tick, from, to: { x: from.x + 2.1, z: from.z }, height: 0.6 };
+  let largest = 0;
+  for (let i = 0; i < 90; i++) {
+    w.tick++;
+    const before = { ...climber.transform };
+    w.barricades!.vault(climber);
+    largest = Math.max(largest, Math.hypot(climber.transform.x - before.x, climber.transform.z - before.z));
+    // The landing is blocked: the collision commit rolls the step back every tick.
+    Object.assign(climber.transform, before);
+  }
+  expect(largest).toBeLessThan(0.3);
+  expect(climber.infected!.vault).toBeUndefined();
+});
+
 async function checkPinnedVault(): Promise<void> {
   const w = await loadLevel('L1', 1, 'low');
   worlds.push(w);
