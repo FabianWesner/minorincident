@@ -1,6 +1,6 @@
 import { ticksCeil } from '../../core/maths';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { megaAlpha } from '../../data/megaAlpha';
 import { infectedSpecialMoves, infectedTraits } from '../../data/infected';
 import { storyProtected } from '../npc/storyProtection';

@@ -1,5 +1,5 @@
 import { BoxGeometry, Group, InstancedMesh, Object3D } from 'three/webgpu';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { Materials } from './Materials';
 /** Code-shaped fixture visuals; campaign placements continue to use DistrictView's GLB batches. */
 export class PropFixtureView extends Group {

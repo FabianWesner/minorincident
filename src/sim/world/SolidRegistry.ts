@@ -7,7 +7,7 @@ import { staticCollision } from '../../assets/staticCollision';
 import { vehicleDef } from '../../data/vehicles';
 import { survivor } from '../../data/survivor';
 import { SpatialHash, type ContactCells } from '../spatial/SpatialHash';
-import type { SimWorld } from './SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { boxContact, type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';

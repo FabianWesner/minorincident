@@ -13,7 +13,7 @@
 import { dAtan2, dSin, dHypot } from '../../core/deterministicMath';
 import { personalHash } from '../../core/agent';
 import type { EntitySnapshot } from '../world/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { Point } from '../npc/types';
 
 /** Deterministic hash in [0, 1) of two integers (the agent identity hash; call sites key it by id until the follower flip). */

@@ -23,7 +23,7 @@ import { followerCoverageFlags } from '../acceptance/levels/registry';
 import { isConfinedInClosedL8Pen, isSealedInL8Enclosure } from '../acceptance/levels/L8';
 import { WaveObserver, l6EntryFlags, l6HatchReopenFlags, waveFlags } from './waves';
 import { EventBus } from '../../../src/core/EventBus';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';

@@ -27,7 +27,7 @@ import { l3 } from '../../src/levels/L3/data';
 import { l6HatchAlphas } from '../../src/levels/L6/data';
 import { PropSystem } from '../../src/sim/interact/PropSystem';
 import { damageAmount } from '../../src/sim/combat/Damage';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { followFrustum, loadL3 } from '../../tools/sim-runner/l3Bots';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { followTenFrustum } from '../../tools/sim-runner/l10';

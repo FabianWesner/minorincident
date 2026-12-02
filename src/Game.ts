@@ -57,7 +57,7 @@ import { levelViews } from './levels/views';
 import { gpuDeviceLostEvent, gpuErrorEvent } from './render/Renderer';
 import { loadLayouts } from './sim/district/layouts';
 import type { DistrictLayout, LevelComposition, Tier } from './content/districts/types';
-import { SimWorld } from './sim/world/SimWorld';
+import { SimWorld } from './sim/root/SimWorld';
 import { DistrictWorld } from './sim/world/DistrictWorld';
 import { loadMeasure } from './assets/loadTiming';
 import { assetUrl } from './assets/assetUrl';

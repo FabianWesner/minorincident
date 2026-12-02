@@ -15,7 +15,7 @@ import { Loadout } from '../../src/sim/combat/Loadout';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { Explosions } from '../../src/sim/combat/Explosions';
 import type { CoverWall } from '../../src/sim/combat/HitQuery';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { missionControls } from '../../src/sim/missions/controls';
 import { loadLevel } from '../qa/invariants/world';
 import { checkRocketCadence, checkRocketEndpoints } from '../helpers/l7Uat';

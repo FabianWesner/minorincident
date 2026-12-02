@@ -14,7 +14,7 @@ import { type InfectedSpecialMove, infectedSpecialMoves, infectedTraits, validat
 import { isOutbreakDistrict } from '../../../content/districts/types';
 import type { HumanTargetQuery } from '../../outbreak/types';
 import { Perception } from '../Perception';
-import type { SimWorld } from '../../world/SimWorld';
+import type { SimWorld } from '../../root/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
 import type { ScenarioDefinition } from '../../district/loader';
 import { DistrictNavigation } from '../../nav/DistrictNavigation';

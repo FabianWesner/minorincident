@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runLevel, type RunnerLevel } from '../sim-runner/levels';
-import type { SimWorld } from '../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { emptyInput } from '../../src/input/InputFrame';
 import { preset, type CampaignSave, type ProgressionPreset } from '../../src/sim/progression/Campaign';
 import { writeFixture, type QaFixture } from '../qa/fixture-io';

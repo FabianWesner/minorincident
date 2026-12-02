@@ -1,5 +1,5 @@
 import { Boarding, boardingTicks, emptyBoarding, seatHidden, type BoardingSpot, type BoardingState } from '../../sim/vehicles/Boarding';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l9Course as cfg, l9SetPieceTuning } from './data';
 import { survivorRoster } from '../../data/survivorRoster';

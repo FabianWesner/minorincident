@@ -4,7 +4,7 @@ import { defencePace } from '../followers/pace';
 import { leaveSeat } from './MorningRoutines';
 import { storyProtected } from './storyProtection';
 import type { FollowerDefence } from '../level/level';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { combatHeightReachable } from '../combat/height';
 import { dHypot } from '../../core/deterministicMath';

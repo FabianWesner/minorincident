@@ -1,4 +1,4 @@
-import { SimWorld } from '../../../src/sim/world/SimWorld';
+import { SimWorld } from '../../../src/sim/root/SimWorld';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { loadLevel } from '../../sim-runner/levels';
 import type { Tier } from './probe';

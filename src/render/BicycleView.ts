@@ -17,7 +17,7 @@ import {
 } from 'three/webgpu';
 import '../render/interaction.css';
 import { AssetRegistry } from '../assets/registry';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import { RiderContacts } from './characters/RiderContacts';

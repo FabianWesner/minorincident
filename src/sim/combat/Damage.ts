@@ -11,7 +11,7 @@ import { Status } from './Status';
 import { combatHeightReachable } from './height';
 // Splash falloff/impulse adapted from Bruno Simon folio-2025 Explosions.js (MIT, 41046b5).
 import type { EntitySnapshot, GameEvent } from '../world/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { npcStep } from '../npc/walk';

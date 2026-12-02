@@ -5,7 +5,7 @@ import type { MissionResult } from '../../../src/sim/missions/types';
 import { LevelSixSubway } from '../../../src/levels/L6/LevelSixSubway';
 import type { Tier } from './probe';
 import { runL6 } from '../../sim-runner/l6Bots';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { relocatePlayer } from '../../../src/sim/missions/kit/placement';
 import { l7CorridorAnchors } from '../../../src/levels/L7/corridor';

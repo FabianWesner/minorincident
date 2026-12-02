@@ -2,7 +2,7 @@
 import { sideOf } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
 import type { LevelSimHooks } from '../../sim/level/level';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { inRect, l8EncounterGates, l8Route } from './data/bosses';

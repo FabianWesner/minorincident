@@ -4,7 +4,7 @@ import { actionTraits } from '../data/actions/catalog';
 import { presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import type { Bindings } from '../input/Bindings';
 import type { InputFrame, Scheme } from '../input/InputFrame';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { GameEvent } from '../sim/world/types';
 import { node, text, setHidden, attribute } from './dom';
 import { levelPackage } from '../sim/level/levelRegistry';

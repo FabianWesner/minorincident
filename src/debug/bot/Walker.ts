@@ -1,4 +1,4 @@
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
 import { NavGrid } from '../../sim/nav/NavGrid';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';

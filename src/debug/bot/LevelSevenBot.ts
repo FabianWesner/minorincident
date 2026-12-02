@@ -2,7 +2,7 @@ import { strikeAt } from './helpers';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import { l7Rocket } from '../../levels/L7/data';
 import { l7CorridorAnchors } from '../../levels/L7/corridor';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { Walker } from './Walker';
 import { solidLargeCorpse } from '../../sim/world/SolidRegistry';
 import { l7DepartureOf, l7EncountersOf } from '../../levels/L7/services';

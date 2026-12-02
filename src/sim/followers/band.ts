@@ -1,7 +1,7 @@
 import { dAtan2, dAngleDelta, dHypot } from '../../core/deterministicMath';
 import { formationBack, formationSlot } from './formations';
 import { idleEligible, looseSlotOffset, swayOffset } from '../outbreak/groupNature';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
 import { dist, ticks } from '../../core/maths';

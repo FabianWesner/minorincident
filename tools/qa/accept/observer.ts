@@ -7,7 +7,7 @@
  * Everything only one level measures or excludes comes from that level's probe (tools/qa/acceptance/levels).
  * No global prototype, entity, input or RNG writes.
  */
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../../src/sim/world/types';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import { actorRadius } from '../../../src/sim/world/SolidRegistry';

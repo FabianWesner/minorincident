@@ -6,7 +6,7 @@
  * L7/L10 world services or a level id themselves. It is headless: every member reads sim state only, so unit tests can
  * call it. Views resolve it through the world's one level binding, `world.level` (`presentationOf`, `viewConfigOf`).
  */
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { Anchor } from '../sim/missions/types';
 import type { Mission } from '../sim/missions/Mission';

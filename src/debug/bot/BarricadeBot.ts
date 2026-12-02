@@ -1,5 +1,5 @@
 import { emptyInput } from '../../input/InputFrame';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { Walker } from './Walker';
 import { dHypot } from '../../core/deterministicMath';
 

@@ -1,16 +1,21 @@
+/**
+ * The simulation's composition root: SimWorld owns one world's entity store, physics and every sim system, installs
+ * them in their tick phases and is the object every system receives. It sits above all other sim packages (it imports
+ * the systems; they only take `SimWorld` as a type), while sim/world keeps the leaf types and stores.
+ */
 import { infectedTraits } from '../../data/infected';
-import { SolidRegistry, actorRadius } from './SolidRegistry';
+import { SolidRegistry, actorRadius } from '../world/SolidRegistry';
 import { Destruction } from '../destruction/Destruction';
 import { cloneData } from '../../core/clone';
-import { ChunkResidency } from './ChunkResidency';
-import { layoutTerrainChunks } from './TerrainChunks';
-import { TrapRescue } from './TrapRescue';
+import { ChunkResidency } from '../world/ChunkResidency';
+import { layoutTerrainChunks } from '../world/TerrainChunks';
+import { TrapRescue } from '../steering/TrapRescue';
 import { isWorldTier, type Tier } from '../../content/districts/types';
 import { WeatherSystem } from '../weather/WeatherSystem';
 import { LightPower } from '../lighting/LightPower';
 import type { TownAftermath } from '../district/continuity';
 import { ControlIntent } from '../entities/ControlIntent';
-import { installCampaignNpcs, rebuildNpcNavigation } from '../npc/install';
+import { installCampaignNpcs, rebuildNpcNavigation } from './npcSystems';
 import { Npcs } from '../npc/Npcs';
 import { npcTable } from '../../data/npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
@@ -20,7 +25,7 @@ import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
 import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../level/level';
 import type { MissionDef } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';
-import { runScenarioSetup } from './scenarioSetups';
+import { runScenarioSetup } from '../world/scenarioSetups';
 import { survivor } from '../../data/survivor';
 import { Combat } from '../combat/Combat';
 import { MountedGun } from '../combat/MountedGun';
@@ -38,12 +43,12 @@ import { EventBus } from '../../core/EventBus';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
 import { Rng } from '../../core/Rng';
 import type { Lifecycle } from '../../core/Lifecycle';
-import { DistrictWorld } from './DistrictWorld';
+import { DistrictWorld } from '../world/DistrictWorld';
 import type { DistrictLayout, LevelComposition } from '../../content/districts/types';
 import { loadScenarioDefinition, type InteractionPlacements } from '../district/loader';
 import { Physics } from '../../physics/Physics';
 import { SpatialHash } from '../spatial/SpatialHash';
-import { EntityStore } from './EntityStore';
+import { EntityStore } from '../world/EntityStore';
 import {
   emptyInput,
   type EntityFilter,
@@ -52,7 +57,7 @@ import {
   type GameStateSnapshot,
   type InputFrame,
   type Transform,
-} from './types';
+} from '../world/types';
 import type { Difficulty } from '../progression/Campaign';
 import { dHypot } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';

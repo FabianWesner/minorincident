@@ -4,7 +4,7 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { pushableProps } from '../../data/pushableProps';
 import type { Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { hooksOf, rulesOf } from '../level/levelRules';
 import { dSin, dCos, dHypot, dHypot3, dAtan2 } from '../../core/deterministicMath';
 

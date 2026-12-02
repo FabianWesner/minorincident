@@ -27,7 +27,7 @@ import type { View } from './View';
 import type { AssetQuality } from '../assets/types';
 import { staticBatch } from '../assets/staticBatch';
 import { AssetRegistry } from '../assets/registry';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 
 import { isDoor } from '../sim/interact/Interactables';
 import type { EntitySnapshot } from '../sim/world/types';

@@ -3,7 +3,7 @@
  * moves the player (physics, previous frame and spatial index in sync).
  */
 import type { Point } from '../../npc/types';
-import type { SimWorld } from '../../world/SimWorld';
+import type { SimWorld } from '../../root/SimWorld';
 import { clearOnNav, findClear } from '../../steering/findClear';
 
 /** Nearest point with at least `r` (min .36) clearance within 6 m; the original point when nothing is clear. */

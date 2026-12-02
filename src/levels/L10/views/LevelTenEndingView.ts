@@ -17,7 +17,7 @@ import { InstancedGroup } from '../../../render/InstancedGroup';
 import { loadGate } from '../../../assets/loadGate';
 import { retargetClip } from '../../../render/characters/clips';
 import { epiloguePull } from '../LevelTenEpilogue';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import type { View } from '../../../render/View';
 import { groundTide } from '../../../render/GroundTide';

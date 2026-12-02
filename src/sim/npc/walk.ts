@@ -11,7 +11,7 @@ import { steer, type SteerResult } from '../steering/steer';
 import { navFor } from '../steering/grids';
 import type { RouteState } from '../steering/route';
 import type { NavGrid } from '../nav/NavGrid';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from './types';
 

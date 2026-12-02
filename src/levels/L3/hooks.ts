@@ -1,6 +1,6 @@
 /** Level 3 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { markDestructible } from '../../sim/district/destruction';
 import { l3 } from './data';
 import { levelThreeLayouts } from './layout';

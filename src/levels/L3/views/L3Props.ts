@@ -12,7 +12,7 @@ import {
 } from 'three/webgpu';
 import { l3Dressing } from '../layout';
 import { L3_GATES } from '../LevelThreeCollapse';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import { AssetRegistry } from '../../../assets/registry';
 import { VehicleOccupant } from '../../../render/characters/VehicleOccupant';

@@ -1,7 +1,7 @@
 import { groundDepth, groundLayers } from './GroundLayers';
 import { InstancedMesh, Matrix4, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import { color, uv, vec4 } from 'three/tsl';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import { MotionPresentation } from './characters/MotionPresentation';
 
 /** A smooth radial footprint, shared by all figure types; one draw for companions and humans. */

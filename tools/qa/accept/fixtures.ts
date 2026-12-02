@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { SimWorld } from '../../../src/sim/world/SimWorld';
+import { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { Minigun } from '../../../src/sim/combat/Minigun';

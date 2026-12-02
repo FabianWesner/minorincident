@@ -7,7 +7,7 @@ import { stateHash } from '../../../src/sim/world/stateHash';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { runLevel } from '../../sim-runner/levels';
 import { provenance, type NativeReceipt } from './probe';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { atomicJson, reportRoot } from './report';
 import { l8Of } from '../../../src/levels/L8/access';
 

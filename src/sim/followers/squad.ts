@@ -2,7 +2,7 @@ import { dAtan2, dCos, dHypot, dSin } from '../../core/deterministicMath';
 import { dist } from '../../core/maths';
 import type { Point } from '../npc/types';
 import { npcStep } from '../npc/walk';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
 /**

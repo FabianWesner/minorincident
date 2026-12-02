@@ -1,6 +1,6 @@
 import { dHypot } from '../../core/deterministicMath';
 import { survivorFollow } from '../../data/survivorRoster';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
 import { dist } from '../../core/maths';

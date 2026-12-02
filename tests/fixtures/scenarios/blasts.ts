@@ -1,6 +1,6 @@
 import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
 import type { ScenarioDefinition } from '../../../src/sim/district/loader';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 
 const ring = (r: number, n: number, asset: string) =>
   Array.from({ length: n }, (_, i) => ({ assetId: asset, x: Math.cos((i / n) * Math.PI * 2) * r, z: Math.sin((i / n) * Math.PI * 2) * r }));

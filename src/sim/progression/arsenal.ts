@@ -1,6 +1,6 @@
 import { catalog } from '../../data/actions/catalog';
 import { rackSize } from './Campaign';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { levelPackage } from '../level/levelRegistry';
 
 /** Apply a single grant/removal before the mission captures its checkpoint at tick end. No encounter side effects. */

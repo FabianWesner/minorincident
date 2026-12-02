@@ -1,5 +1,5 @@
 import { actorRadius } from '../../sim/world/SolidRegistry';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import type { MissionResult } from '../../sim/missions/types';

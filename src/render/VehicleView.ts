@@ -35,7 +35,7 @@ import { color, Fn, mix, positionGeometry, sin, uniform } from 'three/tsl';
 import { PaletteMaterial } from './PaletteMaterial';
 import type { VehicleFeedbackEvent } from './vfx/VehicleFeedback';
 import type { VehicleDef } from '../data/vehicles';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { View } from './View';
 import type { AssetQuality } from '../assets/types';
 import type { Materials } from './Materials';

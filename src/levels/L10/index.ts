@@ -10,7 +10,7 @@ import type { LevelController, LevelInteraction, LevelPackage } from '../../sim/
 import type { Mission } from '../../sim/missions/Mission';
 import type { Anchor } from '../../sim/missions/types';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { level10Rules } from './rules';
 import { level10Hooks } from './hooks';

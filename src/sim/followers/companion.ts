@@ -1,6 +1,6 @@
 import { dCos, dHypot, dSin } from '../../core/deterministicMath';
 import type { Point } from '../npc/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { actorRadius } from '../world/SolidRegistry';
 import type { EntitySnapshot } from '../world/types';
 import { planPace } from './pace';

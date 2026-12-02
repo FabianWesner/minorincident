@@ -1,4 +1,4 @@
-import type { SimWorld } from './SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 
 /**
  * Extra setup for named fixture arenas (cones on the drive course, a horde, a blast car). The fixtures live under

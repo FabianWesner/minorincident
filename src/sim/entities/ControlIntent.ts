@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../core/maths';
 import { action } from '../../data/actions/catalog';
 import type { InputFrame } from '../../input/InputFrame';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 /** Resolve the active carried action and keyboard aim assist. Locomotion always comes from movement vectors. */

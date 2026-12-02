@@ -2,7 +2,7 @@ import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
 import { actorRadius, courierFollower } from '../world/SolidRegistry';
 import { storyProtected } from '../npc/storyProtection';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { ContactCells } from '../spatial/SpatialHash';
 import { SimPhase } from '../../core/EventBus';

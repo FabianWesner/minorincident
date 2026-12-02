@@ -2,7 +2,7 @@ import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
 // Level logic stays in its level package (docs/process/level-package-design.md section 5.1). Shared code reaches a level
-// only through LevelRules / LevelSimHooks / LevelController / LevelPresentation (src/sim/missions/level.ts).
+// only through LevelRules / LevelSimHooks / LevelController / LevelPresentation (src/sim/level/level.ts).
 const LEVEL = '^L([1-9]|10)$';
 const noLevelLogic = [
   { selector: `Literal[value=/${LEVEL}/]`, message: 'Level id in shared code: use world.rules or a level hook.' },
@@ -36,7 +36,7 @@ const noLevelLogicInRoots = [
   },
   {
     selector: 'TSImportType[argument.literal.value=/(^|\\/)levels\\/L([1-9]|10)\\//]',
-    message: 'Type import of a level module in a composition root: use the shared contract (src/sim/missions/level.ts).',
+    message: 'Type import of a level module in a composition root: use the shared contract (src/sim/level/level.ts).',
   },
 ];
 // District content (src/content) is keyed by level (compositions, anchors): it may name level ids, but never imports level
@@ -92,7 +92,7 @@ const levelIds = {
       },
     },
     // A mission-state or checkpoint name ('cure-released', `found-${id}`, checkpoint === 'cure-disperse-ready') in shared code
-    // is a level's story steering a shared system: the level answers a world flag instead (src/sim/missions/worldFlags.ts).
+    // is a level's story steering a shared system: the level answers a world flag instead (src/sim/level/worldFlags.ts).
     'no-mission-state-literal': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {
@@ -117,7 +117,7 @@ const levelIds = {
         const report = node =>
           context.report({
             node,
-            message: 'Mission-state name in shared code: read a world flag (src/sim/missions/worldFlags.ts) or level data.',
+            message: 'Mission-state name in shared code: read a world flag (src/sim/level/worldFlags.ts) or level data.',
           });
         return {
           MemberExpression: node => {
@@ -308,7 +308,7 @@ export default tseslint.config(
       'src/presentation/**/*.ts',
     ],
     // The contract itself names the level ids.
-    ignores: ['src/sim/missions/level.ts'],
+    ignores: ['src/sim/level/level.ts'],
     rules: { 'no-restricted-syntax': ['warn', ...noLevelLogic] },
   },
   {
@@ -338,7 +338,7 @@ export default tseslint.config(
       'src/assets/**/*.ts',
       'src/telemetry/**/*.ts',
     ],
-    ignores: ['src/sim/missions/level.ts'],
+    ignores: ['src/sim/level/level.ts'],
     plugins: { level: levelIds },
     // Ratchet (tools/qa/lint-baseline.json); no-level-identity reached 0 and is an error.
     rules: { 'level/no-level-id-literal': 'warn', 'level/no-level-identity': 'error', 'level/no-mission-state-literal': 'warn' },

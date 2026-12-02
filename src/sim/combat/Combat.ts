@@ -18,7 +18,7 @@ import { action, actionTraits } from '../../data/actions/catalog';
 import { infectedTraits } from '../../data/infected';
 import type { InputFrame } from '../../input/InputFrame';
 import type { EntitySnapshot } from '../world/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { ScenarioDefinition } from '../district/loader';
 import { worldFlag } from '../level/worldFlags';
 interface Projectile {

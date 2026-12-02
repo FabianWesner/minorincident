@@ -25,7 +25,7 @@ import { Ray, ShapeType, type Collider } from '@dimforge/rapier3d-compat';
 import { infectedDefinitions } from '../data/infected';
 import { healthBarColors, healthFraction, nightHealthBarGains } from '../ui/health';
 import type { EntitySnapshot } from '../sim/world/types';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import { pickBodies } from './characters/PickBodies';
 import { staticInstanceAttributes } from './StaticInstanceAttributes';
 import { EntityCache } from './EntityCache';

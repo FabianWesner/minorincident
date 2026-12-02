@@ -24,7 +24,7 @@ import { districtDecor } from '../../src/sim/district/decor';
 import { cure } from '../../src/levels/L10/district';
 import { solidOverlaps } from '../../src/sim/district/placementClearance';
 import { stripStrayDecorations } from '../../src/render/decorationFilter';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { stripGlbTextures } from '../../tools/assets/stripGlbTextures';
 import { validateAssets } from '../../tools/assets/validate';
 import type { AssetDef } from '../../src/assets/types';

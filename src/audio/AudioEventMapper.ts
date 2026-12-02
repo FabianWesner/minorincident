@@ -1,7 +1,7 @@
 import { megaBands, cureRecordingText, isMega } from '../data/megaPresentation';
 import { apcEngineStages, apcDamageCaptions } from './apcEngine';
 import { action } from '../data/actions/catalog';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
 import { audioCues, noiseCues, eventCues, telegraphCues, megaCueRates } from '../data/audioCues';

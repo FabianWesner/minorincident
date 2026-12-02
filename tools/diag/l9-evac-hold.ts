@@ -13,7 +13,7 @@ import { runLevel } from '../sim-runner/levels';
 import { emptyInput } from '../../src/input/InputFrame';
 import { objectiveText } from '../../src/presentation/objectiveText';
 import { l9Of } from '../../src/levels/L9/access';
-import type { SimWorld } from '../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { EntitySnapshot, InputFrame } from '../../src/sim/world/types';
 type Driving = NonNullable<ReturnType<typeof l9Of>>['driving'];
 type DrivingState = Driving['state'];

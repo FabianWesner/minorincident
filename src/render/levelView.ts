@@ -6,7 +6,7 @@
  */
 import type { QualityTier } from '../core/Quality';
 import type { Object3D, Scene, Vector3 } from 'three/webgpu';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import type { View } from './View';

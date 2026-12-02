@@ -1,4 +1,4 @@
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { dCos, dSin } from '../../core/deterministicMath';
 
 /**

@@ -40,7 +40,7 @@ import type { Game } from '../../Game';
 import type { DistrictLayout, Point } from '../../content/districts/types';
 import type { CivilianActivity } from '../../sim/npc/types';
 import type { EntitySnapshot } from '../../sim/world/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import { SimPhase } from '../../core/EventBus';
 import { l2TruckPath } from '../../levels/L2/data';

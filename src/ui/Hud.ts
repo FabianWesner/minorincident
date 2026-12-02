@@ -7,7 +7,7 @@ import { survivorRoster } from '../data/survivorRoster';
 import { isMega } from '../data/megaPresentation';
 import { SurvivorRadar } from './SurvivorRadar';
 import { healthFraction } from './health';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import { weatherLabels } from '../data/weather';
 // Adapted from folio-2025 Map.js / Notifications.js by Bruno Simon (MIT, 41046b5):
 // world-to-map projection, persistent DOM pins, and identity-preserving text updates.

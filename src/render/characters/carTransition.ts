@@ -1,6 +1,6 @@
 import { viewConfigOf } from '../../presentation/levelPresentation';
 import { vehicleBoardingTicks } from '../../data/vehicles';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { SurvivorState } from '../../data/survivor';
 import { lerp } from '../../core/maths';
 

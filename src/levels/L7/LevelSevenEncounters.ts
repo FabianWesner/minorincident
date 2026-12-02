@@ -1,6 +1,6 @@
 import { allyState, readyCarriedAlly } from '../../sim/outbreak/Allies';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import { l7Encounters, l7Rocket } from './data';

@@ -9,7 +9,7 @@
 import type { CoverWall } from '../combat/HitQuery';
 import type { DistrictNavigation } from '../nav/DistrictNavigation';
 import type { NavGrid } from '../nav/NavGrid';
-import type { SimWorld } from './SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 
 /** `'all'`: every grid; `'infected'`: only the infected grid (admission, else base) and the district grids. */
 export type BlockerScope = 'all' | 'infected';

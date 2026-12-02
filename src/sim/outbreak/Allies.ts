@@ -12,7 +12,7 @@ import {
   spearheadSelfDefenceM,
   type AllyTactic,
 } from '../../data/allyCombat';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { SpawnDirector } from '../ai/SpawnDirector';
 import type { EntitySnapshot } from '../world/types';
 import type { AllyGun, AllyState, Civilian, Point } from '../npc/types';

@@ -1,5 +1,5 @@
-import { installNpcSystems } from '../npc/install';
-import type { SimWorld } from '../world/SimWorld';
+import { installNpcSystems } from '../root/npcSystems';
+import type { SimWorld } from '../root/SimWorld';
 import { Outbreak } from './Outbreak';
 import { groveRefuges, populateGrove } from './Population';
 

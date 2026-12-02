@@ -10,7 +10,7 @@ import { objectiveRingRadius } from '../../src/presentation/markerAnchor';
 import { compositions } from '../../src/content/compositions';
 import { spawnSetPiece } from '../../src/sim/missions/kit/setPiece';
 import type { MissionDef } from '../../src/sim/missions/types';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { allyState } from '../../src/sim/outbreak/Allies';
 
 const worlds: SimWorld[] = [];

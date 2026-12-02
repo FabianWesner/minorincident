@@ -8,7 +8,7 @@
 import { registerCues, registerEventCues, stemCues, type CueSpec } from '../data/audioCues';
 import type { MissionState } from '../sim/missions/types';
 import type { GameEvent } from '../sim/world/types';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { AudioEventHost } from './AudioEventMapper';
 import type { MusicState } from './MusicDirector';
 

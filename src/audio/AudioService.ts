@@ -2,7 +2,7 @@ import { CureHymn } from './CureHymn';
 import { AudioEventMapper, animalVoice } from './AudioEventMapper';
 import { isMega } from '../data/megaPresentation';
 import type { Lifecycle } from '../core/Lifecycle';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
 import { audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, defaultScoreLevel } from '../data/audioCues';

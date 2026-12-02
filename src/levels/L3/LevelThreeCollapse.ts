@@ -11,7 +11,7 @@ import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
 import { snapToClear } from '../../sim/missions/kit/placement';
 import type { L3State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { CivilianActivity, Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../core/maths';

@@ -5,7 +5,7 @@ import { Status } from '../combat/Status';
 import { motionResponse } from '../locomotion/MotionResponse';
 import { moveAgent } from '../locomotion/AgentMotion';
 import { NavGrid } from '../nav/NavGrid';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dist } from '../../core/maths';
 import { dCos, dSin, dAtan2, dHypot } from '../../core/deterministicMath';

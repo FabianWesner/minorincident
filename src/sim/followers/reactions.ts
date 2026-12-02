@@ -3,7 +3,7 @@ import { dist } from '../../core/maths';
 import type { NavGrid } from '../nav/NavGrid';
 import { snapToClear } from '../missions/kit/placement';
 import type { Point } from '../npc/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { actorRadius } from '../world/SolidRegistry';
 import type { EntitySnapshot } from '../world/types';
 

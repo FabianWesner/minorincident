@@ -40,7 +40,7 @@ const comparison = values.compare
     )
   : undefined;
 let firstMismatch: number | undefined;
-function hashState(world: import('../../src/sim/world/SimWorld').SimWorld): string {
+function hashState(world: import('../../src/sim/root/SimWorld').SimWorld): string {
   if (world.tick === Number(process.env.HASH_DUMP_TICK ?? -1)) {
     const path = process.env.HASH_DUMP_PATH ?? '/tmp/hash-state.json';
     mkdirSync(dirname(path), { recursive: true });

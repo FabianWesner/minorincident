@@ -1,7 +1,7 @@
 import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
 import { combatArena } from './combat-arena';
 import type { ScenarioDefinition } from '../../../src/sim/district/loader';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 
 /** Reproducible, isolated E15 photo spots. Every effect is a view of a typed sim event. */
 export const vfxScenarios: Record<string, ScenarioDefinition> = Object.fromEntries(

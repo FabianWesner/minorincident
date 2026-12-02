@@ -1,6 +1,6 @@
 import { expect, vi } from 'vitest';
 import { loadLevel } from '../../tools/sim-runner/levels';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { action } from '../../src/data/actions/catalog';
 import { combatArchetypes, ttkBands } from '../../src/data/balance';
 import { BoxGeometry, Box3, Group, Mesh, PerspectiveCamera, Vector3 } from 'three/webgpu';
@@ -9,7 +9,7 @@ import { pickBodies } from '../../src/render/characters/PickBodies';
 import { removeLakeWall } from '../../src/levels/L7/views/lakeWall';
 import fair from '../../public/assets/layouts/D-FAIR.layout.json';
 import type { DistrictLayout } from '../../src/content/districts/types';
-import { goalReach } from '../../src/sim/world/TrapRescue';
+import { goalReach } from '../../src/sim/steering/TrapRescue';
 import { emptyInput } from '../../src/input/InputFrame';
 import { actorRadius } from '../../src/sim/world/SolidRegistry';
 import pharmacyColumnLedger from '../fixtures/l7-pharmacy-column.json';

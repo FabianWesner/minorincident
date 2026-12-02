@@ -4,7 +4,7 @@ import { obbHitsAabb } from './oracles';
 import physicsAssets from '../../../src/data/physicsAssets';
 import { vehicleDef } from '../../../src/data/vehicles';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { l8Of } from '../../../src/levels/L8/access';
 import { l9Of } from '../../../src/levels/L9/access';
 

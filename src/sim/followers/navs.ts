@@ -1,5 +1,5 @@
 import type { NavGrid } from '../nav/NavGrid';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
 
 /**

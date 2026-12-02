@@ -9,7 +9,7 @@ import type { Point } from '../npc/types';
 import { dropPath, watchStall, type StallMark, type StallWindow } from '../steering/route';
 import type { RouteState } from '../steering/route';
 import { nudge } from '../steering/Unstick';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { actorRadius } from '../world/SolidRegistry';
 import type { EntitySnapshot } from '../world/types';
 

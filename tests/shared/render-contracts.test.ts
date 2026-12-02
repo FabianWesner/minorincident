@@ -45,7 +45,7 @@ import { stripGlbTextures } from '../../tools/assets/stripGlbTextures';
 import { PickBodies } from '../../src/render/characters/PickBodies';
 import { CrowdView } from '../../src/render/CrowdView';
 import { VehicleView } from '../../src/render/VehicleView';
-import type { SimWorld } from '../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { Lighting } from '../../src/render/Lighting';
 import { LightField } from '../../src/render/LightField';
 import { corpseLod, crowdLod, pickLod, propLod } from '../../src/render/lodPolicy';

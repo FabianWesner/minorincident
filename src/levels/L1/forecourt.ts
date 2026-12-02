@@ -5,7 +5,7 @@
  */
 import { phaseOf } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { InfectedState } from '../../sim/ai/types';
 import type { HumanBrain } from '../../sim/ai/Search';

@@ -2,7 +2,7 @@ import '../../src/levels/install';
 import { readFileSync } from 'node:fs';
 import { compositions } from '../../src/content/compositions';
 import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { applyCampaign } from '../../src/sim/progression/apply';
 import { preset } from '../../src/sim/progression/Campaign';
 import { LevelSixBot, type L6Profile } from '../../src/debug/bot/LevelSixBot';

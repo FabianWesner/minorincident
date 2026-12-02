@@ -7,7 +7,7 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { SimPhase } from '../../core/EventBus';
 import { blastDamage, explosionDef, type BlastClass, type ExplosionDef } from '../../data/explosions';
 import type { ExplosionBeat } from '../../data/audioEvents';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dPow, dHypot, dCos, dSin, dHypot3 } from '../../core/deterministicMath';
 

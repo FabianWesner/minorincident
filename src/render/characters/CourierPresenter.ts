@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { lerp } from '../../core/maths';
 import type { SurvivorState } from '../../data/survivor';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { BicycleView } from '../BicycleView';
 import type { Vfx } from '../vfx/Vfx';

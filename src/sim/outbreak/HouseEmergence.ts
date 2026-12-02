@@ -1,6 +1,6 @@
 import { ticksCeil } from '../../core/maths';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { DistrictLayout } from '../../content/districts/types';
 import { buildingDoors, doorwayOf } from '../../data/buildingDoors';
 import type { PedestrianOptions } from './Outbreak';

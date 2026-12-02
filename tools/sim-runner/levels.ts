@@ -18,7 +18,7 @@ import { compositions } from '../../src/content/compositions';
 import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
 import { levelIds, type LevelId } from '../../src/sim/level/level';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import type { MissionResult } from '../../src/sim/missions/types';
 import { LevelSevenBot } from '../../src/debug/bot/LevelSevenBot';
 import { runL1, Walker } from './l1Bots';

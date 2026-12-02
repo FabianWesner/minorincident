@@ -2,7 +2,7 @@
 import type { LevelWorldServices, SnapshotSeam } from '../../sim/level/level';
 import type { LevelSevenEncounters } from './LevelSevenEncounters';
 import type { LevelSevenDeparture } from './LevelSevenDeparture';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 
 export class L7Services implements LevelWorldServices {
   encounters: LevelSevenEncounters | null = null;

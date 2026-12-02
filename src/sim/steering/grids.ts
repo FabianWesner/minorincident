@@ -5,7 +5,7 @@
  * level's follower grid, else the infected grid (`follower`: every `Npcs.move` body, arena animals included). The Mega Alpha routes on its own grids (MegaPursuit).
  */
 import type { NavGrid } from '../nav/NavGrid';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { wideBodyRadius } from '../ai/infected/constants';
 

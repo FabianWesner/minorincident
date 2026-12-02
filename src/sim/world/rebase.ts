@@ -6,7 +6,7 @@
  */
 import { rebaseTicks } from '../../core/ticks';
 import { entityTicks, type EntitySnapshot } from './types';
-import type { SimWorld } from './SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 
 /** A live-save resume runs on in the saved timeline: a fresh world whose clock is behind the record jumps to the saved
  * tick (a negative shift would push recent stamps to <= 0, which reads as "unset"). Returns the delta to rebase by (>= 0). */

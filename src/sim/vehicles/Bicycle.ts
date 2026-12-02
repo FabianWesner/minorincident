@@ -8,7 +8,7 @@ import { survivor } from '../../data/survivor';
 import { bicycleHandling } from '../../data/vehicles';
 import type { InputFrame } from '../../input/InputFrame';
 import type { NoBikeZone } from '../outbreak/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { emitEngine, stopEngine } from './ConvoySound';
 import { dHypot, dCos, dSin, dAtan2, dAtan, dExp } from '../../core/deterministicMath';

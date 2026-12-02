@@ -1,10 +1,14 @@
+/**
+ * Composition wiring for the actor systems of a district world: installs the infected system, combat and the NPC
+ * systems (civilians, companion, traffic) together and rebuilds their navigation from the loaded colliders.
+ */
 import { SimPhase } from '../../core/EventBus';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Combat } from '../combat/Combat';
 import type { EntitySnapshot } from '../world/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from './SimWorld';
 import type { ScenarioDefinition } from '../district/loader';
-import { Npcs } from './Npcs';
+import { Npcs } from '../npc/Npcs';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import { inside } from '../../content/districts/validate';
 import { isOutbreakDistrict } from '../../content/districts/types';

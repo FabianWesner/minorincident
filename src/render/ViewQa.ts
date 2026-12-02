@@ -11,7 +11,7 @@ import type { PhysicsWireframe } from './PhysicsWireframe';
 import type { ProbeTargets, RenderProbes } from './RenderProbes';
 import type { Renderer } from './Renderer';
 import type { CameraPose } from './View';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { TimeOfDay } from '../data/timeOfDay';
 
 export interface RendererQa {

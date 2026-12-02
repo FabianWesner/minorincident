@@ -5,7 +5,7 @@ import { l4, l4ConvoyPose, l4ConvoyStations, type l4Route } from './data';
 import { resetResponse } from '../../sim/locomotion/MotionResponse';
 import { leaveSeat } from '../../sim/npc/MorningRoutines';
 import type { Point } from '../../sim/npc/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { L4State } from './state';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';

@@ -1,5 +1,5 @@
 import { SimPhase } from '../../core/EventBus';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { LabActor } from './SceneLab';
 import type { SceneSpec } from './spec';

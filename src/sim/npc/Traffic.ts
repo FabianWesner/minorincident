@@ -1,5 +1,5 @@
 import { actorRadius } from '../world/SolidRegistry';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from './types';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';

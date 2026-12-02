@@ -6,7 +6,7 @@ import { corpseDetour } from '../steering/corpseDetour';
 import type { Point } from '../npc/types';
 import type { WalkPolicy } from '../npc/walk';
 import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { actorRadius } from '../world/SolidRegistry';
 import type { EntitySnapshot } from '../world/types';
 

@@ -12,7 +12,7 @@ import manifest from '../assets/manifest.json' with { type: 'json' };
 import type { Materials } from './Materials';
 import type { View } from './View';
 import type { AssetQuality } from '../assets/types';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import { EntityCache } from './EntityCache';
 

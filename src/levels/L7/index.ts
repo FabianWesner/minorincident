@@ -11,7 +11,7 @@ import { LevelSevenEncounters, l7Population } from './LevelSevenEncounters';
 import type { LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { LevelSevenDeparture } from './LevelSevenDeparture';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
 import { installL7Dressing } from './dressing';

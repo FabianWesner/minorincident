@@ -1,4 +1,4 @@
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 /** Shared Node/browser 60s tape; uses only production input and explosion APIs. */
 export function propSequence(w: SimWorld): void {
   for (let tick = 0; tick < 3600; tick++) {

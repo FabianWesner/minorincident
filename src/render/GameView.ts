@@ -45,7 +45,7 @@ import {
 } from 'three/webgpu';
 import type { Lifecycle } from '../core/Lifecycle';
 import { lerp } from '../core/maths';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, Transform } from '../sim/world/types';
 import { MeshGridMaterial } from './MeshGridMaterial';
 import type { PhysicsWireframe } from './PhysicsWireframe';

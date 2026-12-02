@@ -11,7 +11,7 @@
  * `LevelController.flag()` on every read (no cache, so a state change is visible within the same tick); shared code never
  * reads a level's mission-state names (lint `level/no-mission-state-literal`).
  */
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { PopulationBudget } from '../population/PopulationBudget';
 
 /** The population policy (src/sim/population/PopulationBudget.ts); omitted members stay as they are. */

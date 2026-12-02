@@ -6,7 +6,7 @@ import type { Point } from '../npc/types';
 import { navFor } from '../steering/grids';
 import { watchStall } from '../steering/route';
 import { nudge } from '../steering/Unstick';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { runBand } from './band';
 import { runCompanion, type CompanionPace } from './companion';

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { compositions } from '../../src/content/compositions';
 import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
 import type { Mission } from '../../src/sim/missions/Mission';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 
 /**
  * L1 v2 bot policies (specs/90-test-concept.md section 5, epic-19 section 9). Bots read the sim like a player sees it

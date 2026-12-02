@@ -3,7 +3,7 @@ import { L8ArenaBot } from './L8ArenaBot';
 import { l8BossArenas, l8Route } from '../../levels/L8/data/bosses';
 import { strikeAt } from './helpers';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { Walker } from './Walker';
 import { corpseDetour } from '../../sim/steering/corpseDetour';
 import { l8Of } from '../../levels/L8/access';

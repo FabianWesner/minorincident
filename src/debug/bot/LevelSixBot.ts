@@ -2,7 +2,7 @@ import { strikeAt } from './helpers';
 import { LevelSixSubway } from '../../levels/L6/LevelSixSubway';
 import { l6 } from '../../levels/L6/data';
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { Walker } from './Walker';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';

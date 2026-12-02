@@ -8,7 +8,7 @@ import { vehicleDef, vehicles } from '../../src/data/vehicles';
 import { emptyInput } from '../../src/input/InputFrame';
 import { Physics } from '../../src/physics/Physics';
 import { VehicleBody } from '../../src/sim/vehicles/VehicleBody';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { loadLevel } from '../../tools/sim-runner/levels';
 import { missionControls } from '../../src/sim/missions/controls';
 import { preset } from '../../src/sim/progression/Campaign';

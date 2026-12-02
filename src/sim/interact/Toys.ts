@@ -2,7 +2,7 @@ import type { Vec2 } from '../../core/maths';
 import { campaignTuning } from '../../data/campaignTuning';
 import { inside } from '../../content/districts/validate';
 import type { LosBlocker, LosBlockerRegistry, LosShape } from '../outbreak/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dHypot, dSin } from '../../core/deterministicMath';
 

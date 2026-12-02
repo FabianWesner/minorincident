@@ -4,7 +4,7 @@
  * piece's progress) and applies the answer to the district art; GameView calls them at fixed points of its frame.
  */
 import { presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { DistrictView } from '../DistrictView';
 import { seeThrough } from '../SeeThrough';

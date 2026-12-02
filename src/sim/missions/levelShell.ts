@@ -5,7 +5,7 @@
  * level; it reads these members of `LevelPackage.shell` / `LevelPackage.prefetch` (src/sim/level/level.ts).
  */
 import type { DistrictLayout, LevelComposition } from '../../content/districts/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 
 /** A full-screen fade the level asks for (presentation only). Durations in seconds; undefined = 0.2 s. */
 export interface ScreenFade {

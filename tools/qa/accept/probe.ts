@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { runLevel, type RunnerLevel, type LevelReport } from '../../sim-runner/levels';
 import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
 import { l5 } from '../../../src/levels/L5/data';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { emptyInput } from '../../../src/input/InputFrame';
 import { L4HoldCensus } from '../threat/l4-hold';

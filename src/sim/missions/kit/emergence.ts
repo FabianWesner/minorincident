@@ -4,7 +4,7 @@
  */
 import type { SpawnDirector } from '../../ai/SpawnDirector';
 import type { Point } from '../../npc/types';
-import type { SimWorld } from '../../world/SimWorld';
+import type { SimWorld } from '../../root/SimWorld';
 import { dHypot } from '../../../core/deterministicMath';
 
 /** A door may release a queued infected: fully off screen and at least `exclusionM` from the courier at `courier`. */

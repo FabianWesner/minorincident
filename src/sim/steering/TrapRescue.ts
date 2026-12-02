@@ -1,8 +1,8 @@
-import type { SimWorld } from './SimWorld';
-import type { EntitySnapshot } from './types';
-import type { WalkGrid } from './WalkGrid';
+import type { SimWorld } from '../root/SimWorld';
+import type { EntitySnapshot } from '../world/types';
+import type { WalkGrid } from '../world/WalkGrid';
 import { dCos, dSin } from '../../core/deterministicMath';
-import { findClear } from '../steering/findClear';
+import { findClear } from './findClear';
 
 /** Largest climb between two adjacent nav cells that still counts as walkable (kerbs, ramp lips); any drop is a one-way fall. */
 export const stepUpM = 0.7;

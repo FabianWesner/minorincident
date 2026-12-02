@@ -1,4 +1,4 @@
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 /** Warm JIT/physics before sampling. Every measured tick retains the full living horde. */
 export async function measureHorde(scenario: 'perf-horde-200' | 'perf-horde-100', ticks = 600, seed = 1) {
   if (!Number.isSafeInteger(ticks) || ticks <= 0) throw new RangeError('Perf measurement needs positive ticks');

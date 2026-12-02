@@ -1,7 +1,7 @@
 // Proximity + leave-to-rearm interaction adapted from Bruno InteractivePoints.js (MIT).
 import { npcs, childEscortArchetypes } from '../../data/npcs';
 import { infectedDef } from '../../data/infected';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from './types';
 import { combatHeightReachable } from '../combat/height';

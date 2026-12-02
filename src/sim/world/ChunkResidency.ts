@@ -6,7 +6,7 @@ import { DistrictNavigation } from '../nav/DistrictNavigation';
 import { selectTerrainChunks, type TerrainChunk } from './TerrainChunks';
 import type { EntitySnapshot } from './types';
 import { rebaseEntity } from './rebase';
-import type { SimWorld } from './SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 
 type Wall = NonNullable<ScenarioDefinition['walls']>[number];

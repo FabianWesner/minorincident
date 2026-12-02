@@ -1,7 +1,7 @@
 import { emptyInput, type InputFrame } from '../../input/InputFrame';
 import { cornBlocksSight } from '../../levels/L10/farm';
 import { cure } from '../../levels/L10/district';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { Walker } from './Walker';
 import { isMega } from '../../data/megaPresentation';

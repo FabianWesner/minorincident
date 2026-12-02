@@ -4,7 +4,7 @@
  * per world, so a hook's call order across levels never matters, only its position inside the engine.
  */
 import type { LevelPrefetch, LevelShell } from '../missions/levelShell';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { Mission } from '../missions/Mission';
 import type { EntitySnapshot } from '../world/types';
 import type {

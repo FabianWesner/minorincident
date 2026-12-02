@@ -4,7 +4,7 @@ import { civicAllies } from '../../data/allyRoster';
 import { FIXED_DT } from '../../core/Clock';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
 import type { NavGrid } from '../nav/NavGrid';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { angleDelta, faceMotion, motionResponse, resetResponse, respond } from './MotionResponse';
 import { idleEligible, idleLookYaw } from '../outbreak/groupNature';

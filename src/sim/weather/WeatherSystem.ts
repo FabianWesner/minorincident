@@ -3,7 +3,7 @@ import { infectedTraits } from '../../data/infected';
 import { dSin, dCos, dHypot, dPow, dAtan2 } from '../../core/deterministicMath';
 import { Rng } from '../../core/Rng';
 import { weatherKinds, weatherPresets, weatherTimelines, type WeatherKey, type WeatherKind, type WeatherPreset } from '../../data/weather';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 interface WeatherModifiers {
   noiseRadius: number;
   fireDuration: number;

@@ -4,7 +4,7 @@
  * independent path probe and the physical path entry. Nothing here knows a level; per-level census rules live in the
  * level probes (tools/qa/acceptance/levels).
  */
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import type { NavGrid } from '../../../src/sim/nav/NavGrid';
 import { apcDurability } from '../../../src/data/vehicles';

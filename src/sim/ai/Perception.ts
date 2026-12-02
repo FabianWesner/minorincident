@@ -7,7 +7,7 @@ import type { Vec2 } from '../../core/maths';
  */
 import { campaignTuning } from '../../data/campaignTuning';
 import type { HumanTarget, HumanTargetQuery, LosBlocker, LosBlockerRegistry } from '../outbreak/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { isCorgi } from '../npc/storyProtection';
 import { dCos, dHypot, dSin } from '../../core/deterministicMath';

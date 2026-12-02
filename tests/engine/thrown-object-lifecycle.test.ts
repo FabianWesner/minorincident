@@ -2,7 +2,7 @@
 // its flight and leaves no spatial entry behind: HitQuery reads every indexed id as a live entity (L7 TypeError, F5d).
 import { afterEach, expect, test } from 'vitest';
 import { infectedSpecialMoves } from '../../src/data/infected';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {

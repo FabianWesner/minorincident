@@ -1,7 +1,7 @@
 import { infectedTraits } from '../../data/infected';
 import { actionTicks, type StatusDef, type StatusKind } from '../../data/actions/schema';
 import type { EntitySnapshot } from '../world/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 export interface StatusState {
   attackId?: number;

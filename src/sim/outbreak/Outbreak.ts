@@ -9,7 +9,7 @@ import { agentOf, keyed, lookOf } from '../world/AgentKeys';
 import { onBeat, phaseOf } from '../../core/agent';
 import { campaignTuning } from '../../data/campaignTuning';
 import { civilianRoles, pedestrianLooks, frailLook } from '../../data/npcs';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../npc/types';
 import { keepsLook, type Appearance } from './appearance';

@@ -12,7 +12,7 @@ import { dHypot } from '../../core/deterministicMath';
 import { onBeat } from '../../core/agent';
 import { PathSearch, type NavGrid } from '../nav/NavGrid';
 import type { EntitySnapshot } from '../world/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { keyed } from '../world/AgentKeys';
 import type { PathLane, PathRequest } from '../nav/PathQueue';
 import { backingOff, dropPath, restartStall, watchStall, type RouteState, type StallWindow } from './route';

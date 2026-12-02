@@ -1,4 +1,4 @@
-import { SimWorld } from '../../../src/sim/world/SimWorld';
+import { SimWorld } from '../../../src/sim/root/SimWorld';
 import { emptyInput } from '../../../src/input/InputFrame';
 
 export async function axeFixture() {

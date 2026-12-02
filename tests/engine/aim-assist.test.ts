@@ -3,7 +3,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
 import type { AimAssistSetting } from '../../src/sim/combat/AimAssist';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {

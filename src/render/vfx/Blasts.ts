@@ -54,7 +54,7 @@ import {
 import { Rng } from '../../core/Rng';
 import { blastFxPresets, type BlastFxPreset } from '../../data/explosions';
 import type { EntitySnapshot, GameEvent } from '../../sim/world/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { seeThrough, seeThroughHole } from '../SeeThrough';
 import { FxPool, groundShape, particleShape } from './FxPool';
 import type { LightField } from '../LightField';

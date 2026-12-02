@@ -2,7 +2,7 @@ import { levelPackage } from '../level/levelRegistry';
 import { action, actionTraits, catalog } from '../../data/actions/catalog';
 import type { ActionDef } from '../../data/actions/schema';
 import { levelStartWeapons } from '../../data/levelStartWeapons';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { gearTier, modifiers, powerScore, rackSize, type CampaignSave } from './Campaign';
 import { restoreSelectedAction } from './selection';
 export { restoreSelectedAction } from './selection';

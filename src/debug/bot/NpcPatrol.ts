@@ -1,6 +1,6 @@
 import { resolvePosition } from '../../content/districts/validate';
 import { emptyInput } from '../../input/InputFrame';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 import { PathSearch } from '../../sim/nav/NavGrid';
 /** E08 movement/combat slice of the complete policy: follow objective anchors on the loaded map.

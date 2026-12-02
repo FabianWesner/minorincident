@@ -7,7 +7,7 @@ import { agentOf, keyed, lookOf } from '../world/AgentKeys';
 import { onBeat, sideOf } from '../../core/agent';
 import { infectedDef } from '../../data/infected';
 import { civilianRoles, npcs, npcTable, type NpcTable } from '../../data/npcs';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { followSeat, leaveSeat, updateRoutine } from './MorningRoutines';
 import type { Civilian, CivilianActivity, CivilianState, Point, ZooSpecies } from './types';

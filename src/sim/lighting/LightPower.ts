@@ -1,4 +1,4 @@
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { placedLights } from '../../data/placedLights';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import { timeOfDay } from '../../data/timeOfDay';

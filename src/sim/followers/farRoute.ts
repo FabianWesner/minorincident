@@ -3,7 +3,7 @@ import { dist } from '../../core/maths';
 import { NavGrid } from '../nav/NavGrid';
 import type { Point } from '../npc/types';
 import { steerRoute } from '../steering/steer';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
 import type { EntitySnapshot } from '../world/types';
 

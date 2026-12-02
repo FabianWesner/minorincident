@@ -6,7 +6,7 @@ import { apcDurability, apcFloor, vehicleBoardingTicks, vehicleDef } from '../..
 import { vehicleExplosion } from '../../data/explosions';
 import { survivor } from '../../data/survivor';
 import type { InputFrame, Scheme } from '../../input/InputFrame';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { rebaseEntity } from '../world/rebase';
 import { Status } from '../combat/Status';

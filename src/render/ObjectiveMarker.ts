@@ -2,7 +2,7 @@ import { Group, Mesh, MeshBasicNodeMaterial, TorusGeometry, ConeGeometry } from 
 import { objectiveRingRadius } from '../presentation/markerAnchor';
 import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
 import { presentationOf } from '../presentation/levelPresentation';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 /** Resolve the marker on its walkable layer, including paving/roof edges, rather than an obsolete authored street height. */
 export function markerSurfaceY(world: SimWorld, anchor: { x: number; z: number; y?: number }): number {
   if (anchor.y !== undefined && anchor.y < 0) return anchor.y;

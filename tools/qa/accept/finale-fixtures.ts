@@ -5,7 +5,7 @@ import { emptyInput } from '../../../src/input/InputFrame';
 import { cureFinaleText } from '../../../src/levels/L10/LevelTenFinale';
 import { CureFront, cureReached } from '../../../src/levels/L10/CureFront';
 import type { Mission } from '../../../src/sim/missions/Mission';
-import { SimWorld } from '../../../src/sim/world/SimWorld';
+import { SimWorld } from '../../../src/sim/root/SimWorld';
 import { finale } from '../../../src/levels/L10/data/finale';
 import { l10Of } from '../../../src/levels/L10/access';
 

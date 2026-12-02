@@ -1,5 +1,5 @@
 import { frailLook, pedestrianLooks } from '../../data/npcs';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity } from './types';
 import { sitHipHeight } from './seats';

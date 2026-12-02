@@ -2,7 +2,7 @@ import { emptyInput, type InputFrame } from '../../../src/input/InputFrame';
 import { LevelThreeBot } from '../../../src/debug/bot/LevelThreeBot';
 import { loadL3, followFrustum } from '../../sim-runner/l3Bots';
 import type { Tier } from './probe';
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../src/sim/missions/Mission';
 import { l3 } from '../../../src/levels/L3/data';
 import { steerRoute } from '../../../src/sim/steering/steer';

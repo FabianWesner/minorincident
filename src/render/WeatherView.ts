@@ -42,7 +42,7 @@ import {
 import { viewConfigOf } from '../presentation/levelPresentation';
 import { timeOfDay } from '../data/timeOfDay';
 import { weatherPresets } from '../data/weather';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { Transform } from '../sim/world/types';
 import type { Lighting } from './Lighting';
 import type { View } from './View';
