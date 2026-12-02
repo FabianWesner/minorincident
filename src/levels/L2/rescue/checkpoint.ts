@@ -1,0 +1,208 @@
+/**
+ * L2 checkpoint: clearing lurkers, the trapped panic, the checkpoint zone and gate, relief and mercy. Functions of
+ * the LevelTwoRescue controller.
+ */
+import { l2 } from '../data';
+import { snapToClear } from '../../../sim/steering/findClear';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import type { Point } from '../../../sim/npc/types';
+import { ticks } from '../../../core/maths';
+import { thinEvenly } from '../../../sim/missions/kit/relief';
+import { dHypot, dAtan2 } from '../../../core/deterministicMath';
+import { type LevelTwoRescue, RING, hash, SHOUTS } from '../LevelTwoRescue';
+import { glassClip, playCue, say } from './phases';
+
+export function clearLurkers(controller: LevelTwoRescue): void {
+  for (const id of controller.s.lurkers ?? []) {
+    controller.world.spatial.delete(id);
+    controller.world.entities.delete(id);
+  }
+  controller.s.lurkers = [];
+}
+
+/**
+ * Until the doors open (PO 10-08 "there is no emergency"): the people behind the glass panic on desynced loops, muffled
+ * banging and screams come through the glass, the crew shouts and heaves on the chains, the radio crackles, and the town
+ * gets louder around the forecourt: distant screams, a car alarm, a snarl, figures crossing a far street end that vanish.
+ */
+export function trappedPanic(controller: LevelTwoRescue, tick: number): void {
+  const s = controller.s,
+    r = l2.rescue,
+    glassN = Math.min(r.atGlass.length, s.trappedIds.length);
+  if (tick % 6 === 0)
+    for (let i = 0; i < glassN; i++) {
+      const c = controller.world.entities.get(s.trappedIds[i])?.civilian;
+      if (!c) continue;
+      const clip = glassClip(controller, r.atGlass[i][3], i, tick);
+      if (c.story?.clip !== clip) c.story = { clip, start: tick - ((i * 23) % 50) };
+    }
+  if (!s.arrivedAt) return;
+  const market = controller.anchor('l2-market'),
+    since = (at: number, sec: number) => at > 0 && tick === at + ticks(sec);
+  // Behind the glass: fists on the panes, screams and a crowd in panic, muffled.
+  const bangers = r.atGlass.slice(0, glassN).flatMap(([x, z, , role]) => (role === 'bang' || role === 'press' ? [{ x, z }] : []));
+  if (bangers.length && hash(tick * 3 + 1) < 0.055)
+    playCue(controller, 'l1.glass.rattle', bangers[Math.floor(hash(tick) * bangers.length)], 0.55, 2400);
+  if (hash(tick * 5 + 2) < 0.009) playCue(controller, 'l1.scream', market, 0.4, 1300);
+  if ((tick - s.arrivedAt) % ticks(1.6) === 0) playCue(controller, 'l1.chaos.distant', market, 0.55, 900);
+  if (since(s.arrivedAt, 1.4)) controller.mission.radio('L2.dispatch');
+  for (const [anchor, sec, who, index, text] of SHOUTS) {
+    const at = anchor === 'arrived' ? s.arrivedAt : anchor === 'exit' ? s.crewExitAt : s.atDoorsAt;
+    if (since(at, sec)) say(controller, who === 'crew' ? s.crewIds[index] : s.trappedIds[index], text);
+  }
+  if (s.phase !== 'doors') return;
+  // The forcing: metal on metal and the chain creaking at both doors, the crew grunting on each heave.
+  const pryers = s.crewIds
+    .map(id => controller.world.entities.get(id))
+    .filter((e): e is EntitySnapshot => e?.civilian?.story?.clip === 'ff-pry');
+  for (const [k, e] of pryers.entries()) {
+    const beat = (tick - s.atDoorsAt + k * 13) % ticks(0.9);
+    if (beat === 0) playCue(controller, k % 2 ? 'prop.creak' : 'impact.body.metal', e.transform, 0.6);
+    if (beat === 20 && k % 2 === 0) playCue(controller, 'bark.male.effort', e.transform, 0.45);
+  }
+  // Danger rising during the 4 s: only sounds and far figures (nothing hunts the courier before the doors open).
+  const d = r.danger;
+  for (const [sec, x, z] of d.screams) if (since(s.atDoorsAt, sec)) playCue(controller, 'ambient.scream', { x, z }, 1);
+  for (let b = 0; b < d.carAlarm.beeps; b++)
+    if (since(s.atDoorsAt, d.carAlarm.atS + b * d.carAlarm.everyS)) playCue(controller, 'l1.chaos.car-alarm', d.carAlarm, 0.9);
+  if (since(s.atDoorsAt, d.snarl.atS)) playCue(controller, 'l1.chaos.infected', d.snarl, 0.7);
+  for (const [sec, x0, z0, x1, z1] of d.lurkers)
+    if (since(s.atDoorsAt, sec)) {
+      const from = controller.snap({ x: x0, z: z0 }, 0.4),
+        to = controller.snap({ x: x1, z: z1 }, 0.4);
+      const id = controller.outbreak().spawnPedestrian(from, {
+        walkSpeed: 1.05,
+        yaw: -dAtan2(to.z - from.z, to.x - from.x),
+        schedule: [
+          { activity: 'walk', anchor: 'l2/lurk', target: to, ticks: 1 },
+          { activity: 'inside', anchor: 'l2/lurk', target: to, ticks: ticks(60) },
+        ],
+      });
+      const e = controller.world.entities.get(id)!,
+        c = e.civilian!;
+      c.pauseUntil = tick;
+      c.veins = 0.9;
+      c.eyesGlow = true;
+      c.story = { clip: 'shamble', start: tick };
+      e.appearance!.handProp = null;
+      (s.lurkers ??= []).push(id);
+    }
+}
+
+/** The crossing registers anywhere on the marked ring (l2-gate-inside) or in the gate opening beyond the line: no narrower hidden trigger. */
+export function inZone(p: Point): boolean {
+  const [z0, z1] = l2.checkpoint.gateZ,
+    [rx, rz] = RING;
+  const ring = dHypot(p.x - rx, p.z - rz) <= 3 && p.x >= l2.checkpoint.gateX + 0.5;
+  return ring || (p.x >= l2.checkpoint.gateX + 0.6 && p.z >= z0 + 0.3 && p.z <= z1 - 0.3);
+}
+
+export function checkpointGate(controller: LevelTwoRescue, tick: number, player: EntitySnapshot): void {
+  const s = controller.s;
+  if (!s.radioAt || s.phase === 'done') return;
+  if (!s.crossedAt && player.health.current > 0 && inZone(player.transform)) {
+    s.crossedAt = tick;
+    s.phase = 'checkpoint';
+    controller.mission.radio('L2.checkpoint');
+  }
+  if (
+    s.crossedAt &&
+    !s.gateClosedAt &&
+    tick - s.crossedAt >= ticks(0.6) &&
+    controller.world.npcs!.companion.insideBeforeClosing(
+      { x: l2.checkpoint.gateX, z: player.transform.z },
+      { x: l2.checkpoint.gateX + 1, z: player.transform.z },
+    )
+  ) {
+    // The slam must not depenetrate a pursuer pressed against the gate
+    // through the new collider to the protected side (one infected crossed
+    // inside in the closure tick). Clear living bodies out of the gate strip
+    // before the colliders exist, on the same relocation contract as the
+    // respawn threat clear.
+    const [z0, z1] = l2.checkpoint.gateZ;
+    for (const e of controller.world.infected!.active) {
+      if (e.health.current <= 0 || e.corpse) continue;
+      if (
+        e.transform.x < l2.checkpoint.gateX - 1.6 ||
+        e.transform.x > l2.checkpoint.gateX + 1.6 ||
+        e.transform.z < z0 - 1.2 ||
+        e.transform.z > z1 + 1.2
+      )
+        continue;
+      const to = snapToClear(
+        controller.world,
+        { x: l2.checkpoint.gateX - 2.4, z: Math.min(z1 - 0.6, Math.max(z0 + 0.6, e.transform.z)) },
+        e.combat?.radius ?? 0.45,
+      );
+      if (controller.world.solids.relocate(e, { x: to.x, z: to.z, y: e.transform.y }, 'l2.gate-close-clear', 1.5)) {
+        controller.world.spatial.set(e.id, e.transform.x, e.transform.z);
+        if (e.locomotion) {
+          e.locomotion.vx = e.locomotion.vz = 0;
+        }
+        if (e.infected) {
+          e.infected.path.length = 0;
+          e.infected.goal = -1;
+        }
+      }
+    }
+    s.gateClosedAt = tick;
+    for (const id of ['gate-main', 'gate-north', 'gate-south']) controller.wall(id, true);
+    // People still on their way can no longer get in: they make for the front of the closed gate instead.
+    const g = l2.rescue.havenGate;
+    for (const [k, id] of s.trappedIds.entries()) {
+      const e = controller.world.entities.get(id),
+        h = e?.civilian?.panic?.haven;
+      if (!e || !h || inZone(e.transform)) continue;
+      Object.assign(h, controller.snap({ x: g.x, z: g.z[0] + ((k % 9) / 8) * (g.z[1] - g.z[0]) }, 0.35), {
+        leg: Math.min(h.leg, h.route.length),
+      });
+      if (e.civilian!.state === 'calm' && dHypot(e.transform.x - h.x, e.transform.z - h.z) > 1.5 && h.leg > 0)
+        controller.outbreak().panic(e, { x: e.transform.x - 5, z: e.transform.z });
+    }
+    for (const id of ['l2-gate-main', 'l2-gate-north', 'l2-gate-south'])
+      controller.world.events.emit({ type: 'gate.changed', tick, id, open: false });
+    controller.world.events.emit({ type: 'l2.gateClosed', tick });
+  }
+  if (s.gateClosedAt && tick - s.gateClosedAt >= ticks(l2.checkpoint.holdS) && !controller.mission.state.states.crossed) {
+    s.phase = 'done';
+    controller.mission.setState('crossed', true);
+  }
+}
+
+/** Share of the infected spared at this respawn (`l2.mercy`). */
+export function relief(controller: LevelTwoRescue): number {
+  return controller.respawnRelief.fraction(controller.mission.state.checkpoint ?? 'start');
+}
+
+export function mercy(controller: LevelTwoRescue): void {
+  controller.mercyDue = false;
+  const { world } = controller.mission,
+    s = controller.s,
+    ai = world.infected,
+    frac = relief(controller);
+  if (frac <= 0 || !ai) return;
+  const p = world.entities.get(1)!.transform;
+  const distance = (e: EntitySnapshot) => dHypot(e.transform.x - p.x, e.transform.z - p.z);
+  // Recovering bodies keep cap slots too. Remove the closest share so repeated
+  // retries open breathing room instead of leaving a dense inner ring by ID order.
+  const nearby = [...ai.active].filter(
+    e => (e.health.current > 0 || (s.escapeSpawned && (e.infected?.recoverAt ?? -1) >= 0)) && distance(e) < l2.mercy.nearM,
+  );
+  if (s.escapeSpawned) {
+    nearby.sort((a, b) => distance(a) - distance(b) || a.id - b.id);
+    for (const e of nearby.slice(0, Math.floor(nearby.length * frac))) ai.release(e);
+  } else
+    thinEvenly(
+      frac,
+      nearby.sort((a, b) => a.id - b.id),
+      e => ai.release(e),
+    );
+  // The doors ambush still waiting behind its doors thins too.
+  thinEvenly(
+    frac,
+    s.ambush.filter(a => !a.id),
+    a => {
+      a.id = -1;
+    },
+  );
+}
