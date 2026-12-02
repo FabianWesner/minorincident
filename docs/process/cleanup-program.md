@@ -657,3 +657,8 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   locally (with checkL7Navigation/checkCorpseCatchup and the L7 pharmacy no-pop check).
 - Open: the `l7.bus-clearance` penetration (seed 16 above, a collision-invariant failure); the L7 corridor death cascade
   on retries (P3: bot fragility vs F7 retry timing; is a restarted corridor run fair?).
+
+### P3 additions (2026-12-02)
+- L7 complete bot is chaotic after F7 (seeds 1–24: 3823 s / 31 deaths on 6535d188): courier dies on the corridor run, restarts at x≈270 with 100–190 infected chasing, dies again → judge fairness of the corridor restart after death.
+- `l7.bus-clearance` writer: 0.64 m penetration (actors 584/583) seen on seed 16 (window variant) — check on main.
+- L3 HIGH: 2 fresh FAIL rows remain after F7b (pre-F7 main also failed) — name and fix.
