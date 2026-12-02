@@ -1,3 +1,4 @@
+import '../../src/debug/scenarios';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 /** Warm JIT/physics before sampling. Every measured tick retains the full living horde. */
 export async function measureHorde(scenario: 'perf-horde-200' | 'perf-horde-100', ticks = 600, seed = 1) {

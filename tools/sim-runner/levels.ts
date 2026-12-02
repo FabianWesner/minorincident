@@ -1,4 +1,5 @@
 import '../../src/levels/install';
+import '../../src/debug/scenarios';
 import { strikeAt, visibleThreats } from '../../src/debug/bot/helpers';
 import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
 import { LevelEightBot } from '../../src/debug/bot/LevelEightBot';

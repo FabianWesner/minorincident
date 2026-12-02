@@ -3,6 +3,7 @@ import type { LevelSimHooks } from '../../sim/level/level';
 import { civilianCar, markDestructible } from '../../sim/district/destruction';
 import { l9Course } from './data';
 import { l9Of } from './access';
+import { surfaceUnder } from '../../content/districts/decorationSurface';
 
 const crashPhases = ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'];
 
@@ -20,6 +21,19 @@ export const level9Hooks: LevelSimHooks = {
         },
         district => district === 'D-CROSSING',
       ),
+  },
+  props: {
+    /** Regenerated route dressing changed placement ids: an older save's streamed pushable keeps its saved pose. */
+    keepsUnknownPushables: () => true,
+  },
+  vehicles: {
+    /** Off the crossing's asphalt the damaged APC tops out at 12 m/s. */
+    floorSpeedCapMs(world, car) {
+      const district = world.districts?.districts.find(d => d.id === 'D-CROSSING');
+      if (!district) return undefined;
+      const p = car.transform;
+      return surfaceUnder(district.layout, p.x - district.origin[0], p.z - district.origin[1]) !== 'asphalt' ? 12 : undefined;
+    },
   },
   /** Soldiers rescue a grabbed evacuee first. */
   allies: { rescueFirst: (world, id) => !!l9Of(world.missions)?.driving.state.evacuating.includes(id) },

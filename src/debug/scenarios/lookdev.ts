@@ -1,4 +1,4 @@
-import type { ScenarioDefinition } from '../../../src/sim/district/loader';
+import type { ScenarioDefinition } from '../../sim/district/loader';
 
 /** Render-only street fixture; gameplay entity/collider ownership remains with later epics. */
 export const lookdev: ScenarioDefinition = { name: 'lookdev', ground: { width: 100, depth: 100 }, player: { x: 0, y: 0.5, z: 0 } };

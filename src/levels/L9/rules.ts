@@ -6,8 +6,6 @@ export const level9Rules = levelRules({
   weather: { timeline: [{ tick: 0, kind: 'wind', preset: { wind: 0.2, clouds: 0.15 } }] },
   followers: { routeFollowers: 'companion' },
   world: { safeCompanionCast: 'restored' },
-  props: { keepsUnknownPushables: true },
   // The roadblock cohort issues several scripted routes at once: a lower cap spreads their searches over ticks.
   infected: { alphaMix: ['leaper', 'thrower'], routeBudget: 500 },
-  vehicles: { offRoad: { district: 'D-CROSSING', topSpeedMs: 12 } },
 });

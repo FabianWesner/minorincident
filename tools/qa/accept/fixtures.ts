@@ -48,8 +48,8 @@ export const fixtureHash = () =>
     .update(readFileSync('tools/sim-runner/l2Bots.ts'))
     .update(readFileSync('tools/sim-runner/l3Bots.ts'))
     .update(readFileSync('tools/sim-runner/l6Bots.ts'))
-    .update(readFileSync('tests/fixtures/scenarios/infected.ts'))
-    .update(readFileSync('tests/fixtures/scenarios/combat-arena.ts'))
+    .update(readFileSync('src/debug/scenarios/infected.ts'))
+    .update(readFileSync('src/debug/scenarios/combat-arena.ts'))
     .update(readFileSync('tools/qa/fix55-l2-visibility.ts'))
     .update(
       existsSync('docs/reports/fix55-a/L2-06-visibility.json')

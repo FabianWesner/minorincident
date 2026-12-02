@@ -1,25 +1,18 @@
 import { profileCpu } from './performance/profileCpu';
 import { steerRoute } from '../sim/steering/steer';
 import { LevelEightBot } from './bot/LevelEightBot';
-import { LevelSevenBot } from './bot/LevelSevenBot';
-import { LevelNineBot } from './bot/LevelNineBot';
-import { LevelTenBot } from './bot/LevelTenBot';
 import type { Tier } from '../content/districts/types';
 import type { MissionCheckpoint } from '../sim/missions/types';
-import { LevelSixBot, type L6Profile } from './bot/LevelSixBot';
+import { LevelSixBot } from './bot/LevelSixBot';
 import { weatherRayDither, weatherSurface } from '../render/WeatherView';
-import { LevelOneBot } from './bot/LevelOneBot';
 import type { Inspection } from './Inspection';
-import { LevelThreeBot, type L3Profile, type L3StreetChoice } from './bot/LevelThreeBot';
-import { LevelFourBot, type L4Profile, type L4RouteChoice } from './bot/LevelFourBot';
-import { LevelFiveBot, type L5Profile } from './bot/LevelFiveBot';
-import { LevelTwoBot, type L2Opening } from './bot/LevelTwoBot';
+import { LevelThreeBot } from './bot/LevelThreeBot';
+import { LevelFourBot } from './bot/LevelFourBot';
+import { startBot as levelBot, type BotOptions, type BotPolicy } from './bot/levelBots';
 import { missionControls } from '../sim/missions/controls';
 import { installGroveOutbreak } from '../levels/grove/outbreak';
-import { BarricadeBot } from './bot/BarricadeBot';
 import { stateHash } from '../sim/world/stateHash';
 import { propSequence } from './scenarios/propSequence';
-import { Driver } from './bot/Driver';
 import { runAudioL1Bot } from './audioBot';
 import { renderAudio } from './audioHarness';
 import type { ActionState, GearTier, SurvivorVariant } from '../data/survivor';
@@ -172,10 +165,7 @@ export interface SSTestApi {
   testFixtures: { l8Boarding(): number };
   bot: {
     plan(): { frame: InputFrame; slot: number; target: EntitySnapshot['transform'] | null };
-    start(
-      policy?: 'complete' | 'newbie' | 'idle' | 'aggressive' | 'driver' | 'no-axe' | 'evade-only',
-      options?: { street?: L3StreetChoice; route?: L4RouteChoice; opening?: L2Opening },
-    ): void;
+    start(policy?: BotPolicy, options?: BotOptions): void;
     stop(): void;
     status(): BotStatus;
   };
@@ -502,28 +492,12 @@ function botApi(game: Game): SSTestApi['bot'] {
     },
     start: (policy, options) => startBot(game, policy, options),
     stop: () => {
-      if (game.driver instanceof LevelOneBot) game.driver.dispose();
+      game.driver?.dispose?.();
       game.driver = null;
     },
     status: () => ({
       running: !!game.driver && !game.driver.finished,
-      policy:
-        game.driver instanceof LevelSevenBot ||
-        game.driver instanceof LevelEightBot ||
-        game.driver instanceof LevelNineBot ||
-        game.driver instanceof LevelTenBot
-          ? game.driver.profile
-          : game.driver instanceof BarricadeBot
-            ? game.driver.profile
-            : game.driver instanceof LevelOneBot
-              ? game.driver.profile
-              : game.driver instanceof LevelTwoBot
-                ? game.driver.profile
-                : game.driver instanceof LevelThreeBot
-                  ? game.driver.profile
-                  : game.driver
-                    ? 'driver'
-                    : null,
+      policy: game.driver ? (game.driver.profile ?? 'driver') : null,
     }),
   };
 }
@@ -784,53 +758,10 @@ function debugApi(game: Game): SSTestApi['debug'] {
 }
 /** Installs the bot driver for the loaded scenario and policy. */
 function startBot(game: Game, ...[policy, options]: Parameters<SSTestApi['bot']['start']>): void {
-  if (game.driver instanceof LevelOneBot) game.driver.dispose();
-  if (game.world.scenario === 'barricade-lab' && (!policy || policy === 'complete')) {
-    game.driver = new BarricadeBot(game.world);
-    return;
-  }
-  if (game.world.scenario === 'L1' && (!policy || policy === 'complete' || policy === 'newbie' || policy === 'idle')) {
-    game.driver = new LevelOneBot(game.world, policy);
-    return;
-  }
-  if (game.world.scenario === 'L2' && policy && policy !== 'driver' && policy !== 'evade-only') {
-    game.driver = new LevelTwoBot(game.world, policy, options?.opening);
-    return;
-  }
-  if (game.world.scenario === 'L3' && policy && ['complete', 'newbie', 'evade-only', 'idle'].includes(policy)) {
-    game.driver = new LevelThreeBot(game.world, policy as L3Profile, options?.street);
-    return;
-  }
-  if (game.world.scenario === 'L4' && policy && ['complete', 'newbie', 'evade-only', 'idle'].includes(policy)) {
-    game.driver = new LevelFourBot(game.world, policy as L4Profile, options?.route);
-    return;
-  }
-  if (game.world.scenario === 'L7') {
-    game.driver = new LevelSevenBot(game.world, policy);
-    return;
-  }
-  if (game.world.scenario === 'L8') {
-    game.driver = new LevelEightBot(game.world, policy);
-    return;
-  }
-  if (game.world.scenario === 'L9') {
-    game.driver = new LevelNineBot(game.world, 'road', true, 0.7, policy);
-    return;
-  }
-  if (game.world.scenario === 'L10') {
-    game.driver = new LevelTenBot(game.world, policy);
-    return;
-  }
-  if (game.world.scenario === 'L6' && policy && ['complete', 'newbie', 'evade-only', 'idle'].includes(policy)) {
-    game.driver = new LevelSixBot(game.world, policy as L6Profile);
-    return;
-  }
-  if (game.world.scenario === 'L5' && policy && ['complete', 'newbie', 'evade-only', 'idle'].includes(policy)) {
-    game.driver = new LevelFiveBot(game.world, policy as L5Profile);
-    return;
-  }
-  if (policy !== 'driver' || game.world.scenario !== 'drive-course') pending('E19', 'bot.start');
-  game.driver = new Driver(game.world);
+  game.driver?.dispose?.();
+  const bot = levelBot(game.world, policy, options);
+  if (!bot) pending('E19', 'bot.start');
+  game.driver = bot;
 }
 /** Called only by the query-gated dynamic import in main.ts. */
 export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {

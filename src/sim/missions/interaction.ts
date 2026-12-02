@@ -45,6 +45,6 @@ export function isRingedInteraction(mission: InteractiveMission, p: { x: number;
 }
 
 /** Only the interactive gate the running mission currently targets offers its prompt (LevelController.gateIsCurrent). */
-export function l6GateIsCurrent(mission: { controller?: LevelController | null } | null | undefined, id: number): boolean {
+export function gateIsCurrent(mission: { controller?: LevelController | null } | null | undefined, id: number): boolean {
   return !!mission?.controller?.gateIsCurrent?.(id);
 }

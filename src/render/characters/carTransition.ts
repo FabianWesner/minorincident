@@ -20,8 +20,8 @@ export function carTransitionPose(world: SimWorld, alpha: number) {
   const elapsed = Math.max(0, world.tick + alpha - 1 - transition.tick);
   const car = world.vehicles!.cars.get(transition.carId),
     player = world.entities.get(1);
-  const l2Walk = viewConfigOf(world).actors.walkToStoryVehicle && transition.kind === 'enter';
-  if (!car || !player?.survivor || player.health.current <= 0 || elapsed >= carTransitionTicks + (l2Walk ? 60 : 0)) return null;
+  const storyWalk = viewConfigOf(world).actors.walkToStoryVehicle && transition.kind === 'enter';
+  if (!car || !player?.survivor || player.health.current <= 0 || elapsed >= carTransitionTicks + (storyWalk ? 60 : 0)) return null;
   const def = car.physics.def,
     entering = transition.kind === 'enter';
   const p = car.entity.transform,
@@ -36,7 +36,7 @@ export function carTransitionPose(world: SimWorld, alpha: number) {
     rearFromZ = rearZ - c * (def.width / 2 + 0.7);
   const rearToX = rearX + s * (def.width / 2 + 0.7),
     rearToZ = rearZ + c * (def.width / 2 + 0.7);
-  if (l2Walk && elapsed < 60) {
+  if (storyWalk && elapsed < 60) {
     const first = elapsed < 20,
       u = ease(first ? elapsed / 20 : (elapsed - 20) / 40);
     return {
@@ -56,7 +56,7 @@ export function carTransitionPose(world: SimWorld, alpha: number) {
       crouch: 0,
     };
   }
-  const actionElapsed = l2Walk ? elapsed - 60 : elapsed;
+  const actionElapsed = storyWalk ? elapsed - 60 : elapsed;
   // Keep the standing body outside the chassis; only cross its wall after ducking onto the step.
   const out = def.width / 2 + 0.4;
   const door = { x: p.x + c * def.doorX + s * side * out, z: p.z - s * def.doorX + c * side * out };
@@ -73,7 +73,7 @@ export function carTransitionPose(world: SimWorld, alpha: number) {
     y: lerp(previous.y, current.y, alpha) - 0.7,
     z: lerp(previous.z, current.z, alpha),
   };
-  const from = l2Walk ? { x: rearToX, z: rearToZ } : transition.from;
+  const from = storyWalk ? { x: rearToX, z: rearToZ } : transition.from;
   const step = def.stepHeight * Math.sin((Math.PI * progress) / 2);
   const landing = entering ? 0 : Math.sin(Math.PI * ease((elapsed - 36) / 24)) * 0.13 * Math.min(1, car.entity.vehicle!.speed / 5 + 0.25);
   return {

@@ -3,7 +3,7 @@
  * combat and VFX labs) and which fixture scenarios build a lookdev scene. GameView asks these through ViewQa
  * (src/render/ViewQa.ts), so the shared view carries no fixture scenario names.
  */
-import { combatPhotoSpots } from '../../tests/fixtures/scenarios/combat-arena';
+import { combatPhotoSpots } from './scenarios/combat-arena';
 import { vfxLitSpots, vfxPhotoSpots } from '../data/vfxPhotoSpots';
 import type { TimeOfDay } from '../data/timeOfDay';
 import type { SimWorld } from '../sim/root/SimWorld';

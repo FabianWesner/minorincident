@@ -129,7 +129,7 @@ function brakeIdle(world: SimWorld): void {
         world.tick,
         actorRadius(e),
         false,
-        world.rules.followers.brakeTracking ? world.followers.tracking(e) : undefined,
+        world.hooks.followers?.brakesUntracked?.(world) ? undefined : world.followers.tracking(e),
       );
       world.spatial.set(e.id, e.transform.x, e.transform.z);
       // Braking retains the authored approach distance. The windup owns facing,
@@ -157,7 +157,7 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       // Followers and gunners can overwrite walking yaw with an aim/formation pose. Leave other controllers and passive nudges alone.
       if (!c || c.pet || c.zooAnimal || e.infected || e.health.current <= 0) continue;
       if (!c.survivor && !ally?.follow && !ally?.gun && ally?.role !== 'officer' && ally?.role !== 'soldier') continue;
-      if (world.rules.followers.groupNature && c.survivor?.mode === 'follow') idleSurvivor(world, e);
+      if (!world.hooks.followers?.hurried?.(world) && c.survivor?.mode === 'follow') idleSurvivor(world, e);
       if (motion?.updatedAt !== world.tick || dHypot(motion.vx, motion.vz) <= 0.12) {
         if (ally) delete ally.aimMoveAt;
         continue;

@@ -1,6 +1,6 @@
-import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
-import { SimPhase } from '../../../src/core/EventBus';
-import type { ScenarioDefinition } from '../../../src/sim/district/loader';
+import { registerScenarioSetup } from '../../sim/world/scenarioSetups';
+import { SimPhase } from '../../core/EventBus';
+import type { ScenarioDefinition } from '../../sim/district/loader';
 export const barricadeScenarios: Record<string, ScenarioDefinition> = {
   'prop-yard': {
     name: 'prop-yard',

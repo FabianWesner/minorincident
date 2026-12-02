@@ -337,7 +337,7 @@ export class Perception {
       // The escort must remain the threat's centre of gravity: treating the courier as
       // several metres closer keeps tunnel runners from peeling off onto the slower column.
       // This changes only target selection; infected movement, attacks and damage stay authored.
-      const playerPriorityM = this.world.rules.perception.playerPriorityM ?? this.playerBiasM;
+      const playerPriorityM = this.world.hooks.perception?.courierPriorityM?.(this.world) ?? this.playerBiasM;
       const distance =
         dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z) +
         (h.id === 1 ? playerPriorityM : 0) -

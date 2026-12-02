@@ -16,6 +16,7 @@ if (__QA_HOOKS__ && params.has('motionlab')) {
   await startMotionLab(params);
 } else {
   const game = new Game(params);
+  if (__QA_HOOKS__) game.qaScenarios = (await import('./debug/scenarios')).qaScenarioHooks;
   const ready = (async () => {
     await game.init();
     if (__QA_HOOKS__ && (import.meta.env.DEV || params.get('debug') === 'true')) {

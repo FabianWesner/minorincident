@@ -25,7 +25,7 @@ function sourceFiles(dir: string): string[] {
   );
 }
 
-/** Package of a repo-relative path, e.g. `src/sim/ai/NavGrid.ts` → `sim/ai`, `src/render/x.ts` → `render`, `tests/a.ts` → `tests`. */
+/** Package of a repo-relative path, e.g. `src/sim/nav/NavGrid.ts` → `sim/nav`, `src/render/x.ts` → `render`, `tests/a.ts` → `tests`. */
 export function packageOf(path: string): string {
   const parts = path.split('/');
   if (parts[0] !== 'src') return parts[0];

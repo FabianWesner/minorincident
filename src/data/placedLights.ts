@@ -43,38 +43,3 @@ export interface PlacedLight {
   /** Render-only dressing light (Placement.decorLights). */
   decor?: boolean;
 }
-/** Build the anchor registry once from the resolved layout, including lights without pools.
- * Parked vehicles use the vehicle owner's headlight/brake/beacon state instead. */
-export function placedLights(world: import('../sim/world/DistrictWorld').DistrictWorld): PlacedLight[] {
-  const lights: PlacedLight[] = [];
-  const anchorPowerGroups = world.rules.world.anchorPowerGroups;
-  for (const district of world.districts) {
-    const removed = new Set(district.decay.removed),
-      lit = new Set(district.decay.lights);
-    for (const placement of district.decay.placements) {
-      if (removed.has(placement.id) || placement.assetId.startsWith('veh.')) continue;
-      for (const authored of anchorsFor(placement.assetId)) {
-        const anchor = placement.lightAnchor
-          ? { ...authored, ...placement.lightAnchor }
-          : (district.gameplay.retuneLight?.(placement, authored) ?? authored);
-        lights.push({
-          id: placedLightId(district.id, district.origin, placement.id, anchor.name),
-          placementId: placement.id,
-          assetId: placement.assetId,
-          group: anchor.powerGroup === 'self' ? placement.lightGroup : anchor.powerGroup,
-          anchor,
-          ...placeAnchor(
-            anchor,
-            [placement.position[0] + district.origin[0], placement.position[1], placement.position[2] + district.origin[1]],
-            placement.yaw,
-            placement.scale,
-          ),
-          ground: placement.position[1],
-          ...(placement.decorLights ? { decor: true } : {}),
-          on: lit.has(anchorPowerGroups.includes(anchor.powerGroup) ? anchor.powerGroup : placement.lightGroup),
-        });
-      }
-    }
-  }
-  return lights;
-}

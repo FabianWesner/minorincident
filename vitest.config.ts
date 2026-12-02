@@ -14,7 +14,7 @@ export default defineConfig({
     maxWorkers: process.platform === 'linux' ? 3 : 2,
     testTimeout: 30_000,
     restoreMocks: true,
-    setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts'],
+    setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts'],
     projects: [
       {
         extends: true,

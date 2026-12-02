@@ -112,7 +112,6 @@ interface AllyBase {
   tick: number;
   ai: NonNullable<SimWorld['infected']>;
   shooter: boolean;
-  squadRules: SimWorld['rules']['allies'];
   level: SimWorld['hooks']['allies'];
   travelFacing: boolean;
   subwayRun: boolean;
@@ -151,8 +150,7 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
     return true;
   }
   const shooter = a.role !== 'firefighter' && !(a.role === 'civilian' && !a.gun);
-  const squadRules = world.rules.allies,
-    level = world.hooks.allies;
+  const level = world.hooks.allies;
   const travelFacing =
     shooter &&
     !(level?.escortSquad?.(world) && a.follow) &&
@@ -166,7 +164,7 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
   // The subway's walking formation owns a retreating guard's one movement
   // intent, including its mouth/side-floor recovery. Pending shots and contact
   // shoves keep their timing without repeatedly planting it behind the column.
-  const subwayRun = !!a.run && c.survivor?.mode === 'follow' && squadRules.column;
+  const subwayRun = !!a.run && c.survivor?.mode === 'follow' && !!world.hooks.allies?.columnRetreat?.(world);
   if (subwayRun && c.state !== 'grabbed') world.followers.follow(e);
   // Hit flinch: any health lost since the last tick plays the hurt clip and holds fire for a quarter second.
   if (a.lastHp !== undefined && e.health.current < a.lastHp - 0.5 && c.state !== 'grabbed') {
@@ -179,7 +177,7 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
   a.lastHp = e.health.current;
   if (c.story?.clip === 'hurt' && tick >= (a.flinchUntil ?? 0)) c.story = null;
   if (tick < (a.flinchUntil ?? 0)) return true;
-  return { world, e, c, a, tick, ai, shooter, squadRules, level, travelFacing, subwayRun };
+  return { world, e, c, a, tick, ai, shooter, level, travelFacing, subwayRun };
 }
 
 /** The target filters of this tick; also runs the pull-back regroup and the covered-retreat move in their original order. */
@@ -330,7 +328,7 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
   const leader = a.follow ? world.entities.get(a.follow.targetId) : undefined,
     follower = !!a.follow && !!leader && leader.health.current > 0;
   const leaderMoving = follower && dHypot(leader!.survivor?.velocity.x ?? 0, leader!.survivor?.velocity.z ?? 0) > 0.5;
-  const squadRun = follower && (escortSquad || world.rules.allies.runsWithLeader) && leaderMoving;
+  const squadRun = follower && (escortSquad || !!world.hooks.allies?.runsWithLeader?.(world)) && leaderMoving;
   // Visible threats within the escort's engagement range interrupt regrouping.
   let forced: EntitySnapshot | undefined;
   // Breakout (the first seconds after the fallback call): the squad gets out with the player instead of holding the yard.
@@ -537,7 +535,7 @@ function allyAlphaPriority(t: AllyTick, candidate: EntitySnapshot | undefined): 
   if (candidate?.infected?.human?.mode === 'bite' && world.hooks.allies?.rescueFirst?.(world, candidate.infected.human.biteTargetId))
     return 4;
   if (
-    world.rules.allies.closeThreatPriority &&
+    !!world.hooks.allies?.closeThreatFirst?.(world) &&
     candidate &&
     candidate.health.current > 0 &&
     (dist(candidate.transform, e.transform) <= 2.5 || (player && dist(candidate.transform, player.transform) <= 4))
@@ -662,7 +660,7 @@ function allyStrikeHit(t: AllyTick, victim: EntitySnapshot, gun: AllyGun | undef
 
 /** Engages the current target: finish move, retreat-aware movement, facing, tactics, line-of-fire hold and the next attack. */
 function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: number, gun: AllyGun | undefined, ff: AllyMelee): boolean {
-  const { world, e, c, a, tick, shooter, squadRules, subwayRun, travelFacing, visible, finishable, defence } = t;
+  const { world, e, c, a, tick, shooter, subwayRun, travelFacing, visible, finishable, defence } = t;
   const { follower, leader, breakout, squadRun, closeThreat } = f;
   if (!visible(e.transform, target.transform, target.id)) {
     a.targetId = 0;
@@ -700,7 +698,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   // Every shooter fights on the move (PO 2026-10-13); scripted runs and the raised army deck keep their own movement.
   // A subway guard catching the column keeps shooting, but a firing-position
   // backstep must not override its retreat movement. Contact shoves still run.
-  const columnRun = a.run && c.survivor?.mode === 'follow' && squadRules.column;
+  const columnRun = a.run && c.survivor?.mode === 'follow' && !!world.hooks.allies?.columnRetreat?.(world);
   if (
     !finishing &&
     shooter &&

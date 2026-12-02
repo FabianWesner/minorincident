@@ -1,7 +1,6 @@
-import type { ScenarioDefinition } from '../../../src/sim/district/loader';
+import type { ScenarioDefinition } from '../../sim/district/loader';
 const base: ScenarioDefinition = { name: 'survivor', survivor: true, ground: { width: 100, depth: 100 }, player: { x: 0, y: 0.705, z: 0 } };
 export const survivorScenarios: Record<string, ScenarioDefinition> = {
-  survivor: base,
   'survivor-ring': {
     ...base,
     name: 'survivor-ring',

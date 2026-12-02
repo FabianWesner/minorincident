@@ -1,11 +1,11 @@
-import { registerScenarioSetup } from '../../../src/sim/world/scenarioSetups';
-import type { ScenarioDefinition } from '../../../src/sim/district/loader';
-import type { SimWorld } from '../../../src/sim/root/SimWorld';
-import { InfectedSystem } from '../../../src/sim/ai/infected/InfectedSystem';
-import { Combat } from '../../../src/sim/combat/Combat';
-import { SimPhase } from '../../../src/core/EventBus';
-import type { QualityTier } from '../../../src/core/Quality';
-import { l8Of } from '../../../src/levels/L8/access';
+import { registerScenarioSetup } from '../../sim/world/scenarioSetups';
+import type { ScenarioDefinition } from '../../sim/district/loader';
+import type { SimWorld } from '../../sim/root/SimWorld';
+import { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
+import { Combat } from '../../sim/combat/Combat';
+import { SimPhase } from '../../core/EventBus';
+import type { QualityTier } from '../../core/Quality';
+import { l8Of } from '../../levels/L8/access';
 const arena: ScenarioDefinition = {
   name: 'perf-horde-200',
   survivor: true,

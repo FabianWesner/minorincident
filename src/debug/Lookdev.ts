@@ -10,11 +10,11 @@ import {
   type BufferGeometry,
 } from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { infectedPositions } from '../../tests/fixtures/scenarios/lookdev';
+import { infectedPositions } from './scenarios/lookdev';
 import type { PaletteToken } from '../data/palette';
-import type { Materials } from './Materials';
-import { InstancedGroup } from './InstancedGroup';
-import type { Occlusion } from './Occlusion';
+import type { Materials } from '../render/Materials';
+import { InstancedGroup } from '../render/InstancedGroup';
+import type { Occlusion } from '../render/Occlusion';
 
 /** Code placeholders at palette/gameplay scale. No reference assets or district/AI logic. */
 export class Lookdev extends Group {
@@ -44,7 +44,7 @@ export class Lookdev extends Group {
       this.character(this.player, false);
       this.player.traverse(c => {
         if (c instanceof Mesh) {
-          c.material = materials.unique((c.material as import('./PaletteMaterial').PaletteMaterial).token);
+          c.material = materials.unique((c.material as import('../render/PaletteMaterial').PaletteMaterial).token);
           this.playerMeshes.push(c);
         }
       });

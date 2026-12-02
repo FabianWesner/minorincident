@@ -4,9 +4,9 @@
  * and the renderer's draw and node-build profiles.
  */
 import type { Camera, Object3D } from 'three/webgpu';
-import { photoSpots } from '../../tests/fixtures/scenarios/lookdev';
+import { photoSpots } from './scenarios/lookdev';
 import { worldAssets } from '../assets/worldDefinitions';
-import { Lookdev } from '../render/Lookdev';
+import { Lookdev } from './Lookdev';
 import { PhysicsWireframe } from '../render/PhysicsWireframe';
 import { RenderProbes } from '../render/RenderProbes';
 import type { Renderer } from '../render/Renderer';

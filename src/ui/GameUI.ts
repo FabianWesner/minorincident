@@ -1,7 +1,7 @@
 // Adapted from folio-2025 Menu.js / Modals.js by Bruno Simon (MIT, 41046b5):
 // named screens, visibility classes, first focus, and separate gameplay input context.
 import { storyHidesHud } from '../presentation/objectiveView';
-import { levelIds } from '../sim/level/level';
+import { levelIds, nextLevel } from '../sim/level/level';
 import { levelPackage } from '../sim/level/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json';
 import type { Game } from '../Game';
@@ -679,7 +679,8 @@ export class GameUI {
     if (mission?.state.phase !== this.missionPhase) {
       this.missionPhase = mission?.state.phase ?? '';
       if (mission?.state.phase === 'progression' && !this.game.campaign) {
-        this.nextLevel = `L${Math.min(6, Number(mission.def.id.slice(1)) + 1)}`;
+        // A run outside the campaign continues with the next level; after the last one it starts over.
+        this.nextLevel = nextLevel(mission.def.id) ?? levelIds[0];
         this.show('upgrades');
       }
     }

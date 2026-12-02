@@ -8,7 +8,7 @@ import type { Renderer } from './Renderer';
 import type { DistrictView } from './DistrictView';
 import type { CharacterView } from './characters/CharacterView';
 import type { CrowdView } from './CrowdView';
-import type { Lookdev } from './Lookdev';
+import type { Lookdev } from '../debug/Lookdev';
 import type { NpcView } from './npc/NpcView';
 import type { InteractionView } from './InteractionView';
 import type { PropFixtureView } from './PropFixtureView';

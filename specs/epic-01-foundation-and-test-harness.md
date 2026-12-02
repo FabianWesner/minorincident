@@ -13,7 +13,7 @@ Nothing / everything.
 ## Deliverables
 - `package.json` scripts: `dev`, `build`, `typecheck`, `lint`, `test:unit`, `test:sim`, `test:e2e`, `test:visual`, `test:perf`, `test:smoke`, `verify`, `sim`, `assets:validate`, `assets:turntable`
 - `src/core/*`, `src/sim/world/*`, `src/physics/*`, `src/debug/testApi.ts`, `tools/sim-runner/index.ts`
-- `tests/fixtures/scenarios/empty.ts` (a flat 100×100 m plane plus a player stub)
+- `empty` (built into `src/sim/district/loader.ts`) (a flat 100×100 m plane plus a player stub)
 - `tools/verify.ts`: maps an `E<NN>` or `M<N>` argument to tagged test selections across runners
 - `playwright.config.ts` (Chromium with `--use-angle=swiftshader --enable-unsafe-swiftshader`, viewport 1600×900, DPR 1) and a mobile project (Pixel 7 / iPhone 14 emulation)
 

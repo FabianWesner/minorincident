@@ -4,7 +4,7 @@
  * only read these fields; none of them reads the URL or the QA build flag itself.
  */
 import type { Physics } from '../physics/Physics';
-import type { Lookdev } from './Lookdev';
+import type { Lookdev } from '../debug/Lookdev';
 import type { Materials } from './Materials';
 import type { Occlusion } from './Occlusion';
 import type { PhysicsWireframe } from './PhysicsWireframe';

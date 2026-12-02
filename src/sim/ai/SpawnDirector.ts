@@ -74,7 +74,7 @@ export class SpawnDirector {
     );
   }
   private widestScale(): number {
-    if (!this.ai.world.rules.director.rocketZoomFrame) return 1;
+    if (!this.ai.world.hooks.infected?.rocketZoomFrame?.(this.ai.world)) return 1;
     const p = this.ai.world.entities.get(1)?.transform,
       c = this.cameraPosition;
     return p && c ? Math.max(1, (cameraFraming.radiusM * rocketZoomLimit) / dHypot3(c.x - p.x, c.y - p.y + 0.72, c.z - p.z)) : 3;

@@ -63,7 +63,7 @@ export function followerGoal(
       speed = Math.min(speed, leaderSpeed + catchUp);
   }
   const survivor = e.civilian?.survivor;
-  if (world.rules.followers.groupNature && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
+  if (!world.hooks.followers?.hurried?.(world) && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
     // A resting follower sets off a personal beat after it is asked to (it holds where it stands meanwhile).
     if (reacting(world, e, target, stop)) return { x: e.transform.x, z: e.transform.z, stop: Infinity, speed: 0 };
     target = sway(world, e, target, nav);

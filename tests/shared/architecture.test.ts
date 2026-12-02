@@ -93,16 +93,6 @@ const forbiddenEdges: [RegExp, RegExp, 'all' | 'value', string][] = [
   [/^data$/, /^sim\//, 'value', 'data tables sit below the sim (type references only)'],
   [/./, /^tests$/, 'value', 'shipped code never imports test code'],
 ];
-/** src files that still import tests/fixtures until the production/test split lands (V1). The list only shrinks: an
- * entry whose import is gone fails the test, so delete it then. */
-const pendingTestImports = new Set([
-  'src/Game.ts',
-  'src/debug/qaSpots.ts',
-  'src/debug/viewQa.ts',
-  'src/render/Lookdev.ts',
-  'src/sim/district/loader.ts',
-]);
-
 test('no forbidden package edge (sim to views, data to sim, src to tests)', () => {
   const offenders = (edges: ImportEdge[]) =>
     edges.filter(edge => {
@@ -111,11 +101,5 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
       return forbiddenEdges.some(([a, b, kind]) => a.test(from) && b.test(to) && (kind === 'all' || !edge.typeOnly));
     });
   const found = offenders(srcImportEdges(process.cwd(), true));
-  const unexpected = found.filter(edge => !(packageOf(edge.to) === 'tests' && pendingTestImports.has(edge.from)));
-  expect(unexpected.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
-  const stillPending = new Set(found.map(edge => edge.from));
-  expect(
-    [...pendingTestImports].filter(file => !stillPending.has(file)),
-    'remove these from pendingTestImports',
-  ).toEqual([]);
+  expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
 });

@@ -1,3 +1,4 @@
+import '../../../src/debug/scenarios';
 import { SimWorld } from '../../../src/sim/root/SimWorld';
 import { emptyInput } from '../../../src/core/InputFrame';
 

@@ -1,15 +1,3 @@
-import { barricadeScenarios } from '../../../tests/fixtures/scenarios/barricades';
-import { blastScenarios } from '../../../tests/fixtures/scenarios/blasts';
-import { npcScenarios } from '../../../tests/fixtures/scenarios/npc';
-import { performanceScenarios } from '../../../tests/fixtures/scenarios/performance';
-import { infectedScenarios } from '../../../tests/fixtures/scenarios/infected';
-import { driveCourse } from '../../../tests/fixtures/scenarios/drive-course';
-import { vfxScenarios } from '../../../tests/fixtures/scenarios/vfx';
-import { combatArena } from '../../../tests/fixtures/scenarios/combat-arena';
-import { survivorScenarios } from '../../../tests/fixtures/scenarios/survivor';
-import { lookdev } from '../../../tests/fixtures/scenarios/lookdev';
-import { empty } from '../../../tests/fixtures/scenarios/empty';
-import { interactYard } from '../../../tests/fixtures/scenarios/interact-yard';
 import type { DeviceKind, DeviceOptions } from '../interact/Interactables';
 import type { HazardKind, DestructibleKind, HazardOptions } from '../interact/Hazards';
 import type { PickupKind } from '../interact/Pickups';
@@ -48,30 +36,27 @@ export interface ScenarioDefinition extends InteractionPlacements {
   ground: { width: number; depth: number; center?: { x: number; z: number } };
   player: { x: number; y: number; z: number };
 }
+/** The two scenarios the shipped game loads: the title backdrop / campaign base (`survivor`) and the bare test plane (`empty`). */
+const survivor: ScenarioDefinition = {
+  name: 'survivor',
+  survivor: true,
+  ground: { width: 100, depth: 100 },
+  player: { x: 0, y: 0.705, z: 0 },
+};
+const empty: ScenarioDefinition = { name: 'empty', ground: { width: 100, depth: 100 }, player: { x: 0, y: 2, z: 0 } };
+/** Named scenario definitions. QA arenas (Scene Lab, perf probes, test fixtures) register here from src/debug/scenarios, which
+ * only QA builds, tests and headless tools import; the public game knows only the built-in two. */
+const scenarios = new Map<string, ScenarioDefinition>([
+  ['survivor', survivor],
+  ['empty', empty],
+]);
+
+export function registerScenarios(definitions: Record<string, ScenarioDefinition>): void {
+  for (const [name, definition] of Object.entries(definitions)) scenarios.set(name, definition);
+}
+
 export function loadScenarioDefinition(name: string): ScenarioDefinition {
-  const definition =
-    name === 'weather-lab' || name === 'storm-street'
-      ? { ...combatArena, name }
-      : name === 'drive-course'
-        ? driveCourse
-        : name === 'interact-yard'
-          ? interactYard
-          : name === 'mission-sandbox'
-            ? { ...combatArena, name }
-            : name === 'combat-arena'
-              ? combatArena
-              : name === 'empty'
-                ? empty
-                : name === 'lookdev' && (typeof __QA_HOOKS__ === 'undefined' || __QA_HOOKS__)
-                  ? lookdev
-                  : (barricadeScenarios[name] ??
-                    blastScenarios[name] ??
-                    performanceScenarios[name] ??
-                    npcScenarios[name] ??
-                    survivorScenarios[name] ??
-                    infectedScenarios[name] ??
-                    vfxScenarios[name] ??
-                    null);
+  const definition = scenarios.get(name);
   if (!definition) throw new Error(`Unknown scenario: ${name}`);
   if (definition.ground.width <= 0 || definition.ground.depth <= 0 || !Object.values(definition.player).every(Number.isFinite))
     throw new Error(`Invalid ${name} scenario`);

@@ -1,7 +1,8 @@
 import { megaBuildingOverlap } from '../helpers/megaBuildingOverlap';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { newCampaign, nextLevelAfter, type Level } from '../../src/sim/progression/Campaign';
+import { newCampaign, type Level } from '../../src/sim/progression/Campaign';
+import { nextLevel } from '../../src/sim/level/level';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { validateSave } from '../../src/sim/progression/Save';
 import { runLevel, type LevelReport, type RunnerLevel } from '../../tools/sim-runner/levels';
@@ -104,7 +105,7 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
     expect(save.crossingHandover?.lostWeapons).toContain('weapon.rocket-launcher');
     expect(save.transport).toBeUndefined();
     expect(save.completedLevels).toBe(10);
-    expect(nextLevelAfter(10)).toBeNull();
+    expect(nextLevel('L10')).toBeUndefined();
     expect(save.results!.L10.time).toBe(reports[9].time);
     expect(reports[9].regions).toHaveLength(7);
     // PO's story-goal graph replaces the former region-as-objective IDs; all seven regions remain required above.
