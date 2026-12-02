@@ -3,6 +3,7 @@ import { dist, ticks } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
+import { dropPath } from '../steering/route';
 
 /**
  * The one respawn path of every level (PO 2026-10-13: "After dying at the house where I got the baseball stick, I re-spawn at a totally
@@ -30,9 +31,7 @@ function gatherAllies(world: SimWorld, at: Spot, escorts: boolean): void {
     if (!c || e.passengerOf !== undefined || c.state === 'dead' || e.corpse) continue;
     const a = 2.4 * n++ + 1;
     world.solids.relocate(e, { x: at.x + dCos(a) * 1.6, z: at.z + dSin(a) * 1.6, y: e.transform.y }, 'checkpoint.ally', 1.5);
-    c.path.length = 0;
-    c.goal = -1;
-    c.pathIndex = 0;
+    dropPath(c);
     if (e.motion) {
       e.motion.velocity.x = e.motion.velocity.z = 0;
       e.motion.speed = 0;

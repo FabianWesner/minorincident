@@ -22,7 +22,7 @@ import { L8BossArenas, arenaTicks, type L8ArenaState } from './L8BossArenas';
 import { tickFields } from '../../core/ticks';
 import { surrenderHeavyWeapons, gateToastDelay } from './L8Gate';
 import { dist as distance } from '../../core/maths';
-import { findClear } from '../../sim/steering/findClear';
+import { findClear, ringPoints } from '../../sim/steering/findClear';
 import { navFor } from '../../sim/steering/grids';
 import { nearestReachableCell } from '../../sim/steering/steer';
 import { Boarding, approachBesideHull, boardingTicks } from '../../sim/vehicles/Boarding';
@@ -603,24 +603,24 @@ export class LevelEightZoo {
     const route: number[] = [];
     let best: Point | null = null,
       bestGap = Infinity;
-    for (let r = 18; r <= 26; r += 2)
-      for (let i = 0; i < 24; i++) {
-        const at = { x: p.x + dCos((i * Math.PI) / 12) * r, z: p.z + dSin((i * Math.PI) / 12) * r },
-          cell = grid.cell(at.x, at.z),
-          gap = distance(at, inner);
-        if (
-          gap >= bestGap ||
-          cell < 0 ||
-          !reach[cell] ||
-          grid.blocked[cell] ||
-          l8Route.some(stage => inRect(at, stage.zone)) ||
-          !ai.director.safe('infected.runner', at)
-        )
-          continue;
-        if (!grid.path(cell, from, route, 20000) || route.length * grid.cellSize > 2 * r) continue;
-        best = at;
-        bestGap = gap;
-      }
+    ringPoints(p, { from: 18, to: 26, step: 2, rays: 24 }, (at, r) => {
+      const cell = grid.cell(at.x, at.z),
+        gap = distance(at, inner);
+      if (
+        gap >= bestGap ||
+        cell < 0 ||
+        !reach[cell] ||
+        grid.blocked[cell] ||
+        l8Route.some(stage => inRect(at, stage.zone)) ||
+        !ai.director.safe('infected.runner', at) ||
+        !grid.path(cell, from, route, 20000) ||
+        route.length * grid.cellSize > 2 * r
+      )
+        return false;
+      best = at;
+      bestGap = gap;
+      return false;
+    });
     return best;
   }
   /** After the seal the zoo is a line of gated cells. Infected left in a cell the courier cannot

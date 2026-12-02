@@ -11,6 +11,7 @@ import type { SimWorld } from './SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { boxContact, type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { findClear } from '../steering/findClear';
 
 type Point = { x: number; z: number; y: number; yaw?: number };
 interface BodyProof {
@@ -836,14 +837,8 @@ export class SolidRegistry {
       }
       if (dHypot(projected.x - at.x, projected.z - at.z) <= range && fits(projected)) return projected;
     }
-    for (let r = 0.25; r <= range; r += 0.25) {
-      const steps = Math.ceil((2 * Math.PI * r) / 0.4);
-      for (let k = 0; k < steps; k++) {
-        const p = { x: at.x + dCos((k * Math.PI * 2) / steps) * r, z: at.z + dSin((k * Math.PI * 2) / steps) * r, y: at.y };
-        if (fits(p)) return p;
-      }
-    }
-    return null;
+    const p = findClear(at, { from: 0.25, to: range, step: 0.25, arc: 0.4 }, q => fits({ ...q, y: at.y }));
+    return p ? { ...p, y: at.y } : null;
   }
   private spawnClearance(e: EntitySnapshot, writer: string): number {
     if (e.id === 1 || !writer.includes('spawn')) return 0;

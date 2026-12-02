@@ -1,6 +1,11 @@
 import { l9Groups, l9Encounters, l9SetPieceTuning } from './data';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
+import { findClear } from '../../sim/steering/findClear';
+
+/** L9 admissions may move an authored spawn point up to 4 m (rings of 12 rays every 0.5 m): the first point `accept` takes. */
+export const l9SpawnSpot = (at: { x: number; z: number }, accept: (p: { x: number; z: number }) => boolean) =>
+  findClear(at, { from: 0, to: 4, step: 0.5, rays: 12 }, accept);
 
 export interface L9EncounterState {
   spawned: string[];
@@ -63,26 +68,21 @@ function spawnRouteGroups(
     // moving toward the engine noise instead of standing in a formation.
     if (!car || dHypot(g.at[0] - car.transform.x, g.at[1] - car.transform.z) < 105) continue;
     const place = (archetype: string, x: number, z: number): boolean => {
-      for (let d = 0; d <= 4; d += 0.5)
-        for (let i = 0; i < (d ? 12 : 1); i++) {
-          const px = x + dCos((i * Math.PI) / 6) * d,
-            pz = z + dSin((i * Math.PI) / 6) * d;
-          const at = { x: px, z: pz };
-          // Admission can move a capsule up to four metres to clear a body;
-          // leave that margin outside the binding 100 m arrival distance.
-          if (
-            dHypot(px - car.transform.x, pz - car.transform.z) < 105 ||
-            !ai.director.safe(archetype, at) ||
-            ai.population.living + 1 > ai.population.cap
-          )
-            continue;
-          const id = ai.spawn(archetype, at, { state: 'chase', yaw: dAtan2(car.transform.z - pz, car.transform.x - px) });
-          ai.pursueTarget(id, 1);
-          pursueCrossingVehicle(w, id);
-          ids.push(id);
-          return true;
-        }
-      return false;
+      // Admission can move a capsule up to four metres to clear a body;
+      // leave that margin outside the binding 100 m arrival distance.
+      const at = l9SpawnSpot(
+        { x, z },
+        q =>
+          dHypot(q.x - car.transform.x, q.z - car.transform.z) >= 105 &&
+          ai.director.safe(archetype, q) &&
+          !(ai.population.living + 1 > ai.population.cap),
+      );
+      if (!at) return false;
+      const id = ai.spawn(archetype, at, { state: 'chase', yaw: dAtan2(car.transform.z - at.z, car.transform.x - at.x) });
+      ai.pursueTarget(id, 1);
+      pursueCrossingVehicle(w, id);
+      ids.push(id);
+      return true;
     };
     const cols = l9Encounters.columns,
       rows = Math.ceil(g.runners / cols);

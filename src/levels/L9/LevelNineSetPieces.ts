@@ -4,7 +4,7 @@ import type { Point } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { tickFields } from '../../core/ticks';
-import { pursueCrossingVehicle } from './LevelNineEncounters';
+import { l9SpawnSpot, pursueCrossingVehicle } from './LevelNineEncounters';
 import { resetResponse } from '../../sim/locomotion/MotionResponse';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
@@ -121,19 +121,16 @@ export class LevelNineSetPieces {
     const ai = this.w.infected!,
       p = this.car.entity.transform;
     if (ai.population.living + 1 > ai.population.cap || !ai.pool.length) return 0;
-    for (let d = 0; d <= 4; d += 0.5)
-      for (let i = 0; i < (d ? 12 : 1); i++) {
-        const x = at.x + dCos((i * Math.PI) / 6) * d,
-          z = at.z + dSin((i * Math.PI) / 6) * d;
-        if (dHypot(x - p.x, z - p.z) < (opts.minM ?? 105) || !this.w.chunks?.resident(x, z) || !ai.director.safe(archetype, { x, z }))
-          continue;
-        return ai.spawn(
-          archetype,
-          { x, z },
-          { state: 'chase', yaw: dAtan2(p.z - z, p.x - x), ...(opts.alphaType ? { alphaType: opts.alphaType } : {}) },
-        );
-      }
-    return 0;
+    const spot = l9SpawnSpot(
+      at,
+      q => dHypot(q.x - p.x, q.z - p.z) >= (opts.minM ?? 105) && !!this.w.chunks?.resident(q.x, q.z) && ai.director.safe(archetype, q),
+    );
+    if (!spot) return 0;
+    return ai.spawn(archetype, spot, {
+      state: 'chase',
+      yaw: dAtan2(p.z - spot.z, p.x - spot.x),
+      ...(opts.alphaType ? { alphaType: opts.alphaType } : {}),
+    });
   }
   update(s: L9SetPieceState, stallAt: number | null, holding: boolean): void {
     const w = this.w,
