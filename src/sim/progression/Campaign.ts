@@ -53,7 +53,9 @@ export interface CampaignSave extends CampaignLevelRecords {
   survivors?: string[];
   /** Actual safe-space doorway used, with the outward heading for the return. */
   shelterEntry?: { x: number; z: number; yaw: number };
-  /** Latest live state and last reached retry snapshot; uses the existing mission/chunk seams. */
+  /** The mid-level resume record of the level with a `campaign.resume` codec: latest live state and last reached retry
+   *  snapshot (existing mission/chunk seams). The key keeps its first level's name: players' saves and the committed save
+   *  fixtures carry it. */
   cureResume?: {
     current: import('../missions/types').MissionCheckpoint;
     checkpoint: import('../missions/types').MissionCheckpoint;

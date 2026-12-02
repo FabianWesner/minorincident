@@ -508,7 +508,7 @@ export interface LevelContactHooks {
   /** The vehicle hull a hidden passenger rides in. */
   passengerHull?(world: SimWorld, e: EntitySnapshot): number | undefined;
   /** false = the point is inside a moving convoy's clearance for this body. */
-  clearOfConvoy?(world: SimWorld, at: Vec2, e: EntitySnapshot, radius: number): boolean | undefined;
+  clearOfMovingVehicles?(world: SimWorld, at: Vec2, e: EntitySnapshot, radius: number): boolean | undefined;
 }
 
 /** Fixed points of the shared actor ticks where a level may take an actor over (`drivesActor`). */

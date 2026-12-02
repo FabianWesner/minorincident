@@ -389,7 +389,7 @@ export class LevelFourWar {
     return s.convoyIds[this.playerBus()];
   }
   /** The shared admission/contact owner preserves the convoy's existing posed clearance. */
-  clearOfConvoy(at: Point, e: EntitySnapshot, radius: number): boolean {
+  clearOfMovingVehicles(at: Point, e: EntitySnapshot, radius: number): boolean {
     if (e.passengerOf !== undefined || e.attachedTo !== undefined || this.passengerHull(e) !== undefined) return true;
     return !this.clearance.overlaps(at, Math.max(radius, convoyFootprint(e)));
   }
