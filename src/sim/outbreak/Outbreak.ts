@@ -32,6 +32,12 @@ export const holdS = 30;
 /** Skin blend toward ash-green at the end of the collapse (section 5.7: 0 to 40 %). */
 const skinBlend = 0.4;
 const mobile = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
+/**
+ * A* expansions of one flight-route search. A flight route crosses the district (a refuge 100+ m away takes ~3000), and it
+ * must resolve in one call: a budget-exhausted search only resumes from the same start cell, while the runner keeps moving
+ * on its straight-away fallback meanwhile, so a smaller budget restarts every retry and the runner ends up against a wall.
+ */
+const fleeRouteBudget = 12000;
 
 /** A refuge doorstep (people shelter outside its closed door) or an off-map exit. */
 export interface Refuge {
@@ -718,7 +724,7 @@ export class Outbreak {
       return;
     }
     const before = { x: e.transform.x, z: e.transform.z };
-    walkNpc(this.world, e, at, c.panic!.fleeSpeed, c, 0.2);
+    walkNpc(this.world, e, at, c.panic!.fleeSpeed, c, 0.2, fleeRouteBudget);
     if (h.leg < h.route.length && dHypot(e.transform.x - at.x, e.transform.z - at.z) < 2.5) {
       h.leg++;
       c.path.length = 0;
@@ -779,7 +785,7 @@ export class Outbreak {
     }
     const before = { x: e.transform.x, z: e.transform.z };
     const doorSlot = this.world.rules.outbreak.refugeDoors && panic.refuge?.startsWith('refuge-door-');
-    walkNpc(this.world, e, panic.target, panic.fleeSpeed, c, doorSlot ? 0.02 : 0.2);
+    walkNpc(this.world, e, panic.target, panic.fleeSpeed, c, doorSlot ? 0.02 : 0.2, fleeRouteBudget);
     if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
       // No route: run straight away from the threat instead of freezing.
       const dx = e.transform.x - c.threat.x,

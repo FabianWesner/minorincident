@@ -22,6 +22,9 @@ export { dAngleDelta as angleDelta } from '../../core/deterministicMath';
 /** The survivor's routed locomotion: quicker than the crowds (run speed in ~0.5 s) while staying inside the
  * stage1 root jerk budget (≤ 50 m/s³ RMS, tests/unit/motionlab/stage1.test.ts). */
 export const playerMotionLimits = { acceleration: 9, jerk: 80, omega: 8 } as const;
+/** A panicking pedestrian bolts: walking pace to a run (2 m/s) in ~0.3 s instead of the crowd's ~0.4 s, so people
+ * nearby see the runner before they look elsewhere (contagious panic). */
+export const fleeMotionLimits = { acceleration: 8, jerk: 160, omega: 12 } as const;
 export function respond(
   state: MotionResponse,
   vx: number,
