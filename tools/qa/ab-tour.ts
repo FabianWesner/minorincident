@@ -500,9 +500,7 @@ export async function prepareStop({
           exitAt: state.l6.exitAt,
         }
       : null,
-    l7: l7DepartureOf(g.world)
-      ? { phase: l7DepartureOf(g.world)!.state.phase, boarded: l7DepartureOf(g.world)!.state.boarded.length }
-      : null,
+    l7: l7DepartureOf(g.world) ? { phase: l7DepartureOf(g.world)!.state.phase, boarded: l7DepartureOf(g.world)!.boarded.length } : null,
     l8: l8Of(g.world.missions)
       ? {
           breachedAt: l8Of(g.world.missions)!.state.breachedAt,

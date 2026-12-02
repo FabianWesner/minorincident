@@ -1,5 +1,4 @@
 import { actorRadius } from '../../sim/world/SolidRegistry';
-import { corpseDetour } from '../../sim/steering/corpseDetour';
 import type { SimWorld } from '../../sim/world/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
@@ -13,21 +12,12 @@ import { TickSlot } from '../../core/SimPhase';
 import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
 import { deriveStoryLock } from '../../sim/missions/worldFlags';
-import { dHypot, dAtan2 } from '../../core/deterministicMath';
-import { dropPath, watchStall, type StallMark } from '../../sim/steering/route';
-/** A survivor without 0.5 m net approach to its queue slot for `stallTicks` is recovered. */
-const boardingStall = { mode: 'closing', ticks: cfg.stallTicks, minM: 0.5, strikes: 1 } as const;
+import { dHypot } from '../../core/deterministicMath';
+import { Boarding } from '../../sim/vehicles/Boarding';
 
 export interface L7DepartureState {
   phase: 'waiting' | 'boarding' | 'departing' | 'done';
   busId: number;
-  /** Followers inside the bus (hidden), in boarding order. */
-  boarded: number[];
-  /** Followers stepping through the door: id -> tick they started. */
-  entering: Record<number, number>;
-  /** Visible stalled followers walk continuously through the obstruction before joining the door queue. */
-  assisting?: number[];
-  lastEnterAt: number;
   startedAt: number;
   /** One second to read the final boarding confirmation before the shot. */
   readyAt: number | null;
@@ -43,24 +33,41 @@ const ease = (t: number) => t * t * (3 - 2 * t);
  * The player boards last, the shot runs `cfg.seconds`, and `level.completed` carries the boarded roster for L8.
  */
 export class LevelSevenDeparture {
-  state: L7DepartureState = { phase: 'waiting', busId: 0, boarded: [], entering: {}, lastEnterAt: -1e9, startedAt: 0, readyAt: null };
+  state: L7DepartureState = { phase: 'waiting', busId: 0, startedAt: 0, readyAt: null };
+  /** The group's walk-in, queue, door cadence and stall recovery (the one boarding service, L7 cadence). */
+  readonly boarding: Boarding;
   /** Set by Game once the handover has been started, so it happens once. */
   handedOver = false;
   private blocker: number | undefined;
-  private readonly from = new Map<number, { x: number; z: number }>();
-  private readonly approaches = new Map<number, { x: number; z: number; at: number; around?: { x: number; z: number }[] }>();
-  /** Boarding progress per survivor: the stall mark of `boardingStall` and whether a recovery re-route was tried. */
-  private readonly progress = new Map<number, { stall?: StallMark; repathed?: boolean }>();
   private readonly clearingGuards = new Set<number>();
   private readonly evacuatedGuards = new Set<number>();
-  private readonly boarding = l7CorridorAnchors['l7-bus-boarding'].position;
+  private readonly anchor = l7CorridorAnchors['l7-bus-boarding'].position;
   private departureClearanceWait = 0;
   private readonly wall: CoverWall = { x: l7Bus.x, y: 1.5, z: l7Bus.z, halfX: 4.68, halfY: 1.5, halfZ: 1.48 };
   // Bounds from the delivered veh.evac-bus GLB collision bake. Keep these
   // aligned with staticCollision.json: the front body reaches +4.705 m.
   private readonly busHalfLength = 4.705;
   private readonly busHalfWidth = 1.29;
-  constructor(private readonly world: SimWorld) {}
+  constructor(private readonly world: SimWorld) {
+    this.boarding = new Boarding(world, {
+      vehicleId: 0,
+      handover: 'hide',
+      door: { x: cfg.door.x, z: cfg.door.z },
+      // Three columns with distinct rows: wrapping rows packed later arrivals onto earlier queue spots.
+      queue: { at: cfg.queue, back: { x: 1, z: 0 }, columns: 3, rowM: 0.9, colM: 0.8 },
+      signals: 'l7',
+      config: { gapTicks: cfg.gapTicks, enterTicks: cfg.enterTicks, approachMs: cfg.followMs, stallTicks: cfg.stallTicks },
+    });
+  }
+  /** Followers inside the bus (hidden), in boarding order. */
+  get boarded(): readonly number[] {
+    return this.boarding.state.boarded;
+  }
+  private living(): number[] {
+    return l7EncountersOf(this.world)!
+      .state.roster.filter(r => r.status === 'following')
+      .map(r => r.id);
+  }
   install(): void {
     const w = this.world;
     const bus = spawnSetPiece(w, l7Bus.asset, {
@@ -70,6 +77,7 @@ export class LevelSevenDeparture {
       yaw: l7Bus.yaw,
     });
     this.state.busId = bus.id;
+    (this.boarding.order as { vehicleId: number }).vehicleId = bus.id;
     w.solids.aliasBlocker(NAV_BUS, bus.id);
     this.blocker = w.physics.addBlocker(this.wall);
     w.events.emit({ type: 'world.blocker.changed', tick: w.tick, id: NAV_BUS, blocked: true, wall: this.wall });
@@ -86,12 +94,6 @@ export class LevelSevenDeparture {
   }
   private get bus(): EntitySnapshot {
     return this.world.entities.get(this.state.busId)!;
-  }
-  private followSpeedMs(): number {
-    return 6.5;
-  }
-  private get door() {
-    return { x: cfg.door.x, z: cfg.door.z };
   }
   private clearance(e: EntitySnapshot, x: number): number {
     const dx = Math.max(0, Math.abs(e.transform.x - x) - this.busHalfLength);
@@ -188,92 +190,14 @@ export class LevelSevenDeparture {
       target: [b.x + cfg.camera.target[0], cfg.camera.target[1], b.z + cfg.camera.target[2]],
     };
   }
-  /** Called by the follower AI: true when this survivor is handled here (boarding, aboard or entering) this tick. */
+  /** Called by the follower plan: true when this survivor is boarding (walk-in, door step or aboard) this tick. */
   claims(e: EntitySnapshot): boolean {
-    const s = this.state,
-      w = this.world;
+    const s = this.state;
     if (s.phase === 'waiting') return false;
-    if (s.boarded.includes(e.id) || e.id in s.entering) return true;
+    if (this.boarding.owns(e)) return true;
     if (s.phase !== 'boarding') return false;
-    const r = l7EncountersOf(w)!.state.roster.find(r => r.id === e.id);
-    if (!r || r.status !== 'following') return false;
-    const c = e.civilian!,
-      slot = c.survivor!.slot;
-    c.survivor!.briskAt = w.tick;
-    c.state = 'calm';
-    c.story = null;
-    c.survivor!.cover = false;
-    const queue = this.queue(slot);
-    // Admit when the full footprint reaches the queue, including when the
-    // courier is standing between its centre and the last waiting survivor.
-    const near = distance(e.transform, queue) <= 1.6 + (e.combat?.radius ?? 0.35);
-    if (near && w.tick - s.lastEnterAt >= cfg.gapTicks) {
-      e.passengerOf = s.busId;
-      this.approaches.delete(e.id);
-      s.lastEnterAt = w.tick;
-      s.entering[e.id] = w.tick;
-      this.from.set(e.id, { x: e.transform.x, z: e.transform.z });
-      return true;
-    }
-    if (!near) {
-      let approach = this.approaches.get(e.id);
-      if (!approach) {
-        approach = { x: e.transform.x, z: e.transform.z, at: w.tick };
-        this.approaches.set(e.id, approach);
-      }
-      if (distance(e.transform, approach) > 0.05) {
-        approach.x = e.transform.x;
-        approach.z = e.transform.z;
-        approach.at = w.tick;
-      }
-      if (approach.around && distance(e.transform, approach.around[0]) < 0.15) approach.around.shift();
-      if (!approach.around?.length) delete approach.around;
-      let goal = approach.around?.[0] ?? queue;
-      const courier = w.entities.get(1)!,
-        p = courier.transform,
-        dx = queue.x - e.transform.x,
-        dz = queue.z - e.transform.z,
-        length2 = dx * dx + dz * dz;
-      const t = length2 ? ((p.x - e.transform.x) * dx + (p.z - e.transform.z) * dz) / length2 : 0;
-      const clearance = actorRadius(e) + actorRadius(courier) + 0.05;
-      // Only a stalled close approach needs a detour. Keep ordinary queue
-      // travel and its existing boarding cadence, then walk around the courier.
-      if (
-        !approach.around &&
-        w.tick - approach.at >= 30 &&
-        Math.abs(p.y - e.transform.y) < 1.2 &&
-        distance(p, e.transform) < clearance + 0.75 &&
-        t > 0 &&
-        t < 1 &&
-        dHypot(e.transform.x + t * dx - p.x, e.transform.z + t * dz - p.z) < clearance
-      ) {
-        const length = Math.sqrt(length2),
-          side = dx * (p.z - e.transform.z) - dz * (p.x - e.transform.x) >= 0 ? 1 : -1;
-        for (const sign of [side, -side]) {
-          const around = { x: e.transform.x + (sign * dz) / length, z: e.transform.z - (sign * dx) / length };
-          if (w.solids.clear({ ...around, y: e.transform.y }, actorRadius(e), e.id)) {
-            goal = around;
-            approach.around = [around];
-            break;
-          }
-        }
-      }
-      // Large corpses are solid actors, outside the static route grid. Walk a
-      // swept local detour instead of repeatedly steering through the body
-      // until the twenty-second boarding recovery fires.
-      if (!approach.around && w.tick - approach.at >= 30 && (w.tick + e.id) % 15 === 0) {
-        const around = corpseDetour(w, e, queue);
-        if (around) {
-          goal = around[0];
-          approach.around = around;
-        }
-      }
-      // Carried injury affects combat reactions, not evacuation pace: no one
-      // should become a lone straggler during the bus departure.
-      w.followers.move(e, goal, this.followSpeedMs(), c, goal === queue ? 0.5 : 0.05, 1600);
-    }
-    w.spatial.set(e.id, e.transform.x, e.transform.z);
-    return true;
+    const r = l7EncountersOf(this.world)!.state.roster.find(r => r.id === e.id);
+    return !!r && r.status === 'following' && this.boarding.walk(e);
   }
   update(): void {
     const w = this.world,
@@ -285,161 +209,43 @@ export class LevelSevenDeparture {
     }
     const player = w.entities.get(1)!;
     if (player.health.current <= 0) return;
-    const d = dHypot(player.transform.x - this.boarding[0], player.transform.z - this.boarding[2]);
+    const d = dHypot(player.transform.x - this.anchor[0], player.transform.z - this.anchor[2]);
     this.clearGuards(this.bus.transform.x, this.bus.transform.x, s.phase === 'waiting' && d <= cfg.boardRadius);
     // Reach the bus to start boarding, then cover a distant straggler without
     // recalling everyone already approaching the door back into the horde.
-    if (s.phase === 'waiting' && d <= cfg.boardRadius) {
-      s.phase = 'boarding';
-      this.progress.clear();
-    }
-    // Boarding owns this exceptional step-through just like the door crossing. Keep the figure
-    // visible and moving at its ordinary speed; never snap a trapped actor out of the camera.
-    for (const id of [...(s.assisting ?? [])]) {
-      const e = w.entities.get(id);
-      if (!e || e.health.current <= 0 || e.infected || e.infection || e.civilian?.state === 'finished') {
-        s.assisting = s.assisting!.filter(other => other !== id);
-        if (e) {
-          delete e.passengerOf;
-          w.solids.forget(e);
-        }
-        continue;
-      }
-      const queue = this.queue(e.civilian!.survivor!.slot),
-        remaining = distance(e.transform, queue);
-      if (remaining > 0.1) {
-        const step = Math.min(remaining, this.followSpeedMs() / 60);
-        const dx = (queue.x - e.transform.x) / remaining,
-          dz = (queue.z - e.transform.z) / remaining;
-        e.transform.x += dx * step;
-        e.transform.z += dz * step;
-        e.transform.yaw = -dAtan2(dz, dx);
-        w.spatial.set(id, e.transform.x, e.transform.z);
-      } else if (w.tick - s.lastEnterAt >= cfg.gapTicks) {
-        s.assisting = s.assisting!.filter(other => other !== id);
-        s.lastEnterAt = w.tick;
-        s.entering[id] = w.tick;
-        this.from.set(id, { x: e.transform.x, z: e.transform.z });
-      }
-    }
-    // Survivors already stepping through the door finish even if the player steps back.
-    for (const id of Object.keys(s.entering).map(Number)) {
-      const e = w.entities.get(id),
-        t = (w.tick - s.entering[id]) / cfg.enterTicks;
-      if (!e || e.health.current <= 0 || e.civilian?.state === 'finished' || e.infected || e.infection) {
-        delete s.entering[id];
-        this.from.delete(id);
-        continue;
-      }
-      const from = this.from.get(id) ?? e.transform,
-        k = ease(Math.min(1, t));
-      e.transform.x = from.x + (this.door.x - from.x) * k;
-      e.transform.z = from.z + (this.door.z - from.z) * k;
-      e.transform.yaw = Math.PI;
-      w.spatial.set(id, e.transform.x, e.transform.z);
-      if (t >= 1) {
-        // Aboard: hidden, and parked like a Vehicles passenger so no routine or follower logic moves or unhides the figure.
-        e.hidden = true;
-        w.spatial.delete(id);
-        e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
-        e.civilian!.path.length = 0;
-        s.boarded.push(id);
-        delete s.entering[id];
-        this.from.delete(id);
-        w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l7.survivor-boarded', actorId: id });
-      }
-    }
+    if (s.phase === 'waiting' && d <= cfg.boardRadius) s.phase = 'boarding';
+    this.boarding.advance();
     if (s.phase !== 'boarding') return;
-    const living = l7EncountersOf(w)!.state.roster.filter(r => r.status === 'following');
-    for (const r of living) {
-      if (s.boarded.includes(r.id) || r.id in s.entering || s.assisting?.includes(r.id)) {
-        this.progress.delete(r.id);
-        continue;
-      }
-      const e = w.entities.get(r.id)!,
-        queue = this.queue(e.civilian!.survivor!.slot);
-      let progress = this.progress.get(r.id);
-      if (!progress) this.progress.set(r.id, (progress = {}));
-      // Net progress toward the queue (the one stall detector, closing mode), not jitter or walking in circles.
-      if (w.tick - s.lastEnterAt >= cfg.gapTicks && watchStall(progress, e.transform, queue, w.tick, boardingStall)) this.recover(e, queue);
-    }
-    if (living.every(r => s.boarded.includes(r.id)) && !Object.keys(s.entering).length) {
+    const living = this.living();
+    this.boarding.watch(living);
+    if (this.boarding.done(living)) {
       s.readyAt ??= w.tick;
       if (d <= cfg.boardRadius && (!living.length || w.tick - s.readyAt >= 60)) this.depart();
     } else s.readyAt = null;
-  }
-  /** Three columns with distinct rows; wrapping rows packed later arrivals onto earlier queue slots. */
-  private queue(slot: number) {
-    return { x: cfg.queue.x + Math.floor(slot / 3) * 0.9, z: cfg.queue.z + ((slot % 3) - 1) * 0.8 };
-  }
-  /** Offscreen and distant only: hide the transition, retain the actor, validate the destination.
-   * The recovered follower still queues and crosses the door for the ordinary enterTicks before counting aboard. */
-  private recover(e: EntitySnapshot, queue: { x: number; z: number }): void {
-    const w = this.world,
-      s = this.state,
-      c = e.civilian!;
-    const player = w.entities.get(1)!;
-    if (distance(e.transform, player.transform) <= 12 || !w.infected!.director.offscreen(e.transform, e.transform.y - 0.7)) {
-      // Retry navigation before escalating to the same bounded scripted motion used at the door.
-      dropPath(c);
-      if (!this.progress.get(e.id)?.repathed && w.followers.move(e, queue, 3.8, c, 0.5, 6400)) {
-        this.progress.set(e.id, { repathed: true });
-        return;
-      }
-      (s.assisting ??= []).push(e.id);
-      e.passengerOf = s.busId;
-      delete e.locomotion;
-      delete e.motion;
-      this.progress.delete(e.id);
-      this.approaches.delete(e.id);
-      w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l7.survivor-assisted', actorId: e.id });
-      return;
-    }
-    if (!w.solids.relocate(e, { ...queue, y: w.districts!.groundHeight(queue.x, queue.z) + 0.7 }, 'l7.boarding-recovery', 1)) return;
-    e.hidden = true;
-    c.path.length = 0;
-    c.goal = -1;
-    c.pathIndex = 0;
-    c.pauseUntil = Number.MAX_SAFE_INTEGER;
-    if (c.panic) c.panic.target = null;
-    delete e.locomotion;
-    delete e.motion;
-    e.passengerOf = s.busId;
-    w.spatial.delete(e.id);
-    s.lastEnterAt = w.tick;
-    s.entering[e.id] = w.tick;
-    this.from.set(e.id, { x: e.transform.x, z: e.transform.z });
-    this.approaches.delete(e.id);
-    this.progress.delete(e.id);
-    w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l7.survivor-recovered', actorId: e.id });
   }
   /** The departure wait shares the existing objective HUD with the L5 metro status. */
   boardingStatus(): { count: string; waiting: string; target?: { x: number; z: number; id: number; name: string } } {
     const w = this.world,
       s = this.state;
-    const living = l7EncountersOf(w)!.state.roster.filter(r => r.status === 'following');
-    const waiting = living.filter(r => !s.boarded.includes(r.id));
-    const missing = waiting
-      .map(r => ({ r, distance: distance(w.entities.get(r.id)!.transform, this.door) }))
-      .sort((a, b) => a.distance - b.distance)[0];
-    const count = `Aboard ${living.length - waiting.length}/${living.length}`;
+    const living = this.living();
+    const { aboard, total, nearest: entity } = this.boarding.status(living);
+    const count = `Aboard ${aboard}/${total}`;
     // Boarding only starts when the courier reaches the bus ring (r26-vqa: the HUD read "Waiting for Marcus · 3 m"
     // while the queue stood beside the courier). Say what to do and point at the bus, not at a survivor.
-    if (s.phase === 'waiting' && living.length) {
+    if (s.phase === 'waiting' && total) {
       const player = w.entities.get(1)!.transform,
-        ring = Math.max(0, Math.ceil(dHypot(player.x - this.boarding[0], player.z - this.boarding[2]) - cfg.boardRadius));
+        ring = Math.max(0, Math.ceil(dHypot(player.x - this.anchor[0], player.z - this.anchor[2]) - cfg.boardRadius));
       return {
         count,
         waiting: `Go to the bus to start boarding · ${ring} m`,
-        target: { x: this.boarding[0], z: this.boarding[2], id: s.busId, name: 'the bus' },
+        target: { x: this.anchor[0], z: this.anchor[2], id: s.busId, name: 'the bus' },
       };
     }
-    const name = missing && survivorName(w.entities.get(missing.r.id)!);
-    const entity = missing && w.entities.get(missing.r.id)!;
+    const name = entity && survivorName(entity);
     return {
-      count: missing ? count : living.length ? `${count} · Everyone aboard` : 'Aboard 0/0 · No survivors',
-      waiting: missing && entity ? `Waiting for ${name} · ${Math.ceil(distance(entity.transform, w.entities.get(1)!.transform))} m` : '',
-      ...(missing && entity ? { target: { x: entity.transform.x, z: entity.transform.z, id: entity.id, name: name! } } : {}),
+      count: entity ? count : total ? `${count} · Everyone aboard` : 'Aboard 0/0 · No survivors',
+      waiting: entity ? `Waiting for ${name} · ${Math.ceil(distance(entity.transform, w.entities.get(1)!.transform))} m` : '',
+      ...(entity ? { target: { x: entity.transform.x, z: entity.transform.z, id: entity.id, name: name! } } : {}),
     };
   }
   private depart(): void {
@@ -512,9 +318,8 @@ export class LevelSevenDeparture {
   }
   /** Exact identities and loadout are consumed by the ordinary mission/campaign completion path. */
   result(): MissionResult {
-    const w = this.world,
-      s = this.state;
-    const escaped = s.boarded
+    const w = this.world;
+    const escaped = this.boarded
       .map(id => structuredClone(w.entities.get(id)!))
       .filter(e => e.health.current > 0 && e.civilian?.state !== 'finished' && !e.infected && !e.infection);
     for (const e of escaped) {
@@ -539,8 +344,7 @@ export class LevelSevenDeparture {
   snapshot() {
     return {
       state: structuredClone(this.state),
-      from: [...this.from],
-      progress: [...this.progress],
+      boarding: this.boarding.snapshot(),
       clearingGuards: [...this.clearingGuards],
       evacuatedGuards: [...this.evacuatedGuards],
       handedOver: this.handedOver,
@@ -553,17 +357,9 @@ export class LevelSevenDeparture {
       delta = w.tick - record.tick;
     this.state = structuredClone(record.state);
     this.handedOver = record.handedOver;
-    if (this.state.lastEnterAt > -1e9) this.state.lastEnterAt += delta;
     if (this.cinematic) this.state.startedAt += delta;
     this.state.readyAt = record.state.readyAt == null ? null : record.state.readyAt + delta;
-    for (const id of Object.keys(this.state.entering).map(Number)) this.state.entering[id] += delta;
-    this.from.clear();
-    for (const [id, at] of record.from) this.from.set(id, { ...at });
-    // Detours belong to the discarded contact timeline; rebuild them from the restored actors.
-    this.approaches.clear();
-    this.progress.clear();
-    for (const [id, progress] of record.progress ?? [])
-      this.progress.set(id, { ...progress, stall: progress.stall && { ...progress.stall, at: progress.stall.at + delta } });
+    this.boarding.restore(record.boarding);
     this.clearingGuards.clear();
     for (const id of record.clearingGuards ?? []) this.clearingGuards.add(id);
     this.evacuatedGuards.clear();

@@ -186,7 +186,8 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
               }
             }
           }
-          for (const [id, tick] of Object.entries(state.entering)) if (!entered.has(Number(id))) entered.set(Number(id), tick);
+          for (const [id, tick] of Object.entries(l7DepartureOf(world)!.boarding.state.entering))
+            if (!entered.has(Number(id))) entered.set(Number(id), tick);
           if (state.phase === 'departing' || state.phase === 'done') {
             start ??= {
               tick: state.startedAt,
@@ -319,7 +320,7 @@ export async function edgeFixtures(level: RunnerLevel, tier: Tier, add: Add, obs
         events,
         recoveryTicks,
         alive: entity.health.current > 0,
-        aboard: departure.state.boarded.includes(entity.id),
+        aboard: departure.boarded.includes(entity.id),
       };
       observations['L7/stalled-boarding'] = value;
       add(

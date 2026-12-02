@@ -109,7 +109,7 @@ export const levelSevenPresentation: LevelPresentation = {
         ? (l7EncountersOf(world)
             ?.state.roster.filter(r => r.status === 'following')
             .map(r => r.id) ?? [])
-        : departure.boarded;
+        : [...(l7DepartureOf(world)?.boarded ?? [])];
     },
   },
 };
