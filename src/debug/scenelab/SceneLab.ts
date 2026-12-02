@@ -2,6 +2,8 @@
 import { setupL2Release, setupL6Subway, setupL3Rendezvous, setupL4Convoy, setupL7Group } from './missionFixtures';
 
 import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from '../../levels/L10/encounters';
+import { assembleLevel } from '../../sim/root/assembleLevel';
+import { levelPackage } from '../../sim/level/levelRegistry';
 import { preset } from '../../sim/progression/Campaign';
 import { assetUrl } from '../../render/assets/assetUrl';
 import type { Game } from '../../Game';
@@ -97,7 +99,7 @@ export class SceneLab extends LabState {
       await this.game.loadLevel('scene-lab', {
         seed: spec.seed ?? 1,
         tier: spec.tier,
-        source: { composition: built.composition, layouts: [built.layout], level: spec.layout?.level },
+        source: { composition: built.composition, layouts: [built.layout] },
         setup: world => this.setup(world, spec),
       });
     } finally {
@@ -624,7 +626,11 @@ async function layoutSource(spec: SceneSpec): Promise<DistrictLayout | undefined
   if (!spec.layout) return undefined;
   const response = await fetch(assetUrl(`/assets/layouts/${spec.layout.district}.layout.json`));
   if (!response.ok) throw new Error(`Layout ${spec.layout.district} not found`);
-  return (await response.json()) as DistrictLayout;
+  const source = (await response.json()) as DistrictLayout;
+  if (!spec.layout.level) return source;
+  const policy = levelPackage(spec.layout.level)?.campaign;
+  const aftermath = policy?.carryIn?.(policy.preset?.()).aftermath ?? null;
+  return assembleLevel(null, { layoutLevel: spec.layout.level, layouts: [source], aftermath })[0];
 }
 
 export function installSceneLab(game: Game): SceneLab {

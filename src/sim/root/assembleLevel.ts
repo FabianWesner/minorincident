@@ -13,7 +13,6 @@ export interface AssembleLevelOptions {
   readonly layouts: DistrictLayout[];
   readonly seed: number;
   readonly campaign?: CampaignSave | null;
-  readonly layoutLevel?: LevelId;
   readonly checkpoint?: string;
   readonly beforeBegin?: (world: SimWorld) => void;
   readonly afterComposition?: (world: SimWorld) => void;
@@ -42,11 +41,6 @@ export function assembleLevel(world: SimWorld | null, options: AssembleLevelOpti
   const pkg = levelPackage(id);
   const campaign = worldOptions.campaign;
   const carry = pkg?.campaign.carryIn?.(campaign) ?? { aftermath: null };
-  const layoutPkg = levelPackage(worldOptions.layoutLevel ?? id);
-  const layoutCarry =
-    worldOptions.layoutLevel && worldOptions.layoutLevel !== id
-      ? (layoutPkg?.campaign.carryIn?.(campaign ?? layoutPkg.campaign.preset?.())?.aftermath ?? null)
-      : carry.aftermath;
   world.loadComposition(
     composition,
     layouts,
@@ -55,8 +49,6 @@ export function assembleLevel(world: SimWorld | null, options: AssembleLevelOpti
     carry.carriedSurvivors,
     carry.carriedCompanion,
     pkg ? reservedCampaignIds(id, campaign ?? undefined) : undefined,
-    worldOptions.layoutLevel,
-    layoutCarry,
   );
   worldOptions.afterComposition?.(world);
   world.combat ??= new Combat(world, {
@@ -81,7 +73,7 @@ export function assembleLevel(world: SimWorld | null, options: AssembleLevelOpti
   const mission = world.loadMission(resolveCampaignMission(id, world.districts!));
   if (worldOptions.checkpoint) mission.loadCheckpoint(worldOptions.checkpoint);
   worldOptions.beforeBegin?.(world);
-  if (worldOptions.begin !== false) world.missions!.begin();
+  if (worldOptions.begin !== false || pkg.campaign.onLoaded) world.missions!.begin();
 }
 
 /** Enforces the one package-owned starting rack rule after any campaign reapplication. */

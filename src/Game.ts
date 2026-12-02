@@ -107,7 +107,7 @@ export class Game {
    * loading card, then consumed once by the default handover. */
   private preparedNext: {
     id: string;
-    source: { composition: LevelComposition; layouts: DistrictLayout[]; level?: LevelPackage['id'] };
+    source: { composition: LevelComposition; layouts: DistrictLayout[] };
   } | null = null;
   /** Level loaded behind the title/menus (load lane): consumed by the matching loadLevel. */
   private speculative: { id: string; seed: number } | null = null;
@@ -368,7 +368,7 @@ export class Game {
       tier?: Tier;
       checkpoint?: string;
       progression?: ProgressionPreset;
-      source?: { composition: LevelComposition; layouts: DistrictLayout[]; level?: LevelPackage['id'] };
+      source?: { composition: LevelComposition; layouts: DistrictLayout[] };
       setup?: (world: SimWorld) => void;
       record?: boolean;
       resume?: { current: MissionCheckpoint; checkpoint: MissionCheckpoint };
@@ -600,7 +600,6 @@ export class Game {
       layouts,
       seed: opts?.seed ?? 1,
       campaign: this.campaign,
-      layoutLevel: opts?.source?.level,
       checkpoint: opts?.checkpoint,
       begin: false,
       applyCampaign: () => this.applyCampaign(),

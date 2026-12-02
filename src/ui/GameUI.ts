@@ -2,7 +2,7 @@
 // named screens, visibility classes, first focus, and separate gameplay input context.
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
 import { levelIds, levelNumber, nextLevel, type LevelId } from '../sim/level/level';
-import { levelPackage, levelPackages } from '../sim/level/levelRegistry';
+import { levelPackages } from '../sim/level/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json';
 import type { Game } from '../Game';
 import { debugCampaign, newCampaign, resumableLevel, type CampaignSave, type Difficulty } from '../sim/progression/Campaign';
