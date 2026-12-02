@@ -6,7 +6,7 @@
  * (`queuedAt`, then the owner's agent key), so a request only ever waits for requests that arrived before it. Results
  * are read by the owner on a later tick (`take`). Requests whose owner stopped asking are dropped after `idleTicks`.
  */
-import { PathSearch, type NavGrid } from '../ai/NavGrid';
+import { PathSearch, type NavGrid } from './NavGrid';
 
 export type PathLane = 'crowd' | 'wide';
 export type PathStatus = 'queued' | 'searching' | 'found' | 'failed';

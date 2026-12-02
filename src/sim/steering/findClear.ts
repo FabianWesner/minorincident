@@ -6,7 +6,7 @@
  * loop visits the same samples in the same order with the same angle expression `startAngle + (k * PI) / (rays / 2)`.
  */
 import { dCos, dSin } from '../../core/deterministicMath';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
 
 type Point = { x: number; z: number };
 

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { NavGrid } from '../../src/sim/ai/NavGrid';
+import { NavGrid } from '../../src/sim/nav/NavGrid';
 import { steerHuman } from '../../src/sim/ai/infected/routing';
 import { infectedDef } from '../../src/data/infected';
 import { SimWorld } from '../../src/sim/world/SimWorld';

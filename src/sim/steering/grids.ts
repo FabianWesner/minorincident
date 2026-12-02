@@ -4,7 +4,7 @@
  * (the stall detector found it in a pocket no wide path enters); followers, companion, allies and civilians route on the
  * level's follower grid, else the infected grid (`follower`: every `Npcs.move` body, arena animals included). The Mega Alpha routes on its own grids (MegaPursuit).
  */
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { wideBodyRadius } from '../ai/infected/constants';

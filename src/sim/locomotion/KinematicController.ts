@@ -5,7 +5,7 @@ import { FIXED_DT } from '../../core/Clock';
 import { survivor } from '../../data/survivor';
 import type { InputFrame } from '../../input/InputFrame';
 import type { Physics } from '../../physics/Physics';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
 import type { Transform } from '../world/types';
 
 /** Soft crowd circles have no Rapier body. E07 supplies live transform references. */

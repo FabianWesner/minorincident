@@ -10,11 +10,11 @@
  */
 import { dHypot } from '../../core/deterministicMath';
 import { onBeat } from '../../core/agent';
-import { PathSearch, type NavGrid } from '../ai/NavGrid';
+import { PathSearch, type NavGrid } from '../nav/NavGrid';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../world/SimWorld';
 import { keyed } from '../world/AgentKeys';
-import type { PathLane, PathRequest } from './PathQueue';
+import type { PathLane, PathRequest } from '../nav/PathQueue';
 import { backingOff, dropPath, restartStall, watchStall, type RouteState, type StallWindow } from './route';
 import { retryAt, tryEscape, type UnstickPolicy } from './Unstick';
 

@@ -14,7 +14,7 @@
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { levelIds, type LevelId } from '../../src/sim/missions/level';
-import { NavGrid } from '../../src/sim/ai/NavGrid';
+import { NavGrid } from '../../src/sim/nav/NavGrid';
 import type { SimWorld } from '../../src/sim/world/SimWorld';
 import { LevelRunStopped, loadLevel, runLevel, type CompletionPolicy } from '../sim-runner/levels';
 import { overlays, type Canvas } from './overlays';

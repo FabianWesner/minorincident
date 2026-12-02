@@ -17,7 +17,7 @@ import type { LevelRules } from './levelRules';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import type { LevelFlag, LevelWorldFlags } from './worldFlags';
 import type { StoryShot } from './story';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
 import type { FollowPlan } from '../followers/types';
 import type { BarricadeSlot } from '../interact/Barricades';
 import type { InfectedSpawn as InfectedSpawnOptions } from '../ai/types';

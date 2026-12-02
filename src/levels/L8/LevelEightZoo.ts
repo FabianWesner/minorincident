@@ -10,7 +10,7 @@ import { emitEngine } from '../../sim/vehicles/ConvoySound';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { spawnCorpse } from '../../sim/missions/kit/props';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
-import type { NavGrid } from '../../sim/ai/NavGrid';
+import type { NavGrid } from '../../sim/nav/NavGrid';
 import type { Point, ZooSpecies } from '../../sim/npc/types';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { zooStaffLook } from './data/zooStaff';

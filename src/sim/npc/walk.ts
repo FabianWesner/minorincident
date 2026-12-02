@@ -10,7 +10,7 @@ import { fleeMotionLimits } from '../locomotion/MotionResponse';
 import { steer, type SteerResult } from '../steering/steer';
 import { navFor } from '../steering/grids';
 import type { RouteState } from '../steering/route';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from './types';

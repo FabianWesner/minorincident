@@ -1,5 +1,5 @@
 import { dHypot } from '../../core/deterministicMath';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
 import { companionYieldTicks, yieldsTo } from '../locomotion/AgentMotion';
 import { avoidFieldFire } from '../npc/avoidFieldFire';
 import { corpseDetour } from '../steering/corpseDetour';

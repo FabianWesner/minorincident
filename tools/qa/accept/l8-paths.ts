@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { loadLevel } from '../../sim-runner/levels';
 import { preset } from '../../../src/sim/progression/Campaign';
-import { NavGrid } from '../../../src/sim/ai/NavGrid';
+import { NavGrid } from '../../../src/sim/nav/NavGrid';
 import { PathProbe } from './census';
 import { provenance } from './probe';
 import { atomicJson } from './report';

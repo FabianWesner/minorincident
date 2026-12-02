@@ -6,7 +6,7 @@
  */
 import type { SimWorld } from '../../../src/sim/world/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
-import type { NavGrid } from '../../../src/sim/ai/NavGrid';
+import type { NavGrid } from '../../../src/sim/nav/NavGrid';
 import { apcDurability } from '../../../src/data/vehicles';
 
 export const median = (values: readonly number[]): number | null => {

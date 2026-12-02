@@ -31,7 +31,7 @@ interface Hull {
   quietTick: number;
   nav?: SolidBox;
   navYaw?: number;
-  navGrid?: import('../ai/NavGrid').NavGrid;
+  navGrid?: import('../nav/NavGrid').NavGrid;
 }
 interface CollisionOffender {
   tick: number;
@@ -333,9 +333,9 @@ export class SolidRegistry {
   private readonly changedHulls = new Set<number>();
   private changedTick = -1;
   private navRevision = -1;
-  private nav: import('../ai/NavGrid').NavGrid | undefined;
+  private nav: import('../nav/NavGrid').NavGrid | undefined;
   private infectedNavRevision = -1;
-  private infectedNav: import('../ai/NavGrid').NavGrid | undefined;
+  private infectedNav: import('../nav/NavGrid').NavGrid | undefined;
   constructor(private readonly world: SimWorld) {}
   /** Low vaultable barriers are physical for everyone while AI retains its authored approach routes. */
   setBarrier(id: string, wall: SolidBox | null): void {

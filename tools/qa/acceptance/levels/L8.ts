@@ -3,7 +3,7 @@
  * descents and roof climbs. */
 import type { SimWorld } from '../../../../src/sim/world/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
-import type { NavGrid } from '../../../../src/sim/ai/NavGrid';
+import type { NavGrid } from '../../../../src/sim/nav/NavGrid';
 import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../../src/levels/L8/data/bosses';
 import { l8Of } from '../../../../src/levels/L8/access';
 import { physicalPathEntry } from '../../accept/census';

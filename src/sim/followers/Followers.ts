@@ -1,5 +1,5 @@
 import { updateAlly } from '../outbreak/Allies';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
 import type { Point } from '../npc/types';
 import { walkNpc } from '../npc/walk';
 import { navFor } from '../steering/grids';

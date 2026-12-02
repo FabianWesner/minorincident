@@ -1,8 +1,8 @@
 import { populationWeight } from '../../data/infected';
 import type { Aabb, Point } from '../../content/districts/types';
 import type { ScenarioDefinition } from '../district/loader';
-import { NavGrid } from '../ai/NavGrid';
-import { DistrictNavigation } from '../ai/DistrictNavigation';
+import { NavGrid } from '../nav/NavGrid';
+import { DistrictNavigation } from '../nav/DistrictNavigation';
 import { selectTerrainChunks, type TerrainChunk } from './TerrainChunks';
 import type { EntitySnapshot } from './types';
 import { rebaseEntity } from './rebase';

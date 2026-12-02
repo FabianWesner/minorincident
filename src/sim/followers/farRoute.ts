@@ -1,6 +1,6 @@
 import { dAtan2, dHypot } from '../../core/deterministicMath';
 import { dist } from '../../core/maths';
-import { NavGrid } from '../ai/NavGrid';
+import { NavGrid } from '../nav/NavGrid';
 import type { Point } from '../npc/types';
 import { steerRoute } from '../steering/steer';
 import type { SimWorld } from '../world/SimWorld';

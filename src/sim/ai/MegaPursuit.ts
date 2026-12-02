@@ -4,7 +4,7 @@ import { megaAlpha } from '../../data/megaAlpha';
 import { Status } from '../combat/Status';
 import { motionResponse } from '../locomotion/MotionResponse';
 import { moveAgent } from '../locomotion/AgentMotion';
-import { NavGrid } from './NavGrid';
+import { NavGrid } from '../nav/NavGrid';
 import type { SimWorld } from '../world/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dist } from '../../core/maths';

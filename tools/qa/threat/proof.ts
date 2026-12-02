@@ -5,7 +5,7 @@ import { observeAttackStarts } from './attackStarts';
 import { loadLevel } from '../../sim-runner/levels';
 import { SimObserver } from '../accept/observer';
 import assert from 'node:assert/strict';
-import { NavGrid } from '../../../src/sim/ai/NavGrid';
+import { NavGrid } from '../../../src/sim/nav/NavGrid';
 import type { EntitySnapshot, GameEvent } from '../../../src/sim/world/types';
 import {
   median,

@@ -1,6 +1,6 @@
 import { dHypot } from '../../core/deterministicMath';
 import { dist } from '../../core/maths';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
 import { snapToClear } from '../missions/kit/placement';
 import type { Point } from '../npc/types';
 import type { SimWorld } from '../world/SimWorld';

@@ -205,7 +205,7 @@ export class LevelSixSubway {
     // The exit remains open to the courier and escort, while infected cannot enter from beyond the eastern tunnel end.
     infectedWalls.push({ x: l6.tunnel.end, y: 1, z: nav.center.z, halfX: 0.25, halfY: 1, halfZ: nav.ground.depth / 2 });
     w.infected!.setInfectedWalls(infectedWalls);
-    const crowdWalls = nav.walls as import('../../sim/ai/NavGrid').Wall[];
+    const crowdWalls = nav.walls as import('../../sim/nav/NavGrid').Wall[];
     for (let i = crowdWalls.length - 1; i >= 0; i--) if ((crowdWalls[i] as { navOnly?: boolean }).navOnly) crowdWalls.splice(i, 1);
     nav.rebake();
     // Subway exclusions are axis-aligned rectangles. Index their exact bounds
