@@ -12,6 +12,7 @@ import type { MissionResult } from '../sim/missions/types';
 import './mission.css';
 import { attribute, setHidden, style } from './dom';
 import { nextLevelAfter } from '../sim/progression/Campaign';
+import { storyShot as currentStoryShot } from '../sim/missions/story';
 
 /** Identify in-person speakers when the authored line omits their name. */
 function captionText(world: SimWorld, id: string, text: string): string {
@@ -159,7 +160,8 @@ export class MissionUI {
     if (!mission) return;
     const state = mission.state,
       playing = state.phase === 'playing';
-    const cinematic = state.cinematic ? mission.def.cinematics![state.cinematic.id] : null;
+    const shot = currentStoryShot(mission.world),
+      cinematic = shot?.pausesSim ? shot : null;
     this.root.classList.toggle('is-cinematic', !!cinematic);
     // Short tactical cuts keep the full battlefield visible.
     this.root.classList.toggle('is-full-frame', !!cinematic && viewConfigOf(mission.world).camera.fullFrameCinematics);

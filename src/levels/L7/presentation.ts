@@ -58,10 +58,6 @@ export const levelSevenPresentation: LevelPresentation = {
     // The first objective collects the rocket: its fanfare and launch banks load (and prefetch) with the level.
     audio: { levelBanks: ['pickups', 'weapons'], prefetchBanks: true },
   },
-  camera: {
-    shot: world => l7DepartureOf(world)?.cameraPose() ?? null,
-    cinematic: world => !!l7DepartureOf(world)?.cinematic,
-  },
   lighting: {
     backdropHaze: world => (l7DepartureOf(world)?.cinematic ? 1 : 0),
   },

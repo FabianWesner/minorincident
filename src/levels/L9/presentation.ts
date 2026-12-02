@@ -28,9 +28,6 @@ export const levelNinePresentation: LevelPresentation = {
       castRoles: () => ['infected.dog', 'inf.dog', 'infected.zebra'],
     },
   },
-  camera: {
-    shot: world => l9Of(world.missions)?.cameraPose() ?? null,
-  },
   courier: {
     // Weapons stay stowed for the whole forced-crash ending.
     crash: world => {

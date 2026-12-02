@@ -6,7 +6,8 @@ import type { Transform } from '../../sim/world/types';
 import { continueClock, rebaseEntity } from '../../sim/world/rebase';
 import { rebaseTicks, tickFields } from '../../core/ticks';
 import type { Mission } from '../../sim/missions/Mission';
-import { deriveStoryLock, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { deriveStoryLock } from '../../sim/missions/worldFlags';
+import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { emptyEncounters, updateEncounters, type L9EncounterState } from './LevelNineEncounters';
 import { LevelNineDriving, l9DrivingTicks, type L9DrivingState } from './LevelNineDriving';
 import { l9Course } from './data';
@@ -159,9 +160,9 @@ export class LevelNineCrash {
   }
   /** Past the crash approach the ending holds the courier's input (until it is done). The approach and fall themselves run
    * unlocked live but count as locked when a checkpoint restores into them (the ride is scripted either way). */
-  worldFlags(): LevelWorldFlags {
+  story(): StoryShot | null {
     const phase = this.state.phase;
-    return { storyLock: phase !== 'driving' && phase !== 'done' };
+    return phase !== 'driving' && phase !== 'done' ? { ...storyBeat('l9-crash'), camera: this.cameraPose() } : null;
   }
   private lock(): void {
     deriveStoryLock(this.w);

@@ -101,7 +101,6 @@ export const levelEightPresentation: LevelPresentation = {
     audio: { levelBanks: ['telegraph'] },
   },
   camera: {
-    shot: world => l8Of(world.missions)?.cameraPose() ?? null,
     canopyThinning: (world, at) => {
       if (world.scenario !== 'L8') return undefined;
       const arena = l8BossArenas.find(a => dHypot(at.x - a.centre.x, at.z - a.centre.z) < a.radius + 2);

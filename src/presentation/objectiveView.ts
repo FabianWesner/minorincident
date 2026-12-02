@@ -11,6 +11,7 @@ import { type MarkerPoint, presentationOf, viewConfigOf } from './levelPresentat
 import { markerAnchor } from './markerAnchor';
 import { objectiveResting, objectiveText } from './objectiveText';
 import { dHypot } from '../core/deterministicMath';
+import { storyShot } from '../sim/missions/story';
 
 export interface ObjectiveView {
   /** The active (non-optional first) step. */
@@ -66,9 +67,9 @@ export function objectiveView(mission: Mission | null | undefined, player: { x: 
 }
 
 /**
- * A story beat owns the screen: a mission cinematic, the story input lock or a level camera cinematic. The objective
- * marker, the mission marker, the health bars and the cinematic UI mode hide on it (bars and UI mode also on the epilogue).
+ * A story shot owns the screen (src/sim/missions/story.ts). The objective marker, the mission marker, the health bars and
+ * the cinematic UI mode hide on it (bars and UI mode also on the epilogue).
  */
 export function storyHidesHud(world: SimWorld): boolean {
-  return !!world.missions?.state.cinematic || !!world.storyLock || !!presentationOf(world).camera?.cinematic?.(world);
+  return !!storyShot(world)?.hideHud;
 }

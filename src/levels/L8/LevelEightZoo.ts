@@ -4,6 +4,7 @@ import { l8EncounterGates, l8PlazaCell, l8Route, inRect } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
 import type { Anchor } from '../../sim/missions/types';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { emitEngine } from '../../sim/vehicles/ConvoySound';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
@@ -264,12 +265,13 @@ export class LevelEightZoo {
   private point(at: Point, radius = 0.4): Point {
     return requireClearPoint(this.w, at, radius, 8, 'zoo');
   }
-  /** The departure shot holds the courier's input until the APC has left; the zoo cap with get-ups holding their slot. */
+  /** The departure holds the courier's input until the APC has left. */
+  storyShot(): StoryShot | null {
+    return this.state.departureFrom && !this.mission.state.states.departed ? storyBeat('l8-departure') : null;
+  }
+  /** The zoo cap with get-ups holding their slot. */
   worldFlags(): LevelWorldFlags {
-    return {
-      storyLock: !!this.state.departureFrom && !this.mission.state.states.departed,
-      population: { levelCap: 200, strict: true },
-    };
+    return { population: { levelCap: 200, strict: true } };
   }
   prepare(): void {
     if (this.prepared) return;
@@ -1446,10 +1448,6 @@ export class LevelEightZoo {
       if (ally.run && distance(guard.transform, ally.run) > 2 && distance(guard.transform, ally.run) < 20)
         this.w.followers.move(guard, ally.run, 6, guard.civilian!, 0.3, 2400);
     }
-  }
-  /** L8 no longer owns a Mega Alpha reveal; L9 is its first appearance. */
-  cameraPose(): { position: [number, number, number]; target: [number, number, number] } | null {
-    return null;
   }
   private reyesFallback(): void {
     const s = this.state,

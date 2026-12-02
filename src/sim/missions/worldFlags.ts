@@ -1,6 +1,7 @@
 /**
- * Derived world flags: the story input lock (`world.storyLock`) and the infected population policy (level cap, strict,
- * downedExcluded) are functions of the loaded level's state, answered by `LevelController.worldFlags()`. Mission applies
+ * Derived world flags: the story input lock (`world.storyLock`, from the controller's story shot, story.ts) and the
+ * infected population policy (level cap, strict, downedExcluded, `LevelController.worldFlags()`) are functions of the
+ * loaded level's state. Mission applies
  * them after begin and after every checkpoint restore or resume; a level applies them where its state changes them.
  * No level writes `world.storyLock` or the cap policy by hand, so a restored or resumed level cannot keep a stale lock
  * (the "Continue loses HUD" class).
@@ -20,8 +21,6 @@ export interface PopulationPolicy {
   readonly downedExcluded?: boolean;
 }
 export interface LevelWorldFlags {
-  /** The story holds the courier's input (HUD hidden). */
-  readonly storyLock?: boolean;
   readonly population?: PopulationPolicy;
 }
 
@@ -59,13 +58,13 @@ export function deriveWorldFlags(world: SimWorld): void {
   derivePopulationPolicy(world);
 }
 /**
- * Applies the controller's story lock. `fresh` starts a new lock record (the skip request resets); otherwise a lock that
- * is already held keeps its record. A controller without the flag leaves the world as is.
+ * Applies the input lock of the controller's story shot. `fresh` starts a new lock record (the skip request resets);
+ * otherwise a lock that is already held keeps its record. A controller without story shots leaves the world as is.
  */
 export function deriveStoryLock(world: SimWorld, fresh = true): void {
-  const lock = world.missions?.controller?.worldFlags?.().storyLock;
-  if (lock === undefined) return;
-  if (!lock) world.storyLock = null;
+  const controller = world.missions?.controller;
+  if (!controller?.story) return;
+  if (!controller.story()?.lockInput) world.storyLock = null;
   else if (fresh || !world.storyLock) world.storyLock = { scripted: null, skip: false };
 }
 /** Applies the controller's population policy to the infected budget (omitted members stay as they are). */

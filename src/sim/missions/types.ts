@@ -59,6 +59,8 @@ interface CinematicDef {
   caption: string;
   position: [number, number, number];
   target: [number, number, number];
+  /** Keep the authored angle but frame the courier wherever she stopped (story.ts). */
+  followsCourier?: boolean;
   /** Applied once at the end, identically for a skip or full playback. */
   actions: ScriptAction[];
 }

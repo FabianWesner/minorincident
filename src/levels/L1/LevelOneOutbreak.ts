@@ -12,6 +12,7 @@ import { respawnAtCheckpoint } from '../../sim/missions/Respawn';
 import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/missions/worldFlags';
+import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
 import { findClear } from '../../sim/steering/findClear';
 
@@ -97,14 +98,14 @@ export class LevelOneOutbreak {
     return this.mission.def.anchors[name];
   }
 
-  /** A story beat holds the courier's input; caps 60 (high) / 30 (low, the budget halves levelCap), and once the
-   * authored street groups exist a downed body keeps its slot. */
+  /** Caps 60 (high) / 30 (low, the budget halves levelCap), and once the authored street groups exist a downed body keeps
+   * its slot. */
   worldFlags(): LevelWorldFlags {
-    const l1 = this.mission.state.l1;
-    return {
-      ...(l1 ? { storyLock: this.story.locked } : {}),
-      population: { levelCap: campaignTuning.director.capHigh, strict: !!l1?.streetGroups },
-    };
+    return { population: { levelCap: campaignTuning.director.capHigh, strict: !!this.mission.state.l1?.streetGroups } };
+  }
+  /** A story beat holds the courier's input. */
+  storyShot(): StoryShot | null {
+    return this.mission.state.l1 && this.story.locked ? storyBeat('l1-story') : null;
   }
   prepare(): void {
     const { world, state } = this.mission,

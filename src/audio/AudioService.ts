@@ -22,6 +22,7 @@ import { BaseAlarm } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
 import { type AudioViewConfig, presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
+import { storyShot } from '../sim/missions/story';
 export interface AudioSettings {
   muted: boolean;
   captions: boolean;
@@ -692,7 +693,7 @@ export class AudioService implements Lifecycle {
         sanctuary ||
         this.eventMapper.complete ||
         input.complete ||
-        !!presentationOf(this.world).camera?.cinematic?.(this.world) ||
+        !!storyShot(this.world)?.ending ||
         (!!mission && !!levelMusic(mission.id)?.released?.(mission)),
     });
     // A dense fight escalates within the combat state (also when a story floor already holds it there).

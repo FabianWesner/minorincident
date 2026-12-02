@@ -553,12 +553,6 @@ export interface LevelOcclusion {
   reveal?: Point;
 }
 
-/** A camera shot the level takes over (position and target in world metres). */
-export interface ShotPose {
-  readonly position: [number, number, number];
-  readonly target: [number, number, number];
-}
-
 /** A light the level adds to the light field this frame (an authored light anchor in world space). */
 export type LevelLight = Pick<LightAnchor, 'type' | 'color' | 'intensity' | 'range' | 'angle' | 'flicker' | 'strobe'> &
   Partial<Pick<LightAnchor, 'shadow'>> & { position: [number, number, number]; direction: [number, number, number] };
@@ -567,12 +561,8 @@ export type LevelLight = Pick<LightAnchor, 'type' | 'color' | 'intensity' | 'ran
 export interface CameraPresentation {
   /** The courier rides as a passenger in a scripted vehicle (the camera widens like driving). */
   ridesAsPassenger?(world: SimWorld): boolean;
-  /** A shot that takes the camera (departure bus, zoo escape, crash). */
-  shot?(world: SimWorld): ShotPose | null;
   /** A story beat the camera eases onto while the story lock holds. */
   storyBeat?(world: SimWorld): { fx: number; fz: number } | null;
-  /** An authored mission cinematic that keeps its angle but frames the courier wherever she stopped. */
-  cinematicFollowsCourier?(world: SimWorld, cinematicId: string): boolean;
   /** Camera framing by position (scale and FOV), with an optional QA override of the wide framing. */
   framing?(
     world: SimWorld,
@@ -582,8 +572,6 @@ export interface CameraPresentation {
   occlusion?(world: SimWorld, at: Point): LevelOcclusion | undefined;
   /** The arena whose canopy thins while the courier stands inside it. */
   canopyThinning?(world: SimWorld, at: Point): { x: number; z: number; radius: number } | undefined;
-  /** A level cinematic that hides the HUD, markers and bars. */
-  cinematic?(world: SimWorld): boolean;
   /** The courier's seat in the closing shot. */
   closingSeat?(world: SimWorld): { x: number; z: number; y: number; yaw: number } | undefined;
   /** A cast member's staged pose in the closing shot. */
