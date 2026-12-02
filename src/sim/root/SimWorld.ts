@@ -424,12 +424,11 @@ export class SimWorld implements Lifecycle {
     carriedSurvivors?: readonly EntitySnapshot[],
     carriedCompanion?: EntitySnapshot,
     reservedIds?: readonly number[],
-    prepared?: DistrictWorld,
   ): void {
-    const pkg = levelPackage(composition.id),
-      rules = rulesOf(pkg);
+    const pkg = levelPackage(composition.id);
+    const rules = rulesOf(pkg);
     const prepare = pkg?.hooks?.layout?.geometry?.prepare;
-    const districts = prepared ?? new DistrictWorld(composition, prepare ? prepare(layouts, aftermath) : layouts, seed);
+    const districts = new DistrictWorld(composition, prepare ? prepare(layouts, aftermath) : layouts, seed);
     this.loadScenario('survivor', seed);
     if (rules.world.reservesCarriedIds && carriedSurvivors) this.entities.reserveIds(carriedSurvivors.map(e => e.id));
     if (carriedCompanion) this.entities.reserveIds([carriedCompanion.id]);

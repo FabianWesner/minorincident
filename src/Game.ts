@@ -11,14 +11,13 @@ import { CampaignUI } from './ui/CampaignUI';
 import {
   completePending,
   newCampaign,
-  reservedCampaignIds,
   preset,
   type CampaignSave,
   type CampaignSettings,
   type ProgressionPreset,
 } from './sim/progression/Campaign';
 import { heldAction } from './sim/progression/selection';
-import { applyCampaign, campaignLoadout } from './sim/progression/apply';
+import { applyCampaign } from './sim/progression/apply';
 import { resetCampaignStoryForReplay } from './sim/progression/Campaign';
 import { SaveStore } from './sim/progression/Save';
 import { completeCampaignLevel } from './sim/progression/carryover';
@@ -32,10 +31,8 @@ import { createViewQa } from './debug/viewQa';
 import { AudioService } from './audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
-import { resolveCampaignMission } from './sim/missions/campaignMission';
 import { levelAt, levelIds, levelNumber, nextLevel, type LevelId, type LevelPackage } from './sim/level/level';
 import { levelPackage } from './sim/level/levelRegistry';
-import { Combat } from './sim/combat/Combat';
 import type { TelemetrySink } from './telemetry/sink';
 import { InputSystem } from './input/InputSystem';
 import { Clock, SIM_FRAME_BUDGET_MS } from './core/Clock';
@@ -47,7 +44,7 @@ import { gpuDeviceLostEvent, gpuErrorEvent } from './render/Renderer';
 import { loadLayouts } from './sim/district/layouts';
 import type { DistrictLayout, LevelComposition, Tier } from './content/districts/types';
 import { SimWorld } from './sim/root/SimWorld';
-import { DistrictWorld } from './sim/world/DistrictWorld';
+import { applyStartingRack, assembleLevel } from './sim/root/assembleLevel';
 import { loadMeasure } from './assets/loadTiming';
 import { assetUrl } from './render/assets/assetUrl';
 import { prefetchLevel } from './render/assets/prefetch';
@@ -111,7 +108,6 @@ export class Game {
   private preparedNext: {
     id: string;
     source: { composition: LevelComposition; layouts: DistrictLayout[] };
-    district: DistrictWorld;
   } | null = null;
   /** Level loaded behind the title/menus (load lane): consumed by the matching loadLevel. */
   private speculative: { id: string; seed: number } | null = null;
@@ -344,9 +340,8 @@ export class Game {
   }
   /** E10 composition plus E12 mission briefing; checkpoints restore reached state or reconstruct an authored graph prefix. */
   /** `source`/`setup` (Scene Lab): a prebuilt composition instead of the layout files, and a sim hook after assembly, before the view loads. */
-  /** Handover data of a heavy next level (best effort). The layouts download and the synchronous DistrictWorld build run in idle
-   * time while the level compiles its shaders (the main thread waits on native links), rather than after the warm-up. */
-  private async prepareNext(id: string, level: LevelPackage): Promise<void> {
+  /** Download a heavy next level's layouts while the level compiles its shaders. */
+  private async prepareNext(id: string): Promise<void> {
     const start = performance.now();
     try {
       const source = await loadLayouts(id, undefined, async url => {
@@ -357,11 +352,9 @@ export class Game {
       await new Promise<void>(resolve =>
         typeof requestIdleCallback === 'function' ? requestIdleCallback(() => resolve(), { timeout: 1000 }) : setTimeout(resolve, 0),
       );
-      const prepare = level.hooks?.layout?.geometry?.prepare;
       this.preparedNext = {
         id,
         source,
-        district: new DistrictWorld(source.composition, prepare ? prepare(source.layouts, null) : source.layouts, 1),
       };
     } catch {
       /* Best effort: a later handover can use the normal loading path. */
@@ -430,8 +423,7 @@ export class Game {
         const warming = speculative ? undefined : this.warmUp();
         const nextId = nextLevel(id),
           nextPackage = nextId && levelPackage(nextId);
-        const preparing =
-          nextId && nextPackage && nextPackage.shell?.heavyLoad && !opts?.source ? this.prepareNext(nextId, nextPackage) : undefined;
+        const preparing = nextId && nextPackage && nextPackage.shell?.heavyLoad && !opts?.source ? this.prepareNext(nextId) : undefined;
         if (!speculative) this.audio.prefetchLevelBanks();
         if (heavy) await transitionPaint();
         await this.view.load();
@@ -522,7 +514,7 @@ export class Game {
     this.noteLevelStart(id, opts);
     if (this.campaign) {
       this.applyCampaign();
-      if (levelPackage(id)?.campaign.startsUnarmed) this.world.combat?.clearLoadout();
+      applyStartingRack(this.world, id as LevelPackage['id']);
       this.watchCampaign();
     }
     this.quality.startLevel();
@@ -603,17 +595,15 @@ export class Game {
     this.clock.reset();
     if (heavy) await transitionPaint();
     const worldStart = performance.now();
-    const carry = level?.campaign.carryIn?.(this.campaign) ?? { aftermath: null };
-    this.world.loadComposition(
+    assembleLevel(this.world, {
       composition,
       layouts,
-      opts?.seed ?? 1,
-      carry.aftermath,
-      carry.carriedSurvivors,
-      carry.carriedCompanion,
-      reservedCampaignIds(id, this.campaign ?? undefined),
-      prepared?.district,
-    );
+      seed: opts?.seed ?? 1,
+      campaign: this.campaign,
+      checkpoint: opts?.checkpoint,
+      begin: false,
+      applyCampaign: () => this.applyCampaign(),
+    });
     const missionStart = loadMeasure('level:world+nav', worldStart);
     if (heavy) await transitionPaint();
     const quality = this.campaign?.settings.quality ?? this.params.get('quality');
@@ -622,7 +612,6 @@ export class Game {
     // actual gameplay graph cold (low warmed with the high-tier moon).
     if (quality === 'low' || quality === 'high' || quality === 'auto') this.quality.set(quality);
     if (cosmetic) this.world.player!.select(cosmetic.variant, cosmetic.gearTier);
-    this.loadLevelMission(id, level, opts);
     opts?.setup?.(this.world);
     if (this.campaign && !liveResume) this.watchCampaign();
     this.quality.startLevel();
@@ -641,33 +630,6 @@ export class Game {
     }
     const sim = loadMeasure('level:sim', data);
     return { start, data, sim, composition, layouts };
-  }
-  /** The level package's combat, campaign rack (or its boundary rack) and mission, then its onLoaded hook. */
-  private loadLevelMission(id: string, level: ReturnType<typeof levelPackage>, opts: Parameters<Game['loadLevel']>[1]): void {
-    if (level) {
-      this.world.combat ??= new Combat(this.world, {
-        name: id,
-        survivor: true,
-        combat: true,
-        ground: { width: 100, depth: 100 },
-        player: { ...this.world.entities.get(1)!.transform },
-      });
-      if (this.campaign) this.applyCampaign();
-      else if (!level.campaign.startsUnarmed) {
-        // Direct QA starts have no save: use the level's boundary rack instead of Combat's sandbox weapons.
-        const { size, LEFT, RIGHT } = campaignLoadout(preset(`${level.id}-default`), level.id);
-        this.world.combat.rackCapacity = size;
-        this.world.combat.setLoadout(LEFT, RIGHT);
-      }
-      if (level.campaign.startsUnarmed) this.world.combat.clearLoadout();
-      const campaign = resolveCampaignMission(level.id, this.world.districts!);
-      const mission = this.world.loadMission(campaign);
-      if (opts?.checkpoint) mission.loadCheckpoint(opts.checkpoint);
-    }
-    if (level?.campaign.onLoaded) {
-      level.campaign.onLoaded(this.world);
-      this.world.missions!.begin();
-    }
   }
   private firstLevelFrame(id: string): void {
     if (this.completedAt?.target === id) loadMeasure(`transition:${id}:complete-to-first-frame`, this.completedAt.at);
