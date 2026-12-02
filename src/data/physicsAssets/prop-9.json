@@ -1,0 +1,76 @@
+{
+  "prop.axe-rack": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.040000006556510925, 0.75, 0.054999999701976776],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [{ "min": [-0.375, 0, -0.09000000357627869], "max": [0.45500001311302185, 1.5, 0.20000000298023224] }],
+    "source": "public/assets/models/prop.axe-rack.glb",
+    "hash": "6ccdfa3b5faba5b5a8c2ae6ac70f01e0d2ad7db98831a9770233f10384dc5e5d"
+  },
+  "prop.checkpoint-gate": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.04999995231628418, 0.7350000143051147, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [
+      { "min": [-2.4, -1.1920928910669204e-8, -0.4], "max": [-1.6, 1.399999988079071, 0.4] },
+      { "min": [-0.099999952316284, -0.08, -0.1], "max": [4.500000047683716, 0.08, 0.1] }
+    ],
+    "source": "public/assets/models/prop.checkpoint-gate.glb",
+    "hash": "6f0db05a916f295368a68bb7245a06c7dec394117e903cc017922281e876840e"
+  },
+  "prop.jersey-barrier": {
+    "class": "heavy",
+    "mass": 650,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.4749999940395355, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [{ "min": [-1.5, -5.960464455334602e-9, -0.36], "max": [1.5, 0.9499999940395355, 0.36] }],
+    "source": "public/assets/models/prop.jersey-barrier.glb",
+    "hash": "f7ecb9b84e9cf2b90ac23a0de55b720a7918f8d254ed1120dd73d55621a88e45"
+  },
+  "prop.crowd-fence": {
+    "class": "medium",
+    "mass": 22,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.5625, 0],
+    "pushable": true,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "reset": "spawn",
+    "boxes": [{ "min": [-1.15, 2.38418573772492e-9, -0.325], "max": [1.15, 1.1200000023841858, 0.325] }],
+    "source": "public/assets/models/prop.crowd-fence.glb",
+    "hash": "6bfefd2bfc32e25afb7050b68cee010c1d4f415a7240e3e5f4b9acead3bb51ce"
+  },
+  "prop.armory-table": {
+    "class": "heavy",
+    "mass": 85,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.5400000214576721, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "sounds": "prop.wood-medium",
+    "boxes": [{ "min": [-1, 9.536743172944284e-9, -0.4], "max": [1, 0.9800000095367432, 0.4] }],
+    "source": "public/assets/models/prop.armory-table.glb",
+    "hash": "972a44de6e8092c8a9c79831fe6bbf9caefd4ab3762eb5e8f3c6207469893037"
+  }
+}

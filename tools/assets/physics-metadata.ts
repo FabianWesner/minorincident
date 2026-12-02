@@ -1,5 +1,6 @@
+import { writeGeneratedTable } from './write-generated-table';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import manifest from '../../src/assets/manifest.json';
@@ -44,12 +45,14 @@ export function physicsMetadata(): Record<string, PhysicsAsset> {
   }
   return result;
 }
-export function writePhysicsMetadata(): void {
-  writeFileSync(
+export async function writePhysicsMetadata(): Promise<void> {
+  await writeGeneratedTable(
     'src/data/physicsAssets.ts',
-    '// Generated from production GLB ss_physics by tools/assets/physics-metadata.ts.\nexport default ' +
-      JSON.stringify(physicsMetadata(), null, 2) +
-      ';\n',
+    '// Generated from production GLB ss_physics by tools/assets/physics-metadata.ts.',
+    "import type { PhysicsAsset } from './pushableProps';",
+    'Record<string, PhysicsAsset>',
+    'export default',
+    physicsMetadata(),
   );
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) writePhysicsMetadata();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await writePhysicsMetadata();

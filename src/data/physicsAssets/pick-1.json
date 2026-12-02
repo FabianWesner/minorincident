@@ -1,0 +1,45 @@
+{
+  "pick.medkit": {
+    "class": "light",
+    "mass": 2,
+    "friction": 0.65,
+    "restitution": 0.12,
+    "centerOfMass": [0, 0.3, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": false,
+    "boxes": [{ "min": [-0.125, 9.536743172944284e-9, -0.375], "max": [0.125, 0.7300000095367432, 0.375] }],
+    "source": "public/assets/models/pick.medkit.glb",
+    "hash": "4894397fa44410e8587c9652a51f4002dac5fc3e03c289344d8720144a977c71"
+  },
+  "pick.soda": {
+    "class": "light",
+    "mass": 0.35,
+    "friction": 0.5,
+    "restitution": 0.15,
+    "centerOfMass": [0, 0.09, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": false,
+    "boxes": [],
+    "source": "public/assets/models/pick.soda.glb",
+    "hash": "57f60e5ae2fca3649fb3f599d3e3b3f33593b050bc1b5831e95321bd81a94034"
+  },
+  "pick.energy-drink": {
+    "class": "light",
+    "mass": 0.5,
+    "friction": 0.5,
+    "restitution": 0.2,
+    "centerOfMass": [0, 0.176, 0],
+    "pushable": true,
+    "kickable": true,
+    "barricadeValue": 0,
+    "barricadeHP": 1,
+    "vaultable": true,
+    "flammable": false,
+    "sounds": "prop.metal-light",
+    "boxes": [],
+    "source": "public/assets/models/pick.energy-drink.glb",
+    "hash": "15c3e47bbd399507ac5a043ca874639563c324e09d11a38c5f5d9cc8529b1cd5"
+  }
+}

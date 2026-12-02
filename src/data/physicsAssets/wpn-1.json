@@ -1,0 +1,21 @@
+{
+  "wpn.machine-gun": {
+    "class": "light",
+    "mass": 8.5,
+    "friction": 0.6,
+    "restitution": 0.1,
+    "centerOfMass": [0, 0.2, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": false,
+    "explosive": null,
+    "boxes": [
+      {
+        "min": [-0.7279999995678663, -3.814697252524368e-9, -0.0789999998807907],
+        "max": [0.7560000004321337, 0.4079999961853027, 0.16000000011920928]
+      }
+    ],
+    "source": "public/assets/models/wpn.machine-gun.glb",
+    "hash": "e2bb4df71cea8760a8038c1ec67469ee85c152899979e319fcec5c11e23a7e84"
+  }
+}

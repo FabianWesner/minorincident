@@ -1,0 +1,18 @@
+{
+  "decay.burned-facade.house": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0.012230001389980316, 1.4559714794158936, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": true,
+    "sounds": "prop.wood-medium",
+    "boxes": [
+      { "min": [-0.20999999344348907, 0, -1.7999999523162842], "max": [0.2344599962234497, 2.911942958831787, 1.7999999523162842] }
+    ],
+    "source": "public/assets/models/decay.burned-facade.house.glb",
+    "hash": "568b5f28b21dc0dd42df4e98352b34310439ecd05dbf2e2421ecbffbd1a42ac8"
+  }
+}

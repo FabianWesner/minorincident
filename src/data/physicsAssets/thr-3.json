@@ -1,0 +1,15 @@
+{
+  "thr.smoke-grenade": {
+    "class": "light",
+    "mass": 0.4,
+    "friction": 0.65,
+    "restitution": 0.15,
+    "centerOfMass": [0, 0.19, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": false,
+    "boxes": [{ "min": [-0.105, -0.005000002384185798, -0.083], "max": [0.105, 0.3849999976158142, 0.083] }],
+    "source": "public/assets/models/thr.smoke-grenade.glb",
+    "hash": "2cb5dc188121b2b04b9a095593a21ff4e5bc9ed727f850111577430456b8747a"
+  }
+}

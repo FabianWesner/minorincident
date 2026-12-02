@@ -1,0 +1,31 @@
+{
+  "prop.cure-canister": {
+    "class": "light",
+    "mass": 6,
+    "friction": 0.8,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.3, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": false,
+    "sounds": "prop.metal-medium",
+    "reset": "spawn",
+    "boxes": [{ "min": [-0.21, 1.4305114759416426e-8, -0.18], "max": [0.21, 0.7200000143051147, 0.18] }],
+    "source": "public/assets/models/prop.cure-canister.glb",
+    "hash": "d521bbbe5dbf34bfe711a79430711f68d1613b6091f794e3be4bd7fa3558effd"
+  },
+  "prop.cure-canister-pedestal": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.8,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.5, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [{ "min": [-0.65, -0.15000000000000002, -0.5], "max": [0.65, 1.15, 0.5] }],
+    "source": "public/assets/models/prop.cure-canister-pedestal.glb",
+    "hash": "30bfdad30ef98e2393dc0266fed9fb59af9724abe0498571e154c4aa7ae15134"
+  }
+}

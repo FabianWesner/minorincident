@@ -1,0 +1,23 @@
+{
+  "prop.tear-gas-canister": {
+    "class": "light",
+    "mass": 0.6,
+    "friction": 0.55,
+    "restitution": 0.15,
+    "centerOfMass": [0, 0.145, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": false,
+    "explosive": null,
+    "sounds": "prop.metal-light",
+    "reset": "spawn",
+    "boxes": [
+      {
+        "min": [-0.08454651591427509, -1.4651287294498161e-8, -0.11050029347030474],
+        "max": [0.30583357140710077, 0.6531142592430115, 0.08699235641448269]
+      }
+    ],
+    "source": "public/assets/models/prop.tear-gas-canister.glb",
+    "hash": "82788e62e7786fc624059361a4655040177dc07fc5c01bf49e7d84e741c78fcd"
+  }
+}

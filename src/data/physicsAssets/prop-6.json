@@ -1,0 +1,159 @@
+{
+  "prop.jukebox": {
+    "class": "heavy",
+    "mass": 180,
+    "friction": 0.7,
+    "restitution": 0.05,
+    "centerOfMass": [0.048989041955942, 1.0497639998793602, 0],
+    "pushable": true,
+    "kickable": false,
+    "vaultable": false,
+    "flammable": true,
+    "barricadeValue": 1,
+    "barricadeHP": 250,
+    "sounds": "prop.metal-heavy",
+    "reset": "spawn",
+    "boxes": [
+      {
+        "min": [-0.3760372756076493, 0.00039283931255340576, -0.5580718968485725],
+        "max": [0.47401535951953333, 2.099135160446167, 0.5580718968485725]
+      }
+    ],
+    "source": "public/assets/models/prop.jukebox.glb",
+    "hash": "a52beddf01d002c1920315d95887bedb65a4fe2a2de5f4ccf6af7bce36f189b1"
+  },
+  "prop.light-tower": {
+    "class": "heavy",
+    "mass": 380,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0, 0.8, 0],
+    "pushable": true,
+    "kickable": false,
+    "barricadeValue": 1.5,
+    "barricadeHP": 350,
+    "vaultable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "reset": "spawn",
+    "boxes": [
+      { "min": [-1.2, 0.3500000238418579, -0.81], "max": [1.2, 1.850000023841858, 0.81] },
+      { "min": [0.6299999976158142, 3.4299999618530275, -0.87], "max": [1.2499999976158143, 4.149999961853028, 0.87] }
+    ],
+    "source": "public/assets/models/prop.light-tower.glb",
+    "hash": "477496fc3915b06fc7f79ff9be4144cd749fcf0f08880e9c649e4880b3a11f29"
+  },
+  "prop.porta-potty": {
+    "class": "medium",
+    "mass": 90,
+    "friction": 0.8,
+    "restitution": 0.05,
+    "pushable": true,
+    "kickable": false,
+    "vaultable": false,
+    "flammable": true,
+    "centerOfMass": [0.021250009536743164, 1.2274999618530273, 0],
+    "reset": "spawn",
+    "boxes": [{ "min": [-0.6350000082171352, 0, -0.662993082213046], "max": [0.6775000272906215, 2.4549999237060547, 0.662993082213046] }],
+    "source": "public/assets/models/prop.porta-potty.glb",
+    "hash": "cb9dfb05ca9bc05a997f7dad94b466f3a163da4087b6e57583dbd8d402472135"
+  },
+  "prop.vending-machine": {
+    "class": "fixed",
+    "mass": 180,
+    "friction": 0.8,
+    "restitution": 0.05,
+    "pushable": false,
+    "kickable": false,
+    "vaultable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [{ "min": [-0.35, 4.2915344167226976e-8, -0.5], "max": [0.35, 2.1600000429153443, 0.5] }],
+    "source": "public/assets/models/prop.vending-machine.glb",
+    "hash": "a5a07e4a6a27d65cf0bcec1eab7e52d84752d428b86b299843e3ead0c5b493a9"
+  },
+  "prop.barricade": {
+    "class": "medium",
+    "mass": 18,
+    "friction": 0.65,
+    "restitution": 0.1,
+    "centerOfMass": [0, 0.67, 0],
+    "pushable": true,
+    "kickable": false,
+    "barricadeValue": 1,
+    "barricadeHP": 180,
+    "vaultable": false,
+    "flammable": true,
+    "burnTime": 20,
+    "breakable": { "hp": 120, "debrisSet": "debris.wood-small" },
+    "sounds": "prop.wood-medium",
+    "reset": "spawn",
+    "boxes": [{ "min": [-0.58051997423172, 0, -1.1250001192092896], "max": [0.58051997423172, 1.8040308952331543, 1.1250001192092896] }],
+    "source": "public/assets/models/prop.barricade.glb",
+    "hash": "f1e403b2c74a9603b2c3877a0a36fed441ca08e4f170646502d14b8ca80b2f3d"
+  },
+  "prop.bench": {
+    "class": "medium",
+    "mass": 35,
+    "friction": 0.6,
+    "restitution": 0.15,
+    "centerOfMass": [0, 0.45, 0],
+    "pushable": true,
+    "kickable": false,
+    "barricadeValue": 1,
+    "barricadeHP": 250,
+    "vaultable": true,
+    "flammable": true,
+    "burnTime": 20,
+    "breakable": { "hp": 120, "debrisSet": "debris.wood-small" },
+    "sounds": "prop.wood-medium",
+    "reset": "spawn",
+    "boxes": [
+      { "min": [-0.375, 0.6300000143051148, -0.935], "max": [-0.125, 1.0900000143051147, 0.935] },
+      { "min": [-0.33, 4.1723251242853365e-9, -0.77], "max": [0.33, 0.4600000041723251, 0.77] },
+      { "min": [-0.315, 0.3900000095367432, -0.95], "max": [0.315, 0.5900000095367431, 0.95] }
+    ],
+    "source": "public/assets/models/prop.bench.glb",
+    "hash": "2613806d58ca2d59ece3fe574094f9a2e8ac278b3faf99d610876cf2a151df67"
+  },
+  "prop.traffic-cone": {
+    "class": "light",
+    "mass": 3.5,
+    "friction": 0.75,
+    "restitution": 0.18,
+    "centerOfMass": [0, 0.13, 0],
+    "pushable": true,
+    "kickable": true,
+    "barricadeValue": 0.1,
+    "barricadeHP": 25,
+    "vaultable": true,
+    "flammable": false,
+    "explosive": null,
+    "sounds": "prop.plastic-light",
+    "reset": "spawn",
+    "boxes": [
+      { "min": [-0.24000004079339196, 0, -0.24000004079339196], "max": [0.24000004079339196, 0.6460000276565552, 0.24000004079339196] }
+    ],
+    "source": "public/assets/models/prop.traffic-cone.glb",
+    "hash": "720ceb0c0e3d21569d7224f70dd774a6261d4619d0c9df84f6af27c08c4a6c7f"
+  },
+  "prop.trash-bin": {
+    "class": "medium",
+    "mass": 24,
+    "friction": 0.65,
+    "restitution": 0.08,
+    "pushable": true,
+    "kickable": true,
+    "flammable": true,
+    "centerOfMass": [-0.008000016212463379, 0.6090000136284743, 0.07750001549720764],
+    "reset": "spawn",
+    "boxes": [
+      {
+        "min": [-0.37000700601667896, 0.000008160277973789931, -0.8134999871253967],
+        "max": [0.3540069735917522, 1.2179918669789749, 0.968500018119812]
+      }
+    ],
+    "source": "public/assets/models/prop.trash-bin.glb",
+    "hash": "d14f84d7b30df56ca30b8a7a7851165221e2cc57f1f9a38735b186117012e84a"
+  }
+}

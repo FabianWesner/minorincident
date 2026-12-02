@@ -1,0 +1,28 @@
+{
+  "thr.frag-grenade": {
+    "class": "light",
+    "mass": 0.4,
+    "friction": 0.65,
+    "restitution": 0.15,
+    "centerOfMass": [0, 0.1, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": false,
+    "boxes": [],
+    "source": "public/assets/models/thr.frag-grenade.glb",
+    "hash": "406eaf6ccaae7dcb6df41a53e6ab3be719bc6f208c78c47ce160390ce7b19f55"
+  },
+  "thr.flashbang": {
+    "class": "light",
+    "mass": 0.35,
+    "friction": 0.6,
+    "restitution": 0.15,
+    "centerOfMass": [0, 0.17, 0],
+    "pushable": true,
+    "kickable": true,
+    "flammable": false,
+    "boxes": [],
+    "source": "public/assets/models/thr.flashbang.glb",
+    "hash": "026011dd627c0aedf1ffcb3ed70d9c6d319ea830d9017ca45834f4e1826a46c0"
+  }
+}

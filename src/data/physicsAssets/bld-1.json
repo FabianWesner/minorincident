@@ -1,0 +1,31 @@
+{
+  "bld.house-c": {
+    "body": "fixed",
+    "friction": 0.8,
+    "restitution": 0,
+    "boxes": [
+      { "min": [4.595, 0.18, -1.9601], "max": [4.985, 0.2501, -0.48] },
+      { "min": [-4.4182, 0.18, -3.8987], "max": [4.895, 1.65, 3.8739] }
+    ],
+    "source": "public/assets/models/bld.house-c.glb",
+    "hash": "78b0c3ceee6a0616ef66eaa2ce55f8eeeab6afc714c13e3fd1ed7ed2722049db"
+  },
+  "bld.bus-stop": {
+    "class": "fixed",
+    "mass": 0,
+    "friction": 0.75,
+    "restitution": 0.05,
+    "centerOfMass": [0, 1.337499976158142, 0],
+    "pushable": false,
+    "kickable": false,
+    "flammable": false,
+    "sounds": "prop.metal-heavy",
+    "boxes": [
+      { "min": [-0.5000000014901161, 1.1920928910669204e-8, -1.615], "max": [0.2999999985098839, 1.350000011920929, 1.615] },
+      { "min": [-0.15, 1.0000000047683715, -3.3093999576568605], "max": [0.15, 1.2400000047683717, -1.0693999576568602] },
+      { "min": [-0.15, 1.0000000047683715, 1.0693999576568602], "max": [0.15, 1.2400000047683717, 3.3093999576568605] }
+    ],
+    "source": "public/assets/models/bld.bus-stop.glb",
+    "hash": "944e12c3c1e08220879e294d218677bcaad1db5e02709de35237ed5ff0655f09"
+  }
+}
