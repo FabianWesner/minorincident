@@ -32,9 +32,10 @@ import {
   type Material,
 } from 'three/webgpu';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
-import type { DistrictAssets } from '../../assets/DistrictAssets';
+import type { DistrictAssets } from '../assets/DistrictAssets';
 import type { Materials } from '../Materials';
 import { anchorsFor, placedLightId } from '../../data/placedLights';
+import { facadeSign, type XFaceSign } from '../../data/facadeSigns';
 import { worldAssets } from '../../assets/worldDefinitions';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../assets/types';
@@ -975,23 +976,6 @@ interface SignAtlas {
 const SIGN_CELL_W = 512,
   SIGN_CELL_H = 128,
   SIGN_COLUMNS = 4;
-/**
- * Entrance headers and fascia that face local +X and rotate with the lot: face distance, board height, board centre
- * along local Z and half extents (local units, scaled by the placement). The hospital LOD2 board covers the
- * unlettered top row of its entrance directory.
- */
-const X_FACE_SIGNS: Record<string, { faceX: number; y: number; zOff: number; zHalf: number; half: number }> = {
-  'garage-detached': { faceX: 1.53, y: 3.25, zOff: 0, zHalf: 0.7, half: 0.09 },
-  hospital: { faceX: 10.54, y: 3.09, zOff: -8, zHalf: 2.35, half: 0.35 },
-  'mainstreet-brick': { faceX: 2.86, y: 5.6, zOff: -0.025, zHalf: 0.525, half: 0.25 },
-  'park-lodge': { faceX: 3.955, y: 2.64, zOff: 0, zHalf: 1.1, half: 0.075 },
-  'zoo-gate': { faceX: 4.75, y: 3.21, zOff: 0, zHalf: 0.9, half: 0.17 },
-  'police-station': { faceX: 4.19, y: 2.96, zOff: 3, zHalf: 1.2, half: 0.17 },
-  police: { faceX: (4.19 * 10) / 12, y: (2.96 * 5) / 6.85, zOff: 1.5, zHalf: 0.6, half: (0.17 * 5) / 6.85 },
-  'cure-security-post': { faceX: 4.69, y: 4.38, zOff: -0.25, zHalf: 1.1, half: 0.12 },
-  'cure-motor-shelter': { faceX: 4.45, y: 4.3, zOff: 0, zHalf: 1.1, half: 0.2 },
-  'cure-warehouse': { faceX: 12.61, y: 5.75, zOff: 0, zHalf: 1.1, half: 0.1 },
-};
 /** One static facade sign per distinct authored facility name, packed into one atlas and one mesh. */
 function buildFacadeSigns(
   parts: DistrictParts,
@@ -1062,7 +1046,8 @@ function drawSignCell(ctx: CanvasRenderingContext2D, b: SignBuilding, px: number
   ctx.strokeRect(px + 8, py + 8, SIGN_CELL_W - 16, SIGN_CELL_H - 16);
   const title = b.label.trim().replace(/(^|\s)\S/g, c => c.toUpperCase());
   ctx.fillStyle = '#f5f3e9';
-  ctx.font = b.id.startsWith('bld.cure-lab-main:') ? '600 96px Arial, sans-serif' : '600 60px Arial, sans-serif';
+  const sign = facadeSign(b.id);
+  ctx.font = `600 ${(sign?.face === 'centre-x' ? sign.titlePx : undefined) ?? 60}px Arial, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(title, px + SIGN_CELL_W / 2, py + SIGN_CELL_H / 2, SIGN_CELL_W - 50);
@@ -1075,14 +1060,13 @@ function pushSignQuad(positions: number[], b: SignBuilding, placements: SignPlac
   const cx = (min[0] + max[0]) / 2,
     cz = (min[2] + max[2]) / 2;
   const lot = () => placements.find(row => row.id === b.id)!;
-  const asset = /^bld\.([a-z-]+):/.exec(b.id)?.[1] ?? '',
-    xFace = Object.hasOwn(X_FACE_SIGNS, asset) ? X_FACE_SIGNS[asset] : undefined;
-  if (b.id.startsWith('bld.cure-lab-main:')) {
-    // The vestibule wall above the canopy backs the full board.
-    const faceX = cx + 13.705,
-      signY = 4.1,
-      halfWidth = 2.3,
-      halfHeight = 0.19;
+  const sign = facadeSign(b.id),
+    xFace = sign?.face === 'x' ? sign : undefined;
+  if (sign?.face === 'centre-x') {
+    const faceX = cx + sign.dx,
+      signY = sign.y,
+      halfWidth = sign.zHalf,
+      halfHeight = sign.half;
     positions.push(
       ...[faceX, signY - halfHeight, cz + halfWidth, faceX, signY - halfHeight, cz - halfWidth],
       ...[faceX, signY + halfHeight, cz - halfWidth, faceX, signY + halfHeight, cz + halfWidth],
@@ -1154,8 +1138,8 @@ function pushFoodCourtQuad(positions: number[], p: SignPlacement): void {
   vertex(-1, 1);
   vertex(1, 1);
 }
-/** A board on the lot's local +X face (see X_FACE_SIGNS). */
-function pushXFaceQuad(positions: number[], p: SignPlacement, sign: (typeof X_FACE_SIGNS)[string]): void {
+/** A board on the lot's local +X face (data/facadeSigns.ts). */
+function pushXFaceQuad(positions: number[], p: SignPlacement, sign: XFaceSign): void {
   const c = Math.cos(p.yaw),
     s = Math.sin(p.yaw),
     faceX = sign.faceX * p.scale[0],

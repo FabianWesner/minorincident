@@ -1,4 +1,4 @@
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 
 export interface Stall {
   fromTick: number;

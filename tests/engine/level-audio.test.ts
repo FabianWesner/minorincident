@@ -3,7 +3,7 @@ import '../../src/levels/audio';
 import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues';
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { levelConfig } from '../../src/presentation/levelPresentation';
-import { levelPackage } from '../../src/sim/missions/levelRegistry';
+import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
 import { MusicDirector } from '../../src/audio/MusicDirector';
 import type { MissionState } from '../../src/sim/missions/types';
@@ -50,7 +50,7 @@ test('each level package owns its score: recordings, story beats and gates (Leve
   expect(levelMusic('L2')?.streams.combat).toBeUndefined();
   expect(levelMusic('L10')?.finaleStreams?.combat).toBe('tension-L7');
   expect(levelMusic('L5')?.ready).toBeTypeOf('function');
-  expect(levelMusic('L10')?.cureHymn).toBe(true);
+  expect(typeof levelMusic('L10')?.tideLayer).toBe('function');
   expect(levelMusic('sandbox')).toBeUndefined();
 
   const mission = (id: string, extra: object): MissionState =>

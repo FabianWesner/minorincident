@@ -1,10 +1,10 @@
 import { cureRadius } from '../../data/cureDust';
 import { curedPerson, recoverCuredPeople } from './CuredPeople';
 import { curePursuitRoute } from './district';
-import { infectedOnlyTarget } from '../../sim/npc/storyProtection';
+import { infectedOnlyTarget } from '../../sim/targeting/storyProtection';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';
-import type { CureFrontState } from '../../sim/missions/types';
+import type { CureFrontState } from './state';
 import { dHypot } from '../../core/deterministicMath';
 
 /** Connected route branches are reached in order; all radii use one simulation clock. */

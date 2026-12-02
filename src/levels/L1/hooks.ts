@@ -1,5 +1,5 @@
-/** Level 1 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
-import type { CourierMelee, LevelSimHooks } from '../../sim/missions/level';
+/** Level 1 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
+import type { CourierMelee, LevelSimHooks } from '../../sim/level/level';
 import type { GameEvent } from '../../sim/world/types';
 import { l1v2 } from './data';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';

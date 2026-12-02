@@ -30,8 +30,8 @@ import { AudioService } from './audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
 import { resolveCampaignMission } from './sim/missions/campaignMission';
-import { levelAt, levelIds, levelNumber, nextLevel, type LevelId, type LevelPackage } from './sim/missions/level';
-import { levelPackage } from './sim/missions/levelRegistry';
+import { levelAt, levelIds, levelNumber, nextLevel, type LevelId, type LevelPackage } from './sim/level/level';
+import { levelPackage } from './sim/level/levelRegistry';
 import { Combat } from './sim/combat/Combat';
 import type { TelemetrySink } from './telemetry/sink';
 import { InputSystem } from './input/InputSystem';
@@ -43,17 +43,17 @@ import { levelViews } from './levels/views';
 import { gpuDeviceLostEvent, gpuErrorEvent } from './render/Renderer';
 import { loadLayouts } from './sim/district/layouts';
 import type { DistrictLayout, LevelComposition, Tier } from './content/districts/types';
-import { SimWorld } from './sim/world/SimWorld';
+import { SimWorld } from './sim/root/SimWorld';
 import { DistrictWorld } from './sim/world/DistrictWorld';
 import { loadMeasure } from './assets/loadTiming';
-import { assetUrl } from './assets/assetUrl';
-import { prefetchLevel } from './assets/prefetch';
+import { assetUrl } from './render/assets/assetUrl';
+import { prefetchLevel } from './render/assets/prefetch';
 import { compositions } from './content/compositions';
-import { civilianBakeStats } from './assets/civilianBake';
-import { loadGate } from './assets/loadGate';
+import { civilianBakeStats } from './render/assets/civilianBake';
+import { loadGate } from './render/assets/loadGate';
 
 /** Injected composition root, with staged initialization adapted from Bruno Game.js. Level-agnostic: a level changes what
- * happens here only through its package (LevelPackage.campaign / shell, src/sim/missions/level.ts). */
+ * happens here only through its package (LevelPackage.campaign / shell, src/sim/level/level.ts). */
 export class Game {
   readonly quality: Quality;
   private overlay: PerfOverlay | null = null;

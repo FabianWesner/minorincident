@@ -1,5 +1,5 @@
-/** Level 9 decisions inside the shared systems (LevelSimHooks in src/sim/missions/level.ts). */
-import type { LevelSimHooks } from '../../sim/missions/level';
+/** Level 9 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
+import type { LevelSimHooks } from '../../sim/level/level';
 import { civilianCar, markDestructible } from '../../sim/district/destruction';
 import { l9Course } from './data';
 import { l9Of } from './access';

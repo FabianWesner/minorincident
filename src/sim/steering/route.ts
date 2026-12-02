@@ -6,7 +6,6 @@
  * (`direct`). Everything is serializable
  * plain data: checkpoints, retries and the state hash carry it, and `routeTicks` rebases its deadlines.
  */
-import { tickFields } from '../../core/ticks';
 import { dHypot } from '../../core/deterministicMath';
 
 type Point = { x: number; z: number };
@@ -55,14 +54,6 @@ export interface StallWindow {
   withinM?: number;
   reachM?: number;
 }
-
-export const routeTicks = tickFields<RouteState>({
-  pending: { obj: { since: 'tick' } },
-  retry: { obj: { until: 'tick', since: 'tick' } },
-  stall: { obj: { at: 'tick' } },
-  escape: { obj: { until: 'tick' } },
-  direct: { obj: { tick: 'tick' } },
-});
 
 export function freshRoute(): RouteState {
   return { path: [], goal: -1, pathIndex: 0 };

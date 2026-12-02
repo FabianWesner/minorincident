@@ -1,4 +1,4 @@
-import type { LevelController, LevelInteraction } from './level';
+import type { LevelController, LevelInteraction } from '../level/level';
 import type { MissionDef, MissionState, Trigger } from './types';
 import { dHypot } from '../../core/deterministicMath';
 

@@ -21,7 +21,7 @@ import {
   uv,
   vec4,
 } from 'three/tsl';
-import { packCrowdParts } from '../../assets/crowd';
+import { packCrowdParts } from '../../render/assets/crowd';
 import { bakeInfected, framesPerClip } from '../../render/characters/bakeInfected';
 import { skinnedCrowdMatrix } from '../../render/characters/skinnedCrowd';
 import { strides } from '../../render/characters/clips';

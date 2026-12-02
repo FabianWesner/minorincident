@@ -5,7 +5,7 @@
  * LevelPresentation (mission-bound members) and view config. Also owns the one story predicate that hides HUD cues.
  */
 import type { Mission } from '../sim/missions/Mission';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { ObjectiveDef } from '../sim/missions/types';
 import { type MarkerPoint, presentationOf, viewConfigOf } from './levelPresentation';
 import { markerAnchor } from './markerAnchor';
@@ -72,4 +72,9 @@ export function objectiveView(mission: Mission | null | undefined, player: { x: 
  */
 export function storyHidesHud(world: SimWorld): boolean {
   return !!storyShot(world)?.hideHud;
+}
+
+/** The level's ending runs: the health bars and the cinematic UI mode stay hidden through all of it. */
+export function endingRuns(world: SimWorld): boolean {
+  return !!presentationOf(world).story?.ending?.(world);
 }

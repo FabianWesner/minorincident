@@ -137,6 +137,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       // the crowd battery: the PO's "fight a few, not all at once" - stand vs 4-6 wins, stand vs 10 loses (l1-crowd.test).
       {
         ...fixtures['weapon.bat'],
+        hitSplash: 32,
         courierMelee: 'bat',
         fallbackRank: 2,
         perkDamage: 0.15,
@@ -157,7 +158,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
           hitStopMs: 45,
         },
       },
-      melee('crowbar', 'wpn.crowbar', 30, 1.8, 95, 0.6, 0),
+      { ...melee('crowbar', 'wpn.crowbar', 30, 1.8, 95, 0.6, 0), hitSplash: 28 },
       // PO 2026-11-19 parity with the fire axe (s86 tuning basis): one hit kills an ordinary 40 HP infected
       // and the single-cut DPS matches the axe single swing (45 / 0.4 s = 112.5 vs axe 56 / 0.5 s = 112),
       // while the three-cut combo keeps its own faster feel, sounds and animations.
@@ -217,6 +218,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         vsAlpha: 0.8,
         bottomless: true,
         armedCivilian: { handProp: 'shotgun', gun: 'rifle' },
+        recoilShake: 0.1,
         heavyFirearm: true,
         knockbackTicks: 8,
         pointBlank: { distanceM: 3, knockdownTicks: 90 },
@@ -336,6 +338,8 @@ export function actionTraits(id: string): ActionDef | undefined {
 }
 /** Fire spreading through the world (burning objects): scorches world objects like an igniting action, but never re-ignites them. */
 export const spreadingFireId = 'environment.fire';
+/** Non-action hit sources that draw no hit effect and play no hit sound (the released cure calming an infected). */
+export const silentHitSources: ReadonlySet<string> = new Set(['cure']);
 /** Non-action fire sources: burning hazards and environment fire. */
 export const environmentalFireIds: ReadonlySet<string> = new Set(['hazard.fire', spreadingFireId]);
 /** Fixture-only projectile remains available for E05 regression, outside the player roster. */

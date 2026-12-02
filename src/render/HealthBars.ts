@@ -19,18 +19,18 @@ import {
   type PerspectiveCamera,
 } from 'three/webgpu';
 import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
-import { storyHidesHud } from '../presentation/objectiveView';
+import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
 import { attribute, vec4, renderOutput, texture, viewportUV, Fn, Discard } from 'three/tsl';
 import { Ray, ShapeType, type Collider } from '@dimforge/rapier3d-compat';
 import { infectedDefinitions } from '../data/infected';
 import { healthBarColors, healthFraction, nightHealthBarGains } from '../ui/health';
 import type { EntitySnapshot } from '../sim/world/types';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import { pickBodies } from './characters/PickBodies';
 import { staticInstanceAttributes } from './StaticInstanceAttributes';
 import { EntityCache } from './EntityCache';
-import { viewProbes } from './viewProbes';
-import { worldFlag } from '../sim/missions/worldFlags';
+import { viewProbes } from '../presentation/viewProbes';
+import { worldFlag } from '../sim/level/worldFlags';
 
 /** All five followers keep a full bar; larger groups keep a compact health pip for every follower. */
 export const followerBarsAlwaysMax = 5;
@@ -257,7 +257,7 @@ export class HealthBars extends Group {
     this.tint(cityNight ? nightHealthBarGains.outline : 1, cityNight ? nightHealthBarGains.fill : 1);
     this.probes.length = 0;
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.count = 0;
-    if (storyHidesHud(this.world) || this.world.missions?.state.epilogue) return;
+    if (storyHidesHud(this.world) || endingRuns(this.world)) return;
     const player = this.world.entities.get(1);
     if (!player) return;
     // "show a health bar for 'my' police officers" — the squad uses the follower bars.

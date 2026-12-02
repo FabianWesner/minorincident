@@ -3,8 +3,8 @@
 import { expect, test } from 'vitest';
 import { Clock } from '../../src/core/Clock';
 import { Recorder } from '../../src/input/Recorder';
-import { emptyInput, type InputFrame } from '../../src/input/InputFrame';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { emptyInput, type InputFrame } from '../../src/core/InputFrame';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { stateHash } from '../../src/sim/world/stateHash';
 import { fnv1a } from '../../src/core/Rng';
 import { type RunnerLevel } from '../../tools/sim-runner/levels';

@@ -1,7 +1,7 @@
 import { loadLevel } from '../../../../sim-runner/load';
 import { preset } from '../../../../../src/sim/progression/Campaign';
 import { relocatePlayer } from '../../../../../src/sim/missions/kit/placement';
-import { emptyInput } from '../../../../../src/input/InputFrame';
+import { emptyInput } from '../../../../../src/core/InputFrame';
 import { l4 } from '../../../../../src/levels/L4/data';
 import type { Tier } from '../../../accept/probe';
 

@@ -1,7 +1,5 @@
-import { tickFields } from '../../core/ticks';
 import type { InfectedSpecialMove } from '../../data/infected';
-import { routeTicks, type RouteState } from '../steering/route';
-import { humanBrainTicks } from './Search';
+import type { RouteState } from '../steering/route';
 
 /** Serializable AI and crowd animation intent; all timers are fixed sim ticks. */
 /** Options of an infected spawn request (the spawn director, the pool and a level's `admitSpawn`). */
@@ -157,8 +155,8 @@ export interface InfectedState extends RouteState {
   reviveUsed: boolean;
   legLost: boolean;
   detached: boolean;
-  birdMotion?: import('../locomotion/MotionResponse').MotionResponse[];
-  birdVertical?: import('../locomotion/MotionResponse').MotionResponse[];
+  birdMotion?: import('../../core/MotionResponse').MotionResponse[];
+  birdVertical?: import('../../core/MotionResponse').MotionResponse[];
   pack: number;
   packIndex: number;
   birds: number;
@@ -240,69 +238,3 @@ export interface InfectedSpecialAttack {
   barrageRemaining?: number;
   barrageNextTick?: number;
 }
-
-/** Special-move timers of an infected brain (part of `infectedTicks`). */
-const infectedSpecialTicks = tickFields<InfectedState>({
-  arenaBoss: {
-    obj: {
-      scavengeProgress: { obj: { at: 'tick' } },
-      approachProgress: { obj: { at: 'tick' } },
-      motionProgress: { obj: { at: 'tick' } },
-      hunt: { obj: { until: 'tick' } },
-      traversal: { obj: { start: 'tick' } },
-      exposedUntil: 'tick',
-      readyAt: 'tick',
-      cover: { obj: { until: 'tick' } },
-      coverAt: 'tick',
-      hpMark: { obj: { at: 'tick' } },
-    },
-  },
-  proximityNotice: { obj: { until: 'tick' } },
-  alphaSpecialStarted: 'tick',
-  pressureTarget: { obj: { until: 'tick' } },
-  shotRefreshAt: 'tick',
-  megaStaggerReady: 'tick',
-  pipeBombReady: 'tick',
-  staggerReady: 'tick',
-  roar: { obj: { until: 'tick', speedUntil: 'tick' } },
-  specialAttack: {
-    obj: {
-      grabReleaseTick: 'tick',
-      projectile: { obj: { started: 'tick' } },
-      barrageProjectiles: { each: { obj: { started: 'tick' } } },
-      barrageNextTick: 'tick',
-      impactTick: 'tick',
-      obstructionUntil: 'tick',
-      startTick: 'tick',
-      activeTick: 'tick',
-      cooldownExpiry: 'tick',
-      recoveryUntil: 'tick',
-    },
-  },
-  specialRecoveryUntil: 'tick',
-  specialCooldowns: { values: 'tick' },
-});
-
-/**
- * Every tick field of an infected brain (checkpoint restore, chunk wake-up, transport handover: src/sim/world/rebase.ts).
- * The `restoreVelocity` flags and the attack sequence follow in `infected/restore.ts`.
- */
-export const infectedTicks = tickFields<InfectedState>({
-  ...infectedSpecialTicks,
-  until: 'tick',
-  cooldown: 'tick',
-  activeUntil: 'tick',
-  grabUntil: 'tick',
-  grabNextTick: 'tick',
-  scatterUntil: 'tick',
-  recoverAt: 'tick',
-  deadAt: 'tick',
-  ...routeTicks,
-  wideFallbackUntil: 'tick',
-  chargeStep: { obj: { tick: 'tick' } },
-  vault: { obj: { started: 'tick', pausedAt: 'tick' } },
-  spearheadUntil: 'tick',
-  provoked: { obj: { until: 'tick' } },
-  downedAt: 'tick',
-  human: { obj: humanBrainTicks },
-});

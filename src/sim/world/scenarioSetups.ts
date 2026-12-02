@@ -1,4 +1,4 @@
-import type { SimWorld } from './SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 
 /**
  * Extra setup for named QA arenas (cones on the drive course, a horde, a blast car). The arenas live in src/debug/scenarios

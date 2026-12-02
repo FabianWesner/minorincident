@@ -1,5 +1,5 @@
 import { actorRadius } from '../../sim/world/SolidRegistry';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import type { MissionResult } from '../../sim/missions/types';
@@ -11,7 +11,7 @@ import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
 import { TickSlot } from '../../core/SimPhase';
 import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
-import { deriveStoryLock } from '../../sim/missions/worldFlags';
+import { deriveStoryLock } from '../../sim/level/worldFlags';
 import { dHypot } from '../../core/deterministicMath';
 import { Boarding, boardingTicks, type BoardingState } from '../../sim/vehicles/Boarding';
 import type { StallMark } from '../../sim/steering/route';

@@ -1,8 +1,8 @@
-import { isLevelId, levelPackage } from '../missions/levelRegistry';
-import { levelAt, type LevelId } from '../missions/level';
+import { isLevelId, levelPackage } from '../level/levelRegistry';
+import { levelAt, type LevelId } from '../level/level';
 import { action, actionTraits, catalog } from '../../data/actions/catalog';
 import type { ActionDef } from '../../data/actions/schema';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { gearTier, modifiers, powerScore, type CampaignSave } from './Campaign';
 import { restoreSelectedAction } from './selection';
 export { restoreSelectedAction } from './selection';

@@ -19,7 +19,7 @@ import {
 } from 'three/webgpu';
 import { normalViewGeometry } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { CrowdClip } from '../../assets/crowd';
+import type { CrowdClip } from '../assets/crowd';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { CrowdFigureProbe } from './CrowdFigureProbe';
 import { PaletteMaterial } from '../PaletteMaterial';

@@ -4,7 +4,7 @@
  * Context (`SpecialLifecycleContext`): hooks, props, world.
  */
 import { megaAlpha } from '../../../data/megaAlpha';
-import { resetResponse } from '../../locomotion/MotionResponse';
+import { resetResponse } from '../../../core/MotionResponse';
 import { infectedSpecialMoves, infectedSpecialRecoveryTicks, infectedTraits } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedSpecialAttack } from '../types';

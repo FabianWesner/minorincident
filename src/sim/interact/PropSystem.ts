@@ -4,8 +4,8 @@ import * as RAPIER from '@dimforge/rapier3d-compat';
 import { pushableProps } from '../../data/pushableProps';
 import type { Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
-import type { SimWorld } from '../world/SimWorld';
-import { hooksOf } from '../missions/levelRules';
+import type { SimWorld } from '../root/SimWorld';
+import { hooksOf } from '../level/levelRules';
 import { dSin, dCos, dHypot, dHypot3, dAtan2 } from '../../core/deterministicMath';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
@@ -483,7 +483,7 @@ export class PropSystem {
   /** Upgrade seam; false by default. Heavy props retain collision until unlocked. */
   shoulderPush = false;
   /** Called before player intent so the existing locomotion controller applies the push penalty. */
-  pushSpeed(input: import('../../input/InputFrame').InputFrame): number {
+  pushSpeed(input: import('../../core/InputFrame').InputFrame): number {
     const p = this.world.entities.get(1)!;
     const length = dHypot(input.move.x, input.move.z);
     if (!length || this.world.vehicles?.active != null || p.riding !== undefined) return 1;

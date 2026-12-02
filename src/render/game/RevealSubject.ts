@@ -4,7 +4,7 @@
  * the occluder cut, the hull reveal and the foliage thinning. It also owns the companion lookup the frame uses.
  */
 import { Box3 } from 'three/webgpu';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import { seeThrough } from '../SeeThrough';
 

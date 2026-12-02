@@ -1,7 +1,7 @@
 /** Level 2 presentation: the fire-truck ride and dismount, the market doors and rescue cutaway, the fire-station facade. */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l2Station } from './data';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 
 const stationSpeakers = new WeakMap<SimWorld, { until: number; at: number; id: number }>();

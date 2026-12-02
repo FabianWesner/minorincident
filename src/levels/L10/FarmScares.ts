@@ -1,5 +1,5 @@
 import type { Placement } from '../../content/districts/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { cure } from './district';
 import type { CureRegion } from './alphaContracts';
 import { dHypot } from '../../core/deterministicMath';

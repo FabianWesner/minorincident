@@ -1,5 +1,5 @@
 import { survivorFollow } from '../../data/survivorRoster';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { FollowPlan } from './types';
 

@@ -1,15 +1,15 @@
-import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
+import { dAtan2, dHypot } from '../../core/deterministicMath';
 import { actorRadius, courierFollower, solidLargeCorpse } from '../world/SolidRegistry';
 import { civicAllies } from '../../data/allyRoster';
 import { FIXED_DT } from '../../core/Clock';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
-import type { NavGrid } from '../ai/NavGrid';
-import type { SimWorld } from '../world/SimWorld';
+import type { NavGrid } from '../nav/NavGrid';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import { angleDelta, faceMotion, motionResponse, resetResponse, respond } from './MotionResponse';
-import { idleEligible, idleLookYaw } from '../outbreak/groupNature';
-import { Status } from '../combat/Status';
-import { followerTracking } from '../followers/tracking';
+import { angleDelta, faceMotion, followerTracking, motionResponse, resetResponse, respond } from '../../core/MotionResponse';
+import { idleEligible, idleLookYaw } from '../group/groupNature';
+import { Status } from '../status/Status';
+import { groundAgent } from '../world/grounding';
 import { isLiveInfected } from '../../core/liveInfected';
 
 /** Navigation/behaviour supplies intent; static sweeps remain authoritative. */
@@ -65,39 +65,6 @@ export function moveAgent(
   }
   e.transform.yaw = faceMotion(state, e.transform.yaw, actualX, actualZ);
   if (e.companion) Object.assign((e.companion.velocity ??= { x: 0, z: 0 }), { x: actualX, z: actualZ });
-}
-/** Scripted story walks (hand-overs) cross shop steps without the crowd foot solver's ground probe: support the body
- * on the highest ground under either foot (0.22 m fore and aft), so the trailing foot never sinks into the step edge. */
-function stepSupport(world: SimWorld, e: EntitySnapshot): number {
-  const d = world.districts!,
-    x = e.transform.x,
-    z = e.transform.z,
-    stride = e.companion ? 0.55 : e.civilian?.supportFeet ? 0.4 : 0.22,
-    fx = dCos(e.transform.yaw) * stride,
-    fz = -dSin(e.transform.yaw) * stride;
-  const support = (px: number, pz: number) => (e.companion ? d.groundBelow(px, pz, e.transform.y - 0.3) : d.groundHeight(px, pz));
-  const height = Math.max(support(x, z), support(x + fx, z + fz), support(x - fx, z - fz));
-  if (!e.companion) return height;
-  const sx = dSin(e.transform.yaw) * 0.18,
-    sz = dCos(e.transform.yaw) * 0.18;
-  return Math.max(
-    height,
-    support(x + fx + sx, z + fz + sz),
-    support(x + fx - sx, z + fz - sz),
-    support(x - fx + sx, z - fz + sz),
-    support(x - fx - sx, z - fz - sz),
-  );
-}
-/** Feet support is resolved before the final collision commit, and again after a contact correction. */
-export function groundAgent(world: SimWorld, e: EntitySnapshot): void {
-  if (world.hooks.drivesActor?.(world, e, 'pose')) return;
-  if (world.districts && !e.infected && !e.survivor)
-    e.transform.y =
-      (e.companion ? 0.3 : 0.7) +
-      (e.civilian?.floorY ??
-        (e.companion || e.civilian?.story || e.civilian?.supportFeet
-          ? stepSupport(world, e)
-          : world.districts.groundHeight(e.transform.x, e.transform.z)));
 }
 function actor(e: EntitySnapshot): boolean {
   return !e.corpse && !!(e.infected || e.civilian || e.companion || e.escort);

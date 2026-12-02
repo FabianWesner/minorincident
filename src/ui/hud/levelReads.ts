@@ -6,7 +6,7 @@
 import { presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
 import type { Mission } from '../../sim/missions/Mission';
 import type { ObjectiveDef } from '../../sim/missions/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 
 type MaybeMission = Mission | null | undefined;
@@ -45,15 +45,17 @@ export function hidesHomePin(mission: MaybeMission): boolean {
   return viewConfigOf(mission?.world).hud.hidesHomePin;
 }
 
-/** The finale console step the courier stands at (install, hold, release), if any. */
-export function finaleConsoleStep(mission: MaybeMission): ObjectiveDef | null {
+/** The finale action label of the console step the courier stands at, if any. */
+export function finaleConsoleAction(mission: MaybeMission): string | null {
   const step = viewConfigOf(mission?.world).hud.consoleSteps ? mission!.interactStepInRange() : null;
-  return step && ['install', 'hold', 'release'].includes(step.id) ? step : null;
+  return (step && presentationOf(mission!.world).objective?.consoleAction?.(mission!, step)?.label) ?? null;
 }
 
 /** Console steps ask for an explicit press instead of "hold still". */
 export function explicitConsolePrompt(mission: Mission, step: ObjectiveDef): boolean {
-  return viewConfigOf(mission.world).hud.consoleSteps && ['hold', 'release'].includes(step.id);
+  return (
+    viewConfigOf(mission.world).hud.consoleSteps && !!presentationOf(mission.world).objective?.consoleAction?.(mission, step)?.explicitPress
+  );
 }
 
 /** The ring prompt is appended to a tracker line that already names the step. */

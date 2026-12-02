@@ -5,8 +5,8 @@ import { noiseForAction } from '../../data/noise';
 import { action } from '../../data/actions/catalog';
 import { actionTicks, type ActionEffect } from '../../data/actions/schema';
 import type { Attack } from './ActionRunner';
-import type { SimWorld } from '../world/SimWorld';
-import { groundBurn, Status } from './Status';
+import type { SimWorld } from '../root/SimWorld';
+import { groundBurn, Status } from '../status/Status';
 import { dHypot, dAtan2, dAcos, dCos, dSin } from '../../core/deterministicMath';
 /** Arming → persistent effect → expiry follows Bruno's ExplosiveCrates (MIT), on sim time.
  * E07 consumes noise/targets; E27 can replace presentation without changing these definitions. */

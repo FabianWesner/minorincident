@@ -1,12 +1,12 @@
 import { dHypot } from '../../core/deterministicMath';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
 import { contactYieldTicks, yieldsTo } from '../locomotion/AgentMotion';
-import { avoidFieldFire } from '../npc/avoidFieldFire';
+import { avoidFieldFire } from '../steering/avoidFieldFire';
 import { corpseDetour } from '../steering/corpseDetour';
 import type { Point } from '../npc/types';
-import type { WalkPolicy } from '../npc/walk';
-import { startDelayTicks, swayOffset } from '../outbreak/groupNature';
-import type { SimWorld } from '../world/SimWorld';
+import type { WalkPolicy } from '../locomotion/walk';
+import { startDelayTicks, swayOffset } from '../group/groupNature';
+import type { SimWorld } from '../root/SimWorld';
 import { actorRadius } from '../world/SolidRegistry';
 import type { EntitySnapshot } from '../world/types';
 

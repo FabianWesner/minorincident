@@ -1,8 +1,8 @@
 /** L4 sim-observer probe: the war's scale (turned soldiers and civilians, slot and character peaks), the closed camp
  * perimeter, in-flight vaults and the destructible rail crossings the every-infected path clause allows. */
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
-import type { NavGrid } from '../../../../src/sim/ai/NavGrid';
+import type { NavGrid } from '../../../../src/sim/nav/NavGrid';
 import { infectedDef } from '../../../../src/data/infected';
 import type { LevelProbe, Point, ProbeContext } from './probe';
 

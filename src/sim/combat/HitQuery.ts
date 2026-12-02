@@ -4,7 +4,7 @@ import { fireTarget } from './friendlyFire';
 import type { EntityStore } from '../world/EntityStore';
 import type { EntitySnapshot } from '../world/types';
 import type { SpatialHash } from '../spatial/SpatialHash';
-import { combatHeightReachable } from './height';
+import { combatHeightReachable } from '../targeting/height';
 import type { ScenarioDefinition } from '../district/loader';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 type RayPoint = Vec2 & { y?: number };

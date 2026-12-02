@@ -1,7 +1,7 @@
 import '../../src/levels/install';
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { l3, l3AttackView, l3Segment, l3Street } from '../../src/levels/L3/data';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import { LevelThreeBot, type L3Profile, type L3StreetChoice } from '../../src/debug/bot/LevelThreeBot';
 import { dHypot } from '../../src/core/deterministicMath';

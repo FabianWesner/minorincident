@@ -7,7 +7,7 @@ import { survivorRoster } from '../data/survivorRoster';
 import { isMega } from '../data/megaPresentation';
 import { SurvivorRadar } from './SurvivorRadar';
 import { healthFraction } from './health';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import { weatherLabels } from '../data/weather';
 // Adapted from folio-2025 Map.js / Notifications.js by Bruno Simon (MIT, 41046b5):
 // world-to-map projection, persistent DOM pins, and identity-preserving text updates.
@@ -27,7 +27,7 @@ import {
   drivingHold,
   escapeVehicle,
   explicitConsolePrompt,
-  finaleConsoleStep,
+  finaleConsoleAction,
   hidesHomePin,
   roadblockGates,
   showsDiscoveries,
@@ -39,7 +39,7 @@ import type { Mission } from '../sim/missions/Mission';
 import type { ObjectiveView } from '../presentation/objectiveView';
 import type { ObjectiveDef } from '../sim/missions/types';
 import { levelRackWeapons } from '../sim/progression/arsenal';
-import { viewProbes } from '../render/viewProbes';
+import { viewProbes } from '../presentation/viewProbes';
 const text: typeof domText = (element, value) => domText(element, devicePrompt(value, document.body.classList.contains('touch-ui')));
 const sides = ['LEFT', 'RIGHT'] as const;
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
@@ -765,13 +765,9 @@ export class Hud {
     if (!objective && !done) text(this.trackerText, '');
     const distance = view.regrouping ? null : view.distance;
     if (objective) text(this.trackerText, `${view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
-    const finaleStep = finaleConsoleStep(mission);
-    setHidden(this.finaleAction, !finaleStep);
-    if (finaleStep)
-      text(
-        this.finaleAction,
-        finaleStep.id === 'install' ? 'Install cure' : finaleStep.id === 'hold' ? 'Activate dispersal console' : 'Release cure',
-      );
+    const finaleAction = finaleConsoleAction(mission);
+    setHidden(this.finaleAction, !finaleAction);
+    if (finaleAction) text(this.finaleAction, finaleAction);
     // Explain standing interactions in their ring; optional objectives remain visible alongside the main task.
     if (objective && mission) {
       const optional = mission.def.steps.filter(

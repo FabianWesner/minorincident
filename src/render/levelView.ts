@@ -5,16 +5,17 @@
  * at two insertion points and drives every view with one create/update/dispose loop.
  */
 import type { QualityTier } from '../core/Quality';
-import type { Object3D, Scene, Vector3 } from 'three/webgpu';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { Object3D, PerspectiveCamera, Scene, Vector3 } from 'three/webgpu';
+import type { Vfx } from './vfx/Vfx';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import type { View } from './View';
 import type { DistrictView } from './DistrictView';
 import type { Lighting } from './Lighting';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
-import type { LevelId } from '../sim/missions/level';
-import type { SoundArc } from '../audio/soundArc';
+import type { LevelId } from '../sim/level/level';
+import type { SoundArc } from '../presentation/soundArc';
 
 /** What GameView lends a level view. */
 export interface LevelViewHost {
@@ -22,8 +23,14 @@ export interface LevelViewHost {
   readonly scene: Scene;
   readonly materials: Materials | null;
   readonly view: View;
+  /** The game camera. */
+  readonly camera: PerspectiveCamera;
   /** The render quality tier (GameView's quality). */
   quality(): QualityTier;
+  /** The shared effects (particle pool), once the loaded look has created them; null in worlds without combat. */
+  vfx(): Vfx | null;
+  /** The player's reduced-flashing setting. */
+  flashReduction(): boolean;
   districts(): DistrictView | null;
   lighting(): Lighting | null;
   /** Compile a detached batch's render objects off-screen. */
@@ -63,6 +70,12 @@ export interface LevelView {
   power?(): boolean;
   /** Once while loading, after the district LODs are ready (prewarm the level's own district states). */
   prewarm?(): void;
+  /** During the loading warm-up render: show hidden variants so they compile; returns their restore. */
+  warm?(): (() => void) | undefined;
+  /** Real render seconds each frame, right after the shared effects advanced (effects on their own clock). */
+  frame?(seconds: number): void;
+  /** Full-screen flash 0..1 this view adds to the flash overlay. */
+  flash?(): number;
   /** Story-beat sync: at load (warm-up) and in the camera phase of every frame. */
   story?(): void;
   /** The level's camera behaviour (encounter scale and pulls, scripted framings); the frame resets scale, free zoom,

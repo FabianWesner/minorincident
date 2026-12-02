@@ -1,5 +1,5 @@
-import { nextLevel } from '../sim/missions/level';
-import { isLevelId } from '../sim/missions/levelRegistry';
+import { nextLevel } from '../sim/level/level';
+import { isLevelId } from '../sim/level/levelRegistry';
 import type { Game } from '../Game';
 import { revealCards, pickUpgrades, finishRewards, rackSize, powerScore, type CampaignSave } from '../sim/progression/Campaign';
 import { SAVE_ERROR, type SaveResult } from '../sim/progression/Save';
@@ -100,10 +100,10 @@ export class CampaignUI {
   update(): void {
     const mission = this.game.world.missions,
       save = this.game.campaign;
-    const ending = mission?.state.epilogue;
+    const ending = presentationOf(this.game.world).story?.ending?.(this.game.world);
     if (save && ending && ending.phase !== 'playable') {
       // A phase autosave may precede the credits objective's completion in the same tick.
-      if (ending.phase === 'done' && mission.state.phase === 'playing') return;
+      if (ending.phase === 'done' && mission?.state.phase === 'playing') return;
       if (ending.phase === 'credits') {
         const roll = this.content.querySelector<HTMLElement>('.credits-roll');
         if (roll) roll.style.animationDelay = `-${ending.phaseTicks / 60}s`;
@@ -193,7 +193,7 @@ export class CampaignUI {
       credits.style.setProperty('--credits-travel', `${credits.scrollHeight + start}px`);
       credits.style.animationDuration = `${campaignTuning.endingCredits.rollS}s`;
       credits.style.animationPlayState = 'paused';
-      credits.style.animationDelay = `-${(this.game.world.missions?.state.epilogue?.phaseTicks ?? 0) / 60}s`;
+      credits.style.animationDelay = `-${(presentationOf(this.game.world).story?.ending?.(this.game.world)?.phaseTicks ?? 0) / 60}s`;
     } else
       this.creditsTimer = setTimeout(() => {
         if (!this.root.hidden) this.showMenu({ status: 'ok', save });

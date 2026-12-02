@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { runL3, followFrustum } from '../../../../sim-runner/l3Bots';
 import { l3RouteDirection } from '../../../../../src/levels/L3/navigation';
 import { l3Segment } from '../../../../../src/levels/L3/data';
-import { emptyInput } from '../../../../../src/input/InputFrame';
+import { emptyInput } from '../../../../../src/core/InputFrame';
 import { visibleThreats } from '../../../../../src/debug/bot/helpers';
 import { LevelThreeBot } from '../../../../../src/debug/bot/LevelThreeBot';
 import { loadMission } from '../../../../sim-runner/load';

@@ -1,4 +1,4 @@
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { finale } from './data/finale';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';

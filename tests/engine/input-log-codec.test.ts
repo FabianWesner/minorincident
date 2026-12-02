@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InputLogEncoder, decodeLog, schemes, MAX_CHUNK_BYTES, type LogChunkInfo } from '../../src/telemetry/codec';
 import { gunzip, gzip } from '../../src/telemetry/gzip';
-import { emptyInput, type InputFrame, type Scheme } from '../../src/input/InputFrame';
+import { emptyInput, type InputFrame, type Scheme } from '../../src/core/InputFrame';
 
 /** Same shape rules as Recorder: absent optional fields stay absent, so compare through JSON (drops undefined). */
 const plain = (frame: InputFrame): unknown =>

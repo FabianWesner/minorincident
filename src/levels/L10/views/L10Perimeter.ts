@@ -1,7 +1,7 @@
 import { BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { attribute } from 'three/tsl';
 import { perimeterBoxes } from '../LevelTenFinale';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
 
 /** Damaged jersey blocks and patched chain-link panels on the live L10 arena barrier line. */

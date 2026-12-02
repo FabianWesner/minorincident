@@ -4,7 +4,7 @@ import { l10Services } from '../../src/levels/L10/services';
 import { afterEach, expect, test } from 'vitest';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { survivor } from '../../src/data/survivor';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { highwayPoint } from '../../src/content/districts/highwayRamp';
 import { compositionLayouts } from '../../tools/sim-runner/load';
 import { compositions } from '../../src/content/compositions';

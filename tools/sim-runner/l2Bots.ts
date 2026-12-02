@@ -1,10 +1,10 @@
 import '../../src/levels/install';
 import { l2, l2RescueView } from '../../src/levels/L2/data';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import type { Mission } from '../../src/sim/missions/Mission';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import { LevelTwoBot, type L2Opening, type L2Profile } from '../../src/debug/bot/LevelTwoBot';
-import { storyProtected } from '../../src/sim/npc/storyProtection';
+import { storyProtected } from '../../src/sim/targeting/storyProtection';
 import { Matrix4 } from 'three';
 import { View, playerSteers } from '../../src/render/View';
 import { dHypot, dLog } from '../../src/core/deterministicMath';

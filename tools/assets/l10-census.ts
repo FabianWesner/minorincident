@@ -65,7 +65,7 @@ writeFileSync(
         'src/data/dogAppearance.ts',
         'src/sim/missions/LevelTenEpilogue.ts',
         'src/sim/npc/Civilians.ts',
-        'src/sim/npc/install.ts',
+        'src/sim/root/npcSystems.ts',
         'src/sim/npc/Npcs.ts',
         'public/assets/layouts/D-CURE.layout.json',
         'src/assets/manifest.json',

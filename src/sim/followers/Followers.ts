@@ -1,10 +1,10 @@
 import { updateAlly } from '../outbreak/Allies';
-import type { NavGrid } from '../ai/NavGrid';
+import type { NavGrid } from '../nav/NavGrid';
 import type { Point } from '../npc/types';
-import { walkNpc } from '../npc/walk';
+import { walkNpc } from '../locomotion/walk';
 import { navFor } from '../steering/grids';
 import type { RouteState } from '../steering/route';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { runPlan, unjam, type ControllerParts } from './controller';
 import { observeCourierProgress } from './companion';

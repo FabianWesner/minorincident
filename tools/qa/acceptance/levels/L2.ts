@@ -1,6 +1,6 @@
 /** L2 sim-observer probe: the calm market before the doors, the first two minutes of contact after them, the ambush and
  * cluster sizes and the bridge route's encounter gaps. */
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../../../src/sim/world/types';
 import type { LevelProbe } from './probe';
 

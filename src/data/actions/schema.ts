@@ -45,6 +45,10 @@ export interface ActionDef {
   rocket?: boolean;
   /** Infected it hits stay knocked down at least this many ticks. */
   infectedKnockdownTicks?: number;
+  /** Blood droplets of a connecting ordinary hit (view); absent = 24. */
+  hitSplash?: number;
+  /** Camera shake when the courier fires it (view; a quarter with flash reduction). */
+  recoilShake?: number;
   /** The courier's kick: plays the kick act and kicks physics props. */
   kick?: boolean;
   /** A special shove: keeps its authored knockback beyond the normal-hit cap and gives a heavy reaction. */

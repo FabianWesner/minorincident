@@ -23,7 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { adoptStandingBind } from './skin-crowd-standing';
-import { crowdLimbParts } from '../../src/assets/crowdParts';
+import { crowdLimbParts } from '../../src/render/assets/crowdParts';
 import { Document, NodeIO, type Node as GNode } from '@gltf-transform/core';
 import { copyToDocument, getBounds, normals as generateNormals, unpartition } from '@gltf-transform/functions';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';

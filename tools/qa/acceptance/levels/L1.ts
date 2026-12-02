@@ -1,5 +1,5 @@
 /** L1 sim-observer probe: the quiet morning, the story phase and the annex/house walks infected still own. */
-import type { SimWorld } from '../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 import type { LevelProbe, Point } from './probe';
 

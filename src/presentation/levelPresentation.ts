@@ -6,11 +6,11 @@
  * L7/L10 world services or a level id themselves. It is headless: every member reads sim state only, so unit tests can
  * call it. Views resolve it through the world's one level binding, `world.level` (`presentationOf`, `viewConfigOf`).
  */
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
-import type { Anchor } from '../sim/missions/types';
+import type { Anchor, ObjectiveDef } from '../sim/missions/types';
 import type { Mission } from '../sim/missions/Mission';
-import type { LevelPackage } from '../sim/missions/level';
+import type { LevelPackage } from '../sim/level/level';
 import type { LightAnchor } from '../data/lights';
 
 type Point = { x: number; z: number };
@@ -253,8 +253,8 @@ export interface CourierViewConfig {
   readonly variantFromSurvivor: boolean;
   /** The courier wears a headlamp. */
   readonly headlamp: boolean;
-  /** The courier model carries the cure props (keyed by mission state id). */
-  readonly storyPropModel?: boolean;
+  /** Asset id of the story prop the courier model carries on her backpack (courier.carriesStoryProp shows it). */
+  readonly storyProp?: string;
 }
 
 /** HUD, objective tracker, minimap, onboarding and retry texts. */
@@ -271,7 +271,7 @@ export interface HudViewConfig {
   readonly showsEmptyWeaponPanel: boolean;
   /** With no active step the tracker shows the last completed one with a tick (keyed by mission). */
   readonly showsLastCompletedStep: boolean;
-  /** Console steps (install, hold, release) get a finale action and explicit press prompts (keyed by mission). */
+  /** Console steps (objective.consoleAction) get a finale action and explicit press prompts (keyed by mission). */
   readonly consoleSteps: boolean;
   /** The minimap marks optional discoveries (keyed by scenario). */
   readonly minimapDiscoveries: boolean;
@@ -307,24 +307,12 @@ export interface ActorViewConfig {
   readonly flatCorpsePiles: boolean;
 }
 
-/** Effects: melee splash, missile trails, the lab accident, smoke plumes, ground fog, flock landings. */
+/** Effects: melee splash, missile trails, smoke plumes, ground fog, flock landings. */
 export interface EffectsViewConfig {
   /** Infected melee splash uses the short 1 m reach (keyed by mission). */
   readonly closeMeleeVfx: boolean;
   /** Thrown bodies of Alpha missiles draw trails (keyed by scenario). */
   readonly livingMissileTrails: boolean;
-  /** Lab accident timing (flicker to blast and the blast shake, seconds); undefined = no lab accident effects. */
-  readonly accident?: {
-    readonly flickerS: number;
-    readonly blastShakeS: number;
-    /** The story events that drive the FX: light flicker, blast, smoke, infected exit. */
-    readonly events: {
-      readonly flicker: GameEvent['type'];
-      readonly blast: GameEvent['type'];
-      readonly smoke: GameEvent['type'];
-      readonly exit: GameEvent['type'];
-    };
-  };
   /** Persistent smoke columns east of `fromX` (authored plumes chosen by their projected stems). */
   readonly smokePlumes?: { readonly fromX: number; readonly plumes: readonly SmokePlume[] };
   /** Low ground-fog sources near the courier until the cure is released. */
@@ -349,7 +337,7 @@ export interface LevelViewConfig {
   readonly hud: HudViewConfig;
   /** NPC, passenger, escort and corpse staging. */
   readonly actors: ActorViewConfig;
-  /** Effects: melee splash, missile trails, the lab accident, smoke plumes, ground fog, flock landings. */
+  /** Effects: melee splash, missile trails, smoke plumes, ground fog, flock landings. */
   readonly effects: EffectsViewConfig;
   /** Crowd choices (CrowdView, CivilianCrowd). */
   readonly crowd: CrowdViewConfig;
@@ -647,6 +635,23 @@ export interface StoryPresentation {
   clearOf?(world: SimWorld, id: number): readonly Point[] | undefined;
   /** A calm cast member who takes short steps to a nearby work spot and back. */
   workSpot?(world: SimWorld, id: number): boolean;
+  /** The level's ending after its final release (a playable stretch, title, credits, thanks); undefined = none running. */
+  ending?(world: SimWorld): LevelEnding | undefined;
+  /** The ending's closing shot: the courier and her companion settle on the closing seat. */
+  closing?(world: SimWorld): boolean;
+}
+
+/** The ending phase and its own presentation clock (ticks since the phase began). */
+export interface LevelEnding {
+  readonly phase: 'playable' | 'title' | 'credits' | 'thanks' | 'done';
+  readonly phaseTicks: number;
+}
+
+/** A tide spreading over the level from its fronts (ticks since release, reach in metres). */
+export interface LevelTide {
+  readonly elapsed: number;
+  readonly radius: number;
+  readonly fronts: readonly Point[];
 }
 
 /** Objective guidance, markers and the retry/result cards (mission-bound members take the mission). */
@@ -677,6 +682,8 @@ export interface ObjectivePresentation {
   completedLessons?(world: SimWorld): readonly string[];
   /** The onboarding death card: where the courier returns to. */
   respawnPlace?(world: SimWorld): string | undefined;
+  /** A console step: its finale action label and whether its ring asks for an explicit press; undefined = not a console step. */
+  consoleAction?(mission: Mission, step: ObjectiveDef): { label: string; explicitPress: boolean } | undefined;
   /** Skip the credits of the epilogue. */
   skipCredits?(world: SimWorld): void;
 }
@@ -741,6 +748,8 @@ export interface VehiclePresentation {
 export interface EffectsPresentation {
   /** The cure front is spreading over the level (corpses stay off the cured ground). */
   tideSpreading?(world: SimWorld): boolean;
+  /** The spreading tide itself (mist, vent audio); undefined = none. */
+  tide?(world: SimWorld): LevelTide | undefined;
   /** The released cure has reached this point. */
   tideReached?(world: SimWorld, at: Point): boolean;
   /** The epilogue pull-out 0..1 (the cure mist widens with it). */
@@ -774,6 +783,13 @@ export interface LevelPresentation {
   readonly vehicle?: VehiclePresentation;
   readonly effects?: EffectsPresentation;
   readonly audio?: AudioPresentation;
+}
+
+declare module '../sim/level/level' {
+  interface LevelPackageViews {
+    /** What shared views may ask about this level (this file). */
+    readonly presentation?: LevelPresentation;
+  }
 }
 
 const none: LevelPresentation = {};

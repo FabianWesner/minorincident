@@ -1,7 +1,7 @@
-import { megaBands, cureRecordingText, isMega } from '../data/megaPresentation';
+import { megaBands, isMega } from '../data/megaPresentation';
 import { apcEngineStages, apcDamageCaptions } from './apcEngine';
-import { action } from '../data/actions/catalog';
-import type { SimWorld } from '../sim/world/SimWorld';
+import { action, silentHitSources } from '../data/actions/catalog';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
 import { audioCues, noiseCues, eventCues, telegraphCues, megaCueRates } from '../data/audioCues';
@@ -10,11 +10,11 @@ import { surfaceAt, zoneAt, dbGain } from './acoustics';
 import type { MusicIntensity } from './MusicDirector';
 import { campaignTuning } from '../data/campaignTuning';
 import { humanInfected } from '../data/infected';
-import type { SoundArc } from './soundArc';
+import type { SoundArc } from '../presentation/soundArc';
 import type { BaseAlarm } from './BaseAlarm';
 import { levelAudios, levelMusic } from './levelAudio';
 import { levelConfig } from '../presentation/levelPresentation';
-import { levelPackage } from '../sim/missions/levelRegistry';
+import { levelPackage } from '../sim/level/levelRegistry';
 
 /** What every cue handler of one event shares: the audio clock, the source entity and the sound position. */
 interface CueContext {
@@ -48,12 +48,6 @@ export interface AudioEventHost {
   pickupFanfare(actionId: string): void;
 }
 
-/** The cure recording (the cure dialogue and a level's research line): the radio ducks under it for its length. */
-export function playCureRecording(host: AudioEventHost, t: number, text: string): void {
-  host.graph.duck('radio', t, 14);
-  host.play('cure.recording', { gain: 0.3, lowpass: 2400, dry: true });
-  host.caption(text || cureRecordingText, undefined, 14);
-}
 /** Recorded infected voice cues (alert, hurt, death) are human performances: animals keep their own telegraphs. */
 const voicedInfected = new Set(humanInfected.map(d => d.id));
 export const animalVoice = (archetype?: string): string | undefined => {
@@ -130,7 +124,7 @@ export class AudioEventMapper {
   }
   /** Event → cue adapter. Real producer events and lab tests go through this identical path. */
   event(event: GameEvent): void {
-    if ((event.type === 'combat.hit' || event.type === 'combat.kill') && event.actionId === 'cure') return;
+    if ((event.type === 'combat.hit' || event.type === 'combat.kill') && silentHitSources.has(event.actionId)) return;
     if (event.type === 'weather.lightning') return; // Thunder follows the sim distance delay.
     if (!this.host.available()) return;
     if (event.type === 'vehicle.infected-hit') {
@@ -482,10 +476,6 @@ export class AudioEventMapper {
       return true;
     }
     if (event.type === 'dialogue' || event.type === 'dialogue.line') {
-      if (event.type === 'dialogue' && event.recording === 'cure') {
-        playCureRecording(this.host, t, event.text);
-        return true;
-      }
       const duration = 'duration' in event ? (event.duration ?? 3) : 3;
       this.host.graph.duck('radio', t, duration);
       const quietDb = levelConfig(levelPackage(this.host.level())).audio.quietDb;

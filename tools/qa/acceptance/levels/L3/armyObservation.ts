@@ -1,4 +1,4 @@
-import type { SimWorld } from '../../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import { l3 } from '../../../../../src/levels/L3/data';
 import { observeAttackStarts } from '../../../threat/attackStarts';
 import { phases } from '../../../threat/phases';

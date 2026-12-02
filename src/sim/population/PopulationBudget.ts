@@ -7,7 +7,7 @@
  * stays down, or a far idle infected retires). Spawning, safety and queueing stay in SpawnDirector.
  */
 import { infectedTraits, populationWeight } from '../../data/infected';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dHypot } from '../../core/deterministicMath';
 

@@ -2,7 +2,7 @@
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l8BossArenas, l8Route, l8FlamingoLanding } from './data/bosses';
 import type { Mission } from '../../sim/missions/Mission';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { l8Of } from './access';
 import { dHypot } from '../../core/deterministicMath';
 

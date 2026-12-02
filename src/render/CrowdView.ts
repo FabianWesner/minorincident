@@ -3,7 +3,7 @@ import { livingStencil } from './characters/figureStencil';
 import { K9Vest } from './characters/K9Vest';
 import { paintedSkinMask } from './characters/paintedSkin';
 import { crowdRegionOf, crowdRegionSkin, crowdRegionTint } from './characters/crowdRegions';
-import { crowdLimbParts } from '../assets/crowdParts';
+import { crowdLimbParts } from './assets/crowdParts';
 import { crowdTexture, crowdTextureForDraw, interleaveTexturedCrowd, crowdSurfaceBindings } from './characters/crowdTexture';
 import { shareDogCoatPalette } from './characters/shareDogCoatPalette';
 import { dogCoats, dogCoat } from '../data/dogAppearance';
@@ -81,22 +81,22 @@ import {
   texture as sampleTexture,
   uv,
 } from 'three/tsl';
-import { packCrowdParts, poseTexture } from '../assets/crowd';
+import { packCrowdParts, poseTexture } from './assets/crowd';
 import type { Materials } from './Materials';
 import { PaletteMaterial } from './PaletteMaterial';
-import { AssetRegistry } from '../assets/registry';
+import { AssetRegistry } from './assets/registry';
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import { civilianRoles } from '../data/npcs';
 import { humanInfected, infectedDefinitions } from '../data/infected';
 import type { EntitySnapshot } from '../sim/world/types';
 import { isOutbreakDistrict } from '../content/districts/types';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { View } from './View';
 import { bakeInfected, bakeInfectedAsync, framesPerClip, infectedClips } from './characters/bakeInfected';
 import { alphaCrowdClips } from './characters/crowdClipNames';
 import { AlphaMoves, alphaSilhouette } from './characters/AlphaMoves';
 import { alphaTypes } from '../data/alphaTypes';
-import { loadGate } from '../assets/loadGate';
+import { loadGate } from './assets/loadGate';
 import { authoredClips, strides } from './characters/clips';
 import { CrowdPosePalette } from './characters/CrowdPosePalette';
 import { MotionPresentation, crowdTurnRate } from './characters/MotionPresentation';
@@ -106,7 +106,7 @@ import { keepsLook } from '../sim/outbreak/appearance';
 import { alphaLook, alphaLooks, alphaLookAssets } from '../data/alphaLooks';
 import { mergeCrowdVertices } from './characters/mergeCrowdVertices';
 import { skinnedCrowdMatrix, skinnedWoundNormal } from './characters/skinnedCrowd';
-import { loadSkinnedCrowdBake } from '../assets/civilianBake';
+import { loadSkinnedCrowdBake } from './assets/civilianBake';
 import type { Node as TslNode } from 'three/webgpu';
 import { EntityCache } from './EntityCache';
 interface Batch {
@@ -126,7 +126,7 @@ interface Batch {
   lod: string;
   role: string;
 }
-type CrowdDef = { id: string; asset: string; windup: number; decay?: string };
+type CrowdDef = { id: string; asset: string; windup: number; decay?: string; zoo?: true };
 type CrowdLod = 'lod0' | 'lod1' | 'lod2';
 /** Simulation ticks a hit flash may last at most (Vfx pulses for 0.1 s = 6 ticks at 60 Hz). */
 export const hitFlashTicks = 8;
@@ -539,7 +539,7 @@ export class CrowdView extends Group {
     return needed;
   }
   private async loadBatch(
-    def: { id: string; asset: string; windup: number; decay?: string },
+    def: { id: string; asset: string; windup: number; decay?: string; zoo?: true },
     lod: 'lod0' | 'lod1' | 'lod2',
   ): Promise<void> {
     const key = crowdModelKey(def),
@@ -573,7 +573,7 @@ export class CrowdView extends Group {
       regularAlpha = alphaLooks['inf.alpha'].includes(asset) || alphaLooks['inf.mega-alpha'].includes(asset),
       capacity = role === 'crow' ? 800 : 350;
     // Animal bosses are dark coats too: the full night figure fill turned the gorilla into a flat pale-blue blob; same Alpha value as the Mega.
-    const zooBoss = /^infected\.(lion|lioness|gorilla|elephant|zebra|flamingo|monkey)$/.test(def.id);
+    const zooBoss = !healthy && !!def.zoo;
     // The retained Alpha corpse is LOD0. Establish its own atlas binding before
     // a far batch prepares pages from that source, regardless of arrival order.
     if (crowd.sharedAlphaSurface === 'every-lod' && alpha && lod === 'lod2') {
@@ -1104,7 +1104,7 @@ export class CrowdView extends Group {
     const animalFill = animal === 'lion' || animal === 'lioness' ? 0.1 : animal === 'zebra' ? 0.025 : animal === 'gorilla' ? 0.015 : 0.12;
     const atlasFill = zooBoss
       ? animalHue.mul(animalFill).mul(eye.oneMinus())
-      : /^healthy\.(lion|lioness|gorilla|elephant|zebra|flamingo|monkey)$/.test(def.id)
+      : healthy && def.zoo
         ? animalHue.mul(0.12)
         : infectedAtlas
           ? albedo.mul(regularAlpha ? 0.04 : 0.18).mul(eye.oneMinus())
@@ -2592,7 +2592,7 @@ type FigurePlace = ReturnType<CrowdView['figurePlace']>;
 type FigureLayers = ReturnType<CrowdView['figureLayers']>;
 /** What every unit of one crowd batch load shares: the model, its role and look flags. */
 interface BatchLook {
-  readonly def: { id: string; asset: string; windup: number; decay?: string };
+  readonly def: { id: string; asset: string; windup: number; decay?: string; zoo?: true };
   readonly lod: CrowdLod;
   readonly key: string;
   readonly role: string;

@@ -6,9 +6,9 @@ import { preset } from '../../../../../src/sim/progression/Campaign';
 import { LevelSixBot } from '../../../../../src/debug/bot/LevelSixBot';
 import { Walker } from '../../../../../src/debug/bot/Walker';
 import { followFrustum } from '../../../../sim-runner/l3Bots';
-import { emptyInput, type InputFrame } from '../../../../../src/input/InputFrame';
+import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
-import type { SimWorld } from '../../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import { provenance, type Tier } from '../../../accept/probe';
 import { stateHash } from '../../../../../src/sim/world/stateHash';
 export function fistsCompletionPass(result: { completed: boolean; offered: string[]; attacks: string[] }): boolean {

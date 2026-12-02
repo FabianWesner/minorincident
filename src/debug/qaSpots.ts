@@ -6,7 +6,7 @@
 import { combatPhotoSpots } from './scenarios/combat-arena';
 import { vfxLitSpots, vfxPhotoSpots } from '../data/vfxPhotoSpots';
 import type { TimeOfDay } from '../data/timeOfDay';
-import type { SimWorld } from '../sim/world/SimWorld';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { CameraPose } from '../render/View';
 
 /** What the scene offers besides the world (the views a fixture spot needs). */

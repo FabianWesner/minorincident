@@ -1,7 +1,7 @@
 // r39-markers (r38-vqa P2-1/P2-3, P3): objective markers must lead to where the trigger fires. Called from tests/engine/missions.test.ts.
 import { expect } from 'vitest';
 import * as RAPIER from '@dimforge/rapier3d-compat';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { inRect, l8Route, l8EncounterGates } from '../../src/levels/L8/data/bosses';
 import { l9Course } from '../../src/levels/L9/data';
 import { markerAnchor } from '../../src/presentation/markerAnchor';

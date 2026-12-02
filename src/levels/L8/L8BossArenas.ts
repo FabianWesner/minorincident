@@ -17,8 +17,8 @@ import {
 import type { InfectedSpecialMove } from '../../data/infected';
 import { propFootprint } from '../../sim/interact/PropSystem';
 import { boxContact, type SolidBox } from '../../sim/world/SolidGeometry';
-import { Status } from '../../sim/combat/Status';
-import { resetResponse } from '../../sim/locomotion/MotionResponse';
+import { Status } from '../../sim/status/Status';
+import { resetResponse } from '../../core/MotionResponse';
 import { animalSpine, infectedContactDistance } from '../../sim/ai/CharacterSeparation';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { tickFields } from '../../core/ticks';
@@ -28,7 +28,7 @@ import { requireClearPoint } from '../../sim/missions/kit/placement';
 import { dist } from '../../core/maths';
 import { l8Of } from './access';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
-import { walkNpc } from '../../sim/npc/walk';
+import { walkNpc } from '../../sim/locomotion/walk';
 
 export interface L8ArenaState {
   id: L8BossId;

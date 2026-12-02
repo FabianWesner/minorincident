@@ -1,4 +1,4 @@
-import type { SimWorld } from '../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../src/sim/root/SimWorld';
 
 /** Count the windup, including a subsequently interrupted attack. A resolved
  * hit is a different measurement. Grabs begin on physical contact; escort

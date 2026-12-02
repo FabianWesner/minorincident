@@ -1,4 +1,4 @@
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { steerRoute } from '../../sim/steering/steer';
 export function l3RouteDirection(
   world: SimWorld,

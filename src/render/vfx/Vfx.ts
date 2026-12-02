@@ -4,11 +4,12 @@ import { readableTelegraphs, type TelegraphThreat } from './telegraphPriority';
 import { megaAlpha } from '../../data/megaAlpha';
 import { Group, Vector3, type BufferGeometry, type Node } from 'three/webgpu';
 import { Rng } from '../../core/Rng';
-import { infectedDef } from '../../data/infected';
+import { infectedDef, infectedTraits } from '../../data/infected';
+import { airBursts } from '../../data/explosions';
 import type { ActionDef } from '../../data/actions/schema';
-import { catalog, mountedActions } from '../../data/actions/catalog';
+import { catalog, mountedActions, silentHitSources } from '../../data/actions/catalog';
 import type { EffectKind, TelegraphKind, GameEvent } from '../../sim/world/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { FxPool, groundShape, particleShape, tracerLaunchS } from './FxPool';
 import { GibPool } from './GibPool';
 import type { VehicleFeedbackEvent } from './VehicleFeedback';
@@ -688,23 +689,11 @@ export class Vfx extends Group {
       dz = event.direction?.z ?? z - (source?.transform.z ?? z);
     const length = Math.hypot(dx, dz) || 1,
       direction = { x: dx / length, z: dz / length };
-    const heavy = event.actionId === 'weapon.kick' || (event.knockback ?? 0) >= 0.9 || event.amount >= 30;
+    const act = actions[event.actionId];
+    const heavy = !!act?.kick || (event.knockback ?? 0) >= 0.9 || event.amount >= 30;
     // A hull ram downs a whole group in a few frames: 48 droplets each made a speckle cloud of hundreds of dots at night
     // at night. Rams keep a short heavy splash; the ground decals carry the impact.
-    const count =
-      event.damageType === 'vehicle'
-        ? 10
-        : kill
-          ? 48
-          : event.actionId === 'weapon.fists'
-            ? 12
-            : heavy
-              ? 40
-              : event.actionId === 'weapon.bat'
-                ? 32
-                : event.actionId === 'weapon.crowbar'
-                  ? 28
-                  : 24;
+    const count = event.damageType === 'vehicle' ? 10 : kill ? 48 : act?.bareHands ? 12 : heavy ? 40 : (act?.hitSplash ?? 24);
     const n = this.gore === 'Off' ? 6 : Math.ceil(count / (this.quality === 'low' ? 4 : this.gore === 'Reduced' ? 2 : 1));
     const color = this.gore === 'Off' ? 0x776c75 : this.colorblind ? 0xffba48 : 0xe3293c;
     // Blood leaves the body where it stands: on the ramp or deck that is the support height, not the street (y 0).
@@ -859,10 +848,10 @@ export class Vfx extends Group {
       return;
     }
     if (!(event.type === 'combat.hit' && event.amount > 0)) return;
-    const fire = event.actionId === 'weapon.flamethrower' || actions[event.actionId]?.effect?.kind === 'fire';
+    const fire = !!actions[event.actionId]?.stream || actions[event.actionId]?.effect?.kind === 'fire';
     if (!fire) this.blood(event, false);
     if (event.damageType === 'melee' && event.sourceId === 1)
-      this.targets.shake(this.flashReduction ? 0.012 : event.actionId === 'weapon.kick' || event.amount >= 30 ? 0.055 : 0.028);
+      this.targets.shake(this.flashReduction ? 0.012 : actions[event.actionId]?.kick || event.amount >= 30 ? 0.055 : 0.028);
     this.pulse(event.targetId);
   };
   private readonly onCombatKill = (event: GameEvent): void => {
@@ -940,7 +929,7 @@ export class Vfx extends Group {
         1,
       );
     if (def?.category === 'ranged') {
-      if (event.actionId === 'weapon.flamethrower') {
+      if (def.stream) {
         if (!this.enabled) return;
         const muzzle = this.targets.muzzle?.(event.sourceId, event.direction) ?? this.flameMuzzleFallback(event.position);
         const range = this.flameRange(muzzle, event.direction);
@@ -1018,8 +1007,8 @@ export class Vfx extends Group {
       }
       // Rockets show their moving projectile. Keep the launch flash, without
       // an instant horizontal gun tracer continuing past the clicked endpoint.
-      this.gunshot(event.sourceId, event.direction, event.actionId === 'weapon.rocket-launcher' ? 0 : def.range, event.position);
-      if (event.sourceId === 1 && event.actionId === 'weapon.shotgun') this.targets.shake(this.flashReduction ? 0.025 : 0.1);
+      this.gunshot(event.sourceId, event.direction, def.rocket ? 0 : def.range, event.position);
+      if (event.sourceId === 1 && def.recoilShake) this.targets.shake(this.flashReduction ? def.recoilShake / 4 : def.recoilShake);
     }
   };
   private readonly onAllyAttack = (event: GameEvent): void => {
@@ -1047,12 +1036,12 @@ export class Vfx extends Group {
       event.position.x,
       event.position.z,
       event.radius,
-      event.defId === 'explosion.rocket' ? event.position.y + 0.7 : 0.7,
+      airBursts.has(event.defId) ? event.position.y + 0.7 : 0.7,
     );
     this.blasts.play(event);
     // The data-driven rocket owns its capped screen pulse. Its deduplicated
     // legacy combat.exploded feedback must not add the old 60% white wash.
-    if (event.defId === 'explosion.rocket') this.flashUntil = this.time;
+    if (airBursts.has(event.defId)) this.flashUntil = this.time;
   };
   private readonly onCombatEffect = (event: GameEvent): void => {
     if (!(event.type === 'combat.effect')) return;
@@ -1099,7 +1088,7 @@ export class Vfx extends Group {
     const animalShape = move === 'zebra.stampede' ? 2 : move === 'elephant.charge' ? 12 : undefined;
     // A lion's ordinary windup (special 'pin', no authored move: Scene Lab / free chase) used the shared red
     // charge lane; it gets the same amber landing ring as the authored pounce.
-    const lionOrdinary = !move && (source?.archetype === 'infected.lion' || source?.archetype === 'infected.lioness');
+    const lionOrdinary = !move && infectedTraits(source?.archetype)?.special === 'pin';
     const animalRing =
       move === 'lion.pounce' ||
       move === 'lion.flank' ||
@@ -1446,12 +1435,7 @@ export class Vfx extends Group {
     // Combat warnings remain visible when optional effects are disabled.
     if (!this.enabled && event.type !== 'telegraph' && event.type !== 'infected.special' && event.type !== 'attack.resolved') {
       if (event.type === 'combat.attack' && actions[event.actionId]?.category === 'ranged')
-        this.gunshot(
-          event.sourceId,
-          event.direction,
-          event.actionId === 'weapon.rocket-launcher' ? 0 : actions[event.actionId].range,
-          event.position,
-        );
+        this.gunshot(event.sourceId, event.direction, actions[event.actionId].rocket ? 0 : actions[event.actionId].range, event.position);
       else if (event.type === 'ally.attack' && event.from && event.to) {
         const dx = event.to.x - event.from.x,
           dz = event.to.z - event.from.z,
@@ -1461,7 +1445,7 @@ export class Vfx extends Group {
       return;
     }
 
-    if ((event.type === 'combat.hit' || event.type === 'combat.kill') && event.actionId === 'cure') return;
+    if ((event.type === 'combat.hit' || event.type === 'combat.kill') && silentHitSources.has(event.actionId)) return;
     if (event.type === 'combat.hit' || event.type === 'combat.kill') {
       const target = this.world.entities.get(event.targetId);
       if (target?.faction === 'environment' || target?.vehicle) return;
@@ -1880,7 +1864,8 @@ export class Vfx extends Group {
       this.time >= jet.until ||
       !source ||
       source.health.current <= 0 ||
-      side?.rack[side.index]?.id !== 'weapon.flamethrower'
+      !side ||
+      !actions[side.rack[side.index]?.id ?? '']?.stream
     ) {
       this.flameSource = null;
       if (this.enabled) this.blasts.stopFlameJet();

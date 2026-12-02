@@ -1,6 +1,6 @@
 import { Box3, Mesh, Raycaster, Vector3, type Object3D, type PerspectiveCamera } from 'three/webgpu';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
-import { ROOFED } from '../../assets/DistrictAssets';
+import { ROOFED } from '../assets/DistrictAssets';
 import { isStructuralOccluder, worldAssets } from '../../assets/worldDefinitions';
 import { staticCollision } from '../../assets/staticCollision';
 import manifest from '../../assets/manifest.json' with { type: 'json' };

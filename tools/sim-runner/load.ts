@@ -15,10 +15,10 @@ import { loadLayouts } from '../../src/sim/district/layouts';
 import { preset, reservedCampaignIds, type CampaignSave } from '../../src/sim/progression/Campaign';
 import { applyCampaign } from '../../src/sim/progression/apply';
 import { resolveCampaignMission } from '../../src/sim/missions/campaignMission';
-import type { LevelId } from '../../src/sim/missions/level';
-import { levelPackage } from '../../src/sim/missions/levelRegistry';
+import type { LevelId } from '../../src/sim/level/level';
+import { levelPackage } from '../../src/sim/level/levelRegistry';
 import type { Mission } from '../../src/sim/missions/Mission';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { propVariant } from './propVariants';
 
 /** Reads a public asset URL (`/assets/...`) from the working tree, for `loadLayouts` outside the browser. */

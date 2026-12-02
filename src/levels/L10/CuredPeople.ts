@@ -1,7 +1,7 @@
 import { phaseOf } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
 import type { EntitySnapshot } from '../../sim/world/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 
 /** Same identity, new healthy components. Works on compact sleeping records too. Dead bodies remain dead. */
 export function curedPerson(source: EntitySnapshot, tick: number): EntitySnapshot {

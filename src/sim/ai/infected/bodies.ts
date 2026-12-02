@@ -11,7 +11,7 @@ import type { EntitySnapshot } from '../../world/types';
 import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
 import type { InfectedSystem } from './InfectedSystem';
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
-import { worldFlag } from '../../missions/worldFlags';
+import { worldFlag } from '../../level/worldFlags';
 import { dropPath } from '../../steering/route';
 
 export type BodiesContext = Pick<InfectedSystem, 'director' | 'infectedNav' | 'nextAttackId' | 'population' | 'world'> &

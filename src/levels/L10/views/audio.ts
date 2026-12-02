@@ -2,10 +2,12 @@
  * Level 10's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the farm-scare and pursuit-heartbeat bank and the research recording.
  */
 import type { LevelAudio } from '../../../audio/levelAudio';
-import { playCureRecording } from '../../../audio/AudioEventMapper';
+import type { AudioEventHost } from '../../../audio/AudioEventMapper';
+import { cureRecordingText } from '../dialogue';
 import type { CueSpec } from '../../../data/audioCues';
 import type { MissionState } from '../../../sim/missions/types';
 import { insideCureHangar } from '../data/story';
+import { CureHymn } from './CureHymn';
 
 /** Farm scares (caption copied from docs/design/story-script.md, L10 chapter 1) and the hunt's heartbeat. */
 const cues: readonly CueSpec[] = [
@@ -32,6 +34,13 @@ const cues: readonly CueSpec[] = [
 /** Story floors per beat: the walk is ambient, the hunter, the chase and the finale play dramatic rock. */
 const beats: Readonly<Record<string, number>> = { walk: 0, hunter: 0.5, chase: 0.5, finale: 0.5, released: 0 };
 const released = (mission: MissionState): boolean => !!mission.states['cure-released'];
+
+/** The cure recording (the research line): the radio ducks under it for its length. */
+function playCureRecording(host: AudioEventHost, t: number, text: string): void {
+  host.graph.duck('radio', t, 14);
+  host.play('cure.recording', { gain: 0.3, lowpass: 2400, dry: true });
+  host.caption(text || cureRecordingText, undefined, 14);
+}
 
 export const levelTenAudio: LevelAudio = {
   cues,
@@ -61,7 +70,7 @@ export const levelTenAudio: LevelAudio = {
     },
     released,
     pursuit: { heartbeat: 'l10.heartbeat', sanctuary: world => insideCureHangar(world.entities.get(1)!.transform) },
-    cureHymn: true,
+    tideLayer: (context, bus) => new CureHymn(context, bus),
   },
   event: (event, host, t) => {
     if (event.type !== 'dialogue.line' || event.id !== 'L10.research') return false;

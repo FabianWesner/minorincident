@@ -19,9 +19,9 @@ try {
       route.fulfill({ path: resolve(root, 'public/assets/models', new URL(route.request().url()).pathname.split('/').at(-1)!) }),
     );
     await session.page.evaluate(async definition => {
-      const registryModule = '/src/assets/registry.ts';
+      const registryModule = '/src/render/assets/registry.ts';
       const { AssetRegistry } = await import(registryModule);
-      const prototype = AssetRegistry.prototype as import('../../src/assets/registry').AssetRegistry,
+      const prototype = AssetRegistry.prototype as import('../../src/render/assets/registry').AssetRegistry,
         original = prototype.definition;
       prototype.definition = function (id: string) {
         return id === 'veh.military-apc' ? definition : original.call(this, id);

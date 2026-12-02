@@ -5,7 +5,7 @@
  */
 import { dist } from '../../../core/maths';
 import type { EntitySnapshot } from '../../world/types';
-import type { SimWorld } from '../../world/SimWorld';
+import type { SimWorld } from '../../root/SimWorld';
 
 /** Respawns per checkpoint (a death loop is several deaths at the same checkpoint, not the level's death total). */
 export class RespawnRelief {

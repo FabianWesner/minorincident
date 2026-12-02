@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { loadLevel } from '../../../../sim-runner/load';
 import { preset } from '../../../../../src/sim/progression/Campaign';
-import { emptyInput } from '../../../../../src/input/InputFrame';
+import { emptyInput } from '../../../../../src/core/InputFrame';
 import { requireClearPoint } from '../../../../../src/sim/missions/kit/placement';
 import { provenance } from '../../../accept/probe';
 import { atomicJson } from '../../../accept/report';

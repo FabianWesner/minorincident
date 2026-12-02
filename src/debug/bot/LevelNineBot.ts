@@ -1,8 +1,8 @@
 import type { EntitySnapshot } from '../../sim/world/types';
-import { emptyInput, type InputFrame } from '../../input/InputFrame';
+import { emptyInput, type InputFrame } from '../../core/InputFrame';
 import { crossing, crossingRouteLength } from '../../content/districts/crossing';
 import type { Point } from '../../content/districts/types';
-import type { SimWorld } from '../../sim/world/SimWorld';
+import type { SimWorld } from '../../sim/root/SimWorld';
 import { downed } from '../../sim/combat/Damage';
 import { l9Course } from '../../levels/L9/data';
 import { l9Of } from '../../levels/L9/access';

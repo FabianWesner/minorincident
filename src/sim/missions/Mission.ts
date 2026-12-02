@@ -9,17 +9,17 @@ import { captureSeams, restoreSeams } from './checkpointSeams';
 import { respawnAtCheckpoint, runOutRule } from './Respawn';
 import { dialogue } from '../../data/dialogue';
 import { actionTraits } from '../../data/actions/catalog';
-import { levelPackage } from './levelRegistry';
-import type { LevelController } from './level';
+import { levelPackage } from '../level/levelRegistry';
+import type { LevelController } from '../level/level';
 import { SimPhase } from '../../core/EventBus';
 import { WorldHumans } from '../ai/Perception';
-import type { InputFrame } from '../../input/InputFrame';
-import type { SimWorld } from '../world/SimWorld';
+import type { InputFrame } from '../../core/InputFrame';
+import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../world/types';
 import { rebaseTick, rebaseTicks } from '../../core/ticks';
 import { continueClock, rebaseEntity } from '../world/rebase';
 import { validateMission } from './schema';
-import { deriveWorldFlags } from './worldFlags';
+import { deriveWorldFlags } from '../level/worldFlags';
 import { missionStateTicks } from './types';
 import type {
   Anchor,
@@ -343,16 +343,16 @@ export class Mission {
   private result(): void {
     this.state.phase = 'result';
     this.state.stats.time = (this.world.tick - this.startTick) / 60;
-    // The route timing includes its playable epilogue; title and credits have their own presentation clock.
-    if (this.state.epilogue && this.state.cureFront)
-      this.state.stats.time -= Math.max(0, this.state.cureFront.elapsed - this.state.counters['epilogue-ticks']) / 60;
+    // Story the level runs after its route (an ending with its own presentation clock) does not count as route time.
+    const storyTicks = this.controller?.storyTicksAfterRoute?.();
+    if (storyTicks !== undefined) this.state.stats.time -= storyTicks / 60;
     // Before the stats are cloned: a level result may write them (sets stats.rescued).
     const extra = this.controller?.result?.();
     this.state.result = { ...structuredClone(this.state.stats), ...extra };
     this.controller?.end?.();
     this.emit({ type: 'level.completed', id: this.def.id, result: this.state.result });
     // E20/E21: no caption card or reward screen; the campaign continues straight into the next level.
-    if (this.controller?.autoContinue || this.state.epilogue) this.continue();
+    if (this.controller?.autoContinue || this.controller?.continuesAfterResult?.()) this.continue();
   }
   continue(): void {
     if (this.state.phase === 'result') {

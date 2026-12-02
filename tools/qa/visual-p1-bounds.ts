@@ -5,7 +5,7 @@ import { loadLevel } from '../../tests/qa/invariants/world';
 import { inside } from '../../src/content/districts/validate';
 import { vehicleDef } from '../../src/data/vehicles';
 import { VehicleBody } from '../../src/sim/vehicles/VehicleBody';
-import type { LevelId } from '../../src/sim/missions/level';
+import type { LevelId } from '../../src/sim/level/level';
 import { Cuboid } from '@dimforge/rapier3d-compat';
 
 const out = process.env.BOUNDS_OUT ?? 'test-results/visual-p1-1102';

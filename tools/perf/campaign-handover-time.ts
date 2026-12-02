@@ -8,7 +8,7 @@ import { launchBrowser } from '../browser-pool/client';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { newCampaign, type CampaignSave } from '../../src/sim/progression/Campaign';
-import { levelAt } from '../../src/sim/missions/level';
+import { levelAt } from '../../src/sim/level/level';
 import type { Game } from '../../src/Game';
 
 const [origin, destination, targets = '2,3,4,5,6,7,8,9,10', quality = 'low', backend = 'webgl2'] = process.argv.slice(2);

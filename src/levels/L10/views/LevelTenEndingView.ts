@@ -11,18 +11,18 @@ import {
   type Material,
   type Scene,
 } from 'three/webgpu';
-import { AssetRegistry } from '../../../assets/registry';
-import { staticBatchAsync } from '../../../assets/staticBatch';
+import { AssetRegistry } from '../../../render/assets/registry';
+import { staticBatchAsync } from '../../../render/assets/staticBatch';
 import { InstancedGroup } from '../../../render/InstancedGroup';
-import { loadGate } from '../../../assets/loadGate';
+import { loadGate } from '../../../render/assets/loadGate';
 import { retargetClip } from '../../../render/characters/clips';
 import { epiloguePull } from '../LevelTenEpilogue';
-import type { SimWorld } from '../../../sim/world/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import type { View } from '../../../render/View';
 import { groundTide } from '../../../render/GroundTide';
 import { cameraFraming } from '../../../data/cameraFraming';
-import { GlowPuffs } from '../../../render/CureGlow';
+import { GlowPuffs } from './CureGlow';
 import { l10Closing } from '../closing';
 
 /** [asset, x, z, yaw?, scale?]. Shot space: the camera looks from +x/+z towards the origin. */

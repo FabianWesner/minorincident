@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../core/maths';
 import { actionTicks, type ActionDef, type Side } from '../../data/actions/schema';
-import type { InputFrame } from '../../input/InputFrame';
+import type { InputFrame } from '../../core/InputFrame';
 import { Loadout } from './Loadout';
 import { comboDefinition, meleeChains } from '../../data/meleeCombos';
 import { catalog } from '../../data/actions/catalog';

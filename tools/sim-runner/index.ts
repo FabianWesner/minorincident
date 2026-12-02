@@ -6,7 +6,7 @@ import { loadMission } from './load';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { stateHash } from '../../src/sim/world/stateHash';
 
 /** Run the same world used by the browser; timing is measured outside the sim. */

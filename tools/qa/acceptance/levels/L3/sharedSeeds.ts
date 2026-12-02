@@ -2,7 +2,7 @@ import { type LevelReport } from '../../../../sim-runner/levels';
 import { loadLevel } from '../../../../sim-runner/load';
 import { runL3 } from '../../../../sim-runner/l3Bots';
 import { preset } from '../../../../../src/sim/progression/Campaign';
-import type { SimWorld } from '../../../../../src/sim/world/SimWorld';
+import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import { SimObserver, type AcceptanceObservation, type ThreatObservation } from '../../../accept/observer';
 import { stateHash } from '../../../../../src/sim/world/stateHash';
 import type { ArmySeed } from './armyLine';

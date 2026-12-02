@@ -1,9 +1,9 @@
 import { ticksCeil } from '../../core/maths';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 import { megaAlpha } from '../../data/megaAlpha';
 import { infectedSpecialMoves, infectedTraits } from '../../data/infected';
-import { storyProtected } from '../npc/storyProtection';
+import { storyProtected } from '../targeting/storyProtection';
 import type { InfectedSpecialAttack } from './types';
 import type { EntitySnapshot } from '../world/types';
 import { dHypot, dSin, dHypot3 } from '../../core/deterministicMath';

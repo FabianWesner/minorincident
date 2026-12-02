@@ -5,19 +5,19 @@ import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'thre
 import { npcs } from '../../src/data/npcs';
 import { loadLevel } from '../qa/invariants/world';
 import { loadLevel as loadRunnerLevel } from '../../tools/sim-runner/load';
-import { emptyInput } from '../../src/input/InputFrame';
+import { emptyInput } from '../../src/core/InputFrame';
 import { preset } from '../../src/sim/progression/Campaign';
 import { missionControls } from '../../src/sim/missions/controls';
 import { adultMaleStandingHeight, civilianHeight, fitCivilianHeight, heroineStandingHeight } from '../../src/render/npc/figureHeight';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../../src/sim/world/SolidRegistry';
 import { followerInCombat } from '../../src/sim/followers/pace';
 import { updateSurvivor } from '../../src/sim/followers/survivor';
 import { formationBack, formationSlot } from '../../src/sim/followers/formations';
 import { updateAlly } from '../../src/sim/outbreak/Allies';
-import { idleEligible, idleLookYaw, looseSlotOffset, startDelayTicks, swayOffset } from '../../src/sim/outbreak/groupNature';
+import { idleEligible, idleLookYaw, looseSlotOffset, startDelayTicks, swayOffset } from '../../src/sim/group/groupNature';
 import { l9Of } from '../../src/levels/L9/access';
-import { npcStep } from '../../src/sim/npc/walk';
+import { npcStep } from '../../src/sim/locomotion/walk';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {

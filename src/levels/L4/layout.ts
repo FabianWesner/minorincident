@@ -1,5 +1,5 @@
 import { moveFairhavenCellar } from '../../content/fairhavenCellar';
-import { freestanding, moveOffSolids } from '../../sim/district/placementClearance';
+import { freestanding, moveOffSolids } from '../../content/districts/placementClearance';
 import { l4, l4Anchors, l4CollapseGroups, l4Edges, l4Line } from './data';
 import { l4Dressing } from '../../content/districts/fairhaven/camp';
 export { l4Dressing, type L4Dressing, type L4DressingKind } from '../../content/districts/fairhaven/camp';

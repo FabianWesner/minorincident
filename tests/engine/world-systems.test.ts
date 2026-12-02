@@ -10,7 +10,7 @@ import { BoxGeometry, Group, Mesh, MeshBasicNodeMaterial } from 'three/webgpu';
 import { DestructionView } from '../../src/render/DestructionView';
 
 import { rotate } from '../../src/sim/destruction/Destruction';
-import { SimWorld } from '../../src/sim/world/SimWorld';
+import { SimWorld } from '../../src/sim/root/SimWorld';
 import { verifyDestructionRollout } from './destruction-rollout.fixture';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { testInternals as l10Internals } from '../../src/levels/L10/LevelTenEncounters';
@@ -589,7 +589,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   const { MeshBasicNodeMaterial } = await import('three/webgpu');
   const depth = groundDepth(new MeshBasicNodeMaterial(), groundLayers.puddle);
   expect([depth.polygonOffset, depth.polygonOffsetFactor, depth.polygonOffsetUnits]).toEqual([true, 0, -56]);
-  const { staticBatch, staticBatchSharingKey } = await import('../../src/assets/staticBatch');
+  const { staticBatch, staticBatchSharingKey } = await import('../../src/render/assets/staticBatch');
   const { Group, Mesh, PlaneGeometry } = await import('three/webgpu');
   const source = new Group(),
     a = groundDepth(new MeshBasicNodeMaterial(), 0),
@@ -659,7 +659,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   // A checkpoint captured during the billboard fall must preserve its phase
   // when the simulation clock has advanced before restore.
   const { LevelTenEncounters } = await import('../../src/levels/L10/LevelTenEncounters');
-  const clockWorld = { tick: 1000, events: { on: () => {} }, infected: null } as unknown as import('../../src/sim/world/SimWorld').SimWorld;
+  const clockWorld = { tick: 1000, events: { on: () => {} }, infected: null } as unknown as import('../../src/sim/root/SimWorld').SimWorld;
   const encounterClock = new LevelTenEncounters(clockWorld);
   encounterClock.state.billboardFallAt = 970;
   encounterClock.state.hospitalOpenAt = 985;
@@ -679,7 +679,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
     events: { on: () => {} },
     entities: { get: () => ({ transform: { x: 1000, z: 0 } }) },
     infected: { active: strays, director: { inFrame: () => false }, release: (e: { id: number }) => released.push(e.id) },
-  } as unknown as import('../../src/sim/world/SimWorld').SimWorld;
+  } as unknown as import('../../src/sim/root/SimWorld').SimWorld;
   const strayEncounters = new LevelTenEncounters(strayWorld);
   strayEncounters.state.spawned = { 'farmhouse-defense:3:0': 7, 'farmhouse-defense:4:0': 8 };
   l10Internals(strayEncounters).releaseLostStragglers();

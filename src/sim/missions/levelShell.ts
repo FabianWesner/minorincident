@@ -2,10 +2,10 @@
  * What the composition root (src/Game.ts) and the menus ask of a level around its load and play: the screen fade of a scripted
  * cut, a hand-over straight into the next level, a warm-up behind the loading card, a heavy load prepared during the previous
  * level, the next level's early asset warm-up, the touch interact button, and the assets to prefetch. Game.ts never names a
- * level; it reads these members of `LevelPackage.shell` / `LevelPackage.prefetch` (src/sim/missions/level.ts).
+ * level; it reads these members of `LevelPackage.shell` / `LevelPackage.prefetch` (src/sim/level/level.ts).
  */
 import type { DistrictLayout, LevelComposition } from '../../content/districts/types';
-import type { SimWorld } from '../world/SimWorld';
+import type { SimWorld } from '../root/SimWorld';
 
 /** A full-screen fade the level asks for (presentation only). Durations in seconds; undefined = 0.2 s. */
 export interface ScreenFade {
@@ -33,7 +33,7 @@ export interface LevelShell {
   touchInteract?(world: SimWorld): boolean;
 }
 
-/** Assets the menus warm in the HTTP cache beyond the level's layout placements (src/assets/prefetch.ts). Plain data: it is
+/** Assets the menus warm in the HTTP cache beyond the level's layout placements (src/render/assets/prefetch.ts). Plain data: it is
  *  posted to the prefetch worker. */
 export interface LevelPrefetch {
   /** Authored dressing and extra assets, in request order. */

@@ -19,7 +19,7 @@ import {
   varying,
   float,
 } from 'three/tsl';
-import { poseTexture } from '../../assets/crowd';
+import { poseTexture } from '../assets/crowd';
 import { skinnedCrowdMatrix } from '../characters/skinnedCrowd';
 import type { Materials } from '../Materials';
 import { PaletteMaterial } from '../PaletteMaterial';
