@@ -457,20 +457,23 @@ Id-equality branches in src/sim 288 → 2 (behaviour in InfectedDef/ActionDef/ve
   lookout/hide/contact-yield moves, hero escorts (`escort`, cover `hold`) and the defence flight (`scripted`) go through
   `Followers.run`. One PaceRule (`courierK`, `rampFrom`), defence paces as data (`defencePace`), `FollowerDefence.travel`
   → `planned: 'keep' | 'disengage'`. One courier trail: `Followers.observeCourier` (Npcs.update, before any follower)
-  records it per `LevelRules.followers.trail` (default 0.5/6/800, L8 reset 4 m); `Companion.trailPoint` and the
-  per-plan trail recording are deleted (`CourierTrail.ahead`, 2 m look-ahead).
-- Fingerprint (merged with ST, Mac, tiers equal): 52/60 identical to main; L1-L6, L9, L10 identical (companion, escort,
-  defence and band moves are sim-neutral). L7 complete/retry diverge from tick 120 and L8 from 5760/5880: the shared
-  continuous trail (L7 formation was recorded sparsely at 0.4 m, the companion separately at 0.5 m; L8 only while its
-  plan ran). 240 s: L7 complete 108 s → 158 s, retry 102 s → 118 s; L8 unchanged (tick-budget).
-- Long complete bot (HIGH): L8 seeds 1/2/3 384/384/386 s → 387/384/398 s, 0 deaths. L7 seeds 1/3/4 109/133/145 s, 0/1/1
-  deaths → 159/312/120 s, 3/5/1 deaths; seed 2 crashes in a pre-existing bug (below). L7 is seed-chaotic (F5b note) but
-  worse on 2 of 3 seeds: open (candidate: start the L7 formation's trail use when its formation becomes active).
-- Found: `PropThrows.positionSpecial` (src/sim/ai/PropThrows.ts:516) writes `spatial.set(f.objectId)` for a thrown
-  object entity that was already deleted; `HitQuery.melee` then reads an undefined entity (TypeError) — L7 seed 2 on F5c.
-  Not fixed here.
-- Still outside the controller: scripted level walks (L1/L2/L9 beats, L7 departure, L8 guards/keeper/boarding — F6),
-  ally tactics (Allies.ts `a.run`/`a.follow`), the companion's fetch.
+  records it per `LevelRules.followers.trail` (default 0.5/6/800; L7 0.4 m, L8 reset 4 m); `Companion.trailPoint` and
+  the per-plan trail recording are deleted (`CourierTrail.ahead`, 2 m look-ahead).
+- Fingerprint (merged on main 04546573, Mac, tiers equal): 52/60 identical to main; L1-L6, L9, L10 identical (companion,
+  escort, defence and band moves are sim-neutral). L7 complete/retry diverge from tick 120, L8 from 5640/5760: the one
+  continuous trail (L7's formation trail was recorded only while its plan ran, the companion's separately at 0.5 m; L8
+  only while its plan ran). 240 s: L7 complete 108 s → tick-budget, L7 retry 102 s → 122 s; L8 tick-budget (same).
+- Long complete bot (HIGH, merged tree): L8 seeds 1/2/3 383.7/383.9/386.3 s / 0 deaths → 388.4/377.4/376.4 s, deaths
+  1/0/0. L7 seeds 1/2/3/4 109/145/133/145 s, deaths 0/1/1/1 → 279/147/167/145 s, deaths 4/1/2/1: seed 1 and 3 slower.
+  A 0.5 m L7 trail gave 159/crash/312/120 s and broke the L7 pharmacy no-pop check (6.7 m/s step), so L7 keeps 0.4 m.
+  Open: L7 seed-1 regression (candidate: L7 trail slots read only points recorded since its formation became active).
+- qa:accept HIGH --skip-browser (pre-F6 tree, same F5c code): L7 0, L8 0 fresh failing rows; L1 2, L3 3, L5 2 (those
+  sims are identical to main, so the rows are main's); L10 run cut (sim identical to main).
+- Found: `PropThrows.positionSpecial` (src/sim/ai/PropThrows.ts ~516) writes `spatial.set(f.objectId)` for a thrown
+  object entity that was already deleted; `HitQuery.melee` then reads an undefined entity (TypeError, L7 seed 2 with a
+  0.5 m trail). Not fixed here.
+- Still outside the controller: scripted level walks (L1/L2/L9 beats, L7 departure, boarding), ally tactics (Allies.ts
+  `a.run`/`a.follow`), the companion's fetch.
 
 ## P3 re-measure list (collected 2026-12-02)
 
