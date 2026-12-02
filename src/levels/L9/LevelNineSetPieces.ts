@@ -120,7 +120,7 @@ export class LevelNineSetPieces {
   private spawn(archetype: string, at: { x: number; z: number }, opts: { alphaType?: 'leaper' | 'thrower'; minM?: number } = {}): number {
     const ai = this.w.infected!,
       p = this.car.entity.transform;
-    if (ai.population.living + 1 > ai.population.cap || !ai.pool.length) return 0;
+    if (!ai.population.admits(1, 'reserved')) return 0;
     const spot = l9SpawnSpot(
       at,
       q => dHypot(q.x - p.x, q.z - p.z) >= (opts.minM ?? 105) && !!this.w.chunks?.resident(q.x, q.z) && ai.director.safe(archetype, q),

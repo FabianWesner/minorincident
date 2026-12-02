@@ -246,6 +246,20 @@ const determinism = {
 
 // Modules may export `testInternals(x)`: the same object typed with its private members exposed. It is a test-only
 // seam, so only tests/ may import it; production code and tools use the public API.
+// Infected cap arithmetic lives in src/sim/population (PopulationBudget: room, admits, excess). Comparing or
+// subtracting the living count or the turn slots by hand elsewhere re-derives the rule (round-3 review R3-2).
+const population = {
+  rules: {
+    'no-cap-arithmetic': {
+      meta: { type: 'problem', schema: [] },
+      create: context => ({
+        'BinaryExpression > MemberExpression[property.name=/^(living|pendingTurns)$/][object.property.name="population"]': node =>
+          context.report({ node, message: 'Cap arithmetic outside PopulationBudget: use population.room / admits / excess.' }),
+      }),
+    },
+  },
+};
+
 const testSeams = {
   rules: {
     // Production code never imports test code (fixtures, helpers): what the running game or a QA build loads lives in src
@@ -424,6 +438,12 @@ export default tseslint.config(
     ignores: ['src/levels/*/views/**', 'src/levels/views.ts', 'src/core/deterministicMath.ts'],
     plugins: { determinism },
     rules: { 'determinism/no-host-math': 'error' },
+  },
+  {
+    files: ['src/sim/**/*.ts', 'src/levels/**/*.ts'],
+    ignores: ['src/sim/population/**'],
+    plugins: { population },
+    rules: { 'population/no-cap-arithmetic': 'error' },
   },
   {
     files: ['src/**/*.ts', 'tools/**/*.ts'],

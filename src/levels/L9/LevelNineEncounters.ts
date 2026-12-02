@@ -75,7 +75,7 @@ function spawnRouteGroups(
         q =>
           dHypot(q.x - car.transform.x, q.z - car.transform.z) >= 105 &&
           ai.director.safe(archetype, q) &&
-          !(ai.population.living + 1 > ai.population.cap),
+          ai.population.admits(1, 'reserved'),
       );
       if (!at) return false;
       const id = ai.spawn(archetype, at, { state: 'chase', yaw: dAtan2(car.transform.z - at.z, car.transform.x - at.x) });
@@ -142,7 +142,7 @@ function spawnPatrol(
   // steer around either side. Reuse the same safe offscreen admission/cap.
   const patrolTypes = ['infected.runner', 'infected.sprinter', 'infected.dog', 'infected.screamer', 'infected.brute', 'infected.runner'];
   const patrolSize = patrolTypes.length;
-  if (w.tick < patrol.nextAt || ai.population.living + patrolSize > ai.population.cap || ai.pool.length < patrolSize) return;
+  if (w.tick < patrol.nextAt || !ai.population.admitsGroup(patrolSize, 'reserved')) return;
   const player = w.entities.get(1)!,
     active = w.vehicles?.active;
   const car = active == null ? undefined : w.entities.get(active);

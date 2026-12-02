@@ -5,6 +5,15 @@
  * announced arrivals, and the total is their sum), the slots owned by bitten humans that are turning, and the room
  * left for each kind of admission. It also makes room at a full cap for a turn or an authored arrival (a downed body
  * stays down, or a far idle infected retires). Spawning, safety and queueing stay in SpawnDirector.
+ *
+ * The rule every admission follows (levels supply only their cap, their share of it and their reservations):
+ * - A turning human is an infected-to-be: it owns a slot from the bite until it rises (`pendingTurns`, recounted every
+ *   tick over all humans, including civilians in their rising pose). A body the level holds at the cap (holdUntil)
+ *   owns nothing until it gets a free slot (`riseRoom`).
+ * - An infected of weight w needs a free pool record and room >= w (`admits`); `ordinary` admissions leave every
+ *   reservation and every turn free, an owner admitting its announced arrivals (`reserved`) leaves the turns free.
+ * - Only the spawn invariant, the chunk wake gate, a riser taking its own slot, and arrivals that a level lets outrank
+ *   held turns use the bare `ceiling`.
  */
 import { infectedTraits, populationWeight } from '../../data/infected';
 import type { SimWorld } from '../world/SimWorld';
@@ -13,7 +22,8 @@ import { dHypot } from '../../core/deterministicMath';
 
 /** A transformation that still owns its future slot. A body waiting at the cap (holdUntil) does not: announced/authored
  * arrivals outrank it, and it rises only into a slot nobody else is owed. */
-export const ownsTurnSlot = (e: EntitySnapshot): boolean => !!e.infection && !e.infected && e.infection.holdUntil === undefined;
+export const ownsTurnSlot = (e: EntitySnapshot): boolean =>
+  (!!e.infection && !e.infected && e.infection.holdUntil === undefined) || (e.civilian?.state === 'rising' && !e.civilian.risingInfectedId);
 
 /** What the budget needs from the infected system. */
 export interface PopulationHost {
@@ -45,6 +55,7 @@ export class PopulationBudget {
   private readonly holds = new Map<string, number>();
   private total = 0;
   private turns = 0;
+  private turnsAt = { tick: -1, epoch: -1 };
   constructor(private readonly host: PopulationHost) {}
 
   get cap(): number {
@@ -57,6 +68,11 @@ export class PopulationBudget {
     for (const e of this.host.active)
       if (e.health.current > 0 || (downed && (e.infected?.recoverAt ?? -1) >= 0)) count += populationWeight(e.archetype, e.infected!.birds);
     return count;
+  }
+
+  /** Active records outside the living count (downed bodies waiting to rise or be cleared). */
+  get downedRecords(): number {
+    return Math.max(0, this.host.active.length - this.living);
   }
 
   // ---- Named reservations
@@ -90,24 +106,21 @@ export class PopulationBudget {
   }
 
   // ---- Turning humans
-  /** Bitten humans that own a turn slot (all entities, or only `ids`), `except` one victim. */
-  turning(ids?: Iterable<number>, except?: EntitySnapshot): number {
+  /** Humans that own a turn slot now, `except` one victim. */
+  turning(except?: EntitySnapshot): number {
     let n = 0;
-    if (ids) {
-      for (const id of ids) {
-        const e = this.host.world.entities.get(id);
-        if (e && e !== except && ownsTurnSlot(e)) n++;
-      }
-    } else for (const e of this.host.world.entities.iterate()) if (e !== except && ownsTurnSlot(e)) n++;
+    for (const e of this.host.world.entities.iterate()) if (e !== except && ownsTurnSlot(e)) n++;
     return n;
   }
-  /** Slots held for turning humans, as last counted by `syncTurning` (levels that hold turns against the cap count once per tick). */
+  /** Slots owned by turning humans, counted once per tick (and again after a restore). */
   get pendingTurns(): number {
+    const { tick, entities } = this.host.world;
+    if (this.turnsAt.tick !== tick || this.turnsAt.epoch !== entities.restoreEpoch) this.syncTurning();
     return this.turns;
   }
-  /** Recounts `pendingTurns` over all entities, or only `ids` (an empty list clears it). */
-  syncTurning(ids?: Iterable<number>): number {
-    return (this.turns = this.turning(ids));
+  private syncTurning(): number {
+    this.turnsAt = { tick: this.host.world.tick, epoch: this.host.world.entities.restoreEpoch };
+    return (this.turns = this.turning());
   }
 
   // ---- Room
@@ -121,6 +134,10 @@ export class PopulationBudget {
   /** An infected of `weight` may be admitted now: a free pool record and room for its weight. */
   admits(weight = 1, kind: RoomKind = 'ordinary', share?: RoomShare): boolean {
     return this.host.pool.length > 0 && this.room(kind, share) >= weight;
+  }
+  /** A group of `n` ordinary-weight infected may be admitted together (n pool records, room for n). */
+  admitsGroup(n: number, kind: RoomKind = 'ordinary', share?: RoomShare): boolean {
+    return this.host.pool.length >= n && this.room(kind, share) >= n;
   }
   /** Living weight over the room of `kind` (0 when within it): what a trim must retire. */
   excess(kind: RoomKind = 'ordinary', share?: RoomShare): number {
@@ -159,7 +176,7 @@ export class PopulationBudget {
     const reserved = this.host.world.hooks.infected?.turnReserve?.(this.host.world, victim, this.total) ?? this.total;
     if (!this.host.pool.length) return false;
     // Other transformations already own their future slot (living + reserved + pending turns stay within the cap).
-    const count = this.living + this.turning(undefined, victim);
+    const count = this.living + this.turning(victim);
     const limit = this.cap - reserved;
     if (count < limit) return true;
     if (check) return false;

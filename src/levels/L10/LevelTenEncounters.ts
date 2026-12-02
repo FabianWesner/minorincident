@@ -391,7 +391,8 @@ export class LevelTenEncounters {
         return;
     }
     let ordinary = this.ordinaryAlive();
-    const room = () => ai.pool.length > 0 && ai.population.room() > 1 && ordinary < curePressureBudget;
+    // One slot stays spare for the next authored arrival.
+    const room = () => ai.population.admits(1, 'ordinary', { cap: ai.population.cap - 1 }) && ordinary < curePressureBudget;
     if (!room() || !chunks.resident(at.x, at.z)) return;
     for (const offset of [-11, -9, -7, -5, -3, -1, 1, 3, 5, 7, 9, 11]) {
       if (!room()) break;
@@ -526,8 +527,7 @@ export class LevelTenEncounters {
         hospitalApproach &&
         hospitalApproach.transform.x > 3400 &&
         hospitalApproach.transform.x < 3480 &&
-        ai.pool.length &&
-        ai.population.room() > 0 &&
+        ai.population.admits() &&
         chunks.resident(at.x, at.z) &&
         ai.nav.clear(at.x, at.z, 0.35) &&
         ai.director.safe('infected.runner', at)
@@ -606,7 +606,7 @@ export class LevelTenEncounters {
       if (!this.state.finaleEntrySlot) {
         ai.population.reserve('L10.finale-entry', 1);
         this.state.finaleEntrySlot = true;
-      } else if (ai.population.room('reserved') > Math.max(0, ai.population.reserved - 1) && ai.pool.length) {
+      } else if (ai.population.admits(1, 'ordinary', { release: 1 })) {
         const livingButchers = ai.active.filter(e => e.archetype === 'infected.butcher' && e.health.current > 0).length;
         const heavyBreach = this.state.assaultBreach && livingButchers === 0;
         const archetype = heavyBreach
@@ -1040,13 +1040,10 @@ export class LevelTenEncounters {
         continue;
       if (
         this.state.spawned[key] ||
-        !ai.pool.length ||
-        ai.population.living >=
-          ai.population.cap -
-            ai.population.reserved +
-            (assault ? ai.population.held('L10.assault') : 0) -
-            ai.population.pendingTurns -
-            scareReserve
+        !ai.population.admits(1, 'ordinary', {
+          cap: ai.population.cap - scareReserve,
+          release: assault ? ai.population.held('L10.assault') : 0,
+        })
       )
         continue;
       if (
@@ -1175,7 +1172,7 @@ export class LevelTenEncounters {
     // carried member it placed.
     if (w.entities.get(1)!.health.current <= 0) return;
     for (const [key, member] of this.carried) {
-      const room = ai.pool.length > 0 && ai.population.room() > scareReserve;
+      const room = ai.population.admits(1, 'ordinary', { cap: ai.population.cap - scareReserve });
       const dogs =
         member.archetype === 'infected.dog' &&
         ai.active.filter(e => e.archetype === member.archetype && (e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0)).length >= 2;

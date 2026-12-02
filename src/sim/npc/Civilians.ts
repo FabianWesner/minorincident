@@ -374,12 +374,7 @@ export class Civilians {
       if (glowing && !c.eyesGlow) this.world.events.emit({ type: 'civilian.eyes', tick, id: e.id });
       c.eyesGlow = glowing;
       c.veins = Math.min(1, (tick - c.entered) / c.downTicks);
-      if (
-        tick >= c.until &&
-        ai.pool.length > 0 &&
-        ai.population.living + this.risingCount() < ai.population.cap &&
-        this.turns + this.risingCount(true) < this.table.turnChainLimit
-      ) {
+      if (tick >= c.until && ai.population.riseRoom(e, true) && this.turns + this.risingCount() < this.table.turnChainLimit) {
         this.state(e, 'rising', npcs.risingTicks);
         if (c.outbreak) {
           // Handoff while both authored silhouettes lie low; the newborn owns the rise.
@@ -398,7 +393,7 @@ export class Civilians {
         }
       }
     } else if (c.state === 'rising' && tick >= c.until) {
-      if (c.risingInfectedId || (ai.pool.length > 0 && ai.population.living < ai.population.cap)) {
+      if (c.risingInfectedId || ai.population.admits(1, 'ceiling')) {
         const infectedId =
           c.risingInfectedId ??
           ai.spawn(c.pet ? `infected.${c.pet}` : 'infected.runner', e.transform, { variant: c.variant, state: 'chase', perched: false });
@@ -464,10 +459,9 @@ export class Civilians {
       }
     }
   }
-  private risingCount(includeSpawned = false): number {
+  private risingCount(): number {
     let count = 0;
-    for (const e of this.world.entities.iterate())
-      if (e.civilian?.state === 'rising' && (includeSpawned || !e.civilian.risingInfectedId)) count++;
+    for (const e of this.world.entities.iterate()) if (e.civilian?.state === 'rising') count++;
     return count;
   }
 }

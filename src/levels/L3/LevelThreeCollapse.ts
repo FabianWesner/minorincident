@@ -448,7 +448,7 @@ export class LevelThreeCollapse {
       s = this.s,
       tick = world.tick,
       ai = world.infected!;
-    if (ai.population.living >= this.emergenceCap(true, false, true) || !ai.pool.length) return;
+    if (!ai.population.admits(1, 'reserved', { cap: this.emergenceCap(true, false, true) })) return;
     for (const q of s.waves)
       if (!q.id && tick >= q.at) {
         const player = world.entities.get(1)!.transform;
@@ -483,7 +483,7 @@ export class LevelThreeCollapse {
         if (!pts.length) continue;
         const id = this.emerge(pts[0], undefined, true, q.dir === 'station', true, false, coverEntry, true);
         if (!id) {
-          if (ai.population.living >= ai.population.cap) break;
+          if (!ai.population.admits(1, 'reserved')) break;
           continue;
         }
         q.id = id;
@@ -528,7 +528,7 @@ export class LevelThreeCollapse {
     const { world } = this.mission,
       ai = world.infected!,
       o = this.outbreak();
-    if (ai.population.living >= this.emergenceCap(s1, pressure, announced) || !ai.pool.length) return 0;
+    if (!ai.population.admits(1, 'reserved', { cap: this.emergenceCap(s1, pressure, announced) })) return 0;
     let out = this.snap(at, 0.45);
     const clear = (point: Point) =>
       (ai.director.offscreen(point, world.districts?.groundHeight(point.x, point.z) ?? 0) ||
@@ -901,8 +901,7 @@ export class LevelThreeCollapse {
       ids = (s.alphaIds ??= []);
     for (const [i, a] of l3.density.alphas.entries()) {
       if (!at[i]) {
-        if (player.x < a.x - l3.density.alphaAheadM || player.x > a.x || ai.population.living >= ai.population.cap || !ai.pool.length)
-          continue;
+        if (player.x < a.x - l3.density.alphaAheadM || player.x > a.x || !ai.population.admits(1, 'reserved')) continue;
         // On the street the courier is walking (nearest of the three E-W lines), so the Alpha is met on her route.
         const lineZ = Object.values(l3.map.streets).sort((u, v) => Math.abs(u - player.z) - Math.abs(v - player.z))[0];
         const home = this.snap({ x: a.x, z: lineZ }, 0.8);
@@ -935,7 +934,7 @@ export class LevelThreeCollapse {
     // Idle pressure uses global headroom; the S1 resident budget must not swallow its promised arrivals.
     const pressure = s.pending.some(q => q.kind === 'pressure' && !q.id);
     if (pressure) this.retirePressureFillers();
-    if (ai.population.living >= this.emergenceCap(false, pressure) || !ai.pool.length) return;
+    if (!ai.population.admits(1, 'reserved', { cap: this.emergenceCap(false, pressure) })) return;
     // Preserve the original yard hold/cap headroom. The additional street residents emerge after the fallback.
     const preload = l3.density.s1Preload;
     if (yard && s.segmentIds[0].length >= preload) return;
@@ -960,7 +959,7 @@ export class LevelThreeCollapse {
       }
       const id = this.emerge(a, q.home, !!q.horde, false, q.segment === 0 && !q.kind, q.kind === 'pressure');
       if (!id) {
-        if (ai.population.living >= ai.population.cap) break;
+        if (!ai.population.admits(1, 'reserved')) break;
         closed.add(q.door);
         continue;
       }
@@ -1069,7 +1068,7 @@ export class LevelThreeCollapse {
       s = this.s,
       ai = world.infected!;
     // Only while the planned population ahead still waits for slots, or the cap is nearly reached.
-    if (world.tick % 30 !== 0 || (ai.population.living < ai.population.cap - 6 && !s.pending.some(q => q.id === 0) && !s.finaleAt)) return;
+    if (world.tick % 30 !== 0 || (ai.population.room('reserved') > 6 && !s.pending.some(q => q.id === 0) && !s.finaleAt)) return;
     const finalIds = new Set(s.finaleIds ?? []);
     const pursuers = new Set([...s.pending.filter(q => q.horde && q.id > 0).map(q => q.id), ...(s.finaleIds ?? [])]);
     for (const e of [...ai.active]) {
@@ -1224,7 +1223,7 @@ export class LevelThreeCollapse {
 
     // Trigger on each avenue. Pursuers appear behind/alongside, leaving the army line as the escape.
     for (const [index, [x, authored]] of f.packs.entries()) {
-      if (w.infected!.population.living >= w.infected!.population.cap || !w.infected!.pool.length) break;
+      if (!w.infected!.population.admits(1, 'reserved')) break;
       const count = Math.ceil(authored * (1 - this.mercyFraction()));
       if (p.x < x + l3ArmyOffset || w.tick < (s.finaleNextAt ?? 0) || (s.finalePacks[index] ?? 0) >= count) continue;
       let n = 0;

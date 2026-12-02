@@ -733,11 +733,8 @@ export class LevelTwoRescue {
       if (!a.id && tick >= a.at) {
         // Future arrivals wait behind two real conversion slots. Once firefighters
         // turn, their freed reservation admits the deferred members of this same wave.
-        if (
-          this.world.infected!.population.living + this.world.infected!.population.turning() >=
-          this.world.infected!.population.cap - this.firefighterTurnReserve()
-        )
-          continue;
+        const population = this.world.infected!.population;
+        if (!population.admits(1, 'reserved', { cap: population.cap - this.firefighterTurnReserve() })) continue;
         // Each street runs at the exit nearest to it (the crowd streaming out), not at the courier.
         const [x, z] = l2.rescue.ambushRush[a.door] ?? [-46.5, -38],
           id = this.emerge(a.door, { x, z });
@@ -760,7 +757,7 @@ export class LevelTwoRescue {
       a = this.anchor(door);
     // Later street batches share the cap, but cannot consume the still-staggered market alarm's quota.
     const alarmSlots = home && !this.s.radioAt ? this.s.ambush.filter(a => !a.id).length : 0;
-    if (!a || ai.population.living >= ai.population.cap - alarmSlots || !ai.pool.length) return 0;
+    if (!a || !ai.population.admits(1, 'reserved', { cap: ai.population.cap - alarmSlots })) return 0;
     const out = this.snap({ x: a.x, z: a.z }, 0.45);
     const id = o.spawnPedestrian(out),
       e = world.entities.get(id)!;
@@ -855,7 +852,7 @@ export class LevelTwoRescue {
       const cluster = q.id === -2,
         id = this.emerge(q.door, q.home, q.home);
       if (!id) {
-        if (ai.population.living >= ai.population.cap) break;
+        if (!ai.population.admits(1, 'reserved')) break;
         continue;
       }
       recordEmergence(world, q, id);

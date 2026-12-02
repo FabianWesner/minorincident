@@ -539,7 +539,7 @@ export class LevelEightZoo {
       const at = gate.halfX > gate.halfZ ? { x: origin.x + spread, z: origin.z } : { x: origin.x, z: origin.z + spread };
       // Other arrivals and pending turns may fill the director between waves.
       // Keep the mission running and admit only the capacity that remains.
-      if (ai.population.room('reserved') <= 0 || !ai.pool.length) break;
+      if (!ai.population.admits(1, 'reserved')) break;
       if (!ai.director.safe(archetype, at)) continue;
       const target =
         targetId === 1 && this.protecting()
@@ -819,7 +819,7 @@ export class LevelEightZoo {
       ][index];
       // Admit only unseen, physically clear arrivals and preserve their IDs in
       // the checkpoint. They use the same ordinary infected stats and attacks.
-      if (target && at && ai.population.room('reserved') > 0 && ai.pool.length && ai.director.safe('infected.runner', at)) {
+      if (target && at && ai.population.admits(1, 'reserved') && ai.director.safe('infected.runner', at)) {
         const id = ai.spawn('infected.runner', at, { state: 'chase' });
         ai.pursueTarget(id, target.id);
         w.entities.get(id)!.infected!.arenaCarrier = target.id;
@@ -1050,7 +1050,6 @@ export class LevelEightZoo {
     if (!this.breached) this.guide();
     else this.trySeal();
     this.story();
-    ai.population.syncTurning();
     this.breachWhenDue();
     if (s.gateBreachLineAt && t >= s.gateBreachLineAt) {
       s.gateBreachLineAt = 0;

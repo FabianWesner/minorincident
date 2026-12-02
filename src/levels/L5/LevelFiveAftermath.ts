@@ -271,7 +271,7 @@ export class LevelFiveAftermath {
     let left = l5.infected.start - 1;
     for (const g of l5Wanderers)
       for (let k = 0; k < g.n && left > 0; k++) {
-        if (ai.population.living >= ai.population.cap || !ai.pool.length) return;
+        if (!ai.population.admits(1, 'reserved')) return;
         const alpha = !!g.alpha;
         const point = g.at;
         const source = { x: point[0] + k * 2.5, z: point[1] + k * 1.5 };
@@ -482,7 +482,7 @@ export class LevelFiveAftermath {
         points.push(p);
       }
     for (const p of points.sort((a, b) => dist(a, at) - dist(b, at)).slice(0, cfg.count)) {
-      if (ai.population.living + 1 > ai.population.cap || !ai.pool.length) break;
+      if (!ai.population.admits(1, 'reserved')) break;
       const id = ai.spawn('infected.runner', this.snap(p, 0.45)),
         e = this.entity(id);
       if (!e?.infected) continue;
