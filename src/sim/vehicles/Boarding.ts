@@ -351,12 +351,17 @@ export class Boarding {
     const w = this.world;
     for (const id of roster) {
       const e = w.entities.get(id);
+      const s = this.state;
+      if (s.assisting.includes(id) && e) {
+        s.assisting = s.assisting.filter(other => other !== id);
+        delete e.passengerOf;
+      }
       if (outOfPlay(e) || this.owns(e!) || e!.passengerOf !== undefined) continue;
       const door = this.order.handover === 'seat' ? w.vehicles!.passengerDoor(this.order.vehicleId) : this.order.door;
       e!.transform.x = door.x;
       e!.transform.z = door.z;
       w.spatial.set(id, door.x, door.z);
-      this.state.lastEnterAt = -1e9;
+      s.lastEnterAt = -1e9;
       this.admit(e!);
     }
   }

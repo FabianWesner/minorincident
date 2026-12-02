@@ -1092,7 +1092,9 @@ export class LevelEightZoo {
       s.driverAt ||= t;
       if (t - s.driverAt >= 600) this.apcBoarding().admitAll(this.passengers());
     } else if (!s.departureAt) s.driverAt = 0;
-    if (this.boarding() && !s.departureAt) this.apcBoarding().watch(this.passengers());
+    if (s.departureAt || !this.boardingService) return;
+    this.boardingService.advance();
+    if (this.boarding()) this.boardingService.watch(this.passengers());
   }
   /** The calm ends: the breach starts once the calm time has run out. */
   private breachWhenDue(): void {
@@ -1519,7 +1521,7 @@ export class LevelEightZoo {
   }
   /** The companion boards with the group during the escape (the level companion takeover). */
   companion(e: EntitySnapshot): boolean {
-    return this.boarding() && this.apcBoarding().walk(e);
+    return (this.boarding() || !!this.boardingService?.owns(e)) && this.apcBoarding().walk(e);
   }
   /** Newly rescued zoo residents also belong to the complete living group. */
   roster(): number[] {
@@ -1552,7 +1554,7 @@ export class LevelEightZoo {
       s = this.state,
       c = e.civilian!,
       p = w.entities.get(1)!;
-    if (this.boarding() && this.apcBoarding().walk(e)) return { mode: 'boarding' };
+    if ((this.boarding() || this.boardingService?.owns(e)) && this.apcBoarding().walk(e)) return { mode: 'boarding' };
     const slot = c.survivor!.slot;
     // Catch-up and the tightly spaced APC queue need the shared follower response: civilian steering overshoots these
     // changing targets.
