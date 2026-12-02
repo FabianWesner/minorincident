@@ -1,3 +1,4 @@
+import { gameplay as districtGameplay } from './districtGameplay';
 /**
  * Level 10 finale package: mission graph (anchors from D-CURE), layout preparation, the world installation that exists
  * before the Mission (evac motorbike, Mega pursuit, mounted gun, encounters) and the Mission adapter around the finale
@@ -208,6 +209,7 @@ export class L10Controller implements LevelController {
 }
 
 export const levelTen: LevelPackage = {
+  districtGameplay,
   dialogue: levelTenDialogue,
   presentation: levelTenPresentation,
   id: 'L10',

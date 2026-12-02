@@ -1,6 +1,6 @@
 import { infectedDefinitions } from '../../data/infected';
 import { isWorldTier } from '../../content/districts/types';
-import { districtGameplay } from '../../content/districts';
+import { gameplayForDistrict } from '../../sim/level/districtGameplay';
 import { vehicleDecayFallback } from '../../render/assets/vehicleDecay';
 import { districtDecor } from '../../sim/district/decor';
 import { currentTimeOfDay, type TimeOfDay } from '../../data/timeOfDay';
@@ -847,7 +847,7 @@ function cropGround(
 }
 /** The one-district level composition with the district's standing traits and an otherwise empty gameplay. */
 function labComposition(spec: SceneSpec, district: DistrictId, tier: Tier, playerStart: Point): LevelComposition {
-  const own = districtGameplay[district];
+  const own = gameplayForDistrict(district);
   const gameplay: DistrictGameplay = {
     id: district,
     // The district's standing traits (the corgi's safety, the morning town) hold in its isolated scenes too.

@@ -34,7 +34,7 @@ import type {
   Trigger,
 } from '../missions/types';
 import type { TickFields } from '../../core/ticks';
-import type { DistrictId } from '../../content/districts/types';
+import type { DistrictGameplay, DistrictId, LevelComposition } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { TownAftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
@@ -96,6 +96,10 @@ export interface LevelCarryIn {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelPackageViews {}
 export interface LevelPackage extends LevelPackageViews {
+  /** Optional district gameplay authored with this level. */
+  readonly districtGameplay?: DistrictGameplay;
+  /** Per-district overrides supplied by the active level. */
+  readonly districtOverrides?: Readonly<Partial<Record<DistrictId, LevelComposition['districts'][number]['overrides']>>>;
   readonly id: LevelId;
   /** The level's name on the level list and the loading card ("The Failed Rescue"). */
   readonly title: string;

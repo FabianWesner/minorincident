@@ -6,6 +6,7 @@ test('shared code rejects single-level mission IDs', async () => {
   const eslint = new ESLint();
   for (const code of [
     "const value = mission.state.actors['arena-gate-switch'];",
+    'const value = mission.state.actors.nadia;',
     "const value = mission.state.gates['fire-shutter'];",
     "const value = mission.def.anchors['fire-bay-trigger'];",
     "const value = mission.def.anchors['crash-approach'];",
@@ -20,6 +21,13 @@ test('shared code rejects single-level mission IDs', async () => {
     "mission.setGate('fire-shutter', false);",
     "const value = pickup.item === 'corgi-toy';",
     "const missionId = 'arena-gate-switch';",
+    "const arbitrary = 'arena-gate-switch';",
+    "const arbitrary = 'arena-gate-switch' as const;",
+    "const options = { anchor: 'fire-bay-trigger' };",
+    "const options = { 'anchor': 'fire-bay-trigger' };",
+    "const missionAnchors = ['fire-bay-trigger'];",
+    "const values = ['corgi-toy'];",
+    "const values = ['corgi-toy'] as const;",
     "const anchorId = 'cure-crash';",
     "const point = anchor('fire-bay-trigger');",
     'const value = mission.state.actors[`arena-gate-switch`];',
@@ -41,10 +49,16 @@ test('new shared source files stop at 800 lines', async () => {
 test('debug and content code cannot use a level mission ID', async () => {
   const eslint = new ESLint();
   for (const filePath of ['src/debug/idProbe.ts', 'src/content/idProbe.ts']) {
-    const [result] = await eslint.lintText("const actor = mission.state.actors['arena-gate-switch'];", { filePath });
-    expect(
-      result.messages.some(message => message.ruleId === 'level/no-mission-id-literal'),
-      filePath,
-    ).toBe(true);
+    for (const code of [
+      "const actor = mission.state.actors['arena-gate-switch'];",
+      'const actor = mission.state.actors.nadia;',
+      "const value = 'corgi-toy';",
+    ]) {
+      const [result] = await eslint.lintText(code, { filePath });
+      expect(
+        result.messages.some(message => message.ruleId === 'level/no-mission-id-literal'),
+        `${filePath}: ${code}`,
+      ).toBe(true);
+    }
   }
 });

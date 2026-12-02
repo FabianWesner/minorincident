@@ -76,7 +76,7 @@ const levelMissionIds = new Map();
 function collectLevelFiles(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) collectLevelFiles(file);
+    if (entry.isDirectory() && entry.name !== 'debug' && entry.name !== 'views') collectLevelFiles(file);
     else if (entry.name.endsWith('.ts')) {
       const source = fs.readFileSync(file, 'utf8');
       for (const match of source.matchAll(/\b(?:actors|anchors|items|gates)\s*\[\s*['"]([^'"]+)['"]\s*\]/g)) {
@@ -86,7 +86,7 @@ function collectLevelFiles(dir) {
       }
       // Builders can seed an anchor record directly or register actors with dot notation.
       const declared = [
-        ...source.matchAll(/\bactors\.([A-Za-z_$][\w$]*)/g),
+        ...source.matchAll(/\b(?:state|s)\.actors\.([A-Za-z_$][\w$]*)/g),
         ...source.matchAll(/\bconst\s+anchors\s*:\s*Record<[^>]+>\s*=\s*\{\s*['"]([^'"]+)['"]\s*:/g),
       ];
       for (const match of declared) {
@@ -105,6 +105,7 @@ function collectLevelFiles(dir) {
             levelMissionIds.set(id[1], levels);
           }
       }
+      if (entry.name !== 'mission.ts') continue;
       // Objective, gate and trigger records declare anchor references as fields.
       for (const match of source.matchAll(/\b(?:anchor|insideAnchor)\s*:\s*['"]([^'"]+)['"]/g)) {
         const levels = levelMissionIds.get(match[1]) ?? new Set();
@@ -210,7 +211,13 @@ const levelIds = {
         ]);
         const MISSION = /^(missions?|state|def|m|s)$/;
         const nameOf = node =>
-          node.type === 'Identifier' ? node.name : node.type === 'MemberExpression' && !node.computed ? node.property.name : null;
+          node.type === 'Identifier'
+            ? node.name
+            : node.type === 'Literal' && typeof node.value === 'string'
+              ? node.value
+              : node.type === 'MemberExpression' && !node.computed
+                ? node.property.name
+                : null;
         const literal = node => (node.type === 'Literal' && typeof node.value === 'string') || node.type === 'TemplateLiteral';
         const report = node =>
           context.report({
@@ -246,16 +253,38 @@ const levelIds = {
             parent.arguments[0] === node &&
             parent.callee.type === 'Identifier' &&
             parent.callee.name === 'anchor';
-          const declaredId =
-            parent.type === 'VariableDeclarator' &&
-            parent.id.type === 'Identifier' &&
-            /^(mission|actor|anchor|item|gate)Id$/i.test(parent.id.name);
+          const wrapped = ['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion'].includes(parent.type);
+          const contextNode = wrapped ? parent.parent : parent;
+          const valueNode = wrapped ? parent : node;
+          const declaredId = contextNode.type === 'VariableDeclarator' && contextNode.id.type === 'Identifier';
+          const namedField =
+            contextNode.type === 'Property' &&
+            contextNode.value === valueNode &&
+            /^(actor|anchor|item|gate)(Id)?$/.test(nameOf(contextNode.key) ?? '');
+          const arrayOwner = parent.type === 'ArrayExpression' ? parent.parent : null;
+          const collection =
+            arrayOwner && ['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion'].includes(arrayOwner.type)
+              ? arrayOwner.parent
+              : arrayOwner;
+          const collectionName =
+            collection?.type === 'VariableDeclarator'
+              ? nameOf(collection.id)
+              : collection?.type === 'Property'
+                ? nameOf(collection.key)
+                : null;
+          const namedList =
+            collection?.type === 'VariableDeclarator' || (!!collectionName && /(?:actor|anchor|item|gate|mission)/i.test(collectionName));
           if (
             indexedId ||
             namedCollection ||
             missionCall ||
             (singleLevelMissionIds.has(value) &&
-              (listedId || comparedId || declaredId || (resolvedAnchor && !context.filename.includes('/src/content/'))))
+              (listedId ||
+                comparedId ||
+                declaredId ||
+                namedField ||
+                namedList ||
+                (resolvedAnchor && !context.filename.includes('/src/content/'))))
           )
             context.report({
               node,
@@ -270,6 +299,13 @@ const levelIds = {
             if (!node.expressions.length) checkId(node, node.quasis[0].value.cooked ?? '');
           },
           MemberExpression: node => {
+            if (
+              !node.computed &&
+              ['actors', 'anchors', 'items', 'gates'].includes(nameOf(node.object)) &&
+              node.property.type === 'Identifier' &&
+              singleLevelMissionIds.has(node.property.name)
+            )
+              context.report({ node, message: `Single-level mission id '${node.property.name}' in shared code: use level data.` });
             if (nameOf(node.object) !== 'states') return;
             if (
               node.computed
@@ -321,8 +357,15 @@ const levelIds = {
 levelIds.rules['no-mission-id-literal'] = {
   meta: { type: 'suggestion', schema: [] },
   create: context => {
-    const { Literal, TemplateLiteral } = levelIds.rules['no-mission-state-literal'].create(context);
-    return { Literal, TemplateLiteral };
+    const { Literal, TemplateLiteral, MemberExpression } = levelIds.rules['no-mission-state-literal'].create(context);
+    return {
+      Literal,
+      TemplateLiteral,
+      MemberExpression: node => {
+        const object = node.object.name ?? node.object.property?.name;
+        if (['actors', 'anchors', 'items', 'gates'].includes(object)) MemberExpression(node);
+      },
+    };
   },
 };
 

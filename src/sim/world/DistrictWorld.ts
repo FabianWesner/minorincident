@@ -5,7 +5,7 @@ import { closeBarrierJoints } from '../district/barrierJoints';
 import { districtDecor } from '../district/decor';
 import { isWorldTier } from '../../content/districts/types';
 import type { DistrictLayout, LevelComposition, Point, Aabb, Placement } from '../../content/districts/types';
-import { districtGameplay } from '../../content/districts/index';
+import { gameplayForDistrict } from '../level/districtGameplay';
 import { resolveDecay, resolvePosition, minimapData } from '../../content/districts/validate';
 import { crossValidate } from '../../content/districts/crossValidate';
 import { placementColliders } from '../../content/districts/placementColliders';
@@ -130,7 +130,11 @@ export class DistrictWorld {
     });
     const hooks = hooksOf(this.level).layout;
     hooks?.geometry?.district?.(d.id, layout);
-    const gameplay = { ...(d.gameplay ?? districtGameplay[d.id]), ...d.overrides };
+    const gameplay = {
+      ...(d.gameplay ?? gameplayForDistrict(d.id)),
+      ...(d.gameplay ? undefined : this.level?.districtOverrides?.[d.id]),
+      ...d.overrides,
+    };
     if (gameplay.decay.some(layer => !isWorldTier(layer.tier))) throw new RangeError(`Invalid gameplay decay tier: ${d.id}`);
     const decay = resolveDecay(layout, tier),
       gameplayLayers = gameplay.decay.filter(l => l.tier <= tier);

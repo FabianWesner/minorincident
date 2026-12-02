@@ -1,5 +1,5 @@
-import { anchor, type DistrictGameplay } from './types';
-import { crossing } from './crossing';
+import { anchor, type DistrictGameplay } from '../../content/districts/types';
+import { crossing } from '../../content/districts/crossing';
 
 /** Open greybox. Encounter and campaign ownership arrive. */
 export const gameplay: DistrictGameplay = {

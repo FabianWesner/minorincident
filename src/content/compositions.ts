@@ -164,7 +164,7 @@ compositions.L7 = {
   id: 'L7',
   tier: 6,
   timeOfDay: 'city-night',
-  districts: [{ id: fairDistrictId, origin: [0, 0], overrides: { spawns: [{ anchor: 'l7-night-exit' }] } }],
+  districts: [{ id: fairDistrictId, origin: [0, 0] }],
 };
 
 /** Isolated greybox; mission registration belongs to the systems/encounter lanes. */

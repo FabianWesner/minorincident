@@ -80,6 +80,7 @@ export class L7Controller implements LevelController {
 }
 
 export const levelSeven: LevelPackage = {
+  districtOverrides: { 'D-FAIR': { spawns: [{ anchor: 'l7-night-exit' }] } },
   dialogue: levelSevenDialogue,
   presentation: levelSevenPresentation,
   id: 'L7',

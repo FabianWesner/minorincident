@@ -1,3 +1,4 @@
+import { gameplay as districtGameplay } from './districtGameplay';
 /**
  * Level 9 crash package: mission graph, campaign policy and the Mission adapter around the L9 controller
  * (LevelNineCrash).
@@ -67,6 +68,7 @@ export class L9Controller implements LevelController {
 }
 
 export const levelNine: LevelPackage = {
+  districtGameplay,
   dialogue: levelNineDialogue,
   presentation: levelNinePresentation,
   id: 'L9',

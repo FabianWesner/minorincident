@@ -1,3 +1,4 @@
+import { gameplay as districtGameplay } from './districtGameplay';
 /**
  * Level 1 "Stop the Outbreak" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L1 story controller (LevelOneOutbreak).
@@ -59,6 +60,7 @@ export class L1Controller implements LevelController {
 }
 
 export const levelOne: LevelPackage = {
+  districtGameplay,
   dialogue: levelOneDialogue,
   presentation: levelOnePresentation,
   id: 'L1',

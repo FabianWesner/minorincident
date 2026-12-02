@@ -1,3 +1,4 @@
+import { gameplay as districtGameplay } from './districtGameplay';
 /**
  * Level 8 zoo package: mission graph, layout preparation, campaign policy and the Mission adapter around the L8
  * controller (LevelEightZoo: sanctuary, boss arenas, internal outbreak, armored escape).
@@ -93,6 +94,7 @@ export class L8Controller implements LevelController {
 }
 
 export const levelEight: LevelPackage = {
+  districtGameplay,
   dialogue: levelEightDialogue,
   presentation: levelEightPresentation,
   id: 'L8',

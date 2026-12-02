@@ -1,5 +1,5 @@
-import { cureFinaleLanes } from './cureFinale';
-import { anchor, type DistrictGameplay } from './types';
+import { cureFinaleLanes } from '../../content/districts/cureFinale';
+import { anchor, type DistrictGameplay } from '../../content/districts/types';
 
 /** R1–R7 layout seams; encounter and weapon transactions remain with E1/S1. */
 export const gameplay: DistrictGameplay = {
