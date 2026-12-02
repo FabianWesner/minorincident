@@ -51,10 +51,33 @@ export interface AssetViewTraits {
   readonly proneDeath?: true;
   /** The courier's body for tier gear on a vehicle seat. */
   readonly courierBody?: 'female' | 'male';
+  /** Never cut by the courier see-through hole, whatever its height. */
+  readonly uncut?: true;
+  /** Nodes kept out of static batching so they can move (doors, gates, flaps, swings). */
+  readonly splitDoors?: readonly string[];
+  /** This door leaf stays opaque under the see-through cut (a shut barrier reads as solid). */
+  readonly solidLeaf?: string;
+  /** Carries the shared neon diner sign (one artwork for every LOD). */
+  readonly neonSign?: true;
+  /** Keeps its high texture atlas on the low tier (the reduced atlas shifts its night coat colour). */
+  readonly fullAtlasOnLow?: true;
+  /** A crowd-skinned asset whose LOD bounds are measured on the whole model, not its `skin_body`. */
+  readonly wholeBounds?: true;
+  /** Hydrant palette swap (its own red). */
+  readonly hydrantPalette?: true;
+  /** Its single light owns all emissive geometry (the packed mesh has no lantern name). */
+  readonly singleLight?: true;
+  /** Clear window panes kept as their own transparent mesh (an open cabin behind them). */
+  readonly clearPanes?: true;
+  /** Its authored bay leaves are raised open. */
+  readonly openBays?: readonly string[];
+  /** Placeholder silhouette until the model is integrated (default: flat roof). */
+  readonly placeholder?: 'gable';
 }
 
 const alphaBody: AssetViewTraits = { proneDeath: true };
 const heavy: AssetViewTraits = { nightFill: 'heavy' };
+const gable: AssetViewTraits = { placeholder: 'gable' };
 
 export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'veg.corn-block': { lod: 'crop' },
@@ -63,12 +86,32 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.tree.dead': { foliageHeight: true },
   'prop.flower': { grassThrough: true },
   'prop.hmg-nest': { machineGunMount: true },
+  'prop.mailbox-blue': { uncut: true },
+  'prop.fire-hydrant': { hydrantPalette: true },
+  'prop.street-lamp': { singleLight: true },
+  'prop.checkpoint-gate': { splitDoors: ['gateArm'] },
+  'kit.army-checkpoint': { splitDoors: ['gateArm'] },
+  'kit.market-doors': { splitDoors: ['marketLeafL', 'marketLeafR'] },
+  'int.metro-exit': { splitDoors: ['exitGate'] },
+  'bld.metro-entrance': { splitDoors: ['shutter'], solidLeaf: 'shutter' },
+  'prop.l10-warning-effigy': { splitDoors: ['swing'] },
+  'prop.l10-field-tent': { splitDoors: ['flapL', 'flapR'] },
+  'bld.joes-diner': { neonSign: true },
+  'bld.fire-station': { openBays: ['door_bay_L', 'door_bay_R'] },
+  'bld.house-a': gable,
+  'bld.house-b': gable,
+  'bld.house-c': gable,
+  'bld.house-d': gable,
+  'bld.house-e': gable,
+  'bld.park-lodge': gable,
+  'inf.gorilla': { fullAtlasOnLow: true },
+  'char.corgi': { wholeBounds: true },
   'prop.fence': { gateCut: true },
   'veh.courier-van': { followsFrontage: true },
   'veh.train-freight': { ownGround: true },
   'veh.helicopter': { ownGround: true },
   'veh.helicopter-military': { ownGround: true, unbatched: true },
-  'veh.evac-bus': { hingedWheels: true, coachRoster: true },
+  'veh.evac-bus': { hingedWheels: true, coachRoster: true, clearPanes: true },
   'veh.school-bus': { hingedWheels: true },
   'veh.wreck': { wreck: true },
   'bld.supermarket': { rescueCutaway: true },

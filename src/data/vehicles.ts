@@ -127,6 +127,8 @@ export interface VehicleViewTraits {
   /** How a seated rider fits: body scale `fit` (default 1), a rider with the shorter-armed (female) rig `shortArmsFit` and
    * lean `shortArmsLean` (default -0.5) toward a high steering column, and the seat slide (default 0.2 m). */
   seat?: { fit?: number; shortArmsFit?: number; shortArmsLean?: number; slide?: number };
+  /** Carries a roof ladder (drawn on the placeholder). */
+  ladder?: true;
 }
 export const vehicles: readonly VehicleDef[] = [
   { ...sedan, view: { seat: { fit: 0.85 } } },
@@ -237,7 +239,7 @@ export const vehicles: readonly VehicleDef[] = [
     ...sedan,
     id: 'vehicle.fire-engine',
     scriptedRide: true,
-    view: { seat: { fit: 0.72 } },
+    view: { seat: { fit: 0.72 }, ladder: true },
     doorX: 1.95,
     stepHeight: 0.65,
     asset: 'veh.fire-engine',

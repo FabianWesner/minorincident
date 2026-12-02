@@ -25,6 +25,7 @@ import { paletteTokens, type PaletteToken } from '../../data/palette';
 import { anchorsFor } from '../../data/placedLights';
 import type { Materials } from '../Materials';
 import { PaletteMaterial } from '../PaletteMaterial';
+import { assetView } from '../../assets/viewTraits';
 
 /** Elements processed between cooperative yield points of the batching steps. */
 // Frequent checkpoints keep the existing time budget meaningful for quantized/interleaved
@@ -438,7 +439,7 @@ function lightAnchorIndex(
     anchorIndex = emissiveAnchors.get(name) ?? emissiveAnchors.get(`${name}_${materialName}`) ?? -1;
   }
   // The packed street lamp omits its lantern mesh name; its only light owns all emissive geometry.
-  if (emissive && anchorIndex < 0 && assetId === 'prop.street-lamp' && anchorCount === 1) anchorIndex = 0;
+  if (emissive && anchorIndex < 0 && !!assetView(assetId)?.singleLight && anchorCount === 1) anchorIndex = 0;
   return anchorIndex;
 }
 /** The evacuation coach's clear panes as their own transparent mesh. */
@@ -532,7 +533,7 @@ function* steps(
     // node transform dequantizes POSITION only; it does not quantize this custom attribute.
     // The evacuation coach has an open cabin behind authored clear panes.
     // Merging those panes into the opaque body concealed its seats/passengers.
-    if (source.userData.assetId === 'veh.evac-bus' && material.transparent) {
+    if (assetView(source.userData.assetId as string | undefined)?.clearPanes && material.transparent) {
       result.add(coachGlazing(node, material, position, normal));
       continue;
     }
