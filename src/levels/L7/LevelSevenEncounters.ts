@@ -600,9 +600,6 @@ export class LevelSevenEncounters {
       // crosses a wreck's edge takes the centre line. Followers keep their own slots when the leader turns.
       formation: {
         trail: {
-          stepM: 0.4,
-          resetM: 6,
-          cap: 128,
           firstM: 1.4,
           rowM: 0.8,
           sideM: 0.8,

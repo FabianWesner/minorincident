@@ -143,11 +143,9 @@ const perimeterGates = [
   { x: -116, z: 0, halfX: 0.4, halfZ: 2.7, spawn: { x: -126.8, z: 0 } },
   { x: 116, z: 80, halfX: 0.4, halfZ: 2.7, spawn: { x: 126.8, z: 80 } },
 ];
-/** The breached party's walked trail (FollowPlan formation): points every 0.5 m, three columns 1.2 m apart from 2.3 m back. */
+/** The breached party's walked trail (FollowPlan formation; level8Rules.followers.trail records a point every 0.5 m):
+ * three columns 1.2 m apart from 2.3 m back. */
 const l8Trail = {
-  stepM: 0.5,
-  resetM: 4,
-  cap: 160,
   firstM: 2.3,
   rowM: 1.2,
   sideM: 1.2,
@@ -1277,10 +1275,11 @@ export class LevelEightZoo {
     } else {
       if (step) {
         const ids = this.passengers(),
-          seats = w.entities.get(s.carId)!.vehicle!.passengers ?? [];
-        const count = ids.filter(id => seats.some(seat => seat.id === id && seat.phase === 'seated')).length;
-        const boarding = this.boarding();
-        const allAboard = count === ids.length;
+          boarding = this.boarding();
+        // Before boarding starts nobody rides yet (the service is created on the settled hull).
+        const { aboard: count, total } =
+          this.boardingService || boarding ? this.apcBoarding().status(ids) : { aboard: 0, total: ids.length };
+        const allAboard = count === total;
         // PO 2026-11-30: name the farthest member still away from the APC (like L3's 'Waiting for your squad').
         const door = w.vehicles!.passengerDoor(s.carId);
         const away = boarding
@@ -1291,9 +1290,9 @@ export class LevelEightZoo {
           : [];
         const lag = away.length ? ` · ${away.length} still coming, farthest ${Math.round(distance(away[0].transform, door))} m away` : '';
         step.text = allAboard
-          ? `Board the armored vehicle · ${count}/${ids.length} aboard`
+          ? `Board the armored vehicle · ${count}/${total} aboard`
           : boarding
-            ? `Cover the survivors while they board · ${count}/${ids.length} aboard${lag}`
+            ? `Cover the survivors while they board · ${count}/${total} aboard${lag}`
             : 'Lead the group to the armored vehicle';
         step.anchor = 'exit';
         step.waypoint = !boarding || allAboard;
@@ -1695,10 +1694,8 @@ export class LevelEightZoo {
   /** The corgi's escort spot: on the walked trail 1.2 m behind the courier, 1.4 m to her left (ahead of the survivors' first row). */
   escortShoulder(): Point | null {
     if (!this.breached) return null;
-    const p = this.w.entities.get(1)!.transform,
-      trail = this.w.followers.trail;
-    trail.record(p, l8Trail);
-    return trail.point(p, 1.2, -1.4);
+    const p = this.w.entities.get(1)!.transform;
+    return this.w.followers.trail.point(p, 1.2, -1.4);
   }
   /** Survivor-body (0.4 m) route grid (the corgi's cage lookout). */
   followerNav(): NavGrid {

@@ -3666,7 +3666,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
                   evacuationDone: s.evacuationDone,
                   evacuated: [...s.evacuated],
                   evacuating: [...s.evacuating],
-                  truckEntering: { ...s.truckEntering },
+                  truckEntering: { ...s.walk?.entering },
                   infected: w
                     .infected!.active.filter(
                       a =>

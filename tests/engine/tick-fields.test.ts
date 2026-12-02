@@ -15,6 +15,7 @@ import type { SimWorld } from '../../src/sim/world/SimWorld';
 import { loadLevel, runnerLevels } from '../../tools/sim-runner/levels';
 import { preset } from '../../src/sim/progression/Campaign';
 import { l9Of } from '../../src/levels/L9/access';
+import { emptyBoarding, type BoardingState } from '../../src/sim/vehicles/Boarding';
 
 /** Names that hold an absolute sim tick by convention. */
 const tickName = /(At|Until|Tick|Ready|Started|Expiry|Next)$|^(at|until|tick|started|start|expires|nextDot|entered|next|due)$/;
@@ -268,6 +269,65 @@ describe('live-save resume round trip', () => {
       expect(changed(new Map([...before].map(([path, age]) => [path, age - drift])), after)).toEqual([]);
     } finally {
       resumed.dispose();
+    }
+  });
+});
+
+/** A boarding state with every tick stamp set `age` ticks before `now` (member 7 entering, member 8 stalled and jammed). */
+function filledBoarding(now: number, age: number): BoardingState {
+  const stall = (at: number) => ({ x: 1, z: 2, d: 3, at, strikes: 0 });
+  return {
+    ...emptyBoarding(),
+    boarded: [5],
+    entering: { 7: now - age },
+    from: { 7: { x: 1, z: 2 } },
+    lastEnterAt: now - age,
+    since: now - age,
+    progress: { 8: { stall: stall(now - age), jam: { stall: stall(now - age) } } },
+  };
+}
+const boardingStamps = (b: BoardingState) => [b.entering[7], b.lastEnterAt, b.since, b.progress[8].stall?.at, b.progress[8].jam?.stall?.at];
+
+describe('boarding state held inside a level snapshot', () => {
+  it('L2: the crew/corgi boarding in state.l2.boarding keeps its age across a checkpoint restore', { timeout: 120_000 }, async () => {
+    const world = await loadLevel('L2', 1);
+    try {
+      for (let i = 0; i < 600; i++) {
+        world.applyInput(emptyInput(), 'keyboard');
+        world.update();
+      }
+      const mission = world.missions!,
+        internals = testInternals(mission);
+      mission.state.l2!.boarding = filledBoarding(world.tick, 40);
+      internals.checkpoints.set('m6b-probe', internals.capture());
+      for (let i = 0; i < 301; i++) {
+        world.applyInput(emptyInput(), 'keyboard');
+        world.update();
+      }
+      mission.restore('m6b-probe');
+      const restored = mission.state.l2!.boarding!;
+      expect(boardingStamps(restored)).toEqual(Array(5).fill(world.tick - 40));
+      const missing = new Set<string>();
+      uncovered(mission.state, stateFields(world), 'mission', missing);
+      expect([...missing]).toEqual([]);
+    } finally {
+      world.dispose();
+    }
+  });
+
+  it('L9: the truck walk-in in driving.state.walk is rebased by the l9 seam descriptor', { timeout: 120_000 }, async () => {
+    const world = await loadLevel('L9', 1);
+    try {
+      const seam = checkpointSeams(world).find(([name]) => name === 'l9')![1];
+      const snapshot = structuredClone(seam.snapshot()) as { state: { driving?: { walk?: BoardingState } } };
+      snapshot.state.driving = { ...(snapshot.state.driving ?? {}), walk: filledBoarding(1000, 40) };
+      const missing = new Set<string>();
+      uncovered(snapshot, seam.ticks as AnyTickFields, 'seam:l9', missing);
+      expect([...missing]).toEqual([]);
+      rebaseTicks(snapshot, seam.ticks as AnyTickFields, 301);
+      expect(boardingStamps(snapshot.state.driving.walk!)).toEqual(Array(5).fill(1000 - 40 + 301));
+    } finally {
+      world.dispose();
     }
   });
 });

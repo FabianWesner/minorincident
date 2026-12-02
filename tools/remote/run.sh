@@ -145,9 +145,10 @@ retry ssh $SSHO "$HOST" "mkdir -p /srv/mi/queue /srv/mi/ws /srv/mi/jobs; find /s
 retry rsync -a --no-perms --chmod=ugo=rwX -z --from0 --files-from="$LIST" -e "ssh $SSHO" "$WT/" "$HOST:$CACHE/" \
   || { echo "run.sh: rsync failed" >&2; exit 70; }
 # The cache is also a (commit-less) git repo whose index lists the synced files: some tests call `git ls-files`.
-# Remove files that were synced last time but are gone now; keep the manifest for the next run.
+# Remove every file the cache holds that this sync did not send (files gone since the last run, and strays a
+# seed copied from another lane's cache); keep the manifest for the next run.
 retry scp -q $SSHO "$LIST" "$HOST:$CACHE/.mi-manifest.new" \
-  && retry ssh $SSHO "$HOST" "cd $CACHE && if [ -f .mi-manifest ]; then tr '\\0' '\\n' < .mi-manifest | sort > .o; tr '\\0' '\\n' < .mi-manifest.new | sort > .n; comm -23 .o .n | while IFS= read -r f; do rm -f -- \"\$f\"; done; rm -f .o .n; fi; mv .mi-manifest.new .mi-manifest; [ -d .git ] || git init -q; rm -f .git/index; git update-index --add --info-only -z --stdin < .mi-manifest" \
+  && retry ssh $SSHO "$HOST" "cd $CACHE && find . -path ./.git -prune -o -path ./node_modules -prune -o \\( -type f -o -type l \\) -print | sed 's|^\\./||' | grep -v '^\\.mi-' | sort > .o; tr '\\0' '\\n' < .mi-manifest.new | sort > .n; comm -23 .o .n | while IFS= read -r f; do rm -f -- \"\$f\"; done; rm -f .o .n; mv .mi-manifest.new .mi-manifest; [ -d .git ] || git init -q; rm -f .git/index; git update-index --add --info-only -z --stdin < .mi-manifest" \
   || { echo "run.sh: manifest update failed" >&2; exit 70; }
 # Private job dir: a full copy (about 270 MB of source), so parallel jobs never write into each other's files or into the cache.
 JOB_STARTED=1

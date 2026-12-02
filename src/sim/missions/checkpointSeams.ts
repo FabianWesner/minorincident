@@ -47,7 +47,7 @@ export function captureSeams(world: SimWorld): Record<string, unknown> {
 export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | undefined, delta: number, respawn = true): void {
   for (const [name, seam] of checkpointSeams(world)) {
     if (!saved || !(name in saved)) continue;
-    const snapshot = structuredClone(saved[name]);
+    const snapshot = seam.migrate ? seam.migrate(structuredClone(saved[name])) : structuredClone(saved[name]);
     if (seam.ticks) rebaseTicks(snapshot, seam.ticks as TickFields<unknown>, delta);
     if (name === 'megaPursuit') {
       const kept = world.rules.mega.keptAtCheckpoint,

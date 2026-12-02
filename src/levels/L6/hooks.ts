@@ -20,11 +20,8 @@ export const level6Hooks: LevelSimHooks = {
         injured: row?.injured,
         group: row && !row.collected ? { x: subway.leaderX, z: subway.leaderX < 25 ? subway.leaderZ : 15 } : undefined,
         straggler: row?.straggler,
-        travel(armed) {
-          if (!row || (armed && row.status !== 'out')) return undefined;
-          e.civilian!.dangerUntil = 0;
-          return world.followers.follow(e);
-        },
+        // The column plan owns unarmed travel (and an armed survivor's once out).
+        planned: row && (!e.civilian!.ally || row.status === 'out') ? 'keep' : undefined,
       };
     },
   },
