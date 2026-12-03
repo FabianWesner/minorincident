@@ -1,6 +1,6 @@
 import ts from 'typescript';
 
-/** Find shared entity component fields written by exactly one level and read by shared code. */
+/** Find shared entity component fields written by exactly one level. */
 export function entityFieldWriters(program: ts.Program): Map<string, Set<string>> {
   const checker = program.getTypeChecker();
   const source = program.getSourceFiles().find(file => file.fileName.replaceAll('\\', '/').endsWith('src/sim/world/types.ts'));
@@ -17,7 +17,7 @@ export function entityFieldWriters(program: ts.Program): Map<string, Set<string>
         fields.set(field, `${component.name}.${field.name}`);
     }
   }
-  const writers = new Map<string, Set<string>>(), readers = new Set<string>();
+  const writers = new Map<string, Set<string>>();
   for (const file of program.getSourceFiles()) {
     const path = file.fileName.replaceAll('\\', '/');
     const level = path.match(/(?:^|\/)src\/levels\/(L\d+)\//)?.[1];
@@ -30,14 +30,6 @@ export function entityFieldWriters(program: ts.Program): Map<string, Set<string>
       writers.set(key, owners);
     }
     function visit(node: ts.Node): void {
-      if (shared && ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-        const name = node.propertyName ?? node.name;
-        if (ts.isIdentifier(name) || ts.isStringLiteral(name)) {
-          const symbol = checker.getPropertyOfType(checker.getNonNullableType(checker.getTypeAtLocation(node.parent)), name.text);
-          const key = symbol && fields.get(symbol);
-          if (key) readers.add(key);
-        }
-      }
       if (ts.isObjectLiteralExpression(node)) {
         const parent = node.parent;
         const assignTarget = ts.isCallExpression(parent) && parent.arguments.indexOf(node) > 0 &&
@@ -62,14 +54,13 @@ export function entityFieldWriters(program: ts.Program): Map<string, Set<string>
             (parent.operator === ts.SyntaxKind.PlusPlusToken || parent.operator === ts.SyntaxKind.MinusMinusToken);
           const write = assignment || ts.isDeleteExpression(parent) || update;
           if (write) recordWrite(key);
-          if (shared && (!write || update || (assignment && parent.operatorToken.kind !== ts.SyntaxKind.EqualsToken))) readers.add(key);
         }
       }
       ts.forEachChild(node, visit);
     }
     visit(file);
   }
-  return new Map([...writers].filter(([key, owners]) => owners.size === 1 && readers.has(key)));
+  return new Map([...writers].filter(([, owners]) => owners.size === 1));
 }
 
 /** Return the undeclared single-level fields, including owner mismatches. */

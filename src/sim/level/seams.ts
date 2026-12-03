@@ -1,6 +1,8 @@
 /** Declared level-owned behavior seams that shared simulation code invokes through events or public commands. */
 export const levelSeams = {
   entityFields: {
+    'appearance.origin': { levels: [4], reason: 'The war convoy marks the inherited bus appearance provenance.' },
+    'civilian.gore': { levels: [10], reason: 'The cure reconstructs civilian visual state from the infected actor.' },
     'locomotion.ax': { levels: [5], reason: 'The aftermath clears actor acceleration during its staged recovery.' },
     'locomotion.az': { levels: [5], reason: 'The aftermath clears actor acceleration during its staged recovery.' },
     'survivor.attack': { levels: [9], reason: 'The crossing resets the courier attack during its crash transition.' },

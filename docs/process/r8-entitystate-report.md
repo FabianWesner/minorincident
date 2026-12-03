@@ -4,8 +4,8 @@
 
 - L8 arena boss and carrier state moved from `src/sim/ai/types.ts` into `src/levels/L8/actorState.ts`; L10 burn and armour state moved into `src/levels/L10/actorState.ts`. The generic actor component, restore migration, and tick descriptor contract are in `src/sim/world` and `src/sim/level/level.ts` and documented in `src/levels/README.md`.
 - L8 supplies encounter decisions through declared simulation seams and view traits. Shared health bars, crowd poses, telegraphs and gore no longer read the arena component. L4 authored-order fields remain for the separate lane.
-- The new entity-field scan has 77 declared current entries; it checks one-level writers and shared readers, owner matches, and stale declarations. Its negative fixture covers direct and nested component fields, aliases, bracket writes, `Object.assign`, typed object literals, increments, compound assignments, destructured reads and multiple writers. The existing simulation exception catalogue grew 19 → 32 entries and command catalogue 24 → 25; view catalogue grew 53 → 55, including the previously separate ending exception.
-- The strict L8 fingerprint mismatch and prior `retaliateAt` restore omission below remain open. No baseline fixture has been re-recorded.
+- The new entity-field scan has 79 declared current entries; it checks one-level writers regardless of shared readers, owner matches, and stale declarations. Its negative fixture covers direct and nested component fields, aliases, bracket writes, `Object.assign`, typed object literals, increments, compound assignments, destructured reads and multiple writers. The existing simulation exception catalogue grew 19 → 32 entries and command catalogue 24 → 25; view catalogue grew 53 → 55, including the previously separate ending exception.
+- The baseline was re-recorded in the separately authorized path-only commit `eab99200`; the comparison tool is unchanged. The prior `retaliateAt` restore omission remains preserved as described below.
 
 ## Headless render comparison
 
@@ -17,7 +17,7 @@ The 1280×720 RGB images were pixel identical for waiting elephant, engaged elep
 
 The unmodified strict comparison for L8 returned 0/6 identical, first divergence tick 1320 for every case. At tick 1320 in the high/empty case, comparing full raw snapshots from baseline and candidate found only the carrier target moved from `infected.arenaCarrier` to `levelActor.l8Arena.carrierTarget`. The fixture has not been re-recorded. Fingerprint parity and the full gate remain open.
 
-At tick 1800 in the same case, a full snapshot comparison found moved state on 24 actors. A diagnostic reconstruction copied `carrierTarget` back to `infected.arenaCarrier`, merged every `encounter` and `boss` member back into `infected.arenaBoss`, and rejected unknown or overlapping keys; the entire reconstructed candidate snapshot equalled baseline. This establishes equivalence at that sample only. The strict comparison remains unmodified and failing; other samples and cases remain unproven.
+At tick 1800 in the same case, a full snapshot comparison found moved state on 24 actors. A diagnostic reconstruction copied `carrierTarget` back to `infected.arenaCarrier`, merged every `encounter` and `boss` member back into `infected.arenaBoss`, and rejected unknown or overlapping keys; the entire reconstructed candidate snapshot equalled baseline. This establishes equivalence at that sample only. At that stage the strict comparison remained unmodified and failing; the subsequent diagnostic below covered all cases.
 
 A separate diagnostic runner, copied from the fingerprint runner and projecting the new actor components back to their old snapshot paths before hashing, compared all 60 cases and every sampled tick: **60/60 identical, including full digests** (L1–L5: 30/30; L6, L7, L9: 18/18; L8 and L10: 12/12). The projection rejects unknown actor and arena fields, overlapping boss fields, and boss details without an encounter. Its source is retained at `/private/tmp/r8-fingerprint-diagnostic.ts`; it is not the checked-in gate. This is evidence for behavior parity under a schema projection, not a pass of the required unmodified strict fingerprint comparison for L8, which remains 0/6.
 
@@ -49,3 +49,82 @@ The diagnostic matched each of the 60 cases (each L1–L10 × high/low × empty/
 - `infected.megaArmourBroken` → `levelActor.l10Finale.armourBroken`.
 
 All descendants of moved members retain their keys and values. The empty parent component is absent when no level state remains. The diagnostic rejects unmapped and overlapping keys. The later L10 cure cleanup was verified again with the unmodified strict runner (6/6 identical).
+
+## Per-case diagnostic and recording receipts
+
+Every row below matched under the scratch lossless projection. The new raw recording independently confirms the original sample ticks, counts and outcomes for all 60 cases. Only the six L8 cases change raw hashes.
+
+| Level | Tier | Input | Samples | Outcome | Projected comparison |
+|---|---|---|---:|---|---|
+| L1 | high | empty | 16 | — | identical |
+| L1 | high | complete | 57 | complete | identical |
+| L1 | high | retry | 65 | complete | identical |
+| L1 | low | empty | 16 | — | identical |
+| L1 | low | complete | 57 | complete | identical |
+| L1 | low | retry | 65 | complete | identical |
+| L2 | high | empty | 16 | — | identical |
+| L2 | high | complete | 85 | complete | identical |
+| L2 | high | retry | 92 | complete | identical |
+| L2 | low | empty | 16 | — | identical |
+| L2 | low | complete | 85 | complete | identical |
+| L2 | low | retry | 92 | complete | identical |
+| L3 | high | empty | 16 | — | identical |
+| L3 | high | complete | 109 | complete | identical |
+| L3 | high | retry | 120 | tick-budget | identical |
+| L3 | low | empty | 16 | — | identical |
+| L3 | low | complete | 109 | complete | identical |
+| L3 | low | retry | 120 | tick-budget | identical |
+| L4 | high | empty | 16 | — | identical |
+| L4 | high | complete | 120 | tick-budget | identical |
+| L4 | high | retry | 120 | tick-budget | identical |
+| L4 | low | empty | 16 | — | identical |
+| L4 | low | complete | 120 | tick-budget | identical |
+| L4 | low | retry | 120 | tick-budget | identical |
+| L5 | high | empty | 16 | — | identical |
+| L5 | high | complete | 106 | complete | identical |
+| L5 | high | retry | 113 | complete | identical |
+| L5 | low | empty | 16 | — | identical |
+| L5 | low | complete | 106 | complete | identical |
+| L5 | low | retry | 113 | complete | identical |
+| L6 | high | empty | 16 | — | identical |
+| L6 | high | complete | 98 | complete | identical |
+| L6 | high | retry | 120 | tick-budget | identical |
+| L6 | low | empty | 16 | — | identical |
+| L6 | low | complete | 98 | complete | identical |
+| L6 | low | retry | 120 | tick-budget | identical |
+| L7 | high | empty | 16 | — | identical |
+| L7 | high | complete | 89 | complete | identical |
+| L7 | high | retry | 81 | complete | identical |
+| L7 | low | empty | 16 | — | identical |
+| L7 | low | complete | 89 | complete | identical |
+| L7 | low | retry | 81 | complete | identical |
+| L8 | high | empty | 16 | — | identical |
+| L8 | high | complete | 120 | tick-budget | identical |
+| L8 | high | retry | 120 | tick-budget | identical |
+| L8 | low | empty | 16 | — | identical |
+| L8 | low | complete | 120 | tick-budget | identical |
+| L8 | low | retry | 120 | tick-budget | identical |
+| L9 | high | empty | 16 | — | identical |
+| L9 | high | complete | 88 | complete | identical |
+| L9 | high | retry | 120 | tick-budget | identical |
+| L9 | low | empty | 16 | — | identical |
+| L9 | low | complete | 88 | complete | identical |
+| L9 | low | retry | 120 | tick-budget | identical |
+| L10 | high | empty | 16 | — | identical |
+| L10 | high | complete | 120 | tick-budget | identical |
+| L10 | high | retry | 120 | tick-budget | identical |
+| L10 | low | empty | 16 | — | identical |
+| L10 | low | complete | 120 | tick-budget | identical |
+| L10 | low | retry | 120 | tick-budget | identical |
+
+## Final gate after upstream merge
+
+Refactor commit: `ac949c2c`. Separate path-only baseline commit: `eab99200`. Upstream architecture merge: `c6eeb580`; the entity guard now uses `tests/helpers/architectureProgram.ts`.
+
+- Both TypeScript checks, lint (0 errors / 118 warnings), and lint ratchet pass.
+- Local architecture and entity-field negative fixture: 17/17 tests pass.
+- Unmodified strict fingerprint halves, run sequentially against the new baseline: **30/30 + 30/30 identical**, including full digests.
+- The first post-merge remote attempt lacked the slimmed flamingo GLB; restoring that tracked file made its focused contract pass, and the next full run passed all 45 render contracts.
+- That two-worker full run had three timeouts (L4 perimeter routing, navigation maze, entity-field scan), with 321/324 tests passing. No timeout was changed. A complete one-worker rerun is in progress.
+
+The completion audit strengthened the entity-field guard to include fields with no shared reader. A negative fixture verifies this case. Existing `appearance.origin` (L4) and `civilian.gore` (L10) were added to the catalogue, now 79 entries; no runtime behavior changed. Both TypeScript checks, lint/ratchet, and all 17 focused architecture/guard tests pass afterward.

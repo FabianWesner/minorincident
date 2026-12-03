@@ -300,7 +300,7 @@ function levelSystemWriters(): Map<string, Set<string>> {
   return writers;
 }
 
-test('single-level entity component fields read by shared code are declared', () => {
+test('single-level entity component fields are declared', () => {
   const writers = entityFieldWriters(architectureProgram());
   expect(writers.size, 'scanner must discover existing fields').toBeGreaterThan(0);
   expect(undeclaredEntityFields(writers, levelSeams.entityFields)).toEqual([]);
