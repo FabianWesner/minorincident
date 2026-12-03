@@ -242,7 +242,7 @@ function checkL7FollowerBars(w: SimWorld) {
   const top = vi.spyOn(pickBodies, 'top').mockImplementation(id => (boxes.has(id) ? boxes.get(id)!.max.clone().project(camera).y : null));
   const ray = vi.spyOn(w.physics.world!, 'castRay').mockReturnValue(null);
   const bars = new HealthBars(w);
-  const views = levelSevenViews.create({ world: w, districts: () => null, healthBars: () => bars } as unknown as LevelViewHost, 'actors');
+  const views = levelSevenViews.create!({ world: w, districts: () => null, healthBars: () => bars } as unknown as LevelViewHost, 'actors');
   try {
     for (const view of views) view.update?.(1);
     bars.update(camera, 1280, 720, () => true);
