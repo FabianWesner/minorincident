@@ -7,7 +7,8 @@ import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launchBrowser } from '../browser-pool/client';
 import { look, type Body, type Eyes } from './eyes';
-import { preset } from '../../src/sim/progression/Campaign';
+import { startCampaign } from '../../src/sim/progression/Campaign';
+import type { LevelId } from '../../src/sim/level/level';
 
 /**
  * Live control server: one headless game session that an agent plays unscripted by real input.
@@ -95,7 +96,7 @@ if (levelPackage(level)?.campaign.preset !== undefined) {
       api.campaign.restore(save);
       api.campaign.save();
     },
-    { level, save: preset(`L${level.slice(1)}-default` as `L${2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}-default`) },
+    { level, save: startCampaign(level as LevelId) },
   );
   await page.reload();
   await page.waitForFunction(() => !!window.__SS__, null, { timeout: 120_000 });

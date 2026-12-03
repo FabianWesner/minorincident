@@ -151,7 +151,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       lastDeathTick = -1;
     let fetchHint: { x: number; z: number } | null = null,
       escort: { id: number; x: number; z: number } | null = null;
-    let cureConsole: { x: number; z: number } | null = null;
+    let interactTarget: { x: number; z: number } | null = null;
     let navPos = { x: 0, z: 0, wall: Date.now() },
       sideStep = 0,
       navAssist = false,
@@ -180,7 +180,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       combat.reset();
       vehicleInput.reset();
       levelSearch.reset();
-      cureConsole = null;
+      interactTarget = null;
       lastE = lastClick = 0;
       if (process.env.PLAYTEST_GOD === '1') {
         await page.evaluate(() => window.__SS__!.cheats.god(true));
@@ -262,8 +262,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       get travelEscapeKeys() {
         return travelEscapeKeys;
       },
-      get cureConsole() {
-        return cureConsole;
+      get interactTarget() {
+        return interactTarget;
       },
       get navUntil() {
         return navUntil;
@@ -615,14 +615,14 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         ringKey = `${e.step}|${e.marker?.anchor}`;
         log({ marker: e.marker?.anchor, ring });
       }
-      const landmarkState: NavigationLandmarkAction['state'] = { console: cureConsole, fetchHint, escort };
+      const landmarkState: NavigationLandmarkAction['state'] = { console: interactTarget, fetchHint, escort };
       await navigationPolicies(e.level).act({
         phase: 'landmark',
         eyes: e,
         state: landmarkState,
         services: { page, ring, run, assist, markerRing, log },
       });
-      ({ console: cureConsole, fetchHint, escort } = landmarkState);
+      ({ console: interactTarget, fetchHint, escort } = landmarkState);
       const searchResult: { handled: boolean; ring: { x: number; y: number; z: number } | null } | undefined = await levelSearch
         .get(e.level)
         ?.run(e, { page, run, log, assist, press, releaseAim, hold }, ring);
@@ -693,14 +693,15 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         continue;
       if (
         await levelExercises(e.level).act({
-          phase: 'pull-away',
+          phase: 'exercise',
           eyes: e,
           services: {
             page,
-            cureConsole,
+            target: interactTarget,
             releaseAim,
             press,
             hold,
+            capture,
             nextPhase: () => (stairFrame++ % 12) / 12,
             log,
           },
@@ -817,9 +818,18 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       }
       if (
         await levelExercises(e.level).act({
-          phase: 'console-walk',
+          phase: 'exercise',
           eyes: e,
-          services: { page, cureConsole, releaseAim, press, hold, capture, log },
+          services: {
+            page,
+            target: interactTarget,
+            releaseAim,
+            press,
+            hold,
+            capture,
+            nextPhase: () => (stairFrame++ % 12) / 12,
+            log,
+          },
         })
       )
         continue;
