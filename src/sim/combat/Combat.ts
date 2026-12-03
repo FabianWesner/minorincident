@@ -482,7 +482,6 @@ export class Combat {
       if (target && !blocked) this.hit(attack, target, source.transform, 'bullet');
     }
   };
-  /** An elevated hatch aims down at the first visible body on its bearing (like the deck gun). */
   /** Launches a rocket (toward its target or aim point) or a projectile/throwable (with its landing point). */
   private launch(attack: Attack, source: EntitySnapshot, def: Attack['def']): void {
     if (def.rocket) {
