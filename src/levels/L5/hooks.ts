@@ -1,3 +1,4 @@
+import { contactGoal, escortBesideM, finishContacts, observeContact, shouldYieldContact } from './contactObservation';
 import { neighbourhoodSenses } from './senses';
 /** Level 5 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
@@ -16,6 +17,11 @@ export const level5Hooks: LevelSimHooks = {
   /** The neighbourhood stock is destructible; the aftermath's own dressing ('l5-*') stays intact. */
   layout: { geometry: { prepare: layouts => markDestructible(levelFiveLayouts(layouts), neighbourhoodStock('l5-')) } },
   followers: {
+    contactGoal: contactGoal,
+    escortBesideM: escortBesideM,
+    shouldYieldContact: shouldYieldContact,
+    observeContact: observeContact,
+    finishContacts: finishContacts,
     travel: companionTravel,
     catchUp: {
       speed(world, e, previous, base, perceived) {

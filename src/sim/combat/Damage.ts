@@ -352,12 +352,8 @@ export class Damage {
       hit = { ...hit, knockdownTicks: Math.max(hit.knockdownTicks ?? 0, act.infectedKnockdownTicks) };
     if (hit.type === 'melee' && !combatHeightReachable(source, target)) return null;
     if (this.world.hooks.damage?.immune?.(this.world, hit, source, target)) return null;
-    // A level's authored courier melee values (fists, bat, bat finisher) replace the weapon roster's at the damage seam.
-    const melee = this.world.rules.damage.courierMelee;
-    if (melee && source.id === 1 && hit.type === 'melee') {
-      if (act?.courierMelee === 'fists') hit = { ...hit, base: melee.fists };
-      else if (act?.courierMelee === 'bat') hit = { ...hit, base: hit.base >= melee.finisherFromBase ? melee.batFinisher : melee.bat };
-    }
+    const authoredBase = this.world.hooks.damage?.base?.(hit, source, act?.courierMelee);
+    if (authoredBase !== undefined) hit = { ...hit, base: authoredBase };
     if (worldFlag(this.world, 'hostilesCalmed') && (source.infected || target.id === 1 || target.companion)) return null;
     if (this.world.systems.mountedGun?.placement.shielded && target.id === 1 && source.infected && this.world.systems.mountedGun?.mounted) {
       const gun = this.world.systems.mountedGun,

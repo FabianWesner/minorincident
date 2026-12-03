@@ -794,13 +794,8 @@ export class MegaPursuit {
     const e = this.entity();
     if (!e || !this.alive()) return;
     const player = this.world.entities.get(1)!.transform;
-    const trail = this.world.rules.mega.profile.trail,
-      reducedM = trail
-        ? this.world.rules.mega.trailGaps.find(entry => this.world.systems.missions?.state.states[entry.state])?.gapM
-        : undefined;
-    // A trail pursuer keeps its long fairness gap on the trail; the level may shrink it once a mission state is set
-    // (a retry at a late checkpoint should not add minutes of empty waiting).
-    const gap = trail ? (reducedM !== undefined ? reducedM : Math.max(megaAlpha.respawnGapM, trail.respawnGapM)) : megaAlpha.respawnGapM;
+    const policy = this.world.hooks.mega?.respawnPolicy?.(this.world, player);
+    const gap = policy?.gapM ?? megaAlpha.respawnGapM;
     if (dist(e.transform, player) >= gap) return;
     let spot: { x: number; z: number } | null = null;
     if (this.nodes.size) {
@@ -808,7 +803,7 @@ export class MegaPursuit {
       for (const node of this.nodes.values())
         if (
           dist(node, player) >= gap &&
-          (!trail || node.x <= player.x - gap * 0.75) &&
+          node.x <= (policy?.maxX ?? Infinity) &&
           dist(node, e.transform) < best &&
           (!this.resident(node.x, node.z) || this.grid.clear(node.x, node.z, this.radius))
         ) {
@@ -819,8 +814,8 @@ export class MegaPursuit {
     if (!spot) {
       const d = dist(e.transform, player),
         away = goldenAngle(keyed(e)),
-        dx = trail ? -1 : d > 0.1 ? (e.transform.x - player.x) / d : dCos(away),
-        dz = trail ? 0 : d > 0.1 ? (e.transform.z - player.z) / d : dSin(away);
+        dx = policy?.direction.x ?? (d > 0.1 ? (e.transform.x - player.x) / d : dCos(away)),
+        dz = policy?.direction.z ?? (d > 0.1 ? (e.transform.z - player.z) / d : dSin(away));
       for (let m = gap; m <= gap * 2 && !spot; m += 2) {
         const at = { x: player.x + dx * m, z: player.z + dz * m };
         spot = this.resident(at.x, at.z) ? this.clearNear(at, 4) : at;

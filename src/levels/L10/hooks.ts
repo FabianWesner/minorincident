@@ -7,6 +7,7 @@ import type { Placement } from '../../content/districts/types';
 import { applyFarmLandscape } from './farmLayout';
 import { cureDistrictDecor } from './decor';
 
+import { megaIntroduction, megaRespawnPolicy } from './megaIntroduction';
 import { hangarBoundary } from './hangarBoundary';
 
 /** The cure site's parked stock, ruins, guard posts and the dispersal plant are destructible. */
@@ -25,6 +26,7 @@ function cureStock(p: Placement): void {
 
 export const level10Hooks: LevelSimHooks = {
   armourBroken: (_world, entity) => !!entity.levelActor?.l10Finale?.armourBroken,
+  mega: { introduction: megaIntroduction, respawnPolicy: megaRespawnPolicy },
   layout: {
     geometry: {
       prepare: layouts => markDestructible(levelTenLayouts(layouts), cureStock, district => district === 'D-CURE'),

@@ -1,5 +1,5 @@
 import { dAtan2, dHypot } from '../../core/deterministicMath';
-import { actorRadius, courierFollower } from '../world/SolidRegistry';
+import { actorRadius } from '../world/SolidRegistry';
 import { civicAllies } from '../../data/allyRoster';
 import { FIXED_DT } from '../../core/Clock';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
@@ -129,7 +129,7 @@ function brakeIdle(world: SimWorld): void {
         world.tick,
         actorRadius(e),
         false,
-        (e.companion ? world.rules.companion.brakeResponse : null) ?? world.followers.tracking(e),
+        e.companion ? world.rules.companion.brakeResponse : world.followers.tracking(e),
       );
       world.spatial.set(e.id, e.transform.x, e.transform.z);
       // Braking retains the authored approach distance. The windup owns facing,
@@ -214,23 +214,7 @@ function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: 
         dz = e.transform.z - p.z,
         distance = dHypot(dx, dz);
       const motion = (e.motion ??= { velocity: { x: 0, z: 0 }, speed: 0, moving: false, distance: e.id * 0.137 });
-      const response = e.locomotion,
-        blocker = world.solids.blockingBody(e.id);
-      // Either half of the pair can be rejected: a stationary corgi can also
-      // seal a follower's route. Let just the companion yield to break symmetry
-      // (storefront: a dog standing on a follower's only waypoint locked both for good).
-      if (
-        contactYieldTicks(world) !== undefined &&
-        response?.updatedAt === world.tick &&
-        distance / FIXED_DT <= 1.2 &&
-        !forced(e, world.tick, world)
-      ) {
-        // The dog's wider spacing ring can hold a follower too, without a
-        // rejected commit: count a stalled follower inside that ring as held.
-        const spacing = !blocker?.companion && yieldsTo(e) ? heldBySpacing(world, e) : undefined;
-        const companion = e.companion && blocker && yieldsTo(blocker) ? e : yieldsTo(e) && blocker?.companion ? blocker : spacing;
-        if (companion) rejectedCompanions.set(companion, e.companion ? blocker! : e);
-      }
+      world.hooks.followers?.observeContact?.(world, e, distance, forced(e, world.tick, world), rejectedCompanions);
       // Boarders are repositioned with the APC before this resolved-motion
       // pass. Their roots travel with the hull, so suppressing their render
       // motion left a stationary attack pose sliding along the vehicle.
@@ -243,60 +227,7 @@ function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: 
       motion.moving = motion.speed > (motion.moving ? 0.04 : 0.12);
       if (distance < 3) motion.distance += distance;
     }
-  // The courier can be held by the dog's body as well while she presses on.
-  const courier = world.entities.get(1),
-    held = courier && world.solids.blockingBody(1);
-  if (
-    contactYieldTicks(world) !== undefined &&
-    courier &&
-    held?.companion &&
-    (world.inputFrame.move.x || world.inputFrame.move.z) &&
-    world.previousPlayer &&
-    dHypot(courier.transform.x - world.previousPlayer.x, courier.transform.z - world.previousPlayer.z) / FIXED_DT <= 1.2
-  )
-    rejectedCompanions.set(held, courier);
-  if (contactYieldTicks(world) !== undefined)
-    for (const e of world.entities.iterate())
-      if (e.companion) {
-        const c = e.companion;
-        if (c.letPass && world.tick >= c.letPass.until) delete c.letPass;
-        // Projection can alternate tiny accepted and rejected steps. Reset on
-        // real progress or a contact gap, rather than losing the stall on jitter.
-        if (
-          c.contactFrom &&
-          (dHypot(e.transform.x - c.contactFrom.x, e.transform.z - c.contactFrom.z) > 0.2 || world.tick - c.contactFrom.at > 30)
-        ) {
-          delete c.contactFrom;
-          c.contactRejected = 0;
-        }
-        if (rejectedCompanions.has(e)) {
-          c.contactFrom ??= { x: e.transform.x, z: e.transform.z, at: world.tick, blocker: rejectedCompanions.get(e)!.id };
-          c.contactFrom.at = world.tick;
-          c.contactFrom.blocker = rejectedCompanions.get(e)!.id;
-          c.contactRejected = (c.contactRejected ?? 0) + 1;
-        }
-      }
-}
-
-/** Bodies the companion steps aside for when its body holds them: the courier and her human followers. */
-/** A companion whose spacing ring (0.9 m outside the Metro queue) touches this stalled body. */
-function heldBySpacing(world: SimWorld, e: EntitySnapshot): EntitySnapshot | undefined {
-  for (const o of world.entities.iterate())
-    if (
-      o.companion &&
-      o.companion.state !== 'hide' &&
-      !o.hidden &&
-      o.health.current > 0 &&
-      dHypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z) < 0.9 + actorRadius(e) + 0.1
-    )
-      return o;
-  return undefined;
-}
-/** Ticks of the dog's body holding a follower or the courier before it steps aside (the level's contact yield); undefined =
- *  the companion never yields on contact. */
-export const contactYieldTicks = (world: SimWorld): number | undefined => world.rules.companion.contactYieldTicks ?? undefined;
-export function yieldsTo(e: EntitySnapshot): boolean {
-  return e.id === 1 || (!e.companion && courierFollower(e));
+  world.hooks.followers?.finishContacts?.(world, rejectedCompanions);
 }
 
 /** A resting follower records when it came to rest and, once settled, looks around

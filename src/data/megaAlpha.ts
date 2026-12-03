@@ -88,9 +88,7 @@ export interface MegaProfile {
   readonly entryBehindM: number;
   /** Additional support move rosters by combat phase; a missing phase adds no moves. */
   readonly supportMovesByPhase: Readonly<Record<number, readonly InfectedSpecialMove[]>>;
-  /** It follows the ordered trail (west to east): it starts `walkStartBehindM` behind on the trail and a restore keeps at least
-   *  `respawnGapM` (never less than the shared gap) behind the courier along it; null = it roams the route graph. */
-  readonly trail: { readonly respawnGapM: number } | null;
+  readonly startBehindM: number;
 }
 
 export const megaProfiles = {
@@ -103,7 +101,7 @@ export const megaProfiles = {
     progressionSpeedLimit: 1,
     entryBehindM: 0,
     supportMovesByPhase: {},
-    trail: null,
+    startBehindM: megaAlpha.startBehindM,
   },
   /** The armoured trail pursuer: every behaviour above, a 0.5 s stagger floor and a 500 m respawn gap. */
   armouredTrail: {
@@ -114,6 +112,6 @@ export const megaProfiles = {
     progressionSpeedLimit: Infinity,
     entryBehindM: 75,
     supportMovesByPhase: { 2: megaRageSupportMoves },
-    trail: { respawnGapM: 500 },
+    startBehindM: megaAlpha.walkStartBehindM,
   },
 } as const satisfies Record<string, MegaProfile>;

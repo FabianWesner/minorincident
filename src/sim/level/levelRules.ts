@@ -5,7 +5,7 @@ import type { GameEvent } from '../world/types';
  * `defaultLevelRules` (the behaviour of a world without a level). Shared code reads them through the world's one level
  * binding, `world.rules` (SimWorld.level), or `rulesOf(districts.level)` while the world assembles.
  */
-import type { LevelPackage, LevelSimHooks, CourierMelee, MegaArena } from './level';
+import type { LevelPackage, LevelSimHooks, MegaArena } from './level';
 import type { CoverWall } from '../combat/HitQuery';
 import { megaProfiles, type MegaProfile } from '../../data/megaAlpha';
 import type { AlphaType } from '../../data/alphaTypes';
@@ -56,7 +56,9 @@ export interface LevelRules {
     /** Extra target weight (m) for the courier; null = the perception system's pressure bias. */
     readonly courierPriorityM: number | null;
     /** Archetype sight (m) inside concealing cover; null = no cover-specific limit. */
-    readonly concealedSightM: number | null;
+    readonly concealedSightM: number;
+    /** Sight cap outside cover (m). */
+    readonly openSightM: number;
   };
   /** Spawn director (SpawnDirector). */
   readonly director: {
@@ -91,8 +93,8 @@ export interface LevelRules {
   };
   /** The companion (Companion, AgentMotion, Npcs). */
   readonly companion: {
-    /** Braking acceleration/jerk response; null retains the companion's tracking response. */
-    readonly brakeResponse: NonNullable<Parameters<typeof respond>[3]> | null;
+    /** Braking acceleration and jerk response for the companion. */
+    readonly brakeResponse: NonNullable<Parameters<typeof respond>[3]>;
     /** Minimum follow pace (m/s). */
     readonly minPaceMs: number;
     /** The companion picks a clear resting spot away from loot. */
@@ -101,9 +103,6 @@ export interface LevelRules {
     readonly leadMovingS: number | null;
     /** Route budget for a dog more than 6 m away; undefined = the ordinary budget. */
     readonly farRouteBudget: number | null;
-    /** Contact yield: the companion yields to bodies whose route it blocks after this many ticks of rejected contact, and
-     *  parks beside an escort; undefined = no contact yield. */
-    readonly contactYieldTicks: number | null;
     /** Lead (s) when the courier sprints with infected near the dog; undefined = the base lead. */
     readonly leadUnderThreatS: number | null;
   };
@@ -182,7 +181,6 @@ export interface LevelRules {
     /** Native archetypes sharing outbreak contact holds, rescue and conversion rules; empty means none. */
     readonly nativeContactArchetypes: readonly string[];
     /** Every nth regular spawn is a sprinter; null = preserve the requested archetype. */
-    readonly sprinterEvery: number | null;
     /** Other noticed people interrupt a directed approach only inside this distance (m); Infinity allows every notice. */
     readonly pressInterruptM: number;
     /** Walls only the infected respect: builds the admission grid (and the wide grid) with them; null = no admission grid. */
@@ -212,7 +210,7 @@ export interface LevelRules {
     /** Arrivals on a complete approach keep their destination through distant gunfire. */
     readonly arrivalsKeepDestination: boolean;
     /** Focus retention after a sighting: authored assignments, any previous focus, or completed approaches. */
-    readonly focusRetention: 'never' | 'authored-or-same-target' | 'authored-order-or-same-target' | 'always' | 'complete-approach';
+    readonly focusRetention: 'never' | 'authored-or-same-target';
     /** A press also sets the native archetypes' pressure target. */
     readonly pressHoldsTarget: boolean;
     /** Pounce telegraph range (m). */
@@ -229,10 +227,7 @@ export interface LevelRules {
     /** Checkpoint-specific retry clear radius, pursuit radius and delay. Missing entries use the ordinary retry values. */
     readonly mercy: Readonly<Record<string, { readonly clearM: number; readonly pursueM: number; readonly delayS: number }>>;
   };
-  readonly damage: {
-    /** Authored courier melee base damage; null uses each weapon's own values. */
-    readonly courierMelee: CourierMelee | null;
-  };
+
 }
 
 export const defaultLevelRules: LevelRules = {
@@ -252,7 +247,8 @@ export const defaultLevelRules: LevelRules = {
     shotRushM: Infinity,
     alphaCloseAwarenessM: 12,
     courierPriorityM: null,
-    concealedSightM: null,
+    concealedSightM: Infinity,
+    openSightM: Infinity,
   },
   director: { spawnQuotas: null, characterCaps: null, frameMarginM: 0, frameRadiusM: 0, fallbackFrameScale: 1 },
   followers: {
@@ -264,12 +260,11 @@ export const defaultLevelRules: LevelRules = {
     idleTurnRadS: 1.8,
   },
   companion: {
-    brakeResponse: null,
+    brakeResponse: { acceleration: 6, jerk: 48 },
     minPaceMs: 4.5,
     clearRestingSpot: false,
     leadMovingS: null,
     farRouteBudget: null,
-    contactYieldTicks: null,
     leadUnderThreatS: null,
   },
   civilians: {
@@ -299,7 +294,6 @@ export const defaultLevelRules: LevelRules = {
   mega: { arena: null, profile: megaProfiles.roaming, trailGaps: [] },
   infected: {
     nativeContactArchetypes: [],
-    sprinterEvery: null,
     pressInterruptM: Infinity,
     infectedOnlyWalls: null,
     admissionClearanceM: null,
@@ -319,7 +313,6 @@ export const defaultLevelRules: LevelRules = {
   },
   vehicles: { surfaceCaps: [] },
   respawn: { threatDelayS: null, mercy: {} },
-  damage: { courierMelee: null },
 };
 
 type RulesOverrides = { readonly [G in keyof LevelRules]?: Partial<LevelRules[G]> };

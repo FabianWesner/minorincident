@@ -143,45 +143,10 @@ export class PursuitGraph {
   /** Introduction point: the route node closest to `startBehindM` route-metres from the player's node; else straight behind her. */
   behind(): { x: number; z: number } {
     const player = this.pursuit.world.entities.get(1)!.transform,
-      trail = !!this.pursuit.world.rules.mega.profile.trail,
-      want = trail ? megaAlpha.walkStartBehindM : megaAlpha.startBehindM;
+      want = this.pursuit.world.rules.mega.profile.startBehindM;
+    const authored = this.pursuit.world.hooks.mega?.introduction?.(player, [...this.nodes.values()], want);
+    if (authored) return authored;
     if (this.nodes.size) {
-      if (trail) {
-        // Sample the ordered eastbound trail behind the courier. Choosing an
-        // arbitrary graph node at least60m away could select a future node ahead.
-        const trail = [...this.nodes.values()];
-        let segment = 0,
-          progress = 0,
-          nearest = Infinity;
-        for (let i = 1; i < trail.length; i++) {
-          const a = trail[i - 1],
-            b = trail[i],
-            dx = b.x - a.x,
-            dz = b.z - a.z,
-            length2 = dx * dx + dz * dz;
-          if (!length2) continue;
-          const t = Math.max(0, Math.min(1, ((player.x - a.x) * dx + (player.z - a.z) * dz) / length2));
-          const distance2 = (player.x - a.x - dx * t) ** 2 + (player.z - a.z - dz * t) ** 2;
-          if (distance2 < nearest) {
-            nearest = distance2;
-            segment = i;
-            progress = t * Math.sqrt(length2);
-          }
-        }
-        let remaining = want;
-        for (let i = segment; i > 0; i--) {
-          const a = trail[i - 1],
-            b = trail[i],
-            length = dist(a, b),
-            along = i === segment ? progress : length;
-          if (length && along >= remaining) {
-            const t = (along - remaining) / length;
-            return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
-          }
-          remaining -= along;
-        }
-        return { x: trail[0].x, z: trail[0].z };
-      }
       const costs = this.costs(this.nearestNode(player).id);
       let best: PursuitNode | null = null,
         score = Infinity;

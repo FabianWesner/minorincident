@@ -67,6 +67,17 @@ export const level8Hooks: LevelSimHooks = {
       }
     },
     reservesActor: (_world, entity) => !!arenaBoss(entity) || !!carrierTarget(entity),
+    focusDecision(world, actor, target, phase, holdsOrder) {
+      const brain = actor.infected?.human;
+      if (phase === 'notice') return holdsOrder || brain?.focusId === target;
+      return !!(
+        brain?.mode === 'attracted' &&
+        brain.search.completeApproach &&
+        holdsOrder &&
+        brain.focusId === target &&
+        world.tick < (brain.focusUntil ?? 0)
+      );
+    },
     /** The boss arenas drive their bosses and carriers. */
     driveActor(world, e) {
       const zoo = l8Of(world.systems.missions);

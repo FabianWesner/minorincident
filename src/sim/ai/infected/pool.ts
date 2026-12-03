@@ -146,9 +146,8 @@ export function spawn(
   opts: InfectedSpawn = {},
   conversion = false,
 ): number {
-  const sprinterEvery = sys.world.rules.infected.sprinterEvery ?? undefined;
-  const cadenced = sprinterEvery !== undefined && !!infectedTraits(id)?.regular;
-  if (cadenced) id = (sys.humanSpawns + 1) % sprinterEvery === 0 ? 'infected.sprinter' : 'infected.runner';
+  const selected = sys.world.hooks.infected?.spawnArchetype?.(id, sys.humanSpawns);
+  if (selected !== undefined) id = selected;
   // No spawn may stand in for, or be drawn as, the player's corgi.
   if (isCorgiModel(id) || isCorgiModel(opts.variant)) throw new RangeError('The corgi is never an infected spawn');
   infectedDef(id); // throws on an unknown archetype before any other check
@@ -158,7 +157,7 @@ export function spawn(
   checkSpawnSlot(sys, id, position, opts);
   const entity = sys.pool.pop();
   if (!entity) throw new Error('Infected pool exhausted');
-  if (cadenced) sys.humanSpawns++;
+  if (selected !== undefined) sys.humanSpawns++;
   resetInfectedState(entity);
   entity.locomotion = motionResponse();
   // The new identity first: the human brain draws its speed and reaction from the agent's own key and stream.

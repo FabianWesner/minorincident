@@ -13,6 +13,7 @@ function deckSpots(): { x: number; z: number }[] {
 const restingDeck = { x0: 167.5, x1: 179.5, spots: deckSpots() };
 
 export const level3Rules = levelRules({
+  perception: { concealedSightM: Infinity, openSightM: Infinity },
   allies: {
     restingDeck,
     leaderRunFromMs: 0.5,
@@ -25,11 +26,10 @@ export const level3Rules = levelRules({
       { tick: 90 * 60, kind: 'ash', blend: 45, preset: { fog: 0.4, wind: 0.4, clouds: 0.3 } },
     ],
   },
-  companion: { leadUnderThreatS: 0.6 },
+  companion: { brakeResponse: { acceleration: 6, jerk: 48 }, leadUnderThreatS: 0.6 },
   respawn: { threatDelayS: l3.mercy.respawnDelayS },
   world: { npcTable: npcTable(3) },
   infected: {
-    sprinterEvery: l3.infected.sprinterEvery,
     alphaMix: ['brute', 'brute', 'thrower'],
     infectedOnlyWalls: l3BaseCollision,
     ignoresDistantShots: true,

@@ -1,6 +1,10 @@
 /** Declared level-owned behavior seams that shared simulation code invokes through events or public commands. */
 export const levelSeams = {
   entityFields: {
+    'companion.contactFrom': { levels: [5], reason: 'L5 records the actor held by its companion during escort contact.' },
+    'companion.contactRejected': { levels: [5], reason: 'L5 counts rejected escort contacts before its companion yields.' },
+    'companion.contactYield': { levels: [5], reason: 'L5 records the companion route that clears its escort column.' },
+    'companion.letPass': { levels: [5], reason: 'L5 lets a held escort pass when the companion cannot step aside.' },
     'appearance.origin': { levels: [4], reason: 'The war convoy marks the inherited bus appearance provenance.' },
     'civilian.gore': { levels: [10], reason: 'The cure reconstructs civilian visual state from the infected actor.' },
     'locomotion.ax': { levels: [5], reason: 'The aftermath clears actor acceleration during its staged recovery.' },
@@ -153,7 +157,7 @@ export const levelSeams = {
     },
     'solids.clearance': { levels: [4], reason: 'L4 publishes and releases its bus passenger clearance data.' },
   },
-  exceptions: {
+  hooks: {
     'hooks.infected.excludeSupportActor': {
       levels: [8],
       reason: 'The zoo keeps its authored encounter actors out of pursuit support calls.',
@@ -206,71 +210,27 @@ export const levelSeams = {
       levels: [10],
       reason: 'The finale owns the accumulated burn damage that breaks its pursuer armour.',
     },
-    'rules.infected.focusRetention': {
-      levels: [6, 7, 8],
-      reason: 'Shared infected focus retention reads L6 completed-approach, L7 unconditional, and L8 authored-order policies as rule data.',
-    },
-    'rules.props.wire': {
-      levels: [4],
-      reason: 'L4 wire supplies obstacle geometry and appearance data for authored props.',
-      uses: ['src/render/InteractionView.ts:wire', 'src/sim/interact/Barricades.ts:!wire'],
-    },
-    'rules.mega.arena': {
-      levels: [10],
-      reason: 'L10 arena supplies an authored anchor, radius and state for the pursuit region.',
-      uses: ['src/sim/ai/MegaPursuit.ts:this.world.rules.mega.arena ?? undefined', 'src/sim/ai/MegaPursuit.ts:rule'],
-    },
-    'rules.mega.arena.radiusM': {
-      levels: [10],
-      reason: 'The arena radius is authored geometry used by the shared pursuit calculation.',
-      uses: ['src/sim/ai/MegaPursuit.ts:leash !== null'],
-    },
-    'rules.allies.restingDeck': {
+    'hooks.infected.focusDecision': { levels: [6, 7, 8], reason: 'L6, L7 and L8 apply their authored focus retention decisions.' },
+    'hooks.infected.restoreFocus': { levels: [6], reason: 'L6 retains its directed arrival focus through a courier respawn.' },
+    'hooks.mega.respawnPolicy': { levels: [10], reason: 'L10 places a restored Mega behind the courier on its authored route.' },
+    'hooks.mega.introduction': { levels: [10], reason: 'L10 selects its introduction on the ordered authored pursuit trail.' },
+    'hooks.followers.shouldYieldContact': { levels: [5], reason: 'L5 decides when the companion yields to its escort column.' },
+    'hooks.followers.escortBesideM': { levels: [5], reason: 'L5 positions the companion beside its active escort column.' },
+    'hooks.followers.contactGoal': { levels: [5], reason: 'L5 chooses a companion route off the held escort body.' },
+    'hooks.followers.finishContacts': { levels: [5], reason: 'L5 applies its observed escort contact state after movement is published.' },
+    'hooks.followers.observeContact': { levels: [5], reason: 'L5 observes blocked motion to track its companion escort yielding.' },
+    'hooks.damage.base': { levels: [1], reason: 'L1 supplies tutorial courier melee damage at the shared damage resolution point.' },
+    'hooks.infected.spawnArchetype': {
       levels: [3],
-      reason: 'L3 resting deck supplies the bounds and positions of authored resting spots.',
-      uses: ['src/sim/outbreak/AllyTactics.ts:!deck'],
+      reason: 'L3 selects its authored runner and sprinter roster as regular infected are admitted.',
     },
-    'rules.civilians.enclosureActivity': {
-      levels: [8],
-      reason: 'L8 enclosure activity supplies authored waypoint and facing data.',
-      uses: ['src/sim/outbreak/Outbreak.ts:!activities'],
-    },
-    'rules.director.spawnQuotas': {
-      levels: [10],
-      reason: 'L10 spawn quotas supply regional roster and population limits.',
-      uses: ['src/sim/population/spawnQuotas.ts:!quotas'],
-    },
-    'rules.companion.contactYieldTicks': {
+    'hooks.infected.senses.hears': {
       levels: [5],
-      reason: 'L5 seam: companion yields after rejected contact to keep its escort route clear.',
+      reason: 'L5 owns neighbourhood hearing rules for infected; this behavior is implemented only in its package.',
     },
-    'rules.perception.concealedSightM': {
-      levels: [10],
-      reason: 'L10 seam: concealing vegetation restricts infected sight in the cure complex.',
-    },
-    'rules.infected.sprinterEvery': { levels: [3], reason: 'L3 seam: the encounter roster alternates runners with periodic sprinters.' },
-    'rules.mega.profile.trail': { levels: [10], reason: 'L10 seam: armoured pursuit uses a respawning trail behind the courier.' },
-    'rules.companion.brakeResponse': { levels: [7], reason: 'L7 seam: companion braking uses motion limits for convoy pacing.' },
-    'rules.damage.courierMelee': { levels: [1], reason: 'L1 seam: tutorial courier melee replaces roster values with tutorial tuning.' },
-    'rules.props.serviceGate': {
-      levels: [6],
-      reason: 'Nullable archetype matching compares against the catalog value; it does not select a level behavior.',
-    },
-    'rules.followers.briskSwayM': {
-      levels: [7],
-      reason: 'Zero is the authored no-sway amplitude; the same numeric data is used by the shared motion calculation.',
-    },
-    'rules.followers.swayM': {
-      levels: [7],
-      reason: 'Zero is the authored no-sway amplitude; the same numeric data is used by the shared motion calculation.',
-    },
-    'rules.mega.profile.armour': {
-      levels: [10],
-      reason: 'Mega armour parameters are profile data; damage consumes the optional armour phase and values as one authored profile.',
-    },
-    'rules.mega.profile.entryBehindM': {
-      levels: [10],
-      reason: "Offscreen entry is the armoured-trail profile's choice; roaming introductions keep their authored graph point.",
+    'hooks.infected.senses.tracks': {
+      levels: [5],
+      reason: 'L5 owns neighborhood target tracking rules for infected; this behavior is implemented only in its package.',
     },
     'hooks.layout.finalizeDistrict': {
       levels: [10],

@@ -10,7 +10,6 @@ import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { npcs, corgiArchetype } from '../../data/npcs';
 import { angleDelta, motionLimits } from '../../core/MotionResponse';
-import { contactYieldTicks } from '../locomotion/AgentMotion';
 import type { CompanionFollow } from '../followers/types';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
@@ -286,8 +285,7 @@ export class Companion {
     }
     // A stopped companion must yield too when a follower's (or the courier's)
     // rejected route crosses its body; ordinary follow hysteresis may supply no move at all.
-    const yieldTicks = contactYieldTicks(this.world);
-    if (yieldTicks !== undefined && ((c.contactRejected ?? 0) >= yieldTicks || c.contactYield)) {
+    if (this.world.hooks.followers?.shouldYieldContact?.(e)) {
       this.world.followers.run(e, {
         mode: 'companion',
         slot: { x: player.transform.x, z: player.transform.z, reachM: 2 },
@@ -429,10 +427,6 @@ export class Companion {
     const world = this.world,
       rules = world.rules.companion,
       bicycle = world.systems.vehicles?.bicycle;
-    // Park beside an escort, including at stops. Following the courier's centre leaves the dog in the survivors' lane at the next start.
-    const escort =
-      contactYieldTicks(world) !== undefined &&
-      world.entities.values().some(f => f.civilian?.survivor?.mode === 'follow' && !f.hidden && f.health.current > 0);
     // The normal follow band can stop the corgi across a threshold when the courier pauses just inside: it continues
     // until the dog's full elongated footprint clears the boundary.
     this.followGoals.delete(e.id);
@@ -441,7 +435,7 @@ export class Companion {
     this.followGoals.delete(e.id);
     const plan: CompanionFollow = {
       band: { startM: 3.2, stopM: 2.05 },
-      besideM: escort ? 1.6 : undefined,
+      besideM: world.hooks.followers?.escortBesideM?.(world),
       threshold: goals?.threshold ?? null,
       shoulder: goals?.shoulder ?? null,
       rider: bicycle?.riding === true ? bicycle.entity!.bicycle!.heading : null,
