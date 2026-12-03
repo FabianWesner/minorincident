@@ -1,8 +1,6 @@
 # Level packages
 
-`src/levels` holds the level packages (`L1` … `L10`), their registries and `grove/` (the D-GROVE morning town that L1 and L4 both
-populate: `population.ts` places the morning pedestrians on the district's anchors, `outbreak.ts` installs the outbreak
-layer with them; packages import it, it imports no package). The registries: `registry.ts` (every package by id),
+`src/levels` holds the level packages (`L1` … `L10`), their registries. The D-GROVE morning town that L1 and L4 both populate lives with the outbreak population gameplay in `src/sim/outbreak/GrovePopulation.ts`; the outbreak layer is installed with it by `src/sim/root/groveOutbreak.ts`. The registries: `registry.ts` (every package by id),
 `install.ts` (registers them with the mission engine; imported by the composition roots) and `views.ts` (every package's
 views and district art; imported by Game.ts) and `audio.ts` (every package's audio part; imported by views.ts and the audio
 build). A package never imports another package (ESLint `level/no-cross-package-import`, ratcheted); what two levels share
@@ -161,30 +159,6 @@ method by its implementing levels. Both counts must be zero except for a combine
 each with a one-line justification. The scanner resolves imported constants, aliases, object spreads and wrappers;
 every callable contract member must have a discovered implementation. Strategy contracts live beside their consumer,
 carry `@levelStrategy`, and contain exactly one method. The same per-method rule applies inside a strategy.
-
-# Level 1 v2: Special Delivery
-
-`resolveCampaignMission('L1', world.districts)` (`L1/mission.ts`, through the L1 package) builds the L1 v2 graph on the D-GROVE anchors:
-`pickup` (depot counter, 1.0 s) → `deliver` (Medical Annex door) → _4 to 6 s calm and the accident, no objective_ →
-`escape` (get 30 m from the facility) → `weapon` (bat in the Henderson garage) → `firestation` (bay trigger; the
-shutter gate closes, caption "Delivery complete. Outbreak: not contained.", result). `compositions.L1` is D-GROVE alone;
-the retired M1 map (diner, hardware store) stays reachable as `compositions['L1-M1']` for its geometry regression suites.
-
-`src/levels/L1/LevelOneOutbreak.ts` is the story controller, scripted only up to the infected exit:
-
-- the lab technician is a civilian-component entity driven by the script: he walks out, takes the box, walks back in
-  (`delivered`, toast "Delivered ✓"); the calm length (4 to 6 s) and the exit delay (8 to 10 s) come from the seeded `l1-story` stream;
-- accident events `l1.flicker`, `l1.blast`, `l1.ringing`, `l1.smoke`, `l1.screams`, `l1.infectedExit` are emitted at the
-  `l1v2.accident.eventAtS` offsets (lane H renders and voices them); `mission.signal l1.corgi-warn` precedes the flicker;
-- at the exit five infected leave through the front door (the technician turned in place by `outbreak.turnNow`, same id and look), the side door and the window on headings 125/55/350/180/235 degrees, sent out with `ai.rush`; the `accident` checkpoint is captured at that moment, `bat` at the pickup;
-- from there the outbreak is systemic (lanes C and D); the controller only counts pedestrians turned and escaped for the result.
-
-Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/`load()`) and the other checkpoint seams (`src/sim/missions/checkpointSeams.ts`) for `loadCheckpoint` (tests/debug); a death in L1 restores nothing (PO rule 2026-10-07): `LevelOneOutbreak.respawn` only places the courier at a safe point near the last checkpoint. After the lab exits the only unbitten infected are the ten residents of one house near the garage, who come out one by one when the courier leaves the garage with the bat; the bicycle is never moved by scripts.
-Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/`load()`) and the world/level seams (`src/sim/missions/checkpointSeams.ts`) for `loadCheckpoint` (tests/debug); a death in L1 restores nothing (PO rule 2026-10-07): `LevelOneOutbreak.respawn` only places the courier at a safe point near the last checkpoint. After the lab exits the only unbitten infected are the ten residents of one house near the garage, who come out one by one when the courier leaves the garage with the bat; the bicycle is never moved by scripts.
-
-Tests: `tests/levels/L1.test.ts` (graph, bots `complete`/`newbie`/`idle`/`evade-only` and the duel harness from
-`tools/qa/acceptance/levels/L1/runner.ts`, accident order, checkpoints), `tests/e2e/levels/L1.spec.ts` (real-input playthrough, photo spots),
-`tests/perf/l1-transitions.spec.ts` (frame budget at each transition). Run a bot: `npm run sim -- --scenario l1-complete --seed 3`.
 
 Independent strategy interfaces each declare one method: layout preparation, decoration, barricade slots, follower
 formation, follower defence, target ordering, damage exemptions, pickup placement and companion goals. The architecture
