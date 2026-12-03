@@ -1,3 +1,4 @@
+import { arenaBoss, bossDetails, editBossDetails, carrierTarget, clearCarrierTarget, setArenaBoss, type L8ArenaBoss } from './actorState';
 import {
   l8PathWalls,
   l8ConnectorGates,
@@ -222,7 +223,7 @@ export class L8BossArenas {
   /** A landed gorilla hit (any source, thrown props included) gives the courier 2.5 s before its next move. */
   courierHit(sourceId: number): void {
     const house = this.state.find(a => a.id === 'gorilla');
-    const from = this.w.entities.get(sourceId)?.infected?.arenaBoss?.arena;
+    const from = arenaBoss(this.w.entities.get(sourceId))?.arena;
     if (house && from === 'gorilla') house.graceAt = Math.max(house.graceAt ?? 0, this.w.tick + 150);
     // PO 11-30 rebalance (flock, pride and pack now press her): a landed hit still buys her a short beat to answer it, so
     // two animals never land on the same breath (lion 4 s: pounce + pin is the big one; a bird 1.25 s; a monkey 1 s).
@@ -233,18 +234,18 @@ export class L8BossArenas {
    * flank pounce from behind her facing (the existing hunt), at most every 5 s per lion and never inside the post-hit grace. */
   animalHit(targetId: number, sourceId: number): void {
     const w = this.w,
-      boss = w.entities.get(targetId)?.infected?.arenaBoss;
+      boss = arenaBoss(w.entities.get(targetId));
     if (sourceId !== 1 || boss?.arena !== 'lion') return;
     const arena = this.state.find(a => a.id === 'lion')!;
     if (arena.phase < 1 || arena.phase > 2) return;
     const mate = arena.ids
       .map(id => w.entities.get(id))
       .find((v): v is EntitySnapshot => !!v?.infected && v.health.current > 0 && v.id !== targetId);
-    const m = mate?.infected?.arenaBoss;
-    if (!mate || !m || mate.infected!.specialAttack || m.hunt || mate.infected!.grabUntil > w.tick || w.tick < (m.retaliateAt ?? 0)) return;
-    m.retaliateAt = w.tick + 300;
+    const m = arenaBoss(mate);
+    if (!mate || !m || mate.infected!.specialAttack || m.hunt || mate.infected!.grabUntil > w.tick || w.tick < (bossDetails(mate).retaliateAt ?? 0)) return;
+    editBossDetails(mate).retaliateAt = w.tick + 300;
     hunt(this, mate, true);
-    mate.infected!.arenaBoss!.hunt!.mate = true;
+    arenaBoss(mate)!.hunt!.mate = true;
     this.announce(
       mate.archetype === 'infected.lion'
         ? 'The lion circles behind you — watch your back!'
@@ -258,11 +259,11 @@ export class L8BossArenas {
     if (!arena || !e?.infected || arena.phase === 3) return;
     const def = l8BossArenas.find(a => a.id === arena.id)!;
     e.health.current = e.health.max = def.hp;
-    e.infected.arenaBoss = { arena: arena.id, slot: arena.ids.indexOf(id), engaged: arena.phase > 0, exposedUntil: 0, readyAt: 0 };
+    setArenaBoss(e, { arena: arena.id, slot: arena.ids.indexOf(id), engaged: arena.phase > 0, exposedUntil: 0, readyAt: 0 });
     e.combat!.allyResist = 0.1;
     e.infected.grabUntil = 0;
     e.infected.state = 'chase';
-    if (arena.id === 'monkey' && e.infected.arenaBoss.slot === def.count - 1) {
+    if (arena.id === 'monkey' && arenaBoss(e)!.slot === def.count - 1) {
       e.health.current = e.health.max = def.hp * 2;
       e.combat!.radius = 0.42;
     }
@@ -277,9 +278,9 @@ export class L8BossArenas {
   /** Finite, physical animal-contact leg. Ordinary damage/grab interruption still owns its failure. */
   controlCarrier(e: EntitySnapshot): boolean {
     const b = e.infected!,
-      target = this.w.entities.get(b.arenaCarrier ?? 0);
+      target = this.w.entities.get(carrierTarget(e) ?? 0);
     if (!target?.civilian || target.health.current <= 0 || target.infection) {
-      delete b.arenaCarrier;
+      clearCarrierTarget(e);
       return false;
     }
     if (e.emerging) return false;
@@ -301,7 +302,7 @@ export class L8BossArenas {
   }
   /** Intent runs in the normal infected phase; static sweeps and Damage remain authoritative. */
   control(e: EntitySnapshot): boolean {
-    const boss = e.infected?.arenaBoss;
+    const boss = arenaBoss(e);
     if (!boss) return false;
     const w = this.w,
       arena = this.state.find(a => a.id === boss.arena)!;
@@ -331,7 +332,7 @@ export class L8BossArenas {
   }
   swapBlocked(): boolean {
     return this.w.systems.infected!.active.some(
-      e => e.health.current > 0 && e.infected!.arenaBoss?.arena === 'monkey' && e.infected!.grabUntil > this.w.tick,
+      e => e.health.current > 0 && arenaBoss(e)?.arena === 'monkey' && e.infected!.grabUntil > this.w.tick,
     );
   }
   /** After the seam restored (and rebased) the arenas: stray clocks of the discarded timeline go; a live arena opens with
@@ -349,7 +350,7 @@ export class L8BossArenas {
 
 /** One boss tick's arena, definition, brain and courier (`L8BossArenas.control` steps). */
 export type BossTick = {
-  boss: NonNullable<NonNullable<EntitySnapshot['infected']>['arenaBoss']>;
+  boss: L8ArenaBoss;
   w: L8BossArenas['w'];
   arena: L8ArenaState;
   def: (typeof l8BossArenas)[number];

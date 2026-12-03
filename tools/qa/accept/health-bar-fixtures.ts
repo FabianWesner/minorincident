@@ -1,3 +1,5 @@
+import { setArenaBoss } from '../../../src/levels/L8/actorState';
+import { levelEightPresentation } from '../../../src/levels/L8/presentation';
 /** Provides reusable health-bar fixture setup for acceptance probes. */
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { SimWorld } from '../../../src/sim/root/SimWorld';
@@ -37,7 +39,7 @@ function enemyBarCells(specimen: EntitySnapshot) {
       archetype,
       distance: Math.hypot(e.transform.x, e.transform.z),
       expected,
-      eligible: barEligible(e, { x: 0, z: 0 }, flag),
+      eligible: barEligible(e, { x: 0, z: 0 }, flag, undefined, levelEightPresentation.actor?.traits(e)?.healthBarHidden, levelEightPresentation.actor?.traits(e)?.healthBarMandatory),
     };
   };
   const mandatory: [string, string, (e: EntitySnapshot) => void][] = [
@@ -52,7 +54,7 @@ function enemyBarCells(specimen: EntitySnapshot) {
       'engaged arena boss',
       'infected.gorilla',
       e => {
-        e.infected!.arenaBoss = { arena: 'gorilla', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 };
+        setArenaBoss(e, { arena: 'gorilla', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 });
       },
     ],
   ];
@@ -96,11 +98,11 @@ function enemyBarCells(specimen: EntitySnapshot) {
     cell('elephant waiting in its arena, player-hit', 'infected.elephant', false, e => {
       e.transform.x = 6;
       e.infected!.hitByPlayer = true;
-      e.infected!.arenaBoss = { arena: 'elephant', slot: 0, engaged: false, exposedUntil: 0, readyAt: 0 };
+      setArenaBoss(e, { arena: 'elephant', slot: 0, engaged: false, exposedUntil: 0, readyAt: 0 });
     }),
     cell('elephant engaged finale boss far/healthy', 'infected.elephant', true, e => {
       e.transform.x = 40;
-      e.infected!.arenaBoss = { arena: 'elephant', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 };
+      setArenaBoss(e, { arena: 'elephant', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 });
     }),
     cell('healthy zoo animal near', 'animal.zebra', false, e => {
       e.transform.x = 3;

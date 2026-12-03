@@ -4,6 +4,7 @@
 import { runLevel } from '../../../../sim-runner/levels';
 import { emptyInput } from '../../../../../src/core/InputFrame';
 import { l8Of } from '../../../../../src/levels/L8/access';
+import { bossDetails } from '../../../../../src/levels/L8/actorState';
 const seed = Number(process.argv[2] ?? 1808),
   tier = (process.env.TIER ?? 'low') as 'low' | 'high';
 const weapon = process.env.WEAPON ?? 'weapon.army-mg',
@@ -78,7 +79,7 @@ try {
           arena = zoo.state.arenas.find(a => a.id === 'gorilla')!,
           g = w.entities.get(arena.ids[0])!;
         deaths.push(
-          `t${e.tick} attempt ${((e.tick - attemptAt) / 60).toFixed(0)}s gorilla hp ${g.health.current | 0} enraged=${!!g.infected?.arenaBoss?.enraged} phase=${arena.phase}`,
+          `t${e.tick} attempt ${((e.tick - attemptAt) / 60).toFixed(0)}s gorilla hp ${g.health.current | 0} enraged=${!!bossDetails(g).enraged} phase=${arena.phase}`,
         );
         attemptAt = e.tick;
       });

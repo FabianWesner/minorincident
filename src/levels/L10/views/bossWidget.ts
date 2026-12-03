@@ -78,7 +78,7 @@ export function bossWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget 
       if (!show || !mega) return;
       const fraction = healthFraction(mega.health.current, mega.health.max), phase = mega.infected?.megaPhase ?? 1;
       style(fill, 'width', `${fraction * 100}%`);
-      text(name, `Mega Alpha · phase ${phase}/3${(mega.infected?.megaWeakTicks ?? 0) > 0 || mega.infected?.megaArmourBroken ? ' · WEAK SPOT' : ''}`);
+      text(name, `Mega Alpha · phase ${phase}/3${(mega.infected?.megaWeakTicks ?? 0) > 0 || mega.levelActor?.l10Finale?.armourBroken ? ' · WEAK SPOT' : ''}`);
       attribute(root, 'aria-valuenow', String(Math.round(fraction * 100)));
       attribute(root, 'data-phase', String(phase));
     },

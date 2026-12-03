@@ -307,7 +307,7 @@ export class SimWorld implements Lifecycle {
       'sim.tick',
       () => {
         const input = this.effectiveInput;
-        if (this.systems.infected?.struggleLion(input.interact || input.left.down || input.right.down)) return;
+        if (this.hooks.infected?.struggle?.(this, input.interact || input.left.down || input.right.down)) return;
         if (this.systems.combat && !this.systems.mountedGun?.mounted) this.systems.combat.prepareIntent(input);
       },
       SimPhase.input,

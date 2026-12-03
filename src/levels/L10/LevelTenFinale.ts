@@ -112,8 +112,10 @@ export class LevelTenFinale {
       }
       brain.megaWeakTicks = Math.max(0, (brain.megaWeakTicks ?? 0) - 1);
       if (phase === 2 && mega.combat!.statuses.some(s => s.kind === 'burning')) {
-        brain.megaBurnTicks = Math.min(120, (brain.megaBurnTicks ?? 0) + 1);
-        if (brain.megaBurnTicks === 120) brain.megaArmourBroken = true;
+        const actor = (mega.levelActor ??= {});
+        const finale = (actor.l10Finale ??= {});
+        finale.megaBurnTicks = Math.min(120, (finale.megaBurnTicks ?? 0) + 1);
+        if (finale.megaBurnTicks === 120) finale.armourBroken = true;
       }
     }
     this.electricGate(console);

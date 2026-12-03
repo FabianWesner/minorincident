@@ -1,3 +1,5 @@
+import { setArenaBoss } from '../../src/levels/L8/actorState';
+import { level8Hooks } from '../../src/levels/L8/hooks';
 import { chargeArrival } from '../../src/levels/L10/encounters/assault';
 // Infected AI core: the shared state machine (idle → chase → attack → down/dead), perception, telegraphs and body
 // separation drive every enemy role in every level.
@@ -1044,7 +1046,8 @@ test('every human and animal role validates and spawns with its catalog health a
   {
     const w = await arena(),
       e = spawn(w, 'elephant', 2);
-    e.infected!.arenaBoss = { arena: 'elephant', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 };
+    setArenaBoss(e, { arena: 'elephant', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 });
+    w.level = { ...w.level!, hooks: level8Hooks };
     fire(w, e);
     const first = e.combat!.staggerUntil;
     step(w, 20);
@@ -1653,7 +1656,8 @@ async function checkPipeBombMega(): Promise<void> {
   blast();
   expect(mega.combat!.reaction?.heavy).toBe(true);
   const boss = spawn(w, 'alpha', 5, 5);
-  boss.infected!.arenaBoss = { arena: 'elephant', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 };
+  setArenaBoss(boss, { arena: 'elephant', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 });
+  w.level = { ...w.level!, hooks: level8Hooks };
   boss.health.current = boss.health.max = 5000;
   const tick = w.tick,
     def = action('weapon.pipe-bomb');

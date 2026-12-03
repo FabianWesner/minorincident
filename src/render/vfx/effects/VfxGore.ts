@@ -1,3 +1,4 @@
+import { presentationOf } from '../../../presentation/levelPresentation';
 /** Blood bursts, hit pulses, gore particles and hit-flash decay. */
 import type { GameEvent } from '../../../sim/world/types';
 import { particleShape } from '../FxPool';
@@ -24,14 +25,16 @@ export class VfxGore {
 
   pulse(id: number): void {
     const started = this.state.hitStarted.get(id);
-    const arena = this.state.world.entities.get(id)?.infected?.arenaBoss;
+    const entity = this.state.world.entities.get(id);
+    const traits = entity && presentationOf(this.state.world).actor?.traits(entity);
+    const arena = traits?.boss;
     if (started !== undefined && this.state.time - started < (arena ? bossHitFlashRest : hitFlashRest)) return;
     const streak = started !== undefined && this.state.time - started < (arena ? 1 : hitFlashStreak);
     const boss =
       (arena
         ? this.state.flashReduction
           ? bossHitFlashReduced
-          : this.state.world.tick < arena.exposedUntil
+          : this.state.world.tick < (traits.exposedUntil ?? 0)
             ? bossHitFlashExposed
             : bossHitFlashChip
         : 0) * (arena && streak ? bossHitFlashStreak : 1);

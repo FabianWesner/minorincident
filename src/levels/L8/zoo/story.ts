@@ -1,3 +1,4 @@
+import { setCarrierTarget } from '../actorState';
 /**
  * L8 zoo story: the guide and the story beats of the tour, the animals and the ending. Functions of the LevelEightZoo
  * controller.
@@ -103,7 +104,7 @@ export function storyTour(
     if (target && at && ai.population.admits(1, 'reserved') && ai.director.safe('infected.runner', at)) {
       const id = ai.spawn('infected.runner', at, { state: 'chase' });
       ai.pursueTarget(id, target.id);
-      w.entities.get(id)!.infected!.arenaCarrier = target.id;
+      setCarrierTarget(w.entities.get(id)!, target.id);
       (s.zebraStoryAttackers ??= []).push(id);
     }
   }

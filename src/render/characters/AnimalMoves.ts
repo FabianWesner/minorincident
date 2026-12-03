@@ -67,6 +67,8 @@ interface MoveInput {
   windup: number;
   travel: number;
   grabbing: boolean;
+  stalkWeight?: number;
+  landingIndex?: number;
 }
 export class AnimalMoves {
   private readonly input = {} as MoveInput;
@@ -102,7 +104,7 @@ export class AnimalMoves {
   flightPhase = -1;
 
   /** Pose for one animal, or undefined when nothing species-specific applies this frame. */
-  sample(e: EntitySnapshot, renderTick: number, speed: number, gaitPhase: number): AnimalPose | undefined {
+  sample(e: EntitySnapshot, renderTick: number, speed: number, gaitPhase: number, traits?: { stalkWeight?: number; landingIndex?: number }): AnimalPose | undefined {
     this.lift = 0;
     this.flightPhase = -1;
     this.dogPhase = -1;
@@ -124,7 +126,7 @@ export class AnimalMoves {
       : 0;
     const grabbing = !!b && b.grabUntil > renderTick && !dead;
     const m = this.input;
-    Object.assign(m, { e, renderTick, speed, gaitPhase, b, a, dead, t, windup, travel, grabbing });
+    Object.assign(m, { e, renderTick, speed, gaitPhase, b, a, dead, t, windup, travel, grabbing, stalkWeight: traits?.stalkWeight, landingIndex: traits?.landingIndex });
     if (species === 'dog') return this.dogPose(m);
     if (species === 'lion') return this.lionPose(m);
     if (species === 'flamingo') return this.flamingoPose(m);
@@ -221,11 +223,11 @@ export class AnimalMoves {
       p.head = -0.08;
       return p;
     }
-    if (speed > 0.06) return this.stalk(p, gaitPhase, b.arenaBoss?.hunt ? 1 : 0.6);
+    if (speed > 0.06) return this.stalk(p, gaitPhase, m.stalkWeight ?? 0.6);
     return undefined;
   }
   private flamingoPose(m: MoveInput): AnimalPose | undefined {
-    const { e, renderTick, b, a, dead, t, windup, travel } = m,
+    const { e, renderTick, a, dead, t, windup, travel } = m,
       p = this.pose;
     // Ordinary pursuit is a grounded walk. Only the authored flock dive
     // takes off; previously arena engagement lifted every bird into cruise,
@@ -237,7 +239,7 @@ export class AnimalMoves {
       if (a.stage === 'telegraph') target = flamingoCruise + 0.9 * windup;
       else if (a.stage === 'active')
         target = flamingoCruise + 0.9 - (flamingoCruise + 0.5) * Math.sin(Math.PI * Math.min(1, travel * 1.05));
-      const pad = a.impactTick !== undefined && b!.arenaBoss ? this.flockLandings[b!.arenaBoss.slot] : undefined;
+      const pad = a.impactTick !== undefined && m.landingIndex !== undefined ? this.flockLandings[m.landingIndex] : undefined;
       if (a.impactTick !== undefined && pad) {
         target = flamingoCruise * Math.min(1, Math.hypot(e.transform.x - pad.x, e.transform.z - pad.z) / 3);
         // The lane impact happens before the return to the landing pad. Keep

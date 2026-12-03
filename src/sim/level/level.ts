@@ -92,6 +92,10 @@ export interface LevelCarryIn {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelPackageViews {}
 export interface LevelPackage extends LevelPackageViews {
+  /** Upgrade a restored actor before its level-owned tick fields are rebased. */
+  prepareActorRestore?(entity: EntitySnapshot): void;
+  /** Tick fields of the level-owned actor component. */
+  readonly actorTicks?: TickFields<import('../world/types').LevelActorState>;
   /** Optional district gameplay authored with this level. */
   readonly districtGameplay?: DistrictGameplay;
   /** Reusable damaged-district layout and its shell assets. */
@@ -151,6 +155,11 @@ export interface FollowerDefence {
  * lifecycle in LevelController.
  */
 export interface LevelSimHooks {
+  /** Combat response data for an authored actor. */
+  actorCombat?(world: SimWorld, entity: EntitySnapshot): {
+    directScale: boolean; protectHit: boolean; heavyPoise: boolean; avoidHeavyReaction: boolean;
+    minimumReactionTicks: number; immunePin: boolean;
+  } | undefined;
   /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */
   readonly layout?: LevelLayoutHooks;
   /** Story protection: 'untargeted' = the infected ignore the actor entirely (waiting story actors, dormant animals, a
@@ -166,6 +175,10 @@ export interface LevelSimHooks {
   readonly allies?: LevelAllyHooks;
   /** Damage (Damage, the Mega). */
   readonly damage?: DamageStrategy;
+  /** Level-owned damage scaling for an authored encounter. */
+  damageScale?(world: SimWorld, target: EntitySnapshot, hit: import('../combat/Damage').DamageEvent): number | undefined;
+  /** Level-owned changes to an actor's authored armour. */
+  armourBroken?(world: SimWorld, entity: EntitySnapshot): boolean;
 }
 
 /** Courier melee base damage: fists, bat and bat finisher (a bat hit with base >= `finisherFromBase`). */
@@ -207,6 +220,26 @@ export interface LevelFollowerHooks {
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */
 export interface LevelInfectedHooks {
+  /** Keep an encounter actor out of population retirement and slot yielding. */
+  retainPopulationActor?(world: SimWorld, entity: EntitySnapshot): boolean;
+  /** Object selection profile for an authored projectile source. */
+  projectileSelection?(world: SimWorld, entity: EntitySnapshot): {
+    readonly heavyObjects: boolean; readonly elevatedSight: boolean; readonly lightOnly: boolean;
+  } | undefined;
+  /** Exclude an authored encounter actor from a support call. */
+  excludeSupportActor?(world: SimWorld, entity: EntitySnapshot): boolean;
+  /** Damage authored for an encounter projectile, when it differs from the shared value. */
+  projectileBase?(world: SimWorld, entity: EntitySnapshot): number | undefined;
+  /** Hold an encounter actor fixed during separation. */
+  fixedForSeparation?(world: SimWorld, entity: EntitySnapshot): boolean;
+  /** Keep an authored grab committed when the courier attacks. */
+  preservesGrab?(world: SimWorld, entity: EntitySnapshot): boolean;
+  /** Consume input while a level-owned encounter holds the courier. */
+  struggle?(world: SimWorld, pressed: boolean): boolean;
+  /** Observe a pin release before the shared knockdown cleanup. */
+  pinReleased?(world: SimWorld, entity: EntitySnapshot, until: number): void;
+  /** Keep an actor reserved for its level-owned encounter while choosing thrown bodies. */
+  reservesActor?(world: SimWorld, entity: EntitySnapshot): boolean;
   readonly senses?: InfectedSenses;
   /** Advance an actor through a level-owned controller before its ordinary infected brain. */
   driveActor?(world: SimWorld, e: EntitySnapshot): boolean;

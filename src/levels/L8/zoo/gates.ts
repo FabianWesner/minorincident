@@ -1,3 +1,4 @@
+import { arenaBoss, carrierTarget, setCarrierTarget } from '../actorState';
 import { ringPoints } from '../../../core/findClear';
 /**
  * L8 zoo gates: reachability, moved anchors, the boarding ring, the perimeter gates (sync, release, sealed entries,
@@ -93,7 +94,7 @@ export function releaseGate(controller: LevelEightZoo, index: number, count = 1,
     const pursuedTarget = target?.id ?? targetId;
     const id = ai.spawn(archetype, at, { state: 'chase' });
     const entity = w.entities.get(id)!;
-    if (targetId !== 1) entity.infected!.arenaCarrier = targetId;
+    if (targetId !== 1) setCarrierTarget(entity, targetId);
     ai.pursueTarget(id, pursuedTarget, pursuedTarget === 1 ? 30 : undefined);
     if (fence) {
       controller.state.arrivals.push({ id, outlet: index, tick: w.tick, alpha: archetype === 'infected.alpha' });
@@ -206,8 +207,8 @@ export function recycleStranded(controller: LevelEightZoo): void {
       e.hidden ||
       e.emerging ||
       e.pendingAdmission ||
-      b.arenaBoss ||
-      (b.arenaCarrier && !freeDog) ||
+      arenaBoss(e) ||
+      (carrierTarget(e) && !freeDog) ||
       b.scripted
     )
       continue;

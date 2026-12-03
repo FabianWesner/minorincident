@@ -3,6 +3,7 @@
  * lead (the steps of L8BossArenas.control).
  */
 import { l8Route, inRect } from '../data/bosses';
+import { arenaBoss, bossDetails, bossScattered, editBossDetails } from '../actorState';
 import { Status } from '../../../sim/status/Status';
 import { animalSpine, infectedContactDistance } from '../../../sim/ai/CharacterSeparation';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -44,9 +45,9 @@ export function controlLaneAndRoof(arenas: L8BossArenas, e: EntitySnapshot, c: B
   }
   if (roofHarasser) {
     const inArena = dist(p.transform, def.centre) <= def.radius;
-    if (arena.phase > 0 && arena.phase < 3 && inArena && !boss.roof && !boss.traversal && !boss.scattered && w.tick >= boss.readyAt)
+    if (arena.phase > 0 && arena.phase < 3 && inArena && !boss.roof && !boss.traversal && !bossScattered(e) && w.tick >= boss.readyAt)
       traverse(arenas, e, { x: -12, y: 4.8, z: boss.slot === 2 ? 12.5 : 15.5 }, true);
-    if ((!inArena || boss.scattered) && (boss.roof || boss.traversal?.roof) && (!boss.traversal || boss.traversal.roof)) {
+    if ((!inArena || bossScattered(e)) && (boss.roof || boss.traversal?.roof) && (!boss.traversal || boss.traversal.roof)) {
       w.systems.infected!.cancelSpecial(e.id);
       traverse(arenas, e, { x: -6, y: 0.7, z: 14 }, false);
     }
@@ -78,7 +79,7 @@ export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
     traverseStep(arenas, e);
     return true;
   }
-  if (arena.id === 'gorilla' && boss.ledgeThrow) {
+  if (arena.id === 'gorilla' && bossDetails(e).ledgeThrow) {
     // The rock shelf top is at y=3; place the body's centre above it,
     // matching the .7 m centre height used on the arena floor.
     if (!boss.roof) {
@@ -89,9 +90,9 @@ export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
       advanceMove(arenas, e, arena);
       return true;
     }
-    if (boss.barrage && !boss.scavengeId) scavenge(arenas, e);
-    if (!boss.barrage && !boss.scavengeId && !b.specialAttack) {
-      boss.ledgeThrow = false;
+    if (boss.barrage && !bossDetails(e).scavengeId) scavenge(arenas, e);
+    if (!boss.barrage && !bossDetails(e).scavengeId && !b.specialAttack) {
+      editBossDetails(e).ledgeThrow = false;
       // L8-11 (ledge is a short telegraphed phase, not a siege): after its throws the gorilla comes down and stays on the floor,
       // where she can hit it, for at least 10 s (plus the 1.5 s descent) before it may climb again.
       arena.ledgeAt = w.tick + 90 + 600;
@@ -100,7 +101,7 @@ export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
     }
     // Continue into the shared scavenge and throw handling below.
   }
-  if (boss.scattered) {
+  if (bossScattered(e)) {
     walk(arenas, e, { x: def.centre.x + 10, z: def.centre.z - 8 }, 6);
     return true;
   }
@@ -118,7 +119,7 @@ export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
     } else if (arena.id === 'elephant') {
       // r32 (PO "This guy is not doing anything"): a bull that turned before his finale paces his fence line
       // and rams it every few seconds instead of standing idle; his bar stays hidden until the fight engages.
-      const home = (boss.pace ??= { x: e.transform.x, z: e.transform.z }),
+      const home = (editBossDetails(e).pace ??= { x: e.transform.x, z: e.transform.z }),
         leg = Math.floor(w.tick / 210) % 3;
       if (leg === 2 && !b.specialAttack) {
         if (w.tick % 210 === 0) start(arenas, e, 'elephant.swipe', 42, 0, 0);
@@ -135,8 +136,8 @@ export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
 export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): boolean | undefined {
   const { boss, w, arena, def, p, b } = c;
   if (arena.id === 'zebra' || arena.id === 'elephant') {
-    const progress = boss.motionProgress;
-    if (!progress || b.specialAttack || dist(e.transform, progress) > 0.02) boss.motionProgress = { ...e.transform, at: w.tick };
+    const progress = bossDetails(e).motionProgress;
+    if (!progress || b.specialAttack || dist(e.transform, progress) > 0.02) editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
     else if (w.tick - progress.at >= 90 && w.tick >= (arena.id === 'elephant' ? (arena.graceAt ?? 0) : 0)) {
       // A blocked fence approach becomes a new, visible charge at the courier.
       // Never leave a large animal waiting indefinitely for its navigation goal.
@@ -148,7 +149,7 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
         arena.id === 'elephant' ? 44 : 36,
         arena.id === 'elephant' ? 1.75 : 0.9,
       );
-      boss.motionProgress = { ...e.transform, at: w.tick };
+      editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
       return true;
     }
   }
@@ -157,13 +158,13 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
     walk(arenas, e, { x: -22, z: 14 }, 3.5);
     return true;
   }
-  if (arena.id === 'monkey' && boss.slot === 6 && arena.phase === 2 && !boss.leaderEntered) {
+  if (arena.id === 'monkey' && boss.slot === 6 && arena.phase === 2 && !bossDetails(e).leaderEntered) {
     walk(arenas, e, { x: -6, z: 14 }, 6);
-    if (dist(e.transform, { x: -6, z: 14 }) < 1) boss.leaderEntered = true;
+    if (dist(e.transform, { x: -6, z: 14 }) < 1) editBossDetails(e).leaderEntered = true;
     else return true;
   }
   if (b.grabUntil > w.tick) {
-    if (((boss.shakeHits ?? 0) > 0 && arena.id === 'monkey') || (arena.id === 'lion' && b.grabHits >= 2)) {
+    if (((bossDetails(e).shakeHits ?? 0) > 0 && arena.id === 'monkey') || (arena.id === 'lion' && b.grabHits >= 2)) {
       b.grabUntil = 0;
       arena.counters++;
       recover(arenas, e, 120);
@@ -208,11 +209,11 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
   if (
     b.specialAttack?.move === 'gorilla.roar' &&
     b.specialAttack.stage === 'telegraph' &&
-    boss.displayHp !== undefined &&
-    e.health.current < boss.displayHp
+    bossDetails(e).displayHp !== undefined &&
+    e.health.current < bossDetails(e).displayHp!
   ) {
     arena.counters++;
-    boss.enraged = false;
+    editBossDetails(e).enraged = false;
     recover(arenas, e, 150);
     arenas.announce('Chest beat interrupted — punish the stagger!');
     return true;
@@ -259,8 +260,8 @@ export function controlRecovery(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
     else orbit(arenas, e, arena, p.transform, 3);
     return true;
   }
-  if (boss.followUpThrow) {
-    delete boss.followUpThrow;
+  if (bossDetails(e).followUpThrow) {
+    delete editBossDetails(e).followUpThrow;
     scavenge(arenas, e);
   }
   return undefined;
@@ -269,19 +270,19 @@ export function controlRecovery(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
 /** An approach run and the hunt toward the courier. */
 export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): boolean | undefined {
   const { boss, w, arena, p, b } = c;
-  if (boss.approach) {
-    const move = boss.approach,
-      radius = move === 'gorilla.roar' ? 8 : 5;
+  const move = bossDetails(e).approach;
+  if (move) {
+    const radius = move === 'gorilla.roar' ? 8 : 5;
     const gap = dist(e.transform, p.transform);
     if (gap > radius - 0.8) {
       // r39-markers (r38-vqa P2-4: 'the gorilla stayed 4.3 m away in chase for 3 min, the courier in the NE corner with her group between
       // them'): the walk to striking range is blocked by the group, so it never arrived and never struck. When it has not moved for 1.5 s
       // it strikes from where it stands if the area reaches her (the pound/roar radius, plus its 2 m body reach), and otherwise throws
       // a prop over the group (the barrage cycle); with nothing to throw it pounds regardless, so the fight always advances.
-      const stuck = boss.approachProgress;
-      if (!stuck || dist(e.transform, stuck) > 0.25) boss.approachProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
+      const stuck = bossDetails(e).approachProgress;
+      if (!stuck || dist(e.transform, stuck) > 0.25) editBossDetails(e).approachProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
       else if (w.tick - stuck.at >= 90) {
-        delete boss.approachProgress;
+        delete editBossDetails(e).approachProgress;
         b.path.length = 0;
         b.goal = -1;
         if (
@@ -298,11 +299,11 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
         )
           return true;
         if (gap <= radius + 2) {
-          delete boss.approach;
+          delete editBossDetails(e).approach;
           start(arenas, e, move, 40, 0, radius + 2);
           return true;
         }
-        delete boss.approach;
+        delete editBossDetails(e).approach;
         if (w.systems.infected!.props.nearestObject(e, 25, true)) {
           boss.barrage = 3;
           scavenge(arenas, e);
@@ -312,8 +313,8 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
       walk(arenas, e, predict(arenas, e, 0.8, arena), arena.id === 'gorilla' ? 8.5 : arena.phase === 2 ? 6.5 : 5.5);
       return true;
     }
-    delete boss.approachProgress;
-    delete boss.approach;
+    delete editBossDetails(e).approachProgress;
+    delete editBossDetails(e).approach;
     start(arenas, e, move, arena.id === 'gorilla' && move === 'gorilla.pound' ? 42 : 60, 0, radius);
     return true;
   }
@@ -344,7 +345,7 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
       return true;
     }
     // A mate's retaliation leap is a lighter, telegraphed rake (40 HP, short knockdown, no pin): pressure, not an execution.
-    boss.mateLunge = !!hunt.mate;
+    editBossDetails(e).mateLunge = !!hunt.mate;
     delete boss.hunt;
     start(arenas, e, hunt.flank ? 'lion.flank' : 'lion.pounce', 36, 8, 1);
     return true;
@@ -355,45 +356,46 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
 /** Gorilla scavenging for throwables and smash targets. */
 export function controlScavenge(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): boolean | undefined {
   const { boss, w, arena, p, b } = c;
-  if (arena.id === 'gorilla' && boss.barrage && !boss.scavengeId) scavenge(arenas, e);
-  if (boss.scavengeId) {
+  if (arena.id === 'gorilla' && boss.barrage && !bossDetails(e).scavengeId) scavenge(arenas, e);
+  const scavengeId = bossDetails(e).scavengeId;
+  if (scavengeId) {
     if (arena.id === 'gorilla' || arena.id === 'monkey') {
-      const progress = boss.scavengeProgress;
-      if (!progress || dist(e.transform, progress) > 0.25) boss.scavengeProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
+      const progress = bossDetails(e).scavengeProgress;
+      if (!progress || dist(e.transform, progress) > 0.25) editBossDetails(e).scavengeProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
       else if (w.tick - progress.at >= 120) {
         // A displaced prop can leave a locally blocked route. Resume the fight
         // rather than spending the whole phase trying to walk through cover.
-        delete boss.scavengeId;
-        delete boss.scavengeProgress;
+        delete editBossDetails(e).scavengeId;
+        delete editBossDetails(e).scavengeProgress;
         boss.barrage = 0;
         b.path.length = 0;
         b.goal = -1;
         if (arena.id === 'gorilla') {
           unwedge(arenas, e, p.transform);
-          boss.approach = 'gorilla.pound';
+          editBossDetails(e).approach = 'gorilla.pound';
         } else start(arenas, e, 'monkey.grab', 48, 10, 0.8);
         return true;
       }
     }
-    const object = w.entities.get(boss.scavengeId),
-      prop = w.systems.props?.items.find(p => p.entityId === boss.scavengeId);
+    const object = w.entities.get(scavengeId),
+      prop = w.systems.props?.items.find(p => p.entityId === scavengeId);
     const pose = prop?.body.translation() ?? object?.transform;
     if (!pose) {
-      delete boss.scavengeId;
-      delete boss.scavengeProgress;
+      delete editBossDetails(e).scavengeId;
+      delete editBossDetails(e).scavengeProgress;
     } else if (dist(e.transform, pose) > 2.4) {
       walk(arenas, e, pose, arena.phase === 2 ? 5.5 : 4);
       return true;
     } else {
-      delete boss.scavengeId;
-      delete boss.scavengeProgress;
+      delete editBossDetails(e).scavengeId;
+      delete editBossDetails(e).scavengeProgress;
       start(arenas, e, arena.id === 'monkey' ? 'monkey.debris' : 'gorilla.grab-throw', arena.phase === 2 ? 36 : 48, 0, 1);
       return true;
     }
   }
-  if (boss.smashId) {
-    const object = w.systems.destruction?.objects.find(o => o.id === boss.smashId);
-    if (!object || object.state.collapsed) delete boss.smashId;
+  if (bossDetails(e).smashId) {
+    const object = w.systems.destruction?.objects.find(o => o.id === bossDetails(e).smashId);
+    if (!object || object.state.collapsed) delete editBossDetails(e).smashId;
     else {
       const pose = w.systems.destruction!.pose(object).p,
         at = { x: pose[0], z: pose[2] };
@@ -428,8 +430,8 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
     const goal = { x: lane.x + (boss.slot - 1.5) * 0.95, z: lane.side === 1 ? 16 : 48 };
     walk(arenas, e, goal, 7);
     const members = arena.ids.map(id => w.entities.get(id)).filter((v): v is EntitySnapshot => !!v?.infected && v.health.current > 0);
-    const ready = members.every(v => !v.infected!.specialAttack && w.tick >= v.infected!.arenaBoss!.readyAt);
-    const aligned = members.every(v => dist(v.transform, { x: lane.x + (v.infected!.arenaBoss!.slot - 1.5) * 0.95, z: goal.z }) < 1.6);
+    const ready = members.every(v => !v.infected!.specialAttack && w.tick >= arenaBoss(v)!.readyAt);
+    const aligned = members.every(v => dist(v.transform, { x: lane.x + (arenaBoss(v)!.slot - 1.5) * 0.95, z: goal.z }) < 1.6);
     // A straggler at a fence must not leave the rest of the herd waiting.
     if ((ready && aligned) || w.tick - (lane.startedAt ?? w.tick) >= 90) {
       lane.staging = false;
@@ -441,7 +443,7 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
   const lead =
     arena.ids.find(id => {
       const member = w.entities.get(id);
-      return member && member.health.current > 0 && !member.infected?.arenaBoss?.roof && !member.infected?.arenaBoss?.traversal;
+      return member && member.health.current > 0 && !arenaBoss(member)?.roof && !arenaBoss(member)?.traversal;
     }) === e.id;
   // The flock stays home until the courier comes (it used to chase her to the plaza, where the soldiers shot it before its title showed).
   if (arena.id === 'flamingo' && dist(p.transform, def.centre) > def.radius + 12) {

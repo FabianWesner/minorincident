@@ -167,7 +167,7 @@ export class AlphaSupportMoves {
     let called = 0;
     const limit = screamer ? 6 + ((e.id + a.attackId) % 5) : Infinity;
     for (const other of this.ai.active) {
-      const eligible = mega ? !!other.infected && !other.infected.pursuit && !other.infected.arenaBoss : this.regular(other);
+      const eligible = mega ? !!other.infected && !other.infected.pursuit && !this.ai.world.hooks.infected?.excludeSupportActor?.(this.ai.world, other) : this.regular(other);
       if (
         !eligible ||
         other.health.current <= 0 ||

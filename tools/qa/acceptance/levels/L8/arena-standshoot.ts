@@ -1,3 +1,4 @@
+import { arenaBoss } from '../../../../../src/levels/L8/actorState';
 /** L8-11 fairness probe, generalised from l8-gorilla-standshoot.ts: the native complete bot plays L8 up to ARENA's engagement; from then on
  * a "browser-like" courier holds WEAPON on the nearest live arena animal from ~STAND m (no dodging, like tools/playtest's ranged loop;
  * DODGE=1 sidesteps telegraphs). Reports deaths (with the arena's HP left), damage per source move, and the clear time.
@@ -67,7 +68,7 @@ try {
           for (const id of arena.ids) {
             const e = w.entities.get(id);
             if (!e?.infected || e.health.current <= 0) continue;
-            const k = e.infected.arenaBoss?.roof || e.transform.y > 2 ? 'ledge' : 'floor',
+            const k = arenaBoss(e)?.roof || e.transform.y > 2 ? 'ledge' : 'floor',
               seen = !!w.systems.infected!.nav.visible(p.transform, e.transform, 0),
               row = vis.get(k) ?? { seen: 0, all: 0 };
             row.all++;
@@ -157,7 +158,7 @@ try {
         dmg.set(key, (dmg.get(key) ?? 0) + e.amount);
         if (process.env.HITS)
           console.log(
-            `hit t${e.tick} +${((e.tick - attemptAt) / 60).toFixed(1)}s ${key} ${e.amount | 0} hp->${w.entities.get(1)!.health.current | 0} src y=${s?.transform.y.toFixed(1)}${s?.infected?.arenaBoss?.roof ? ' LEDGE' : ''} d=${s ? Math.hypot(s.transform.x - w.entities.get(1)!.transform.x, s.transform.z - w.entities.get(1)!.transform.z).toFixed(1) : '?'}${arenaId === 'elephant' ? ` hale-keys=${!!w.systems.missions!.state.states['hale-keys']}` : ''}`,
+            `hit t${e.tick} +${((e.tick - attemptAt) / 60).toFixed(1)}s ${key} ${e.amount | 0} hp->${w.entities.get(1)!.health.current | 0} src y=${s?.transform.y.toFixed(1)}${arenaBoss(s)?.roof ? ' LEDGE' : ''} d=${s ? Math.hypot(s.transform.x - w.entities.get(1)!.transform.x, s.transform.z - w.entities.get(1)!.transform.z).toFixed(1) : '?'}${arenaId === 'elephant' ? ` hale-keys=${!!w.systems.missions!.state.states['hale-keys']}` : ''}`,
           );
       });
       w.events.on('mission.signal', e => {

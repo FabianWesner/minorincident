@@ -42,6 +42,12 @@ both counted by the lint ratchet). A package reaches its own state through typed
 
 ## Shared behavior and level data
 
+Level-owned per-actor components extend `LevelActorState` in `src/sim/world/types.ts` by declaration merging.
+Store them in `EntitySnapshot.levelActor` so they travel with the actor in entity snapshots; the owning level
+declares and manages its component and shared systems consume only separately declared neutral data or seams.
+The package supplies `actorTicks` for absolute tick fields and `prepareActorRestore` for legacy upgrades; the entity
+restore path upgrades the actor before applying both the shared and level tick descriptors.
+
 1. Shared systems implement **one behavior**. A difference between levels is allowed only as plain data with a neutral
    default. A sentinel number, `null`/`undefined`, enum value, hook argument, veto event or one-caller command that
    selects a branch for one level is a behavior flag, not data.

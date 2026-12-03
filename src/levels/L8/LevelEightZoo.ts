@@ -1,3 +1,4 @@
+import { arenaBoss, bossDetails, editBossDetails, setCarrierTarget } from './actorState';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { policeAllies } from '../../data/allyRoster';
 import { l8PlazaCell, l8Route, inRect } from './data/bosses';
@@ -246,6 +247,10 @@ export class LevelEightZoo {
     // Any gorilla hit on the courier (slam, pound, roar or a thrown prop) opens a 2.5 s grace before its next move.
     this.cacheStops.push(
       mission.world.events.on('combat.hit', event => {
+        if (event.type === 'combat.hit' && event.amount > 0 && event.damageType === 'melee') {
+          const target = mission.world.entities.get(event.targetId);
+          if (target && arenaBoss(target)) editBossDetails(target).shakeHits = (bossDetails(target).shakeHits ?? 0) + 1;
+        }
         if (event.type === 'combat.hit' && event.targetId === 1 && event.amount > 0) this.bosses.courierHit(event.sourceId);
         else if (event.type === 'combat.hit' && event.amount > 0 && event.sourceId === 1)
           this.bosses.animalHit(event.targetId, event.sourceId);
@@ -496,7 +501,7 @@ export class LevelEightZoo {
           s.perimeterGateReleased![i] = true;
           if (i === 0 && !s.animalInterceptionId && s.animals[5]) {
             s.animalInterceptionId = arrivals[0];
-            w.entities.get(arrivals[0])!.infected!.arenaCarrier = s.animals[5];
+            setCarrierTarget(w.entities.get(arrivals[0])!, s.animals[5]);
             ai.pursueTarget(arrivals[0], s.animals[5]);
           }
         }

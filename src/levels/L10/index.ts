@@ -8,6 +8,7 @@ import { labTools } from './labApi';
  */
 import { installCombatStaging } from './combatStaging';
 import { installCompanionGuide } from './companion';
+import { migrateFinaleActor } from './actorState';
 import { installNpcSystems } from '../../sim/root/npcSystems';
 import { installCureFire } from './fire';
 import { publishEncounterResidency } from './encounters/residency';
@@ -65,6 +66,7 @@ function installWorld(world: SimWorld): void {
       const ready = world.systems.missions?.state.checkpoint === 'cure-disperse-ready';
       // The finale restores its captured alive/dead state; the dispersal checkpoint also retains the captured position.
       pursuit.restore(snapshot, respawn && !ready, false);
+      migrateFinaleActor(pursuit.entity());
     },
   };
   const d = world.systems.districts!.districts.find(d => d.id === 'D-CURE');
@@ -235,6 +237,7 @@ export class L10Controller implements LevelController {
 }
 
 export const levelTen: LevelPackage = {
+  prepareActorRestore: migrateFinaleActor,
   districtGameplay,
   tools: levelToolingEnabled ? labTools : undefined,
   dialogue: levelTenDialogue,

@@ -253,7 +253,7 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
       !!e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) ||
       !!e.emerging ||
       !!(e.infected?.pursuit && e.infected.specialAttack) ||
-      !!(e.infected?.arenaBoss?.arena === 'elephant' && e.infected.specialAttack && e.infected.specialAttack.stage !== 'recovery') ||
+      !!world.hooks.infected?.fixedForSeparation?.(world, e) ||
       (body.courier && !yieldCourier) ||
       !!(e.civilian?.ally?.hold && storyProtected(world, e)) ||
       e.civilian?.state === 'grabbed' ||

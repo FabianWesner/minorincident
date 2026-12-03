@@ -78,15 +78,7 @@ export function releasePin(sys: SpecialLifecycleContext, source: EntitySnapshot)
     target = sys.world.entities.get(b.heardTargetId || 1),
     until = b.grabUntil;
   b.grabUntil = 0;
-  if (b.arenaBoss?.arena === 'lion' && until > sys.world.tick) {
-    const recoveryUntil = sys.world.tick + 90;
-    b.arenaBoss.exposedUntil = recoveryUntil;
-    b.arenaBoss.readyAt = Math.max(b.arenaBoss.readyAt, recoveryUntil);
-    if (b.specialAttack) {
-      b.specialAttack.stage = 'recovery';
-      b.specialAttack.recoveryUntil = recoveryUntil;
-    }
-  }
+  sys.world.hooks.infected?.pinReleased?.(sys.world, source, until);
   if ((infectedTraits(source.archetype)?.special !== 'pin' && b.alphaType !== 'leaper') || until <= sys.world.tick || !target) return;
   if (target.civilian?.knockedUntil === until) target.civilian.knockedUntil = sys.world.tick;
   if (target.escort?.knockedUntil === until) target.escort.knockedUntil = sys.world.tick;

@@ -1,3 +1,4 @@
+import { arenaBoss, bossDetails, editBossDetails } from '../actorState';
 /**
  * L8 boss tactics: gorilla cover, the courier's motion and its prediction, the attack cycle, lobs at a group,
  * hunting, roof traversal, unwedging and scavenging. Functions of the L8BossArenas controller.
@@ -18,18 +19,17 @@ import { start, walk } from './moves';
  * stand-and-spray courier gets the fight on the animal's terms (a cover dance, then claws) instead of deleting it from the doorway. */
 export function gorillaCover(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaState, p: EntitySnapshot): boolean {
   const w = arenas.w,
-    boss = e.infected!.arenaBoss!,
     b = e.infected!;
-  const mark = boss.hpMark;
-  if (!mark || w.tick - mark.at > 90) boss.hpMark = { hp: e.health.current, at: w.tick };
+  const mark = bossDetails(e).hpMark;
+  if (!mark || w.tick - mark.at > 90) editBossDetails(e).hpMark = { hp: e.health.current, at: w.tick };
   const gap = dist(e.transform, p.transform);
-  if (boss.cover) {
-    const c = boss.cover;
+  const c = bossDetails(e).cover;
+  if (c) {
     if (w.tick >= c.until || gap < 3) {
-      delete boss.cover;
-      boss.coverAt = w.tick + 240;
-      boss.approach = 'gorilla.pound';
-      boss.hpMark = { hp: e.health.current, at: w.tick };
+      delete editBossDetails(e).cover;
+      editBossDetails(e).coverAt = w.tick + 240;
+      editBossDetails(e).approach = 'gorilla.pound';
+      editBossDetails(e).hpMark = { hp: e.health.current, at: w.tick };
       return false;
     }
     if (dist(e.transform, c) > 1) {
@@ -40,7 +40,7 @@ export function gorillaCover(arenas: L8BossArenas, e: EntitySnapshot, arena: L8A
     c.until = Math.min(c.until, (c.hold ?? w.tick) + 90);
     return true;
   }
-  if (arena.phase < 1 || w.tick < (boss.coverAt ?? 0) || gap <= 6 || !mark || mark.hp - e.health.current < 90 || w.tick - mark.at > 90)
+  if (arena.phase < 1 || w.tick < (bossDetails(e).coverAt ?? 0) || gap <= 6 || !mark || mark.hp - e.health.current < 90 || w.tick - mark.at > 90)
     return false;
   // Hide spot: a point beside a standing pillar that the courier's rifle line does not reach (the pillars are thin in x and long in z, so the spot depends on where she stands).
   const spots = (w.systems.destruction?.objects.filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed) ?? [])
@@ -59,12 +59,12 @@ export function gorillaCover(arenas: L8BossArenas, e: EntitySnapshot, arena: L8A
     .filter(c => !w.systems.combat!.query.shotVisible(p.transform, { ...c, y: 0.7 }) && dist(c, p.transform) > 5)
     .sort((a, c) => dist(p.transform, a) + 0.3 * dist(e.transform, a) - dist(p.transform, c) - 0.3 * dist(e.transform, c));
   if (!spots.length) {
-    boss.coverAt = w.tick + 240;
+    editBossDetails(e).coverAt = w.tick + 240;
     return false;
   }
   b.path.length = 0;
   b.goal = -1;
-  boss.cover = { ...spots[0], until: w.tick + 240 };
+  editBossDetails(e).cover = { ...spots[0], until: w.tick + 240 };
   return true;
 }
 
@@ -135,7 +135,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
   } else if (arena.id === 'lion') {
     if (live.length > 1 && arena.cycle % 2 === 0) {
       start(arenas, e, 'lion.roar', 36, 0, 8);
-      const lioness = live.find(v => v.infected!.arenaBoss!.slot === 1);
+      const lioness = live.find(v => arenaBoss(v)!.slot === 1);
       if (lioness && !lioness.infected!.specialAttack) hunt(arenas, lioness, true);
     } else hunt(arenas, e, false);
   } else if (arena.id === 'elephant') {
@@ -156,18 +156,18 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
               (a, b) => dist(e.transform, { x: a.home.p[0], z: a.home.p[2] }) - dist(e.transform, { x: b.home.p[0], z: b.home.p[2] }),
             )[0]
         : undefined;
-    if (arena.cycle % 4 === 1) e.infected!.arenaBoss!.approach = 'gorilla.roar';
+    if (arena.cycle % 4 === 1) editBossDetails(e).approach = 'gorilla.roar';
     // A ledge visit is at most two telegraphed throws (it was three, and a static courier on the floor could barely hit back),
     // and the climb waits for its 10 s floor time after the last visit.
     else if (arena.cycle % 4 === 2 && arenas.w.tick >= (arena.ledgeAt ?? 0)) {
-      e.infected!.arenaBoss!.ledgeThrow = true;
-      e.infected!.arenaBoss!.barrage = 2;
+      editBossDetails(e).ledgeThrow = true;
+      arenaBoss(e)!.barrage = 2;
     } else if (dist(e.transform, arenas.w.entities.get(1)!.transform) < 3.8) start(arenas, e, 'gorilla.grab-slam', 42, 0, 2.8);
     else if (dist(e.transform, arenas.w.entities.get(1)!.transform) < 5 && arenas.w.systems.infected!.props.nearestObject(e, 25, true)) {
-      e.infected!.arenaBoss!.barrage = 3;
+      arenaBoss(e)!.barrage = 3;
       scavenge(arenas, e);
-    } else if (pillar) e.infected!.arenaBoss!.smashId = pillar.id;
-    else e.infected!.arenaBoss!.approach = 'gorilla.pound';
+    } else if (pillar) editBossDetails(e).smashId = pillar.id;
+    else editBossDetails(e).approach = 'gorilla.pound';
   } else {
     // PO 2026-11-30 ('They should do more, eg attacking my survivors while I fight'): every other cycle one monkey grabs debris
     // and lobs it over the fence at the waiting group (telegraphed landing ring; it stays inside its pen).
@@ -178,9 +178,9 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
             arena,
             live.filter(
               m =>
-                !m.infected!.arenaBoss!.roof &&
-                !m.infected!.arenaBoss!.traversal &&
-                ![2, 5, 6].includes(m.infected!.arenaBoss!.slot) &&
+                !arenaBoss(m)!.roof &&
+                !arenaBoss(m)!.traversal &&
+                ![2, 5, 6].includes(arenaBoss(m)!.slot) &&
                 !m.infected!.specialAttack,
             ),
           )
@@ -188,13 +188,13 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     for (const member of live) {
       if (
         member === thrower ||
-        member.infected!.arenaBoss!.roof ||
-        member.infected!.arenaBoss!.traversal ||
-        (member.infected!.arenaBoss!.slot === 6 && arena.phase < 2)
+        arenaBoss(member)!.roof ||
+        arenaBoss(member)!.traversal ||
+        (arenaBoss(member)!.slot === 6 && arena.phase < 2)
       )
         continue;
       if ((arena.cycle + phaseOf(keyed(member), 3)) % 3 === 0) scavenge(arenas, member);
-      else start(arenas, member, 'monkey.grab', 48 + member.infected!.arenaBoss!.slot * 2, 10, 0.8);
+      else start(arenas, member, 'monkey.grab', 48 + arenaBoss(member)!.slot * 2, 10, 0.8);
     }
   }
 }
@@ -205,7 +205,7 @@ export function lobAtGroup(arenas: L8BossArenas, arena: L8ArenaState, candidates
   const w = arenas.w,
     stage = l8Route.find(r => r.id === arena.id)!,
     gate = stage.entry;
-  if (!gate || arena.phase < 1 || arena.phase > 2 || arena.ids.some(id => !!w.entities.get(id)?.infected?.arenaBoss?.throwAt))
+  if (!gate || arena.phase < 1 || arena.phase > 2 || arena.ids.some(id => !!(w.entities.get(id) && bossDetails(w.entities.get(id)!).throwAt)))
     return undefined;
   const group = l8Of(arenas.mission)!
     .followers()
@@ -220,13 +220,13 @@ export function lobAtGroup(arenas: L8BossArenas, arena: L8ArenaState, candidates
     )
     .sort((a, b) => dist(a.transform, gate) - dist(b.transform, gate) || a.id - b.id);
   const thrower = candidates
-    .filter(c => !c.infected!.arenaBoss!.scavengeId && w.systems.infected!.props.nearestObject(c, 25))
+    .filter(c => !bossDetails(c).scavengeId && w.systems.infected!.props.nearestObject(c, 25))
     .sort((a, b) => dist(a.transform, gate) - dist(b.transform, gate) || a.id - b.id)[0];
   if (!group.length || !thrower) return undefined;
-  thrower.infected!.arenaBoss!.throwAt = { id: group[0].id, x: group[0].transform.x, z: group[0].transform.z };
+  editBossDetails(thrower).throwAt = { id: group[0].id, x: group[0].transform.x, z: group[0].transform.z };
   scavenge(arenas, thrower);
-  if (!thrower.infected!.arenaBoss!.scavengeId && !thrower.infected!.specialAttack) {
-    delete thrower.infected!.arenaBoss!.throwAt;
+  if (!bossDetails(thrower).scavengeId && !thrower.infected!.specialAttack) {
+    delete editBossDetails(thrower).throwAt;
     return undefined;
   }
   w.events.emit({ type: 'mission.signal', tick: w.tick, name: `l8.arena.${arena.id}.lob`, actorId: thrower.id });
@@ -252,20 +252,20 @@ export function hunt(arenas: L8BossArenas, e: EntitySnapshot, flank: boolean): v
     });
     at = covers.sort((a, b) => dist(e.transform, a) - dist(e.transform, b))[0];
   }
-  e.infected!.arenaBoss!.hunt = { ...at, until: arenas.w.tick + (flank ? 150 : 120), flank };
+  arenaBoss(e)!.hunt = { ...at, until: arenas.w.tick + (flank ? 150 : 120), flank };
   if (!flank) arenas.announce('A low growl behind the rocks — watch for the pounce.');
 }
 
 /** Existing roof is real cover; the fixed climb/drop arc is body-clear and serialized, with no position jump. */
 export function traverse(arenas: L8BossArenas, e: EntitySnapshot, to: { x: number; y: number; z: number }, roof: boolean): void {
-  const boss = e.infected!.arenaBoss!;
+  const boss = arenaBoss(e)!;
   boss.traversal = { start: arenas.w.tick, from: { x: e.transform.x, y: e.transform.y, z: e.transform.z }, to, roof };
   e.infected!.perched = true;
   e.combat!.attacking = false;
 }
 
 export function traverseStep(arenas: L8BossArenas, e: EntitySnapshot): void {
-  const boss = e.infected!.arenaBoss!,
+  const boss = arenaBoss(e)!,
     t = boss.traversal!,
     f = Math.min(1, (arenas.w.tick - t.start) / 90);
   arenas.w.solids.wrote(e, 'l8.monkey-roof');
@@ -318,14 +318,14 @@ export function unwedge(arenas: L8BossArenas, e: EntitySnapshot, goal: { x: numb
 }
 
 export function scavenge(arenas: L8BossArenas, e: EntitySnapshot): void {
-  const object = arenas.w.systems.infected!.props.nearestObject(e, 25, (e.infected!.arenaBoss!.barrage ?? 0) > 0);
+  const object = arenas.w.systems.infected!.props.nearestObject(e, 25, (arenaBoss(e)!.barrage ?? 0) > 0);
   if (object) {
-    e.infected!.arenaBoss!.scavengeId = object.id;
-    delete e.infected!.arenaBoss!.scavengeProgress;
+    editBossDetails(e).scavengeId = object.id;
+    delete editBossDetails(e).scavengeProgress;
   } else {
-    e.infected!.arenaBoss!.barrage = 0;
-    delete e.infected!.arenaBoss!.throwAt;
+    arenaBoss(e)!.barrage = 0;
+    delete editBossDetails(e).throwAt;
     if (e.archetype === 'infected.monkey') start(arenas, e, 'monkey.grab', 60, 10, 0.8);
-    else e.infected!.arenaBoss!.approach = 'gorilla.pound';
+    else editBossDetails(e).approach = 'gorilla.pound';
   }
 }

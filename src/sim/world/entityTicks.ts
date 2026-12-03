@@ -35,20 +35,6 @@ export const humanBrainTicks = tickFields<HumanBrain>({
 
 /** Special-move timers of an infected brain (part of `infectedTicks`). */
 const infectedSpecialTicks = tickFields<InfectedState>({
-  arenaBoss: {
-    obj: {
-      scavengeProgress: { obj: { at: 'tick' } },
-      approachProgress: { obj: { at: 'tick' } },
-      motionProgress: { obj: { at: 'tick' } },
-      hunt: { obj: { until: 'tick' } },
-      traversal: { obj: { start: 'tick' } },
-      exposedUntil: 'tick',
-      readyAt: 'tick',
-      cover: { obj: { until: 'tick' } },
-      coverAt: 'tick',
-      hpMark: { obj: { at: 'tick' } },
-    },
-  },
   proximityNotice: { obj: { until: 'tick' } },
   alphaSpecialStarted: 'tick',
   pressureTarget: { obj: { until: 'tick' } },
