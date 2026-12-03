@@ -142,9 +142,10 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
   }
   const shooter = a.role !== 'firefighter' && !(a.role === 'civilian' && !a.gun);
   const level = world.hooks.allies;
+  const facingOwned = world.systems.npcs?.prepareAllyFacing(e.id, tick) ?? false;
   const travelFacing =
     shooter &&
-    !(world.rules.followers.followAimTicks === Infinity && a.follow) &&
+    !facingOwned &&
     c.state !== 'grabbed' &&
     tick < (a.aimMoveRestUntil ?? 0) &&
     dHypot(e.locomotion?.vx ?? 0, e.locomotion?.vz ?? 0) > 0.12;
@@ -513,7 +514,7 @@ function allyRescan(t: AllyTick, reachM: number, post: Point, gun: AllyGun | und
 
 /** Default priority: 4 rescue, 3 finishable Alpha, 2 close threat, 1 Alpha, 0 other. Authored ordering may promote it. */
 function allyAlphaPriority(t: AllyTick, candidate: EntitySnapshot | undefined): number {
-  const { world, e, a, player, finishable } = t;
+  const { world, a, finishable } = t;
   // A committed strike on the party needs rescue fire before distant target priority.
   const victimId = candidate?.infected?.targetId || candidate?.infected?.human?.targetId;
   const victim = victimId ? world.entities.get(victimId) : undefined;
@@ -530,13 +531,7 @@ function allyAlphaPriority(t: AllyTick, candidate: EntitySnapshot | undefined): 
     return 4;
   if (a.role !== 'soldier') return 0;
   if (!candidate) return 0;
-  const closeThreat =
-    candidate.health.current > 0 &&
-    ((world.rules.allies.closeThreatM.self > 0 && dist(candidate.transform, e.transform) <= world.rules.allies.closeThreatM.self) ||
-      (!!player &&
-        world.rules.allies.closeThreatM.leader > 0 &&
-        dist(candidate.transform, player.transform) <= world.rules.allies.closeThreatM.leader));
-  const rank = closeThreat ? 2 : !infectedTraits(candidate.archetype)?.alpha ? 0 : finishable(candidate) ? 3 : 1;
+  const rank = !infectedTraits(candidate.archetype)?.alpha ? 0 : finishable(candidate) ? 3 : 1;
   return rank;
 }
 
@@ -667,7 +662,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   }
   // Completing a fallback while firing must release the run order,
   // otherwise it suppresses firing-position movement forever at the post.
-  if (world.rules.allies.runReleaseM > 0 && a.run && dist(e.transform, a.run) <= world.rules.allies.runReleaseM) a.run = null;
+  world.systems.npcs?.events.emit({ type: 'ally.travel.ready', tick: world.tick, actorId: e.id });
   // Defend while obeying retreat orders and catching up; only a contact shove plants the officer.
   if (!finishing && c.state !== 'grabbed' && dist(e.transform, target.transform) > pt.batonReachM) {
     if (a.run && !retreatRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);

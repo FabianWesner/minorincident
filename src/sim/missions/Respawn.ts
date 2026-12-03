@@ -98,11 +98,12 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
       }
       brain.ignoreId = 1;
       brain.ignoreUntil = tick + delay;
-      // Alarm pressure ends with the death. A finite arrival assignment
-      // survives the delay so a retry does not redirect the breach into the column.
-      if (brain.focusId === 1 && !(d < world.rules.respawn.retainFocusWithinM)) {
+      // Alarm pressure ends with the death; owners may restore a directed arrival from the release observation.
+      if (brain.focusId === 1) {
+        const focus = { id: brain.focusId, ...(Object.hasOwn(brain, 'focusUntil') ? { until: brain.focusUntil } : {}) };
         brain.focusId = 0;
         brain.focusUntil = 0;
+        world.systems.infected?.events.emit({ type: 'focus.released', tick, actorId: e.id, focus });
       }
       // A pushed body (or one whose goal is the respawn spot) forgets its walk goal: it kept walking to the old goal straight back across
       // the anchor (gate 10-13: four infected within 2-7 m of the bat pickup 3 s after the respawn). Free wanderers take the anchor as
@@ -152,7 +153,7 @@ export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = t
     until: world.tick + ticks(world.rules.respawn.threatDelayS ?? retryMercy?.delayS ?? respawnRule.delayS),
   };
   if (player.survivor) player.survivor.invulnerableUntil = world.tick + ticks(respawnRule.graceS);
-  if (world.hooks.drivesActor?.(world, player, 'respawn')) return;
+  if (world.systems.player?.prepareRespawn(world.tick)) return;
   const at = snap(world, anchor);
   if (!at) {
     Object.assign(player.transform, anchor, { y: player.survivor?.checkpoint.y ?? player.transform.y });

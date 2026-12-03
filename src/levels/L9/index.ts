@@ -6,6 +6,8 @@ import { labTools } from './labApi';
  * (LevelNineCrash).
  */
 import { l9Course } from './data';
+import { installHatchCombat } from './hatchCombat';
+import { installNpcSystems } from '../../sim/root/npcSystems';
 import { level9Preset } from './preset';
 import type { LevelController, LevelPackage, LevelVehiclePolicy, SnapshotSeam } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -79,7 +81,32 @@ export const levelNine: LevelPackage = {
   title: 'The Crossing',
   rules: level9Rules,
   hooks: level9Hooks,
+  installPopulation(world) {
+    installNpcSystems(world);
+    world.systems.npcs!.companion.forceSafe = true;
+  },
   installWorld(world) {
+    installHatchCombat(world);
+    world.systems.npcs!.events.on('actor.grounding', event => {
+      if (event.type !== 'actor.grounding') return;
+      const actor = world.entities.get(event.actorId);
+      if (actor && l9Of(world.systems.missions)?.driving.ownsPose(actor)) world.systems.npcs!.holdGrounding(actor.id);
+    });
+    world.systems.player!.observations.on('respawn.preparing', () => {
+      const l9 = l9Of(world.systems.missions);
+      if (l9?.state.phase !== 'driving' || world.systems.vehicles?.active == null) return;
+      l9.driving.safeBridgeStart(true);
+      l9.driving.poseHatch();
+      world.physics.playerCollider!.setEnabled(false);
+      world.systems.player!.completeRespawnPlacement();
+    });
+    world.systems.npcs!.events.on('civilian.hidden', event => {
+      if (event.type !== 'civilian.hidden') return;
+      const driving = l9Of(world.systems.missions)?.driving,
+        actor = world.entities.get(event.actorId);
+      if (actor?.civilian?.state === 'grabbed' && driving?.state.roster.includes(actor.id))
+        world.systems.npcs!.civilians.outbreak!.steps.stepHeld(actor.id);
+    });
     world.systems.infected!.events.on('brains.ready', () => {
       const outbreak = world.systems.npcs?.civilians.outbreak;
       if (!outbreak) return;

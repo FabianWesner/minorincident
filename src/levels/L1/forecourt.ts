@@ -1,5 +1,5 @@
 /**
- * The garage forecourt while the courier picks up the bat (the L1 `beforeInfectedTick` and `drivesActor` hooks): only the
+ * The garage forecourt while the courier picks up the bat (the L1 brain preparation and takeover listeners): only the
  * nearest pursuers keep her, the rest (and the garage-house residents) wait behind the garage. Also the respawn pause of
  * the human brain. The per-tick forecourt state is recomputed from live positions every tick and is never saved.
  */

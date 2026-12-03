@@ -1,0 +1,1043 @@
+{
+  "lane": "r6-switches",
+  "startingRevision": "a36132719e5601230b8b8f1fe75c39f4f9b3e3df",
+  "status": "Merged origin/main, removed arrivalHold and its temporary exception, and verified the full merged-tree gate.",
+  "guard": {
+    "before": {
+      "singletonEnumValues": 16,
+      "singletonHookLiteralValues": 16,
+      "runtimeSingletonHookLiteralValues": 13,
+      "singletonHookMethods": 3,
+      "sentinelSites": 22,
+      "sentinelLeaves": 21,
+      "allowlist": 4
+    },
+    "current": {
+      "singletonEnumValues": 0,
+      "singletonHookLiteralValues": 3,
+      "runtimeSingletonHookLiteralValues": 0,
+      "singletonHookMethods": 1,
+      "sentinelSites": 1,
+      "sentinelLeaves": 1,
+      "allowlist": 3,
+      "unallowlistedSingletonEnumValues": 0,
+      "temporaryAllowlistEntries": 0,
+      "unallowlistedRuntimeHookLiteralValues": 0,
+      "unallowlistedSentinelLeaves": 0,
+      "singleLevelBooleanRules": 0,
+      "unallowlistedPublicSystemWriters": 0
+    },
+    "beforeInventory": {
+      "literalRuleSingletons": [
+        {
+          "path": "world.safeCompanionCast",
+          "value": "string:unarmed",
+          "owners": ["L10"]
+        },
+        {
+          "path": "world.safeCompanionCast",
+          "value": "string:carried",
+          "owners": ["L8"]
+        },
+        {
+          "path": "world.safeCompanionCast",
+          "value": "string:restored",
+          "owners": ["L9"]
+        },
+        {
+          "path": "followers.tracking.companion",
+          "value": "string:shared",
+          "owners": ["L7"]
+        },
+        {
+          "path": "followers.tracking.companion",
+          "value": "string:brisk",
+          "owners": ["L5"]
+        },
+        {
+          "path": "followers.tracking.brisk",
+          "value": "string:own",
+          "owners": ["L7"]
+        },
+        {
+          "path": "followers.tracking.brisk",
+          "value": "string:brisk",
+          "owners": ["L5"]
+        },
+        {
+          "path": "followers.tracking.brisk",
+          "value": "string:leader-moving",
+          "owners": ["L6"]
+        },
+        {
+          "path": "followers.tracking.calm",
+          "value": "string:shared",
+          "owners": ["L8"]
+        },
+        {
+          "path": "followers.tracking.calm",
+          "value": "string:leader-moving",
+          "owners": ["L6"]
+        },
+        {
+          "path": "followers.speedClamp.catchUp",
+          "value": "string:escort",
+          "owners": ["L5"]
+        },
+        {
+          "path": "followers.speedClamp.catchUp",
+          "value": "string:courier-pace",
+          "owners": ["L7"]
+        },
+        {
+          "path": "followers.routeFollowers",
+          "value": "string:companion-and-squad",
+          "owners": ["L3"]
+        },
+        {
+          "path": "infected.sightingKeepsFocus",
+          "value": "string:always",
+          "owners": ["L7"]
+        },
+        {
+          "path": "infected.arrivalHold",
+          "value": "string:always",
+          "owners": ["L6"]
+        },
+        {
+          "path": "infected.arrivalHold",
+          "value": "string:gate-press",
+          "owners": ["L8"]
+        }
+      ],
+      "hookValueSingletons": [
+        {
+          "key": "drivesActor(point)=\"human-brain\"",
+          "owners": ["L1"]
+        },
+        {
+          "key": "drivesActor(point)=\"companion-boarding\"",
+          "owners": ["L2"]
+        },
+        {
+          "key": "drivesActor(point)=\"pose\"",
+          "owners": ["L9"]
+        },
+        {
+          "key": "drivesActor(point)=\"respawn\"",
+          "owners": ["L9"]
+        },
+        {
+          "key": "civilians.step(point)=\"hidden\"",
+          "owners": ["L9"]
+        },
+        {
+          "key": "civilians.step(point)=\"calm\"",
+          "owners": ["L3"]
+        },
+        {
+          "key": "civilians.step(point)=\"sheltered\"",
+          "owners": ["L5"]
+        },
+        {
+          "key": "layout.decor.placements(districtId)=\"D-FAIR\"",
+          "owners": ["L7"]
+        },
+        {
+          "key": "layout.decor.placements(districtId)=\"D-SUBWAY\"",
+          "owners": ["L6"]
+        },
+        {
+          "key": "layout.decor.placements(districtId)=\"D-CURE\"",
+          "owners": ["L10"]
+        },
+        {
+          "key": "companion.goal(kind)=\"lookout\"",
+          "owners": ["L8"]
+        },
+        {
+          "key": "companion.goal(kind)=\"threshold\"",
+          "owners": ["L10"]
+        },
+        {
+          "key": "companion.goal(kind)=\"shoulder\"",
+          "owners": ["L8"]
+        },
+        {
+          "key": "courierMode(mode)=\"hatch\"",
+          "owners": ["L9"]
+        },
+        {
+          "key": "courierMode(mode)=\"held\"",
+          "owners": ["L9"]
+        },
+        {
+          "key": "courierMode(mode)=\"swap-locked\"",
+          "owners": ["L8"]
+        }
+      ],
+      "methodSingletons": [
+        {
+          "key": "followers.navigation",
+          "owners": ["L6"]
+        },
+        {
+          "key": "followers.crossesNavOnly",
+          "owners": ["L6"]
+        },
+        {
+          "key": "layout.finalizeDistrict",
+          "owners": ["L10"]
+        }
+      ],
+      "sentinels": [
+        {
+          "file": "src/sim/ai/MegaPursuit.ts",
+          "line": 173,
+          "path": "mega.profile.entryBehindM",
+          "code": "this.world.rules.mega.profile.entryBehindM > 0"
+        },
+        {
+          "file": "src/sim/ai/Perception.ts",
+          "line": 193,
+          "path": "perception.closeAwarenessM",
+          "code": "this.world.rules.perception.closeAwarenessM > 0"
+        },
+        {
+          "file": "src/sim/ai/Perception.ts",
+          "line": 217,
+          "path": "perception.shotAwareness.occludedM",
+          "code": "shot.occludedM > 0"
+        },
+        {
+          "file": "src/sim/ai/Perception.ts",
+          "line": 218,
+          "path": "perception.shotAwareness.visibleM",
+          "code": "shot.visibleM > 0"
+        },
+        {
+          "file": "src/sim/ai/Perception.ts",
+          "line": 278,
+          "path": "perception.hearingFloorM",
+          "code": "hearingFloorM === null"
+        },
+        {
+          "file": "src/sim/ai/infected/InfectedSystem.ts",
+          "line": 159,
+          "path": "infected.concealedPathCost",
+          "code": "concealedCost !== null"
+        },
+        {
+          "file": "src/sim/ai/infected/InfectedSystem.ts",
+          "line": 298,
+          "path": "infected.wideClearanceM",
+          "code": "wideClearanceM !== null"
+        },
+        {
+          "file": "src/sim/ai/infected/humanBrain.ts",
+          "line": 288,
+          "path": "infected.movingBiteLimitM",
+          "code": "sys.world.rules.infected.movingBiteLimitM > 0"
+        },
+        {
+          "file": "src/sim/ai/infected/humanBrain.ts",
+          "line": 332,
+          "path": "infected.retreatLungeLimitM",
+          "code": "sys.world.rules.infected.retreatLungeLimitM > 0"
+        },
+        {
+          "file": "src/sim/ai/infected/reactions.ts",
+          "line": 132,
+          "path": "perception.shotHearingM",
+          "code": "hearingM === null"
+        },
+        {
+          "file": "src/sim/ai/infected/reactions.ts",
+          "line": 142,
+          "path": "perception.shotRushM",
+          "code": "rushM === null"
+        },
+        {
+          "file": "src/sim/ai/infected/reactions.ts",
+          "line": 292,
+          "path": "infected.shotRetargetTicks",
+          "code": "sys.world.rules.infected.shotRetargetTicks !== null"
+        },
+        {
+          "file": "src/sim/ai/infected/reactions.ts",
+          "line": 333,
+          "path": "infected.alphaHearingRetargetM",
+          "code": "sys.world.rules.infected.alphaHearingRetargetM > 0"
+        },
+        {
+          "file": "src/sim/followers/goal.ts",
+          "line": 61,
+          "path": "followers.squadCatchUpCapMs",
+          "code": "capMs !== null"
+        },
+        {
+          "file": "src/sim/followers/squad.ts",
+          "line": 103,
+          "path": "allies.squadPace.leadMaxM",
+          "code": "pace.leadMaxM > 0"
+        },
+        {
+          "file": "src/sim/locomotion/AgentMotion.ts",
+          "line": 189,
+          "path": "followers.followAimTicks",
+          "code": "followAimTicks === Infinity"
+        },
+        {
+          "file": "src/sim/npc/Companion.ts",
+          "line": 497,
+          "path": "companion.rejoinPathBudget",
+          "code": "w.rules.companion.rejoinPathBudget === 0"
+        },
+        {
+          "file": "src/sim/outbreak/Allies.ts",
+          "line": 147,
+          "path": "followers.followAimTicks",
+          "code": "world.rules.followers.followAimTicks === Infinity"
+        },
+        {
+          "file": "src/sim/outbreak/Allies.ts",
+          "line": 535,
+          "path": "allies.closeThreatM.self",
+          "code": "world.rules.allies.closeThreatM.self > 0"
+        },
+        {
+          "file": "src/sim/outbreak/Allies.ts",
+          "line": 537,
+          "path": "allies.closeThreatM.leader",
+          "code": "world.rules.allies.closeThreatM.leader > 0"
+        },
+        {
+          "file": "src/sim/outbreak/Allies.ts",
+          "line": 670,
+          "path": "allies.runReleaseM",
+          "code": "world.rules.allies.runReleaseM > 0"
+        },
+        {
+          "file": "src/sim/outbreak/Outbreak.ts",
+          "line": 470,
+          "path": "civilians.panicSpreadM",
+          "code": "panicSpreadM > 0"
+        }
+      ]
+    },
+    "currentInventory": {
+      "literalRuleSingletons": [],
+      "hookValueSingletons": [
+        {
+          "key": "layout.decor.placements(districtId)=\"D-FAIR\"",
+          "owners": ["L7"]
+        },
+        {
+          "key": "layout.decor.placements(districtId)=\"D-SUBWAY\"",
+          "owners": ["L6"]
+        },
+        {
+          "key": "layout.decor.placements(districtId)=\"D-CURE\"",
+          "owners": ["L10"]
+        }
+      ],
+      "methodSingletons": [
+        {
+          "key": "layout.finalizeDistrict",
+          "owners": ["L10"]
+        }
+      ],
+      "sentinels": [
+        {
+          "file": "src/sim/ai/MegaPursuit.ts",
+          "line": 176,
+          "path": "mega.profile.entryBehindM",
+          "code": "this.world.rules.mega.profile.entryBehindM > 0"
+        }
+      ]
+    }
+  },
+  "moves": [
+    {
+      "item": "infected.movingBiteLimitM",
+      "from": "src/sim/ai/infected/humanBrain.ts",
+      "to": "src/levels/L4/movingContact.ts"
+    },
+    {
+      "item": "infected.retreatLungeLimitM",
+      "from": "src/sim/ai/infected/humanBrain.ts",
+      "to": "src/levels/L3/retreatContact.ts"
+    },
+    {
+      "item": "infected.alphaHearingRetargetM",
+      "from": "src/sim/ai/infected/reactions.ts",
+      "to": "src/levels/L5/alphaAcquisition.ts"
+    },
+    {
+      "item": "infected.shotRetargetTicks",
+      "from": "src/sim/ai/infected/reactions.ts",
+      "to": "src/levels/L8/shotResponse.ts"
+    },
+    {
+      "item": "infected.infectionClearDelayTicks",
+      "from": "src/sim/ai/infected/InfectedSystem.ts",
+      "to": "src/levels/L10/CureFront.ts (existing sole spatial cure owner; shared delayed conversion removed)"
+    },
+    {
+      "item": "perception.closeAwarenessM / hearingFloorM",
+      "from": "src/sim/ai/Perception.ts",
+      "to": "src/levels/L5/senses.ts and src/sim/ai/infected/senses.ts (complete two-method sensory models)"
+    },
+    {
+      "item": "allies.closeThreatM.self / leader",
+      "from": "src/sim/outbreak/Allies.ts",
+      "to": "src/levels/L7/allyTactics.ts"
+    },
+    {
+      "item": "allies.runReleaseM",
+      "from": "src/sim/outbreak/Allies.ts",
+      "to": "src/levels/L4/index.ts (ally.travel.ready)"
+    },
+    {
+      "item": "followers.followAimTicks",
+      "from": "src/sim/locomotion/AgentMotion.ts + src/sim/outbreak/Allies.ts",
+      "to": "src/levels/L3/index.ts (one aimWhileFollowing helper for both facing phases)"
+    },
+    {
+      "item": "companion.rejoinPathBudget",
+      "from": "src/sim/npc/Companion.ts",
+      "to": "src/levels/L10/companion.ts"
+    },
+    {
+      "item": "civilians.panicSpreadM",
+      "from": "src/sim/outbreak/Outbreak.ts",
+      "to": "src/levels/L2/index.ts (offerThreat) + src/sim/outbreak/ThreatScan.ts"
+    },
+    {
+      "item": "respawn.retainFocusWithinM",
+      "from": "src/sim/missions/Respawn.ts",
+      "to": "src/levels/L6/index.ts (focus.released)"
+    },
+    {
+      "item": "world.safeCompanionCast",
+      "from": "src/sim/root/npcSystems.ts",
+      "to": "src/levels/L8/index.ts + src/levels/L9/index.ts + src/levels/L10/index.ts (installPopulation)"
+    },
+    {
+      "item": "followers.routeFollowers / tracking / speedClamp.catchUp",
+      "from": "src/sim/followers/goal.ts + tracking.ts",
+      "to": "src/levels/L3/travel.ts + L3/L5/L6/L7/L8/L9 hooks.ts (actual travel, response and pace strategies)"
+    },
+    {
+      "item": "infected.sightingKeepsFocus",
+      "from": "src/sim/ai/infected/reactions.ts",
+      "to": "src/sim/ai/infected/focusPolicy.ts and L3/L4/L6/L7/L8 hooks.ts"
+    },
+    {
+      "item": "drivesActor human-brain / companion-boarding / pose / respawn",
+      "from": "src/sim/level/level.ts",
+      "to": "L1 forecourt, L2 boarding and L9 pose/respawn listeners; infected.driveActor remains a single question with L8/L10 implementers"
+    },
+    {
+      "item": "courierMode hatch / held / swap-locked",
+      "from": "src/sim/combat/Combat.ts + src/sim/root/SimWorld.ts + src/game/Game.ts",
+      "to": "src/levels/L9/hatchCombat.ts + L8/index.ts; driver UI uses actual hidden-cabin state"
+    },
+    {
+      "item": "civilians.step calm / hidden / sheltered",
+      "from": "src/sim/outbreak/Outbreak.ts",
+      "to": "L3/L5/L9 index.ts listeners + src/sim/outbreak/CivilianSteps.ts"
+    },
+    {
+      "item": "companion.goal lookout / threshold / shoulder",
+      "from": "src/sim/npc/companionGuide.ts (deleted)",
+      "to": "src/levels/L8/companion.ts + src/levels/L10/companion.ts"
+    },
+    {
+      "item": "followers.navigation / crossesNavOnly",
+      "from": "src/levels/L6/hooks.ts + LevelSixSubway.ts",
+      "to": "src/sim/followers/navs.ts + Followers.ts + src/sim/world/StaticSolids.ts"
+    },
+    {
+      "item": "infected.wideClearanceM",
+      "from": "src/sim/ai/infected/InfectedSystem.ts",
+      "to": "src/levels/L4/index.ts calls buildWideGrid(0.7)"
+    },
+    {
+      "item": "infected.arrivalHold",
+      "from": "src/sim/ai/infected/awareness.ts",
+      "to": "L3/L4/L6/L8 index.ts human.perceiving listeners; L8 reads the authored-order focus hold",
+      "status": "removed from shared rules; no temporary exception remains"
+    }
+  ],
+  "neutralNumericModels": [
+    "shotHearingM and shotRushM use Infinity directly as distance caps",
+    "concealedPathCost uses unit multiplier directly",
+    "squadPace.leadMaxM=0 bounds the ordinary lead calculation to zero"
+  ],
+  "rejectedAdoptions": [
+    {
+      "candidate": "Continuous follow aim for every level",
+      "reason": "L7 retry slows from tick 9720 to 10320; normal improves but the adoption is not neutral. L3 now owns continuous aim.",
+      "cases": [
+        {
+          "level": "L7",
+          "tier": "high",
+          "input": "complete",
+          "baseline": {
+            "outcome": "complete",
+            "lastSampleTick": 10680
+          },
+          "candidate": {
+            "outcome": "complete",
+            "lastSampleTick": 8520
+          },
+          "firstDifferentSample": 120
+        },
+        {
+          "level": "L7",
+          "tier": "high",
+          "input": "retry",
+          "baseline": {
+            "outcome": "complete",
+            "lastSampleTick": 9720
+          },
+          "candidate": {
+            "outcome": "complete",
+            "lastSampleTick": 10320
+          },
+          "firstDifferentSample": 120
+        }
+      ]
+    },
+    {
+      "candidate": "Six-metre close-awareness floor for every level",
+      "reason": "Both L7 runs time out instead of completing. L5 keeps its complete sensory model.",
+      "cases": [
+        {
+          "level": "L7",
+          "tier": "high",
+          "input": "complete",
+          "baseline": {
+            "outcome": "complete",
+            "lastSampleTick": 10680
+          },
+          "candidate": {
+            "outcome": "tick-budget",
+            "lastSampleTick": 14400
+          },
+          "firstDifferentSample": 120
+        },
+        {
+          "level": "L7",
+          "tier": "high",
+          "input": "retry",
+          "baseline": {
+            "outcome": "complete",
+            "lastSampleTick": 9720
+          },
+          "candidate": {
+            "outcome": "tick-budget",
+            "lastSampleTick": 14400
+          },
+          "firstDifferentSample": 120
+        }
+      ]
+    },
+    {
+      "candidate": "Allow routed unseen L10 corgi relocation",
+      "reason": "Both cases diverge at tick 6720 without an outcome gain; relocation around authored railings violates the existing scene-boundary contract. L10 owns rejection through companion.rejoining.",
+      "cases": [
+        {
+          "level": "L10",
+          "tier": "high",
+          "input": "complete",
+          "baseline": {
+            "outcome": "tick-budget",
+            "lastSampleTick": 14400
+          },
+          "candidate": {
+            "outcome": "tick-budget",
+            "lastSampleTick": 14400
+          },
+          "firstDifferentSample": 6720
+        },
+        {
+          "level": "L10",
+          "tier": "high",
+          "input": "retry",
+          "baseline": {
+            "outcome": "tick-budget",
+            "lastSampleTick": 14400
+          },
+          "candidate": {
+            "outcome": "tick-budget",
+            "lastSampleTick": 14400
+          },
+          "firstDifferentSample": 6720
+        }
+      ]
+    },
+    {
+      "candidate": "Use the courier grid for every follower on a layout with nav-only edges",
+      "reason": "L3 diverges at tick 1800 because ordinary formation clearance also changes. Corrected selection uses the return grid only when a nav-only edge separates follower and leader; cache by body radius avoids rebaking when player and follower clearances alternate."
+    }
+  ],
+  "baseline": {
+    "path": "tests/fixtures/sim-fingerprint/base.json",
+    "sha256": "96ae8dbb4b7e524333e792ad417f7185a882db1fa67580b9e703de6e7c394c49",
+    "modified": false,
+    "adoptedBehaviorChanges": [],
+    "matchesOriginMainFixture": true,
+    "originMainRevision": "1d8a7a1f9e76b86cfd308e468f7e459339c2aa99",
+    "normalRetryOutcomes240Seconds": [
+      {
+        "level": "L1",
+        "tier": "high",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 6840,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L1",
+        "tier": "high",
+        "input": "retry",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 7800,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L1",
+        "tier": "low",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 6840,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L1",
+        "tier": "low",
+        "input": "retry",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 7800,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L2",
+        "tier": "high",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 10200,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L2",
+        "tier": "high",
+        "input": "retry",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 11040,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L2",
+        "tier": "low",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 10200,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L2",
+        "tier": "low",
+        "input": "retry",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 11040,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L3",
+        "tier": "high",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 13080,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L3",
+        "tier": "high",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L3",
+        "tier": "low",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 13080,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L3",
+        "tier": "low",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L4",
+        "tier": "high",
+        "input": "complete",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L4",
+        "tier": "high",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L4",
+        "tier": "low",
+        "input": "complete",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L4",
+        "tier": "low",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L5",
+        "tier": "high",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 12720,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L5",
+        "tier": "high",
+        "input": "retry",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 13560,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L5",
+        "tier": "low",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 12720,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L5",
+        "tier": "low",
+        "input": "retry",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 13560,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L6",
+        "tier": "high",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 11760,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L6",
+        "tier": "high",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L6",
+        "tier": "low",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 11760,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L6",
+        "tier": "low",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L7",
+        "tier": "high",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 10680,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L7",
+        "tier": "high",
+        "input": "retry",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 9720,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L7",
+        "tier": "low",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 10680,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L7",
+        "tier": "low",
+        "input": "retry",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 9720,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L8",
+        "tier": "high",
+        "input": "complete",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L8",
+        "tier": "high",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L8",
+        "tier": "low",
+        "input": "complete",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L8",
+        "tier": "low",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L9",
+        "tier": "high",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 10560,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L9",
+        "tier": "high",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L9",
+        "tier": "low",
+        "input": "complete",
+        "baseline": "complete",
+        "current": "complete",
+        "lastSampleTick": 10560,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L9",
+        "tier": "low",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L10",
+        "tier": "high",
+        "input": "complete",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L10",
+        "tier": "high",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L10",
+        "tier": "low",
+        "input": "complete",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      },
+      {
+        "level": "L10",
+        "tier": "low",
+        "input": "retry",
+        "baseline": "tick-budget",
+        "current": "tick-budget",
+        "lastSampleTick": 14400,
+        "hashesIdentical": true
+      }
+    ]
+  },
+  "checks": {
+    "fullGate": "green",
+    "typescript": {
+      "npx tsc --noEmit -p tsconfig.json": "pass",
+      "npx tsc --noEmit -p tsconfig.sim.json": "pass"
+    },
+    "lint": {
+      "errors": 0,
+      "warnings": 118
+    },
+    "lintRatchet": {
+      "max-lines": 1,
+      "max-lines-per-function": 117,
+      "increased": false
+    },
+    "architecture": {
+      "architectureTests": 7,
+      "scannerTests": 3,
+      "passed": 10,
+      "failed": 0
+    },
+    "remoteEngineShared": {
+      "command": "sh tools/remote/run.sh \"$PWD\" -- npx vitest run tests/engine tests/shared --maxWorkers=2",
+      "filesPassed": 54,
+      "filesFailed": 0,
+      "testsPassed": 268,
+      "testsFailed": 0,
+      "durationSeconds": 583.42,
+      "exitCode": 0
+    },
+    "strictFingerprint": {
+      "L1,L2,L3,L4,L5": "30/30 identical",
+      "L6,L7,L8,L9,L10": "30/30 identical",
+      "cases": 60,
+      "normalRetryOutcomesKept": 40,
+      "baselineReRecorded": false
+    },
+    "formatting": "Locally changed TypeScript, Markdown and JSON files relative to origin/main pass Prettier; git diff --check passes."
+  },
+  "openItems": [],
+  "deletedFiles": [
+    {
+      "path": "src/sim/npc/companionGuide.ts",
+      "lines": 11
+    }
+  ],
+  "integration": {
+    "mainRevision": "1d8a7a1f9e76b86cfd308e468f7e459339c2aa99",
+    "previousLaneRevision": "bdaf0a94e56b89aeea2daf988bd7ae6c1c1f124b",
+    "ordersRevision": "843283f8",
+    "conflictFiles": [
+      "src/levels/L4/index.ts",
+      "src/levels/L8/rules.ts",
+      "src/levels/README.md",
+      "src/sim/ai/infected/InfectedSystem.ts",
+      "src/sim/ai/infected/reactions.ts",
+      "src/sim/level/levelRules.ts",
+      "tests/shared/architecture.test.ts"
+    ],
+    "resolutions": [
+      "Keep level observation events and commands alongside authored orders, combat holds and named contact data.",
+      "Retain the switches sighting-focus strategy and feed it the authored-order focus state; clear that state when the strategy releases focus.",
+      "Remove the obsolete shared script maps, retainedFocusBiasM, authoredApproach allowlist entry and unused special-step wrapper.",
+      "Keep the main documentation split and mutable-system-writer guard alongside the switches literal and sentinel guards."
+    ],
+    "afterOrdersPatchIntentApplied": true,
+    "arrivalPredicateOwner": "src/levels/L8/index.ts: human.perceiving reads authoredOrder(actorId).holdsFocus",
+    "temporaryArrivalAllowlistEntryRemoved": true,
+    "allowlistBefore": 5,
+    "allowlistAfter": 3,
+    "validationCheckoutRepair": {
+      "path": "assets/inf.flamingo/model.skin.glb",
+      "cause": "Git merge reapplied sparse-checkout rules; the required tracked source asset was absent from the runner input.",
+      "blob": "de519f6f868d8a3ed6afc5c4f6288595e118b8e3",
+      "bytes": 660560,
+      "repair": "Materialized the exact origin/main blob, identical to HEAD.",
+      "trackedContentChanged": false,
+      "firstRemoteRun": {
+        "testsPassed": 267,
+        "testsFailed": 1,
+        "failure": "render-contracts: ENOENT for the absent source asset"
+      },
+      "fullRemoteRerun": "268/268 tests passed across 54 files"
+    },
+    "uneditedMainFilesPreserved": true,
+    "fullGate": "green"
+  }
+}

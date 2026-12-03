@@ -1,12 +1,13 @@
+import { standardSenses } from '../../sim/ai/infected/senses';
 import { evacuationRescue } from './allyTactics';
 /** Level 9 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { civilianCar, markDestructible } from '../../sim/district/destruction';
 import { l9Of } from './access';
 
-const crashPhases = ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'];
-
 export const level9Hooks: LevelSimHooks = {
+  infected: { senses: standardSenses },
+  followers: { travel: { plan: (_world, e, _goal, speed) => ({ speed, routed: !!e.companion }) } },
   layout: {
     geometry: {
       /** The crossing's parked stock, sheds and roadblock props are destructible. */
@@ -25,23 +26,6 @@ export const level9Hooks: LevelSimHooks = {
   },
   /** Soldiers rescue a grabbed evacuee first. */
   allies: { tactics: evacuationRescue },
-  /** The courier fights from the APC's hatch; the crash sequence and the Mega's exit hold her. */
-  courierMode(world, mode) {
-    const l9 = l9Of(world.systems.missions);
-    if (mode === 'hatch') return !!l9?.driving.hatch;
-    return mode === 'held' && crashPhases.includes(l9?.state.phase ?? '');
-  },
-  drivesActor(world, e, point) {
-    const l9 = l9Of(world.systems.missions);
-    if (point === 'pose') return !!l9?.driving.ownsPose(e);
-    // The checkpoint restored the occupied APC. An on-foot admission at the same anchor is inside its hull and would
-    // suppress all driving input: the courier goes back to the hatch instead.
-    if (point !== 'respawn' || l9?.state.phase !== 'driving' || world.systems.vehicles?.active == null) return false;
-    l9.driving.safeBridgeStart(true);
-    l9.driving.poseHatch();
-    world.physics.playerCollider!.setEnabled(false);
-    return true;
-  },
   /** The APC crew: never a target, and human while the mission plays. */
   protects: (world, e, how, playing) => (how === 'untargeted' || playing) && !!l9Of(world.systems.missions)?.driving.protectsCrew(e),
   civilians: {
@@ -49,7 +33,6 @@ export const level9Hooks: LevelSimHooks = {
     step(world, e, point) {
       const driving = l9Of(world.systems.missions)?.driving;
       if (!driving) return undefined;
-      if (point === 'hidden') return e.civilian!.state === 'grabbed' && driving.state.roster.includes(e.id) ? 'held' : undefined;
       return point === 'free' && driving.claims(e) ? 'skip' : undefined;
     },
   },

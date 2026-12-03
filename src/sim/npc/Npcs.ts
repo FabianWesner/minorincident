@@ -4,8 +4,48 @@ import { Traffic } from './Traffic';
 import { Companion } from './Companion';
 import { Escorts } from './Escorts';
 import { Civilians } from './Civilians';
+import { EventBus } from '../../core/EventBus';
 /** E08 composition and reused E07 navigation. Public authoring hooks are also headless test hooks. */
 export class Npcs {
+  /** Observations inside the shared NPC tick, before its movement decisions resolve. */
+  readonly events = new EventBus<{
+    type:
+      | 'ally.travel.ready'
+      | 'civilian.hidden'
+      | 'civilian.ready'
+      | 'civilian.sheltered'
+      | 'civilian.noticing'
+      | 'actor.grounding'
+      | 'ally.preparing'
+      | 'ally.aiming';
+    tick: number;
+    actorId: number;
+  }>(event => ({ ...event }));
+  private readonly heldFacing = new Set<number>();
+  /** The actor's current aim/formation owner supplied its facing for this preparation point. */
+  holdFacing(actorId: number): void {
+    this.heldFacing.add(actorId);
+  }
+  prepareAllyFacing(actorId: number, tick: number): boolean {
+    this.heldFacing.delete(actorId);
+    this.events.emit({ type: 'ally.preparing', tick, actorId });
+    return this.heldFacing.delete(actorId);
+  }
+  prepareAimFacing(actorId: number, tick: number): boolean {
+    this.heldFacing.delete(actorId);
+    this.events.emit({ type: 'ally.aiming', tick, actorId });
+    return this.heldFacing.delete(actorId);
+  }
+  private readonly heldGrounding = new Set<number>();
+  /** An actor owner supplied this tick's supported pose before ordinary ground snapping. */
+  holdGrounding(actorId: number): void {
+    this.heldGrounding.add(actorId);
+  }
+  prepareGrounding(actorId: number, tick: number): boolean {
+    this.heldGrounding.delete(actorId);
+    this.events.emit({ type: 'actor.grounding', tick, actorId });
+    return this.heldGrounding.delete(actorId);
+  }
   readonly civilians: Civilians;
   readonly companion: Companion;
   readonly escorts: Escorts;

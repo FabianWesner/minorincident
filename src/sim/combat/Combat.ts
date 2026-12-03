@@ -21,6 +21,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../root/SimWorld';
 import type { ScenarioDefinition } from '../district/loader';
 import { worldFlag } from '../level/worldFlags';
+import { EventBus } from '../../core/EventBus';
 interface Projectile {
   attack: Attack;
   x: number;
@@ -35,6 +36,30 @@ interface Projectile {
 }
 /** Small combat composition for E05; AI/catalog/VFX consume the same components and events. */
 export class Combat {
+  readonly observations = new EventBus<
+    | { type: 'intent.preparing' | 'loadout.preparing' | 'carried.preparing'; tick: number; frame: InputFrame }
+    | { type: 'attack.preparing'; tick: number; attack: Attack }
+  >(event => ({ ...event }));
+  private loadoutFrame?: InputFrame;
+  private carriedInput?: { frame: InputFrame; enabled: boolean };
+  overrideLoadoutInput(frame: InputFrame): void {
+    this.loadoutFrame = frame;
+  }
+  /** Supply carried-weapon input at carried.preparing, including a scripted hold of that input. */
+  useCarriedInput(frame: InputFrame, enabled = true): void {
+    this.carriedInput = { frame, enabled };
+  }
+  prepareIntent(frame: InputFrame): void {
+    this.observations.emit({ type: 'intent.preparing', tick: this.world.tick, frame });
+    if (this.world.systems.vehicles?.active == null) this.intent(frame);
+  }
+  private prepareCarriedInput(frame: InputFrame): { frame: InputFrame; enabled: boolean } {
+    this.carriedInput = { frame, enabled: this.world.systems.vehicles?.active == null };
+    this.observations.emit({ type: 'carried.preparing', tick: this.world.tick, frame });
+    const resolved = this.carriedInput;
+    this.carriedInput = undefined;
+    return resolved;
+  }
   readonly query: HitQuery;
   readonly damage: Damage;
   readonly status: Status;
@@ -108,30 +133,22 @@ export class Combat {
   intent(frame: InputFrame): void {
     if (!this.world.entities.get(1)!.weapons) return;
     this.runner.loadout.update(this.world.tick, this.switched);
-    if (this.world.hooks.courierMode?.(this.world, 'swap-locked'))
-      frame = {
-        ...frame,
-        selector: 0,
-        selectedSlot: undefined,
-        selectedActiveSlot: undefined,
-        selectedWeaponKey: undefined,
-        selectedLegacyWeaponKey: undefined,
-        selectedPositionWeaponKey: undefined,
-        swapLast: undefined,
-      };
-    this.runner.loadout.input(frame, this.world.tick);
+    this.loadoutFrame = frame;
+    this.observations.emit({ type: 'loadout.preparing', tick: this.world.tick, frame });
+    this.runner.loadout.input(this.loadoutFrame, this.world.tick);
+    this.loadoutFrame = undefined;
     this.status.update();
   }
   update(frame: InputFrame): void {
     const player = this.world.entities.get(1)!;
     if (!player.weapons) return;
+    const carried = this.prepareCarriedInput(frame);
+    frame = carried.frame;
     const loadout = this.runner.loadout;
     const emptySide = (['LEFT', 'RIGHT'] as const).find(
       side => frame[side === 'LEFT' ? 'left' : 'right'].down && !loadout.hasAmmo(loadout.current(side)),
     );
-    const canUseCarriedWeapon =
-      (this.world.systems.vehicles?.active == null || !!this.world.hooks.courierMode?.(this.world, 'hatch')) &&
-      !this.world.hooks.courierMode?.(this.world, 'held');
+    const canUseCarriedWeapon = carried.enabled;
     if (
       emptySide &&
       player.health.current > 0 &&
@@ -435,7 +452,7 @@ export class Combat {
   private readonly resolve = (attack: Attack): void => {
     const source = this.world.entities.get(attack.sourceId)!,
       def = attack.def;
-    if (def.category === 'ranged' && source.id === 1 && this.world.hooks.courierMode?.(this.world, 'hatch')) this.hatchAim(attack, def);
+    this.observations.emit({ type: 'attack.preparing', tick: this.world.tick, attack });
     if (def.category === 'ranged') this.attackEvent(attack);
     if (def.effect && def.category === 'ability') {
       this.effects.create(attack, source.transform);
@@ -466,27 +483,6 @@ export class Combat {
     }
   };
   /** An elevated hatch aims down at the first visible body on its bearing (like the deck gun). */
-  private hatchAim(attack: Attack, def: Attack['def']): void {
-    const source = this.world.entities.get(attack.sourceId)!;
-    // Like the deck gun, an elevated hatch aims down at the first visible
-    // body on its bearing. A horizontal round passes over ground enemies.
-    const muzzle = { ...source.transform, y: source.transform.y + 0.45 };
-    let nearest = def.range + 1;
-    attack.aim.y = 0;
-    for (const id of this.query.nearby(muzzle, def.range)) {
-      const candidate = this.world.entities.get(id);
-      if (!candidate?.infected || candidate.health.current <= 0 || candidate.hidden || candidate.infected.hidden) continue;
-      const dx = candidate.transform.x - muzzle.x,
-        dz = candidate.transform.z - muzzle.z;
-      const along = dx * attack.aim.x + dz * attack.aim.z,
-        cross = Math.abs(dx * attack.aim.z - dz * attack.aim.x);
-      if (along <= 0 || along >= nearest || cross > (candidate.combat?.radius ?? 0.4) + 0.15) continue;
-      const centre = { ...candidate.transform, y: candidate.transform.y + 0.45 };
-      if (!this.query.visible(muzzle, centre, id)) continue;
-      nearest = along;
-      attack.aim.y = (centre.y - muzzle.y) / Math.max(0.1, along);
-    }
-  }
   /** Launches a rocket (toward its target or aim point) or a projectile/throwable (with its landing point). */
   private launch(attack: Attack, source: EntitySnapshot, def: Attack['def']): void {
     if (def.rocket) {

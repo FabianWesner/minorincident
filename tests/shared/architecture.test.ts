@@ -6,7 +6,13 @@ import ts from 'typescript';
 import { ESLint } from 'eslint';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { booleanImplementations, booleanRulePaths, levelHookImplementations } from '../helpers/levelPolicyImplementations';
+import {
+  booleanImplementations,
+  booleanRulePaths,
+  levelHookImplementations,
+  literalRulePaths,
+} from '../helpers/levelPolicyImplementations';
+import { ruleSentinels } from '../helpers/ruleSentinels';
 import { describeCycle, packageCycles, packageGraph, packageOf, srcImportEdges, type ImportEdge } from '../helpers/packageGraph';
 
 import { level1Rules } from '../../src/levels/L1/rules';
@@ -129,14 +135,14 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
   expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
 });
 
-/** Exceptions cover both rule fields and methods together. Keys are rules.<path> or hooks.<path>. */
+/** Exceptions cover rule leaves, individual enum values and methods together. */
 const singleLevelAllowlist: Record<string, string> = {
+  'rules.mega.profile.entryBehindM':
+    'A zero-radius offscreen-entry circle has no circumference to search; roaming introductions keep their authored graph point instead of relocating onto an offscreen courier.',
   'hooks.layout.finalizeDistrict':
     'L10 farm landscape and solid marking must run after district decor joins and before the layout is decayed and baked.',
-  'hooks.followers.navigation':
-    'L6 alone has nav-only crowd lanes over a wider courier floor; displaced followers need the live return grid after checkpoint restoration.',
-  'hooks.followers.crossesNavOnly':
-    'Only L6 authors artificial crowd-lane walls; its following roster must cross these edges to return from the walkable side floor.',
+  'hooks.layout.decor.placements(districtId)':
+    'DistrictId keys authored placement data in the layout pipeline; packages decorate their own districts rather than selecting runtime behavior modes.',
 };
 
 const singleWriterAllowlist: Record<string, string> = {};
@@ -226,7 +232,46 @@ test('one-level boolean LevelRules fields are eliminated (short justified allowl
     singleLevel.filter(path => !singleLevelAllowlist[`rules.${path}`]),
     `single-level boolean rules: ${singleLevel.join(', ')}`,
   ).toEqual([]);
+  assertLiteralRules();
+  assertSentinelRules();
 });
+
+function valueAt(root: unknown, path: string): unknown {
+  return path
+    .split('.')
+    .reduce<unknown>((value, key) => (value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined), root);
+}
+
+function assertLiteralRules(): void {
+  const singletonValues: string[] = [];
+  for (const [path, values] of literalRulePaths()) {
+    for (const literal of values) {
+      const [, raw] = literal.split(':', 2);
+      const expected: unknown =
+        literal === 'null' ? null : literal === 'undefined' ? undefined : literal.startsWith('string:') ? raw : Number(raw);
+      const owners = registeredRules.flatMap((rule, index) => (Object.is(valueAt(rule, path), expected) ? [`L${index + 1}`] : []));
+      if (owners.length === 1 && !singleLevelAllowlist[`rules.${path}=${String(expected)}`])
+        singletonValues.push(`${path}=${String(expected)} (${owners[0]})`);
+    }
+  }
+  expect.soft(singletonValues, 'one-level enum values count as switches; defaults count for every level').toEqual([]);
+}
+
+function assertSentinelRules(): void {
+  const offenders = ruleSentinels(files('src').filter(path => !path.includes('/levels/'))).filter(
+    item => !singleLevelAllowlist[`rules.${item.path}`],
+  );
+  expect.soft(offenders, 'sentinel branches on rules leaves are switches; exceptions share the policy allowlist').toEqual([]);
+}
+
+function assertLiteralHooks(): void {
+  const values = new Map<string, Set<string>>();
+  levelHookImplementations(process.cwd(), values);
+  const singleLevel = [...values]
+    .filter(([key, owners]) => owners.size === 1 && !singleLevelAllowlist[`hooks.${key.split('=')[0]}`])
+    .map(([key, owners]) => `${key} (${[...owners].join(', ')})`);
+  expect.soft(singleLevel, 'literal hook arguments need at least two meaningful implementing levels per value').toEqual([]);
+}
 
 /** Strategies are explicit, bounded behavior contracts; arbitrary imported interfaces must still be inspected. */
 function assertStrategyContract(name: string, contract: ts.SourceFile, contractFile: string): ts.InterfaceDeclaration {
@@ -245,7 +290,6 @@ function assertStrategyContract(name: string, contract: ts.SourceFile, contractF
   const strategy = source.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === name) as ts.InterfaceDeclaration;
   expect(strategy && ts.getJSDocTags(strategy).some(tag => tag.tagName.text === 'levelStrategy'), name).toBe(true);
   expect(strategy.members.length, `${name} declares behavior`).toBeGreaterThan(0);
-  expect(strategy.members.length, `${name} asks one question`).toBe(1);
   expect(strategy.members.every(ts.isMethodSignature), `${name} supplies behavior rather than flags`).toBe(true);
   expect(strategy.heritageClauses ?? [], `${name} declares its methods explicitly`).toEqual([]);
   return strategy;
@@ -307,6 +351,7 @@ test('one-level LevelSimHooks and strategy methods are eliminated (short justifi
       members.add(member.name.text);
     }
 
+  assertLiteralHooks();
   const implementations = levelHookImplementations();
   const singleLevel = [...members].filter(member => implementations.get(member)?.size === 1);
   expect(
@@ -324,9 +369,10 @@ test('one-level LevelSimHooks and strategy methods are eliminated (short justifi
   ).toEqual([]);
   expect(singleLevel.filter(path => !singleLevelAllowlist[`hooks.${path}`]).length).toBeLessThanOrEqual(baseline.maximum);
   for (const strategy of strategies) {
-    const levels = new Set(
-      [...implementations].filter(([method]) => method.startsWith(`${strategy}.`)).flatMap(([, owners]) => [...owners]),
-    );
+    const methods = [...implementations].filter(([method]) => method.startsWith(`${strategy}.`));
+    const levels = new Set(methods.flatMap(([, owners]) => [...owners]));
     expect(levels.size, `${strategy} needs at least two implementing levels`).toBeGreaterThanOrEqual(2);
+    for (const [method, owners] of methods)
+      expect([...owners].sort(), `${method} must be supplied by every implementer of its strategy`).toEqual([...levels].sort());
   }
 });

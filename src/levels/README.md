@@ -45,10 +45,10 @@ both counted by the lint ratchet). A package reaches its own state through typed
 1. Shared systems implement **one behavior**. A difference between levels is allowed only as data (numbers, tables,
    authored points, or rosters) with a neutral default.
 2. A boolean that switches shared code for one level is forbidden. Adopt the behavior for all levels when it is a fix
-   or harmless (measure it); express a numeric difference as data, where 0 or Infinity can mean off; or move the behavior
+   or harmless (measure it); express numeric differences as data (a sentinel that switches a branch counts as a flag); or move the behavior
    into the level package and have it act through the shared system's public API or events. The shared system does not
    ask the level which behavior to run.
-3. Strategy interfaces are only for concepts implemented by at least two levels. Each interface asks one question.
+3. Strategy interfaces are only for concepts implemented by at least two levels. Each interface covers one cohesive concept; when it declares multiple methods, every implementer supplies all of them.
    Grouping unrelated callbacks inside an interface does not satisfy this rule.
 
 `LevelRules` supplies neutral data defaults for worlds without a level. `rules.ts` overrides numbers and tables;
@@ -57,27 +57,27 @@ as a callback or rename a boolean as an enum to preserve a one-level behavior br
 
 Examples of numeric and table data:
 
-| Data                                          | Meaning                                                                 | Neutral default                    |
-| --------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
-| `perception.hearingFloorM`                    | Fixed hearing radius instead of per-target motion radii                 | `null`                             |
-| `perception.closeAwarenessM`                  | Close-awareness query radius for ordinary infected                      | `0` (Alpha awareness only)         |
-| `followers.briskSwayM`                        | Lateral sway amplitude during brisk travel                              | `null` (use ordinary `swayM`)      |
-| `companion.rejoinPathBudget`                  | A\* expansion budget for catch-up destinations outside direct sight     | `16000`; `0` requires direct sight |
-| `director.frameRadiusM`, `fallbackFrameScale` | Protected camera radius and frame scale before camera position is known | `0`, `1`                           |
-| `Civilians.fireExclusions`                    | Actor IDs and rectangles in which their targets cannot be acquired      | Empty map                          |
-| `Civilians.coveredRuns`                       | Leader/actor X bounds and arrival distance for a covered run order      | Empty list                         |
-| `Outbreak.selfRescueWindows`                  | Actor IDs, earliest recovery tick and minimum hold duration             | Empty map                          |
-| `vehicles.surfaceCaps`                        | Speed caps and exempt surfaces by district                              | `[]`                               |
-| `respawn.mercy`                               | Retry clear radius, pursuit radius and delay by checkpoint              | `{}`                               |
-| `mega.trailGaps`                              | Pursuit fairness distances by mission state                             | `[]`                               |
+| Data                                          | Meaning                                                                 | Neutral default               |
+| --------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------- |
+| `followers.briskSwayM`                        | Lateral sway amplitude during brisk travel                              | `null` (use ordinary `swayM`) |
+| `director.frameRadiusM`, `fallbackFrameScale` | Protected camera radius and frame scale before camera position is known | `0`, `1`                      |
+| `Civilians.fireExclusions`                    | Actor IDs and rectangles in which their targets cannot be acquired      | Empty map                     |
+| `Civilians.coveredRuns`                       | Leader/actor X bounds and arrival distance for a covered run order      | Empty list                    |
+| `Outbreak.selfRescueWindows`                  | Actor IDs, earliest recovery tick and minimum hold duration             | Empty map                     |
+| `vehicles.surfaceCaps`                        | Speed caps and exempt surfaces by district                              | `[]`                          |
+| `respawn.mercy`                               | Retry clear radius, pursuit radius and delay by checkpoint              | `{}`                          |
+| `mega.trailGaps`                              | Pursuit fairness distances by mission state                             | `[]`                          |
 
 The same data rule applies inside imported profiles. `mega.profile` carries armour phase/multiplier/cone values,
 a raw-damage stagger threshold, cruise speed multipliers and limits, an entry distance, and support move rosters by
-combat phase. Numeric off values are `Infinity` for an unreachable damage threshold or retirement distance, `1` for an
-unchanged speed scale, and `0` for an entry/pickup/panic radius. Civilian weapon pickup and panic spread use
-`civilians.survivorPickupM` and `panicSpreadM`; guard engagement, run-post release and close-threat priority use
-`allies.civilianGuardM`, `runReleaseM` and `closeThreatM`. Infected retirement and pursuit release use
-`infected.retirementDistanceM` and `outrunGapM`.
+combat phase. Numeric data describes physical distances, times, budgets and scale factors. A numeric extreme does not
+justify selecting a different shared algorithm. Guard engagement uses `allies.civilianGuardM`; infected retirement and
+pursuit release use `infected.retirementDistanceM` and `outrunGapM`. L4 releases its completed fallback runs from the NPC
+travel observation, while L7's target-order strategy owns close-threat priority.
+
+Population installation is a pipeline stage: shared ambient setup runs first, followed by the package's
+`installPopulation`, before destruction and other world services. L8 installs its carried companion, L9 leaves companion
+restoration to its vehicle crew, and L10 authors its unarmed start in their own packages.
 
 Finale assault entrance staging lives in `L10/encounters/assault.ts`. It issues ordinary `pursueTarget`/`press` commands
 through the infected API and owns the immediate charging pose; the shared infected system has no level assault switch.
@@ -88,6 +88,9 @@ state, with no level-specific retention query. `respawnRing` publishes the share
 deadline for admission owners to read. A trap-rescue owner supplies its carried actor roster through
 `trapRescue.carriedActorIds` and rebinds it after restore. A level's follower plan includes its authored ingress point;
 the shared follower controller walks the same plan data for every level.
+
+Follower tracking, catch-up and travel are independent strategy questions with multiple implementing levels. Each
+returns the steering limits, maximum pace, or routed travel request consumed by the ordinary follower controller.
 
 Allied targeting asks for one pure `TargetOrder` (priority rank, then distance score). Authored finishing areas are numeric
 bounds and reach in `allies.finishAreas`; shared combat applies the same recovering-Alpha checks everywhere.
@@ -103,9 +106,21 @@ Authored walkable rectangles and replaced static IDs are data in `world.walkable
 Concealing placement models and their world-space strips live in `perception.concealingAreas`; point, segment,
 movement and navigation queries share that data.
 
-Owners observe `InfectedSystem.events` (`brains.ready`, `alpha.roar`) and issue their own preparation or wave commands.
+Owners observe `InfectedSystem.events` (`brains.ready`, `actor.ready`, `human.ready`, `human.moved`, `alpha.roar`)
+and issue their own preparation, contact or wave commands. The human movement observation carries the reached target and
+physical contact/lunge distance; L3 and L4 own their extra contact opportunities. `Npcs.events` exposes fixed points of
+civilian and allied movement. Levels use `Outbreak.steps` to advance a routine or a held passenger at those points.
 `ChunkResidency.events` announces `preparing` before selection, saving and restoration; owners publish moving `supportPoints`,
 `heldActors` and `pinnedActors` rosters there. The shared systems never query the level for these decisions.
+
+`Companion.events` separates boarding, ordinary actor work, lookout waiting and follow-goal preparation. L8 owns its
+lookout and escorted shoulder, and L10 owns its threshold; they issue `waitAt` and `directFollow` commands. Actor owners
+may supply a supported pose through the NPC grounding observation or complete a respawn placement through the player's
+respawn observation. These commands apply only at that preparation point.
+
+Combat input and attack preparation are local observations. L8 supplies filtered loadout input during swap locks; L9
+supplies exposed hatch input and shot aim, and holds the player's motor during crash beats. Shared combat resolves the
+same carried arsenal from the supplied input. Browser vehicle controls follow whether the driver is hidden in the cabin.
 
 Regional spawn admission reads `director.spawnQuotas`: archetype/model rosters and separate total-stock and
 living/recovering caps per region. `Infinity` removes the respective cap. Carried-displacement exclusions use
@@ -113,6 +128,8 @@ living/recovering caps per region. `Infinity` removes the respective cap. Carrie
 
 `Hazards.installFieldFire` accepts field and vegetation barrier geometry (layout surfaces and line points).
 L10 builds its evacuation paving and crossing-road data in `L10/fire.ts`; shared fire propagation asks no level callback.
+L10's `CureFront` owns infection conversion along the advancing cure front. The campaign's infection-cleared record
+suppresses future spawns; explicit story replay clears that record. Shared brains have no competing auto-cure timer.
 L4's population policy already excludes downed bodies from admission, so it needs no separate horde-retention flag.
 
 L3 and L7 publish actor IDs and numeric contact-damage profiles through `InfectedSystem.configureContactDamage`
@@ -123,9 +140,9 @@ L8 releases enclosure climbing by setting the outbreak's physical `climbHeightM`
 animal transformations through `Outbreak.completeInfection` after infection observers. Its controller restores these
 commands from mission state. L6 publishes resident coverage IDs and numeric companion lead/pace through the NPC APIs.
 
-Travelling aim uses `followers.followAimTicks` (120 normally, Infinity for continuous aim). Leader-oriented running
-uses `allies.leaderRunFromMs` (Infinity disables it). Retry focus retention uses `respawn.retainFocusWithinM` (0 clears
-all focus). Directed approaches use a numeric interruption radius and retained focus-bias value. Far companion lookouts
+L3 owns continuous follow aim through the NPC facing observations; ordinary moving aim holds for 120 ticks before a travel-facing rest. Leader-oriented running
+uses `allies.leaderRunFromMs` (Infinity disables it). L6 restores its directed arrival focus from the infected system's
+`focus.released` observation during respawn. Directed approaches use a numeric interruption radius and retained focus-bias value. Far companion lookouts
 use the shared body grid, while `Companion.flowFromM` supplies the route-distance threshold for a scripted interval.
 
 `SolidRegistry.clearance` holds moving hull dimensions, passenger IDs and numeric body envelopes. L4 publishes these
@@ -154,24 +171,28 @@ Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
 identical full fingerprints.
 
-`tests/shared/architecture.test.ts` counts boolean rule fields enabled or disabled by exactly one level and every hook or strategy
-method by its implementing levels. Both counts must be zero except for a combined allowlist of at most five entries,
-each with a one-line justification. The scanner resolves imported constants, aliases, object spreads and wrappers;
-every callable contract member must have a discovered implementation. Strategy contracts live beside their consumer,
-carry `@levelStrategy`, and contain exactly one method. The same per-method rule applies inside a strategy.
+`tests/shared/architecture.test.ts` counts effective boolean and finite literal-union rule values, including defaults,
+and each hook or strategy method by its implementing levels. Literal-union hook arguments are counted per value.
+Sentinel comparisons on rule leaves are rejected, including aliases and values passed into helpers. Single-level
+behaviors must be zero except for a combined allowlist of at most five entries, each with a one-line justification.
+The scanner resolves imported constants, aliases, object spreads and wrappers; every callable contract member must
+have a discovered implementation. Strategy contracts live beside their consumer, carry `@levelStrategy`, and declare
+one or more methods supplied by every implementing level, with at least two implementing levels per strategy.
 
-Independent strategy interfaces each declare one method: layout preparation, decoration, barricade slots, follower
-formation, follower defence, target ordering, damage exemptions, pickup placement and companion goals. The architecture
-test resolves imported implementations and counts individual methods, checks both boolean polarities, requires at
-least two implementing levels per strategy, and caps the combined justified exception list at five.
+Independent strategy interfaces cover cohesive concepts: layout preparation, decoration, barricade slots, follower
+formation, follower defence, target ordering, damage exemptions, pickup placement, follower tracking, catch-up, travel and
+infected sensing. A sensory strategy supplies both hearing and ongoing tracking; every implementing level supplies both methods.
 
-The current three method exceptions are explicit in `tests/shared/architecture.test.ts`:
+Exceptions are explicit in `tests/shared/architecture.test.ts`:
 
+- `mega.profile.entryBehindM`: a zero-radius search circle has no circumference. Roaming introductions keep their
+  graph point instead of relocating onto a courier who happens to stand outside the camera.
 - `layout.finalizeDistrict`: L10 farm landscape and solid marking must run after decor joins and before decay/baking.
-- `followers.navigation`: L6's nav-only crowd lanes overlay a wider courier floor; displaced followers need the live
-  return grid, including during checkpoint restoration.
-- `followers.crossesNavOnly`: L6's following roster may cross its artificial crowd-lane walls when returning from the
-  walkable side floor.
+- `layout.decor.placements(districtId)`: district keys select authored placement data rather than runtime behavior.
+
+Followers cross nav-only edges as a shared rule. Their controller derives a return grid from authored nav-only geometry,
+using the courier floor when an artificial edge separates a follower from its leader and that floor contains the follower.
+Ordinary formation routing retains its body-clearance grid; no level navigation hook is needed.
 
 `SolidRegistry.contactGeometry` exposes named contact modes with their complete data. Owners publish these modes before
 contact consumers run. L8 boards its companion from `Companion.events` through the public controller. L10 publishes
@@ -180,13 +201,19 @@ normal special resolver.
 
 L4 and L8 publish per-actor authored orders through `InfectedSystem`; the order owns its point, waypoint transition,
 pace, arrival and goal distances, hit policy and focus hold. The perimeter owns its pursuit assignment metadata.
-Held-fighter gun time and unassisted recovery use tick budgets; ambient infection
-clearance has a delay, with Infinity leaving conversion to the finale's spatial cure front. Squad pace, slot lead and
-regroup distance are numeric, while L3 owns its leader-threat target ordering.
+Held-fighter gun time and unassisted recovery use tick budgets; ambient infection clearance belongs to the finale's spatial
+cure front. Squad pace, slot lead and regroup distance are numeric, while L3 owns its leader-threat target ordering.
 
 Following fighters count only threats within their engagement range that their normal combat rules permit them to
 engage. This adoption and the shared correctness fixes are measured in the R5 per-case fingerprint and acceptance
 report.
+
+Shared observations expose phases that an owner may complete through public commands. L3 owns continuous squad aim,
+L5 owns its six-metre hearing floor and Alpha acquisition, L8 owns shot retargeting and gate-press arrival focus, and L10
+rejects unseen corgi relocation across scene boundaries. These transient commands acknowledge work at the observed phase
+rather than storing a level mode in shared rules. Neutral numeric values used directly in arithmetic remain data: a zero
+lead cap yields zero lead, a unit path cost yields ordinary traversal cost, and an infinite distance cap leaves a finite
+distance unchanged.
 
 The architecture test also scans direct public mutable fields of `world.systems.*` and `world.solids.*` written by a
 single level package; these share the same five-entry exception cap as the rule and hook allowlist.

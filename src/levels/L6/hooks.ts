@@ -1,21 +1,30 @@
+import { standardSenses } from '../../sim/ai/infected/senses';
+import { sameTargetFocus } from '../../sim/ai/infected/focusPolicy';
 /** Level 6 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { l6Of } from './access';
 import { subwayDistrictDecor } from './decor';
+import { followerTracking } from '../../core/MotionResponse';
+import { dHypot } from '../../core/deterministicMath';
 
 export const level6Hooks: LevelSimHooks = {
+  infected: { senses: standardSenses, sightingFocus: sameTargetFocus },
   layout: {
     decor: {
       placements: district => subwayDistrictDecor(district),
     },
   },
   followers: {
+    tracking: {
+      response(world, e) {
+        if (e.companion) return undefined;
+        const leader = world.entities.get(1);
+        return leader && dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0) > 0.2 ? followerTracking : undefined;
+      },
+    },
     formation: {
       plan: (world, e) => l6Of(world.systems.missions)?.plan(e),
     },
-    navigation: (world, e) => l6Of(world.systems.missions)?.navigationFor(e),
-    /** Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column. */
-    crossesNavOnly: (world, e) => !!world.systems.missions?.state.l6?.survivors.some(r => r.id === e.id && r.status === 'following'),
     defence: {
       /** The subway column regroups on its leader until collected and owns unarmed travel (and travel once out). */
       record(world, e) {

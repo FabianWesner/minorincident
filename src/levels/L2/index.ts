@@ -17,6 +17,7 @@ import { LevelTwoRescue } from './LevelTwoRescue';
 import { levelTwoMission } from './mission';
 import { levelTwoPresentation } from './presentation';
 import { levelTwoDialogue } from './dialogue';
+import { l2Of } from './access';
 
 export class L2Controller implements LevelController {
   readonly stateTicks = { l2: { obj: l2Ticks } } as const;
@@ -64,6 +65,26 @@ export const levelTwo: LevelPackage = {
   rules: level2Rules,
   installToys: { bicycleAnchor: 'bike-start', bicycleParkingAnchor: 'parcel-door' },
   hooks: level2Hooks,
+  installWorld(world) {
+    world.systems.npcs!.events.on('civilian.noticing', event => {
+      for (const witness of world.entities.iterate()) {
+        if (
+          witness.id === event.actorId ||
+          witness.health.current <= 0 ||
+          witness.hidden ||
+          witness.civilian?.state !== 'flee' ||
+          (witness.motion?.speed ?? 0) < 2
+        )
+          continue;
+        world.systems.npcs!.civilians.outbreak!.offerThreat(event.actorId, witness.id);
+      }
+    });
+    const companion = world.systems.npcs!.companion;
+    companion.events.on('actor.preparing', event => {
+      const actor = world.entities.get(event.actorId);
+      if (actor && l2Of(world.systems.missions)?.boardCompanion(actor)) companion.hold(actor.id);
+    });
+  },
   mission: resolve => levelTwoMission(resolve),
   createController: (mission: Mission) => new L2Controller(new LevelTwoRescue(mission), mission),
   /** L3's assets start warming during the truck ride, ten seconds into play. */

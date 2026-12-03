@@ -1,3 +1,4 @@
+import { standardSenses } from '../../sim/ai/infected/senses';
 /** Level 2 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { vehicleDef } from '../../data/vehicles';
@@ -27,7 +28,6 @@ export const level2Hooks: LevelSimHooks = {
       pickupBlocked: (at, radius) => truckLane.some(h => overlaps(at, h, radius + 0.3)),
     },
   },
-  drivesActor: (world, e, point) => point === 'companion-boarding' && !!l2Of(world.systems.missions)?.boardCompanion(e),
   /** The crew walks to Engine 3 and boards through the boarding service during the alarm. */
   civilians: {
     step: (world, e, point) => (point === 'free' && l2Of(world.systems.missions)?.boardCrew(e) ? 'skip' : undefined),
@@ -38,6 +38,7 @@ export const level2Hooks: LevelSimHooks = {
     return how === 'stays-human' && playing && !!l2 && !l2.doorsOpenAt && (l2.crewIds.includes(e.id) || l2.trappedIds.includes(e.id));
   },
   infected: {
+    senses: standardSenses,
     /** Two of the authored rescue arrivals stay reserved for firefighter conversions during the rescue window (other
      *  pedestrians cannot take that headroom first); the firefighters themselves may use every slot. */
     turnReserve(world, victim, reserved) {

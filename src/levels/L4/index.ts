@@ -5,6 +5,8 @@ import { labTools, labLayout } from './labApi';
  * around the L4 controller (LevelFourWar).
  */
 import { installApproachOrders } from './approachOrders';
+import { installMovingContact } from './movingContact';
+import { dist } from '../../core/maths';
 import { warmL4Alarm } from './l4AlarmWarmup';
 import { l4Dressing } from './layout';
 import { level4Preset } from './preset';
@@ -82,6 +84,20 @@ export const levelFour: LevelPackage = {
   ],
   hooks: level4Hooks,
   installWorld(world) {
+    world.systems.infected!.events.on('human.perceiving', event => {
+      if (event.type !== 'human.perceiving') return;
+      const brain = world.entities.get(event.actorId)?.infected?.human;
+      if (brain?.mode === 'attracted' && brain.search.completeApproach && brain.focusId === 1 && world.tick < (brain.focusUntil ?? 0))
+        world.systems.infected!.holdHumanSight(event.actorId);
+    });
+    world.systems.infected!.buildWideGrid(0.7);
+    world.systems.npcs!.events.on('ally.travel.ready', event => {
+      if (event.type !== 'ally.travel.ready') return;
+      const actor = world.entities.get(event.actorId),
+        ally = actor?.civilian?.ally;
+      if (actor && ally?.run && dist(actor.transform, ally.run) <= 0.35) ally.run = null;
+    });
+    installMovingContact(world);
     installApproachOrders(world);
   },
   mission: resolve => levelFourMission(resolve),

@@ -1,5 +1,7 @@
+import { segmentIntersectsWall } from '../nav/wallSegments';
 import type { NavGrid } from '../nav/NavGrid';
 import type { SimWorld } from '../root/SimWorld';
+import type { EntitySnapshot } from '../world/types';
 import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
 
 /**
@@ -8,11 +10,34 @@ import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
  * courier, and the survivor-body (0.4 m) variant of the infected grid for separated followers on long routes.
  */
 export class FollowerNavs {
+  private readonly returnRoutes = new Map<number, { source: NavGrid; revision: number; grid: NavGrid }>();
   private corpseRoutes?: { source: NavGrid; revision: number; bodies: string; nav: NavGrid };
   private corpseTick = -1;
   private corpseNav?: NavGrid;
   private bodyCache: { revision: number; tick: number; source: NavGrid; grid: NavGrid } | null = null;
   constructor(private readonly world: SimWorld) {}
+  /** Followers may return across artificial crowd edges, using the courier floor when a nav-only edge separates them from their leader. */
+  returning(e: EntitySnapshot): NavGrid {
+    const base = this.world.systems.infected!.nav;
+    if (!e.companion && e.escort?.state !== 'follow' && e.civilian?.survivor?.mode !== 'follow' && e.civilian?.ally?.follow?.targetId !== 1)
+      return base;
+    const radius = actorRadius(e),
+      leader = this.world.entities.get(1)?.transform;
+    if (
+      !leader ||
+      !base.walls.some(
+        wall =>
+          wall.navOnly && segmentIntersectsWall(wall, e.transform, leader, leader.x - e.transform.x, leader.z - e.transform.z, radius),
+      )
+    )
+      return base;
+    let cached = this.returnRoutes.get(radius);
+    if (!cached || cached.source !== base || cached.revision !== base.revision) {
+      cached = { source: base, revision: base.revision, grid: base.forPlayer(radius) };
+      this.returnRoutes.set(radius, cached);
+    }
+    return cached.grid.contains(e.transform.x, e.transform.z) ? cached.grid : base;
+  }
   /** The infected grid with solid large corpses closed and its flow field on the courier (rebuilt once per tick at most). */
   corpses(): NavGrid {
     const w = this.world,

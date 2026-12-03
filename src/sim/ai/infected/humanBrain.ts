@@ -136,7 +136,7 @@ export function updateHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infect
     }
     return;
   }
-  if (sys.hooks.drivesActor?.(sys.world, e, 'human-brain')) return;
+  if (sys.world.systems.infected!.beginHumanTick(e.id)) return;
   if (b.state === 'attack') return updateHumanAttack(sys, e, b, brain);
   if (brain.mode === 'attack') resumeAfterAttack(brain);
   if (attackMetroGate(sys, e, b, brain)) return;
@@ -283,16 +283,7 @@ export function chaseHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
     return;
   }
   steerHuman(sys, e, brain, target.position, distance <= lunge ? Math.min(7, brain.runSpeed * 1.25) : brain.runSpeed, false, true);
-  // The level may also resolve contact reached during this move (separation runs afterwards).
-  if (
-    sys.world.rules.infected.movingBiteLimitM > 0 &&
-    dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <=
-      Math.min(contact, sys.world.rules.infected.movingBiteLimitM) &&
-    victimEntity &&
-    combatHeightReachable(e, victimEntity) &&
-    sys.humanPerception!.lineOfSight(e.transform, target.position)
-  )
-    startBite(sys, e, b, brain, target);
+  sys.world.systems.infected!.events.emit({ type: 'human.moved', tick: sys.world.tick, actorId: e.id, target, reachM: contact });
 }
 
 /** Chasing the courier: strike in lunge range with sight, hold at arm's reach, take a ring slot, else close in. */
@@ -326,19 +317,7 @@ function chaseCourier(
   )
     return;
   steerHuman(sys, e, brain, target.position, brain.runSpeed, true, true);
-  // A level may have a short retreat lunge. Resolve reaching it during this
-  // move before crowd separation can push the runner outside it again.
-  if (
-    sys.world.rules.infected.retreatLungeLimitM > 0 &&
-    sys.world.tick >= b.cooldown &&
-    dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <=
-      Math.min(lunge, sys.world.rules.infected.retreatLungeLimitM) &&
-    (sys.humanPerception!.lineOfSight(e.transform, target.position) ||
-      dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) <= 1.6)
-  ) {
-    b.combo = 0;
-    windup(sys, e);
-  }
+  sys.world.systems.infected!.events.emit({ type: 'human.moved', tick: sys.world.tick, actorId: e.id, target, reachM: lunge });
 }
 
 /** Around a still courier, chasers take ring slots (outer rings past eight) instead of piling into a mound. True when handled. */

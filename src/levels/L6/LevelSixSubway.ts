@@ -1,5 +1,4 @@
 import { clearOnNav, findClear, ringPoints } from '../../core/findClear';
-import { actorRadius } from '../../sim/world/SolidRegistry';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
@@ -398,27 +397,6 @@ export class LevelSixSubway {
     // navigation keeps the fixed platform or a gate the player can close.
     m.setMarker(s.phase === 'retreat' ? 'l6-next' : 'night-exit');
   }
-  /** Every movement mode must be able to bring a displaced follower off the walkable side floor. */
-  navigationFor(e: EntitySnapshot) {
-    const base = this.w.systems.infected!.nav,
-      r = this.s.survivors.find(r => r.id === e.id),
-      radius = actorRadius(e);
-    if (r?.status !== 'following' || e.transform.x < l6.tunnel.start || Math.abs(e.transform.z - l6.tunnel.z) <= 1.8) return base;
-    // Keep ordinary formation/combat steering until a body actually touches or
-    // crosses an artificial lane edge. Collected walkers keep their return route.
-    const side = e.transform.z - l6.tunnel.z;
-    const acrossLane = base.walls.some(
-      w =>
-        (w as { navOnly?: boolean }).navOnly &&
-        Math.abs(e.transform.x - w.x) < w.halfX + radius &&
-        (w.z - l6.tunnel.z) * side > 0 &&
-        Math.abs(side) > 1.5,
-    );
-    if (!r.collected && !r.rejoined && !acrossLane) return base;
-    const floor = base.forPlayer(radius);
-    // Maintenance rooms extend beyond the courier floor; preserve their NPC route.
-    return floor.contains(e.transform.x, e.transform.z) ? floor : base;
-  }
   /** The column's follow plan (LevelFollowerHooks.plan): authored lane slots, the column pace with its catch-up ramp,
    * stepping round the courier at a gate and the track return. Calm routines and group movement own live civilians only. */
   plan(e: EntitySnapshot): FollowPlan | undefined {
@@ -472,7 +450,7 @@ export class LevelSixSubway {
     // courier's route back across that edge; a side room's long route can exceed the steering budget, so collected
     // walkers return to the nearby track and the unfetched group keeps its authored mouth approach.
     const side = Math.abs(e.transform.z - l6.tunnel.z),
-      nav = this.navigationFor(e),
+      nav = this.w.followers.navigationFor(e),
       returning = side > 1.8 && nav !== this.w.systems.infected!.nav;
     return {
       mode: 'column',
