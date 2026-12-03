@@ -494,6 +494,7 @@ test('one-implementer LevelView class slots are declared view seams', () => {
     node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelView',
   ) as ts.InterfaceDeclaration;
   const contractSymbol = checker.getSymbolAtLocation(resolvedContract.name);
+  const contractType = checker.getTypeAtLocation(resolvedContract);
   const owners = new Map<string, Set<string>>();
   const implementations = new Map<string, Set<string>>();
   for (const file of files('src/levels')) {
@@ -548,11 +549,11 @@ test('one-implementer LevelView class slots are declared view seams', () => {
       if (ts.isShorthandPropertyAssignment(node) && slotNames.has(node.name.text)) record(node.name.text, node.name);
       if (
         ts.isClassDeclaration(node) &&
-        node.heritageClauses?.some(clause => clause.types.some(type => {
+        (checker.isTypeAssignableTo(checker.getTypeAtLocation(node), contractType) || node.heritageClauses?.some(clause => clause.types.some(type => {
           let symbol = checker.getSymbolAtLocation(type.expression);
           if (symbol?.flags && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
           return symbol === contractSymbol;
-        }))
+        })))
       ) {
         for (const member of node.members) {
           if (!ts.isMethodDeclaration(member) || !member.name || !ts.isIdentifier(member.name) || !slotNames.has(member.name.text))
