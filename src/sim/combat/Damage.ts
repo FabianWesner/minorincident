@@ -525,9 +525,7 @@ export class Damage {
     let megaReact = false;
     const committedAttack = target.infected?.specialAttack;
     const protectedWindup =
-      !!committedAttack &&
-      committedAttack.stage !== 'recovery' &&
-      this.world.systems.infected!.protectedSpecials.has(committedAttack.attackId);
+      !!committedAttack && committedAttack.stage !== 'recovery' && this.world.systems.infected!.protectsAttack(committedAttack.attackId);
     if (
       !protectedWindup &&
       mega &&

@@ -69,7 +69,7 @@ export function spawnEvacuees(war: LevelFourWar): void {
     seatHidden(war.world, e);
     e.appearance!.origin = 'L3-bus';
     s.evacueeIds.push(id);
-    war.world.solids.clearance.passengers.set(id, s.convoyIds[playerBus()]);
+    war.world.solids.clearance.setPassenger(id, s.convoyIds[playerBus()]);
   }
 }
 
@@ -218,7 +218,7 @@ export function arrive(war: LevelFourWar): void {
   Object.assign(player.transform, { x: out.x, z: out.z });
   player.hidden = false;
   s.seated = false;
-  world.solids.clearance.passengers.clear();
+  world.solids.clearance.clearPassengers();
   world.solids.admit(player, 'l4.vehicle.exit');
   world.physics.playerBody!.setTranslation(player.transform, true);
   world.physics.playerBody!.setNextKinematicTranslation(player.transform);

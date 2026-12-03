@@ -131,8 +131,6 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
 
 /** Exceptions cover both rule fields and methods together. Keys are rules.<path> or hooks.<path>. */
 const singleLevelAllowlist: Record<string, string> = {
-  'rules.infected.authoredApproach':
-    'L4 breach wire/vault legs need this handshake; global adoption caused a new L8 path-census failure and a 1200-second escape stall (control completes in 374.033 seconds).',
   'hooks.layout.finalizeDistrict':
     'L10 farm landscape and solid marking must run after district decor joins and before the layout is decayed and baked.',
   'hooks.followers.navigation':
@@ -141,6 +139,57 @@ const singleLevelAllowlist: Record<string, string> = {
     'Only L6 authors artificial crowd-lane walls; its following roster must cross these edges to return from the walkable side floor.',
 };
 
+const singleWriterAllowlist: Record<string, string> = {};
+
+function levelSystemWriters(): Map<string, Set<string>> {
+  const writers = new Map<string, Set<string>>();
+  const unwrap = (node: ts.Expression): ts.Expression =>
+    ts.isNonNullExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isParenthesizedExpression(node)
+      ? unwrap(node.expression)
+      : node;
+  const chain = (node: ts.Expression): string[] => {
+    node = unwrap(node);
+    if (ts.isIdentifier(node)) return [node.text];
+    if (ts.isPropertyAccessExpression(node)) return [...chain(node.expression), node.name.text];
+    return [];
+  };
+  const levelFiles = files('src/levels');
+  for (const file of levelFiles) {
+    const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
+    if (!level) continue;
+    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const add = (expression: ts.Expression) => {
+      const parts = chain(expression),
+        root = parts.indexOf('world');
+      const base = parts[root + 1] === 'systems' || parts[root + 1] === 'solids' ? parts[root + 1] : undefined;
+      if (!base || parts[root + 2] === undefined) return;
+      const field = base === 'systems' ? parts[root + 3] : parts[root + 2];
+      if (!field || parts.length - root < (base === 'systems' ? 5 : 4)) return;
+      const path = base === 'systems' ? `${base}.${parts[root + 2]}.${field}` : `${base}.${field}`;
+      const owners = writers.get(path) ?? new Set<string>();
+      owners.add(level);
+      writers.set(path, owners);
+    };
+    function walk(node: ts.Node): void {
+      if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+        node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+      )
+        add(node.left as ts.Expression);
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(unwrap(node.expression)) &&
+        ['set', 'add'].includes((unwrap(node.expression) as ts.PropertyAccessExpression).name.text)
+      )
+        add((unwrap(node.expression) as ts.PropertyAccessExpression).expression);
+      ts.forEachChild(node, walk);
+    }
+    walk(source);
+  }
+  return writers;
+}
+
 function assertPolicyAllowlist(): void {
   expect(Object.keys(singleLevelAllowlist).length, 'combined allowlist cap').toBeLessThanOrEqual(5);
   expect(
@@ -148,6 +197,19 @@ function assertPolicyAllowlist(): void {
     'each exception needs a one-line justification',
   ).toBe(true);
 }
+
+test('single-level writers of public world systems fields stay on the shared allowlist', () => {
+  const singleWriter = [...levelSystemWriters()]
+    .filter(([, owners]) => owners.size === 1)
+    .map(([field]) => field)
+    .sort();
+  const exceptions = Object.keys(singleLevelAllowlist).length + Object.keys(singleWriterAllowlist).length;
+  expect(exceptions, 'combined rules, hooks and system writer allowlist cap').toBeLessThanOrEqual(5);
+  expect(
+    singleWriter.filter(field => !singleWriterAllowlist[field]),
+    `single-level world system writers: ${singleWriter.join(', ')}`,
+  ).toEqual([]);
+});
 
 /** Count both polarities: inverting a one-level switch must not evade the guard. */
 function singleLevelBooleanRules(): string[] {

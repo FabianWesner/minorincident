@@ -182,7 +182,7 @@ export class LevelThreeCollapse {
   prepare(): void {
     const { world, state } = this.mission;
     state.l3 = fresh();
-    if (world.systems.infected) world.systems.infected.farBrainEveryTicks = 6;
+    world.systems.infected?.setFarBrainCadence(6);
     if (world.trapRescue) world.trapRescue.carriedActorIds = state.l3.squadIds;
     if (!world.systems.infected || !world.systems.npcs) return;
     this.alarmCoverWalls.length = this.alarmCoverSources.length = 0;
@@ -638,7 +638,7 @@ export class LevelThreeCollapse {
         this.startAttack();
     }
     // Pressure routing during the station attack only: the waves press the police line (the corridor keeps E21-AC05 ranges).
-    world.systems.infected!.hearing.playerBiasM = s.phase === 'attack' ? l3.density.playerBiasM : 0;
+    world.systems.infected!.setPlayerHearingBias(s.phase === 'attack' ? l3.density.playerBiasM : 0);
     if (s.phase === 'attack') {
       this.emergeWaves();
       this.checkFallback();
@@ -733,7 +733,7 @@ export class LevelThreeCollapse {
     this.retry = freshRetry(true);
     const s = this.mission.state.l3;
     if (this.world.trapRescue) this.world.trapRescue.carriedActorIds = s?.squadIds ?? [];
-    if (this.world.systems.infected) this.world.systems.infected.farBrainEveryTicks = s?.finaleAt ? 1 : 6;
+    this.world.systems.infected?.setFarBrainCadence(s?.finaleAt ? 1 : 6);
     if (!s) return;
     this.reserveWaves();
     this.relief.count(this.mission.state.checkpoint ?? 'start');

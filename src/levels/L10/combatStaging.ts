@@ -5,13 +5,14 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 export function publishCombatStaging(world: SimWorld): void {
   const ai = world.systems.infected!,
     state = world.systems.missions?.state;
-  ai.swingsHeldUntil = state?.states['mega-reveal-active'] ? world.tick + Math.max(1, 300 - (state.counters['mega-reveal-ticks'] ?? 0)) : 0;
-  ai.protectedSpecials.clear();
+  ai.clearCombatHolds();
+  if (state?.states['mega-reveal-active'])
+    ai.setCombatHold(1, { revealUntil: world.tick + Math.max(1, 300 - (state.counters['mega-reveal-ticks'] ?? 0)) });
   if (state?.states['l10-overpass-mega-staged']) {
     const attackId = state.counters['l10-overpass-mega-attack'];
     for (const actor of ai.active) {
       const attack = actor.infected?.specialAttack;
-      if (attack?.attackId === attackId && attack.move === 'alpha.grab-throw') ai.protectedSpecials.add(attackId);
+      if (attack?.attackId === attackId && attack.move === 'alpha.grab-throw') ai.setCombatHold(actor.id, { attackIds: [attackId] });
     }
   }
 }
@@ -22,9 +23,9 @@ export function installCombatStaging(world: SimWorld): void {
   ai.events.on('actor.ready', event => {
     if (event.type !== 'actor.ready') return;
     const actor = world.entities.get(event.actorId);
-    if (!actor?.infected?.pursuit || world.systems.missions?.state.actors['l10-overpass-stunt'] !== actor.id) return;
-    ai.stepSpecial(actor.id);
+    const attack = actor?.infected?.specialAttack;
+    if (!actor?.infected?.pursuit || !attack || world.systems.missions?.state.actors['l10-overpass-stunt'] !== actor.id) return;
     actor.combat!.attacking = false;
-    ai.holdBrain(actor.id);
+    ai.setCombatHold(actor.id, { attackIds: [attack.attackId], holdBrain: true, advanceSpecial: true });
   });
 }

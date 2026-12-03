@@ -46,8 +46,50 @@ import { worldFlag } from '../../level/worldFlags';
 import { dropPath } from '../../steering/route';
 export { type InfectedSpawn } from './pool';
 export { heightRouteWaypoint } from './routing';
+export interface AuthoredOrder {
+  point: { x: number; z: number };
+  nextLeg?: { key: NonNullable<InfectedState['breachApproach']>; point: { x: number; z: number } };
+  leg?: NonNullable<InfectedState['breachApproach']>;
+  targetId?: number;
+  paceMs?: number;
+  paceScale?: number;
+  arrivalM?: number;
+  goalRadiusM?: number;
+  detourRadiusM?: number;
+  hitPolicy: 'interrupt' | 'keep-until-breach';
+  holdsFocus?: boolean;
+}
 /** Fixed-step infected brain. Entities and path storage are prewarmed and reused, without Rapier bodies. */
 export class InfectedSystem {
+  private readonly combatHolds = new Map<
+    number,
+    { revealUntil?: number; attackIds?: readonly number[]; holdBrain?: boolean; advanceSpecial?: boolean }
+  >();
+  setCombatHold(
+    actorId: number,
+    hold: { revealUntil?: number; attackIds?: readonly number[]; holdBrain?: boolean; advanceSpecial?: boolean } | null,
+  ): void {
+    if (!hold) {
+      this.combatHolds.delete(actorId);
+      return;
+    }
+    this.combatHolds.set(actorId, hold);
+    const actor = hold.advanceSpecial ? this.world.entities.get(actorId) : undefined;
+    if (actor?.infected) {
+      updateSpecial(this, actor);
+      if (hold.holdBrain) this.steppedActors.add(actorId);
+    }
+  }
+  clearCombatHolds(): void {
+    this.combatHolds.clear();
+  }
+  revealHeld(): boolean {
+    for (const hold of this.combatHolds.values()) if (hold.revealUntil !== undefined && hold.revealUntil > this.world.tick) return true;
+    return false;
+  }
+  protectsAttack(attackId: number): boolean {
+    return [...this.combatHolds.values()].some(hold => hold.attackIds?.includes(attackId));
+  }
   /** Synchronous observations: owners issue commands before brains move or when an Alpha roars. */
   readonly events = new EventBus<
     | { type: 'brains.ready'; tick: number }
@@ -57,35 +99,28 @@ export class InfectedSystem {
     ...event,
   }));
   private readonly steppedActors = new Set<number>();
-  /** Owners use actor.ready to move an actor through a public controller before suppressing its default brain tick. */
-  holdBrain(actorId: number): void {
-    this.steppedActors.add(actorId);
+  /** Per-actor orders supplied by level owners; missing values use ordinary infected behavior. */
+  private readonly authoredOrders = new Map<number, AuthoredOrder>();
+  authoredOrder(actorId: number): AuthoredOrder | undefined {
+    const order = this.authoredOrders.get(actorId),
+      point = this.world.entities.get(actorId)?.infected?.scripted;
+    if (order && point) order.point = point;
+    return order;
   }
-  /** Advance the existing special-move resolver when an external controller owns the actor's movement. */
-  stepSpecial(actorId: number): boolean {
-    const actor = this.world.entities.get(actorId);
-    return !!actor?.infected && updateSpecial(this, actor);
+  clearAuthoredOrders(): void {
+    this.authoredOrders.clear();
   }
-  /** Arrival/goal clearance distances and travel speeds for authored actor orders; absent entries use ordinary movement. */
-  readonly scriptArrivalM = new Map<number, number>();
-  readonly scriptGoalRadiusM = new Map<number, number>();
-  readonly scriptPaceMs = new Map<number, number>();
-  directedSearchScale = 0.85;
-  /** Authored waypoint transitions. Their keys match each actor's current route leg. */
-  readonly scriptLegs = new Map<
-    number,
-    {
-      key: NonNullable<InfectedState['breachApproach']>;
-      next?: { key: NonNullable<InfectedState['breachApproach']>; point: { x: number; z: number } };
-      targetId: number;
-      focusBiasM: number;
-    }
-  >();
+  setFarBrainCadence(ticks: number): void {
+    this.farBrainEveryTicks = ticks;
+  }
+  setPlayerHearingBias(meters: number): void {
+    this.hearing.playerBiasM = meters;
+  }
+  setAuthoredOrder(actorId: number, order: AuthoredOrder | null): void {
+    if (order) this.authoredOrders.set(actorId, order);
+    else this.authoredOrders.delete(actorId);
+  }
   private infectionClearedAt: number | null = null;
-  /** No ordinary melee windup starts before this world tick. */
-  swingsHeldUntil = 0;
-  /** Attack IDs explicitly committed by their owner; hits/stuns cannot interrupt their existing resolver. */
-  readonly protectedSpecials = new Set<number>();
   // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
   /** Gore setting the Damage system passes to `loseLeg`. */
   gore: 'Full' | 'Reduced' | 'Off' = 'Full';

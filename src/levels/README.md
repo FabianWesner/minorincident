@@ -165,31 +165,28 @@ formation, follower defence, target ordering, damage exemptions, pickup placemen
 test resolves imported implementations and counts individual methods, checks both boolean polarities, requires at
 least two implementing levels per strategy, and caps the combined justified exception list at five.
 
-The current four exceptions (one boolean and three methods) are explicit in `tests/shared/architecture.test.ts`:
+The current three method exceptions are explicit in `tests/shared/architecture.test.ts`:
 
-- `infected.authoredApproach`: L4 breach wire/vault legs retain their handshake. Global adoption caused a new L8-06
-  path-census failure and a 1,200-second native escape stall; restoring the policy completes in 374.033 seconds, matching
-  main. The measured exception prevents that regression.
 - `layout.finalizeDistrict`: L10 farm landscape and solid marking must run after decor joins and before decay/baking.
 - `followers.navigation`: L6's nav-only crowd lanes overlay a wider courier floor; displaced followers need the live
   return grid, including during checkpoint restoration.
 - `followers.crossesNavOnly`: L6's following roster may cross its artificial crowd-lane walls when returning from the
   walkable side floor.
 
-`SolidRegistry.contactGeometry` carries contact radii, spine lengths, waiting-companion nudge/turn rates, courier yield
-limits and detour radius. Owners publish this data before contact consumers run. L8 boards its companion from
-`Companion.events` through the public controller and hold command. L10 similarly advances its stunt's normal special
-resolver and holds its default brain from `InfectedSystem.events`; reveal deadlines and committed attack IDs are data.
+`SolidRegistry.contactGeometry` exposes named contact modes with their complete data. Owners publish these modes before
+contact consumers run. L8 boards its companion from `Companion.events` through the public controller. L10 publishes
+generic combat holds for reveal deadlines and committed attacks; the same command can hold a boss attack and advance its
+normal special resolver.
 
-Scripted actor orders use arrival distances, travel speeds and waypoint transition tables. The perimeter owns its
-pursuit assignment metadata. Held-fighter gun time and unassisted recovery use tick budgets; ambient infection
+L4 and L8 publish per-actor authored orders through `InfectedSystem`; the order owns its point, waypoint transition,
+pace, arrival and goal distances, hit policy and focus hold. The perimeter owns its pursuit assignment metadata.
+Held-fighter gun time and unassisted recovery use tick budgets; ambient infection
 clearance has a delay, with Infinity leaving conversion to the finale's spatial cure front. Squad pace, slot lead and
 regroup distance are numeric, while L3 owns its leader-threat target ordering.
 
 Following fighters count only threats within their engagement range that their normal combat rules permit them to
 engage. This adoption and the shared correctness fixes are measured in the R5 per-case fingerprint and acceptance
-report. The rejected universal authored-route policy is recorded there with its controlled L8 outcome.
+report.
 
-`InfectedSystem.scriptGoalRadiusM` publishes actual goal-cell clearance by actor ID. L4 uses each assigned body's
-radius, while an empty map retains the grid's normal goal clearance. This numeric tuning is independent of the shared
-allowlisted route interruption and staging policy.
+The architecture test also scans direct public mutable fields of `world.systems.*` and `world.solids.*` written by a
+single level package; these share the same five-entry exception cap as the rule and hook allowlist.

@@ -58,6 +58,12 @@ export class ClearanceVolumes {
   readonly actorRadii = new Map<number, number>();
   footprint: FootprintDimensions = { humanoidM: 0, quadrupedM: 0, seatOffsetMaxM: 0 };
   constructor(private readonly world: SimWorld) {}
+  setPassenger(actorId: number, hullId: number): void {
+    this.passengers.set(actorId, hullId);
+  }
+  clearPassengers(): void {
+    this.passengers.clear();
+  }
   /** Hidden occupants can overlap their supporting hull; pending admissions have no support yet. */
   support(e: EntitySnapshot): number | undefined {
     return e.hidden && !e.pendingAdmission ? this.passengers.get(e.id) : undefined;
