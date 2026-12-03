@@ -13,7 +13,12 @@ function deckSpots(): { x: number; z: number }[] {
 const restingDeck = { x0: 167.5, x1: 179.5, spots: deckSpots() };
 
 export const level3Rules = levelRules({
-  allies: { restingDeck, escortSquad: true, leaderRunFromMs: 0.5 },
+  allies: {
+    restingDeck,
+    leaderRunFromMs: 0.5,
+    regroupBeyondMaxM: 0,
+    squadPace: { sidestepScale: 1, regroupScale: 1, leadBaseM: 0.15, leadDivisor: 12, leadMaxM: 0.6 },
+  },
   weather: {
     timeline: [
       { tick: 0, kind: 'haze' },

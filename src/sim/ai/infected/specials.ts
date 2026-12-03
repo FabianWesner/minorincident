@@ -378,7 +378,7 @@ export function updateSpecial(sys: SpecialsContext, e: EntitySnapshot): boolean 
     a = b.specialAttack,
     tick = sys.world.tick;
   if (!a) return tick < (b.specialRecoveryUntil ?? 0);
-  const authoredOverpassThrow = !!b.pursuit && a.stage !== 'recovery' && !!sys.hooks.infected?.staging?.authoredSpecial?.(sys.world, a);
+  const protectedAttack = !!b.pursuit && a.stage !== 'recovery' && sys.world.systems.infected!.protectedSpecials.has(a.attackId);
   const spec = infectedSpecialMoves[a.move];
   if (a.stage === 'telegraph' && spec.lockFacing === 'turn') {
     const yaw = -dAtan2(a.area.dz, a.area.dx),
@@ -386,12 +386,12 @@ export function updateSpecial(sys: SpecialsContext, e: EntitySnapshot): boolean 
     e.transform.yaw += Math.max(-hearingTurnRadS / 60, Math.min(hearingTurnRadS / 60, delta));
   }
   if (a.pickup) sys.props.holdSpecial(e, a);
-  if (a.stage === 'telegraph' && Status.stunned(e, tick) && !authoredOverpassThrow) {
+  if (a.stage === 'telegraph' && Status.stunned(e, tick) && !protectedAttack) {
     cancelSpecial(sys, e.id);
     return true;
   }
   if (a.stage === 'telegraph' && tick >= a.activeTick) {
-    if (Status.stunned(e, tick) && !authoredOverpassThrow) {
+    if (Status.stunned(e, tick) && !protectedAttack) {
       cancelSpecial(sys, e.id);
       return true;
     }
@@ -404,8 +404,8 @@ export function updateSpecial(sys: SpecialsContext, e: EntitySnapshot): boolean 
   if (
     (b.pursuit &&
       a.stage !== 'recovery' &&
-      ((Status.stunned(e, tick) && !authoredOverpassThrow) || (!rageSupport && !megaSpecialClear(sys, e)))) ||
-    (a.stage === 'active' && !!infectedTraits(e.archetype)?.alpha && Status.stunned(e, tick) && !authoredOverpassThrow)
+      ((Status.stunned(e, tick) && !protectedAttack) || (!rageSupport && !megaSpecialClear(sys, e)))) ||
+    (a.stage === 'active' && !!infectedTraits(e.archetype)?.alpha && Status.stunned(e, tick) && !protectedAttack)
   ) {
     cancelSpecial(sys, e.id);
     return true;

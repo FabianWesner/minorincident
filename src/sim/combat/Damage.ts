@@ -522,13 +522,13 @@ export class Damage {
       }
     }
     let megaReact = false;
-    const overpassAttack = target.infected?.specialAttack;
-    const authoredOverpassWindup =
-      !!overpassAttack &&
-      overpassAttack.stage !== 'recovery' &&
-      !!this.world.hooks.infected?.staging?.authoredSpecial?.(this.world, overpassAttack);
+    const committedAttack = target.infected?.specialAttack;
+    const protectedWindup =
+      !!committedAttack &&
+      committedAttack.stage !== 'recovery' &&
+      this.world.systems.infected!.protectedSpecials.has(committedAttack.attackId);
     if (
-      !authoredOverpassWindup &&
+      !protectedWindup &&
       mega &&
       hit.base * hit.multiplier > 0 &&
       (hit.stagger > 0 ||
@@ -559,7 +559,7 @@ export class Damage {
         knockdownTicks: 0,
         part: undefined,
       };
-    return { hit, mega, floors, pipeDown, shieldGlance, shieldBreak, megaReact, authoredOverpassWindup };
+    return { hit, mega, floors, pipeDown, shieldGlance, shieldBreak, megaReact, protectedWindup };
   }
   /** The health a hit takes (after ally resistance, flocks, shields and god mode) and whether a riot shield blocked a bullet. */
   private dealtAmount(
@@ -597,7 +597,7 @@ export class Damage {
   }
   /** The body's reaction to a landed hit: knockdowns, stagger, knockback, the infected flinch/heavy reaction, the pipe-bomb floor and hit-stop. */
   private react(r: HitReaction): void {
-    const { hit, target, source, act, knockback, stagger, alphaSoldierHit, mega, megaReact, pipeDown, floors, authoredOverpassWindup } = r;
+    const { hit, target, source, act, knockback, stagger, alphaSoldierHit, mega, megaReact, pipeDown, floors, protectedWindup } = r;
     // PO 11-29: a human an infected hits to 0 HP turns (same entity, ~3 s) instead of dying; fatalByInfected
     // leaves it at 1 HP, so none of the 'finished' branches below apply.
     if (target.civilian && target.health.current === 0 && source.infected)
@@ -637,7 +637,7 @@ export class Damage {
     if (target.combat && target.faction === 'infected' && (!mega || megaReact || target.health.current === 0)) {
       this.reactInfected(r, from);
     }
-    if (pipeDown && !authoredOverpassWindup && target.health.current > 0 && target.combat && target.infected) {
+    if (pipeDown && !protectedWindup && target.health.current > 0 && target.combat && target.infected) {
       const until = this.world.tick + floors!.ticks,
         from = { x: target.transform.x, z: target.transform.z };
       if (mega) target.infected.pipeBombReady = until + floors!.megaRearmTicks;
@@ -740,7 +740,7 @@ interface ArmourResult {
   shieldGlance: boolean;
   shieldBreak: boolean;
   megaReact: boolean;
-  authoredOverpassWindup: boolean;
+  protectedWindup: boolean;
 }
 /** A landed hit for `Damage.react`: the armour result plus the bodies, the action and the final knockback/stagger. */
 interface HitReaction extends ArmourResult {

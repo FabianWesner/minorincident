@@ -84,6 +84,8 @@ export class Outbreak {
   readonly refuges: Refuge[];
   readonly refugeApproaches = new Map<string, RefugeApproach>();
   readonly exitRefuges = new Set<string>();
+  /** Earliest world tick and minimum held duration for an actor's unassisted recovery; an empty roster grants none. */
+  readonly selfRescueWindows = new Map<number, { opensAtTick: number; heldTicks: number }>();
   /** Delay before a sheltered person may enter a door; Infinity leaves no pending entry timer. */
   shelterWaitTicks = Infinity;
   private readonly heard: { x: number; z: number; tick: number }[] = [];
@@ -809,23 +811,20 @@ export class Outbreak {
     const c = e.civilian!,
       tick = this.world.tick,
       attacker = this.world.entities.get(c.attacker);
-    // PO 2026-10-12 ("Ideally the Zombies will win against police"): a grabbed escort-squad officer no longer frees himself;
-    // only a teammate's or the courier's hit on the grabber rescues him. Elsewhere officers keep fighting from the hold.
-    // A soldier of a retreating army also needs a teammate or courier to rescue him.
-    // Otherwise a point-blank self-shot resets every native hold indefinitely.
-    const needsRescue =
-      (c.ally?.role === 'officer' && this.world.rules.allies.escortSquad) ||
-      (c.ally?.role === 'soldier' && !!this.world.hooks.infected?.approach?.armyRetreating?.(this.world));
+    const heldFightTicks =
+      c.ally && (c.ally.role === 'officer' || c.ally.role === 'soldier')
+        ? (this.world.systems.npcs!.civilians.heldFightTicks[c.ally.role] ?? Infinity)
+        : Infinity;
     if (
       c.ally &&
       (c.ally.gun || c.ally.role === 'officer' || c.ally.role === 'soldier') &&
-      !needsRescue &&
+      tick - c.entered < heldFightTicks &&
       attacker?.infected &&
       attacker.health.current > 0
     )
       this.world.followers.step('ally', e, { sees: (a, b, id) => this.sees(a, b, id) });
-    // An evacuee may struggle free on its own (the mission decides). Ordinary rescue releases the hold and keeps both actors vulnerable.
-    if (this.world.hooks.civilians?.strugglesFree?.(this.world, e)) {
+    const recovery = this.selfRescueWindows.get(e.id);
+    if (recovery && tick >= recovery.opensAtTick && tick - c.entered >= recovery.heldTicks) {
       // A shove interrupts the infected's native hold as well as the civilian pose.
       if (attacker?.infected) attacker.infected.grabHits++;
       this.rescued(e);

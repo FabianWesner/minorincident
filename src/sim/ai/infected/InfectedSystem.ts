@@ -49,9 +49,43 @@ export { heightRouteWaypoint } from './routing';
 /** Fixed-step infected brain. Entities and path storage are prewarmed and reused, without Rapier bodies. */
 export class InfectedSystem {
   /** Synchronous observations: owners issue commands before brains move or when an Alpha roars. */
-  readonly events = new EventBus<{ type: 'brains.ready'; tick: number } | { type: 'alpha.roar'; tick: number; actorId: number }>(event => ({
+  readonly events = new EventBus<
+    | { type: 'brains.ready'; tick: number }
+    | { type: 'alpha.roar' | 'actor.ready'; tick: number; actorId: number }
+    | { type: 'pursuit.ordered'; tick: number; actorId: number; targetId: number }
+  >(event => ({
     ...event,
   }));
+  private readonly steppedActors = new Set<number>();
+  /** Owners use actor.ready to move an actor through a public controller before suppressing its default brain tick. */
+  holdBrain(actorId: number): void {
+    this.steppedActors.add(actorId);
+  }
+  /** Advance the existing special-move resolver when an external controller owns the actor's movement. */
+  stepSpecial(actorId: number): boolean {
+    const actor = this.world.entities.get(actorId);
+    return !!actor?.infected && updateSpecial(this, actor);
+  }
+  /** Arrival/goal clearance distances and travel speeds for authored actor orders; absent entries use ordinary movement. */
+  readonly scriptArrivalM = new Map<number, number>();
+  readonly scriptGoalRadiusM = new Map<number, number>();
+  readonly scriptPaceMs = new Map<number, number>();
+  directedSearchScale = 0.85;
+  /** Authored waypoint transitions. Their keys match each actor's current route leg. */
+  readonly scriptLegs = new Map<
+    number,
+    {
+      key: NonNullable<InfectedState['breachApproach']>;
+      next?: { key: NonNullable<InfectedState['breachApproach']>; point: { x: number; z: number } };
+      targetId: number;
+      focusBiasM: number;
+    }
+  >();
+  private infectionClearedAt: number | null = null;
+  /** No ordinary melee windup starts before this world tick. */
+  swingsHeldUntil = 0;
+  /** Attack IDs explicitly committed by their owner; hits/stuns cannot interrupt their existing resolver. */
+  readonly protectedSpecials = new Set<number>();
   // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
   /** Gore setting the Damage system passes to `loseLeg`. */
   gore: 'Full' | 'Reduced' | 'Off' = 'Full';
@@ -281,8 +315,13 @@ export class InfectedSystem {
   /** One brain tick per active infected, in `active` order: pre-brain gates, pursuit/vault, far-crowd slot, script, perception,
    * special moves, roar/pin holds, then the human or archetype brain. Every phase returns true when it consumed the actor's tick. */
   update(): void {
-    if (worldFlag(this.world, 'infectionCleared') && !this.world.rules.infected.outliveClearedInfection)
-      for (const e of this.active) this.world.systems.combat?.damage.cure(e);
+    this.world.solids.contactGeometry.prepare(this.world.tick);
+    if (!worldFlag(this.world, 'infectionCleared')) this.infectionClearedAt = null;
+    else {
+      this.infectionClearedAt ??= this.world.tick;
+      if (Math.max(0, this.world.tick - this.infectionClearedAt) >= this.rules.infectionClearDelayTicks)
+        for (const e of this.active) this.world.systems.combat?.damage.cure(e);
+    }
     const courier = this.world.entities.get(1)!;
     this.routeBudget(this.rules.routeBudget);
     this.paths.serve(this.world.tick);
@@ -323,6 +362,9 @@ export class InfectedSystem {
     const b = e.infected!;
     if (heldOrDead(this, e, b, courier)) return;
     if (this.hooks.drivesActor?.(this.world, e, 'infected')) return;
+    this.steppedActors.delete(e.id);
+    this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id });
+    if (this.steppedActors.delete(e.id)) return;
     if (pursuitOrVault(this, e, b)) return;
     if (farCrowdSlot(this, e, b, courier)) return;
     if (

@@ -6,7 +6,32 @@ import ts from 'typescript';
 import { ESLint } from 'eslint';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { booleanImplementations, booleanRulePaths, levelHookImplementations } from '../helpers/levelPolicyImplementations';
 import { describeCycle, packageCycles, packageGraph, packageOf, srcImportEdges, type ImportEdge } from '../helpers/packageGraph';
+
+import { level1Rules } from '../../src/levels/L1/rules';
+import { level2Rules } from '../../src/levels/L2/rules';
+import { level3Rules } from '../../src/levels/L3/rules';
+import { level4Rules } from '../../src/levels/L4/rules';
+import { level5Rules } from '../../src/levels/L5/rules';
+import { level6Rules } from '../../src/levels/L6/rules';
+import { level7Rules } from '../../src/levels/L7/rules';
+import { level8Rules } from '../../src/levels/L8/rules';
+import { level9Rules } from '../../src/levels/L9/rules';
+import { level10Rules } from '../../src/levels/L10/rules';
+
+const registeredRules = [
+  level1Rules,
+  level2Rules,
+  level3Rules,
+  level4Rules,
+  level5Rules,
+  level6Rules,
+  level7Rules,
+  level8Rules,
+  level9Rules,
+  level10Rules,
+];
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
@@ -104,8 +129,45 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
   expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
 });
 
+/** Exceptions cover both rule fields and methods together. Keys are rules.<path> or hooks.<path>. */
+const singleLevelAllowlist: Record<string, string> = {
+  'rules.infected.authoredApproach':
+    'L4 breach wire/vault legs need this handshake; global adoption caused a new L8 path-census failure and a 1200-second escape stall (control completes in 374.033 seconds).',
+  'hooks.layout.finalizeDistrict':
+    'L10 farm landscape and solid marking must run after district decor joins and before the layout is decayed and baked.',
+  'hooks.followers.navigation':
+    'L6 alone has nav-only crowd lanes over a wider courier floor; displaced followers need the live return grid after checkpoint restoration.',
+  'hooks.followers.crossesNavOnly':
+    'Only L6 authors artificial crowd-lane walls; its following roster must cross these edges to return from the walkable side floor.',
+};
+
+function assertPolicyAllowlist(): void {
+  expect(Object.keys(singleLevelAllowlist).length, 'combined allowlist cap').toBeLessThanOrEqual(5);
+  expect(
+    Object.values(singleLevelAllowlist).every(reason => reason.length > 20 && !reason.includes('\n')),
+    'each exception needs a one-line justification',
+  ).toBe(true);
+}
+
+/** Count both polarities: inverting a one-level switch must not evade the guard. */
+function singleLevelBooleanRules(): string[] {
+  const booleanPaths = booleanRulePaths();
+  const enabled = booleanImplementations(booleanPaths, registeredRules);
+  const disabled = booleanImplementations(booleanPaths, registeredRules, false);
+  return [...booleanPaths].filter(path => enabled.get(path)?.size === 1 || disabled.get(path)?.size === 1).sort();
+}
+
+test('one-level boolean LevelRules fields are eliminated (short justified allowlist only)', () => {
+  const singleLevel = singleLevelBooleanRules();
+  assertPolicyAllowlist();
+  expect(
+    singleLevel.filter(path => !singleLevelAllowlist[`rules.${path}`]),
+    `single-level boolean rules: ${singleLevel.join(', ')}`,
+  ).toEqual([]);
+});
+
 /** Strategies are explicit, bounded behavior contracts; arbitrary imported interfaces must still be inspected. */
-function assertStrategyContract(name: string, contract: ts.SourceFile, contractFile: string): void {
+function assertStrategyContract(name: string, contract: ts.SourceFile, contractFile: string): ts.InterfaceDeclaration {
   const binding = contract.statements
     .filter(ts.isImportDeclaration)
     .find(
@@ -120,60 +182,23 @@ function assertStrategyContract(name: string, contract: ts.SourceFile, contractF
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
   const strategy = source.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === name) as ts.InterfaceDeclaration;
   expect(strategy && ts.getJSDocTags(strategy).some(tag => tag.tagName.text === 'levelStrategy'), name).toBe(true);
-  expect(strategy.members.length, `${name} stays a small behavior contract`).toBeLessThanOrEqual(6);
+  expect(strategy.members.length, `${name} declares behavior`).toBeGreaterThan(0);
+  expect(strategy.members.length, `${name} asks one question`).toBe(1);
   expect(strategy.members.every(ts.isMethodSignature), `${name} supplies behavior rather than flags`).toBe(true);
+  expect(strategy.heritageClauses ?? [], `${name} declares its methods explicitly`).toEqual([]);
+  return strategy;
 }
 
-/** Discover supplied hook members, including bounded strategy instances, without counting return-record fields. */
-function levelHookImplementations(): Map<string, Set<string>> {
-  const implementations = new Map<string, Set<string>>();
-  function collectImplementation(node: ts.ObjectLiteralExpression, prefix: string, level: string): void {
-    for (const property of node.properties) {
-      const name =
-        ts.isMethodDeclaration(property) || ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)
-          ? property.name && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
-            ? property.name.text
-            : undefined
-          : undefined;
-      if (!name) continue;
-      const path = prefix ? `${prefix}.${name}` : name;
-      const levels = implementations.get(path) ?? new Set<string>();
-      levels.add(level);
-      implementations.set(path, levels);
-      if (ts.isPropertyAssignment(property) && ts.isObjectLiteralExpression(property.initializer))
-        collectImplementation(property.initializer, path, level);
-    }
-  }
-  for (let n = 1; n <= 10; n++) {
-    const level = `L${n}`,
-      file = `src/levels/${level}/hooks.ts`,
-      source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-    function findHooks(node: ts.Node): void {
-      if (
-        ts.isVariableDeclaration(node) &&
-        node.name.getText(source) === `level${n}Hooks` &&
-        node.initializer &&
-        ts.isObjectLiteralExpression(node.initializer)
-      )
-        collectImplementation(node.initializer, '', level);
-      ts.forEachChild(node, findHooks);
-    }
-    findHooks(source);
-  }
-  return implementations;
-}
-
-test('single-level LevelSimHooks members only ratchet downward toward 20', () => {
+test('one-level LevelSimHooks and strategy methods are eliminated (short justified allowlist only)', () => {
   const contractFile = 'src/sim/level/level.ts';
   const contract = ts.createSourceFile(contractFile, readFileSync(contractFile, 'utf8'), ts.ScriptTarget.Latest, true);
   const interfaces = new Map<string, ts.InterfaceDeclaration>();
   for (const statement of contract.statements) if (ts.isInterfaceDeclaration(statement)) interfaces.set(statement.name.text, statement);
 
   const members = new Set<string>();
-  const memberDeclarations = new Map<string, ts.Node>();
+  const strategies = new Set<string>();
   function collect(type: ts.TypeNode | undefined, path: string, seen = new Set<string>()): void {
     if (!type) return;
-    if (ts.isPropertySignature(type.parent)) memberDeclarations.set(path, type.parent);
     if (ts.isTypeLiteralNode(type)) {
       for (const member of type.members) {
         if (!('name' in member) || !member.name || !ts.isIdentifier(member.name)) continue;
@@ -181,7 +206,6 @@ test('single-level LevelSimHooks members only ratchet downward toward 20', () =>
         if (ts.isPropertySignature(member)) collect(member.type, memberPath, seen);
         else {
           members.add(memberPath);
-          memberDeclarations.set(memberPath, member);
         }
       }
     } else if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)) {
@@ -196,14 +220,21 @@ test('single-level LevelSimHooks members only ratchet downward toward 20', () =>
             if (ts.isPropertySignature(member)) collect(member.type, memberPath, next);
             else {
               members.add(memberPath);
-              memberDeclarations.set(memberPath, member);
             }
           }
       } else {
-        assertStrategyContract(name, contract, contractFile);
-        members.add(path);
+        const declaration = assertStrategyContract(name, contract, contractFile);
+        strategies.add(path);
+        for (const member of declaration.members) {
+          if (!ts.isMethodSignature(member) || !ts.isIdentifier(member.name)) continue;
+          const method = `${path}.${member.name.text}`;
+          members.add(method);
+        }
       }
-    } else members.add(path);
+    } else {
+      expect(ts.isFunctionTypeNode(type), `inspect every callable in ${path}; unsupported contract shapes cannot hide methods`).toBe(true);
+      members.add(path);
+    }
   }
   const root = interfaces.get('LevelSimHooks');
   expect(root, 'LevelSimHooks interface exists').toBeDefined();
@@ -212,7 +243,6 @@ test('single-level LevelSimHooks members only ratchet downward toward 20', () =>
       collect(member.type, member.name.text, new Set(['LevelSimHooks']));
     else if (ts.isMethodSignature(member) && ts.isIdentifier(member.name)) {
       members.add(member.name.text);
-      memberDeclarations.set(member.name.text, member);
     }
 
   const implementations = levelHookImplementations();
@@ -223,16 +253,18 @@ test('single-level LevelSimHooks members only ratchet downward toward 20', () =>
   ).toEqual([]);
   const baseline = JSON.parse(readFileSync('tests/fixtures/level-hook-count.json', 'utf8')) as { maximum: number; target: number };
   expect(members.size, 'the scanner must count callable contract members').toBeGreaterThan(0);
-  expect(baseline.target).toBe(20);
-  expect(baseline.maximum).toBeLessThanOrEqual(baseline.target);
+  expect(baseline.target).toBe(0);
+  expect(baseline.maximum).toBeLessThanOrEqual(5);
+  assertPolicyAllowlist();
   expect(
-    singleLevel.filter(
-      path =>
-        !ts
-          .getJSDocTags(memberDeclarations.get(path)!)
-          .some(tag => tag.tagName.text === 'singleLevel' && typeof tag.comment === 'string' && tag.comment.length > 20),
-    ),
-    'each remaining single-level member needs a reason at its declaration',
+    singleLevel.filter(path => !singleLevelAllowlist[`hooks.${path}`]),
+    `single-level hook methods: ${singleLevel.sort().join(', ')}`,
   ).toEqual([]);
-  expect(singleLevel.length, `single-level hook members: ${singleLevel.sort().join(', ')}`).toBeLessThanOrEqual(baseline.maximum);
+  expect(singleLevel.filter(path => !singleLevelAllowlist[`hooks.${path}`]).length).toBeLessThanOrEqual(baseline.maximum);
+  for (const strategy of strategies) {
+    const levels = new Set(
+      [...implementations].filter(([method]) => method.startsWith(`${strategy}.`)).flatMap(([, owners]) => [...owners]),
+    );
+    expect(levels.size, `${strategy} needs at least two implementing levels`).toBeGreaterThanOrEqual(2);
+  }
 });

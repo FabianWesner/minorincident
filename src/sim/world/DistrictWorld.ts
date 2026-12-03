@@ -130,7 +130,7 @@ export class DistrictWorld {
       ],
     });
     const hooks = hooksOf(this.level).layout;
-    hooks?.geometry?.district?.(d.id, layout);
+    hooks?.finalizeDistrict?.(d.id, layout);
     const gameplay = { ...(d.gameplay ?? districtGameplay[d.id]), ...d.overrides };
     if (gameplay.decay.some(layer => !isWorldTier(layer.tier))) throw new RangeError(`Invalid gameplay decay tier: ${d.id}`);
     const decay = resolveDecay(layout, tier),

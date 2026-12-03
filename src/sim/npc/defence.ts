@@ -60,7 +60,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   // while the formation counted it calm.
   if (threat && survivor && a && !world.followers.inCombat(e)) threat = undefined;
 
-  const record: FollowerDefence | undefined = world.hooks.followers?.defence?.(world, e);
+  const record: FollowerDefence | undefined = world.hooks.followers?.defence?.record?.(world, e);
   const column = !!record?.column;
   const injured = record?.injured ?? c.survivor?.injured ?? false;
   const group = record?.group ?? world.entities.get(1)!.transform;

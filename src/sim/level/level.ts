@@ -1,8 +1,6 @@
-import type { CombatStaging } from '../ai/infected/combatStaging';
-import type { AuthoredApproachStrategy } from '../ai/infected/authoredApproachStrategy';
-import type { LayoutGeometryStrategy } from '../district/layoutGeometryStrategy';
+import type { LayoutGeometryStrategy, LayoutDecorationStrategy, LayoutBarricadeStrategy } from '../district/layoutGeometryStrategy';
 import type { PlacementStrategy } from '../district/placementStrategy';
-import type { FollowerMotionStrategy } from '../followers/motionStrategy';
+import type { FollowerPlanStrategy, FollowerDefenceStrategy } from '../followers/motionStrategy';
 import type { CompanionGuide } from '../npc/companionGuide';
 import type { DamageStrategy } from '../combat/damageStrategy';
 /**
@@ -26,6 +24,8 @@ import type {
   Trigger,
 } from '../missions/types';
 import type { TickFields } from '../../core/ticks';
+import type { NavGrid } from '../nav/NavGrid';
+import type { DistrictLayout } from '../../content/districts/types';
 import type { DistrictId } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { TownAftermath } from '../district/continuity';
@@ -149,13 +149,11 @@ export interface LevelSimHooks {
   /** The companion (Companion, Npcs). */
   readonly companion?: CompanionGuide;
   /** Followers and other scripted NPC movement (Survivors, defence, Npcs). */
-  readonly followers?: FollowerMotionStrategy;
+  readonly followers?: LevelFollowerHooks;
   /** Civilians in the outbreak (Outbreak, zoo animals). */
   readonly civilians?: LevelCivilianHooks;
   /** Allied fighters (Allies). */
   readonly allies?: LevelAllyHooks;
-  /** Body contact, crowd separation and the solid queries (CharacterSeparation, SolidRegistry). */
-  readonly contact?: LevelContactHooks;
   /** The courier's mode in a scripted phase: 'hatch' = she fights from the vehicle's hatch; 'held' = no locomotion and no
    *  carried weapons; 'swap-locked' = weapon swaps are blocked. */
   courierMode?(world: SimWorld, mode: 'hatch' | 'held' | 'swap-locked'): boolean;
@@ -185,17 +183,23 @@ export interface LevelLayoutHooks {
 
   /** A level builds and decorates its district geometry, walkable boundary and barricade slots before simulation starts. */
   readonly geometry?: LayoutGeometryStrategy;
+  readonly decor?: LayoutDecorationStrategy;
+  readonly barricades?: LayoutBarricadeStrategy;
+  /** Finalize authored district geometry after decor joins, before decay and baking. */
+  finalizeDistrict?(districtId: string, layout: DistrictLayout): void;
+}
+
+/** Follower movement and defence are independent strategies. The two navigation extension methods are explicit
+ * exceptions for nav-only lane recovery, counted individually by the architecture guard. */
+export interface LevelFollowerHooks {
+  readonly formation?: FollowerPlanStrategy;
+  readonly defence?: FollowerDefenceStrategy;
+  navigation?(world: SimWorld, e: EntitySnapshot): NavGrid | undefined;
+  crossesNavOnly?(world: SimWorld, e: EntitySnapshot): boolean;
 }
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */
 export interface LevelInfectedHooks {
-  /** Authored approach behavior advances scripted legs and determines how an army pursuit closes during a retreat. */
-  readonly approach?: AuthoredApproachStrategy;
-
-  /** Authored combat staging keeps a scripted reveal and its stunt attacks consistent across shared brains and damage. */
-  /** @singleLevel A scripted reveal, stunt actor and its protected special attack share one staging contract. */
-  readonly staging?: CombatStaging;
-
   /** Turn slots kept free for authored arrivals, given the director's reservation. */
   turnReserve?(world: SimWorld, victim: EntitySnapshot, reserved: number): number;
 }
@@ -204,9 +208,6 @@ export interface LevelInfectedHooks {
 export interface LevelCivilianHooks {
   /** Takes a civilian over at a fixed point of its outbreak tick; undefined = the shared routine. */
   step?(world: SimWorld, e: EntitySnapshot, point: CivilianPoint): CivilianTakeover | undefined;
-  /** A grabbed evacuee struggles free on its own this tick (true = rescued). */
-  /** @singleLevel Truck evacuation grants a timed self-rescue to its own roster, not to ordinary grabbed civilians. */
-  strugglesFree?(world: SimWorld, e: EntitySnapshot): boolean;
 }
 
 /** Allied fighter decisions (Allies). */
@@ -215,19 +216,6 @@ export interface LevelAllyHooks {
   readonly tactics?: AllyCombatStrategy;
   /** Allied rifle stagger on this infected; undefined = the ordinary 0.25. */
   stagger?(world: SimWorld, victim: EntitySnapshot): number | undefined;
-}
-
-/** Body contact and solid-query decisions (CharacterSeparation, SolidRegistry, Npcs traffic). */
-export interface LevelContactHooks {
-  /** The party waits in a narrow queue (bodies keep tight radii, the companion holds its spot). */
-  /** @singleLevel Metro ingress changes party spacing only while its authored narrow queue is active. */
-  queueing?(world: SimWorld): boolean;
-  /** The stationary courier yields to her own followers (boarding doors). */
-  /** @singleLevel Boarding doors require the stationary courier to yield only during active boarding. */
-  courierYields?(world: SimWorld): boolean;
-  /** Traffic detours round a standing courier's inner combat rings. */
-  /** @singleLevel The war and collapse phases route traffic around the stationary courier combat rings. */
-  courierRingDetour?(world: SimWorld): boolean;
 }
 
 /** Fixed points of the shared actor ticks where a level may take an actor over (`drivesActor`). */

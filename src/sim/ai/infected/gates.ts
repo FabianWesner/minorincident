@@ -15,7 +15,7 @@ import { provokerOf, alerted, type AwarenessContext } from './awareness';
 import { turnToward, roarTelegraph, type ArchetypeBrainContext } from './archetypeBrain';
 import { attackVictim, type MeleeContext } from './melee';
 import { place, dead, type BodiesContext } from './bodies';
-import { updateSpecial, type SpecialsContext } from './specials';
+import { type SpecialsContext } from './specials';
 import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
 import { steerHuman, seek, type RoutingContext } from './routing';
 import type { InfectedSystem } from './InfectedSystem';
@@ -66,13 +66,6 @@ export function heldOrDead(sys: GatesContext, e: EntitySnapshot, b: InfectedStat
 }
 /** Phase 2: the Mega Alpha's proximity notice and global pursuit, then barricade vaults for everyone. */
 export function pursuitOrVault(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
-  // A level-staged stunt uses the Mega's special-move presentation,
-  // but MegaPursuit must continue owning the real actor's route and identity.
-  if (b.pursuit && sys.world.hooks.infected?.staging?.stagedStunt?.(sys.world, e)) {
-    updateSpecial(sys, e);
-    e.combat!.attacking = false;
-    return true;
-  }
   // Mega notices nearby humans too, while its global target stays the courier.
   if (
     b.pursuit &&
@@ -128,7 +121,9 @@ export function farCrowdSlot(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
 /** Phase 4: an unnoticed scripted walker keeps its authored point. */
 export function followScript(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
   const provoker = provokerOf(sys, b);
-  const levelLeg = !!sys.hooks.infected?.approach?.scriptedLeg?.(sys.world, e, false);
+  const ai = sys.world.systems.infected!;
+  const leg = ai.scriptLegs.get(e.id);
+  const levelLeg = leg && leg.key === b.breachApproach ? leg : undefined;
   // A hit interrupts authored travel, except for actors still crossing an
   // authored breach mouth before they resume ordinary pursuit.
   if (provoker && !levelLeg && !(sys.rules.authoredApproach && b.breachApproach && b.scripted)) {
@@ -138,19 +133,21 @@ export function followScript(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
   }
   // A windup already in progress must resolve before scripted travel resumes.
   if (!b.scripted || b.specialAttack || b.state === 'attack') return false;
-  const retreatRun = b.clearingStreet || (b.armyApproach && !!sys.hooks.infected?.approach?.armyRetreating?.(sys.world));
+  const retreatRun = b.clearingStreet;
+  const orderedPace = ai.scriptPaceMs.get(e.id);
   const scriptedSpeed = retreatRun
     ? (b.human?.runSpeed ?? Math.max(b.speed, b.clearingStreet ? 4.8 : 3.4))
-    : b.breachApproach
-      ? b.human?.runSpeed
-      : undefined;
-  const arrival = sys.hooks.infected?.approach?.scriptArrivalM?.(sys.world, e) ?? 0.6;
+    : (orderedPace ?? (b.breachApproach ? b.human?.runSpeed : undefined));
+  const arrival = ai.scriptArrivalM.get(e.id) ?? 0.6;
   const remaining = dHypot(e.transform.x - b.scripted.x, e.transform.z - b.scripted.z);
   if (remaining > arrival) {
     if (!Status.stunned(e, sys.world.tick)) {
       seek(sys, e, b.scripted, scriptedSpeed);
     }
-  } else if (levelLeg) sys.hooks.infected?.approach?.scriptedLeg?.(sys.world, e, true);
+  } else if (levelLeg?.next) {
+    b.scripted = { ...levelLeg.next.point };
+    b.breachApproach = levelLeg.next.key;
+  } else if (levelLeg) ai.pursueTarget(e.id, b.pressureTarget?.id ?? levelLeg.targetId, levelLeg.focusBiasM);
   e.combat!.attacking = false;
   place(sys, e);
   return true;

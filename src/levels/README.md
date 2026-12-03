@@ -18,7 +18,7 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 | What                                                                                                                                                                                                                                                                                               | Where (in `src/levels/LN/`)                            | Contract                                                                                                                                                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Shared behavior; level differences are data                                                                                                                                                                                                                                                        | `rules.ts`                                             | `LevelRules` (`src/sim/level/levelRules.ts`), read as `world.rules`                                                                                                                                                           |
-| Level-owned behavior invoked through the shared system's public API or events                                                                                                                                                                                                                      | `hooks.ts`                                             | `LevelSimHooks` (`src/sim/level/level.ts`), read as `world.hooks`                                                                                                                                                             |
+| Level-owned behavior invoked through the shared system's public API or events                                                                                                                                                                                                                      | `index.ts` and owned modules                           | Public commands and local lifecycle events                                                                                                                                                                                    |
 | The level's own story events on the shared bus                                                                                                                                                                                                                                                     | `events.ts`                                            | `LevelEventMap` augmentation (`src/sim/missions/events.ts`)                                                                                                                                                                   |
 | The mission lifecycle, checkpoints, its own vehicles and interactions                                                                                                                                                                                                                              | `index.ts` (`LNController`)                            | `LevelController`                                                                                                                                                                                                             |
 | Story shots: mission cinematics as data (`MissionDef.cinematics`, pause the sim) and the live scripted beat (input lock, hidden HUD, optional camera, closing score) as a function of level state                                                                                                  | `mission.ts`, `index.ts` (`LNController.story`)        | `StoryShot` / `storyShot(world)` (`src/sim/missions/story.ts`), the only read for input lock, HUD, story camera, caption and closing music; the input lock is applied by `deriveStoryLock`                                    |
@@ -54,7 +54,7 @@ both counted by the lint ratchet). A package reaches its own state through typed
    Grouping unrelated callbacks inside an interface does not satisfy this rule.
 
 `LevelRules` supplies neutral data defaults for worlds without a level. `rules.ts` overrides numbers and tables;
-`hooks.ts` contains the remaining level behavior while it is migrated to public APIs and events. Do not model a constant
+`hooks.ts` contains shared multi-level questions and the explicitly allowlisted extension points. Do not model a constant
 as a callback or rename a boolean as an enum to preserve a one-level behavior branch.
 
 Examples of numeric and table data:
@@ -66,6 +66,9 @@ Examples of numeric and table data:
 | `followers.briskSwayM`                        | Lateral sway amplitude during brisk travel                              | `null` (use ordinary `swayM`)      |
 | `companion.rejoinPathBudget`                  | A\* expansion budget for catch-up destinations outside direct sight     | `16000`; `0` requires direct sight |
 | `director.frameRadiusM`, `fallbackFrameScale` | Protected camera radius and frame scale before camera position is known | `0`, `1`                           |
+| `Civilians.fireExclusions`                    | Actor IDs and rectangles in which their targets cannot be acquired      | Empty map                          |
+| `Civilians.coveredRuns`                       | Leader/actor X bounds and arrival distance for a covered run order      | Empty list                         |
+| `Outbreak.selfRescueWindows`                  | Actor IDs, earliest recovery tick and minimum hold duration             | Empty map                          |
 | `vehicles.surfaceCaps`                        | Speed caps and exempt surfaces by district                              | `[]`                               |
 | `respawn.mercy`                               | Retry clear radius, pursuit radius and delay by checkpoint              | `{}`                               |
 | `mega.trailGaps`                              | Pursuit fairness distances by mission state                             | `[]`                               |
@@ -157,7 +160,7 @@ identical full fingerprints.
 method by its implementing levels. Both counts must be zero except for a combined allowlist of at most five entries,
 each with a one-line justification. The scanner resolves imported constants, aliases, object spreads and wrappers;
 every callable contract member must have a discovered implementation. Strategy contracts live beside their consumer,
-carry `@levelStrategy`, and contain at most six methods. The same per-method rule applies inside a strategy.
+carry `@levelStrategy`, and contain exactly one method. The same per-method rule applies inside a strategy.
 
 # Level 1 v2: Special Delivery
 
@@ -182,3 +185,37 @@ Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/
 Tests: `tests/levels/L1.test.ts` (graph, bots `complete`/`newbie`/`idle`/`evade-only` and the duel harness from
 `tools/sim-runner/l1Bots.ts`, accident order, checkpoints), `tests/e2e/levels/L1.spec.ts` (real-input playthrough, photo spots),
 `tests/perf/l1-transitions.spec.ts` (frame budget at each transition). Run a bot: `npm run sim -- --scenario l1-complete --seed 3`.
+
+Independent strategy interfaces each declare one method: layout preparation, decoration, barricade slots, follower
+formation, follower defence, target ordering, damage exemptions, pickup placement and companion goals. The architecture
+test resolves imported implementations and counts individual methods, checks both boolean polarities, requires at
+least two implementing levels per strategy, and caps the combined justified exception list at five.
+
+The current four exceptions (one boolean and three methods) are explicit in `tests/shared/architecture.test.ts`:
+
+- `infected.authoredApproach`: L4 breach wire/vault legs retain their handshake. Global adoption caused a new L8-06
+  path-census failure and a 1,200-second native escape stall; restoring the policy completes in 374.033 seconds, matching
+  main. The measured exception prevents that regression.
+- `layout.finalizeDistrict`: L10 farm landscape and solid marking must run after decor joins and before decay/baking.
+- `followers.navigation`: L6's nav-only crowd lanes overlay a wider courier floor; displaced followers need the live
+  return grid, including during checkpoint restoration.
+- `followers.crossesNavOnly`: L6's following roster may cross its artificial crowd-lane walls when returning from the
+  walkable side floor.
+
+`SolidRegistry.contactGeometry` carries contact radii, spine lengths, waiting-companion nudge/turn rates, courier yield
+limits and detour radius. Owners publish this data before contact consumers run. L8 boards its companion from
+`Companion.events` through the public controller and hold command. L10 similarly advances its stunt's normal special
+resolver and holds its default brain from `InfectedSystem.events`; reveal deadlines and committed attack IDs are data.
+
+Scripted actor orders use arrival distances, travel speeds and waypoint transition tables. The perimeter owns its
+pursuit assignment metadata. Held-fighter gun time and unassisted recovery use tick budgets; ambient infection
+clearance has a delay, with Infinity leaving conversion to the finale's spatial cure front. Squad pace, slot lead and
+regroup distance are numeric, while L3 owns its leader-threat target ordering.
+
+Following fighters count only threats within their engagement range that their normal combat rules permit them to
+engage. This adoption and the shared correctness fixes are measured in the R5 per-case fingerprint and acceptance
+report. The rejected universal authored-route policy is recorded there with its controlled L8 outcome.
+
+`InfectedSystem.scriptGoalRadiusM` publishes actual goal-cell clearance by actor ID. L4 uses each assigned body's
+radius, while an empty map retains the grid's normal goal clearance. This numeric tuning is independent of the shared
+allowlisted route interruption and staging policy.

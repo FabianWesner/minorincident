@@ -144,7 +144,7 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
   const level = world.hooks.allies;
   const travelFacing =
     shooter &&
-    !(world.rules.allies.escortSquad && a.follow) &&
+    !(world.rules.followers.followAimTicks === Infinity && a.follow) &&
     c.state !== 'grabbed' &&
     tick < (a.aimMoveRestUntil ?? 0) &&
     dHypot(e.locomotion?.vx ?? 0, e.locomotion?.vz ?? 0) > 0.12;
@@ -172,9 +172,10 @@ function allyTickStart(world: SimWorld, e: EntitySnapshot): AllyBase | boolean {
 
 /** The target filters of this tick; also runs the pull-back regroup and the covered-retreat move in their original order. */
 function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: number; z: number }, id: number) => boolean): AllyTick {
-  const { world, e, c, a, tick, ai, shooter, level } = b;
+  const { world, e, c, a, tick, ai, shooter } = b;
   const visible = (from: EntitySnapshot['transform'], to: EntitySnapshot['transform'], id: number) => {
-    if (a.arenaWait && level?.tactics?.canFireAt?.(world, to) === false) return false;
+    const exclusions = world.systems.npcs?.civilians.fireExclusions.get(e.id);
+    if (exclusions?.some(area => to.x >= area.x0 && to.x <= area.x1 && to.z >= area.z0 && to.z <= area.z1)) return false;
     return shooter ? (from.y > 2.5 || sees(from, to, id)) && world.systems.combat!.query.shotVisible(from, to, id) : sees(from, to, id);
   };
   const player = world.entities.get(1);
@@ -183,7 +184,12 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
   if (a.follow && player && dist(e.transform, player.transform) <= 12 && rampPullback(world, player) && c.state !== 'grabbed')
     regroup(world, e, player.transform);
   const finishable = (target: EntitySnapshot) => finishableAlpha(world, e, target);
-  if (a.follow && a.run && player && c.state !== 'grabbed') level?.tactics?.retreat?.(world, e, player);
+  if (a.follow && a.run && player && c.state !== 'grabbed') {
+    const window = world.systems.npcs?.civilians.coveredRuns.find(
+      area => player.transform.x > area.leaderAfterX && e.transform.x < area.actorBeforeX,
+    );
+    if (window) world.followers.move(e, a.run, a.follow.moveMs, c, window.stopM);
+  }
   const heard = (target: EntitySnapshot) => ai.hearing.hears(e, target.transform);
   const defence = (target: EntitySnapshot) => a.role === 'officer' && dist(target.transform, e.transform) <= pt.defendM;
   const policeRule = (target: EntitySnapshot) =>
@@ -296,7 +302,6 @@ function allyStaysCalm(t: AllyTick): boolean | undefined {
 /** The squad follow state; regroups (ending the tick with a boolean) when the fighter falls behind its leader. */
 function allyFollowState(t: AllyTick): AllyFollow | boolean {
   const { world, e, a, tick, ai, finishable, defence, heard, visible, policeCanEngage } = t;
-  const escortSquad = world.rules.allies.escortSquad;
   const leader = a.follow ? world.entities.get(a.follow.targetId) : undefined,
     follower = !!a.follow && !!leader && leader.health.current > 0;
   const leaderSpeed = dHypot(leader?.survivor?.velocity.x ?? 0, leader?.survivor?.velocity.z ?? 0);
@@ -315,7 +320,7 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
       o =>
         isLiveInfected(o, { notEmerging: true, downed: finishable }) &&
         combatHeightReachable(e, o) &&
-        (!follower || !escortSquad || (dist(o.transform, e.transform) <= a.follow!.engageM && policeCanEngage(o))) &&
+        (!follower || (dist(o.transform, e.transform) <= a.follow!.engageM && policeCanEngage(o))) &&
         (defence(o) || heard(o)) &&
         visible(e.transform, o.transform, o.id),
     );
@@ -323,7 +328,12 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
   // following the courier must not suppress the escort's own defence.
   // A badly hurt squad member out of the fight patches up at a nearby safe medkit (Pickups.seekSurvivorMedkit).
   if (follower && !closeThreat && !a.strikeAt && world.systems.pickups?.seekSurvivorMedkit(e)) return true;
-  if (follower && escortSquad && !closeThreat && dist(e.transform, leader!.transform) > a.follow!.maxM && leaderMoving) {
+  if (
+    follower &&
+    !closeThreat &&
+    dist(e.transform, leader!.transform) > a.follow!.maxM + world.rules.allies.regroupBeyondMaxM &&
+    leaderMoving
+  ) {
     a.targetId = 0;
     a.strikeAt = 0;
     a.baton = false;
@@ -394,7 +404,7 @@ function allyFight(t: AllyTick, f: AllyFollow): boolean | undefined {
     !forced &&
     (!target || target.health.current <= 0 || !target.infected || target.hidden || (tick + e.id) % (a.role === 'soldier' ? 15 : 6) === 0)
   ) {
-    target = allyRescan(t, f, reachM, post, gun);
+    target = allyRescan(t, reachM, post, gun);
   }
   // A pending strike retains its own victim through a target rescan.
   // A swing in progress lands after its windup on whatever is still in reach (no tracking, it can whiff).
@@ -435,9 +445,8 @@ function finishableAlpha(world: SimWorld, ally: EntitySnapshot, target: EntitySn
 }
 
 /** Rescans the visible infected for the best target (Alpha/rescue priority, then distance score) and keeps it. */
-function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun: AllyGun | undefined): EntitySnapshot | undefined {
+function allyRescan(t: AllyTick, reachM: number, post: Point, gun: AllyGun | undefined): EntitySnapshot | undefined {
   const { world, e, a, tick, ai, shooter, visible, finishable, heard, defence, policeCanEngage } = t;
-  const { follower, leader } = f;
   const spared = (o: EntitySnapshot) => (o.infected?.spearheadUntil ?? -1) > tick && dist(o.transform, e.transform) > spearheadSelfDefenceM;
   // Soldiers concentrate on visible Alphas within their firing range; other allies keep the rescue priority.
   let best: EntitySnapshot | undefined,
@@ -486,9 +495,7 @@ function allyRescan(t: AllyTick, f: AllyFollow, reachM: number, post: Point, gun
     const baseScore = d - (o.infected?.human?.mode === 'bite' ? 8 : 0) - (current ? 1.5 : 0);
     const baseOrder = { rank: allyAlphaPriority(t, o), score: baseScore };
     const order = world.hooks.allies?.tactics?.orderTarget?.(world, e, o, baseOrder) ?? baseOrder;
-    const courierThreat =
-      a.role === 'officer' && follower && world.rules.allies.escortSquad ? Math.max(0, 10 - dist(o.transform, leader!.transform)) * 3 : 0;
-    const s = order.score - courierThreat;
+    const s = order.score;
     const alpha = order.rank;
     // A candidate that cannot outrank the current visible choice needs no
     // cover rays. Keep the exact Alpha/rescue/current-target score and ties.

@@ -2,7 +2,6 @@ import { evacuationRescue } from './allyTactics';
 /** Level 9 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { civilianCar, markDestructible } from '../../sim/district/destruction';
-import { l9Course } from './data';
 import { l9Of } from './access';
 
 const crashPhases = ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'];
@@ -52,19 +51,6 @@ export const level9Hooks: LevelSimHooks = {
       if (!driving) return undefined;
       if (point === 'hidden') return e.civilian!.state === 'grabbed' && driving.state.roster.includes(e.id) ? 'held' : undefined;
       return point === 'free' && driving.claims(e) ? 'skip' : undefined;
-    },
-    /** At the trucks, a survivor struggles free after three seconds of holding. */
-    strugglesFree(world, e) {
-      const evacuation = l9Of(world.systems.missions)?.driving.state,
-        tick = world.tick;
-      return (
-        !!evacuation &&
-        evacuation.evacuationAt !== null &&
-        evacuation.roster.includes(e.id) &&
-        !evacuation.evacuated.includes(e.id) &&
-        tick >= evacuation.evacuationAt + l9Course.evacuation.doorWaitTicks &&
-        tick - e.civilian!.entered >= 180
-      );
     },
   },
 };

@@ -28,12 +28,15 @@ export const level10Hooks: LevelSimHooks = {
   layout: {
     geometry: {
       prepare: layouts => markDestructible(levelTenLayouts(layouts), cureStock, district => district === 'D-CURE'),
-      district(districtId, layout) {
-        if (districtId !== 'D-CURE') return;
-        applyFarmLandscape(layout);
-        markL10Solids(layout.placements);
-      },
-      decor: cureDistrictDecor,
+    },
+
+    finalizeDistrict(districtId, layout) {
+      if (districtId !== 'D-CURE') return;
+      applyFarmLandscape(layout);
+      markL10Solids(layout.placements);
+    },
+    decor: {
+      placements: cureDistrictDecor,
     },
   },
   /** The hangar crew. */
@@ -47,23 +50,6 @@ export const level10Hooks: LevelSimHooks = {
     );
   },
   drivesActor: (world, e, point) => point === 'infected' && hangarBoundary(world, e, world.entities.get(1)!),
-  infected: {
-    staging: {
-      /** During the short scripted Mega reveal nobody starts a new swing at the courier. */
-      swingsHeld: world => !!world.systems.missions?.state.states['mega-reveal-active'],
-      /** The overpass stunt actor (the Mega's special-move presentation while its pursuit keeps the route). */
-      stagedStunt: (world, e) => world.systems.missions?.state.actors['l10-overpass-stunt'] === e.id,
-      /** The staged overpass grab-throw: hits and stuns never cancel it. */
-      authoredSpecial(world, attack) {
-        const s = world.systems.missions?.state;
-        return (
-          !!s?.states['l10-overpass-mega-staged'] &&
-          s.counters['l10-overpass-mega-attack'] === attack.attackId &&
-          attack.move === 'alpha.grab-throw'
-        );
-      },
-    },
-  },
   damage: {
     /** Nothing hurts the courier inside the cure hangar. */
     immune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),

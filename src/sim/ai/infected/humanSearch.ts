@@ -82,9 +82,14 @@ export function attractedHuman(sys: HumanSearchContext, e: EntitySnapshot, b: In
   }
   // A directed pursuit must close on retreating soldiers at its normal
   // chase pace; the slower sound-investigation walk let the army kite it.
-  const retreat =
-    sys.hooks.infected?.approach?.pressAtChasePace?.(sys.world) && brain.focusId && brain.focusId !== 1 && tick < (brain.focusUntil ?? 0);
-  steerHuman(sys, e, brain, { x: brain.goalX, z: brain.goalZ }, brain.runSpeed * (retreat ? 1 : 0.85));
+  const retreat = brain.focusId && brain.focusId !== 1 && tick < (brain.focusUntil ?? 0);
+  steerHuman(
+    sys,
+    e,
+    brain,
+    { x: brain.goalX, z: brain.goalZ },
+    brain.runSpeed * (retreat ? sys.world.systems.infected!.directedSearchScale : 0.85),
+  );
 }
 export function searchHuman(sys: HumanSearchContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   const s = brain.search,
@@ -289,7 +294,7 @@ export function press(sys: HumanSearchContext, id: number, targetId: number, unt
     if (state.state === 'attack' || state.specialAttack || state.grabUntil > sys.world.tick) return false;
     state.heardTargetId = targetId;
     if (rules.pressHoldsTarget) state.pressureTarget = { id: targetId, until: untilTick };
-    if (sys.world.rules.infected.pressMarksArmyApproach) state.armyApproach = targetId !== 1;
+    sys.world.systems.infected!.events.emit({ type: 'pursuit.ordered', tick: sys.world.tick, actorId: id, targetId });
     if (state.state === 'idle' || state.state === 'wander' || state.state === 'attracted') {
       state.state = 'alerted';
       state.until = sys.world.tick + hearingReactionTicks;

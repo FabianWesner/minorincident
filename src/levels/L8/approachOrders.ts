@@ -1,0 +1,23 @@
+/** Gate routes are an authored transition table. The shared script walker retains the current leg through hits,
+ * advances to the next point, and starts an ordinary pursuit when the table ends. */
+import { sideOf } from '../../core/agent';
+import { keyed } from '../../sim/world/AgentKeys';
+import type { SimWorld } from '../../sim/root/SimWorld';
+
+const gateLegs = new Set(['gate', 'south-gate', 'west-gate', 'north-gate', 'north-side', 'north-attack']);
+export function publishGateRoutes(world: SimWorld): void {
+  const ai = world.systems.infected!;
+  ai.scriptLegs.clear();
+  for (const actor of ai.active) {
+    const b = actor.infected!,
+      key = b.breachApproach;
+    if (!key || !gateLegs.has(key)) continue;
+    const next =
+      key === 'north-gate'
+        ? { key: 'north-side' as const, point: { x: sideOf(keyed(actor)) * -7, z: 82 } }
+        : key === 'north-side' && b.scripted
+          ? { key: 'north-attack' as const, point: { x: b.scripted.x, z: 70 } }
+          : undefined;
+    ai.scriptLegs.set(actor.id, { key, next, targetId: 1, focusBiasM: 30 });
+  }
+}

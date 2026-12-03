@@ -189,7 +189,7 @@ export interface InfectedState extends RouteState {
     tick: number;
     blocked: number;
   };
-  /** Pressing a defender rather than the courier (`pressMarksArmyApproach`); the army retreat releases it. */
+  /** An authored pursuit assigned to a defender rather than the courier; its owner releases the assignment. */
   armyApproach?: boolean;
   dx: number;
   dz: number;

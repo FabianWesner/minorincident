@@ -13,16 +13,15 @@ export const level4Rules = levelRules({
   director: { characterCaps: l4.war.caps.characters, frameMarginM: 6 },
   world: { npcTable: npcTable(4), replacedPlacements: { 'D-FAIR': l4BreakableLine.map(line => line.placementId) } },
   infected: {
+    authoredApproach: true,
     nativeContactArchetypes: l4InfectedArchetypes,
     alphaMix: ['brute', 'thrower', 'armoured'],
     // Posed convoy: body-clear passages that the civilian/player bake closes.
     infectedOnlyWalls: [],
     admissionClearanceM: 0.35,
     wideClearanceM: 0.7,
-    pressMarksArmyApproach: true,
     movingBiteLimitM: Infinity,
     courierRingMaxM: 7,
-    authoredApproach: true,
     sightingKeepsFocus: 'same-target',
     alphaAuthoredSight: true,
     arrivalHold: 'courier-focus',

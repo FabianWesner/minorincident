@@ -4,44 +4,44 @@ import type { LevelSimHooks } from '../../sim/level/level';
 import { levelSevenLayouts } from './layout';
 import { northgateDecor } from './decor';
 import { formationBack } from '../../sim/followers/formations';
-import { l7DepartureOf, l7EncountersOf } from './services';
+import { l7EncountersOf } from './services';
 import { dHypot } from '../../core/deterministicMath';
 
 export const level7Hooks: LevelSimHooks = {
-  layout: { geometry: { prepare: layouts => levelSevenLayouts(layouts), decor: northgateDecor } },
+  layout: { geometry: { prepare: layouts => levelSevenLayouts(layouts) }, decor: { placements: northgateDecor } },
   /** The evacuation detail rescues a grabbed following evacuee before its Alpha target. */
   allies: {
     tactics: evacuationRescue,
   },
   followers: {
-    plan: (world, e) => l7EncountersOf(world)?.plan(e),
-    /**
-     * The escape route owns unarmed travel, boarding and rear-guard regrouping. Repeated self-defence flight used to steer
-     * a trailing evacuee away from the courier and into frontage pockets; each nearby biter restarted that flight before
-     * the connected follow route could recover it. An armed follower rejoins at the ordinary pace once outside its slot.
-     */
-    defence(world, e) {
-      const encounters = l7EncountersOf(world);
-      if (!encounters) return undefined;
-      const p = world.entities.get(1)!.transform,
-        s = e.civilian?.survivor;
-      return {
-        column: false,
-        injured: encounters.state.roster.find(r => r.id === e.id)?.injured,
-        // An armed follower near its slot outside the departure keeps self defence; otherwise the escape plan walks it.
-        planned:
-          !s ||
-          (!!e.civilian!.ally &&
-            world.systems.missions!.state.steps.departure.status !== 'active' &&
-            dHypot(e.transform.x - p.x, e.transform.z - p.z) <= formationBack(s.slot) + 3)
-            ? undefined
-            : 'disengage',
-      };
+    formation: {
+      plan: (world, e) => l7EncountersOf(world)?.plan(e),
     },
-  },
-  /** At the boarding doors the stationary courier yields to her own followers. */
-  contact: {
-    courierYields: world => l7DepartureOf(world)?.state.phase === 'boarding',
+    defence: {
+      /**
+       * The escape route owns unarmed travel, boarding and rear-guard regrouping. Repeated self-defence flight used to steer
+       * a trailing evacuee away from the courier and into frontage pockets; each nearby biter restarted that flight before
+       * the connected follow route could recover it. An armed follower rejoins at the ordinary pace once outside its slot.
+       */
+      record(world, e) {
+        const encounters = l7EncountersOf(world);
+        if (!encounters) return undefined;
+        const p = world.entities.get(1)!.transform,
+          s = e.civilian?.survivor;
+        return {
+          column: false,
+          injured: encounters.state.roster.find(r => r.id === e.id)?.injured,
+          // An armed follower near its slot outside the departure keeps self defence; otherwise the escape plan walks it.
+          planned:
+            !s ||
+            (!!e.civilian!.ally &&
+              world.systems.missions!.state.steps.departure.status !== 'active' &&
+              dHypot(e.transform.x - p.x, e.transform.z - p.z) <= formationBack(s.slot) + 3)
+              ? undefined
+              : 'disengage',
+        };
+      },
+    },
   },
   damage: {
     /**

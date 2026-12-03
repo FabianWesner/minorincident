@@ -25,6 +25,11 @@ export class Civilians {
   residentCoverage: readonly number[] = [];
   /** Speed of an officer completing an unopposed firing-position step; zero lets formation regrouping take over. */
   officerStepMs = 0;
+  /** Authored firing exclusions by fighter ID; an empty roster leaves ordinary shot visibility unchanged. */
+  readonly heldFightTicks: Partial<Record<'officer' | 'soldier', number>> = {};
+  readonly fireExclusions = new Map<number, readonly { x0: number; x1: number; z0: number; z1: number }[]>();
+  /** Covered run windows in world X: a leader past the first bound draws an ally before the second along its run order. */
+  coveredRuns: readonly { leaderAfterX: number; actorBeforeX: number; stopM: number }[] = [];
   private readonly held = new Set<number>();
   /** Panic/infection layer; when set it owns every pedestrian it spawned (see src/sim/outbreak/Outbreak.ts). */
   outbreak: import('../outbreak/Outbreak').Outbreak | null = null;

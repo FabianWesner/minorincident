@@ -149,6 +149,7 @@ function clampFollowers(world: SimWorld, previous: Previous): void {
 }
 /** Followers and gunners face their travel unless aiming (facing precedes the final contact transaction). */
 function faceTravel(world: SimWorld, previous: Previous): void {
+  world.solids.contactGeometry.prepare(world.tick);
   for (const e of world.entities.iterate()) {
     if (!e.companion) {
       const c = e.civilian,
@@ -164,7 +165,8 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       }
     }
     // A waiting Metro pet sidesteps for the queue while retaining the shaft-facing pose.
-    if (e.companion && world.hooks.contact?.queueing?.(world) && !e.companion.following) continue;
+    const turnLimit = e.companion && !e.companion.following ? world.solids.contactGeometry.companionWaitingTurnRadS * FIXED_DT : Infinity;
+    if (turnLimit === 0) continue;
     const p = previous.get(e.id);
     if (!p) continue;
     const dx = e.transform.x - p.x,
@@ -194,7 +196,8 @@ function faceTravel(world: SimWorld, previous: Previous): void {
     const heading = -dAtan2(dz, dx),
       error = angleDelta(e.transform.yaw, heading);
     if (Math.abs(error) > 0.3) {
-      e.transform.yaw = heading - Math.sign(error) * 0.3;
+      const next = heading - Math.sign(error) * 0.3;
+      e.transform.yaw = turnLimit === Infinity ? next : e.transform.yaw + Math.sign(error) * Math.min(Math.abs(error) - 0.3, turnLimit);
       if (e.locomotion) e.locomotion.omega = 0;
     }
   }

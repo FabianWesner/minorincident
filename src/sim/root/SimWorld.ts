@@ -493,7 +493,7 @@ export class SimWorld implements Lifecycle {
     for (const d of districts.districts) {
       this.placeInteractions(d.gameplay.interactions ?? {}, d.origin);
     }
-    for (const slot of districts.level?.hooks?.layout?.geometry?.barricades?.(districts) ?? []) this.systems.barricades!.spawn(slot);
+    for (const slot of districts.level?.hooks?.layout?.barricades?.slots?.(districts) ?? []) this.systems.barricades!.spawn(slot);
     for (const d of districts.districts)
       for (const slot of d.gameplay.barricades ?? [])
         this.systems.barricades!.spawn({

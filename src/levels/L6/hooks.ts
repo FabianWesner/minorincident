@@ -5,28 +5,32 @@ import { subwayDistrictDecor } from './decor';
 
 export const level6Hooks: LevelSimHooks = {
   layout: {
-    geometry: {
-      decor: district => subwayDistrictDecor(district),
+    decor: {
+      placements: district => subwayDistrictDecor(district),
     },
   },
   followers: {
-    plan: (world, e) => l6Of(world.systems.missions)?.plan(e),
+    formation: {
+      plan: (world, e) => l6Of(world.systems.missions)?.plan(e),
+    },
     navigation: (world, e) => l6Of(world.systems.missions)?.navigationFor(e),
     /** Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column. */
     crossesNavOnly: (world, e) => !!world.systems.missions?.state.l6?.survivors.some(r => r.id === e.id && r.status === 'following'),
-    /** The subway column regroups on its leader until collected and owns unarmed travel (and travel once out). */
-    defence(world, e) {
-      const subway = world.systems.missions?.state.l6;
-      if (!subway) return undefined;
-      const row = subway.survivors.find(r => r.id === e.id);
-      return {
-        column: true,
-        injured: row?.injured,
-        group: row && !row.collected ? { x: subway.leaderX, z: subway.leaderX < 25 ? subway.leaderZ : 15 } : undefined,
-        straggler: row?.straggler,
-        // The column plan owns unarmed travel (and an armed survivor's once out).
-        planned: row && (!e.civilian!.ally || row.status === 'out') ? 'keep' : undefined,
-      };
+    defence: {
+      /** The subway column regroups on its leader until collected and owns unarmed travel (and travel once out). */
+      record(world, e) {
+        const subway = world.systems.missions?.state.l6;
+        if (!subway) return undefined;
+        const row = subway.survivors.find(r => r.id === e.id);
+        return {
+          column: true,
+          injured: row?.injured,
+          group: row && !row.collected ? { x: subway.leaderX, z: subway.leaderX < 25 ? subway.leaderZ : 15 } : undefined,
+          straggler: row?.straggler,
+          // The column plan owns unarmed travel (and an armed survivor's once out).
+          planned: row && (!e.civilian!.ally || row.status === 'out') ? 'keep' : undefined,
+        };
+      },
     },
   },
   civilians: {

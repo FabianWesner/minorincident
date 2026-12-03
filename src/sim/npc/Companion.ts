@@ -1,3 +1,4 @@
+import { EventBus } from '../../core/EventBus';
 import { concealedAt } from '../targeting/concealment';
 import { actionTraits } from '../../data/actions/catalog';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
@@ -17,6 +18,12 @@ const doorSides = [0, 0.5, -0.5, 0.25, -0.25, ...Array.from({ length: 56 }, (_, 
 const approaching = new Set(['chase', 'attack', 'alerted', 'migration']);
 /** Immune hero: courage replaces HP, path seeking is shared with E07, with no player collider. */
 export class Companion {
+  readonly events = new EventBus<{ type: 'actor.ready'; tick: number; actorId: number }>(event => ({ ...event }));
+  private readonly steppedActors = new Set<number>();
+  /** During actor.ready, an external controller that moved this actor suppresses its default companion tick. */
+  hold(actorId: number): void {
+    this.steppedActors.add(actorId);
+  }
   /** An owner's numeric follow lead/pace for a scripted interval; undefined uses the ordinary companion profile. */
   followPhase?: CompanionFollow['phase'];
   /** Flow routing begins beyond this distance (m), bounded by the ordinary far-route distance. */
@@ -220,7 +227,9 @@ export class Companion {
       e.hidden = false;
       this.world.solids.admit(e, 'companion.door-arrival', 1, false);
     }
-    if (this.world.followers.step('level-companion', e)) return;
+    this.steppedActors.delete(e.id);
+    this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id });
+    if (this.steppedActors.delete(e.id)) return;
     const arenaWait = this.world.systems.vehicles?.bicycle.riding
       ? null
       : (this.world.hooks.companion?.goal?.(this.world, 'lookout', player, e) ?? null);

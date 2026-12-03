@@ -19,7 +19,9 @@ export const level2Hooks: LevelSimHooks = {
     geometry: {
       /** The L1 aftermath (props, toys) carries into the same neighbourhood. */
       prepare: (layouts, aftermath) => markDestructible(levelTwoLayouts(layouts, aftermath), neighbourhoodStock()),
-      barricades: l2BarricadeSlots,
+    },
+    barricades: {
+      slots: l2BarricadeSlots,
     },
     placement: {
       pickupBlocked: (at, radius) => truckLane.some(h => overlaps(at, h, radius + 0.3)),

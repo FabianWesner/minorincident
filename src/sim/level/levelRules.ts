@@ -160,10 +160,16 @@ export interface LevelRules {
   readonly allies: {
     /** A narrow resting deck, where a stopped squad settles at clear authored spots; null = ordinary street band. */
     readonly restingDeck: { readonly x0: number; readonly x1: number; readonly spots: readonly { x: number; z: number }[] } | null;
-    /** Following officers fight as an escort squad: guns stay up while travelling, they engage only within engageM, regroup
-     *  past maxM, run with the moving leader at full pace, weight threats near the leader, and a grabbed officer needs a
-     *  teammate's rescue. */
-    readonly escortSquad: boolean;
+    /** Moving squad pace multipliers and lead distances for following a moving slot. */
+    readonly squadPace: {
+      readonly sidestepScale: number;
+      readonly regroupScale: number;
+      readonly leadBaseM: number;
+      readonly leadDivisor: number;
+      readonly leadMaxM: number;
+    };
+    /** Extra distance beyond the follow band that ends a remote fight while the leader moves; Infinity keeps its fight. */
+    readonly regroupBeyondMaxM: number;
     /** Civilian guard engagement radius around the guard or its haven (m); Infinity is unrestricted. */
     readonly civilianGuardM: number;
     /** Distance from a run post that releases the order while firing (m); 0 leaves it active. */
@@ -214,6 +220,8 @@ export interface LevelRules {
   };
   /** Infected navigation and brains (InfectedSystem and src/sim/ai/infected). */
   readonly infected: {
+    /** L4 breach wire/vault handshake; measured global adoption breaks the L8 native escape and path census. */
+    readonly authoredApproach: boolean;
     /** Native archetypes sharing outbreak contact holds, rescue and conversion rules; empty means none. */
     readonly nativeContactArchetypes: readonly string[];
     /** Every nth regular spawn is a sprinter; null = preserve the requested archetype. */
@@ -240,10 +248,8 @@ export interface LevelRules {
     readonly movingBiteLimitM: number;
     /** Maximum radius for a ring slot around a standing courier (m); 0 disables the ring. */
     readonly courierRingMaxM: number;
-    /** This world's infected stay infected when the campaign's infection is cleared. */
-    readonly outliveClearedInfection: boolean;
-    /** A press at someone other than the courier marks a native body as an army approach. */
-    readonly pressMarksArmyApproach: boolean;
+    /** Ticks after campaign infection clearance before ambient infected are cured; Infinity leaves conversion to an owner. */
+    readonly infectionClearDelayTicks: number;
     /** Forward gap beyond which an unpressured region chaser releases its target (m); Infinity retains it. */
     readonly outrunGapM: number;
     /** Minimum courier distance for retiring an idle off-screen infected to free a slot (m); Infinity retains every body. */
@@ -256,11 +262,6 @@ export interface LevelRules {
     /** The level's Alpha mix, in order (each Alpha's type is a stable pick by entity id); null = plain Alphas unless a
      *  spawn names its type. */
     readonly alphaMix: readonly AlphaType[] | null;
-    /** Scripted walkers and breach cohorts finish their authored approach: a defender's hit or the courier's gunfire never
-     *  cancels a breach leg, a scripted breach body notices only its assigned target in sight within 3 m and a scripted
-     *  walker the courier only in sight, breach approaches back off failed routes, scripted Alphas may fall back from the
-     *  wide grid, and a staging point is walked to without attack clearance. */
-    readonly authoredApproach: boolean;
     /** The human brain ignores distant shots (unless the campaign tuning lets the infected hear the courier). */
     readonly ignoresDistantShots: boolean;
     /** Which press focus a new sighting keeps: 'none', only one on the sighted target ('same-target'), or every one ('always'). */
@@ -351,7 +352,8 @@ export const defaultLevelRules: LevelRules = {
   },
   allies: {
     restingDeck: null,
-    escortSquad: false,
+    squadPace: { sidestepScale: 0.6, regroupScale: 0.9, leadBaseM: 0, leadDivisor: 12, leadMaxM: 0 },
+    regroupBeyondMaxM: Infinity,
     civilianGuardM: Infinity,
     runReleaseM: 0,
     leaderRunFromMs: Infinity,
@@ -369,6 +371,7 @@ export const defaultLevelRules: LevelRules = {
   },
   mega: { arena: null, profile: megaProfiles.roaming, trailGaps: [] },
   infected: {
+    authoredApproach: false,
     nativeContactArchetypes: [],
     sprinterEvery: null,
     retreatLungeLimitM: 0,
@@ -382,14 +385,12 @@ export const defaultLevelRules: LevelRules = {
     alphaHearingRetargetM: Infinity,
     movingBiteLimitM: 0,
     courierRingMaxM: 0,
-    outliveClearedInfection: false,
-    pressMarksArmyApproach: false,
+    infectionClearDelayTicks: 0,
     outrunGapM: Infinity,
     retirementDistanceM: Infinity,
     routeBudget: 2000,
     alphaHpScale: 1,
     alphaMix: null,
-    authoredApproach: false,
     ignoresDistantShots: false,
     sightingKeepsFocus: 'none',
     alphaAuthoredSight: false,

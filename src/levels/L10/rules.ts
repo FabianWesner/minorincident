@@ -42,7 +42,7 @@ export const level10Rules = levelRules({
   respawn: { mercy },
   infected: {
     concealedPathCost: 1 / 0.85,
-    outliveClearedInfection: true,
+    infectionClearDelayTicks: Infinity,
     outrunGapM: campaignTuning.infected.visionRangeM,
     alphaMix: ['brute', 'thrower', 'screamer', 'leaper', 'armoured'],
     // The pounce telegraph starts earlier; the bite keeps its strike reach, windup and cooldown.

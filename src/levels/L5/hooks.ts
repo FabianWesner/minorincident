@@ -9,12 +9,12 @@ import { l5Of } from './access';
 export const level5Hooks: LevelSimHooks = {
   /** The neighbourhood stock is destructible; the aftermath's own dressing ('l5-*') stays intact. */
   layout: { geometry: { prepare: layouts => markDestructible(levelFiveLayouts(layouts), neighbourhoodStock('l5-')) } },
-  /** The party queues for the Metro shaft. */
-  contact: { queueing: world => !!world.systems.missions?.state.l5?.metroAt },
   followers: {
-    plan(world, e, shared) {
-      if (!shared || e.civilian?.survivor?.mode !== 'follow') return undefined;
-      return { mode: 'formation', band: { ...survivorFollow, ingress: l5Of(world.systems.missions)?.ingress(e) ?? undefined } };
+    formation: {
+      plan(world, e, shared) {
+        if (!shared || e.civilian?.survivor?.mode !== 'follow') return undefined;
+        return { mode: 'formation', band: { ...survivorFollow, ingress: l5Of(world.systems.missions)?.ingress(e) ?? undefined } };
+      },
     },
   },
   civilians: {

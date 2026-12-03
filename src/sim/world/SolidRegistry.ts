@@ -1,5 +1,6 @@
 import { actorRadius, courierFollower, solidLargeCorpse } from './bodyGeometry';
 export { actorRadius, courierFollower, solidLargeCorpse } from './bodyGeometry';
+import { ContactGeometry } from './ContactGeometry';
 import { ClearanceVolumes } from './ClearanceVolumes';
 import { SolidPlacement } from './SolidPlacement';
 import { StaticSolids } from './StaticSolids';
@@ -60,6 +61,7 @@ function exemption(e: EntitySnapshot): number | string | undefined {
 /** Simulation contact/admission owner. Static queries extend NavGrid's existing compound bake;
  * dynamic hulls use the existing SpatialHash and the APC's exact circle/OBB projection. */
 export class SolidRegistry {
+  readonly contactGeometry = new ContactGeometry();
   readonly offenders: CollisionOffender[] = [];
   failures = 0;
   admitted = 0;

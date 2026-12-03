@@ -59,6 +59,19 @@ export const levelFive: LevelPackage = {
   }),
   rules: level5Rules,
   hooks: level5Hooks,
+  installWorld(world) {
+    const contact = world.solids.contactGeometry;
+    contact.events.on('preparing', () => {
+      const queue = !!world.systems.missions?.state.l5?.metroAt;
+      contact.companionRadiusM = queue ? 0 : 0.9;
+      contact.companionSpineHalfM = queue ? 0.4 : 0;
+      contact.companionWaitingShiftMs = queue ? Infinity : 0;
+      contact.companionWaitingTurnRadS = queue ? 0 : Infinity;
+      contact.courierYieldBelowMs = queue ? 0.1 : 0;
+      contact.courierContacts.clear();
+      if (queue) for (const actor of world.entities.iterate()) if (actor.companion) contact.courierContacts.add(actor.id);
+    });
+  },
   mission: resolve => levelFiveMission(resolve),
   createController: (mission: Mission) => new L5Controller(new LevelFiveAftermath(mission), mission),
   shell: {

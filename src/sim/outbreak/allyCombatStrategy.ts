@@ -1,5 +1,5 @@
-/** Level-supplied allied combat behavior. Shared combat owns weapon timing, perception and ordinary target scoring;
- * these strategies supply authored target ordering, firing-area constraints and retreat movement. */
+/** Allied target ordering. Shared combat owns weapon timing, perception and spatial movement data;
+ * the strategy asks only how an eligible target ranks against another. */
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
@@ -11,12 +11,8 @@ export interface TargetOrder {
 
 /** @levelStrategy A behavior contract for a shared concept; the architecture guard counts each method separately. */
 export interface AllyCombatStrategy {
-  /** Whether an otherwise visible target point may be fired on. */
-  canFireAt?(world: SimWorld, at: { x: number; z: number }): boolean;
   /** Adjust the target's complete ordering. This query is pure and must not mutate combat state. */
   orderTarget?(world: SimWorld, ally: EntitySnapshot, target: EntitySnapshot, order: TargetOrder): TargetOrder;
-  /** Move an ally on a run order while its ordinary self-defence continues. */
-  retreat?(world: SimWorld, ally: EntitySnapshot, player: EntitySnapshot): void;
 }
 
 /** Soldiers prioritize a biter holding a member of the supplied evacuation roster. */
