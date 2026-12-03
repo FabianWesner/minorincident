@@ -1,16 +1,16 @@
-/** Installs the outbreak layer on a D-GROVE world and fills the morning town (L1's opening, Scene Lab and test fixtures). */
-import { installNpcSystems } from '../root/npcSystems';
-import type { SimWorld } from '../root/SimWorld';
+/** Composition wiring for D-GROVE: installs the systems it needs, the outbreak layer and the morning town (L1's opening, Scene Lab and test fixtures). */
+import { installNpcSystems } from './npcSystems';
+import type { SimWorld } from './SimWorld';
 import { Outbreak } from '../outbreak/Outbreak';
-import { groveRefuges, populateGrove } from './population';
+import { groveRefuges, populateGrove } from '../outbreak/GrovePopulation';
 
 export interface GroveOutbreakSetup {
   civilians?: number;
 }
 /**
- * Lane E entry point for D-GROVE: installs combat/infected/NPC systems if the composition did not
- * (D-GROVE is not a campaign level id yet), attaches the outbreak layer and populates the morning.
- * 57 morning pedestrians plus the three scripted opening civilians (60 total), within section 5.1's 50-60 census.
+ * D-GROVE's entry point: installs combat/infected/NPC systems if the composition did not (D-GROVE is not a campaign
+ * level id yet), attaches the outbreak layer and populates the morning. 57 morning pedestrians plus the three scripted
+ * opening civilians (60 total), within section 5.1's 50-60 census.
  */
 export function installGroveOutbreak(world: SimWorld, setup: GroveOutbreakSetup = {}): Outbreak {
   if (!world.systems.infected || !world.systems.npcs) installNpcSystems(world);
