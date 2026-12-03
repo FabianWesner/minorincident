@@ -377,7 +377,7 @@ test('one-caller LevelViewHost commands are declared view seams', () => {
   const contract = source.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelViewHost');
   expect(contract, 'LevelViewHost interface exists').toBeDefined();
   const commands = (contract as ts.InterfaceDeclaration).members.flatMap(member =>
-    'name' in member && member.name && ts.isIdentifier(member.name) ? [member.name.text] : [],
+    ts.isMethodSignature(member) && member.name && ts.isIdentifier(member.name) ? [member.name.text] : [],
   );
   const config = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
   const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, '.');
@@ -395,15 +395,24 @@ test('one-caller LevelViewHost commands are declared view seams', () => {
     const ownerLevel = level;
     const sourceFile = program.getSourceFile(file);
     expect(sourceFile, `${file} belongs to the TypeScript program`).toBeDefined();
+    function record(command: string): void {
+      if (!commands.includes(command)) return;
+      const users = owners.get(command) ?? new Set<string>();
+      users.add(ownerLevel);
+      owners.set(command, users);
+    }
     function findCalls(node: ts.Node): void {
       if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
           checker.isTypeAssignableTo(checker.getTypeAtLocation(node.expression.expression), hostType)) {
-        const command = node.expression.name.text;
-        if (commands.includes(command)) {
-          const users = owners.get(command) ?? new Set<string>();
-          users.add(ownerLevel);
-          owners.set(command, users);
-        }
+        record(node.expression.name.text);
+      }
+      if ((ts.isVariableDeclaration(node) || ts.isParameter(node)) && ts.isObjectBindingPattern(node.name)) {
+        const source = node.initializer ? checker.getTypeAtLocation(node.initializer) : checker.getTypeAtLocation(node);
+        if (!(source.flags & ts.TypeFlags.Any) && checker.isTypeAssignableTo(source, hostType))
+          for (const element of node.name.elements) {
+            const name = element.propertyName ?? element.name;
+            if (ts.isIdentifier(name) || ts.isStringLiteral(name)) record(name.text);
+          }
       }
       ts.forEachChild(node, findCalls);
     }
