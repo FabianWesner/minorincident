@@ -133,12 +133,14 @@ export function ruleSentinels(
             found.push({ file, line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1, path: leaf, code: node.getText() });
         }
       }
-      if (ts.isIfStatement(node)) {
+      if (ts.isIfStatement(node) || ts.isConditionalExpression(node) || ts.isWhileStatement(node) || ts.isDoStatement(node) || ts.isForStatement(node) ||
+        (ts.isBinaryExpression(node) && (node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken || node.operatorToken.kind === ts.SyntaxKind.BarBarToken))) {
         const conditions = (expression: ts.Expression): ts.Expression[] =>
-          ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+          ts.isBinaryExpression(expression) && (expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken || expression.operatorToken.kind === ts.SyntaxKind.BarBarToken)
             ? [...conditions(expression.left), ...conditions(expression.right)]
             : [expression];
-        for (const condition of conditions(node.expression)) for (const leaf of candidates(condition)) {
+        const expression = ts.isBinaryExpression(node) ? node.left : ts.isForStatement(node) || ts.isConditionalExpression(node) ? node.condition : node.expression;
+        for (const condition of expression ? conditions(expression) : []) for (const leaf of candidates(condition)) {
           const type = checker.getNonNullableType(checker.getTypeAtLocation(condition));
           if ((type.flags & ts.TypeFlags.Object) && nullableObject(leaf))
             found.push({ file, line: source.getLineAndCharacterOfPosition(condition.getStart()).line + 1, path: leaf, code: condition.getText() });
