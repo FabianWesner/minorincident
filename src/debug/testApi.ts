@@ -2,6 +2,7 @@ import { startPlanner } from '../../tools/qa/acceptance/levels/bots';
 import type { InputDriver } from '../input/InputDriver';
 import { profileCpu } from './performance/profileCpu';
 import { steerRoute } from '../sim/steering/steer';
+import { presentationOf, type ActorPresentation } from '../presentation/levelPresentation';
 
 import type { Tier } from '../content/districts/types';
 import type { MissionCheckpoint } from '../sim/missions/types';
@@ -98,6 +99,7 @@ export interface SSTestApi {
   /** Additive E01 harness hook: unload all scenario-owned sim and GPU resources. */
   unloadScenario(): Promise<void>;
   crowdFigures(): ReturnType<Game['view']['crowdFigures']>;
+  actorPresentation(id: number): ReturnType<ActorPresentation['traits']>;
   getState(): GameStateSnapshot & {
     districts?: ReturnType<import('../sim/world/DistrictWorld').DistrictWorld['getState']> | null;
     render: ReturnType<Game['view']['getState']>;
@@ -766,6 +768,10 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
     loadScenario: (name, opts) => game.loadScenario(name, opts?.seed),
     unloadScenario: () => game.loadScenario(null),
     crowdFigures: () => game.view.crowdFigures(),
+    actorPresentation: id => {
+      const entity = game.world.entities.get(id);
+      return entity ? presentationOf(game.world).actor?.traits(entity) : undefined;
+    },
     getState: () => ({
       ...game.world.getState(),
       ...(game.world.systems.districts ? { districts: game.world.systems.districts.getState() } : {}),

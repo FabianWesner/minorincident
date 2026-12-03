@@ -24,6 +24,7 @@ function cureStock(p: Placement): void {
 }
 
 export const level10Hooks: LevelSimHooks = {
+  armourBroken: (_world, entity) => !!entity.levelActor?.l10Finale?.armourBroken,
   layout: {
     geometry: {
       prepare: layouts => markDestructible(levelTenLayouts(layouts), cureStock, district => district === 'D-CURE'),

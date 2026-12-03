@@ -1,3 +1,4 @@
+import { arenaBoss } from '../../../../../src/levels/L8/actorState';
 /** Owns the level's QA input policy, built from the shared walker and combat helpers. */
 import type { BotFactory } from '../botContract';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
@@ -134,7 +135,7 @@ export class LevelEightBot {
       .infected!.active.filter(
         e =>
           e.health.current > 0 &&
-          (!e.infected!.arenaBoss || e.infected!.arenaBoss.engaged) &&
+          (!arenaBoss(e) || arenaBoss(e)!.engaged) &&
           !e.hidden &&
           !e.emerging &&
           !e.infectionRise &&

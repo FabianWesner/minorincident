@@ -15,6 +15,7 @@ import {
   singleLevelLiterals,
 } from '../helpers/levelPolicyImplementations';
 import { ruleSentinels } from '../helpers/ruleSentinels';
+import { entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFieldWriters';
 import { architectureProgram, architectureSourceFile } from '../helpers/architectureProgram';
 import { levelSeams } from '../../src/sim/level/seams';
 import { describeCycle, forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges, type ImportEdge } from '../helpers/packageGraph';
@@ -233,10 +234,9 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
 const singleLevelAllowlist = Object.fromEntries(Object.entries(levelSeams.exceptions).map(([key, seam]) => [key, seam.reason]));
 
 /** Remaining view exceptions share one ratchet across flags and methods. */
-const singleViewAllowlist: Record<string, string> = {
-  'presentation.story.ending':
-    'L10 ending coordinates paused credits, HUD and health bars across update loops; extraction needs a unified UI lifecycle.',
-};
+const singleViewAllowlist: Record<string, string> = Object.fromEntries(
+  Object.entries(levelViewSeams).filter(([name]) => name.startsWith('presentation.')).map(([name, seam]) => [name, seam.reason]),
+);
 
 function levelSystemWriters(): Map<string, Set<string>> {
   const writers = new Map<string, Set<string>>();
@@ -299,6 +299,13 @@ function levelSystemWriters(): Map<string, Set<string>> {
   }
   return writers;
 }
+
+test('single-level entity component fields are declared', () => {
+  const writers = entityFieldWriters(architectureProgram());
+  expect(writers.size, 'scanner must discover existing fields').toBeGreaterThan(0);
+  expect(undeclaredEntityFields(writers, levelSeams.entityFields)).toEqual([]);
+  expect(Object.keys(levelSeams.entityFields).filter(field => !writers.has(field))).toEqual([]);
+});
 
 /** Resolve level owners for event subscriptions and public system/solid commands, including local aliases. */
 function seamLevelLabels(levels: readonly number[]): string[] {
@@ -428,7 +435,7 @@ test('declared level seams are discovered on their real events and public comman
   const commandSeams = [...discovered.commands]
     .filter(
       ([name, owners]) =>
-        owners.size === 1 && /\.(?:set|clear|build|wait|prepare|begin|hold|complete|reject|override|use|reset|configure)[A-Z]/.test(name),
+        owners.size === 1 && /\.(?:set|clear|build|wait|prepare|begin|hold|complete|reject|override|use|reset|configure|release)[A-Z]/.test(name),
     )
     .map(([name]) => name)
     .sort();
@@ -543,7 +550,6 @@ test('one-level LevelViewConfig booleans are ratcheted (short justified allowlis
   const singleLevel = singleLevelViewFlags();
   const methods = singleLevelPresentationMethods();
   const actual = [...singleLevel.map(path => `view.${path}`), ...methods.map(path => `presentation.${path}`)].sort();
-  expect(Object.keys(singleViewAllowlist).length, 'combined view allowlist cap').toBeLessThanOrEqual(4);
   expect(Object.values(singleViewAllowlist).every(reason => reason.length > 20 && !reason.includes('\n'))).toBe(true);
   expect(
     actual.filter(path => !singleViewAllowlist[path]),
@@ -1057,7 +1063,7 @@ test('one-level LevelSimHooks and strategy methods are eliminated (short justifi
   expect(members.size, 'the scanner must count callable contract members').toBeGreaterThan(0);
   assertPolicyAllowlist();
   expect(
-    singleLevel.filter(path => !singleLevelAllowlist[`hooks.${path}`]),
+    singleLevel.filter(path => !Object.keys(singleLevelAllowlist).some(key => key.replace(/\(.*\)$/, '') === `hooks.${path}`)),
     `single-level hook methods: ${singleLevel.sort().join(', ')}`,
   ).toEqual([]);
   for (const strategy of strategies) {

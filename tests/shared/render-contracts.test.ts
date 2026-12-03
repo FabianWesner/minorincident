@@ -567,21 +567,21 @@ function checkOrdinaryInfectedPresentation(): void {
       },
     },
   } as unknown as EntitySnapshot;
-  for (let tick = 200; tick <= 234; tick++) flamingos.sample(bird, tick, 0, 0);
+  for (let tick = 200; tick <= 234; tick++) flamingos.sample(bird, tick, 0, 0, { landingIndex: 0 });
   expect(flamingos.lift).toBeGreaterThan(1);
-  const tell = flamingos.sample(bird, 235, 0, 0)!;
+  const tell = flamingos.sample(bird, 235, 0, 0, { landingIndex: 0 })!;
   expect(tell.wing).toBe(1);
   expect(tell.head).toBeGreaterThan(0.3);
   bird.infected!.specialAttack!.stage = 'active';
   bird.infected!.specialAttack!.impactTick = 236;
-  const peck = flamingos.sample(bird, 236, 0, 0)!;
+  const peck = flamingos.sample(bird, 236, 0, 0, { landingIndex: 0 })!;
   // The leg fold eases in over the peck window (an instant fold snapped the feet ~90 cm, scene flamingo-flock-contact).
   expect(peck.head).toBeLessThan(-0.9);
   const impactLift = flamingos.lift;
   let fold = peck.hind;
-  for (let tick = 237; tick <= 244; tick++) fold = Math.max(fold, flamingos.sample(bird, tick, 0, 0)?.hind ?? 0);
+  for (let tick = 237; tick <= 244; tick++) fold = Math.max(fold, flamingos.sample(bird, tick, 0, 0, { landingIndex: 0 })?.hind ?? 0);
   expect(flamingos.lift).toBeLessThan(impactLift * 0.4);
-  for (let tick = 245; tick <= 248; tick++) fold = Math.max(fold, flamingos.sample(bird, tick, 0, 0)?.hind ?? 0);
+  for (let tick = 245; tick <= 248; tick++) fold = Math.max(fold, flamingos.sample(bird, tick, 0, 0, { landingIndex: 0 })?.hind ?? 0);
   expect(fold).toBeGreaterThan(1);
   const reaction = {
     index: 0,

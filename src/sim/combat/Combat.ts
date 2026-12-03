@@ -378,7 +378,7 @@ export class Combat {
       target.faction === 'infected' &&
       def.pinS !== undefined &&
       !target.infected?.pursuit &&
-      !target.infected?.arenaBoss
+      !this.world.hooks.actorCombat?.(this.world, target)?.immunePin
     ) {
       const duration = infectedTraits(target.archetype)?.nailPinS ?? def.pinS;
       this.status.apply(target, { kind: 'pinned', duration, maxStacks: 1, dps: 0, slow: 1 }, attack.sourceId, def.id, attack.id);

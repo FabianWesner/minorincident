@@ -24,6 +24,7 @@ import { dropSanctuaryHeavy } from './L8Gate';
 import { l8Of } from './access';
 import { recordL8Transport } from './transport';
 import { levelEightDialogue } from './dialogue';
+import { l8ActorTicks, prepareActorRestore } from './actorState';
 
 export class L8Controller implements LevelController {
   readonly id = 'L8';
@@ -101,6 +102,8 @@ export class L8Controller implements LevelController {
 }
 
 export const levelEight: LevelPackage = {
+  actorTicks: l8ActorTicks,
+  prepareActorRestore,
   districtGameplay,
   dialogue: levelEightDialogue,
   presentation: levelEightPresentation,

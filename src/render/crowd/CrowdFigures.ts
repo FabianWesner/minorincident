@@ -1,5 +1,6 @@
 /** Infected figure selection, clip phases, placement and instance submission in frame order. */
 import { lookOf } from '../../sim/world/AgentKeys';
+import { presentationOf } from '../../presentation/levelPresentation';
 import { crowdLimbParts } from '../assets/crowdParts';
 import { isMega } from '../../data/megaPresentation';
 import { regularInfectedModels } from '../../data/crowdAppearance';
@@ -121,7 +122,7 @@ export class CrowdFigures {
     const specialAttack = e.infected?.specialAttack;
     const physical =
       specialAttack &&
-      (e.infected?.arenaBoss ||
+      (presentationOf(this.state.world).actor?.traits(e)?.boss ||
         (e.infected?.pursuit && specialAttack.move === 'alpha.grab-throw') ||
         [
           'alpha.charge',
@@ -232,6 +233,7 @@ export class CrowdFigures {
           renderTick,
           motion.speed,
           this.state.gait.sample(e.id, gaitDistance, 'corgi-trot', batch.strideScale, motion.speed),
+          presentationOf(this.state.world).actor?.traits(e),
         )
       : undefined;
     const dogPhase = species === 'dog' && !heavy && !e.infectionRise ? this.state.animalMoves.dogPhase : -1;
@@ -455,13 +457,14 @@ export class CrowdFigures {
         animalLift,
       z,
     );
-    if (e.infected?.arenaBoss?.arena === 'monkey' && e.infected.arenaBoss.slot === 6) this.state.transform.scale(this.state.arenaScale);
+    const scale = presentationOf(this.state.world).actor?.traits(e)?.scale ?? 1;
+    if (scale !== 1) this.state.transform.scale(this.state.arenaScale.setScalar(scale));
     // Type silhouette (Brute biggest, Thrower lanky, Screamer thin, Armoured bulky); presentation only.
     const alphaShape =
       e.infected?.alphaType && !e.infected.pursuit && b.state !== 'dead' ? alphaSilhouette[e.infected.alphaType] : undefined;
     if (alphaShape) this.state.transform.scale(this.state.silhouette.set(alphaShape[0], alphaShape[1], alphaShape[0]));
     // Cosmetic squash on every boss hit (<= 0.15 s), matrix only; sim pose, attacks and stagger are untouched.
-    if (e.infected?.arenaBoss && feedback && feedback.strength > 1) {
+    if (presentationOf(this.state.world).actor?.traits(e)?.boss && feedback && feedback.strength > 1) {
       const k = Math.max(0, 1 - (this.state.world.tick - feedback.at) / 9);
       if (k > 0) this.state.transform.scale(this.state.flinchScale.set(1 + 0.05 * k, 1 - 0.06 * k, 1 + 0.05 * k));
     }
@@ -613,7 +616,7 @@ export class CrowdFigures {
       layers.lurch = 0;
     }
     layers.animal = animalPose;
-    if (species && e.infected?.arenaBoss && feedback && feedback.strength > 1) {
+    if (species && presentationOf(this.state.world).actor?.traits(e)?.boss && feedback && feedback.strength > 1) {
       // Boss hit: a short recoil away from the courier on every hit (the matrix squash above stays).
       const k = Math.max(0, 1 - (this.state.world.tick - feedback.at) / 12);
       if (k > 0 && !layers.flinch) {

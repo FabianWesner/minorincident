@@ -27,6 +27,10 @@ export function curedPerson(source: EntitySnapshot, tick: number): EntitySnapsho
   e.archetype = animal ? `animal.${kind}` : 'npc.resident';
   e.faction = 'civilian';
   delete e.infected;
+  if (e.levelActor?.l10Finale) {
+    delete e.levelActor.l10Finale;
+    if (!Object.keys(e.levelActor).length) delete e.levelActor;
+  }
   delete e.infection;
   delete e.infectionRise;
   delete e.corpse;

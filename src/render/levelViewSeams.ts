@@ -1,5 +1,7 @@
 /** Declared one-level presentation seams. Keep the owner and reason beside the view contract they justify. */
 export const levelViewSeams = {
+  'presentation.actor.traits': { levels: [8], reason: 'The zoo supplies encounter actor visibility and figure scale to shared views.' },
+  'presentation.story.ending': { levels: [10], reason: 'The finale coordinates paused credits, HUD and health bars across view updates.' },
   'LevelView.power': { levels: [6], reason: 'The subway view answers the shared lighting pass with its authored metro circuits.' },
   'LevelView.rideFocus': { levels: [2], reason: 'The fire truck story ride supplies its authored passenger camera focus.' },
   'LevelView.courierPose': { levels: [10], reason: 'The finale supplies the courier pose during its authored cure ending.' },

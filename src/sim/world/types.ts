@@ -7,8 +7,13 @@ export interface Transform {
   z: number;
   yaw: number;
 }
+/** Serializable per-actor state declared by the level that owns it. */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface LevelActorState {}
 /** Plain components only; physics handles and render objects are never serialized. */
 export interface EntitySnapshot {
+  /** Level-owned actor components travel with the entity through snapshots. */
+  levelActor?: LevelActorState;
   /** A placement-owned destruction model owns HP/parts; the existing prop body still owns motion. */
   environmentObject?: string;
   /** Player attribution retained by secondary hazards and chain explosions. */

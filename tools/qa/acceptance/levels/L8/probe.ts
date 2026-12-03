@@ -1,3 +1,4 @@
+import { arenaBoss } from '../../../../../src/levels/L8/actorState';
 /** L8 sim-observer probe: the sanctuary minute before the breach, the zoo escort route and its follower windows, solo-cage
  * waiting orders, infected sealed in closed pens or enclosures (not threats while sealed), tunnel entrances, monkey
  * descents and roof climbs. */
@@ -132,7 +133,7 @@ export class L8Probe implements LevelProbe {
       : undefined;
     // Monkeys physically drop back to the public doorway when the courier leaves.
     // Count only the descent currently owned by the live controller, including its full remaining leg.
-    const descent = e.infected?.arenaBoss?.traversal;
+    const descent = arenaBoss(e)?.traversal;
     if (descent && !descent.roof) authored.push(descent.to);
     if (!authored.length && !entrance) {
       const entry = physicalPathEntry(world, e, world.systems.infected!.navigation.grid(e.transform));
@@ -143,6 +144,6 @@ export class L8Probe implements LevelProbe {
   /** The primate roof harassers sampled mid-way up their scripted climb are airborne, not ground bodies with a path to
    * measure; on the roof and on the way down they count as before (the descent above). */
   skipBoundedSample(e: EntitySnapshot): boolean {
-    return !!e.infected?.arenaBoss?.traversal?.roof;
+    return !!arenaBoss(e)?.traversal?.roof;
   }
 }

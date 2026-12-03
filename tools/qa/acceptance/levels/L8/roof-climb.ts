@@ -1,3 +1,4 @@
+import { arenaBoss } from '../../../../../src/levels/L8/actorState';
 /** Receipt for the L8-06 roof-climb sample: prints one infected (ID, default 413 = roof monkey slot 2) every 20 ticks FROM..TO of the native complete run. */
 import { runLevel } from '../../../../sim-runner/levels';
 import { l8Of } from '../../../../../src/levels/L8/access';
@@ -14,7 +15,7 @@ try {
       const id = idArg === 'elephant' ? l8Of(w.systems.missions!)!.state.animals[2] : Number(idArg),
         e = w.entities.get(id),
         p = w.entities.get(1)!;
-      const b = e?.infected?.arenaBoss;
+      const b = arenaBoss(e);
       console.log(
         w.tick,
         e?.archetype,

@@ -38,7 +38,7 @@ import { updateArchetype, attackObstacle } from './archetypeBrain';
 import { depenetrate, down, loseLeg, hitFlock } from './bodies';
 import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
 import { rush, press, distraction, holding, PanicFlow } from './humanSearch';
-import { startSpecial, updateSpecial, playerPinned, struggleLion, playerSpeedScale } from './specials';
+import { startSpecial, updateSpecial, playerPinned, playerSpeedScale } from './specials';
 import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialLifecycle';
 import { seek } from './routing';
 import { PathQueue } from '../../nav/PathQueue';
@@ -304,7 +304,7 @@ export class InfectedSystem {
       if ((actionCatalog[event.actionId] ?? mountedActions[event.actionId])?.category === 'ranged') this.hearing.shot();
       for (const e of this.active)
         if (e.infected!.grabUntil > world.tick) {
-          if (e.infected!.arenaBoss?.arena === 'monkey') continue;
+          if (world.hooks.infected?.preservesGrab?.(world, e)) continue;
           if (e.infected!.special === 'cling') e.infected!.grabUntil = 0;
           else if ((e.infected!.special === 'pin' || e.infected!.alphaType === 'leaper') && ++e.infected!.grabHits >= 2)
             releasePin(this, e);
@@ -317,7 +317,6 @@ export class InfectedSystem {
       b = target.infected!;
     provoke(this, target, event.sourceId);
     b.grabHits++;
-    if (b.arenaBoss && event.damageType === 'melee') b.arenaBoss.shakeHits = (b.arenaBoss.shakeHits ?? 0) + 1;
     const special = b.specialAttack,
       cancels = special && infectedSpecialMoves[special.move].hitCancels;
     if (
@@ -553,8 +552,9 @@ export class InfectedSystem {
     return playerPinned(this);
   }
   /** Lion pins accept discrete struggle presses even while knockdown blocks attacks. */
-  struggleLion(pressed: boolean): boolean {
-    return struggleLion(this, pressed);
+  releasePin(id: number): void {
+    const entity = this.world.entities.get(id);
+    if (entity?.infected) releasePin(this, entity);
   }
   /** The move resolver chooses a visible/last-seen target. This copies and locks its position. */
   startSpecial(

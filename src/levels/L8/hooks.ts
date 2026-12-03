@@ -6,6 +6,7 @@ import { l8Of } from './access';
 import { followerTracking } from '../../core/MotionResponse';
 import { levelEightLayouts } from './layout';
 import { followingTravel } from '../../sim/followers/motionStrategy';
+import { arenaBoss, carrierTarget } from './actorState';
 
 /**
  * The old elephant is protected during the calm tour. The breach starts the same transformation as the other zoo
@@ -19,14 +20,60 @@ function elephantDormant(world: SimWorld, entity: EntitySnapshot): boolean {
 }
 
 export const level8Hooks: LevelSimHooks = {
+  actorCombat(_world, entity) {
+    if (!arenaBoss(entity)) return undefined;
+    return { directScale: true, protectHit: true, heavyPoise: true, avoidHeavyReaction: true, minimumReactionTicks: 8, immunePin: true };
+  },
+  damageScale(world, target, hit) {
+    const boss = arenaBoss(target);
+    if (!boss || hit.arenaScenery) return undefined;
+    const exposed = world.tick < boss.exposedUntil;
+    const multiplier = boss.arena === 'gorilla' ? (exposed ? 0.28 : 0.08) : exposed ? 1.8 : 0.6;
+    return multiplier * (hit.sourceId === 1 ? 1 : 0.2);
+  },
   infected: {
+    retainPopulationActor: (_world, entity) => !!arenaBoss(entity),
+    projectileSelection(_world, entity) {
+      const boss = arenaBoss(entity);
+      return boss ? { heavyObjects: boss.arena === 'gorilla', elevatedSight: !!boss.roof, lightOnly: (boss.barrage ?? 0) > 0 } : undefined;
+    },
+    excludeSupportActor: (_world, entity) => !!arenaBoss(entity),
+    projectileBase(_world, entity) {
+      const boss = arenaBoss(entity);
+      return boss?.arena === 'gorilla' ? (boss.barrage ? 18 : 65) : undefined;
+    },
+    fixedForSeparation(_world, entity) {
+      const brain = entity.infected;
+      return !!(arenaBoss(entity)?.arena === 'elephant' && brain?.specialAttack && brain.specialAttack.stage !== 'recovery');
+    },
+    preservesGrab: (_world, entity) => arenaBoss(entity)?.arena === 'monkey',
+    struggle(world, pressed) {
+      const ai = world.systems.infected;
+      const lion = ai?.active.find(e => e.health.current > 0 && arenaBoss(e)?.arena === 'lion' &&
+        !!e.infected && e.infected.grabUntil > world.tick && (e.infected.heardTargetId ?? 0) <= 1);
+      if (!lion) return false;
+      if (pressed && ++lion.infected!.grabHits >= 2) ai!.releasePin(lion.id);
+      return true;
+    },
+    pinReleased(world, entity, until) {
+      const brain = entity.infected, boss = arenaBoss(entity);
+      if (boss?.arena !== 'lion' || until <= world.tick) return;
+      const recoveryUntil = world.tick + 90;
+      boss.exposedUntil = recoveryUntil;
+      boss.readyAt = Math.max(boss.readyAt, recoveryUntil);
+      if (brain?.specialAttack) {
+        brain.specialAttack.stage = 'recovery';
+        brain.specialAttack.recoveryUntil = recoveryUntil;
+      }
+    },
+    reservesActor: (_world, entity) => !!arenaBoss(entity) || !!carrierTarget(entity),
     /** The boss arenas drive their bosses and carriers. */
     driveActor(world, e) {
       const zoo = l8Of(world.systems.missions);
       if (!zoo) return false;
       const b = e.infected;
       if (!b) return false;
-      return !!(b.arenaCarrier && zoo.bosses.controlCarrier(e)) || !!(b.arenaBoss && zoo.bosses.control(e));
+      return !!(carrierTarget(e) && zoo.bosses.controlCarrier(e)) || !!(arenaBoss(e) && zoo.bosses.control(e));
     },
   },
   layout: { geometry: { prepare: layouts => levelEightLayouts(layouts) } },
