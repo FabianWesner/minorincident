@@ -9,13 +9,14 @@ import { l5Of } from './access';
 import { followerTracking } from '../../core/MotionResponse';
 import { escortCatchUp, followerInCombat } from '../../sim/followers/pace';
 import { dHypot } from '../../core/deterministicMath';
+import { companionTravel } from '../../sim/followers/motionStrategy';
 
 export const level5Hooks: LevelSimHooks = {
   infected: { senses: neighbourhoodSenses },
   /** The neighbourhood stock is destructible; the aftermath's own dressing ('l5-*') stays intact. */
   layout: { geometry: { prepare: layouts => markDestructible(levelFiveLayouts(layouts), neighbourhoodStock('l5-')) } },
   followers: {
-    travel: { plan: (_world, e, _goal, speed) => ({ speed, routed: !!e.companion }) },
+    travel: companionTravel,
     catchUp: {
       speed(world, e, previous, base, perceived) {
         if (followerInCombat(world, e) || perceived <= 0.8) return base;

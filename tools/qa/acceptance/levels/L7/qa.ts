@@ -43,11 +43,6 @@ export const qa = {
   report: reportPolicy,
   evaluate: evaluateReceipt,
   nativeRows,
-  fixtureSources: [
-    new URL('./edgeFixtures.ts', import.meta.url),
-    new URL('./controlledFixtures.ts', import.meta.url),
-    new URL('./fixturePlan.ts', import.meta.url),
-  ],
   id: nativePolicy.id,
   native: nativePolicy,
   createProbe: () => new L7Probe(),

@@ -8,6 +8,7 @@ import { districtDecor } from '../../sim/district/decor';
 import { currentTimeOfDay, type TimeOfDay } from '../../data/timeOfDay';
 import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition, Placement, Point, Tier } from '../../content/districts/types';
 import type { AssetDef } from '../../assets/types';
+import type { LevelId } from '../../sim/level/level';
 
 /**
  * Scene Lab spec: an isolated scene composed from real game content (see docs/tools/scene-lab.md).
@@ -21,15 +22,6 @@ export interface SceneSpec extends LevelSceneSpec {
   menuScreen?: 'title' | 'levels' | 'credits';
   /** One R1–R6 production encounter, with the quality tier's authored crowd. */
   cureEncounter?: string;
-  /** Production L10 graph/preset at a region checkpoint; fixture anchors stay on its existing slab. */
-  cureProgression?: {
-    checkpoint?: string;
-    authored?: boolean;
-    /** Precharged fixture still needs an explicit release interaction. */ releaseReady?: boolean;
-    /** Restored active hold for exact boundary samples. */ chargeActive?: boolean;
-    /** Release-relative fixture clock for ending frame sequences. */ epilogueElapsed?: number;
-    anchors?: Record<string, Point>;
-  };
   /** Fixture-only eligibility overrides, restored after view initialization. */
   barArchetypes?: string[];
   /** High-tier fixture cap (low uses half), for E18 stress scenes; defaults to L1 caps. */
@@ -54,7 +46,7 @@ export interface SceneSpec extends LevelSceneSpec {
   dof?: boolean;
   /** Copy placements from a shipped district layout. Positions stay in district coordinates unless `recenter`. */
   layout?: {
-    level?: 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'L10';
+    level?: LevelId;
     district: DistrictId;
     bbox?: [Point, Point];
     ids?: string[];
@@ -117,30 +109,18 @@ export interface SceneSpec extends LevelSceneSpec {
   };
   /** Luminance spread and distinct 5-bit RGB buckets per crop pixel in each named actor's projected body bounds. Used to detect flat-lit large animals. */
   flatSilhouette?: { actors: string[]; lumaStdMin: number; colourBucketShareMin: number };
-  /** L1 beat 9 house emergence (HouseEmergence, the game's own code): from `frame` (default 30) `count` (default 3)
-   * residents come out of `house`'s front door (a placement id in the scene), `staggerS` apart (default [1.5, 4]), and
-   * chase the courier. Residents are actors `<id>-0` .. (default id `resident`). */
-  /** E32 L10 Mega Alpha: the shipped MegaPursuit with its one Mega (actor `id`, default `mega`) introduced at `at`. Optional authored
-   * `route` (nodes/links) and a `resident` box: outside it the pursuit runs coarse (off-region, the L9-S4 seam). `metrics.megaAlpha`. */
   /** Show the production HUD for distance-ring QA, with the game camera. */
   megaHud?: boolean;
-  megaAlpha?: { id?: string; at: Point; route?: import('../../sim/ai/MegaPursuit').PursuitRoute | 'cure'; resident?: [Point, Point] };
-  /** Exercise the shipped checkpoint closure rule with the scene's courier and live officer followers. */
-  crossingCrash?: {
-    health: number;
-    /** Keep the departure anchor and adopt the authored APC for full-route probes. */ driveFromStart?: boolean;
-    handover?: boolean;
-  };
   armyBoom?: { x: number; z?: number; closed?: boolean };
   /** L2 Grove Market doors (kit.market-doors) with the layout `level: 'L2'`: closed, open, or opening at `openAtFrame`. */
   marketDoors?: { open?: boolean; openAtFrame?: number };
   /** L10 dispersal kit rotors/wheels: idle (default) or running at full rate. */
   dispersal?: { active?: boolean };
-  /** L10 mounted rotary minigun (the shipped MountedGun, drawn by MountedGunView; do not also place `wpn.minigun-mounted` as a prop): `at` is
-   * [x, z] or [x, deckHeight, z] like a 3-element prop, `yaw` the rest aim in degrees. `metrics.minigun`; courier actions mountGun / fireGun / dismountGun. */
   /** Show the real HUD panels in the screenshots (needs the game UI: run with `--query ui=1`). */
   hud?: boolean;
-  minigun?: { at: [number, number] | [number, number, number]; yaw?: number };
+  /** L1 beat 9 house emergence (HouseEmergence, the game's own code): from `frame` (default 30) `count` (default 3)
+   * residents come out of `house`'s front door (a placement id in the scene), `staggerS` apart (default [1.5, 4]), and
+   * chase the courier. Residents are actors `<id>-0` .. (default id `resident`). */
   emerge?: {
     house: string;
     count?: number;

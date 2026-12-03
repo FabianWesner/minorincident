@@ -29,6 +29,7 @@ import {
 import { seeThrough } from '../../render/SeeThrough';
 import { assets } from './labTypes';
 import { LabFixtures } from './LabFixtures';
+import type { LabFixtureHost } from '../../sim/level/labFixture';
 import { LabState } from './LabState';
 import type { LabServices } from './LabServices';
 import { LabActors } from './LabActors';
@@ -44,13 +45,7 @@ export class SceneLab extends LabState {
 
   constructor(private readonly game: Game) {
     super();
-    this.fixtures = new LabFixtures(
-      game,
-      this.actors,
-      this.vehicles,
-      () => this.frame,
-      (e, at) => this.services.actors.teleport(e, at),
-    );
+    this.fixtures = new LabFixtures();
 
     const services = (this.services = {} as LabServices);
     services.actors = new LabActors(this, game, this.fixtures, services, spec => this.load(spec));
@@ -192,11 +187,15 @@ export class SceneLab extends LabState {
     this.placeholders = { frames: 0, firstFrame: -1, assets: new Set() };
   }
   private setup(world: SimWorld, spec: SceneSpec): void {
-    const fixtureHost = {
-      tier: this.game.quality.tier,
+    const fixtureHost: LabFixtureHost = {
       registerActor: this.registerFixtureActor.bind(this),
       vehicles: this.vehicles,
       teleport: (entity: EntitySnapshot, position: { x: number; z: number }) => this.services.actors.teleport(entity, position),
+      frame: () => this.frame,
+      setCampaign: save => (this.game.campaign = save),
+      setMegaProbe: probe => (this.fixtures.mega = probe),
+      setGunProbe: probe => (this.fixtures.gunStats = probe),
+      setCureProbe: probe => (this.fixtures.cureStats = probe),
     };
     this.setupWeatherAndProps(world, spec);
     if (spec.layout?.level) world.scenario = spec.layout.level;
@@ -228,10 +227,8 @@ export class SceneLab extends LabState {
     levelTool('fixture-rendezvous')(world, spec);
     levelTool('fixture-convoy')(world, spec, fixtureHost);
     levelTool('fixture-aftermath')(world, spec, fixtureHost);
-    if (spec.crossingCrash) this.fixtures.setupCrossingCrash(world, spec.crossingCrash);
-    if (spec.minigun) this.fixtures.setupMinigun(world, spec.minigun);
-    if (spec.megaAlpha) this.fixtures.setupMegaAlpha(world, spec.megaAlpha);
-    if (spec.cureProgression) this.fixtures.setupCureProgression(world, spec, spec.cureProgression, combat);
+    levelTool('fixture-crossing')(world, spec, fixtureHost);
+    levelTool('fixture-finale')(world, spec, fixtureHost);
     levelTool('fixture-night-group')(world, spec, fixtureHost);
     // Dress the authored crowd before view initialization. Otherwise its first
     // tick replaces runners with civilian skins whose batches are still loading.

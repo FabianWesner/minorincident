@@ -1,12 +1,18 @@
-const crossingScene = { start: 'crossing-start', approach: 'crash-approach' } as const;
-/** Exposes the authored geometry and controllers needed by Scene Lab through the level package. */
+/** Exposes the level's simulation and Scene Lab tools through its package capabilities. */
+import { crossingScene, setupFixture } from './labFixtures';
 import { levelNineMission } from './mission';
 import { l9Of } from './access';
-export const labTools = { 'crossing-scene-ids': crossingScene, 'crossing-mission': levelNineMission, 'crossing-controller': l9Of };
+export const labTools = {
+  'crossing-scene-ids': crossingScene,
+  'crossing-mission': levelNineMission,
+  'crossing-controller': l9Of,
+  'fixture-crossing': setupFixture,
+};
 declare module '../../sim/level/levelTools' {
   interface LevelTools {
     'crossing-scene-ids': typeof crossingScene;
     'crossing-mission': typeof levelNineMission;
     'crossing-controller': typeof l9Of;
+    'fixture-crossing': typeof setupFixture;
   }
 }
