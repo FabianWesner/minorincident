@@ -160,12 +160,12 @@ const singleLevelAllowlist: Record<string, string> = {
   'rules.allies.restingDeck': 'L3 resting deck supplies the bounds and positions of authored resting spots.',
   'rules.civilians.enclosureActivity': 'L8 enclosure activity supplies authored waypoint and facing data.',
   'rules.director.spawnQuotas': 'L10 spawn quotas supply regional roster and population limits.',
-  'rules.companion.contactYieldTicks': 'L5 companion contact yielding is authored as an optional delay policy; the shared follower flow consumes that policy.',
-  'rules.perception.concealedSightM': 'L10 concealing cover uses its authored sight distance for the cure complex vegetation profile.',
-  'rules.infected.sprinterEvery': 'L3 spawn cadence is authored encounter data for its runner roster.',
-  'rules.mega.profile.trail': 'L10 armoured pursuit profile supplies authored trail geometry; its presence selects the trail profile.',
-  'rules.companion.brakeResponse': 'L7 companion braking supplies measured motion response limits for its convoy pacing.',
-  'rules.damage.courierMelee': 'L1 authored courier melee values preserve the tutorial combat tuning.',
+  'rules.companion.contactYieldTicks': 'L5 seam: companion yields after rejected contact to keep its escort route clear.',
+  'rules.perception.concealedSightM': 'L10 seam: concealing vegetation restricts infected sight in the cure complex.',
+  'rules.infected.sprinterEvery': 'L3 seam: the encounter roster alternates runners with periodic sprinters.',
+  'rules.mega.profile.trail': 'L10 seam: armoured pursuit uses a respawning trail behind the courier.',
+  'rules.companion.brakeResponse': 'L7 seam: companion braking uses motion limits for convoy pacing.',
+  'rules.damage.courierMelee': 'L1 seam: tutorial courier melee replaces roster values with tutorial tuning.',
   'rules.props.serviceGate': 'Nullable archetype matching compares against the catalog value; it does not select a level behavior.',
   'rules.followers.briskSwayM': 'Zero is the authored no-sway amplitude; the same numeric data is used by the shared motion calculation.',
   'rules.followers.swayM': 'Zero is the authored no-sway amplitude; the same numeric data is used by the shared motion calculation.',
@@ -376,9 +376,18 @@ function assertSentinelRules(): void {
     'mega.profile.trail', 'companion.brakeResponse', 'damage.courierMelee',
   ];
   expect(expected.filter(path => !found.some(item => item.path === path)), 'R7-2 scanner coverage proof').toEqual([]);
-  const offenders = found.filter(
-    item => !singleLevelAllowlist[`rules.${item.path}`],
-  );
+  const dataUses: Record<string, readonly string[]> = {
+    'props.wire': ['src/render/InteractionView.ts:wire', 'src/sim/interact/Barricades.ts:!wire'],
+    'mega.arena': ['src/sim/ai/MegaPursuit.ts:this.world.rules.mega.arena ?? undefined', 'src/sim/ai/MegaPursuit.ts:rule'],
+    'mega.arena.radiusM': ['src/sim/ai/MegaPursuit.ts:leash !== null'],
+    'allies.restingDeck': ['src/sim/outbreak/AllyTactics.ts:!deck'],
+    'civilians.enclosureActivity': ['src/sim/outbreak/Outbreak.ts:!activities'],
+    'director.spawnQuotas': ['src/sim/population/spawnQuotas.ts:!quotas'],
+  };
+  const offenders = found.filter(item => {
+    const uses = dataUses[item.path];
+    return uses ? !uses.includes(`${item.file}:${item.code}`) : !singleLevelAllowlist[`rules.${item.path}`];
+  });
   expect.soft(offenders, 'sentinel branches on rules leaves are switches; exceptions share the policy allowlist').toEqual([]);
 }
 
