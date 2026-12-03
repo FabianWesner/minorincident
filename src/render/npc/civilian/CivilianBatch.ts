@@ -34,7 +34,7 @@ import type { SimWorld } from '../../../sim/root/SimWorld';
 import { framesPerClip, civilianClips } from '../../characters/bakeInfected';
 import { loadGate } from '../../assets/loadGate';
 import { RoutineProps } from '../RoutineProps';
-import { sitHipHeight } from '../../../sim/npc/seats';
+import { sitHipHeight } from '../../../sim/district/seats';
 import { CrowdPosePalette } from '../../characters/CrowdPosePalette';
 import { MotionPresentation, crowdTurnRate } from '../../characters/MotionPresentation';
 import { CrowdGunAim } from '../../characters/GunAim';
@@ -349,7 +349,7 @@ export class CivilianBatch extends CivilianState {
         ? 'lod1'
         : this.visibility.band(
             e.id,
-            !viewConfigOf(this.world).crowd.humanCorpseDetail && (e.health?.current ?? 1) <= 0 ? pixels * 0.55 : pixels,
+            pixels,
             this.model,
           )) !== this.lod
     )

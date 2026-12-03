@@ -17,3 +17,9 @@
 - Reduce the slow architecture guard below 10 s in the full remote suite, without changing its detections; prove the scope reconstruction for any additional TypeScript shapes the guard must support.
 - Reduce the L4 outside-wire test below 120 s without weakening its replay assertions. A full replay observed perimeter actors from tick 1,971 through 18,819 across war, collapse, and cellar; the first breach opened at tick 3,025 and the replay completed at tick 19,224. Fresh missions cannot reconstruct the intermediate `line-1`, `nests`, or `armor` checkpoints, and `saveResume()` clears the infected route queue, so neither provides a proven equivalent late start.
 - Rerun the complete gate after those changes. The current gate is functionally green but does not satisfy the two timing limits.
+
+## Merge with origin/main
+
+- Merged `origin/main` at `b8182f54`, retaining the registry-search and four view-seam guards. All use the shared architecture program and source files; strict checking is enabled for the view guards' assignability checks. The test tree has one `ts.createProgram` call site.
+- Typecheck passed for both configurations; lint had 0 errors and the ratchet remained at its baseline. The focused architecture/scanner tests passed 28/28. Both strict fingerprint halves passed 30/30 against the merged main baseline; the baseline has no diff from `origin/main`.
+- The first remote run passed 313/314 tests: the merge left the sparse-checkout flamingo GLB absent, so its atlas test could not open the fixture. The exact blob was restored from the merged Git index and its hash verified. The full remote rerun then passed 314/314, including every merged view guard. The previously accepted architecture and L4 timing minors remain open.

@@ -341,7 +341,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
         world.systems.missions!.checkpoint(checkpoint);
         const candidate = structuredClone(save);
         if (level === 9) candidate.l9Crash = l9Of(world.systems.missions!)!.save();
-        if (level === 10) candidate.levelResume = { ...world.systems.missions!.saveResume(true), cameraZoom: 1 };
+        if (level === 10) candidate.levelResume = { ...world.systems.missions!.saveResume(true), level: 'L10', cameraZoom: 1 };
         expect(validateSave(candidate), `L${level} checkpoint ${checkpoint}`).toBe(true);
         const context = {
           campaign: structuredClone(save),
@@ -508,7 +508,7 @@ async function checkCheckpointRacks() {
     expect(tree.state).toBe('burning');
     vegetation.update(l10.tick + 600);
     l10.systems.missions!.checkpoint('cure-crash');
-    l10.systems.progression!.campaign!.levelResume = l10.systems.missions!.saveResume(true);
+    l10.systems.progression!.campaign!.levelResume = { ...l10.systems.missions!.saveResume(true), level: 'L10' };
     expect(validateSave(l10.systems.progression!.campaign!), 'burned ground checkpoint remains a valid campaign save').toBe(true);
     const savedFire = decodeSave(encodeSave(l10.systems.progression!.campaign!));
     expect(savedFire.status).toBe('ok');
@@ -911,7 +911,7 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
       },
     ],
   } as unknown as NonNullable<CampaignSave['levelResume']>['current'];
-  cure.levelResume = { current: checkpoint, checkpoint: structuredClone(checkpoint), cameraZoom: 1 };
+  cure.levelResume = { level: 'L10', current: checkpoint, checkpoint: structuredClone(checkpoint), cameraZoom: 1 };
   expect(validateSave(cure)).toBe(true);
   expect(store.write(cure)).toBe(true);
   const compact = entries.get('minor-incident.campaign')!;
@@ -919,10 +919,10 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   expect(store.load()).toEqual({ status: 'ok', save: cure });
   // A checkpoint event can export one detached snapshot as both records.
   // Storage must preserve the same bytes and decode independent retry data.
-  cure.levelResume.checkpoint = cure.levelResume.current;
+  cure.levelResume!.checkpoint = cure.levelResume!.current;
   expect(store.write(cure)).toBe(true);
   expect(entries.get('minor-incident.campaign')).toBe(compact);
-  cure.levelResume.checkpoint = structuredClone(cure.levelResume.current);
+  cure.levelResume!.checkpoint = structuredClone(cure.levelResume!.current);
   const restored = store.load();
   if (restored.status !== 'ok') throw new Error('Checkpoint did not load');
   restored.save.levelResume!.current.entities[0].health.current--;
@@ -942,7 +942,7 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   expect(limited.write(cure)).toBe(true);
   expect(entries.get('minor-incident.campaign')!.startsWith('minor-incident.gzip1:')).toBe(true);
   expect(limited.load()).toEqual({ status: 'ok', save: cure });
-  cure.levelResume.current.entities[0].health.current--;
+  cure.levelResume!.current.entities[0].health.current--;
   expect(store.write(cure)).toBe(true);
   expect(entries.get('minor-incident.campaign')!.startsWith('minor-incident.gzip1:')).toBe(true);
   expect(store.load()).toEqual({ status: 'ok', save: cure });
@@ -1328,8 +1328,30 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
       boarding: { state: { entering: { 5: 880 }, lastEnterAt: 850, progress: {} }, tick: 900 },
     },
   };
-  const raw = { version: 2, levelResume: { current: { tick: 900, seams }, checkpoint: { tick: 600, seams: { l8: { doors: [] } } } } };
-  const migrated = migrate(raw) as { version: number; levelResume: { current: { seams: typeof seams }; checkpoint: { seams: unknown } } };
+  const raw = {
+    version: 2,
+    unlockedLevel: 10,
+    levelResume: {
+      current: {
+        tick: 900,
+        seams,
+        entities: [{ id: 8, civilian: { schedule: [{ anchor: 'l1/walk' }, { anchor: 'l1/look' }, { anchor: 'l2/haven' }] } }],
+      },
+      checkpoint: {
+        tick: 600,
+        seams: { l8: { doors: [] } },
+        entities: [{ id: 9, civilian: { schedule: [{ anchor: 'l1/chat' }, { anchor: 'l1/seat' }, { anchor: 'l1/flowers' }] } }],
+      },
+    },
+  };
+  const migrated = migrate(raw) as {
+    version: number;
+    levelResume: {
+      level: string;
+      current: { seams: typeof seams; entities: { civilian: { schedule: { anchor: string }[] } }[] };
+      checkpoint: { seams: unknown; entities: { civilian: { schedule: { anchor: string }[] } }[] };
+    };
+  };
   expect(migrated.version).toBe(3);
   expect(migrated.levelResume.current.seams.l10Encounters).toEqual({ spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 });
   expect(migrated.levelResume.current.seams.l8).toEqual({
@@ -1337,6 +1359,17 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
     boarding: { entering: { 5: 880 }, lastEnterAt: 850, progress: {} },
   });
   expect(migrated.levelResume.checkpoint.seams).toEqual({ l8: { doors: [] } });
+  expect(migrated.levelResume.level).toBe('L10');
+  expect(migrated.levelResume.current.entities[0].civilian.schedule.map(item => item.anchor)).toEqual([
+    'civ/walk',
+    'civ/look',
+    'civ/haven',
+  ]);
+  expect(migrated.levelResume.checkpoint.entities[0].civilian.schedule.map(item => item.anchor)).toEqual([
+    'civ/chat',
+    'civ/seat',
+    'civ/flowers',
+  ]);
   expect(raw.levelResume.current.seams.l10Encounters.pressureTick, 'the raw save is not mutated').toBe(900);
 
   // A real pre-F7 L10 resume (v2, encounter seam with pressureTick) decodes and resumes on the saved clock.
@@ -1345,6 +1378,8 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
   expect(decoded.status).toBe('ok');
   if (decoded.status !== 'ok') return;
   expect(decoded.save.version).toBe(3);
+  expect(decoded.save.levelResume?.level).toBe('L10');
+  expect(decodeSave(encodeSave(decoded.save))).toEqual(decoded);
   expect(JSON.stringify(decoded.save.levelResume)).not.toContain('pressureTick');
   const world = await loadLevel('L10', 1, decoded.save);
   try {

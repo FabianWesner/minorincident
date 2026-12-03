@@ -57,6 +57,7 @@ export interface CampaignSave extends CampaignLevelRecords {
    *  snapshot (existing mission/chunk seams). The key keeps its first level's name: players' saves and the committed save
    *  fixtures carry it. */
   levelResume?: {
+    level: import('../level/level').LevelId;
     current: import('../missions/types').MissionCheckpoint;
     checkpoint: import('../missions/types').MissionCheckpoint;
     cameraZoom?: number;

@@ -1,8 +1,9 @@
 /** Composition wiring for D-GROVE: installs the systems it needs, the outbreak layer and the morning town (L1's opening, Scene Lab and test fixtures). */
-import { installNpcSystems } from './npcSystems';
 import type { SimWorld } from './SimWorld';
+import { installNpcSystems } from './npcSystems';
 import { Outbreak } from '../outbreak/Outbreak';
-import { groveRefuges, populateGrove } from '../outbreak/GrovePopulation';
+import { groveRefuges } from '../district/GrovePopulation';
+import { installGrovePopulation } from '../district/groveOutbreak';
 
 export interface GroveOutbreakSetup {
   civilians?: number;
@@ -21,7 +22,6 @@ export function installGroveOutbreak(world: SimWorld, setup: GroveOutbreakSetup 
     }
   world.systems.npcs!.setAmbient(0);
   const outbreak = new Outbreak(world, groveRefuges({ world }));
-  world.systems.npcs!.civilians.outbreak = outbreak;
-  populateGrove(outbreak, setup.civilians ?? 57);
+  installGrovePopulation(outbreak, setup.civilians ?? 57);
   return outbreak;
 }

@@ -80,7 +80,7 @@ class LevelTenSetPieces implements LevelView {
       corpseLayout(world).configureGroundSearch(tide ? tideSearch : undefined);
     }
     const npcs = this.host.npcs();
-    npcs?.setCompanionSitDelay(tide ? 0.8 : 4);
+    npcs?.setCompanionRestDelay(tide ? 0.8 : 4);
   }
   private preparePoses(): void {
     const world = this.host.world,
@@ -234,7 +234,7 @@ class LevelTenSetPieces implements LevelView {
     this.conversations.clear();
     this.host.actions()?.showRifleTorch(false);
     const npcs = this.host.npcs();
-    npcs?.setCompanionSitDelay(4);
+    npcs?.setCompanionRestDelay(4);
     if (this.tideActive) corpseLayout(this.host.world).configureGroundSearch();
   }
 }

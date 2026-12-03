@@ -14,6 +14,7 @@ import { keyed } from '../world/AgentKeys';
 import { onBeat, phaseOf } from '../../core/agent';
 import { campaignTuning } from '../../data/campaignTuning';
 import { pedestrianLooks } from '../../data/npcs';
+import { worldRoutineLabel } from '../district/populationRoutines';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../npc/types';
@@ -561,7 +562,7 @@ export class Outbreak {
       c.schedule = [
         {
           activity: 'look',
-          anchor: h.cower ? 'fight/hide' : 'l2/haven',
+          anchor: h.cower ? 'fight/hide' : worldRoutineLabel(this.world, 'haven'),
           target: { x: h.x, z: h.z },
           facing: h.cower ? { x: h.x * 2 - h.cower.x, z: h.z * 2 - h.cower.z } : { x: h.x - 12, z: h.z },
           ticks: ticks(600),

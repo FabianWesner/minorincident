@@ -1,6 +1,6 @@
 # Level packages
 
-`src/levels` holds the level packages (`L1` … `L10`), their registries. The D-GROVE morning town that L1 and L4 both populate lives with the outbreak population gameplay in `src/sim/outbreak/GrovePopulation.ts`; the outbreak layer is installed with it by `src/sim/root/groveOutbreak.ts`. The registries: `registry.ts` (every package by id),
+`src/levels` holds the level packages (`L1` … `L10`), their registries. The D-GROVE morning town that L1 and L4 both populate lives with `src/sim/district/GrovePopulation.ts`; `src/sim/district/groveOutbreak.ts` attaches that population, and `src/sim/root/installGroveOutbreak.ts` assembles the world service. The registries: `registry.ts` (every package by id),
 `install.ts` (registers them with the mission engine; imported by the composition roots) and `views.ts` (every package's
 views and district art; imported by Game.ts) and `audio.ts` (every package's audio part; imported by views.ts and the audio
 build). A package never imports another package (ESLint `level/no-cross-package-import`, ratcheted); shared behavior

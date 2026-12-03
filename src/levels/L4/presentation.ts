@@ -33,8 +33,7 @@ export const levelFourPresentation: LevelPresentation = {
       },
       onboardingLessons: [7, 8],
     },
-    actors: {
-    },
+    actors: {},
     crowd: {
       castOnly: true,
       heroTiers: true,
@@ -45,7 +44,6 @@ export const levelFourPresentation: LevelPresentation = {
       bakeDeliveryWaitMs: Infinity,
       sharedHumanSurface: true,
       // The low far mesh reads as triangular camouflage at the close zoom: bodies keep their close surface.
-      humanCorpseDetail: true,
       lowPoseHoldDistanceM: 3,
       lowOffscreenMuzzleBudget: 0,
       castRefreshFrames: Infinity,

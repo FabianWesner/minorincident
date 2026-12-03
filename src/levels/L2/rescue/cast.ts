@@ -5,7 +5,7 @@
 import { L2TruckDrive } from '../L2TruckDrive';
 import { l2, l2Station, l2StationLooks, l2Truck } from '../data';
 import { allyState } from '../../../sim/npc/types';
-import { seatAnchor } from '../../../sim/npc/seats';
+import { seatAnchor } from '../../../sim/district/seats';
 import { groundAgent } from '../../../sim/world/grounding';
 import { l2Dressing } from '../layout';
 import { clearOfL2Script } from '../continuity';

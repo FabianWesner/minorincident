@@ -18,7 +18,6 @@ const keeperLines = [
 export const levelEightPresentation: LevelPresentation = {
   config: {
     loading: {
-      cooperativeLoad: true,
       soloPreRender: true,
     },
     district: {

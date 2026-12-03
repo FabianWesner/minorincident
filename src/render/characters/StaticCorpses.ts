@@ -462,8 +462,8 @@ export class StaticCorpses extends Group {
       }
   }
   /** Only nearby cells and the previously detailed bodies need work as the player moves. Sources are frozen during load. */
-  updateDetail(focus: { x: number; z: number }, enabled = true): void {
-    if (!enabled) {
+  updateDetail(focus: { x: number; z: number }, detailBudget = Infinity): void {
+    if (detailBudget <= 0) {
       for (const id of this.detailed) this.switchDetail(this.detailBodies.get(id)!, false);
       this.detailDirty = true;
       return;
@@ -472,15 +472,14 @@ export class StaticCorpses extends Group {
     this.detailDirty = false;
     this.detailQuery.x = focus.x;
     this.detailQuery.z = focus.z;
-    for (const id of this.detailed) {
-      const body = this.detailBodies.get(id)!;
-      if (corpseLod(Math.hypot(body.x - focus.x, body.z - focus.z), 'lod1') === 'lod2') this.switchDetail(body, false);
-    }
     this.detailSpatial.query(this.detailQuery, this.detailNeighbors, false);
-    for (const id of this.detailNeighbors) {
-      const body = this.detailBodies.get(id)!;
-      if (!body.detailed && corpseLod(Math.hypot(body.x - focus.x, body.z - focus.z), 'lod2') === 'lod1') this.switchDetail(body, true);
-    }
+    const candidates = this.detailNeighbors
+      .map(id => this.detailBodies.get(id)!)
+      .filter(body => corpseLod(Math.hypot(body.x - focus.x, body.z - focus.z), body.detailed ? 'lod1' : 'lod2') === 'lod1')
+      .sort((a, b) => Math.hypot(a.x - focus.x, a.z - focus.z) - Math.hypot(b.x - focus.x, b.z - focus.z));
+    const detailed = new Set(candidates.slice(0, detailBudget).map(body => body.e.id));
+    for (const id of this.detailed) if (!detailed.has(id)) this.switchDetail(this.detailBodies.get(id)!, false);
+    for (const body of candidates.slice(0, detailBudget)) if (!body.detailed) this.switchDetail(body, true);
   }
   private switchDetail(body: DetailBody, near: boolean): void {
     const instanceKey = String(body.e.id),

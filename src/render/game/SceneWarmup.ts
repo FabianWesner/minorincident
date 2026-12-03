@@ -98,6 +98,7 @@ export class SceneWarmup {
         cooperative,
         foregroundLanes,
         this.host.config().loading.soloCorpsePagesPerLayout,
+        this.host.config().loading.cooperativeLoadChunkBudget,
       );
     const prepare = async (): Promise<void> => {
       // Moving set pieces reveal the courier during combat. Warm both
@@ -243,10 +244,11 @@ export class SceneWarmup {
     let corgiPrewarmed = false;
     try {
       prewarmed.level = [];
-      for (const view of this.host.levelViewList) if (view.stage === 'early') {
-        const restore = await view.prewarm?.();
-        if (restore) prewarmed.level.push(restore);
-      }
+      for (const view of this.host.levelViewList)
+        if (view.stage === 'early') {
+          const restore = await view.prewarm?.();
+          if (restore) prewarmed.level.push(restore);
+        }
       await this.host.actors.entityAssets?.prewarmVehicles();
       prewarmed.occupants = await this.host.actors.vehicles?.prewarmOccupants();
       // Put the rigid prototype in front of the loading camera, clear of the
@@ -255,7 +257,10 @@ export class SceneWarmup {
       prewarmed.vehicleDebris = this.host.actors.vehicles?.prewarmDebris(corgiFocus);
       if (this.host.world.systems.destruction) prewarmed.debris = this.host.actors.interactions?.prewarmDebris(corgiFocus);
       if (this.host.world.systems.destruction)
-        await this.host.districts?.prewarmDestruction(this.host.world.systems.destruction, this.host.config().loading.destructionPrewarmBudget);
+        await this.host.districts?.prewarmDestruction(
+          this.host.world.systems.destruction,
+          this.host.config().loading.destructionPrewarmBudget,
+        );
       prewarmed.corgi = this.host.actors.npcs?.prewarmCorgi(corgiFocus);
       corgiPrewarmed = !!prewarmed.corgi;
       // Issued and racked weapons the courier is not holding yet: their held (courier-fill) materials.
@@ -265,10 +270,11 @@ export class SceneWarmup {
       prewarmed.medkits = this.host.config().loading.prewarmMedkits
         ? await this.host.actors.interactions?.prewarmMedkits(corgiFocus)
         : undefined;
-      for (const view of this.host.levelViewList) if (view.stage !== 'early') {
-        const restore = await view.prewarm?.();
-        if (restore) prewarmed.level.push(restore);
-      }
+      for (const view of this.host.levelViewList)
+        if (view.stage !== 'early') {
+          const restore = await view.prewarm?.();
+          if (restore) prewarmed.level.push(restore);
+        }
     } catch (error) {
       restorePrewarmed();
       throw error;

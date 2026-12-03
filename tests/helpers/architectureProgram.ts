@@ -18,7 +18,7 @@ export function architectureProgram(root = process.cwd(), fixtureFiles?: readonl
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
-    strictNullChecks: true,
+    strict: true,
   };
   if (fixture) {
     roots = fixtureFiles!.map(file => resolve(root, file));

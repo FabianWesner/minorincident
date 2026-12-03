@@ -84,12 +84,6 @@ export interface CameraPresentation {
   occlusion?(world: SimWorld, at: Point): LevelOcclusion | undefined;
 }
 
-/** The courier figure: seat, carried prop, enclosure, scripted dismount and crash, weapons, lights. */
-export interface CourierPresentation {
-  /** The courier's view is a scripted crash ending: weapons stowed; `downed`: she lies on the ground. */
-  crash?(world: SimWorld): { stowed: boolean; downed: boolean } | undefined;
-}
-
 /** Lighting and grade. */
 export interface LightingPresentation {
   /** The courier is inside the cellar (indoor grade). */
@@ -144,7 +138,6 @@ export interface LevelPresentation {
   /** Static switches (LevelViewConfig, merged over the defaults). */
   readonly config?: LevelViewSettings;
   readonly camera?: CameraPresentation;
-  readonly courier?: CourierPresentation;
   readonly lighting?: LightingPresentation;
   readonly story?: StoryPresentation;
   readonly objective?: ObjectivePresentation;

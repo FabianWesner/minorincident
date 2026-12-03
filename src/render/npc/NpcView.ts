@@ -59,7 +59,9 @@ export class NpcView extends Group {
   private stagedPoses: ReadonlyMap<number, import('../../sim/world/types').Transform> = new Map();
   /** Seconds of inactivity before the companion settles. */
   private companionSitDelayS = 4;
-  setCompanionSitDelay(seconds: number): void { this.companionSitDelayS = seconds; }
+  setCompanionRestDelay(seconds: number): void {
+    this.companionSitDelayS = seconds;
+  }
   sidecarSeat?: (out: Vector3) => boolean;
   private readonly civilians: CivilianCrowd;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
@@ -120,24 +122,41 @@ export class NpcView extends Group {
     this.civilians.setQuality(tier);
   }
   /** Supply held props for actors whose story staging overrides their ordinary routine. */
-  setPreferredProps(props: ReadonlyMap<number, import('../../sim/npc/types').CivilianProp>): void { this.civilians.setPreferredProps(props); }
+  setPreferredProps(props: ReadonlyMap<number, import('../../sim/npc/types').CivilianProp>): void {
+    this.civilians.setPreferredProps(props);
+  }
   /** Supply nearby obstacles to avoid while an actor joins a conversation. */
-  setConversationObstacles(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void { this.civilians.setConversationObstacles(points); }
+  setConversationObstacles(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void {
+    this.civilians.setConversationObstacles(points);
+  }
   /** Supply temporary conversation gestures for particular actors. */
-  setTalkGestures(gestures: ReadonlyMap<number, import('./RoutineProps').TalkGesture>): void { this.civilians.setTalkGestures(gestures); }
+  setTalkGestures(gestures: ReadonlyMap<number, import('./RoutineProps').TalkGesture>): void {
+    this.civilians.setTalkGestures(gestures);
+  }
   /** Supply drawn actor motion while keeping the simulation's body untouched. */
-  setStagedMotions(motions: ReadonlyMap<number, import('./RoutineProps').StagedActorMotion>): void { this.civilians.setStagedMotions(motions); }
+  setStagedMotions(motions: ReadonlyMap<number, import('./RoutineProps').StagedActorMotion>): void {
+    this.civilians.setStagedMotions(motions);
+  }
   setStagedPoses(poses: ReadonlyMap<number, import('../../sim/world/types').Transform>): void {
-    this.stagedPoses = poses; this.civilians.setStagedPoses(poses);
+    this.stagedPoses = poses;
+    this.civilians.setStagedPoses(poses);
   }
   /** Supply idle animation choices for specific actors. */
-  setIdleClips(clips: ReadonlyMap<number, import('./civilian/shared').Clip>): void { this.civilians.setIdleClips(clips); }
+  setIdleClips(clips: ReadonlyMap<number, import('./civilian/shared').Clip>): void {
+    this.civilians.setIdleClips(clips);
+  }
   /** Stage actors who are joining an in-person exchange. */
-  setConversationParticipants(ids: ReadonlySet<number>): void { this.civilians.setConversationParticipants(ids); }
+  setConversationParticipants(ids: ReadonlySet<number>): void {
+    this.civilians.setConversationParticipants(ids);
+  }
   /** Supply possible start positions for an off-screen conversation participant. */
-  setConversationStarts(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void { this.civilians.setConversationStarts(points); }
+  setConversationStarts(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void {
+    this.civilians.setConversationStarts(points);
+  }
   /** Supply authored clips that should continue while an actor speaks. */
-  setSpokenStoryClips(clips: ReadonlyMap<number, import('./RoutineProps').SpokenStoryClip>): void { this.civilians.setSpokenStoryClips(clips); }
+  setSpokenStoryClips(clips: ReadonlyMap<number, import('./RoutineProps').SpokenStoryClip>): void {
+    this.civilians.setSpokenStoryClips(clips);
+  }
   startStreaming(): void {
     this.civilians.startStreaming();
   }
@@ -151,10 +170,13 @@ export class NpcView extends Group {
     // The attached companion owns its courier-depth graphs; the raw asset
     // prototype retains ordinary world depth for ambient pets.
     const companion = [...this.heroes].find(([id]) => this.world.entities.get(id)?.companion)?.[1].root ?? this.dog;
-    const models = [companion, ...viewConfigOf(this.world).actors.futurePetModels.flatMap(id => {
-      const pet = this.pets.get(id);
-      return pet ? [pet] : [];
-    })];
+    const models = [
+      companion,
+      ...viewConfigOf(this.world).actors.futurePetModels.flatMap(id => {
+        const pet = this.pets.get(id);
+        return pet ? [pet] : [];
+      }),
+    ];
     const copies = models.map((model, i) => {
       const root = model.getObjectByName('skin_body') ? cloneSkeleton(model) : model.clone(true);
       root.position.copy(at);
@@ -445,8 +467,7 @@ export class NpcView extends Group {
       distance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60);
     const warn = e.companion?.warn;
     // The corgi sits down next to her as the cure is released (story-script epilogue beat 1).
-    if (hero.animator && e.companion)
-      hero.animator.sitAfter = e.companion.riding ? 0 : this.companionSitDelayS;
+    if (hero.animator && e.companion) hero.animator.sitAfter = e.companion.riding ? 0 : this.companionSitDelayS;
     if (hero.animator)
       hero.animator.update(
         time,
@@ -504,7 +525,9 @@ export class NpcView extends Group {
     return this.heroes.get(id)?.root;
   }
   /** Head attachment point for a presented actor, once its model has loaded. */
-  headOf(id: number): Object3D | undefined { return this.heroes.get(id)?.head; }
+  headOf(id: number): Object3D | undefined {
+    return this.heroes.get(id)?.head;
+  }
 
   /** Scene Lab probe: the corgi animator's current clip. */
   heroClip(id: number): string | undefined {

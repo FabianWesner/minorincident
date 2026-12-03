@@ -68,20 +68,6 @@ export const levelFour: LevelPackage = {
   title: 'The Safe City Falls',
   prefetch: () => ({ assets: l4Dressing }),
   rules: level4Rules,
-  populationLandmarks: { garage: 'garage-door', lab: 'lab-door', fireStation: 'fire-bay-door' },
-  populationClearAnchors: [
-    'bike-start',
-    'parcel-counter',
-    'parcel-door',
-    'lab-bike-rack',
-    'lab-gate',
-    'lab-door',
-    'garage-door',
-    'garage-bat',
-    'fire-bay-door',
-    'fire-bay-trigger',
-    'carwash-start',
-  ],
   hooks: level4Hooks,
   installWorld(world) {
     world.systems.infected!.events.on('human.perceiving', event => {

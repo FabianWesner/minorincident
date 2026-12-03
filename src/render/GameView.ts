@@ -12,6 +12,7 @@ import { SceneWarmup } from './game/SceneWarmup';
 import { SceneCameraFrame } from './game/SceneCameraFrame';
 import { sceneSnapshot } from './game/sceneSnapshot';
 import { SceneLightFrame } from './game/SceneLightFrame';
+import { createLevelViewHost } from './game/levelViewHost';
 import type { LevelViewHost, LevelViewRegistry } from './levelView';
 import { type LevelViewConfig, presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { carTransitionPose } from './characters/carTransition';
@@ -190,9 +191,9 @@ export class GameView implements Lifecycle {
       updateLights: () => this.updateLights(),
       renderBars: () => this.renderFrame.renderBars(),
     });
+    this.courier = new CourierPresenter(world);
     this.levelScene = new LevelSceneViews(world, levelViews, this.levelViewHost(), () => this.generation);
     this.probes = qa?.probes(this.probeTargets()) ?? null;
-    this.courier = new CourierPresenter(world);
     this.scene.background = new Color('#293447');
   }
   private createRenderFrame(): SceneRenderFrame {
@@ -412,7 +413,7 @@ export class GameView implements Lifecycle {
     this.prepareLoad();
     // A live handover keeps its frame budget while assets and batches assemble.
     // A cold menu load has no live scene to update: use the foreground policy.
-    const cooperative = this.config().loading.cooperativeLoad && this.renderFrame.frozenUpdates;
+    const cooperative = this.renderFrame.frozenUpdates;
     if (cooperative) loadGate.setPaced(true);
     const player = this.world.entities.get(1);
     this.view.framing = null;
@@ -540,35 +541,25 @@ export class GameView implements Lifecycle {
     return this.districtScene.switchPreparedDistrict();
   }
   private levelViewHost(): LevelViewHost {
-    // eslint-disable-next-line @typescript-eslint/no-this-alias -- the host reads the live fields
-    const view = this;
-    return {
+    return createLevelViewHost({
       world: this.world,
       scene: this.scene,
-      get materials() {
-        return view.districtScene.materials;
-      },
       view: this.view,
       camera: this.camera,
       wideFraming: () => this.qa?.wideFraming,
       quality: () => this.quality,
       vfx: () => this.vfx,
       flashReduction: () => !!this.vfxSettings.flashReduction,
-      districts: () => this.districtScene.districts,
-      lighting: () => this.districtScene.lighting,
-      actions: () => this.actors.actions, character: () => this.actors.character, npcs: () => this.actors.npcs, crowd: () => this.actors.crowd, vehicles: () => this.actors.vehicles, interactions: () => this.actors.interactions,
-      presentCourierVehicle: id => { if (this.actors.entityAssets) this.actors.entityAssets.presentedCourierVehicle = id; },
-      presentBoardingRoute: route => { this.actors.boardingRoute = route; },
-      presentPassengerAttention: ids => { this.actors.passengerAttention = ids; },
-      presentCourierStage: stage => { this.courier.presentedStage = stage; },
-      presentHeroStages: stages => { this.actors.heroStages = stages; if (this.actors.npcs) this.actors.npcs.heroStages = stages; },
-      healthBars: () => this.actors.healthBars, missionUI: () => this.missionUI, presentMarker: marker => { Object.assign(this.actors.markerPresentation ??= {}, marker); }, postEffect: configure => this.districtScene.configurePostEffect(configure),
-      setCourierOverlaysVisible: visible => { this.revealState.courierOverlaysVisible = visible; }, setWornLamp: on => { this.lightFrame.wornLamp = on; },
-      prewarmVehicleWreck: async id => { await this.actors.vehicles?.prewarmCrash(id); }, prewarmFutureVehicles: async assets => { await this.actors.entityAssets?.prewarmFutureVehicles(assets); },
+      districts: this.districtScene,
+      actors: this.actors,
+      courier: this.courier,
+      missionUI: this.missionUI,
+      revealState: this.revealState,
+      lightFrame: this.lightFrame,
       warmHidden: batch => this.sceneWarmup.hidden(batch),
       stageWarmup: root => this.stageWarmup(root),
       prepareAround: (key, target, radius) => this.levelScene.prepareAround(key, target, radius),
-    };
+    });
   }
   private stageWarmup(root: import('three/webgpu').Object3D): void {
     this.panoramaWarmup = this.sceneWarmup.stage(root);
@@ -901,7 +892,12 @@ export class GameView implements Lifecycle {
     });
   }
   async prepareCharacterVariant(): Promise<void> {
-    if (this.missionHidden && this.actors.character && this.actors.character.loadedVariantCount >= this.config().courier.characterVariantBudget.background) return;
+    if (
+      this.missionHidden &&
+      this.actors.character &&
+      this.actors.character.loadedVariantCount >= this.config().courier.characterVariantBudget.background
+    )
+      return;
     const variant = this.world.entities.get(1)?.survivor?.variant;
     if (variant && this.actors.character && (await this.actors.character.readyVariant(variant)))
       await this.sceneWarmup.hidden(this.actors.character);

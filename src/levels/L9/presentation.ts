@@ -21,16 +21,6 @@ export const levelNinePresentation: LevelPresentation = {
       castRoles: () => ['infected.dog', 'inf.dog', 'infected.zebra'],
     },
   },
-  courier: {
-    // Weapons stay stowed for the whole forced-crash ending.
-    crash: world => {
-      const phase = String(l9Of(world.systems.missions)?.state.phase);
-      return {
-        stowed: ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(phase),
-        downed: ['fall', 'impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(phase),
-      };
-    },
-  },
   story: {
     // The bus and crash lines name their live speaker (Sam, or Private Reyes when he drives).
     caption: (world, id, text) => {
