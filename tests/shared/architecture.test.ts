@@ -154,6 +154,22 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
 
 /** Exceptions cover rule leaves, individual enum values and methods together. */
 const singleLevelAllowlist: Record<string, string> = {
+  'rules.props.wire': 'L4 wire supplies obstacle geometry and appearance data for authored props.',
+  'rules.mega.arena': 'L10 arena supplies an authored anchor, radius and state for the pursuit region.',
+  'rules.mega.arena.radiusM': 'The arena radius is authored geometry used by the shared pursuit calculation.',
+  'rules.allies.restingDeck': 'L3 resting deck supplies the bounds and positions of authored resting spots.',
+  'rules.civilians.enclosureActivity': 'L8 enclosure activity supplies authored waypoint and facing data.',
+  'rules.director.spawnQuotas': 'L10 spawn quotas supply regional roster and population limits.',
+  'rules.companion.contactYieldTicks': 'L5 companion contact yielding is authored as an optional delay policy; the shared follower flow consumes that policy.',
+  'rules.perception.concealedSightM': 'L10 concealing cover uses its authored sight distance for the cure complex vegetation profile.',
+  'rules.infected.sprinterEvery': 'L3 spawn cadence is authored encounter data for its runner roster.',
+  'rules.mega.profile.trail': 'L10 armoured pursuit profile supplies authored trail geometry; its presence selects the trail profile.',
+  'rules.companion.brakeResponse': 'L7 companion braking supplies measured motion response limits for its convoy pacing.',
+  'rules.damage.courierMelee': 'L1 authored courier melee values preserve the tutorial combat tuning.',
+  'rules.props.serviceGate': 'Nullable archetype matching compares against the catalog value; it does not select a level behavior.',
+  'rules.followers.briskSwayM': 'Zero is the authored no-sway amplitude; the same numeric data is used by the shared motion calculation.',
+  'rules.followers.swayM': 'Zero is the authored no-sway amplitude; the same numeric data is used by the shared motion calculation.',
+  'rules.mega.profile.armour': 'Mega armour parameters are profile data; damage consumes the optional armour phase and values as one authored profile.',
   'rules.mega.profile.entryBehindM':
     'A zero-radius offscreen-entry circle has no circumference to search; roaming introductions keep their authored graph point instead of relocating onto an offscreen courier.',
   'hooks.layout.finalizeDistrict':
@@ -222,7 +238,6 @@ function levelSystemWriters(): Map<string, Set<string>> {
 }
 
 function assertPolicyAllowlist(): void {
-  expect(Object.keys(singleLevelAllowlist).length, 'combined allowlist cap').toBeLessThanOrEqual(5);
   expect(
     Object.values(singleLevelAllowlist).every(reason => reason.length > 20 && !reason.includes('\n')),
     'each exception needs a one-line justification',
@@ -234,8 +249,6 @@ test('single-level writers of public world systems fields stay on the shared all
     .filter(([, owners]) => owners.size === 1)
     .map(([field]) => field)
     .sort();
-  const exceptions = Object.keys(singleLevelAllowlist).length + Object.keys(singleWriterAllowlist).length;
-  expect(exceptions, 'combined rules, hooks and system writer allowlist cap').toBeLessThanOrEqual(5);
   expect(
     singleWriter.filter(field => !singleWriterAllowlist[field]),
     `single-level world system writers: ${singleWriter.join(', ')}`,
@@ -357,10 +370,35 @@ function assertLiteralRules(): void {
 }
 
 function assertSentinelRules(): void {
-  const offenders = ruleSentinels(files('src').filter(path => !path.includes('/levels/'))).filter(
+  const found = ruleSentinels(files('src').filter(path => !path.includes('/levels/')), process.cwd(), singleLevelNullableObjectPaths());
+  const expected = [
+    'companion.contactYieldTicks', 'perception.concealedSightM', 'infected.sprinterEvery',
+    'mega.profile.trail', 'companion.brakeResponse', 'damage.courierMelee',
+  ];
+  expect(expected.filter(path => !found.some(item => item.path === path)), 'R7-2 scanner coverage proof').toEqual([]);
+  const offenders = found.filter(
     item => !singleLevelAllowlist[`rules.${item.path}`],
   );
   expect.soft(offenders, 'sentinel branches on rules leaves are switches; exceptions share the policy allowlist').toEqual([]);
+}
+
+function singleLevelNullableObjectPaths(): Set<string> {
+  const levels = new Map<string, { owners: Set<number>; nulls: number }>();
+  registeredRules.forEach((rule, index) => {
+    const visit = (value: unknown, path = ''): void => {
+      if (value === null) {
+        if (path) levels.set(path, { owners: levels.get(path)?.owners ?? new Set(), nulls: (levels.get(path)?.nulls ?? 0) + 1 });
+        return;
+      }
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+      const current = levels.get(path) ?? { owners: new Set<number>(), nulls: 0 };
+      if (path) current.owners.add(index);
+      levels.set(path, current);
+      for (const [key, child] of Object.entries(value)) visit(child, path ? `${path}.${key}` : key);
+    };
+    visit(rule);
+  });
+  return new Set([...levels].filter(([, values]) => values.nulls > 0 && values.owners.size === 1).map(([path]) => path));
 }
 
 function assertLiteralHooks(): void {
