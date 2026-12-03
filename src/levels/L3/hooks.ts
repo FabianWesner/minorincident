@@ -6,11 +6,19 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 import { markDestructible } from '../../sim/district/destruction';
 import { levelThreeLayouts } from './layout';
 import { l3Of } from './access';
+import { infectedTraits } from '../../data/infected';
+import { l3 } from './data';
 
 /** The L3 mission state while the L3 story runs. */
 const story = (world: SimWorld) => (l3Of(world.systems.missions) ? world.systems.missions!.state.l3 : undefined);
 
 export const level3Hooks: LevelSimHooks = {
+  infected: {
+    spawnArchetype(id, admitted) {
+      if (!infectedTraits(id)?.regular) return undefined;
+      return (admitted + 1) % l3.infected.sprinterEvery === 0 ? 'infected.sprinter' : 'infected.runner';
+    },
+  },
   followers: { travel: squadTravel },
   /** No district stock is destructible; the copy keeps the shared source layouts untouched. */
   layout: {

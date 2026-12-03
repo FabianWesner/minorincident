@@ -2,8 +2,17 @@
 import type { LevelSimHooks } from '../../sim/level/level';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { levelOneLayouts } from './layout';
+import { l1v2 } from './data';
 
 export const level1Hooks: LevelSimHooks = {
+  damage: {
+    base(hit, source, melee) {
+      if (source.id !== 1 || hit.type !== 'melee') return undefined;
+      if (melee === 'fists') return l1v2.combat.unarmedDamage[0];
+      if (melee === 'bat') return hit.base >= 30 ? l1v2.combat.batFinisherDamage : l1v2.combat.batDamage;
+      return undefined;
+    },
+  },
   layout: {
     geometry: {
       prepare: layouts => markDestructible(levelOneLayouts(layouts), neighbourhoodStock()),

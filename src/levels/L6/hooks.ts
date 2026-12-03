@@ -6,6 +6,21 @@ import { followerTracking } from '../../core/MotionResponse';
 import { dHypot } from '../../core/deterministicMath';
 
 export const level6Hooks: LevelSimHooks = {
+  infected: {
+    focusDecision(_world, actor, targetId, phase, holdsOrder) {
+      const brain = actor.infected?.human;
+      return phase === 'sight'
+        ? !!(brain?.mode === 'attracted' && brain.search.completeApproach)
+        : holdsOrder || brain?.focusId === targetId;
+    },
+    restoreFocus(actor, focus) {
+      const brain = actor.infected?.human;
+      if (!brain) return;
+      brain.focusId = focus.id;
+      if (Object.hasOwn(focus, 'until')) brain.focusUntil = focus.until;
+      else delete brain.focusUntil;
+    },
+  },
   layout: {
     decor: {
       placements: district => subwayDistrictDecor(district),
