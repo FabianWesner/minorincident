@@ -71,6 +71,7 @@ export const levelOne: LevelPackage = {
   /** The courier starts with the bat at most: only the early melee view models are warmed. */
   prefetch: () => ({ assets: [], actions: ['weapon.bat', 'weapon.crowbar', 'weapon.machete'] }),
   rules: level1Rules,
+  installToys: { bicycleAnchor: 'bike-start', bicycleParkingAnchor: 'parcel-door' },
   hooks: level1Hooks,
   installWorld(world) {
     const ai = world.systems.infected!;
