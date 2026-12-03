@@ -27,7 +27,11 @@ export const levelSixPresentation: LevelPresentation = {
       townInstancing: true,
     },
     courier: {
-      headlamp: true,
+      headAccessories: [{ id: 'acc.headlamp', name: 'courier-headlamp', materialKey: 'headlamp', fits: {
+        texturedFemale: { position: [0.04, 0.14, 0], scale: [0.95, 0.85, 0.9] },
+        female: { position: [0.08, 0.3, 0], scale: [1.3, 1, 1.2] },
+        male: { position: [0.04, 0.19, 0], scale: [1.1, 1, 1] },
+      } }],
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */

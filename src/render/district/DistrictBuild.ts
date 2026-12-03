@@ -245,18 +245,8 @@ async function buildDecals(parts: DistrictParts, deps: DistrictBuildDeps, focus:
   }
 }
 
-/** The concrete-boundary height, terrain step edges, ambient life and night accents of the loaded world. */
+/** Terrain step edges, ambient life and night accents of the loaded world. */
 function buildAtmosphere(parts: DistrictParts, deps: DistrictBuildDeps): void {
-  const config = viewConfigOf(deps.world);
-  if (config.district.concreteBoundaries) {
-    parts.maxBarTerrainHeight = Math.max(
-      0,
-      ...deps.world.districts.flatMap(d => [
-        ...d.layout.surfaces.map(s => s.height ?? 0),
-        ...d.decay.colliders.filter(c => c.walkable).map(c => c.aabb.max[1]),
-      ]),
-    );
-  }
   const steps = heightSteps(deps.world);
   if (steps.length) {
     parts.stepEdges = new HeightStepEdges(steps, deps.materials);
@@ -374,12 +364,9 @@ function fenceRails(
     depth = fence.max[2] - fence.min[2];
   const height = fence.max[1] - fence.min[1],
     base = fence.min[1];
-  if (viewConfigOf(deps.world).district.concreteBoundaries) {
-    // Military concrete barricades close the ruined city; the Northgate
-    // terrace gets the same visible obstruction as its physics boundary.
-    rail('sidewalk', [width, height, depth], [x, base + height / 2, z]);
-    rail('schoolBusYellow', [width + 0.02, 0.12, depth + 0.02], [x, fence.max[1] - 0.3, z]);
-  } else for (const y of [0.35, height - 0.25]) rail('picketWhite', [width, 0.15, depth], [x, base + y, z]);
+  for (const row of viewConfigOf(deps.world).district.boundaryRails)
+    rail(row.token, [width + row.widthExtra, height * row.heightScale + row.heightOffset, depth + row.depthExtra],
+      [x, base + height * row.centerScale + row.centerOffset, z]);
   const length = Math.max(width, depth),
     count = Math.ceil(length / 2);
   let row = posts.get(height);

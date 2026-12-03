@@ -458,7 +458,7 @@ export class GameView implements Lifecycle {
     };
     // Warm pooled blast draws and hidden movement/mission meshes behind the loading card, including delayed blasts.
     // E20/E21 town levels use the same full shader warm-up as the later campaign levels.
-    const fullWarmUp = !!this.vfx || this.config().loading.fullShaderWarmUp || viewConfigOf(this.world).loading.missionShaderWarmUp;
+    const fullWarmUp = !!this.vfx || this.config().loading.fullShaderWarmUp || this.levelScene.list.some(view => !!view.warm);
     if (fullWarmUp && this.background) {
       const generation = this.generation;
       this.warming = warm().then(() => {
@@ -492,7 +492,7 @@ export class GameView implements Lifecycle {
       .map(d => `${d.id}:${d.origin.join(',')}`)
       .sort()
       .join('|');
-    const districtKey = districts ? `${districts}|departure:${this.config().lighting.skylineBackdrop}` : undefined;
+    const districtKey = districts || undefined;
     this.reset(districtKey);
     this.districtScene.resourceDistricts = districtKey ?? '';
     this.cellarBounds.set(0, 0, 0, 0);
@@ -563,7 +563,6 @@ export class GameView implements Lifecycle {
       presentHeroStages: stages => { this.actors.heroStages = stages; if (this.actors.npcs) this.actors.npcs.heroStages = stages; },
       healthBars: () => this.actors.healthBars, missionUI: () => this.missionUI, presentMarker: marker => { Object.assign(this.actors.markerPresentation ??= {}, marker); }, postEffect: configure => this.districtScene.configurePostEffect(configure),
       setCourierOverlaysVisible: visible => { this.revealState.courierOverlaysVisible = visible; }, setWornLamp: on => { this.lightFrame.wornLamp = on; },
-      warmWornLamp: () => this.lightFrame.warmWornLamp(this.actors.character),
       prewarmVehicleWreck: async id => { await this.actors.vehicles?.prewarmCrash(id); }, prewarmFutureVehicles: async assets => { await this.actors.entityAssets?.prewarmFutureVehicles(assets); },
       warmHidden: batch => this.sceneWarmup.hidden(batch),
       stageWarmup: root => this.stageWarmup(root),

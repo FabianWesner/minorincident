@@ -93,8 +93,6 @@ export interface LevelViewHost {
   postEffect(configure: (effect: PostFx) => void): void;
   /** Set the worn lamp state for the courier's light rig. */
   setWornLamp(on: boolean | undefined): void;
-  /** Show the courier lamp while compiling its materials. */
-  warmWornLamp(): () => void;
   /** Prepare the wreck appearance of a vehicle before its story event. */
   prewarmVehicleWreck(id: number): Promise<void>;
   /** Prepare vehicles that a level will introduce after loading. */

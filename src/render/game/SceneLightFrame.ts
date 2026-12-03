@@ -22,10 +22,6 @@ interface LightingFrame {
 }
 export class SceneLightFrame {
   wornLamp: boolean | undefined;
-  warmWornLamp(character: CharacterView | null): () => void {
-    character?.showHeadlamp(true);
-    return () => character?.showHeadlamp(!!this.wornLamp, this.wornLamp !== undefined);
-  }
   /** E25 light field: layout pools plus per-frame vehicle lamps and the survivor aura, one pass before the scene. */
   update(frame: LightingFrame): void {
     const { world, lighting, character, vehicles, districts, view, renderer } = frame;
@@ -39,7 +35,6 @@ export class SceneLightFrame {
       hero = character?.visible && world.entities.get(1) ? character.position : null;
     // Only the underground preset owns the emergency-darkness grade (the mission may continue on an exterior preset).
     lighting.subwayDarkness.value = timeOfDayPresets[lighting.preset].underground ? 1 : 0;
-    character?.showHeadlamp(!!headlamp, headlamp !== undefined);
     lighting.headlampOn.value = headlamp ? 1 : 0;
     const headlampYaw = (character?.visible ? character.headYaw() : null) ?? world.entities.get(1)?.transform.yaw ?? 0;
     lighting.headlampAim.value.set(Math.cos(headlampYaw), -Math.sin(headlampYaw));

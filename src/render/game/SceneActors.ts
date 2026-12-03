@@ -114,12 +114,10 @@ export class SceneActors {
   start(character: Promise<unknown>): Promise<unknown> {
     // A level draws these same skinned people healthy and infected. Parse each exact
     // model/LOD once; both views get independent rig clones and share its atlas.
-    const registry = this.host.config().loading.sharedCrowdRegistry
-      ? (this.crowdRegistry ??= new AssetRegistry(() => {}, {
-          materials: this.host.materials!,
-          textureSize: this.host.quality === 'low' ? 512 : 1024,
-        }))
-      : undefined;
+    const registry = (this.crowdRegistry ??= new AssetRegistry(event => this.crowd?.logs.push(event), {
+      materials: this.host.materials!,
+      textureSize: this.host.quality === 'low' ? 512 : 1024,
+    }));
     this.accessories = new CrowdAccessories(this.host.materials!);
     this.host.scene.add(this.accessories);
     // A level begins its mission before loading actors. Its initial batches still

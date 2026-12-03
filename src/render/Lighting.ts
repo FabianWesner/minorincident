@@ -205,7 +205,6 @@ export class Lighting {
     readonly look = new LookUniforms(),
     private readonly renderer?: WebGPURenderer,
     private readonly sharedEnvironment?: Environment,
-    readonly skylineBackdrop = false,
   ) {
     this.fallbackEnvironment.needsUpdate = true;
     if (renderer) this.environment = sharedEnvironment ?? new Environment(renderer);
@@ -330,7 +329,7 @@ export class Lighting {
     this.sun.intensity = p.intensity;
     this.fogColorA.value.set(p.sky);
     this.fogColor.value.set(p.fog);
-    this.scene.backgroundNode = this.skylineBackdrop ? this.backdropFog : this.radialFog;
+    this.scene.backgroundNode = this.backdropFog;
     this.fogNear.value = p.fogNear;
     this.fogFar.value = p.fogFar;
     if (this.scene.background instanceof Color) this.scene.background.set(p.sky);
@@ -445,7 +444,7 @@ export class Lighting {
     );
     this.scene.background = new Color(this.look.has('sky') || !!timeOfDay[this.preset].authoredLook ? v.sky : p.sky);
     this.fogCenter.value.set(v.fogCenterX, v.fogCenterY);
-    this.scene.backgroundNode = this.skylineBackdrop ? this.backdropFog : this.radialFog;
+    this.scene.backgroundNode = this.backdropFog;
     if (this.scene.fog instanceof Fog) this.scene.fog.color.copy(this.fogColor.value);
     this.sun.shadow.bias = v.shadowBias;
     this.sun.shadow.normalBias = v.shadowNormalBias;

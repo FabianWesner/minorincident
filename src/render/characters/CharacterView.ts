@@ -75,7 +75,7 @@ interface VariantOptions {
   skin: boolean;
   /** Asset id of the carried story prop (on the backpack socket); undefined = none. */
   storyProp: string | undefined;
-  lamp: boolean;
+  headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[];
   loader: GLTFLoader;
 }
 type LoadedCharacter = Awaited<ReturnType<typeof loadCharacter>> & {
@@ -85,7 +85,7 @@ type LoadedCharacter = Awaited<ReturnType<typeof loadCharacter>> & {
   gear: Group[];
   tierGear?: { mesh: SkinnedMesh; tierTris: number[] };
   body: Set<Mesh>;
-  headlamp?: Group;
+  headAccessories: Map<string, Group>;
   storyProp?: Group;
   aim: GunAim;
   sockets: Record<'LEFT' | 'RIGHT', { socket: import('three').Object3D; hand: import('three').Object3D }>;
@@ -170,11 +170,11 @@ export class CharacterView extends Group {
     skin = false,
     storyProp: string | undefined = undefined,
     variants: readonly SurvivorVariant[] = ['female', 'male'],
-    lamp = false,
+    headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[] = [],
   ): Promise<void> {
-    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], lamp);
+    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, lamp, loader };
+    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories, loader };
     for (const variant of variants) {
       if (this.characters.has(variant)) continue;
       await this.initVariant(variant, options);
@@ -182,7 +182,7 @@ export class CharacterView extends Group {
     if (!this.parcel) this.makeParcel(materials);
   }
   private async initVariant(variant: SurvivorVariant, o: VariantOptions): Promise<void> {
-    const { materials, bloodFeedback, low, outfit, storyProp, lamp, loader } = o;
+    const { materials, bloodFeedback, low, outfit, storyProp, headAccessories, loader } = o;
     const id = `char.${outfit}-${variant}`,
       def = (manifest as AssetDef[]).find(asset => asset.id === id);
     const { character, isSkin } = await this.loadVariantModel(variant, o, def);
@@ -234,7 +234,8 @@ export class CharacterView extends Group {
       });
     }
     const prop = storyProp ? await this.loadStoryProp(o, storyProp, character) : undefined;
-    const headlamp = lamp ? await this.loadHeadlamp(o, variant, character) : undefined;
+    const mounted = new Map<string, Group>();
+    for (const accessory of headAccessories) mounted.set(accessory.id, await this.loadHeadAccessory(o, variant, character, accessory));
     const animator = new KeyframeAnimator(character.rig, pilot ? skinClips : undefined, character.model);
     const living = animator.bones ? new CourierLiving(character.rig, animator.bones, variant === 'female' ? 1 : 2) : undefined;
     this.characters.set(variant, {
@@ -245,7 +246,7 @@ export class CharacterView extends Group {
       gear,
       tierGear,
       body,
-      headlamp,
+      headAccessories: mounted,
       storyProp: prop,
       aim: new GunAim(
         character.rig.armR,
@@ -410,26 +411,22 @@ export class CharacterView extends Group {
     });
     return canister;
   }
-  private async loadHeadlamp(o: VariantOptions, variant: SurvivorVariant, character: VariantModel): Promise<Group> {
+  private async loadHeadAccessory(
+    o: VariantOptions, variant: SurvivorVariant, character: VariantModel,
+    accessory: import('../../presentation/levelViewConfig').HeadAccessory,
+  ): Promise<Group> {
     const { materials, low, loader } = o;
-    const headlamp = (await loader.loadAsync(`/assets/models/acc.headlamp${low ? '.lod1' : ''}.glb`)).scene;
-    headlamp.name = 'courier-headlamp';
-    headlamp.visible = false;
-    // The couriers' authored caps sit above the head pivot (different heights).
-    // The textured heroine has no cap and a smaller head: the lamp sits on her hair, sized to her skull. The textured male
-    // (10-25) keeps his cap at the old cap height (head pivot 1.00 vs 1.02, cap top 1.398 on both), so he keeps the cap fit.
-    if (this.textured.has(variant) && variant === 'female') {
-      headlamp.position.set(0.04, 0.14, 0);
-      headlamp.scale.set(0.95, 0.85, 0.9);
-    } else {
-      headlamp.position.set(variant === 'female' ? 0.08 : 0.04, variant === 'female' ? 0.3 : 0.19, 0);
-      headlamp.scale.set(variant === 'female' ? 1.3 : 1.1, 1, variant === 'female' ? 1.2 : 1);
-    }
-    headlamp.userData.worn = headlamp.scale.clone();
-    headlamp.traverse(node => {
+    const model = (await loader.loadAsync(`/assets/models/${accessory.id}${low ? '.lod1' : ''}.glb`)).scene;
+    model.name = accessory.name;
+    model.visible = false;
+    const fit = accessory.fits[this.textured.has(variant) && variant === 'female' ? 'texturedFemale' : variant];
+    model.position.set(...fit.position);
+    model.scale.set(...fit.scale);
+    model.userData.worn = model.scale.clone();
+    model.traverse(node => {
       if (node instanceof Mesh) {
         const source = node.material as import('three').MeshStandardMaterial;
-        node.material = materials.fromColor(`headlamp:${source.name}`, source.color, source.name.startsWith('emi_') ? 0.8 : 0);
+        node.material = materials.fromColor(`${accessory.materialKey}:${source.name}`, source.color, source.name.startsWith('emi_') ? 0.8 : 0);
         node.material.movingFigure.value = 1;
         node.material.heroFigure.value = 1;
         node.material.userData.sharedPalette = true;
@@ -437,8 +434,8 @@ export class CharacterView extends Group {
         node.castShadow = true;
       }
     });
-    character.rig.head.add(headlamp);
-    return headlamp;
+    character.rig.head.add(model);
+    return model;
   }
   update(pose: SurvivorState, tick: number, alpha: number, ride?: RidePose, strafe = false): void {
     const started = performance.now();
@@ -477,10 +474,10 @@ export class CharacterView extends Group {
     if (this.characters.get(pose.variant)?.animator.evaluations !== before) this.cpuMs = performance.now() - started;
   }
   /** Mission inventory is authoritative through death, save/load and installation. */
-  /** While `ready` the lamp stays drawn, collapsed to a point, until carried, so its materials link while loading, never at the pickup. */
-  showHeadlamp(carried: boolean, ready = false): void {
+  /** While ready, a hidden accessory stays collapsed so its materials link during loading. */
+  showHeadAccessory(id: string, carried: boolean, ready = false): void {
     for (const character of this.characters.values()) {
-      const lamp = character.headlamp;
+      const lamp = character.headAccessories.get(id);
       if (!lamp) continue;
       lamp.visible = carried || ready;
       if (lamp.userData.worn) {
@@ -681,7 +678,7 @@ export class CharacterView extends Group {
     const skip = new Set<import('three').Object3D>([
       character.rig.weaponSocketL,
       character.rig.weaponSocketR,
-      ...(character.headlamp ? [character.headlamp] : []),
+      ...character.headAccessories.values(),
       ...(character.storyProp ? [character.storyProp] : []),
     ]);
     const shown = (node: import('three').Object3D): boolean => {

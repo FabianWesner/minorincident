@@ -6,9 +6,6 @@ import { dogCoats } from '../../data/dogAppearance';
 
 export const levelNinePresentation: LevelPresentation = {
   config: {
-    loading: {
-      missionShaderWarmUp: true,
-    },
     district: {
       wideRailCrossings: true,
     },

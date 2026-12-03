@@ -3,7 +3,14 @@ import { l7DepartureOf } from '../services';
 import { isFollower } from '../../../render/HealthBars';
 
 class DepartureLighting implements LevelView {
-  constructor(private readonly host: LevelViewHost) {}
+  constructor(private readonly host: LevelViewHost) {
+    const districts = host.districts();
+    if (districts?.world.level?.id === 'L7')
+      districts.occlusion.setTerrainHeight(Math.max(0, ...districts.world.districts.flatMap(d => [
+        ...d.layout.surfaces.map(surface => surface.height ?? 0),
+        ...d.decay.colliders.filter(collider => collider.walkable).map(collider => collider.aabb.max[1]),
+      ])));
+  }
   update(): void {
     const followers = [];
     for (const entity of this.host.world.entities.iterate()) if (isFollower(entity)) followers.push(entity.id);
@@ -20,7 +27,7 @@ class DepartureLighting implements LevelView {
     const lighting = this.host.lighting();
     if (lighting) lighting.backdropHaze.value = l7DepartureOf(this.host.world)?.cinematic ? 1 : 0;
   }
-  dispose(): void { this.host.healthBars()?.setUnoccludedEntities([]); }
+  dispose(): void { this.host.healthBars()?.setUnoccludedEntities([]); this.host.districts()?.occlusion.setTerrainHeight(0); }
 }
 
 export const levelSevenViews: LevelViews = {

@@ -84,7 +84,7 @@ export const levelTenPresentation: LevelPresentation = {
       warmCorpsePages: true,
       sharedHumanSurface: true,
       sharedAlphaSurface: 'every-lod',
-      nightFillKey: true,
+      nightFillVariantBudget: 3,
       runnerGait: { lurchScale: 0.35, maxLeanDeg: 38 },
     },
     audio: {

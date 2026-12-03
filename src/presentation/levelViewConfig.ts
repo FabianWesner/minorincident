@@ -1,5 +1,6 @@
 /** Static level view settings and their shared defaults, merged with each level's presentation. */
 import type { GameEvent } from '../sim/world/types';
+import type { PaletteToken } from '../data/palette';
 
 /** An authored smoke column: base position and size. */
 export interface SmokePlume {
@@ -53,8 +54,8 @@ export interface CrowdViewConfig {
   /** Alpha looks share their surface graph: on the intermediate band only, or on every LOD (the LOD2 batch then
    * waits for the LOD0 corpse surface). */
   readonly sharedAlphaSurface?: 'intermediate' | 'every-lod';
-  /** Shared surface keys carry the heavy looks' night fill. */
-  readonly nightFillKey: boolean;
+  /** Maximum distinct night-fill variants per shared surface graph. */
+  readonly nightFillVariantBudget: number;
   /** Human bodies keep their close detail: near corpse pages, LOD1 for recoverable downed bodies, full-pixel LOD
    * bands for the dead and settled-body detail on LOW too. */
   readonly humanCorpseDetail: boolean;
@@ -135,8 +136,6 @@ export type LevelViewSettings = { readonly [G in keyof LevelViewConfig]?: Partia
 export interface LoadingViewConfig {
   /** Full shader warm-up of the level's surface graph at load (keyed by scenario). */
   readonly fullShaderWarmUp: boolean;
-  /** Full shader warm-up when the level's mission is loaded (keyed by mission). */
-  readonly missionShaderWarmUp: boolean;
   /** Paced asset loading on HIGH from the first playable frame. */
   readonly pacedLoadHigh: boolean;
   /** LOD cap of district views prepared on the route while loading. */
@@ -155,10 +154,6 @@ export interface LoadingViewConfig {
   readonly prewarmMedkits: boolean;
   /** Maximum number of district destruction objects prepared during loading. */
   readonly destructionPrewarmBudget: number;
-  /** Scripted vehicles prewarm their reveal graph even without a vehicle view. */
-  readonly revealPrewarm: boolean;
-  /** One crowd registry shared by the healthy and infected views. */
-  readonly sharedCrowdRegistry: boolean;
   /** Cooperative loading while the frame is frozen (live handover). */
   readonly cooperativeLoad: boolean;
   /** Seconds of play before background tier swaps are admitted. */
@@ -170,6 +165,15 @@ export interface LoadingViewConfig {
 }
 
 /** District drawing: instancing, decay variants and references, shadows, boundaries, ground features. */
+export interface BoundaryRail {
+  readonly token: PaletteToken;
+  readonly heightScale: number;
+  readonly heightOffset: number;
+  readonly centerScale: number;
+  readonly centerOffset: number;
+  readonly widthExtra: number;
+  readonly depthExtra: number;
+}
 export interface DistrictViewConfig {
   /** Grove instancing, spawn focus, prepared district views and route preparation of the outbreak-town districts. */
   readonly townInstancing: boolean;
@@ -179,8 +183,8 @@ export interface DistrictViewConfig {
   readonly lowBatchShadowsOff: boolean;
   /** Maximum merged slab shadow casters on LOW. */
   readonly lowMergedShadowBudget: number;
-  /** The slice boundaries draw as military concrete barricades on the terrace (keyed by composition). */
-  readonly concreteBoundaries: boolean;
+  /** Rail geometry and colors drawn along each boundary collider. */
+  readonly boundaryRails: readonly BoundaryRail[];
   /** Id prefix of the level's runtime frontage edits, drawn on top of the baked district markers (keyed by composition);
    *  undefined = none. */
   readonly runtimeFrontageEdits?: string;
@@ -192,8 +196,6 @@ export interface DistrictViewConfig {
 
 /** Lighting and post: the lighting rig, the indoor grade, the light-field focus, depth of field. */
 export interface LightingViewConfig {
-  /** The skyline backdrop: far ground haze and sky meet in one colour for low shots (and its own district resource key). */
-  readonly skylineBackdrop: boolean;
   /** Cellar colour grade (PostFx flag and the cellar bounds). */
   readonly indoorGrade: boolean;
 }
@@ -204,12 +206,23 @@ export interface CameraViewConfig {
   readonly revealRadiusM: number;
 }
 
+/** A head-mounted model and its measured fits on the courier's body variants. */
+export interface HeadAccessory {
+  readonly id: string;
+  readonly name: string;
+  readonly materialKey: string;
+  readonly fits: Readonly<Record<'female' | 'male' | 'texturedFemale', {
+    readonly position: readonly [number, number, number];
+    readonly scale: readonly [number, number, number];
+  }>>;
+}
+
 /** The courier model: variant, headlamp, story prop. */
 export interface CourierViewConfig {
   /** Maximum character variants prepared during foreground and background loading. */
   readonly characterVariantBudget: { readonly foreground: number; readonly background: number };
-  /** The courier wears a headlamp. */
-  readonly headlamp: boolean;
+  /** Head-mounted models available to the courier. */
+  readonly headAccessories: readonly HeadAccessory[];
   /** Asset id of a story prop the courier model can carry on her backpack. */
   readonly storyProp?: string;
 }
@@ -286,7 +299,7 @@ export const defaultCrowdConfig: CrowdViewConfig = {
   bakeDeliveryWaitMs: 0,
   pairedAnimalSpecies: [],
   sharedHumanSurface: false,
-  nightFillKey: false,
+  nightFillVariantBudget: 1,
   humanCorpseDetail: false,
   lowPoseHoldDistanceM: Infinity,
   lowOffscreenMuzzleBudget: Infinity,
@@ -313,7 +326,6 @@ export const defaultAudioConfig: AudioViewConfig = {
 export const defaultViewConfig: LevelViewConfig = {
   loading: {
     fullShaderWarmUp: false,
-    missionShaderWarmUp: false,
     pacedLoadHigh: false,
     routeLodCap: Infinity,
     streamingPrepareRadiusM: Infinity,
@@ -323,8 +335,6 @@ export const defaultViewConfig: LevelViewConfig = {
     soloCorpsePagesPerLayout: Infinity,
     prewarmMedkits: false,
     destructionPrewarmBudget: 0,
-    revealPrewarm: false,
-    sharedCrowdRegistry: false,
     cooperativeLoad: false,
     tierSwapDelayS: 4,
   },
@@ -333,12 +343,14 @@ export const defaultViewConfig: LevelViewConfig = {
     decayReferences: false,
     lowBatchShadowsOff: false,
     lowMergedShadowBudget: Infinity,
-    concreteBoundaries: false,
+    boundaryRails: [
+      { token: 'picketWhite', heightScale: 0, heightOffset: 0.15, centerScale: 0, centerOffset: 0.35, widthExtra: 0, depthExtra: 0 },
+      { token: 'picketWhite', heightScale: 0, heightOffset: 0.15, centerScale: 1, centerOffset: -0.25, widthExtra: 0, depthExtra: 0 },
+    ],
     wideRailCrossings: false,
     lowTrackResolution: 1024,
   },
   lighting: {
-    skylineBackdrop: false,
     indoorGrade: false,
   },
   camera: {
@@ -346,7 +358,7 @@ export const defaultViewConfig: LevelViewConfig = {
   },
   courier: {
     characterVariantBudget: { foreground: 2, background: 2 },
-    headlamp: false,
+    headAccessories: [],
   },
   hud: {
     checkpointNames: {},

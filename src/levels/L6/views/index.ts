@@ -152,11 +152,14 @@ class LevelSixPower implements LevelView {
   }
   lightRig(): void {
     const metro = this.host.world.systems.missions?.state.l6;
-    this.host.setWornLamp(metro ? !!metro.flashlight : undefined);
+    const lamp = metro ? !!metro.flashlight : undefined;
+    this.host.setWornLamp(lamp);
+    this.host.character()?.showHeadAccessory('acc.headlamp', !!lamp, lamp !== undefined);
   }
   warm(): () => void {
     this.lightRig();
-    return this.host.warmWornLamp();
+    this.host.character()?.showHeadAccessory('acc.headlamp', true);
+    return () => this.lightRig();
   }
   fieldLights(): void {
     const lighting = this.host.lighting();

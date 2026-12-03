@@ -26,7 +26,7 @@ class FullFrameCinematics implements LevelView {
   }
   private readonly world: LevelViewHost['world'];
   async prewarm(): Promise<void> {
-    if (this.world.level?.id === 'L4' && this.world.scenario === 'L4')
+    if (this.world.level?.id === 'L4')
       await this.host.prewarmFutureVehicles([l4.tank.asset, l4.heli.asset]);
   }
   update(): void {

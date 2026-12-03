@@ -1,15 +1,8 @@
 {
   "booleans": [
-    "courier.headlamp",
     "crowd.humanCorpseDetail",
-    "crowd.nightFillKey",
-    "district.concreteBoundaries",
     "district.wideRailCrossings",
-    "lighting.skylineBackdrop",
-    "loading.cooperativeLoad",
-    "loading.missionShaderWarmUp",
-    "loading.revealPrewarm",
-    "loading.sharedCrowdRegistry"
+    "loading.cooperativeLoad"
   ],
   "methods": [
     "courier.crash",

@@ -56,7 +56,7 @@ export const levelNineViews: LevelViews = {
     const views: LevelView[] = [new LevelNineCamera(host)];
     if (host.world.scenario === 'L9' && host.materials) {
       const props = new L9Props(host.world, host.materials);
-      views.push({ object: props, load: () => props.load(), update: alpha => props.update(alpha), dispose: () => props.dispose() });
+      views.push({ object: props, load: () => props.load(), warm: () => props.warm(), update: alpha => props.update(alpha), dispose: () => props.dispose() });
     }
     return views;
   },

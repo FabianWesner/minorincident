@@ -36,6 +36,7 @@ import {
 import { poseTexture } from '../assets/crowd';
 import { PaletteMaterial } from '../PaletteMaterial';
 import { assetView } from '../../assets/viewTraits';
+import { nightFillVariant } from './materialVariantBudget';
 import { CrowdPosePalette } from '../characters/CrowdPosePalette';
 import { skinnedCrowdMatrix, skinnedWoundNormal } from '../characters/skinnedCrowd';
 import type { Node as TslNode } from 'three/webgpu';
@@ -90,9 +91,10 @@ export class CrowdMaterials {
     const rigKey = pairedAnimalSurface ? 'zoo' : baked.clip.parts.join('|');
     // The heavy silhouettes carry their own night fill (set as material uniforms below): they must not borrow another look's shader state.
     const nightFill = assetView(asset)?.nightFill ?? 'plain';
+    const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${asset.startsWith('npc.')}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}${crowd.nightFillKey ? `:${nightFill}` : ''}`
+        ? `${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${asset.startsWith('npc.')}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${fillVariant}`
         : undefined;
     return {
       pairedAnimalSurface,

@@ -12,8 +12,6 @@ export const levelFourPresentation: LevelPresentation = {
   config: {
     loading: {
       fullShaderWarmUp: true,
-      revealPrewarm: true,
-      sharedCrowdRegistry: true,
     },
     district: {
       decayReferences: true,

@@ -111,7 +111,7 @@ export class SceneDistricts {
       this.host.qa?.skinnedCourier ?? true,
       viewConfigOf(this.host.world).courier.storyProp,
       characterVariants.slice(0, budget),
-      this.host.config().courier.headlamp,
+      this.host.config().courier.headAccessories,
     );
     // Actor models download and bake while the district loads (they do not depend on it).
     const actors = this.host.actors.start(character);
@@ -161,7 +161,6 @@ export class SceneDistricts {
           this.host.look,
           this.host.renderer,
           (this.environment ??= new Environment(this.host.renderer)),
-          this.host.config().lighting.skylineBackdrop,
         ),
         materials = new Materials(lighting, this.host.renderer),
         registry = new DistrictAssets(materials, this.host.renderer),
@@ -313,7 +312,6 @@ export class SceneDistricts {
         this.host.look,
         this.host.renderer,
         (this.environment ??= new Environment(this.host.renderer)),
-        this.host.config().lighting.skylineBackdrop,
       );
       this.materials = new Materials(this.lighting, this.host.renderer);
       const ground = new Mesh(

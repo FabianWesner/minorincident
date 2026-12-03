@@ -13,14 +13,14 @@ export const levelSevenPresentation: LevelPresentation = {
       soloCorpsePagesPerLayout: 1,
     },
     district: {
-      concreteBoundaries: true,
+      boundaryRails: [
+        { token: 'sidewalk', heightScale: 1, heightOffset: 0, centerScale: 0.5, centerOffset: 0, widthExtra: 0, depthExtra: 0 },
+        { token: 'schoolBusYellow', heightScale: 0, heightOffset: 0.12, centerScale: 1, centerOffset: -0.3, widthExtra: 0.02, depthExtra: 0.02 },
+      ],
       lowBatchShadowsOff: true,
       decayReferences: true,
       lowTrackResolution: 256,
       townInstancing: true,
-    },
-    lighting: {
-      skylineBackdrop: true,
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */

@@ -102,16 +102,9 @@ export class SceneWarmup {
     const prepare = async (): Promise<void> => {
       // Moving set pieces reveal the courier during combat. Warm both
       // graphs against every loading light/weather variant, before LOD swaps.
-      if (
-        this.host.vehicles ||
-        this.host.entityAssets?.hasVehicles ||
-        (this.host.config().loading.revealPrewarm && this.host.entityAssets)
-      ) {
+      if (this.host.vehicles || this.host.entityAssets?.hasVehicles) {
         for (const enabled of [false, true]) {
-          const restoreReveal =
-            this.host.config().loading.revealPrewarm || this.host.entityAssets?.hasVehicles
-              ? this.host.entityAssets?.prewarmReveal(focus, enabled)
-              : undefined;
+          const restoreReveal = this.host.entityAssets?.hasVehicles ? this.host.entityAssets.prewarmReveal(focus, enabled) : undefined;
           const restoreVehicles = this.host.vehicles?.prewarmReveal(enabled);
           try {
             await prepareVariant();
