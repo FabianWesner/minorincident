@@ -20,15 +20,13 @@ import { worldFlag } from '../level/worldFlags';
 import { steer, type SteerResult } from '../steering/steer';
 import { dropPath, freshRoute, watchStall } from '../steering/route';
 import { tickFields } from '../../core/ticks';
+import { resetMegaPhase } from './megaPhaseReset';
 
 /**
  * E32 §5.4 / AC10: the one persistent Mega Alpha and its global pursuit.
  *
  * - It reads the player's position (sampled at 2 Hz: "approximately") with no sight, hearing or lure checks.
- * - Normal pursuit keeps pace with a runner. Where detailed collision/nav is resident it steers on the shared nav grid
- *   (towards the next authored route node while far, towards the player while near); inside `closeM` the shared Alpha chase brain
- *   (contact, barricade breach, special scheduler) runs it. Off-region it walks the authored route graph every tick
- *   (route planning remains 2 Hz), with hidden catch-up on the final delivery approach, without a mesh or collider.
+ * - Uses shared Alpha chase near the player and authored route travel off-region, with 2 Hz planning, hidden delivery catch-up, and no mesh/collider.
  * - Stuck recovery escalates replan → authored alternate link → shared Alpha breach brain, and cycles, so no obstacle traps it for good.
  * - One entity, spawned once, always in the infected system (it counts against the cap even while coarse). Its compact pursuit state
  *   is a checkpoint seam (`world.megaPursuit`); entity HP/position/cooldowns ride the ordinary entity snapshot.
@@ -42,6 +40,11 @@ export class MegaPursuit {
   state: MegaPursuitState;
   setMode(mode: MegaPursuitState['mode']): void {
     this.state.mode = mode;
+  }
+
+  /** Reset an active Mega to a phase boundary before a scripted transition. */
+  resetPhase(actorId: number, phase: 1 | 2 | 3): void {
+    resetMegaPhase(this.world, actorId, phase);
   }
   private readonly nodes = new Map<string, PursuitNode>();
   private readonly adjacency = new Map<string, string[]>();

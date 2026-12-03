@@ -3,8 +3,8 @@
 `src/levels` holds the level packages (`L1` … `L10`), their registries. The D-GROVE morning town that L1 and L4 both populate lives with the outbreak population gameplay in `src/sim/outbreak/GrovePopulation.ts`; the outbreak layer is installed with it by `src/sim/root/groveOutbreak.ts`. The registries: `registry.ts` (every package by id),
 `install.ts` (registers them with the mission engine; imported by the composition roots) and `views.ts` (every package's
 views and district art; imported by Game.ts) and `audio.ts` (every package's audio part; imported by views.ts and the audio
-build). A package never imports another package (ESLint `level/no-cross-package-import`, ratcheted); what two levels share
-lives in shared code or is asked of every package through a hook (e.g. `heldByLaterSetPiece` in src/sim/district/continuity.ts). Shared infrastructure lives elsewhere: district content in
+build). A package never imports another package (ESLint `level/no-cross-package-import`, ratcheted); shared behavior
+lives in shared code, and level differences use plain data or explicitly declared seams. Shared infrastructure lives elsewhere: district content in
 `src/content/districts` (with the crossing route geometry `crossing.ts`, the cure finale lanes `cureFinale.ts` and Fairhaven over
 time in `fairhaven/`: the L4 camp `camp.ts`, the L5 aftermath facts `aftermath.ts` and its W5 layout `aftermathLayout.ts`, which L4, L5 and L7 read),
 `src/content/compositions.ts` and its photo spots `src/content/photoSpots.ts` (content never imports a level), district mechanics (loader, continuity, lawn fire, barrier joints,
@@ -16,7 +16,7 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 | What                                                                                                                                                                                                                                                                                               | Where (in `src/levels/LN/`)                            | Contract                                                                                                                                                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Shared behavior; level differences are data                                                                                                                                                                                                                                                        | `rules.ts`                                             | `LevelRules` (`src/sim/level/levelRules.ts`), read as `world.rules`                                                                                                                                                           |
-| Level-owned behavior invoked through the shared system's public API or events                                                                                                                                                                                                                      | `index.ts` and owned modules                           | Public commands and local lifecycle events                                                                                                                                                                                    |
+| Level-owned behavior invoked through a declared shared-system seam                                                                                                                                                                                                                               | `index.ts` and owned modules                           | A seam in `src/sim/level/seams.ts`, reached through its public command or event                                                                                                                                                 |
 | The level's own story events on the shared bus                                                                                                                                                                                                                                                     | `events.ts`                                            | `LevelEventMap` augmentation (`src/sim/missions/events.ts`)                                                                                                                                                                   |
 | The mission lifecycle, checkpoints, its own vehicles and interactions                                                                                                                                                                                                                              | `index.ts` (`LNController`)                            | `LevelController`                                                                                                                                                                                                             |
 | Story shots: mission cinematics as data (`MissionDef.cinematics`, pause the sim) and the live scripted beat (input lock, hidden HUD, optional camera, closing score) as a function of level state                                                                                                  | `mission.ts`, `index.ts` (`LNController.story`)        | `StoryShot` / `storyShot(world)` (`src/sim/missions/story.ts`), the only read for input lock, HUD, story camera, caption and closing music; the input lock is applied by `deriveStoryLock`                                    |
@@ -42,18 +42,25 @@ both counted by the lint ratchet). A package reaches its own state through typed
 
 ## Shared behavior and level data
 
-1. Shared systems implement **one behavior**. A difference between levels is allowed only as data (numbers, tables,
-   authored points, or rosters) with a neutral default.
-2. A boolean that switches shared code for one level is forbidden. Adopt the behavior for all levels when it is a fix
-   or harmless (measure it); express numeric differences as data (a sentinel that switches a branch counts as a flag); or move the behavior
-   into the level package and have it act through the shared system's public API or events. The shared system does not
-   ask the level which behavior to run.
-3. Strategy interfaces are only for concepts implemented by at least two levels. Each interface covers one cohesive concept; when it declares multiple methods, every implementer supplies all of them.
+1. Shared systems implement **one behavior**. A difference between levels is allowed only as plain data with a neutral
+   default. A sentinel number, `null`/`undefined`, enum value, hook argument, veto event or one-caller command that
+   selects a branch for one level is a behavior flag, not data.
+2. First adopt a behavior for all levels and measure it, or express the difference as plain data consumed by the same
+   behavior. If neither is suitable, declare an explicit seam in `src/sim/level/seams.ts`: name it, list its owning
+   levels and give a one-line reason. The level-specific code lives in `src/levels/LN`; shared code invokes that seam
+   by its catalogue name through its public API or events. An event is a veto seam when a listener can hold, complete,
+   reject or override a shared step. Boolean `prepare*`/`begin*` methods, one-caller setters/commands on
+   `world.systems.*` or `world.solids.*` (including aliases), sentinel/nullable switches and one-level literal-union
+   values are seams too. The architecture guard detects these shapes and rejects any undeclared seam. There is no
+   numeric cap on declared seams; do not disguise a real level difference to lower the count.
+3. Strategy interfaces are only for concepts with at least two levels implementing distinct behavior. Count distinct
+   function implementations, not levels that re-supply a shared default. Each interface covers one cohesive concept;
+   when it declares multiple methods, every implementer supplies all of them.
    Grouping unrelated callbacks inside an interface does not satisfy this rule.
 
 `LevelRules` supplies neutral data defaults for worlds without a level. `rules.ts` overrides numbers and tables;
-`hooks.ts` contains shared multi-level questions and the explicitly allowlisted extension points. Do not model a constant
-as a callback or rename a boolean as an enum to preserve a one-level behavior branch.
+`hooks.ts` contains shared multi-level strategies and the level-owned implementations of explicitly catalogued seams. Do
+not model a constant as a callback or rename a boolean as an enum to preserve a one-level behavior branch.
 
 Examples of numeric and table data:
 
@@ -107,13 +114,16 @@ Concealing placement models and their world-space strips live in `perception.con
 movement and navigation queries share that data.
 
 Owners observe `InfectedSystem.events` (`brains.ready`, `actor.ready`, `human.ready`, `human.moved`, `alpha.roar`)
-and issue their own preparation, contact or wave commands. The human movement observation carries the reached target and
-physical contact/lunge distance; L3 and L4 own their extra contact opportunities. `Npcs.events` exposes fixed points of
+and issue their own preparation, contact or wave commands. Facts and lifecycle notifications are suitable events; a
+listener that can hold, complete, reject or override a shared step is a veto seam and must be declared in
+`src/sim/level/seams.ts`. The human movement observation carries the reached target and physical contact/lunge distance;
+L3 and L4 own their extra contact opportunities by calling the shared contact steps. `Npcs.events` exposes fixed points of
 civilian and allied movement. Levels use `Outbreak.steps` to advance a routine or a held passenger at those points.
 `ChunkResidency.events` announces `preparing` before selection, saving and restoration; owners publish moving `supportPoints`,
 `heldActors` and `pinnedActors` rosters there. The shared systems never query the level for these decisions.
 
-`Companion.events` separates boarding, ordinary actor work, lookout waiting and follow-goal preparation. L8 owns its
+`Companion.events` separates boarding, ordinary actor work, lookout waiting and follow-goal preparation. A listener that
+can reject shared rejoining is a declared seam, just like a listener that holds preparation. L8 owns its
 lookout and escorted shoulder, and L10 owns its threshold; they issue `waitAt` and `directFollow` commands. Actor owners
 may supply a supported pose through the NPC grounding observation or complete a respawn placement through the player's
 respawn observation. These commands apply only at that preparation point.
@@ -172,12 +182,14 @@ all affected levels. No new failing acceptance row is allowed relative to main. 
 identical full fingerprints.
 
 `tests/shared/architecture.test.ts` counts effective boolean and finite literal-union rule values, including defaults,
-and each hook or strategy method by its implementing levels. Literal-union hook arguments are counted per value.
-Sentinel comparisons on rule leaves are rejected, including aliases and values passed into helpers. Single-level
-behaviors must be zero except for a combined allowlist of at most five entries, each with a one-line justification.
-The scanner resolves imported constants, aliases, object spreads and wrappers; every callable contract member must
-have a discovered implementation. Strategy contracts live beside their consumer, carry `@levelStrategy`, and declare
-one or more methods supplied by every implementing level, with at least two implementing levels per strategy.
+and each hook or strategy method by distinct function implementation. Literal-union hook arguments are counted per
+value. Sentinel comparisons on rule leaves are rejected, including aliases and values passed into helpers. The guard
+checks declared event and command seams against their actual level subscribers and callers, and checks one-caller
+setters through `world.systems.*` and `world.solids.*`, including aliases. The sim seam catalogue has no numeric cap;
+each entry names its level owners and gives a one-line reason. View seams have their own catalogue on the view side.
+The scanner resolves imported constants, aliases, object spreads and wrappers; every callable contract member must have
+a discovered implementation. Strategy contracts live beside their consumer, carry `@levelStrategy`, and declare
+cohesive behavior. They need at least two distinct implementing functions unless declared as a seam.
 
 Independent strategy interfaces cover cohesive concepts: layout preparation, decoration, barricade slots, follower
 formation, follower defence, target ordering, damage exemptions, pickup placement, follower tracking, catch-up, travel and
@@ -185,8 +197,8 @@ infected sensing. A sensory strategy supplies both hearing and ongoing tracking;
 
 Exceptions are explicit in `tests/shared/architecture.test.ts`:
 
-- `mega.profile.entryBehindM`: a zero-radius search circle has no circumference. Roaming introductions keep their
-  graph point instead of relocating onto a courier who happens to stand outside the camera.
+- `mega.profile.entryBehindM`: offscreen entry is the armoured-trail profile's choice; roaming introductions keep their
+  authored graph point.
 - `layout.finalizeDistrict`: L10 farm landscape and solid marking must run after decor joins and before decay/baking.
 - `layout.decor.placements(districtId)`: district keys select authored placement data rather than runtime behavior.
 
@@ -216,4 +228,5 @@ lead cap yields zero lead, a unit path cost yields ordinary traversal cost, and 
 distance unchanged.
 
 The architecture test also scans direct public mutable fields of `world.systems.*` and `world.solids.*` written by a
-single level package; these share the same five-entry exception cap as the rule and hook allowlist.
+single level package. Level-specific behavior remains allowed only when declared in the sim or view seam catalogue;
+there is no exception-count cap.
