@@ -571,40 +571,57 @@ test('one-implementer LevelView class slots are declared view seams', () => {
 });
 
 test('one-implementer LevelViews registry slots are declared view seams', () => {
+  const config = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
+  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, '.');
+  const program = ts.createProgram(parsed.fileNames, parsed.options);
+  const checker = program.getTypeChecker();
   const owners = new Map<string, Set<string>>();
+  const implementations = new Map<string, Set<string>>();
   for (const file of files('src/levels')) {
     const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
     if (!level) continue;
     const ownerLevel = level;
-    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const source = program.getSourceFile(file)!;
     for (const statement of source.statements) {
       if (!ts.isVariableStatement(statement)) continue;
       for (const declaration of statement.declarationList.declarations) {
-        if (
-          !declaration.type ||
-          !ts.isTypeReferenceNode(declaration.type) ||
-          declaration.type.typeName.getText(source) !== 'LevelViews' ||
-          !declaration.initializer ||
-          !ts.isObjectLiteralExpression(declaration.initializer)
-        )
-          continue;
-        for (const property of declaration.initializer.properties) {
-          if (
-            (!ts.isPropertyAssignment(property) && !ts.isMethodDeclaration(property)) ||
-            !('name' in property) ||
-            !property.name ||
-            !ts.isIdentifier(property.name)
-          )
-            continue;
-          const users = owners.get(property.name.text) ?? new Set<string>();
+        const initializer = declaration.initializer;
+        const type = declaration.type ?? (initializer && ts.isSatisfiesExpression(initializer) ? initializer.type : undefined);
+        if (!type || !ts.isTypeReferenceNode(type) || type.typeName.getText(source) !== 'LevelViews' || !initializer) continue;
+        for (const property of checker.getPropertiesOfType(checker.getTypeAtLocation(initializer))) {
+          const users = owners.get(property.name) ?? new Set<string>();
           users.add(ownerLevel);
-          owners.set(property.name.text, users);
+          owners.set(property.name, users);
+          const declaration = property.valueDeclaration ?? property.declarations?.[0];
+          if (!declaration) throw new Error(`Cannot resolve LevelViews.${property.name} in ${file}`);
+          let implementation: ts.Node = ts.isPropertyAssignment(declaration)
+            ? declaration.initializer
+            : ts.isShorthandPropertyAssignment(declaration) ? declaration.name : declaration;
+          const visited = new Set<ts.Node>();
+          while (!visited.has(implementation)) {
+            visited.add(implementation);
+            if (ts.isParenthesizedExpression(implementation) || ts.isAsExpression(implementation) || ts.isNonNullExpression(implementation)) {
+              implementation = implementation.expression;
+              continue;
+            }
+            if (!ts.isIdentifier(implementation)) break;
+            let symbol = ts.isShorthandPropertyAssignment(implementation.parent)
+              ? checker.getShorthandAssignmentValueSymbol(implementation.parent)
+              : checker.getSymbolAtLocation(implementation);
+            if (symbol?.flags && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+            const target = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+            if (!target) break;
+            implementation = ts.isVariableDeclaration(target) && target.initializer ? target.initializer : target;
+          }
+          const ids = implementations.get(property.name) ?? new Set<string>();
+          ids.add(`${implementation.getSourceFile().fileName}:${implementation.pos}`);
+          implementations.set(property.name, ids);
         }
       }
     }
   }
   const singleImplementers = [...owners]
-    .filter(([, levels]) => levels.size === 1)
+    .filter(([name, levels]) => levels.size === 1 || implementations.get(name)?.size === 1)
     .map(([name]) => `LevelViews.${name}`)
     .sort();
   const declared = Object.keys(levelViewSeams)
@@ -612,8 +629,8 @@ test('one-implementer LevelViews registry slots are declared view seams', () => 
     .sort();
   expect(declared, 'LevelViews catalogue matches every one-implementer registry slot').toEqual(singleImplementers);
   for (const name of declared) {
-    const owner = [...owners.get(name.slice('LevelViews.'.length))!][0];
-    expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual([Number(owner.slice(1))]);
+    const levels = [...owners.get(name.slice('LevelViews.'.length))!].map(owner => Number(owner.slice(1))).sort((a, b) => a - b);
+    expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual(levels);
   }
 });
 function valueAt(root: unknown, path: string): unknown {
