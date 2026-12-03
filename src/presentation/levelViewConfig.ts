@@ -188,8 +188,6 @@ export interface DistrictViewConfig {
   /** Id prefix of the level's runtime frontage edits, drawn on top of the baked district markers (keyed by composition);
    *  undefined = none. */
   readonly runtimeFrontageEdits?: string;
-  /** Rail-crossing kits are widened to the crossing roads (keyed by scenario). */
-  readonly wideRailCrossings: boolean;
   /** LOW ash and snow track mask width and height in pixels. */
   readonly lowTrackResolution: number;
 }
@@ -347,7 +345,6 @@ export const defaultViewConfig: LevelViewConfig = {
       { token: 'picketWhite', heightScale: 0, heightOffset: 0.15, centerScale: 0, centerOffset: 0.35, widthExtra: 0, depthExtra: 0 },
       { token: 'picketWhite', heightScale: 0, heightOffset: 0.15, centerScale: 1, centerOffset: -0.25, widthExtra: 0, depthExtra: 0 },
     ],
-    wideRailCrossings: false,
     lowTrackResolution: 1024,
   },
   lighting: {

@@ -1,4 +1,4 @@
-import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
+import { presentationOf } from '../presentation/levelPresentation';
 import { PaletteMaterial } from './PaletteMaterial';
 import { SubjectOcclusion } from './SubjectOcclusion';
 import { modelLod } from './lodPolicy';
@@ -287,7 +287,7 @@ export class EntityAssets extends Group {
       }
       const load = this.actorModel(id, lod)
         .then(model => {
-          if (assetView(entity.archetype)?.wideCrossing && viewConfigOf(this.world).district.wideRailCrossings) {
+          if (assetView(entity.archetype)?.wideCrossing) {
             for (const geometry of widenRailCrossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
           }
           const current = this.world.entities.get(entity.id);

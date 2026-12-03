@@ -6,9 +6,6 @@ import { dogCoats } from '../../data/dogAppearance';
 
 export const levelNinePresentation: LevelPresentation = {
   config: {
-    district: {
-      wideRailCrossings: true,
-    },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
       checkpointNames: { start: 'the crossing', 'crossing-start': 'the crossing', 'outskirts-approach': 'the outskirts' },

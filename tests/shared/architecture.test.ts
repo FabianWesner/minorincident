@@ -2,7 +2,6 @@
 // It must stay free of renderer/DOM code and unseeded randomness. The packages of src (src/<pkg>, and src/sim/<pkg>
 // inside the sim) form a layered graph without value-import cycles (tests/helpers/packageGraph.ts).
 import { expect, test } from 'vitest';
-import viewPolicyBaseline from '../fixtures/view-policy-baseline.json';
 import ts from 'typescript';
 import { ESLint } from 'eslint';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -165,6 +164,14 @@ const singleLevelAllowlist: Record<string, string> = {
 
 const singleWriterAllowlist: Record<string, string> = {};
 
+/** Remaining view exceptions share one ratchet across flags and methods. */
+const singleViewAllowlist: Record<string, string> = {
+  'view.crowd.humanCorpseDetail': 'L4 couples corpse fidelity, downed figures and low-tier detail budgets; splitting these needs a measured multi-budget policy.',
+  'view.loading.cooperativeLoad': 'L8 live handover couples shader compilation, upload slicing and shadow warming; decomposition needs a measured load policy.',
+  'presentation.courier.crash': 'L9 crash coordinates aim, carried models and action indicators across forced poses; extraction needs a staged-action API.',
+  'presentation.story.ending': 'L10 ending coordinates paused credits, HUD and health bars across update loops; extraction needs a unified UI lifecycle.',
+};
+
 function levelSystemWriters(): Map<string, Set<string>> {
   const writers = new Map<string, Set<string>>();
   const unwrap = (node: ts.Expression): ts.Expression =>
@@ -314,18 +321,19 @@ test('one-level boolean LevelRules fields are eliminated (short justified allowl
 
 test('one-level LevelViewConfig booleans are ratcheted (short justified allowlist only)', () => {
   const singleLevel = singleLevelViewFlags();
-  expect(viewPolicyBaseline.booleans.length, 'view boolean baseline may only decrease').toBeLessThanOrEqual(3);
-  expect(singleLevel.filter(path => !viewPolicyBaseline.booleans.includes(path)), 'new single-level view booleans').toEqual([]);
-  expect(viewPolicyBaseline.booleans.filter(path => !singleLevel.includes(path)), 'remove resolved view booleans from baseline').toEqual([]);
+  const methods = singleLevelPresentationMethods();
+  const actual = [...singleLevel.map(path => `view.${path}`), ...methods.map(path => `presentation.${path}`)].sort();
+  expect(Object.keys(singleViewAllowlist).length, 'combined view allowlist cap').toBeLessThanOrEqual(4);
+  expect(Object.values(singleViewAllowlist).every(reason => reason.length > 20 && !reason.includes('\n'))).toBe(true);
+  expect(actual.filter(path => !singleViewAllowlist[path]), 'new single-level view exceptions').toEqual([]);
+  expect(Object.keys(singleViewAllowlist).filter(path => !actual.includes(path)), 'remove resolved view exceptions').toEqual([]);
 });
 
 test('one-implementer LevelPresentation methods are ratcheted (short justified allowlist only)', () => {
   const singleLevel = singleLevelPresentationMethods();
-  expect(viewPolicyBaseline.methods.length, 'presentation method baseline may only decrease').toBeLessThanOrEqual(2);
   const discovered = new Set(registeredPresentations.flatMap(presentation => [...flattenedCallables(presentation)]));
   expect(presentationContractMethods().filter(path => !discovered.has(path)), 'presentation methods need implementations').toEqual([]);
-  expect(singleLevel.filter(path => !viewPolicyBaseline.methods.includes(path)), 'new single-implementer presentation methods').toEqual([]);
-  expect(viewPolicyBaseline.methods.filter(path => !singleLevel.includes(path)), 'remove resolved presentation methods from baseline').toEqual([]);
+  expect(singleLevel.filter(path => !singleViewAllowlist[`presentation.${path}`]), 'new single-implementer presentation methods').toEqual([]);
 });
 function valueAt(root: unknown, path: string): unknown {
   return path
