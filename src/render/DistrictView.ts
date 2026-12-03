@@ -229,12 +229,12 @@ export class DistrictView extends Group {
       );
     this.foliage.setQuality(tier === 'low');
     this.parts.ambient?.setQuality(tier === 'low');
-    // Merged rail/fence slabs span the district. Keep their visible art, without a second low-tier shadow submission.
-    if (viewConfigOf(this.world).district.mergedSlabShadows)
-      for (const mesh of this.mergedLayout) {
-        mesh.userData.qualityCastShadow ??= mesh.castShadow;
-        mesh.castShadow = tier === 'high' && mesh.userData.qualityCastShadow;
-      }
+    // Merged rail/fence slabs retain their visible art while the shadow budget limits extra submissions.
+    let remaining = tier === 'high' ? Infinity : viewConfigOf(this.world).district.lowMergedShadowBudget;
+    for (const mesh of this.mergedLayout) {
+      mesh.userData.qualityCastShadow ??= mesh.castShadow;
+      mesh.castShadow = !!mesh.userData.qualityCastShadow && remaining-- > 0;
+    }
     // Measured cost: many small prop meshes render again into the sun shadow map.
     // Low preserves building/vehicle/hero shadows and omits detailed prop shadow casters.
     for (const batch of this.batches)

@@ -30,6 +30,7 @@ import { loadMeasure } from '../../assets/loadTiming';
 import { alphaLooks, alphaLookAssets } from '../../data/alphaLooks';
 import { mergeCrowdVertices } from '../characters/mergeCrowdVertices';
 import { loadSkinnedCrowdBake } from '../assets/civilianBake';
+import { awaitBakeDelivery } from './bakeDelivery';
 import {
   CrowdLod,
   BakedBatch,
@@ -45,6 +46,7 @@ import {
 import type { CrowdState } from './CrowdState';
 import type { CrowdServices } from './CrowdServices';
 export class CrowdBatches {
+  private preStreamWarmed = 0;
   constructor(
     private readonly state: CrowdState,
     private readonly services: CrowdServices,
@@ -69,7 +71,7 @@ export class CrowdBatches {
     const prebuilt = !prepared ? loadSkinnedCrowdBake(asset, lod) : undefined;
     const [loaded, delivered] = await Promise.all([
       this.state.registry.loadAsset(asset, lod, def.decay) as Promise<Group>,
-      crowd.bakedDelivery ? prebuilt : undefined,
+      awaitBakeDelivery(prebuilt, crowd.bakeDeliveryWaitMs),
     ]);
     await loadGate.foreground();
     // Delivered skin batches are already baked. They need foreground admission,
@@ -157,7 +159,11 @@ export class CrowdBatches {
     });
     // Encounter models can be demanded before the background stream starts.
     // The owner skips these calls until the initial scene is prepared.
-    if (this.state.streaming || crowd.warmBeforeStreaming) await this.state.warmBatch?.(mesh);
+    if (this.state.streaming) await this.state.warmBatch?.(mesh);
+    else if (this.preStreamWarmed < crowd.preStreamWarmBudget) {
+      this.preStreamWarmed++;
+      await this.state.warmBatch?.(mesh);
+    }
     if (this.state.disposed) return;
     this.state.add(mesh);
     await this.prepareCorpsePages(look, baked, mesh, material);
@@ -224,11 +230,13 @@ export class CrowdBatches {
     ] as const;
     const bakeStarted = performance.now();
     const shipped = delivered ?? (await prebuilt);
-    const baked = shipped
-      ? { ...shipped, texture: atlas }
-      : crowd.yieldingBakes
-        ? await bakeInfectedAsync(() => loadGate.wait(), ...args)
-        : bakeInfected(...args);
+    const baked = shipped ? { ...shipped, texture: atlas } : await bakeInfectedAsync(() => loadGate.wait(), crowd.bakeSliceMs, ...args);
+    let sliceStarted = performance.now();
+    const yieldIfNeeded = async (): Promise<void> => {
+      if (performance.now() - sliceStarted < crowd.bakeSliceMs) return;
+      await loadGate.wait();
+      sliceStarted = performance.now();
+    };
     for (const name of baked.clip.parts)
       if (!model.getObjectByName(name)) {
         const joint = model.clone(false);
@@ -243,12 +251,10 @@ export class CrowdBatches {
     }
     // Alphas fall onto their faces (live and frozen share the clip).
     repairDeathPoses(baked.clip, baked.geometry, { prone: alpha });
-    if (crowd.yieldingBakes) {
-      await loadGate.wait();
-      if (this.state.disposed) {
-        baked.geometry.dispose();
-        return null;
-      }
+    await yieldIfNeeded();
+    if (this.state.disposed) {
+      baked.geometry.dispose();
+      return null;
     }
     // Weld identical vertices before instanced attributes are attached, retaining
     // the authored indices through the bake: same triangles and vertex values.
@@ -258,12 +264,10 @@ export class CrowdBatches {
       baked.geometry.dispose();
       baked.geometry = indexed;
     }
-    if (crowd.yieldingBakes) {
-      await loadGate.wait();
-      if (this.state.disposed) {
-        baked.geometry.dispose();
-        return null;
-      }
+    await yieldIfNeeded();
+    if (this.state.disposed) {
+      baked.geometry.dispose();
+      return null;
     }
     let createdCorpse: BufferGeometry | null = null,
       corpseClip: BakedBatch['clip'] | undefined;
@@ -284,12 +288,10 @@ export class CrowdBatches {
       createdCorpse = this.state.corpseGeometry.get(key)!;
       corpseClip = this.state.corpseClips.get(key);
     }
-    if (crowd.yieldingBakes) {
-      await loadGate.wait();
-      if (this.state.disposed) {
-        baked.geometry.dispose();
-        return null;
-      }
+    await yieldIfNeeded();
+    if (this.state.disposed) {
+      baked.geometry.dispose();
+      return null;
     }
     packCrowdParts(baked.geometry);
     if (human) markCrowdAppearance(baked.geometry);

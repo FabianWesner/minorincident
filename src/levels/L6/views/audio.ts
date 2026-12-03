@@ -2,7 +2,7 @@
  * Level 6's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the shelter breach warnings.
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
-import type { LevelAudio } from '../../../audio/levelAudio';
+import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
 
 /** The cue each of the level's story events plays. */
 const eventCues = {
@@ -18,7 +18,24 @@ const eventCues = {
   'l6.bang': 'door.wood',
 } satisfies Record<LevelEventMap['L6']['type'], string>;
 
+class ShelterAudio implements LevelAudioLayer {
+  private radioAt = -600;
+  constructor(private readonly host: LevelAudioLayerHost) {}
+  update(): void {}
+  ambient(): void {
+    const { world } = this.host, metro = world.systems.missions?.state.l6;
+    if (!metro) return;
+    this.host.muteAmbientOneShots();
+    if (metro.phase === 'shelter' && world.tick - this.radioAt >= 600) {
+      this.radioAt = world.tick;
+      this.host.play('dialogue.radio', { position: { x: -4, z: 2 }, gain: 0.15, lowpass: 1800 });
+    }
+  }
+  dispose(): void {}
+}
+
 export const levelSixAudio: LevelAudio = {
+  createLayer: host => new ShelterAudio(host),
   eventCues,
   music: { streams: { calm: 'calm-L6', tension: 'tension-L6' }, stems: { bpm: 120, transpose: -12, flatEvery: 3 } },
   event: (event, host) => {

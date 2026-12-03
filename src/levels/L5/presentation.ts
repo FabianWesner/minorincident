@@ -41,7 +41,7 @@ export const levelFivePresentation: LevelPresentation = {
       heroTiers: true,
       futureAlphas: true,
       castRoles: () => ['infected.butcher'],
-      heroWholeCast: true,
+      livingHeroModelBudget: Infinity,
       waitingIdles: true,
     },
     // The silent city: quiet ambient one-shots and radio (its score waits for the first find: views/audio.ts).
@@ -63,25 +63,7 @@ export const levelFivePresentation: LevelPresentation = {
   },
   lighting: {
     indoor: world => world.scenario === 'L5' && world.systems.missions?.state.l5?.phase === 'cellar',
-    gloom: world => world.systems.missions?.state.l5?.gloom,
-    // Sam hides in the bus: its interior light blinks until she is found.
-    lights: world => {
-      const sam = world.systems.missions?.state.l5?.survivors.find(r => r.key === 'sam');
-      const bus = world.systems.missions?.def.anchors['l5-ring-sam'];
-      if (sam?.status !== 'hidden' || !bus || world.tick % 90 >= 45) return [];
-      return [
-        {
-          type: 'point',
-          color: 'light_led_white',
-          intensity: 8,
-          range: 5,
-          flicker: 'none',
-          shadow: 'none',
-          position: [bus.x, 1.2, bus.z],
-          direction: [0, -1, 0],
-        },
-      ];
-    },
+
   },
   story: {
     speaking: (world, id) => {
@@ -120,18 +102,9 @@ export const levelFivePresentation: LevelPresentation = {
       const metro = l5Of(mission)?.metroStatus();
       return metro ? `${fallback} · ${metro}` : undefined;
     },
-    markerDone: mission => !!mission.state.l5?.shutterAt,
   },
   hud: {
     alarm: world => world.systems.missions?.state.l5?.alarm,
-    pingCue: world => {
-      const l5 = world.systems.missions?.state.l5;
-      return l5 && l5.phase !== 'cellar'
-        ? { cue: l5.cue ?? undefined, rangeM: l5Rescue.survivors.cueRangeM, pingS: l5Rescue.survivors.pingS }
-        : undefined;
-    },
-    survivorsFound: world => world.systems.missions?.state.l5?.found,
-    survivorCard: (world, key) => world.systems.missions?.state.l5?.survivors.find(r => r.key === key),
     // No pin, place name or distance to a hiding place; the sign-of-life sounds lead the search.
     survivorPanel: (world, at) => {
       const mission = world.systems.missions,

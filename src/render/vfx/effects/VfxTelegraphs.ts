@@ -1,5 +1,5 @@
 /** Attack telegraphs, special-state tells, animal cues and their retirement. */
-import { presentationOf, viewConfigOf } from '../../../presentation/levelPresentation';
+import { viewConfigOf } from '../../../presentation/levelPresentation';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { readableTelegraphs } from '../telegraphPriority';
 import { megaAlpha } from '../../../data/megaAlpha';
@@ -95,6 +95,7 @@ export class VfxTelegraphs {
       slot,
       kind,
       spawned: this.state.time,
+      endTick: event.tick + Math.round(('duration' in event ? event.duration : 0.6) * 60),
       x: position.x,
       z: position.z,
       angle,
@@ -196,7 +197,7 @@ export class VfxTelegraphs {
             (kind === 'bloated' || kind === 'splash'
               ? 3
               : source
-                ? Math.max(viewConfigOf(this.state.world).effects.closeMeleeVfx ? 1 : 2, infectedDef(source.archetype).range)
+                ? Math.max(viewConfigOf(this.state.world).effects.meleeTellMinRadius, infectedDef(source.archetype).range)
                 : 2));
   }
   /** Lion pounce/flank, monkey grab and pursuit pounces: an amber landing ring instead of a lane. */
@@ -239,6 +240,7 @@ export class VfxTelegraphs {
         slot: ringSlot,
         kind,
         spawned: this.state.time,
+        endTick: event.tick + Math.round(duration * 60),
         x: at.x,
         z: at.z,
         angle: area ? angle0(area) : angle,
@@ -294,17 +296,7 @@ export class VfxTelegraphs {
       if (a?.move === 'flamingo.dive' && a.hitIds.includes(1))
         remaining = Math.max(remaining, (a.obstructionUntil ?? 0) - this.state.world.tick);
       if (a && this.state.enabled && this.state.animalCues) this.animalCue(e, a);
-      if (a) this.thrownBodyTrail(a);
     }
-    if ((this.state.thrownBodyTrails?.size ?? 0) > 64)
-      for (const id of this.state.thrownBodyTrails!.keys()) {
-        if (
-          !this.state.world.systems.infected?.active.some(
-            e => e.infected?.specialAttack?.attackId === id && e.infected.specialAttack.stage === 'active',
-          )
-        )
-          this.state.thrownBodyTrails!.delete(id);
-      }
     if (this.state.animalCues?.size > 64)
       for (const id of this.state.animalCues.keys())
         if (!this.state.world.systems.infected?.active.some(e => e.infected?.specialAttack?.attackId === id))
@@ -337,40 +329,9 @@ export class VfxTelegraphs {
       } else bearing.style.display = 'none';
     } else bearing.style.display = 'none';
   }
-  /** A short tracer ribbon behind a thrown living/corpse body (living-missile and grab-throw). */
-  thrownBodyTrail(a: SpecialAttack): void {
-    const flight = a?.projectile;
-    if (
-      viewConfigOf(this.state.world).effects.livingMissileTrails &&
-      a?.stage === 'active' &&
-      (a.move === 'alpha.living-missile' || a.move === 'alpha.grab-throw') &&
-      flight &&
-      (flight.living || flight.corpse)
-    ) {
-      const body = this.state.world.entities.get(flight.objectId),
-        last = this.state.thrownBodyTrails.get(a.attackId) ?? -Infinity;
-      if (this.state.enabled && body && this.state.time - last >= 0.05) {
-        // A short camera facing tracer ribbon rides behind the actual body.
-        // It uses the existing pooled particle draw and never feeds back to sim.
-        const length = 1.6,
-          speed = 24;
-        this.state.particles.spawn(
-          this.state.time - 0.04,
-          0.12,
-          body.transform.x - flight.dx * length,
-          body.transform.y + 0.2,
-          body.transform.z - flight.dz * length,
-          flight.dx * speed,
-          0,
-          flight.dz * speed,
-          length,
-          particleShape.tracer,
-          0xa7dfff,
-          length,
-          0.09,
-        );
-        this.state.thrownBodyTrails.set(a.attackId, this.state.time);
-      }
+  cancelFrom(sourceId: number): void {
+    for (const [id, tell] of this.state.tells) if (tell.sourceId === sourceId) {
+      this.state.telegraphs.remove(tell.slot); this.state.tells.delete(id);
     }
   }
   // Warning lifetime follows the sim snapshot, including paused step()/redraws.
@@ -380,8 +341,7 @@ export class VfxTelegraphs {
       if (tell.sourceId !== undefined) {
         const source = this.state.world.entities.get(tell.sourceId),
           brain = source?.infected;
-        const vehicleWarning =
-          !!source?.vehicle && !!presentationOf(this.state.world).hud?.vehicleRamWarning?.(this.state.world, source.id);
+        const vehicleWarning = !!source?.vehicle && this.state.world.tick < tell.endTick;
         const pending =
           vehicleWarning ||
           (brain &&

@@ -3,9 +3,8 @@
  * the entry-door warning lights underground and the closing night cinematic that frames the courier where she stopped.
  */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
-import { l6Doors, l6Entries, l6CastModels } from './data';
+import { l6CastModels } from './data';
 import { pedestrianLooks } from '../../data/npcs';
-import { gateIsCurrent } from '../../sim/missions/interaction';
 import { LevelSixSubway } from './LevelSixSubway';
 import { l6Of } from './access';
 import { dHypot } from '../../core/deterministicMath';
@@ -18,10 +17,9 @@ const clock = (ticks: number) => {
 export const levelSixPresentation: LevelPresentation = {
   config: {
     loading: {
-      scriptedCloudFog: true,
       fullShaderWarmUp: true,
-      prewarmGates: true,
-      routeLodPrepare: true,
+      initialRouteRadiusM: { webgl: Infinity, webgpu: Infinity },
+      initialLodPrefetchRadiusM: Infinity,
       soloPreRender: true,
     },
     district: {
@@ -29,7 +27,11 @@ export const levelSixPresentation: LevelPresentation = {
       townInstancing: true,
     },
     courier: {
-      headlamp: true,
+      headAccessories: [{ id: 'acc.headlamp', name: 'courier-headlamp', materialKey: 'headlamp', fits: {
+        texturedFemale: { position: [0.04, 0.14, 0], scale: [0.95, 0.85, 0.9] },
+        female: { position: [0.08, 0.3, 0], scale: [1.3, 1, 1.2] },
+        male: { position: [0.04, 0.19, 0], scale: [1.1, 1, 1] },
+      } }],
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
@@ -56,38 +58,8 @@ export const levelSixPresentation: LevelPresentation = {
       infectedOnlyCast: true,
       castRoles: () => ['infected.riot', 'infected.armored'],
       civilianModels: [...new Set([...l6CastModels, ...pedestrianLooks.models])],
-      alliesShowGuns: true,
     },
     audio: { beds: ['hum'], extractionStinger: 'stinger.dawn', warpedDiegetics: ['jukebox', 'ice-cream'] },
-  },
-  courier: {
-    headlamp: world => {
-      const metro = world.systems.missions?.state.l6;
-      return metro ? !!metro.flashlight : undefined;
-    },
-  },
-  lighting: {
-    lights: (world, preset) =>
-      world.systems.missions?.state.l6 && preset === 'subway'
-        ? l6Entries.map(entry => {
-            const door = l6Doors[entry.door];
-            return {
-              type: 'point' as const,
-              color: entry.door % 2 ? 'light_neon_blue' : 'light_siren_red',
-              intensity: 2,
-              range: 2.3,
-              flicker: 'damaged',
-              position: [door.x, 2.4, door.z] as [number, number, number],
-              direction: [0, -1, 0] as [number, number, number],
-            };
-          })
-        : [],
-  },
-  district: {
-    exitGateClosed: world => {
-      const metro = world.systems.missions?.state.l6;
-      return metro ? metro.gateAt > 0 : undefined;
-    },
   },
   story: {
     bubble: world => world.systems.missions?.state.l6?.say,
@@ -115,7 +87,6 @@ export const levelSixPresentation: LevelPresentation = {
       }
       return undefined;
     },
-    regroupTarget: mission => LevelSixSubway.regroupTarget(mission),
     resultCard: mission =>
       mission.def.id === 'L6'
         ? {
@@ -127,27 +98,10 @@ export const levelSixPresentation: LevelPresentation = {
         : undefined,
   },
   hud: {
-    serviceGate: (world, id) => {
-      const gate = world.systems.missions?.state.l6?.gates.find(g => g.id === id);
-      return gate
-        ? {
-            closed: !!gate.closedAt,
-            stand: LevelSixSubway.gateWait(gate.x),
-            progress: gate.hold / 60,
-            status: () => (gateIsCurrent(world.systems.missions, id) ? l6Of(world.systems.missions)?.gateStatus(id) : undefined),
-          }
-        : undefined;
-    },
     alarm: world => world.systems.missions?.state.l6?.alarm,
     survivorPanel: world => {
       const target = LevelSixSubway.regroupTarget(world.systems.missions);
       return target ? { kind: 'wait', target } : undefined;
-    },
-  },
-  audio: {
-    underground: world => {
-      const metro = world.systems.missions?.state.l6;
-      return metro ? { shelterRadio: metro.phase === 'shelter' } : undefined;
     },
   },
 };

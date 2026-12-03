@@ -66,7 +66,6 @@ export class Vfx extends VfxState {
     );
     for (const type of eventTypes) this.stops.push(world.events.on(type, this.receive));
   }
-
   /** Exercise visible pooled geometry during loading; restore empty slots without sim events. */
   prewarm(x: number, z: number): () => void {
     const visible = this.visible;
@@ -594,7 +593,6 @@ export class Vfx extends VfxState {
       }
       return;
     }
-
     if ((event.type === 'combat.hit' || event.type === 'combat.kill') && silentHitSources.has(event.actionId)) return;
     if (event.type === 'combat.hit' || event.type === 'combat.kill') {
       const target = this.world.entities.get(event.targetId);
@@ -712,7 +710,7 @@ export class Vfx extends VfxState {
     if (!Number.isFinite(seconds) || seconds < 0 || seconds > 1) throw new RangeError('Render step must be 0..1 seconds');
     this.time += seconds;
     if (this.enabled && Math.floor(this.time * 4) !== Math.floor((this.time - seconds) * 4)) this.services.environment.ashPuffs();
-    this.services.telegraphs.updateSpecialState();
+    this.updateSpecialState();
     for (const landing of this.landings)
       if (landing.at <= this.time) {
         if (this.enabled && this.gore !== 'Off')
@@ -827,8 +825,10 @@ export class Vfx extends VfxState {
     this.clear();
   }
   updateSpecialState(): void {
-    return this.services.telegraphs.updateSpecialState();
+    this.services.telegraphs.updateSpecialState();
+    for (const listener of this.specialStateListeners) listener();
   }
+  cancelTelegraphsFrom(sourceId: number): void { this.services.telegraphs.cancelFrom(sourceId); }
   refreshFlameJet(): void {
     return this.services.environment.refreshFlameJet();
   }

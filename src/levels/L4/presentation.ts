@@ -2,8 +2,6 @@
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l4, l4InfectedArchetypes, l4InfectedLooks, l4FirefighterLooks } from './data';
 import { pedestrianLooks } from '../../data/npcs';
-import { l4Of } from './access';
-import { dHypot } from '../../core/deterministicMath';
 
 const clock = (ticks: number) => {
   const seconds = Math.max(0, Math.ceil(ticks / 60));
@@ -14,8 +12,6 @@ export const levelFourPresentation: LevelPresentation = {
   config: {
     loading: {
       fullShaderWarmUp: true,
-      revealPrewarm: true,
-      sharedCrowdRegistry: true,
     },
     district: {
       decayReferences: true,
@@ -23,9 +19,6 @@ export const levelFourPresentation: LevelPresentation = {
     },
     lighting: {
       indoorGrade: true,
-    },
-    camera: {
-      fullFrameCinematics: true,
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
@@ -41,8 +34,6 @@ export const levelFourPresentation: LevelPresentation = {
       onboardingLessons: [7, 8],
     },
     actors: {
-      flatCorpsePiles: true,
-      staticNpcMatrices: true,
     },
     crowd: {
       castOnly: true,
@@ -51,25 +42,22 @@ export const levelFourPresentation: LevelPresentation = {
       // Sprinters always wear a shared soldier/civilian/suit skin: their unused default batch need not delay loading.
       castRoles: () => l4InfectedArchetypes.filter(id => id !== 'infected.sprinter'),
       castLooks: [...l4InfectedLooks, ...l4FirefighterLooks],
-      bakedDelivery: true,
+      bakeDeliveryWaitMs: Infinity,
       sharedHumanSurface: true,
       // The low far mesh reads as triangular camouflage at the close zoom: bodies keep their close surface.
       humanCorpseDetail: true,
-      lowCrowdBudget: true,
-      fixedCast: true,
+      lowPoseHoldDistanceM: 3,
+      lowOffscreenMuzzleBudget: 0,
+      castRefreshFrames: Infinity,
       // The fixed close cast is prepared behind the loading barrier: no first-use LOD0 bake during the war.
       heroModels: [...pedestrianLooks.models, 'npc.national-guard'],
       waitingIdles: true,
-      relaxedSoldiers: true,
+      idleSoldierAimPitch: -0.62,
     },
-    audio: { baseAlarm: { ...l4.alarm, trigger: 'l4.firstTurn' }, vehicleRadio: l4.radio },
+    audio: { baseAlarm: { ...l4.alarm, trigger: 'l4.firstTurn' } },
   },
   camera: {
     ridesAsPassenger: world => !!world.systems.missions?.state.l4?.seated,
-  },
-  courier: {
-    // The quartermaster issues the machine gun on the alarm tick (no pickup entity).
-    issuedWeapons: world => (l4Of(world.systems.missions) ? [l4.machineGun.id] : []),
   },
   lighting: {
     indoor: world => world.scenario === 'L4' && !!world.systems.missions?.state.l4?.descendAt,
@@ -88,11 +76,6 @@ export const levelFourPresentation: LevelPresentation = {
       }
       return undefined;
     },
-    // The final waypoint sits in the storefront entrance; its ring stays visible through the shell at the door.
-    ringThroughWalls: (mission, anchor) =>
-      mission.def.id === 'L4' &&
-      mission.state.steps.hide?.status === 'active' &&
-      dHypot(anchor.x - mission.def.anchors['l4-cellar-door'].x, anchor.z - mission.def.anchors['l4-cellar-door'].z) < 0.01,
     text: (mission, fallback) => {
       const s = mission.state,
         w = mission.world;
@@ -123,25 +106,5 @@ export const levelFourPresentation: LevelPresentation = {
         ? convoy.evacueeIds.filter((_, index) => index % buses.length === buses.indexOf(coachId))
         : undefined;
     },
-    seatVehicle: world => {
-      const state = world.systems.missions?.state.l4;
-      return state?.seated ? state.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)] : undefined;
-    },
-    // The tank and the helicopter enter during the war.
-    futureAssets: world => (world.scenario === 'L4' ? [l4.tank.asset, l4.heli.asset] : []),
-  },
-  audio: {
-    // The convoy bus plays its radio from the ride until the outbreak alarm (the first turn leaves the plaza phase).
-    vehicleRadio: world => {
-      const s = world.systems.missions?.state.l4;
-      return s
-        ? {
-            on: s.phase === 'convoy' || s.phase === 'plaza',
-            seated: !!s.seated,
-            busId: s.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)],
-          }
-        : undefined;
-    },
-    siegeSince: world => world.systems.missions?.state.l4?.barredAt,
   },
 };

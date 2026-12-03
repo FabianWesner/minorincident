@@ -663,14 +663,13 @@ export class CrowdFigures {
     // Contact-range actors and action poses keep the full leg solve; other
     // moving runners retain the existing procedural ground-contact solver.
     const detailedFeet =
-      state.low && state.crowd.lowCrowdBudget && moving && distance > 3 && canHoldCrowdPose(e, state.world.tick)
+      state.low && moving && distance > state.crowd.lowPoseHoldDistanceM && canHoldCrowdPose(e, state.world.tick)
         ? state.nearIds.has(e.id)
         : band === 'lod1' || distance <= 12 || !moving || !!specialAttack || !!e.infected?.roar;
     const distantHold =
       state.low &&
-      state.crowd.lowCrowdBudget &&
       moving &&
-      distance > 3 &&
+      distance > state.crowd.lowPoseHoldDistanceM &&
       !state.nearIds.has(e.id) &&
       canHoldCrowdPose(e, state.world.tick);
     {

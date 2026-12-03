@@ -9,19 +9,18 @@ export const levelSevenPresentation: LevelPresentation = {
     loading: {
       fullShaderWarmUp: true,
       routeLodCap: 16,
-      streamingLod2Cap: true,
-      sharedCorpseSolo: true,
+      streamingPrepareRadiusM: 24,
+      soloCorpsePagesPerLayout: 1,
     },
     district: {
-      concreteBoundaries: true,
+      boundaryRails: [
+        { token: 'sidewalk', heightScale: 1, heightOffset: 0, centerScale: 0.5, centerOffset: 0, widthExtra: 0, depthExtra: 0 },
+        { token: 'schoolBusYellow', heightScale: 0, heightOffset: 0.12, centerScale: 1, centerOffset: -0.3, widthExtra: 0.02, depthExtra: 0.02 },
+      ],
       lowBatchShadowsOff: true,
       decayReferences: true,
-      smallSnowTracks: true,
+      lowTrackResolution: 256,
       townInstancing: true,
-    },
-    lighting: {
-      skylineBackdrop: true,
-      groundFocus: true,
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
@@ -31,7 +30,6 @@ export const levelSevenPresentation: LevelPresentation = {
         rocket: 'the rocket launcher',
         corridor: 'the evacuation corridor',
       },
-      followersAreEvacuees: true,
     },
     actors: {
       companionFill: 4,
@@ -44,22 +42,21 @@ export const levelSevenPresentation: LevelPresentation = {
       // The level opens in a fight with the launcher a few steps away: the nearby tiers join the loading draw, and the
       // stream does not bake the city's future Alpha wardrobe during the opening combat.
       fullLoadingTiers: true,
-      streamOnApproach: true,
+      backgroundBatchBudget: 0,
       warmCorpsePages: true,
       // A strict infected pool plus at most 35 incoming survivors.
       civilianCapacity: { low: 135, high: 235 },
       civilianCorpseLod: { low: 'lod2', high: 'lod1' },
       civilianModels: 'resident',
-      nearbyCastAtLoad: true,
+      initialNearbyModelBudget: 256,
       // The large escort uses the visible hero slots; warming every follower's LOD0 kept rigs that never came close.
-      heroSurvivors: false,
+      survivorHeroModelBudget: 0,
       waitingIdles: true,
     },
     // The first objective collects the rocket: its fanfare and launch banks load (and prefetch) with the level.
-    audio: { levelBanks: ['pickups', 'weapons'], prefetchBanks: true },
+    audio: { levelBanks: ['pickups', 'weapons'], prefetchTaskBudget: 3 },
   },
   lighting: {
-    backdropHaze: world => (l7DepartureOf(world)?.cinematic ? 1 : 0),
   },
   objective: {
     text: (mission, fallback) => {

@@ -48,7 +48,6 @@ export const levelTwoPresentation: LevelPresentation = {
       onboardingLessons: [5, 7],
     },
     actors: {
-      walkToStoryVehicle: true,
     },
     crowd: { castOnly: true, heroTiers: true },
   },
@@ -61,21 +60,6 @@ export const levelTwoPresentation: LevelPresentation = {
       return { keepWhole: near, keepRoof: near };
     },
   },
-  courier: {
-    seated: world => !!world.systems.missions?.state.l2?.seated,
-    dismounting: (world, courier) =>
-      world.systems.missions?.state.l2?.phase === 'arrived' && courier?.survivor?.scriptedClip === 'dismount',
-  },
-  district: {
-    doors: world => {
-      const market = world.systems.missions?.state.l2;
-      if (!market) return undefined;
-      return {
-        open: market.doorsOpenAt > 0 && world.tick >= market.doorsOpenAt,
-        rescueCutaway: market.atDoorsAt > 0 && market.released < market.trappedIds.length,
-      };
-    },
-  },
   story: {
     /** In-person and radio speakers the authored lines omit. */
     caption: (_world, id, text) =>
@@ -85,12 +69,6 @@ export const levelTwoPresentation: LevelPresentation = {
     speaking: (world, id) => {
       const subtitle = world.systems.missions?.state.subtitle;
       return world.scenario === 'L2' && subtitle?.id === 'L2.captain' && stationCaptain(world, subtitle.until) === id;
-    },
-  },
-  vehicle: {
-    storyVehicle: world => {
-      const l2 = world.systems.missions?.state.l2;
-      return l2 ? { id: l2.truckId, crewIds: l2.crewIds, seated: !!l2.seated } : undefined;
     },
   },
 };

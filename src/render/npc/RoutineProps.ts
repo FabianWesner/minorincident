@@ -23,11 +23,32 @@ import type { CivilianProp } from '../../sim/npc/types';
 import { staticInstanceAttributes } from '../StaticInstanceAttributes';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 import { viewProbes } from '../../presentation/ViewQa';
+import type { Clip } from './civilian/shared';
+
+/** An authored talking animation and a weighted world-space gaze direction. */
+export interface TalkGesture { readonly clip: Clip; readonly yaw: number; readonly weight: number }
+/** An authored clip and its start tick that remain visible during a spoken line. */
+export interface SpokenStoryClip { readonly clip: Clip; readonly start: number }
+/** A rendered actor pose and travel distance, with the path that must remain clear. */
+export interface StagedActorMotion {
+  readonly x: number; readonly z: number; readonly yaw: number; readonly speed: number; readonly distance: number;
+  readonly clearance: { readonly x: number; readonly z: number }; readonly radius: number;
+}
 
 /** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
 export const cupSocket: [number, number, number] = [0.035, -0.095, -0.07];
 /** Small shared rigid accessories follow the same baked hand matrix as the GPU civilian. */
 export class RoutineProps extends Group {
+  /** Per-actor prop choices submitted by a level view. */
+  preferred: ReadonlyMap<number, CivilianProp> = new Map();
+  conversationObstacles: ReadonlyMap<number, readonly { x: number; z: number }[]> = new Map();
+  talkGestures: ReadonlyMap<number, TalkGesture> = new Map();
+  stagedMotions: ReadonlyMap<number, StagedActorMotion> = new Map();
+  stagedPoses: ReadonlyMap<number, import('../../sim/world/types').Transform> = new Map();
+  idleClips: ReadonlyMap<number, Clip> = new Map();
+  conversationParticipants: ReadonlySet<number> = new Set();
+  conversationStarts: ReadonlyMap<number, readonly { x: number; z: number }[]> = new Map();
+  spokenStoryClips: ReadonlyMap<number, SpokenStoryClip> = new Map();
   readonly contacts: { entity: number; prop: CivilianProp; hand: Float32Array; geometry: BufferGeometry; matrix: Matrix4 }[] = [];
   /** Authored barrel endpoints in prop-local metres (+Z). */
   readonly guns: { entity: number; geometry: BufferGeometry; matrix: Matrix4 }[] = [];

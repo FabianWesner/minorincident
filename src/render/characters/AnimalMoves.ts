@@ -70,11 +70,10 @@ interface MoveInput {
 }
 export class AnimalMoves {
   private readonly input = {} as MoveInput;
-  constructor(
-    private readonly epochs: EpochClock = fixedEpoch,
-    /** The flock boss's landing pad of an arena slot (LevelViewConfig.effects.bossLanding); undefined = no landing descent. */
-    private readonly flockLanding: (slot: number) => { x: number; z: number } | undefined = () => undefined,
-  ) {}
+  private flockLandings: readonly { x: number; z: number }[] = [];
+  constructor(private readonly epochs: EpochClock = fixedEpoch) {}
+  /** Authored landing points by arena slot; an empty list leaves flying actors at their simulated destination. */
+  setFlockLandings(points: readonly { x: number; z: number }[]): void { this.flockLandings = points; }
   private readonly pose: AnimalPose = {
     crouch: 0,
     pitch: 0,
@@ -238,7 +237,7 @@ export class AnimalMoves {
       if (a.stage === 'telegraph') target = flamingoCruise + 0.9 * windup;
       else if (a.stage === 'active')
         target = flamingoCruise + 0.9 - (flamingoCruise + 0.5) * Math.sin(Math.PI * Math.min(1, travel * 1.05));
-      const pad = a.impactTick !== undefined && b!.arenaBoss ? this.flockLanding(b!.arenaBoss.slot) : undefined;
+      const pad = a.impactTick !== undefined && b!.arenaBoss ? this.flockLandings[b!.arenaBoss.slot] : undefined;
       if (a.impactTick !== undefined && pad) {
         target = flamingoCruise * Math.min(1, Math.hypot(e.transform.x - pad.x, e.transform.z - pad.z) / 3);
         // The lane impact happens before the return to the landing pad. Keep

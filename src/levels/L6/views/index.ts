@@ -8,6 +8,11 @@ import type { LevelView, LevelViewHost, LevelViews } from '../../../render/level
 import type { Materials } from '../../../render/Materials';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import { l6, l6Doors, l6Entries } from '../data';
+import { footprint } from '../../../render/LightField';
+import { presentServiceGate } from './serviceGatePrompt';
+import { weatherMaterialFlags } from '../../../render/WeatherView';
+import type { CivilianProp } from '../../../sim/npc/types';
+import { regroupWidget } from './regroupWidget';
 
 class LevelSixHatches extends Group {
   private readonly box = new BoxGeometry(1, 1, 1);
@@ -117,11 +122,53 @@ class LevelSixHatches extends Group {
  * lit, everything else on mains. A power change switches them instead of blacking the district out; the level loads
  * on mains. */
 class LevelSixPower implements LevelView {
+  private readonly preferredProps = new Map<number, CivilianProp>();
   constructor(private readonly host: LevelViewHost) {}
   private apply(main: boolean, emergency: boolean): void {
     this.host
       .districts()
       ?.powerCircuits(id => (id === 'prop.emergency-light' ? emergency : id === 'kit.shelter-camp' || id === 'util.radio' ? true : main));
+  }
+  update(): void {
+    presentServiceGate(this.host);
+    this.prepareProps();
+  }
+  private prepareProps(): void {
+    this.preferredProps.clear();
+    if (this.host.world.level?.id === 'L6') for (const entity of this.host.world.entities.iterate()) {
+      const ally = entity.civilian?.ally;
+      if (ally?.gun && ally.weapon) this.preferredProps.set(entity.id, ally.weapon === 'hmg' ? 'rifle' : ally.weapon);
+    }
+    if (this.host.world.level?.id === 'L6') this.host.npcs()?.setPreferredProps(this.preferredProps);
+  }
+  story(): void {
+    const lighting = this.host.lighting();
+    if (lighting && this.host.world.level?.id === 'L6')
+      lighting.reservedWeatherFeatures = weatherMaterialFlags.clouds | weatherMaterialFlags.fog;
+  }
+  scenery(): void {
+    const world = this.host.world, metro = world.systems.missions?.state.l6;
+    if (world.level?.id === 'L6' && metro) this.host.districts()?.northgate(metro.gateAt > 0);
+  }
+  lightRig(): void {
+    const metro = this.host.world.systems.missions?.state.l6;
+    const lamp = metro ? !!metro.flashlight : undefined;
+    this.host.setWornLamp(lamp);
+    this.host.character()?.showHeadAccessory('acc.headlamp', !!lamp, lamp !== undefined);
+  }
+  warm(): () => void {
+    this.lightRig();
+    this.host.character()?.showHeadAccessory('acc.headlamp', true);
+    return () => this.lightRig();
+  }
+  fieldLights(): void {
+    const lighting = this.host.lighting();
+    if (!lighting?.field.active || lighting.preset !== 'subway' || !this.host.world.systems.missions?.state.l6) return;
+    for (const entry of l6Entries) {
+      const door = l6Doors[entry.door];
+      lighting.field.push(footprint({ type: 'point', color: entry.door % 2 ? 'light_neon_blue' : 'light_siren_red',
+        intensity: 2, range: 2.3, flicker: 'damaged', position: [door.x, 2.4, door.z], direction: [0, -1, 0] }));
+    }
   }
   power(): boolean {
     const metro = this.host.world.systems.missions?.state.l6;
@@ -129,13 +176,27 @@ class LevelSixPower implements LevelView {
     this.apply(metro.mainPower, metro.emergency);
     return true;
   }
-  prewarm(): void {
-    if (this.host.world.scenario === 'L6') this.apply(true, false);
+  async prewarm(): Promise<(() => void) | undefined> {
+    this.prepareProps();
+    const restore = this.host.world.level?.id === 'L6' ? await this.host.interactions()?.prewarmServiceGates() : undefined;
+    try {
+      if (this.host.world.scenario === 'L6') this.apply(true, false);
+      return restore;
+    } catch (error) {
+      restore?.();
+      throw error;
+    }
   }
-  dispose(): void {}
+  dispose(): void {
+    this.preferredProps.clear();
+    this.host.setWornLamp(undefined);
+    const lighting = this.host.lighting();
+    if (lighting) lighting.reservedWeatherFeatures = 0;
+  }
 }
 
 export const levelSixViews: LevelViews = {
+  hudWidget: regroupWidget,
   create: (host: LevelViewHost, stage) => {
     if (stage !== 'actors') return [];
     const views: LevelView[] = [new LevelSixPower(host)];

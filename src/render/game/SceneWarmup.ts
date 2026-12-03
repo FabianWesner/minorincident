@@ -3,7 +3,7 @@ import { corpseLayout } from '../characters/CorpseLayout';
 import type { SceneActors } from './SceneActors';
 /** Shader warm-up and serialized hidden-batch compilation, retaining the current scene across asynchronous loads. */
 import { Vector3, Mesh, InstancedMesh, type Scene, type PerspectiveCamera } from 'three/webgpu';
-import { presentationOf, type LevelViewConfig } from '../../presentation/levelPresentation';
+import { type LevelViewConfig } from '../../presentation/levelPresentation';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { Renderer } from '../Renderer';
 import type { Lighting } from '../Lighting';
@@ -54,9 +54,8 @@ export class SceneWarmup {
     // Compile against the gameplay light list. In particular W6 low disables
     // its city-wide moon pass here; warming with that sun still visible left
     // hidden blast pools cold until the first rocket.
+    for (const view of this.host.levelViewList) view.lightRig?.();
     this.host.updateLights();
-    // The worn headlamp (and its emissive lens) first draws at the shelter pickup. Compile it here.
-    if (this.host.config().courier.headlamp) this.host.character?.showHeadlamp(true);
     // Include hidden infected/LOD/VFX/decay variants, and warm their actual HDR/MSAA pass.
     const focus = this.host.camera.getWorldDirection(new Vector3()).multiplyScalar(20).add(this.host.camera.position);
     const restore = this.host.vfx?.prewarm(focus.x, focus.z);
@@ -98,21 +97,14 @@ export class SceneWarmup {
         this.host.config().loading.soloPreRender,
         cooperative,
         foregroundLanes,
-        this.host.config().loading.sharedCorpseSolo,
+        this.host.config().loading.soloCorpsePagesPerLayout,
       );
     const prepare = async (): Promise<void> => {
       // Moving set pieces reveal the courier during combat. Warm both
       // graphs against every loading light/weather variant, before LOD swaps.
-      if (
-        this.host.vehicles ||
-        this.host.entityAssets?.hasVehicles ||
-        (this.host.config().loading.revealPrewarm && this.host.entityAssets)
-      ) {
+      if (this.host.vehicles || this.host.entityAssets?.hasVehicles) {
         for (const enabled of [false, true]) {
-          const restoreReveal =
-            this.host.config().loading.revealPrewarm || this.host.entityAssets?.hasVehicles
-              ? this.host.entityAssets?.prewarmReveal(focus, enabled)
-              : undefined;
+          const restoreReveal = this.host.entityAssets?.hasVehicles ? this.host.entityAssets.prewarmReveal(focus, enabled) : undefined;
           const restoreVehicles = this.host.vehicles?.prewarmReveal(enabled);
           try {
             await prepareVariant();
@@ -151,8 +143,6 @@ export class SceneWarmup {
       restore?.();
       for (const restoreView of unwarm) restoreView?.();
       restorePrewarmed();
-      if (this.host.config().courier.headlamp)
-        this.host.character?.showHeadlamp(!!presentationOf(this.host.world).courier?.headlamp?.(this.host.world));
     }
     if (this.host.healthBars) await preRender(this.host.renderer, this.host.barScene, this.host.camera, () => this.host.renderBars());
   }
@@ -232,20 +222,18 @@ export class SceneWarmup {
     // warm-up setup errors and the foreground tail go through the same call).
     const prewarmed: {
       occupants?: () => void;
-      crash?: () => void;
       corgi?: () => void;
       held?: () => void;
       medkits?: () => void;
-      gates?: () => void;
+      level?: (() => void)[];
       vehicleDebris?: () => void;
       debris?: () => void;
     } = {};
     const restorePrewarmed = (): void => {
-      const { gates, occupants, crash, corgi, held, medkits, vehicleDebris, debris } = prewarmed;
+      const { level, occupants, corgi, held, medkits, vehicleDebris, debris } = prewarmed;
       for (const key of Object.keys(prewarmed) as (keyof typeof prewarmed)[]) delete prewarmed[key];
-      gates?.();
+      for (const restore of level ?? []) restore();
       occupants?.();
-      crash?.();
       corgi?.();
       held?.();
       medkits?.();
@@ -254,16 +242,20 @@ export class SceneWarmup {
     };
     let corgiPrewarmed = false;
     try {
+      prewarmed.level = [];
+      for (const view of this.host.levelViewList) if (view.stage === 'early') {
+        const restore = await view.prewarm?.();
+        if (restore) prewarmed.level.push(restore);
+      }
       await this.host.actors.entityAssets?.prewarmVehicles();
       prewarmed.occupants = await this.host.actors.vehicles?.prewarmOccupants();
-      prewarmed.crash = await this.host.actors.vehicles?.prewarmCrash();
       // Put the rigid prototype in front of the loading camera, clear of the
       // boarding vehicle/ground that would otherwise hide its first fragments.
       const corgiFocus = this.host.camera.getWorldDirection(new Vector3()).multiplyScalar(12).add(this.host.camera.position);
       prewarmed.vehicleDebris = this.host.actors.vehicles?.prewarmDebris(corgiFocus);
       if (this.host.world.systems.destruction) prewarmed.debris = this.host.actors.interactions?.prewarmDebris(corgiFocus);
-      if (this.host.world.systems.destruction && this.host.config().loading.prewarmDestruction)
-        await this.host.districts?.prewarmDestruction(this.host.world.systems.destruction);
+      if (this.host.world.systems.destruction)
+        await this.host.districts?.prewarmDestruction(this.host.world.systems.destruction, this.host.config().loading.destructionPrewarmBudget);
       prewarmed.corgi = this.host.actors.npcs?.prewarmCorgi(corgiFocus);
       corgiPrewarmed = !!prewarmed.corgi;
       // Issued and racked weapons the courier is not holding yet: their held (courier-fill) materials.
@@ -273,7 +265,10 @@ export class SceneWarmup {
       prewarmed.medkits = this.host.config().loading.prewarmMedkits
         ? await this.host.actors.interactions?.prewarmMedkits(corgiFocus)
         : undefined;
-      prewarmed.gates = this.host.config().loading.prewarmGates ? await this.host.actors.interactions?.prewarmServiceGates() : undefined;
+      for (const view of this.host.levelViewList) if (view.stage !== 'early') {
+        const restore = await view.prewarm?.();
+        if (restore) prewarmed.level.push(restore);
+      }
     } catch (error) {
       restorePrewarmed();
       throw error;

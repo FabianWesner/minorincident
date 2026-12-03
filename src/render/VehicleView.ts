@@ -2,7 +2,6 @@ import { pushVehicleLights } from './vehicles/vehicleLights';
 import { assetView } from '../assets/viewTraits';
 import { VehicleChassis } from './vehicles/VehicleChassis';
 import type { Car, CarState, Occupancy, VehicleRecord as Record } from './vehicles/types';
-import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { ApcDamage } from './apcDamage';
 import { carDoorWeight, carTransitionTicks } from './characters/carTransition';
 import { VehicleOccupant } from './characters/VehicleOccupant';
@@ -55,6 +54,7 @@ function carReveal(): NonNullable<CarState['reveal']> {
 }
 /** Registry models follow authoritative chassis/wheel snapshots; no render state feeds physics. */
 export class VehicleView extends Group {
+  passengerAttention: ReadonlySet<number> = new Set();
   private readonly registry: AssetRegistry;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   /** The active record per car id (always one of the car's `variants`; the car state releases it). */
@@ -63,8 +63,7 @@ export class VehicleView extends Group {
   private readonly cars = new EntityCache<CarState>(this.epoch, state => this.releaseCar(state));
   /** Immutable wheel-local samples are identical for copies of the same shell. */
   private readonly chassis: VehicleChassis;
-  /** Seated copies of the courier, crews and passengers. They live as long as this view (it is rebuilt per level), so
-   * their epoch is constant: a checkpoint restore keeps them, and a changed look reloads by asset. */
+  /** Seated copies survive checkpoint restores; changed looks reload from their assets. */
   private readonly occupants = new OccupantStore(
     () => 0,
     (actorId, asset) => VehicleOccupant.load(this.registry, actorId, asset, this.materials, this.low),
@@ -93,11 +92,14 @@ export class VehicleView extends Group {
     this.registry = new AssetRegistry(() => {}, { materials: materials });
     this.fireMaterial.color.multiplyScalar(3);
   }
+  private prewarmVehicleId: number | undefined;
+  readonly hiddenDoorMarkers = new Set<number>();
+  presentedCrew?: { id: number; crewIds: readonly number[]; seated: boolean };
+  selectOccupantPrewarmVehicle(id: number | undefined): void { this.prewarmVehicleId = id; }
   /** Compile transport passenger rigs during level loading, before boarding can hitch. */
   async prewarmOccupants(): Promise<(() => void) | undefined> {
-    const story = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
-    const truckId = story?.id;
-    const missionVehicleId = presentationOf(this.world).vehicle?.escapeId?.(this.world);
+    const story = this.presentedCrew, truckId = story?.id;
+    const missionVehicleId = this.prewarmVehicleId;
     const car =
       (truckId ?? missionVehicleId)
         ? this.world.systems.vehicles!.cars.get(truckId ?? missionVehicleId!)
@@ -168,12 +170,11 @@ export class VehicleView extends Group {
     };
   }
   /** The mandatory wreck is loaded and compiled before driving, through the existing registry. */
-  async prewarmCrash(): Promise<(() => void) | undefined> {
-    const id = presentationOf(this.world).vehicle?.crashId?.(this.world),
-      car = id === undefined ? undefined : this.world.systems.vehicles!.cars.get(id);
+  async prewarmCrash(id: number): Promise<void> {
+    const car = this.world.systems.vehicles!.cars.get(id);
     if (!car) return;
     for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) {
-      await this.addCar(id!, lod, false, 'wrecked');
+      await this.addCar(id, lod, false, 'wrecked');
     }
   }
   async load(): Promise<void> {
@@ -446,7 +447,7 @@ export class VehicleView extends Group {
     const p = body.transform,
       state = this.world.systems.vehicles!.cars.get(id)!.entity.vehicle!;
     const transition = this.world.systems.vehicles!.transition;
-    const storyApproach = transition?.kind === 'enter' && presentationOf(this.world).vehicle?.storyVehicle?.(this.world)?.id === id;
+    const storyApproach = transition?.kind === 'enter' && this.presentedCrew?.id === id;
     const driverElapsed =
       transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick - (storyApproach ? 60 : 0) : carTransitionTicks;
     const passenger = state.passengers?.find(p => p.phase !== 'seated');
@@ -502,7 +503,7 @@ export class VehicleView extends Group {
         .multiplyScalar(record.decay ? 0 : Math.floor(this.world.tick / 30) % 2 === i ? 4 : 0.1);
     record.door.position.y = 0.025 + body.def.suspension + body.def.wheelRadius + 0.15 - p.y;
     record.door.visible =
-      presentationOf(this.world).vehicle?.driverDoorOpen?.(this.world, id) !== false &&
+      !this.hiddenDoorMarkers.has(id) &&
       !state.floor &&
       this.world.systems.vehicles!.active === null &&
       car.entity.health.current > 0 &&
@@ -558,7 +559,7 @@ export class VehicleView extends Group {
   /** Hidden seated actors own occupants. Exits transfer their copy to a short door-opening transition. */
   private updateOccupants(id: number, record: Record, alpha: number): void {
     const car = this.world.systems.vehicles!.cars.get(id)!,
-      storyCar = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
+      storyCar = this.presentedCrew;
     const transition = this.world.systems.vehicles!.transition,
       elapsed = transition?.carId === id ? this.world.tick + alpha - 1 - transition.tick : carTransitionTicks;
     const wanted = this.wantedOccupants(id, car, transition, elapsed, storyCar);
@@ -610,7 +611,7 @@ export class VehicleView extends Group {
       );
       occupant.speak(
         !w.driver && speakingNpc(this.world, w.actorId) ? this.world.tick / 60 : undefined,
-        viewConfigOf(this.world).actors.talkingPassengers ? record.model.getObjectByName('driverSeat') : undefined,
+        this.passengerAttention.has(w.actorId) ? record.model.getObjectByName('driverSeat') : undefined,
       );
     }
   }
@@ -620,7 +621,7 @@ export class VehicleView extends Group {
     car: Car,
     transition: NonNullable<SimWorld['systems']['vehicles']>['transition'],
     elapsed: number,
-    storyCar: ReturnType<NonNullable<NonNullable<ReturnType<typeof presentationOf>['vehicle']>['storyVehicle']>>,
+    storyCar: VehicleView['presentedCrew'],
   ): Occupancy[] {
     const wanted: { actorId: number; seat: string; driver: boolean }[] = [];
     if (transition?.carId === id && transition.kind === 'exit' && elapsed < 12)
@@ -737,13 +738,13 @@ export class VehicleView extends Group {
   private readonly spot = new Vector3();
   /** Wheel nodes per vehicle entity (Scene Lab tyre-vs-ground probe). */
   private playerVehicle(): number | undefined {
-    const rescue = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
+    const rescue = this.presentedCrew;
     return this.world.systems.vehicles?.active ?? (rescue?.seated ? rescue.id : undefined);
   }
   /** The scripted ride carries the hidden sim actor at chassis centre. Frame
    * the delivered crew seat instead, so close zoom keeps the courier in view. */
   rideFocus(out: Vector3): boolean {
-    const storyCar = presentationOf(this.world).vehicle?.storyVehicle?.(this.world);
+    const storyCar = this.presentedCrew;
     const record = storyCar?.seated ? this.records.get(storyCar.id) : undefined;
     const seat = record?.model.getObjectByName('crewSeat0');
     const car = storyCar && this.world.systems.vehicles?.cars.get(storyCar.id);
@@ -817,7 +818,7 @@ export class VehicleView extends Group {
     const record = this.records.get(this.playerVehicle() ?? -1);
     if (!record) return false;
     record.parent.updateWorldMatrix(true, false);
-    if (presentationOf(this.world).vehicle?.storyVehicle?.(this.world)?.seated) {
+    if (this.presentedCrew?.seated) {
       // Clear only the occupied cab, retaining the rear equipment body. Seat
       // copies already have their fitted poses; no geometry bounds scan needed.
       out.makeEmpty();
@@ -909,7 +910,6 @@ export class VehicleView extends Group {
     this.clear();
   }
 }
-
 /** Test-only seam: the same VehicleView typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
 export const testInternals = (target: VehicleView) =>

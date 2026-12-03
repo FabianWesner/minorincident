@@ -128,6 +128,12 @@ function checkCompactFollowerOverlap(): void {
       ),
     );
     expect(bar.y + bar.height / 2).toBeLessThan(heroTop);
+    bars.update(camera, 1280, 720, () => true);
+    expect(bars.count, 'ordinary followers respect occlusion').toBe(0);
+    bars.setUnoccludedEntities([16]);
+    bars.update(camera, 1280, 720, () => true);
+    expect(bars.count, 'a level can retain a selected follower bar through occlusion').toBe(1);
+    bars.setUnoccludedEntities([]);
     Object.assign(followers[0], { faction: 'infected', archetype: 'infected.runner', civilian: undefined, infected: { targetId: 1 } });
     bars.update(camera, 1280, 720);
     expect(bars.count, 'ordinary attacker bars crossing the courier do not pile above her head').toBe(0);
@@ -881,8 +887,8 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       'Alpha always keeps its mandatory bar',
     ).toBe(true);
     distantAlpha.infected!.pursuit = true;
-    expect(barEligible(distantAlpha, courier.transform, true, false), 'pursuing Mega is hidden before L10 cure installation').toBe(false);
-    expect(barEligible(distantAlpha, courier.transform, true, true), 'pursuing Mega bar appears after L10 cure installation').toBe(true);
+    expect(barEligible(distantAlpha, courier.transform, true, new Set([distantAlpha.id])), 'pursuing Mega is hidden before L10 cure installation').toBe(false);
+    expect(barEligible(distantAlpha, courier.transform, true), 'pursuing Mega bar appears after L10 cure installation').toBe(true);
     delete distantAlpha.infected!.pursuit;
     distantAlpha.health.current--;
     expect(

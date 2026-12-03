@@ -1,14 +1,9 @@
 /**
  * Who speaks or stages in a scripted conversation, for the NPC, crowd and vehicle views. The level decides
- * (LevelPresentation speakingNpc / gateGuard / castMember / joiningConversation); this module adds the shared rules.
+ * (LevelPresentation speakingNpc); this module adds the shared rules.
  */
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { presentationOf } from '../../presentation/levelPresentation';
-
-/** The gate guard is staged while the opening briefing is visible. */
-export function zooGateGuard(world: SimWorld, id: number): boolean {
-  return !!presentationOf(world).story?.gateGuard?.(world, id);
-}
 
 /** Actor-anchored story bubbles carry their speaker ID. */
 export function bubbleSpeaker(world: SimWorld, id: number): boolean {
@@ -22,20 +17,6 @@ export function speakingNpc(world: SimWorld, id: number): boolean {
     subtitle = mission?.state.subtitle;
   if (!subtitle || subtitle.until <= world.tick || !mission) return false;
   return !!presentationOf(world).story?.speaking?.(world, id);
-}
-
-export function hangarCastMember(world: SimWorld, id: number): boolean {
-  return !!presentationOf(world).story?.castMember?.(world, id);
-}
-
-/** Keep the speakers of a scripted exchange in it across adjacent lines. */
-export function joiningHangarConversation(world: SimWorld, id: number): boolean {
-  return !!presentationOf(world).story?.joiningConversation?.(world, id);
-}
-
-/** A briefing officer can approach during the narrated opening before his line. */
-export function joiningArmoryBriefing(world: SimWorld, id: number): boolean {
-  return !!presentationOf(world).story?.approachingBriefing?.(world, id);
 }
 
 /** Stable per-actor conversational beat: gestures alternate with a breathing/weight-shift idle. */

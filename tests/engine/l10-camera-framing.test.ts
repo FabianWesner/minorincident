@@ -3,7 +3,7 @@ import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../../tools/sim-runner/load';
 import { emptyInput } from '../../src/core/InputFrame';
 import { readFixture } from '../../tools/qa/fixture-io';
-import { l10Closing, l10ClosingPose } from '../../src/levels/L10/closing';
+import { l10Closing, l10ClosingPose, l10ClosingPoses } from '../../src/levels/L10/closing';
 
 import { cameraFraming } from '../../src/data/cameraFraming';
 import { l10Framing, l10RoadFraming, l10RoadWeight } from '../../src/levels/L10/cameraFraming';
@@ -12,6 +12,7 @@ import { View } from '../../src/render/View';
 import { l2RescueView, l2RescueZoom } from '../../src/levels/L2/data';
 import { preset } from '../../src/sim/progression/Campaign';
 import { l10Of } from '../../src/levels/L10/access';
+import { campaignTuning } from '../../src/data/campaignTuning';
 
 describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
   async function megaRevealRestoresOnce(): Promise<void> {
@@ -260,6 +261,8 @@ async function releaseStaging(): Promise<void> {
   world.update();
   m.state.counters['epilogue-ticks'] = 46 * 60;
   expect(m.state.epilogue?.phase).toBe('playable');
+  const staged = l10ClosingPoses(world);
+  for (const entity of world.entities.iterate()) expect(staged.get(entity.id)).toEqual(l10ClosingPose(world, entity));
   const seat = l10Closing.seat(world)!,
     mega = l10Closing.megaBody(world);
   for (const person of cured) {
@@ -270,3 +273,15 @@ async function releaseStaging(): Promise<void> {
   }
   world.dispose();
 }
+
+it('routes the credits skip signal to the active finale', async () => {
+  const world = await loadLevel('L10', 1, preset('L10-default'), 0, { quality: 'high' });
+  const { installCreditsSkip } = await import('../../src/levels/L10/views/bossWidget');
+  const stopCredits = installCreditsSkip(world);
+  const mission = world.systems.missions!;
+  mission.state.epilogue = { phase: 'credits', phaseTicks: 10, survivors: [], approaching: [], groupsAuthored: false };
+  world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'credits.skip' });
+  expect(mission.state.epilogue.phaseTicks).toBe(campaignTuning.endingCredits.rollS * 60);
+  stopCredits();
+  world.dispose();
+});

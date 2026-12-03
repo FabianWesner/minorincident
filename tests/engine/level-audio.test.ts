@@ -4,8 +4,9 @@ import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues'
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { levelConfig } from '../../src/presentation/levelPresentation';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
-import { levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
+import { levelAudio, levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
 import { MusicDirector } from '../../src/audio/MusicDirector';
+import { AudioService } from '../../src/audio/AudioService';
 import type { MissionState } from '../../src/sim/missions/types';
 import type { GameEvent } from '../../src/sim/world/types';
 
@@ -50,7 +51,7 @@ test('each level package owns its score: recordings, story beats and gates (Leve
   expect(levelMusic('L2')?.streams.combat).toBeUndefined();
   expect(levelMusic('L10')?.finaleStreams?.combat).toBe('tension-L7');
   expect(levelMusic('L5')?.ready).toBeTypeOf('function');
-  expect(typeof levelMusic('L10')?.tideLayer).toBe('function');
+  expect(typeof levelAudio('L10')?.createLayer).toBe('function');
   expect(levelMusic('sandbox')).toBeUndefined();
 
   const mission = (id: string, extra: object): MissionState =>
@@ -82,4 +83,91 @@ test('level packages own their layered stems and tempo (LevelMusic.stems)', () =
   expect(audioCues['music.L4.peak'].duration).toBeCloseTo(10);
   expect(new MusicDirector('L4').bar).toBeCloseTo(2.5);
   expect(new MusicDirector('L9').bar, 'no stems: the default tempo').toBeCloseTo(2);
+});
+
+test('L10 audio layer owns the siren, cure vent and release music', () => {
+  const param = () => ({ value: 0, linearRampToValueAtTime: vi.fn(), setTargetAtTime: vi.fn() });
+  const stops = vi.fn();
+  const audioNode = () => ({ connect: vi.fn(function (this: unknown, next: unknown) { return next; }), disconnect: vi.fn() });
+  const context = {
+    currentTime: 0,
+    createGain: () => ({ ...audioNode(), gain: param() }),
+    createBiquadFilter: () => ({ ...audioNode(), frequency: param(), Q: param() }),
+    createOscillator: () => ({ ...audioNode(), detune: param(), frequency: param(), start: vi.fn(), stop: stops }),
+  };
+  const state: { cureFront?: { elapsed: number; fronts: { x: number; z: number }[] } } = {};
+  const world = { tick: 0, systems: { missions: { state } } };
+  const play = vi.fn(() => ({})), loop = vi.fn(), stopLoop = vi.fn();
+  const layer = levelAudio('L10')!.createLayer!({ world, context, musicBus: audioNode(), play, loop, stopLoop } as never);
+  const player = { transform: { x: 3000, z: 10 } } as never;
+  layer.update(player);
+  expect(stopLoop).toHaveBeenCalledWith('tide:vent');
+  layer.ambient!(player);
+  expect(play).toHaveBeenCalledTimes(1);
+  layer.ambient!(player);
+  expect(play).toHaveBeenCalledTimes(1);
+  state.cureFront = { elapsed: 480, fronts: [{ x: 30, z: 40 }] };
+  world.tick = 3000;
+  layer.update(player);
+  expect(loop).toHaveBeenCalledWith('tide:vent', 'generator.idle', expect.objectContaining({ position: { x: 30, y: 2, z: 40 } }));
+  layer.ambient!(player);
+  expect(play).toHaveBeenCalledTimes(1);
+  layer.dispose();
+  expect(stops).toHaveBeenCalledTimes(9);
+});
+
+test('level-owned audio layers drive the convoy radio, shelter and sanctuary ambience', () => {
+  const updateRadio = vi.fn(), muteAmbientOneShots = vi.fn(), play = vi.fn(), loop = vi.fn(), stopLoop = vi.fn();
+  const player = { transform: { x: 0, z: 0 } } as never;
+  const l4State = { phase: 'convoy', seated: true, convoyIds: [17, 17, 17, 17, 17] };
+  const l4World = {
+    systems: { missions: { state: { l4: l4State } } },
+    entities: { get: (id: number) => id === 17 ? { transform: { x: 3, z: 4 } } : undefined },
+  };
+  const l4Layer = levelAudio('L4')!.createLayer!({ world: l4World, updateRadio } as never);
+  l4Layer.update(player);
+  expect(updateRadio).toHaveBeenLastCalledWith(true, true, 5, expect.objectContaining({ gain: 0.6 }));
+  l4State.phase = 'war'; l4State.seated = false;
+  l4Layer.update(player);
+  expect(updateRadio).toHaveBeenLastCalledWith(false, false, 5, expect.anything());
+  l4Layer.dispose();
+
+  const metro = { phase: 'shelter' };
+  const l6World = { tick: 0, systems: { missions: { state: { l6: metro } } } };
+  const l6Layer = levelAudio('L6')!.createLayer!({ world: l6World, muteAmbientOneShots, play } as never);
+  l6Layer.ambient!(player);
+  expect(muteAmbientOneShots).toHaveBeenCalledTimes(1);
+  expect(play).toHaveBeenCalledTimes(1);
+  l6World.tick = 599; l6Layer.ambient!(player);
+  expect(play).toHaveBeenCalledTimes(1);
+  l6World.tick = 600; l6Layer.ambient!(player);
+  expect(play).toHaveBeenCalledTimes(2);
+  metro.phase = 'escape'; l6World.tick = 1200; l6Layer.ambient!(player);
+  expect(play).toHaveBeenCalledTimes(2);
+  expect(muteAmbientOneShots).toHaveBeenCalledTimes(4);
+  l6Layer.dispose();
+
+  const state = { id: 'L8', states: { breached: false } };
+  const l8Layer = levelAudio('L8')!.createLayer!({ world: { systems: { missions: { state } } }, loop, stopLoop } as never);
+  l8Layer.ambient!(player);
+  expect(loop).toHaveBeenCalledWith('calm-bed', 'bed.zoo-animals', expect.objectContaining({ gain: 0.65 }));
+  state.states.breached = true; l8Layer.ambient!(player);
+  expect(stopLoop).toHaveBeenCalledWith('calm-bed');
+  l8Layer.dispose();
+});
+
+
+test('audio prefetch task budget bounds preparation without changing task order', () => {
+  const prepare = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {});
+  const load = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {});
+  const world = { scenario: 'L7', level: levelPackage('L7') };
+  const service = Object.assign(Object.create(AudioService.prototype) as object, { world, registry: { prepare, load } }) as unknown as AudioService;
+  service.prefetchLevelBanks();
+  expect(prepare).toHaveBeenCalledWith('L7', false);
+  expect(load.mock.calls.map(([bank]) => bank)).toEqual(['pickups', 'weapons']);
+  prepare.mockClear(); load.mockClear();
+  world.scenario = 'L1'; world.level = levelPackage('L1');
+  service.prefetchLevelBanks();
+  expect(prepare).not.toHaveBeenCalled();
+  expect(load).not.toHaveBeenCalled();
 });

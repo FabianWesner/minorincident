@@ -12,6 +12,12 @@ import { Blasts } from '../Blasts';
 import { EntityCache } from '../../EntityCache';
 import { Gore, VfxTargets } from './shared';
 export class VfxState extends Group {
+  protected readonly specialStateListeners = new Set<() => void>();
+  /** Subscribe to special-state presentation updates. */
+  onSpecialState(listener: () => void): () => void {
+    this.specialStateListeners.add(listener);
+    return () => { this.specialStateListeners.delete(listener); };
+  }
   /** Restore epoch for the per-id caches below (EntityCache). */
   readonly epoch = (): number => this.world.entities.restoreEpoch;
   readonly particles = new FxPool(2048, 'particle');
@@ -46,11 +52,9 @@ export class VfxState extends Group {
   readonly ashPuffAt = new EntityCache<number>(this.epoch);
   lastSpray = { actionId: '', direction: { x: 1, z: 0 }, droplets: 0, chunks: 0, gravity: 9.81 };
   readonly stops: (() => void)[] = [];
-  readonly tells = new Map<number, TelegraphThreat & { kind: TelegraphKind; spawned: number; sourceId?: number; color?: number }>();
+  readonly tells = new Map<number, TelegraphThreat & { kind: TelegraphKind; spawned: number; endTick: number; sourceId?: number; color?: number }>();
   /** Per-attack cue counter for the animal telegraph effects (dust, stamps, eye glint), keyed by attack id. */
   readonly animalCues = new Map<number, number>();
-  /** Emission clock for the Alpha's render-only thrown-body streak. */
-  readonly thrownBodyTrails = new EntityCache<number>(this.epoch);
   readonly hitIds = new Uint32Array(512);
   readonly hitUntil = new Float64Array(512);
   readonly hitPeak = new Float32Array(512);

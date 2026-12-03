@@ -17,13 +17,9 @@ export const levelThreePresentation: LevelPresentation = {
     },
     district: {
       lowBatchShadowsOff: true,
-      mergedSlabShadows: true,
+      lowMergedShadowBudget: 0,
       decayReferences: true,
       townInstancing: true,
-    },
-    camera: {
-      // The pulled-back framing of the station attack and the army rescue is gameplay: the marker stays and grows with it.
-      markerInStoryShots: true,
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
@@ -39,7 +35,6 @@ export const levelThreePresentation: LevelPresentation = {
       onboardingLessons: [7, 8],
     },
     effects: {
-      livingMissileTrails: true,
       // Wreck smoke columns stand along the streets east of the station.
       smokePlumes: { fromX: -126, plumes: l3SmokePlumes },
     },
@@ -50,13 +45,6 @@ export const levelThreePresentation: LevelPresentation = {
       civilianCorpseLod: { low: 'lod2', high: 'lod2' },
       civilianModels: castModels,
       corpseTierModels: castModels,
-    },
-  },
-  district: {
-    barrierBoom: world => {
-      const at = world.systems.missions?.state.l3?.barrierClosedAt;
-      if (!world.systems.missions?.state.l3) return undefined;
-      return at ? Math.max(0, 1 - (world.tick - at) / 42) : 1;
     },
   },
   story: {
@@ -76,25 +64,8 @@ export const levelThreePresentation: LevelPresentation = {
         state.l3?.squadIds[0] === id
       );
     },
-    // The station sergeant can approach during the narrated opening before his line.
-    approachingBriefing: (world, id) => {
-      const state = world.systems.missions?.state;
-      return world.scenario === 'L3' && state?.l3?.phase === 'yard' && state.subtitle?.id === 'L3.briefing' && state.l3.squadIds[0] === id;
-    },
   },
   objective: {
     text: mission => l3EvacuationText(mission) ?? undefined,
-    // The HUD distance stays measured to the active step's own anchor while the route marker follows the corridor.
-    distanceAnchor: (mission, active) => (mission.def.id === 'L3' ? (mission.def.anchors[active.anchor] ?? null) : undefined),
-    // The world ring stays at the army checkpoint (the corridor steer 'l3-route' only guides the HUD arrow) and turns
-    // green once the group crossed.
-    ring: mission => {
-      const reached = !!mission.state.l3?.crossedAt;
-      return reached || mission.state.marker === 'l3-route' ? { anchor: mission.def.anchors['l3-zone'], reached } : undefined;
-    },
-  },
-  hud: {
-    // The squad uses the follower bars ("show a health bar for 'my' police officers").
-    allyBarIds: world => world.systems.missions?.state.l3?.squadIds,
   },
 };

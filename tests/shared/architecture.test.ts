@@ -25,6 +25,18 @@ import { level7Rules } from '../../src/levels/L7/rules';
 import { level8Rules } from '../../src/levels/L8/rules';
 import { level9Rules } from '../../src/levels/L9/rules';
 import { level10Rules } from '../../src/levels/L10/rules';
+import { levelOnePresentation } from '../../src/levels/L1/presentation';
+import { levelTwoPresentation } from '../../src/levels/L2/presentation';
+import { levelThreePresentation } from '../../src/levels/L3/presentation';
+import { levelFourPresentation } from '../../src/levels/L4/presentation';
+import { levelFivePresentation } from '../../src/levels/L5/presentation';
+import { levelSixPresentation } from '../../src/levels/L6/presentation';
+import { levelSevenPresentation } from '../../src/levels/L7/presentation';
+import { levelEightPresentation } from '../../src/levels/L8/presentation';
+import { levelNinePresentation } from '../../src/levels/L9/presentation';
+import { levelTenPresentation } from '../../src/levels/L10/presentation';
+import { defaultViewConfig, type LevelViewConfig } from '../../src/presentation/levelViewConfig';
+import type { LevelPresentation } from '../../src/presentation/levelPresentation';
 
 const registeredRules = [
   level1Rules,
@@ -37,6 +49,11 @@ const registeredRules = [
   level8Rules,
   level9Rules,
   level10Rules,
+];
+
+const registeredPresentations: readonly LevelPresentation[] = [
+  levelOnePresentation, levelTwoPresentation, levelThreePresentation, levelFourPresentation, levelFivePresentation,
+  levelSixPresentation, levelSevenPresentation, levelEightPresentation, levelNinePresentation, levelTenPresentation,
 ];
 
 function files(dir: string): string[] {
@@ -147,6 +164,14 @@ const singleLevelAllowlist: Record<string, string> = {
 
 const singleWriterAllowlist: Record<string, string> = {};
 
+/** Remaining view exceptions share one ratchet across flags and methods. */
+const singleViewAllowlist: Record<string, string> = {
+  'view.crowd.humanCorpseDetail': 'L4 couples corpse fidelity, downed figures and low-tier detail budgets; splitting these needs a measured multi-budget policy.',
+  'view.loading.cooperativeLoad': 'L8 live handover couples shader compilation, upload slicing and shadow warming; decomposition needs a measured load policy.',
+  'presentation.courier.crash': 'L9 crash coordinates aim, carried models and action indicators across forced poses; extraction needs a staged-action API.',
+  'presentation.story.ending': 'L10 ending coordinates paused credits, HUD and health bars across update loops; extraction needs a unified UI lifecycle.',
+};
+
 function levelSystemWriters(): Map<string, Set<string>> {
   const writers = new Map<string, Set<string>>();
   const unwrap = (node: ts.Expression): ts.Expression =>
@@ -225,6 +250,64 @@ function singleLevelBooleanRules(): string[] {
   return [...booleanPaths].filter(path => enabled.get(path)?.size === 1 || disabled.get(path)?.size === 1).sort();
 }
 
+function flattenedBooleans(value: unknown, prefix = '', output = new Map<string, boolean>()): Map<string, boolean> {
+  if (!value || typeof value !== 'object') return output;
+  for (const [key, child] of Object.entries(value)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (typeof child === 'boolean') output.set(path, child);
+    else flattenedBooleans(child, path, output);
+  }
+  return output;
+}
+
+function flattenedCallables(value: unknown, prefix = '', output = new Set<string>()): Set<string> {
+  if (!value || typeof value !== 'object') return output;
+  for (const [key, child] of Object.entries(value)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (typeof child === 'function') output.add(path);
+    else if (child && typeof child === 'object') flattenedCallables(child, path, output);
+  }
+  return output;
+}
+
+function singleLevelViewFlags(): string[] {
+  const paths = [...booleanRulePaths(process.cwd(), 'src/presentation/levelViewConfig.ts', 'LevelViewConfig')];
+  return paths.filter(path => {
+    const counts = [false, true].map(expected => registeredPresentations.filter(presentation => {
+      const merged = Object.fromEntries(Object.entries(defaultViewConfig).map(([group, defaults]) => [
+        group, { ...defaults, ...(presentation.config?.[group as keyof LevelViewConfig] ?? {}) },
+      ]));
+      return flattenedBooleans(merged).get(path) === expected;
+    }).length);
+    return counts.includes(1);
+  }).sort();
+}
+
+function singleLevelPresentationMethods(): string[] {
+  const counts = new Map<string, number>();
+  for (const presentation of registeredPresentations)
+    for (const method of flattenedCallables(presentation)) counts.set(method, (counts.get(method) ?? 0) + 1);
+  return [...counts].filter(([, count]) => count === 1).map(([path]) => path).sort();
+}
+
+/** Every declared presentation method must have a discovered implementation. */
+function presentationContractMethods(): string[] {
+  const file = 'src/presentation/levelPresentation.ts';
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const interfaces = new Map(source.statements.filter(ts.isInterfaceDeclaration).map(node => [node.name.text, node]));
+  const root = interfaces.get('LevelPresentation')!;
+  return root.members.flatMap(group => {
+    if (!ts.isPropertySignature(group) || !group.name || !ts.isIdentifier(group.name) || group.name.text === 'config') return [];
+    if (!group.type || !ts.isTypeReferenceNode(group.type) || !ts.isIdentifier(group.type.typeName)) throw new Error('Unsupported presentation group');
+    const contract = interfaces.get(group.type.typeName.text);
+    if (!contract) throw new Error(`Missing presentation contract ${group.type.typeName.text}`);
+    return contract.members.map(member => {
+      if (!ts.isMethodSignature(member) || !ts.isIdentifier(member.name)) throw new Error('Unsupported presentation member');
+      return `${group.name!.getText(source)}.${member.name.text}`;
+    });
+  });
+}
+
 test('one-level boolean LevelRules fields are eliminated (short justified allowlist only)', () => {
   const singleLevel = singleLevelBooleanRules();
   assertPolicyAllowlist();
@@ -236,6 +319,22 @@ test('one-level boolean LevelRules fields are eliminated (short justified allowl
   assertSentinelRules();
 });
 
+test('one-level LevelViewConfig booleans are ratcheted (short justified allowlist only)', () => {
+  const singleLevel = singleLevelViewFlags();
+  const methods = singleLevelPresentationMethods();
+  const actual = [...singleLevel.map(path => `view.${path}`), ...methods.map(path => `presentation.${path}`)].sort();
+  expect(Object.keys(singleViewAllowlist).length, 'combined view allowlist cap').toBeLessThanOrEqual(4);
+  expect(Object.values(singleViewAllowlist).every(reason => reason.length > 20 && !reason.includes('\n'))).toBe(true);
+  expect(actual.filter(path => !singleViewAllowlist[path]), 'new single-level view exceptions').toEqual([]);
+  expect(Object.keys(singleViewAllowlist).filter(path => !actual.includes(path)), 'remove resolved view exceptions').toEqual([]);
+});
+
+test('one-implementer LevelPresentation methods are ratcheted (short justified allowlist only)', () => {
+  const singleLevel = singleLevelPresentationMethods();
+  const discovered = new Set(registeredPresentations.flatMap(presentation => [...flattenedCallables(presentation)]));
+  expect(presentationContractMethods().filter(path => !discovered.has(path)), 'presentation methods need implementations').toEqual([]);
+  expect(singleLevel.filter(path => !singleViewAllowlist[`presentation.${path}`]), 'new single-implementer presentation methods').toEqual([]);
+});
 function valueAt(root: unknown, path: string): unknown {
   return path
     .split('.')

@@ -61,8 +61,8 @@ export class K9Vest extends Group {
   private readonly joint = new Matrix4();
   private readonly transform = new Matrix4();
   private owner = 0;
-  async init(registry: AssetRegistry, materials?: Materials): Promise<void> {
-    const source = await registry.loadAsset('inf.dog-k9', 'lod1');
+  async init(registry: AssetRegistry, asset: string, materials?: Materials): Promise<void> {
+    const source = await registry.loadAsset(asset, 'lod1');
     const width = registry.definition('inf.dog').dimensions.z * 1.1;
     const model = k9VestModel(source, width, materials);
     model.traverse(node => {

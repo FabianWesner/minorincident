@@ -1,3 +1,4 @@
+import type { LevelViewRegistry } from '../render/levelView';
 // Adapted from folio-2025 Menu.js / Modals.js by Bruno Simon (MIT, 41046b5):
 // named screens, visibility classes, first focus, and separate gameplay input context.
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
@@ -16,7 +17,6 @@ import { codeCredits, technologyCredits, toolchainCredits, originalCredit, type 
 import { audioCredits } from '../data/credits/audio';
 import { madeBy } from '../data/madeBy';
 import './ui.css';
-
 const resumeLevel = (save: CampaignSave | null): LevelId | null => (save ? resumableLevel(save) : null);
 
 type Screen = 'title' | 'character' | 'levels' | 'pause' | 'settings' | 'credits' | 'upgrades' | 'rack' | 'loading' | null;
@@ -48,7 +48,7 @@ export class GameUI {
   private readonly pauseButton = button('pause-button', 'Ⅱ Pause', () => this.pause());
   /** HUD Home button: one tap back to the initial menu; progress stays at the last checkpoint. */
   private readonly homeButton = homeButton('home-button', () => this.show('title'));
-  constructor(private readonly game: Game) {
+  constructor(private readonly game: Game, levelViews: LevelViewRegistry = {}) {
     this.debugInfoEnabled = debugFlagEnabled(game.params);
     this.debugEnabled = !!game.view.qa?.ui.unlockLevels;
     this.enabled = game.view.qa?.ui.fullUi ?? true;
@@ -59,7 +59,7 @@ export class GameUI {
       /* Storage may be disabled. */
     }
     this.settings = new Settings(storage);
-    this.hud = new Hud(game);
+    this.hud = new Hud(game, levelViews);
     this.debugInfoModule = this.debugInfoEnabled ? import('./DebugInfo') : null;
   }
   init(force = false): void {

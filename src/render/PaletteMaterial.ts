@@ -461,7 +461,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     }
     // The low departure sees the map's distant surface/sky boundary. Height haze above can tint fully fogged
     // surfaces differently from the backdrop; make both converge to the same colour before the common post grade.
-    if (!emissive && lighting.skylineBackdrop)
+    if (!emissive)
       result.assign(mix(result, lighting.backdropFog, rangeFogFactor(lighting.fogNear, lighting.fogFar).mul(lighting.backdropHaze)));
     return result;
   }

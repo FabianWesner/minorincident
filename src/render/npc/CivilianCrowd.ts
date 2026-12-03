@@ -23,6 +23,15 @@ import { CivilianBatch } from './civilian/CivilianBatch';
 export class CivilianCrowd extends Group {
   private readonly batches: CivilianBatch[];
   private readonly props: RoutineProps;
+  setPreferredProps(props: ReadonlyMap<number, import('../../sim/npc/types').CivilianProp>): void { this.props.preferred = props; }
+  setConversationObstacles(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void { this.props.conversationObstacles = points; }
+  setTalkGestures(gestures: ReadonlyMap<number, import('./RoutineProps').TalkGesture>): void { this.props.talkGestures = gestures; }
+  setStagedMotions(motions: ReadonlyMap<number, import('./RoutineProps').StagedActorMotion>): void { this.props.stagedMotions = motions; }
+  setStagedPoses(poses: ReadonlyMap<number, import('../../sim/world/types').Transform>): void { this.props.stagedPoses = poses; }
+  setIdleClips(clips: ReadonlyMap<number, import('./civilian/shared').Clip>): void { this.props.idleClips = clips; }
+  setConversationParticipants(ids: ReadonlySet<number>): void { this.props.conversationParticipants = ids; }
+  setConversationStarts(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void { this.props.conversationStarts = points; }
+  setSpokenStoryClips(clips: ReadonlyMap<number, import('./RoutineProps').SpokenStoryClip>): void { this.props.spokenStoryClips = clips; }
   private propRegistry?: AssetRegistry;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   private readonly visibility = new CrowdVisibility(this.epoch);
@@ -84,7 +93,7 @@ export class CivilianCrowd extends Group {
     this.add(this.props);
     this.shading = shading;
     const crowd = viewConfigOf(world).crowd;
-    if (viewConfigOf(world).actors.staticNpcMatrices) this.matrixAutoUpdate = false;
+    this.matrixAutoUpdate = false;
     // Campaigns stage the visible cast below; isolated fixtures keep their full cast.
     const models = this.staged
       ? []
@@ -118,16 +127,14 @@ export class CivilianCrowd extends Group {
     this.streaming = true;
     this.discover();
   }
-  private nearbyModels(radius: number): string[] {
-    const player = this.world.entities.get(1)?.transform;
-    return [
-      ...new Set(
-        [...this.world.entities.iterate()].flatMap(e => {
-          const model = crowdModelOf(e);
-          return model && (!player || Math.hypot(e.transform.x - player.x, e.transform.z - player.z) <= radius) ? [model] : [];
-        }),
-      ),
-    ];
+  private nearbyModels(radius: number, limit = Infinity): string[] {
+    const player = this.world.entities.get(1)?.transform, models = new Set<string>();
+    for (const entity of this.world.entities.iterate()) {
+      if (models.size >= limit) break;
+      const model = crowdModelOf(entity);
+      if (model && (!player || Math.hypot(entity.transform.x - player.x, entity.transform.z - player.z) <= radius)) models.add(model);
+    }
+    return [...models];
   }
   private readonly shading?: Materials;
   private batch(model: string, lod: 'lod0' | 'lod1' | 'lod2'): CivilianBatch {
@@ -207,6 +214,8 @@ export class CivilianCrowd extends Group {
   private readonly known = new Set<string>();
   private readonly farModels = new Set<string>();
   private figureRevision = -1;
+  private framesSinceFigureRefresh = 0;
+  private offscreenMuzzleSolves = 0;
   /** Registers lod1/lod2 batches for model ids first seen on an entity (data-driven, once per id). */
   private discover(): void {
     // Campaign people spawn at Begin. Their close tiers must be ready before
@@ -230,13 +239,18 @@ export class CivilianCrowd extends Group {
       return;
     }
     const crowd = viewConfigOf(this.world).crowd;
+    const livingHeroModels = new Set<string>(), survivorHeroModels = new Set<string>();
     for (const e of this.world.entities.iterate()) {
       const model = crowdModelOf(e);
       // Small, fixed cast includes the hidden survivors, lookout and wanderers.
       // Bake their close models before shader warm-up: meeting one during play must not parse/bake a rig.
       // Large escort uses the existing four visible hero slots. Warming
       // every follower's LOD0 also retained rigs that never reached the close band.
-      if (model && ((e.civilian?.survivor && crowd.heroSurvivors) || (crowd.heroWholeCast && !e.corpse))) this.loadHero(model);
+      if (!model) continue;
+      if (!e.corpse && (livingHeroModels.has(model) || livingHeroModels.size < crowd.livingHeroModelBudget)) livingHeroModels.add(model);
+      if (e.civilian?.survivor && (survivorHeroModels.has(model) || survivorHeroModels.size < crowd.survivorHeroModelBudget))
+        survivorHeroModels.add(model);
+      if ((e.civilian?.survivor && survivorHeroModels.has(model)) || livingHeroModels.has(model)) this.loadHero(model);
       if (model) this.loadModel(model);
     }
   }
@@ -311,11 +325,10 @@ export class CivilianCrowd extends Group {
       // nearby escort/infected tiers (including frozen corpse pages) cannot
       // use the peaceful after-Begin queue: their graph builds overlap the
       // first pickup and rocket. Stage the same nearby set discover() streams.
-      if (crowd.nearbyCastAtLoad)
-        for (const model of this.nearbyModels(64)) {
-          this.loadModel(model);
-          this.loadHero(model);
-        }
+      for (const model of this.nearbyModels(64, crowd.initialNearbyModelBudget)) {
+        this.loadModel(model);
+        this.loadHero(model);
+      }
       await this.ready();
     }
     if (!this.staged && viewConfigOf(this.world).crowd.heroTiers) for (const model of this.known) this.loadHero(model);
@@ -333,9 +346,11 @@ export class CivilianCrowd extends Group {
     this.update(1, this.staged ? camera : undefined);
   }
   update(alpha = 1, camera?: import('three').Camera, lodCamera = camera): void {
+    this.offscreenMuzzleSolves = 0;
     // People retain their model through infection. EntityStore revisions
     // cover births, replacement and checkpoint restore; live poses still update.
-    const membershipChanged = !viewConfigOf(this.world).crowd.fixedCast || this.figureRevision !== this.world.entities.revision;
+    const membershipChanged = ++this.framesSinceFigureRefresh >= viewConfigOf(this.world).crowd.castRefreshFrames ||
+      this.figureRevision !== this.world.entities.revision;
     for (const [id, position] of this.conversationPositions)
       if (!this.world.entities.get(id) || position.tick > this.world.tick) this.conversationPositions.delete(id);
     const player = this.world.entities.get(1)?.transform;
@@ -362,6 +377,7 @@ export class CivilianCrowd extends Group {
           list.push(e);
         }
         this.figureRevision = this.world.entities.revision;
+        this.framesSinceFigureRefresh = 0;
       }
       for (const b of this.batches) b.update(alpha, this.low, undefined, this.figures.get(b.model) ?? noFigures);
     }
@@ -388,12 +404,8 @@ export class CivilianCrowd extends Group {
     if (!entity) return null;
     // Firing and hearing remain simulation events. A fully off-screen
     // shooter needs no extra skeleton/footwork solve just to place its flash.
-    if (
-      this.low &&
-      viewConfigOf(this.world).crowd.lowCrowdBudget &&
-      !this.visibility.visible(entity.transform.x, entity.transform.y + 0.2, entity.transform.z, 1.8)
-    )
-      return null;
+    if (this.low && !this.visibility.visible(entity.transform.x, entity.transform.y + 0.2, entity.transform.z, 1.8) &&
+      this.offscreenMuzzleSolves++ >= viewConfigOf(this.world).crowd.lowOffscreenMuzzleBudget) return null;
     const model = crowdModelOf(entity);
     const drawn = this.props.counts();
     for (const batch of this.batches) if (batch.model === model) batch.update(1, this.low, id);

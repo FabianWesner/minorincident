@@ -1,3 +1,4 @@
+import type { LevelHudWidget, LevelViewRegistry, LevelWorldCue, LevelMapRegion } from '../render/levelView';
 import { survivorCuePosition } from './hud/survivorCuePosition';
 import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
 import { HudWeapons } from './hud/HudWeapons';
@@ -6,7 +7,6 @@ import { survivorName } from '../sim/missions/survivorName';
 import { objectiveView } from '../presentation/objectiveView';
 import { presentationOf } from '../presentation/levelPresentation';
 import { devicePrompt } from './devicePrompt';
-import { survivorRoster } from '../data/survivorRoster';
 import { isMega } from '../data/megaPresentation';
 import { SurvivorRadar } from './SurvivorRadar';
 import { healthFraction } from './health';
@@ -19,16 +19,6 @@ import { infectedTraits } from '../data/infected';
 import { weaponKey } from '../data/weaponKeys';
 import { button, node, text as domText, setHidden, attribute, style } from './dom';
 import { Onboarding } from './Onboarding';
-import {
-  activeArenaZone,
-  appendsRingPrompt,
-  explicitConsolePrompt,
-  finaleConsoleAction,
-  hidesHomePin,
-  roadblockGates,
-  showsDiscoveries,
-  threatPinShown,
-} from './hud/levelReads';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
 import type { ObjectiveView } from '../presentation/objectiveView';
@@ -63,12 +53,17 @@ export class Hud {
   /** E23: the direction of the sign of life the courier just heard (4 s), and the survivors counter beside the objective. */
   private readonly cuePin = this.pin('cue', '♪');
   private readonly survivorVitals = node('div', 'survivor-vitals');
-  private readonly survivorCards = survivorRoster.map(def => ({
-    def,
-    root: node('div', `survivor-${def.key}`),
-    face: node('div', `survivor-face-${def.key}`),
-    health: this.bar(`survivor-health-${def.key}`),
-  }));
+  private mapRegion: LevelMapRegion | undefined;
+  private mapMarkers: ReadonlyMap<number, string> | undefined;
+  private worldCue: LevelWorldCue | undefined;
+  private interactionHint: string | undefined;
+  private presentedVehicle: EntitySnapshot | undefined;
+  private levelWidget: LevelHudWidget | undefined;
+  private widgetLevel: string | undefined;
+  private suppressedBark: GameEvent | undefined;
+  private objectiveDistance: number | null | undefined;
+  private objectiveText: string | undefined;
+  private widgetTracker: { base: string; ring: ObjectiveDef | null; progress: number } = { base: '', ring: null, progress: 0 };
   private readonly survivorText = node('span', 'survivors-found');
   private readonly cueText = node('span', 'sign-of-life');
   private readonly followerRadar = new SurvivorRadar(this.map);
@@ -79,10 +74,6 @@ export class Hud {
   private readonly shieldBlock = node('div', 'shield-block', 'SHIELD STRAIN · CHIP');
   private shieldBlockUntil = -1;
   private readonly bark = node('div', 'corgi-bark', 'Woof!');
-  /** Screen-wide boss bar for the Mega fight (name, health, phase). */
-  private readonly bossBar = node('div', 'mega-boss-bar');
-  private readonly bossName = document.createElement('span');
-  private readonly bossFill = document.createElement('i');
   private readonly civilianBark = node('div', 'civilian-bark', 'Hey!');
   private civilianBarkUntil = -1;
   /** E19 story beat line above the speaker (one at a time, follows the speaker). */
@@ -101,7 +92,6 @@ export class Hud {
   private storySize = { width: 0, height: 0 };
   private storyObstacles: PromptRect[] = [];
   private readonly interaction = node('div', 'interaction-ring');
-  private readonly finaleAction = button('dispersal-action', 'Activate dispersal console', () => this.game.input.interactOnce());
   private readonly stops: (() => void)[] = [];
   private damagedUntil = -1;
   private barkUntil = -1;
@@ -114,7 +104,7 @@ export class Hud {
   private loadedScenario: string | null = null;
   private readonly weapons: HudWeapons;
   private readonly vehicleIndicators: HudVehicleIndicators;
-  constructor(private readonly game: Game) {
+  constructor(private readonly game: Game, private readonly levelViews: LevelViewRegistry = {}) {
     this.weapons = new HudWeapons(game, this.root);
     this.vehicleIndicators = new HudVehicleIndicators(game, {
       durability: this.durability,
@@ -132,20 +122,10 @@ export class Hud {
     this.damage.className = 'hud-damage';
     this.bark.className = 'hud-bark';
     this.interaction.className = 'hud-interaction';
-    this.bossBar.className = 'hud-boss-bar';
-    this.bossBar.hidden = true;
-    this.bossBar.setAttribute('role', 'progressbar');
-    this.bossBar.setAttribute('aria-label', 'Mega Alpha health');
-    const bossTrack = document.createElement('div');
-    bossTrack.className = 'hud-boss-track';
-    bossTrack.append(this.bossFill);
-    this.bossBar.append(this.bossName, bossTrack);
     this.shieldBlock.className = 'hud-shield-block';
     this.damage.hidden = this.shieldBlock.hidden = this.bark.hidden = this.interaction.hidden = true;
     const stick = node('div', 'stick-zone');
     stick.className = 'hud-stick-zone';
-    this.finaleAction.className = 'hud-dispersal-action';
-    this.finaleAction.hidden = true;
     const navigation = node('div', 'radar-navigation');
     navigation.className = 'hud-navigation';
     this.weatherIcon.className = 'hud-weather';
@@ -153,7 +133,6 @@ export class Hud {
     this.root.append(
       this.weapons.weaponRack,
       this.weapons.rackTooltip,
-      this.finaleAction,
       stick,
       this.vignette,
       vitals,
@@ -162,7 +141,6 @@ export class Hud {
       this.damage,
       this.shieldBlock,
       this.bark,
-      this.bossBar,
       this.interaction,
       this.onboarding.element,
       this.detail,
@@ -245,17 +223,6 @@ export class Hud {
     face.className = 'hud-portrait';
     face.style.backgroundImage = 'url(/assets/ui/portrait-corgi.png)';
     companion.append(face, this.companion);
-    this.survivorVitals.className = 'hud-survivor-vitals';
-    for (const card of this.survivorCards) {
-      card.root.className = 'hud-survivor-card hud-panel';
-      card.root.hidden = true;
-      card.face.className = 'hud-portrait';
-      card.face.style.backgroundImage = `url(/assets/ui/portrait-survivor-${['rosa', 'mia'].includes(card.def.key) ? 'f' : 'm'}.png)`;
-      card.face.setAttribute('aria-label', card.def.name);
-      card.face.title = card.def.name;
-      card.root.append(card.face, node('span', `survivor-name-${card.def.key}`, card.def.name), card.health.root);
-      this.survivorVitals.append(card.root);
-    }
     this.root.append(this.survivorVitals);
     return { vitals, companion };
   }
@@ -346,6 +313,10 @@ export class Hud {
   clear(): void {
     for (const stop of this.stops) stop();
     this.stops.length = 0;
+    this.levelWidget?.dispose();
+    this.levelWidget = undefined;
+    this.widgetLevel = undefined;
+    this.suppressedBark = undefined;
     this.onboarding.clear();
     this.detail.close();
     this.prepared = false;
@@ -386,6 +357,7 @@ export class Hud {
     this.loadedScenario = this.game.world.scenario;
     if (!this.loadedScenario) return;
     this.onboarding.reset();
+    this.ensureLevelWidget();
     for (const type of [
       'combat.hit',
       'combat.empty',
@@ -393,19 +365,10 @@ export class Hud {
       'civilian.bark',
       'ally.callout',
       'pickup.collected',
-      'checkpoint.set',
     ] as const)
       this.stops.push(this.game.world.events.on(type, this.event, 20));
   }
   private readonly event = (event: GameEvent): void => {
-    const checkpointLine =
-      event.type === 'checkpoint.set' ? presentationOf(this.game.world).objective?.checkpointToast?.(this.game.world, event.id) : undefined;
-    if (checkpointLine) {
-      text(this.checkpointToast, checkpointLine);
-      this.checkpointToastUntil = event.tick + 240;
-      this.checkpointToast.hidden = false;
-      return;
-    }
     if (event.type === 'pickup.collected' && 'actionId' in event && weaponKey(event.actionId) !== undefined) {
       this.weapons.pickupRole = { id: event.actionId, until: event.tick + 240, replaced: event.replaced };
     }
@@ -431,8 +394,9 @@ export class Hud {
       return;
     }
     if (event.type === 'civilian.bark' || event.type === 'ally.callout') {
-      // The story bubble already captions this bark.
-      if (!!presentationOf(this.game.world).story?.captionsBark?.(this.game.world, event.id)) return;
+      const suppressed = this.suppressedBark === event;
+      this.suppressedBark = undefined;
+      if (suppressed) return;
       if (this.civilianBark.textContent !== event.text) this.civilianBark.textContent = event.text;
       const p = this.game.view.project(event.position.x, 1.8, event.position.z);
       this.civilianBark.style.left = `${(p[0] + 1) * 50}%`;
@@ -515,21 +479,21 @@ export class Hud {
     style(this.health.fill, 'width', `${hp * 100}%`);
     text(this.health.label, `${Math.ceil(player.health.current)} / ${player.health.max}`);
     attribute(this.health.root, 'aria-valuenow', String(hp * 100));
-    this.vehicleIndicators.updateApcDurability(world);
     const gun = this.vehicleIndicators.updateMinigunHeat(world);
-    this.vehicleIndicators.updateVehicleHint(world, mission, gun);
+    this.vehicleIndicators.updateVehicleHint(world, gun);
     attribute(this.portrait, 'data-variant', player.survivor?.variant ?? 'female');
     const portrait = `url("/assets/ui/portrait-survivor-${player.survivor?.variant === 'male' ? 'm' : 'f'}.png")`;
     style(this.portrait, 'background-image', portrait);
     style(this.vignette, 'opacity', String(clamp((0.3 - hp) / 0.3)));
     const px = player.transform.x,
       pz = player.transform.z;
+    this.prepareLevelWidget();
     const objective = this.updateMinimap(world, mission, player);
     this.updateTracker(mission, objective);
-    this.updateSurvivors(mission, px, pz);
     this.weapons.update(world, mission, player, gun);
-    this.updateBossBar(world);
-    this.updateInteractionPrompt(world, player);
+    this.updateSurvivors(mission, px, pz);
+    this.vehicleIndicators.updateApcDurability(world, this.presentedVehicle);
+    this.updateInteractionPrompt(world);
     setHidden(this.damage, world.tick > this.damagedUntil);
     setHidden(this.bark, world.tick > this.barkUntil);
     setHidden(this.shieldBlock, world.tick > this.shieldBlockUntil);
@@ -546,7 +510,7 @@ export class Hud {
       discoveryCount = 0;
     const px = player.transform.x,
       pz = player.transform.z;
-    const arenaZone = activeArenaZone(world);
+    const arenaZone = this.mapRegion?.bounds;
     setHidden(this.arenaBoundary, !arenaZone);
     if (arenaZone) {
       const dx = (((arenaZone.x0 + arenaZone.x1) / 2 - px) / 30) * 44,
@@ -558,17 +522,11 @@ export class Hud {
     }
     for (const entity of world.entities.iterate()) {
       if (entity.archetype.includes('corgi')) corgi = entity;
-      if (
-        showsDiscoveries(world) &&
-        entity.pickup &&
-        !entity.hidden &&
-        !('collected' in entity.pickup && entity.pickup.collected) &&
-        Math.hypot(entity.transform.x - px, entity.transform.z - pz) <= 25 &&
-        discoveryCount < this.discoveries.length
-      ) {
+      const marker = this.mapMarkers?.get(entity.id);
+      if (marker && discoveryCount < this.discoveries.length) {
         const pin = this.discoveries[discoveryCount++];
         setHidden(pin, false);
-        attribute(pin, 'aria-label', 'Optional discovery');
+        attribute(pin, 'aria-label', marker);
         this.place(pin, entity.transform.x, entity.transform.z, px, pz);
       }
       if (
@@ -578,7 +536,7 @@ export class Hud {
         Math.hypot(entity.transform.x - px, entity.transform.z - pz) > (world.systems.weather?.reveals.has(entity.id) ? 40 : 30)
       )
         continue;
-      if (!threatPinShown(world, arenaZone, entity.transform)) continue;
+      if (this.mapRegion && !this.mapRegion.threatIds.has(entity.id)) continue;
       const pin = this.threats[pinCount];
       if (!pin) break;
       pinCount++;
@@ -621,22 +579,18 @@ export class Hud {
     setHidden(this.objectivePin, !anchor);
     if (anchor) this.place(this.objectivePin, anchor.x, anchor.z, px, pz, true);
     const home = mission?.def.anchors.home ?? player.survivor?.checkpoint;
-    setHidden(this.homePin, !home || hidesHomePin(mission));
+    setHidden(this.homePin, !home);
     if (home) this.place(this.homePin, home.x, home.z, px, pz, true);
     return objective;
   }
   /** Objective tracker line: active step, distance, ring prompt and optional steps; finale action. */
   private updateTracker(mission: Mission | null | undefined, view: ObjectiveView): void {
-    const objective = view.active,
-      done = view.done;
-    setHidden(this.tracker, !objective && !done);
-    if (done) text(this.trackerText, `✓ ${done.text}`);
-    if (!objective && !done) text(this.trackerText, '');
-    const distance = view.regrouping ? null : view.distance;
-    if (objective) text(this.trackerText, `${view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
-    const finaleAction = finaleConsoleAction(mission);
-    setHidden(this.finaleAction, !finaleAction);
-    if (finaleAction) text(this.finaleAction, finaleAction);
+    const objective = view.active;
+    setHidden(this.tracker, !objective);
+    if (!objective) text(this.trackerText, '');
+    const distance = this.objectiveDistance !== undefined ? this.objectiveDistance : view.distance;
+    if (objective) text(this.trackerText, `${this.objectiveText ?? view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
+    this.widgetTracker = { base: this.trackerText.textContent ?? '', ring: null, progress: 0 };
     // Explain standing interactions in their ring; optional objectives remain visible alongside the main task.
     if (objective && mission) {
       const optional = mission.def.steps.filter(
@@ -655,17 +609,8 @@ export class Hud {
       if (inRing) {
         const seconds = inRing.complete.kind === 'interact' ? inRing.complete.seconds : 0;
         const progress = seconds ? Math.min(100, Math.round((mission.state.steps[inRing.id].interaction / (seconds * 60)) * 100)) : 0;
-        const explicit = explicitConsolePrompt(mission, inRing);
-        const line = explicit
-          ? `Press E or tap the console action · ${inRing.text}`
-          : `Hold still or press E · ${inRing.text.replace(/^Optional: /, '')} · ${progress}%`;
-        const duplicate = appendsRingPrompt(mission) && !!this.trackerText.textContent?.includes(inRing.text);
-        text(
-          this.trackerText,
-          duplicate
-            ? `${this.trackerText.textContent} · ${explicit ? 'Press E or tap the console action' : `Hold still or press E · ${progress}%`}`
-            : line,
-        );
+        this.widgetTracker = { base: this.widgetTracker.base, ring: inRing, progress };
+        text(this.trackerText, `Hold still or press E · ${inRing.text.replace(/^Optional: /, '')} · ${progress}%`);
       } else if (optional.length) {
         const current = this.trackerText.textContent ?? '';
         const extra = optional[0].text.replace(/^Optional: /, '');
@@ -675,99 +620,70 @@ export class Hud {
     }
   }
   /** Active weapon panel, touch weapon buttons, weapon rack and corgi lure tile. */
-  /** Interaction ring prompt: device progress, roadblock dismount and back-on-the-bike cues. */
-  private updateInteractionPrompt(world: SimWorld, player: EntitySnapshot): void {
+  /** Interaction ring prompt and optional level-owned hint. */
+  private updateInteractionPrompt(world: SimWorld): void {
     const id = world.systems.interactables?.activeId,
       device = id != null ? world.entities.get(id)?.interactable : null;
-    const bike = world.systems.vehicles?.bicycle,
-      bikeEntity = bike?.entity;
-    const roadblockAhead =
-      !!bike?.riding &&
-      !!bikeEntity?.bicycle?.motorbike &&
-      roadblockGates(world).some(gateId => {
-        const gate = world.entities.get(gateId);
-        return (
-          !!gate?.interactable &&
-          !gate.interactable.open &&
-          Math.hypot(player!.transform.x - gate.transform.x, player!.transform.z - gate.transform.z) <= 32
-        );
-      });
-    const nearbyOpenedBlock =
-      !!player &&
-      !!bikeEntity?.bicycle?.motorbike &&
-      !bike?.riding &&
-      Math.hypot(player.transform.x - bikeEntity.transform.x, player.transform.z - bikeEntity.transform.z) <= 40 &&
-      roadblockGates(world).some(gateId => {
-        const gate = world.entities.get(gateId);
-        return !!gate?.interactable?.open && Math.hypot(player.transform.x - gate.transform.x, player.transform.z - gate.transform.z) <= 45;
-      });
-    setHidden(this.interaction, !device && !nearbyOpenedBlock && !roadblockAhead);
-    if (roadblockAhead && !device) {
-      this.interaction.style.background = '#171b20e8';
-      text(this.interaction, this.game.input.scheme === 'touch' ? 'Roadblock · Tap ACTION to dismount' : 'Roadblock · Press E to dismount');
-      attribute(this.interaction, 'data-progress', '0');
-    } else if (nearbyOpenedBlock && !device) {
-      this.interaction.style.background = '#171b20e8';
-      const dx = bikeEntity!.transform.x - player!.transform.x,
-        dz = bikeEntity!.transform.z - player!.transform.z;
-      // Follow camera is at +X/+Z: screen right is +X/-Z and screen up is -X/-Z.
-      const angle = Math.atan2(-(dx + dz), dx - dz);
-      const arrows = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'];
-      const arrow = arrows[(Math.round(angle / (Math.PI / 4)) + 8) % 8];
-      text(
-        this.interaction,
-        !bike?.canInteract()
-          ? `Back on the bike · ${arrow} ${Math.round(Math.hypot(dx, dz))} m`
-          : this.game.input.scheme === 'touch'
-            ? 'Back on the bike · Tap ACTION'
-            : 'Back on the bike · Press E',
-      );
-      attribute(this.interaction, 'data-progress', '0');
-    } else if (device) {
+    setHidden(this.interaction, !device && !this.interactionHint);
+    if (device) {
       this.interaction.style.background = `conic-gradient(#64dccc ${device.progress * 360}deg,#182333 0)`;
       text(this.interaction, device.hint || `${device.label} · ${Math.round(device.progress * 100)}%`);
       attribute(this.interaction, 'data-progress', String(device.progress));
+    } else if (this.interactionHint) {
+      this.interaction.style.background = '#171b20e8';
+      text(this.interaction, this.interactionHint);
+      attribute(this.interaction, 'data-progress', '0');
     }
   }
-  /** The Mega's own bar once it can be hurt (cure installed) and while it lives. */
-  private updateBossBar(world: SimWorld): void {
-    const mega = presentationOf(world).hud?.bossBar?.(world) ?? undefined;
-    const show =
-      !!mega &&
-      mega.health.current > 0 &&
-      !mega.hidden &&
-      !mega.infected?.hidden &&
-      Math.hypot(mega.transform.x - world.entities.get(1)!.transform.x, mega.transform.z - world.entities.get(1)!.transform.z) < 60;
-    setHidden(this.bossBar, !show);
-    if (!show || !mega) return;
-    const fraction = healthFraction(mega.health.current, mega.health.max),
-      phase = mega.infected?.megaPhase ?? 1;
-    style(this.bossFill, 'width', `${fraction * 100}%`);
-    text(
-      this.bossName,
-      `Mega Alpha · phase ${phase}/3${(mega.infected?.megaWeakTicks ?? 0) > 0 || mega.infected?.megaArmourBroken ? ' · WEAK SPOT' : ''}`,
-    );
-    attribute(this.bossBar, 'aria-valuenow', String(Math.round(fraction * 100)));
-    attribute(this.bossBar, 'data-phase', String(phase));
+  /** Install the active level's HUD widget before it receives events or updates. */
+  private ensureLevelWidget(): void {
+    const level = this.game.world.level?.id;
+    if (level !== this.widgetLevel) {
+      this.levelWidget?.dispose();
+      this.widgetLevel = level;
+      this.levelWidget = level ? this.levelViews[level]?.hudWidget?.(this.game.world, {
+        interact: () => this.game.input.interactOnce(),
+        suppressBark: event => { this.suppressedBark = event; },
+        showToast: (message, untilTick) => {
+          text(this.checkpointToast, message);
+          this.checkpointToastUntil = untilTick;
+          this.checkpointToast.hidden = false;
+        },
+        homePin: this.homePin,
+        weaponPanel: this.weapons.weapon.root,
+        onboarding: this.onboarding,
+        presentWorldCue: cue => { this.worldCue = cue; },
+        presentInteractionHint: hint => { this.interactionHint = hint; },
+        presentVehicle: entity => { this.presentedVehicle = entity; },
+        presentVehicleHint: action => this.vehicleIndicators.presentVehicleHint(action),
+        presentMapRegion: region => { this.mapRegion = region; },
+        presentMapMarkers: markers => { this.mapMarkers = markers; },
+        presentCompletedObjective: value => { this.tracker.hidden = false; text(this.trackerText, `✓ ${value}`); },
+        presentObjectiveDistance: distance => { this.objectiveDistance = distance; },
+        presentObjectiveText: value => { this.objectiveText = value; },
+        tracker: () => ({ element: this.trackerText, ...this.widgetTracker }),
+      }) : undefined;
+      if (this.levelWidget) this.survivorVitals.append(this.levelWidget.root);
+    }
+  }
+  private prepareLevelWidget(): void {
+    this.ensureLevelWidget();
+    this.mapRegion = undefined;
+    this.mapMarkers = undefined;
+    this.objectiveDistance = undefined;
+    this.objectiveText = undefined;
+    this.levelWidget?.prepare?.();
   }
   /** E23: survivor counter, the transient world caption, and the nearby interaction prompt. */
   private updateSurvivors(mission: Mission | null | undefined, px: number, pz: number): void {
     this.followerRadar.update(this.game.world.entities, px, pz);
-    for (const card of this.survivorCards) {
-      const r = presentationOf(this.game.world).hud?.survivorCard?.(this.game.world, card.def.key);
-      const e = r && this.game.world.entities.get(r.id);
-      const alive = !!e && !e.hidden && !e.infection && e.health.current > 0 && (r?.status === 'following' || r?.status === 'sheltered');
-      setHidden(card.root, !alive);
-      if (alive && e) {
-        const fraction = healthFraction(e.health.current, e.health.max);
-        style(card.health.fill, 'width', `${fraction * 100}%`);
-        text(card.health.label, `${Math.ceil(e.health.current)}/${e.health.max}`);
-        attribute(card.health.root, 'aria-valuenow', String(Math.round(fraction * 100)));
-        attribute(card.root, 'aria-label', `${card.def.name}, health ${Math.round(fraction * 100)}%`);
-      }
-    }
+    this.worldCue = undefined;
+    this.interactionHint = undefined;
+    this.presentedVehicle = undefined;
+    this.onboarding.beginFrame();
+    this.levelWidget?.update();
     const world = this.game.world;
-    this.updateSurvivorCue(mission, px, pz);
+    this.updateSurvivorCue(px, pz);
     const panel = presentationOf(world).hud?.survivorPanel?.(world, { x: px, z: pz });
     if (panel?.kind === 'wait') {
       const target = panel.target;
@@ -833,38 +749,30 @@ export class Hud {
     setHidden(this.cueText, !panel.prompt);
     if (panel.prompt) text(this.cueText, panel.prompt);
   }
-  private updateSurvivorCue(mission: Mission | null | undefined, px: number, pz: number): void {
+  private updateSurvivorCue(px: number, pz: number): void {
     const tick = this.game.world.tick;
     const world = this.game.world;
     const warning = presentationOf(world).hud?.alarm?.(world) ?? undefined;
-    const regroup = mission ? presentationOf(mission?.world).objective?.regroupTarget?.(mission) : undefined;
-    const ping = presentationOf(world).hud?.pingCue?.(world);
+    const ping = this.worldCue;
     const alarm = warning && tick < warning.until ? warning : undefined;
     const source = alarm && 'id' in alarm ? this.game.world.entities.get(alarm.id) : undefined;
-    const cue = regroup
-      ? {
-          key: `regroup-${regroup.id}`,
-          until: Number.MAX_SAFE_INTEGER,
-          ...regroup.transform,
-          text: `Rejoin ${survivorName(regroup)} · ${Math.ceil(Math.hypot(regroup.transform.x - px, regroup.transform.z - pz))} m`,
-        }
-      : alarm && source && !source.hidden
-        ? { ...alarm, ...source.transform }
-        : (alarm ?? ping?.cue);
+    const fromPing = !!ping?.cue && tick < ping.cue.until && Math.hypot(ping.cue.x - px, ping.cue.z - pz) <= ping.rangeM &&
+      (!alarm || (ping.priority ?? 0) > 1);
+    const cue = fromPing ? ping!.cue : alarm && source && !source.hidden ? { ...alarm, ...source.transform } : alarm;
     attribute(this.survivorCue, 'data-alarm', String(!!alarm));
-    if (!cue || tick >= cue.until || (!alarm && !regroup && (!ping || Math.hypot(cue.x - px, cue.z - pz) > ping.rangeM))) {
+    if (!cue || tick >= cue.until) {
       setHidden(this.survivorCue, true);
       return;
     }
-    const p = this.game.view.project(cue.x, (regroup?.transform.y ?? source?.transform.y ?? -0.2) + 0.9, cue.z);
+    const p = this.game.view.project(cue.x, ((fromPing ? ping?.cue?.y : source?.transform.y) ?? -0.2) + 0.9, cue.z);
     const { left, top, offsetX, offsetY, arrowAngle, arrowLeft, arrowTop, offscreen } = survivorCuePosition(p, innerWidth, innerHeight);
-    const remaining = (cue.until - tick) / (60 * (alarm ? 5 : (ping?.pingS ?? 1)));
+    const remaining = (cue.until - tick) / (60 * (fromPing ? (ping?.durationS ?? 1) : 5));
     // A grab's rescue window is only one second: urgent alarms must be fully
     // readable on arrival, rather than spending that window fading in.
-    const opacity = regroup ? 1 : alarm ? Math.min(1, remaining * 6) : Math.min(1, (1 - remaining) * 6, remaining * 6);
+    const opacity = fromPing ? (ping?.opacity ?? Math.min(1, (1 - remaining) * 6, remaining * 6)) : Math.min(1, remaining * 6);
     text(this.survivorCueLine, cue.text);
     setHidden(this.survivorCue, false);
-    const found = presentationOf(world).hud?.survivorsFound?.(world);
+    const found = this.worldCue?.layoutRevision;
     const signature = `${cue.key}:${cue.until}:${innerWidth}:${innerHeight}:${found}:${this.tracker.textContent}`;
     if (signature !== this.cueLayoutSignature) {
       this.cueLayoutSignature = signature;
@@ -955,6 +863,7 @@ export class Hud {
   }
   dispose(): void {
     this.clear();
+    this.levelWidget?.dispose();
     this.onboarding.dispose();
     this.root.remove();
   }

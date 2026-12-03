@@ -5,8 +5,8 @@ import { resolve } from 'node:path';
 import { suppliesBehavior } from './hookBranches';
 
 /** Resolve nested rule interfaces and aliases as well as inline groups. */
-export function booleanRulePaths(root = process.cwd()): Set<string> {
-  const file = resolve(root, 'src/sim/level/levelRules.ts');
+export function booleanRulePaths(root = process.cwd(), source = 'src/sim/level/levelRules.ts', contract = 'LevelRules'): Set<string> {
+  const file = resolve(root, source);
   const program = ts.createProgram([file], {
     target: ts.ScriptTarget.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -16,7 +16,7 @@ export function booleanRulePaths(root = process.cwd()): Set<string> {
   const checker = program.getTypeChecker();
   const declaration = program
     .getSourceFile(file)!
-    .statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelRules')!;
+    .statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === contract)!;
   const paths = new Set<string>();
   function collect(type: ts.Type, prefix: string, seen = new Set<ts.Type>()): void {
     type = checker.getNonNullableType(type);

@@ -25,6 +25,8 @@ export class DistrictOcclusion {
     private readonly repartition: (entry: LodBatch, view: View) => void,
     private readonly repartitionDressing: (entry: DressingEntry) => void,
   ) {}
+  /** Set the highest terrain column that can occlude a health bar. */
+  setTerrainHeight(height: number): void { this.parts.maxBarTerrainHeight = height; }
   /** Interior culling counters for getState(). */
   interiorState() {
     return {

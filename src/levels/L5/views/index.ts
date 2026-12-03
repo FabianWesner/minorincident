@@ -1,11 +1,35 @@
 import { poseMetroShutter } from '../metroShutter';
+import { survivorWidget } from './survivorWidget';
 /**
  * Level 5 views: the Metro finale camera. The ending keeps the player's zoom: the target eases toward the group while it
  * files in, turns across the stairs to separate the silhouettes, then frames the kiosk front so the lowering shutter and
  * the closed entrance end the level.
  */
 import { Vector3 } from 'three/webgpu';
+import { timeOfDay } from '../../../data/timeOfDay';
+import { footprint } from '../../../render/LightField';
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
+
+class MetroGloom implements LevelView {
+  private shown = 1;
+  constructor(private readonly host: LevelViewHost) {}
+  fieldLights(): void {
+    const world = this.host.world;
+    if (!this.host.lighting()?.field.active) return;
+    const sam = world.systems.missions?.state.l5?.survivors.find(r => r.key === 'sam');
+    const bus = world.systems.missions?.def.anchors['l5-ring-sam'];
+    if (sam?.status !== 'hidden' || !bus || world.tick % 90 >= 45) return;
+    this.host.lighting()?.field.push(footprint({ type: 'point', color: 'light_led_white', intensity: 8, range: 5,
+      flicker: 'none', shadow: 'none', position: [bus.x, 1.2, bus.z], direction: [0, -1, 0] }));
+  }
+  lightRig(): void {
+    const lighting = this.host.lighting();
+    const target = lighting && timeOfDay[lighting.preset].storyGloom ? (this.host.world.systems.missions?.state.l5?.gloom ?? 1) : 1;
+    this.shown += (target - this.shown) * (Math.abs(target - this.shown) < 0.002 ? 1 : 0.04);
+    lighting?.setGloom(this.shown);
+  }
+  dispose(): void { this.host.lighting()?.setGloom(1); }
+}
 
 /** The shutter lowers over two seconds once the group is through. */
 class MetroShutter implements LevelView {
@@ -80,6 +104,12 @@ class MetroFinaleCamera implements LevelView {
 }
 
 export const levelFiveViews: LevelViews = {
-  create: (host, stage) =>
-    stage === 'actors' && host.world.scenario === 'L5' ? [new MetroShutter(host), new MetroFinaleCamera(host)] : [],
+  hudWidget: survivorWidget,
+  create: (host, stage) => {
+    if (stage !== 'actors') return [];
+    const views: LevelView[] = host.world.level?.id === 'L5' && host.world.systems.missions?.def.id === 'L5'
+      ? [{ update: () => host.presentMarker({ hideMarker: !!host.world.systems.missions?.state.l5?.shutterAt }), dispose: () => {} }] : [];
+    if (host.world.scenario === 'L5') views.push(new MetroShutter(host), new MetroFinaleCamera(host), new MetroGloom(host));
+    return views;
+  },
 };

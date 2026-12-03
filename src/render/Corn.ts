@@ -1,4 +1,3 @@
-import { viewConfigOf } from '../presentation/levelPresentation';
 import { DoubleSide, Vector3 } from 'three/webgpu';
 import {
   Fn,
@@ -105,19 +104,23 @@ function collectVehicle(car: {
   if (activeVehicle === e.id) put(e.id, e.transform.x, speed, e.transform.z, vx, vz, vehicleElapsed, 2);
   else consider(e.id, e.transform.x, speed, e.transform.z, vx, vz);
 }
+/** Clear the shared shader's mover slots when its owning field goes away. */
+export function resetCorn(): void {
+  for (let i = 0; i < movers.length; i++) {
+    movers[i].value.set(-10000, 0, -10000);
+    directions[i].value.set(0, 0, 0);
+  }
+  ids.fill(-1);
+  lastWorld = undefined;
+}
 /** Fixed twenty-four-slot upload: no per-stalk CPU work; the shader bends crop around nearby movers. */
 export function updateCorn(world: SimWorld): void {
   const hero = world.entities.get(1);
-  const field = viewConfigOf(world).district.cornField;
-  if (world !== lastWorld || world.tick < lastTick || !field || !hero) {
-    for (let i = 0; i < movers.length; i++) {
-      movers[i].value.set(-10000, 0, -10000);
-      directions[i].value.set(0, 0, 0);
-    }
-    ids.fill(-1);
+  if (world !== lastWorld || world.tick < lastTick || !hero) {
+    resetCorn();
     lastTick = world.tick;
     lastWorld = world;
-    if (!field || !hero) return;
+    if (!hero) return;
   }
   const elapsed = Math.max(0, Math.min(60, world.tick - lastTick)) / 60;
   lastTick = world.tick;

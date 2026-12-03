@@ -13,7 +13,7 @@ import { MusicDirector, type MusicIntensity, type MusicTransition } from './Musi
 import { HordeClusters, type HordePoint } from './HordeClusters';
 import { AmbienceSchedule } from './AmbienceSchedule';
 import { StreamedMusic } from './StreamedMusic';
-import { levelMusic, stemBank, storyBeat, type LevelMusic, type TideLayer } from './levelAudio';
+import { levelAudio, levelMusic, stemBank, storyBeat, type LevelMusic, type LevelAudioLayer } from './levelAudio';
 import { collectMusicThreats } from './MusicThreat';
 import type { SoundArc } from '../presentation/soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
@@ -21,7 +21,7 @@ import { isLevelId, levelPackage } from '../sim/level/levelRegistry';
 import { BaseAlarm } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
-import { type AudioViewConfig, type LevelTide, presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
+import { type AudioViewConfig, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import { storyShot } from '../sim/missions/story';
 /** E16 ownership: one context/graph for the game, rebind after sim resets, no simulation decisions.
  * Background behavior ports Bruno setMute, extending it to suspend/pagehide/freeze/interrupted. */
@@ -40,7 +40,7 @@ export class AudioService implements Lifecycle {
   readonly graph: AudioGraph;
   readonly registry: AudioRegistry;
   readonly score: StreamedMusic;
-  private tideLayer: TideLayer | null = null;
+  private levelAudioLayer: LevelAudioLayer | null = null;
   readonly log: CueLog[] = [];
   readonly horde = new HordeClusters();
   music = new MusicDirector(defaultScoreLevel);
@@ -68,8 +68,7 @@ export class AudioService implements Lifecycle {
     voice => voice.stop(),
   );
   private readonly stemVoices = new Map<string, GraphVoice>();
-  private shelterRadioAt = -600;
-  private sirenAt = -2700;
+  private ambientOneShotsMuted = false;
   private readonly footsteps = new Map<
     number,
     {
@@ -178,14 +177,12 @@ export class AudioService implements Lifecycle {
     if (this.context.state === 'running' && !this.unlocked) await this.context.suspend();
     if (document.hidden || !document.hasFocus()) await this.away();
   }
-  /** Start decoding the banks load() will await when the level asks for it (audio.prefetchBanks; r23-l7l10perf: ~55 ms
-   * after the warm-up). Touches only the registry's cached bank loads, no world or graph state, so load() later finds
-   * them ready. */
+  /** Start the level's bounded audio preparation tasks while its view loads. */
   prefetchLevelBanks(): void {
-    const scenario = this.world.scenario,
-      audio = viewConfigOf(this.world).audio;
-    if (!scenario || !audio.prefetchBanks) return;
-    void Promise.all([this.registry.prepare(scenario, false), ...audio.levelBanks.map(bank => this.registry.load(bank))]).catch(() => {});
+    const scenario = this.world.scenario, audio = viewConfigOf(this.world).audio;
+    if (!scenario) return;
+    const tasks = [() => this.registry.prepare(scenario, false), ...audio.levelBanks.map(bank => () => this.registry.load(bank))];
+    void Promise.all(tasks.slice(0, audio.prefetchTaskBudget).map(task => task())).catch(() => {});
   }
   /** The audio choices of the scored level (the default score's for worlds without their own). */
   private get audio(): AudioViewConfig {
@@ -223,6 +220,14 @@ export class AudioService implements Lifecycle {
     this.music = new MusicDirector(this.level, this.musicEpoch);
     this.ambience = new AmbienceSchedule(this.tier, this.world.seed, this.musicEpoch);
     this.arc = (isLevelId(this.level) && this.levelViews[this.level]?.soundArc?.(this.world.seed, this.musicEpoch)) || null;
+    this.levelAudioLayer = levelAudio(this.level)?.createLayer?.({
+      world: this.world, context: this.context, musicBus: this.graph.buses.music,
+      play: (id, options) => this.play(id, options),
+      loop: (key, id, options) => this.loop(key, id, options),
+      stopLoop: key => this.stopLoop(key),
+      updateRadio: (wanted, cab, distance, tuning) => this.radio.update(wanted, cab, distance, tuning),
+      muteAmbientOneShots: () => { this.ambientOneShotsMuted = true; },
+    }) ?? null;
     this.eventMapper.beginLevel();
     for (const type of Object.keys(eventCues) as GameEvent['type'][])
       this.unsubscribers.push(this.world.events.on(type, e => this.event(e), 10));
@@ -367,21 +372,6 @@ export class AudioService implements Lifecycle {
     this.graph.master.gain.linearRampToValueAtTime(2, t + 0.3);
     await this.score.resume();
     await this.radio.resume();
-  }
-  /** A convoy bus plays its radio from the ride until the outbreak alarm (LevelPresentation.busRadio). */
-  private busRadio(): void {
-    const tuning = viewConfigOf(this.world).audio.vehicleRadio;
-    if (!tuning) return;
-    const s = presentationOf(this.world).audio?.vehicleRadio?.(this.world),
-      id = s?.busId,
-      bus = id === undefined ? undefined : this.world.entities.get(id),
-      me = this.world.entities.get(1);
-    this.radio.update(
-      !!s?.on,
-      !!s?.seated,
-      bus && me ? Math.hypot(bus.transform.x - me.transform.x, bus.transform.z - me.transform.z) : Infinity,
-      tuning,
-    );
   }
   private available(): boolean {
     return this.loaded && this.unlocked && !this.background && !this.settings.muted && this.context.state === 'running';
@@ -625,15 +615,13 @@ export class AudioService implements Lifecycle {
     this.eventMapper.advance();
     this.startBedsAndMusic();
     this.alarm.update(this.context.currentTime);
-    this.busRadio();
     if (this.storyGated) this.followStoryScore();
     const player = this.world.entities.get(1);
     if (!player) return;
     const t = this.context.currentTime;
     this.cullDistantVoices(player, t);
     this.fieldFireAudio(player, t);
-    const front = presentationOf(this.world).effects?.tide?.(this.world);
-    this.tideAudio(front);
+    this.levelAudioLayer?.update(player);
     this.weatherAudio(player);
     this.minigunWhir();
     this.reloadSounds(player);
@@ -641,7 +629,7 @@ export class AudioService implements Lifecycle {
     this.hordeAndMusic(player, t);
     this.survivorFootsteps();
     if (this.arc) this.updateArc(player.transform, t);
-    this.levelBeds(player, t, front);
+    this.levelBeds(player, t);
     this.feedback.expireCaptions(t);
     if (this.feedback.rings.length) this.feedback.updateRings();
     this.graph.lowHealth(player.health.current / player.health.max < 0.25);
@@ -680,14 +668,6 @@ export class AudioService implements Lifecycle {
       }
     } else this.stopLoop('field:fire');
     this.fieldFireIds = new Set(burning.map(cell => cell.id));
-  }
-  private tideAudio(front: LevelTide | undefined): void {
-    if (front && this.levelScore?.tideLayer) {
-      this.tideLayer ??= this.levelScore.tideLayer(this.context, this.graph.buses.music);
-      this.tideLayer.update(front.elapsed / 60);
-    }
-    if (front) this.loop('tide:vent', 'generator.idle', { position: { ...front.fronts[0], y: 2 }, gain: 0.55, lowpass: 1800 });
-    else this.stopLoop('tide:vent');
   }
   private weatherAudio(player: EntitySnapshot): void {
     const weather = this.world.systems.weather;
@@ -819,31 +799,11 @@ export class AudioService implements Lifecycle {
         }
       }
   }
-  /** Shelter radio, calm bed, the road siren and the ambience one-shots. */
-  private levelBeds(player: EntitySnapshot, t: number, front: LevelTide | undefined): void {
-    const underground = presentationOf(this.world).audio?.underground?.(this.world);
-    if (underground?.shelterRadio && this.world.tick - this.shelterRadioAt >= 600) {
-      this.shelterRadioAt = this.world.tick;
-      this.play('dialogue.radio', { position: { x: -4, z: 2 }, gain: 0.15, lowpass: 1800 });
-    }
-    const calmBed = presentationOf(this.world).audio?.calmBed?.(this.world);
-    if (calmBed) this.loop('calm-bed', calmBed.cue, { position: player.transform, gain: calmBed.gain });
-    else this.stopLoop('calm-bed');
-    // A distant, intermittent warning on a stretch of road (audio.sirenRoad). Leave its quiet gap
-    // (an underpass) silent; this uses the recorded one-shot, never a bed loop.
-    const x = player.transform.x,
-      siren = this.audio.sirenRoad;
-    if (
-      siren &&
-      !front &&
-      x >= siren.fromX &&
-      x <= siren.toX &&
-      (x < siren.quiet[0] || x > siren.quiet[1]) &&
-      this.world.tick - this.sirenAt >= siren.everyTicks &&
-      this.play('ambient.siren', { position: { x: x + 28, z: player.transform.z - 18 }, gain: 0.55, lowpass: 1200 })
-    )
-      this.sirenAt = this.world.tick;
-    const ambient = underground || (this.arc && this.arc.phase !== 'calm') ? null : this.ambience.update(t);
+  /** Level ambience and the shared ambient one-shots. */
+  private levelBeds(player: EntitySnapshot, t: number): void {
+    this.ambientOneShotsMuted = false;
+    this.levelAudioLayer?.ambient?.(player);
+    const ambient = this.ambientOneShotsMuted || (this.arc && this.arc.phase !== 'calm') ? null : this.ambience.update(t);
     if (ambient)
       this.play(ambient.cue, {
         position: { x: player.transform.x + ambient.x, z: player.transform.z + ambient.z },
@@ -923,15 +883,14 @@ export class AudioService implements Lifecycle {
     this.unsubscribers.length = 0;
     this.alarm.stop();
     this.graph.reset();
-    this.tideLayer?.dispose();
-    this.tideLayer = null;
+    this.levelAudioLayer?.dispose();
+    this.levelAudioLayer = null;
     this.score.reset();
     this.radio.reset();
     this.loops.clear();
     this.stemVoices.clear();
     this.individualVocals.clear();
-    this.shelterRadioAt = -600;
-    this.sirenAt = -2700;
+    this.ambientOneShotsMuted = false;
     this.footsteps.clear();
     this.log.length = 0;
     this.feedback.captions.length = 0;

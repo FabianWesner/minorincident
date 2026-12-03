@@ -80,7 +80,7 @@ export class CrowdState extends Group {
   readonly moves = new InfectedMoves(this.epoch);
   readonly alphaMoves = new AlphaMoves(this.epoch);
   readonly silhouette = new Vector3();
-  readonly animalMoves = new AnimalMoves(this.epoch, slot => viewConfigOf(this.world).effects.bossLanding?.(slot));
+  readonly animalMoves = new AnimalMoves(this.epoch);
   readonly staticCorpses = new StaticCorpses();
   sharedDogCoats = false;
   readonly dogCoatTints = [new Color(0, 0, 0), new Color(1, 0, 0)];

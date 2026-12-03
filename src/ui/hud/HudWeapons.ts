@@ -12,7 +12,6 @@ import { levelRackWeapons } from '../../sim/progression/arsenal';
 import { actionIconUrl } from '../../assets/icons';
 import { button, node, text as domText, attribute, style, setHidden } from '../dom';
 import { devicePrompt } from '../devicePrompt';
-import { showsEmptyWeaponPanel } from './levelReads';
 const text: typeof domText = (element, value) => domText(element, devicePrompt(value, document.body.classList.contains('touch-ui')));
 const sides = ['LEFT', 'RIGHT'] as const;
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
@@ -134,7 +133,7 @@ export class HudWeapons {
         charges: 0,
         state: gun.locked ? 'cooldown' : 'ready',
       };
-    setHidden(this.weapon.root, !shown || (!player.weapons?.LEFT && !player.weapons?.RIGHT && !showsEmptyWeaponPanel(mission)));
+    setHidden(this.weapon.root, !shown || (!player.weapons?.LEFT && !player.weapons?.RIGHT));
     if (shown) this.updateActiveWeapon(world, shown);
   }
   /** Touch weapon buttons per side; returns the selected side's panel contents. */

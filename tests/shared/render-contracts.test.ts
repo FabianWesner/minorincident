@@ -26,7 +26,7 @@ import {
   RGBAFormat,
   Vector3,
 } from 'three';
-import { Box3, MeshLambertNodeMaterial, NodeFrame, PerspectiveCamera, Scene, TextureNode, type InstancedMesh } from 'three/webgpu';
+import { Box3, InstancedMesh, MeshLambertNodeMaterial, NodeFrame, PerspectiveCamera, Scene, TextureNode } from 'three/webgpu';
 import { float, uniform, vec3 } from 'three/tsl';
 import { expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -37,7 +37,7 @@ import { gunzipSync } from 'node:zlib';
 import { decodeCivilianBake } from '../../src/render/assets/civilianBakeData';
 import { deathReach, registerDeathPoseRepair, repairDeathPoses } from '../../src/render/characters/deathPose';
 import { packCrowdParts } from '../../src/render/assets/crowd';
-import { bakeInfected, framesPerClip, infectedClips } from '../../src/render/characters/bakeInfected';
+import { bakeInfected, bakeInfectedAsync, framesPerClip, infectedClips } from '../../src/render/characters/bakeInfected';
 import { crowdVertexLayout, resolveCrowdAppearance, markCrowdAppearance } from '../../src/render/characters/CrowdAppearance';
 import { createSkinnedCrowdFixture } from '../fixtures/skinnedCrowd';
 import { packSkin, premultiplyRow, restInverses, skinnedVertexMatrix } from '../../src/render/characters/skinnedCrowd';
@@ -47,6 +47,11 @@ import { CrowdLocomotion } from '../../src/render/characters/CrowdLocomotion';
 import { stripGlbTextures } from '../../tools/assets/stripGlbTextures';
 import { PickBodies } from '../../src/render/characters/PickBodies';
 import { CrowdView } from '../../src/render/CrowdView';
+import { CivilianCrowd } from '../../src/render/npc/CivilianCrowd';
+import { DistrictView } from '../../src/render/DistrictView';
+import { CivilianRoutine } from '../../src/render/npc/civilian/batch/CivilianRoutine';
+import { testInternals as preRenderInternals } from '../../src/render/PreRenderer';
+import { workMotion } from '../../src/levels/L10/views/workMotion';
 import { VehicleView } from '../../src/render/VehicleView';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { Lighting } from '../../src/render/Lighting';
@@ -538,8 +543,9 @@ function checkOrdinaryInfectedPresentation(): void {
   expect(dogs.dogPhase).toBeCloseTo(0.4);
   dogs.sample(recoveringDog, 140, 0, 0);
   expect(dogs.dogPhase).toBeGreaterThan(0.4);
-  const flamingos = new AnimalMoves(fixedEpoch, l8FlamingoLanding),
+  const flamingos = new AnimalMoves(fixedEpoch),
     flamingo = { ...entity('chase'), archetype: 'infected.flamingo' };
+  flamingos.setFlockLandings(Array.from({ length: 26 }, (_, slot) => l8FlamingoLanding(slot)));
   expect(flamingos.sample(flamingo, 129, 1.2, 0)).toBeUndefined();
   expect(flamingos.lift).toBe(0);
   // The arena uses a 36-tick tell. Its presentation must take off within that
@@ -2037,6 +2043,7 @@ test('materials: palette program keys match Three through weather and node chang
     featherVeil: null,
     obstruction: { remainingTicks: 0, opacity: 0 },
     telegraphs: { remove: vi.fn() },
+    specialStateListeners: [],
     effect: vi.fn(),
   }) as unknown as Vfx;
   Object.assign(fx, {
@@ -2508,3 +2515,251 @@ function checkVehicleForegroundVeto(): void {
   mega.transform.z = -4;
   expect(megaOccludesCourier({ x: 0, y: 10, z: 10 }, { x: 0, y: 0.7, z: 0 }, [mega])).toBe(false);
 }
+
+test('vehicle telegraphs expire on their simulation deadline and can be cancelled', () => {
+  const source = { vehicle: {}, health: { current: 1 }, transform: { x: 0, z: 0 } } as EntitySnapshot;
+  const world = { tick: 100, entities: { get: () => source } } as unknown as SimWorld;
+  const tells = new Map<number, { sourceId: number; slot: number; kind: string; endTick: number }>();
+  const remove = vi.fn();
+  const state = { world, tells, telegraphs: { remove } } as unknown as VfxState;
+  const telegraphs = new VfxTelegraphs(state, {} as VfxServices);
+  tells.set(1, { sourceId: 7, slot: 2, kind: 'charge', endTick: 190 });
+  world.tick = 189; telegraphs.retireTells();
+  expect(tells.has(1)).toBe(true);
+  world.tick = 190; telegraphs.retireTells();
+  expect(tells.has(1)).toBe(false);
+  tells.set(2, { sourceId: 7, slot: 3, kind: 'charge', endTick: 280 });
+  telegraphs.cancelFrom(7);
+  expect(tells.has(2)).toBe(false);
+  expect(remove).toHaveBeenCalledTimes(2);
+});
+
+test('crowd background batch budget limits only planned requests', async () => {
+  for (const [budget, expected] of [[0, []], [1, ['lod0']], [3, ['lod0', 'lod1', 'lod2']], [Infinity, ['lod0', 'lod1', 'lod2', 'lod1']]] as const) {
+    const requestBatch = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {});
+    const level = { presentation: { config: { crowd: { backgroundBatchBudget: budget } } } };
+    const crowd = Object.assign(Object.create(CrowdView.prototype) as object, {
+      world: { scenario: 'L7', level, systems: { missions: {} } }, streaming: false, disposed: false,
+      plannedLods: new Map([['a', ['lod0', 'lod1']], ['b', ['lod2', 'lod1']]]),
+      definitions: new Map([['a', { id: 'a' }], ['b', { id: 'b' }]]), requestBatch,
+    }) as unknown as CrowdView;
+    crowd.startStreaming();
+    await (crowd as unknown as { streamingReady: Promise<void> }).streamingReady;
+    expect(requestBatch.mock.calls.map(([, lod]) => lod)).toEqual(expected);
+  }
+});
+
+test('survivor hero budget counts distinct models without limiting ordinary model loads', () => {
+  const people = ['npc.a', 'npc.a', 'npc.b', 'npc.c'].map(model => ({ civilian: { model, survivor: {} } }));
+  for (const [budget, expected] of [[0, []], [1, ['npc.a']], [2, ['npc.a', 'npc.b']], [Infinity, ['npc.a', 'npc.b', 'npc.c']]] as const) {
+    const loadHero = vi.fn(), loadModel = vi.fn();
+    const level = { presentation: { config: { crowd: { survivorHeroModelBudget: budget } } } };
+    const crowd = Object.assign(Object.create(CivilianCrowd.prototype) as object, {
+      world: { level, entities: { iterate: () => people } }, known: new Set(), loadHero, loadModel,
+    }) as unknown as { discover(): void };
+    crowd.discover();
+    expect([...new Set(loadHero.mock.calls.map(([model]) => model))]).toEqual(expected);
+    expect(loadModel).toHaveBeenCalledTimes(4);
+  }
+});
+
+test('low merged shadow budget limits casters and restores their authored settings on high', () => {
+  for (const [budget, expected] of [[0, 0], [1, 1], [2, 2], [Infinity, 3]] as const) {
+    const meshes = [true, false, true, true].map(castShadow => ({ castShadow, userData: {} }));
+    const level = { presentation: { config: { district: { lowMergedShadowBudget: budget } } } };
+    const district = Object.assign(Object.create(DistrictView.prototype) as object, {
+      world: { level }, low: false, parts: {}, grass: [], foliage: { setQuality: () => {} }, batches: [], mergedLayout: meshes,
+    }) as unknown as DistrictView;
+    district.setQuality('low');
+    expect(meshes.filter(mesh => mesh.castShadow)).toHaveLength(expected);
+    district.setQuality('high');
+    expect(meshes.map(mesh => mesh.castShadow)).toEqual([true, false, true, true]);
+  }
+});
+
+test('level-selected held props override routine props but not story props', () => {
+  const preferred = new Map<number, 'rifle'>([[7, 'rifle']]);
+  const state = { model: 'npc.civilian-man-a', props: { preferred }, world: { entities: { get: () => ({ transform: { x: 0, z: 0 } }) } } };
+  const routine = new CivilianRoutine(state as unknown as ConstructorParameters<typeof CivilianRoutine>[0],
+    {} as ConstructorParameters<typeof CivilianRoutine>[1]);
+  const person = { id: 7, appearance: { handProp: 'coffee' } }, civilian = { state: 'calm', ally: { gun: true, weapon: 'rifle' } };
+  const activity = { activity: undefined, performing: false, noticingSeated: false }, clip = { clip: 'idle' };
+  const transform = { presented: { x: 0, z: 0 }, frame: 0 };
+  const args = [person, civilian, false, activity, clip, transform] as unknown as Parameters<CivilianRoutine['personProp']>;
+  expect(routine.personProp(...args).handProp).toBe('rifle');
+  preferred.clear();
+  expect(routine.personProp(...args).handProp).toBe('coffee');
+  preferred.set(7, 'rifle');
+  Object.assign(civilian, { story: { prop: 'phone' } });
+  expect(routine.personProp(...args).handProp).toBe('phone');
+});
+
+test('conversation routes around level-supplied obstacles', () => {
+  const obstacles = new Map<number, readonly { x: number; z: number }[]>();
+  const state = { props: { conversationObstacles: obstacles }, conversationPositions: new Map(),
+    world: { tick: 60, entities: { get: () => ({ transform: { x: 0, z: 0 } }) },
+      systems: { infected: { nav: { clear: () => true, visible: () => true } } } } };
+  const routine = new CivilianRoutine(state as unknown as ConstructorParameters<typeof CivilianRoutine>[0],
+    {} as ConstructorParameters<typeof CivilianRoutine>[1]);
+  const person = { id: 7, transform: { x: 10, z: 0, yaw: 0 } }, cues = { speaking: true, joining: false };
+  const step = () => routine.conversationStep(person as never, cues as never,
+    { conversation: { x: 10, z: 0, tick: 0, distance: 0, speed: 0, yaw: 0 } });
+  expect(step().conversation!.z).toBe(0);
+  obstacles.set(7, [{ x: 3, z: 0 }]);
+  expect(step().conversation!.z).toBeGreaterThan(0);
+});
+
+test('conversation gestures supply both clip and gaze weight for the selected speaker', () => {
+  const gestures = new Map<number, { clip: 'npc-gesture'; yaw: number; weight: number }>();
+  const state = { props: { talkGestures: gestures }, world: { tick: 100 } };
+  const routine = new CivilianRoutine(state as unknown as ConstructorParameters<typeof CivilianRoutine>[0],
+    {} as ConstructorParameters<typeof CivilianRoutine>[1]);
+  const person = { id: 7, transform: { x: 0, z: 0 }, motion: { speed: 0, moving: false } };
+  const civilian = { state: 'calm', knockedUntil: 0, entered: 0 }, cues = { speaking: true, bubbleLine: false, holdsStoryClip: false };
+  const args = [person, civilian, cues, { conversationSpeed: 0 }, { workSpeed: 0 }] as unknown as Parameters<CivilianRoutine['personActivity']>;
+  expect(routine.personActivity(...args).gesture).toBeUndefined();
+  gestures.set(7, { clip: 'npc-gesture', yaw: 0, weight: 0.4 });
+  expect(routine.personActivity(...args)).toMatchObject({ conversationClip: 'npc-gesture', gesture: { yaw: 0, weight: 0.4 } });
+});
+
+test('submitted conversation participants join only while calm', () => {
+  const participants = new Set<number>([7]);
+  const state = { props: { conversationParticipants: participants }, world: { level: null, tick: 0, systems: { missions: null } } };
+  const routine = new CivilianRoutine(state as unknown as ConstructorParameters<typeof CivilianRoutine>[0],
+    {} as ConstructorParameters<typeof CivilianRoutine>[1]);
+  const person = { id: 7 } as EntitySnapshot;
+  expect(routine.personCues(person, { state: 'calm' } as EntitySnapshot['civilian']).joining).toBe(true);
+  expect(routine.personCues(person, { state: 'flee' } as EntitySnapshot['civilian']).joining).toBe(false);
+  participants.clear();
+  expect(routine.personCues(person, { state: 'calm' } as EntitySnapshot['civilian']).joining).toBe(false);
+});
+
+test('submitted spoken story clips retain their animation and start tick', () => {
+  const spokenStoryClips = new Map<number, { clip: 'npc-give'; start: number }>([[7, { clip: 'npc-give', start: 17 }]]);
+  const state = { props: { spokenStoryClips }, world: { tick: 100,
+    level: { presentation: { story: { speaking: () => true } } }, systems: { missions: { state: { subtitle: { until: 200 } } } } } };
+  const routine = new CivilianRoutine(state as unknown as ConstructorParameters<typeof CivilianRoutine>[0],
+    {} as ConstructorParameters<typeof CivilianRoutine>[1]);
+  const person = { id: 7, transform: { x: 0, z: 0 }, motion: { speed: 0, moving: false } } as EntitySnapshot;
+  const civilian = { state: 'calm', knockedUntil: 0, entered: 0 } as EntitySnapshot['civilian'];
+  const cues = routine.personCues(person, civilian);
+  expect(cues).toMatchObject({ holdsStoryClip: true, speaking: false });
+  const activity = routine.personActivity(person as Parameters<CivilianRoutine['personActivity']>[0], civilian!, cues,
+    { conversationSpeed: 0 } as Parameters<CivilianRoutine['personActivity']>[3], { workSpeed: 0 } as Parameters<CivilianRoutine['personActivity']>[4]);
+  expect(activity).toMatchObject({ storyClip: 'npc-give', storyStart: 17, talking: false });
+  spokenStoryClips.clear();
+  expect(routine.personCues(person, civilian)).toMatchObject({ holdsStoryClip: false, speaking: true });
+});
+
+test('off-screen conversation participants start at the first clear submitted point', () => {
+  const starts = new Map([[7, [{ x: 2, z: 0 }, { x: 3, z: 1 }]]]);
+  const state = { props: { conversationStarts: starts }, conversationPositions: new Map(), visibility: { visible: () => false },
+    world: { tick: 20, systems: { infected: { nav: { clear: (x: number) => x !== 2 } } }, entities: { get: () => ({}) } } };
+  const routine = new CivilianRoutine(state as unknown as ConstructorParameters<typeof CivilianRoutine>[0],
+    {} as ConstructorParameters<typeof CivilianRoutine>[1]);
+  const person = { id: 7, transform: { x: 20, z: 0, yaw: 0 } } as EntitySnapshot;
+  const cues = { speaking: false, joining: true } as Parameters<CivilianRoutine['conversationStart']>[2];
+  const result = routine.conversationStart(person, { state: 'calm' } as EntitySnapshot['civilian'], cues);
+  expect(result.conversation).toMatchObject({ x: 3, z: 1, tick: 20 });
+});
+
+test('staged actor motion repeats while respecting obstructions and conversations', () => {
+  const person = { id: 7, transform: { x: 10, y: 0.7, z: 5, yaw: 0.3 } } as EntitySnapshot;
+  const first = workMotion(person, 0), next = workMotion(person, 18 * 60);
+  expect(next).toMatchObject({ x: first.x, z: first.z, yaw: first.yaw, speed: first.speed });
+  expect(next.distance - first.distance).toBeCloseTo(2);
+  let clear = true;
+  const state = { props: { stagedMotions: new Map([[person.id, first]]) },
+    world: { systems: { infected: { nav: { visible: () => clear } } } } };
+  const routine = new CivilianRoutine(state as unknown as ConstructorParameters<typeof CivilianRoutine>[0],
+    {} as ConstructorParameters<typeof CivilianRoutine>[1]);
+  const c = { state: 'calm' } as EntitySnapshot['civilian'], cues = {} as Parameters<CivilianRoutine['workSpot']>[2];
+  const noConversation = { conversation: undefined } as Parameters<CivilianRoutine['workSpot']>[3];
+  expect(routine.workSpot(person, c, cues, noConversation)).toMatchObject({ workClear: true, workSpeed: first.speed, drawTransform: { x: first.x } });
+  clear = false;
+  expect(routine.workSpot(person, c, cues, noConversation)).toMatchObject({ workClear: false, drawTransform: person.transform });
+  clear = true;
+  const conversation = { conversation: { x: 2, z: 3 } } as Parameters<CivilianRoutine['workSpot']>[3];
+  expect(routine.workSpot(person, c, cues, conversation)).toMatchObject({ workClear: false, drawTransform: { x: 2, z: 3 } });
+});
+
+test('submitted idle clips override idle story poses without interrupting dialogue or movement', () => {
+  const idleClips = new Map<number, 'npc-hug'>([[7, 'npc-hug']]);
+  const state = { props: { idleClips }, world: { level: null } };
+  const routine = new CivilianRoutine(state as unknown as ConstructorParameters<typeof CivilianRoutine>[0],
+    {} as ConstructorParameters<typeof CivilianRoutine>[1]);
+  const person = { id: 7 }, civilian = { state: 'calm' }, activity = {
+    down: false, rising: false, speed: 0, performing: false, storyClip: 'npc-gesture', talking: false, conversationClip: null,
+  };
+  const args = [person, civilian, {}, {}, { workClear: false }, activity] as unknown as Parameters<CivilianRoutine['personClip']>;
+  expect(routine.personClip(...args).clip).toBe('npc-hug');
+  activity.talking = true;
+  expect(routine.personClip(...args).clip).toBe('npc-gesture');
+  activity.talking = false; activity.speed = 1; Object.assign(activity, { walkClip: 'npc-walk' });
+  expect(routine.personClip(...args).clip).toBe('npc-walk');
+});
+
+test('crowd membership refresh cadence honors revisions and finite frame budgets', () => {
+  for (const [interval, expected] of [[1, 4], [2, 2], [Infinity, 1]] as const) {
+    const discover = vi.fn(), entities = { revision: 0, get: () => undefined, iterate: () => [] };
+    const level = { presentation: { config: { crowd: { castRefreshFrames: interval } } } };
+    const crowd = Object.assign(Object.create(CivilianCrowd.prototype) as object, {
+      world: { level, entities, tick: 0 }, figureRevision: -1, framesSinceFigureRefresh: 0, conversationPositions: new Map(),
+      footwork: { begin: () => {} }, visibility: { begin: () => {} }, budgetNear: () => {}, discover, selectHeroes: () => {},
+      props: { begin: () => {}, finish: () => {}, aiming: new Map() }, figures: new Map(), batches: [], low: false,
+    }) as unknown as CivilianCrowd;
+    for (let frame = 0; frame < 4; frame++) crowd.update();
+    expect(discover).toHaveBeenCalledTimes(expected);
+    entities.revision++;
+    crowd.update();
+    expect(discover).toHaveBeenCalledTimes(expected + 1);
+  }
+});
+
+test('low off-screen muzzle budget limits solves without suppressing visible shooters', () => {
+  for (const [budget, expected] of [[0, 0], [1, 1], [2, 2], [Infinity, 3]] as const) {
+    let visible = false;
+    const entity = { transform: { x: 0, y: 1, z: 0 }, civilian: { model: 'npc.civilian-man-a' } };
+    const level = { presentation: { config: { crowd: { lowOffscreenMuzzleBudget: budget } } } };
+    const crowd = Object.assign(Object.create(CivilianCrowd.prototype) as object, {
+      world: { level, entities: { get: () => entity } }, low: true, offscreenMuzzleSolves: 0,
+      visibility: { visible: () => visible }, aimGun: () => {}, batches: [],
+      props: { counts: () => ({}), restore: () => {} }, muzzle: () => new Vector3(),
+    }) as unknown as CivilianCrowd;
+    const draws = Array.from({ length: 3 }, () => crowd.shotMuzzle(7, { x: 1, z: 0 }));
+    expect(draws.filter(Boolean)).toHaveLength(expected);
+    visible = true;
+    expect(crowd.shotMuzzle(7, { x: 1, z: 0 })).not.toBeNull();
+  }
+});
+
+test('solo warm-up limits corpse pages per layout while retaining other batches', () => {
+  const geometry = new BoxGeometry(), first = new MeshBasicMaterial(), second = new MeshBasicMaterial();
+  const materials = [first, first, first, second, second, first];
+  const saved = materials.map((material, index) => {
+    const object = new InstancedMesh(geometry, material, 1);
+    object.name = index === 5 ? 'other' : `corpses:${index}`;
+    object.userData.preRenderSolo = true;
+    return { object, visible: true, culled: false, castShadow: false };
+  });
+  const renderer = { selectedBackend: 'webgl' } as unknown as Renderer;
+  for (const [budget, expected] of [[0, 1], [1, 3], [2, 5], [Infinity, 6]] as const)
+    expect(preRenderInternals.soloLeaves(renderer, saved, budget)).toHaveLength(expected);
+  expect(preRenderInternals.soloLeaves({ selectedBackend: 'webgpu' } as unknown as Renderer, saved, Infinity)).toHaveLength(0);
+  geometry.dispose(); first.dispose(); second.dispose();
+});
+
+test('crowd bake pacing preserves the baked geometry and clips', async () => {
+  const original = bakeInfected(createSkinnedCrowdFixture(), [], false, ['idle']);
+  let pauses = 0;
+  const paced = await bakeInfectedAsync(async () => { pauses++; }, 0, createSkinnedCrowdFixture(), [], false, ['idle']);
+  const unbounded = await bakeInfectedAsync(async () => { throw new Error('unbounded bake should not yield'); }, Infinity,
+    createSkinnedCrowdFixture(), [], false, ['idle']);
+  expect(pauses).toBeGreaterThan(0);
+  for (const result of [paced, unbounded]) {
+    expect(result.clip).toEqual(original.clip);
+    expect(result.geometry.getAttribute('position').array).toEqual(original.geometry.getAttribute('position').array);
+    result.geometry.dispose();
+  }
+  original.geometry.dispose();
+});

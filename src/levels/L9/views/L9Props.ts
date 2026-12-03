@@ -344,6 +344,12 @@ export class L9Props extends Group {
     post.scale.set(0.12, 3, 0.12);
     this.add(post);
   }
+  /** Compile both gate variants before the crossing can reveal them. */
+  warm(): () => void {
+    const gate = this.gate.visible, bridge = this.bridgeGate.visible;
+    this.gate.visible = this.bridgeGate.visible = true;
+    return () => { this.gate.visible = gate; this.bridgeGate.visible = bridge; };
+  }
   async load(): Promise<void> {
     // The wreck-pile jump reads as one: crushed cars flank its landing block (render only, outside the flight path). All on the far (north) side; one on the camera side drew see-through when it stood between the camera and the APC.
     const pile = cfg.ramps.find(r => r.id === 'wreck-pile');

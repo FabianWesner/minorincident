@@ -1,4 +1,4 @@
-import { presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
+import { defaultCorpseSearch, type CorpseSearchProfile } from './corpseSearchProfile';
 import { SpatialHash } from '../../sim/spatial/SpatialHash';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -238,6 +238,7 @@ function evaluateCandidate(state: SearchState, x: number, z: number, yaw: number
   return pose;
 }
 export class CorpseLayout {
+  private searchProfile: CorpseSearchProfile | undefined;
   /** Restore epoch for the per-id caches below (EntityCache). */
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   readonly bodies = new EntityCache<RestingPose>(this.epoch, (_, id) => this.spatial.delete(id));
@@ -272,11 +273,20 @@ export class CorpseLayout {
       }
     | undefined;
   private revision = -1;
-  private epilogue = false;
   private readonly scriptedVehicles: EntitySnapshot[] = [];
   private vehicleDistrict: SimWorld['systems']['districts'] | undefined;
   private readonly parkedVehicles: VehicleFootprint[] = [];
   constructor(private readonly world: SimWorld) {}
+  /** Change the ground search distances and re-evaluate existing resting positions. */
+  configureGroundSearch(profile?: CorpseSearchProfile): void {
+    this.searchProfile = profile;
+    this.search = undefined;
+    for (const [id, pose] of this.bodies) this.deferred.set(id, pose);
+    this.bodies.clear();
+    this.spatial.reset();
+    this.neighborPoses.fill(undefined);
+    this.layerPoses.fill(undefined);
+  }
   /** Keep a landing wave or cure reflow out of one render update. A search
    * yields between candidate roots; deferred bodies retain their last pose. */
   beginFrame(budgetMs = 2): void {
@@ -366,16 +376,6 @@ export class CorpseLayout {
       this.deferred.delete(e.id);
       return { ...e.transform, y: e.transform.y - 0.7 };
     }
-    const epilogue = !!presentationOf(this.world).effects?.tideSpreading?.(this.world);
-    if (epilogue !== this.epilogue) {
-      this.epilogue = epilogue;
-      this.search = undefined;
-      for (const [id, pose] of this.bodies) this.deferred.set(id, pose);
-      this.bodies.clear();
-      this.spatial.reset();
-      this.neighborPoses.fill(undefined);
-      this.layerPoses.fill(undefined);
-    }
     if (this.revision !== this.world.entities.revision) {
       for (const [id, pose] of this.bodies)
         if (this.world.entities.get(id) !== pose.body || pose.body.health.current > 0 || pose.body.hidden) this.removePose(id);
@@ -415,7 +415,7 @@ export class CorpseLayout {
     if (this.remainingMs <= 0 || (this.search && this.search.body !== e)) return this.defer(e, deadAt, prone, previous);
     const start = performance.now();
     this.searchDeadline = start + this.remainingMs;
-    this.search ??= { body: e, deadAt, prone, x: e.transform.x, z: e.transform.z, iterator: this.settle(e, deadAt, prone, epilogue) };
+    this.search ??= { body: e, deadAt, prone, x: e.transform.x, z: e.transform.z, iterator: this.settle(e, deadAt, prone) };
     try {
       const result = this.search.iterator.next();
       if (result.done) {
@@ -448,7 +448,6 @@ export class CorpseLayout {
     e: EntitySnapshot,
     deadAt: number,
     prone: number | undefined,
-    epilogue: boolean,
   ): Generator<void, RestingPose | EntitySnapshot['transform']> {
     const player = this.world.entities.get(1)?.transform;
     let feet = e.transform.y - 0.7;
@@ -490,7 +489,7 @@ export class CorpseLayout {
     const initialYaw = e.transform.yaw + corpseYaw(e.id),
       direction = prone === undefined ? 1 : -1;
     const state = this.searchState(e, deadAt, prone, player, nav, support, startsOnVehicle, feet, initialYaw, direction, vehicleClear);
-    const found = yield* this.ringSearch(state, initialYaw, epilogue);
+    const found = yield* this.ringSearch(state, initialYaw);
     const best = yield* this.fallbackPose(state, initialYaw, found);
     // Retain one stable result for this body; candidate exploration above
     // reuses bestScratch instead of allocating on every improving root.
@@ -697,7 +696,7 @@ export class CorpseLayout {
     return state;
   }
   /** Ring search around the death position for the lowest clear footprint (yields when the frame budget runs out). */
-  private *ringSearch(state: SearchState, initialYaw: number, epilogue: boolean): Generator<void, RestingPose | undefined> {
+  private *ringSearch(state: SearchState, initialYaw: number): Generator<void, RestingPose | undefined> {
     const { e, feet, player, numeric, startsOnVehicle } = state;
     let best: RestingPose | undefined;
     // First prefer an unoccupied footprint, nearest to the death position.
@@ -709,15 +708,14 @@ export class CorpseLayout {
     // A level prefers a genuinely ground-level footprint before accepting a pile.
     // A 45 cm root lift still added enough body height to produce visibly
     // tall stacks in the plaza; keep searching outward for free ground.
-    const flat = viewConfigOf(this.world).actors.flatCorpsePiles;
-    const mound = feet + (flat ? 0.05 : 0.45);
+    const profile = this.searchProfile ?? defaultCorpseSearch;
+    const mound = feet + (profile.acceptedHeight ?? 0.45);
     // Reuse the same bounded candidate count, but let the war spread bodies
     // across more reachable floor before accepting another vertical layer.
-    const ringSpacing = flat ? 0.6 : 0.3;
-    for (let ring = 0; ring <= (epilogue ? 22 : startsOnVehicle ? 30 : 20); ring++) {
-      if (ring > (epilogue ? 10 : 5) && !startsOnVehicle && best && best.y <= mound) break;
-      const distance = epilogue ? ring * 0.4 : startsOnVehicle || ring <= 5 ? ring * 0.2 : 1 + (ring - 5) * ringSpacing,
-        samples = ring ? Math.max(16, Math.min(48, ring * 8)) : 1;
+    const radii = startsOnVehicle ? profile.vehicleRadii : profile.groundRadii;
+    for (let ring = 0; ring < radii.length; ring++) {
+      if (ring > profile.acceptAfterRing && !startsOnVehicle && best && best.y <= mound) break;
+      const distance = radii[ring], samples = ring ? Math.max(16, Math.min(48, ring * 8)) : 1;
       for (let i = 0; i < samples; i++) {
         const angle = initialYaw + (i * Math.PI * 2) / samples,
           x = e.transform.x + Math.cos(angle) * distance,

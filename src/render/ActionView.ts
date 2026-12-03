@@ -36,7 +36,6 @@ import type { CharacterView } from './characters/CharacterView';
 import type { Side } from '../data/actions/schema';
 import type { PaletteMaterial } from './PaletteMaterial';
 import type { ActionDef } from '../data/actions/schema';
-
 interface LoadedActionAsset {
   model: Object3D;
   source: 'glb' | 'placeholder';
@@ -50,7 +49,6 @@ type Combat = NonNullable<SimWorld['systems']['combat']>;
 export class ActionView extends Group {
   private readonly registry: AssetRegistry;
   private readonly placeholders: PlaceholderLog[] = [];
-  private readonly prototypes = new Group();
   private readonly assets = new Map<string, LoadedActionAsset>();
   private readonly heldMaterials = new Map<Material, Material>();
   private readonly bloodMaterials: PaletteMaterial[] = [];
@@ -146,8 +144,6 @@ export class ActionView extends Group {
       id => this.model(action(id)),
       (x, z) => this.ground?.(x, z) ?? null,
     );
-    this.prototypes.visible = false;
-    this.add(this.prototypes);
     this.registry = new AssetRegistry(event => this.placeholders.push(event), { renderer, materials });
     this.geometry.setAttribute('position', new BufferAttribute(this.positions, 3));
     this.geometry.setDrawRange(0, 0);
@@ -180,9 +176,6 @@ export class ActionView extends Group {
     if (loadout) for (const side of sides) for (const slot of loadout.state[side].rack) needed.add(slot.id);
     for (const entity of this.world.entities.iterate())
       if (entity.pickup && 'actionId' in entity.pickup) needed.add(entity.pickup.actionId);
-    // perf-w6: the quartermaster issues the machine gun on the alarm tick (no pickup entity). Loading it on first
-    // equip compiled its six held materials inside the alarm frame (92 ms render at low/4x CPU).
-    for (const id of presentationOf(this.world).courier?.issuedWeapons?.(this.world) ?? []) needed.add(id);
     // Weapons a level hands over later (fire axe, handgun, shotgun) must be loaded and warmed up too.
     for (const id of this.world.systems.combat?.withheld ?? []) needed.add(id);
     // Mission arsenal transactions are deferred until the player reaches a checkpoint. Load their view assets now,
@@ -193,6 +186,10 @@ export class ActionView extends Group {
       }
     const defs = Object.values(catalog);
     await Promise.all(defs.filter(def => needed.has(def.id)).map(def => this.load(def)));
+  }
+  /** Prepare action models which a level will introduce after loading. */
+  async prewarmActions(ids: readonly string[]): Promise<void> {
+    await Promise.all(Object.values(catalog).filter(def => ids.includes(def.id)).map(def => this.load(def)));
   }
   /** Loading warm-up: a held-material clone of every loaded weapon not drawn now (rack weapons not in hand, issued guns)
    * at `at`, so their courier-fill materials compile behind the loading card instead of on the first equip. */
@@ -278,7 +275,6 @@ export class ActionView extends Group {
       // muzzle, so the asset GLB is never re-exported and both LODs get the same lamp. Gated by GameView's rifleTorch.
       if (def.view?.torch) this.attachRifleTorch(model);
       const log = this.placeholders.find(e => e.id === def.viewAssetId);
-      if (viewConfigOf(this.world).actors.meleePrototypes && def.view?.meleePrototype) this.prototypes.add(model);
       this.assets.set(def.viewAssetId, { model, source: model.userData.placeholder ? 'placeholder' : 'glb', reason: log?.reason ?? null });
     }
   }

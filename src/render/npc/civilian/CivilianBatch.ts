@@ -100,10 +100,8 @@ export class CivilianBatch extends CivilianState {
     services.tintOf = (...args) => this.tintOf(...args);
     this.registry = sharedRegistry;
     const config = viewConfigOf(world);
-    if (config.actors.staticNpcMatrices) {
-      this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
-      this.corpses.matrixAutoUpdate = this.corpses.matrixWorldAutoUpdate = false;
-    }
+    this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
+    this.corpses.matrixAutoUpdate = this.corpses.matrixWorldAutoUpdate = false;
     // A level with a strict population sizes every model's mutable pose rows for it. The capacity is read only where
     // the level sets one.
     const tier = () => (this.lowTier() ? 'low' : 'high');
