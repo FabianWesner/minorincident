@@ -201,8 +201,8 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
       place(sys, e);
     }
   }
-  const gateArchetype = sys.world.rules.props.serviceGate ?? undefined,
-    serviceGate = gateArchetype !== undefined && sys.world.entities.get(b.targetId)?.archetype === gateArchetype;
+  const gateArchetype = sys.world.rules.props.serviceGate,
+    serviceGate = gateArchetype !== null && sys.world.entities.get(b.targetId)?.archetype === gateArchetype;
   if (!(tick >= b.until && (clearLastAttacker(), resolve(sys, e)))) return;
   // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
   // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
@@ -241,7 +241,7 @@ function resumeAfterAttack(brain: HumanBrain): void {
  */
 function attackMetroGate(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): boolean {
   const metroApproach = brain.mode === 'attracted' && brain.hasGoal,
-    gate = sys.world.rules.props.serviceGate ?? undefined;
+    gate = sys.world.rules.props.serviceGate;
   if (!(gate && (brain.seenTick > 0 || metroApproach) && (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')))
     return false;
   const obstacle = sys.world.systems.barricades!.attackTarget(

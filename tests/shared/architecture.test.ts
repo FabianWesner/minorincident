@@ -553,10 +553,48 @@ function assertLiteralRules(): void {
 }
 
 function assertSentinelRules(): void {
-  const offenders = ruleSentinels(files('src').filter(path => !path.includes('/levels/'))).filter(
-    item => !singleLevelAllowlist[`rules.${item.path}`],
+  const found = ruleSentinels(
+    files('src').filter(path => !path.includes('/levels/')),
+    process.cwd(),
+    singleLevelNullableObjectPaths(),
   );
+  const expected = [
+    'companion.contactYieldTicks',
+    'perception.concealedSightM',
+    'infected.sprinterEvery',
+    'mega.profile.trail',
+    'companion.brakeResponse',
+    'damage.courierMelee',
+  ];
+  expect(
+    expected.filter(path => !found.some(item => item.path === path)),
+    'R7-2 scanner coverage proof',
+  ).toEqual([]);
+  const offenders = found.filter(item => {
+    const seam = levelSeams.exceptions[`rules.${item.path}` as keyof typeof levelSeams.exceptions];
+    const uses = seam && 'uses' in seam ? (seam.uses as readonly string[]) : undefined;
+    return uses ? !uses.includes(`${item.file}:${item.code}`) : !singleLevelAllowlist[`rules.${item.path}`];
+  });
   expect.soft(offenders, 'sentinel branches on rules leaves are switches; exceptions share the policy allowlist').toEqual([]);
+}
+
+function singleLevelNullableObjectPaths(): Set<string> {
+  const levels = new Map<string, { owners: Set<number>; nulls: number }>();
+  registeredRules.forEach((rule, index) => {
+    const visit = (value: unknown, path = ''): void => {
+      if (value === null) {
+        if (path) levels.set(path, { owners: levels.get(path)?.owners ?? new Set(), nulls: (levels.get(path)?.nulls ?? 0) + 1 });
+        return;
+      }
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+      const current = levels.get(path) ?? { owners: new Set<number>(), nulls: 0 };
+      if (path) current.owners.add(index);
+      levels.set(path, current);
+      for (const [key, child] of Object.entries(value)) visit(child, path ? `${path}.${key}` : key);
+    };
+    visit(rule);
+  });
+  return new Set([...levels].filter(([, values]) => values.nulls > 0 && values.owners.size === 1).map(([path]) => path));
 }
 
 function assertLiteralHooks(): void {

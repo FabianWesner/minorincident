@@ -139,5 +139,17 @@ test('boolean rule discovery follows nested aliases and interfaces', () => {
     `,
     );
     expect(ruleSentinels(['src/sim/probe.ts'], root).map(item => item.path)).toEqual(Array(7).fill('amount'));
+    write('src/sim/probe.ts', `
+      import type { LevelRules } from './level/levelRules';
+      declare const rules: LevelRules;
+      const a = rules.modes ? 1 : 0;
+      const b = rules.modes && 1;
+      const c = rules.modes || 0;
+      while (rules.modes) break;
+      for (; rules.modes;) break;
+      const d = rules.modes?.choice;
+    `);
+    const matches = ruleSentinels(['src/sim/probe.ts'], root, new Set(['modes']));
+    expect(matches.map(item => item.code)).toEqual(Array(5).fill('rules.modes'));
   });
 });

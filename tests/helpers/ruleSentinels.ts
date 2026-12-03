@@ -3,7 +3,13 @@
 import ts from 'typescript';
 import { resolve } from 'node:path';
 
-export function ruleSentinels(files: string[], root = process.cwd()): { file: string; line: number; path: string; code: string }[] {
+// Keep symbol resolution, wrapper tracing, and sentinel reporting together so they share the same TypeScript program.
+// eslint-disable-next-line max-lines-per-function
+export function ruleSentinels(
+  files: string[],
+  root = process.cwd(),
+  oneLevelNullableObjects: ReadonlySet<string> = new Set(),
+): { file: string; line: number; path: string; code: string }[] {
   const contractFile = resolve(root, 'src/sim/level/levelRules.ts');
   const program = ts.createProgram([...files.map(file => resolve(root, file)), contractFile], {
     target: ts.ScriptTarget.ESNext,
@@ -40,10 +46,37 @@ export function ruleSentinels(files: string[], root = process.cwd()): { file: st
     if (seen.has(node)) return [];
     seen.add(node);
     if (ts.isParenthesizedExpression(node)) return candidates(node.expression, seen);
+    if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken)
+      return candidates(node.operand, seen);
+    if (ts.isArrowFunction(node)) {
+      if (ts.isBlock(node.body)) {
+        const ret = node.body.statements.find(ts.isReturnStatement)?.expression;
+        return ret ? candidates(ret, seen) : [];
+      }
+      return candidates(node.body, seen);
+    }
     const direct = rulePath(node);
     if (direct) return [direct];
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken)
+      return [...new Set([...candidates(node.left, new Set(seen)), ...candidates(node.right, new Set(seen))])];
+    if (ts.isConditionalExpression(node))
+      return [...new Set([...candidates(node.whenTrue, new Set(seen)), ...candidates(node.whenFalse, new Set(seen))])];
+    if (ts.isCallExpression(node)) {
+      const decl = checker.getResolvedSignature(node)?.declaration;
+      if (decl && (ts.isFunctionDeclaration(decl) || ts.isMethodDeclaration(decl) || ts.isArrowFunction(decl))) {
+        const body = decl.body;
+        if (body && ts.isBlock(body)) {
+          const ret = body.statements.find(ts.isReturnStatement)?.expression;
+          if (ret) return candidates(ret, seen);
+        } else if (body && ts.isArrowFunction(decl)) return candidates(body, seen);
+      }
+    }
     const symbol = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(node) ? node.name : node);
     if (symbol && parameters.has(symbol)) return [...parameters.get(symbol)!];
+    if (ts.isPropertyAccessExpression(node)) {
+      const base = candidates(node.expression, new Set(seen));
+      if (base.length) return base.map(path => `${path}.${node.name.text}`);
+    }
     const declaration = symbol?.valueDeclaration;
     return declaration && ts.isVariableDeclaration(declaration) && declaration.initializer ? candidates(declaration.initializer, seen) : [];
   }
@@ -54,12 +87,15 @@ export function ruleSentinels(files: string[], root = process.cwd()): { file: st
     parameters,
   );
   const found: { file: string; line: number; path: string; code: string }[] = [];
+  const nullableObject = (path: string): boolean => {
+    return oneLevelNullableObjects.has(path);
+  };
   function sentinel(node: ts.Expression): boolean {
     if (ts.isParenthesizedExpression(node)) return sentinel(node.expression);
     return (
       (ts.isNumericLiteral(node) && node.text === '0') ||
       node.kind === ts.SyntaxKind.NullKeyword ||
-      (ts.isIdentifier(node) && node.text === 'Infinity')
+      (ts.isIdentifier(node) && (node.text === 'Infinity' || node.text === 'undefined'))
     );
   }
   function zero(node: ts.Expression): boolean {
@@ -70,6 +106,9 @@ export function ruleSentinels(files: string[], root = process.cwd()): { file: st
     function walk(node: ts.Node): void {
       if (ts.isBinaryExpression(node)) {
         const op = node.operatorToken.kind;
+        if (op === ts.SyntaxKind.QuestionQuestionToken)
+          for (const leaf of candidates(node.left))
+            if (nullableObject(leaf)) found.push({ file, line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1, path: leaf, code: node.getText() });
         const equality = op === ts.SyntaxKind.EqualsEqualsEqualsToken || op === ts.SyntaxKind.ExclamationEqualsEqualsToken;
         const positive = op === ts.SyntaxKind.GreaterThanToken && zero(node.right);
         const reversedPositive = op === ts.SyntaxKind.LessThanToken && zero(node.left);
@@ -79,12 +118,33 @@ export function ruleSentinels(files: string[], root = process.cwd()): { file: st
             : (equality && sentinel(node.left)) || reversedPositive
               ? candidates(node.right)
               : [];
+        const relevantPath = path;
         const operand = sentinel(node.right) ? node.left : node.right;
         const type = checker.getNonNullableType(checker.getTypeAtLocation(operand));
-        // Optional tables/groups are data containers; their scalar leaves are inspected independently.
-        if (!(type.flags & ts.TypeFlags.Object))
-          for (const leaf of path)
+        // Nullable object leaves are switches when their presence is tested; data tables remain data.
+        if (!(type.flags & ts.TypeFlags.Object) || relevantPath.some(nullableObject))
+          for (const leaf of relevantPath)
             found.push({ file, line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1, path: leaf, code: node.getText() });
+      }
+      if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken) {
+        for (const leaf of candidates(node.operand)) {
+          const type = checker.getNonNullableType(checker.getTypeAtLocation(node.operand));
+          if ((type.flags & ts.TypeFlags.Object) && nullableObject(leaf))
+            found.push({ file, line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1, path: leaf, code: node.getText() });
+        }
+      }
+      if (ts.isIfStatement(node) || ts.isConditionalExpression(node) || ts.isWhileStatement(node) || ts.isDoStatement(node) || ts.isForStatement(node) ||
+        (ts.isBinaryExpression(node) && (node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken || node.operatorToken.kind === ts.SyntaxKind.BarBarToken))) {
+        const conditions = (expression: ts.Expression): ts.Expression[] =>
+          ts.isBinaryExpression(expression) && (expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken || expression.operatorToken.kind === ts.SyntaxKind.BarBarToken)
+            ? [...conditions(expression.left), ...conditions(expression.right)]
+            : [expression];
+        const expression = ts.isBinaryExpression(node) ? node.left : ts.isForStatement(node) || ts.isConditionalExpression(node) ? node.condition : node.expression;
+        for (const condition of expression ? conditions(expression) : []) for (const leaf of candidates(condition)) {
+          const type = checker.getNonNullableType(checker.getTypeAtLocation(condition));
+          if ((type.flags & ts.TypeFlags.Object) && nullableObject(leaf))
+            found.push({ file, line: source.getLineAndCharacterOfPosition(condition.getStart()).line + 1, path: leaf, code: condition.getText() });
+        }
       }
       ts.forEachChild(node, walk);
     }
