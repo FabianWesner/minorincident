@@ -349,7 +349,7 @@ test('one-level boolean LevelRules fields are eliminated (short justified allowl
   ).toEqual([]);
   assertLiteralRules();
   assertSentinelRules();
-}, 60_000);
+});
 
 test('one-level LevelViewConfig booleans are ratcheted (short justified allowlist only)', () => {
   const singleLevel = singleLevelViewFlags();

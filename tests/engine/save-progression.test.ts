@@ -418,7 +418,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     }
   }
   await checkCheckpointRacks();
-}, 120_000);
+});
 
 /** Checkpoint restore keeps the rack reached at L8 and L10, including authored arsenal changes. */
 async function checkCheckpointRacks() {
@@ -762,7 +762,7 @@ test('bare hands are innate and hidden while carrying melee; L8 keeps the launch
   } finally {
     world.dispose?.();
   }
-}, 120_000);
+});
 
 test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and storage errors fail safely', () => {
   const oldWeapons = {

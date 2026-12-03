@@ -550,7 +550,7 @@ test('L4: the mortal cellar escape', async () => {
 
 test('L4: outside-wire routing reaches an entrance from the perimeter', async () => {
   await checkOutsideWireRouting();
-}, 600_000);
+}, 300_000);
 
 test('followers: compact groups do not overlap; five keep full bars, larger groups use thin pips', () => {
   checkCompactFollowerOverlap();
