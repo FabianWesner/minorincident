@@ -14,9 +14,7 @@ export function booleanRulePaths(root = process.cwd(), source = 'src/sim/level/l
     strictNullChecks: true,
   });
   const checker = program.getTypeChecker();
-  const declaration = program
-    .getSourceFile(file)!
-    .statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === contract)!;
+  const declaration = program.getSourceFile(file)!.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === contract)!;
   const paths = new Set<string>();
   function collect(type: ts.Type, prefix: string, seen = new Set<ts.Type>()): void {
     type = checker.getNonNullableType(type);
@@ -96,7 +94,11 @@ export function booleanImplementations(paths: ReadonlySet<string>, rules: readon
   return implementations;
 }
 
-export function levelHookImplementations(root = process.cwd(), literalValues = new Map<string, Set<string>>()): Map<string, Set<string>> {
+export function levelHookImplementations(
+  root = process.cwd(),
+  literalValues = new Map<string, Set<string>>(),
+  identities = new Map<string, Set<string>>(),
+): Map<string, Set<string>> {
   const roots = Array.from({ length: 10 }, (_, i) => resolve(root, `src/levels/L${i + 1}/hooks.ts`));
   const program = ts.createProgram(roots, {
     target: ts.ScriptTarget.ESNext,
@@ -173,6 +175,9 @@ export function levelHookImplementations(root = process.cwd(), literalValues = n
       if (callable) {
         const fn = functionNode(value);
         if (!fn) throw new Error(`Unresolved callable hook: ${path} in ${level}`);
+        const distinct = identities.get(path) ?? new Set<string>();
+        distinct.add(`${fn.getSourceFile().fileName}:${fn.pos}`);
+        identities.set(path, distinct);
         recordHookLiterals(checker, contracts.get(path), path, level, fn, literalValues);
         const levels = implementations.get(path) ?? new Set<string>();
         levels.add(level);

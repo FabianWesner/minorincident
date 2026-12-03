@@ -270,22 +270,7 @@ export class LevelTenStory {
         dz = p.transform.z - alpha.transform.z;
       if (!staged && dHypot(dx, dz) > 4) return true;
       if (!state.states['l10-overpass-mega-staged']) {
-        alpha.infected.hidden = false;
-        alpha.infected.megaPhase = 2;
-        alpha.infected.specialAttack = undefined;
-        alpha.infected.state = 'chase';
-        alpha.infected.until = 0;
-        if (alpha.combat) alpha.combat.attacking = false;
-        alpha.infected.specialCooldowns ??= {};
-        alpha.infected.specialCooldowns['alpha.grab-throw'] = world.tick;
-        alpha.infected.specialRecoveryUntil = 0;
-        alpha.infected.cooldown = world.tick;
-        alpha.infected.alphaSpecialStarted = world.tick - 180;
-        if (alpha.combat) {
-          alpha.combat.attacking = false;
-          alpha.combat.staggerUntil = world.tick;
-          alpha.combat.statuses.length = 0;
-        }
+        world.systems.megaPursuit?.resetPhase(alpha.id, 2);
       }
       const distance = dHypot(dx, dz) || 1;
       const thrown = world.systems.infected!.startSpecial(

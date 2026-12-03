@@ -1,4 +1,3 @@
-import { standardSenses } from '../../sim/ai/infected/senses';
 /** Level 10 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { insideCureHangar } from './data/story';
@@ -49,7 +48,7 @@ export const level10Hooks: LevelSimHooks = {
       Object.entries(s.actors).some(([key, actor]) => key.startsWith('hangar-') && actor === e.id)
     );
   },
-  infected: { senses: standardSenses, driveActor: (world, e) => hangarBoundary(world, e, world.entities.get(1)!) },
+  infected: { driveActor: (world, e) => hangarBoundary(world, e, world.entities.get(1)!) },
   damage: {
     /** Nothing hurts the courier inside the cure hangar. */
     immune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),

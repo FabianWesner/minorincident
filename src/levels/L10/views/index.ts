@@ -52,23 +52,26 @@ class LevelTenSetPieces implements LevelView {
   private readonly conversations = new Set<number>();
   private readonly torchLens = new Vector3();
   private readonly torchAim = new Vector2();
-  constructor(private readonly host: LevelViewHost) { this.preparePoses(); }
+  constructor(private readonly host: LevelViewHost) {
+    this.preparePoses();
+  }
   async prewarm(): Promise<void> {
-    if (this.host.world.level?.id === 'L10') {
-      const crowd = this.host.crowd();
-      crowd?.startStreaming();
-      await crowd?.ready();
-    }
+    const crowd = this.host.crowd();
+    crowd?.startStreaming();
+    await crowd?.ready();
     this.prepareConversation();
   }
   update(): void {
     const world = this.host.world;
-    if (world.level?.id === 'L10') updateCorn(world);
+    updateCorn(world);
     this.preparePoses();
     this.prepareConversation();
     const state = world.systems.missions?.state;
-    this.host.character()?.showStoryProp(!!(world.level?.id === 'L10' && state?.id === 'L10' &&
-      state.items.includes('cure-canister') && state.states['cure-carried'] && !state.states['cure-installed']));
+    this.host
+      .character()
+      ?.showStoryProp(
+        !!(state?.id === 'L10' && state.items.includes('cure-canister') && state.states['cure-carried'] && !state.states['cure-installed']),
+      );
     for (const id of l10EncountersOf(world)?.state.convoyCrates ?? [])
       this.host.interactions()?.presentInteraction(id, { assetId: 'prop.crates' });
     const tide = world.systems.missions?.def.id === 'L10' && !!world.systems.missions.state.cureFront;
@@ -80,70 +83,97 @@ class LevelTenSetPieces implements LevelView {
     npcs?.setCompanionSitDelay(tide ? 0.8 : 4);
   }
   private preparePoses(): void {
-    const world = this.host.world, state = world.systems.missions?.state;
+    const world = this.host.world,
+      state = world.systems.missions?.state;
     this.poses.clear();
-    if (world.level?.id === 'L10' && state?.epilogue && state.counters['epilogue-ticks'] >= 45 * 60)
+    if (state?.epilogue && state.counters['epilogue-ticks'] >= 45 * 60)
       for (const [id, pose] of l10ClosingPoses(world)) this.poses.set(id, pose);
     this.host.npcs()?.setStagedPoses(this.poses);
   }
   private prepareConversation(): void {
-    const world = this.host.world, voss = world.systems.missions?.state.actors['hangar-voss'];
+    const world = this.host.world,
+      voss = world.systems.missions?.state.actors['hangar-voss'];
     this.obstacles.clear();
     this.gestures.clear();
     this.motions.clear();
     this.idleClips.clear();
     this.conversations.clear();
-    if (world.level?.id === 'L10' && world.scenario === 'L10' && voss !== undefined)
-      this.obstacles.set(voss, [cureHangar.canister, cureHangar.terminal]);
-    const state = world.systems.missions?.state, tick = state?.counters['hangar-line-ticks'] ?? 0;
-    if (world.level?.id === 'L10' && state?.subtitle?.id === 'L10.voss-delivery' && tick >= 300 && tick < 480) {
+    if (world.scenario === 'L10' && voss !== undefined) this.obstacles.set(voss, [cureHangar.canister, cureHangar.terminal]);
+    const state = world.systems.missions?.state,
+      tick = state?.counters['hangar-line-ticks'] ?? 0;
+    if (state?.subtitle?.id === 'L10.voss-delivery' && tick >= 300 && tick < 480) {
       const gesture: TalkGesture = { clip: 'npc-gesture', yaw: 0, weight: Math.min(1, (tick - 300) / 30, (480 - tick) / 30) };
       for (const entity of world.entities.iterate()) if (entity.civilian) this.gestures.set(entity.id, gesture);
     }
-    if (world.level?.id === 'L10' && world.scenario === 'L10' && state)
+    if (world.scenario === 'L10' && state)
       for (const role of ['hangar-researcher', 'hangar-guard-west', 'hangar-guard-east']) {
         const entity = world.entities.get(state.actors[role]);
         if (entity) this.motions.set(entity.id, workMotion(entity, world.tick));
       }
-    if (world.level?.id === 'L10' && world.scenario === 'L10' && state)
+    if (world.scenario === 'L10' && state)
       for (const role of ['voss', 'ruiz', 'researcher', 'sam', 'guard-west', 'guard-east']) {
-        const entity = world.entities.get(state.actors[`hangar-${role}`]), c = entity?.civilian;
-        if (entity && c) this.idleClips.set(entity.id, waitingIdle(entity.id, c.ally ? 'rifle' : entity.appearance?.handProp,
-          c.state === 'hide' || c.state === 'flee'));
+        const entity = world.entities.get(state.actors[`hangar-${role}`]),
+          c = entity?.civilian;
+        if (entity && c)
+          this.idleClips.set(
+            entity.id,
+            waitingIdle(entity.id, c.ally ? 'rifle' : entity.appearance?.handProp, c.state === 'hide' || c.state === 'flee'),
+          );
       }
-    if (world.level?.id === 'L10' && world.scenario === 'L10' && state) {
-      const player = world.entities.get(1)?.transform, line = state.counters['hangar-line'];
-      if (state.steps['research-hangar']?.status === 'active' && player &&
-        dHypot(player.x - cureHangar.entrance.x, player.z - cureHangar.entrance.z) < 18 && voss !== undefined) this.conversations.add(voss);
+    if (world.scenario === 'L10' && state) {
+      const player = world.entities.get(1)?.transform,
+        line = state.counters['hangar-line'];
+      if (
+        state.steps['research-hangar']?.status === 'active' &&
+        player &&
+        dHypot(player.x - cureHangar.entrance.x, player.z - cureHangar.entrance.z) < 18 &&
+        voss !== undefined
+      )
+        this.conversations.add(voss);
       if (state.steps.research?.status === 'active')
-        for (const [role, from, to] of [['voss', 0, 8], ['ruiz', 4, 5], ['sam', 6, 9]] as const) {
+        for (const [role, from, to] of [
+          ['voss', 0, 8],
+          ['ruiz', 4, 5],
+          ['sam', 6, 9],
+        ] as const) {
           const id = state.actors[`hangar-${role}`];
           if (id !== undefined && line >= from && line <= to) this.conversations.add(id);
         }
     }
-    if (world.level?.id === 'L10') {
-      this.host.npcs()?.setConversationObstacles(this.obstacles);
-      this.host.npcs()?.setTalkGestures(this.gestures);
-      this.host.npcs()?.setStagedMotions(this.motions);
-      this.host.npcs()?.setIdleClips(this.idleClips);
-      this.host.npcs()?.setConversationParticipants(this.conversations);
-    }
+    this.host.npcs()?.setConversationObstacles(this.obstacles);
+    this.host.npcs()?.setTalkGestures(this.gestures);
+    this.host.npcs()?.setStagedMotions(this.motions);
+    this.host.npcs()?.setIdleClips(this.idleClips);
+    this.host.npcs()?.setConversationParticipants(this.conversations);
   }
   fieldLights(): ReturnType<typeof footprint> | undefined {
-    const { world } = this.host, lighting = this.host.lighting(), actions = this.host.actions();
+    const { world } = this.host,
+      lighting = this.host.lighting(),
+      actions = this.host.actions();
     if (!lighting) return;
     const loadout = world.systems.combat?.runner.loadout;
-    const on = world.scenario === 'L10' && !world.systems.missions?.state.states['cure-released'] &&
-      !world.systems.mountedGun?.mounted && !!(loadout && actionTraits(loadout.current(loadout.state.selectedSide).id)?.view?.torch);
+    const on =
+      world.scenario === 'L10' &&
+      !world.systems.missions?.state.states['cure-released'] &&
+      !world.systems.mountedGun?.mounted &&
+      !!(loadout && actionTraits(loadout.current(loadout.state.selectedSide).id)?.view?.torch);
     actions?.showRifleTorch(on);
     if (!on) return;
     lighting.headlampOn.value = 1;
     if (!actions?.rifleTorchBeam(this.torchLens, this.torchAim)) return;
     lighting.headlampAim.value.copy(this.torchAim);
     if (!lighting.field.active || !this.host.character()?.visible || !world.entities.get(1)) return;
-    const light = footprint({ type: 'spot', color: 'light_led_white', intensity: 9, range: 18, angle: 48,
-      flicker: 'none', shadow: 'hero', position: [this.torchLens.x, this.torchLens.y, this.torchLens.z],
-      direction: [this.torchAim.x, -0.3, this.torchAim.y] });
+    const light = footprint({
+      type: 'spot',
+      color: 'light_led_white',
+      intensity: 9,
+      range: 18,
+      angle: 48,
+      flicker: 'none',
+      shadow: 'hero',
+      position: [this.torchLens.x, this.torchLens.y, this.torchLens.z],
+      direction: [this.torchAim.x, -0.3, this.torchAim.y],
+    });
     light.id = 'headlamp';
     lighting.field.push(light);
     return light;
@@ -217,7 +247,8 @@ class CompanionToy implements LevelView {
   private ball: Mesh | undefined;
   constructor(private readonly host: LevelViewHost) {}
   scenery(): void {
-    const { world, materials } = this.host, state = world.systems.missions?.state;
+    const { world, materials } = this.host,
+      state = world.systems.missions?.state;
     if (!materials) return;
     for (const entity of world.entities.iterate()) {
       if (entity.pickup && 'kind' in entity.pickup && entity.pickup.item === 'corgi-toy') {
@@ -362,26 +393,42 @@ class LevelTenCamera implements LevelView {
 export const levelTenViews: LevelViews = {
   hudWidget: bossWidget,
   create: (host, stage) => {
-    if (stage === 'early' && host.world.level?.id === 'L10') {
+    if (stage === 'early') {
       const heroes = new Map<number, import('../../../render/levelView').StagedHero>();
       const sync = (): void => {
         host.presentCourierStage(closingStages(host.world, heroes));
         host.presentHeroStages(heroes);
       };
       sync();
-      return [{ stage: 'early', update: sync, prewarm: sync, dispose: () => {
-        heroes.clear(); host.presentHeroStages(heroes); host.presentCourierStage(undefined);
-      } }];
+      return [
+        {
+          stage: 'early',
+          update: sync,
+          prewarm: sync,
+          dispose: () => {
+            heroes.clear();
+            host.presentHeroStages(heroes);
+            host.presentCourierStage(undefined);
+          },
+        },
+      ];
     }
     if (stage === 'setup') {
-      if (host.world.level?.id !== 'L10' || host.world.scenario !== 'L10') return [];
+      if (host.world.scenario !== 'L10') return [];
       const qa = host.wideFraming();
-      const wide = qa && qa.every(Number.isFinite) ? { scale: qa[0] ?? l10RoadFraming.scale, fovDeg: qa[1] ?? l10RoadFraming.fovDeg } : l10RoadFraming;
+      const wide =
+        qa && qa.every(Number.isFinite) ? { scale: qa[0] ?? l10RoadFraming.scale, fovDeg: qa[1] ?? l10RoadFraming.fovDeg } : l10RoadFraming;
       host.view.framing = (x, z) => {
         const state = host.world.systems.missions?.state;
         return l10Framing(x, z, !!state && (!!state.states['cure-installed'] || !!state.epilogue), wide);
       };
-      return [{ dispose: () => { host.view.framing = null; } }];
+      return [
+        {
+          dispose: () => {
+            host.view.framing = null;
+          },
+        },
+      ];
     }
     if (stage !== 'actors') return [];
     const views: LevelView[] = [];
@@ -391,7 +438,15 @@ export const levelTenViews: LevelViews = {
       const arena = new L10Arena(host.world, host.materials);
       views.push({ object: arena, update: () => arena.update(), dispose: () => arena.dispose() });
     }
-    views.push(new LevelTenSetPieces(host), new BossOverlay(host), new CompanionToy(host), new ArenaSwitch(host), new LevelTenEnding(host), new LevelTenCamera(host), new CureMist(host));
+    views.push(
+      new LevelTenSetPieces(host),
+      new BossOverlay(host),
+      new CompanionToy(host),
+      new ArenaSwitch(host),
+      new LevelTenEnding(host),
+      new LevelTenCamera(host),
+      new CureMist(host),
+    );
     return views;
   },
   overview: (world, materials) => new LevelTenOverview(world, materials),

@@ -1,4 +1,3 @@
-import { standardSenses } from '../../sim/ai/infected/senses';
 import { sameTargetFocus } from '../../sim/ai/infected/focusPolicy';
 /** Level 8 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
@@ -7,6 +6,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { l8Of } from './access';
 import { followerTracking } from '../../core/MotionResponse';
 import { levelEightLayouts } from './layout';
+import { followingTravel } from '../../sim/followers/motionStrategy';
 
 /**
  * The old elephant is protected during the calm tour. The breach starts the same transformation as the other zoo
@@ -21,7 +21,6 @@ function elephantDormant(world: SimWorld, entity: EntitySnapshot): boolean {
 
 export const level8Hooks: LevelSimHooks = {
   infected: {
-    senses: standardSenses,
     sightingFocus: sameTargetFocus,
     /** The boss arenas drive their bosses and carriers. */
     driveActor(world, e) {
@@ -35,7 +34,7 @@ export const level8Hooks: LevelSimHooks = {
   layout: { geometry: { prepare: layouts => levelEightLayouts(layouts) } },
   /** The zoo story drives its followers. */
   followers: {
-    travel: { plan: (_world, e, _goal, speed) => ({ speed, routed: !!e.companion || e.civilian?.survivor?.mode === 'follow' }) },
+    travel: followingTravel,
     tracking: { response: (_world, e) => (e.companion ? undefined : followerTracking) },
     formation: { plan: (world, e) => l8Of(world.systems.missions)?.plan(e) },
   },
