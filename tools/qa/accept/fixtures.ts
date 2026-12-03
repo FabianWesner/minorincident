@@ -1,40 +1,30 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { type RunnerLevel } from '../../sim-runner/levels';
 import { Clause } from './evaluate';
 import { Tier } from './probe';
-import { levelQa, fixtureSources } from '../acceptance/levels/registry';
+import { levelQa } from '../acceptance/levels/registry';
 import { fixtureTasks as commonFixtures } from './fixtureTasks';
 
-export const fixtureHash = () =>
-  fixtureSources()
-    .reduce((hash, file) => hash.update(readFileSync(file)), createHash('sha256'))
-    .update(readFileSync(new URL('./fixtureTasks.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/nativeWeapons.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/fixtureContext.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/L6/trajectories.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/L5/alphas.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/L6/fists-route.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/L5/shotgun.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/L6/pickup-approach-fixture.ts', import.meta.url)))
-    .update(readFileSync(new URL('./fixtures.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/L1/spread.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/L3/fallback.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/L3/pressure.ts', import.meta.url)))
-    .update(readFileSync(new URL('./health-bar-fixtures.ts', import.meta.url)))
-    .update(readFileSync(new URL('../acceptance/levels/L4/fixtures.ts', import.meta.url)))
-    .update(readFileSync('tools/qa/acceptance/levels/L2/runner.ts'))
-    .update(readFileSync('tools/qa/acceptance/levels/L3/runner.ts'))
-    .update(readFileSync('tools/qa/acceptance/levels/L6/runner.ts'))
-    .update(readFileSync('src/debug/scenarios/infected.ts'))
-    .update(readFileSync('src/debug/scenarios/combat-arena.ts'))
-    .update(readFileSync('tools/qa/acceptance/levels/L2/visibility.ts'))
-    .update(
-      existsSync('docs/reports/fix55-a/L2-06-visibility.json')
-        ? readFileSync('docs/reports/fix55-a/L2-06-visibility.json')
-        : 'missing-visibility-evidence',
-    )
-    .digest('hex');
+/** Every source under a fixture directory, sorted so the hash does not depend on directory order. */
+function fixtureFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap(entry => (entry.isDirectory() ? fixtureFiles(`${dir}/${entry.name}`) : [`${dir}/${entry.name}`]));
+}
+/** Shared fixture inputs outside the level folders; the level folders themselves are walked. */
+const sharedFixtureFiles = [
+  'tools/qa/accept/fixtureTasks.ts',
+  'tools/qa/accept/health-bar-fixtures.ts',
+  'tools/qa/accept/fixtures.ts',
+  'src/debug/scenarios/infected.ts',
+  'src/debug/scenarios/combat-arena.ts',
+];
+export const fixtureHash = () => {
+  const hash = createHash('sha256');
+  for (const file of [...fixtureFiles('tools/qa/acceptance/levels'), ...sharedFixtureFiles]) hash.update(readFileSync(file));
+  return hash.digest('hex');
+};
 export interface FixtureReceipt {
   version: 1;
   level: RunnerLevel;
