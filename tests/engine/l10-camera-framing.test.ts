@@ -276,9 +276,12 @@ async function releaseStaging(): Promise<void> {
 
 it('routes the credits skip signal to the active finale', async () => {
   const world = await loadLevel('L10', 1, preset('L10-default'), 0, { quality: 'high' });
+  const { installCreditsSkip } = await import('../../src/levels/L10/views/bossWidget');
+  const stopCredits = installCreditsSkip(world);
   const mission = world.systems.missions!;
   mission.state.epilogue = { phase: 'credits', phaseTicks: 10, survivors: [], approaching: [], groupsAuthored: false };
   world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'credits.skip' });
   expect(mission.state.epilogue.phaseTicks).toBe(campaignTuning.endingCredits.rollS * 60);
+  stopCredits();
   world.dispose();
 });

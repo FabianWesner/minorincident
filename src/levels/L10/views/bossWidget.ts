@@ -5,9 +5,18 @@ import { healthFraction } from '../../../ui/health';
 import { devicePrompt } from '../../../ui/devicePrompt';
 import { l10EncountersOf } from '../services';
 import { checkpointName } from '../../../presentation/levelPresentation';
+import { l10Of } from '../access';
+
+/** Attach the paused credits control while this level's HUD is mounted. */
+export function installCreditsSkip(world: SimWorld): () => void {
+  return world.events.on('mission.signal', event => {
+    if (event.type === 'mission.signal' && event.name === 'credits.skip') l10Of(world.systems.missions)?.epilogue.skip();
+  });
+}
 
 /** The finale's Mega Alpha health bar. */
 export function bossWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget {
+  const stopCredits = installCreditsSkip(world);
   const container = document.createElement('div');
   const action = button('dispersal-action', 'Activate dispersal console', () => host.interact());
   action.className = 'hud-dispersal-action';
@@ -73,7 +82,7 @@ export function bossWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget 
       attribute(root, 'aria-valuenow', String(Math.round(fraction * 100)));
       attribute(root, 'data-phase', String(phase));
     },
-    dispose() { stop(); container.remove(); },
+    dispose() { stop(); stopCredits(); container.remove(); },
   };
 }
 
