@@ -1,3 +1,5 @@
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools, labLayout } from './labApi';
 /**
  * Level 4 "The Safe City Falls" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L4 controller (LevelFourWar).
@@ -57,12 +59,28 @@ export class L4Controller implements LevelController {
 }
 
 export const levelFour: LevelPackage = {
+  tools: levelToolingEnabled ? labTools : undefined,
+  lab: levelToolingEnabled ? { layout: labLayout } : undefined,
   dialogue: levelFourDialogue,
   presentation: levelFourPresentation,
   id: 'L4',
   title: 'The Safe City Falls',
   prefetch: () => ({ assets: l4Dressing }),
   rules: level4Rules,
+  populationLandmarks: { garage: 'garage-door', lab: 'lab-door', fireStation: 'fire-bay-door' },
+  populationClearAnchors: [
+    'bike-start',
+    'parcel-counter',
+    'parcel-door',
+    'lab-bike-rack',
+    'lab-gate',
+    'lab-door',
+    'garage-door',
+    'garage-bat',
+    'fire-bay-door',
+    'fire-bay-trigger',
+    'carwash-start',
+  ],
   hooks: level4Hooks,
   installWorld(world) {
     installApproachOrders(world);

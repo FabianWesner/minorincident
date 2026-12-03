@@ -12,6 +12,7 @@ import { agentOf, lookOf } from '../world/AgentKeys';
 import { ticks, type Vec2 } from '../../core/maths';
 import { dHypot } from '../../core/deterministicMath';
 import { keepsLook, type Appearance } from './appearance';
+import { levelPackages } from '../level/levelRegistry';
 const civ = campaignTuning.civilians;
 export class PedestrianPopulation {
   constructor(private readonly world: SimWorld) {}
@@ -49,6 +50,7 @@ export class PedestrianPopulation {
     const role = options.role ?? civilianRoles[Math.floor(draw(own) * civilianRoles.length)].role;
     const model = options.child ? 'npc.civilian-kid' : (options.model ?? this.crowdModel(position, own));
     const waypoints = options.waypoints ?? [position];
+    const routineAnchors = levelPackages().find(level => level.populationRoutineAnchors)?.populationRoutineAnchors;
     // Plain loops become civlife walks; a point with something to face becomes a short look (window, flowers, partner).
     const schedule: CivilianActivity[] =
       options.schedule ??
@@ -56,13 +58,19 @@ export class PedestrianPopulation {
         options.faces?.[i]
           ? {
               activity: 'look',
-              anchor: 'l1/look',
+              anchor: routineAnchors?.look ?? 'look',
               target,
               facing: options.faces[i]!,
               ticks: ticks(2 + draw(own) * 6),
               prop: (options.handProp as CivilianProp) ?? undefined,
             }
-          : { activity: 'walk', anchor: 'l1/walk', target, ticks: 1, prop: (options.handProp as CivilianProp) ?? undefined },
+          : {
+              activity: 'walk',
+              anchor: routineAnchors?.walk ?? 'walk',
+              target,
+              ticks: 1,
+              prop: (options.handProp as CivilianProp) ?? undefined,
+            },
       );
     const id = civilians.spawn(role, position, { waypoints: schedule.map(s => s.target), model, schedule, child: options.child }, admit);
     const e = this.world.entities.get(id)!,

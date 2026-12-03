@@ -1,5 +1,6 @@
+import { levelTool } from '../../sim/level/levelTools';
 /** Scene Lab effects, camera framing and deterministic player input plans. */
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { Point } from '../../content/districts/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { emptyInput, type InputFrame } from '../../core/InputFrame';
@@ -7,7 +8,6 @@ import { cameraFraming } from '../../data/cameraFraming';
 import type { TimeOfDay } from '../../data/timeOfDay';
 
 import { type CameraSpec, type EffectSpec } from './spec';
-import { poseMetroShutter } from '../../levels/L5/views';
 import { rad, LabActor, toPoint } from './labTypes';
 import type { LabState } from './LabState';
 import type { LabServices } from './LabServices';
@@ -30,7 +30,7 @@ export class LabControls {
       const closed = Math.max(0, Math.min(1, fx.metroShutter)),
         dy = -1.9 * (closed - this.state.metroClosed);
       const districts = this.game.view.labProbes().districts;
-      if (districts) poseMetroShutter(districts, closed);
+      if (districts) levelTool('metro-shutter-pose')(districts, closed);
       for (const set of this.state.staticSets ?? [])
         if (set.id.endsWith('/shutter')) {
           for (let i = 1; i < set.tris.length; i += 3) set.tris[i] += dy;

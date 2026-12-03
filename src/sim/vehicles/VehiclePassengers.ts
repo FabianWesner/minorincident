@@ -1,3 +1,4 @@
+import { dropPath } from '../steering/route';
 /** Logical passenger rosters and their continuous doorway, seat and disembark transitions. */
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { survivor } from '../../data/survivor';
@@ -64,7 +65,7 @@ export class VehiclePassengers {
     actor.passengerOf = carId;
     if (c) {
       c.pauseUntil = Number.MAX_SAFE_INTEGER;
-      c.path.length = 0;
+      dropPath(c, 'path');
     }
     return true;
   }

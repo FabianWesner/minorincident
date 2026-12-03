@@ -20,7 +20,7 @@ export interface WaveHookContext {
   wave(key: string, start: number, source: string, expected?: number | null): Wave;
   findWave(key: string): Wave | undefined;
   add(wave: Wave, id: number, ledger: string): boolean;
-  cursors: { l4: number; l6: number; l8: number };
+  cursors: Record<string, number>;
   edgeQueues: Map<number, { wave: Wave; remaining: number }[]>;
 }
 export interface LevelWaveHook {
@@ -29,3 +29,14 @@ export interface LevelWaveHook {
   afterTick?(context: WaveHookContext): void;
   finish?(context: WaveHookContext, receipt: WaveReceipt, baseFlags: string[]): string[] | undefined;
 }
+
+export interface WavePrefix {
+  prefix: string;
+  exact: boolean;
+}
+export interface WavePolicy {
+  hooks: LevelWaveHook;
+  shared: boolean;
+  acceptance: WavePrefix[];
+}
+export const ordinaryWaves: WavePolicy = { hooks: {}, shared: false, acceptance: [] };

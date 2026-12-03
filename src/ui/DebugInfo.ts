@@ -1,4 +1,4 @@
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import { debugEntityCounts } from './debugEntityCounts';
 declare const __BUILD_COMMIT__: string;
 

@@ -6,7 +6,7 @@ import { preset } from '../../../../../src/sim/progression/Campaign';
 import { runLevel } from '../../../../sim-runner/levels';
 import { provenance, type NativeReceipt } from '../../../accept/probe';
 import { SimObserver } from '../../../accept/observer';
-import { atomicJson, reportRoot } from '../../../accept/report';
+import { atomicJson, reportRoot } from '../../../accept/output';
 import { l8Of } from '../../../../../src/levels/L8/access';
 import { createContactProbe } from './contact-probe';
 

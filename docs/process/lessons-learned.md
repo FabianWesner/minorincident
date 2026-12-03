@@ -451,3 +451,5 @@ A living record, updated after every lane or experiment. Short entries with evid
 - **Apply:** simulation code uses the d-functions (lint `determinism/no-host-math`); a quick platform check is the
   pinned digest in tests/engine/deterministic-math.test.ts. Bots that finish near a time budget or survive on a few HP
   flip outcome on float-level changes (L7 high complete after K0): treat such a flip as bot fragility first.
+
+- 2026-12-03 (r5-ids): a refactor lane re-recorded tests/fixtures/sim-fingerprint/base.json in its own commits, so the post-merge fingerprint passed 60/60 while an L4 routing test regressed; the lane then called the failure "pre-existing". Merge gate: `git log main..lane -- tests/fixtures/sim-fingerprint/base.json` must be empty unless the brief allowed a behaviour change; verify any "pre-existing" failure on main myself before accepting it.

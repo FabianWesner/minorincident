@@ -192,6 +192,7 @@ function pickWaypoint(world: SimWorld, e: EntitySnapshot, route: RouteState, o: 
   // An immediate solve skips the straight sweep to far goals (a 100 m line test per agent per tick); its route covers them.
   const far = immediate && Number.isFinite((o.solve as ImmediateSolve).budget) && Math.abs(goal.x - p.x) + Math.abs(goal.z - p.z) > 30;
   if (!far && seesGoal(route, e, nav, o.radius, tick, o.directEvery)) {
+    // Keep the visibility cache just computed by seesGoal; a full route reset would discard it.
     route.path.length = 0;
     route.goal = -1;
     delete route.pending;

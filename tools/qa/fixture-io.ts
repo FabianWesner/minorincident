@@ -2,7 +2,7 @@
 // Read/write QA checkpoint fixtures (tests/fixtures/saves/qa). Node only.
 // Format: gzip (or brotli when gzip would exceed ~200 KB) of compact JSON
 //   { kind: 'campaign-save' | 'mission-resume', label, level, description, campaign, resume? }
-// A duplicated retry checkpoint is stored once: `campaign.cureResume.checkpoint === '$same'` / `resume.checkpoint === '$same'`.
+// A duplicated retry checkpoint is stored once: `campaign.levelResume.checkpoint === '$same'` / `resume.checkpoint === '$same'`.
 import { brotliCompressSync, brotliDecompressSync, constants, gunzipSync, gzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { CampaignSave } from '../../src/sim/progression/Campaign';
@@ -27,7 +27,7 @@ export function writeFixture(dir: string, fixture: QaFixture): { path: string; b
     if (o && JSON.stringify(o.current) === JSON.stringify(o.checkpoint)) o.checkpoint = SAME;
   };
   dedupe(copy.resume);
-  dedupe(copy.campaign?.cureResume);
+  dedupe(copy.campaign?.levelResume);
   const text = JSON.stringify(copy);
   let bytes = gzipSync(text, { level: 9 }),
     ext = 'json.gz';
@@ -49,7 +49,7 @@ export function readFixture(path: string): QaFixture {
     if (o && o.checkpoint === SAME) o.checkpoint = structuredClone(o.current);
   };
   expand(f.resume);
-  expand(f.campaign?.cureResume);
+  expand(f.campaign?.levelResume ?? f.campaign?.cureResume);
   // A mission-resume record is not a campaign save (no decodeSave): bring older seam shapes to the current one here.
   if (f.resume) f.resume = migrateResumeSeams(f.resume);
   return f as QaFixture;

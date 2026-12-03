@@ -1,3 +1,4 @@
+import { proofWorld } from './proof-world';
 import { installKitingPolicy, finishKitingReceipt } from './kiting';
 import { ControlIntent } from '../../../src/sim/entities/ControlIntent';
 import { emptyInput, type InputFrame } from '../../../src/core/InputFrame';
@@ -19,9 +20,9 @@ import {
   SpawnIdentities,
   type BlockedWindow,
 } from '../accept/census';
-import { followerCoverageFlags } from '../acceptance/levels/registry';
-import { isConfinedInClosedL8Pen, isSealedInL8Enclosure } from '../acceptance/levels/L8';
-import { WaveObserver, waveFlags } from './waves';
+import { levelQaPackages, followerCoverageFlags } from '../acceptance/levels/registry';
+import { isConfinedInClosedL8Pen, isSealedInL8Enclosure } from '../acceptance/levels/L8/probe';
+import { waveFlags } from './waves';
 import { l6EntryFlags, l6HatchReopenFlags } from '../acceptance/levels/L6/waves';
 import { EventBus } from '../../../src/core/EventBus';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
@@ -30,13 +31,10 @@ import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import type { AuditReceipt } from '../threat-audit';
 import { runLevel } from '../../sim-runner/levels';
-import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
+import { startCampaign } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { renderReport } from './report';
-import { focusedCriteria } from './criteria';
-import type { LevelReceipt } from '../threat-audit';
-import { l9Groups, l9Encounters } from '../../../src/levels/L9/data';
-import { crossing } from '../../../src/content/districts/crossing';
+
 import { provenance } from '../accept/probe';
 import { l7EncountersOf } from '../../../src/levels/L7/services';
 
@@ -58,7 +56,7 @@ export async function provePassiveFrom(path: string, out: string, reportPath?: s
   const start = performance.now();
   for (const receipt of audit.levels) {
     const level = receipt.level,
-      campaign = level === 'L1' ? newCampaign('female', 1) : preset(`${level}-default` as ProgressionPreset);
+      campaign = startCampaign(level, 1);
     campaign.seed = 1;
     campaign.settings.quality = 'low';
     let control: string | null = null;
@@ -88,13 +86,14 @@ export async function provePassiveFrom(path: string, out: string, reportPath?: s
 
 /** Red fixtures exercise the same evaluators as the gate, without growing the registered unit suite. */
 export async function proveThreatAudit(): Promise<void> {
+  for (const qa of levelQaPackages()) qa.proveThreat();
   {
     const events = new EventBus<GameEvent>(),
       frames: InputFrame[] = [];
     let clearRetreat = true,
       device = emptyInput();
     const receipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
-    const world = {
+    const world = proofWorld({
       tick: 0,
       events,
       entities: new Map([
@@ -127,7 +126,7 @@ export async function proveThreatAudit(): Promise<void> {
         device = frame;
         frames.push(frame);
       },
-    } as unknown as SimWorld;
+    });
     const kitingComplete = installKitingPolicy(world, receipt, 'L1');
     const third = world.systems.infected!.active.pop()!;
     world.setInput(emptyInput());
@@ -233,66 +232,9 @@ export async function proveThreatAudit(): Promise<void> {
   }
 
   {
-    const receipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
-    const active = [25, 26, 27].map(x => ({
-      health: { current: 100 },
-      infected: { state: 'wander', heardTargetId: 1 },
-      transform: { x, y: 0.7, z: 0 },
-    }));
-    const world = {
-      tick: 0,
-      events: new EventBus<GameEvent>(),
-      entities: new Map([
-        [
-          1,
-          {
-            transform: { x: 0, y: 0.7, z: 0 },
-            survivor: { velocity: { x: -2, z: 0 } },
-            health: { current: 100 },
-            weapons: { selectedSide: 'RIGHT' },
-          },
-        ],
-      ]),
-      infected: { active },
-      combat: { query: { visible: () => true }, runner: { loadout: { current: () => ({ id: 'weapon.handgun' }) } } },
-      applyInput: () => {},
-    } as unknown as SimWorld;
-    installKitingPolicy(world, receipt, 'L8');
-    world.applyInput(emptyInput(), 'mouse-keyboard');
-    assert.equal(receipt.samples, 0, 'wandering L8 residents are not a pursuing horde');
-    for (const e of active) e.infected.state = 'chase';
-    world.applyInput(emptyInput(), 'mouse-keyboard');
-    assert.equal(receipt.samples, 0, 'a distant L8 horde must approach before the moving encounter starts');
-    for (const [i, e] of active.entries()) {
-      e.transform.x = 5 + i;
-      e.infected.heardTargetId = 99;
-    }
-    world.applyInput(emptyInput(), 'mouse-keyboard');
-    assert.equal(receipt.samples, 0, 'infected pursuing another human cannot fill the courier horde denominator');
-    active[0].infected.heardTargetId = 1;
-    world.applyInput(emptyInput(), 'mouse-keyboard');
-    assert.equal(receipt.samples, 1, 'one courier pursuer among a nearby mixed-target horde starts the same moving sample');
-    const policeReceipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
-    const policeWorld = {
-      ...world,
-      events: new EventBus<GameEvent>(),
-      applyInput: () => {},
-      missions: {
-        def: { steps: [{ id: 'defend', text: 'Police hold' }] },
-        state: { steps: { defend: { status: 'active' } }, l3: { phase: 'attack' } },
-      },
-    } as unknown as SimWorld;
-    installKitingPolicy(policeWorld, policeReceipt, 'L3');
-    policeWorld.applyInput(emptyInput(), 'mouse-keyboard');
-    assert.equal(policeReceipt.samples, 0, 'police-focused attackers in the protected L3 hold cannot fill the courier horde');
-    for (const e of active) e.infected.heardTargetId = 1;
-    policeWorld.applyInput(emptyInput(), 'mouse-keyboard');
-    assert.equal(policeReceipt.samples, 1, 'a courier-directed L3 horde starts the same complete encounter window');
-  }
-  {
     const events = new EventBus<GameEvent>(),
       starts: number[] = [];
-    observeAttackStarts({ events } as unknown as SimWorld, (_source, target) => starts.push(target));
+    observeAttackStarts(proofWorld({ events }), (_source, target) => starts.push(target));
     events.emit({ type: 'telegraph', tick: 0, sourceId: 2, attackId: 1, special: 'lunge', duration: 0.35, target: { id: 1, x: 0, z: 0 } });
     // An interrupted windup counts, and its later resolution never counts twice.
     events.emit({ type: 'infected.attack', tick: 21, sourceId: 2, targetId: 1, attackId: 1, special: 'lunge', amount: 0 });
@@ -398,55 +340,6 @@ export async function proveThreatAudit(): Promise<void> {
   assert.equal(isWalkingSample(1.5, 0, false, false), false, 'parked formation shuffling is not group walking');
   assert.equal(isWalkingSample(0, 4, true, false), true, 'a stalled follower must retain zero samples while the courier moves');
   assert.equal(isWalkingSample(0, 4, true, true), false, 'a bite hold is not a walking sample');
-  const hold = {
-    holdComplete: true,
-    arrivalEdges: [0, 2, 4],
-    threeDirectionsAtLeast60Degrees: true,
-    maxGroupAtOneSourcePerTick: 5,
-    firstBreachLevelSeconds: 45,
-    firstBreachAfterTurnSeconds: 15,
-    aliveAtFirstBreach: 74,
-    minPlazaAliveAfter45Seconds: 40,
-    samplesAfter45Seconds: 6000,
-    lineBreakAfterTurnSeconds: 180,
-  };
-  const census = (highHold: object) =>
-    focusedCriteria([{ level: 'L4', highHold } as LevelReceipt]).filter(r => r.id.startsWith('L4-05') || r.id.startsWith('L4-06'));
-  assert(census(hold).every(r => r.verdict === 'PASS'));
-  assert(census({ ...hold, maxGroupAtOneSourcePerTick: 6 }).some(r => r.verdict === 'FAIL'));
-  assert(census({ ...hold, minPlazaAliveAfter45Seconds: 17 }).some(r => r.verdict === 'FAIL'));
-  assert(census({ ...hold, holdComplete: false }).some(r => r.verdict === 'FAIL'));
-  for (const firstBreachLevelSeconds of [29.99, 60.01])
-    assert(census({ ...hold, firstBreachLevelSeconds }).some(r => r.verdict === 'FAIL'));
-  for (const firstBreachLevelSeconds of [30, 60]) assert(census({ ...hold, firstBreachLevelSeconds }).every(r => r.verdict === 'PASS'));
-  assert(census({ ...hold, aliveAtFirstBreach: 26 }).some(r => r.verdict === 'FAIL'));
-  const highOnly = census(hold);
-  const lowDoesNotGate = focusedCriteria([
-    { level: 'L4', highHold: hold, lowHold: { ...hold, aliveAtFirstBreach: 0, minPlazaAliveAfter45Seconds: 0 } } as LevelReceipt,
-  ]).filter(r => r.id.startsWith('L4-06'));
-  assert(lowDoesNotGate.every(r => r.verdict === 'PASS'));
-  assert(lowDoesNotGate.every(r => r.passive.includes('LOW information (not gated)')));
-  assert(highOnly.every(r => r.verdict === 'PASS'));
-  const stationWaves = [15, 30, 50].map((n, i) => ({
-    key: `station-${i}`,
-    expected: n,
-    spawned: n,
-    scheduledStreamSeconds: 17,
-    spawnedWithinEighteenSeconds: n,
-    visibleWithinTwoSeconds: Math.ceil(n / 4),
-  }));
-  const station = (waves: object[]) =>
-    focusedCriteria([
-      {
-        level: 'L3',
-        observation: { phases: [], waves: stationWaves },
-        passiveObservation: { phases: [], waves },
-      } as unknown as LevelReceipt,
-    ]).filter(r => r.id.startsWith('L3-02'));
-  assert(station(stationWaves).every(r => r.verdict === 'PASS'));
-  assert(station(stationWaves.map((w, i) => (i === 2 ? { ...w, spawned: 49 } : w))).some(r => r.verdict === 'FAIL'));
-  assert(station(stationWaves.map((w, i) => (i === 2 ? { ...w, spawnedWithinEighteenSeconds: 49 } : w))).some(r => r.verdict === 'FAIL'));
-
   const window: BlockedWindow = { streakStart: null, maxBlockedSeconds: 0, blockedEvidence: null };
   const snapshot = { tick: 0, alive: 10, reachable: 7, playerX: 0, playerZ: 0, positions: [] };
   observeBlocked(window, snapshot);
@@ -507,89 +400,10 @@ export async function proveThreatAudit(): Promise<void> {
   assert.deepEqual(l6EntryFlags({ expected: 3, spawned: 3 }), ['L6_ENTRY_COUNT_MISMATCH']);
   assert.deepEqual(l6HatchReopenFlags({ expected: 1, spawned: 1 }), []);
   assert.deepEqual(l6HatchReopenFlags({ expected: 1, spawned: 0 }), ['L6_HATCH_REOPEN_COUNT_MISMATCH']);
-  {
-    const member = { ...entityForWave(), id: 2 },
-      player = { ...member, id: 1, transform: { ...member.transform, x: 1 } };
-    const events = new EventBus<{ tick: number; type: string; sourceId?: number; targetId?: number }>();
-    const waveWorld = {
-      tick: 120,
-      events,
-      entities: { get: (id: number) => (id === 1 ? player : member) },
-      infected: { active: [member], director: { inFrame: () => true } },
-      missions: { state: { phase: 'playing', l3: { phase: 'attack', waves: [{ wave: 0, at: 60, id: 2 }] } } },
-    } as unknown as SimWorld;
-    const waves = new WaveObserver(waveWorld, 'L3', e => String(e.id));
-    waves.afterTick();
-    assert.equal(waves.finish()[0].firstAttackSeconds, null, 'proximity alone is not an attack');
-    events.emit({
-      type: 'telegraph',
-      tick: 120,
-      sourceId: 2,
-      attackId: 1,
-      special: 'lunge',
-      duration: 0.35,
-      target: { id: 1, x: 1, z: 0 },
-    } as never);
-    waves.afterTick();
-    assert.equal(waves.finish()[0].firstAttackSeconds, 1, 'a real cohort attack starts the contact clock');
-  }
-  {
-    const events = new EventBus<GameEvent>();
-    const player = { id: 1, transform: { x: 0, y: 0.7, z: 0 } } as EntitySnapshot;
-    const nearby = [2, 3, 4].map(
-      id => ({ id, transform: { x: 1, y: 0.7, z: 0 }, health: { current: 100, max: 100 }, infected: {} }) as EntitySnapshot,
-    );
-    const waveWorld = {
-      tick: 0,
-      events,
-      entities: new Map([player, ...nearby].map(e => [e.id, e])),
-      infected: { active: nearby, director: { inFrame: () => true } },
-      missions: { state: { phase: 'playing', l6: { entries: [], spawnLog: nearby.map(e => ({ id: e.id, door: 0, tick: 0, wave: 1 })) } } },
-    } as unknown as SimWorld;
-    const observedWave = new WaveObserver(waveWorld, 'L6', e => String(e.id));
-    events.emit({ type: 'l6.breach1', tick: 0 });
-    observedWave.afterTick();
-    waveWorld.tick = 1261;
-    observedWave.afterTick();
-    assert.equal(observedWave.finish()[0].firstAttackSeconds, null, 'standing nearby without attacking must not satisfy a breach');
-    assert(observedWave.finish()[0].flags.includes('WAVE_NO_ATTACK_WITHIN_20_SECONDS'));
-    events.emit({
-      type: 'telegraph',
-      tick: 1261,
-      sourceId: 2,
-      attackId: 1,
-      special: 'lunge',
-      duration: 0.35,
-      target: { id: 1, x: 0, z: 0 },
-    });
-    observedWave.afterTick();
-    assert.equal(observedWave.finish()[0].firstAttackSeconds, 1261 / 60);
-    assert(observedWave.finish()[0].flags.includes('WAVE_FIRST_ATTACK_OVER_20_SECONDS'));
-  }
   assert.equal(median([2.2, 1.4, 2.2]), 2.2);
   // L9-02 requires the multi-member risk groups to have a 20 m detour.
   // L9-03's separate roadside singletons share this container, but are not
   // the 2x6 / 3x6 / 6x8 groups governed by that clearance criterion.
-  const riskGroups = l9Groups.filter(group => group.runners + group.alphas > 1);
-  assert.equal(
-    riskGroups.length,
-    crossing.routes.reduce((count, route) => count + route.risks.length, 0),
-    'every authored risk group remains covered',
-  );
-  for (const group of riskGroups) {
-    const detour = crossing.routes.find(route => route.id === group.route)!.detour;
-    for (let i = 1; i < detour.length; i++) {
-      const a = detour[i - 1],
-        b = detour[i],
-        dx = b[0] - a[0],
-        dz = b[1] - a[1];
-      const t = Math.max(0, Math.min(1, ((group.at[0] - a[0]) * dx + (group.at[1] - a[1]) * dz) / (dx * dx + dz * dz)));
-      assert(
-        Math.hypot(group.at[0] - a[0] - t * dx, group.at[1] - a[1] - t * dz) >= l9Encounters.avoidM,
-        `${group.id}: preserve the authored safe detour`,
-      );
-    }
-  }
   const nav = new NavGrid({ width: 20, depth: 20 }, []),
     probe = new PathProbe();
   const entity = {
@@ -653,8 +467,4 @@ export async function proveThreatAudit(): Promise<void> {
   console.log(
     '[qa:threat:proof] red fixtures proved: kiting retreat/fire and infected-only counts, zero attacks, sustained disconnection, slow follower, proximity without attacks, late/missing arrival, incomplete observation; native route snapshot is passive and follows blocker changes',
   );
-}
-
-function entityForWave(): EntitySnapshot {
-  return { id: 2, transform: { x: 0, y: 0.7, z: 0, yaw: 0 }, health: { current: 60, max: 60 }, infected: {} } as EntitySnapshot;
 }

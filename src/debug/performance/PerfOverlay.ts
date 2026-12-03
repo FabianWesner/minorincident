@@ -1,5 +1,5 @@
 // Monitoring.js pattern adapted from Bruno Simon (MIT); no additional monitoring dependency.
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 /** Query-gated, throttled overlay. Counters share the test API's real renderer source. */
 export class PerfOverlay {
   private readonly element = document.createElement('output');

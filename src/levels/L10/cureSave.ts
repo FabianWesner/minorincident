@@ -1,8 +1,8 @@
 /**
- * L10 campaign save policy (the L10 package's LevelCampaign): the cure resume codec (`cureResume` validation and
+ * L10 campaign save policy (the L10 package's LevelCampaign): the cure resume codec (`levelResume` validation and
  * migration), the unarmed arsenal at the crash, and the handed-over corgi restored into the world.
  */
-import { cureRadius } from '../../data/cureDust';
+import { cureRadius } from './cureDust';
 import { catalog } from '../../data/actions/catalog';
 import { cureRackCapacity } from './data/story';
 import { cureCheckpoints, cureStates, cureCounters, levelTenMission } from './mission';
@@ -227,7 +227,7 @@ export function migrateCureResume(raw: unknown): unknown {
 /** At R1 only abilities and the bare hands are usable — PO 2026-11-19: the crash takes the axe too,
  * the crash-site machete is the first find — including when loading an older save with historical unlocks. */
 export function enforceCureArsenal(save: CampaignSave): void {
-  if (save.cureResume) return;
+  if (save.levelResume) return;
   // An older committed handover still owns the axe: move it into the lost-arsenal history
   // so upgrade prerequisites and the outfit tier survive the unarmed normalization.
   if (

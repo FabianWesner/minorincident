@@ -6,7 +6,7 @@ import { preset } from '../../../../../src/sim/progression/Campaign';
 import { objectiveText } from '../../../../../src/presentation/objectiveText';
 import { stateHash } from '../../../../../src/sim/world/stateHash';
 import { provenance, type NativeReceipt } from '../../../accept/probe';
-import { atomicJson, reportRoot } from '../../../accept/report';
+import { atomicJson, reportRoot } from '../../../accept/output';
 import { l7EncountersOf } from '../../../../../src/levels/L7/services';
 
 const identity = provenance(undefined, 'L7'),

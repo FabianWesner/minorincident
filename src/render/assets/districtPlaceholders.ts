@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PaletteToken } from '../../data/palette';
 import type { Materials } from '../Materials';
-import type { WorldAssetDef } from '../../assets/worldDefinitions';
+import type { WorldAssetDef } from '../../content/assets/worldDefinitions';
 import { assetView } from '../../assets/viewTraits';
 type Vec3 = [number, number, number];
 type PartGroup = { token: PaletteToken; emissive: number; window: boolean; geometries: BufferGeometry[] };

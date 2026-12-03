@@ -1,4 +1,4 @@
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { Vec2 } from '../../core/maths';
 import type { Placement } from '../../content/districts/types';
 import { dHypot } from '../../core/deterministicMath';

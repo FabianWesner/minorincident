@@ -1,0 +1,517 @@
+{
+  "mainRevision": "5cab37902255aa95348988feb072c7f112e97bb7",
+  "preMergeRevision": "3407f059eddaa6aa4e5adcdd2a16786e7fdfa909",
+  "baselineProofBeforeRecording": {
+    "mainRevision": "5cab37902255aa95348988feb072c7f112e97bb7",
+    "preMergeRevision": "3407f059eddaa6aa4e5adcdd2a16786e7fdfa909",
+    "mainFixtureSha256": "35713a3e2baa878d207579ef8f4ddbd65dd9378a95bf4fc7a38283cbb14adf5d",
+    "preMergeFixtureSha256": "96ae8dbb4b7e524333e792ad417f7185a882db1fa67580b9e703de6e7c394c49",
+    "cases": 60,
+    "allPriorDeltasMatch": true,
+    "unchangedCases": 36,
+    "changedLevels": ["L2", "L6", "L7", "L8"],
+    "normalRetryCases": 40,
+    "changedOutcomes": []
+  },
+  "conflictPaths": [
+    "src/levels/L3/allyTactics.ts",
+    "src/levels/L4/allyTactics.ts",
+    "src/levels/L4/hooks.ts",
+    "src/levels/L5/hooks.ts",
+    "src/levels/L7/allyTactics.ts",
+    "src/levels/L9/allyTactics.ts",
+    "src/sim/ai/Perception.ts",
+    "src/sim/level/level.ts",
+    "src/sim/outbreak/Allies.ts",
+    "src/sim/outbreak/allyCombatStrategy.ts",
+    "src/sim/vehicles/Vehicles.ts",
+    "src/sim/world/ChunkResidency.ts",
+    "src/sim/world/DistrictWorld.ts",
+    "src/sim/world/SolidRegistry.ts",
+    "tools/qa/acceptance/levels/L10/bot.ts"
+  ],
+  "resolutions": [
+    "Retain the single TargetOrder question, authored finish/fire/retreat data and shared rescue helper; do not restore deleted singleton methods.",
+    "Retain main module locations, consolidated civilian states, vehicle noise, district gameplay overrides and level-owned mission identifiers.",
+    "Retain the level-owned L10 bot and factory registry, using the shared concealment-area query from the accepted rules lane.",
+    "Consolidate the identical bodyGeometry functions into main actorContact.ts; remove the duplicate module."
+  ],
+  "preservedMainImplementations": [
+    {
+      "path": "src/core/dropPath.ts",
+      "sha256": "f87887cb1ba4fb15ed59dae1c1b454e11e9cab500b0200a811a888c520e03107",
+      "identicalToMain": true
+    },
+    {
+      "path": "src/sim/steering/steer.ts",
+      "sha256": "8bfe887b237a86d985e6c4babbd0147b5fb2d5230bd6b5f7f9d381a677aa2cfe",
+      "identicalToMain": true
+    },
+    {
+      "path": "eslint.config.js",
+      "sha256": "0d5823afe262f5e627b4e1235acb08da9b995f415f89ba840d7a318215f1e973",
+      "identicalToMain": true
+    },
+    {
+      "path": "eslint-size-baseline.json",
+      "sha256": "229a3be2412a6512116cf607742006eeb4a1f2bf589f9c5f8143813309d3efb6",
+      "identicalToMain": true
+    },
+    {
+      "path": "tools/qa/lint-baseline.json",
+      "sha256": "b6cbb8f1a7f2cbd58929b94e09aec3f2117ed006adda0846a6e522b8611992a4",
+      "identicalToMain": true
+    },
+    {
+      "path": "tools/qa/acceptance/levels/bots.ts",
+      "sha256": "c288d8c3ce98e53a092fb124371444b413b706da64632b6618741bc094fa2d69",
+      "identicalToMain": true
+    },
+    {
+      "path": "tools/qa/acceptance/levels/registry.ts",
+      "sha256": "39d27fbb4b69e27796c6623246edccfa8e1344cc8a68fdc7cdbb7349579e60f9",
+      "identicalToMain": true
+    }
+  ],
+  "sizeLimitExtractions": [
+    {
+      "from": "src/levels/L3/LevelThreeCollapse.ts (worldFlags)",
+      "to": "src/levels/L3/index.ts (L3Controller.worldFlags)"
+    },
+    {
+      "from": "src/levels/L4/LevelFourWar.ts (configureRefuges)",
+      "to": "src/levels/L4/war/population.ts"
+    },
+    {
+      "from": "src/levels/L9/LevelNineDriving.ts (publishSeparation)",
+      "to": "src/levels/L9/driving/evacuation.ts"
+    },
+    {
+      "from": "src/sim/ai/MegaPursuit.ts (offscreen introduction search)",
+      "to": "src/sim/ai/PursuitGraph.ts (offscreenEntry)"
+    },
+    {
+      "from": "src/sim/outbreak/Outbreak.ts (Refuge/RefugeApproach)",
+      "to": "src/sim/outbreak/types.ts (type re-exports preserved)"
+    },
+    {
+      "from": "src/sim/vehicles/Vehicles.ts (surfaceCap)",
+      "to": "src/sim/vehicles/vehicleSurface.ts"
+    },
+    {
+      "from": "src/sim/world/SolidRegistry.ts (sweepCourier)",
+      "to": "src/sim/world/SolidPlacement.ts"
+    }
+  ],
+  "testInputRestoration": {
+    "path": "assets/inf.flamingo/model.skin.glb",
+    "bytes": 660560,
+    "sha256": "c0a275c28d7766a5c85f9fe7978cdecbefbc9194ca7b9a3de5d33edd3489c297",
+    "identicalToMain": true,
+    "cause": "Tracked source asset was absent under skip-worktree, causing the initial remote run to fail ENOENT (265/266 passed). Materialize the exact committed blob so normal sync includes it; model bytes and test assertions are unchanged.",
+    "targetedTest": {
+      "passed": 1,
+      "skipped": 28,
+      "seconds": 1.76
+    }
+  },
+  "checks": {
+    "typecheck": {
+      "configs": ["tsconfig.json", "tsconfig.sim.json"],
+      "passed": true
+    },
+    "lint": {
+      "files": 1803,
+      "errors": 0,
+      "warnings": 118
+    },
+    "ratchet": {
+      "before": {
+        "max-lines": 1,
+        "max-lines-per-function": 117
+      },
+      "after": {
+        "max-lines": 1,
+        "max-lines-per-function": 117
+      },
+      "increased": false
+    },
+    "sourceLimits": {
+      "files": 973,
+      "maximumRawLines": 972,
+      "over1000": 0,
+      "perFileNoGrowthRatchet": "unchanged from main"
+    },
+    "architecture": {
+      "passed": 6,
+      "total": 6
+    },
+    "outsideWireTargeted": {
+      "passed": 1,
+      "skipped": 10,
+      "seconds": 218.9
+    },
+    "remoteEngineShared": {
+      "passed": 266,
+      "total": 266,
+      "files": 53,
+      "seconds": 520.83,
+      "maxWorkers": 2,
+      "includesOutsideWire": true
+    },
+    "fingerprints": {
+      "cases": 60,
+      "strictFullIdentical": 60,
+      "tiersEqual": true,
+      "parallelHalves": [30, 30],
+      "recordedFixtureSha256": "96ae8dbb4b7e524333e792ad417f7185a882db1fa67580b9e703de6e7c394c49",
+      "comparisonFixtureSha256": "96ae8dbb4b7e524333e792ad417f7185a882db1fa67580b9e703de6e7c394c49",
+      "compactLines": 1,
+      "newMergeDeltas": 0
+    }
+  },
+  "perLevelOutcomes": [
+    {
+      "level": "L1",
+      "changes": [],
+      "cases": [
+        {
+          "tier": "high",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "high",
+          "input": "retry",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "retry",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        }
+      ]
+    },
+    {
+      "level": "L2",
+      "changes": [],
+      "cases": [
+        {
+          "tier": "high",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "high",
+          "input": "retry",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "retry",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        }
+      ]
+    },
+    {
+      "level": "L3",
+      "changes": [],
+      "cases": [
+        {
+          "tier": "high",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "high",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "low",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        }
+      ]
+    },
+    {
+      "level": "L4",
+      "changes": [],
+      "cases": [
+        {
+          "tier": "high",
+          "input": "complete",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "high",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "low",
+          "input": "complete",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "low",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        }
+      ]
+    },
+    {
+      "level": "L5",
+      "changes": [],
+      "cases": [
+        {
+          "tier": "high",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "high",
+          "input": "retry",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "retry",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        }
+      ]
+    },
+    {
+      "level": "L6",
+      "changes": [],
+      "cases": [
+        {
+          "tier": "high",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "high",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "low",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        }
+      ]
+    },
+    {
+      "level": "L7",
+      "changes": [],
+      "cases": [
+        {
+          "tier": "high",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "high",
+          "input": "retry",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "retry",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        }
+      ]
+    },
+    {
+      "level": "L8",
+      "changes": [],
+      "cases": [
+        {
+          "tier": "high",
+          "input": "complete",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "high",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "low",
+          "input": "complete",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "low",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        }
+      ]
+    },
+    {
+      "level": "L9",
+      "changes": [],
+      "cases": [
+        {
+          "tier": "high",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "high",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "low",
+          "input": "complete",
+          "main": "complete",
+          "accepted": "complete",
+          "merged": "complete"
+        },
+        {
+          "tier": "low",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        }
+      ]
+    },
+    {
+      "level": "L10",
+      "changes": [],
+      "cases": [
+        {
+          "tier": "high",
+          "input": "complete",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "high",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "low",
+          "input": "complete",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        },
+        {
+          "tier": "low",
+          "input": "retry",
+          "main": "tick-budget",
+          "accepted": "tick-budget",
+          "merged": "tick-budget"
+        }
+      ]
+    }
+  ],
+  "normalRetryOutcomesPreserved": 40,
+  "openItems": []
+}

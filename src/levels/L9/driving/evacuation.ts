@@ -399,3 +399,13 @@ export function hugCorgi(controller: LevelNineDriving, rosa: EntitySnapshot): bo
   controller.signal('corgi-goodbye', rosa.id);
   return true;
 }
+
+/** Publish the evacuation's solver budgets after its movement commands and after restore. */
+export function publishSeparation(controller: LevelNineDriving): void {
+  const limits = controller.w.solids.separationPasses,
+    state = controller.state;
+  limits.clear();
+  if (state.evacuationAt !== null)
+    for (const e of controller.w.entities.iterate()) if (e.civilian?.survivor && !e.infected) limits.set(e.id, { ordinary: 3, crowded: 1 });
+  for (const id of Object.keys(state.walk?.fallback ?? {})) limits.set(Number(id), { ordinary: 0, crowded: 0 });
+}

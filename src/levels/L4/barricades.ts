@@ -1,5 +1,5 @@
 /** The war's breakable sandbag line: one full pallet-stack barricade per authored line segment of the Fairhaven district. */
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
 import type { BarricadeSlot } from '../../sim/interact/Barricades';
 import { l4BreakableLine } from './layout';

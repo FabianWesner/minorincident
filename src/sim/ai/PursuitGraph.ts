@@ -1,6 +1,7 @@
 /** Authored Mega pursuit graph planning, link costs and introduction placement, preserving insertion-order ties. */
 import type { MegaPursuit } from './MegaPursuit';
 import { megaAlpha } from '../../data/megaAlpha';
+import { findClear } from '../../core/findClear';
 import { dist } from '../../core/maths';
 import { dCos, dSin } from '../../core/deterministicMath';
 export interface PursuitNode {
@@ -17,6 +18,24 @@ export class PursuitGraph {
     private readonly nodes: Map<string, PursuitNode>,
     private readonly adjacency: Map<string, string[]>,
   ) {}
+  /** Keep an idle courier's introduction outside the frame on resident, body-clear ground. */
+  offscreenEntry(spot: { x: number; z: number }, resident: (x: number, z: number) => boolean): { x: number; z: number } {
+    const pursuit = this.pursuit,
+      world = pursuit.world,
+      player = world.entities.get(1)!.transform;
+    return (
+      findClear(
+        player,
+        {
+          from: world.rules.mega.profile.entryBehindM,
+          to: world.rules.mega.profile.entryBehindM,
+          step: 1,
+          startAngle: player.yaw + Math.PI,
+        },
+        c => resident(c.x, c.z) && pursuit.grid.clear(c.x, c.z, pursuit.radius) && !world.systems.infected!.director.inFrame(c, 1, true),
+      ) ?? spot
+    );
+  }
   /** 2 Hz: sample the player position and re-plan the authored node route towards it. */
   refresh(): void {
     const s = this.pursuit.state,

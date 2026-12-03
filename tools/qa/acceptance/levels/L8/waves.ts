@@ -10,6 +10,7 @@ export const l8WaveHooks: LevelWaveHook = {
       wave(`tunnel-reinforcement@${zoo.nextWave}`, zoo.nextWave, 'L8 nextWave clock', zoo.outlets.length * 4);
   },
   afterTick({ world, wave, findWave, add, cursors }: WaveHookContext): void {
+    cursors.l8 ??= 0;
     const zoo = l8Of(world.systems.missions!)?.state;
     if (!zoo?.breachedAt) return;
     const perimeterOutlets = zoo.perimeterOutlets ?? [];
@@ -42,3 +43,6 @@ export const l8WaveHooks: LevelWaveHook = {
     return [...baseFlags, ...flags];
   },
 };
+
+import type { WavePolicy } from '../../../threat/waveHooks';
+export const wavePolicy: WavePolicy = { hooks: l8WaveHooks, shared: false, acceptance: [{ prefix: 'tunnel-breach', exact: false }] };

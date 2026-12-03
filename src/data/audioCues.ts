@@ -39,6 +39,9 @@ export interface AudioCue {
   frequency: number;
   shape: SoundShape;
   initial: boolean;
+  /** Level-authored score voicing for procedural stems. */
+  transpose?: number;
+  flatEvery?: number;
 }
 export const audioCues: Record<string, AudioCue> = {};
 /** Banks nothing needs at the first frame: loaded in the background shortly after the level starts (AudioService.load). */
@@ -595,14 +598,14 @@ export const audioCategories = [...offsets.keys()];
 /** A cue as `registerCues` takes it: id, bus, shape, duration, frequency, options (the shared `cue` parameters). */
 export type CueSpec = Parameters<typeof cue>;
 /** The layered stem loops of a level's `music-<level>` bank at its tempo (`LevelMusic.stems`). */
-export function stemCues(level: string, bpm: number): CueSpec[] {
+export function stemCues(level: string, bpm: number, transpose = 0, flatEvery = 0): CueSpec[] {
   return musicLayers.map((layer, i) => [
     `music.${level}.${layer}`,
     'music',
     'music',
     960 / bpm,
     130 + i * 90,
-    { category: `music-${level}`, loop: true, gain: 0.35, rateSpread: 0, antiSpam: 0 },
+    { category: `music-${level}`, loop: true, gain: 0.35, rateSpread: 0, antiSpam: 0, transpose, flatEvery },
   ]);
 }
 /** A level package's own sprite banks (src/levels/LN/views/audio.ts); a cue already registered is kept. */

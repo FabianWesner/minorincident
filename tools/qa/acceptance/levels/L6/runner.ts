@@ -1,6 +1,6 @@
 import '../../../../../src/levels/install';
 import { SimWorld } from '../../../../../src/sim/root/SimWorld';
-import { LevelSixBot, type L6Profile } from '../../../../../src/debug/bot/LevelSixBot';
+import { LevelSixBot, type L6Profile } from './bot';
 import { followFrustum } from '../L3/runner';
 export function runL6(world: SimWorld, profile: L6Profile = 'complete', maxSeconds = 600, cameraZoom = 1) {
   const bot = new LevelSixBot(world, profile),

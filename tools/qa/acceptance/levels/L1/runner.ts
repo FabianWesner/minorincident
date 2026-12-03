@@ -1,7 +1,7 @@
 import '../../../../../src/levels/install';
-import { l1Frames, type L1Report } from '../../../../../src/debug/bot/LevelOneBot';
-export type { L1Profile, L1Report } from '../../../../../src/debug/bot/LevelOneBot';
-export { Walker } from '../../../../../src/debug/bot/Walker';
+import { l1Frames, type L1Report } from './bot';
+export type { L1Profile, L1Report } from './bot';
+export { Walker } from '../../../../../src/sim/bot/Walker';
 
 /**
  * L1 v2 bot policies (specs/90-test-concept.md section 5, epic-19 section 9). Bots read the sim like a player sees it

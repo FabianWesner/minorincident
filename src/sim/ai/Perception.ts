@@ -1,4 +1,5 @@
 import { concealedAt, coverBlocksSight } from '../targeting/concealment';
+import { visibleCivilianStates } from '../../core/civilianStates';
 import { infectedTraits } from '../../data/infected';
 import type { Vec2 } from '../../core/maths';
 /**
@@ -84,7 +85,6 @@ export class LosRegistry implements LosBlockerRegistry {
   }
 }
 
-const huntable = new Set(['calm', 'alarmed', 'flee', 'hide']);
 /**
  * Default target query: the living survivor (id 1), adult mobile civilians and healthy zoo animals. Lane D may replace it
  * through `Perception.humans` with its own outbreak-aware query. The corgi, domestic pets, children and turning victims stay excluded. Returned arrays and objects are reused.
@@ -123,7 +123,7 @@ export class WorldHumans implements HumanTargetQuery {
         e.civilian?.adult &&
         (!e.civilian.pet || !!e.civilian.enclosureAnimal) &&
         !e.infection &&
-        huntable.has(e.civilian.state) &&
+        visibleCivilianStates.has(e.civilian.state) &&
         !this.bitten.has(e.id)
       )
     )

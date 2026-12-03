@@ -1,3 +1,5 @@
+import { cloneLayoutGeometry, freezeBatch, freezeLayout } from './layoutGeometry';
+export { freezeBatch } from './layoutGeometry';
 import { buildFacadeSigns } from './DistrictSigns';
 import { viewConfigOf } from '../../presentation/levelPresentation';
 import { groundDepth, groundLayers } from '../GroundLayers';
@@ -32,7 +34,7 @@ import type { DistrictAssets } from '../assets/DistrictAssets';
 import type { Materials } from '../Materials';
 import { anchorsFor, placedLightId } from '../../data/placedLights';
 
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../assets/types';
 import type { PaletteToken } from '../../data/palette';
@@ -960,33 +962,4 @@ function box(
   mesh.castShadow = shadow;
   mesh.receiveShadow = true;
   root.add(mesh);
-}
-/** Baked layout transforms are immutable after attachment. Visibility and
- * material cutaways remain live, but rendering need not revisit every child matrix. */
-function freezeLayout(root: Object3D): void {
-  root.updateWorldMatrix(true, true);
-  root.traverse(node => {
-    node.matrixAutoUpdate = false;
-    node.matrixWorldAutoUpdate = false;
-  });
-  root.updateMatrixWorld = () => {};
-}
-/** Batch placement matrices (doors, roofs, physics props) live in instance buffers.
- * The batch's own transform stays fixed under the district's immutable origin. */
-export function freezeBatch(batch: InstancedGroup): void {
-  batch.visible = batch.references.length > 0;
-  batch.freezeWorld();
-}
-/** Placement/crown data is read from the source GLB below. Its cloned empty
- * markers draw nothing, but otherwise enter every frame's matrix/shadow walk. */
-/** Keep the source markers for reference assembly without allocating a second
- * copy of thousands of invisible leaves that would immediately be discarded. */
-function cloneLayoutGeometry<T extends Object3D>(root: T): T {
-  const clone = root.clone(false);
-  for (const child of root.children) {
-    if (!(child instanceof Mesh) && !child.children.length && (typeof child.userData.assetId === 'string' || child.userData.foliageColors))
-      continue;
-    clone.add(cloneLayoutGeometry(child));
-  }
-  return clone;
 }

@@ -1,7 +1,7 @@
 import { MeshBasicNodeMaterial, Color, type Mesh, type Material } from 'three/webgpu';
 import { attribute, uniform, vec3 } from 'three/tsl';
 import { crowdHeadwearVisibility } from '../../src/render/characters/CrowdAppearance';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 
 /** Depth-tested eye ID pass on the actual posed crowd draw, including the source face and glasses. */
 export function installEyeMask(game: Game) {

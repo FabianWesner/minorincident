@@ -1,7 +1,7 @@
 /** Vehicle-contact motion diagnostic. Run under e2e-lock with SCENE_PORT=49xx. */
 import { mkdirSync } from 'node:fs';
 import { SceneSession, readSpec, stopServer, writeJson } from './session';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { CrowdFootwork } from '../../src/render/characters/CrowdLocomotion';
 import { airborneFootTrack, footYaw, summarizeMotion } from '../../src/debug/scenelab/motion';
 const out = 'test-results/s83-vehicleslide/native-contact';

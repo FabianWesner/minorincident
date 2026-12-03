@@ -3,14 +3,12 @@
  * metal props) before the district colliders and the sim destruction owner are built. The level package decides which
  * placements (its `layout.geometry.prepare` strategy); this module owns the copy-and-mark mechanics and the shared stock rules.
  */
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
 
 /** A parked civilian car or wreck (the ordinary street stock). */
 export const civilianCar = (assetId: string): boolean => !!worldAssets[assetId]?.world.civilianCar;
 
-/** Neighbourhood stock buildings that break as timber. */
-const timberStock: ReadonlySet<string> = new Set(['bld.shed']);
 /** Copies of `layouts` in which `mark` may set `placement.destruction`; districts `inDistrict` rejects stay untouched. */
 export function markDestructible(
   layouts: DistrictLayout[],
@@ -30,6 +28,6 @@ export function markDestructible(
 export function neighbourhoodStock(combatPrefix?: string): (p: Placement) => void {
   return p => {
     if (civilianCar(p.assetId) && !(combatPrefix && p.id.startsWith(combatPrefix))) p.destruction = { class: 'vehicle' };
-    if (timberStock.has(p.assetId)) p.destruction = { class: 'timber' };
+    if (worldAssets[p.assetId]?.world.timber) p.destruction = { class: 'timber' };
   };
 }

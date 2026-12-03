@@ -64,7 +64,7 @@ try {
               api.pause();
               api.cheats.god(true);
               api.settings.set({ cameraShake: false });
-              const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+              const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
               // Keep the real follow rig, bypassing only the opening cinematic for this still audit.
               game.view.view.follow();
               game.view.view.pull(0, 0, 0);
@@ -78,7 +78,7 @@ try {
           await session.page.addStyleTag({ content: 'body > :not(#game), #game > :not(canvas) { visibility: hidden !important; }' });
           for (const zoom of zooms) {
             const state = await session.page.evaluate(async zoom => {
-              const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+              const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
               const rig = game.view.view,
                 target = { x: rig.focus.x, y: rig.focus.y + 0.72, z: rig.focus.z },
                 driving = rig.driving;

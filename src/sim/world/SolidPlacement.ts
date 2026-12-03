@@ -1,7 +1,7 @@
 import { findClear } from '../../core/findClear';
 /** Connected placement searches, swept body contacts and companion footprint audits for solid admission. */
 import type { SimWorld } from '../root/SimWorld';
-import type { EntitySnapshot } from './types';
+import type { EntitySnapshot, Transform } from './types';
 import type { SolidRegistry } from './SolidRegistry';
 import type { StaticSolids } from './StaticSolids';
 import { boxContact, type Contact } from './SolidGeometry';
@@ -29,6 +29,24 @@ export class SolidPlacement {
     private readonly nearby: number[],
     private readonly controls: PlacementControls,
   ) {}
+  /** The courier's correction crosses the same 3D sweep as ordinary input (a clear endpoint can otherwise cut a riser or deck). */
+  sweepCourier(p: Transform): boolean {
+    const physics = this.world.physics,
+      body = physics.playerBody,
+      collider = physics.playerCollider,
+      controller = physics.characterController;
+    if (body && collider && controller) {
+      physics.world!.propagateModifiedBodyPositionsToColliders();
+      const from = body.translation(),
+        displacement = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
+      controller.computeColliderMovement(collider, displacement, undefined, collider.collisionGroups());
+      controller.computedMovement(displacement);
+      p.x = from.x + displacement.x;
+      p.y = from.y + displacement.y;
+      p.z = from.z + displacement.z;
+    }
+    return false;
+  }
   /**
    * Whether body `e` can walk straight from `from` to `to` past the dynamic solids the route grids do not know: no static
    * or hull stops a `reach`-radius sweep (callers pass a fraction of the body for a body pressed against a wall), and its

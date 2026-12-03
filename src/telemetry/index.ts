@@ -1,4 +1,4 @@
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import { Telemetry, type TelemetryMode } from './Telemetry';
 import { browserTransport } from './transport';
 

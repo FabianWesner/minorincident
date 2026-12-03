@@ -1,4 +1,4 @@
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 
 const profiles = new WeakMap<Game, Record<string, number>>();
 /** Opt-in CPU wall times, summed over one render frame. Nested categories overlap.

@@ -25,8 +25,7 @@ import type {
 } from '../missions/types';
 import type { TickFields } from '../../core/ticks';
 import type { NavGrid } from '../nav/NavGrid';
-import type { DistrictLayout } from '../../content/districts/types';
-import type { DistrictId } from '../../content/districts/types';
+import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { TownAftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
@@ -87,6 +86,12 @@ export interface LevelCarryIn {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelPackageViews {}
 export interface LevelPackage extends LevelPackageViews {
+  /** Optional district gameplay authored with this level. */
+  readonly districtGameplay?: DistrictGameplay;
+  /** Reusable damaged-district layout and its shell assets. */
+  readonly aftermathLayout?: { prepare(layouts: DistrictLayout[]): DistrictLayout[]; readonly shellAssets: readonly string[] };
+  /** Per-district overrides supplied by the active level. */
+  readonly districtOverrides?: Readonly<Partial<Record<DistrictId, LevelComposition['districts'][number]['overrides']>>>;
   readonly id: LevelId;
   /** The level's name on the level list and the loading card ("The Failed Rescue"). */
   readonly title: string;
@@ -98,6 +103,14 @@ export interface LevelPackage extends LevelPackageViews {
    *  `world.levelServices` before constructing them (they find each other there) and registers its own sim.tick listeners in
    *  their fixed order. */
   installWorld?(world: SimWorld, carry: LevelCarryIn): void;
+  /** Install the shared district toy devices authored by this level's layouts. */
+  readonly installToys?: { readonly bicycleAnchor: string; readonly bicycleParkingAnchor: string };
+  /** Anchors around which the level keeps its ambient population clear. */
+  readonly populationClearAnchors?: readonly string[];
+  /** Physical landmarks used to plan the district's ambient pedestrian routes. */
+  readonly populationLandmarks?: { readonly garage: string; readonly lab: string; readonly fireStation: string };
+  /** Stable serialized labels for ambient pedestrian routines. */
+  readonly populationRoutineAnchors?: { readonly walk: string; readonly look: string };
   /** Mission-bound controller, constructed in the Mission constructor before MissionState exists; null when the def does not ask for it. */
   createController(mission: Mission): LevelController | null;
   /** Campaign/composition-root policy (Game.ts, tools/sim-runner/levels.ts). */
@@ -275,7 +288,7 @@ export interface LevelCampaign {
   /** Commits the level's completion to the save itself (a scripted hand-over); true = the shared completion is skipped. */
   completed?(save: CampaignSave, world: SimWorld): boolean;
   /** The mission begins during the load without a briefing: 'world' once the cast is prepared (before the assets load),
-   *  'view' once the view has loaded. Without it the briefing's Start begins it (or `onLoaded`). */
+   *  'view' once the view has loaded. Without it the briefing's Start begins it. */
   readonly autoBegin?: 'world' | 'view';
   /** Saves while the level plays, besides its completion. */
   readonly autosave?: {
@@ -287,7 +300,7 @@ export interface LevelCampaign {
     /** A story signal of the level (`mission.signal`). */
     signal?(name: string): boolean;
   };
-  /** Codec of the save's mid-level resume record (`cureResume`): migrate a raw record, validate a checkpoint. A level with a
+  /** Codec of the save's mid-level resume record (`levelResume`): migrate a raw record, validate a checkpoint. A level with a
    *  codec keeps that record live: it always plays with a campaign (a direct start takes its preset), the load restores the
    *  record (and its camera zoom), a restart drops it, and the campaign is saved as soon as the level is loaded. */
   readonly resume?: { migrate(raw: unknown): unknown; valid(checkpoint: unknown): checkpoint is MissionCheckpoint };

@@ -1,10 +1,14 @@
+import { levelTool } from '../sim/level/levelTools';
 import { AudioGraph } from '../audio/AudioGraph';
 import { AudioRegistry } from '../audio/AudioRegistry';
 import { type AudioBus, audioCues, resolvedAudioCue, ambienceTiers, explosionBeats, musicLayers } from '../data/audioCues';
 import { dbGain, reverbPresets, type ReverbPreset } from '../audio/acoustics';
 import { wave } from '../audio/synthesis';
 import { MusicDirector } from '../audio/MusicDirector';
-import { l4 } from '../levels/L4/data';
+import { levelBrowserTool } from '../render/levelTools';
+// Level packages augment their offline fixture identifiers.
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface LevelAudioScenarios {}
 export interface AudioRenderRequest {
   scenario:
     | 'shot'
@@ -16,9 +20,8 @@ export interface AudioRenderRequest {
     | 'audio-mix'
     | 'mono'
     | 'music'
-    | 'l5-quiet'
     | 'cue-log'
-    | 'l4-convoy-music';
+    | keyof LevelAudioScenarios;
   duration?: number;
   cues?: {
     cue: string;
@@ -58,7 +61,7 @@ export interface AudioRenderResult {
   presetBand?: readonly number[];
 }
 /** One offline render: the request, its production graph and registry, the cue log and the voice counters. */
-interface OfflineRender {
+export interface OfflineRender {
   request: AudioRenderRequest;
   duration: number;
   rate: number;
@@ -106,9 +109,8 @@ export async function renderAudio(request: AudioRenderRequest): Promise<AudioRen
   playSceneScenario(r, probe);
   let transitions: AudioRenderResult['transitions'];
   if (request.scenario === 'music') transitions = playMusicTransitions(r);
-  if (request.scenario === 'l4-convoy-music') await playConvoyMusic(r);
+  for (const fixture of levelAudioFixtures()) if (request.scenario === fixture.id) await fixture.play(r);
   if (request.scenario === 'cue-log') rendering = (await playCueLog(r)).rendering;
-  if (request.scenario === 'l5-quiet') playL5Quiet(r);
   if (request.scenario === 'audio-mix') await playAudioMix(r, probe);
   const buffer = await (rendering ?? context.startRendering()),
     bytes = wave([buffer.getChannelData(0), buffer.getChannelData(1)], rate);
@@ -128,19 +130,19 @@ export async function renderAudio(request: AudioRenderRequest): Promise<AudioRen
 
 /** Render length in seconds per scenario. */
 function renderDuration(request: AudioRenderRequest): number {
+  const fixture = levelAudioFixtures().find(f => f.id === request.scenario);
+  if (fixture) return fixture.duration;
   return request.scenario === 'cue-log'
     ? (request.duration ?? 60)
-    : request.scenario === 'l4-convoy-music'
-      ? 10
-      : request.scenario === 'audio-mix' || request.scenario === 'l5-quiet'
-        ? 60
-        : request.scenario === 'twist'
-          ? 5
-          : request.scenario === 'music'
-            ? 14
-            : request.scenario === 'doppler'
-              ? 4
-              : 3;
+    : request.scenario === 'audio-mix'
+      ? 60
+      : request.scenario === 'twist'
+        ? 5
+        : request.scenario === 'music'
+          ? 14
+          : request.scenario === 'doppler'
+            ? 4
+            : 3;
 }
 
 /** The short single-scene scenarios: shot, occlusion, doppler, mono, twist, ambience and duck. */
@@ -165,7 +167,7 @@ function playSceneScenario({ request, graph, play }: OfflineRender, probe: strin
     const level = request.level ?? 'L1';
     play(`music.${level}.base`, 0, { loop: true });
     play('stinger.twist', graph.twist(0.5));
-    if (level === 'L6') play('stinger.dawn', 2.8);
+    for (const accent of levelTool('twist-accents')(level)) play(accent.cue, accent.time);
   }
   if (request.scenario === 'ambience') {
     for (const bed of ambienceTiers[request.tier ?? 0].beds)
@@ -201,42 +203,6 @@ function playMusicTransitions({ play }: OfflineRender): AudioRenderResult['trans
 }
 
 /** L4 convoy: the calm score through the cab radio filter, or the streamed deck trimmed under the radio. */
-async function playConvoyMusic({ request, context, graph, stats }: OfflineRender): Promise<void> {
-  const sourceName = request.source === 'score' ? 'calm-L4' : 'calm-L1';
-  let recording: AudioBuffer | undefined;
-  for (const format of ['webm', 'm4a']) {
-    try {
-      const response = await fetch(`/assets/audio/score-${sourceName}.${format}`);
-      if (!response.ok) throw new Error(`Score request failed: ${response.status}`);
-      recording = await context.decodeAudioData(await response.arrayBuffer());
-      break;
-    } catch {
-      /* Match the live stream's codec fallback. */
-    }
-  }
-  if (!recording) throw new Error(`Offline score could not decode: ${sourceName}`);
-  const source = context.createBufferSource(),
-    trim = context.createGain();
-  source.buffer = recording;
-  source.loop = true;
-  if (request.source === 'score') {
-    // Streamed deck at 0.5, trimmed to 0.3 while the convoy radio is playing.
-    trim.gain.value = 0.15;
-    source.connect(trim).connect(graph.buses.music);
-  } else {
-    const high = context.createBiquadFilter(),
-      low = context.createBiquadFilter();
-    high.type = 'highpass';
-    high.frequency.value = 280;
-    low.type = 'lowpass';
-    low.frequency.value = l4.radio.cabHz;
-    trim.gain.value = l4.radio.gain;
-    source.connect(high).connect(low).connect(trim).connect(graph.buses.vehicles);
-  }
-  source.start(0);
-  stats.scoreVoices = 1;
-}
-
 /** Replays a recorded production cue log in windows, with the recorded score underneath. Returns the running render. */
 async function playCueLog({
   request,
@@ -315,16 +281,6 @@ async function playCueLog({
   return { rendering };
 }
 
-function playL5Quiet({ play }: OfflineRender): void {
-  // The first 60 s of L5 as the production rules play them (E23-AC14): no music at all, the W5 beds (wind, fire) at the W5 gain, a distant
-  // collapse, an infected's breathing now and then, two signs of life (a knock, a clang) and one machine-gun burst.
-  for (const bed of ambienceTiers[5].beds) play(`bed.${bed}`, 0, { loop: true, gain: dbGain(-16) });
-  for (const t of [14, 33, 49]) play('ambient.collapse', t, { position: { x: 30, z: -30 } });
-  for (const t of [9, 31, 52]) play('infected.vocal', t, { position: { x: 12, z: 5 }, gain: 0.6 });
-  for (const t of [20, 35]) play(t === 20 ? 'door.wood' : 'impact.body.metal', t, { position: { x: 14, z: 2 } });
-  for (let k = 0; k < 6; k++) play('action.weapon.army-mg', 41 + k * 0.1, { position: { x: 0, z: -2 }, dry: true });
-}
-
 async function playAudioMix({ request, context, graph, stats, play }: OfflineRender, probe: string): Promise<void> {
   // 60s deterministic combat + dialogue + explosion, including the same gain/ducking envelopes as live.
   // Offline contexts cannot stream MediaElements. Decode the exact shipped stereo
@@ -379,4 +335,8 @@ async function playAudioMix({ request, context, graph, stats, play }: OfflineRen
   }
   sequence.sort((a, b) => a.time - b.time);
   for (const event of sequence) event.run();
+}
+
+function levelAudioFixtures() {
+  return [levelBrowserTool('audio-convoy'), levelBrowserTool('audio-quiet')];
 }

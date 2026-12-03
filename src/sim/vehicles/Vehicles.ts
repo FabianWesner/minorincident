@@ -1,4 +1,5 @@
-import { surfaceUnder } from '../../content/districts/decorationSurface';
+import { vehicleSurfaceCap } from './vehicleSurface';
+import { vehicleNoise } from './vehicleNoise';
 import type { Car, CarTransition, VehicleState, VehicleTransfer, WreckBox } from './types';
 import { VehiclePassengers } from './VehiclePassengers';
 import { ApcContacts } from './ApcContacts';
@@ -16,7 +17,6 @@ import { Bicycle } from './Bicycle';
 import { Obstacles } from './Obstacles';
 import { VehicleBody } from './VehicleBody';
 import { emitEngine } from './ConvoySound';
-import type { LevelVehiclePolicy } from '../level/level';
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 import { infectedTraits } from '../../data/infected';
 /** Mission APC re-entry reach from any point of the hull (see hullEntry). */
@@ -105,7 +105,7 @@ export class Vehicles {
     car.physics.overspeedDamp = apcFloor.overspeedDamp;
   }
   /** The mission's policy for its own vehicles. */
-  private get policy(): LevelVehiclePolicy | undefined {
+  private get policy() {
     return this.world.systems.missions?.controller?.vehicles;
   }
   /** The level's terrain cap and the damage floor compose once, including damage/checkpoint rebuilds. */
@@ -115,19 +115,9 @@ export class Vehicles {
     let share = car.entity.vehicle!.floor
       ? apcFloor.speedShare + ((1 - apcFloor.speedShare) * car.entity.health.current) / car.entity.health.max
       : 1;
-    const capMs = car.entity.vehicle!.floor ? this.surfaceCap(car.entity) : undefined;
+    const capMs = car.entity.vehicle!.floor ? vehicleSurfaceCap(this.world, car.entity) : undefined;
     if (capMs !== undefined) share *= capMs / car.physics.def.topSpeed;
     return share;
-  }
-  /** Apply the authored terrain speed table at the vehicle's current point. */
-  private surfaceCap(car: EntitySnapshot): number | undefined {
-    for (const rule of this.world.rules.vehicles.surfaceCaps) {
-      const district = this.world.systems.districts?.districts.find(d => d.id === rule.district);
-      if (!district) continue;
-      const surface = surfaceUnder(district.layout, car.transform.x - district.origin[0], car.transform.z - district.origin[1]);
-      if (!rule.exemptSurfaces.includes(surface ?? '')) return rule.capMs;
-    }
-    return undefined;
   }
   /** Stage boundaries are inclusive, in percent of max durability. */
   private stageOf(car: Car): number {
@@ -218,7 +208,8 @@ export class Vehicles {
         }
         drive.boost = (!car.physics.def.armoured && scheme !== 'mouse-only' && frame.left.held) || !!policy?.boost?.(car.entity.id);
         drive.handbrake = frame.handbrake ?? frame.right.held;
-        if ((scheme !== 'mouse-only' && frame.left.down) || (car.physics.def.emergency && this.world.tick % 60 === 0)) this.noise(car);
+        if ((scheme !== 'mouse-only' && frame.left.down) || (car.physics.def.emergency && this.world.tick % 60 === 0))
+          vehicleNoise(this.world, car);
         // Recovery reverses on the opposite lock to the held steer (a three-point turn), so it adds to the turn the driver asks for
         // instead of undoing it; with right held the old fixed lock swung the nose straight back into the wall.
         // The handbrake (Space, the shake-off hint) no longer locks the rear wheels of the recovery reverse.
@@ -901,25 +892,6 @@ export class Vehicles {
     this.world.physics.playerBody!.setTranslation(player.transform, true);
     this.world.physics.playerBody!.setNextKinematicTranslation(player.transform);
     return vehicle.id;
-  }
-  private noise(car: Car): void {
-    const p = car.entity.transform;
-    const radius = car.physics.def.emergency ? 60 : 30,
-      kind = car.physics.def.emergency ? 'siren' : 'horn';
-    if (this.world.systems.combat) {
-      this.world.systems.combat.effects.noise(p, radius, car.entity.archetype, car.entity.id, kind);
-      return;
-    }
-    this.world.events.emit({
-      type: 'noise',
-      tick: this.world.tick,
-      sourceId: car.entity.id,
-      actionId: car.entity.archetype,
-      position: { x: p.x, y: p.y, z: p.z },
-      radius,
-      loudness: 1,
-      kind,
-    });
   }
   /** Native vehicle resources are rebuilt after E12 entity restore or world replacement. */
   rebuild(worldReset = false): void {

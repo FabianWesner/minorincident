@@ -1,5 +1,5 @@
 /** Reports renderer failures and coordinates visibility, context and GPU device recovery. */
-import type { Game } from '../Game';
+import type { Game } from './Game';
 import { gpuDeviceLostEvent } from '../render/Renderer';
 
 export class RenderRecovery {

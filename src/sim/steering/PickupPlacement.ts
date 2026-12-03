@@ -1,4 +1,4 @@
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { SimWorld } from '../root/SimWorld';
 import { type Vec2 } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';

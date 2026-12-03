@@ -1,4 +1,4 @@
-import type { Issue, LevelRun } from '../../playtest/session';
+import type { Issue, LevelRun } from '../../playtest/types';
 import type { FixtureReceipt } from './fixtures';
 
 export interface BrowserReceipt extends FixtureReceipt {

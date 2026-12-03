@@ -1,3 +1,4 @@
+import { diagnosticPackages } from '../qa/acceptance/levels/registry';
 /** L2 trapped civilians behind the supermarket glass: every glass-role clip is played at the real `l2.rescue.atGlass`
  * positions and every arm/hand joint is probed against the glass planes. Gate: no hand/forearm joint (plus a hand-mesh
  * margin) passes the glass. Usage: tsx tools/scenelab/trapped-glass.ts [outDir] [--probe] (--probe only prints). */
@@ -29,7 +30,7 @@ try {
     time: 'midday',
     tier: 1,
     layout: {
-      district: 'D-GROVE',
+      district: diagnosticPackages().find(p => p.glassDistrict)!.glassDistrict!,
       level: 'L2',
       bbox: [
         [-64, -50],
@@ -45,7 +46,7 @@ try {
   await session.page.evaluate(
     specs => {
       const lab = window.__SCENE__ as unknown as import('../../src/debug/scenelab/SceneLab').SceneLab;
-      const game = (lab as unknown as { game: import('../../src/Game').Game }).game;
+      const game = (lab as unknown as { game: import('../../src/game/Game').Game }).game;
       // The shop interior is not navigable: like the mission, spawn outside, then place the figure at the glass.
       specs.forEach((a, i) => {
         lab.spawnActor(a.spec);
@@ -66,7 +67,7 @@ try {
       await session.page.evaluate(
         ({ clip, roles }) => {
           const lab = window.__SCENE__ as unknown as import('../../src/debug/scenelab/SceneLab').SceneLab;
-          const game = (lab as unknown as { game: import('../../src/Game').Game }).game;
+          const game = (lab as unknown as { game: import('../../src/game/Game').Game }).game;
           roles.forEach((_, i) => {
             const e = game.world.entities.get(lab.actors.get(`g${i}`)!.entity)!,
               c = e.civilian!;
@@ -83,7 +84,7 @@ try {
         await session.page.evaluate(
           glass => {
             const lab = window.__SCENE__ as unknown as import('../../src/debug/scenelab/SceneLab').SceneLab;
-            const game = (lab as unknown as { game: import('../../src/Game').Game }).game;
+            const game = (lab as unknown as { game: import('../../src/game/Game').Game }).game;
             glass.forEach((g, i) => {
               const e = game.world.entities.get(lab.actors.get(`g${i}`)!.entity)!;
               Object.assign(e.transform, { x: g[0], z: g[1], yaw: g[2] });
@@ -95,7 +96,7 @@ try {
         const samples = await session.page.evaluate(
           ({ arms, clip }) => {
             const lab = window.__SCENE__ as unknown as import('../../src/debug/scenelab/SceneLab').SceneLab;
-            const game = (lab as unknown as { game: import('../../src/Game').Game }).game;
+            const game = (lab as unknown as { game: import('../../src/game/Game').Game }).game;
             const figures = game.view.labProbes().npcs!.snapshot().civilians.figures;
             return [...lab.actors.entries()].map(([id, a]) => {
               const f = figures.find(fig => fig.id === a.entity && fig.drawn);
@@ -150,7 +151,7 @@ try {
     await session.page.evaluate(
       ({ glass, roles, target }) => {
         const lab = window.__SCENE__ as unknown as import('../../src/debug/scenelab/SceneLab').SceneLab;
-        const game = (lab as unknown as { game: import('../../src/Game').Game }).game;
+        const game = (lab as unknown as { game: import('../../src/game/Game').Game }).game;
         glass.forEach((g, i) => {
           const e = game.world.entities.get(lab.actors.get(`g${i}`)!.entity)!;
           Object.assign(e.transform, { x: g[0], z: g[1], yaw: g[2] });

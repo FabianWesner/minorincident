@@ -64,6 +64,7 @@ import { worldFlag } from '../level/worldFlags';
 import { Followers } from '../followers/Followers';
 import { Doors } from '../world/Doors';
 import { Knockback } from '../combat/knockback';
+import { prepareLevelLayouts } from '../level/prepareLevelLayouts';
 
 /** Headless composition root: survivor gameplay and the preserved E01/E02 cube fixtures. */
 
@@ -434,8 +435,11 @@ export class SimWorld implements Lifecycle {
   ): void {
     const pkg = levelPackage(composition.id);
     const rules = rulesOf(pkg);
-    const prepare = pkg?.hooks?.layout?.geometry?.prepare;
-    const districts = new DistrictWorld(composition, prepare ? prepare(layouts, aftermath) : layouts, seed);
+    const districts = new DistrictWorld(
+      composition,
+      prepareLevelLayouts(composition.id as import('../level/level').LevelId, layouts, aftermath),
+      seed,
+    );
     this.loadScenario('survivor', seed);
     if (rules.world.reservesCarriedIds && carriedSurvivors) this.entities.reserveIds(carriedSurvivors.map(e => e.id));
     if (carriedCompanion) this.entities.reserveIds([carriedCompanion.id]);
@@ -507,9 +511,9 @@ export class SimWorld implements Lifecycle {
       this.events.on('sim.tick', () => this.systems.destruction?.update(), TickSlot.destruction);
     }
     pkg?.installWorld?.(this, { aftermath, carriedSurvivors, carriedCompanion });
-    if (districts.districts.some(d => d.layout.anchors['bike-start'] || d.layout.anchors['alarm-car-1'] || d.layout.anchors['gate-1'])) {
+    if (districts.level?.installToys) {
       this.systems.toys = new Toys(this);
-      this.systems.toys.install();
+      this.systems.toys.install(districts.level.installToys);
       this.events.on('sim.tick', () => this.systems.toys?.update(), SimPhase.missions);
     }
     if (this.systems.aftermath && this.systems.toys) this.systems.toys.carryOver(this.systems.aftermath);
@@ -724,6 +728,8 @@ export class SimWorld implements Lifecycle {
     };
   }
   reset(): void {
+    this.allyCallouts.last = -1e9;
+    this.allyCallouts.lines.clear();
     this.solids.reset();
     // Reachability belongs to the departing mission's grid, including during the next level's pickup assembly.
     this.stopTrapRescue?.();

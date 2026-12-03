@@ -1,6 +1,9 @@
+import { browserLookConfig } from './level-scripts';
+import { levelPackage } from '../../src/sim/level/levelRegistry';
+import { levelQaPackages } from '../qa/acceptance/levels/registry';
 import { createServer } from 'node:http';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launchBrowser } from '../browser-pool/client';
 import { look, type Body, type Eyes } from './eyes';
@@ -85,7 +88,7 @@ await page.evaluate(async () => {
 });
 // Seed the real campaign save before opening the menu, so the normal unlocked-level
 // list is used and the debug controls never need to be enabled.
-if (level !== 'L1') {
+if (levelPackage(level)?.campaign.preset !== undefined) {
   await page.evaluate(
     ({ save }) => {
       const api = window.__SS__!;
@@ -155,112 +158,16 @@ await beginMission();
 // A route-readability check can begin at the real fallback after an ordinary
 // native InputFrame prefix. The screenshot player receives no route decisions
 // from that setup and owns every input once the checkpoint objective appears.
-if (process.argv.includes('--l3-retreat-prefix')) {
-  if (!screenOnly || level !== 'L3' || !process.env.LUNA_RUN_DIR)
-    throw Error('Retreat prefix requires a recorded screenshot-only L3 session');
-  const prefix = await page.evaluate(async () => {
-    const a = window.__SS__!;
-    a.pause();
-    a.bot.start('complete', { street: 'auto' });
-    try {
-      for (let i = 0; i < 1800 && !a.missions.state()!.l3!.fallbackAt; i++) await a.step(5);
-    } finally {
-      a.bot.stop();
-      a.input.clear();
-    }
-    if (!a.missions.state()!.l3!.fallbackAt) throw Error('Native retreat prefix did not reach fallback');
-    a.camera.follow();
-    a.camera.zoom(1);
-    return {
-      tick: a.getState().tick,
-      marker: a.missions.state()!.marker,
-      fallbackAt: a.missions.state()!.l3!.fallbackAt,
-      method:
-        'Ordinary native complete InputFrames through actual fallback; no relocation, actor protection, objective skips or onward route assist.',
-    };
-  });
-  mkdirSync(process.env.LUNA_RUN_DIR, { recursive: true });
-  writeFileSync(resolve(process.env.LUNA_RUN_DIR, 'prefix.json'), JSON.stringify(prefix, null, 2) + '\n');
-  if (!step) await page.evaluate(() => window.__SS__!.resume());
-}
+for (const prefix of levelQaPackages()
+  .flatMap(qa => (qa.livePrefix ? [qa.livePrefix] : []))
+  .sort((a, b) => a.order - b.order))
+  await prefix.run({ page, screenOnly, level, step });
 
 // L1-16 measures route readability after the depot: an ordinary native InputFrame prefix collects the parcel, then the
 // screenshot player owns every input from the Annex objective on (same rules as the L3 retreat prefix).
-if (process.argv.includes('--l1-pickup-prefix')) {
-  if (!screenOnly || level !== 'L1' || !process.env.LUNA_RUN_DIR)
-    throw Error('Pickup prefix requires a recorded screenshot-only L1 session');
-  const prefix = await page.evaluate(async () => {
-    const a = window.__SS__!;
-    const deliver = () =>
-      (a.missions.state() as unknown as { steps?: Record<string, { status?: string }> }).steps?.deliver?.status === 'active';
-    a.pause();
-    a.bot.start('complete');
-    try {
-      for (let i = 0; i < 1800 && !deliver(); i++) await a.step(5);
-    } finally {
-      a.bot.stop();
-      a.input.clear();
-    }
-    if (!deliver()) throw Error('Native pickup prefix did not reach the delivery objective');
-    a.camera.follow();
-    a.camera.zoom(1);
-    return {
-      tick: a.getState().tick,
-      marker: a.missions.state()!.marker,
-      method:
-        'Ordinary native complete InputFrames through the depot pickup; no relocation, actor protection, objective skips or onward route assist.',
-    };
-  });
-  mkdirSync(process.env.LUNA_RUN_DIR, { recursive: true });
-  writeFileSync(resolve(process.env.LUNA_RUN_DIR, 'prefix.json'), JSON.stringify(prefix, null, 2) + '\n');
-  if (!step) await page.evaluate(() => window.__SS__!.resume());
-}
 
 // l9-evac-redesign: the bridgehead hand-off is checked from an ordinary native InputFrame prefix that drives the crossing until the
 // APC is ~40 m short of the evacuation gate (after the rail stall); the agent owns every input from there (same rules as above).
-if (process.argv.includes('--l9-bay-prefix')) {
-  if (level !== 'L9') throw Error('Bay prefix requires L9');
-  const prefix = await page.evaluate(
-    async stopX => {
-      const a = window.__SS__!,
-        w = (
-          window as unknown as {
-            __SCENE__: {
-              game: {
-                world: {
-                  vehicles: { cars: Map<number, { entity: { transform: { x: number; z: number } } }> };
-                  missions: { controller: { level: { state: { carId: number } } } };
-                };
-              };
-            };
-          }
-        ).__SCENE__.game.world;
-      const x = () => w.vehicles.cars.get(w.missions.controller.level.state.carId)!.entity.transform.x;
-      a.pause();
-      a.bot.start('complete');
-      try {
-        for (let i = 0; i < 6000 && x() < stopX; i++) {
-          a.pause();
-          await a.step(5);
-        }
-      } finally {
-        a.bot.stop();
-        a.input.clear();
-      }
-      if (x() < stopX) throw Error('Native prefix did not reach the bridgehead approach');
-      a.camera.follow();
-      a.camera.zoom(1);
-      return {
-        tick: a.getState().tick,
-        apcX: x(),
-        method: 'Ordinary native complete InputFrames to the bridgehead approach; no relocation or objective skips.',
-      };
-    },
-    Number(process.env.L9_PREFIX_X ?? 400),
-  );
-  console.log(JSON.stringify({ l9BayPrefix: prefix }));
-  if (!step) await page.evaluate(() => window.__SS__!.resume());
-}
 
 if (step) await page.evaluate(() => window.__SS__!.pause());
 
@@ -377,7 +284,7 @@ const describe = (e: Eyes) => {
   }
   return lines.join('\n');
 };
-const see = async () => describe(await page.evaluate(look));
+const see = async () => describe(await page.evaluate(look, browserLookConfig));
 const click = async (x: number, y: number) => {
   await page.mouse.move(x, y);
   await page.mouse.down();
@@ -561,7 +468,7 @@ const fightTick = async () => {
   if (!autofight || fighting || Date.now() - lastInput >= idleMs) return;
   fighting = true;
   try {
-    const e = await page.evaluate(look);
+    const e = await page.evaluate(look, browserLookConfig);
     const p = e.player;
     if (!p || p.hp <= 0 || e.loading || e.menu || e.driving) return;
     const reach = ranged.test(p.current ?? '') ? 14 : 2.6;

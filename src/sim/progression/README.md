@@ -23,7 +23,7 @@ unknown-version, and inaccessible saves return an error result; CampaignUI displ
 Start new. Version 0 compatibility renames `level` to `unlockedLevel`; version 1 migrates
 to version 2 while retaining any existing world aftermath, survivor list and results.
 
-Stale mid-level records never cost the campaign (r28): when a save fails validation only because of its `cureResume`, `l9Crash` or `transport` record (a mission was reworked since it was written, e.g. L10 steps in batch 60), `decodeSave` drops just that record (reported in `dropped`) and returns the campaign; the player keeps gear, upgrades and progress and restarts that level. Compatibility fixtures per PROD batch live in `tests/fixtures/saves/compat`.
+Stale mid-level records never cost the campaign (r28): when a save fails validation only because of its `levelResume`, `l9Crash` or `transport` record (a mission was reworked since it was written, e.g. L10 steps in batch 60), `decodeSave` drops just that record (reported in `dropped`) and returns the campaign; the player keeps gear, upgrades and progress and restarts that level. Compatibility fixtures per PROD batch live in `tests/fixtures/saves/compat`.
 
 Saves of at least 64 KiB use lossless gzip through Three.js's MIT fflate module,
 with a `minor-incident.gzip1:` prefix and a binary string payload. Small saves and
@@ -95,7 +95,7 @@ Existing ammunition/charge boundary rules are unchanged.
 `arsenal` script actions add/remove entitlements and racks before tick-end checkpoint
 capture. Checkpoints include the arsenal alongside entity loadout timers and existing
 `chunks` / `megaPursuit` seams. `saveResume()` provides current live state plus the
-last reached retry snapshot in `CampaignSave.cureResume`; `loadResume()` restores
+last reached retry snapshot in `CampaignSave.levelResume`; `loadResume()` restores
 live state after services are installed, while death restores the retry snapshot.
 Start game opens the ten-level list. The saved L9/L10 row shows Resume and restores that record; its secondary Restart action clears the record for a whole-level replay. The highest unlocked row receives initial focus.
 A saved death restores the retry checkpoint. The combat sequence continues across

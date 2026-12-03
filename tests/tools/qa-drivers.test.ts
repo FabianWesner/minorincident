@@ -1,4 +1,6 @@
-import { campaignCombatWeapon } from '../../tools/playtest/combat';
+import { campaignEndingComplete } from '../../tools/qa/acceptance/levels/L10/startup';
+import { canCoverUnarmed } from '../../tools/qa/acceptance/levels/L6/playtest';
+import { levelScript } from '../../tools/playtest/level-scripts';
 import { installThreatObserver } from '../../tools/playtest/threat-observer';
 // QA drivers used by every pre-deploy check: the real-input playtest driver (tools/playtest) and Scene Lab specs.
 // A broken stuck detector or spec validator silently turns the PO-style QA green.
@@ -9,8 +11,8 @@ import type { AssetDef } from '../../src/assets/types';
 import { validateSpec, type SceneSpec } from '../../src/debug/scenelab/spec';
 import { frameInterval, type FrameState } from '../../tools/playtest/frames';
 import { PlaytestProgress, qualifyingUnhittableAttacks, type ProgressSample } from '../../tools/playtest/progress';
-import { canShootVehicleObjective, captureZooms, visibleBoarder, visibleGroupTarget } from '../../tools/playtest/eyes';
-import { campaignEndingComplete, campaignEndingWaiting, needsZoomInput, observeWithin } from '../../tools/playtest/startup';
+import { captureZooms, visibleBoarder, type Body, type Eyes } from '../../tools/playtest/eyes';
+import { campaignEndingWaiting, needsZoomInput, observeWithin } from '../../tools/playtest/startup';
 import { PNG } from 'pngjs';
 import { courierBodyPixels } from '../../tools/scenelab/run';
 import { hueDistance, lookStats, LOW_CHROMA } from '../../tools/scenelab/look';
@@ -51,7 +53,7 @@ test('playtest stuck detection: following a moving ring is progress; a parked co
     frame = fn;
   });
   try {
-    installThreatObserver(false, {}, { threat: false, l6Hold: false, scream: true });
+    installThreatObserver(false, {}, { threat: false, hold: false, scream: true });
     (window as unknown as { __startScreamObserver: () => void }).__startScreamObserver();
     frame(0);
     expect(listeners.get('telegraph')).toHaveLength(1);
@@ -73,20 +75,39 @@ test('playtest stuck detection: following a moving ring is progress; a parked co
   }
 
   for (const gun of ['weapon.hunting-rifle', 'weapon.assault-rifle', 'weapon.nail-gun']) {
-    expect(campaignCombatWeapon('L10', ['weapon.fire-axe', gun])).toBe(gun);
-    expect(campaignCombatWeapon('L10', ['weapon.fire-axe', gun], [gun])).toBe('weapon.fire-axe');
+    expect(
+      levelScript('L10').combat.equipment({
+        weapons: ['weapon.fire-axe', gun],
+        emptyWeapons: [],
+        nearestEnemy: Infinity,
+        requested: undefined,
+        crowd: undefined,
+        closeThreat: false,
+      }),
+    ).toBe(gun);
+    expect(
+      levelScript('L10').combat.equipment({
+        weapons: ['weapon.fire-axe', gun],
+        emptyWeapons: [gun],
+        nearestEnemy: Infinity,
+        requested: undefined,
+        crowd: undefined,
+        closeThreat: false,
+      }),
+    ).toBe('weapon.fire-axe');
   }
-  expect(canShootVehicleObjective('L9', 'Hold the hatch')).toBe(true);
+  expect(levelScript('L9').combat.status({ objective: 'Hold the hatch', player: { riding: true } } as Eyes).admitted).toBe(true);
   expect(captureZooms).toEqual([1, 1.5]);
-  expect(canShootVehicleObjective('L9', 'Drive through the horde')).toBe(false);
-  expect(canShootVehicleObjective('L8', 'Hold the hatch')).toBe(false);
+  expect(levelScript('L9').combat.status({ objective: 'Drive through the horde', player: { riding: true } } as Eyes).admitted).toBe(false);
+  expect(levelScript('L8').combat.status({ objective: 'Hold the hatch', player: { riding: true } } as Eyes).admitted).toBe(false);
   expect(visibleBoarder(true, true, { x: 640, y: 360 }, { w: 1280, h: 720 })).toBe(true);
   expect(visibleBoarder(true, false, { x: 640, y: 360 }, { w: 1280, h: 720 })).toBe(false);
   expect(visibleBoarder(true, true, { x: 1400, y: 360 }, { w: 1280, h: 720 })).toBe(false);
   const group = [{ x: 12, z: 0, hp: 100, drawn: true, corpse: false }];
-  expect(visibleGroupTarget('L7', { x: 0, z: 0 }, group)).toBeNull();
-  expect(visibleGroupTarget('L7', { x: -7, z: 0 }, group)).toEqual({ x: 12, z: 0 });
-  expect(visibleGroupTarget('L6', { x: 0, z: 0 }, group, 8, 'exit')).toEqual({ x: 12, z: 0 });
+  const groupEyes = (x: number, step = '') => ({ player: { x, z: 0 }, allies: group, step }) as unknown as Eyes;
+  expect(levelScript('L7').navigation.decide(groupEyes(0), false).groupTarget).toBeNull();
+  expect(levelScript('L7').navigation.decide(groupEyes(-7), false).groupTarget).toEqual({ x: 12, z: 0 });
+  expect(levelScript('L6').navigation.decide(groupEyes(0, 'exit'), false).groupTarget).toEqual({ x: 12, z: 0 });
   expect(qualifyingUnhittableAttacks([], 7, 540)).toEqual([]); // nine seconds, zero resolved attacks
   const misses = Array.from({ length: 8 }, (_, i) => ({ attackId: i, tick: 60 + i * 60, queryIds: [], hitIds: [], damage: [] }));
   expect(qualifyingUnhittableAttacks(misses, 7, 540)).toEqual([]);
@@ -267,4 +288,99 @@ test('Scene Lab: spec validation and colour probes keep QA failures meaningful',
   const spiky = shape((x, y) => x >= 20 && x < 108 && ((y >= 70 && y < 108) || (y >= 20 && y < 70 && x % 4 < 2)));
   expect(edgeNoise(painted.data, 128, 128, rect, spiky.data).silhouetteRoughness).toBeGreaterThan(15.5);
   expect(edgeNoise(painted.data, 128, 128, rect, new Uint8Array(128 * 128 * 4)).silhouetteRoughness).toBe(Infinity);
+});
+
+test('registered level combat policies preserve their distinct targeting and weapon rules', () => {
+  const ally = { drawn: true, hp: 100, corpse: false } as Body;
+  const eyes = { step: 'retreat', objective: 'cover the rear' } as Eyes;
+  expect(canCoverUnarmed(eyes, ally, false)).toBe(true);
+  expect(canCoverUnarmed({ ...eyes, objective: '' }, ally, false)).toBe(false);
+  expect(canCoverUnarmed({ ...eyes, objective: '' }, ally, true)).toBe(true);
+  expect(canCoverUnarmed(eyes, { ...ally, drawn: false }, true)).toBe(false);
+  const walker = { max: 100, hp: 100, drawn: true, d: 1 } as Body;
+  const boss = { max: 1000, hp: 1000, drawn: true, d: 5 } as Body;
+  const decide = (step: string) =>
+    levelScript('L10').combat.decide({
+      eyes: { ...eyes, step, player: { current: 'weapon.handgun' } as Eyes['player'], enemies: [walker, boss], allies: [] },
+      lostTime: false,
+      eligible: () => true,
+    });
+  expect(decide('mega').target).toBe(boss);
+  expect(decide('hold').target).toBe(walker);
+  try {
+    vi.stubEnv('PLAYTEST_L5_LOUD', '0');
+    const select = (weapons: string[], emptyWeapons: string[], nearestEnemy: number) =>
+      levelScript('L5').combat.equipment({
+        weapons,
+        emptyWeapons,
+        nearestEnemy,
+        requested: undefined,
+        crowd: undefined,
+        closeThreat: false,
+      });
+    expect(select(['weapon.fire-axe', 'weapon.shotgun'], [], 2)).toBe('weapon.fire-axe');
+    vi.stubEnv('PLAYTEST_L5_LOUD', '1');
+    expect(select(['weapon.fire-axe', 'weapon.shotgun'], [], 2)).toBe('weapon.shotgun');
+    expect(select(['weapon.fire-axe', 'weapon.shotgun'], [], 8)).toBe('weapon.fire-axe');
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test('retreat combat policy releases a held physical aim before yielding to navigation', async () => {
+  const { createSessionCombat } = await import('../../tools/playtest/fight');
+  const up = vi.fn(async () => {});
+  const combat = createSessionCombat({
+    page: { mouse: { up } },
+    press: async () => {},
+    keysDown: new Set<string>(),
+    policy: (level: string | null) => levelScript(level).combat,
+    o: { routeOnly: false },
+  } as unknown as import('../../tools/playtest/fight').SessionCombatContext);
+  combat.aimHeld = 37;
+  expect(await combat.fight({ level: 'L4', step: 'hide' } as Eyes)).toBe(false);
+  expect(up).toHaveBeenCalledTimes(1);
+  expect(combat.aimHeld).toBeNull();
+});
+
+test('crowd weapon timing belongs to each playtest session', () => {
+  const first = levelScript('L6').combat.fork(),
+    second = levelScript('L6').combat.fork();
+  const eyes = { player: { weapons: ['weapon.fire-axe'] }, enemies: [{ d: 1 }, { d: 1 }, { d: 1 }] } as Eyes;
+  expect(first.observeEquipment(eyes, 100)).toBe('weapon.fire-axe');
+  const clear = { ...eyes, enemies: [] };
+  expect(first.observeEquipment(clear, 101)).toBe('weapon.fire-axe');
+  expect(second.observeEquipment(clear, 101)).toBeUndefined();
+  expect(first.observeEquipment(clear, 751)).toBeUndefined();
+});
+
+test('visible shotgun approach uses the level navigation policy and physical screen movement', async () => {
+  const walkTowardScreenPoint = vi.fn(async () => {});
+  const hold = vi.fn(async () => {});
+  const eyes = {
+    step: 'emerge',
+    player: { weapons: [] },
+    weaponPickups: [{ action: 'weapon.shotgun', screen: { x: 450, y: 280 } }],
+  } as unknown as Eyes;
+  expect(
+    await levelScript('L5').navigation.act({ phase: 'approach', eyes, services: { log: () => {}, walkTowardScreenPoint, hold } }),
+  ).toBe(true);
+  expect(walkTowardScreenPoint).toHaveBeenCalledWith(450, 280);
+  expect(hold).toHaveBeenCalledWith(200);
+});
+
+test('companion probes serialize independently and preserve alarm and survivor precedence', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const { companionProbeScript } = await import('../../tools/playtest/level-scripts');
+  const browser = {} as Pick<Window, '__playtestCompanion'>;
+  runInNewContext(companionProbeScript, { window: browser });
+  const first = { alarm: { key: 'first', until: 10 }, survivors: [{ id: 7, status: 'following' }] };
+  const second = { alarm: { key: 'second', until: 20 }, survivors: [{ id: 9, status: 'following' }] };
+  const state = { l5: first, l6: second };
+  const world = { systems: { missions: { state } } } as unknown as import('../../src/sim/root/SimWorld').SimWorld;
+  expect(browser.__playtestCompanion(world)).toEqual({ alarm: first.alarm, survivors: first.survivors });
+  delete (state as Partial<typeof state>).l5;
+  expect(browser.__playtestCompanion(world)).toEqual({ alarm: second.alarm, survivors: second.survivors });
+  delete (state as Partial<typeof state>).l6;
+  expect(browser.__playtestCompanion(world)).toEqual({ alarm: undefined, survivors: undefined });
 });

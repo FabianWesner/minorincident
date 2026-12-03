@@ -137,7 +137,7 @@ response when no override is authored.
 
 Crowd separation reads per-actor ordinary/crowded pass budgets from `SolidRegistry.separationPasses` (three by default).
 L9 publishes its evacuation limits after movement and restores them from its boarding state. Physical radius and
-courier-group queries live in `sim/world/bodyGeometry.ts`, with the existing solid-registry exports preserved.
+courier-group queries live in `sim/world/actorContact.ts`, with the existing solid-registry exports preserved.
 
 Refuges use `Outbreak.refugeApproaches` (stop distance, arrival radius and optional entry wait), `exitRefuges` IDs and
 `shelterWaitTicks` (Infinity leaves no timer). L4 authors door approaches, outdoor camp shelters and retained edge
@@ -183,7 +183,7 @@ Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/
 Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/`load()`) and the world/level seams (`src/sim/missions/checkpointSeams.ts`) for `loadCheckpoint` (tests/debug); a death in L1 restores nothing (PO rule 2026-10-07): `LevelOneOutbreak.respawn` only places the courier at a safe point near the last checkpoint. After the lab exits the only unbitten infected are the ten residents of one house near the garage, who come out one by one when the courier leaves the garage with the bat; the bicycle is never moved by scripts.
 
 Tests: `tests/levels/L1.test.ts` (graph, bots `complete`/`newbie`/`idle`/`evade-only` and the duel harness from
-`tools/sim-runner/l1Bots.ts`, accident order, checkpoints), `tests/e2e/levels/L1.spec.ts` (real-input playthrough, photo spots),
+`tools/qa/acceptance/levels/L1/runner.ts`, accident order, checkpoints), `tests/e2e/levels/L1.spec.ts` (real-input playthrough, photo spots),
 `tests/perf/l1-transitions.spec.ts` (frame budget at each transition). Run a bot: `npm run sim -- --scenario l1-complete --seed 3`.
 
 Independent strategy interfaces each declare one method: layout preparation, decoration, barricade slots, follower

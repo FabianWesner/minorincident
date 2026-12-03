@@ -70,6 +70,5 @@ Found survivors follow (`src/sim/followers/survivor.ts`: slots behind the courie
 ordinary biteable humans: lane C's grab/bite/turn lifecycle decides their fate; `losses()` records dead and turned ones. The shutter (`l5.shutter`) closes
 when the courier is at the Metro foot and every living follower is within 15 m, or 10 s later; followers within 15 m are `sheltered`, `level.completed`
 carries their keys in `result.survivors`, and `CampaignUI` stores them in `campaign.survivors` for L6. `gloom` (1 -> 0.5 of the preset sun, monotone) is read
-by `GameView`. Bots: `src/debug/bot/LevelFiveBot.ts` (`complete` tours the five rings by the cheapest permutation and waits for the group), runner
-`tools/sim-runner/l5Bots.ts`, probes `tools/l5/*` (`map.ts` walkability, `bot.ts`, `trace.ts`, `batch.ts` for short tuning runs, never a gate).
-
+by `GameView`. Bots: `tools/qa/acceptance/levels/L5/bot.ts` (`complete` tours the five rings by the cheapest permutation and waits for the group), runner
+the level-owned QA runner, probes `tools/l5/*` (`map.ts` walkability, `bot.ts`, `trace.ts`, `batch.ts` for short tuning runs, never a gate).

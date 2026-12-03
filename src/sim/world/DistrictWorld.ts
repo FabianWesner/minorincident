@@ -1,10 +1,11 @@
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import { clearGroundCoverFromRoads } from '../district/groundCoverRoads';
 import { wreckRoofHeight } from '../../content/districts/wreckRoofHeight';
 import { closeBarrierJoints } from '../district/barrierJoints';
 import { districtDecor } from '../district/decor';
 import { isWorldTier } from '../../content/districts/types';
 import type { DistrictLayout, LevelComposition, Point, Aabb, Placement } from '../../content/districts/types';
-import { districtGameplay } from '../../content/districts/index';
+import { gameplayForDistrict } from '../level/districtGameplay';
 import { resolveDecay, resolvePosition, minimapData } from '../../content/districts/validate';
 import { crossValidate } from '../../content/districts/crossValidate';
 import { placementColliders } from '../../content/districts/placementColliders';
@@ -32,8 +33,6 @@ function insideXZ(px: number, pz: number, polygon: readonly (readonly [number, n
   return result;
 }
 const none: readonly never[] = [];
-/** Wreck dressing counted in the district state (exactly the generic wreck, not its variants). */
-const wreckAssets: ReadonlySet<string> = new Set(['veh.wreck']);
 export class DistrictWorld {
   readonly districts;
   readonly nav;
@@ -131,7 +130,11 @@ export class DistrictWorld {
     });
     const hooks = hooksOf(this.level).layout;
     hooks?.finalizeDistrict?.(d.id, layout);
-    const gameplay = { ...(d.gameplay ?? districtGameplay[d.id]), ...d.overrides };
+    const gameplay = {
+      ...(d.gameplay ?? gameplayForDistrict(d.id)),
+      ...(d.gameplay ? undefined : this.level?.districtOverrides?.[d.id]),
+      ...d.overrides,
+    };
     if (gameplay.decay.some(layer => !isWorldTier(layer.tier))) throw new RangeError(`Invalid gameplay decay tier: ${d.id}`);
     const decay = resolveDecay(layout, tier),
       gameplayLayers = gameplay.decay.filter(l => l.tier <= tier);
@@ -405,7 +408,7 @@ export class DistrictWorld {
         id: d.id,
         origin: d.origin,
         propCount: d.decay.placements.length,
-        wreckCount: d.decay.placements.filter(p => wreckAssets.has(p.assetId)).length,
+        wreckCount: d.decay.placements.filter(p => worldAssets[p.assetId]?.world.wreck).length,
         lightsOn: d.decay.lights,
         removed: d.decay.removed,
         minimap: minimapData(d.layout),

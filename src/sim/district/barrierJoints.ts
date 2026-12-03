@@ -1,20 +1,13 @@
-import { staticCollision } from '../../assets/staticCollision';
+import { worldAssets } from '../../content/assets/worldDefinitions';
+import { staticCollision } from '../../content/assets/staticCollision';
 import type { Placement } from '../../content/districts/types';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
-const barriers = new Set([
-  'prop.jersey-barrier',
-  'prop.privacy-fence',
-  'prop.picket-fence',
-  'prop.crowd-fence',
-  'prop.cure-mil-fence',
-  'prop.cure-quarantine-fence',
-]);
 /** Close small authoring seams, never actor-sized gate openings. Both render and collision consume the returned placements. */
 export function closeBarrierJoints(placements: readonly Placement[]): Placement[] {
   const ends: { p: Placement; axis: 0 | 2; length: number; center: number; side: -1 | 1; x: number; z: number; y: number }[] = [];
   for (const p of placements) {
-    const shape = barriers.has(p.assetId) && staticCollision[p.collisionId ?? p.assetId];
+    const shape = worldAssets[p.assetId]?.world.joinBarrier && staticCollision[p.collisionId ?? p.assetId];
     if (!shape || !shape.boxes.length) continue;
     const min = [0, 2].map(axis => Math.min(...shape.boxes.map(b => b.min[axis])));
     const max = [0, 2].map(axis => Math.max(...shape.boxes.map(b => b.max[axis])));

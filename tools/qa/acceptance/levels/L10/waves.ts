@@ -25,3 +25,6 @@ export const l10WaveHooks: LevelWaveHook = {
       if (key.startsWith('dispersal-assault:')) add(cohort, id, key);
   },
 };
+
+import type { WavePolicy } from '../../../threat/waveHooks';
+export const wavePolicy: WavePolicy = { hooks: l10WaveHooks, shared: false, acceptance: [{ prefix: 'dispersal-assault', exact: true }] };

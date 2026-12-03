@@ -1,19 +1,20 @@
+import { startPlanner } from '../../tools/qa/acceptance/levels/bots';
+import type { InputDriver } from '../input/InputDriver';
 import { profileCpu } from './performance/profileCpu';
 import { steerRoute } from '../sim/steering/steer';
-import { LevelEightBot } from './bot/LevelEightBot';
+
 import type { Tier } from '../content/districts/types';
 import type { MissionCheckpoint } from '../sim/missions/types';
-import { LevelSixBot } from './bot/LevelSixBot';
+
 import { weatherRayDither, weatherSurface } from '../render/WeatherView';
 import type { Inspection } from './Inspection';
-import { LevelThreeBot } from './bot/LevelThreeBot';
-import { LevelFourBot } from './bot/LevelFourBot';
-import { startBot as levelBot, type BotOptions, type BotPolicy } from './bot/levelBots';
+
+import { startBot as levelBot, type BotOptions, type BotPolicy } from '../../tools/qa/acceptance/levels/bots';
 import { missionControls } from '../sim/missions/controls';
-import { installGroveOutbreak } from '../levels/grove/outbreak';
+import { levelBrowserTool } from '../render/levelTools';
 import { stateHash } from '../sim/world/stateHash';
 import { propSequence } from './scenarios/propSequence';
-import { runAudioL1Bot } from './audioBot';
+import type { runAudioL1Bot } from '../levels/L1/views/audioBot';
 import { renderAudio } from './audioHarness';
 import type { ActionState, GearTier, SurvivorVariant } from '../data/survivor';
 import { Vector3 } from 'three';
@@ -21,7 +22,7 @@ import { CrowdFigureProbe } from '../render/characters/CrowdFigureProbe';
 import { corpseLayout } from '../render/characters/CorpseLayout';
 import type { Action, BindingMap } from '../data/bindings';
 import type { Recording } from '../input/Recorder';
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import type { EntityFilter, EntitySnapshot, GameEvent, GameStateSnapshot, InputFrame } from '../sim/world/types';
 import { deviceKinds, type DeviceKind, type DeviceOptions } from '../sim/interact/Interactables';
 import { hazardKinds, destructibleKinds, type HazardKind, type DestructibleKind, type HazardOptions } from '../sim/interact/Hazards';
@@ -30,7 +31,6 @@ import { replayApi } from '../telemetry/replayDriver';
 
 import { validateSave } from '../sim/progression/Save';
 import type { CampaignSave, CampaignSettings, ProgressionPreset } from '../sim/progression/Campaign';
-import { l8Of } from '../levels/L8/access';
 import { spawnDummy } from './dummies';
 export type { ProgressionPreset } from '../sim/progression/Campaign';
 export type Settings = Omit<Parameters<Game['view']['settings']>[0], 'quality'> &
@@ -75,7 +75,7 @@ export interface SSTestApi {
     /** Fixture health, like teleport: prepares an injured/dead civilian without changing friendly-fire rules. */
     health(id: number, current: number): void;
     /** L1 v2 (lane D): install the outbreak layer + morning population on the loaded D-GROVE; returns stats. */
-    l1Outbreak(setup?: import('../levels/grove/outbreak').GroveOutbreakSetup): { civilians: number };
+    l1Outbreak(setup?: import('../sim/grove/outbreak').GroveOutbreakSetup): { civilians: number };
     l1Stats(): Record<string, number>;
   };
   ready: Promise<void>;
@@ -296,14 +296,7 @@ function npcApi(game: Game): SSTestApi['npcs'] {
         throw new RangeError('Invalid civilian fixture health');
       e.health.current = current;
     },
-    l1Outbreak: setup => {
-      installGroveOutbreak(game.world, setup);
-      return { civilians: game.world.systems.npcs!.civilians.outbreak!.liveCivilians() };
-    },
-    l1Stats: () => ({
-      ...game.world.systems.npcs?.civilians.outbreak?.stats,
-      live: game.world.systems.npcs?.civilians.outbreak?.liveCivilians() ?? 0,
-    }),
+    ...levelBrowserTool('depot-npc-api')(game),
   };
 }
 /** Input injection, bindings, picking and recording. */
@@ -386,36 +379,7 @@ function survivorApi(game: Game): SSTestApi['survivor'] {
 /** Isolated fixtures that skip ahead in a level. */
 function testFixturesApi(game: Game, teleport: SSTestApi['teleport']): SSTestApi['testFixtures'] {
   return {
-    l8Boarding: () => {
-      const zoo = l8Of(game.world.systems.missions),
-        vehicles = game.world.systems.vehicles;
-      if (!zoo || !vehicles) throw new Error('Load L8 before preparing its boarding fixture');
-      if (!zoo.advance()) throw new Error('Could not advance L8 to the breach');
-      // This isolated shader fixture starts after the gate walk and Hale's
-      // key handover/death. Ordinary play and the native story test own that beat.
-      game.world.systems.missions!.completeObjective('sanctuary');
-      game.world.systems.missions!.setState('hale-keys', true);
-      game.world.systems.missions!.setState('hale-fallen', true);
-      zoo.state.departureAt = 0;
-      // p1-l8rework: the driver unlocks only after every arena boss (incl. the elephant) is defeated.
-      for (const arena of zoo.state.arenas) arena.phase = 3;
-      const hale = game.world.entities.get(zoo.state.haleId);
-      if (hale?.civilian) {
-        hale.health.current = 0;
-        hale.civilian.state = 'finished';
-      }
-      // s246: with the tour skipped Hale is already on the roster; he falls above, so count only the living boarders.
-      const entry = vehicles.passengerDoor(zoo.state.carId);
-      let boarded = 0;
-      for (const id of zoo.passengers()) {
-        const actor = game.world.entities.get(id);
-        if (!actor || actor.health.current <= 0 || actor.infected) continue;
-        teleport(id, entry);
-        if (!vehicles.boardPassenger(zoo.state.carId, id)) throw new Error(`L8 passenger ${id} could not enter the APC`);
-        boarded++;
-      }
-      return boarded;
-    },
+    ...levelBrowserTool('zoo-boarding-api')(game, teleport),
   };
 }
 /** God mode, charges and kill/complete shortcuts. */
@@ -464,20 +428,13 @@ function cheatsApi(game: Game): SSTestApi['cheats'] {
 }
 /** Bot drivers: start/stop per level and the physical planner probe. */
 function botApi(game: Game): SSTestApi['bot'] {
-  let physicalPlanner: LevelThreeBot | LevelFourBot | LevelSixBot | LevelEightBot | null = null,
+  let physicalPlanner: InputDriver | null = null,
     plannerLevel = '';
   return {
     plan: () => {
       if (plannerLevel !== game.world.scenario || !physicalPlanner) {
         plannerLevel = game.world.scenario ?? '';
-        physicalPlanner =
-          plannerLevel === 'L8'
-            ? new LevelEightBot(game.world, 'complete')
-            : plannerLevel === 'L3'
-              ? new LevelThreeBot(game.world, 'complete')
-              : plannerLevel === 'L6'
-                ? new LevelSixBot(game.world, 'complete')
-                : new LevelFourBot(game.world, 'complete');
+        physicalPlanner = startPlanner(game.world);
       }
       const frame = physicalPlanner.sample(),
         target = frame.attackTarget ? game.world.entities.get(frame.attackTarget.id) : undefined;
@@ -585,7 +542,7 @@ function audioApi(game: Game): SSTestApi['audio'] {
       return { p50Ms: times[300], p95Ms: times[570], maxVoices, limit: game.audio.graph.limiter.limit, ticks: 600 };
     },
     render: renderAudio,
-    l1Bot: () => runAudioL1Bot(game),
+    ...levelBrowserTool('depot-audio-api')(game),
     decode: async format => {
       const { audioCategories, audioCues, audioFile } = await import('../data/audioCues');
       const result = [];

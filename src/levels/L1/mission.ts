@@ -2,6 +2,8 @@ import { levelOneDialogue as dialogue } from './dialogue';
 import type { DistrictId } from '../../content/districts/types';
 import type { Anchor, MissionDef, ObjectiveDef, ObjectiveType, Trigger } from '../../sim/missions/types';
 
+const fireShutter = { anchor: 'fire-bay-door', open: true, insideAnchor: 'fire-bay-trigger', blockerId: 900_001, closeClearance: true };
+
 /** L1 v2 (specs/epic-19 section 3): courier job, hand-over, accident, systemic spread, bat, fire station.
  * Coordinates come from loaded district GLB anchors; no duplicate placement coordinates. */
 export function levelOneMission(resolve: (district: DistrictId, anchor: string) => Anchor): MissionDef {
@@ -75,7 +77,7 @@ export function levelOneMission(resolve: (district: DistrictId, anchor: string) 
   def.items.push('parcel', 'bat');
   def.states.push('delivered', 'exited', 'away', 'safe');
   def.checkpoints.push('accident', 'bat');
-  def.gates['fire-shutter'] = { anchor: 'fire-bay-door', open: true };
+  def.gates['fire-shutter'] = fireShutter;
   const pickup = interact('pickup', 'Pick up the package at the courier depot', 'parcel-counter', 1);
   pickup.onComplete = [
     { kind: 'grant', item: 'parcel' },

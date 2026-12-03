@@ -113,17 +113,7 @@ export interface InfectedState extends RouteState {
   scripted?: { x: number; z: number };
   /** Authored breach crossing (a street group over wire/vault, or a level's gate legs that its `scriptedLeg` hook advances):
    *  finish it before acquiring a defender. */
-  breachApproach?:
-    | 'wire'
-    | 'vault'
-    | 'outside'
-    | 'inside'
-    | 'gate'
-    | 'south-gate'
-    | 'west-gate'
-    | 'north-gate'
-    | 'north-side'
-    | 'north-attack';
+  breachApproach?: string;
   /** First cohort through a newly opened breach. Allies leave it to the courier until its first windup or this tick, except in close self-defence. */
   spearheadUntil?: number;
   /** Finish a defender flank when the courier's corpse field is saturated. */

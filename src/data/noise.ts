@@ -20,27 +20,28 @@ export const noise = {
 } as const;
 export type NoiseKind = keyof typeof noise;
 const weapons: Record<string, NoiseKind> = {
-  pistol: 'pistol',
-  handgun: 'pistol',
-  smg: 'smg',
-  shotgun: 'shotgun',
-  'assault-rifle': 'rifle',
-  'hunting-rifle': 'rifle',
-  'machine-gun': 'machineGun',
-  'rotary-minigun': 'machineGun',
-  'army-mg': 'machineGun',
-  'nail-gun': 'pistol',
-  'rocket-launcher': 'explosionLarge',
-  flamethrower: 'machineGun',
-  grenade: 'explosionSmall',
-  molotov: 'explosionSmall',
-  'pipe-bomb': 'explosionMedium',
-  'firecracker-lure': 'firecracker',
-  turret: 'pistol',
+  'weapon.pistol': 'pistol',
+  'weapon.handgun': 'pistol',
+  'weapon.smg': 'smg',
+  'weapon.shotgun': 'shotgun',
+  'weapon.assault-rifle': 'rifle',
+  'weapon.hunting-rifle': 'rifle',
+  'weapon.machine-gun': 'machineGun',
+  'weapon.rotary-minigun': 'machineGun',
+  'weapon.army-mg': 'machineGun',
+  'weapon.nail-gun': 'pistol',
+  'weapon.rocket-launcher': 'explosionLarge',
+  'weapon.flamethrower': 'machineGun',
+  'weapon.grenade': 'explosionSmall',
+  'weapon.molotov': 'explosionSmall',
+  'weapon.pipe-bomb': 'explosionMedium',
+  'weapon.firecracker-lure': 'firecracker',
+  'weapon.turret': 'pistol',
 };
 export function noiseForAction(id: string): {
   radius: number;
   loudness: number;
 } {
-  return noise[weapons[id.split('.')[1]] ?? 'melee'];
+  // Weapon and ability actions share the same noise vocabulary by their action suffix.
+  return noise[weapons[`weapon.${id.split('.')[1]}`] ?? 'melee'];
 }

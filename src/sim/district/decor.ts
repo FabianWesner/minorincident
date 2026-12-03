@@ -3,7 +3,7 @@
  * placementColliders skip it), so the sim, its entity ids, routes, triggers and timings stay byte-identical. The level
  * packages author the pieces (`LevelLayoutHooks.decor`); this module turns spots into placements and caches each list.
  */
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { DistrictId, Placement } from '../../content/districts/types';
 import { levelPackages } from '../level/levelRegistry';
 import { dCos, dSin } from '../../core/deterministicMath';

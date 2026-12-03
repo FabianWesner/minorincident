@@ -1,9 +1,10 @@
+import { worldAssets } from '../../content/assets/worldDefinitions';
 /** Static wall/barrier queries and moving or parked hull registration, indexing and projection. */
 import type { ClearanceVolumes } from './ClearanceVolumes';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { SpatialHash } from '../spatial/SpatialHash';
-import { staticCollision } from '../../assets/staticCollision';
+import { staticCollision } from '../../content/assets/staticCollision';
 import { vehicleDef } from '../../data/vehicles';
 import { boxContact, type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
@@ -19,8 +20,6 @@ interface Hull {
   navYaw?: number;
   navGrid?: import('../nav/NavGrid').NavGrid;
 }
-/** Non-vehicle hulls (the tank prop) that join the grid routes as parked hulls once they rest. */
-const parkedHullArchetypes: ReadonlySet<string> = new Set(['veh.tank']);
 export class StaticSolids {
   readonly hullCandidates: EntitySnapshot[] = [];
   readonly hullNeighbors: number[] = [];
@@ -151,7 +150,7 @@ export class StaticSolids {
       else if (h.quietTick !== this.world.tick) h.quiet++;
       h.quietTick = this.world.tick;
       // Parked hulls participate in ordinary grid routes. Moving convoy/traffic still use their existing yielding/sweeps.
-      if (e.vehicle || e.traffic || parkedHullArchetypes.has(e.archetype))
+      if (e.vehicle || e.traffic || worldAssets[e.archetype]?.world.parkedHull)
         this.parkedHull(h, h.quiet >= 15 && (e.vehicle?.speed ?? e.traffic?.speed ?? 0) < 0.2);
       if (h.dirty || h.pose.x !== p.x || h.pose.z !== p.z || h.pose.y !== p.y || h.pose.yaw !== p.yaw) {
         this.hullIndex.set(id, p.x, p.z);

@@ -1,3 +1,4 @@
+import { publishSeparation } from '../../src/levels/L9/driving/evacuation';
 /** Evacuation solver budgets are owned commands and are rebuilt from checkpointed boarding state. */
 import { expect, test } from 'vitest';
 import { loadLevel } from '../../tools/sim-runner/load';
@@ -14,7 +15,7 @@ test('evacuation publishes crowded pass limits and restores fallback walkers wit
     state.evacuationAt = world.tick;
     state.walk = emptyBoarding();
     state.walk.fallback = { [ids[0]]: { x: 450, z: 0, vehicleId: state.trucks[0] } };
-    driving.publishSeparation();
+    publishSeparation(driving);
     expect(world.solids.separationPasses.get(ids[0])).toEqual({ ordinary: 0, crowded: 0 });
     expect(world.solids.separationPasses.get(ids[1])).toEqual({ ordinary: 3, crowded: 1 });
     world.solids.reset();
@@ -22,7 +23,7 @@ test('evacuation publishes crowded pass limits and restores fallback walkers wit
     expect(world.solids.separationPasses.get(ids[0])).toEqual({ ordinary: 0, crowded: 0 });
     state.evacuationAt = null;
     state.walk = emptyBoarding();
-    driving.publishSeparation();
+    publishSeparation(driving);
     expect(world.solids.separationPasses.size).toBe(0);
   } finally {
     world.dispose();

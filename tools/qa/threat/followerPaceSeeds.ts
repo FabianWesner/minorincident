@@ -1,7 +1,7 @@
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { runLevel, type RunnerLevel } from '../../sim-runner/levels';
-import { preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
+import { startCampaign } from '../../../src/sim/progression/Campaign';
 import { SimObserver } from '../accept/observer';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { followerPaceSeeds, type FollowerPaceSeed } from './followerPace';
@@ -14,7 +14,7 @@ interface SeedJob {
 }
 export async function runSeed({ level, tier, passive, seed }: SeedJob): Promise<FollowerPaceSeed> {
   console.log(`[qa:follower-pace] ${level} ${tier}/${passive ? 'passive' : 'complete'} seed ${seed}`);
-  const campaign = preset(`${level}-default` as ProgressionPreset);
+  const campaign = startCampaign(level);
   campaign.seed = seed;
   campaign.settings.quality = tier;
   let observer: SimObserver | undefined;

@@ -1,4 +1,4 @@
-import { cureRadius } from '../../data/cureDust';
+import { cureRadius } from './cureDust';
 import { campaignTuning } from '../../data/campaignTuning';
 import { cureReached } from './CureFront';
 import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount } from './alphaContracts';

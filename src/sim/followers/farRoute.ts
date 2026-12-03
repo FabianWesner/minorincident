@@ -3,6 +3,7 @@ import { dist } from '../../core/maths';
 import { NavGrid } from '../nav/NavGrid';
 import type { Point } from '../npc/types';
 import { steerRoute } from '../steering/steer';
+import { dropPath } from '../steering/route';
 import type { SimWorld } from '../root/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
 import type { EntitySnapshot } from '../world/types';
@@ -90,7 +91,7 @@ export class FarRoutes {
     if (best < 0 || !grid.path(from, best, path, Infinity)) return;
     path.unshift(from);
     this.pockets.set(e.id, { revision: nav.revision, points: path.map(cell => ({ x: grid.x(cell), z: grid.z(cell) })) });
-    e.civilian!.path.length = 0;
+    dropPath(e.civilian!, 'path');
     e.civilian!.goal = -1;
     e.civilian!.panic!.target = null;
     this.walkPocket(e, speed);

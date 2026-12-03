@@ -1,3 +1,4 @@
+import { levelQa } from '../acceptance/levels/registry';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -6,7 +7,7 @@ import { join } from 'node:path';
 // runSession owns launchProfile from the shared headless browser pool. Keep
 // this entry visible to e2e-lock's migrated-launcher detection for every batch.
 import { runSession } from '../../playtest/session';
-import { atomicJson } from './report';
+import { atomicJson } from './output';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import type { Tier } from './probe';
 import { SAVE_KEY, encodeSave, validateSave } from '../../../src/sim/progression/Save';
@@ -44,6 +45,7 @@ const receipt: BrowserReceipt = {
   backend: options.backend,
   zoom: options.zoom,
 };
+const policy = levelQa(options.level).browser;
 const hashSave = (save: CampaignSave) => createHash('sha256').update(JSON.stringify(save)).digest('hex');
 try {
   const profile = join(options.out, 'profile');
@@ -51,7 +53,7 @@ try {
   if (options.resumeFrom) {
     start = JSON.parse(gunzipSync(readFileSync(options.resumeFrom)).toString()) as CampaignSave;
     assert(
-      options.level === 'L10' && options.batchIndex && options.batchIndex > 1 && validateSave(start) && start.cureResume,
+      policy.resumable && options.batchIndex && options.batchIndex > 1 && validateSave(start) && policy.canResume(start),
       'Resume requires the previous actual production save',
     );
     mkdirSync(profile, { recursive: true });
@@ -60,7 +62,7 @@ try {
       JSON.stringify({ cookies: [], origins: [{ origin: options.origin, localStorage: [{ name: SAVE_KEY, value: encodeSave(start) }] }] }),
     );
   }
-  const batching = options.level === 'L10' && options.batchIndex !== undefined;
+  const batching = policy.resumable && options.batchIndex !== undefined;
   const result = await runSession({
     origin: options.origin,
     out: options.out,
@@ -68,9 +70,9 @@ try {
     quality: options.tier,
     zoom: options.zoom,
     heroine: 'female',
-    entry: start ? 'continue' : options.level === 'L1' ? 'new' : 'debug',
+    entry: start ? 'continue' : policy.entry,
     profile,
-    levelMinutes: batching || ['L4', 'L5', 'L7'].includes(options.level) ? 9 : 6,
+    levelMinutes: batching ? 9 : policy.levelMinutes,
     sampleSeconds: batching ? 480 : undefined,
     saveOnYield: batching,
     stopAfterLevel: true,
@@ -78,7 +80,7 @@ try {
     noSkip: true,
     // The default destination bearing cuts across the outskirts and can strand
     // the APC. Follow the existing authored road using physical WASD instead.
-    l9Route: options.level === 'L9' ? 'road' : undefined,
+    ...levelQa(options.level).acceptanceSession(options.level),
   });
   receipt.run = result.runs;
   receipt.issues = result.issues;
@@ -101,7 +103,7 @@ try {
     if (run?.finished) assert(save.completedLevels >= 10, 'full route must finish credits');
     const savePath = result.yielded ? options.path.replace(/\.json$/, '-save.json.gz') : null;
     if (savePath) {
-      assert(save.cureResume, 'Settings must capture a live Resume snapshot');
+      assert(save.levelResume, 'Settings must capture a live Resume snapshot');
       writeFileSync(savePath, gzipSync(JSON.stringify(save)));
     }
     receipt.batch = {
@@ -109,8 +111,8 @@ try {
       yielded: result.yielded,
       startSaveHash: start ? hashSave(start) : null,
       endSaveHash: savePath ? hashSave(save) : null,
-      startSeconds: start?.cureResume?.current.state.stats.time ?? null,
-      endSeconds: save.cureResume?.current.state.stats.time ?? null,
+      startSeconds: start?.levelResume?.current.state.stats.time ?? null,
+      endSeconds: save.levelResume?.current.state.stats.time ?? null,
       savePath,
     };
     receipt.observations = {

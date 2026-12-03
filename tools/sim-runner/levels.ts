@@ -1,29 +1,14 @@
-import { strikeAt, visibleThreats } from '../../src/debug/bot/helpers';
-import { LevelNineBot } from '../../src/debug/bot/LevelNineBot';
-import { LevelEightBot } from '../../src/debug/bot/LevelEightBot';
-import { LevelSixBot } from '../../src/debug/bot/LevelSixBot';
-import { LevelThreeBot, type L3StreetChoice } from '../../src/debug/bot/LevelThreeBot';
-import { LevelFourBot } from '../../src/debug/bot/LevelFourBot';
-import { LevelFiveBot } from '../../src/debug/bot/LevelFiveBot';
-import { runL2 } from '../qa/acceptance/levels/L2/runner';
-import { followFrustum } from '../qa/acceptance/levels/L3/runner';
+/** Shared headless QA lifecycle, report collection and disposal; routes live in each level QA package. */
 import { heldAction } from '../../src/sim/progression/selection';
-import { Rng } from '../../src/core/Rng';
-import { emptyInput, type InputFrame } from '../../src/core/InputFrame';
 import { levelIds, type LevelId } from '../../src/sim/level/level';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { CampaignSave } from '../../src/sim/progression/Campaign';
 import { loadLevel, LevelRunStopped, type LevelRunHooks } from './load';
 import type { MissionResult } from '../../src/sim/missions/types';
-import { LevelSevenBot } from '../../src/debug/bot/LevelSevenBot';
-import { runL1, Walker } from '../qa/acceptance/levels/L1/runner';
-import { runTen, type CureRegionTiming } from '../qa/acceptance/levels/L10/runner';
-import { markerAnchor } from '../../src/presentation/markerAnchor';
-import { l9Of } from '../../src/levels/L9/access';
-import { l8Of } from '../../src/levels/L8/access';
-import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
-import { dHypot, dCos, dSin } from '../../src/core/deterministicMath';
-
+import type { L3StreetChoice } from '../qa/acceptance/levels/L3/bot';
+import type { CureRegionTiming } from '../qa/acceptance/levels/L10/runner';
+import { levelQa } from '../qa/acceptance/levels/registry';
+import { dHypot } from '../../src/core/deterministicMath';
 export type RunnerLevel = LevelId;
 /** Playable campaign order; L7 now participates in the ordinary mission graph. */
 export const runnerLevels: readonly RunnerLevel[] = levelIds;
@@ -67,31 +52,16 @@ export async function runLevel(
   level: RunnerLevel,
   policy: CompletionPolicy,
   seed: number,
-  maxSeconds = level === 'L10' ? 1800 : level === 'L9' ? 600 : 1200,
+  maxSeconds = levelQa(level).native.maxSeconds,
   street: L3StreetChoice = 'auto',
   campaign?: CampaignSave,
   onComplete?: (world: SimWorld, result: MissionResult) => void,
   props: -4 | 0 | 4 = 0,
   hooks?: LevelRunHooks,
 ): Promise<LevelReport> {
-  if (policy === 'typical' && !['L6', 'L7', 'L9'].includes(level))
+  if (policy === 'typical' && !levelQa(level).native.typical)
     throw new RangeError(`Typical policy is calibrated only for L6, L7 and L9 (received ${level})`);
-  const report: LevelReport = {
-    level,
-    policy,
-    seed,
-    completed: false,
-    time: 0,
-    deaths: 0,
-    kills: 0,
-    damageTaken: 0,
-    failures: {},
-    objectiveTimeline: [],
-    furthestObjective: null,
-    activeObjectives: [],
-    outcome: 'tick-budget',
-    blocker: null,
-  };
+  const report = createLevelReport(level, policy, seed);
   let world: SimWorld;
   try {
     world = await loadLevel(level, seed, campaign, props, hooks);
@@ -111,15 +81,9 @@ export async function runLevel(
         return result;
       };
     }
-    if (level === 'L7') return runSeven(world, report, maxSeconds, onComplete);
-    const mission = world.systems.missions!,
-      walker = new Walker(),
-      rng = new Rng(seed, `campaign-${policy}`);
-    const generalPolicy = policy === 'typical' ? 'complete' : policy;
-    if (level === 'L10' && hooks?.l10Walk) {
-      const apply = world.applyInput.bind(world);
-      world.applyInput = (frame, scheme) => apply({ ...frame, walk: true }, scheme);
-    }
+    const native = levelQa(level).native;
+    if (native.ownReport) return native.run({ world, report, maxSeconds, street, hooks, onComplete });
+    const mission = world.systems.missions!;
     const stops = [
       world.events.on('mission.failed', e => {
         if (e.type === 'mission.failed') report.failures[e.reason] = (report.failures[e.reason] ?? 0) + 1;
@@ -131,177 +95,7 @@ export async function runLevel(
         if (e.type === 'objective.completed') report.objectiveTimeline.push({ id: e.id, t: world.tick / 60 });
       }),
     ];
-    if (level === 'L10') {
-      report.cureReleases = 0;
-      stops.push(
-        world.events.on('mission.signal', e => {
-          if (e.type === 'mission.signal' && e.name === 'cure-released') report.cureReleases!++;
-        }),
-      );
-    }
-    if (level === 'L1') {
-      const l1 = runL1(world, mission, generalPolicy, { seed, maxSeconds });
-      report.outcome = l1.outcome === 'complete' ? 'complete' : 'tick-budget';
-    } else if (level === 'L10') {
-      const result = runTen(world, policy, maxSeconds, hooks?.passive ? (hooks.passiveHoldSeconds ?? 60) : undefined);
-      report.regions = result.regions;
-      report.maxConcurrentInfected = result.maxConcurrentInfected;
-    } else if (level === 'L2') {
-      // E20: the shared L2 policy (ordinary inputs only), same as the browser bot.
-      runL2(world, mission, generalPolicy, { seed, maxSeconds });
-    } else if (level === 'L9') {
-      const bot = new LevelNineBot(world, hooks?.l9Route ?? 'road', hooks?.l9Detour ?? true, policy === 'typical' ? 0.7 : 1, policy);
-      let frame: InputFrame = emptyInput();
-      for (let i = 0; i < maxSeconds * 60 && mission.state.phase !== 'result' && mission.state.phase !== 'progression'; i++) {
-        if (policy !== 'typical' || i % 6 === 0) frame = bot.sample();
-        world.applyInput(frame, 'keyboard');
-        world.update();
-      }
-      const evacuation = l9Of(world.systems.missions!)!.driving.state;
-      report.survivorsTotal = evacuation.roster.length;
-      report.survivorsSaved = evacuation.evacuated.length;
-    } else if (level === 'L8') {
-      const bot = new LevelEightBot(world, hooks?.passive ? 'threat-passive' : policy);
-      for (let i = 0; i < maxSeconds * 60 && !bot.finished; i++) {
-        followFrustum(world);
-        world.applyInput(bot.sample(), 'keyboard');
-        world.update();
-      }
-    } else if (level === 'L6') {
-      const bot = new LevelSixBot(world, hooks?.l6Profile ?? policy);
-      let frame: InputFrame = emptyInput();
-      for (let i = 0; i < maxSeconds * 60 && !bot.finished; i++) {
-        followFrustum(world);
-        if (policy !== 'typical' || i % 6 === 0) frame = bot.sample();
-        world.applyInput(frame, 'keyboard');
-        world.update();
-      }
-    } else if (level === 'L5') {
-      // E23: the shared L5 policy (ordinary inputs only), same as the browser bot.
-      const bot = new LevelFiveBot(world, hooks?.passive ? 'evade-only' : generalPolicy);
-      for (let tick = 0; tick < maxSeconds * 60 && !bot.finished; tick++) {
-        world.applyInput(bot.sample(), 'keyboard');
-        world.update();
-      }
-    } else if (level === 'L4') {
-      // E22: the shared L4 policy (ordinary inputs only), same as the browser bot.
-      const bot = new LevelFourBot(world, hooks?.l4Profile ?? generalPolicy);
-      let observation = { x: 0, z: 0, tick: 0 },
-        recoveryUntil = 0,
-        recoveryAttempt = 0;
-      for (let tick = 0; tick < maxSeconds * 60 && !bot.finished; tick++) {
-        followFrustum(world);
-        const escape = hooks?.l4VisibleMarker && world.systems.missions!.state.l4?.phase === 'collapse';
-        const frame = escape ? emptyInput() : bot.sample();
-        if (escape) {
-          const marker = markerAnchor(world.systems.missions!),
-            player = world.entities.get(1)!;
-          if (marker) {
-            const d = distance(player.transform, marker);
-            if (world.tick - observation.tick >= 120) {
-              if (dHypot(player.transform.x - observation.x, player.transform.z - observation.z) < 0.7) {
-                recoveryUntil = world.tick + 75;
-                recoveryAttempt++;
-              } else if (world.tick >= recoveryUntil) recoveryAttempt = 0;
-              observation = { x: player.transform.x, z: player.transform.z, tick: world.tick };
-            }
-            const dx = marker.x - player.transform.x,
-              dz = marker.z - player.transform.z,
-              length = dHypot(dx, dz) || 1;
-            const turn = world.tick < recoveryUntil ? (recoveryAttempt % 2 ? Math.PI / 2 : -Math.PI / 2) : 0;
-            frame.move = {
-              x: (dx * dCos(turn) - dz * dSin(turn)) / length,
-              z: (dx * dSin(turn) + dz * dCos(turn)) / length,
-            };
-            frame.interact = d <= (marker.radius ?? 1.4);
-            const target = visibleThreats(world, player.transform, 5).find(e =>
-              world.systems.infected!.director.inPlayerView(e.transform, 5),
-            );
-            if (target)
-              strikeAt(frame, target, distance(player.transform, target.transform) < 2.4 ? 'LEFT' : 'RIGHT', player.transform, false);
-          }
-        }
-        world.applyInput(frame, 'keyboard');
-        world.update();
-      }
-    } else if (level === 'L3') {
-      // E21: the shared L3 policy (ordinary inputs only), same as the browser bot.
-      const bot = new LevelThreeBot(world, generalPolicy, street);
-      for (let tick = 0; tick < maxSeconds * 60 && !bot.finished; tick++) {
-        followFrustum(world);
-        world.applyInput(bot.sample(), 'keyboard');
-        world.update();
-      }
-    } else {
-      let lastProgress = 0,
-        bestDistance = Infinity,
-        progress = '',
-        frame: InputFrame = emptyInput();
-      for (let tick = 0; tick < maxSeconds * 60; tick++) {
-        if (mission.state.phase === 'result' || mission.state.phase === 'progression') {
-          report.outcome = 'complete';
-          break;
-        }
-        if (mission.state.phase === 'retry') {
-          if (Object.values(report.failures).reduce((a, b) => a + b, 0) >= 3) {
-            report.outcome = 'mission-failed';
-            break;
-          }
-          mission.restore();
-          walker.reset();
-          lastProgress = tick;
-        }
-        if (mission.state.phase === 'cinematic') {
-          world.applyInput({ ...emptyInput(), interact: true }, 'keyboard');
-          world.update();
-          continue;
-        }
-        const player = world.entities.get(1)!,
-          step = mission.def.steps.find(s => mission.state.steps[s.id].status === 'active');
-        if (player.health.current <= 0 || !step) {
-          world.applyInput(emptyInput(), 'keyboard');
-          world.update();
-          continue;
-        }
-        report.furthestObjective = step.id;
-        const at = mission.def.anchors[step.anchor];
-        const signature = `${mission.state.completedObjectives.length}:${step.id}`;
-        if (signature !== progress) {
-          progress = signature;
-          bestDistance = distance(player.transform, at);
-          lastProgress = tick;
-        }
-        if (distance(player.transform, at) < bestDistance - 1.5) {
-          bestDistance = distance(player.transform, at);
-          lastProgress = tick;
-        }
-        if (tick - lastProgress > 45 * 60) {
-          report.outcome = 'stalled';
-          break;
-        }
-        if (tick % (policy === 'newbie' ? 15 : 1) === 0) {
-          frame = emptyInput();
-          if (world.systems.vehicles!.active !== null) {
-            // No objective is a drive objective: leave any vehicle the courier is in.
-            const car = world.systems.vehicles!.cars.get(world.systems.vehicles!.active)!;
-            frame.brake = true;
-            frame.interact = car.physics.speed < 0.5;
-          } else {
-            frame.move = walker.step(world, at, Math.min(1, at.radius * 0.5), step.id) ?? frame.move;
-            const enemy = world.systems
-              .infected!.active.filter(e => e.health.current > 0 && !e.hidden && distance(e.transform, player.transform) < 2.6)
-              .sort((a, b) => distance(a.transform, player.transform) - distance(b.transform, player.transform))[0];
-            const target = enemy;
-            if (target && (policy === 'complete' || rng.next() > 0.15)) {
-              strikeAt(frame, target, 'LEFT', player.transform);
-            }
-          }
-        }
-        world.applyInput(frame, 'keyboard');
-        world.update();
-        frame.interact = false;
-      }
-    }
+    native.run({ world, report, maxSeconds, street, hooks, onComplete });
     stops.forEach(stop => stop());
     world.clearInput();
     report.completed = mission.state.phase === 'result' || mission.state.phase === 'progression';
@@ -311,41 +105,9 @@ export async function runLevel(
     report.kills = mission.state.stats.kills;
     report.damageTaken = mission.state.stats.damage;
     report.activeObjectives = mission.def.steps.filter(s => mission.state.steps[s.id].status === 'active').map(s => s.id);
-    if (level === 'L8' && report.completed && mission.state.result) {
-      report.survivorsSaved = mission.state.result.rescued;
-      report.survivorsTotal = l8Of(mission)!.state.roster.length;
-    }
+    native.finish?.({ world, report, maxSeconds, street, hooks, onComplete });
     report.furthestObjective = report.activeObjectives[0] ?? report.objectiveTimeline.at(-1)?.id ?? report.furthestObjective;
-    if (!report.completed) {
-      const step = mission.def.steps.find(s => s.id === report.furthestObjective),
-        player = world.entities.get(1)!,
-        anchor = step ? mission.def.anchors[step.anchor] : null;
-      const actors = Object.fromEntries(
-        Object.entries(mission.state.actors)
-          .filter(([, entity]) => world.entities.get(entity))
-          .map(([id, entity]) => {
-            const e = world.entities.get(entity)!;
-            return [
-              id,
-              {
-                x: e.transform.x,
-                z: e.transform.z,
-                hp: e.health.current,
-                state: e.escort?.state ?? e.interactable?.hint ?? e.vehicle?.damage,
-                ...(e.vehicle ? { driver: e.vehicle.driver, speed: e.vehicle.speed, yaw: e.transform.yaw } : {}),
-              },
-            ];
-          }),
-      );
-      report.failures[report.outcome] = (report.failures[report.outcome] ?? 0) + 1;
-      report.blocker = {
-        objective: step?.id ?? null,
-        detail: mission.state.failure ?? `${report.outcome}: ${step?.text ?? 'no active objective'}`,
-        player: { x: player.transform.x, z: player.transform.z },
-        ...(anchor ? { distance: distance(player.transform, anchor) } : {}),
-        actors,
-      };
-    }
+    if (!report.completed) annotateBlocker(world, report);
     if (report.completed && onComplete) onComplete(world, mission.state.result!);
     if (campaign && report.completed && !onComplete) {
       campaign.results ??= {};
@@ -354,7 +116,7 @@ export async function runLevel(
       campaign.racks = { LEFT: weapons.LEFT.rack.map(s => s.id), RIGHT: weapons.RIGHT.rack.map(s => s.id) };
       campaign.selectedAction = heldAction(weapons);
       campaign.ownedActions = [...new Set([...campaign.ownedActions, ...campaign.racks.LEFT, ...campaign.racks.RIGHT])];
-      if (level === 'L5') campaign.survivors = [...(mission.state.result?.survivors ?? [])];
+      native.carry?.({ world, report, maxSeconds, street, hooks, onComplete }, campaign);
     }
     return report;
   } finally {
@@ -376,59 +138,54 @@ export async function runLevel(
   }
 }
 
-/** Drive the real pickup, encounter group and bus while the mission records checkpoints. */
-function runSeven(
-  world: SimWorld,
-  report: LevelReport,
-  maxSeconds: number,
-  onComplete?: (world: SimWorld, result: MissionResult) => void,
-): LevelReport {
-  const bot = new LevelSevenBot(world, report.policy);
-  let lastFrame: InputFrame = emptyInput();
-  const stop = world.events.on('level.completed', e => {
-    if (e.type !== 'level.completed' || e.id !== 'L7') return;
-    report.completed = true;
-    report.outcome = 'complete';
-    report.time = world.tick / 60;
-    report.damageTaken = e.result.damage;
-    report.survivorsSaved = e.result.rescued;
-    report.survivorsTotal = l7EncountersOf(world)!.state.roster.length;
-    onComplete?.(world, e.result);
-  });
-  const deathStop = world.events.on('player.died', () => {
-    report.deaths++;
-  });
-  try {
-    for (let tick = 0; tick < maxSeconds * 60 && !report.completed; tick++) {
-      followFrustum(world);
-      const p = world.entities.get(1)!;
-      if (p.health.current <= 0) {
-        world.applyInput(emptyInput(), 'keyboard');
-        world.update();
-        continue;
-      }
-      report.furthestObjective = l7EncountersOf(world)!.state.started ? 'bus-departure' : 'rocket-pickup';
-      const f = report.policy === 'typical' && tick % 6 !== 0 ? lastFrame : bot.sample();
-      if (report.policy === 'typical' && tick % 6 === 0) lastFrame = f;
-      world.applyInput(f, 'keyboard');
-      world.update();
-    }
-    if (!report.completed) {
-      report.time = world.tick / 60;
-      report.failures[report.outcome] = 1;
-      report.blocker = {
-        objective: report.furthestObjective,
-        detail: JSON.stringify({
-          phase: l7DepartureOf(world)!.state.phase,
-          hp: world.entities.get(1)!.health.current,
-          roster: l7EncountersOf(world)!.state.roster.map(r => ({ ...r, at: world.entities.get(r.id)?.transform })),
-        }),
-        player: { ...world.entities.get(1)!.transform },
-      };
-    }
-    return report;
-  } finally {
-    stop();
-    deathStop();
-  }
+function annotateBlocker(world: SimWorld, report: LevelReport): void {
+  const mission = world.systems.missions!;
+
+  const step = mission.def.steps.find(s => s.id === report.furthestObjective),
+    player = world.entities.get(1)!,
+    anchor = step ? mission.def.anchors[step.anchor] : null;
+  const actors = Object.fromEntries(
+    Object.entries(mission.state.actors)
+      .filter(([, entity]) => world.entities.get(entity))
+      .map(([id, entity]) => {
+        const e = world.entities.get(entity)!;
+        return [
+          id,
+          {
+            x: e.transform.x,
+            z: e.transform.z,
+            hp: e.health.current,
+            state: e.escort?.state ?? e.interactable?.hint ?? e.vehicle?.damage,
+            ...(e.vehicle ? { driver: e.vehicle.driver, speed: e.vehicle.speed, yaw: e.transform.yaw } : {}),
+          },
+        ];
+      }),
+  );
+  report.failures[report.outcome] = (report.failures[report.outcome] ?? 0) + 1;
+  report.blocker = {
+    objective: step?.id ?? null,
+    detail: mission.state.failure ?? `${report.outcome}: ${step?.text ?? 'no active objective'}`,
+    player: { x: player.transform.x, z: player.transform.z },
+    ...(anchor ? { distance: distance(player.transform, anchor) } : {}),
+    actors,
+  };
+}
+
+function createLevelReport(level: RunnerLevel, policy: CompletionPolicy, seed: number): LevelReport {
+  return {
+    level,
+    policy,
+    seed,
+    completed: false,
+    time: 0,
+    deaths: 0,
+    kills: 0,
+    damageTaken: 0,
+    failures: {},
+    objectiveTimeline: [],
+    furthestObjective: null,
+    activeObjectives: [],
+    outcome: 'tick-budget',
+    blocker: null,
+  };
 }

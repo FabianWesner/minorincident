@@ -161,11 +161,11 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   const finished = preset('L10-default');
   finished.completedLevels = 10;
   finished.world = { infectionCleared: { level: 10, releasedAt: 123, epilogueSeen: true } };
-  finished.cureResume = { current: {} } as CampaignSave['cureResume'];
+  finished.levelResume = { current: {} } as CampaignSave['levelResume'];
   finished.l9Crash = {} as NonNullable<CampaignSave['l9Crash']>;
   resetCampaignStoryForReplay(finished);
   expect(finished.world?.infectionCleared).toBeUndefined();
-  expect(finished.cureResume).toBeUndefined();
+  expect(finished.levelResume).toBeUndefined();
   expect(finished.l9Crash).toBeUndefined();
   expect(finished.completedLevels).toBe(10);
   const bat = 'weapon.bat',
@@ -315,7 +315,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   } finally {
     replay.dispose();
   }
-  const { Game } = await import('../../src/Game');
+  const { Game } = await import('../../src/game/Game');
   // Native checkpoint sweep shares this campaign progression regression's case budget.
   for (let level = 1; level <= 10; level++) {
     const save = level === 1 ? newCampaign() : preset(`L${level}-default` as `L${2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}-default`);
@@ -342,7 +342,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
         world.systems.missions!.checkpoint(checkpoint);
         const candidate = structuredClone(save);
         if (level === 9) candidate.l9Crash = l9Of(world.systems.missions!)!.save();
-        if (level === 10) candidate.cureResume = { ...world.systems.missions!.saveResume(true), cameraZoom: 1 };
+        if (level === 10) candidate.levelResume = { ...world.systems.missions!.saveResume(true), cameraZoom: 1 };
         expect(validateSave(candidate), `L${level} checkpoint ${checkpoint}`).toBe(true);
         const context = {
           campaign: structuredClone(save),
@@ -509,12 +509,12 @@ async function checkCheckpointRacks() {
     expect(tree.state).toBe('burning');
     vegetation.update(l10.tick + 600);
     l10.systems.missions!.checkpoint('cure-crash');
-    l10.systems.progression!.campaign!.cureResume = l10.systems.missions!.saveResume(true);
+    l10.systems.progression!.campaign!.levelResume = l10.systems.missions!.saveResume(true);
     expect(validateSave(l10.systems.progression!.campaign!), 'burned ground checkpoint remains a valid campaign save').toBe(true);
     const savedFire = decodeSave(encodeSave(l10.systems.progression!.campaign!));
     expect(savedFire.status).toBe('ok');
     if (savedFire.status === 'ok')
-      expect(savedFire.save.cureResume?.checkpoint.fieldFire?.find(c => c.id === cell.id)?.state).toBe('scorched');
+      expect(savedFire.save.levelResume?.checkpoint.fieldFire?.find(c => c.id === cell.id)?.state).toBe('scorched');
     cell.state = 'intact';
     tree.state = 'intact';
     l10.systems.combat!.setLoadout(['weapon.fire-axe'], ['weapon.rocket-launcher']);
@@ -911,8 +911,8 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
         weapons: { LEFT: { rack: cure.racks.LEFT.map(id => ({ id })) }, RIGHT: { rack: cure.racks.RIGHT.map(id => ({ id })) } },
       },
     ],
-  } as unknown as NonNullable<CampaignSave['cureResume']>['current'];
-  cure.cureResume = { current: checkpoint, checkpoint: structuredClone(checkpoint), cameraZoom: 1 };
+  } as unknown as NonNullable<CampaignSave['levelResume']>['current'];
+  cure.levelResume = { current: checkpoint, checkpoint: structuredClone(checkpoint), cameraZoom: 1 };
   expect(validateSave(cure)).toBe(true);
   expect(store.write(cure)).toBe(true);
   const compact = entries.get('minor-incident.campaign')!;
@@ -920,14 +920,14 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   expect(store.load()).toEqual({ status: 'ok', save: cure });
   // A checkpoint event can export one detached snapshot as both records.
   // Storage must preserve the same bytes and decode independent retry data.
-  cure.cureResume.checkpoint = cure.cureResume.current;
+  cure.levelResume.checkpoint = cure.levelResume.current;
   expect(store.write(cure)).toBe(true);
   expect(entries.get('minor-incident.campaign')).toBe(compact);
-  cure.cureResume.checkpoint = structuredClone(cure.cureResume.current);
+  cure.levelResume.checkpoint = structuredClone(cure.levelResume.current);
   const restored = store.load();
   if (restored.status !== 'ok') throw new Error('Checkpoint did not load');
-  restored.save.cureResume!.current.entities[0].health.current--;
-  expect(restored.save.cureResume!.checkpoint.entities[0].health.current).toBe(40);
+  restored.save.levelResume!.current.entities[0].health.current--;
+  expect(restored.save.levelResume!.checkpoint.entities[0].health.current).toBe(40);
   expect(decodeSave(compact.slice(0, -5)).status).toBe('error');
   expect(decodeSave('minor-incident.checkpoint1:[null,{},{}]').status).toBe('error');
   const limited = new SaveStore({
@@ -943,7 +943,7 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   expect(limited.write(cure)).toBe(true);
   expect(entries.get('minor-incident.campaign')!.startsWith('minor-incident.gzip1:')).toBe(true);
   expect(limited.load()).toEqual({ status: 'ok', save: cure });
-  cure.cureResume.current.entities[0].health.current--;
+  cure.levelResume.current.entities[0].health.current--;
   expect(store.write(cure)).toBe(true);
   expect(entries.get('minor-incident.campaign')!.startsWith('minor-incident.gzip1:')).toBe(true);
   expect(store.load()).toEqual({ status: 'ok', save: cure });
@@ -955,7 +955,8 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   const read = (name: string) => gunzipSync(readFileSync(new URL(name, dir))).toString();
   const expand = (text: string) => {
     const s = JSON.parse(text);
-    if (s.cureResume?.checkpoint === '$same') s.cureResume.checkpoint = structuredClone(s.cureResume.current);
+    const resume = s.levelResume ?? s.cureResume;
+    if (resume?.checkpoint === '$same') resume.checkpoint = structuredClone(resume.current);
     return JSON.stringify(s);
   };
   for (const tag of ['b59', 'b60']) {
@@ -973,20 +974,20 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   for (const name of ['b59-l10-01-cure-crash', 'b59-l10-06-cure-research']) {
     const r = l10(`${name}.json.gz`);
     expect(r.status, name).toBe('ok');
-    expect(r.status === 'ok' && r.dropped, name).toEqual(['cureResume']);
+    expect(r.status === 'ok' && r.dropped, name).toEqual(['levelResume']);
     expect(
       r.status === 'ok' &&
         r.save.crossingHandover &&
         r.save.unlockedLevel === 10 &&
         r.save.ownedActions.includes('weapon.fire-axe') &&
-        r.save.cureResume === undefined,
+        r.save.levelResume === undefined,
       name,
     ).toBeTruthy();
   }
   for (const name of ['b60-l10-01-cure-crash', 'b60-l10-27-cure-disperse-ready']) {
     const r = l10(`${name}.json.gz`);
     expect(r.status, name).toBe('ok');
-    expect(r.status === 'ok' && !r.dropped && !!r.save.cureResume, name).toBe(true);
+    expect(r.status === 'ok' && !r.dropped && !!r.save.levelResume, name).toBe(true);
   }
   // A damaged campaign (not just a stale resume record) still fails safely.
   expect(decodeSave(JSON.stringify({ ...JSON.parse(expand(read('b60-l10-01-cure-crash.json.gz'))), seed: 'x' })).status).toBe('error');
@@ -1270,7 +1271,7 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
   const legacy = { state: 'chase', l4ArmyApproach: true, l4FlankTarget: 9, l8ShotRefreshAt: 120, breachApproach: 'l8-north-side' };
   const raw = {
     version: 2,
-    cureResume: {
+    levelResume: {
       current: {
         entities: [
           { id: 7, infected: { state: 'chase', l1: brain }, civilian: { l1: { walkSpeed: 1 } } },
@@ -1281,7 +1282,7 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
       },
     },
   };
-  const entities = (migrate(raw) as { cureResume: { current: { entities: Record<string, unknown>[] } } }).cureResume.current.entities;
+  const entities = (migrate(raw) as { levelResume: { current: { entities: Record<string, unknown>[] } } }).levelResume.current.entities;
   const entity = entities[0];
   expect(entity.infected).toEqual({ state: 'chase', human: brain });
   expect(entity.civilian, 'the panic layer keeps its state under its neutral key').toEqual({ panic: { walkSpeed: 1 } });
@@ -1309,15 +1310,15 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
 test('save migration: a saved mission lighting preset under its former level name loads under its mood name', () => {
   const raw = {
     version: 2,
-    cureResume: {
+    levelResume: {
       current: { state: { timeOfDay: 'L6' }, entities: [] },
       checkpoint: { state: { timeOfDay: 'night-run' }, entities: [] },
     },
   };
-  const resume = (migrate(raw) as { cureResume: Record<'current' | 'checkpoint', { state: { timeOfDay: string } }> }).cureResume;
+  const resume = (migrate(raw) as { levelResume: Record<'current' | 'checkpoint', { state: { timeOfDay: string } }> }).levelResume;
   expect(resume.current.state.timeOfDay).toBe('city-night');
   expect(resume.checkpoint.state.timeOfDay, 'a current name is kept').toBe('night-run');
-  expect(raw.cureResume.current.state.timeOfDay, 'the raw save is not mutated').toBe('L6');
+  expect(raw.levelResume.current.state.timeOfDay, 'the raw save is not mutated').toBe('L6');
 });
 
 test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwrapped boarding, L8 door records); an old L10 resume loads', async () => {
@@ -1328,16 +1329,16 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
       boarding: { state: { entering: { 5: 880 }, lastEnterAt: 850, progress: {} }, tick: 900 },
     },
   };
-  const raw = { version: 2, cureResume: { current: { tick: 900, seams }, checkpoint: { tick: 600, seams: { l8: { doors: [] } } } } };
-  const migrated = migrate(raw) as { version: number; cureResume: { current: { seams: typeof seams }; checkpoint: { seams: unknown } } };
+  const raw = { version: 2, levelResume: { current: { tick: 900, seams }, checkpoint: { tick: 600, seams: { l8: { doors: [] } } } } };
+  const migrated = migrate(raw) as { version: number; levelResume: { current: { seams: typeof seams }; checkpoint: { seams: unknown } } };
   expect(migrated.version).toBe(3);
-  expect(migrated.cureResume.current.seams.l10Encounters).toEqual({ spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 });
-  expect(migrated.cureResume.current.seams.l8).toEqual({
+  expect(migrated.levelResume.current.seams.l10Encounters).toEqual({ spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 });
+  expect(migrated.levelResume.current.seams.l8).toEqual({
     doors: [{ id: 'door-a', door: { x: 1, z: 2, at: 700 } }],
     boarding: { entering: { 5: 880 }, lastEnterAt: 850, progress: {} },
   });
-  expect(migrated.cureResume.checkpoint.seams).toEqual({ l8: { doors: [] } });
-  expect(raw.cureResume.current.seams.l10Encounters.pressureTick, 'the raw save is not mutated').toBe(900);
+  expect(migrated.levelResume.checkpoint.seams).toEqual({ l8: { doors: [] } });
+  expect(raw.levelResume.current.seams.l10Encounters.pressureTick, 'the raw save is not mutated').toBe(900);
 
   // A real pre-F7 L10 resume (v2, encounter seam with pressureTick) decodes and resumes on the saved clock.
   const f = JSON.parse(gunzipSync(readFileSync('tests/fixtures/saves/qa/s146-l10-farm-melee-contact.json.gz')).toString());
@@ -1345,11 +1346,11 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
   expect(decoded.status).toBe('ok');
   if (decoded.status !== 'ok') return;
   expect(decoded.save.version).toBe(3);
-  expect(JSON.stringify(decoded.save.cureResume)).not.toContain('pressureTick');
+  expect(JSON.stringify(decoded.save.levelResume)).not.toContain('pressureTick');
   const world = await loadLevel('L10', 1, decoded.save);
   try {
-    world.systems.missions!.loadResume(decoded.save.cureResume!);
-    expect(world.tick).toBe(decoded.save.cureResume!.current.tick);
+    world.systems.missions!.loadResume(decoded.save.levelResume!);
+    expect(world.tick).toBe(decoded.save.levelResume!.current.tick);
     for (let i = 0; i < 120; i++) world.update();
     expect(world.systems.missions!.state.phase).toBe('playing');
   } finally {

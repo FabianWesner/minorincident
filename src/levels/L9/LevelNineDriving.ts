@@ -21,7 +21,7 @@ import { l9Of } from './access';
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 import { spawnSetPieces, seat, coverDoor, breakFree, course, waves } from './driving/course';
 import { busRoadTarget, bus } from './driving/bus';
-import { evacuate } from './driving/evacuation';
+import { evacuate, publishSeparation } from './driving/evacuation';
 
 export interface L9DrivingState {
   prepared: boolean;
@@ -328,7 +328,7 @@ export class LevelNineDriving {
   rebuild(): void {
     const w = this.w,
       s = this.state;
-    this.publishSeparation();
+    publishSeparation(this);
     this.car.physics.enableTransportShell();
     w.systems.vehicles!.cars.get(s.busId)?.physics.enableTransportShell();
     for (const handle of this.rampHandles) w.physics.removeBlocker(handle);
@@ -626,7 +626,7 @@ export class LevelNineDriving {
       if (s.repairTicks === cfg.repair.ticks) this.signal('repair-finished');
     }
     evacuate(this);
-    this.publishSeparation();
+    publishSeparation(this);
     coverDoor(this);
     waves(this);
     // Once the stopped crew opens it, a bus nudge cannot magically close the
@@ -769,15 +769,6 @@ export class LevelNineDriving {
       if (w.tick % 6 === 0) emitEngine(w, id, 5);
     }
   }
-  /** Publish the evacuation's solver budgets after its movement commands and after restore. */
-  publishSeparation(): void {
-    const limits = this.w.solids.separationPasses,
-      state = this.state;
-    limits.clear();
-    if (state.evacuationAt !== null)
-      for (const e of this.w.entities.iterate()) if (e.civilian?.survivor && !e.infected) limits.set(e.id, { ordinary: 3, crowded: 1 });
-    for (const id of Object.keys(state.walk?.fallback ?? {})) limits.set(Number(id), { ordinary: 0, crowded: 0 });
-  }
   text(): string {
     const s = this.state,
       p = this.car.entity.transform,
@@ -856,7 +847,7 @@ export class LevelNineDriving {
       } else this.evac = { ...freshEvacLedger(), deaths, reapply: this.evac.reapply };
     } else this.evac = { ...freshEvacLedger(), reapply: this.evac.reapply };
     if (s.setPieces) this.setPieces.restore(s.setPieces);
-    this.publishSeparation();
+    publishSeparation(this);
   }
 }
 

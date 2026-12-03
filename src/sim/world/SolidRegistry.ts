@@ -1,5 +1,6 @@
-import { actorRadius, courierFollower, solidLargeCorpse } from './bodyGeometry';
-export { actorRadius, courierFollower, solidLargeCorpse } from './bodyGeometry';
+import { survivor } from '../../data/survivor';
+import { actor, actorRadius, courierFollower, exemption, layers, pairExempt } from './actorContact';
+export { actorRadius, courierFollower, solidLargeCorpse } from './actorContact';
 import { ContactGeometry } from './ContactGeometry';
 import { ClearanceVolumes } from './ClearanceVolumes';
 import { SolidPlacement } from './SolidPlacement';
@@ -9,7 +10,6 @@ import { goldenAngle, onBeat } from '../../core/agent';
 import { keyed } from './AgentKeys';
 import { groundAgent } from './grounding';
 import { resetResponse } from '../../core/MotionResponse';
-import { survivor } from '../../data/survivor';
 import { SpatialHash, type ContactCells } from '../spatial/SpatialHash';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
@@ -18,46 +18,6 @@ import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 /** Maximum static repair distance per tick for the pursuit body. */
 const pursuitRepairStep = 0.3;
-// A courage-hiding pet is invisible and follows without crowd contact; navigation still keeps it outside static walls.
-function actor(e: EntitySnapshot): boolean {
-  return (
-    !!(e.survivor || e.infected || e.civilian || e.companion || e.escort) &&
-    ((e.health.current > 0 && !e.corpse && e.civilian?.state !== 'finished') || solidLargeCorpse(e)) &&
-    !e.hidden &&
-    e.companion?.state !== 'hide' &&
-    !e.infected?.hidden &&
-    !e.pendingAdmission &&
-    e.infected?.thrownBy === undefined &&
-    e.passengerOf === undefined
-  );
-}
-/** Passengers and clingers have an explicit owner. Cosmetics (dead bodies, debris) have no actor mask. */
-function pairExempt(a: EntitySnapshot | undefined, b: EntitySnapshot): boolean {
-  if (!a) return false;
-  if (a.contactExempt === b.id || b.contactExempt === a.id) return true;
-  if (a.companion?.letPass?.id === b.id || b.companion?.letPass?.id === a.id) return true;
-  if ((a.id === 1 && courierFollower(b)) || (b.id === 1 && courierFollower(a))) return true;
-  const passenger = a.passengerOf,
-    owner = a.attachedTo,
-    other = b.attachedTo;
-  return (
-    (passenger !== undefined && passenger === b.passengerOf) ||
-    (owner !== undefined && (owner === b.id || owner === other)) ||
-    (other !== undefined && other === a.id)
-  );
-}
-function layers(a: Point, b: Point): boolean {
-  return Math.abs(a.y - b.y) < 1.2;
-}
-function exemption(e: EntitySnapshot): number | string | undefined {
-  return (
-    e.passengerOf ??
-    e.attachedTo ??
-    e.civilian?.schedule?.[e.civilian.scheduleStep ?? 0]?.seatProp ??
-    (courierFollower(e) ? 'courier-follower' : undefined)
-  );
-}
-
 /** Simulation contact/admission owner. Static queries extend NavGrid's existing compound bake;
  * dynamic hulls use the existing SpatialHash and the APC's exact circle/OBB projection. */
 export class SolidRegistry {
@@ -753,7 +713,7 @@ export class SolidRegistry {
     }
     if (proof) proof.blocked = 0;
     let valid = this.projectProposal(e, radius);
-    if (e.id === 1) valid = this.sweepCourier(p);
+    if (e.id === 1) valid = this.placement.sweepCourier(p);
     let spread = false;
     if (e.infected?.pursuit) {
       // Only the repair push is limited: measured from this tick's proposal, so intended moves and scripted relocations
@@ -824,24 +784,6 @@ export class SolidRegistry {
       if (valid) break;
     }
     return valid;
-  }
-  /** The courier's correction crosses the same 3D sweep as ordinary input (a clear endpoint can otherwise cut a riser or deck). */
-  private sweepCourier(p: Transform): boolean {
-    const physics = this.world.physics,
-      body = physics.playerBody,
-      collider = physics.playerCollider,
-      controller = physics.characterController;
-    if (body && collider && controller) {
-      physics.world!.propagateModifiedBodyPositionsToColliders();
-      const from = body.translation(),
-        displacement = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
-      controller.computeColliderMovement(collider, displacement, undefined, collider.collisionGroups());
-      controller.computedMovement(displacement);
-      p.x = from.x + displacement.x;
-      p.y = from.y + displacement.y;
-      p.z = from.z + displacement.z;
-    }
-    return false;
   }
   /** The fallback after a failed repair: the old pose or a nearby clear spot; else the body is re-admitted later (undefined). */
   private fallbackProposal(

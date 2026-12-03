@@ -1,8 +1,9 @@
+import { sceneLayoutRules } from '../../sim/level/labFixture';
 /** Scene Lab placement triangle loading, static clipping and placement LOD inspection. */
 import { Matrix4, Mesh, MeshBasicMaterial, Object3D, Vector3, type BufferAttribute, type InterleavedBufferAttribute } from 'three';
 import { addHighwayRailJoints } from '../../render/assets/highwayRailJoints';
 import { openFireStationBays } from '../../render/assets/fireStationBays';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { buildingDoors } from '../../data/buildingDoors';
 import { boxOf, staticClipping, type TriangleSet } from './geometry';
@@ -24,13 +25,15 @@ export class LabClipping {
   /** World triangles of every placement, from the shipped LOD0 GLB under the placement transform. */
   async prepareClipping(): Promise<void> {
     if (this.state.staticSets || !this.state.built) return;
+    const layoutRules = sceneLayoutRules(this.state.spec ?? {});
     const sets: TriangleSet[] = [],
       matrix = new Matrix4(),
       v = new Vector3();
     for (const p of this.state.built.placements) {
       const root = await this.state.registry.loadAsset(p.assetId, 'lod0');
       openFireStationBays(p.assetId, root);
-      if (p.assetId === 'kit.highway-onramp' && p.lightGroup === 'l3-highway') addHighwayRailJoints(root, new MeshBasicMaterial());
+      if (layoutRules.protectedLights.some(rule => rule.railJoints && rule.assetId === p.assetId && rule.id === p.lightGroup))
+        addHighwayRailJoints(root, new MeshBasicMaterial());
       const holder = new Object3D();
       holder.position.fromArray(p.position);
       holder.rotation.y = p.yaw;

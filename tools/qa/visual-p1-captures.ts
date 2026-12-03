@@ -1,3 +1,4 @@
+import { levelQaPackages } from './acceptance/levels/registry';
 /** One pooled, headless context at a time. Baseline modules are served from
  * temporary siblings in this worktree; no second checkout or server is used. */
 import { execFileSync } from 'node:child_process';
@@ -29,7 +30,7 @@ const fixtures = ['bounds-l7', 'vehicle-l2', 'canopy-l8', 'parts-l4-bus', 'parts
 const rows: Record<string, unknown>[] = existsSync(`${out}/matrix.json`) ? JSON.parse(readFileSync(`${out}/matrix.json`, 'utf8')) : [];
 async function arrowProbe(s: SceneSession, phase: string) {
   const saved = await s.page.evaluate(() => {
-    const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game,
+    const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game,
       m = game.world.systems.missions!;
     return { id: m.state.marker!, anchor: { ...m.def.anchors[m.state.marker!] } };
   });
@@ -39,7 +40,7 @@ async function arrowProbe(s: SceneSession, phase: string) {
       for (let direction = 0; direction < 8; direction++) {
         const info = await s.page.evaluate(
           async ({ distance, direction, id }) => {
-            const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game,
+            const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game,
               m = game.world.systems.missions!,
               p = game.world.entities.get(1)!.transform;
             const anchor = m.def.anchors[id];
@@ -99,7 +100,7 @@ async function arrowProbe(s: SceneSession, phase: string) {
       }
   } finally {
     await s.page.evaluate(saved => {
-      const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+      const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
       Object.assign(game.world.systems.missions!.def.anchors[saved.id], saved.anchor);
       game.view.refreshMissionUI();
     }, saved);
@@ -136,10 +137,13 @@ try {
           await s.page.evaluate('globalThis.__name = fn => fn');
           await s.page.addStyleTag({ content: '#hud:not([data-scene-hud]),.hud:not([data-scene-hud]){visibility:visible!important}' });
           for (const item of fixtures.filter(x => !flag('only') || flag('only')!.split(',').includes(x))) {
-            if (item === 'bounds-l7' || item === 'vehicle-l2' || item === 'benches-l2' || item === 'canopy-l8') {
-              const level = item === 'bounds-l7' ? 'L7' : item === 'canopy-l8' ? 'L8' : 'L2';
+            const setup = levelQaPackages()
+              .map(qa => qa.visualCapture)
+              .find(setup => setup?.items.includes(item));
+            if (setup) {
+              const level = setup.level;
               await s.page.evaluate(
-                async ({ level, item, tier }) => {
+                async ({ level, tier }) => {
                   const a = window.__SS__!;
                   a.settings.set({ quality: tier });
                   await a.loadLevel(level, {
@@ -149,38 +153,13 @@ try {
                   a.missions.begin();
                   a.pause();
                   a.cheats.god(true);
-                  (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game.inspect?.enable(false);
-                  const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+                  (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game.inspect?.enable(false);
+                  const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
                   game.view.settings({ cameraShake: false, cheapDof: false });
-                  const p =
-                    item === 'bounds-l7'
-                      ? { x: 286.8, z: 15 }
-                      : item === 'vehicle-l2'
-                        ? { x: -70.5, z: 36.7 }
-                        : item === 'canopy-l8'
-                          ? { x: 105.9, z: -1 }
-                          : { x: -73.8, z: 42.7 };
-                  a.teleport(1, p);
-                  if (item === 'benches-l2') {
-                    // Include a child on the same authored seat path as the adults.
-                    const child = game.world.entities.get(game.world.systems.missions!.state.l2!.benchIds[0])!;
-                    child.civilian!.adult = false;
-                    child.civilian!.model = 'npc.civilian-kid';
-                    child.appearance!.asset = 'npc.civilian-kid';
-                    a.input.set({ move: { x: 0, z: -1 } });
-                    await a.step(360);
-                    a.input.set({ move: { x: 0, z: 0 } });
-                    a.teleport(1, { x: -71, z: 41 });
-                  }
-                  game.view.view.reset(game.world.entities.get(1)!.transform);
-                  await a.step(item === 'bounds-l7' || item === 'canopy-l8' ? 2 : 90);
-                  // Clear the seated figures' sightline for this geometry inspection;
-                  // crews participated in the preceding physical shoulder-push run.
-                  if (item === 'benches-l2')
-                    for (const id of game.world.systems.missions!.state.l2!.crewIds) game.world.entities.get(id)!.hidden = true;
                 },
-                { level, item, tier },
+                { level, tier },
               );
+              await s.page.evaluate(`(${setup.prepare.toString()})(${JSON.stringify(item)})`);
             } else {
               const spec: SceneSpec = {
                 name: item,
@@ -198,11 +177,11 @@ try {
                 ];
               await s.load(spec);
               await s.page.evaluate(() =>
-                (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game.inspect?.enable(false),
+                (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game.inspect?.enable(false),
               );
               if (item.startsWith('parts-l4'))
                 await s.page.evaluate(async item => {
-                  const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+                  const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
                   game.world.entities.create({
                     kind: 'setpiece',
                     archetype: item.endsWith('bus') ? 'veh.evac-bus' : 'veh.military-apc',

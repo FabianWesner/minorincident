@@ -1,3 +1,4 @@
+import { diagnosticPackages } from '../qa/acceptance/levels/registry';
 /** Tailed primates derived from the shipped primate skin, including production crowd deliveries. */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +15,7 @@ import { skinCrowdBakes } from './skin-crowd-bakes';
 const infectedMonkeyOnly = process.argv.includes('--infected-monkey-only');
 const io = await assetIO();
 const basis = process.env.BASIS ?? resolve('../minorincident_3dpipeline/vendor/basis-encoder-2.1');
-const temporary = mkdtempSync(join(tmpdir(), 'l8-monkeys-'));
+const temporary = mkdtempSync(join(tmpdir(), diagnosticPackages().find(p => p.assetTemporaryPrefix)!.assetTemporaryPrefix!));
 const deliveries = JSON.parse(readFileSync('src/assets/civilianBakes.json', 'utf8')) as Record<string, string>;
 
 /** Local actions use existing crowd clip slots; they affect only the healthy monkey asset. */

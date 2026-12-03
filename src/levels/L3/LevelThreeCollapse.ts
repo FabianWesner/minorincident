@@ -3,7 +3,7 @@ import { l3, l3Segment, l3WeaponPickup } from './data';
 import { l3AlarmCoverId, l3AlarmCoverBox } from './layout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
-import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
+import { derivePopulationPolicy } from '../../sim/level/worldFlags';
 import { emitBlocker, setWall } from '../../sim/missions/kit/blockers';
 import { snapToClear } from '../../core/findClear';
 import type { L3State } from './state';
@@ -117,10 +117,6 @@ export class LevelThreeCollapse {
   /** Keep the announced cohorts' slots while systemic bites use the remaining headroom. */
   private reserveWaves(): void {
     this.world.systems.infected!.population.reserve('L3.waves', this.s.waves.filter(q => !q.id).length);
-  }
-  /** The collapse caps (both tiers play the high-tier cap); get-ups hold their living slot. */
-  worldFlags(): LevelWorldFlags {
-    return { population: { levelCap: l3.density.caps, strict: true } };
   }
   dispose(): void {
     this.world.systems.infected?.population.release('L3.waves');

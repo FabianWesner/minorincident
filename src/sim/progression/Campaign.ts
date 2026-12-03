@@ -56,7 +56,7 @@ export interface CampaignSave extends CampaignLevelRecords {
   /** The mid-level resume record of the level with a `campaign.resume` codec: latest live state and last reached retry
    *  snapshot (existing mission/chunk seams). The key keeps its first level's name: players' saves and the committed save
    *  fixtures carry it. */
-  cureResume?: {
+  levelResume?: {
     current: import('../missions/types').MissionCheckpoint;
     checkpoint: import('../missions/types').MissionCheckpoint;
     cameraZoom?: number;
@@ -95,9 +95,13 @@ export function newCampaign(character: SurvivorVariant = 'female', seed = 1): Ca
     usage: {},
   };
 }
+/** A fresh QA or debug start at the requested level, using the level package's own campaign policy. */
+export function startCampaign(level: LevelId, seed = 1): CampaignSave {
+  return levelPackage(level)?.campaign.preset?.() ?? newCampaign('female', seed);
+}
 /** Explicit level selection is a story replay; clear endgame world state that suppresses authored infection beats. */
 export function resetCampaignStoryForReplay(save: CampaignSave): void {
-  delete save.cureResume;
+  delete save.levelResume;
   for (const level of levelPackages()) {
     const key = level.campaign.saveRecord?.key;
     if (key) delete (save as unknown as Record<string, unknown>)[key];

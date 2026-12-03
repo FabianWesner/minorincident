@@ -1,6 +1,6 @@
 // Adapted from folio-2025 by Bruno Simon (MIT): staged boot, without a singleton.
 import './levels/install';
-import { Game } from './Game';
+import { Game } from './game/Game';
 import { installAssetVersions } from './render/assets/assetUrl';
 import { levelIds } from './sim/level/level';
 
@@ -8,7 +8,7 @@ installAssetVersions();
 
 const params = new URLSearchParams(location.search);
 if (__QA_HOOKS__) {
-  const { installViewProbes } = await import('./debug/viewProbes');
+  const { installViewProbes } = await import('./debug/viewQa');
   installViewProbes(params);
 }
 if (__QA_HOOKS__ && params.has('motionlab')) {

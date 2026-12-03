@@ -70,7 +70,7 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           save.ownedActions = [...live.ownedActions];
           save.racks = structuredClone(live.racks);
           save.world = structuredClone(live.world);
-          save.cureResume = world.systems.missions!.saveResume();
+          save.levelResume = world.systems.missions!.saveResume();
         }
       });
       reports.push({ ...report, racks: structuredClone(save.racks), survivors: [...(save.survivors ?? [])] });

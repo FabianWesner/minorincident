@@ -1,3 +1,5 @@
+import { defensiveCivilianStates } from '../../core/civilianStates';
+import { dropPath } from '../steering/route';
 import { civicAllies } from '../../data/allyRoster';
 import { survivorFollow } from '../../data/survivorRoster';
 import { leaveSeat } from './MorningRoutines';
@@ -13,19 +15,18 @@ import { npcStep } from '../locomotion/walk';
 export function defencePace(column: boolean, injured: boolean): number {
   return column ? survivorFollow.columnMs : injured ? survivorFollow.limpMs : survivorFollow.runMs;
 }
-const mobile = new Set(['calm', 'alarmed', 'flee', 'hide', 'annoyed']);
 const distance = (a: EntitySnapshot, b: EntitySnapshot) => dHypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
 
 /** Direct attacks and rescues interrupt routines and follower cover. The bite clock remains owned by the outbreak. */
 export function alarmVictim(world: SimWorld, e: EntitySnapshot, source: EntitySnapshot): void {
   const c = e.civilian;
-  if (!c?.adult || c.pet || c.enclosureAnimal || e.infection || e.health.current <= 0 || !mobile.has(c.state)) return;
+  if (!c?.adult || c.pet || c.enclosureAnimal || e.infection || e.health.current <= 0 || !defensiveCivilianStates.has(c.state)) return;
   Object.assign(c.threat, source.transform);
   c.dangerUntil = world.tick + 120;
   leaveSeat(e);
   if (!c.ally || !c.ally.engaged) {
     c.story = null;
-    c.path.length = 0;
+    dropPath(c, 'path');
     c.goal = -1;
   }
   if (c.ally) {
@@ -47,7 +48,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
     e.passengerOf !== undefined ||
     e.infection ||
     e.health.current <= 0 ||
-    !mobile.has(c.state) ||
+    !defensiveCivilianStates.has(c.state) ||
     world.tick < c.knockedUntil
   )
     return false;

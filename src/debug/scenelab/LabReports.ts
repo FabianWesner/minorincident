@@ -1,8 +1,8 @@
+import { levelTool } from '../../sim/level/levelTools';
 /** Scene Lab metric reports assembled from retained probe ledgers without advancing the simulation. */
 import { crowdVariety } from '../../render/characters/CrowdAppearance';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { SimWorld } from '../../sim/root/SimWorld';
-import { l2TruckPath } from '../../levels/L2/data';
 
 import { summarizeMotion } from './motion';
 
@@ -262,7 +262,7 @@ export class LabReports {
                 headlightsDarkFrames: this.state.vehicleMotion.get(id)?.darkFrames ?? 0,
                 firstDarkFrame: this.state.vehicleMotion.get(id)?.firstDarkFrame ?? -1,
                 rideRemainingM: this.state.vehicleMotion.get(id)?.ride
-                  ? l2TruckPath.at(-1)!.s - this.state.vehicleMotion.get(id)!.ride!.rideS
+                  ? levelTool('rescue-truck-path').at(-1)!.s - this.state.vehicleMotion.get(id)!.ride!.rideS
                   : null,
                 health: Math.round(e.health.current),
                 decay: e.vehicle?.decay ?? null,

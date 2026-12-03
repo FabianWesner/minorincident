@@ -17,7 +17,7 @@ import { cureHangar } from '../data/story';
 import { Rng } from '../../../core/Rng';
 import { noise } from '../../../render/SurfaceDetail';
 import type { Materials } from '../../../render/Materials';
-import { worldAssets } from '../../../assets/worldDefinitions';
+import { worldAssets } from '../../../content/assets/worldDefinitions';
 import { palette, type PaletteToken } from '../../../data/palette';
 import type { DistrictWorld } from '../../../sim/world/DistrictWorld';
 import type { Placement } from '../../../content/districts/types';

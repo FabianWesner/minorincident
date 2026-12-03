@@ -220,7 +220,7 @@ async function releaseStaging(): Promise<void> {
   if (decoded.status !== 'ok') throw new Error('decode');
   const world = await loadLevel('L10', 1, decoded.save),
     m = world.systems.missions!;
-  if (decoded.save.cureResume) m.loadResume(decoded.save.cureResume);
+  if (decoded.save.levelResume) m.loadResume(decoded.save.levelResume);
   const c = m.def.anchors['cure-console'],
     player = world.entities.get(1)!;
   // Release-ready at the console with nobody infected near, as when the Mega fell far away.

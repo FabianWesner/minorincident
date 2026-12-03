@@ -1,3 +1,6 @@
+import { gameplay as districtGameplay } from './districtGameplay';
+import { levelToolingEnabled } from '../../sim/level/levelTools';
+import { labTools, labLayout } from './labApi';
 /**
  * Level 6 "Subway" package: mission graph, campaign policy and the Mission adapter around the L6 controller
  * (LevelSixSubway).
@@ -51,6 +54,9 @@ export class L6Controller implements LevelController {
 }
 
 export const levelSix: LevelPackage = {
+  districtGameplay,
+  tools: levelToolingEnabled ? labTools : undefined,
+  lab: levelToolingEnabled ? { layout: labLayout } : undefined,
   dialogue: levelSixDialogue,
   presentation: levelSixPresentation,
   id: 'L6',

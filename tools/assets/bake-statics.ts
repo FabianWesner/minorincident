@@ -1,3 +1,4 @@
+import { diagnosticPackages } from '../qa/acceptance/levels/registry';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
@@ -6,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DistrictAssets } from '../../src/render/assets/DistrictAssets';
 import { productionIds } from '../../src/assets/productionIds';
-import { worldAssets } from '../../src/assets/worldDefinitions';
+import { worldAssets } from '../../src/content/assets/worldDefinitions';
 import { encodeStaticBake } from '../../src/render/assets/staticBakeData';
 import { Lighting } from '../../src/render/Lighting';
 import { Materials } from '../../src/render/Materials';
@@ -29,7 +30,7 @@ const files: Record<string, string> = selected.size ? JSON.parse(readFileSync('s
 let total = 0;
 if (selected.size) for (const key of Object.keys(files)) if (selected.has(key.split(':')[0])) delete files[key];
 const ids = new Set<string>(selected);
-for (const district of ['D-GROVE', 'D-CORRIDOR']) {
+for (const district of diagnosticPackages().flatMap(p => p.staticBakeDistricts)) {
   const layout = JSON.parse(readFileSync(`public/assets/layouts/${district}.layout.json`, 'utf8'));
   for (const placement of layout.placements) if (worldAssets[placement.assetId]) ids.add(placement.assetId);
 }

@@ -1,5 +1,5 @@
 /**
- * What the composition root (src/Game.ts) and the menus ask of a level around its load and play: the screen fade of a scripted
+ * What the composition root (src/game/Game.ts) and the menus ask of a level around its load and play: the screen fade of a scripted
  * cut, a hand-over straight into the next level, a warm-up behind the loading card, a heavy load prepared during the previous
  * level, the next level's early asset warm-up, the touch interact button, and the assets to prefetch. Game.ts never names a
  * level; it reads these members of `LevelPackage.shell` / `LevelPackage.prefetch` (src/sim/level/level.ts).

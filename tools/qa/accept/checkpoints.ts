@@ -1,8 +1,10 @@
+import { levelQa } from '../acceptance/levels/registry';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { SimPhase } from '../../../src/core/EventBus';
 import { emptyInput } from '../../../src/core/InputFrame';
-import { newCampaign, preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
+import { startCampaign } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import type { MissionCheckpoint } from '../../../src/sim/missions/types';
 import { respawnRule } from '../../../src/sim/missions/Respawn';
@@ -12,10 +14,15 @@ import { loadLevel } from '../../sim-runner/load';
 import type { NativeReceipt, Tier } from './probe';
 import type { FixtureReceipt } from './fixtures';
 
-export const checkpointHash = () =>
-  createHash('sha256')
-    .update(readFileSync(new URL('./checkpoints.ts', import.meta.url)))
-    .digest('hex');
+export const checkpointHash = () => {
+  const hash = createHash('sha256').update(readFileSync(new URL('./checkpoints.ts', import.meta.url)));
+  const root = 'tools/qa/acceptance/levels';
+  for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter(file => file.endsWith('checkpointPolicy.ts'))
+    .sort())
+    hash.update(file).update(readFileSync(join(root, file)));
+  return hash.digest('hex');
+};
 export interface CheckpointReceipt extends FixtureReceipt {
   control: { observed: string | null; control: string | null; identical: boolean };
   checkpointHash: string;
@@ -26,7 +33,7 @@ export interface CheckpointReceipt extends FixtureReceipt {
 export async function checkpointProbe(native: NativeReceipt, path: string, fixturesHash: string): Promise<CheckpointReceipt> {
   const { level, tier, sourceHash } = native;
   const makeCampaign = () => {
-    const campaign = level === 'L1' ? newCampaign('female', 1) : preset(`${level}-default` as ProgressionPreset);
+    const campaign = startCampaign(level, 1);
     campaign.settings.quality = tier;
     return campaign;
   };
@@ -78,7 +85,7 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
         player = world.entities.get(1)!;
       // E19's PO 2026-10-07 amendment and E22-AC17 explicitly supersede
       // snapshot rewind for these retries. Probe their live-world contract.
-      const worldKept = level === 'L1' || (level === 'L4' && ['war', 'collapse'].includes(mission.state.l4?.phase ?? ''));
+      const worldKept = levelQa(level).checkpoint.preservesWorld(mission);
       const anchor = { ...player.survivor!.checkpoint };
       const roster = expected.entities.filter(
         e => e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1 || e.escort?.state === 'follow',
@@ -104,27 +111,7 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
       const expectedPickups = worldKept ? pickups.filter(e => !!world.entities.get(e.id)?.pickup) : pickups;
       const removedPickups = worldKept && pickup ? [pickup.id] : [];
       const expectedBoss = expected.seams?.megaPursuit as MegaPursuitState | undefined;
-      if (level === 'L10') {
-        mission.state.states['cure-carried'] = !expected.state.states['cure-carried'];
-        const boss = world.systems.megaPursuit?.entity();
-        if (boss && id === 'cure-disperse-ready') {
-          for (let hit = 0; hit < 10 && boss.health.current > 0; hit++)
-            world.systems.combat!.damage.apply({
-              attackId: 100000 + hit,
-              actionId: 'weapon.rocket-launcher',
-              sourceId: 1,
-              targetId: boss.id,
-              origin: player.transform,
-              direction: { x: 1, z: 0 },
-              base: 99999,
-              multiplier: 1,
-              type: 'explosive',
-              direct: true,
-              knockback: 0,
-              stagger: 0,
-            });
-        } else if (boss) boss.health.current = Math.max(1, boss.health.current - 1);
-      }
+      levelQa(level).checkpoint.dirty(world, id, expected);
       type Restored = {
         id: string | null;
         position: { x: number; z: number };
@@ -209,29 +196,7 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
         target: `last reached ID; position within native support snap≤${respawnRule.snapM} m; ${worldKept ? 'live' : 'snapshot'} racks/gates/follower HP/pickups ${worldKept ? 'preserved' : 'restored'}`,
         receipt: path,
       });
-      if (level === 'L10')
-        result.checks.push({
-          ...result.checks.at(-1)!,
-          id: 'L10-15',
-          clause: `mortal regional checkpoint ${id} (cure/boss comparison still partial)`,
-        });
-      if (level === 'L10')
-        result.checks.push({
-          id: 'L10-15',
-          clause: `cure and boss HP/death snapshot at ${id}`,
-          tier,
-          policy: 'checkpoint-death-fixture',
-          status: restored
-            ? restored.cure === !!expected.state.states['cure-carried'] &&
-              (!expectedBoss || (restored.bossHp === expectedBoss.hp && (restored.bossMode === 'dead') === (expectedBoss.mode === 'dead')))
-              ? 'PASS'
-              : 'FAIL'
-            : 'NOT CHECKED',
-          value,
-          target:
-            'captured cure flag, boss HP and dead/alive status restored; ready fixture kills boss with10 direct rockets before courier death',
-          receipt: path,
-        });
+      levelQa(level).checkpoint.extra({ result, id, tier, restored, expected, expectedBoss, value, path });
       console.log(`[qa:accept:checkpoint] ${level} ${tier}/${id}: ${restored ? (pass ? 'PASS' : 'FAIL') : 'NO RESPAWN'}`);
     } catch (error) {
       result.errors.push(`${id}: ${String(error)}`);
