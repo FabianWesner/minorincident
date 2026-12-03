@@ -402,13 +402,15 @@ test('one-caller LevelViewHost commands are declared view seams', () => {
       owners.set(command, users);
     }
     function findCalls(node: ts.Node): void {
-      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
-          checker.isTypeAssignableTo(checker.getTypeAtLocation(node.expression.expression), hostType)) {
-        record(node.expression.name.text);
+      if (ts.isPropertyAccessExpression(node) &&
+          !(checker.getTypeAtLocation(node.expression).flags & ts.TypeFlags.Any) &&
+          checker.isTypeAssignableTo(checker.getTypeAtLocation(node.expression), hostType)) {
+        record(node.name.text);
       }
-      if (ts.isCallExpression(node) && ts.isElementAccessExpression(node.expression) &&
-          checker.isTypeAssignableTo(checker.getTypeAtLocation(node.expression.expression), hostType)) {
-        const key = checker.getTypeAtLocation(node.expression.argumentExpression);
+      if (ts.isElementAccessExpression(node) &&
+          !(checker.getTypeAtLocation(node.expression).flags & ts.TypeFlags.Any) &&
+          checker.isTypeAssignableTo(checker.getTypeAtLocation(node.expression), hostType)) {
+        const key = checker.getTypeAtLocation(node.argumentExpression);
         expect(key.isStringLiteral(), `computed host command must resolve to a literal in ${file}`).toBe(true);
         if (key.isStringLiteral()) record(key.value);
       }
