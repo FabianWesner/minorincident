@@ -59,7 +59,7 @@ const assetIds: Record<string, string> = {
 export function isMissionInteraction(world: SimWorld, entity: EntitySnapshot): boolean {
   const mission = world.systems.missions;
   if (!mission || mission.state.phase !== 'playing') return false;
-  if (entity.archetype === 'pickup.headlamp') return !!entity.pickup && 'collected' in entity.pickup && !entity.pickup.collected;
+  if (assetView(entity.archetype)?.pickupGlow) return !!entity.pickup && 'collected' in entity.pickup && !entity.pickup.collected;
   // The arena gate switch wears the same ground ring as the console while the fight is on and she is within 16 m.
   if (entity.id !== undefined && presentationOf(world).hud?.missionActor?.(world, 'trap-switch') === entity.id) {
     const p = world.entities.get(1)?.transform;
@@ -314,7 +314,7 @@ export class InteractionView extends Group {
     if (!!presentationOf(this.world).hud?.drawsAsCrates?.(this.world, e.id)) return 'prop.crates';
     const pickupAsset = pickup?.kind === 'throwable' && pickup.item ? actionTraits(pickup.item)?.view?.pickupAsset : undefined;
     if (pickupAsset) return pickupAsset;
-    return e.archetype === 'pickup.headlamp'
+    return assetView(e.archetype)?.pickupGlow
       ? 'acc.headlamp'
       : e.barricade?.slot.sandbag
         ? 'prop.sandbag-pallet'
@@ -712,7 +712,7 @@ export class InteractionView extends Group {
       Math.hypot(stand.x - player.transform.x, stand.z - player.transform.z) <= (serviceGate ? 1.7 : selected.interactable!.radius);
     // The shelter's headlamp already has a pickup marker. Its large, always-on-top
     // interaction ring crossed the courier's head and read as a white cutaway rim.
-    this.ring.visible = !!ringTarget && ringTarget.archetype !== 'pickup.headlamp';
+    this.ring.visible = !!ringTarget && !assetView(ringTarget.archetype)?.pickupGlow;
     this.panel.hidden = !inRange;
     if (ringTarget) {
       const c = ringTarget.interactable!;

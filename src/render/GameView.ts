@@ -1,3 +1,4 @@
+import { assetView } from '../assets/viewTraits';
 import { syncMissionLighting } from './game/missionLighting';
 import { updateDestinationRing } from './game/destinationRing';
 import type { VfxSettings } from './vfx/effects/shared';
@@ -41,7 +42,6 @@ import { loadGate } from './assets/loadGate';
 import { layoutLights } from './WorldLights';
 import { timeOfDay as timeOfDayPresets } from '../data/timeOfDay';
 import { applyPowerChange, backdropHaze, syncArmyBoom, syncDistrictDoors } from './game/levelFrame';
-
 /** Presentation composition: E01 fixture or E02 lookdev, with state flowing only from sim to view. */
 export class GameView implements Lifecycle {
   // The scene root stays at identity; moving views update their own matrices.
@@ -503,7 +503,7 @@ export class GameView implements Lifecycle {
     this.cellarBounds.set(0, 0, 0, 0);
     if (this.config().lighting.indoorGrade)
       for (const district of this.world.systems.districts?.districts ?? []) {
-        const bounds = district.layout.placements.find(p => p.assetId === 'int.basement-cellar')?.visualAabb;
+        const bounds = district.layout.placements.find(p => assetView(p.assetId)?.interiorGrade)?.visualAabb;
         if (bounds)
           this.cellarBounds.set(
             (bounds.min[0] + bounds.max[0]) / 2 + district.origin[0],
