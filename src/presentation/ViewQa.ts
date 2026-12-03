@@ -2,6 +2,11 @@
  * QA switches and probe factories for GameView, its Renderer and GameUI. `src/debug/viewQa.ts` builds them from the
  * page parameters in QA builds; production passes null, so every switch is off and no QA module is bundled. The views
  * only read these fields; none of them reads the URL or the QA build flag itself.
+ *
+ * The render-only probes split from this seam on purpose: this file owns the QA contract the simulation-facing views
+ * read, while `src/render/RenderProbes.ts` implements the material/scene passes (id, mask, weather, solid-cut) beside
+ * the render internals it swaps. Render modules already import `viewProbes` from here, so moving that implementation
+ * up into presentation would close a value-import cycle; `probes(targets)` is the one hand-off between the halves.
  */
 import type { Physics } from '../physics/Physics';
 import type { Lookdev } from '../debug/Lookdev';
