@@ -1,6 +1,6 @@
 /** Owns the L3 decisions and observations used by real-input playtest sessions. */
 import type { Page } from 'playwright';
-import type { Game } from '../../../../../src/Game';
+import type { Game } from '../../../../../src/game/Game';
 import type { Eyes } from '../../../../playtest/eyes';
 
 /** Captures the L3 armory and evacuation observations on their configured schedules. */

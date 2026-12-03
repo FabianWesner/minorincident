@@ -56,32 +56,18 @@ export const l4CellarOutwardYaw = -Math.PI / 2;
 /** The wider blast wreck turns and settles west of the intact truck, clear of the frontage. */
 export const l4FuelCrater = { x: l4FuelTruck.x - 0.8, z: l4FuelTruck.z, yaw: -Math.PI / 2 };
 
-/** Named world points authored into the L4 layout copy (resolved through the ordinary mission anchor lookup). */
-export const l4Anchors: Record<string, P> = {
-  'l4-start': [-84, 47.9],
-  'l4-quartermaster': [-23.2, 0.6],
-  'l4-qm-npc': [-26.6, 0.6],
-  'l4-registration': [-26, -8],
-  'l4-plaza': [-17, 3],
-  'l4-cellar-door': [0, 0], // replaced by the layout's kessler-cellar-door at load (see levelFourLayouts)
-  'l4-brace': [0, 0], // replaced from the cellar placement
-  'l4-fuel': [l4FuelTruck.x, l4FuelTruck.z],
-  'l4-hmg-1': [-33.5, -6],
-  'l4-hmg-2': [-14.6, 17.3],
-  'l4-tank-stop': [-20, 27.5],
-  'photo-l4-convoy-arrival': [-6, 3],
-  'photo-l4-plaza-safe': [-20, 4],
-  'photo-l4-harbor-street-safe': [-12, -38],
-  'photo-l4-metro-entrance-safe': [57, -42],
-  'photo-l4-first-turn': [-26, -4],
-  'photo-l4-war-line': [-22, 4],
-  'photo-l4-tank': [-18, 22],
-  'photo-l4-collapse': [4, -6],
-  'photo-l4-basement': [75, -4],
-  'pair-plaza': [-17, 3],
-  'pair-harbor-street': [-10, -39],
-  'pair-metro-entrance': [57, -41],
-  'pair-kessler-lane': [68, 28.6],
+/** Camp positions also reused when the damaged district is assembled. */
+export const campLandmarks: { guns: readonly [P, P]; pairs: { plaza: P; harbor: P; metro: P; kessler: P } } = {
+  guns: [
+    [-33.5, -6],
+    [-14.6, 17.3],
+  ],
+  pairs: {
+    plaza: [-17, 3],
+    harbor: [-10, -39],
+    metro: [57, -41],
+    kessler: [68, 28.6],
+  },
 };
 
 /** Sandbag runs of the line (centre, yaw degrees, count along the run): north, west and south, each with a 3 m gap in the middle. */
@@ -254,8 +240,8 @@ export const l4Dressing: readonly L4Dressing[] = [
   d('light', 'prop.light-tower', -18, -10.7, { yaw: PI }),
   // ---------------------------------------------------------------- the sandbag line (north, west and south runs; the east side is the convoy)
   ...l4Line.map(p => d('sandbag', 'prop.sandbag-pallet', p.x, p.z, { yaw: p.yaw === 0 ? 0 : H })),
-  d('nest', 'prop.hmg-nest', l4Anchors['l4-hmg-1'][0], l4Anchors['l4-hmg-1'][1], { yaw: PI + 0.8 }),
-  d('nest', 'prop.hmg-nest', l4Anchors['l4-hmg-2'][0], l4Anchors['l4-hmg-2'][1], { yaw: -0.6 }),
+  d('nest', 'prop.hmg-nest', campLandmarks.guns[0][0], campLandmarks.guns[0][1], { yaw: PI + 0.8 }),
+  d('nest', 'prop.hmg-nest', campLandmarks.guns[1][0], campLandmarks.guns[1][1], { yaw: -0.6 }),
   // ---------------------------------------------------------------- the army gate (Lakeshore, west end): shoulder barriers, nests and light towers around an open 6 m lane
   ...([-78.5, -75.5, -72.5, -69.5] as const).flatMap(x => [
     d('barrier', 'prop.jersey-barrier', x, 42.1, { yaw: 0 }),

@@ -1,8 +1,8 @@
-import semantic from './destructionParts.json';
-import { worldAssets } from '../assets/worldDefinitions';
-import { staticCollision } from '../assets/staticCollision';
-import type { Aabb, Placement } from '../content/districts/types';
-import type { DestructionMaterial } from './destruction';
+import semantic from '../../data/destructionParts.json';
+import { worldAssets } from './worldDefinitions';
+import { staticCollision } from './staticCollision';
+import type { Aabb, Placement } from '../districts/types';
+import type { DestructionMaterial } from '../../data/destruction';
 export type DestructionClass =
   | 'timber'
   | 'masonry'

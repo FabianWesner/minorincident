@@ -3,7 +3,7 @@ import { sceneLayoutRules } from '../../sim/level/labFixture';
 import { Matrix4, Mesh, MeshBasicMaterial, Object3D, Vector3, type BufferAttribute, type InterleavedBufferAttribute } from 'three';
 import { addHighwayRailJoints } from '../../render/assets/highwayRailJoints';
 import { openFireStationBays } from '../../render/assets/fireStationBays';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { buildingDoors } from '../../data/buildingDoors';
 import { boxOf, staticClipping, type TriangleSet } from './geometry';

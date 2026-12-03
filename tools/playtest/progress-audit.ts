@@ -44,7 +44,7 @@ export function createProgressAudit(
           });
           if (damage.length) log({ damage });
           const controls = await page.evaluate(() => {
-            const g = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+            const g = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
             const p = g.world.entities.get(1)!;
             const runner = g.world.systems.combat!.runner,
               side = runner.loadout.state.selectedSide,

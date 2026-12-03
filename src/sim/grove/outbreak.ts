@@ -1,7 +1,7 @@
 /** Installs the outbreak layer on a D-GROVE world and fills the morning town (L1's opening, Scene Lab and test fixtures). */
-import { installNpcSystems } from '../../sim/root/npcSystems';
-import type { SimWorld } from '../../sim/root/SimWorld';
-import { Outbreak } from '../../sim/outbreak/Outbreak';
+import { installNpcSystems } from '../root/npcSystems';
+import type { SimWorld } from '../root/SimWorld';
+import { Outbreak } from '../outbreak/Outbreak';
 import { groveRefuges, populateGrove } from './population';
 
 export interface GroveOutbreakSetup {

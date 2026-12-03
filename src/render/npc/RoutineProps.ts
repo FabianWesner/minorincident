@@ -22,7 +22,7 @@ import { crowdWeaponAssets, crowdWeaponGeometry, isCrowdGun, type CrowdGun } fro
 import type { CivilianProp } from '../../sim/npc/types';
 import { staticInstanceAttributes } from '../StaticInstanceAttributes';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
-import { viewProbes } from '../../presentation/viewProbes';
+import { viewProbes } from '../../presentation/ViewQa';
 
 /** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
 export const cupSocket: [number, number, number] = [0.035, -0.095, -0.07];

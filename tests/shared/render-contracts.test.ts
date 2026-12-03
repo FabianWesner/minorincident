@@ -90,7 +90,7 @@ import {
   bodiesOccludeCourier,
 } from '../../src/render/courierForeground';
 import { DistrictOcclusion } from '../../src/render/district/DistrictOcclusion';
-import { isStructuralOccluder } from '../../src/assets/worldDefinitions';
+import { isStructuralOccluder } from '../../src/content/assets/worldDefinitions';
 import { isUncutProp } from '../../src/render/assets/DistrictAssets';
 import { EntityAssets } from '../../src/render/EntityAssets';
 import { VehicleOccupant } from '../../src/render/characters/VehicleOccupant';
@@ -1584,7 +1584,15 @@ test('corpse layout: L8 flight deaths keep separate ground footprints across all
     scenario: 'L8',
     systems: {
       districts: { districts: [], supportBelow: () => 0 },
-      infected: { nav: { clear: () => true, move: (p: { x: number; z: number }, dx: number, dz: number) => { p.x += dx; p.z += dz; } } },
+      infected: {
+        nav: {
+          clear: () => true,
+          move: (p: { x: number; z: number }, dx: number, dz: number) => {
+            p.x += dx;
+            p.z += dz;
+          },
+        },
+      },
     },
     entities: {
       revision: 0,
@@ -1646,7 +1654,15 @@ test('corpse pages: bodies persist past the old cap, bounds stay conservative, c
         scenario: 'L1',
         systems: {
           districts: { districts: [], supportBelow: floor },
-          infected: { nav: { clear: () => !doorway, move: (p: { x: number; z: number }, dx: number, dz: number) => { p.x += dx; p.z += dz; } } },
+          infected: {
+            nav: {
+              clear: () => !doorway,
+              move: (p: { x: number; z: number }, dx: number, dz: number) => {
+                p.x += dx;
+                p.z += dz;
+              },
+            },
+          },
         },
         entities: { revision: 0, get: () => undefined, *iterate() {} },
         districts: { districts: [], supportBelow: floor },
@@ -1681,7 +1697,15 @@ test('corpse pages: bodies persist past the old cap, bounds stay conservative, c
     scenario: 'L8',
     systems: {
       districts: { districts: [], supportBelow: () => 0 },
-      infected: { nav: { clear: (x: number, _z: number, radius: number) => x - radius > 38.025, move: (p: { x: number; z: number }, dx: number, dz: number) => { p.x += dx; p.z += dz; } } },
+      infected: {
+        nav: {
+          clear: (x: number, _z: number, radius: number) => x - radius > 38.025,
+          move: (p: { x: number; z: number }, dx: number, dz: number) => {
+            p.x += dx;
+            p.z += dz;
+          },
+        },
+      },
     },
     entities: { revision: 0, get: () => undefined, *iterate() {} },
     districts: { districts: [], supportBelow: () => 0 },
@@ -1999,7 +2023,11 @@ test('materials: palette program keys match Three through weather and node chang
     transform: { x: 0, z: 0 },
     infected: { state: 'dead', attackId: 7, special: 'charge', until: 30, specialAttack: { stage: 'telegraph' } },
   } as EntitySnapshot;
-  const world = { tick: 20, entities: { get: (id: number) => (id === 2 ? source : undefined) }, systems: { infected: { active: [] } } } as unknown as SimWorld;
+  const world = {
+    tick: 20,
+    entities: { get: (id: number) => (id === 2 ? source : undefined) },
+    systems: { infected: { active: [] } },
+  } as unknown as SimWorld;
   const tells = new Map<number, { sourceId: number; slot: number; kind: string }>();
   const fx = Object.assign(Object.create(Vfx.prototype) as object, {
     world,

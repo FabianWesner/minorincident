@@ -1,5 +1,29 @@
 import path from 'node:path';
+import fs from 'node:fs';
 import tseslint from 'typescript-eslint';
+import ts from 'typescript';
+
+// Each existing file above 800 lines may shrink, while new files and growth stop at their recorded limit.
+const sourceSizeBaseline = JSON.parse(fs.readFileSync(new URL('./eslint-size-baseline.json', import.meta.url), 'utf8'));
+const sourceSize = {
+  rules: {
+    'no-growth': {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        return {
+          Program(node) {
+            const file = path.relative(process.cwd(), context.filename).split(path.sep).join('/');
+            const limit = sourceSizeBaseline[file] ?? 800;
+            const source = context.sourceCode.text;
+            const lines = source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
+            if (lines > limit)
+              context.report({ node, message: `Source file has ${lines} lines (limit ${limit}); split it by responsibility.` });
+          },
+        };
+      },
+    },
+  },
+};
 
 // Level logic stays in its level package (docs/process/level-package-design.md section 5.1). Shared code reaches a level
 // only through LevelRules / LevelSimHooks / LevelController / LevelPresentation (src/sim/level/level.ts).
@@ -25,7 +49,7 @@ const noLevelLogic = [
   },
 ];
 
-// The composition roots (src/main.ts, src/Game.ts) install the level registries (src/levels/install.ts, views.ts, audio.ts) but
+// The composition roots (src/main.ts, src/game/Game.ts) install the level registries (src/levels/install.ts, views.ts, audio.ts) but
 // never reach into a package (src/levels/LN).
 const IMPORTS = /^(ImportDeclaration|TSImportType)/;
 const noLevelLogicInRoots = [
@@ -49,6 +73,138 @@ const LEVEL_ID = /^l(?:[1-9]|10)[.-]/i;
 const DISTRICT_ID = /^D-[A-Z]+$/;
 const LEVEL_KEY = /^L\d+$/;
 const LEVEL_MEMBER = /^l\d+[A-Z_]?/;
+const levelMissionIds = new Map();
+const levelMissionDeclarations = new Map();
+const levelGateIds = new Set();
+function recordMissionId(id, file, declaration = false) {
+  const level = /(?:^|[\\/])(L(?:[1-9]|10))(?:[\\/])/.exec(file)?.[1];
+  if (!level) return;
+  for (const index of declaration ? [levelMissionIds, levelMissionDeclarations] : [levelMissionIds]) {
+    const levels = index.get(id) ?? new Set();
+    levels.add(level);
+    index.set(id, levels);
+  }
+}
+function collectLevelFiles(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory() && entry.name !== 'debug' && entry.name !== 'views') collectLevelFiles(file);
+    else if (entry.name.endsWith('.ts')) {
+      const source = fs.readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/\bgates\s*\[\s*['"]([^'"]+)['"]\s*\]/g)) levelGateIds.add(match[1]);
+      for (const match of source.matchAll(/\b(?:actors|anchors|items|gates)\s*\[\s*['"]([^'"]+)['"]\s*\]/g)) {
+        const suffix = source.slice(match.index + match[0].length);
+        recordMissionId(match[1], file, /^\s*(?:\?\?|\|\||&&)?=(?!=|>)/.test(suffix));
+      }
+      // Mission anchor tables and [name, point] layout loops declare IDs without indexed string access.
+      const recordObject =
+        entry.name === 'anchors.ts' ||
+        entry.name === 'mission.ts' ||
+        /\b\w*(?:anchors|actors|items|gates)\s*(?::[^=;\n]+)?=\s*\{/i.test(source);
+      const tupleLoop = /\b(?:anchors|actors)\s*\[/.test(source) && /\bfor\s*\(\s*const\s*\[/.test(source);
+      if (recordObject || tupleLoop) {
+        const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+        const unwrap = expression => {
+          while (
+            expression &&
+            (ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression) || ts.isParenthesizedExpression(expression))
+          )
+            expression = expression.expression;
+          return expression;
+        };
+        const add = id => recordMissionId(id, file, true);
+        const visit = node => {
+          const declaration =
+            recordObject &&
+            ts.isVariableDeclaration(node) &&
+            ts.isIdentifier(node.name) &&
+            (/anchors$/i.test(node.name.text) || /^(?:mission|state|def)(?:Actors|Items|Gates)$/.test(node.name.text))
+              ? node.initializer
+              : null;
+          const assignment =
+            recordObject &&
+            ts.isBinaryExpression(node) &&
+            node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+            ts.isPropertyAccessExpression(node.left) &&
+            /^(?:anchors|actors|items|gates)$/.test(node.left.name.text) &&
+            /(?:mission|state|def)/i.test(node.left.expression.getText(tree))
+              ? node.right
+              : null;
+          const object = unwrap(declaration ?? assignment);
+          if (object && ts.isObjectLiteralExpression(object))
+            for (const property of object.properties) {
+              let key = property.name;
+              if (key && ts.isComputedPropertyName(key)) key = key.expression;
+              if (key && (ts.isIdentifier(key) || ts.isStringLiteral(key) || ts.isNoSubstitutionTemplateLiteral(key))) add(key.text);
+            }
+          if (tupleLoop && ts.isForOfStatement(node) && ts.isVariableDeclarationList(node.initializer)) {
+            const binding = node.initializer.declarations[0]?.name;
+            const iterable = unwrap(node.expression);
+            const first = binding && ts.isArrayBindingPattern(binding) ? binding.elements[0] : undefined;
+            if (first && ts.isBindingElement(first) && ts.isIdentifier(first.name) && iterable && ts.isArrayLiteralExpression(iterable)) {
+              const name = first.name.text;
+              const safeName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              if (new RegExp(`\\b(?:anchors|actors)\\s*\\[\\s*${safeName}\\s*\\]`).test(node.statement.getText(tree)))
+                for (const tuple of iterable.elements) {
+                  if (!ts.isArrayLiteralExpression(tuple)) continue;
+                  const id = tuple.elements[0];
+                  if (id && (ts.isStringLiteral(id) || ts.isNoSubstitutionTemplateLiteral(id))) add(id.text);
+                }
+            }
+          }
+          ts.forEachChild(node, visit);
+        };
+        visit(tree);
+      }
+      // Builders can seed an anchor record directly or register actors with dot notation.
+      const declared = [...source.matchAll(/\bactors\.([A-Za-z_$][\w$]*)/g)].filter(
+        match => match[1] !== 'length' && !/^\s*\(/.test(source.slice(match.index + match[0].length)),
+      );
+      for (const match of declared) {
+        const suffix = source.slice(match.index + match[0].length);
+        recordMissionId(match[1], file, /^\s*(?:\?\?|\|\||&&)?=(?!=|>)/.test(suffix));
+      }
+      // Mission builders also resolve arrays of anchor names before populating the anchor record.
+      if (entry.name === 'mission.ts') {
+        const lists =
+          /(?:const\s+names\s*=|const\s+anchors\s*=\s*Object\.fromEntries\s*\(\s*|for\s*\(\s*const\s+name\s+of)\s*\[([\s\S]*?)\]/g;
+        for (const match of source.matchAll(lists))
+          for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
+            recordMissionId(id[1], file, true);
+          }
+      }
+      if (entry.name !== 'mission.ts') continue;
+      // Objective, gate and trigger records declare anchor references as fields.
+      for (const match of source.matchAll(/\b(?:anchor|insideAnchor)\s*:\s*['"]([^'"]+)['"]/g)) {
+        recordMissionId(match[1], file);
+      }
+      for (const match of source.matchAll(/\bitems\s*\.\s*push\s*\(([^)]*)\)/gs))
+        for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
+          recordMissionId(id[1], file, true);
+        }
+      for (const match of source.matchAll(/\bitems\s*:\s*\[([^\]]*)\]/gs))
+        for (const id of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
+          recordMissionId(id[1], file, true);
+        }
+    }
+  }
+}
+collectLevelFiles(new URL('./src/levels', import.meta.url).pathname);
+// Names used as physical anchors by multiple shared districts are not owned by one mission.
+const districtAnchorUse = new Map();
+const districtDirectory = new URL('./src/content/districts', import.meta.url).pathname;
+for (const name of fs.readdirSync(districtDirectory).filter(name => /^D-.*\.ts$/.test(name))) {
+  const source = fs.readFileSync(path.join(districtDirectory, name), 'utf8');
+  for (const match of source.matchAll(/\banchor\s*\(\s*['"]([^'"]+)['"]/g)) {
+    const districts = districtAnchorUse.get(match[1]) ?? new Set();
+    districts.add(name);
+    districtAnchorUse.set(match[1], districts);
+  }
+}
+const sharedDistrictAnchors = new Set([...districtAnchorUse].filter(([, districts]) => districts.size > 1).map(([id]) => id));
+const singleLevelMissionIds = new Set(
+  [...levelMissionIds].filter(([id, references]) => (levelMissionDeclarations.get(id) ?? references).size === 1).map(([id]) => id),
+);
 const levelIds = {
   rules: {
     'no-level-id-literal': {
@@ -139,16 +295,230 @@ const levelIds = {
           'map',
         ]);
         const MISSION = /^(missions?|state|def|m|s)$/;
+        // These words also have established, typed meanings in shared civilian and weapon data.
+        const civilianProps = new Set(['parcel', 'bat']);
+        const weaponKinds = new Set(['bat', 'axe', 'handgun']);
         const nameOf = node =>
-          node.type === 'Identifier' ? node.name : node.type === 'MemberExpression' && !node.computed ? node.property.name : null;
+          node.type === 'Identifier'
+            ? node.name
+            : node.type === 'Literal' && typeof node.value === 'string'
+              ? node.value
+              : node.type === 'MemberExpression' && !node.computed
+                ? node.property.name
+                : null;
         const literal = node => (node.type === 'Literal' && typeof node.value === 'string') || node.type === 'TemplateLiteral';
         const report = node =>
           context.report({
             node,
             message: 'Mission-state name in shared code: read a world flag (src/sim/level/worldFlags.ts) or level data.',
           });
+        // An explicitly typed civilian hand prop is a shared presentation value, not a mission item.
+        const civilianPropArgument = (node, call) => {
+          if (call.callee.type !== 'Identifier') return false;
+          let scope = context.sourceCode.getScope(node);
+          while (scope) {
+            const variable = scope.set.get(call.callee.name);
+            if (variable) {
+              const declaration = variable.defs.find(def => def.node.type === 'VariableDeclarator')?.node;
+              const fn = declaration?.init;
+              if (fn?.type !== 'ArrowFunctionExpression' && fn?.type !== 'FunctionExpression') return false;
+              const parameter = fn.params[call.arguments.indexOf(node)];
+              const type = parameter?.typeAnnotation?.typeAnnotation;
+              return type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier' && type.typeName.name === 'CivilianProp';
+            }
+            scope = scope.upper;
+          }
+          return false;
+        };
+        const checkId = (node, value) => {
+          const parent = node.parent;
+          const indexedId =
+            parent.type === 'MemberExpression' &&
+            parent.computed &&
+            parent.property === node &&
+            !['layout', 'source'].includes(nameOf(parent.object.object ?? {}) ?? '') &&
+            ['actors', 'anchors', 'items', 'gates'].includes(parent.object.name ?? parent.object.property?.name);
+          const listedId =
+            parent.type === 'CallExpression' &&
+            parent.arguments[0] === node &&
+            parent.callee.type === 'MemberExpression' &&
+            ['includes', 'indexOf'].includes(parent.callee.property.name);
+          const namedCollection = listedId && ['items', 'actors', 'gates', 'anchors'].includes(nameOf(parent.callee.object));
+          const missionCall =
+            parent.type === 'CallExpression' &&
+            parent.arguments[0] === node &&
+            parent.callee.type === 'MemberExpression' &&
+            ['collect', 'setGate'].includes(parent.callee.property.name);
+          if (!indexedId && !namedCollection && !missionCall && !singleLevelMissionIds.has(value)) return;
+          const rawOther = parent.type === 'BinaryExpression' ? (parent.left === node ? parent.right : parent.left) : null;
+          const binaryOther = rawOther?.type === 'ChainExpression' ? rawOther.expression : rawOther;
+          const comparedId =
+            parent.type === 'BinaryExpression' &&
+            ['===', '!=='].includes(parent.operator) &&
+            /^(id|key|item)$/.test(nameOf(binaryOther ?? {}) ?? '');
+          let propScope = binaryOther?.type === 'Identifier' ? context.sourceCode.getScope(node) : null;
+          let propType = '';
+          while (propScope && binaryOther?.type === 'Identifier') {
+            const variable = propScope.set.get(binaryOther.name);
+            if (variable) {
+              const annotation = variable.defs[0]?.name?.typeAnnotation;
+              if (annotation) propType = context.sourceCode.getText(annotation);
+              break;
+            }
+            propScope = propScope.upper;
+          }
+          const otherName = nameOf(binaryOther ?? {});
+          const sharedComparison =
+            (value === 'exit' && ['phase', 'kind'].includes(otherName)) ||
+            (value === 'bat' && otherName === 'courierMelee') ||
+            (civilianProps.has(value) && binaryOther?.type === 'Identifier' && /\bCivilianProp\b/.test(propType));
+          const resolvedAnchor =
+            parent.type === 'CallExpression' &&
+            parent.arguments[0] === node &&
+            parent.callee.type === 'Identifier' &&
+            parent.callee.name === 'anchor';
+          const sharedPhysicalAnchor =
+            resolvedAnchor && context.filename.includes('/src/content/districts/') && sharedDistrictAnchors.has(value);
+          const vehicleFixture =
+            value === 'apc' &&
+            parent.type === 'CallExpression' &&
+            parent.callee.type === 'MemberExpression' &&
+            ['get', 'set'].includes(nameOf(parent.callee.property)) &&
+            parent.callee.object.type === 'MemberExpression' &&
+            parent.callee.object.object.type === 'ThisExpression' &&
+            nameOf(parent.callee.object.property) === 'vehicles';
+          const sharedPropArgument = civilianProps.has(value) && parent.type === 'CallExpression' && civilianPropArgument(node, parent);
+          const conditionalOwner = parent.type === 'ConditionalExpression' ? parent.parent : null;
+          const errorMessage =
+            value === 'exit' &&
+            conditionalOwner?.type === 'TemplateLiteral' &&
+            conditionalOwner.parent.type === 'NewExpression' &&
+            nameOf(conditionalOwner.parent.callee) === 'Error';
+          const sharedPropChoice =
+            civilianProps.has(value) && conditionalOwner?.type === 'CallExpression' && civilianPropArgument(parent, conditionalOwner);
+          const wrapped = ['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion'].includes(parent.type);
+          const contextNode = wrapped ? parent.parent : parent;
+          const valueNode = wrapped ? parent : node;
+          const assignment = contextNode.type === 'AssignmentExpression' && contextNode.right === valueNode ? contextNode.left : null;
+          const assignmentObject = assignment?.type === 'MemberExpression' && !assignment.computed ? assignment.object : null;
+          let bindingScope = assignmentObject?.type === 'Identifier' ? context.sourceCode.getScope(node) : null;
+          let assignmentType = '';
+          while (bindingScope && assignmentObject?.type === 'Identifier') {
+            const variable = bindingScope.set.get(assignmentObject.name);
+            if (variable) {
+              const declaration = variable.defs.find(def => def.node.type === 'VariableDeclarator')?.node;
+              if (declaration?.id.typeAnnotation) assignmentType = context.sourceCode.getText(declaration.id.typeAnnotation);
+              break;
+            }
+            bindingScope = bindingScope.upper;
+          }
+          const sharedAssignment =
+            assignment?.type === 'MemberExpression' &&
+            !assignment.computed &&
+            ((nameOf(assignment.property) === 'phase' && value === 'exit') ||
+              (nameOf(assignment.property) === 'id' && value === 'headlamp' && /\btypeof\s+footprint\b/.test(assignmentType)));
+          const namedField =
+            contextNode.type === 'Property' &&
+            contextNode.value === valueNode &&
+            /^(actor|anchor|item|gate)(Id)?$/.test(nameOf(contextNode.key) ?? '');
+          const propertyObject = contextNode.type === 'Property' ? contextNode.parent : null;
+          const propertyName = contextNode.type === 'Property' ? nameOf(contextNode.key) : null;
+          const sibling = name =>
+            propertyObject?.type === 'ObjectExpression'
+              ? propertyObject.properties.find(p => p.type === 'Property' && nameOf(p.key) === name)?.value
+              : null;
+          const asset = sibling('asset');
+          const kind = sibling('kind');
+          const objectOwner = propertyObject?.type === 'ObjectExpression' ? propertyObject.parent : null;
+          const ownerType = objectOwner?.type === 'VariableDeclarator' ? objectOwner.id.typeAnnotation : null;
+          const sharedProperty =
+            (propertyName === 'id' && context.filename.includes('/src/content/districts/') && sharedDistrictAnchors.has(value)) ||
+            (propertyName === 'id' &&
+              value === 'apc' &&
+              asset?.type === 'Literal' &&
+              typeof asset.value === 'string' &&
+              asset.value.startsWith('veh.')) ||
+            (propertyName === 'id' && value === 'exit' && kind?.type === 'Literal' && kind.value === 'gate' && !levelGateIds.has(value)) ||
+            (['phase', 'kind'].includes(propertyName) && value === 'exit') ||
+            (propertyName === 'courierMelee' && value === 'bat') ||
+            (weaponKinds.has(value) && ownerType && /\bPickupFanfare\b/.test(context.sourceCode.getText(ownerType)));
+          const arrayOwner = parent.type === 'ArrayExpression' ? parent.parent : null;
+          const collection =
+            arrayOwner && ['TSAsExpression', 'TSSatisfiesExpression', 'TSTypeAssertion'].includes(arrayOwner.type)
+              ? arrayOwner.parent
+              : arrayOwner;
+          const collectionName =
+            collection?.type === 'VariableDeclarator'
+              ? nameOf(collection.id)
+              : collection?.type === 'Property'
+                ? nameOf(collection.key)
+                : null;
+          const namedList =
+            collection?.type === 'VariableDeclarator' || (!!collectionName && /(?:actor|anchor|item|gate|mission)/i.test(collectionName));
+          const listVariable =
+            arrayOwner?.type === 'ForOfStatement' && arrayOwner.left.type === 'VariableDeclaration'
+              ? nameOf(arrayOwner.left.declarations[0]?.id ?? {})
+              : null;
+          const setOwner = arrayOwner?.type === 'NewExpression' && nameOf(arrayOwner.callee) === 'Set' ? arrayOwner.parent : null;
+          const setName = setOwner?.type === 'VariableDeclarator' ? nameOf(setOwner.id) : null;
+          const includes = arrayOwner?.type === 'MemberExpression' && nameOf(arrayOwner.property) === 'includes' ? arrayOwner.parent : null;
+          const included = includes?.type === 'CallExpression' ? nameOf(includes.arguments[0] ?? {}) : null;
+          const sharedList =
+            (weaponKinds.has(value) && (listVariable === 'weapon' || (!!setName && /weapon/i.test(setName)) || included === 'weapon')) ||
+            (value === 'exit' && included === 'edge');
+          let sharedType = false;
+          if (parent.type === 'TSLiteralType')
+            for (let ancestor = parent.parent, depth = 0; ancestor && depth < 6; ancestor = ancestor.parent, depth++) {
+              if (civilianProps.has(value) && ancestor.type === 'TSTypeAliasDeclaration' && ancestor.id.name === 'CivilianProp') {
+                sharedType = true;
+                break;
+              }
+              if (
+                ancestor.type === 'TSPropertySignature' &&
+                ((value === 'bat' && ['courierMelee', 'weapon'].includes(nameOf(ancestor.key))) ||
+                  (value === 'exit' && ['edge', 'phase', 'kind'].includes(nameOf(ancestor.key))))
+              ) {
+                sharedType = true;
+                break;
+              }
+            }
+          const sharedUse =
+            sharedPhysicalAnchor ||
+            vehicleFixture ||
+            sharedPropArgument ||
+            errorMessage ||
+            sharedPropChoice ||
+            (parent.type === 'BinaryExpression' && sharedComparison) ||
+            sharedAssignment ||
+            (contextNode.type === 'Property' && contextNode.value === valueNode && sharedProperty) ||
+            (parent.type === 'ArrayExpression' && sharedList && !namedList) ||
+            sharedType;
+          if (
+            indexedId ||
+            namedCollection ||
+            missionCall ||
+            (singleLevelMissionIds.has(value) && (!sharedUse || comparedId || namedField || namedList))
+          )
+            context.report({
+              node,
+              message: `Single-level mission id '${value}' in shared code: move the id into its level package or expose it through level data.`,
+            });
+        };
         return {
+          Literal: node => {
+            if (typeof node.value === 'string') checkId(node, node.value);
+          },
+          TemplateLiteral: node => {
+            if (!node.expressions.length) checkId(node, node.quasis[0].value.cooked ?? '');
+          },
           MemberExpression: node => {
+            if (
+              !node.computed &&
+              ['actors', 'anchors', 'items', 'gates'].includes(nameOf(node.object)) &&
+              node.property.type === 'Identifier' &&
+              singleLevelMissionIds.has(node.property.name)
+            )
+              context.report({ node, message: `Single-level mission id '${node.property.name}' in shared code: use level data.` });
             if (nameOf(node.object) !== 'states') return;
             if (
               node.computed
@@ -197,6 +567,21 @@ const levelIds = {
 
 // Host libm differs between macOS arm64 and Linux x64 for these functions (and for `**` with exponents other than 2), so
 // simulation-feeding code uses src/core/deterministicMath.ts instead (one bit-identical result on every platform).
+levelIds.rules['no-mission-id-literal'] = {
+  meta: { type: 'suggestion', schema: [] },
+  create: context => {
+    const { Literal, TemplateLiteral, MemberExpression } = levelIds.rules['no-mission-state-literal'].create(context);
+    return {
+      Literal,
+      TemplateLiteral,
+      MemberExpression: node => {
+        const object = node.object.name ?? node.object.property?.name;
+        if (['actors', 'anchors', 'items', 'gates'].includes(object)) MemberExpression(node);
+      },
+    };
+  },
+};
+
 const HOST_MATH = new Set(['sin', 'cos', 'tan', 'atan', 'atan2', 'asin', 'acos', 'hypot', 'exp', 'log', 'pow']);
 // Behaviour lives in data (ActionDef, InfectedDef, vehicle and item defs), not in branches on a catalog id: `=== 'weapon.x'`
 // in src/sim is a missing data field. Event discriminants (`event.type === 'infected.attack'`) are not ids.
@@ -386,26 +771,14 @@ export default tseslint.config(
   },
   {
     // No level logic in shared folders (reached 0 from the ratchet; an error now).
-    files: [
-      'src/sim/**/*.ts',
-      'src/core/**/*.ts',
-      'src/physics/**/*.ts',
-      'src/render/**/*.ts',
-      'src/ui/**/*.ts',
-      'src/audio/**/*.ts',
-      'src/presentation/**/*.ts',
-    ],
-    // The contract itself names the level ids.
-    ignores: ['src/sim/level/level.ts'],
+    files: ['src/**/*.ts'],
+    // Level packages, shared district content and debug-only level bots intentionally carry level identity.
+    ignores: ['src/levels/**', 'src/content/**', 'src/debug/**', 'src/sim/level/level.ts', 'src/game/Game.ts'],
     rules: { 'no-restricted-syntax': ['error', ...noLevelLogic] },
   },
   {
     // The composition roots and the shared asset/telemetry code are level-agnostic too.
-    files: ['src/assets/**/*.ts', 'src/telemetry/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...noLevelLogic] },
-  },
-  {
-    files: ['src/*.ts'],
+    files: ['src/*.ts', 'src/game/Game.ts'],
     rules: { 'no-restricted-syntax': ['error', ...noLevelLogicInRoots] },
   },
   {
@@ -413,20 +786,8 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', ...noLevelCodeInContent] },
   },
   {
-    files: [
-      'src/sim/**/*.ts',
-      'src/core/**/*.ts',
-      'src/physics/**/*.ts',
-      'src/render/**/*.ts',
-      'src/ui/**/*.ts',
-      'src/audio/**/*.ts',
-      'src/presentation/**/*.ts',
-      'src/data/**/*.ts',
-      'src/*.ts',
-      'src/assets/**/*.ts',
-      'src/telemetry/**/*.ts',
-    ],
-    ignores: ['src/sim/level/level.ts'],
+    files: ['src/**/*.ts'],
+    ignores: ['src/levels/**', 'src/content/**', 'src/debug/**', 'src/sim/level/level.ts'],
     plugins: { level: levelIds },
     // The level rules reached 0 and are errors.
     rules: {
@@ -435,6 +796,11 @@ export default tseslint.config(
       'level/no-mission-state-literal': 'error',
       'level/no-level-identifier': 'error',
     },
+  },
+  {
+    files: ['src/content/**/*.ts', 'src/debug/**/*.ts', 'src/sim/level/level.ts'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-mission-id-literal': 'error' },
   },
   {
     // Package-to-package imports (reached 0 from the ratchet; an error now).
@@ -505,7 +871,8 @@ export default tseslint.config(
   {
     // Every source module holds the physical 1000-line limit (cleanup GF, round-3 R3-7).
     files: ['src/**/*.ts'],
-    rules: { 'max-lines': ['error', { max: 1000 }] },
+    plugins: { sourceSize },
+    rules: { 'max-lines': ['error', { max: 1000 }], 'sourceSize/no-growth': 'error' },
   },
   {
     // Tooling is brought under the same limit gradually; the warning count is ratcheted in tools/qa/lint-baseline.json.

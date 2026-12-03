@@ -1,4 +1,4 @@
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { ThreatSample, ThreatObserverFactory } from './threat-observer-policy';
 
 /** Read-only receipts for real-input threat acceptance. Serialized into the page;

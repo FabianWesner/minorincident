@@ -1,5 +1,5 @@
 /** Defines read-only browser ledger extensions installed by a level's playtest lifecycle. */
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 export interface LedgerRecord {
   level: string;

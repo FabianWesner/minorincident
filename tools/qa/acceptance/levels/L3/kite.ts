@@ -11,7 +11,7 @@ import { runL3, followFrustum } from './runner';
 import { l3RouteDirection } from '../../../../../src/levels/L3/navigation';
 import { l3Segment } from '../../../../../src/levels/L3/data';
 import { emptyInput } from '../../../../../src/core/InputFrame';
-import { visibleThreats } from '../../../../../src/debug/bot/helpers';
+import { visibleThreats } from '../../../../../src/sim/bot/helpers';
 import { LevelThreeBot } from './bot';
 import { loadMission } from '../../../../sim-runner/load';
 

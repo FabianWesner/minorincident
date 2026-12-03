@@ -33,7 +33,7 @@ export async function l10MegaFightCheck(): Promise<MegaFightReport> {
   const world = await loadLevel('L10', 1, decoded.save);
   try {
     const m = world.systems.missions!;
-    m.loadResume(decoded.save.cureResume!);
+    m.loadResume(decoded.save.levelResume!);
     const player = world.entities.get(1)!,
       c = m.def.anchors['cure-console'];
     for (let t = 0; t < 110 * 60; t++) {
@@ -63,7 +63,7 @@ export async function l10MegaFightCheck(): Promise<MegaFightReport> {
   const w2 = await loadLevel('L10', 1, decoded.save);
   try {
     const m = w2.systems.missions!;
-    m.loadResume(decoded.save.cureResume!);
+    m.loadResume(decoded.save.levelResume!);
     const player = w2.entities.get(1)!,
       c = m.def.anchors['cure-console'];
     for (let t = 0; t < 120; t++) {

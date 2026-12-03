@@ -6,7 +6,7 @@ import { levelQaPackages } from './acceptance/levels/registry';
 //
 // campaign: one save per level preset L2..L10-default (the level-select state a player has after finishing the previous level).
 // l9:       Level 9 crash records (campaign.l9Crash) captured at ~30 s of driving and when the crawl starts.
-// l10:      one save per L10 checkpoint (campaign + cureResume), written like Game.saveCampaign(atCheckpoint=true),
+// l10:      one save per L10 checkpoint (campaign + levelResume), written like Game.saveCampaign(atCheckpoint=true),
 //           plus one "live" save 20 s after each checkpoint (current != checkpoint) to cover both record formats.
 // Each output file is `<label>.json.gz` = gzip of the stored string; load with tools/qa/r28-check-saves.ts or
 // `decodeSave(gunzip(file))`, or write the string to localStorage['minor-incident.campaign'].

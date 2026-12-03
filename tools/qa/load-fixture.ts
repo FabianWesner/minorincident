@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { launchProfile } from '../browser-pool/client';
 import { readFixture, type QaFixture } from './fixture-io';
 
-/** Put the page into the fixture's state. campaign-save: restore + load the level (L9 crash record / L10 cureResume resume);
+/** Put the page into the fixture's state. campaign-save: restore + load the level (L9 crash record / L10 levelResume resume);
  * mission-resume: restore the campaign, load the level and resume the captured mission snapshot (L8 arenas). */
 export async function loadFixtureInPage(page: import('playwright').Page, f: QaFixture): Promise<Record<string, unknown>> {
   return page.evaluate(async (fx: QaFixture) => {

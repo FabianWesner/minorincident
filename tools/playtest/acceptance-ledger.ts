@@ -1,6 +1,6 @@
 import type { LedgerRecord, LedgerFactory } from './ledger-policy';
 import type { EntitySnapshot } from '../../src/sim/world/types';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { observeAttackStarts } from '../qa/threat/attackStarts';
 
 /** Read-only fixed-tick evidence for physical-input routes. No frame timings,

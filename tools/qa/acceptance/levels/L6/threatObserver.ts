@@ -1,5 +1,5 @@
 /** Owns the level's read-only threat timing, combat and population observations in the browser. */
-import type { Game } from '../../../../../src/Game';
+import type { Game } from '../../../../../src/game/Game';
 import type { ThreatObserverFactory } from '../../../../playtest/threat-observer-policy';
 import type { HealthBars } from '../../../../../src/render/HealthBars';
 export const createThreatObserver: ThreatObserverFactory = (_frameTiming, _windows, options) => {

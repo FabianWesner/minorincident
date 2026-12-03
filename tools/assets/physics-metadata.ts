@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import manifest from '../../src/assets/manifest.json';
-import { staticCollision } from '../../src/assets/staticCollision';
+import { staticCollision } from '../../src/content/assets/staticCollision';
 import type { PhysicsAsset } from '../../src/data/pushableProps';
 
 /** Bake GLB extras at layout build time so Node and browser use identical authored data. */

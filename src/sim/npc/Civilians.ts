@@ -1,3 +1,4 @@
+import { visibleCivilianStates, activeCivilianStates, incapacitatedCivilianStates } from '../../core/civilianStates';
 import { alarmVictim, defendHuman } from './defence';
 import { combatHeightReachable } from '../targeting/height';
 import { dogModel } from '../../data/dogAppearance';
@@ -14,9 +15,6 @@ import type { Civilian, CivilianActivity, CivilianState, Point, ZooSpecies } fro
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { walkNpc } from '../locomotion/walk';
-const mobileStates = new Set<CivilianState>(['calm', 'alarmed', 'flee', 'hide']);
-const grabStates = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
-const immobileStates = new Set<CivilianState>(['grabbed', 'down', 'rising']);
 /** Adult/pet outbreak lifecycle. Children never enter the targeting or infection loop. */
 export class Civilians {
   table: NpcTable = npcTable(1);
@@ -169,7 +167,7 @@ export class Civilians {
     for (const id of this.world.spatial.query(this.query, this.nearby)) {
       const e = this.world.entities.get(id),
         c = e?.civilian;
-      if (!e || e.hidden || !c?.adult || !mobileStates.has(c.state)) continue;
+      if (!e || e.hidden || !c?.adult || !visibleCivilianStates.has(c.state)) continue;
       Object.assign(c.threat, position);
       if (c.state === 'calm' || c.state === 'hide') {
         this.state(e, 'alarmed', c.schedule ? 30 : 12);
@@ -190,7 +188,7 @@ export class Civilians {
       !combatHeightReachable(source, e) ||
       source.health.current <= 0 ||
       source.infectionRise ||
-      !mobileStates.has(c.state) ||
+      !visibleCivilianStates.has(c.state) ||
       this.turns >= this.table.turnChainLimit
     )
       return false;
@@ -217,7 +215,8 @@ export class Civilians {
       return true;
     }
     for (const pet of this.world.entities.iterate())
-      if (pet.civilian?.owner === id && grabStates.has(pet.civilian.state) && draw(agentOf(pet)) < npcs.petInfectionChance) this.down(pet);
+      if (pet.civilian?.owner === id && activeCivilianStates.has(pet.civilian.state) && draw(agentOf(pet)) < npcs.petInfectionChance)
+        this.down(pet);
     return true;
   }
   holds(id: number): boolean {
@@ -256,12 +255,12 @@ export class Civilians {
       this.state(e, 'finished');
       c.eyesGlow = false;
       this.world.events.emit({ type: 'civilian.finished', tick: this.world.tick, id: e.id });
-    } else if (type === 'explosive' && mobileStates.has(c.state)) c.knockedUntil = this.world.tick + 90;
+    } else if (type === 'explosive' && visibleCivilianStates.has(c.state)) c.knockedUntil = this.world.tick + 90;
   }
   /** A living adult protests and steps back. This never calls the damage/turn lifecycle. */
   annoy(e: EntitySnapshot, direction: Point): void {
     const c = e.civilian!;
-    if (!c.adult || c.pet || c.enclosureAnimal || !mobileStates.has(c.state)) return;
+    if (!c.adult || c.pet || c.enclosureAnimal || !visibleCivilianStates.has(c.state)) return;
     c.annoyedFrom = c.state as 'calm' | 'alarmed' | 'flee' | 'hide';
     const distance = this.world.systems.combat!.query.clearDistance(e.transform, direction, 0.4, e.id);
     const nav = this.world.systems.infected!.nav,
@@ -332,11 +331,11 @@ export class Civilians {
           else this.state(e, 'calm');
         } else this.state(e, 'flee');
       }
-      if (tick < c.knockedUntil || immobileStates.has(c.state)) continue;
+      if (tick < c.knockedUntil || incapacitatedCivilianStates.has(c.state)) continue;
       this.moveCivilian(e, c, tick);
       if (!e.hidden) this.world.spatial.set(e.id, e.transform.x, e.transform.z);
       // Systemic grabs share E07's archetype chance; retry at 2 Hz, not every tick.
-      if (!e.hidden && (!c.pet || !c.owner) && onBeat(keyed(e), tick, 30) && grabStates.has(c.state)) {
+      if (!e.hidden && (!c.pet || !c.owner) && onBeat(keyed(e), tick, 30) && activeCivilianStates.has(c.state)) {
         for (const infected of ai.active)
           if (
             infected.health.current > 0 &&

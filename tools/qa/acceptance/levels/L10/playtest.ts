@@ -6,7 +6,7 @@ import { campaignEndingWaiting } from '../../../../playtest/startup';
 import { cure } from '../../../../../src/levels/L10/district';
 import { dodgeWalkKeys, markerWalkKeys } from '../../../../playtest/input';
 import type { Page } from 'playwright';
-import type { Game } from '../../../../../src/Game';
+import type { Game } from '../../../../../src/game/Game';
 import type { Body, Eyes } from '../../../../playtest/eyes';
 
 /** Expands ranged target acquisition during the finale's hold and boss fight. */
@@ -142,7 +142,7 @@ export async function saveYield(page: Page, quality: 'low' | 'high', log: (entry
   await page.getByTestId('pause-settings').click();
   await page.getByTestId('setting-quality').selectOption(quality);
   await page.getByTestId('settings-back').click();
-  log({ productionResumeSave: await page.evaluate(() => window.__SS__!.campaign.state()?.cureResume?.current.tick) });
+  log({ productionResumeSave: await page.evaluate(() => window.__SS__!.campaign.state()?.levelResume?.current.tick) });
 }
 
 /** Exercises pulling the finale boss away from the arena console with physical movement. */

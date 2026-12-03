@@ -1,6 +1,6 @@
 import { emptyInput } from '../../core/InputFrame';
 import type { SimWorld } from '../../sim/root/SimWorld';
-import { Walker } from './Walker';
+import { Walker } from '../../sim/bot/Walker';
 import { dHypot } from '../../core/deterministicMath';
 
 /** Complete policy for the isolated defense lab: push available furniture, then stand to brace. */

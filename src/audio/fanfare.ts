@@ -261,20 +261,20 @@ function normalise(out: Float32Array, rate: number): void {
 }
 /** Synthesised bodies per cue id. Returns a peak-normalised (0.5) mono buffer of `duration` seconds. */
 export function fanfare(id: string, duration: number, rate: number): Float32Array {
-  const key = id.replace('pickup.fanfare.', ''),
+  const key = `pickup.fanfare.${id.replace('pickup.fanfare.', '')}`,
     rng = new Rng(fnv1a(id), 'fanfare'),
     out = new Float32Array(Math.ceil(duration * rate));
   const add = (part: Buf, at: number, gain = 1) => mixIn(out, part, at, rate, gain);
   switch (key) {
-    case 'bat': // stadium organ charge, closed by a referee whistle
+    case 'pickup.fanfare.bat': // stadium organ charge, closed by a referee whistle
       batCharge(add, out, rate, rng);
       break;
-    case 'fire-axe': // overdriven E5 power chord, a lower stab under it
+    case 'pickup.fanfare.fire-axe': // overdriven E5 power chord, a lower stab under it
       add(powerChord(82.41, 1.7, rate, rng), 0.04);
       add(powerChord(41.2, 1.2, rate, rng, 4), 0.04, 0.55);
       room(out, rate, 0.15);
       break;
-    case 'handgun': // after the slide clack: two short brass stabs
+    case 'pickup.fanfare.handgun': // after the slide clack: two short brass stabs
       add(brass(note('Bb3'), 0.12, rate, 1, 11), 0.25);
       add(brass(note('F4'), 0.12, rate, 1, 11), 0.25, 0.8);
       add(brass(note('Bb3'), 0.5, rate, 1, 11), 0.42);
@@ -282,38 +282,38 @@ export function fanfare(id: string, duration: number, rate: number): Float32Arra
       add(brass(note('Bb4'), 0.5, rate, 1, 11), 0.42, 0.7);
       room(out, rate, 0.12);
       break;
-    case 'army-mg':
+    case 'pickup.fanfare.army-mg':
       snareRollStab(add, out, rate, rng);
       break;
-    case 'shotgun': // pump layers first, then a bent western twang phrase
+    case 'pickup.fanfare.shotgun': // pump layers first, then a bent western twang phrase
       add(twang(note('B3'), 0.3, rate, 0.88), 0.5, 0.9);
       add(twang(note('E4'), 1.0, rate, 0.9), 0.72);
       add(twang(note('E3'), 1.0, rate, 0.96), 0.72, 0.5);
       room(out, rate, 0.3, [0.061, 0.097], 0.6);
       break;
-    case 'rocket': // the orchestra hit lands as the tube settles on the shoulder
+    case 'pickup.fanfare.rocket': // the orchestra hit lands as the tube settles on the shoulder
       add(orchestraHit(1.55, rate, rng), 0.42);
       break;
-    case 'molotov': // light: flame catching, a small pizzicato lift
+    case 'pickup.fanfare.molotov': // light: flame catching, a small pizzicato lift
       add(ignite(0.8, rate, rng), 0.12, 0.7);
       add(sparkle(['D5', 'A5'], 0.12, rate, 0.9, 0.7), 0.35);
       break;
-    case 'corgi-lure': // light, playful: squeak glides then a bright three-note lift
+    case 'pickup.fanfare.corgi-lure': // light, playful: squeak glides then a bright three-note lift
       corgiSqueaks(add, rate);
       break;
-    case 'throwable':
+    case 'pickup.fanfare.throwable':
       add(sparkle(['G5', 'C6'], 0.1, rate, 0.85), 0.14);
       break;
-    case 'ability':
+    case 'pickup.fanfare.ability':
       add(sparkle(['C5', 'E5', 'G5', 'C6'], 0.09, rate, 1.2), 0.0);
       room(out, rate, 0.25);
       break;
-    case 'melee': // the clang layer, then a short brass stab
+    case 'pickup.fanfare.melee': // the clang layer, then a short brass stab
       add(brass(note('G3'), 0.4, rate, 1, 11), 0.12);
       add(brass(note('D4'), 0.4, rate, 1, 11), 0.12, 0.8);
       room(out, rate, 0.12);
       break;
-    case 'gun':
+    case 'pickup.fanfare.gun':
       add(brass(note('C4'), 0.12, rate, 1, 11), 0.2);
       add(brass(note('G4'), 0.45, rate, 1, 11), 0.34);
       add(brass(note('C4'), 0.45, rate, 1, 11), 0.34, 0.8);

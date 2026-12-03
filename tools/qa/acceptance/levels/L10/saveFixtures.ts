@@ -15,8 +15,8 @@ export const saveFixtures: SaveFixturePolicy = {
           seen.add(e.id);
           n++;
           const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
-          save.cureResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['cureResume'];
-          emit(`l10-${String(n).padStart(2, '0')}-${e.id}`, save, 'cureResume', { tick: world.tick, checkpoint: e.id });
+          save.levelResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['levelResume'];
+          emit(`l10-${String(n).padStart(2, '0')}-${e.id}`, save, 'levelResume', { tick: world.tick, checkpoint: e.id });
           pendingLive = { id: e.id, at: world.tick + 1200 };
         });
         const update = world.update.bind(world);
@@ -26,9 +26,9 @@ export const saveFixtures: SaveFixturePolicy = {
           const { id } = pendingLive;
           pendingLive = null;
           const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
-          save.cureResume = { ...world.systems.missions.saveResume(false), cameraZoom: 1 } as CampaignSave['cureResume'];
+          save.levelResume = { ...world.systems.missions.saveResume(false), cameraZoom: 1 } as CampaignSave['levelResume'];
           try {
-            emit(`l10-${String(n).padStart(2, '0')}-${id}-live`, save, 'cureResume-live', { tick: world.tick, checkpoint: id });
+            emit(`l10-${String(n).padStart(2, '0')}-${id}-live`, save, 'levelResume-live', { tick: world.tick, checkpoint: id });
           } catch (err) {
             console.log('live save skipped', id, String(err));
           }
@@ -51,7 +51,7 @@ export const saveFixtures: SaveFixturePolicy = {
             return;
           taken = true;
           const save = structuredClone(world.systems.progression.campaign) as CampaignSave;
-          save.cureResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['cureResume'];
+          save.levelResume = { ...world.systems.missions.saveResume(true), cameraZoom: 1 } as CampaignSave['levelResume'];
           fixture(
             'l10-dispersal-console',
             'campaign-save',

@@ -11,7 +11,6 @@ export function synthesize(cue: AudioCue, sampleRate: number): Float32Array {
     f = cue.frequency;
   let low = 0;
   const melody = [0, 4, 7, 9, 7, 4, 2, 0];
-  const level = Number(cue.id.match(/\.L(\d)\./)?.[1] ?? 1);
   const layer = cue.id.split('.').at(-1);
   for (let i = 0; i < samples.length; i++) {
     const t = i / sampleRate,
@@ -76,7 +75,7 @@ export function synthesize(cue: AudioCue, sampleRate: number): Float32Array {
         const note = Math.floor(phase * 8),
           local = (phase * 8) % 1;
         const root = cue.id.startsWith('music.') ? 130.8128 : f;
-        const semitone = melody[note % 8] - (level >= 4 ? 12 : 0) + (level === 6 && note % 3 === 0 ? -1 : 0);
+        const semitone = melody[note % 8] + (cue.transpose ?? 0) - (cue.flatEvery && note % cue.flatEvery === 0 ? 1 : 0);
         const pitch = root * 2 ** (semitone / 12);
         if (layer === 'pulse') value = Math.sin(tau * pitch * 2 * t) * Math.exp(-local * 12) * 0.22;
         else if (layer === 'drive')

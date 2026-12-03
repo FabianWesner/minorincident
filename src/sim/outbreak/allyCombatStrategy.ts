@@ -9,10 +9,18 @@ export interface AllyCombatStrategy {
   canFireAt?(world: SimWorld, at: { x: number; z: number }): boolean;
   /** Whether this ally may finish a downed target instead of waiting for recovery. */
   canFinish?(world: SimWorld, ally: EntitySnapshot, target: EntitySnapshot): boolean;
-  /** Adjust the shared rank: 0 ordinary, 1 Alpha, 2 urgent, 3 finishable, 4 rescue. */
-  rankTarget?(world: SimWorld, ally: EntitySnapshot, target: EntitySnapshot, rank: number): number;
-  /** Adjust the shared distance score (lower wins among equal ranks). */
-  scoreTarget?(world: SimWorld, ally: EntitySnapshot, target: EntitySnapshot, score: number): number;
+  /** One target ordering hook: rank 0 ordinary, 1 Alpha, 2 urgent, 3 finishable, 4 rescue; lower score wins ties. */
+  orderTarget?(world: SimWorld, ally: EntitySnapshot, target: EntitySnapshot, rank: number, score: number): { rank: number; score: number };
   /** Move an ally on a run order while its ordinary self-defence continues. */
   retreat?(world: SimWorld, ally: EntitySnapshot, player: EntitySnapshot): void;
+}
+
+/** Prioritize an infected biting an evacuee selected by the level. */
+export function protectEscorted(isEscorted: (world: SimWorld, id: number) => boolean): AllyCombatStrategy {
+  return {
+    orderTarget(world, _ally, target, rank, score) {
+      const brain = target.infected?.human;
+      return { rank: brain?.mode === 'bite' && isEscorted(world, brain.biteTargetId) ? 4 : rank, score };
+    },
+  };
 }

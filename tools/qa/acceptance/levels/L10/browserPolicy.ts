@@ -6,5 +6,5 @@ export const browserPolicy = {
   admissionSeconds: '1800',
   levelMinutes: 9,
   resumable: true,
-  canResume: (save: import('../../../../../src/sim/progression/Campaign').CampaignSave) => !!save.cureResume,
+  canResume: (save: import('../../../../../src/sim/progression/Campaign').CampaignSave) => !!save.levelResume,
 };

@@ -3,7 +3,7 @@ import { perimeterDefence } from './allyTactics';
 import type { LevelSimHooks } from '../../sim/level/level';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { l4BreakableLine, levelFourLayouts } from './layout';
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import { overlaps, type Hull } from '../../sim/steering/PickupPlacement';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
 import { l4, l4Route, l4RoutePose, l4ConvoyStations, l4ConvoyPose } from './data';

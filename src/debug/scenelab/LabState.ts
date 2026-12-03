@@ -7,7 +7,7 @@ import { type InfectedDef } from '../../data/infected';
 import { type Doorway } from '../../data/buildingDoors';
 import { type BuiltScene, type CameraSpec, type SceneSpec } from './spec';
 import { type StaticClip, type TriangleSet } from './geometry';
-import { Walker } from '../bot/Walker';
+import { Walker } from '../../sim/bot/Walker';
 import { LabActor, Hit } from './labTypes';
 
 /** Per-scene probe ledgers and authored actor state, shared by Scene Lab services. */

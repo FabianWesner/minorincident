@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { newCampaign, type CampaignSave } from '../../src/sim/progression/Campaign';
 import { levelAt } from '../../src/sim/level/level';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 
 const [origin, destination, targets = '2,3,4,5,6,7,8,9,10', quality = 'low', backend = 'webgl2'] = process.argv.slice(2);
 if (!origin || !destination) throw new Error('Usage: campaign-handover-time.ts <origin> <out> [targets] [quality] [backend]');

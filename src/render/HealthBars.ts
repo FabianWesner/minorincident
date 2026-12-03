@@ -29,7 +29,7 @@ import type { SimWorld } from '../sim/root/SimWorld';
 import { pickBodies } from './characters/PickBodies';
 import { staticInstanceAttributes } from './StaticInstanceAttributes';
 import { EntityCache } from './EntityCache';
-import { viewProbes } from '../presentation/viewProbes';
+import { viewProbes } from '../presentation/ViewQa';
 import { worldFlag } from '../sim/level/worldFlags';
 
 /** All five followers keep a full bar; larger groups keep a compact health pip for every follower. */

@@ -3,7 +3,7 @@ import { assetIO } from '../assets/io';
 import { triangleCount } from '../assets/delivery';
 import { compositions } from '../../src/content/compositions';
 import { compositionLayouts } from '../sim-runner/load';
-import { assembleLevel } from '../../src/sim/root/assembleLevel';
+import { preparePresetLayouts } from '../../src/sim/level/prepareLevelLayouts';
 import { levelPackages } from '../../src/sim/level/levelRegistry';
 import type { AssetDef } from '../../src/assets/types';
 import { variantPath } from '../../src/assets/types';
@@ -37,9 +37,7 @@ const placements = [];
 for (const pkg of levelPackages()) {
   const level = pkg.id;
   const layouts = await compositionLayouts(level);
-  const campaign = pkg.campaign.preset?.();
-  const aftermath = pkg.campaign.carryIn?.(campaign).aftermath ?? null;
-  const prepared = assembleLevel(null, { layoutLevel: level, layouts, aftermath })!;
+  const prepared = preparePresetLayouts(level, layouts);
   for (const layout of prepared)
     for (const p of layout.placements.filter(
       p => /^(bld\.|house\.|int\.)/.test(p.assetId) && p.minTier <= compositions[level].tier && p.maxTier >= compositions[level].tier,

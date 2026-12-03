@@ -7,7 +7,7 @@ import type { ProgressionPreset } from '../../src/sim/progression/Campaign';
 import { launchProfile } from '../browser-pool/client';
 import { resolve } from 'node:path';
 import { playtestSave } from './startup';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 const [
   origin,
   profile,

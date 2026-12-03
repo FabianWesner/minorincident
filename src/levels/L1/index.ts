@@ -1,3 +1,4 @@
+import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools, labLayout } from './labApi';
 /**
@@ -61,6 +62,7 @@ export class L1Controller implements LevelController {
 }
 
 export const levelOne: LevelPackage = {
+  districtGameplay,
   tools: levelToolingEnabled ? labTools : undefined,
   lab: levelToolingEnabled ? { layout: labLayout } : undefined,
   dialogue: levelOneDialogue,
@@ -70,6 +72,22 @@ export const levelOne: LevelPackage = {
   /** The courier starts with the bat at most: only the early melee view models are warmed. */
   prefetch: () => ({ assets: [], actions: ['weapon.bat', 'weapon.crowbar', 'weapon.machete'] }),
   rules: level1Rules,
+  populationLandmarks: { garage: 'garage-door', lab: 'lab-door', fireStation: 'fire-bay-door' },
+  populationRoutineAnchors: { walk: 'l1/walk', look: 'l1/look' },
+  populationClearAnchors: [
+    'bike-start',
+    'parcel-counter',
+    'parcel-door',
+    'lab-bike-rack',
+    'lab-gate',
+    'lab-door',
+    'garage-door',
+    'garage-bat',
+    'fire-bay-door',
+    'fire-bay-trigger',
+    'carwash-start',
+  ],
+  installToys: { bicycleAnchor: 'bike-start', bicycleParkingAnchor: 'parcel-door' },
   hooks: level1Hooks,
   mission: resolve => levelOneMission(resolve),
   createController: (mission: Mission) => new L1Controller(new LevelOneOutbreak(mission)),

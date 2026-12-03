@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { markerWalkKeys } from '../../../../playtest/input';
 import { fistsRetreatAttack } from '../../../../playtest/combat';
-import type { Game } from '../../../../../src/Game';
+import type { Game } from '../../../../../src/game/Game';
 import type { Page } from 'playwright';
 import { visibleGroupCentre, type Body, type Eyes } from '../../../../playtest/eyes';
 

@@ -1,5 +1,5 @@
 import { survivor } from '../../data/survivor';
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
 import { l4, l4ConvoyPose, l4ConvoyStations, type l4Route } from './data';
 import { resetResponse } from '../../core/MotionResponse';

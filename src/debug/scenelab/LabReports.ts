@@ -1,7 +1,7 @@
 import { levelTool } from '../../sim/level/levelTools';
 /** Scene Lab metric reports assembled from retained probe ledgers without advancing the simulation. */
 import { crowdVariety } from '../../render/characters/CrowdAppearance';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { SimWorld } from '../../sim/root/SimWorld';
 
 import { summarizeMotion } from './motion';

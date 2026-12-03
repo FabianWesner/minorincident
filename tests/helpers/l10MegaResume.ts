@@ -14,7 +14,7 @@ export async function l10MegaResumeCheck(): Promise<void> {
   const world = await loadLevel('L10', 1, decoded.save);
   try {
     const m = world.systems.missions!;
-    m.loadResume(decoded.save.cureResume!);
+    m.loadResume(decoded.save.levelResume!);
     const player = world.entities.get(1)!,
       console_ = m.def.anchors['cure-console'];
     const mega = world.systems.megaPursuit!.entity()!;

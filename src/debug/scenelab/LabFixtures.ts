@@ -1,6 +1,6 @@
 import { levelTool, type LevelTool } from '../../sim/level/levelTools';
 /** Authored mission fixture staging and the ledgers those fixtures expose to Scene Lab sampling. */
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import { startCampaign } from '../../sim/progression/Campaign';
 import { applyCampaign } from '../../sim/progression/apply';
 import { completeCampaignLevel } from '../../sim/progression/carryover';
@@ -81,7 +81,7 @@ export class LabFixtures {
       world.systems.vehicles!.active = id;
       world.entities.get(id)!.vehicle!.driver = 1;
       world.systems.vehicles!.rebuild();
-    } else def.anchors['crossing-start'] = { ...def.anchors['crash-approach'] };
+    } else def.anchors[levelTool('crossing-scene-ids').start] = { ...def.anchors[levelTool('crossing-scene-ids').approach] };
     if (crash.handover) {
       const save = startCampaign('L8');
       save.completedLevels = 8;
@@ -216,7 +216,7 @@ export class LabFixtures {
           spec.cureProgression?.anchors?.[name] ?? (spec.cureProgression?.authored ? levelTool('cure-district').anchors[name] : undefined);
         return anchor
           ? { x: anchor[0], z: anchor[1], radius: 2 }
-          : !spec.cureProgression?.checkpoint && name !== 'cure-crash'
+          : !spec.cureProgression?.checkpoint && name !== levelTool('cure-scene-ids').crash
             ? undefined
             : { x: at.x, z: at.z, radius: 2 };
       }),

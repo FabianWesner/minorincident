@@ -61,7 +61,7 @@ export function isMissionInteraction(world: SimWorld, entity: EntitySnapshot): b
   if (!mission || mission.state.phase !== 'playing') return false;
   if (entity.archetype === 'pickup.headlamp') return !!entity.pickup && 'collected' in entity.pickup && !entity.pickup.collected;
   // The arena gate switch wears the same ground ring as the console while the fight is on and she is within 16 m.
-  if (entity.id !== undefined && mission.state.actors['arena-gate-switch'] === entity.id) {
+  if (entity.id !== undefined && presentationOf(world).hud?.missionActor?.(world, 'trap-switch') === entity.id) {
     const p = world.entities.get(1)?.transform;
     return (
       !!p &&
@@ -485,7 +485,7 @@ export class InteractionView extends Group {
       this.prepareGate(model);
       return model;
     }
-    if (e.interactable?.kind === 'switch' && this.world.systems.missions?.state.actors['arena-gate-switch'] === e.id)
+    if (e.interactable?.kind === 'switch' && presentationOf(this.world).hud?.missionActor?.(this.world, 'trap-switch') === e.id)
       return this.arenaSwitchObject();
     if (e.archetype && viewConfigOf(this.world).actors.bodilessArchetypes.includes(e.archetype)) return new Group();
     if (e.barricade) {
@@ -515,7 +515,7 @@ export class InteractionView extends Group {
     }
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined,
       id = this.assetId(e);
-    if (pickup?.item === 'corgi-toy') {
+    if (pickup?.item && pickup.item === presentationOf(this.world).hud?.missionItemId?.(this.world, 'companion-toy')) {
       const group = new Group(),
         ball = new Mesh(this.corgiToy, this.materials.get('backpackTeal'));
       ball.position.y = 0.14;
@@ -662,8 +662,9 @@ export class InteractionView extends Group {
   private updateSwitchLamp(): void {
     const mission = this.world.systems.missions;
     if (!mission || !worldFlag(this.world, 'trapArmed')) return;
-    const switchId = mission.state.actors['arena-gate-switch'],
-      on = !!this.world.entities.get(switchId)?.interactable?.completed,
+    const switchId = presentationOf(this.world).hud?.missionActor?.(this.world, 'trap-switch');
+    if (switchId === undefined) return;
+    const on = !!this.world.entities.get(switchId)?.interactable?.completed,
       spent = worldFlag(this.world, 'trapSpent');
     const sw = this.objects.get(switchId)?.getObjectByName('switch-lamp') as Mesh | undefined;
     if (sw) sw.material = spent ? this.lampDark : on ? this.lampArmed : this.lampRed;
@@ -787,7 +788,7 @@ export class InteractionView extends Group {
               : 'Barricade the gap: push crates onto the yellow line · 80% needed';
 
     const arenaSwitch =
-      this.world.systems.missions?.state.actors['arena-gate-switch'] === selected.id
+      presentationOf(this.world).hud?.missionActor?.(this.world, 'trap-switch') === selected.id
         ? 'Press E: electrify the gate, then lure the Mega through it (one use)'
         : null;
     const caption = devicePrompt(

@@ -3,11 +3,11 @@
  * fires, cues) and `levelFiveLayouts`, the edit that turns the D-FAIR layout into the aftermath streets. L5 plays on it; L7 starts
  * from the same edit, so it lives here rather than in either package.
  */
-import { moveFairhavenCellar } from '../../fairhavenCellar';
+import { moveFairhavenCellar } from '../../content/fairhavenCellar';
 import {
   l4CellarOutwardYaw,
   l4FuelCrater,
-  l4Anchors,
+  campLandmarks,
   l4Cars,
   l4ConvoyStations,
   l4Dressing,
@@ -15,12 +15,13 @@ import {
   l4Route,
   l4RoutePose,
   l4TankPath,
-} from './camp';
-import subwayLayout from '../../../../public/assets/layouts/D-SUBWAY.layout.json' with { type: 'json' };
-import { l5Anchors, l5DroppedWeapons, l5Metro, l5Survivors } from './aftermath';
-import { findClearSpot, footprints, moveOffSolids, freestanding, obstaclesOf } from '../placementClearance';
-import type { DistrictLayout, Placement } from '../types';
-import { dHypot, dCos, dSin } from '../../../core/deterministicMath';
+} from '../../content/districts/fairhaven/camp';
+import subwayLayout from '../../../public/assets/layouts/D-SUBWAY.layout.json' with { type: 'json' };
+import { l5DroppedWeapons, l5Metro, l5Survivors } from '../../content/districts/fairhaven/aftermath';
+import { l5Anchors } from './anchors';
+import { findClearSpot, footprints, moveOffSolids, freestanding, obstaclesOf } from '../../content/districts/placementClearance';
+import type { DistrictLayout, Placement } from '../../content/districts/types';
+import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
 /**
  * Kinds of the W5 "devastated twin" dressing (E23 section 5.1), counted by the static AC06 test. Everything is static: nothing here
@@ -154,8 +155,8 @@ export const l5Dressing: readonly L5Dressing[] = [
     .map(p =>
       d('barricade', 'prop.sandbag-pallet', p.x + (p.yaw ? 0.3 : 0), p.z + (p.yaw ? 0 : 0.35), { yaw: (p.yaw === 0 ? 0 : H) + 0.5 }),
     ),
-  d('nest', 'prop.hmg-nest', l4Anchors['l4-hmg-1'][0], l4Anchors['l4-hmg-1'][1], { yaw: PI + 1.2 }),
-  d('nest', 'prop.hmg-nest', l4Anchors['l4-hmg-2'][0], l4Anchors['l4-hmg-2'][1], { yaw: -1.1 }),
+  d('nest', 'prop.hmg-nest', campLandmarks.guns[0][0], campLandmarks.guns[0][1], { yaw: PI + 1.2 }),
+  d('nest', 'prop.hmg-nest', campLandmarks.guns[1][0], campLandmarks.guns[1][1], { yaw: -1.1 }),
   ...(
     [
       [-78.5, 42.1, 0.5],
@@ -328,8 +329,12 @@ function placeL5Anchors(layout: DistrictLayout): void {
   const door = layout.anchors['kessler-cellar-door'],
     inner = layout.anchors['cellar-interior'];
   for (const [name, [x, z]] of Object.entries(l5Anchors)) layout.anchors[name] = { position: [x, 0, z], yaw: 0 };
-  for (const name of ['pair-plaza', 'pair-harbor-street', 'pair-kessler-lane'])
-    layout.anchors[name] = { position: [l4Anchors[name][0], 0, l4Anchors[name][1]], yaw: 0 };
+  for (const [name, [x, z]] of [
+    ['pair-plaza', campLandmarks.pairs.plaza],
+    ['pair-harbor-street', campLandmarks.pairs.harbor],
+    ['pair-kessler-lane', campLandmarks.pairs.kessler],
+  ] as const)
+    layout.anchors[name] = { position: [x, 0, z], yaw: 0 };
   const metro = layout.anchors['metro-entrance'];
   const canopy = layout.placements.find(p => p.assetId === 'bld.metro-entrance');
   if (canopy) canopy.collisionId = 'l5.metro-ingress';

@@ -324,7 +324,7 @@ export function settle(sys: PoolContext, entity: EntitySnapshot): void {
   delete body.motion;
   delete body.combat!.reaction;
   delete body.infected!.human;
-  body.infected!.path.length = 0;
+  dropPath(body.infected!, 'path');
   release(sys, entity);
   sys.world.entities.replace(body);
   // Only the explicitly solid large bodies enter actor occupancy queries;

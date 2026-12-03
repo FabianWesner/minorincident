@@ -1,6 +1,6 @@
 /** Owns screenshot pauses, heap collection, capture diagnostics and presentation metadata for a browser session. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { SessionOptions } from './types';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';

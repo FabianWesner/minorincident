@@ -30,7 +30,7 @@ const fixtures = ['bounds-l7', 'vehicle-l2', 'canopy-l8', 'parts-l4-bus', 'parts
 const rows: Record<string, unknown>[] = existsSync(`${out}/matrix.json`) ? JSON.parse(readFileSync(`${out}/matrix.json`, 'utf8')) : [];
 async function arrowProbe(s: SceneSession, phase: string) {
   const saved = await s.page.evaluate(() => {
-    const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game,
+    const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game,
       m = game.world.systems.missions!;
     return { id: m.state.marker!, anchor: { ...m.def.anchors[m.state.marker!] } };
   });
@@ -40,7 +40,7 @@ async function arrowProbe(s: SceneSession, phase: string) {
       for (let direction = 0; direction < 8; direction++) {
         const info = await s.page.evaluate(
           async ({ distance, direction, id }) => {
-            const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game,
+            const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game,
               m = game.world.systems.missions!,
               p = game.world.entities.get(1)!.transform;
             const anchor = m.def.anchors[id];
@@ -100,7 +100,7 @@ async function arrowProbe(s: SceneSession, phase: string) {
       }
   } finally {
     await s.page.evaluate(saved => {
-      const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+      const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
       Object.assign(game.world.systems.missions!.def.anchors[saved.id], saved.anchor);
       game.view.refreshMissionUI();
     }, saved);
@@ -153,8 +153,8 @@ try {
                   a.missions.begin();
                   a.pause();
                   a.cheats.god(true);
-                  (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game.inspect?.enable(false);
-                  const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+                  (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game.inspect?.enable(false);
+                  const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
                   game.view.settings({ cameraShake: false, cheapDof: false });
                 },
                 { level, tier },
@@ -177,11 +177,11 @@ try {
                 ];
               await s.load(spec);
               await s.page.evaluate(() =>
-                (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game.inspect?.enable(false),
+                (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game.inspect?.enable(false),
               );
               if (item.startsWith('parts-l4'))
                 await s.page.evaluate(async item => {
-                  const game = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+                  const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
                   game.world.entities.create({
                     kind: 'setpiece',
                     archetype: item.endsWith('bus') ? 'veh.evac-bus' : 'veh.military-apc',

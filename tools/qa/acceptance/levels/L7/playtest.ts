@@ -1,6 +1,6 @@
 /** Owns the L7 decisions and observations used by real-input playtest sessions. */
 import type { Page } from 'playwright';
-import type { Game } from '../../../../../src/Game';
+import type { Game } from '../../../../../src/game/Game';
 import { l7DepartureOf, l7EncountersOf } from '../../../../../src/levels/L7/services';
 import { visibleGroupCentre, type Eyes } from '../../../../playtest/eyes';
 

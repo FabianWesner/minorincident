@@ -2,7 +2,7 @@
 import type { LabState } from './LabState';
 import manifest from '../../assets/manifest.json';
 import type { AssetDef } from '../../assets/types';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { Point } from '../../content/districts/types';
 
 import { type ActorSpec } from './spec';

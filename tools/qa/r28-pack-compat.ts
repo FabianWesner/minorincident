@@ -14,7 +14,7 @@ function plain(stored: string): string {
   if (stored.startsWith('minor-incident.gzip1:')) stored = strFromU8(fflateGunzip(strToU8(stored.slice(21), true)));
   if (stored.startsWith('minor-incident.checkpoint1:')) {
     const [campaign, view, current] = JSON.parse(stored.slice(27));
-    return JSON.stringify({ ...campaign, cureResume: { ...view, current, checkpoint: '$same' } }); // identical retry copy; the test expands '$same'
+    return JSON.stringify({ ...campaign, levelResume: { ...view, current, checkpoint: '$same' } }); // identical retry copy; the test expands '$same'
   }
   return stored;
 }

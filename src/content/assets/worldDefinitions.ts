@@ -1,5 +1,5 @@
-import manifest from './manifest.json' with { type: 'json' };
-import type { AssetDef } from './types';
+import manifest from '../../assets/manifest.json' with { type: 'json' };
+import type { AssetDef } from '../../assets/types';
 export type WorldAssetDef = AssetDef & { world: NonNullable<AssetDef['world']> };
 /** The canonical manifest remains the only source of asset dimensions and status. */
 export const worldAssets: Record<string, WorldAssetDef> = Object.fromEntries(
@@ -7,3 +7,8 @@ export const worldAssets: Record<string, WorldAssetDef> = Object.fromEntries(
 );
 /** Structural barriers use the foreground fragment cut even when a short span misses the subject sample rays. */
 export const isStructuralOccluder = (id: string): boolean => /(?:fence|wall)/i.test(id);
+
+/** Authored routine furniture, including placeholder assets without world collision data. */
+export const routineAssets: Readonly<Record<string, Pick<AssetDef, 'routineFlowerBed' | 'routineSeat'>>> = Object.fromEntries(
+  (manifest as AssetDef[]).filter(asset => asset.routineFlowerBed || asset.routineSeat).map(asset => [asset.id, asset]),
+);

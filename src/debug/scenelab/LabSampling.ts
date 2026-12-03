@@ -2,7 +2,7 @@ import { levelTool } from '../../sim/level/levelTools';
 
 import { propFootprint } from '../../sim/interact/PropSystem';
 import { Vector3 } from 'three';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 
@@ -175,7 +175,7 @@ export class LabSampling {
       player = this.world.entities.get(1);
     if (!stats || !mission || !player) return;
     const state = mission.state,
-      console = mission.def.anchors['cure-console'];
+      console = mission.def.anchors[levelTool('cure-scene-ids').console];
     const distance = console ? Math.hypot(player.transform.x - console.x, player.transform.z - console.z) : Infinity;
     const charge = state.counters['charge-ticks'] ?? 0,
       phase = state.epilogue?.phase ?? null;

@@ -1,5 +1,5 @@
 /** Defines generic vehicle preparation, observations, recovery fixtures and coverage steps. */
-import type { Game } from '../../../../src/Game';
+import type { Game } from '../../../../src/game/Game';
 import type { EntitySnapshot } from '../../../../src/sim/world/types';
 type World = Game['world'];
 type Api = NonNullable<Window['__SS__']>;

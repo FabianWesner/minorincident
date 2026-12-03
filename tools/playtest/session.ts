@@ -24,7 +24,7 @@ import { needsZoomInput, shouldResumePause } from './startup';
 import { rangedWeaponPattern as ranged } from './combat';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { PlaytestProgress } from './progress';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import { createIssueReporter } from './report';
 
 /**

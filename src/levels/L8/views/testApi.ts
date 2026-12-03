@@ -1,5 +1,5 @@
 /** Owns the level's browser test fixtures while preserving the public test API names and production paths. */
-import type { Game } from '../../../Game';
+import type { Game } from '../../../game/Game';
 import type { SSTestApi } from '../../../debug/testApi';
 import { l8Of } from '../access';
 export function testApi(game: Game, teleport: SSTestApi['teleport']): SSTestApi['testFixtures'] {

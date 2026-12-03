@@ -2,7 +2,7 @@
 import type { Page } from 'playwright';
 import type { Eyes, Body } from './eyes';
 import type { SessionOptions, Issue } from './types';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { LongFrame } from './frames';
 import type { CombatPolicy } from './combat-policy';
 import { rangedWeaponPattern as ranged } from './combat';
@@ -204,7 +204,7 @@ export function createSessionCombat(ctx: SessionCombatContext) {
       // A target that takes no damage for 8 s is unreachable (behind a fence) or ignores hits: note it, walk on.
       const diagnostic = await page.evaluate(id => {
         const a = window.__SS__!,
-          g = (window.__SCENE__ as unknown as { game: import('../../src/Game').Game }).game;
+          g = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
         const render = a.getState().render as unknown as { healthBars?: { bars: { id: number }[] } };
         return {
           entity: a.getEntity(id),

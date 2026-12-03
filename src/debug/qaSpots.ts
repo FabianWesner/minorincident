@@ -1,7 +1,7 @@
 /**
  * QA scenario cameras and lab scenes: the photo spots of the QA fixtures (HUD, NPC, horde, interaction, vehicle, blast,
  * combat and VFX labs) and which fixture scenarios build a lookdev scene. GameView asks these through ViewQa
- * (src/render/ViewQa.ts), so the shared view carries no fixture scenario names.
+ * (src/presentation/ViewQa.ts), so the shared view carries no fixture scenario names.
  */
 import { combatPhotoSpots } from './scenarios/combat-arena';
 import { vfxLitSpots, vfxPhotoSpots } from '../data/vfxPhotoSpots';

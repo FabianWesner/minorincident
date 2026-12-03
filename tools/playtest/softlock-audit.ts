@@ -1,4 +1,4 @@
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { SoftlockFactory } from './softlock-policy';
 
 /** Optional read-only telemetry for the unchanged real-input playtest policy. */

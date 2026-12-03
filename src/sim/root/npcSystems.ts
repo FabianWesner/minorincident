@@ -1,3 +1,4 @@
+import { dropPath } from '../steering/route';
 /**
  * Composition wiring for the actor systems of a district world: installs the infected system, combat and the NPC
  * systems (civilians, companion, traffic) together and rebuilds their navigation from the loaded colliders.
@@ -172,7 +173,7 @@ export function rebuildNpcNavigation(world: SimWorld): void {
   for (const e of world.entities.iterate()) {
     const brain = e.civilian ?? e.escort ?? e.companion ?? e.infected;
     if (brain) {
-      brain.path.length = 0;
+      dropPath(brain, 'path');
       brain.goal = -1;
     }
     if (e.traffic) {

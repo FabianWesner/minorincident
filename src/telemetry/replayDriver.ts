@@ -1,4 +1,4 @@
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import type { InputFrame } from '../core/InputFrame';
 import type { CampaignSave } from '../sim/progression/Campaign';
 import type { Tier } from '../content/districts/types';
@@ -67,7 +67,7 @@ export class ReplayRun {
       typeof meta.cameraZoom === 'number' && Number.isFinite(meta.cameraZoom) && meta.cameraZoom > 0
         ? meta.cameraZoom
         : game.world.level?.campaign.resume
-          ? (game.campaign?.cureResume?.cameraZoom ?? 1)
+          ? (game.campaign?.levelResume?.cameraZoom ?? 1)
           : 1;
     game.view.view.zoom(Math.log(zoom / game.view.view.getState().targetZoom), true);
     game.view.advance(0);

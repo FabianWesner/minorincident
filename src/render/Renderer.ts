@@ -13,7 +13,7 @@ import {
 import { installTextureRanges } from './TextureRanges';
 import { installDepthStencilSampling } from './characters/figureStencil';
 import { PaletteMaterial } from './PaletteMaterial';
-import type { RendererQa } from './ViewQa';
+import type { RendererQa } from '../presentation/ViewQa';
 
 // r186's module-level MaterialNode property cache keeps the last material in
 // each reference node, even after that material and its render objects retire.

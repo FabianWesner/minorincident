@@ -1,3 +1,4 @@
+import { ActionPickups } from './actions/ActionPickups';
 import { restTilt, holsters, torchGlowTexture } from './actionAppearance';
 import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { useCourierDepth } from './characters/courierDepth';
@@ -5,7 +6,6 @@ import { gunCarryElevation, gunHoldOffset, longGunHolds, mountedGunHold } from '
 import { meleeChains } from '../data/meleeCombos';
 import {
   AdditiveBlending,
-  Box3,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -17,7 +17,6 @@ import {
   MeshBasicNodeMaterial,
   Object3D,
   Quaternion,
-  RingGeometry,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -36,7 +35,6 @@ import type { Materials } from './Materials';
 import type { CharacterView } from './characters/CharacterView';
 import type { Side } from '../data/actions/schema';
 import type { PaletteMaterial } from './PaletteMaterial';
-import { EntityCache } from './EntityCache';
 import type { ActionDef } from '../data/actions/schema';
 
 interface LoadedActionAsset {
@@ -57,25 +55,9 @@ export class ActionView extends Group {
   private readonly heldMaterials = new Map<Material, Material>();
   private readonly bloodMaterials: PaletteMaterial[] = [];
   private readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tilt: number }>> = {};
-  /** Owner key: weapon, survivor-only and reach, so a reused id with another pickup rebuilds its model. */
-  private readonly pickups = new EntityCache<Object3D>(
-    () => this.world.entities.restoreEpoch,
-    model => model.removeFromParent(),
-  );
   /** Same drawn paving height field used by vehicles; sim support height is the fallback. */
   ground: ((x: number, z: number) => number | null) | null = null;
-  private readonly pickupRingGeometry = new RingGeometry(0.58, 0.63, 48).rotateX(-Math.PI / 2);
-  private readonly pickupRingMaterial = new MeshBasicNodeMaterial({
-    color: '#ffd166',
-    transparent: true,
-    opacity: 0.9,
-    depthTest: false,
-    depthWrite: false,
-    toneMapped: false,
-    fog: false,
-    side: DoubleSide,
-  });
-  private prewarmedPickupMarker?: Mesh;
+  private readonly pickupView: ActionPickups;
   private readonly geometry = new BufferGeometry();
   private readonly positions = new Float32Array(256 * 18);
   private readonly material = new MeshBasicNodeMaterial({ color: '#ffd166', depthWrite: false, side: DoubleSide });
@@ -158,6 +140,12 @@ export class ActionView extends Group {
     renderer: WebGPURenderer,
   ) {
     super();
+    this.pickupView = new ActionPickups(
+      world,
+      this,
+      id => this.model(action(id)),
+      (x, z) => this.ground?.(x, z) ?? null,
+    );
     this.prototypes.visible = false;
     this.add(this.prototypes);
     this.registry = new AssetRegistry(event => this.placeholders.push(event), { renderer, materials });
@@ -232,9 +220,7 @@ export class ActionView extends Group {
       if (opening && assetId === action(opening).viewAssetId) group.add(asset.model.clone(true));
     }
     if (opening) {
-      this.prewarmedPickupMarker = new Mesh(this.pickupRingGeometry, this.pickupRingMaterial);
-      this.prewarmedPickupMarker.renderOrder = 94;
-      group.add(this.prewarmedPickupMarker);
+      this.pickupView.prewarm(group);
     }
     if (!group.children.length) return () => {};
     this.add(group);
@@ -423,7 +409,7 @@ export class ActionView extends Group {
     return this.character.node(category === 'ranged' ? 'hip' : 'torso') ?? null;
   }
   update(): void {
-    this.updatePickups();
+    this.pickupView.update();
     const combat = this.world.systems.combat,
       player = this.world.entities.get(1);
     if (!combat || !player) return;
@@ -734,60 +720,6 @@ export class ActionView extends Group {
       }
     }
   }
-  /** Rest each authored model on its broad side, with its lowest drawn vertex on the paving.
-   * Pickup presentation is independent of the player's carried weapons, including an empty rack. */
-  private updatePickups(): void {
-    for (const entity of this.world.entities.iterate())
-      if (entity.pickup && 'actionId' in entity.pickup) {
-        const { x, z } = entity.transform;
-        const support = this.ground?.(x, z) ?? this.world.systems.districts?.pavingHeight(x, z) ?? 0;
-        const owner = `${entity.pickup.actionId}|${entity.pickup.survivorOnly ? 1 : 0}|${entity.pickup.reachM ?? ''}`;
-        let pickup = this.pickups.get(entity.id, owner);
-        if (!pickup) {
-          const group = new Group();
-          // The street
-          // firearms that only survivors take lie on the street without the yellow ring.
-          if (!entity.pickup.survivorOnly) {
-            const marker = this.prewarmedPickupMarker ?? new Mesh(this.pickupRingGeometry, this.pickupRingMaterial);
-            this.prewarmedPickupMarker = undefined;
-            marker.renderOrder = 94;
-            marker.position.y = 0.018;
-            if (entity.pickup.reachM) marker.scale.setScalar(2.4);
-            if (entity.pickup.surfaceY !== undefined && entity.pickup.surfaceY > support + 0.05) marker.scale.setScalar(0.5);
-            group.add(marker);
-          }
-          pickup = group;
-          this.pickups.set(entity.id, pickup, owner);
-          this.add(pickup);
-        }
-        // The marker is usable while the weapon GLB streams; loading art must not hide the pickup.
-        if (!pickup.getObjectByName('pickup-rest')) {
-          const source = this.model(action(entity.pickup.actionId));
-          if (source) {
-            const rest = new Group();
-            rest.name = 'pickup-rest';
-            rest.add(source.clone(true));
-            const bounds = new Box3().setFromObject(rest, true),
-              size = bounds.getSize(new Vector3());
-            // Rest the thin axis on the paving for both long guns and upright tools.
-            if (size.z <= size.x && size.z <= size.y) rest.rotation.x = Math.PI / 2;
-            else if (size.x <= size.y) rest.rotation.z = Math.PI / 2;
-            bounds.setFromObject(rest, true);
-            rest.position.set(-(bounds.min.x + bounds.max.x) / 2, -bounds.min.y, -(bounds.min.z + bounds.max.z) / 2);
-            pickup.add(rest);
-          }
-        }
-        pickup.position.set(x, entity.pickup.surfaceY ?? support, z);
-        pickup.rotation.y = entity.transform.yaw;
-      }
-    for (const [id, model] of this.pickups) {
-      const pickup = this.world.entities.get(id)?.pickup;
-      if (!pickup || !('actionId' in pickup)) {
-        model.removeFromParent();
-        this.pickups.delete(id);
-      }
-    }
-  }
   /** Short ribbon from actual authored weapon-tip history, including overhead planes. */
   private updateTrail(): void {
     // Weapon swings trail from grip to tip; unarmed kicks (QA1-06) trail the striking foot so they read at distance.
@@ -985,11 +917,9 @@ export class ActionView extends Group {
     this.projectileGeometry.dispose();
     this.projectileMaterial.dispose();
     this.exhaustMaterial.dispose();
-    this.pickupRingGeometry.dispose();
-    this.pickupRingMaterial.dispose();
+    this.pickupView.dispose();
     for (const geometry of this.torchGeometries) geometry.dispose();
     for (const material of this.torchGlowMaterials) material.dispose();
-    this.pickups.clear();
     this.clear();
   }
 }

@@ -1,4 +1,4 @@
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import { l8BossArenas, l8EnclosureFootprints, primateClimbTree } from './data/bosses';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
 import { dCos, dSin } from '../../core/deterministicMath';

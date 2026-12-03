@@ -1,12 +1,13 @@
+import { survivor } from '../../data/survivor';
+import { actor, actorRadius, courierFollower, exemption, layers, pairExempt } from './actorContact';
+export { actorRadius, courierFollower, solidLargeCorpse } from './actorContact';
 import { SolidPlacement } from './SolidPlacement';
 import { StaticSolids } from './StaticSolids';
 import { tolerance, skin, type Point, type BodyProof, type CollisionOffender } from './solidTypes';
-import { infectedTraits } from '../../data/infected';
 import { goldenAngle, onBeat } from '../../core/agent';
 import { keyed } from './AgentKeys';
 import { groundAgent } from './grounding';
 import { resetResponse } from '../../core/MotionResponse';
-import { survivor } from '../../data/survivor';
 import { SpatialHash, type ContactCells } from '../spatial/SpatialHash';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
@@ -15,80 +16,6 @@ import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 /** Maximum static repair distance per tick for the pursuit body. */
 const pursuitRepairStep = 0.3;
-/** One physical footprint. Reach, crowd spacing and animation envelopes are owned by combat/presentation. */
-export function actorRadius(e: EntitySnapshot): number {
-  // Corgi uses a 0.88 m wide capsule, with fore/aft probes for its longer body.
-  if (e.health.current <= 0 && e.infected?.variant?.includes('mega-alpha')) return 1.45;
-  if (e.health.current <= 0 && infectedTraits(e.archetype)?.alpha) return 1;
-  return e.companion ? 0.44 : e.survivor ? survivor.radius : (e.combat?.radius ?? 0.35);
-}
-export function solidLargeCorpse(e: EntitySnapshot): boolean {
-  // The flock's dead birds are small; a pile of them must never wall the courier in (the flights leave 20+ corpses). The zoo flamingo (civilian) stays solid like before.
-  if (infectedTraits(e.archetype)?.smallCorpse) return false;
-  // Corpses on a high platform must not block its narrow stairs.
-  if (e.infected?.megaPhase && e.transform.y > 2) return false;
-  return (
-    e.health.current <= 0 &&
-    (!!e.civilian?.enclosureAnimal || !!infectedTraits(e.archetype)?.solidCorpse || !!e.infected?.variant?.includes('mega-alpha'))
-  );
-}
-// A courage-hiding pet is invisible and follows without crowd contact; navigation still keeps it outside static walls.
-function actor(e: EntitySnapshot): boolean {
-  return (
-    !!(e.survivor || e.infected || e.civilian || e.companion || e.escort) &&
-    ((e.health.current > 0 && !e.corpse && e.civilian?.state !== 'finished') || solidLargeCorpse(e)) &&
-    !e.hidden &&
-    e.companion?.state !== 'hide' &&
-    !e.infected?.hidden &&
-    !e.pendingAdmission &&
-    e.infected?.thrownBy === undefined &&
-    e.passengerOf === undefined
-  );
-}
-/** Living members of the courier's group are soft contact for her capsule.
- * Character separation still gives the follower room; physical admission and
- * the final transaction must not turn a packed group into a movement wall. */
-export function courierFollower(e: EntitySnapshot): boolean {
-  return (
-    e.health.current > 0 &&
-    !e.hidden &&
-    !e.infected &&
-    !e.infection &&
-    !e.infectionRise &&
-    (e.civilian?.survivor?.mode === 'follow' ||
-      e.civilian?.ally?.follow?.targetId === 1 ||
-      (e.civilian?.ally?.role === 'firefighter' && !e.civilian.ally.hold) ||
-      (e.escort && e.escort.state !== 'dead') ||
-      !!e.companion)
-  );
-}
-/** Passengers and clingers have an explicit owner. Cosmetics (dead bodies, debris) have no actor mask. */
-function pairExempt(a: EntitySnapshot | undefined, b: EntitySnapshot): boolean {
-  if (!a) return false;
-  if (a.contactExempt === b.id || b.contactExempt === a.id) return true;
-  if (a.companion?.letPass?.id === b.id || b.companion?.letPass?.id === a.id) return true;
-  if ((a.id === 1 && courierFollower(b)) || (b.id === 1 && courierFollower(a))) return true;
-  const passenger = a.passengerOf,
-    owner = a.attachedTo,
-    other = b.attachedTo;
-  return (
-    (passenger !== undefined && passenger === b.passengerOf) ||
-    (owner !== undefined && (owner === b.id || owner === other)) ||
-    (other !== undefined && other === a.id)
-  );
-}
-function layers(a: Point, b: Point): boolean {
-  return Math.abs(a.y - b.y) < 1.2;
-}
-function exemption(e: EntitySnapshot): number | string | undefined {
-  return (
-    e.passengerOf ??
-    e.attachedTo ??
-    e.civilian?.schedule?.[e.civilian.scheduleStep ?? 0]?.seatProp ??
-    (courierFollower(e) ? 'courier-follower' : undefined)
-  );
-}
-
 /** Simulation contact/admission owner. Static queries extend NavGrid's existing compound bake;
  * dynamic hulls use the existing SpatialHash and the APC's exact circle/OBB projection. */
 export class SolidRegistry {

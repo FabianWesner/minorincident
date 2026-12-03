@@ -1,5 +1,5 @@
 /** Defines the generic setup, proof, mutation and presentation steps supplied by A/B tour policies. */
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { TourStop } from './tour-types';
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface TourProofFields {}

@@ -4,7 +4,7 @@ import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
 import { levelIds, levelNumber, nextLevel, type LevelId } from '../sim/level/level';
 import { levelPackages } from '../sim/level/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json';
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import { debugCampaign, newCampaign, resumableLevel, type CampaignSave, type Difficulty } from '../sim/progression/Campaign';
 import { campaignLoadout } from '../sim/progression/apply';
 import { defaultBindings, type Action } from '../data/bindings';

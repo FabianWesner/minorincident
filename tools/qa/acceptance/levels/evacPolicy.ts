@@ -1,5 +1,5 @@
 /** Defines generic evacuation audit steps and the observation fields supplied by level policies. */
-import type { Game } from '../../../../src/Game';
+import type { Game } from '../../../../src/game/Game';
 import type { SceneSession } from '../../../scenelab/session';
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface EvacFields {}

@@ -1,4 +1,4 @@
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 
 /** Diagnostic observer only. Its records never feed the input driver's decisions. */
 export function installFinalAudit(): void {

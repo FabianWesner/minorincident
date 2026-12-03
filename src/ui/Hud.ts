@@ -1,3 +1,4 @@
+import { survivorCuePosition } from './hud/survivorCuePosition';
 import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
 import { HudWeapons } from './hud/HudWeapons';
 import { interactionPromptPosition, type PromptRect } from './promptPosition';
@@ -13,7 +14,7 @@ import type { SimWorld } from '../sim/root/SimWorld';
 import { weatherLabels } from '../data/weather';
 // Adapted from folio-2025 Map.js / Notifications.js by Bruno Simon (MIT, 41046b5):
 // world-to-map projection, persistent DOM pins, and identity-preserving text updates.
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import { infectedTraits } from '../data/infected';
 import { weaponKey } from '../data/weaponKeys';
 import { button, node, text as domText, setHidden, attribute, style } from './dom';
@@ -32,7 +33,7 @@ import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
 import type { ObjectiveView } from '../presentation/objectiveView';
 import type { ObjectiveDef } from '../sim/missions/types';
-import { viewProbes } from '../presentation/viewProbes';
+import { viewProbes } from '../presentation/ViewQa';
 const text: typeof domText = (element, value) => domText(element, devicePrompt(value, document.body.classList.contains('touch-ui')));
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 export class Hud {
@@ -855,48 +856,8 @@ export class Hud {
       setHidden(this.survivorCue, true);
       return;
     }
-    const p = this.game.view.project(cue.x, (regroup?.transform.y ?? source?.transform.y ?? -0.2) + 0.9, cue.z),
-      behind = p[2] > 1;
-    const sx = (p[0] + 1) * 50,
-      sy = (1 - p[1]) * 50;
-    const offscreen = behind || p[2] < -1 || Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1;
-    let left = sx,
-      top = sy,
-      offsetX = 0.5,
-      offsetY = 1,
-      arrowAngle = 0,
-      arrowLeft = '50%',
-      arrowTop = '100%';
-    if (offscreen) {
-      let dx = p[0],
-        dy = -p[1];
-      if (behind) {
-        dx = -dx;
-        dy = -dy;
-      }
-      if (!dx && !dy) dx = 1;
-      if (Math.abs(dx) >= Math.abs(dy)) {
-        left = dx > 0 ? 94 : 6;
-        top = 50 + Math.max(-35, Math.min(35, (dy / Math.abs(dx || 1)) * 35));
-        offsetX = dx > 0 ? 1 : 0;
-        offsetY = 0.5;
-        arrowLeft = dx > 0 ? '100%' : '0%';
-        arrowTop = '50%';
-      } else {
-        left = 50 + Math.max(-40, Math.min(40, (dx / Math.abs(dy)) * 40));
-        top = dy > 0 ? 92 : 8;
-        offsetY = dy > 0 ? 1 : 0;
-        arrowLeft = '50%';
-        arrowTop = dy > 0 ? '100%' : '0%';
-        const halfWidth = (Math.min(170, innerWidth * 0.4) / innerWidth) * 100 + 2;
-        left = Math.max(halfWidth, Math.min(100 - halfWidth, left));
-      }
-      arrowAngle = Math.atan2(dy * innerHeight, dx * innerWidth);
-    } else {
-      const halfWidth = (Math.min(170, innerWidth * 0.4) / innerWidth) * 100 + 2;
-      left = Math.max(halfWidth, Math.min(100 - halfWidth, left));
-      top = Math.max(18, Math.min(92, top));
-    }
+    const p = this.game.view.project(cue.x, (regroup?.transform.y ?? source?.transform.y ?? -0.2) + 0.9, cue.z);
+    const { left, top, offsetX, offsetY, arrowAngle, arrowLeft, arrowTop, offscreen } = survivorCuePosition(p, innerWidth, innerHeight);
     const remaining = (cue.until - tick) / (60 * (alarm ? 5 : (ping?.pingS ?? 1)));
     // A grab's rescue window is only one second: urgent alarms must be fully
     // readable on arrival, rather than spending that window fading in.

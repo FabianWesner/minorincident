@@ -1,4 +1,4 @@
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import { Rng } from '../../core/Rng';
 import type { Placement, Point } from '../../content/districts/types';
 import { cureCrossingLines } from './crossingStories';

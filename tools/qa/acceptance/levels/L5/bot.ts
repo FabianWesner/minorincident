@@ -15,8 +15,8 @@ import {
   visibleThreats,
   walkTo,
   type P,
-} from '../../../../../src/debug/bot/helpers';
-import { Walker } from '../../../../../src/debug/bot/Walker';
+} from '../../../../../src/sim/bot/helpers';
+import { Walker } from '../../../../../src/sim/bot/Walker';
 import { l5Of } from '../../../../../src/levels/L5/access';
 
 /**

@@ -22,7 +22,7 @@ import { CrowdFigureProbe } from '../render/characters/CrowdFigureProbe';
 import { corpseLayout } from '../render/characters/CorpseLayout';
 import type { Action, BindingMap } from '../data/bindings';
 import type { Recording } from '../input/Recorder';
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import type { EntityFilter, EntitySnapshot, GameEvent, GameStateSnapshot, InputFrame } from '../sim/world/types';
 import { deviceKinds, type DeviceKind, type DeviceOptions } from '../sim/interact/Interactables';
 import { hazardKinds, destructibleKinds, type HazardKind, type DestructibleKind, type HazardOptions } from '../sim/interact/Hazards';
@@ -75,7 +75,7 @@ export interface SSTestApi {
     /** Fixture health, like teleport: prepares an injured/dead civilian without changing friendly-fire rules. */
     health(id: number, current: number): void;
     /** L1 v2 (lane D): install the outbreak layer + morning population on the loaded D-GROVE; returns stats. */
-    l1Outbreak(setup?: import('../levels/grove/outbreak').GroveOutbreakSetup): { civilians: number };
+    l1Outbreak(setup?: import('../sim/grove/outbreak').GroveOutbreakSetup): { civilians: number };
     l1Stats(): Record<string, number>;
   };
   ready: Promise<void>;

@@ -1,3 +1,5 @@
+import { levelPackages } from '../level/levelRegistry';
+import { routineAssets } from '../../content/assets/worldDefinitions';
 /**
  * The D-GROVE morning town (L1's opening, and the town L4 repopulates): pedestrian groups, walkers, gardeners and seated
  * civilians placed on the district's named anchors (`cafe-patio`, `lab-door`, `parcel-counter`, ...), plus the refuge
@@ -7,10 +9,10 @@ import type { Vec2 } from '../../core/maths';
 import { Rng } from '../../core/Rng';
 import { pedestrianLooks, frailLook } from '../../data/npcs';
 import { soilDecorations } from '../../content/districts/decorationSurface';
-import { flowerClusterBoxes, standNear } from '../../sim/npc/gardening';
-import { seatAnchor } from '../../sim/npc/seats';
-import type { CivilianActivity, CivilianProp, Point } from '../../sim/npc/types';
-import type { Outbreak, PedestrianOptions } from '../../sim/outbreak/Outbreak';
+import { flowerClusterBoxes, standNear } from '../npc/gardening';
+import { seatAnchor } from '../npc/seats';
+import type { CivilianActivity, CivilianProp, Point } from '../npc/types';
+import type { Outbreak, PedestrianOptions } from '../outbreak/Outbreak';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 type Plan = PedestrianOptions & { at: Point; jog?: boolean; dog?: boolean };
@@ -35,6 +37,7 @@ interface GroveContext {
   world: Outbreak['world'];
   rng: Rng;
   anchor: (name: string) => Point | null;
+  landmarks: { garage: Point | null; lab: Point | null; fireStation: Point | null };
   clear: (p: Point, radius?: number) => boolean;
   snap: (p: Point, reach?: number) => Point | null;
   runs: Point[][];
@@ -65,6 +68,12 @@ function groveContext(outbreak: Outbreak): GroveContext {
     const a = layout.anchors[name];
     return a ? { x: a.position[0] + ox, z: a.position[2] + oz } : null;
   };
+  const landmarkNames = world.level?.populationLandmarks ?? levelPackages().find(level => level.populationLandmarks)?.populationLandmarks;
+  const landmarks = {
+    garage: landmarkNames ? anchor(landmarkNames.garage) : null,
+    lab: landmarkNames ? anchor(landmarkNames.lab) : null,
+    fireStation: landmarkNames ? anchor(landmarkNames.fireStation) : null,
+  };
   const clear = (p: Point, radius = 0.45) => nav.clear(p.x, p.z, radius);
   const snap = (p: Point, reach = 5): Point | null => {
     if (clear(p)) return { ...p };
@@ -83,7 +92,7 @@ function groveContext(outbreak: Outbreak): GroveContext {
   };
   const runs = sidewalkRuns(layout, ox, oz, clear);
   const bedBoxes = layout.placements
-    .filter(q => q.assetId.startsWith('prop.flower-bed'))
+    .filter(q => routineAssets[q.assetId]?.routineFlowerBed)
     .map(q => ({ x0: q.visualAabb.min[0] + ox, z0: q.visualAabb.min[2] + oz, x1: q.visualAabb.max[0] + ox, z1: q.visualAabb.max[2] + oz }));
   bedBoxes.push(...flowerClusterBoxes(soilDecorations(layout), [ox, oz]));
   const usedBeds = new Set<(typeof bedBoxes)[number]>();
@@ -97,9 +106,10 @@ function groveContext(outbreak: Outbreak): GroveContext {
   const pick = <T>(items: readonly T[]) => items[Math.floor(rng.next() * items.length)];
   const t = (min: number, max: number) => Math.round((min + rng.next() * (max - min)) * 60);
   const prop = (p: string | null | undefined) => (p ?? undefined) as CivilianProp | undefined;
+  const routineAnchors = levelPackages().find(level => level.populationRoutineAnchors)?.populationRoutineAnchors;
   const look = (target: Point, facing: Point, p?: string | null, s: [number, number] = [3, 8]): CivilianActivity => ({
     activity: 'look',
-    anchor: 'l1/look',
+    anchor: routineAnchors?.look ?? 'look',
     target,
     facing,
     ticks: t(...s),
@@ -107,26 +117,14 @@ function groveContext(outbreak: Outbreak): GroveContext {
   });
   const walk = (target: Point, p?: string | null): CivilianActivity => ({
     activity: 'walk',
-    anchor: 'l1/walk',
+    anchor: routineAnchors?.walk ?? 'walk',
     target,
     ticks: 1,
     prop: prop(p),
   });
   // QA1-11: interaction rings, vehicles, toys and gates stay clear - nobody stands or sits within 4 m of them.
-  const keepClear = [
-    'bike-start',
-    'parcel-counter',
-    'parcel-door',
-    'lab-bike-rack',
-    'lab-gate',
-    'lab-door',
-    'garage-door',
-    'garage-bat',
-    'fire-bay-door',
-    'fire-bay-trigger',
-    'carwash-start',
-    ...Object.keys(layout.anchors).filter(n => /^(gate|dumpster|alarm-car)-/.test(n)),
-  ]
+  const clearAnchors = world.level?.populationClearAnchors ?? levelPackages().flatMap(level => level.populationClearAnchors ?? []);
+  const keepClear = [...clearAnchors, ...Object.keys(layout.anchors).filter(n => /^(gate|dumpster|alarm-car)-/.test(n))]
     .map(anchor)
     .filter((p): p is Point => !!p);
   const free = (p: Point | null): Point | null => (p && keepClear.every(c => dHypot(c.x - p.x, c.z - p.z) >= 4) ? p : null);
@@ -137,6 +135,7 @@ function groveContext(outbreak: Outbreak): GroveContext {
     world,
     rng,
     anchor,
+    landmarks,
     clear,
     snap,
     runs,
@@ -193,7 +192,7 @@ function groveSeats(
   free: (p: Point | null) => Point | null,
 ): GroveSeat[] {
   return layout.placements
-    .filter(q => /^prop\.(bench|cafe-patio-set|garden-set|lawn-chair-[ab])$/.test(q.assetId))
+    .filter(q => routineAssets[q.assetId]?.routineSeat)
     .map(q => {
       const anchored = seatAnchor(q.assetId, q.position, q.yaw, q.scale, { x: ox, z: oz }),
         seat = anchored ?? { x: q.position[0] + ox, z: q.position[2] + oz },
@@ -319,7 +318,7 @@ function groveHubs(g: GroveContext, count: number): { patio: Point | null; garag
   // QA1-11: no standing group at the bus stop; walkers pass it instead (see the fill below).
   // PO rule 2026-10-07 (growth only by bites): the garage block is busy, so the house residents of beat 9 find people to bite
   // and the snowball is visible - two chat groups on the Elm Street sidewalks beside the garage and a coffee sitter nearby.
-  const garage = anchor('garage-door');
+  const garage = g.landmarks.garage;
   if (garage) {
     groveCircle(g, free(snap({ x: garage.x - 9, z: garage.z - 4.5 }, 3)), 3, ['phone', null, 'coffee']);
     groveCircle(g, free(snap({ x: garage.x + 10, z: garage.z - 10.5 }, 3)), 2, [null, 'bag']);
@@ -354,7 +353,7 @@ function groveWalkers(g: GroveContext, count: number, patio: Point | null, garag
     dogs = 0;
   // Larch Street stays busy: the first walkers use the sidewalks near the facility (section 3, beats 3-7), so the
   // outbreak meets pedestrians there instead of an empty street.
-  const lab = anchor('lab-door'),
+  const lab = g.landmarks.lab,
     nearLab = lab ? runs.filter(run => run.some(q => dHypot(q.x - lab.x, q.z - lab.z) < 45)) : [];
   let larch = Math.min(8, nearLab.length * 3);
   // ...and Maple Corner (the start) gets the first eight walkers.
@@ -363,7 +362,7 @@ function groveWalkers(g: GroveContext, count: number, patio: Point | null, garag
   let maple = Math.min(6, nearStart.length * 3);
   // ...and the beat 9 stretch from the garage to Fire Station 3 gets a dense share of the walkers and joggers: every sidewalk run
   // within 14 m of the straight garage -> station line (restored route of 2026-10-11: Elm Street west from the garage to the station).
-  const fire = anchor('fire-bay-door'),
+  const fire = g.landmarks.fireStation,
     onElm = (q: Point) => {
       if (!garage || !fire) return false;
       const dx = fire.x - garage.x,

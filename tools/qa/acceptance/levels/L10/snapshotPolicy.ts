@@ -4,7 +4,7 @@ export const snapshotPolicy: SnapshotPolicy = {
   ...ordinarySnapshot,
   maxSeconds: 1800,
   record(campaign, resume) {
-    campaign.cureResume = { ...resume, cameraZoom: 1 } as import('../../../../../src/sim/progression/Campaign').CampaignSave['cureResume'];
+    campaign.levelResume = { ...resume, cameraZoom: 1 } as import('../../../../../src/sim/progression/Campaign').CampaignSave['levelResume'];
     return { kind: 'campaign-save' };
   },
 };

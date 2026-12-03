@@ -1,3 +1,4 @@
+import { neighbor, reachableFrom, startCell } from './gridQueries';
 import { PathSearch, SearchRevisions } from './SearchState';
 import { heapPush, heapPop } from './searchHeap';
 import { segmentIntersectsWall } from './wallSegments';
@@ -646,25 +647,6 @@ export class NavGrid {
     position.x = x;
     position.z = z;
   }
-  private neighbor(cell: number, direction: number): number {
-    const x = cell % this.width,
-      z = Math.floor(cell / this.width);
-    return direction === 0
-      ? x > 0
-        ? cell - 1
-        : -1
-      : direction === 1
-        ? x + 1 < this.width
-          ? cell + 1
-          : -1
-        : direction === 2
-          ? z > 0
-            ? cell - this.width
-            : -1
-          : z + 1 < this.depth
-            ? cell + this.width
-            : -1;
-  }
   /** Reverse BFS for groups >20. Never exceeds the supplied expansion budget in one tick. */
   flow(x: number, z: number, budget: number): void {
     // The courier can fit closer to geometry than the grid's obstacle clearance.
@@ -682,7 +664,7 @@ export class NavGrid {
     while (this.head < this.tail && this.expansions++ < budget) {
       const cell = this.queue[this.head++];
       for (let d = 0; d < 4; d++) {
-        const n = this.neighbor(cell, d);
+        const n = neighbor(this, cell, d);
         if (n >= 0 && !this.blocked[n] && this.distance[n] < 0) {
           this.distance[n] = this.distance[cell] + 1;
           this.queue[this.tail++] = n;
@@ -695,7 +677,7 @@ export class NavGrid {
     if (cell < 0 || this.distance[cell] <= 0) return cell;
     let next = cell;
     for (let d = 0; d < 4; d++) {
-      const n = this.neighbor(cell, d);
+      const n = neighbor(this, cell, d);
       if (n >= 0 && this.distance[n] >= 0 && this.distance[n] < this.distance[next]) next = n;
     }
     return next;
@@ -732,46 +714,11 @@ export class NavGrid {
    * objective" where a budgeted `path` per candidate gives false "unreachable" answers over long distances.
    */
   reachableFrom(from: number): Uint8Array {
-    const seen = new Uint8Array(this.width * this.depth);
-    if (from < 0 || this.blocked[from]) return seen;
-    const queue = new Int32Array(seen.length);
-    let head = 0,
-      tail = 0;
-    seen[from] = 1;
-    queue[tail++] = from;
-    while (head < tail) {
-      const cell = queue[head++];
-      for (let d = 0; d < 4; d++) {
-        const n = this.neighbor(cell, d);
-        if (n >= 0 && !this.blocked[n] && !seen[n]) {
-          seen[n] = 1;
-          queue[tail++] = n;
-        }
-      }
-    }
-    return seen;
+    return reachableFrom(this, from);
   }
-  /**
-   * Start cell for a route: the nearest walkable cell that is in straight reach of the body (`radius`), so an agent beside a
-   * thin wall never starts on the cell behind it (same rule as `steer`). -1 when no walkable cell within 1.5 m is in reach
-   * (the body stands in a slot narrower than the baked clearance: see `escapeCell`).
-   */
+  /** Nearest walkable starting cell that the body can reach directly. */
   startCell(position: { x: number; z: number }, radius: number): number {
-    const nearest = this.nearestCell(position.x, position.z);
-    if (nearest < 0 || this.visible(position, { x: this.x(nearest), z: this.z(nearest) }, radius)) return nearest;
-    let best = -1,
-      distance = Infinity;
-    for (let dz = -3; dz <= 3; dz++)
-      for (let dx = -3; dx <= 3; dx++) {
-        const cell = this.cell(position.x + dx * this.cellSize, position.z + dz * this.cellSize);
-        if (cell < 0 || this.blocked[cell]) continue;
-        const d = (this.x(cell) - position.x) ** 2 + (this.z(cell) - position.z) ** 2;
-        if (d < distance && this.visible(position, { x: this.x(cell), z: this.z(cell) }, radius)) {
-          best = cell;
-          distance = d;
-        }
-      }
-    return best;
+    return startCell(this, position, radius);
   }
   /**
    * The nearest walkable cell within `range` metres (at least `minRange` away) that the body (`radius`) can walk to in a

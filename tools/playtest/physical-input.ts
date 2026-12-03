@@ -1,6 +1,6 @@
 /** Owns held-key bookkeeping and physical screen-to-WASD movement for a browser session. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { Body, Eyes } from './eyes';
 const hold = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 export const awayKeys = (e: Eyes, b: Body): string[] => {

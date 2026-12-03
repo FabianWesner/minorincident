@@ -1,3 +1,5 @@
+import { activeCivilianStates } from '../../core/civilianStates';
+import { dropPath } from '../steering/route';
 import { InfectionLifecycle } from './InfectionLifecycle';
 import { PedestrianPopulation } from './PedestrianPopulation';
 import { infectedTraits } from '../../data/infected';
@@ -12,7 +14,7 @@ import { pedestrianLooks } from '../../data/npcs';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CivilianActivity, CivilianProp, CivilianState, Point } from '../npc/types';
-import { HumanTargets } from './humans';
+import { countActivePedestrians, HumanTargets } from './humans';
 import { defendHuman } from '../npc/defence';
 import { combatHeightReachable } from '../targeting/height';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
@@ -24,7 +26,6 @@ import { walkNpc, npcStep } from '../locomotion/walk';
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
 const cowerThreatM = 15;
-const mobile = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
 
 /** A refuge doorstep (people shelter outside its closed door) or an off-map exit. */
 export interface Refuge {
@@ -150,7 +151,7 @@ export class Outbreak {
     const e = this.world.entities.get(targetId),
       c = e?.civilian,
       attacker = this.world.entities.get(sourceId);
-    if (!e || storyProtected(this.world, e) || !c?.panic || e.infection || !attacker || !mobile.has(c.state)) return;
+    if (!e || storyProtected(this.world, e) || !c?.panic || e.infection || !attacker || !activeCivilianStates.has(c.state)) return;
     delete c.panic.doorAt;
     c.attacker = sourceId;
     c.threat.x = attacker.transform.x;
@@ -273,7 +274,7 @@ export class Outbreak {
           c.panic.repickAt = tick;
         }
       } else if (c.state === 'flee' || c.state === 'hide') this.flee(e);
-      if (!e.hidden && e.civilian && mobile.has(c.state) && onBeat(keyed(e), tick, 2) && !this.aiBites()) this.contact(e);
+      if (!e.hidden && e.civilian && activeCivilianStates.has(c.state) && onBeat(keyed(e), tick, 2) && !this.aiBites()) this.contact(e);
     }
   }
 
@@ -323,7 +324,7 @@ export class Outbreak {
           c.panic.target = spot;
           delete c.panic.doorAt;
           this.state(e, 'flee');
-          c.path.length = 0;
+          dropPath(c, 'path');
           c.goal = -1;
           return;
         }
@@ -348,7 +349,7 @@ export class Outbreak {
           ];
           c.scheduleStep = 0;
           c.activityUntil = 0;
-          c.path.length = 0;
+          dropPath(c, 'path');
           c.goal = -1;
           return;
         }
@@ -433,7 +434,7 @@ export class Outbreak {
       c.scheduleStep = (step + 1) % schedule.length;
       c.activityUntil = 0;
       c.activityStarted = 0;
-      c.path.length = 0;
+      dropPath(c, 'path');
       c.goal = -1;
       panic.progressAt = tick;
       panic.progressFrom.x = e.transform.x;
@@ -568,7 +569,7 @@ export class Outbreak {
     }
     if (left <= 1.2 || (left <= 6 && tick - (h.since ?? tick) > 60)) {
       this.state(e, 'calm');
-      c.path.length = 0;
+      dropPath(c, 'path');
       c.goal = -1;
       c.schedule = [
         {
@@ -590,7 +591,7 @@ export class Outbreak {
     walkNpc(this.world, e, at, c.panic!.fleeSpeed, c, 0.2);
     if (h.leg < h.route.length && dHypot(e.transform.x - at.x, e.transform.z - at.z) < 2.5) {
       h.leg++;
-      c.path.length = 0;
+      dropPath(c, 'path');
       c.goal = -1;
     }
     if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
@@ -629,7 +630,7 @@ export class Outbreak {
       if (best && target && best.id !== panic.refuge) {
         panic.refuge = best.id;
         panic.target = target;
-        c.path.length = 0;
+        dropPath(c, 'path');
         c.goal = -1;
       }
       panic.repickAt = tick + 60;
@@ -705,7 +706,7 @@ export class Outbreak {
     const c = e.civilian!,
       at = { x: e.transform.x, z: e.transform.z };
     this.state(e, 'calm');
-    c.path.length = 0;
+    dropPath(c, 'path');
     c.goal = -1;
     delete c.panic!.doorAt;
     // Huddle facing the shelter (the doorway, the tent), back to the threat; the cower lasts only while infected are close (`shelterCower`).
@@ -845,7 +846,7 @@ export class Outbreak {
     this.state(e, 'flee');
     c.dangerUntil = tick + 120;
     c.panic!.target = null;
-    c.path.length = 0;
+    dropPath(c, 'path');
     c.goal = -1;
     c.story = null;
     c.panic!.repickAt = tick;
@@ -919,10 +920,7 @@ export class Outbreak {
   }
   /** Live pedestrians (not escaped, not turning, not dead). */
   liveCivilians(): number {
-    let count = 0;
-    for (const e of this.world.entities.iterate())
-      if (e.civilian?.panic && !e.civilian.enclosureAnimal && !e.hidden && !e.infection && mobile.has(e.civilian.state)) count++;
-    return count;
+    return countActivePedestrians(this.world);
   }
   /** Checkpoint restore: transient hearing and rescue bookkeeping of the discarded timeline (`started` comes back with the seam). */
   restore(): void {

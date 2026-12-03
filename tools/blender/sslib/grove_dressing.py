@@ -27,7 +27,7 @@ def rot(yaw, lx, lz):
 
 
 def load_static(root):
-    parts = sorted((root / 'src/assets/staticCollision').glob('*.json'))
+    parts = sorted((root / 'src/content/assets/staticCollision').glob('*.json'))
     return {asset: data['boxes'] for part in parts for asset, data in json.loads(part.read_text()).items()}
 
 

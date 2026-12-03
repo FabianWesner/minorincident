@@ -10,7 +10,7 @@ import { lastLevelNumber, levelAt } from '../level/level';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 export const SAVE_KEY = 'minor-incident.campaign';
-/** The level whose mid-level resume the save carries (`cureResume`) validates and migrates it. */
+/** The level whose mid-level resume the save carries (`levelResume`) validates and migrates it. */
 function resumeCodec(): NonNullable<import('../level/level').LevelCampaign['resume']> {
   const codec = levelPackages().find(p => p.campaign.resume)?.campaign.resume;
   if (!codec) throw new Error('No level package owns the campaign resume');
@@ -249,18 +249,23 @@ export function migrate(raw: unknown): unknown {
     delete settings.controlMode;
     raw = { ...raw, settings };
   }
+  // Older saves used the finale-specific field name; keep their resume record.
+  if (record(raw) && Object.hasOwn(raw, 'cureResume')) {
+    const { cureResume, ...rest } = raw;
+    raw = { ...rest, levelResume: rest.levelResume ?? cureResume };
+  }
   if (record(raw) && raw.version === 0) {
     const { level, ...rest } = raw;
     raw = { ...rest, version: 1, unlockedLevel: level };
   }
   if (record(raw) && raw.version === 1) raw = { ...raw, version: 2 };
   if (record(raw) && raw.version === 2)
-    raw = { ...raw, version: 3, ...(raw.cureResume === undefined ? {} : { cureResume: migrateResumeSeams(raw.cureResume) }) };
+    raw = { ...raw, version: 3, ...(raw.levelResume === undefined ? {} : { levelResume: migrateResumeSeams(raw.levelResume) }) };
   if (record(raw) && raw.version === 3)
     raw = { ...raw, version: 3, unlockedLevel: raw.completedLevels === 6 && raw.unlockedLevel === 6 ? 7 : raw.unlockedLevel };
   raw = dropLegacyL3Weapons(raw);
-  if (record(raw) && raw.cureResume !== undefined) {
-    let resume = raw.cureResume;
+  if (record(raw) && raw.levelResume !== undefined) {
+    let resume = raw.levelResume;
     if (record(resume)) {
       resume = { ...migrateResumeLighting(resume) };
       for (const key of ['current', 'checkpoint']) {
@@ -301,7 +306,7 @@ export function migrate(raw: unknown): unknown {
         }
       }
     }
-    raw = { ...raw, cureResume: resumeCodec().migrate(resume) };
+    raw = { ...raw, levelResume: resumeCodec().migrate(resume) };
   }
   for (const level of levelPackages()) {
     const own = level.campaign.saveRecord;
@@ -409,8 +414,8 @@ function validProgressRecords(save: CampaignSave): boolean {
     )
       return false;
   }
-  if (save.cureResume !== undefined) {
-    const resume = save.cureResume;
+  if (save.levelResume !== undefined) {
+    const resume = save.levelResume;
     if (
       !record(resume) ||
       (resume.cameraZoom !== undefined &&
@@ -521,9 +526,9 @@ const checkpointPrefix = 'minor-incident.checkpoint1:';
 /** A checkpoint event captures the same live and retry snapshot. Persist one
  * copy synchronously, without deflating both copies in the gameplay frame. */
 function checkpointRecord(save: CampaignSave): string | undefined {
-  if (!save.cureResume) return;
-  const { cureResume, ...campaign } = save;
-  const { current, checkpoint, ...view } = cureResume;
+  if (!save.levelResume) return;
+  const { levelResume, ...campaign } = save;
+  const { current, checkpoint, ...view } = levelResume;
   const snapshot = JSON.stringify(current);
   if (snapshot.length < 32768 || (current !== checkpoint && snapshot !== JSON.stringify(checkpoint))) return;
   return `${checkpointPrefix}[${JSON.stringify(campaign)},${JSON.stringify(view)},${snapshot}]`;
@@ -543,7 +548,7 @@ export function decodeSave(text: string | null): SaveResult {
       const parts: unknown = JSON.parse(text.slice(checkpointPrefix.length));
       if (!Array.isArray(parts) || parts.length !== 3 || !parts.every(record)) throw new Error('Invalid checkpoint record');
       const [campaign, view, current] = parts;
-      raw = { ...campaign, cureResume: { ...view, current, checkpoint: structuredClone(current) } };
+      raw = { ...campaign, levelResume: { ...view, current, checkpoint: structuredClone(current) } };
     } else raw = JSON.parse(text);
     const save = migrate(raw);
     if (validateSave(save)) return { status: 'ok', save: structuredClone(save) };
@@ -560,7 +565,7 @@ export function decodeSave(text: string | null): SaveResult {
 /** Mid-level records that can be discarded without touching campaign progress (the level restarts from its start). */
 /** Latest level first: the finale resume, the levels' own records, then the carried transport. */
 const resumeRecords = (): string[] => [
-  'cureResume',
+  'levelResume',
   ...levelPackages()
     .flatMap(p => (p.campaign.saveRecord?.key ? [p.campaign.saveRecord.key] : []))
     .reverse(),

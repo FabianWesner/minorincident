@@ -1,5 +1,5 @@
 /** Owns the level's production visual inspection setup and authored camera pose. */
-import type { Game } from '../../../../../src/Game';
+import type { Game } from '../../../../../src/game/Game';
 export const visualCapture = {
   level: 'L7',
   items: ['bounds-l7'],

@@ -20,7 +20,7 @@ const eventCues = {
 
 export const levelSixAudio: LevelAudio = {
   eventCues,
-  music: { streams: { calm: 'calm-L6', tension: 'tension-L6' }, stems: { bpm: 120 } },
+  music: { streams: { calm: 'calm-L6', tension: 'tension-L6' }, stems: { bpm: 120, transpose: -12, flatEvery: 3 } },
   event: (event, host) => {
     if (event.type !== 'l6.bang') return false;
     // A breach warning must survive the weapon/impact voices of the shelter fight.

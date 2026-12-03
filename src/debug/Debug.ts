@@ -1,7 +1,7 @@
 // Adapted from Bruno Simon folio-2025 Debug.js (MIT).
 import { Pane } from 'tweakpane';
 import { missionControls } from '../sim/missions/controls';
-import type { Game } from '../Game';
+import type { Game } from '../game/Game';
 import { lookRanges } from '../data/lookPatch';
 import { lookViewpoints } from '../data/lookViewpoints';
 import type { WorldLook } from '../data/worldLook';

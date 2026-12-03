@@ -5,7 +5,7 @@ import { cornBlocksSight } from '../../../../../src/levels/L10/farm';
 import { cure } from '../../../../../src/levels/L10/district';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
-import { Walker } from '../../../../../src/debug/bot/Walker';
+import { Walker } from '../../../../../src/sim/bot/Walker';
 import { isMega } from '../../../../../src/data/megaPresentation';
 import { finale as arena } from '../../../../../src/levels/L10/data/finale';
 import { cureCorgiToy, cureEscapeGaps } from '../../../../../src/levels/L10/data/story';
@@ -15,7 +15,7 @@ import { dHypot, dAtan2, dCos, dSin } from '../../../../../src/core/deterministi
 
 /** The existing L10 sim policy, available to browser diagnostics through bot.start. */
 export class LevelTenBot {
-  private readonly walker = new Walker();
+  private readonly walker = new Walker(() => this.w.systems.missions?.def.anchors['cure-console']);
   // Ordinary exploration inputs: visit the six placed finds and the escape gaps,
   // taking the field crossings instead of every ninety-degree road bend.
   // The machete is the crash-site find on the river-exit leg, so

@@ -1,4 +1,4 @@
-import { anchor, type DistrictGameplay } from './types';
+import { anchor, type DistrictGameplay } from '../../content/districts/types';
 /** A level uses the intact W0 zoo for sanctuary and outbreak; damage is live, not pre-dressed.
  * Named gates/animal centres/service anchors are consumed by subsequent encounter lanes.
  */

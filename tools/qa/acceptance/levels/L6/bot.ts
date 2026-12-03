@@ -1,12 +1,12 @@
 /** Owns the level's QA input policy, built from the shared walker and combat helpers. */
 import { playerProfile, type BotFactory } from '../botContract';
-import { strikeAt } from '../../../../../src/debug/bot/helpers';
+import { strikeAt } from '../../../../../src/sim/bot/helpers';
 import { LevelSixSubway } from '../../../../../src/levels/L6/LevelSixSubway';
 import { l6 } from '../../../../../src/levels/L6/data';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
-import { Walker } from '../../../../../src/debug/bot/Walker';
+import { Walker } from '../../../../../src/sim/bot/Walker';
 import { dHypot, dCos, dSin } from '../../../../../src/core/deterministicMath';
 export type L6Profile = 'complete' | 'typical' | 'newbie' | 'evade-only' | 'idle' | 'early-close';
 /** Ordinary inputs only: defend the rear, collect injured people, close clear gates, walk to Northgate. */

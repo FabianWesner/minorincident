@@ -1,13 +1,14 @@
-import { RenderRecovery } from './game/RenderRecovery';
-import { gamePerf, prepareScreenshot } from './game/performance';
-import type { PendingWarmup } from './game/warmup';
-import { cloneData } from './core/clone';
-import type { Inspection } from './debug/Inspection';
-import { LevelTransition, transitionPaint } from './ui/LevelTransition';
-import { ScreenFade } from './ui/ScreenFade';
-import { GameUI } from './ui/GameUI';
-import { debugFlagEnabled } from './ui/debugFlag';
-import { CampaignUI } from './ui/CampaignUI';
+import { touchInteractionAvailable } from './touchInteraction';
+import { RenderRecovery } from './RenderRecovery';
+import { gamePerf, prepareScreenshot } from './performance';
+import type { PendingWarmup } from './warmup';
+import { cloneData } from '../core/clone';
+import type { Inspection } from '../debug/Inspection';
+import { LevelTransition, transitionPaint } from '../ui/LevelTransition';
+import { ScreenFade } from '../ui/ScreenFade';
+import { GameUI } from '../ui/GameUI';
+import { debugFlagEnabled } from '../ui/debugFlag';
+import { CampaignUI } from '../ui/CampaignUI';
 import {
   completePending,
   newCampaign,
@@ -15,41 +16,41 @@ import {
   type CampaignSave,
   type CampaignSettings,
   type ProgressionPreset,
-} from './sim/progression/Campaign';
-import { heldAction } from './sim/progression/selection';
-import { applyCampaign } from './sim/progression/apply';
-import { resetCampaignStoryForReplay } from './sim/progression/Campaign';
-import { SaveStore } from './sim/progression/Save';
-import { completeCampaignLevel } from './sim/progression/carryover';
-import type { SurvivorVariant } from './data/survivor';
-import type { MissionCheckpoint } from './sim/missions/types';
-import type { InputDriver } from './input/InputDriver';
-import type { QaScenarioHooks } from './debug/scenarios';
-import { Quality, type QualitySetting } from './core/Quality';
-import { PerfOverlay } from './debug/performance/PerfOverlay';
-import { createViewQa } from './debug/viewQa';
-import { AudioService } from './audio/AudioService';
+} from '../sim/progression/Campaign';
+import { heldAction } from '../sim/progression/selection';
+import { applyCampaign } from '../sim/progression/apply';
+import { resetCampaignStoryForReplay } from '../sim/progression/Campaign';
+import { SaveStore } from '../sim/progression/Save';
+import { completeCampaignLevel } from '../sim/progression/carryover';
+import type { SurvivorVariant } from '../data/survivor';
+import type { MissionCheckpoint } from '../sim/missions/types';
+import type { InputDriver } from '../input/InputDriver';
+import type { QaScenarioHooks } from '../debug/scenarios';
+import { Quality, type QualitySetting } from '../core/Quality';
+import { PerfOverlay } from '../debug/performance/PerfOverlay';
+import { createViewQa } from '../debug/viewQa';
+import { AudioService } from '../audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
-import { levelAt, levelIds, levelNumber, nextLevel, type LevelId, type LevelPackage } from './sim/level/level';
-import { levelPackage } from './sim/level/levelRegistry';
-import type { TelemetrySink } from './telemetry/sink';
-import { InputSystem } from './input/InputSystem';
-import { Clock, SIM_FRAME_BUDGET_MS } from './core/Clock';
-import { Services } from './core/Services';
-import { Ticker } from './core/Ticker';
-import { GameView } from './render/GameView';
-import { levelViews } from './levels/views';
-import { gpuDeviceLostEvent, gpuErrorEvent } from './render/Renderer';
-import { loadLayouts } from './sim/district/layouts';
-import type { DistrictLayout, LevelComposition, Tier } from './content/districts/types';
-import { SimWorld } from './sim/root/SimWorld';
-import { applyStartingRack, assembleLevel } from './sim/root/assembleLevel';
-import { loadMeasure } from './assets/loadTiming';
-import { assetUrl } from './render/assets/assetUrl';
-import { prefetchLevel } from './render/assets/prefetch';
-import { compositions } from './content/compositions';
-import { loadGate } from './render/assets/loadGate';
+import { levelAt, levelIds, levelNumber, nextLevel, type LevelId, type LevelPackage } from '../sim/level/level';
+import { levelPackage } from '../sim/level/levelRegistry';
+import type { TelemetrySink } from '../telemetry/sink';
+import { InputSystem } from '../input/InputSystem';
+import { Clock, SIM_FRAME_BUDGET_MS } from '../core/Clock';
+import { Services } from '../core/Services';
+import { Ticker } from '../core/Ticker';
+import { GameView } from '../render/GameView';
+import { levelViews } from '../levels/views';
+import { gpuDeviceLostEvent, gpuErrorEvent } from '../render/Renderer';
+import { loadLayouts } from '../sim/district/layouts';
+import type { DistrictLayout, LevelComposition, Tier } from '../content/districts/types';
+import { SimWorld } from '../sim/root/SimWorld';
+import { applyStartingRack, assembleLevel } from '../sim/root/assembleLevel';
+import { loadMeasure } from '../assets/loadTiming';
+import { assetUrl } from '../render/assets/assetUrl';
+import { prefetchLevel } from '../render/assets/prefetch';
+import { compositions } from '../content/compositions';
+import { loadGate } from '../render/assets/loadGate';
 
 /** Injected composition root, with staged initialization adapted from Bruno Game.js. Level-agnostic: a level changes what
  * happens here only through its package (LevelPackage.campaign / shell, src/sim/level/level.ts). */
@@ -500,9 +501,9 @@ export class Game {
       this.world.systems.missions.begin();
       this.world.systems.missions.loadResume(opts.resume);
     }
-    if (liveResume && this.campaign?.cureResume?.cameraZoom !== undefined && !opts?.checkpoint) {
+    if (liveResume && this.campaign?.levelResume?.cameraZoom !== undefined && !opts?.checkpoint) {
       this.view.advance(0); // Apply the restored held weapon's cap before restoring its zoom.
-      this.view.view.zoom(Math.log(this.campaign.cureResume.cameraZoom / this.view.view.getState().targetZoom), true);
+      this.view.view.zoom(Math.log(this.campaign.levelResume.cameraZoom / this.view.view.getState().targetZoom), true);
       this.view.advance(0);
     }
     if (liveResume && this.campaign) {
@@ -620,7 +621,7 @@ export class Game {
     this.world.systems.missions?.prepare();
     // Restore actors/chunks before asset loading and shader warmup see the resident population.
     if (level?.campaign.autoBegin === 'world') this.world.systems.missions?.begin();
-    if (liveResume && this.campaign?.cureResume && !opts?.checkpoint) this.world.systems.missions?.loadResume(this.campaign.cureResume);
+    if (liveResume && this.campaign?.levelResume && !opts?.checkpoint) this.world.systems.missions?.loadResume(this.campaign.levelResume);
     const physicsStart = loadMeasure('level:mission+cast', missionStart);
     this.world.physics.prepare();
     loadMeasure('level:physics-prepare', physicsStart);
@@ -667,7 +668,7 @@ export class Game {
     if (!start) return Promise.reject(new Error('No level to restart'));
     this.telemetry?.restarting();
     if (start.campaign) this.campaign = structuredClone(start.campaign);
-    if (levelPackage(start.id)?.campaign.resume && this.campaign) delete this.campaign.cureResume;
+    if (levelPackage(start.id)?.campaign.resume && this.campaign) delete this.campaign.levelResume;
     return this.loadLevel(start.id, { seed: start.seed, tier: start.tier, setup: start.setup, record: !!start.setup });
   }
   async startCampaign(character: SurvivorVariant): Promise<void> {
@@ -832,45 +833,7 @@ export class Game {
   private simTick(): void {
     this.input.setDriving(this.world.systems.vehicles?.active != null && !this.world.hooks.courierMode?.(this.world, 'hatch'));
     this.input.setMountedGun(this.world.systems.mountedGun?.mounted === true);
-    const mission = this.world.systems.missions,
-      at = this.world.entities.get(1)?.transform;
-    const missionInteract =
-      !!mission &&
-      !!at &&
-      mission.def.steps.some(
-        step =>
-          step.type === 'interact' &&
-          mission.state.steps[step.id].status === 'active' &&
-          Math.hypot(at.x - mission.def.anchors[step.anchor].x, at.z - mission.def.anchors[step.anchor].z) <=
-            mission.def.anchors[step.anchor].radius,
-      );
-    const gun = this.world.systems.mountedGun;
-    const gunInteract = !!gun && (gun.mounted || gun.canMount());
-    // Retained campaign weapons use Pickups' stand-to-interact hold rather than
-    // an Interactable entity. Offer the same action on touch within its 1.5 m reach.
-    let pickupInteract = false;
-    if (at && this.input.scheme === 'touch')
-      for (const e of this.world.entities.iterate()) {
-        const pickup = e.pickup;
-        if (
-          pickup &&
-          'actionId' in pickup &&
-          pickup.armed &&
-          pickup.interactTicks &&
-          Math.hypot(at.x - e.transform.x, at.z - e.transform.z) <= 1.5
-        ) {
-          pickupInteract = true;
-          break;
-        }
-      }
-    this.input.touch.setInteractable(
-      this.world.systems.vehicles?.canInteract() === true ||
-        this.world.level?.shell?.touchInteract?.(this.world) === true ||
-        this.world.systems.interactables?.activeId != null ||
-        missionInteract ||
-        gunInteract ||
-        pickupInteract,
-    );
+    this.input.touch.setInteractable(touchInteractionAvailable(this.world, this.input.scheme === 'touch'));
     const player = this.world.entities.get(1)?.transform;
     // PO: after a respawn, held buttons/targets/modifiers from the fight before death must not carry over.
     const dead = this.world.entities.get(1)?.survivor?.diedAt != null;

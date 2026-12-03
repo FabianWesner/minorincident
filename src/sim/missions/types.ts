@@ -68,7 +68,7 @@ export interface MissionDef {
   id: string;
   briefing: string;
   anchors: Record<string, Anchor>;
-  gates: Record<string, { anchor: string; open: boolean }>;
+  gates: Record<string, { anchor: string; open: boolean; insideAnchor?: string; blockerId?: number; closeClearance?: boolean }>;
   items: string[];
   states: string[];
   counters: string[];

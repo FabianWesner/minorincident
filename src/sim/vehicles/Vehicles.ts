@@ -1,3 +1,4 @@
+import { vehicleNoise } from './vehicleNoise';
 import type { Car, CarTransition, VehicleState, VehicleTransfer, WreckBox } from './types';
 import { VehiclePassengers } from './VehiclePassengers';
 import { ApcContacts } from './ApcContacts';
@@ -207,7 +208,8 @@ export class Vehicles {
         }
         drive.boost = (!car.physics.def.armoured && scheme !== 'mouse-only' && frame.left.held) || !!policy?.boost?.(car.entity.id);
         drive.handbrake = frame.handbrake ?? frame.right.held;
-        if ((scheme !== 'mouse-only' && frame.left.down) || (car.physics.def.emergency && this.world.tick % 60 === 0)) this.noise(car);
+        if ((scheme !== 'mouse-only' && frame.left.down) || (car.physics.def.emergency && this.world.tick % 60 === 0))
+          vehicleNoise(this.world, car);
         // Recovery reverses on the opposite lock to the held steer (a three-point turn), so it adds to the turn the driver asks for
         // instead of undoing it; with right held the old fixed lock swung the nose straight back into the wall.
         // The handbrake (Space, the shake-off hint) no longer locks the rear wheels of the recovery reverse.
@@ -890,25 +892,6 @@ export class Vehicles {
     this.world.physics.playerBody!.setTranslation(player.transform, true);
     this.world.physics.playerBody!.setNextKinematicTranslation(player.transform);
     return vehicle.id;
-  }
-  private noise(car: Car): void {
-    const p = car.entity.transform;
-    const radius = car.physics.def.emergency ? 60 : 30,
-      kind = car.physics.def.emergency ? 'siren' : 'horn';
-    if (this.world.systems.combat) {
-      this.world.systems.combat.effects.noise(p, radius, car.entity.archetype, car.entity.id, kind);
-      return;
-    }
-    this.world.events.emit({
-      type: 'noise',
-      tick: this.world.tick,
-      sourceId: car.entity.id,
-      actionId: car.entity.archetype,
-      position: { x: p.x, y: p.y, z: p.z },
-      radius,
-      loudness: 1,
-      kind,
-    });
   }
   /** Native vehicle resources are rebuilt after E12 entity restore or world replacement. */
   rebuild(worldReset = false): void {

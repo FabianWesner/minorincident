@@ -16,8 +16,8 @@ import {
   visibleThreats,
   walkTo,
   type P,
-} from '../../../../../src/debug/bot/helpers';
-import { Walker } from '../../../../../src/debug/bot/Walker';
+} from '../../../../../src/sim/bot/helpers';
+import { Walker } from '../../../../../src/sim/bot/Walker';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 
 /** E22 section 8 bot profiles. `evade-only` never attacks; `idle` goes to the quartermaster and stays there. */

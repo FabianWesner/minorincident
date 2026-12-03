@@ -1,5 +1,5 @@
 /** The Scene Lab load barrier must still reject missing walking prefetch on the first drawn tick. */
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import { SceneSession, readSpec, stopServer, writeJson, type Backend } from '../scenelab/session';
 
 const backend = (process.argv[2] ?? 'webgpu') as Backend;

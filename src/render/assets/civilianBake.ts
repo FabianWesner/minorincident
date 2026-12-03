@@ -1,7 +1,7 @@
 import type { PreparedCivilian } from '../npc/prepareCivilianGeometry';
 import { decodeCivilianBake } from './civilianBakeData';
 import { registerDeathPoseRepair, type DeathPoseRepair } from '../characters/deathPose';
-import { viewProbes } from '../../presentation/viewProbes';
+import { viewProbes } from '../../presentation/ViewQa';
 export const civilianBakeStats = { workers: 0, submitted: 0, completed: 0, prebuilt: 0, failed: 0 };
 type Job = {
   id: number;

@@ -17,8 +17,8 @@ import {
   visibleThreats,
   walkTo,
   type P,
-} from '../../../../../src/debug/bot/helpers';
-import { Walker } from '../../../../../src/debug/bot/Walker';
+} from '../../../../../src/sim/bot/helpers';
+import { Walker } from '../../../../../src/sim/bot/Walker';
 
 /** E21 section 8 bot profiles. `evade-only` never attacks; `idle` stays where it starts in the station yard. */
 export type L3Profile = 'complete' | 'newbie' | 'evade-only' | 'idle';

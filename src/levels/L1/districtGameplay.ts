@@ -1,4 +1,4 @@
-import { anchor, type DistrictGameplay } from './types';
+import { anchor, type DistrictGameplay } from '../../content/districts/types';
 /**
  * D-GROVE: gameplay-only data on the skeleton layout. Lane A refines the layout; lane E wires objectives and
  * interactions through the mission (src/levels/missions.ts), so this table only carries the static markers.

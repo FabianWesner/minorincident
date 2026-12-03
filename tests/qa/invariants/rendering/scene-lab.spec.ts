@@ -4,7 +4,7 @@ import { expect, test } from '../../../../tools/browser-pool/fixtures';
 import { newCampaign, preset, type ProgressionPreset } from '../../../../src/sim/progression/Campaign';
 import { oracle } from '../oracles';
 import { SceneSession, readSpec, stopServer } from '../../../../tools/scenelab/session';
-import type { Game } from '../../../../src/Game';
+import type { Game } from '../../../../src/game/Game';
 import type { InstancedGroup } from '../../../../src/render/InstancedGroup';
 import type { Mesh } from 'three';
 import { PNG } from 'pngjs';

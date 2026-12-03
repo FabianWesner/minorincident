@@ -5,12 +5,12 @@
  */
 import type { Physics } from '../physics/Physics';
 import type { Lookdev } from '../debug/Lookdev';
-import type { Materials } from './Materials';
-import type { Occlusion } from './Occlusion';
-import type { PhysicsWireframe } from './PhysicsWireframe';
-import type { ProbeTargets, RenderProbes } from './RenderProbes';
-import type { Renderer } from './Renderer';
-import type { CameraPose } from './View';
+import type { Materials } from '../render/Materials';
+import type { Occlusion } from '../render/Occlusion';
+import type { PhysicsWireframe } from '../render/PhysicsWireframe';
+import type { ProbeTargets, RenderProbes } from '../render/RenderProbes';
+import type { Renderer } from '../render/Renderer';
+import type { CameraPose } from '../render/View';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { TimeOfDay } from '../data/timeOfDay';
 
@@ -70,3 +70,15 @@ export interface ViewQa {
   ): { readonly pose: CameraPose; readonly lit?: TimeOfDay } | undefined;
   wireframe(physics: Physics): PhysicsWireframe;
 }
+
+/** Optional shared view observers installed by the QA entry point. */
+export const viewProbes: {
+  /** HealthBars records every drawn bar for `snapshot().bars`. */
+  healthBars: boolean;
+  /** RoutineProps records hand contacts of held props for probes. */
+  routineHands: boolean;
+  /** Called after a minimap pin is placed, with the world position it marks. */
+  mapPin: ((pin: HTMLElement, x: number, z: number) => void) | null;
+  /** CPU slowdown the crowd bake worker simulates (?workerCpu; page CPU throttling does not reach workers). */
+  workerCpuRate: number;
+} = { healthBars: false, routineHands: false, mapPin: null, workerCpuRate: 1 };

@@ -1,6 +1,6 @@
 /** Owns the level's QA input policy, built from the shared walker and combat helpers. */
 import type { BotFactory } from '../botContract';
-import { Walker } from '../../../../../src/debug/bot/Walker';
+import { Walker } from '../../../../../src/sim/bot/Walker';
 import { Rng } from '../../../../../src/core/Rng';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';

@@ -1,5 +1,5 @@
 import { steerRoute } from '../../src/sim/steering/steer';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { CampaignSave } from '../../src/sim/progression/Campaign';
 import type { TourStop } from './tour-types';
 import type { TourBrowserPolicy, TourProofFields } from './tour-browser-policy';

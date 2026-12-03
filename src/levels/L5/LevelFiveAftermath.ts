@@ -1,7 +1,7 @@
 import { action } from '../../data/actions/catalog';
 import { levelFiveDialogue as dialogue } from './dialogue';
 import { l5, l5DroppedWeapons, l5Fires, l5Loadout, l5SearchRunner, l5Survivors, l5Wanderers, l5WeaponPickup } from './data';
-import { l5Dressing } from '../../content/districts/fairhaven/aftermathLayout';
+import { l5Dressing } from './aftermathLayout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';

@@ -1,11 +1,10 @@
 import { levelTool } from '../../sim/level/levelTools';
 /** Scene Lab composition and fixed-frame stepping, exposing window.__SCENE__ for scripted QA scenes. */
-import { assembleLevel } from '../../sim/root/assembleLevel';
-import { levelPackage } from '../../sim/level/levelRegistry';
+import { preparePresetLayouts } from '../../sim/level/prepareLevelLayouts';
 import { startCampaign } from '../../sim/progression/Campaign';
 import { levelAt, lastLevelNumber } from '../../sim/level/level';
 import { assetUrl } from '../../render/assets/assetUrl';
-import type { Game } from '../../Game';
+import type { Game } from '../../game/Game';
 import type { DistrictLayout, Point } from '../../content/districts/types';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -630,9 +629,7 @@ async function layoutSource(spec: SceneSpec): Promise<DistrictLayout | undefined
   if (!response.ok) throw new Error(`Layout ${spec.layout.district} not found`);
   const source = (await response.json()) as DistrictLayout;
   if (!spec.layout.level) return source;
-  const policy = levelPackage(spec.layout.level)?.campaign;
-  const aftermath = policy?.carryIn?.(policy.preset?.()).aftermath ?? null;
-  return assembleLevel(null, { layoutLevel: spec.layout.level, layouts: [source], aftermath })[0];
+  return preparePresetLayouts(spec.layout.level, [source])[0];
 }
 
 export function installSceneLab(game: Game): SceneLab {

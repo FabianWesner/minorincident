@@ -1,11 +1,11 @@
 /** Owns the level's QA input policy, built from the shared walker and combat helpers. */
 import type { BotFactory } from '../botContract';
-import { strikeAt } from '../../../../../src/debug/bot/helpers';
+import { strikeAt } from '../../../../../src/sim/bot/helpers';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
 import { l7Rocket } from '../../../../../src/levels/L7/data';
 import { l7CorridorAnchors } from '../../../../../src/levels/L7/corridor';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
-import { Walker } from '../../../../../src/debug/bot/Walker';
+import { Walker } from '../../../../../src/sim/bot/Walker';
 import { solidLargeCorpse } from '../../../../../src/sim/world/SolidRegistry';
 import { l7DepartureOf, l7EncountersOf } from '../../../../../src/levels/L7/services';
 import { dHypot } from '../../../../../src/core/deterministicMath';

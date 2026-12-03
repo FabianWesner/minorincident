@@ -1,3 +1,4 @@
+export { l5Anchors } from './anchors';
 /**
  * Level 5 "Aftermath" tuning table (specs/epic-23-level-5-aftermath.md sections 4 and 5; the PO document wins). Data only.
  * Same city as L4 (D-FAIR, world metres, origin at the map centre, X east, Z south), hours later, at sunset: the W5 twin of the
@@ -6,7 +7,6 @@
  */
 import { l5Metro, l5Survivors } from '../../content/districts/fairhaven/aftermath';
 export {
-  l5Anchors,
   l5DroppedWeapons,
   l5Fires,
   l5Metro,

@@ -1,9 +1,9 @@
+export { l4Anchors } from './anchors';
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 import { pedestrianLooks } from '../../data/npcs';
 import { armedCivilians, armyAllies } from '../../data/allyRoster';
 import { l4CellarOutwardYaw, l4ConvoyColumn, l4FuelTruck, l4Route, l4RoutePose, l4TankPath } from '../../content/districts/fairhaven/camp';
 export {
-  l4Anchors,
   l4Cars,
   l4Convoy,
   l4ConvoyStations,

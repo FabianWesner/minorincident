@@ -1,4 +1,4 @@
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 /** Samples frame hitches, render failures and the explicitly requested forced-death diagnostic. */
 import type { Page } from 'playwright';
 import type { Eyes } from './eyes';

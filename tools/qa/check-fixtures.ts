@@ -27,7 +27,7 @@ for (const name of readdirSync(dir)
       if (f.kind === 'mission-resume') {
         m.begin();
         m.loadResume(f.resume as Parameters<typeof m.loadResume>[0]);
-      } else if (decoded.save.cureResume) m.loadResume(decoded.save.cureResume);
+      } else if (decoded.save.levelResume) m.loadResume(decoded.save.levelResume);
       const player = world.entities.get(1)!,
         start = { x: player.transform.x, z: player.transform.z };
       for (let i = 0; i < 300; i++) world.update();

@@ -1,10 +1,11 @@
-import type { SimWorld } from '../../sim/root/SimWorld';
-import { actorRadius, solidLargeCorpse } from '../../sim/world/SolidRegistry';
-import { NavGrid } from '../../sim/nav/NavGrid';
+import type { SimWorld } from '../root/SimWorld';
+import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
+import { NavGrid } from '../nav/NavGrid';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
-import { steerRoute } from '../../sim/steering/steer';
+import { steerRoute } from '../steering/steer';
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
 export class Walker {
+  constructor(private readonly elevatedOrigin?: () => { x: number; z: number } | undefined) {}
   private route = { path: [] as number[], goal: -1, pathIndex: 0 };
   private key = '';
   private readonly wp = { x: 0, z: 0 };
@@ -61,7 +62,8 @@ export class Walker {
         bodies = [...world.entities.iterate()].filter(
           e => solidLargeCorpse(e) && !e.hidden && Math.abs(e.transform.y - p.y) < 1.2 && dist(p, e.transform) < 35,
         );
-      const elevated = p.y > 2 && elevatedCorpses;
+      const origin = this.elevatedOrigin?.();
+      const elevated = p.y > 2 && elevatedCorpses && !!origin;
       const signature = `${elevated}:` + bodies.map(e => `${e.id}:${e.transform.x.toFixed(2)}:${e.transform.z.toFixed(2)}`).join('|');
       if (
         !this.bodyGrid ||
@@ -70,7 +72,6 @@ export class Walker {
         this.bodyGrid.signature !== signature
       ) {
         // Private planning data only. Production nav, bodies and collision are untouched.
-        const console = world.systems.missions!.def.anchors['cure-console'];
         // A ground-plane shortcut can run into the platform rail instead of
         // going around a corpse. Plan on the supported deck until its stair.
         const grid = elevated
@@ -78,7 +79,7 @@ export class Walker {
               { width: 30, depth: 28 },
               [],
               0.35,
-              { x: console.x - 10, z: console.z - 10 },
+              { x: origin!.x - 10, z: origin!.z - 10 },
               (x, z) =>
                 [
                   [0, 0],

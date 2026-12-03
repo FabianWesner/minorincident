@@ -3,8 +3,8 @@ import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame'
 import { l8BossArenas, l8Route, inRect, type L8BossId } from '../../../../../src/levels/L8/data/bosses';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
-import { Walker } from '../../../../../src/debug/bot/Walker';
-import { strikeAt } from '../../../../../src/debug/bot/helpers';
+import { Walker } from '../../../../../src/sim/bot/Walker';
+import { strikeAt } from '../../../../../src/sim/bot/helpers';
 import { l8Of } from '../../../../../src/levels/L8/access';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 /** Uses visible windups and ordinary movement/weapon input; there is no damage or mission-state assistance. */

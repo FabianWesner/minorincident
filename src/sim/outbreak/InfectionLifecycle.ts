@@ -1,3 +1,4 @@
+import { activeCivilianStates } from '../../core/civilianStates';
 /** Bite reactions and same-entity infection, transformation, admission and death lifecycle. */
 import type { Outbreak } from './Outbreak';
 import type { EntitySnapshot } from '../world/types';
@@ -13,7 +14,6 @@ import { onBeat } from '../../core/agent';
 import { dHypot } from '../../core/deterministicMath';
 import { npcStep } from '../locomotion/walk';
 const civ = campaignTuning.civilians;
-const mobile = new Set<CivilianState>(['calm', 'alarmed', 'flee']);
 /** Seconds of each transformation phase except collapse, which takes the rest of the 3.0 +/- 0.5 s (section 5.7). */
 const phaseS = { stagger: 0.5, eyes: 0.7, rise: 0.6 } as const;
 /** PO 11-29: longest wait (s) of a turned body for a free infected slot before it stays dead. */
@@ -67,7 +67,7 @@ export class InfectionLifecycle {
       storyProtected(this.outbreak.world, e) ||
       !c?.panic ||
       e.infection ||
-      !(mobile.has(c.state) || c.state === 'grabbed')
+      !(activeCivilianStates.has(c.state) || c.state === 'grabbed')
     )
       return;
     this.outbreak.stats.bites++;

@@ -1,3 +1,4 @@
+import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools } from './labApi';
 /**
@@ -69,6 +70,7 @@ export class L9Controller implements LevelController {
 }
 
 export const levelNine: LevelPackage = {
+  districtGameplay,
   tools: levelToolingEnabled ? labTools : undefined,
   dialogue: levelNineDialogue,
   presentation: levelNinePresentation,

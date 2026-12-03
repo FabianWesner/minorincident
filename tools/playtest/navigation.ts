@@ -1,6 +1,6 @@
 /** Executes common on-foot navigation, prompt interaction and stuck recovery from level policy decisions. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { Eyes } from './eyes';
 import type { LevelRun } from './types';
 import type { NavigationPolicy } from './navigation-policy';

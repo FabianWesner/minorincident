@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright';
-import type { Game } from '../../../../../src/Game';
+import type { Game } from '../../../../../src/game/Game';
 import { l9Of } from '../../../../../src/levels/L9/access';
 import { crossing } from '../../../../../src/content/districts/crossing';
 import { l9Course, l9Groups } from '../../../../../src/levels/L9/data';

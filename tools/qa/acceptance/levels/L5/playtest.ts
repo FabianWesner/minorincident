@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { visibleGroupCentre } from '../../../../playtest/eyes';
 import { l5Of } from '../../../../../src/levels/L5/access';
-import type { Game } from '../../../../../src/Game';
+import type { Game } from '../../../../../src/game/Game';
 import type { Page } from 'playwright';
 import { l5Fires, l5Survivors } from '../../../../../src/levels/L5/data';
 import type { Eyes } from '../../../../playtest/eyes';

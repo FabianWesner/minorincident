@@ -1,4 +1,4 @@
-import { worldAssets } from '../../assets/worldDefinitions';
+import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { Placement, Point } from '../../content/districts/types';
 import { cure } from './district';
 import { cureEncounters, cureEncounterSlots, cureMedkits } from './encounters';

@@ -1,3 +1,4 @@
+import { dropPath } from '../steering/route';
 import { vehicleTraits } from '../../data/vehicles';
 import { phaseOf } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
@@ -220,7 +221,7 @@ export class Damage {
     b.targetId = 0;
     b.hidden = false;
     b.perched = false;
-    b.path.length = 0;
+    dropPath(b, 'path');
     delete b.specialAttack;
     delete target.infectionRise;
     delete target.infection;

@@ -1,5 +1,5 @@
 /** Defines browser-safe softlock observations supplied by the registered level policies. */
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 type Context = {
   w: Game['world'];
   m: NonNullable<Game['world']['systems']['missions']>;

@@ -1,6 +1,6 @@
 import type { InputFrame } from '../../core/InputFrame';
-import type { SimWorld } from '../../sim/root/SimWorld';
-import type { EntitySnapshot } from '../../sim/world/types';
+import type { SimWorld } from '../root/SimWorld';
+import type { EntitySnapshot } from '../world/types';
 import type { Walker } from './Walker';
 import { dHypot } from '../../core/deterministicMath';
 

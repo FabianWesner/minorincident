@@ -2,7 +2,7 @@ import { isWorldTier } from '../../content/districts/types';
 import { compositions, sandboxTimeOfDay } from '../../content/compositions';
 import type { DistrictId, DistrictLayout, LevelComposition, Tier } from '../../content/districts/types';
 import { validateLayout } from '../../content/districts/validate';
-import { worldAssets as manifest } from '../../assets/worldDefinitions';
+import { worldAssets as manifest } from '../../content/assets/worldDefinitions';
 const cache = new Map<DistrictId, Promise<DistrictLayout>>();
 /** Load all selected districts before sim/render assembly. No background streaming during play. */
 export async function loadLayouts(

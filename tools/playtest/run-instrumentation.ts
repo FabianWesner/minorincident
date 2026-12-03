@@ -1,6 +1,6 @@
 /** Installs a run's input, damage and companion observations after the level begins. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { browserLevelConfig } from './level-scripts';
 type InstrumentationOptions = { audit: boolean; companionTrace: boolean; config: typeof browserLevelConfig };
 export async function installRunInstrumentation(page: Page, options: InstrumentationOptions): Promise<void> {

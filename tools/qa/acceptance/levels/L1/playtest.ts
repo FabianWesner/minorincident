@@ -1,5 +1,5 @@
 /** Owns the L1 decisions and observations used by real-input playtest sessions. */
-import type { Game } from '../../../../../src/Game';
+import type { Game } from '../../../../../src/game/Game';
 import type { Page } from 'playwright';
 import type { Body, Eyes } from '../../../../playtest/eyes';
 

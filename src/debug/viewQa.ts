@@ -1,18 +1,31 @@
 /**
- * Builds the QA switches and probe factories of GameView, Renderer and GameUI (render/ViewQa) from the page parameters.
+ * Builds the QA switches and probe factories of GameView, Renderer and GameUI (presentation/ViewQa) from the page parameters.
  * Only QA builds construct it (Game, motion lab); it owns the render probes, the lookdev scene, the physics wireframe
  * and the renderer's draw and node-build profiles.
  */
 import type { Camera, Object3D } from 'three/webgpu';
 import { photoSpots } from './scenarios/lookdev';
-import { worldAssets } from '../assets/worldDefinitions';
+import { worldAssets } from '../content/assets/worldDefinitions';
 import { Lookdev } from './Lookdev';
 import { PhysicsWireframe } from '../render/PhysicsWireframe';
 import { RenderProbes } from '../render/RenderProbes';
 import type { Renderer } from '../render/Renderer';
-import type { RendererQa, ViewQa } from '../render/ViewQa';
+import { viewProbes, type RendererQa, type ViewQa } from '../presentation/ViewQa';
+import { attribute } from '../ui/dom';
 import { debugFlagEnabled } from '../ui/debugFlag';
 import { holdsReviewCamera, labScene, qaSpot } from './qaSpots';
+
+/** Install the lightweight observers before either the game or motion lab starts. */
+export function installViewProbes(params: URLSearchParams): void {
+  const test = params.has('test');
+  viewProbes.healthBars = test;
+  viewProbes.routineHands = test;
+  viewProbes.workerCpuRate = Number(params.get('workerCpu') ?? 1);
+  viewProbes.mapPin = (pin, x, z) => {
+    attribute(pin, 'data-world-x', String(x));
+    attribute(pin, 'data-world-z', String(z));
+  };
+}
 
 export function createViewQa(params: URLSearchParams): ViewQa {
   const testMode = params.get('test') === '1';

@@ -37,7 +37,7 @@ export async function ensureSnapshots(level: string, ids: string[], seed = 1): P
         : startCampaign(level as RunnerLevel, seed);
       const resume = world.systems.missions!.saveResume(world.tick === setAt),
         description = `${level} checkpoint ${id} set at tick ${setAt}, stored at tick ${world.tick} (native complete bot, seed ${seed})`;
-      // L10 persists its retry record as campaign.cureResume (Game.saveCampaign at a checkpoint); the other levels use the mission-resume path.
+      // L10 persists its retry record as campaign.levelResume (Game.saveCampaign at a checkpoint); the other levels use the mission-resume path.
       const record = policy.record(campaign, resume);
       writeFixture(snapshotDir, {
         ...record,

@@ -1,3 +1,4 @@
+const cureScene = { console: 'cure-console', crash: 'cure-crash' } as const;
 /** Exposes the authored geometry and controllers needed by Scene Lab through the level package. */
 import { cure } from './district';
 import { curePursuitRoute } from './district';
@@ -8,6 +9,7 @@ import { cureEncounters } from './encounters';
 import { cureEncounterSlots } from './encounters';
 import { cureEncounterSpot } from './encounters';
 export const labTools = {
+  'cure-scene-ids': cureScene,
   'cure-district': cure,
   'cure-pursuit-route': curePursuitRoute,
   'cure-mission': levelTenMission,
@@ -19,6 +21,7 @@ export const labTools = {
 };
 declare module '../../sim/level/levelTools' {
   interface LevelTools {
+    'cure-scene-ids': typeof cureScene;
     'cure-district': typeof cure;
     'cure-pursuit-route': typeof curePursuitRoute;
     'cure-mission': typeof levelTenMission;

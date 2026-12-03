@@ -1,6 +1,6 @@
 /** Projects visible navigation targets and reads authored or drawn objective rings for the session driver. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { Eyes } from './eyes';
 import type { NavigationPolicy } from './navigation-policy';
 import { browserLevelConfig } from './level-scripts';

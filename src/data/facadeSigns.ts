@@ -49,36 +49,41 @@ export type FacadeSign = (XFaceSign | CentreXSign | ZFaceSign | OwnBoard) & {
 };
 
 /** The hospital LOD2 board covers the unlettered top row of its entrance directory. */
-export const facadeSigns: Readonly<Record<string, FacadeSign>> = {
-  'garage-detached': { face: 'x', faceX: 1.53, y: 3.25, zOff: 0, zHalf: 0.7, half: 0.09 },
-  hospital: { face: 'x', faceX: 10.54, y: 3.09, zOff: -8, zHalf: 2.35, half: 0.35, lod2Board: true },
-  'mainstreet-brick': { face: 'x', faceX: 2.86, y: 5.6, zOff: -0.025, zHalf: 0.525, half: 0.25 },
-  'park-lodge': { face: 'x', faceX: 3.955, y: 2.64, zOff: 0, zHalf: 1.1, half: 0.075 },
-  'zoo-gate': { face: 'x', faceX: 4.75, y: 3.21, zOff: 0, zHalf: 0.9, half: 0.17 },
-  'police-station': { face: 'x', faceX: 4.19, y: 2.96, zOff: 3, zHalf: 1.2, half: 0.17 },
-  police: { face: 'x', faceX: (4.19 * 10) / 12, y: (2.96 * 5) / 6.85, zOff: 1.5, zHalf: 0.6, half: (0.17 * 5) / 6.85 },
-  'cure-security-post': { face: 'x', faceX: 4.69, y: 4.38, zOff: -0.25, zHalf: 1.1, half: 0.12 },
-  'cure-motor-shelter': { face: 'x', faceX: 4.45, y: 4.3, zOff: 0, zHalf: 1.1, half: 0.2 },
-  'cure-warehouse': { face: 'x', faceX: 12.61, y: 5.75, zOff: 0, zHalf: 1.1, half: 0.1 },
+const facadeSignsByAsset: Readonly<Record<string, FacadeSign>> = {
+  'bld.garage-detached': { face: 'x', faceX: 1.53, y: 3.25, zOff: 0, zHalf: 0.7, half: 0.09 },
+  'bld.hospital': { face: 'x', faceX: 10.54, y: 3.09, zOff: -8, zHalf: 2.35, half: 0.35, lod2Board: true },
+  'bld.mainstreet-brick': { face: 'x', faceX: 2.86, y: 5.6, zOff: -0.025, zHalf: 0.525, half: 0.25 },
+  'bld.park-lodge': { face: 'x', faceX: 3.955, y: 2.64, zOff: 0, zHalf: 1.1, half: 0.075 },
+  'bld.zoo-gate': { face: 'x', faceX: 4.75, y: 3.21, zOff: 0, zHalf: 0.9, half: 0.17 },
+  'bld.police-station': { face: 'x', faceX: 4.19, y: 2.96, zOff: 3, zHalf: 1.2, half: 0.17 },
+  'bld.police': { face: 'x', faceX: (4.19 * 10) / 12, y: (2.96 * 5) / 6.85, zOff: 1.5, zHalf: 0.6, half: (0.17 * 5) / 6.85 },
+  'bld.cure-security-post': { face: 'x', faceX: 4.69, y: 4.38, zOff: -0.25, zHalf: 1.1, half: 0.12 },
+  'bld.cure-motor-shelter': { face: 'x', faceX: 4.45, y: 4.3, zOff: 0, zHalf: 1.1, half: 0.2 },
+  'bld.cure-warehouse': { face: 'x', faceX: 12.61, y: 5.75, zOff: 0, zHalf: 1.1, half: 0.1 },
   // The vestibule wall above the canopy backs the full board.
-  'cure-lab-main': { face: 'centre-x', dx: 13.705, y: 4.1, zHalf: 2.3, half: 0.19, titlePx: 96 },
+  'bld.cure-lab-main': { face: 'centre-x', dx: 13.705, y: 4.1, zHalf: 2.3, half: 0.19, titlePx: 96 },
   // Replaces the lettering on the authored entrance board; it stands clear of the raised original letters.
-  'reptile-house': { face: 'centre-x', dx: 5.08, y: 3, fromBase: true, zHalf: 1.2, half: 0.28, brackets: true },
-  supermarket: { face: 'z', faceZ: 4.563, xOff: 0, xHalf: 1.1, y: 3.1, half: 0.2 },
-  pharmacy: { face: 'z', faceZ: 3.22, xOff: 0, xHalf: 1.1, y: 3.1, half: 0.2 },
+  'bld.reptile-house': { face: 'centre-x', dx: 5.08, y: 3, fromBase: true, zHalf: 1.2, half: 0.28, brackets: true },
+  'bld.supermarket': { face: 'z', faceZ: 4.563, xOff: 0, xHalf: 1.1, y: 3.1, half: 0.2 },
+  'bld.pharmacy': { face: 'z', faceZ: 3.22, xOff: 0, xHalf: 1.1, y: 3.1, half: 0.2 },
   // The gym's camera-facing entrance is on local +Z; a tree screens the +X side.
-  gym: { face: 'z', faceZ: 7.05, xOff: 0, xHalf: 1.5, y: 3.2, half: 0.35 },
+  'bld.gym': { face: 'z', faceZ: 7.05, xOff: 0, xHalf: 1.5, y: 3.2, half: 0.35 },
   // The Food Court reuses the diner lot; its low entrance monument on local +X is not tree-screened. Other diners keep
   // their own board.
-  'joes-diner': { face: 'x', faceX: 1.405, y: 2.24, zOff: 4.2175, zHalf: 1.35, half: 0.9, onlyLabel: 'food court' },
+  'bld.joes-diner': { face: 'x', faceX: 1.405, y: 2.24, zOff: 4.2175, zHalf: 1.35, half: 0.9, onlyLabel: 'food court' },
   // Named physical signs in the authored LODs. The fire station keeps its own "SUNSET GROVE / FIRE DEPT" board; a second
   // atlas board over it flipped with the see-through cut.
-  'gas-station': { face: 'own' },
-  'maple-hardware': { face: 'own' },
-  school: { face: 'own' },
-  substation: { face: 'own' },
-  'fire-station': { face: 'own' },
+  'bld.gas-station': { face: 'own' },
+  'bld.maple-hardware': { face: 'own' },
+  'bld.school': { face: 'own' },
+  'bld.substation': { face: 'own' },
+  'bld.fire-station': { face: 'own' },
 };
+
+/** Sign lookup by the local building name, retained for consumers of the shared table. */
+export const facadeSigns: Readonly<Record<string, FacadeSign>> = Object.fromEntries(
+  Object.entries(facadeSignsByAsset).map(([id, sign]) => [id.slice(4), sign]),
+);
 
 /** The sign of a building asset (`bld.<name>`), if it has one. */
 export function facadeSignOfAsset(assetId: string): FacadeSign | undefined {

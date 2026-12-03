@@ -13,7 +13,7 @@ import type { LookUniforms } from '../LookUniforms';
 import type { QualityTier } from '../../core/Quality';
 import type { SceneActors } from './SceneActors';
 import type { LevelViewRegistry } from '../levelView';
-import type { ViewQa } from '../ViewQa';
+import type { ViewQa } from '../../presentation/ViewQa';
 import type { LevelSceneViews } from './LevelSceneViews';
 import type { CourierPresenter } from '../characters/CourierPresenter';
 import { DistrictView } from '../DistrictView';

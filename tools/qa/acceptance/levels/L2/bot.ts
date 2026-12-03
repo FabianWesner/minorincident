@@ -4,8 +4,8 @@ import { Rng } from '../../../../../src/core/Rng';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
-import { dist, jammed, newStuck, visibleThreats, walkTo, type P } from '../../../../../src/debug/bot/helpers';
-import { Walker } from '../../../../../src/debug/bot/Walker';
+import { dist, jammed, newStuck, visibleThreats, walkTo, type P } from '../../../../../src/sim/bot/helpers';
+import { Walker } from '../../../../../src/sim/bot/Walker';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 
 /** E20 section 8 bot profiles. `aggressive` stays at the rescue and fights; `idle` stands by the truck after arrival. */

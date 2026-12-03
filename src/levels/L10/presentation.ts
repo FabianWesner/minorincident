@@ -231,6 +231,9 @@ export const levelTenPresentation: LevelPresentation = {
     consoleAction: (mission, step) => (mission.def.id === 'L10' ? consoleActions[step.id] : undefined),
   },
   hud: {
+    missionActor: (world, role) => (role === 'trap-switch' ? world.systems.missions?.state.actors['arena-gate-switch'] : undefined),
+    hasMissionItem: (world, role) => role === 'companion-toy' && !!world.systems.missions?.state.items.includes('corgi-toy'),
+    missionItemId: (_world, role) => (role === 'companion-toy' ? 'corgi-toy' : undefined),
     drawsAsCrates: (world, id) => !!l10EncountersOf(world)?.state.convoyCrates?.includes(id),
     // The Mega's own bar once it can be hurt (cure installed).
     bossBar: world =>

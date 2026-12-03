@@ -1,6 +1,6 @@
 /** Owns browser instrumentation installation, renderer/profile setup and entry through the production menu or QA fixtures. */
 import type { Page, BrowserContext } from 'playwright';
-import type { Game } from '../../src/Game';
+import type { Game } from '../../src/game/Game';
 import type { SessionOptions } from './types';
 import { join } from 'node:path';
 import { installThreatObserver } from './threat-observer';

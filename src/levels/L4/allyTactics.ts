@@ -22,7 +22,7 @@ export const perimeterDefence: AllyCombatStrategy = {
       dist(target.transform, ally.transform) <= 6
     );
   },
-  rankTarget(_world, _ally, target, rank) {
-    return rank === 1 && inside(target.transform) ? 2 : rank;
+  orderTarget(_world, _ally, target, rank, score) {
+    return { rank: rank === 1 && inside(target.transform) ? 2 : rank, score };
   },
 };

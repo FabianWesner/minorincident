@@ -44,7 +44,7 @@ export interface Aabb {
 }
 export interface Placement extends PlacementTransform {
   /** Explicit opt-in; protected story objects retain their authored collision and appearance. */
-  destruction?: import('../../data/destructionModel').DestructionPolicy;
+  destruction?: import('../../content/assets/destructionModel').DestructionPolicy;
   /** Reviewed navigation obstruction: use the authored box yaw instead of its conservative collision proxy. */
   orientedFootprint?: boolean;
   /** Bolted furniture keeps a prop body/seat anchor but cannot be pushed out of its authored position. */
@@ -144,7 +144,7 @@ export interface DistrictGameplay {
   id: DistrictId;
   /** The corgi is safe here: it cannot be hurt, has no courage bar and warns instead of fighting (spec 5.8). */
   companionSafe?: boolean;
-  /** The town of the living morning population and its refuge doors (src/levels/grove/population.ts). */
+  /** The town of the living morning population and its refuge doors (src/sim/grove/population.ts). */
   morningTown?: boolean;
   playerStart: PositionRef;
   spawns: PositionRef[];
