@@ -75,7 +75,7 @@ export interface SSTestApi {
     /** Fixture health, like teleport: prepares an injured/dead civilian without changing friendly-fire rules. */
     health(id: number, current: number): void;
     /** L1 v2 (lane D): install the outbreak layer + morning population on the loaded D-GROVE; returns stats. */
-    l1Outbreak(setup?: import('../sim/root/groveOutbreak').GroveOutbreakSetup): { civilians: number };
+    l1Outbreak(setup?: import('../sim/root/installGroveOutbreak').GroveOutbreakSetup): { civilians: number };
     l1Stats(): Record<string, number>;
   };
   ready: Promise<void>;

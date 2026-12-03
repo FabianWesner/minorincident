@@ -3,16 +3,16 @@
  * civilians placed on the district's named anchors (`cafe-patio`, `lab-door`, `parcel-counter`, ...), plus the refuge
  * doors they flee to. District gameplay shared by the L1 and L4 packages; it imports no level package.
  */
-import { levelPackages } from '../level/levelRegistry';
 import { routineAssets } from '../../content/assets/worldDefinitions';
 import type { Vec2 } from '../../core/maths';
 import { Rng } from '../../core/Rng';
 import { pedestrianLooks, frailLook } from '../../data/npcs';
 import { soilDecorations } from '../../content/districts/decorationSurface';
-import { flowerClusterBoxes, standNear } from '../npc/gardening';
-import { seatAnchor } from '../npc/seats';
+import { flowerClusterBoxes, standNear } from './gardening';
+import { seatAnchor } from './seats';
+import { districtRoutineLabels } from './populationRoutines';
 import type { CivilianActivity, CivilianProp, Point } from '../npc/types';
-import type { Outbreak, PedestrianOptions } from './Outbreak';
+import type { Outbreak, PedestrianOptions } from '../outbreak/Outbreak';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 type Plan = PedestrianOptions & { at: Point; jog?: boolean; dog?: boolean };
@@ -38,6 +38,7 @@ interface GroveContext {
   rng: Rng;
   anchor: (name: string) => Point | null;
   landmarks: { garage: Point | null; lab: Point | null; fireStation: Point | null };
+  routines: { walk: string; look: string; chat: string; seat: string; flowers: string; haven: string };
   clear: (p: Point, radius?: number) => boolean;
   snap: (p: Point, reach?: number) => Point | null;
   runs: Point[][];
@@ -55,6 +56,23 @@ interface GroveContext {
   seatNear: (p: Point | null, radius: number) => GroveSeat | undefined;
 }
 
+/** Find the nearest clear point in a deterministic square search. */
+function snapClear(p: Point, clear: (point: Point) => boolean, reach = 5): Point | null {
+  if (clear(p)) return { ...p };
+  let best: Point | null = null,
+    distance = reach;
+  for (let dz = -reach; dz <= reach; dz += 0.5)
+    for (let dx = -reach; dx <= reach; dx += 0.5) {
+      const q = { x: p.x + dx, z: p.z + dz },
+        d = dHypot(dx, dz);
+      if (d < distance && clear(q)) {
+        best = q;
+        distance = d;
+      }
+    }
+  return best;
+}
+
 /** The district, the authoring stream and the plan helpers of `populateGrove`. */
 function groveContext(outbreak: Outbreak): GroveContext {
   const world = outbreak.world,
@@ -68,28 +86,15 @@ function groveContext(outbreak: Outbreak): GroveContext {
     const a = layout.anchors[name];
     return a ? { x: a.position[0] + ox, z: a.position[2] + oz } : null;
   };
-  const landmarkNames = world.level?.populationLandmarks ?? levelPackages().find(level => level.populationLandmarks)?.populationLandmarks;
+  const landmarkNames = district.gameplay.populationLandmarks;
   const landmarks = {
     garage: landmarkNames ? anchor(landmarkNames.garage) : null,
     lab: landmarkNames ? anchor(landmarkNames.lab) : null,
     fireStation: landmarkNames ? anchor(landmarkNames.fireStation) : null,
   };
+  const routines = districtRoutineLabels(district.gameplay);
   const clear = (p: Point, radius = 0.45) => nav.clear(p.x, p.z, radius);
-  const snap = (p: Point, reach = 5): Point | null => {
-    if (clear(p)) return { ...p };
-    let best: Point | null = null,
-      distance = reach;
-    for (let dz = -reach; dz <= reach; dz += 0.5)
-      for (let dx = -reach; dx <= reach; dx += 0.5) {
-        const q = { x: p.x + dx, z: p.z + dz },
-          d = dHypot(dx, dz);
-        if (d < distance && clear(q)) {
-          best = q;
-          distance = d;
-        }
-      }
-    return best;
-  };
+  const snap = (p: Point, reach = 5): Point | null => snapClear(p, clear, reach);
   const runs = sidewalkRuns(layout, ox, oz, clear);
   const bedBoxes = layout.placements
     .filter(q => routineAssets[q.assetId]?.routineFlowerBed)
@@ -106,10 +111,10 @@ function groveContext(outbreak: Outbreak): GroveContext {
   const pick = <T>(items: readonly T[]) => items[Math.floor(rng.next() * items.length)];
   const t = (min: number, max: number) => Math.round((min + rng.next() * (max - min)) * 60);
   const prop = (p: string | null | undefined) => (p ?? undefined) as CivilianProp | undefined;
-  const routineAnchors = levelPackages().find(level => level.populationRoutineAnchors)?.populationRoutineAnchors;
+  const routineAnchors = routines;
   const look = (target: Point, facing: Point, p?: string | null, s: [number, number] = [3, 8]): CivilianActivity => ({
     activity: 'look',
-    anchor: routineAnchors?.look ?? 'look',
+    anchor: routineAnchors.look,
     target,
     facing,
     ticks: t(...s),
@@ -117,13 +122,13 @@ function groveContext(outbreak: Outbreak): GroveContext {
   });
   const walk = (target: Point, p?: string | null): CivilianActivity => ({
     activity: 'walk',
-    anchor: routineAnchors?.walk ?? 'walk',
+    anchor: routineAnchors.walk,
     target,
     ticks: 1,
     prop: prop(p),
   });
   // QA1-11: interaction rings, vehicles, toys and gates stay clear - nobody stands or sits within 4 m of them.
-  const clearAnchors = world.level?.populationClearAnchors ?? levelPackages().flatMap(level => level.populationClearAnchors ?? []);
+  const clearAnchors = district.gameplay.populationClearAnchors ?? [];
   const keepClear = [...clearAnchors, ...Object.keys(layout.anchors).filter(n => /^(gate|dumpster|alarm-car)-/.test(n))]
     .map(anchor)
     .filter((p): p is Point => !!p);
@@ -136,6 +141,7 @@ function groveContext(outbreak: Outbreak): GroveContext {
     rng,
     anchor,
     landmarks,
+    routines,
     clear,
     snap,
     runs,
@@ -225,7 +231,7 @@ function groveCircle(g: GroveContext, center: Point | null, n: number, props: (s
         handProp: props[i % props.length],
         yaw: -dAtan2(center.z - at.z, center.x - at.x),
         schedule: [
-          { activity: 'chat', anchor: 'l1/chat', target: at, facing: center, ticks: t(6, 12), prop: prop(props[i % props.length]) },
+          { activity: 'chat', anchor: g.routines.chat, target: at, facing: center, ticks: t(6, 12), prop: prop(props[i % props.length]) },
           look(at, center, props[i % props.length], [1.5, 3]),
           ...(stroll ? [walk(stroll, props[i % props.length]), walk(at, props[i % props.length])] : []),
         ],
@@ -247,7 +253,7 @@ function groveSitter(g: GroveContext, near: Point | null): boolean {
     schedule: [
       {
         activity: 'sit',
-        anchor: 'l1/seat',
+        anchor: g.routines.seat,
         target: q.target,
         seat: q.seat,
         seatLift: q.seatLift,
@@ -257,7 +263,7 @@ function groveSitter(g: GroveContext, near: Point | null): boolean {
       },
       {
         activity: 'stand',
-        anchor: 'l1/seat',
+        anchor: g.routines.seat,
         target: q.target,
         seat: q.seat,
         seatLift: q.seatLift,
@@ -294,9 +300,9 @@ function groveGardener(g: GroveContext, ref: Point, reach = 30): Plan | null {
       role: 'bathrobe-neighbor',
       yaw: 0,
       schedule: [
-        { activity: 'water', anchor: 'l1/flowers', target: a.target, facing: a.facing, ticks: t(5, 8), prop: 'watering-can' },
+        { activity: 'water', anchor: g.routines.flowers, target: a.target, facing: a.facing, ticks: t(5, 8), prop: 'watering-can' },
         walk(b.target, 'watering-can'),
-        { activity: 'water', anchor: 'l1/flowers', target: b.target, facing: b.facing, ticks: t(4, 7), prop: 'watering-can' },
+        { activity: 'water', anchor: g.routines.flowers, target: b.target, facing: b.facing, ticks: t(4, 7), prop: 'watering-can' },
         walk(a.target, 'watering-can'),
       ],
     };

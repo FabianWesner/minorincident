@@ -1,6 +1,6 @@
 import { oracle } from './oracles';
 import { loadLevel } from './world';
-import { seatAnchor, seatSpecs, sitHipHeight } from '../../../src/sim/npc/seats';
+import { seatAnchor, seatSpecs, sitHipHeight } from '../../../src/sim/district/seats';
 import type { DistrictLayout } from '../../../src/content/districts/types';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 const sceneActor = (e: EntitySnapshot) =>

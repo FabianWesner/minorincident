@@ -131,7 +131,7 @@ export class DistrictWorld {
     const hooks = hooksOf(this.level).layout;
     hooks?.finalizeDistrict?.(d.id, layout);
     const gameplay = {
-      ...(d.gameplay ?? gameplayForDistrict(d.id)),
+      ...(d.gameplay ?? gameplayForDistrict(d.id, this.level?.districtGameplay)),
       ...(d.gameplay ? undefined : this.level?.districtOverrides?.[d.id]),
       ...d.overrides,
     };

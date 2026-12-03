@@ -653,17 +653,17 @@ export class Mission {
     };
   }
   /** Serializable live progress plus the last reached retry checkpoint, for the existing SaveStore. */
-  saveResume(atCheckpoint = false): { current: MissionCheckpoint; checkpoint: MissionCheckpoint } {
+  saveResume(atCheckpoint = false): { level: import('../level/level').LevelId; current: MissionCheckpoint; checkpoint: MissionCheckpoint } {
+    const level = this.world.level?.id;
+    if (!level) throw new Error('Cannot save a mission resume without its level package');
     const checkpoint = this.checkpoints.get(this.state.checkpoint ?? 'start');
     if (!checkpoint) throw new Error('Mission has no reached checkpoint');
-    // The synchronous checkpoint event already owns this exact world snapshot.
-    // Copy it once for persistence rather than capturing the world again and
-    // cloning a second identical retry record in the same gameplay frame.
+    // Reuse the synchronous checkpoint event's snapshot instead of recapturing the same tick.
     if (atCheckpoint && checkpoint.tick === this.world.tick) {
       const snapshot = cloneData(checkpoint);
-      return { current: snapshot, checkpoint: snapshot };
+      return { level, current: snapshot, checkpoint: snapshot };
     }
-    return { current: this.capture(), checkpoint: structuredClone(checkpoint) };
+    return { level, current: this.capture(), checkpoint: structuredClone(checkpoint) };
   }
   /** Called after region/AI services are installed; restores their normal snapshot seams. */
   loadResume(saved: { current: MissionCheckpoint; checkpoint: MissionCheckpoint }): void {

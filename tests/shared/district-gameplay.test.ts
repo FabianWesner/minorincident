@@ -7,10 +7,10 @@ import { loadMission } from '../../tools/sim-runner/load';
 describe('district gameplay ownership', () => {
   test('resolves level-authored records independently of the active level', () => {
     const authored = levelPackages().flatMap(level => (level.districtGameplay ? [level.districtGameplay] : []));
-    expect(authored).toHaveLength(5);
+    expect(authored).toHaveLength(4);
     for (const gameplay of authored) {
       expect(districtGameplay[gameplay.id]).toBeUndefined();
-      expect(gameplayForDistrict(gameplay.id)).toBe(gameplay);
+      expect(gameplayForDistrict(gameplay.id, gameplay)).toBe(gameplay);
     }
   });
 

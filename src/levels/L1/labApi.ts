@@ -1,4 +1,4 @@
-import { installGroveOutbreak } from '../../sim/root/groveOutbreak';
+import { installGroveOutbreak } from '../../sim/root/installGroveOutbreak';
 import { performanceScenes, defaultPerformance } from './performanceFixture';
 import type { LevelSceneSpec, LabLayoutRules } from '../../sim/level/labFixture';
 import { setupFixture } from './labFixtures';

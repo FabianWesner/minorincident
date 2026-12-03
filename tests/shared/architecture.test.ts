@@ -175,6 +175,14 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
     });
   const found = offenders(srcImportEdges(process.cwd(), true));
   expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
+  const registrySearches = files('src')
+    .filter(
+      path => !path.includes('/levels/') && !path.endsWith('/sim/level/levelRegistry.ts') && !path.endsWith('/sim/progression/Campaign.ts'),
+    )
+    .flatMap(path =>
+      [...readFileSync(path, 'utf8').matchAll(/levelPackages\s*\(\s*\)\s*\.\s*find\s*\(/g)].map(match => `${path}:${match.index}`),
+    );
+  expect(registrySearches, 'shared sim resolves level-owned data by the running level id').toEqual([]);
 });
 
 /** Exceptions cover rule leaves, individual enum values and methods together. */
