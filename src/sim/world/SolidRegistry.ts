@@ -1,6 +1,8 @@
 import { survivor } from '../../data/survivor';
 import { actor, actorRadius, courierFollower, exemption, layers, pairExempt } from './actorContact';
 export { actorRadius, courierFollower, solidLargeCorpse } from './actorContact';
+import { ContactGeometry } from './ContactGeometry';
+import { ClearanceVolumes } from './ClearanceVolumes';
 import { SolidPlacement } from './SolidPlacement';
 import { StaticSolids } from './StaticSolids';
 import { tolerance, skin, type Point, type BodyProof, type CollisionOffender } from './solidTypes';
@@ -19,6 +21,7 @@ const pursuitRepairStep = 0.3;
 /** Simulation contact/admission owner. Static queries extend NavGrid's existing compound bake;
  * dynamic hulls use the existing SpatialHash and the APC's exact circle/OBB projection. */
 export class SolidRegistry {
+  readonly contactGeometry = new ContactGeometry();
   readonly offenders: CollisionOffender[] = [];
   failures = 0;
   admitted = 0;
@@ -163,8 +166,12 @@ export class SolidRegistry {
   private infectedNav: import('../nav/NavGrid').NavGrid | undefined;
   private readonly scenery: StaticSolids;
   private readonly placement: SolidPlacement;
+  /** Numeric solver iteration limits by actor; absent entries use three ordinary passes. */
+  readonly separationPasses = new Map<number, { ordinary: number; crowded: number }>();
+  readonly clearance: ClearanceVolumes;
   constructor(private readonly world: SimWorld) {
-    this.scenery = new StaticSolids(world, this.contact, this.nearby, () => this.maxActor);
+    this.clearance = new ClearanceVolumes(world);
+    this.scenery = new StaticSolids(world, this.contact, this.nearby, () => this.maxActor, this.clearance);
     this.placement = new SolidPlacement(world, this, this.scenery, this.contact, this.nearby, {
       maxActor: () => this.maxActor,
       committing: () => this.committing,
@@ -199,7 +206,7 @@ export class SolidRegistry {
     this.placement.bodyConflict = false;
     if (!Number.isFinite(at.x) || !Number.isFinite(at.y) || !Number.isFinite(at.z) || !Number.isFinite(radius) || radius <= 0) return false;
     const e = ignoreId === undefined ? undefined : this.world.entities.get(ignoreId);
-    if (e && this.world.hooks.contact?.convoy?.clearOfMovingVehicles?.(this.world, at, e, radius) === false) return false;
+    if (!this.clearance.clear(at, radius, e)) return false;
     if (this.hasSolids() && !this.scenery.clearStatics(at, radius, e, e?.companion ? Math.min(limit, skin) : limit)) return false;
     if (!bodies) return true;
     this.query.x = at.x;
@@ -706,7 +713,7 @@ export class SolidRegistry {
     }
     if (proof) proof.blocked = 0;
     let valid = this.projectProposal(e, radius);
-    if (e.id === 1) valid = this.sweepCourier(p);
+    if (e.id === 1) valid = this.placement.sweepCourier(p);
     let spread = false;
     if (e.infected?.pursuit) {
       // Only the repair push is limited: measured from this tick's proposal, so intended moves and scripted relocations
@@ -777,24 +784,6 @@ export class SolidRegistry {
       if (valid) break;
     }
     return valid;
-  }
-  /** The courier's correction crosses the same 3D sweep as ordinary input (a clear endpoint can otherwise cut a riser or deck). */
-  private sweepCourier(p: Transform): boolean {
-    const physics = this.world.physics,
-      body = physics.playerBody,
-      collider = physics.playerCollider,
-      controller = physics.characterController;
-    if (body && collider && controller) {
-      physics.world!.propagateModifiedBodyPositionsToColliders();
-      const from = body.translation(),
-        displacement = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
-      controller.computeColliderMovement(collider, displacement, undefined, collider.collisionGroups());
-      controller.computedMovement(displacement);
-      p.x = from.x + displacement.x;
-      p.y = from.y + displacement.y;
-      p.z = from.z + displacement.z;
-    }
-    return false;
   }
   /** The fallback after a failed repair: the old pose or a nearby clear spot; else the body is re-admitted later (undefined). */
   private fallbackProposal(
@@ -880,6 +869,8 @@ export class SolidRegistry {
     };
   }
   reset(): void {
+    this.clearance.reset();
+    this.separationPasses.clear();
     this.startClearance = undefined;
     this.scenery.barriers.clear();
     this.scenery.barrierRevision = 0;

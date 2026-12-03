@@ -29,7 +29,6 @@ export class Followers {
   private readonly strategies: Record<FollowerKind, FollowerStrategy> = {
     survivor: (world, e) => updateSurvivor(world, e),
     ally: (world, e, ctx) => updateAlly(world, e, ctx.sees!, ctx.hatch),
-    'level-companion': (world, e) => !!world.hooks.companion?.step?.(world, e),
   };
   /** The courier's walked trail (trail formations, the companion's escort shoulder). */
   readonly trail = new CourierTrail();
@@ -43,10 +42,14 @@ export class Followers {
       companion: { progress: { x: NaN, z: NaN, tick: 0 }, yieldUntil: 0 },
     };
   }
+  /** Available formation intent; resolving it does not move the actor. */
+  plan(e: EntitySnapshot, shared = false): FollowPlan | undefined {
+    return this.world.hooks.followers?.formation?.plan?.(this.world, e, shared) ?? (shared ? sharedPlan(e) : undefined);
+  }
   /** One tick of a follower the level plans (LevelFollowerHooks.plan), or with `shared` a follow-mode survivor's
    * shared band; false = no plan for it. */
   follow(e: EntitySnapshot, shared = false): boolean {
-    const plan = this.world.hooks.followers?.plan?.(this.world, e) ?? (shared ? sharedPlan(this.world, e) : undefined);
+    const plan = this.plan(e, shared);
     if (!plan) return false;
     runPlan(this.world, e, plan, this.parts);
     return true;

@@ -27,15 +27,20 @@ function resolve(world: SimWorld, name: (typeof headNames)[number] | (typeof tai
 }
 /** Every seam in checkpoint order: world systems, the level's world services (in level order), the level controller, then the pursuit and the minigun. */
 export function checkpointSeams(world: SimWorld): [string, SnapshotSeam][] {
-  const out: [string, SnapshotSeam][] = [];
+  const out = new Map<string, SnapshotSeam>();
   const add = (name: string, seam: SnapshotSeam | undefined) => {
-    if (seam) out.push([name, seam]);
+    if (seam) out.set(name, seam);
   };
   for (const name of headNames) add(name, resolve(world, name));
   for (const id of levelIds) for (const [name, seam] of Object.entries(world.levelServices[id]?.seams() ?? {})) add(name, seam);
   for (const [name, seam] of Object.entries(world.systems.missions?.controller?.seams?.() ?? {})) add(name, seam);
-  for (const name of tailNames) add(name, resolve(world, name));
-  return out;
+  for (const name of tailNames) {
+    const seam = out.get(name) ?? resolve(world, name);
+    // An owning service may override a world seam, retaining its original place after level state restores.
+    out.delete(name);
+    add(name, seam);
+  }
+  return [...out];
 }
 export function captureSeams(world: SimWorld): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -49,11 +54,6 @@ export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | u
     if (!saved || !(name in saved)) continue;
     const snapshot = seam.migrate ? seam.migrate(structuredClone(saved[name])) : structuredClone(saved[name]);
     if (seam.ticks) rebaseTicks(snapshot, seam.ticks as TickFields<unknown>, delta);
-    if (name === 'megaPursuit') {
-      const ready = !!world.hooks.mega?.keptOnRestore?.(world);
-      // A level restores the Mega's exact checkpoint alive/dead state. Other
-      // pursuits keep their existing post-checkpoint kill persistence rule.
-      world.systems.megaPursuit!.restore(snapshot, respawn && !ready, world.rules.mega.profile.killSurvivesRetry && (respawn || !ready));
-    } else seam.restore(snapshot);
+    seam.restore(snapshot, respawn);
   }
 }

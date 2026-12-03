@@ -1,3 +1,4 @@
+import { vehicleSurfaceCap } from './vehicleSurface';
 import { vehicleNoise } from './vehicleNoise';
 import type { Car, CarTransition, VehicleState, VehicleTransfer, WreckBox } from './types';
 import { VehiclePassengers } from './VehiclePassengers';
@@ -16,7 +17,6 @@ import { Bicycle } from './Bicycle';
 import { Obstacles } from './Obstacles';
 import { VehicleBody } from './VehicleBody';
 import { emitEngine } from './ConvoySound';
-import type { LevelVehiclePolicy } from '../level/level';
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 import { infectedTraits } from '../../data/infected';
 /** Mission APC re-entry reach from any point of the hull (see hullEntry). */
@@ -105,7 +105,7 @@ export class Vehicles {
     car.physics.overspeedDamp = apcFloor.overspeedDamp;
   }
   /** The mission's policy for its own vehicles. */
-  private get policy(): LevelVehiclePolicy | undefined {
+  private get policy() {
     return this.world.systems.missions?.controller?.vehicles;
   }
   /** The level's terrain cap and the damage floor compose once, including damage/checkpoint rebuilds. */
@@ -115,7 +115,7 @@ export class Vehicles {
     let share = car.entity.vehicle!.floor
       ? apcFloor.speedShare + ((1 - apcFloor.speedShare) * car.entity.health.current) / car.entity.health.max
       : 1;
-    const capMs = car.entity.vehicle!.floor ? this.world.hooks.vehicles?.floorSpeedCapMs?.(this.world, car.entity) : undefined;
+    const capMs = car.entity.vehicle!.floor ? vehicleSurfaceCap(this.world, car.entity) : undefined;
     if (capMs !== undefined) share *= capMs / car.physics.def.topSpeed;
     return share;
   }

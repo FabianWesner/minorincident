@@ -1,3 +1,4 @@
+import { concealedAt, coverBlocksSight } from '../targeting/concealment';
 import { visibleCivilianStates } from '../../core/civilianStates';
 import { infectedTraits } from '../../data/infected';
 import type { Vec2 } from '../../core/maths';
@@ -189,7 +190,7 @@ export class Perception {
   readonly rangeM = campaignTuning.infected.visionRangeM;
   /** PO 10-16: "Alpha awareness: needs to be level independent". Ordinary infected retain their level rules. */
   private closeAwareness(e: EntitySnapshot): boolean {
-    return this.world.rules.perception.closeAwarenessAll || !!infectedTraits(e.archetype)?.alpha;
+    return this.world.rules.perception.closeAwarenessM > 0 || !!infectedTraits(e.archetype)?.alpha;
   }
   get hearingM(): number {
     return this.world.rules.perception.hearingM;
@@ -212,7 +213,10 @@ export class Perception {
     if (!player || this.world.tick >= (this.shotUntil.get(1) ?? 0)) return false;
     const distance = dHypot(player.transform.x - e.transform.x, player.transform.z - e.transform.z);
     const shot = this.world.rules.perception.shotAwareness;
-    return distance <= shot.rangeM && (!shot.los || this.lineOfSight(e.transform, player.transform));
+    return (
+      (shot.occludedM > 0 && distance <= shot.occludedM) ||
+      (shot.visibleM > 0 && distance <= shot.visibleM && this.lineOfSight(e.transform, player.transform))
+    );
   }
   /** Clear line of sight between two ground points (static cover walls + active dynamic blockers). */
   lineOfSight(from: Vec2, to: Vec2): boolean {
@@ -229,14 +233,15 @@ export class Perception {
       (this.world.systems.weather?.modifiers.infectedSight ?? 1) *
       (this.world.systems.lightPower?.sightMultiplier(target) ?? 1);
     // Concealing cover (crops) limits sight to 3 m when either end stands in it.
-    const concealed = this.world.hooks.sight?.concealedAt;
-    const crop = !!concealed && (concealed(this.world, e.transform.x, e.transform.z) || concealed(this.world, target.x, target.z));
+    const crop = concealedAt(this.world, e.transform.x, e.transform.z) || concealedAt(this.world, target.x, target.z);
     return distance <= (crop ? Math.min(3, range) : range);
   }
   /** Detection: inside the cone and range with clear line of sight. */
   sees(e: EntitySnapshot, target: Vec2): boolean {
     return (
-      this.inCone(e, target) && !this.world.hooks.sight?.blocked?.(this.world, e.transform, target) && this.lineOfSight(e.transform, target)
+      this.inCone(e, target) &&
+      !coverBlocksSight(this.world, [e.transform.x, e.transform.z], [target.x, target.z]) &&
+      this.lineOfSight(e.transform, target)
     );
   }
   /** A chased target stays tracked inside this range in any direction while line of sight is clear (PO 10-09: "walking
@@ -247,7 +252,7 @@ export class Perception {
   /** Keeps an already chased target: the wide tracking cone, or within `chaseKeepM` with line of sight. */
   tracks(e: EntitySnapshot, target: Vec2, targetId?: number): boolean {
     if (this.closeAwareness(e) && this.hears(e, target, targetId)) return true;
-    if (this.world.hooks.sight?.blocked?.(this.world, e.transform, target)) return false;
+    if (coverBlocksSight(this.world, [e.transform.x, e.transform.z], [target.x, target.z])) return false;
     const dx = target.x - e.transform.x,
       dz = target.z - e.transform.z,
       distance = dHypot(dx, dz);
@@ -269,7 +274,8 @@ export class Perception {
     // Allies share this query for defence; PO #25 changes infected awareness only.
     if (!e.infected) return squared <= 4 && this.lineOfSight(e.transform, target);
     if (!this.closeAwareness(e)) return squared <= 4 && this.lineOfSight(e.transform, target);
-    if (!this.world.rules.perception.hearingFloor) {
+    const hearingFloorM = this.world.rules.perception.hearingFloorM;
+    if (hearingFloorM === null) {
       if (squared > 144) return false;
       let entity = targetId !== undefined ? this.world.entities.get(targetId) : undefined;
       if (targetId === undefined)
@@ -292,7 +298,7 @@ export class Perception {
       return squared <= radius * radius;
     }
     // The original six-metre floor stays, including still/crouched humans.
-    if (squared <= this.hearingM * this.hearingM) return true;
+    if (squared <= hearingFloorM * hearingFloorM) return true;
     if (squared > 144) return false;
     // Only the courier's running/shooting expands the radius. Keep the common
     // six-metre query free of entity lookups and square roots in large hordes.
@@ -310,7 +316,10 @@ export class Perception {
   closestHeard(e: EntitySnapshot): HumanTarget | undefined {
     let best: HumanTarget | undefined,
       distance = Infinity;
-    for (const h of this.humans.within(e.transform, this.closeAwareness(e) ? 12 : this.hearingM)) {
+    for (const h of this.humans.within(
+      e.transform,
+      this.closeAwareness(e) ? this.world.rules.perception.closeAwarenessM || 12 : this.hearingM,
+    )) {
       const d = dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z);
       if (d < distance && this.hears(e, h.position, h.id)) {
         best = h;

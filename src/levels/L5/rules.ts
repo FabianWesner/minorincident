@@ -10,8 +10,8 @@ export const level5Rules = levelRules({
       { tick: 60 * 60, kind: 'fog', blend: 60, preset: { flakes: 0.35, wind: 0.04, clouds: 0.2 } },
     ],
   },
-  perception: { hearingM: 6, shotRushM: 12, closeAwarenessAll: true, hearingFloor: true },
-  civilians: { armsSurvivors: true },
+  perception: { hearingM: 6, shotRushM: 12, closeAwarenessM: 12, hearingFloorM: 6 },
+  civilians: { survivorPickupM: 2 },
   companion: { contactYieldTicks: 30 },
   followers: {
     tracking: { companion: 'brisk', brisk: 'brisk', calm: 'own' },
@@ -19,15 +19,13 @@ export const level5Rules = levelRules({
     startDelayScale: 0.3,
     swayM: 0.18,
     routeFollowers: 'companion',
-    sameTemperament: true,
-    briskSkipsSway: true,
-    escortCombat: true,
+    briskSwayM: 0,
   },
   world: { npcTable: npcTable(5) },
   infected: {
     alphaMix: ['brute', 'thrower', 'leaper'],
     ignoresDistantShots: true,
     alphaAuthoredSight: true,
-    alphaKeepsTargetOnHearing: true,
+    alphaHearingRetargetM: 0,
   },
 });

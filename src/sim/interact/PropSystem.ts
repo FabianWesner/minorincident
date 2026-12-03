@@ -5,7 +5,8 @@ import { pushableProps } from '../../data/pushableProps';
 import type { Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { SimWorld } from '../root/SimWorld';
-import { hooksOf, rulesOf } from '../level/levelRules';
+import { excludedPlacement } from '../district/placementExclusions';
+import { rulesOf } from '../level/levelRules';
 import { dSin, dCos, dHypot, dHypot3, dAtan2 } from '../../core/deterministicMath';
 
 /** Plain pose mirror of a body: render sync and snapshots never touch WASM. Quaternion is x, y, z, w. */
@@ -81,7 +82,7 @@ export class PropSystem {
         const id = `${d.id}/${placement.id}`,
           savedPose = poses.get(id);
         // Level assembly rejects displaced furniture on roads. Checkpoint restore below keeps gameplay poses.
-        if (savedPose && rulesOf(districts.level).world.rejectsDisplacedOnRoads && !preserveDisplaced) {
+        if (savedPose && !preserveDisplaced) {
           const dx = savedPose.p[0] - d.origin[0] - placement.position[0],
             dz = savedPose.p[2] - d.origin[1] - placement.position[2];
           const box = {
@@ -94,7 +95,12 @@ export class PropSystem {
           }
           if (overlapsRoad(d.layout, box)) poses.delete(id);
           // Keep the existing road reset; crews also clear old belongings from the level's set pieces.
-          else if (hooksOf(districts.level).layout?.placement?.displacedBlocked?.({ x: savedPose.p[0], z: savedPose.p[2] })) continue;
+          else if (
+            rulesOf(districts.level).props.displacedExclusions.some(area =>
+              excludedPlacement({ x: savedPose.p[0], z: savedPose.p[2] }, area),
+            )
+          )
+            continue;
         }
         this.spawn(placement, d.origin, poses.get(id), id);
       }
@@ -623,7 +629,7 @@ export class PropSystem {
     // Regenerated route dressing changed placement IDs. Preserve a
     // streamed prop from an older campaign save at its saved pose and with
     // its entity identity, rather than failing the whole checkpoint load.
-    if (this.world.rules.props.keepsUnknownPushables && entity && pushableProps[entity.archetype]) {
+    if (entity && pushableProps[entity.archetype]) {
       const p = saved.p,
         placement: Placement = {
           id: saved.id,

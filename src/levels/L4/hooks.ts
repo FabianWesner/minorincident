@@ -1,8 +1,7 @@
 import { perimeterDefence } from './allyTactics';
 /** Level 4 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
-import type { SimWorld } from '../../sim/root/SimWorld';
-import { l4BreakableLine, levelFourLayouts } from './layout';
+import { levelFourLayouts } from './layout';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import { overlaps, type Hull } from '../../sim/steering/PickupPlacement';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
@@ -24,19 +23,14 @@ const convoyLane: Hull[] = Array.from({ length: Math.ceil(route.length / 2) + 1 
   width: 4,
 }));
 
-const breakableLine = new Set(l4BreakableLine.map(line => line.placementId));
-
-/** The L4 mission state while the L4 story runs. */
-const story = (world: SimWorld) => (l4Of(world.systems.missions) ? world.systems.missions!.state.l4 : undefined);
-
 export const level4Hooks: LevelSimHooks = {
   layout: {
     geometry: {
       /** The neighbourhood stock is destructible; the war's own combat dressing ('l4-*') stays intact. */
       prepare: layouts => markDestructible(levelFourLayouts(layouts), neighbourhoodStock('l4-')),
-      barricades: l4BarricadeSlots,
-      /** The fairground's breakable perimeter line replaces the authored fence placements. */
-      replacedPlacements: districtId => (districtId === 'D-FAIR' ? breakableLine : undefined),
+    },
+    barricades: {
+      slots: l4BarricadeSlots,
     },
     placement: {
       pickupBlocked(at, radius) {
@@ -51,35 +45,10 @@ export const level4Hooks: LevelSimHooks = {
       },
     },
   },
-  contact: {
-    convoy: {
-      passengerHull: (world, e) => l4Of(world.systems.missions)?.passengerHull(e),
-      clearOfMovingVehicles: (world, at, e, radius) => l4Of(world.systems.missions)?.clearOfMovingVehicles(at, e, radius),
-    },
-    /** Traffic detours round the standing courier's combat rings during the war and the collapse. */
-    courierRingDetour(world) {
-      const phase = story(world)?.phase;
-      return phase === 'war' || phase === 'collapse';
-    },
-  },
   /** The quartermaster until he hands over the gun. */
   protects(world, e, how, playing) {
     const l4s = world.systems.missions?.state.l4;
     return how === 'stays-human' && playing && !!l4s && !l4s.gunAt && e.id === l4s.qmId;
-  },
-  infected: {
-    approach: {
-      /** A breach Alpha stops right at a rail that is not open yet (the generic arrival band can stop just beyond its reach). */
-      scriptArrivalM(world, e) {
-        if (!l4Of(world.systems.missions) || !e.infected?.alphaType) return undefined;
-        const line = world.systems.missions!.state.l4;
-        const breach = line?.director.alphaJobs.find(job => job.alphaId === e.id)?.breach;
-        return breach && !line?.breaches?.[breach]?.openAt ? 0.1 : undefined;
-      },
-      armyRetreating: world => story(world)?.phase === 'collapse',
-      /** Once the third line broke, directed pursuits close on retreating soldiers at chase pace (the army kited the walk). */
-      pressAtChasePace: world => !!story(world)?.director.lines[2].brokeAt,
-    },
   },
   allies: {
     tactics: perimeterDefence,

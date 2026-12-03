@@ -86,13 +86,14 @@ function courierDetour(
   x: number,
   z: number,
 ): { x: number; z: number } | null {
-  if (!(sys.hooks.contact?.courierRingDetour?.(sys.world) && courierStill(sys))) return null;
+  const detourM = sys.world.solids.contactGeometry.courierDetourRadiusM;
+  if (!(detourM > 0 && courierStill(sys))) return null;
   const radius = e.combat!.radius,
     p = sys.world.entities.get(1)!.transform,
     dx = x - e.transform.x,
     dz = z - e.transform.z,
     length = dHypot(dx, dz),
-    passM = 2.5 + radius;
+    passM = detourM + radius;
   const t = length ? Math.max(0, Math.min(1, ((p.x - e.transform.x) * dx + (p.z - e.transform.z) * dz) / (length * length))) : 0;
   if (
     !(
@@ -158,17 +159,16 @@ const wideStall = { mode: 'closing', ticks: 240, minM: 0.5, strikes: 1, withinM:
 /** The archetype brain's move toward `goal`: straight when visible, else flow field or a queued A* route. */
 export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; y?: number; z: number }, specialSpeed?: number): void {
   const b = e.infected!,
-    rules = sys.rules,
     radius = e.combat!.radius,
     world = sys.world,
     tick = world.tick,
     courier = world.entities.get(1)!.transform;
-  const armyApproach = !!b.armyApproach || (rules.authoredApproach && !!b.breachApproach);
+  const goalRadius = b.armyApproach ? radius : b.breachApproach ? world.systems.infected!.scriptGoalRadiusM.get(e.id) : undefined;
   const nav = navFor(world, e, 'brain'),
     heightGoal = world.systems.districts ? heightRouteWaypoint(world.systems.districts, e, goal) : undefined;
   const at = sys.navigation.target(e.transform, heightGoal ?? goal, target);
   const wide = !!sys.wideNav && nav === sys.wideNav;
-  const breachApproach = rules.authoredApproach && !!b.scripted && !!infectedTraits(e.archetype)?.alpha;
+  const breachApproach = sys.rules.authoredApproach && !!b.scripted && !!infectedTraits(e.archetype)?.alpha;
   const wideWindow = wide && (breachApproach || dHypot(at.x - courier.x, at.z - courier.z) < 2);
   const roar =
     b.roar && tick < b.roar.until ? (b.roar.speedUntil === undefined || tick < b.roar.speedUntil ? (b.roar.speedScale ?? 1.25) : 1) : 1;
@@ -178,10 +178,10 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
     radius,
     gain: specialSpeed === undefined ? 2 : 60,
     // Scripted staging is a walking waypoint, not a melee target (the director's 1.2 m charge gate).
-    melee: !heightGoal && !(rules.authoredApproach && b.scripted),
+    melee: !heightGoal && !(sys.rules.authoredApproach && b.scripted),
     grid: sys.navigation.district(e.transform),
     flow: !wide && !heightGoal && seekUsesFlow(sys, e, at, goal) ? 'only' : undefined,
-    solve: { lane: wide ? 'wide' : 'crowd', goalRadius: armyApproach ? radius : undefined, nearest: wide },
+    solve: { lane: wide ? 'wide' : 'crowd', goalRadius, nearest: wide },
     stall: wideWindow ? { ...wideStall, reachM: radius + 1.5 } : undefined,
     unstick: { radius: radius * 0.6 },
     move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, tick, radius, specialSpeed !== undefined),

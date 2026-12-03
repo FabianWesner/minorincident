@@ -5,6 +5,8 @@ import { labTools } from './labApi';
  * Level 8 zoo package: mission graph, layout preparation, campaign policy and the Mission adapter around the L8
  * controller (LevelEightZoo: sanctuary, boss arenas, internal outbreak, armored escape).
  */
+import { publishGateRoutes } from './approachOrders';
+import { l8Route } from './data/bosses';
 import { level8Preset } from './preset';
 import type { LevelController, LevelPackage, LevelVehiclePolicy, SnapshotSeam } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -104,6 +106,23 @@ export const levelEight: LevelPackage = {
   title: 'The Zoo',
   rules: level8Rules,
   hooks: level8Hooks,
+  installWorld(world) {
+    const companion = world.systems.npcs!.companion;
+    companion.events.on('actor.ready', event => {
+      const actor = world.entities.get(event.actorId);
+      if (actor && l8Of(world.systems.missions)?.companion(actor)) companion.hold(actor.id);
+    });
+    world.systems.infected!.events.on('brains.ready', () => {
+      publishGateRoutes(world);
+      const exclusions = world.systems.npcs!.civilians.fireExclusions;
+      exclusions.clear();
+      const arena = l8Of(world.systems.missions)?.state.arenas.find(row => row.phase === 1 || row.phase === 2);
+      const zone = arena && l8Route.find(row => row.id === arena.id)?.zone;
+      if (!zone) return;
+      const areas = [zone];
+      for (const actor of world.entities.iterate()) if (actor.civilian?.ally?.arenaWait) exclusions.set(actor.id, areas);
+    });
+  },
   mission: resolve => levelEightMission(resolve),
   createController: (mission: Mission) => new L8Controller(new LevelEightZoo(mission), mission),
   /** The zoo is the heaviest district: assembled while L7 loads, loaded behind a frozen picture. */

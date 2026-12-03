@@ -25,7 +25,7 @@ import {
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { L4Spectacle } from './L4Spectacle';
-import { convoyFootprint, L4ConvoyClearance } from './L4ConvoyClearance';
+import { L4ConvoyClearance } from './L4ConvoyClearance';
 import { respawnRule } from '../../sim/missions/Respawn';
 import { L4Collapse, freshDirector } from './L4Collapse';
 import type { Mission } from '../../sim/missions/Mission';
@@ -39,8 +39,8 @@ import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dHypot } from '../../core/deterministicMath';
 import { steerRoute } from '../../sim/steering/steer';
 import { findClear } from '../../core/findClear';
-import { spawnConvoy, playerBus, spawnCars, ride, convoySound, parkNav, finishRide } from './war/convoy';
-import { spawnPeople, spawnSoldiers, issueGun, turn, engageAll } from './war/population';
+import { spawnConvoy, spawnCars, ride, convoySound, parkNav, finishRide } from './war/convoy';
+import { spawnPeople, spawnSoldiers, issueGun, turn, engageAll, configureRefuges } from './war/population';
 import { perimeter, wallSegment, wallBroken, funnel, gateNav, openGate, perimeterBark } from './war/perimeter';
 import { followBreachHorde, nativeJoinsRetreat, alphaJoinsRetreat } from './war/retreat';
 import { streetReserve, reserveSlots, retireIdleForCollapse, spawnRoom, spawnHeadroom, emergenceRoom, alphas, waves } from './war/waves';
@@ -238,17 +238,6 @@ export class LevelFourWar {
       },
     };
   }
-  /** Legacy convoy riders have an explicit owner in the existing seated/roster state. */
-  passengerHull(e: EntitySnapshot): number | undefined {
-    const s = this.mission.state.l4;
-    if (!s?.seated || !e.hidden || e.pendingAdmission || !(e.id === 1 || e.companion || s.evacueeIds.includes(e.id))) return undefined;
-    return s.convoyIds[playerBus()];
-  }
-  /** The shared admission/contact owner preserves the convoy's existing posed clearance. */
-  clearOfMovingVehicles(at: Point, e: EntitySnapshot, radius: number): boolean {
-    if (e.passengerOf !== undefined || e.attachedTo !== undefined || this.passengerHull(e) !== undefined) return true;
-    return !this.clearance.overlaps(at, Math.max(radius, convoyFootprint(e)));
-  }
   snap(p: Point, r = 0.4): Point {
     const nav = this.infected.nav;
     return findClear(p, { from: 0, to: 6, step: 0.5 }, q => nav.clear(q.x, q.z, Math.max(r, 0.36))) ?? { x: p.x, z: p.z };
@@ -292,6 +281,7 @@ export class LevelFourWar {
     for (const [k, [x, z]] of l4.campShelters.entries())
       if (!outbreak.refuges.some(r => r.id === `refuge-door-camp-${k + 1}`))
         outbreak.refuges.push({ id: `refuge-door-camp-${k + 1}`, x, z });
+    configureRefuges(outbreak);
     outbreak.options.reachable = (from, r) => this.s.phase !== 'war' || within(from) === within(r);
     derivePopulationPolicy(world);
     reserveSlots(this);
@@ -821,6 +811,7 @@ export class LevelFourWar {
     const s = this.mission.state.l4;
     if (!s) return;
     this.pending = freshPending();
+    this.clearance.publish();
     // The parked convoy is a nav blocker; the live ones come from the entities restored with the snapshot.
     if (s.phase !== 'convoy') {
       parkNav(this, true);

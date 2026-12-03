@@ -17,9 +17,8 @@ export function updateSurvivor(world: SimWorld, e: EntitySnapshot): boolean {
   return world.followers.follow(e, true);
 }
 
-/** The default plan of a follow-mode survivor on a level without its own: the shared band, entering the level's
- * scripted ingress first. */
-export function sharedPlan(world: SimWorld, e: EntitySnapshot): FollowPlan | undefined {
+/** The default follow-mode survivor plan: the shared band. Authored entry points are part of a level plan. */
+export function sharedPlan(e: EntitySnapshot): FollowPlan | undefined {
   if (e.civilian?.survivor?.mode !== 'follow') return undefined;
-  return { mode: 'formation', band: { ...survivorFollow, ingress: world.hooks.followers?.ingress?.(world, e) } };
+  return { mode: 'formation', band: { ...survivorFollow } };
 }

@@ -1,22 +1,16 @@
-/** Follower plans, navigation, ingress and defence records supplied by a level formation. */
+/** Independent follower questions: the movement plan and the current self-defence record. */
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { FollowPlan } from './types';
 import type { FollowerDefence } from '../level/level';
-import type { NavGrid } from '../nav/NavGrid';
-type Vec2 = { x: number; z: number };
 
-/** @levelStrategy A bounded behavior contract; the hook ratchet counts its supplied instance as one concept. */
-export interface FollowerMotionStrategy {
-  /** The level's plan for this survivor follower this tick (slot or formation, pace, reactions); the follower
-   * controller computes and walks it. Undefined = the shared survivor formation. */
-  plan?(world: SimWorld, e: EntitySnapshot): FollowPlan | undefined;
-  /** The level's record of a follower defending itself. */
-  defence?(world: SimWorld, e: EntitySnapshot): FollowerDefence | undefined;
-  /** A scripted entry goal the follower walks to first (into a shelter). */
-  ingress?(world: SimWorld, e: EntitySnapshot): Vec2 | undefined;
-  /** The navigation grid an NPC routes on instead of the infected grid. */
-  navigation?(world: SimWorld, e: EntitySnapshot): NavGrid | undefined;
-  /** A level follower crossing nav-only walkway edges back to its column. */
-  crossesNavOnly?(world: SimWorld, e: EntitySnapshot): boolean;
+/** @levelStrategy The formation's movement intent; the shared controller computes and walks it. */
+export interface FollowerPlanStrategy {
+  /** With shared, supply the ordinary survivor band with an authored entry point; undefined uses the shared band. */
+  plan?(world: SimWorld, e: EntitySnapshot, shared?: boolean): FollowPlan | undefined;
+}
+
+/** @levelStrategy The formation's current self-defence record. */
+export interface FollowerDefenceStrategy {
+  record?(world: SimWorld, e: EntitySnapshot): FollowerDefence | undefined;
 }

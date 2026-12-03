@@ -129,7 +129,7 @@ export class DistrictWorld {
       ],
     });
     const hooks = hooksOf(this.level).layout;
-    hooks?.geometry?.district?.(d.id, layout);
+    hooks?.finalizeDistrict?.(d.id, layout);
     const gameplay = {
       ...(d.gameplay ?? gameplayForDistrict(d.id)),
       ...(d.gameplay ? undefined : this.level?.districtOverrides?.[d.id]),
@@ -138,7 +138,8 @@ export class DistrictWorld {
     if (gameplay.decay.some(layer => !isWorldTier(layer.tier))) throw new RangeError(`Invalid gameplay decay tier: ${d.id}`);
     const decay = resolveDecay(layout, tier),
       gameplayLayers = gameplay.decay.filter(l => l.tier <= tier);
-    const replaced = hooks?.geometry?.replacedPlacements?.(d.id);
+    const replacedIds = rulesOf(this.level).world.replacedPlacements[d.id];
+    const replaced = replacedIds && new Set(replacedIds);
     if (replaced) {
       decay.placements = decay.placements.filter(p => !replaced.has(p.id));
       decay.colliders = decay.colliders.filter(c => !replaced.has(c.id.split('/')[0]));

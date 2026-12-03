@@ -5,6 +5,7 @@ import { labTools } from './labApi';
  * Mission (encounters, departure; `installWorld`) and the Mission adapter that reaches them.
  */
 import { l7DefaultArsenal, l7ExitRocket } from './data';
+import { infectedHumanBite } from '../../data/infected';
 import { level7Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -30,10 +31,20 @@ function installWorld(world: SimWorld, carried?: readonly EntitySnapshot[]): voi
   const services = l7Services(world);
   installL7Dressing(world);
   services.encounters = new LevelSevenEncounters(world, carried);
+  const ai = world.systems.infected!;
+  const profile = { biteDamage: infectedHumanBite.damage, shoveTicks: infectedHumanBite.shoveTicks, meleeScale: 0 };
+  ai.events.on('brains.ready', () => {
+    const ids = services.encounters?.state.roster.filter(row => row.status === 'following').map(row => row.id) ?? [];
+    ai.configureContactDamage(ids, profile);
+  });
   world.events.on('sim.tick', () => services.encounters?.reserveSlots(), TickSlot.encounterSlots);
   world.events.on('sim.tick', () => services.encounters?.update(), SimPhase.missions);
   services.departure = new LevelSevenDeparture(world);
   services.departure.install();
+  world.solids.contactGeometry.events.on('preparing', () => {
+    world.solids.contactGeometry.courierYieldBelowMs = services.departure?.state.phase === 'boarding' ? 0.1 : 0;
+    world.solids.contactGeometry.courierYieldInputMax = 0;
+  });
   world.events.on('sim.tick', () => services.departure?.update(), SimPhase.missions);
 }
 

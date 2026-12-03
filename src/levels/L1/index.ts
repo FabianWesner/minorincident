@@ -6,6 +6,7 @@ import { labTools, labLayout } from './labApi';
  * around the L1 story controller (LevelOneOutbreak).
  */
 import type { LevelController, LevelPackage } from '../../sim/level/level';
+import { prepareForecourt } from './forecourt';
 import { l1Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level1Rules } from './rules';
@@ -89,6 +90,10 @@ export const levelOne: LevelPackage = {
   ],
   installToys: { bicycleAnchor: 'bike-start', bicycleParkingAnchor: 'parcel-door' },
   hooks: level1Hooks,
+  installWorld(world) {
+    const ai = world.systems.infected!;
+    ai.events.on('brains.ready', () => prepareForecourt(ai, world.entities.get(1)!.transform));
+  },
   mission: resolve => levelOneMission(resolve),
   createController: (mission: Mission) => new L1Controller(new LevelOneOutbreak(mission)),
   campaign: {

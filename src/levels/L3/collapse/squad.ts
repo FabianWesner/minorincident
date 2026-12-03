@@ -26,6 +26,7 @@ export function lose(controller: LevelThreeCollapse, id: number, cause: 'bite' |
   const s = controller.s;
   if (!s.squad.some(m => m.id === id)) return;
   s.squad = s.squad.filter(m => m.id !== id);
+  controller.world.systems.infected?.contactDamage.delete(id);
   s.lost.push({ id, cause, tick: controller.world.tick });
   const a = controller.world.entities.get(id)?.civilian?.ally;
   // A bitten or killed officer is already a loss, even before the turn.

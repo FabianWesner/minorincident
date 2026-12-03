@@ -3,8 +3,7 @@ import { levelRules } from '../../sim/level/levelRules';
 import { npcTable } from '../../data/npcs';
 
 export const level6Rules = levelRules({
-  respawn: { keepsFocus: true },
-  allies: { columnRetreat: true },
+  respawn: { retainFocusWithinM: Infinity },
   weather: { fogZones: [{ anchor: 'night-exit', radiusM: 20 }], timeline: [{ tick: 0, kind: 'none' }] },
   perception: { courierPriorityM: -6 },
   followers: { tracking: { companion: 'own', brisk: 'leader-moving', calm: 'leader-moving' } },

@@ -11,8 +11,8 @@ import type { DistrictLayout, Placement, StaticCollider } from '../../content/di
 import { findClearSpot, obstaclesOf } from '../../content/districts/placementClearance';
 import { inside } from '../../content/districts/validate';
 import type { TownAftermath } from '../../sim/district/continuity';
-import { l2Station, l2TruckRoute } from './data';
-import { dHypot } from '../../core/deterministicMath';
+import { l2ScriptClearance } from './data';
+import { excludedPlacement } from '../../sim/district/placementExclusions';
 
 /** The L1 scripted destructions and their L2 aftermath (the audit of specs/epic-19 section 3 beats; see the lane report). */
 export const l1Canon = {
@@ -142,19 +142,5 @@ export function applyL1Aftermath(layout: DistrictLayout, aftermath: TownAftermat
  * and forecourt, the bridge checkpoint. Those spots are skipped (the object is "gone", e.g. towed or cleared by the crews).
  */
 export function clearOfL2Script(p: { x: number; z: number }, margin = 3): boolean {
-  const boxes: [number, number, number, number][] = [
-    [l2Station.x - 9, l2Station.z - 7, l2Station.x + 9, l2Station.z + 7],
-    [-60, -47, -42, -33],
-    [68, 20, 90, 40],
-  ];
-  if (boxes.some(([x0, z0, x1, z1]) => p.x >= x0 - margin && p.x <= x1 + margin && p.z >= z0 - margin && p.z <= z1 + margin)) return false;
-  for (let i = 1; i < l2TruckRoute.length; i++) {
-    const [ax, az] = l2TruckRoute[i - 1],
-      [bx, bz] = l2TruckRoute[i],
-      dx = bx - ax,
-      dz = bz - az;
-    const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1)));
-    if (dHypot(p.x - (ax + dx * t), p.z - (az + dz * t)) < margin) return false;
-  }
-  return true;
+  return !excludedPlacement(p, l2ScriptClearance, margin);
 }

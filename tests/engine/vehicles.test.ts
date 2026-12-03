@@ -324,6 +324,8 @@ async function l9InterruptedBoarding(): Promise<void> {
       // ordinary AI movement or guard fire must not make this pass early.
       actor.civilian!.until = world.tick + 1000;
       actor.civilian!.entered = world.tick - 179;
+      // Publish the evacuation clocks as the production AI phase does before the private hold seam.
+      world.systems.infected!.events.emit({ type: 'brains.ready', tick: world.tick });
       outbreakInternals(outbreak).held(actor);
       expect(actor.civilian!.state).toBe('grabbed');
       actor.civilian!.entered--;

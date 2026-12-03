@@ -1,3 +1,4 @@
+import { chargeArrival } from '../../src/levels/L10/encounters/assault';
 // Infected AI core: the shared state machine (idle → chase → attack → down/dead), perception, telegraphs and body
 // separation drive every enemy role in every level.
 import { rebaseTicks } from '../../src/core/ticks';
@@ -1243,7 +1244,7 @@ test('perception: sight cone, facing-independent gunshots, silent melee misses, 
     { state: 'chase', encounterRegion: 'dispersal-complex' },
   );
   const entrantEntity = assault.entities.get(entrant)!;
-  assault.systems.infected!.pursueTarget(entrant, 1, undefined, true);
+  chargeArrival(assault.systems.infected!, entrant, 1);
   const startX = entrantEntity.transform.x;
   step(assault, 90);
   expect(entrantEntity.transform.x, 'a pressed finale entrant closes from outside hearing range').toBeGreaterThan(startX + 1);

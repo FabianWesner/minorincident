@@ -1,13 +1,9 @@
-import { arenaFireBoundary } from './allyTactics';
 /** Level 8 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
-import { sideOf } from '../../core/agent';
-import { keyed } from '../../sim/world/AgentKeys';
 import type { LevelSimHooks } from '../../sim/level/level';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { actorRadius } from '../../sim/world/SolidRegistry';
 import { inRect, l8EncounterGates, l8Route } from './data/bosses';
-import { pursueTarget } from '../../sim/ai/infected/reactions';
 import { l8Of } from './access';
 import { levelEightLayouts } from './layout';
 import { dHypot } from '../../core/deterministicMath';
@@ -104,40 +100,13 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
   return at;
 }
 
-/** The zoo's gate breach approaches. */
-const gateLegs: ReadonlySet<string> = new Set(['gate', 'south-gate', 'west-gate', 'north-gate', 'north-side', 'north-attack']);
-/** The gate approach legs: a hit keeps them; north-gate bodies step to their side, then attack,
- *  every other gate approach presses the courier (or its pressure target) on arrival. */
-function gateLeg(world: SimWorld, e: EntitySnapshot, arrived: boolean): boolean {
-  const b = e.infected!;
-  if (!b.breachApproach || !gateLegs.has(b.breachApproach)) return false;
-  if (!arrived) return true;
-  if (b.breachApproach === 'north-gate') {
-    b.scripted = { x: sideOf(keyed(e)) * -7, z: 82 };
-    b.breachApproach = 'north-side';
-  } else if (b.breachApproach === 'north-side') {
-    b.scripted = { x: b.scripted!.x, z: 70 };
-    b.breachApproach = 'north-attack';
-  } else pursueTarget(world.systems.infected!, e.id, b.pressureTarget?.id ?? 1, 30);
-  return true;
-}
-
 export const level8Hooks: LevelSimHooks = {
   layout: { geometry: { prepare: layouts => levelEightLayouts(layouts) } },
-  infected: {
-    approach: {
-      scriptedLeg: gateLeg,
-    },
-  },
   /** The zoo story drives its followers. */
-  followers: { plan: (world, e) => l8Of(world.systems.missions)?.plan(e) },
+  followers: { formation: { plan: (world, e) => l8Of(world.systems.missions)?.plan(e) } },
   companion: {
-    step: (world, e) => !!l8Of(world.systems.missions)?.companion(e),
-    /** After the breach a separated dog follows the flow field from 6 m. */
-    flowCatchup: world => !!l8Of(world.systems.missions)?.breached,
     goal: (world, kind, player, dog) =>
       kind === 'lookout' ? arenaLookout(world, player, dog) : kind === 'shoulder' ? l8Of(world.systems.missions)?.escortShoulder() : null,
-    lookoutNav: world => l8Of(world.systems.missions)?.followerNav(),
   },
   /** The boss arenas drive their bosses and carriers. */
   drivesActor(world, e, point) {
@@ -159,18 +128,5 @@ export const level8Hooks: LevelSimHooks = {
   civilians: {
     /** After the breach the boarding column owns the following survivors. */
     step: (world, _e, point) => (point === 'column' && l8Of(world.systems.missions)?.breached ? 'survivor' : undefined),
-    enclosures: {
-      enclosuresOpen: world => !!l8Of(world.systems.missions)?.breached,
-      /** Once the flamingo fight is active, a remaining authored bird turns in place (no collapse/rise that reads like a killed bird returning). */
-      turnsInPlace(world, e) {
-        const zoo = l8Of(world.systems.missions);
-        return (
-          !!zoo &&
-          e.civilian?.enclosureAnimal === 'flamingo' &&
-          zoo.bosses.state.some(arena => arena.id === 'flamingo' && arena.phase > 0 && arena.phase < 3)
-        );
-      },
-    },
   },
-  allies: { tactics: arenaFireBoundary },
 };

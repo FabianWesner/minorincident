@@ -145,7 +145,7 @@ export function hearNoise(
     }
 }
 /** Mission-authored assaults can begin with actors outside perception range. Start an ordinary pursuit after their entrance route. */
-export function pursueTarget(sys: ReactionsContext, id: number, targetId: number, focusBiasM?: number, authoredAssault = false): boolean {
+export function pursueTarget(sys: ReactionsContext, id: number, targetId: number, focusBiasM?: number): boolean {
   const e = sys.world.entities.get(id),
     target = sys.world.entities.get(targetId),
     b = e?.infected;
@@ -169,7 +169,7 @@ export function pursueTarget(sys: ReactionsContext, id: number, targetId: number
   b.targetId = 0;
   b.heardTargetId = 0;
   e.combat!.attacking = false;
-  return press(sys, id, targetId, sys.world.tick + 3600, focusBiasM, authoredAssault);
+  return press(sys, id, targetId, sys.world.tick + 3600, focusBiasM);
 }
 /** Authored travel never disables the ordinary senses. Only the courier's party
  * interrupts a set-piece approach; distant camp defenders keep their authored battle. */
@@ -235,14 +235,14 @@ function approachNoticeTarget(
     nearest = Infinity;
   for (const candidate of sys.approachParty) {
     const distance = dHypot(candidate.transform.x - e.transform.x, candidate.transform.z - e.transform.z);
-    // Gate-side sprinters retain their announced courier approach. A person at actual grab contact still interrupts it.
-    const gateFocus =
+    // A directed arrival keeps its announced target beyond the authored interruption radius.
+    const pressFocus =
       b.pressureTarget && sys.world.tick < b.pressureTarget.until
         ? b.pressureTarget.id
-        : brain?.focusBiasM === 30 && sys.world.tick < (brain.focusUntil ?? 0)
+        : brain?.focusBiasM === sys.rules.retainedFocusBiasM && sys.world.tick < (brain.focusUntil ?? 0)
           ? brain.focusId
           : 0;
-    if (gateFocus && sys.world.rules.infected.gatePress && candidate.id !== gateFocus && distance > 1.5) continue;
+    if (pressFocus && candidate.id !== pressFocus && distance > sys.rules.pressInterruptM) continue;
     if (distance >= nearest || !sys.hearing.notices(e, candidate.transform, candidate.id)) continue;
     // The corgi can alert an approaching group, but remains outside every bite
     // and damage target query. Its courier becomes the ordinary chase target.
@@ -279,7 +279,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
   // An old pressure assignment must not steal this sighting; a level may keep every press, or a gate-side press, on its focus.
   const rules = sys.rules,
     keeps = rules.sightingKeepsFocus;
-  const retainsCourierFocus = keeps === 'always' || (sys.world.rules.infected.gatePress && brain.focusBiasM === 30);
+  const retainsCourierFocus = keeps === 'always' || brain.focusBiasM === sys.rules.retainedFocusBiasM;
   if (keeps === 'none' || (!retainsCourierFocus && brain.focusId !== target.id)) {
     delete brain.focusId;
     delete brain.focusUntil;
@@ -289,7 +289,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
 /** Phase 5: provocation by hits, the Alpha's sight/hearing acquisition and its territory leash. */
 export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): boolean {
   if (
-    sys.world.rules.infected.answersCourierShots &&
+    sys.world.rules.infected.shotRetargetTicks !== null &&
     sys.world.tick >= (b.shotRefreshAt ?? 0) &&
     sys.hearing.courierShotNearby(e) &&
     !b.pursuit &&
@@ -312,9 +312,9 @@ export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: Inf
   const territory = provoker ? undefined : b.territory;
   return !!territory && leashToTerritory(sys, e, b, territory);
 }
-/** A courier shot nearby re-targets the body on her (at most once a second). */
+/** A courier shot nearby retargets the body and starts its configured cooldown. */
 function answerCourierShot(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): void {
-  b.shotRefreshAt = sys.world.tick + 60;
+  b.shotRefreshAt = sys.world.tick + sys.world.rules.infected.shotRetargetTicks!;
   delete b.pressureTarget;
   if (b.human) {
     const gateApproach = b.human.focusId === 1 && b.human.focusBiasM === 30 && sys.world.tick < (b.human.focusUntil ?? 0);
@@ -330,7 +330,8 @@ function alphaAcquire(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState
   const seen = authoredSight ? sys.hearing.closest(e, b.heardTargetId ?? 0) : sys.hearing.closestHeard(e);
   if (seen) {
     const newHeard =
-      !sys.world.rules.infected.alphaKeepsTargetOnHearing &&
+      sys.world.rules.infected.alphaHearingRetargetM > 0 &&
+      dHypot(seen.position.x - e.transform.x, seen.position.z - e.transform.z) <= sys.world.rules.infected.alphaHearingRetargetM &&
       (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id &&
       !sys.hearing.sees(e, seen.position);
     delete b.investigate;

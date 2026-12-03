@@ -1,4 +1,6 @@
 import { survivor } from './survivor';
+import { megaRageSupportMoves } from './alphaTypes';
+import type { InfectedSpecialMove } from './infected';
 
 /**
  * E32 §5.4 Mega Alpha pursuit. The 2026-11-08 story direction makes it a fast stalker:
@@ -72,50 +74,46 @@ export const megaAlpha = {
 
 /** How a level's Mega Alpha fights and pursues. The level picks a profile (`LevelRules.mega.profile`); `megaAlpha` holds the shared numbers. */
 export interface MegaProfile {
-  /** Phase-2 armour reduces all damage but from behind during its weak window. */
-  readonly armour: boolean;
-  /** Every damaging hit staggers it. */
-  readonly alwaysStaggers: boolean;
+  /** Damage multiplier and rear weak-window cone in the specified combat phase; null leaves damage unchanged. */
+  readonly armour: { readonly phase: number; readonly multiplier: number; readonly rearDot: number } | null;
+  /** Raw damage exceeding this threshold can stagger without an authored hit reaction; Infinity disables it. */
+  readonly damageStaggerThreshold: number;
   /** Minimum stagger (ticks). */
   readonly staggerFloorTicks: number;
-  /** Until it has been on screen once it travels `firstSightingSurge` times faster. */
-  readonly surgesUntilSighted: boolean;
-  /** Its cruise scales with the courier's progression speed. */
-  readonly matchesProgressionSpeed: boolean;
-  /** An introduction inside the frame enters from clear off-screen ground behind the courier instead. */
-  readonly entersOffscreen: boolean;
-  /** Phase 2 is a rage phase for its support moves. */
-  readonly ragePhase: boolean;
+  /** Cruise multiplier before the first sighting; 1 leaves ordinary cruise unchanged. */
+  readonly firstSightingSpeedScale: number;
+  /** Maximum progression-speed multiplier; 1 ignores speed upgrades, Infinity follows every upgrade. */
+  readonly progressionSpeedLimit: number;
+  /** Off-screen entry search radius behind the courier (m); 0 keeps the route's original entry point. */
+  readonly entryBehindM: number;
+  /** Additional support move rosters by combat phase; a missing phase adds no moves. */
+  readonly supportMovesByPhase: Readonly<Record<number, readonly InfectedSpecialMove[]>>;
   /** It follows the ordered trail (west to east): it starts `walkStartBehindM` behind on the trail and a restore keeps at least
    *  `respawnGapM` (never less than the shared gap) behind the courier along it; null = it roams the route graph. */
   readonly trail: { readonly respawnGapM: number } | null;
-  /** Once killed while pursuing it stays dead across a death retry (false = a retry brings it back). */
-  readonly killSurvivesRetry: boolean;
 }
 
 export const megaProfiles = {
   /** The roaming stalker: plain cruise, ordinary staggers, no armour. */
   roaming: {
-    armour: false,
-    alwaysStaggers: false,
+    armour: null,
+    damageStaggerThreshold: Infinity,
     staggerFloorTicks: 1,
-    surgesUntilSighted: false,
-    matchesProgressionSpeed: false,
-    entersOffscreen: false,
-    ragePhase: false,
+    firstSightingSpeedScale: 1,
+    progressionSpeedLimit: 1,
+    entryBehindM: 0,
+    supportMovesByPhase: {},
     trail: null,
-    killSurvivesRetry: true,
   },
   /** The armoured trail pursuer: every behaviour above, a 0.5 s stagger floor and a 500 m respawn gap. */
   armouredTrail: {
-    armour: true,
-    alwaysStaggers: true,
+    armour: { phase: 2, multiplier: 0.35, rearDot: -0.3 },
+    damageStaggerThreshold: 0,
     staggerFloorTicks: 30,
-    surgesUntilSighted: true,
-    matchesProgressionSpeed: true,
-    entersOffscreen: true,
-    ragePhase: true,
+    firstSightingSpeedScale: megaAlpha.firstSightingSurge,
+    progressionSpeedLimit: Infinity,
+    entryBehindM: 75,
+    supportMovesByPhase: { 2: megaRageSupportMoves },
     trail: { respawnGapM: 500 },
-    killSurvivesRetry: false,
   },
 } as const satisfies Record<string, MegaProfile>;

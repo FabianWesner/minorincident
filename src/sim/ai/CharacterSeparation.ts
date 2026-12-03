@@ -38,7 +38,7 @@ function spacingRadius(e: EntitySnapshot, world: SimWorld): number {
     e.civilian?.state === 'rising'
   )
     return 0;
-  if (e.companion) return world.hooks.contact?.queueing?.(world) ? actorRadius(e) : 0.9;
+  if (e.companion) return Math.max(actorRadius(e), world.solids.contactGeometry.companionRadiusM);
   if (e.civilian?.pet) return 0.5;
   if (e.survivor) return actorRadius(e);
   return e.survivor ||
@@ -92,7 +92,6 @@ interface SeparationState {
   bodies: Body[];
   categories: Body[];
   reaches: number[][];
-  narrowQueue: boolean;
   /** The moving courier's heading while her calm column walks with her. */
   column: { x: number; z: number } | undefined;
   active: Body | undefined;
@@ -120,7 +119,6 @@ function separationState(world: SimWorld): SeparationState {
     bodies: [],
     categories: [],
     reaches: [],
-    narrowQueue: false,
     column: undefined,
     active: undefined,
     activeReach: [],
@@ -136,12 +134,12 @@ function separationState(world: SimWorld): SeparationState {
     epoch: 0,
     radius: id => {
       const body = radii[id];
-      return body ? body.radius + (s.narrowQueue && body.entity.companion ? 0.4 : 0) : 0;
+      return body ? body.radius + (body.entity.companion ? world.solids.contactGeometry.companionSpineHalfM : 0) : 0;
     },
     intersects: (maximum, x, z) => {
       if (!s.active || !maximum) return false;
       const p = s.active,
-        r = s.active.radius + (s.narrowQueue && s.active.entity.companion ? 0.4 : 0);
+        r = s.active.radius + (s.active.entity.companion ? world.solids.contactGeometry.companionSpineHalfM : 0);
       const dx = Math.max(x - p.x, 0, p.x - x - 4),
         dz = Math.max(z - p.z, 0, p.z - z - 4);
       const reach = Math.max(r + maximum + (s.active.hullContact ? 0.45 : 0.3), meleeRing) + Math.max(0, r - 0.35, maximum - 0.35);
@@ -160,8 +158,7 @@ function separationTick(s: SeparationState): void {
   if (!nav) return;
   s.nav = nav;
   megaShifts.clear();
-  const hooks = world.hooks;
-  s.narrowQueue = !!world.hooks.contact?.queueing?.(world);
+  world.solids.contactGeometry.prepare(world.tick);
   courierShifts.clear();
   // Reuse the numeric-ID lookup without clearing sparse carried-survivor ID ranges.
   for (const id of radiusIds) radii[id] = undefined;
@@ -173,9 +170,13 @@ function separationTick(s: SeparationState): void {
     previous = world.previousPlayer;
   // A blocked click route still supplies movement intent. Use the resolved
   // physical step so that command cannot pin the courier across the queue.
-  const courierMoving = !previous || dHypot(courier.transform.x - previous.x, courier.transform.z - previous.z) > 0.1 * FIXED_DT;
-  const boarding = !!hooks.contact?.courierYields?.(world) && !world.inputFrame.move.x && !world.inputFrame.move.z;
-  const yieldCourier = (s.narrowQueue || boarding) && !courierMoving && !world.inputFrame.attackTarget;
+  const contact = world.solids.contactGeometry;
+  const yieldCourier =
+    contact.courierYieldBelowMs > 0 &&
+    !!previous &&
+    dHypot(courier.transform.x - previous.x, courier.transform.z - previous.z) <= contact.courierYieldBelowMs * FIXED_DT &&
+    Math.max(Math.abs(world.inputFrame.move.x), Math.abs(world.inputFrame.move.z)) <= contact.courierYieldInputMax &&
+    !world.inputFrame.attackTarget;
   const drivenHull =
     world.systems.vehicles?.active == null ? undefined : world.systems.vehicles.cars.get(world.systems.vehicles.active)?.physics;
   const pace = courier.survivor?.velocity,
@@ -245,7 +246,11 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     body.human = !!e.infected?.human;
     body.crowd = !!e.infected && (!!e.combat?.attacking || e.infected.state === 'chase');
     body.hullContact = !!drivenHull && drivenHull.speed < 0.2 && body.infected && drivenHull.hullDistance(e.transform.x, e.transform.z) < 3;
-    body.passiveCompanion = !!e.companion && !e.companion.following && e.companion.state === 'follow' && !s.narrowQueue;
+    body.passiveCompanion =
+      !!e.companion &&
+      !e.companion.following &&
+      e.companion.state === 'follow' &&
+      world.solids.contactGeometry.companionWaitingShiftMs === 0;
     body.fixed =
       !!e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) ||
       !!e.emerging ||
@@ -344,7 +349,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
   if (body.courier && courierFollower(other)) return;
   // A wedged dog lets the held follower walk past (Npcs.move letPass).
   if (e.companion?.letPass?.id === other.id || other.companion?.letPass?.id === e.id) return;
-  if (body.courier && !other.civilian?.survivor && !(s.narrowQueue && other.companion)) return;
+  if (body.courier && !other.civilian?.survivor && !world.solids.contactGeometry.courierContacts.has(other.id)) return;
   let dx = body.x - neighbor.x,
     dz = body.z - neighbor.z;
   // r32 (P1-D): a big animal is a long body, not a circle round its belly. Measure from the closest point
@@ -359,13 +364,19 @@ function visitNeighbour(s: SeparationState, id: number): void {
       along = Math.max(-spine, Math.min(spine, -(dx * nx + dz * nz) * sign));
     dx += sign * nx * along;
     dz += sign * nz * along;
-  } else if (s.narrowQueue && !body.infected && !neighbor.infected && (e.companion || other.companion)) {
+  } else if (
+    world.solids.contactGeometry.companionSpineHalfM > 0 &&
+    !body.infected &&
+    !neighbor.infected &&
+    (e.companion || other.companion)
+  ) {
     // Use the closest point on the long body: a circle cannot both push its head clear
     // and let a person pass beside it in the two-lane Metro opening.
     const dog = e.companion ? e : other,
       nx = dCos(dog.transform.yaw),
       nz = -dSin(dog.transform.yaw);
-    const along = Math.max(-0.4, Math.min(0.4, (dx * nx + dz * nz) * (e.companion ? -1 : 1)));
+    const half = world.solids.contactGeometry.companionSpineHalfM;
+    const along = Math.max(-half, Math.min(half, (dx * nx + dz * nz) * (e.companion ? -1 : 1)));
     const sign = e.companion ? 1 : -1;
     dx += sign * nx * along;
     dz += sign * nz * along;
@@ -381,6 +392,8 @@ function visitNeighbour(s: SeparationState, id: number): void {
   const angle = goldenAngle(keyed(e)),
     scale = neighbor.fixed ? 1 : 0.5;
   let shift = overlap * scale;
+  if (e.companion && !e.companion.following && e.companion.state === 'follow' && !neighbor.courier)
+    shift = Math.min(shift, world.solids.contactGeometry.companionWaitingShiftMs * FIXED_DT);
   if (e.infected?.pursuit) {
     // A dense horde can otherwise sum several full spacing corrections
     // into a visible metre-long jump. Resolve the overlap over more ticks.
@@ -416,15 +429,11 @@ function visitNeighbour(s: SeparationState, id: number): void {
  * neighbours in its first-pass query) uses one (two at a driven hull). */
 function separationPasses(s: SeparationState): void {
   const { world, bodies, reaches, query, neighbors, contacts, visit } = s;
-  const hooks = world.hooks;
   for (let pass = 0; pass < 3; pass++)
     for (const body of bodies) {
-      // The timed evacuation escort must not be pinned or reversed by the
-      // crowd it is crossing. Infected brains still attack and damage it.
-      if (hooks.contact?.separationExempt?.(world, body.entity)) continue;
-      // Match the crowded pack's single correction pass during the truck walk;
-      // three civilian passes could undo the next tick's entire forward step.
-      if (pass && body.neighbours > 6 && !body.infected && hooks.contact?.singleSeparationPass?.(world, body.entity)) continue;
+      const limits = world.solids.separationPasses.get(body.entity.id),
+        budget = body.neighbours > 6 ? (limits?.crowded ?? 3) : (limits?.ordinary ?? 3);
+      if (pass >= budget) continue;
       if (pass && body.neighbours > 6 && body.infected && !body.human && (!body.hullContact || pass > 1)) continue;
       s.countNeighbours = pass === 0;
       if (s.countNeighbours) body.neighbours = 0;
@@ -433,7 +442,7 @@ function separationPasses(s: SeparationState): void {
       s.activeReach = reaches[body.category];
       query.x = p.x;
       query.z = p.z;
-      query.r = r + s.maximumRadius + Math.max(0.45, 0.22 + s.maximumRadius - 0.35) + (s.narrowQueue ? 0.4 : 0); // covers the largest gap below
+      query.r = r + s.maximumRadius + Math.max(0.45, 0.22 + s.maximumRadius - 0.35) + world.solids.contactGeometry.companionSpineHalfM; // covers the largest gap below
       // Consume the same unsorted bucket order directly; nav.move does not mutate the spatial index.
       world.spatial.query(query, neighbors, false, visit, contacts);
       if (p.x !== query.x || p.z !== query.z) {

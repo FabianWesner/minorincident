@@ -63,7 +63,7 @@ export function followerGoal(
       speed = Math.min(speed, leaderSpeed + catchUp);
   }
   const survivor = e.civilian?.survivor;
-  if (!world.rules.followers.hurried && survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
+  if (survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
     // A resting follower sets off a personal beat after it is asked to (it holds where it stands meanwhile).
     if (reacting(world, e, target, stop)) return { x: e.transform.x, z: e.transform.z, stop: Infinity, speed: 0 };
     target = sway(world, e, target, nav);
@@ -118,8 +118,8 @@ export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Point, n
   // Far routed followers share the courier's reverse flow field rather than starving long per-officer searches; cage
   // lookouts route on their own.
   const distance = dHypot(goal.x - e.transform.x, goal.z - e.transform.z);
-  const breachCatchup = !!e.companion && !!world.hooks.companion?.flowCatchup?.(world) && distance > 6;
-  const flow = routed && !e.companion?.arenaWait && (distance > FLOW_BEYOND_M || breachCatchup);
+  const flowFromM = e.companion ? Math.min(FLOW_BEYOND_M, world.systems.npcs?.companion.flowFromM ?? Infinity) : FLOW_BEYOND_M;
+  const flow = routed && !e.companion?.arenaWait && distance > flowFromM;
   // Reserve the full body around posts when the actual goal has that room (a goal beside a bench needs the narrow approach).
   const wide = footprint + 0.4;
   const routeRadius = e.companion && !routed && nav.clear(goal.x, goal.z, wide, true) ? wide : undefined;
@@ -172,6 +172,7 @@ function contactYield(world: SimWorld, e: EntitySnapshot, nav: NavGrid): void {
 
 /** True while a follower that rested for half a second still waits out its personal reaction delay. */
 function reacting(world: SimWorld, e: EntitySnapshot, target: Point, stop: number): boolean {
+  if (world.rules.followers.startDelayScale <= 0) return false;
   const s = e.civilian!.survivor!,
     tick = world.tick,
     delay = startDelayTicks(e, world.rules.followers.startDelayScale);
@@ -190,8 +191,9 @@ function sway(world: SimWorld, e: EntitySnapshot, target: Point, nav: NavGrid): 
     speed = v ? dHypot(v.x, v.z) : 0;
   // Calm already includes slot wander in its bounded tracking velocity.
   const followers = world.rules.followers;
-  if (!v || speed <= 0.8 || (world.rules.followers.briskSkipsSway && e.civilian?.survivor?.briskAt === world.tick)) return target;
-  const offset = swayOffset(e.id, world.tick, followers.swayM);
+  const amplitude = e.civilian?.survivor?.briskAt === world.tick ? (followers.briskSwayM ?? followers.swayM) : followers.swayM;
+  if (!v || speed <= 0.8 || amplitude === 0) return target;
+  const offset = swayOffset(e.id, world.tick, amplitude);
   const swayed = { x: target.x - (v.z / speed) * offset, z: target.z + (v.x / speed) * offset };
   return nav.clear(swayed.x, swayed.z, 0.4) && nav.visible(e.transform, swayed, 0.35) ? swayed : target;
 }

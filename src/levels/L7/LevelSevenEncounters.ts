@@ -8,7 +8,6 @@ import { l7Encounters, l7Rocket } from './data';
 import { spawnMedkits } from '../../sim/missions/kit/props';
 import { policeAllies } from '../../data/allyRoster';
 import { level7Rules } from './rules';
-import { infectedHumanBite } from '../../data/infected';
 import { requireClearPoint } from '../../sim/missions/kit/placement';
 import { formationSlot, leaderHeading } from '../../sim/followers/formations';
 import type { FollowPlan } from '../../sim/followers/types';
@@ -538,26 +537,6 @@ export class LevelSevenEncounters {
         )
           ai.release(e);
     }
-  }
-  /** A completed bite on a following evacuee costs the shared bite damage of its health and staggers the biter while
-   * the evacuee tears free. True when it survives; the bite that would empty its health kills/turns as usual. */
-  woundFollower(target: EntitySnapshot, biter: EntitySnapshot): boolean {
-    if (!this.state.roster.some(r => r.id === target.id && r.status === 'following')) return false;
-    const { damage, shoveTicks } = infectedHumanBite,
-      w = this.world;
-    if (target.health.current <= damage) return false;
-    target.health.current -= damage;
-    if (biter.combat) biter.combat.staggerUntil = Math.max(biter.combat.staggerUntil, w.tick + shoveTicks);
-    w.events.emit({
-      type: 'infected.attack',
-      tick: w.tick,
-      sourceId: biter.id,
-      attackId: 0,
-      targetId: target.id,
-      special: 'bite',
-      amount: damage,
-    });
-    return true;
   }
   /** Eighteen metres covers the three-column formation while requiring every living member to accompany the courier. */
   corridorGroup() {

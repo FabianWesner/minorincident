@@ -1,3 +1,4 @@
+import type { respond } from '../../core/MotionResponse';
 import type { GameEvent } from '../world/types';
 /**
  * Per-level values that shared systems read. A level package supplies only the values that differ from
@@ -9,6 +10,7 @@ import type { CoverWall } from '../combat/HitQuery';
 import { megaProfiles, type MegaProfile } from '../../data/megaAlpha';
 import type { AlphaType } from '../../data/alphaTypes';
 import type { WeatherKey } from '../../data/weather';
+import type { PlacementExclusion } from '../district/placementExclusions';
 import type { NpcTable } from '../../data/npcs';
 
 /** A follower's steering response: 'own' = the actor's ordinary response; 'shared' = the follower response; 'brisk' =
@@ -37,10 +39,10 @@ export interface FollowerSpeedClamp {
 export interface LevelRules {
   /** World assembly (SimWorld.loadComposition, DistrictWorld, NPC install). */
   readonly world: {
-    /** Carry the previous town's dynamic aftermath into this world. */
-    readonly keepsAftermath: boolean;
-    /** Return displaced furniture on roads to its home pose. */
-    readonly rejectsDisplacedOnRoads: boolean;
+    /** Authored local walkable rectangles; empty uses each district's bounds polygon. */
+    readonly walkableAreas: readonly { readonly min: readonly [number, number]; readonly max: readonly [number, number] }[];
+    /** Static placements replaced by dynamic geometry, keyed by district; missing entries retain every placement. */
+    readonly replacedPlacements: Readonly<Record<string, readonly string[]>>;
     /** Keep this district exit anchor clear of displaced props; null = none. */
     readonly clearExitAnchor: string | null;
     /** Lamp anchors in these circuits follow their anchor power group instead of the placement group. */
@@ -57,19 +59,25 @@ export interface LevelRules {
   };
   /** Infected perception (Perception). */
   readonly perception: {
+    /** Placement models providing concealing cover in authored world-space strips; empty adds none. */
+    readonly concealingAreas: readonly {
+      readonly district: string;
+      readonly models: readonly string[];
+      readonly minX: number;
+      readonly maxX: number;
+    }[];
     /** Radius of the close awareness (m). */
     readonly hearingM: number;
-    /** A courier shot alerts infected within this range (m); `los` = only with line of sight. */
-    readonly shotAwareness: { readonly rangeM: number; readonly los: boolean };
+    /** Courier-shot awareness radii (m) in sight and through cover; 0 disables the respective radius. */
+    readonly shotAwareness: { readonly visibleM: number; readonly occludedM: number };
     /** Infected answer a shot only within this range (m); null = the shot's own radius. */
     readonly shotHearingM: number | null;
     /** A human infected rushes a heard shot only inside this distance (m); null = anywhere in hearing. */
     readonly shotRushM: number | null;
-    /** Every infected (not only Alphas) hears and smells nearby humans through cover. */
-    readonly closeAwarenessAll: boolean;
-    /** Close awareness hears a fixed floor radius (`rules.perception.hearingM`) plus the courier's running and shots, instead
-     *  of per-target radii from each human's motion. */
-    readonly hearingFloor: boolean;
+    /** Radius used for all infected close awareness; 0 limits this behavior to Alphas. */
+    readonly closeAwarenessM: number;
+    /** Fixed close-awareness radius plus courier running and shots; null uses per-target motion radii. */
+    readonly hearingFloorM: number | null;
     /** Extra target weight (m) for the courier; null = the perception system's pressure bias. */
     readonly courierPriorityM: number | null;
     /** Archetype sight (m) inside concealing cover; null = no cover-specific limit. */
@@ -77,10 +85,19 @@ export interface LevelRules {
   };
   /** Spawn director (SpawnDirector). */
   readonly director: {
+    /** Regional quotas for authored spawn rosters; null leaves admission to the shared population budget. */
+    readonly spawnQuotas: {
+      readonly archetypes: readonly string[];
+      readonly exemptVariants: readonly string[];
+      readonly regions: Readonly<Record<string, { readonly total: number; readonly recovering: number }>>;
+    } | null;
     /** Character cap a rising body must leave room under; null = unbounded. */
     readonly characterCaps: number | null;
     /** Spawns keep this guard band (m) outside the camera frame. */
     readonly frameMarginM: number;
+    /** Minimum camera radius (m) protected by off-screen tests, plus scale before camera position is known. */
+    readonly frameRadiusM: number;
+    readonly fallbackFrameScale: number;
   };
   /** Followers: survivors, allies following the courier, the companion's route (AgentMotion, groupNature, Npcs). */
   readonly followers: {
@@ -98,25 +115,19 @@ export interface LevelRules {
     readonly trail: { readonly stepM: number; readonly resetM: number; readonly cap: number };
     /** Squad combat catch-up speed headroom over the courier (m/s); null = no extra headroom. */
     readonly squadCatchUpCapMs: number | null;
-    /** Followers' tracking response carries no individual temperament. */
-    readonly sameTemperament: boolean;
-    /** A brisk follower walks its slot without sway. */
-    readonly briskSkipsSway: boolean;
-    /** Armed escort followers fight only inside the shared escort combat state (a distant target alone never takes over their
-     *  movement) and stop fleeing once it ends. */
-    readonly escortCombat: boolean;
-    /** The retreating squad aims while its feet follow the courier. */
-    readonly squadAimsWhileFollowing: boolean;
-    /** Braking actors take the default braking response instead of keeping their tracking response. */
-    readonly brakesUntracked: boolean;
-    /** Followers travel as a hurried party: resting followers neither look around nor set off on a personal beat, and
-     *  walking followers do not sway. */
-    readonly hurried: boolean;
+    /** Sway amplitude (m) while tracking briskly; null uses swayM. */
+    readonly briskSwayM: number | null;
+    /** Aim hold while following (ticks), before the ordinary travel-facing rest; Infinity holds continuously. */
+    readonly followAimTicks: number;
+    /** Maximum resting follower glance speed (rad/s); 0 disables idle glances and their rest tracking. */
+    readonly idleTurnRadS: number;
   };
   /** The companion (Companion, AgentMotion, Npcs). */
   readonly companion: {
-    /** A catch-up relocation needs a straight line of sight to the courier (railings are scene boundaries). */
-    readonly rejoinNeedsSight: boolean;
+    /** Braking acceleration/jerk response; null retains the companion's tracking response. */
+    readonly brakeResponse: NonNullable<Parameters<typeof respond>[3]> | null;
+    /** A* expansion budget for catch-up relocations without direct sight; 0 requires a visible destination. */
+    readonly rejoinPathBudget: number;
     /** Minimum follow pace (m/s). */
     readonly minPaceMs: number;
     /** The companion picks a clear resting spot away from loot. */
@@ -139,36 +150,42 @@ export interface LevelRules {
     readonly noiseEvents: readonly GameEvent['type'][];
     /** Primate climb waypoint and facing; null disables authored enclosure activities. */
     readonly enclosureActivity: { readonly climbWaypoint: number; readonly climbFacing: { x: number; z: number } } | null;
-    /** A knocked-down following survivor waits until it is up again. */ readonly knockedFollowersWait: boolean;
-    /** Calm civilians pick up a carried weapon (armed survivors). */
-    readonly armsSurvivors: boolean;
-    /** Panic spreads among people who can see a fleeing runner. */
-    readonly contagiousPanic: boolean;
-    /** A cowering civilian stands up once no threat is near (cleanup phase). */
-    readonly clearsStaleCower: boolean;
-    /** Arriving infected in the regular infected model batches keep the native infected renderer (no civilian appearance). */
-    readonly nativeInfectedModels: boolean;
-    /** Refuge doors: door refuges are reached exactly and close behind a sheltering civilian; edge refuges shelter instead of
-     *  escaping. */
-    readonly refugeDoors: boolean;
+    /** Maximum ground-weapon pickup distance for following survivors (m); 0 disables scavenging. */
+    readonly survivorPickupM: number;
+    /** Maximum distance for a visible fleeing runner to spread panic (m); 0 disables contagion. */
+    readonly panicSpreadM: number;
+    /** Native model roster whose arriving infected keep their original renderer instead of a civilian appearance. */
+    readonly nativeInfectedModels: readonly string[];
   };
   readonly allies: {
     /** A narrow resting deck, where a stopped squad settles at clear authored spots; null = ordinary street band. */
     readonly restingDeck: { readonly x0: number; readonly x1: number; readonly spots: readonly { x: number; z: number }[] } | null;
-    /** Following officers fight as an escort squad: guns stay up while travelling, they engage only within engageM, regroup
-     *  past maxM, run with the moving leader at full pace, weight threats near the leader, and a grabbed officer needs a
-     *  teammate's rescue. */
-    readonly escortSquad: boolean /** Followers track the courier's actual step while calm. */;
-    readonly tracksCourierStep: boolean /** A following guard on a run order walks the level's column (its follower plan) while it retreats. */;
-    readonly columnRetreat: boolean;
-    /** Armed civilians guard only their own patch or haven. */
-    readonly civiliansGuardHaven: boolean;
-    /** A fallback run order ends at its post even while firing. */
-    readonly releasesRunAtPost: boolean;
-    /** Followers run with a moving leader and keep their formation behind its travel direction. */
-    readonly runsWithLeader: boolean;
-    /** Soldiers rank any infected close to them or the courier above Alphas. */
-    readonly closeThreatFirst: boolean;
+    /** Moving squad pace multipliers and lead distances for following a moving slot. */
+    readonly squadPace: {
+      readonly sidestepScale: number;
+      readonly regroupScale: number;
+      readonly leadBaseM: number;
+      readonly leadDivisor: number;
+      readonly leadMaxM: number;
+    };
+    /** Extra distance beyond the follow band that ends a remote fight while the leader moves; Infinity keeps its fight. */
+    readonly regroupBeyondMaxM: number;
+    /** Civilian guard engagement radius around the guard or its haven (m); Infinity is unrestricted. */
+    readonly civilianGuardM: number;
+    /** Distance from a run post that releases the order while firing (m); 0 leaves it active. */
+    readonly runReleaseM: number;
+    /** Leader speed (m/s) above which followers run and orient behind its travel direction; Infinity keeps ordinary formation. */
+    readonly leaderRunFromMs: number;
+    /** Soldiers prioritize threats within these radii of themselves or their leader (m); 0 disables the respective radius. */
+    readonly closeThreatM: { readonly self: number; readonly leader: number };
+    /** Areas where armed soldiers may finish a recovering Alpha; an empty roster leaves them to recover. */
+    readonly finishAreas: readonly {
+      readonly x0: number;
+      readonly x1: number;
+      readonly z0: number;
+      readonly z1: number;
+      readonly reachM: number;
+    }[];
   };
   /** Weather (WeatherSystem). */
   readonly weather: {
@@ -179,6 +196,8 @@ export interface LevelRules {
   };
   /** Pushable props and barricades (PropSystem, Barricades). */
   readonly props: {
+    /** Reserved set-piece boxes and route corridors excluded from carried displacement; empty keeps every location. */
+    readonly displacedExclusions: readonly PlacementExclusion[];
     /** Story event that arms parked car alarms; null leaves them dormant until armAlarms(). */
     readonly alarmsArmOn: GameEvent['type'] | null;
     /** Low-wire barricade group and the native archetypes that vault it; null means none. */
@@ -187,8 +206,6 @@ export interface LevelRules {
     readonly raisedSlots: Readonly<Record<string, number>>;
     /** Archetype of a service gate attacked and braced by shared gate mechanics; null = none. */
     readonly serviceGate: string | null;
-    /** A saved pushable whose placement id is unknown (regenerated route dressing) is kept at its saved pose (PropSystem). */
-    readonly keepsUnknownPushables: boolean;
     /** The courier may build barricades (worlds without a level always may). */
     readonly playerBarricades: boolean;
   };
@@ -198,18 +215,25 @@ export interface LevelRules {
     readonly arena: MegaArena | null;
     /** How this level's Mega fights and pursues (`megaProfiles` in src/data/megaAlpha.ts). */
     readonly profile: MegaProfile;
+    /** Fairness gaps (m) activated by mission states, in priority order; empty uses the profile gap. */
+    readonly trailGaps: readonly { readonly state: string; readonly gapM: number }[];
   };
   /** Infected navigation and brains (InfectedSystem and src/sim/ai/infected). */
   readonly infected: {
+    /** L4 breach wire/vault handshake; measured global adoption breaks the L8 native escape and path census. */
+    readonly authoredApproach: boolean;
     /** Native archetypes sharing outbreak contact holds, rescue and conversion rules; empty means none. */
     readonly nativeContactArchetypes: readonly string[];
     /** Every nth regular spawn is a sprinter; null = preserve the requested archetype. */
     readonly sprinterEvery: number | null;
-    /** The human brain resolves a retreat lunge reached during its move. */
-    readonly retreatLunge: boolean /** A press with a 30 m focus bias is a gate-side press: it keeps its courier focus over other noticed people (unless at
-     *  grab contact) and through a sighting. */;
-    readonly gatePress: boolean /** A nearby courier shot re-targets bodies on her (at most once a second). */;
-    readonly answersCourierShots: boolean;
+    /** Maximum post-move retreat-lunge reach (m), capped by the attack reach; 0 disables post-move lunges. */
+    readonly retreatLungeLimitM: number;
+    /** Other noticed people interrupt a directed approach only inside this distance (m); Infinity allows every notice. */
+    readonly pressInterruptM: number;
+    /** Authored focus-bias value (m) retained through sightings; Infinity matches no finite press. */
+    readonly retainedFocusBiasM: number;
+    /** Minimum ticks between retargeting on courier shots; null disables it. */
+    readonly shotRetargetTicks: number | null;
     /** Walls only the infected respect: builds the admission grid (and the wide grid) with them; null = no admission grid. */
     readonly infectedOnlyWalls: readonly CoverWall[] | null;
     /** Clearance (m) of the admission grid; null = the infected grid's own clearance. */
@@ -218,28 +242,19 @@ export interface LevelRules {
     readonly wideClearanceM: number | null;
     /** Infected navigation cost inside concealing cover; null = cover adds no path cost. */
     readonly concealedPathCost: number | null;
-    /** An Alpha that hears a new target out of sight keeps its current one. */
-    readonly alphaKeepsTargetOnHearing: boolean;
-    /** An authored assault press makes its arrival charge at once (pressure target, chase, no hearing windup). */
-    readonly assaultCharges: boolean;
-    /** The human brain on the high tier resolves bite contact reached during its move. */
-    readonly contactBiteOnMove: boolean;
-    /** Infected chasing a standing courier take ring slots round her. */
-    readonly courierRingSlots: boolean;
-    /** A turn at a full cap never takes a downed body's slot. */
-    readonly keepsDownedHorde: boolean;
-    /** This world's infected stay infected when the campaign's infection is cleared. */
-    readonly outliveClearedInfection: boolean;
-    /** A press at someone other than the courier marks a native body as an army approach. */
-    readonly pressMarksArmyApproach: boolean;
-    /** A region chaser the courier has outrun (nobody pressing it) goes back to wandering. */
-    readonly releasesOutrunChasers: boolean;
-    /** A turn at a full cap may retire an idle off-screen street infected. */
-    readonly retiresFarInfected: boolean;
-    /** Off-screen tests widen the frame to the rocket zoom limit. */
-    readonly rocketZoomFrame: boolean;
-    /** The spawn director starts strict (downed bodies keep their slot). */
-    readonly strictDirector: boolean;
+    /** Maximum distance for an Alpha to switch pursuit on hearing another target (m); 0 keeps the current pursuit. */
+    readonly alphaHearingRetargetM: number;
+    /** Maximum bite contact reach during movement (m), capped by contact reach; 0 disables moving bites. */
+    readonly movingBiteLimitM: number;
+    /** Maximum radius for a ring slot around a standing courier (m); 0 disables the ring. */
+    readonly courierRingMaxM: number;
+    /** Ticks after campaign infection clearance before ambient infected are cured; Infinity leaves conversion to an owner. */
+    readonly infectionClearDelayTicks: number;
+    /** Forward gap beyond which an unpressured region chaser releases its target (m); Infinity retains it. */
+    readonly outrunGapM: number;
+    /** Minimum courier distance for retiring an idle off-screen infected to free a slot (m); Infinity retains every body. */
+    readonly retirementDistanceM: number;
+
     /** A* expansion budget per tick for the infected routes. */
     readonly routeBudget: number;
     /** Alpha health factor. */
@@ -247,11 +262,6 @@ export interface LevelRules {
     /** The level's Alpha mix, in order (each Alpha's type is a stable pick by entity id); null = plain Alphas unless a
      *  spawn names its type. */
     readonly alphaMix: readonly AlphaType[] | null;
-    /** Scripted walkers and breach cohorts finish their authored approach: a defender's hit or the courier's gunfire never
-     *  cancels a breach leg, a scripted breach body notices only its assigned target in sight within 3 m and a scripted
-     *  walker the courier only in sight, breach approaches back off failed routes, scripted Alphas may fall back from the
-     *  wide grid, and a staging point is walked to without attack clearance. */
-    readonly authoredApproach: boolean;
     /** The human brain ignores distant shots (unless the campaign tuning lets the infected hear the courier). */
     readonly ignoresDistantShots: boolean;
     /** Which press focus a new sighting keeps: 'none', only one on the sighted target ('same-target'), or every one ('always'). */
@@ -268,11 +278,18 @@ export interface LevelRules {
     /** Pounce telegraph range (m). */
     readonly pounceRangeM: number;
   };
+  /** Damage-floor vehicle speed caps by authored surface; an empty table imposes no terrain cap. */
+  readonly vehicles: {
+    readonly surfaceCaps: readonly { readonly district: string; readonly capMs: number; readonly exemptSurfaces: readonly string[] }[];
+  };
   /** Death and respawn (Respawn, checkpointSeams). */
   readonly respawn: {
-    /** An infected's focus on the courier survives a respawn. */ readonly keepsFocus: boolean;
+    /** Distance (m) from a retry anchor within which an arrival keeps its courier focus; 0 clears every focus. */
+    readonly retainFocusWithinM: number;
     /** Seconds the infected ignore the respawned courier; null = the retry mercy or the default. */
     readonly threatDelayS: number | null;
+    /** Checkpoint-specific retry clear radius, pursuit radius and delay. Missing entries use the ordinary retry values. */
+    readonly mercy: Readonly<Record<string, { readonly clearM: number; readonly pursueM: number; readonly delayS: number }>>;
   };
   readonly damage: {
     /** Authored courier melee base damage; null uses each weapon's own values. */
@@ -282,8 +299,8 @@ export interface LevelRules {
 
 export const defaultLevelRules: LevelRules = {
   world: {
-    keepsAftermath: false,
-    rejectsDisplacedOnRoads: false,
+    walkableAreas: [],
+    replacedPlacements: {},
     clearExitAnchor: null,
     anchorPowerGroups: [],
     reservesCarriedIds: false,
@@ -292,16 +309,17 @@ export const defaultLevelRules: LevelRules = {
     districtWallThicknessM: 0.08,
   },
   perception: {
+    concealingAreas: [],
     hearingM: 2,
-    shotAwareness: { rangeM: 12, los: true },
+    shotAwareness: { visibleM: 12, occludedM: 0 },
     shotHearingM: null,
     shotRushM: null,
-    closeAwarenessAll: false,
-    hearingFloor: false,
+    closeAwarenessM: 0,
+    hearingFloorM: null,
     courierPriorityM: null,
     concealedSightM: null,
   },
-  director: { characterCaps: null, frameMarginM: 0 },
+  director: { spawnQuotas: null, characterCaps: null, frameMarginM: 0, frameRadiusM: 0, fallbackFrameScale: 1 },
   followers: {
     tracking: { companion: 'own', brisk: 'shared', calm: 'temperament' },
     speedClamp: null,
@@ -310,15 +328,13 @@ export const defaultLevelRules: LevelRules = {
     routeFollowers: 'none',
     trail: { stepM: 0.5, resetM: 6, cap: 800 },
     squadCatchUpCapMs: null,
-    sameTemperament: false,
-    briskSkipsSway: false,
-    escortCombat: false,
-    squadAimsWhileFollowing: false,
-    brakesUntracked: false,
-    hurried: false,
+    briskSwayM: null,
+    followAimTicks: 120,
+    idleTurnRadS: 1.8,
   },
   companion: {
-    rejoinNeedsSight: false,
+    brakeResponse: null,
+    rejoinPathBudget: 16000,
     minPaceMs: 4.5,
     clearRestingSpot: false,
     leadMovingS: null,
@@ -330,51 +346,51 @@ export const defaultLevelRules: LevelRules = {
     infectedCrowdModels: [],
     noiseEvents: [],
     enclosureActivity: null,
-    knockedFollowersWait: false,
-    armsSurvivors: false,
-    contagiousPanic: false,
-    clearsStaleCower: false,
-    nativeInfectedModels: false,
-    refugeDoors: false,
+    survivorPickupM: 0,
+    panicSpreadM: 0,
+    nativeInfectedModels: [],
   },
   allies: {
     restingDeck: null,
-    escortSquad: false,
-    tracksCourierStep: false,
-    columnRetreat: false,
-    civiliansGuardHaven: false,
-    releasesRunAtPost: false,
-    runsWithLeader: false,
-    closeThreatFirst: false,
+    squadPace: { sidestepScale: 0.6, regroupScale: 0.9, leadBaseM: 0, leadDivisor: 12, leadMaxM: 0 },
+    regroupBeyondMaxM: Infinity,
+    civilianGuardM: Infinity,
+    runReleaseM: 0,
+    leaderRunFromMs: Infinity,
+    closeThreatM: { self: 0, leader: 0 },
+    finishAreas: [],
   },
   weather: { timeline: null, fogZones: [] },
-  props: { alarmsArmOn: null, wire: null, raisedSlots: {}, serviceGate: null, keepsUnknownPushables: false, playerBarricades: false },
-  mega: { arena: null, profile: megaProfiles.roaming },
+  props: {
+    displacedExclusions: [],
+    alarmsArmOn: null,
+    wire: null,
+    raisedSlots: {},
+    serviceGate: null,
+    playerBarricades: false,
+  },
+  mega: { arena: null, profile: megaProfiles.roaming, trailGaps: [] },
   infected: {
+    authoredApproach: false,
     nativeContactArchetypes: [],
     sprinterEvery: null,
-    retreatLunge: false,
-    gatePress: false,
-    answersCourierShots: false,
+    retreatLungeLimitM: 0,
+    pressInterruptM: Infinity,
+    retainedFocusBiasM: Infinity,
+    shotRetargetTicks: null,
     infectedOnlyWalls: null,
     admissionClearanceM: null,
     wideClearanceM: null,
     concealedPathCost: null,
-    alphaKeepsTargetOnHearing: false,
-    assaultCharges: false,
-    contactBiteOnMove: false,
-    courierRingSlots: false,
-    keepsDownedHorde: false,
-    outliveClearedInfection: false,
-    pressMarksArmyApproach: false,
-    releasesOutrunChasers: false,
-    retiresFarInfected: false,
-    rocketZoomFrame: false,
-    strictDirector: false,
+    alphaHearingRetargetM: Infinity,
+    movingBiteLimitM: 0,
+    courierRingMaxM: 0,
+    infectionClearDelayTicks: 0,
+    outrunGapM: Infinity,
+    retirementDistanceM: Infinity,
     routeBudget: 2000,
     alphaHpScale: 1,
     alphaMix: null,
-    authoredApproach: false,
     ignoresDistantShots: false,
     sightingKeepsFocus: 'none',
     alphaAuthoredSight: false,
@@ -383,7 +399,8 @@ export const defaultLevelRules: LevelRules = {
     pressHoldsTarget: false,
     pounceRangeM: 4,
   },
-  respawn: { keepsFocus: false, threatDelayS: null },
+  vehicles: { surfaceCaps: [] },
+  respawn: { retainFocusWithinM: 0, threatDelayS: null, mercy: {} },
   damage: { courierMelee: null },
 };
 

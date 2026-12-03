@@ -2,7 +2,7 @@
 import { levelRules } from '../../sim/level/levelRules';
 
 export const level9Rules = levelRules({
-  props: { keepsUnknownPushables: true },
+  vehicles: { surfaceCaps: [{ district: 'D-CROSSING', capMs: 12, exemptSurfaces: ['asphalt'] }] },
   // E31 dry night: light wind/dust without rain, dawn or sightline-obscuring fog.
   weather: { timeline: [{ tick: 0, kind: 'wind', preset: { wind: 0.2, clouds: 0.15 } }] },
   followers: { routeFollowers: 'companion' },

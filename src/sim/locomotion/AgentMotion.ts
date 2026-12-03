@@ -1,5 +1,5 @@
 import { dAtan2, dHypot } from '../../core/deterministicMath';
-import { actorRadius, courierFollower, solidLargeCorpse } from '../world/SolidRegistry';
+import { actorRadius, courierFollower } from '../world/SolidRegistry';
 import { civicAllies } from '../../data/allyRoster';
 import { FIXED_DT } from '../../core/Clock';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
@@ -129,7 +129,7 @@ function brakeIdle(world: SimWorld): void {
         world.tick,
         actorRadius(e),
         false,
-        world.rules.followers.brakesUntracked ? undefined : world.followers.tracking(e),
+        (e.companion ? world.rules.companion.brakeResponse : null) ?? world.followers.tracking(e),
       );
       world.spatial.set(e.id, e.transform.x, e.transform.z);
       // Braking retains the authored approach distance. The windup owns facing,
@@ -149,6 +149,7 @@ function clampFollowers(world: SimWorld, previous: Previous): void {
 }
 /** Followers and gunners face their travel unless aiming (facing precedes the final contact transaction). */
 function faceTravel(world: SimWorld, previous: Previous): void {
+  world.solids.contactGeometry.prepare(world.tick);
   for (const e of world.entities.iterate()) {
     if (!e.companion) {
       const c = e.civilian,
@@ -157,14 +158,15 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       // Followers and gunners can overwrite walking yaw with an aim/formation pose. Leave other controllers and passive nudges alone.
       if (!c || c.pet || c.enclosureAnimal || e.infected || e.health.current <= 0) continue;
       if (!c.survivor && !ally?.follow && !ally?.gun && ally?.role !== 'officer' && ally?.role !== 'soldier') continue;
-      if (!world.rules.followers.hurried && c.survivor?.mode === 'follow') idleSurvivor(world, e);
+      if (c.survivor?.mode === 'follow') idleSurvivor(world, e);
       if (motion?.updatedAt !== world.tick || dHypot(motion.vx, motion.vz) <= 0.12) {
         if (ally) delete ally.aimMoveAt;
         continue;
       }
     }
     // A waiting Metro pet sidesteps for the queue while retaining the shaft-facing pose.
-    if (e.companion && world.hooks.contact?.queueing?.(world) && !e.companion.following) continue;
+    const turnLimit = e.companion && !e.companion.following ? world.solids.contactGeometry.companionWaitingTurnRadS * FIXED_DT : Infinity;
+    if (turnLimit === 0) continue;
     const p = previous.get(e.id);
     if (!p) continue;
     const dx = e.transform.x - p.x,
@@ -183,17 +185,19 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       world.tick >= (a.reloadUntil ?? 0) &&
       dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z) <= (a.gun?.rangeM ?? civicAllies.officer.rangeM + 4);
     // Retreating squad aims continuously while its feet follow the courier.
-    if (aiming && world.rules.followers.squadAimsWhileFollowing && a!.follow) continue;
+    const followAimTicks = world.rules.followers.followAimTicks;
+    if (aiming && a!.follow && followAimTicks === Infinity) continue;
     if (aiming && world.tick >= (a!.aimMoveRestUntil ?? 0)) {
       a!.aimMoveAt ??= world.tick;
-      if (world.tick - a!.aimMoveAt < 120) continue;
+      if (world.tick - a!.aimMoveAt < (a!.follow ? followAimTicks : 120)) continue;
       a!.aimMoveRestUntil = world.tick + 30;
     }
     if (a && (!aiming || world.tick < (a.aimMoveRestUntil ?? 0))) delete a.aimMoveAt;
     const heading = -dAtan2(dz, dx),
       error = angleDelta(e.transform.yaw, heading);
     if (Math.abs(error) > 0.3) {
-      e.transform.yaw = heading - Math.sign(error) * 0.3;
+      const next = heading - Math.sign(error) * 0.3;
+      e.transform.yaw = turnLimit === Infinity ? next : e.transform.yaw + Math.sign(error) * Math.min(Math.abs(error) - 0.3, turnLimit);
       if (e.locomotion) e.locomotion.omega = 0;
     }
   }
@@ -225,22 +229,6 @@ function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: 
         const spacing = !blocker?.companion && yieldsTo(e) ? heldBySpacing(world, e) : undefined;
         const companion = e.companion && blocker && yieldsTo(blocker) ? e : yieldsTo(e) && blocker?.companion ? blocker : spacing;
         if (companion) rejectedCompanions.set(companion, e.companion ? blocker! : e);
-      }
-      // The final collision pass can reject a step after navigation moved.
-      // Clear rejected momentum at a solid corpse or following body so the
-      // next step starts from resolved motion instead of pushing into it again.
-      if (
-        world.hooks.contact?.keepsResolvedMomentum?.(world) &&
-        e.civilian?.survivor?.mode === 'follow' &&
-        response?.updatedAt === world.tick &&
-        blocker &&
-        (solidLargeCorpse(blocker) || blocker.civilian?.survivor?.mode === 'follow') &&
-        distance / FIXED_DT <= 0.12 &&
-        !forced(e, world.tick, world)
-      ) {
-        response.vx = dx / FIXED_DT;
-        response.vz = dz / FIXED_DT;
-        response.ax = response.az = 0;
       }
       // Boarders are repositioned with the APC before this resolved-motion
       // pass. Their roots travel with the hull, so suppressing their render
@@ -313,6 +301,8 @@ export function yieldsTo(e: EntitySnapshot): boolean {
 /** A resting follower records when it came to rest and, once settled, looks around
  * (toward threats, the courier, a neighbour or a personal glance) instead of freezing in its last walking yaw. */
 function idleSurvivor(world: SimWorld, e: EntitySnapshot): void {
+  const turnRadS = world.rules.followers.idleTurnRadS;
+  if (turnRadS <= 0) return;
   const s = e.civilian!.survivor!,
     motion = e.locomotion,
     tick = world.tick;
@@ -328,5 +318,5 @@ function idleSurvivor(world: SimWorld, e: EntitySnapshot): void {
   if (yaw === undefined) return;
   // An easy head-and-shoulders turn: quick for a large glance, slowing as it settles.
   const delta = angleDelta(e.transform.yaw, yaw);
-  e.transform.yaw += Math.max(-1.8, Math.min(1.8, delta * 2.5)) * FIXED_DT;
+  e.transform.yaw += Math.max(-turnRadS, Math.min(turnRadS, delta * 2.5)) * FIXED_DT;
 }

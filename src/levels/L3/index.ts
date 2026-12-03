@@ -4,6 +4,10 @@ import { labTools, labLayout } from './labApi';
  * Level 3 "The Police Collapse" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L3 controller (LevelThreeCollapse).
  */
+import { l3 } from './data';
+import { allyTactics } from '../../data/allyCombat';
+import { l3Of } from './access';
+import { infectedHumanBite } from '../../data/infected';
 import { l3Dressing } from './layout';
 import { level3Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/level/level';
@@ -40,7 +44,7 @@ export class L3Controller implements LevelController {
     this.level.restore();
   }
   worldFlags() {
-    return this.level.worldFlags();
+    return { population: { levelCap: l3.density.caps, strict: true } };
   }
   dispose(): void {
     this.level.dispose();
@@ -57,6 +61,19 @@ export const levelThree: LevelPackage = {
   prefetch: () => ({ assets: [...l3Dressing, { assetId: 'decay.broken-glass' }] }),
   rules: level3Rules,
   hooks: level3Hooks,
+  installWorld: world => {
+    const ai = world.systems.infected!;
+    ai.farBrainEveryTicks = 6;
+    world.systems.npcs!.civilians.heldFightTicks.officer = 0;
+    const coveredRuns = [{ leaderAfterX: l3.finale.passX, actorBeforeX: l3.map.zoneX, stopM: 0.5 }];
+    const profile = { biteDamage: infectedHumanBite.damage, shoveTicks: infectedHumanBite.shoveTicks, meleeScale: 1 };
+    ai.events.on('brains.ready', () => {
+      ai.configureContactDamage(world.systems.missions?.state.l3?.squad.map(member => member.id) ?? [], profile);
+      const state = l3Of(world.systems.missions)?.s;
+      world.systems.npcs!.civilians.officerStepMs = state && state.phase !== 'corridor' ? allyTactics.officer.stepMs : 0;
+      world.systems.npcs!.civilians.coveredRuns = state ? coveredRuns : [];
+    });
+  },
   mission: resolve => levelThreeMission(resolve),
   createController: (mission: Mission) => new L3Controller(new LevelThreeCollapse(mission), mission),
   campaign: {

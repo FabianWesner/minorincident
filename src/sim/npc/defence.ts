@@ -59,10 +59,9 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   // An escort follower fights inside the shared escort combat state. A distant target alone must not take over its
   // movement: holding fire position there left it standing until 5 m behind, then chasing at the 3.8 m/s combat pace
   // while the formation counted it calm.
-  const escort = world.rules.followers.escortCombat;
-  if (threat && survivor && a && escort && !world.followers.inCombat(e)) threat = undefined;
+  if (threat && survivor && a && !world.followers.inCombat(e)) threat = undefined;
 
-  const record: FollowerDefence | undefined = world.hooks.followers?.defence?.(world, e);
+  const record: FollowerDefence | undefined = world.hooks.followers?.defence?.record?.(world, e);
   const column = !!record?.column;
   const injured = record?.injured ?? c.survivor?.injured ?? false;
   const group = record?.group ?? world.entities.get(1)!.transform;
@@ -105,7 +104,7 @@ export function defendHuman(world: SimWorld, e: EntitySnapshot): boolean {
   }
   // An escort follower stops fleeing once the shared escort combat state
   // ends (attacker dead or gone): the formation then regroups behind her.
-  else if (survivor && escort && !world.followers.inCombat(e)) c.dangerUntil = 0;
+  else if (survivor && !world.followers.inCombat(e)) c.dangerUntil = 0;
   if (!(world.tick < (c.dangerUntil ?? 0))) return false;
   c.story = null;
   if (c.survivor) c.survivor.cover = false;

@@ -403,3 +403,14 @@ export function l2RescueView(
     step = Math.sign(delta) * Math.min(Math.abs(delta) * (1 - dExp(-3 * seconds)), 0.75 * seconds);
   return current * dExp(step);
 }
+
+/** The station apron, market doors, checkpoint and truck route stay clear of carried displacement. */
+export const l2ScriptClearance = {
+  marginM: 3,
+  boxes: [
+    [l2Station.x - 9, l2Station.z - 7, l2Station.x + 9, l2Station.z + 7],
+    [-60, -47, -42, -33],
+    [68, 20, 90, 40],
+  ],
+  routes: [l2TruckRoute],
+} as const;

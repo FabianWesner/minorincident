@@ -21,7 +21,7 @@ import { l9Of } from './access';
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 import { spawnSetPieces, seat, coverDoor, breakFree, course, waves } from './driving/course';
 import { busRoadTarget, bus } from './driving/bus';
-import { evacuate } from './driving/evacuation';
+import { evacuate, publishSeparation } from './driving/evacuation';
 
 export interface L9DrivingState {
   prepared: boolean;
@@ -328,6 +328,7 @@ export class LevelNineDriving {
   rebuild(): void {
     const w = this.w,
       s = this.state;
+    publishSeparation(this);
     this.car.physics.enableTransportShell();
     w.systems.vehicles!.cars.get(s.busId)?.physics.enableTransportShell();
     for (const handle of this.rampHandles) w.physics.removeBlocker(handle);
@@ -625,6 +626,7 @@ export class LevelNineDriving {
       if (s.repairTicks === cfg.repair.ticks) this.signal('repair-finished');
     }
     evacuate(this);
+    publishSeparation(this);
     coverDoor(this);
     waves(this);
     // Once the stopped crew opens it, a bus nudge cannot magically close the
@@ -767,10 +769,6 @@ export class LevelNineDriving {
       if (w.tick % 6 === 0) emitEngine(w, id, 5);
     }
   }
-  /** True while evacuee `e` walks the fallback to the trucks (exempt from crowd separation). */
-  fallingBack(e: EntitySnapshot): boolean {
-    return !!this.state.walk?.fallback?.[e.id];
-  }
   text(): string {
     const s = this.state,
       p = this.car.entity.transform,
@@ -849,6 +847,7 @@ export class LevelNineDriving {
       } else this.evac = { ...freshEvacLedger(), deaths, reapply: this.evac.reapply };
     } else this.evac = { ...freshEvacLedger(), reapply: this.evac.reapply };
     if (s.setPieces) this.setPieces.restore(s.setPieces);
+    publishSeparation(this);
   }
 }
 

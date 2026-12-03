@@ -13,20 +13,25 @@ function deckSpots(): { x: number; z: number }[] {
 const restingDeck = { x0: 167.5, x1: 179.5, spots: deckSpots() };
 
 export const level3Rules = levelRules({
-  allies: { restingDeck, escortSquad: true, tracksCourierStep: true },
+  allies: {
+    restingDeck,
+    leaderRunFromMs: 0.5,
+    regroupBeyondMaxM: 0,
+    squadPace: { sidestepScale: 1, regroupScale: 1, leadBaseM: 0.15, leadDivisor: 12, leadMaxM: 0.6 },
+  },
   weather: {
     timeline: [
       { tick: 0, kind: 'haze' },
       { tick: 90 * 60, kind: 'ash', blend: 45, preset: { fog: 0.4, wind: 0.4, clouds: 0.3 } },
     ],
   },
-  followers: { routeFollowers: 'companion-and-squad', squadCatchUpCapMs: 1.5, squadAimsWhileFollowing: true },
+  followers: { routeFollowers: 'companion-and-squad', squadCatchUpCapMs: 1.5, followAimTicks: Infinity },
   companion: { leadUnderThreatS: 0.6 },
   respawn: { threatDelayS: l3.mercy.respawnDelayS },
   world: { npcTable: npcTable(3) },
   infected: {
     sprinterEvery: l3.infected.sprinterEvery,
-    retreatLunge: true,
+    retreatLungeLimitM: Infinity,
     alphaMix: ['brute', 'brute', 'thrower'],
     infectedOnlyWalls: l3BaseCollision,
     ignoresDistantShots: true,

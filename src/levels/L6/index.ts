@@ -5,6 +5,7 @@ import { labTools, labLayout } from './labApi';
  * Level 6 "Subway" package: mission graph, campaign policy and the Mission adapter around the L6 controller
  * (LevelSixSubway).
  */
+import { l6Of } from './access';
 import { level6Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/level/level';
 import { l6Ticks } from './state';
@@ -62,6 +63,14 @@ export const levelSix: LevelPackage = {
   title: 'The Subway',
   rules: level6Rules,
   hooks: level6Hooks,
+  installWorld(world) {
+    world.systems.infected!.events.on('brains.ready', () => {
+      const state = l6Of(world.systems.missions) ? world.systems.missions!.state.l6 : undefined;
+      const npcs = world.systems.npcs!;
+      npcs.civilians.residentCoverage = state?.survivors.map(row => row.id) ?? [];
+      npcs.companion.followPhase = state?.phase === 'exit' ? { leadS: 0.65, paceMs: 2.2, paceWithinM: 10 } : undefined;
+    });
+  },
   mission: resolve => levelSixMission(resolve),
   createController: (mission: Mission) => new L6Controller(new LevelSixSubway(mission), mission),
   campaign: {

@@ -19,7 +19,6 @@ import { clearSpot, forwardCell, tryEscape } from '../steering/Unstick';
 import { worldFlag } from '../level/worldFlags';
 import { steer, type SteerResult } from '../steering/steer';
 import { dropPath, freshRoute, watchStall } from '../steering/route';
-import { findClear } from '../../core/findClear';
 import { tickFields } from '../../core/ticks';
 
 /**
@@ -60,9 +59,9 @@ export class MegaPursuit {
   /** Fleet-feet upgrades must not turn the terrain-escape stalker into a slower pursuer. */
   private get cruiseSpeed(): number {
     const profile = this.world.rules.mega.profile;
-    const surge = profile.surgesUntilSighted && this.state.id && !this.state.sighted ? megaAlpha.firstSightingSurge : 1;
+    const surge = this.state.id && !this.state.sighted ? profile.firstSightingSpeedScale : 1;
     return (
-      megaAlpha.cruiseMs * surge * (profile.matchesProgressionSpeed ? Math.max(1, this.world.systems.player?.progressionSpeed ?? 1) : 1)
+      megaAlpha.cruiseMs * surge * Math.min(profile.progressionSpeedLimit, Math.max(1, this.world.systems.player?.progressionSpeed ?? 1))
     );
   }
   invalidateNavigation(): void {
@@ -171,15 +170,8 @@ export class MegaPursuit {
     if (this.state.id) return this.state.id;
     const ai = this.world.systems.infected!;
     let spot = at ?? this.options.spawn ?? this.graph.behind();
-    if (this.world.rules.mega.profile.entersOffscreen && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
-      const player = this.world.entities.get(1)!.transform;
-      // An idle courier may still be at the trail origin. Enter from clear offscreen ground, never materialize beside her.
-      spot =
-        findClear(
-          player,
-          { from: 75, to: 75, step: 1, startAngle: player.yaw + Math.PI },
-          c => this.resident(c.x, c.z) && this.grid.clear(c.x, c.z, this.radius) && !ai.director.inFrame(c, 1, true),
-        ) ?? spot;
+    if (this.world.rules.mega.profile.entryBehindM > 0 && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
+      spot = this.graph.offscreenEntry(spot, (x, z) => this.resident(x, z));
     }
     const resident = this.resident(spot.x, spot.z);
     const place = resident ? this.clearNear(spot) : this.world.systems.chunks ? this.coarseClearNear(spot) : spot;
@@ -797,7 +789,9 @@ export class MegaPursuit {
     if (!e || !this.alive()) return;
     const player = this.world.entities.get(1)!.transform;
     const trail = this.world.rules.mega.profile.trail,
-      reducedM = trail ? this.world.hooks.mega?.trailGapM?.(this.world) : undefined;
+      reducedM = trail
+        ? this.world.rules.mega.trailGaps.find(entry => this.world.systems.missions?.state.states[entry.state])?.gapM
+        : undefined;
     // A trail pursuer keeps its long fairness gap on the trail; the level may shrink it once a mission state is set
     // (a retry at a late checkpoint should not add minutes of empty waiting).
     const gap = trail ? (reducedM !== undefined ? reducedM : Math.max(megaAlpha.respawnGapM, trail.respawnGapM)) : megaAlpha.respawnGapM;

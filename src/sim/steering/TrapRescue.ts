@@ -97,6 +97,8 @@ class GoalFlood {
  * player, companion and escorts move to the nearest cell that can reach the objective. Deterministic; runs on the fixed tick.
  */
 export class TrapRescue {
+  /** Additional actor roster carried with the courier; the owner rebinds it after checkpoint restore. */
+  carriedActorIds: readonly number[] = [];
   static readonly waitTicks = 180;
   static readonly fadeTicks = 14;
   /** True while the UI should cover the screen; `rescues` counts completed relocations. */
@@ -202,7 +204,7 @@ export class TrapRescue {
     if (best < 0) return;
     const x = nav.min[0] + ((best % w) + 0.5) * nav.cellSize,
       z = nav.min[1] + (Math.floor(best / w) + 0.5) * nav.cellSize;
-    const squad = world.hooks.respawn?.rescueSquad?.(world) ?? [];
+    const squad = this.carriedActorIds;
     const group: EntitySnapshot[] = [];
     for (const e of world.entities.iterate())
       if (e.id !== 1 && !e.infected && !e.corpse && (e.companion || e.escort || squad.includes(e.id))) group.push(e);

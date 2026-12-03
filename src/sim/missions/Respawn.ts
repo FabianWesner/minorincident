@@ -1,3 +1,4 @@
+import { detachApcBoarder } from '../vehicles/ApcContacts';
 import type { SimWorld } from '../root/SimWorld';
 import { dist, ticks } from '../../core/maths';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
@@ -57,7 +58,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
     // Downed infected that will recover are threats too: leaving their bodies inside the ring revived them beside the courier.
     const pushed = d < clearM;
     if (pushed) {
-      world.hooks.respawn?.push?.(world, e);
+      detachApcBoarder(world, e);
       const k = d > 0.1 ? 1 / d : 0,
         away = goldenAngle(keyed(e)),
         dx = k ? (e.transform.x - at.x) * k : dCos(away),
@@ -99,7 +100,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
       brain.ignoreUntil = tick + delay;
       // Alarm pressure ends with the death. A finite arrival assignment
       // survives the delay so a retry does not redirect the breach into the column.
-      if (brain.focusId === 1 && !world.rules.respawn.keepsFocus) {
+      if (brain.focusId === 1 && !(d < world.rules.respawn.retainFocusWithinM)) {
         brain.focusId = 0;
         brain.focusUntil = 0;
       }
@@ -140,16 +141,16 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
 /** `worldKept`: the level keeps its world on death, so escorts are brought back; elsewhere the checkpoint snapshot restored them in formation. */
 export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = true): void {
   const player = world.entities.get(1)!;
-  const mercyRule = world.hooks.respawn?.mercy?.(world);
+  const mercyRule = world.rules.respawn.mercy[world.systems.missions?.state.checkpoint ?? ''];
   const retryMercy = mercyRule ? { clearM: mercyRule.clearM, pursueM: mercyRule.pursueM, delayS: mercyRule.delayS } : undefined;
   clearThreat(world, anchor, retryMercy);
-  // Level actors re-admitted after this clear (death-retry survivors) must respect the same ring and delay.
-  world.hooks.respawn?.afterClear?.(
-    world,
-    anchor,
-    retryMercy?.pursueM ?? respawnRule.pursueM,
-    ticks(retryMercy?.delayS ?? respawnRule.delayS),
-  );
+  // Admission owners can read the same live ring and delay that protect this respawn.
+  world.respawnRing = {
+    x: anchor.x,
+    z: anchor.z,
+    radius: retryMercy?.pursueM ?? respawnRule.pursueM,
+    until: world.tick + ticks(world.rules.respawn.threatDelayS ?? retryMercy?.delayS ?? respawnRule.delayS),
+  };
   if (player.survivor) player.survivor.invulnerableUntil = world.tick + ticks(respawnRule.graceS);
   if (world.hooks.drivesActor?.(world, player, 'respawn')) return;
   const at = snap(world, anchor);

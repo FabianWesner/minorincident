@@ -1,3 +1,4 @@
+import { EventBus } from '../../core/EventBus';
 import { dropPath } from '../../core/dropPath';
 import { populationWeight } from '../../data/infected';
 import type { Aabb, Point } from '../../content/districts/types';
@@ -32,6 +33,12 @@ interface OwnedCollider {
  * Collider handles and the bounded steering workspace are released as chunks leave residency;
  * inactive actors are JSON records, not pooled brains or live render/physics objects. */
 export class ChunkResidency {
+  /** Owners refresh moving support points and actor rosters before residency selects, saves or restores actors. */
+  readonly events = new EventBus<{ type: 'preparing'; tick: number }>(event => ({ ...event }));
+  readonly supportPoints = new Map<string, { x: number; z: number }>();
+  /** Living/recovering actors that must remain awake, and admitted actors exempt from population trimming. */
+  readonly heldActors = new Set<number>();
+  readonly pinnedActors = new Set<number>();
   private readonly loaded = new Set<string>();
   private readonly inactive = new Map<string, string>();
   private readonly sleepingChecked = new Map<string, string>();
@@ -103,6 +110,7 @@ export class ChunkResidency {
     return { width: maxX - minX, depth: maxZ - minZ, center: { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 } };
   }
   update(focus?: Point, velocity?: Point): void {
+    this.events.emit({ type: 'preparing', tick: this.world.tick });
     const w = this.world,
       player = w.entities.get(1)!;
     const focusCar = w.systems.vehicles?.active ?? (player.hidden ? w.systems.vehicles?.autopilot.keys().next().value : undefined);
@@ -116,9 +124,8 @@ export class ChunkResidency {
       velocity ?? [v?.x ?? 0, v?.z ?? 0],
       'high',
     );
-    const bus = w.hooks.residency?.support?.(w);
-    if (bus) {
-      const support = this.chunk(bus.x, bus.z);
+    for (const point of this.supportPoints.values()) {
+      const support = this.chunk(point.x, point.z);
       if (support && !selected.some(chunk => chunk.id === support.id)) {
         // Reserve collision support within the existing chunk budget. Keep the
         // APC's nearest chunks and replace only its furthest prefetch chunk.
@@ -232,7 +239,7 @@ export class ChunkResidency {
   private managed(e: EntitySnapshot): boolean {
     return (
       e.id !== 1 &&
-      !((e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0) && this.world.hooks.residency?.holds?.(this.world, e.id)) &&
+      !((e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0) && this.heldActors.has(e.id)) &&
       !e.infected?.pursuit &&
       !e.companion &&
       e.attachedTo === undefined &&
@@ -252,8 +259,7 @@ export class ChunkResidency {
       // during emergence makes its controller lose the route before it wakes.
       // A level reservation (a finale assault) belongs to its admitted actors as well as its still-unfilled wave slots.
       // Trimming an admitted actor to make room for its own reservation parks it until it can wake in the camera.
-      const assault = this.world.hooks.residency?.pinned?.(this.world) ?? new Set<number>();
-      const candidates = ai.active.filter(e => this.managed(e) && e.health.current > 0 && !e.emerging && !assault.has(e.id));
+      const candidates = ai.active.filter(e => this.managed(e) && e.health.current > 0 && !e.emerging && !this.pinnedActors.has(e.id));
       candidates.sort(
         (a, b) =>
           dHypot(b.transform.x - player.x, b.transform.z - player.z) - dHypot(a.transform.x - player.x, a.transform.z - player.z) ||
@@ -359,6 +365,7 @@ export class ChunkResidency {
   }
   /** Campaign save includes resident actors; checkpoints already capture them in EntityStore. */
   save() {
+    this.events.emit({ type: 'preparing', tick: this.world.tick });
     return {
       state: this.snapshot(),
       entities: structuredClone(this.world.entities.values().filter(e => this.managed(e))),
@@ -371,6 +378,7 @@ export class ChunkResidency {
     };
   }
   load(saved: ReturnType<ChunkResidency['save']>): void {
+    this.events.emit({ type: 'preparing', tick: this.world.tick });
     const w = this.world,
       ai = w.systems.infected;
     for (const e of w.entities.values())
@@ -398,6 +406,7 @@ export class ChunkResidency {
     return { tick: this.world.tick, resident: [...this.loaded].sort(), inactive: [...this.inactive] };
   }
   restore(value: unknown): void {
+    this.events.emit({ type: 'preparing', tick: this.world.tick });
     const saved = structuredClone(value) as ChunkSnapshot;
     for (const p of [...(this.world.systems.props?.items ?? [])])
       if (!this.world.entities.get(p.entityId)) this.world.systems.props!.unloadChunk(p.entityId);
@@ -459,6 +468,10 @@ export class ChunkResidency {
     };
   }
   dispose(): void {
+    this.events.dispose();
+    this.supportPoints.clear();
+    this.heldActors.clear();
+    this.pinnedActors.clear();
     for (const c of this.colliders) if (c.handle !== undefined) this.world.physics.removeBlocker(c.handle);
     this.loaded.clear();
     this.inactive.clear();

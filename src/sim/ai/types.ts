@@ -2,9 +2,16 @@ import type { InfectedSpecialMove } from '../../data/infected';
 import type { RouteState } from '../steering/route';
 
 /** Serializable AI and crowd animation intent; all timers are fixed sim ticks. */
-/** Options of an infected spawn request (the spawn director, the pool and a level's `admitSpawn`). */
+/** Health damage from contact on an authored recipient; zero meleeScale leaves ordinary civilian contact intact. */
+export interface ContactDamageProfile {
+  readonly biteDamage: number;
+  readonly shoveTicks: number;
+  readonly meleeScale: number;
+}
+
+/** Options of an infected spawn request (the spawn director, the pool and regional quota admission). */
 export interface InfectedSpawn {
-  /** Authored region an Alpha belongs to (its level's quota, `admitSpawn`). */
+  /** Authored region an Alpha belongs to (the authored regional quota). */
   encounterRegion?: string;
   state?: InfectedState['state'];
   yaw?: number;
@@ -172,7 +179,7 @@ export interface InfectedState extends RouteState {
     tick: number;
     blocked: number;
   };
-  /** Pressing a defender rather than the courier (`pressMarksArmyApproach`); the army retreat releases it. */
+  /** An authored pursuit assigned to a defender rather than the courier; its owner releases the assignment. */
   armyApproach?: boolean;
   dx: number;
   dz: number;

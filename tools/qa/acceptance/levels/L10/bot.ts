@@ -1,7 +1,7 @@
 /** Owns the level's QA input policy, built from the shared walker and combat helpers. */
 import type { BotFactory } from '../botContract';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
-import { cornBlocksSight } from '../../../../../src/levels/L10/farm';
+import { coverBlocksSight } from '../../../../../src/sim/targeting/concealment';
 import { cure } from '../../../../../src/levels/L10/district';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
@@ -463,7 +463,7 @@ export class LevelTenBot {
           !e.emerging &&
           !e.infectionRise &&
           distance(e.transform) < 30 &&
-          (isMega(e) || !cornBlocksSight(w, [p.x, p.z], [e.transform.x, e.transform.z])) &&
+          (isMega(e) || !coverBlocksSight(w, [p.x, p.z], [e.transform.x, e.transform.z])) &&
           w.systems.infected!.director.inPlayerView(e.transform, 30, 1, 5) &&
           (p.y > 2
             ? w.systems.combat!.query.visible({ ...p, y: p.y + 0.45 }, e.transform)

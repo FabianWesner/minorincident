@@ -1,3 +1,4 @@
+import type { Outbreak } from '../../../sim/outbreak/Outbreak';
 /**
  * L4 plaza population: queued civilians and their schedules, soldiers and their posts and off-duty spots, the issued
  * guns, armed civilians, the turn of the plaza and the panic. Functions of the LevelFourWar controller.
@@ -318,4 +319,18 @@ export function panic(war: LevelFourWar, at: Point): void {
     if (!war.human(e) || !c || c.ally || c.pet || soldiers.has(e.id) || c.state !== 'calm') continue;
     o.panic(e, { x: at.x, z: at.z });
   }
+}
+
+/** Door approach geometry and entry cadence; camp shelters remain outdoors and map edges are shelters here. */
+export function configureRefuges(outbreak: Outbreak): void {
+  outbreak.exitRefuges.clear();
+  outbreak.refugeApproaches.clear();
+  outbreak.shelterWaitTicks = 120;
+  for (const refuge of outbreak.refuges)
+    if (refuge.id.startsWith('refuge-door-'))
+      outbreak.refugeApproaches.set(refuge.id, {
+        stopM: 0.02,
+        reachM: 0.06,
+        ...(refuge.id.startsWith('refuge-door-camp-') ? {} : { entryWaitTicks: 120 }),
+      });
 }

@@ -21,15 +21,6 @@ export const level3Hooks: LevelSimHooks = {
         ),
     },
   },
-  infected: {
-    /** Far crowds decide on stable slots; at full rate again for the finale. */
-    farCrowdSlots: world => !(l3Of(world.systems.missions) && story(world)?.finaleAt),
-    bites: {
-      /** The following squad officers. */
-      squadMember: (world, id) => !!world.systems.missions?.state.l3?.squad.some(m => m.id === id),
-    },
-  },
-  respawn: { rescueSquad: world => world.systems.missions?.state.l3?.squadIds },
   /** The survivors waiting for the evacuation are no target; they and the squad leader (until the fallback) stay human. */
   protects(world, e, how, playing) {
     const l3s = world.systems.missions?.state.l3;
@@ -44,8 +35,6 @@ export const level3Hooks: LevelSimHooks = {
   },
   allies: {
     tactics: compoundDefence,
-    /** Once the retreat reaches the streets, targetless officers regroup rather than finishing the station's old firing position. */
-    officersHoldSteps: world => !!l3Of(world.systems.missions) && story(world)?.phase !== 'corridor',
     /** Station-wave arrivals barely stagger under rifle fire. */
     stagger: (world, victim) =>
       l3Of(world.systems.missions) && story(world)?.waves.some(q => q.dir === 'station' && q.id === victim.id) ? 0.1 : undefined,

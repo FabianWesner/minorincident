@@ -3,7 +3,7 @@ import type { SimWorld } from '../root/SimWorld';
 import type { Point, CivilianActivity, CivilianProp } from '../npc/types';
 import type { SpeedTier } from './types';
 import type { PedestrianOptions } from './Outbreak';
-import { leastCrowdedModel, crowdAppearance, shirtTones, regularInfectedModels } from '../../data/crowdAppearance';
+import { leastCrowdedModel, crowdAppearance, shirtTones } from '../../data/crowdAppearance';
 import { infectedTraits } from '../../data/infected';
 import { civilianRoles, pedestrianLooks, frailLook } from '../../data/npcs';
 import { campaignTuning } from '../../data/campaignTuning';
@@ -135,7 +135,7 @@ export class PedestrianPopulation {
       // An arriving horde may share the seven existing infected model batches.
       // Original people already own an appearance and keep it through a turn.
       const variant = e.infected?.variant;
-      if (this.world.rules.civilians.nativeInfectedModels && regularInfectedModels.some(model => model === variant)) {
+      if (variant !== undefined && this.world.rules.civilians.nativeInfectedModels.includes(variant)) {
         // The native infected renderer owns these seven batches. Giving them
         // an appearance would route them to the NPC renderer, which loads only
         // npc.* models, and make the arriving horde invisible.

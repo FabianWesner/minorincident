@@ -1,3 +1,4 @@
+export type { Refuge, RefugeApproach } from './types';
 import { activeCivilianStates } from '../../core/civilianStates';
 import { dropPath } from '../steering/route';
 import { InfectionLifecycle } from './InfectionLifecycle';
@@ -6,7 +7,7 @@ import { infectedTraits } from '../../data/infected';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { angleDelta } from '../../core/MotionResponse';
 import { storyProtected } from '../targeting/storyProtection';
-import { SimPhase } from '../../core/EventBus';
+import { EventBus, SimPhase } from '../../core/EventBus';
 import { keyed } from '../world/AgentKeys';
 import { onBeat, phaseOf } from '../../core/agent';
 import { campaignTuning } from '../../data/campaignTuning';
@@ -18,7 +19,7 @@ import { countActivePedestrians, HumanTargets } from './humans';
 import { defendHuman } from '../npc/defence';
 import { combatHeightReachable } from '../targeting/height';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
-import type { LosBlockerRegistry, SpeedTier } from './types';
+import type { LosBlockerRegistry, SpeedTier, Refuge, RefugeApproach } from './types';
 import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { walkNpc, npcStep } from '../locomotion/walk';
@@ -27,12 +28,6 @@ const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
 const cowerThreatM = 15;
 
-/** A refuge doorstep (people shelter outside its closed door) or an off-map exit. */
-export interface Refuge {
-  id: string;
-  x: number;
-  z: number;
-}
 interface OutbreakOptions {
   /** Refuge doors and map edges a fleeing pedestrian runs to (anchors `refuge-door-*`, `edge-in-*`). */
   refuges: Refuge[];
@@ -66,6 +61,10 @@ export interface PedestrianOptions {
  * detects the contact, owns the grab/bite, and emits `outbreak.bite` / `outbreak.infection` / `outbreak.civilian-escaped`.
  */
 export class Outbreak {
+  /** Infection lifecycle observations after ordinary world-event observers have run. */
+  readonly events = new EventBus<{ type: 'infection.started'; tick: number; entityId: number }>(event => ({ ...event }));
+  /** Height of enclosure climbing activity (m); zero brings animals back to the ground. */
+  climbHeightM = 1.15;
   readonly humans: HumanTargets;
   readonly stats = { bites: 0, turned: 0, killed: 0, escaped: 0, rescued: 0 };
   /** Tick of the first living infected in the level; -1 before the accident. */
@@ -73,6 +72,12 @@ export class Outbreak {
   /** Optional dynamic line-of-sight blockers (gates, car-wash curtain) registered by lane C/F. */
   blockers: LosBlockerRegistry | null = null;
   readonly refuges: Refuge[];
+  readonly refugeApproaches = new Map<string, RefugeApproach>();
+  readonly exitRefuges = new Set<string>();
+  /** Earliest world tick and minimum held duration for an actor's unassisted recovery; an empty roster grants none. */
+  readonly selfRescueWindows = new Map<number, { opensAtTick: number; heldTicks: number }>();
+  /** Delay before a sheltered person may enter a door; Infinity leaves no pending entry timer. */
+  shelterWaitTicks = Infinity;
   private readonly heard: { x: number; z: number; tick: number }[] = [];
   /** ally-combat-feel: allied gunshots of the last second (shooter and target); calm unarmed people within `gunfireM` stop what they do. */
   private readonly gunfire: { x: number; z: number; tx: number; tz: number; tick: number }[] = [];
@@ -96,6 +101,7 @@ export class Outbreak {
     const ai = world.systems.infected!;
     ai.population.levelCap = campaignTuning.director.capHigh;
     this.refuges = options.refuges.map(r => ({ id: r.id, ...this.snap(r) }));
+    for (const refuge of this.refuges) if (refuge.id.startsWith('edge')) this.exitRefuges.add(refuge.id);
     const hear = (event: { type: string; position?: Vec2; anchor?: string }) => {
       const p = event.position ?? (event.anchor ? options.anchors?.[event.anchor] : undefined);
       if (p) this.hear(p);
@@ -117,9 +123,8 @@ export class Outbreak {
           this.dressInfected();
           // Combat later in the tick may remove the last nearby threat. Clear its
           // cower pose before rendering, rather than leaving a stale reaction.
-          if (world.rules.civilians.clearsStaleCower)
-            for (const e of world.entities.iterate())
-              if (e.civilian?.story?.clip === 'npc-cower' && !e.infection && !this.threatNear(e)) e.civilian.story = null;
+          for (const e of world.entities.iterate())
+            if (e.civilian?.story?.clip === 'npc-cower' && !e.infection && !this.threatNear(e)) e.civilian.story = null;
         },
         SimPhase.cleanup,
       ),
@@ -168,6 +173,7 @@ export class Outbreak {
     this.hear(e.transform);
   }
   dispose(): void {
+    this.events.dispose();
     this.offs.forEach(off => off());
     this.offs.length = 0;
   }
@@ -228,7 +234,7 @@ export class Outbreak {
       if (e.combat?.statuses.some(status => status.kind === 'stunned' && status.expires > tick)) continue;
       // Travel and kerb-yield orders must not walk a knocked-down evacuee
       // across the street while its displayed body is still on the ground.
-      if (world.rules.civilians.knockedFollowersWait && c.survivor?.mode === 'follow' && tick < c.knockedUntil) continue;
+      if (c.survivor?.mode === 'follow' && tick < c.knockedUntil) continue;
       if (c.state === 'calm') this.shelterCower(e);
       if (civilians?.step?.(world, e, 'calm') === 'routine') {
         this.routine(e);
@@ -244,7 +250,7 @@ export class Outbreak {
       }
       if (c.vehicleYield && c.vehicleYield.until <= tick) delete c.vehicleYield;
       if (civilians?.step?.(world, e, 'free') === 'skip') continue;
-      if (world.rules.civilians.armsSurvivors) world.systems.combat?.pickups.armSurvivor(e);
+      world.systems.combat?.pickups.armSurvivor(e);
       // A mission's column (metro ingress, evacuation, boarding) owns the following group. Self-defence
       // otherwise holds armed walkers back or scatters unarmed evacuees before
       // updateSurvivor can give them the group's route.
@@ -307,12 +313,8 @@ export class Outbreak {
       if (c.story?.clip === 'npc-cower') c.story = null;
       return;
     }
-    if (
-      this.world.rules.civilians.refugeDoors &&
-      anchor === 'refuge/shelter' &&
-      c.panic?.refuge?.startsWith('refuge-door-') &&
-      !c.panic.refuge.startsWith('refuge-door-camp-')
-    ) {
+    const approach = this.refugeApproaches.get(c.panic?.refuge ?? '');
+    if (anchor === 'refuge/shelter' && c.panic && approach?.entryWaitTicks !== undefined) {
       const refuge = this.refuges.find(r => r.id === c.panic!.refuge)!;
       const peers = [...this.world.entities.iterate()].filter(
         other => other !== e && !other.hidden && other.health.current > 0 && other.civilian?.panic?.refuge === refuge.id,
@@ -464,15 +466,14 @@ export class Outbreak {
       threat = a.transform;
       best = d;
     }
-    // E20: panic is contagious among people who can see a runner. Other
-    // levels keep their existing infected/hearing-only startle rules.
-    if (this.world.rules.civilians.contagiousPanic)
+    const panicSpreadM = this.world.rules.civilians.panicSpreadM;
+    if (panicSpreadM > 0)
       for (const a of this.world.entities.iterate()) {
         if (a === e || a.health.current <= 0 || a.hidden || a.civilian?.state !== 'flee' || (a.motion?.speed ?? 0) < 2) continue;
         const dx = a.transform.x - e.transform.x,
           dz = a.transform.z - e.transform.z,
           d = dHypot(dx, dz);
-        if (d > range || d >= best) continue;
+        if (d > Math.min(range, panicSpreadM) || d >= best) continue;
         if (d > 0.8 && (dx * fx + dz * fz) / d < half) continue;
         if (!this.sees(e.transform, a.transform, a.id)) continue;
         threat = a.transform;
@@ -648,8 +649,8 @@ export class Outbreak {
       return;
     }
     const before = { x: e.transform.x, z: e.transform.z };
-    const doorSlot = this.world.rules.civilians.refugeDoors && panic.refuge?.startsWith('refuge-door-');
-    walkNpc(this.world, e, panic.target, panic.fleeSpeed, c, doorSlot ? 0.02 : 0.2);
+    const approach = this.refugeApproaches.get(panic.refuge ?? '');
+    walkNpc(this.world, e, panic.target, panic.fleeSpeed, c, approach?.stopM ?? 0.2);
     if (dHypot(e.transform.x - before.x, e.transform.z - before.z) < 1e-4) {
       // No route: run straight away from the threat instead of freezing.
       const dx = e.transform.x - c.threat.x,
@@ -657,8 +658,8 @@ export class Outbreak {
         d = dHypot(dx, dz) || 1;
       npcStep(this.world, e, ((dx / d) * panic.fleeSpeed) / 60, ((dz / d) * panic.fleeSpeed) / 60);
     }
-    if (dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z) <= (doorSlot ? 0.06 : pedestrianLooks.refugeReachM)) {
-      if (panic.refuge?.startsWith('edge') && !this.world.rules.civilians.refugeDoors) this.escape(e);
+    if (dHypot(e.transform.x - panic.target.x, e.transform.z - panic.target.z) <= (approach?.reachM ?? pedestrianLooks.refugeReachM)) {
+      if (this.exitRefuges.has(panic.refuge ?? '')) this.escape(e);
       else this.shelter(e);
     }
   }
@@ -719,7 +720,8 @@ export class Outbreak {
     c.scheduleStep = 0;
     c.activityUntil = 0;
     c.pauseUntil = 0;
-    if (this.world.rules.civilians.refugeDoors) c.panic!.doorAt = this.world.tick + 120;
+    const wait = this.refugeApproaches.get(c.panic!.refuge ?? '')?.entryWaitTicks ?? this.shelterWaitTicks;
+    if (Number.isFinite(wait)) c.panic!.doorAt = this.world.tick + wait;
     c.story = !c.ally && this.threatNear(e) ? { clip: 'npc-cower', start: this.world.tick } : null;
     e.hidden = false;
     this.world.spatial.set(e.id, at.x, at.z);
@@ -799,23 +801,20 @@ export class Outbreak {
     const c = e.civilian!,
       tick = this.world.tick,
       attacker = this.world.entities.get(c.attacker);
-    // PO 2026-10-12 ("Ideally the Zombies will win against police"): a grabbed escort-squad officer no longer frees himself;
-    // only a teammate's or the courier's hit on the grabber rescues him. Elsewhere officers keep fighting from the hold.
-    // A soldier of a retreating army also needs a teammate or courier to rescue him.
-    // Otherwise a point-blank self-shot resets every native hold indefinitely.
-    const needsRescue =
-      (c.ally?.role === 'officer' && this.world.rules.allies.escortSquad) ||
-      (c.ally?.role === 'soldier' && !!this.world.hooks.infected?.approach?.armyRetreating?.(this.world));
+    const heldFightTicks =
+      c.ally && (c.ally.role === 'officer' || c.ally.role === 'soldier')
+        ? (this.world.systems.npcs!.civilians.heldFightTicks[c.ally.role] ?? Infinity)
+        : Infinity;
     if (
       c.ally &&
       (c.ally.gun || c.ally.role === 'officer' || c.ally.role === 'soldier') &&
-      !needsRescue &&
+      tick - c.entered < heldFightTicks &&
       attacker?.infected &&
       attacker.health.current > 0
     )
       this.world.followers.step('ally', e, { sees: (a, b, id) => this.sees(a, b, id) });
-    // An evacuee may struggle free on its own (the mission decides). Ordinary rescue releases the hold and keeps both actors vulnerable.
-    if (this.world.hooks.civilians?.strugglesFree?.(this.world, e)) {
+    const recovery = this.selfRescueWindows.get(e.id);
+    if (recovery && tick >= recovery.opensAtTick && tick - c.entered >= recovery.heldTicks) {
       // A shove interrupts the infected's native hold as well as the civilian pose.
       if (attacker?.infected) attacker.infected.grabHits++;
       this.rescued(e);
@@ -858,19 +857,16 @@ export class Outbreak {
   private animalRoutine(e: EntitySnapshot): void {
     const c = e.civilian!,
       tick = this.world.tick,
-      civilians = this.world.hooks.civilians,
       activities = c.enclosureAnimal === 'monkey' ? this.world.rules.civilians.enclosureActivity : null,
       monkey = !!activities;
     if (monkey) {
       const activity = c.animalActivity;
       if (activity?.kind === 'climb') {
         const ground = this.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0;
-        const height = civilians?.enclosures?.enclosuresOpen?.(this.world)
-          ? 0
-          : Math.max(0, Math.min(1, (tick - activity.started) / 80, (activity.until - tick) / 80)) * 1.15;
+        const height = Math.max(0, Math.min(1, (tick - activity.started) / 80, (activity.until - tick) / 80)) * this.climbHeightM;
         const support = c.floorY ?? ground;
         c.floorY = support + Math.max(-0.025, Math.min(0.025, ground + height - support));
-        if ((tick < activity.until && !civilians?.enclosures?.enclosuresOpen?.(this.world)) || c.floorY > ground + 0.01) {
+        if ((tick < activity.until && this.climbHeightM > 0) || c.floorY > ground + 0.01) {
           this.face(e, activities!.climbFacing, 0.1);
           c.story = { clip: 'windup', start: activity.started };
           return;
@@ -894,7 +890,7 @@ export class Outbreak {
       const speed = c.panic!.walkSpeed * (c.animalActivity?.kind === 'scatter' ? 2.3 : 1);
       if (arrived || walkNpc(this.world, e, target, speed, c, 0.08) === 'no-route') {
         if (monkey && c.animalActivity?.kind !== 'scatter') {
-          const climbing = arrived && c.waypoint === activities!.climbWaypoint && !civilians?.enclosures?.enclosuresOpen?.(this.world);
+          const climbing = arrived && c.waypoint === activities!.climbWaypoint && this.climbHeightM > 0;
           const grooming = !climbing && (phaseOf(keyed(e), 3) + c.waypoint) % 3 !== 0;
           const duration = 120 + ((phaseOf(keyed(e), 240) * 29 + c.waypoint * 53) % 240);
           if (climbing || grooming) {
@@ -914,6 +910,10 @@ export class Outbreak {
   }
   infect(e: EntitySnapshot, sourceId: number): void {
     this.infections.infect(e, sourceId);
+  }
+  /** Complete an existing infection without its collapse/rise delay, subject to ordinary population admission. */
+  completeInfection(e: EntitySnapshot): void {
+    if (e.infection) this.infections.rise(e);
   }
   turnNow(e: EntitySnapshot, tier?: SpeedTier, admit = true): void {
     this.infections.turnNow(e, tier, admit);

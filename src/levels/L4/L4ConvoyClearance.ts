@@ -1,3 +1,4 @@
+import { clearanceFootprint, overlapsClearanceVolume } from '../../sim/world/ClearanceVolumes';
 import { survivor } from '../../data/survivor';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import { SimPhase, TickSlot } from '../../core/SimPhase';
@@ -8,37 +9,20 @@ import type { Point } from '../../sim/npc/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { L4State } from './state';
-import { dHypot, dCos, dSin } from '../../core/deterministicMath';
+import { dHypot } from '../../core/deterministicMath';
 import { findClear } from '../../core/findClear';
 import { dropPath } from '../../sim/steering/route';
 
-/** Clearance includes knees, bent torso, bags and quadruped length, rather than just the combat capsule. */
-export function convoyFootprint(e: EntitySnapshot): number {
-  if (e.id === 1) return survivor.radius;
-  const c = e.civilian,
-    seat = c?.schedule?.[c.scheduleStep ?? 0]?.seat;
-  const offset =
-    seat && c?.activityUntil && (c.state === 'calm' || c.state === 'alarmed') ? dHypot(seat.x - e.transform.x, seat.z - e.transform.z) : 0;
-  return Math.max(
-    e.combat?.radius ?? 0.35,
-    (c?.pet || e.companion || /\.(dog|cat)/.test(e.archetype) ? 0.95 : 0.9) + (offset <= 1.2 ? offset : 0),
-  );
-}
+/** Rendered body envelopes used by both convoy motion and ordinary body admission. */
+const convoyBodies = { humanoidM: 0.9, quadrupedM: 0.95, seatOffsetMaxM: 1.2 };
+export const convoyFootprint = (e: EntitySnapshot): number => clearanceFootprint(e, convoyBodies, e.id === 1 ? survivor.radius : undefined);
 const actor = (e: EntitySnapshot) =>
   !e.hidden && !e.corpse && e.health.current > 0 && !!(e.civilian || e.infected || e.companion || e.escort || e.id === 1);
 
 /** three.js +Y yaw: longitudinal +X rotates toward -Z. Circle against the expanded rendered OBB. */
 export function convoyOverlaps(t: Point & { yaw: number }, i: number, p: Point, radius: number): boolean {
-  const v = l4.convoy.vehicles[i],
-    dx = p.x - t.x,
-    dz = p.z - t.z;
-  const bound = (v.len + v.wid) / 2 + 0.3 + radius;
-  if (Math.abs(dx) > bound || Math.abs(dz) > bound) return false;
-  const c = dCos(t.yaw),
-    s = dSin(t.yaw);
-  return (
-    dHypot(Math.max(0, Math.abs(dx * c - dz * s) - v.len / 2 - 0.3), Math.max(0, Math.abs(dx * s + dz * c) - v.wid / 2 - 0.3)) < radius
-  );
+  const v = l4.convoy.vehicles[i];
+  return overlapsClearanceVolume(t, { length: v.len, width: v.wid, marginM: 0.3 }, p, radius);
 }
 
 /** L4's scripted vehicles yield to actors; pedestrians use the existing siren kerb-walk order. */
@@ -54,6 +38,23 @@ export class L4ConvoyClearance {
     this.stops = l4ConvoyStations(route.length).end;
   }
 
+  /** Publish dimensions and passenger ownership; entity transforms remain live in the solid registry. */
+  publish(): void {
+    const data = this.world.solids.clearance,
+      state = this.state();
+    data.hulls.clear();
+    data.passengers.clear();
+    data.footprint = convoyBodies;
+    data.actorRadii.set(1, survivor.radius);
+    for (const [i, id] of state.convoyIds.entries()) {
+      const vehicle = l4.convoy.vehicles[i];
+      data.hulls.set(id, { length: vehicle.len, width: vehicle.wid, marginM: 0.3 });
+    }
+    if (!state.seated) return;
+    const bus = state.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)];
+    for (const e of this.world.entities.iterate())
+      if (e.id === 1 || e.companion || state.evacueeIds.includes(e.id)) data.passengers.set(e.id, bus);
+  }
   install(): void {
     // Population is authored before the first frame. Resolve unsafe spawn points before they can be seen.
     const fuel = l4.fuelTruck,

@@ -1,4 +1,4 @@
-import { cameraFraming, rocketZoomLimit } from '../../data/cameraFraming';
+import { spawnAdmission } from '../population/spawnQuotas';
 import { infectedDef, populationWeight } from '../../data/infected';
 import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { CoverWall } from '../combat/HitQuery';
@@ -74,10 +74,10 @@ export class SpawnDirector {
     );
   }
   private widestScale(): number {
-    if (!this.ai.world.rules.infected.rocketZoomFrame) return 1;
     const p = this.ai.world.entities.get(1)?.transform,
       c = this.cameraPosition;
-    return p && c ? Math.max(1, (cameraFraming.radiusM * rocketZoomLimit) / dHypot3(c.x - p.x, c.y - p.y + 0.72, c.z - p.z)) : 3;
+    const rules = this.ai.world.rules.director;
+    return p && c ? Math.max(1, rules.frameRadiusM / dHypot3(c.x - p.x, c.y - p.y + 0.72, c.z - p.z)) : rules.fallbackFrameScale;
   }
   /**
    * Ally fire rule (PO 2026-10-13: "visibility range of soldiers is so high, that they kill all Zombies before i see them myself"):
@@ -206,7 +206,7 @@ export class SpawnDirector {
   }
   request(archetype: string, position: { x: number; y?: number; z: number }, options: InfectedSpawn = {}): void {
     infectedDef(archetype);
-    this.ai.world.hooks.admitSpawn?.(this.ai.world, archetype, options, 'request');
+    spawnAdmission(this.ai.world, archetype, options, 'request');
     if (!Number.isFinite(position.x) || !Number.isFinite(position.z)) throw new RangeError('Spawn position must be finite');
     this.queue.push({ archetype, position: { ...position }, options: { ...options } });
   }
@@ -236,7 +236,7 @@ export class SpawnDirector {
         i++;
         continue;
       }
-      if (this.ai.world.hooks.admitSpawn?.(this.ai.world, request.archetype, request.options, 'queue') === 'defer') {
+      if (spawnAdmission(this.ai.world, request.archetype, request.options, 'queue') === 'defer') {
         i++;
         continue;
       }

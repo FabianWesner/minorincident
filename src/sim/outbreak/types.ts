@@ -103,3 +103,16 @@ export interface NoBikeZone {
 
 /** Union merged into the shared GameEvent type. */
 export type OutbreakEvent = BiteEvent | DistractionEvent | CivilianEscapedEvent | InfectionEvent;
+
+/** A refuge doorstep (people shelter outside its closed door) or an off-map exit. */
+export interface Refuge {
+  id: string;
+  x: number;
+  z: number;
+}
+/** Numeric approach and optional entry cadence for an authored refuge. */
+export interface RefugeApproach {
+  stopM: number;
+  reachM: number;
+  entryWaitTicks?: number;
+}

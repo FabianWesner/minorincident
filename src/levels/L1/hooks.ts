@@ -1,7 +1,7 @@
 /** Level 1 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
-import { forecourtHumanBrain, prepareForecourt } from './forecourt';
+import { forecourtHumanBrain } from './forecourt';
 import { levelOneLayouts } from './layout';
 
 export const level1Hooks: LevelSimHooks = {
@@ -12,7 +12,6 @@ export const level1Hooks: LevelSimHooks = {
   },
   /** The blast arms the parked car alarms. */
   infected: {
-    beforeTick: world => prepareForecourt(world.systems.infected!, world.entities.get(1)!.transform),
     /** The garage-house reservation binds only once the house is picked. */
     turnReserve: (world, _victim, reserved) => (world.systems.missions?.state.l1?.house?.house ? reserved : 0),
   },

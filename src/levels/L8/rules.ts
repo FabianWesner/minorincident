@@ -5,7 +5,7 @@ import { levelRules } from '../../sim/level/levelRules';
 export const level8Rules = levelRules({
   civilians: { enclosureActivity: { climbWaypoint: 2, climbFacing: primateClimbTree } },
   world: { reservesCarriedIds: true, safeCompanionCast: 'carried' },
-  perception: { shotAwareness: { rangeM: 30, los: false } },
+  perception: { shotAwareness: { visibleM: 30, occludedM: 30 } },
   followers: {
     tracking: { companion: 'own', brisk: 'shared', calm: 'shared' },
     routeFollowers: 'companion-and-followers',
@@ -13,8 +13,9 @@ export const level8Rules = levelRules({
   },
   companion: { minPaceMs: 4.8, clearRestingSpot: true, leadMovingS: 0.8, farRouteBudget: 16000 },
   infected: {
-    gatePress: true,
-    answersCourierShots: true,
+    pressInterruptM: 1.5,
+    retainedFocusBiasM: 30,
+    shotRetargetTicks: 60,
     sightingKeepsFocus: 'same-target',
     arrivalHold: 'gate-press',
     pressHoldsTarget: true,

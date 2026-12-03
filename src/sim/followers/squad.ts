@@ -20,17 +20,11 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     d = dist(e.transform, p);
   const leader = world.entities.get(f.targetId)!;
   const spread = rampPullback(world, leader);
-  const escortSquad = world.rules.allies.escortSquad;
+  const pace = world.rules.allies.squadPace;
   const calm = !a.targetId && !a.strikeAt;
   // Intent remains nonzero against a wall; the swept step is the pace the
   // formation can actually follow this tick, including sliding and stopping.
-  const tracking =
-    world.rules.allies.tracksCourierStep &&
-    unthreatened &&
-    calm &&
-    f.targetId === 1 &&
-    !!world.systems.player &&
-    leader.locomotion?.updatedAt === world.tick;
+  const tracking = unthreatened && calm && f.targetId === 1 && !!world.systems.player && leader.locomotion?.updatedAt === world.tick;
   const velocity = tracking
     ? { x: world.systems.player!.locomotion.displacement.x * 60, z: world.systems.player!.locomotion.displacement.z * 60 }
     : leader.survivor?.velocity;
@@ -71,7 +65,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
       if (!nav.clear(goal.x, goal.z, 0.4) || !nav.visible(e.transform, goal, 0.4)) continue;
       // A moving escort squad clears the courier's lane at its normal pace;
       // a 60% sidestep stranded whichever officer began inside the band.
-      world.followers.move(e, goal, moving && escortSquad ? f.moveMs : f.moveMs * 0.6, e.civilian!, 0.15);
+      world.followers.move(e, goal, moving ? f.moveMs * pace.sidestepScale : f.moveMs * 0.6, e.civilian!, 0.15);
       break;
     }
     return true;
@@ -84,7 +78,9 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     // formation behind the travel direction instead of swinging every slot
     // across the courier whenever she switches targets.
     const forward =
-      moving && (escortSquad || world.rules.allies.runsWithLeader) && velocity ? -dAtan2(velocity.z, velocity.x) : leader.transform.yaw;
+      moving && dHypot(velocity?.x ?? 0, velocity?.z ?? 0) > world.rules.allies.leaderRunFromMs && velocity
+        ? -dAtan2(velocity.z, velocity.x)
+        : leader.transform.yaw;
     // The closer rest slots fix the 3–6 m calm-follow band. During a fight
     // retain the prior depth so officers do not move into the infected line.
     const behind = calm ? 3.8 + Math.floor((f.slot % 6) / 2) * 0.6 : 4 + Math.floor((f.slot % 6) / 2);
@@ -104,12 +100,12 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     // A calm officer walking to a moving slot settles where the arrival ramp ((distance - stop) * 4) matches
     // her pace, i.e. stop + pace / 4 behind it (1.2 m at the street pace). Aim that far ahead of the slot so the officer
     // stands on it; Npcs.move grants the matching catch-up headroom. Fights keep the old movement.
-    if (calm && moving && escortSquad && velocity && goal !== p) {
+    if (calm && moving && pace.leadMaxM > 0 && velocity && goal !== p) {
       // A large lead shortens the actual courier-to-officer distance to about
       // 2.8 m at walking pace, crossing the squad's 3 m minimum while the
       // follower closes the old slot. Preserve room for the moving formation.
       const v = dHypot(velocity.x, velocity.z),
-        lead = Math.min(0.6, 0.15 + v / 12);
+        lead = Math.min(pace.leadMaxM, pace.leadBaseM + v / pace.leadDivisor);
       const ahead = { x: goal.x + (velocity.x / v) * lead, z: goal.z + (velocity.z / v) * lead };
       if (nav.clear(ahead.x, ahead.z, 0.4) && nav.visible(e.transform, ahead, 0.4)) goal = ahead;
     }
@@ -130,7 +126,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
       !world.followers.move(
         e,
         goal,
-        d > f.maxM + 2 || (moving && escortSquad) ? f.moveMs : f.moveMs * 0.9,
+        d > f.maxM + 2 ? f.moveMs : f.moveMs * (moving ? pace.regroupScale : 0.9),
         e.civilian!,
         goal === p ? f.minM : spread ? 0.15 : 0.5,
       ) &&

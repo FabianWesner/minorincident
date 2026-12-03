@@ -4,6 +4,8 @@ import { labTools, labLayout } from './labApi';
  * Level 4 "The Safe City Falls" package: mission graph, layout preparation, campaign policy and the Mission adapter
  * around the L4 controller (LevelFourWar).
  */
+import { installApproachOrders } from './approachOrders';
+import { l4Of } from './access';
 import { warmL4Alarm } from './l4AlarmWarmup';
 import { l4Dressing } from './layout';
 import { level4Preset } from './preset';
@@ -80,6 +82,13 @@ export const levelFour: LevelPackage = {
     'carwash-start',
   ],
   hooks: level4Hooks,
+  installWorld(world) {
+    installApproachOrders(world);
+    world.solids.contactGeometry.events.on('preparing', () => {
+      const phase = l4Of(world.systems.missions) && world.systems.missions!.state.l4?.phase;
+      world.solids.contactGeometry.courierDetourRadiusM = phase === 'war' || phase === 'collapse' ? 2.5 : 0;
+    });
+  },
   mission: resolve => levelFourMission(resolve),
   createController: (mission: Mission) => new L4Controller(new LevelFourWar(mission), mission),
   /** The alarm runs once per page in a scratch world behind the loading card (JIT warm-up, see l4AlarmWarmup.ts). */

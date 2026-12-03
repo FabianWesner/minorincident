@@ -19,7 +19,10 @@ import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2, dSin, dCos } from '../../../core/deterministicMath';
 
-export type MeleeContext = Pick<InfectedSystem, 'director' | 'hooks' | 'infectedNav' | 'nextAttackId' | 'population' | 'rules' | 'world'> &
+export type MeleeContext = Pick<
+  InfectedSystem,
+  'contactDamage' | 'director' | 'hooks' | 'infectedNav' | 'nextAttackId' | 'population' | 'rules' | 'world'
+> &
   BodiesContext &
   PhysicalContext;
 
@@ -337,8 +340,9 @@ export function attackVictim(sys: MeleeContext, e: EntitySnapshot, damage: numbe
     });
     return;
   }
-  if (sys.hooks.infected?.bites?.squadMember?.(sys.world, targetId)) {
-    hitSquadMember(sys, e, target, damage * e.combat!.damageMultiplier);
+  const contactScale = sys.contactDamage.get(targetId)?.meleeScale ?? 0;
+  if (contactScale > 0) {
+    hitSquadMember(sys, e, target, damage * e.combat!.damageMultiplier * contactScale);
     return;
   }
   const amount = sys.world.systems.combat!.damage.apply({

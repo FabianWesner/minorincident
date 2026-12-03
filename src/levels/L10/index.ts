@@ -6,6 +6,9 @@ import { labTools } from './labApi';
  * before the Mission (evac motorbike, Mega pursuit, mounted gun, encounters) and the Mission adapter around the finale
  * controller (LevelTenFinale), including what a death retry keeps.
  */
+import { installCombatStaging } from './combatStaging';
+import { installCureFire } from './fire';
+import { publishEncounterResidency } from './encounters/residency';
 import { cureRackCapacity, cureRackPickups } from './data/story';
 import { adoptLiveArsenal } from '../../sim/progression/Campaign';
 import { level10Preset } from './preset';
@@ -27,7 +30,7 @@ import { levelTenMission } from './mission';
 import { l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
-import type { LevelFlag } from '../../sim/level/worldFlags';
+import { applyPopulationPolicy, type LevelFlag } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { levelTenDialogue } from './dialogue';
 import { dHypot } from '../../core/deterministicMath';
@@ -46,13 +49,31 @@ function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undef
 
 /** One reusable ride for the evac road trial, the Mega pursuit, the finale minigun, then the encounters with their tick. */
 function installWorld(world: SimWorld): void {
+  installCureFire(world);
+  installCombatStaging(world);
   const services = l10Services(world);
+  applyPopulationPolicy(world.systems.infected!.population, { strict: true });
   if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
-  installMegaPursuit(world, { route: curePursuitRoute });
+  const pursuit = installMegaPursuit(world, { route: curePursuitRoute });
+  services.pursuit = {
+    snapshot: () => pursuit.snapshot(),
+    ticks: pursuit.ticks,
+    restore(snapshot, respawn = true) {
+      const ready = world.systems.missions?.state.checkpoint === 'cure-disperse-ready';
+      // The finale restores its captured alive/dead state; the dispersal checkpoint also retains the captured position.
+      pursuit.restore(snapshot, respawn && !ready, false);
+    },
+  };
   const d = world.systems.districts!.districts.find(d => d.id === 'D-CURE');
   const at = d?.layout.anchors['dispersal-origin'];
   if (d && at) world.installMountedGun(finaleGunPlacement({ x: at.position[0] + d.origin[0], z: at.position[2] + d.origin[1] }));
   services.encounters = new LevelTenEncounters(world);
+  world.systems.chunks?.events.on('preparing', () => publishEncounterResidency(world, services.encounters));
+  world.systems.infected!.events.on('alpha.roar', event => {
+    if (event.type !== 'alpha.roar') return;
+    const actor = world.entities.get(event.actorId);
+    if (actor?.infected?.pursuit && actor.infected.megaPhase === 2) services.encounters?.callWave();
+  });
   world.events.on('sim.tick', () => services.encounters?.update(), TickSlot.encounterDirector);
 }
 

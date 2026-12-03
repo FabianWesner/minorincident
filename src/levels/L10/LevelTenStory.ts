@@ -1,3 +1,4 @@
+import { publishCombatStaging } from './combatStaging';
 import { cureEscapeGaps, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
 import { megaAlpha } from '../../data/megaAlpha';
 import { cure } from './district';
@@ -302,6 +303,7 @@ export class LevelTenStory {
       if (!thrown) return true;
       state.states['l10-overpass-mega-staged'] = true;
       state.counters['l10-overpass-mega-attack'] = alpha.infected.specialAttack?.attackId ?? -1;
+      publishCombatStaging(world);
       if (staged) state.counters['l10-overpass-stunt-cleanup'] = world.tick + 240;
       state.states['l10-overpass-mega'] = true;
       l10EncountersOf(world)?.callWave();

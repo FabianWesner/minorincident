@@ -1,9 +1,8 @@
 /**
- * Bites: the human brain's grab-and-bite on a living human, including the squad-member wound rule (level hook).
+ * Bites: the human brain's grab-and-bite on a living human, including numeric wound profiles for authored contact recipients.
  * Context (`BitesContext`): hooks, humanPerception, world; plus what awareness.ts needs.
  */
 import { isCorgi, storyProtected } from '../../targeting/storyProtection';
-import { infectedHumanBite } from '../../../data/infected';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget } from '../../outbreak/types';
 import { WorldHumans } from '../Perception';
@@ -16,7 +15,7 @@ import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dAtan2, dHypot } from '../../../core/deterministicMath';
 
-export type BitesContext = Pick<InfectedSystem, 'hooks' | 'humanPerception' | 'world'> & AwarenessContext;
+export type BitesContext = Pick<InfectedSystem, 'contactDamage' | 'hooks' | 'humanPerception' | 'world'> & AwarenessContext;
 
 export function startBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, target: HumanTarget): void {
   const tick = sys.world.tick,
@@ -73,8 +72,7 @@ export function endBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState, 
   brain.biteTargetId = 0;
   const target = sys.world.entities.get(victimId);
   // A level's evacuee or squad member: the bite costs its shown health first; only the bite that empties it kills or turns.
-  if (bitten && victim && target && sys.hooks.infected?.bites?.woundsFollower?.(sys.world, target, e)) bitten = false;
-  if (bitten && victim && target && woundSquadMember(sys, target, e)) bitten = false;
+  if (bitten && victim && target && woundContactRecipient(sys, target, e)) bitten = false;
   if (bitten && victim && (!target || (!isCorgi(target) && !storyProtected(sys.world, target)))) {
     if (sys.humanPerception!.humans instanceof WorldHumans) sys.humanPerception!.humans.bitten.add(victimId);
     sys.world.events.emit({
@@ -97,10 +95,11 @@ export function endBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState, 
   brain.pauseUntil = tick + (bitten ? 30 : 24);
   perceive(sys, e, b, brain);
 }
-/** A bite on a following squad member costs his shown health first and shoves the biter off; only the bite that empties it turns him. */
-function woundSquadMember(sys: BitesContext, target: EntitySnapshot, biter: EntitySnapshot): boolean {
-  if (!sys.hooks.infected?.bites?.squadMember?.(sys.world, target.id)) return false;
-  const { damage, shoveTicks } = infectedHumanBite,
+/** A surviving recipient loses contact HP and shoves the biter away; a lethal bite follows the ordinary infection path. */
+function woundContactRecipient(sys: BitesContext, target: EntitySnapshot, biter: EntitySnapshot): boolean {
+  const profile = sys.contactDamage.get(target.id);
+  if (!profile || profile.biteDamage <= 0) return false;
+  const { biteDamage: damage, shoveTicks } = profile,
     tick = sys.world.tick;
   if (target.health.current <= damage) return false;
   target.health.current -= damage;

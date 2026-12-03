@@ -1,3 +1,4 @@
+import { chargeArrival, chargeAt } from './encounters/assault';
 import { EncounterCohorts, type GroupTick } from './encounters/cohorts';
 import { RETIRED_SLOT, roadblockHalfZ, pacedSetPieces, assaultWavePeriod, curePressureBudget, lostStragglerM } from './encounters/tuning';
 import { layoutHouseDoors, type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
@@ -101,7 +102,6 @@ export class LevelTenEncounters {
   /** Consecutive roadblock presses that left a member more than 25 m from the courier (runtime only). */
   private readonly roadblockPresses = new Map<number, number>();
   /** The respawn's cleared ring: carried members are not re-admitted inside it until its pursuit delay ends. */
-  private retryHold: { x: number; z: number; radius: number; until: number } | null = null;
   state: CureEncounterState = { spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 };
   private readonly cohorts: EncounterCohorts;
   constructor(private readonly world: SimWorld) {
@@ -624,7 +624,7 @@ export class LevelTenEncounters {
           const id = ai.spawn(archetype, { x, y: support + 0.7, z }, { state: 'chase' });
           const actor = w.entities.get(id)!;
           actor.transform.y = support + 0.7;
-          ai.pursueTarget(id, 1, undefined, true);
+          chargeArrival(ai, id, 1);
           if (actor.infected?.human) {
             actor.infected.human.mode = 'chase';
             actor.infected.human.targetId = 1;
@@ -704,7 +704,7 @@ export class LevelTenEncounters {
               ai.release(e);
               continue;
             }
-            ai.press(e.id, 1, w.tick + 600, undefined, true);
+            chargeAt(ai, e.id, 1, w.tick + 600);
           } else if (e) this.roadblockPresses.delete(e.id);
         }
       }
@@ -726,16 +726,6 @@ export class LevelTenEncounters {
     const earliest = Math.max(clock, (this.state.lastAssaultAdmission ?? -1500) + 1500);
     this.state.nextAssaultAt = Math.min(this.state.nextAssaultAt ?? earliest, earliest);
     this.world.events.emit({ type: 'mission.signal', tick: this.world.tick, name: 'mega-escort-called' });
-  }
-  /** The authored group that owns a spawned slot key (finale assault waves excluded). */
-  /** Keep living members of an unresolved roadblock in the active simulation. */
-  holdsRoadblockMember(id: number): boolean {
-    for (const group of curePaceEncounters) {
-      const gateId = this.state.roadblockGates?.[group.id];
-      if (gateId === undefined || this.world.entities.get(gateId)?.interactable?.open) continue;
-      if (cureEncounterSlots(group).some(slot => this.state.spawned[`${slot.key}:0`] === id)) return true;
-    }
-    return false;
   }
   /** Open once the admitted cohort is down; recovering bodies remain in play. */
   private updateRoadblockClearance(): void {
@@ -773,10 +763,6 @@ export class LevelTenEncounters {
       group => !group.assault && cureEncounterSlots(group).some(slot => `${slot.key}:0` === key),
     );
   }
-  /** Called by the respawn right after its threat clear (Respawn.respawnAtCheckpoint). */
-  holdCarried(at: { x: number; z: number }, radius: number, delayTicks: number): void {
-    this.retryHold = { x: at.x, z: at.z, radius, until: this.world.tick + delayTicks };
-  }
   /**
    * Re-admit death-retry survivors where they stood, or on their authored slot when that spot is no longer a fair admission.
    * Members that stood at the courier's death (her killers) always return to their authored slot: re-admitted where she fell,
@@ -802,7 +788,7 @@ export class LevelTenEncounters {
         member.archetype === 'infected.alpha' &&
         cureRegularAlphaCount(cureAlphaPopulation(w), member.region) >= cureAlphaCap(member.region);
       if (!room || dogs || alphas) continue;
-      const hold = this.retryHold && w.tick < this.retryHold.until ? this.retryHold : null;
+      const hold = w.respawnRing && w.tick < w.respawnRing.until ? w.respawnRing : null;
       const fair = (x: number, z: number) =>
         !insideCureHangar({ x, z }) &&
         chunks.resident(x, z) &&
@@ -821,7 +807,8 @@ export class LevelTenEncounters {
       const id = ai.spawn(member.archetype, at, { state: 'chase', encounterRegion: member.region });
       this.state.spawned[key] = id;
       this.carried.delete(key);
-      ai.pursueTarget(id, 1, undefined, member.group.startsWith('dispersal-assault'));
+      if (member.group.startsWith('dispersal-assault')) chargeArrival(ai, id, 1);
+      else ai.pursueTarget(id, 1);
     }
   }
 }

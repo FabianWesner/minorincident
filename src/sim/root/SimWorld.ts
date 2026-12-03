@@ -1,3 +1,4 @@
+import { concealedAt } from '../targeting/concealment';
 /**
  * The simulation's composition root: SimWorld owns one world's entity store, physics and every sim system, installs
  * them in their tick phases and is the object every system receives. It sits above all other sim packages (it imports
@@ -74,6 +75,8 @@ export class SimWorld implements Lifecycle {
   /** s178 campaign difficulty: 'simple' is byte-identical to the pre-difficulty sim; 'hard' turns auto-healing
    * and friendly fire on (set by applyCampaign from the campaign save, 'simple' for every bare fixture load). */
   difficulty: Difficulty = 'simple';
+  /** Live protection ring from the last respawn. Derived on respawn, not restored from the discarded checkpoint. */
+  respawnRing: { x: number; z: number; radius: number; until: number } | null = null;
   readonly physics = new Physics();
   readonly solids = new SolidRegistry(this);
   // The fixed-tick record contains only type/tick. Keep every logged record,
@@ -336,7 +339,7 @@ export class SimWorld implements Lifecycle {
             (this.systems.combat?.effects.speedMultiplier ?? 1) *
             (this.systems.infected?.playerSpeedScale() ?? 1) *
             // Concealing cover (crops) slows the courier.
-            (this.hooks.sight?.concealedAt?.(this, player.transform.x, player.transform.z) ? 0.85 : 1) *
+            (concealedAt(this, player.transform.x, player.transform.z) ? 0.85 : 1) *
             (player.speedBuff && this.tick < player.speedBuff.until ? player.speedBuff.multiplier : 1);
           this.systems.player.locomotion.cornerSlip = !(this.systems.vehicles?.bicycle.riding ?? false);
           this.systems.player.prePhysics(
@@ -445,7 +448,7 @@ export class SimWorld implements Lifecycle {
     this.carriedSurvivors = carriedSurvivors;
     this.scenario = composition.id;
     this.systems.districts = districts;
-    this.systems.aftermath = rulesOf(pkg).world.keepsAftermath ? aftermath : null;
+    this.systems.aftermath = aftermath;
     this.systems.weather = new WeatherSystem(this, seed);
     this.systems.hazards?.installFieldFire();
     this.systems.lightPower?.install(districts);
@@ -494,7 +497,7 @@ export class SimWorld implements Lifecycle {
     for (const d of districts.districts) {
       this.placeInteractions(d.gameplay.interactions ?? {}, d.origin);
     }
-    for (const slot of districts.level?.hooks?.layout?.geometry?.barricades?.(districts) ?? []) this.systems.barricades!.spawn(slot);
+    for (const slot of districts.level?.hooks?.layout?.barricades?.slots?.(districts) ?? []) this.systems.barricades!.spawn(slot);
     for (const d of districts.districts)
       for (const slot of d.gameplay.barricades ?? [])
         this.systems.barricades!.spawn({
@@ -739,6 +742,7 @@ export class SimWorld implements Lifecycle {
     this.systems.weather = null;
     this.systems.lightPower = null;
     this.difficulty = 'simple';
+    this.respawnRing = null;
     this.systems.vehicles?.dispose();
     this.systems.vehicles = null;
     this.carriedSurvivors = undefined;

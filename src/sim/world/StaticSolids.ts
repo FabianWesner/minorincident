@@ -1,5 +1,6 @@
 import { worldAssets } from '../../content/assets/worldDefinitions';
 /** Static wall/barrier queries and moving or parked hull registration, indexing and projection. */
+import type { ClearanceVolumes } from './ClearanceVolumes';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { SpatialHash } from '../spatial/SpatialHash';
@@ -37,6 +38,7 @@ export class StaticSolids {
     private readonly contact: Contact,
     private readonly nearby: number[],
     private readonly maxActor: () => number,
+    private readonly clearance: ClearanceVolumes,
   ) {}
   /** Low vaultable barriers are physical for everyone while AI retains its authored approach routes. */
   setBarrier(id: string, wall: SolidBox | null): void {
@@ -254,7 +256,7 @@ export class StaticSolids {
         visit(box.navFootprint ? { ...box, ...box.navFootprint } : box, id);
       });
     if (!this.hulls.size) return;
-    const passenger = owner ?? (e?.hidden ? this.world.hooks.contact?.convoy?.passengerHull?.(this.world, e) : undefined);
+    const passenger = owner ?? (e ? this.clearance.support(e) : undefined);
     this.hullIndex.query({ x: at.x, z: at.z, r: this.maxHull + radius }, this.hullNeighbors, false);
     const worldBox: SolidBox = { x: 0, y: 0, z: 0, halfX: 0, halfZ: 0, halfY: 0 };
     for (const id of this.hullNeighbors) {

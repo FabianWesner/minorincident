@@ -7,11 +7,11 @@ import type { EntitySnapshot } from '../world/types';
  * Follower controller contract (docs/process/core-systems-design.md §5.2). A level describes each of its followers for
  * this tick as a `FollowPlan` (mode, slot or formation, pace rule, navigation and the reactions it allows); the
  * controller (src/sim/followers/controller.ts) computes the slot, the pace and the walk target from that data.
- * `FollowerKind`/`FollowerStrategy` are the shared survivor and ally ticks and the level companion takeover.
+ * `FollowerKind`/`FollowerStrategy` are the shared survivor and ally ticks.
  */
 
-/** The registered follower implementations: shared survivor and ally follow and the level-owned companion takeover. */
-export type FollowerKind = 'survivor' | 'ally' | 'level-companion';
+/** The registered follower implementations: shared survivor and ally ticks. */
+export type FollowerKind = 'survivor' | 'ally';
 /** Line-of-sight test an ally uses to acquire targets. */
 export type Sees = (a: Point, b: Point, id: number) => boolean;
 export interface FollowContext {

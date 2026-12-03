@@ -5,6 +5,8 @@
  * documented state; per-module scratch is module-private and per-module state objects are declared by their module.
  * Callers outside src/sim/ai/infected use the methods (and the read-only grids, director and perception).
  */
+import { EventBus } from '../../../core/EventBus';
+import { concealedAt } from '../../targeting/concealment';
 import { onBeat } from '../../../core/agent';
 import { keyed } from '../../world/AgentKeys';
 import { catalog as actionCatalog, mountedActions } from '../../../data/actions/catalog';
@@ -26,7 +28,7 @@ import { SpawnDirector } from '../SpawnDirector';
 import { PopulationBudget } from '../../population/PopulationBudget';
 import { NavGrid } from '../../nav/NavGrid';
 import { NavSet } from '../../world/NavSet';
-import type { InfectedState } from '../types';
+import type { ContactDamageProfile, InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
 import { alert, partyMember } from './awareness';
 import { provoke, hearNoise, pursueTarget, noticeDuringApproach, perceiveTargets } from './reactions';
@@ -46,9 +48,55 @@ export { type InfectedSpawn } from './pool';
 export { heightRouteWaypoint } from './routing';
 /** Fixed-step infected brain. Entities and path storage are prewarmed and reused, without Rapier bodies. */
 export class InfectedSystem {
+  /** Synchronous observations: owners issue commands before brains move or when an Alpha roars. */
+  readonly events = new EventBus<
+    | { type: 'brains.ready'; tick: number }
+    | { type: 'alpha.roar' | 'actor.ready'; tick: number; actorId: number }
+    | { type: 'pursuit.ordered'; tick: number; actorId: number; targetId: number }
+  >(event => ({
+    ...event,
+  }));
+  private readonly steppedActors = new Set<number>();
+  /** Owners use actor.ready to move an actor through a public controller before suppressing its default brain tick. */
+  holdBrain(actorId: number): void {
+    this.steppedActors.add(actorId);
+  }
+  /** Advance the existing special-move resolver when an external controller owns the actor's movement. */
+  stepSpecial(actorId: number): boolean {
+    const actor = this.world.entities.get(actorId);
+    return !!actor?.infected && updateSpecial(this, actor);
+  }
+  /** Arrival/goal clearance distances and travel speeds for authored actor orders; absent entries use ordinary movement. */
+  readonly scriptArrivalM = new Map<number, number>();
+  readonly scriptGoalRadiusM = new Map<number, number>();
+  readonly scriptPaceMs = new Map<number, number>();
+  directedSearchScale = 0.85;
+  /** Authored waypoint transitions. Their keys match each actor's current route leg. */
+  readonly scriptLegs = new Map<
+    number,
+    {
+      key: NonNullable<InfectedState['breachApproach']>;
+      next?: { key: NonNullable<InfectedState['breachApproach']>; point: { x: number; z: number } };
+      targetId: number;
+      focusBiasM: number;
+    }
+  >();
+  private infectionClearedAt: number | null = null;
+  /** No ordinary melee windup starts before this world tick. */
+  swingsHeldUntil = 0;
+  /** Attack IDs explicitly committed by their owner; hits/stuns cannot interrupt their existing resolver. */
+  readonly protectedSpecials = new Set<number>();
   // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
   /** Gore setting the Damage system passes to `loseLeg`. */
   gore: 'Full' | 'Reduced' | 'Off' = 'Full';
+  /** Decision period for off-screen human crowds (ticks); 1 runs every brain at full rate. Owners apply their current cadence. */
+  farBrainEveryTicks = 1;
+  /** Authored contact recipients and their numeric bite/melee damage profile; empty uses ordinary contact. */
+  readonly contactDamage = new Map<number, ContactDamageProfile>();
+  configureContactDamage(ids: Iterable<number>, profile: ContactDamageProfile): void {
+    this.contactDamage.clear();
+    for (const id of ids) this.contactDamage.set(id, profile);
+  }
   /** Every pathfinding grid of the world and the one blocker fan-out (src/sim/world/NavSet.ts). */
   readonly grids: NavSet;
   readonly props: PropThrows;
@@ -111,7 +159,6 @@ export class InfectedSystem {
     if (concealedCost !== null) this.concealedPathCost(concealedCost);
     this.population = new PopulationBudget(this);
     this.director = new SpawnDirector(this);
-    if (world.rules.infected.strictDirector) this.population.strict = true;
     this.props = new PropThrows(world);
     this.alphaSupport = new AlphaSupportMoves(this);
     for (let i = 0; i < 350; i++) {
@@ -132,10 +179,9 @@ export class InfectedSystem {
   get hooks(): LevelSimHooks {
     return this.world.hooks;
   }
-  /** Concealing cover (the level's `sight.concealedAt`) costs `factor` on every infected grid. */
+  /** Concealing cover costs `factor` on every infected grid. */
   private concealedPathCost(factor: number): void {
-    const concealed = this.hooks.sight?.concealedAt;
-    const cost = (x: number, z: number) => (concealed?.(this.world, x, z) ? factor : 1);
+    const cost = (x: number, z: number) => (concealedAt(this.world, x, z) ? factor : 1);
     this.nav.movementCost = cost;
     for (const district of this.navigation.districts) district.grid.movementCost = cost;
   }
@@ -269,8 +315,13 @@ export class InfectedSystem {
   /** One brain tick per active infected, in `active` order: pre-brain gates, pursuit/vault, far-crowd slot, script, perception,
    * special moves, roar/pin holds, then the human or archetype brain. Every phase returns true when it consumed the actor's tick. */
   update(): void {
-    if (worldFlag(this.world, 'infectionCleared') && !this.world.rules.infected.outliveClearedInfection)
-      for (const e of this.active) this.world.systems.combat?.damage.cure(e);
+    this.world.solids.contactGeometry.prepare(this.world.tick);
+    if (!worldFlag(this.world, 'infectionCleared')) this.infectionClearedAt = null;
+    else {
+      this.infectionClearedAt ??= this.world.tick;
+      if (Math.max(0, this.world.tick - this.infectionClearedAt) >= this.rules.infectionClearDelayTicks)
+        for (const e of this.active) this.world.systems.combat?.damage.cure(e);
+    }
     const courier = this.world.entities.get(1)!;
     this.routeBudget(this.rules.routeBudget);
     this.paths.serve(this.world.tick);
@@ -281,7 +332,7 @@ export class InfectedSystem {
         if (human.hidden || human.health.current <= 0 || human.infection || human.infected) continue;
         if (partyMember(human)) this.approachParty.push(human);
       }
-    this.hooks.infected?.beforeTick?.(this.world);
+    this.events.emit({ type: 'brains.ready', tick: this.world.tick });
     this.barricades.length = 0;
     for (const e of this.world.entities.iterate()) if (e.kind === 'barricade' && e.health.current > 0) this.barricades.push(e);
     this.navigation.flow(courier.transform, 1500);
@@ -311,6 +362,9 @@ export class InfectedSystem {
     const b = e.infected!;
     if (heldOrDead(this, e, b, courier)) return;
     if (this.hooks.drivesActor?.(this.world, e, 'infected')) return;
+    this.steppedActors.delete(e.id);
+    this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id });
+    if (this.steppedActors.delete(e.id)) return;
     if (pursuitOrVault(this, e, b)) return;
     if (farCrowdSlot(this, e, b, courier)) return;
     if (
@@ -357,8 +411,8 @@ export class InfectedSystem {
     return alert(this, entity);
   }
   /** Mission-authored assaults can begin with actors outside perception range. Start an ordinary pursuit after their entrance route. */
-  pursueTarget(id: number, targetId: number, focusBiasM?: number, authoredAssault = false): boolean {
-    return pursueTarget(this, id, targetId, focusBiasM, authoredAssault);
+  pursueTarget(id: number, targetId: number, focusBiasM?: number): boolean {
+    return pursueTarget(this, id, targetId, focusBiasM);
   }
   /** Enables the shared human brain for future spawns; native campaign compositions enable it automatically. */
   configureHumanBrain(humans?: HumanTargetQuery): Perception {
@@ -377,8 +431,8 @@ export class InfectedSystem {
     return rush(this, id, point, untilTick, completeApproach);
   }
   /** Director pressure: direct an arrival at a human, retaining its archetype's movement and attacks. */
-  press(id: number, targetId: number, untilTick: number, focusBiasM?: number, authoredAssault = false): boolean {
-    return press(this, id, targetId, untilTick, focusBiasM, authoredAssault);
+  press(id: number, targetId: number, untilTick: number, focusBiasM?: number): boolean {
+    return press(this, id, targetId, untilTick, focusBiasM);
   }
   /** Archetype steering toward a point (used by scripted walks outside this folder). */
   seek(e: EntitySnapshot, target: { x: number; y?: number; z: number }, specialSpeed?: number): void {

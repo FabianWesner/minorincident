@@ -5,6 +5,7 @@ import { labTools } from './labApi';
  * Level 9 crash package: mission graph, campaign policy and the Mission adapter around the L9 controller
  * (LevelNineCrash).
  */
+import { l9Course } from './data';
 import { level9Preset } from './preset';
 import type { LevelController, LevelPackage, LevelVehiclePolicy, SnapshotSeam } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -78,6 +79,23 @@ export const levelNine: LevelPackage = {
   title: 'The Crossing',
   rules: level9Rules,
   hooks: level9Hooks,
+  installWorld(world) {
+    world.systems.infected!.events.on('brains.ready', () => {
+      const outbreak = world.systems.npcs?.civilians.outbreak;
+      if (!outbreak) return;
+      outbreak.selfRescueWindows.clear();
+      const state = l9Of(world.systems.missions)?.driving.state;
+      if (!state || state.evacuationAt === null) return;
+      const window = { opensAtTick: state.evacuationAt + l9Course.evacuation.doorWaitTicks, heldTicks: 180 };
+      for (const id of state.roster) if (!state.evacuated.includes(id)) outbreak.selfRescueWindows.set(id, window);
+    });
+    const chunks = world.systems.chunks;
+    chunks?.events.on('preparing', () => {
+      const point = l9Of(world.systems.missions)?.driving.busSupport();
+      if (point) chunks.supportPoints.set('bus', point);
+      else chunks.supportPoints.delete('bus');
+    });
+  },
   mission: resolve => levelNineMission(resolve),
   createController: (mission: Mission) => new L9Controller(new LevelNineCrash(mission), mission),
   /** The APC repair is an interact action outside the shared interactables. */

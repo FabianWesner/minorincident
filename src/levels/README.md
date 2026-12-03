@@ -17,8 +17,8 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 
 | What                                                                                                                                                                                                                                                                                               | Where (in `src/levels/LN/`)                            | Contract                                                                                                                                                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A shared concept's number or switch (every level has it; the default is the world without a level)                                                                                                                                                                                                 | `rules.ts`                                             | `LevelRules` (`src/sim/level/levelRules.ts`), read as `world.rules`                                                                                                                                                           |
-| A state-dependent decision inside a shared system; coherent behaviors use a strategy                                                                                                                                                                                                               | `hooks.ts`                                             | `LevelSimHooks` (`src/sim/level/level.ts`), read as `world.hooks`                                                                                                                                                             |
+| Shared behavior; level differences are data                                                                                                                                                                                                                                                        | `rules.ts`                                             | `LevelRules` (`src/sim/level/levelRules.ts`), read as `world.rules`                                                                                                                                                           |
+| Level-owned behavior invoked through the shared system's public API or events                                                                                                                                                                                                                      | `index.ts` and owned modules                           | Public commands and local lifecycle events                                                                                                                                                                                    |
 | The level's own story events on the shared bus                                                                                                                                                                                                                                                     | `events.ts`                                            | `LevelEventMap` augmentation (`src/sim/missions/events.ts`)                                                                                                                                                                   |
 | The mission lifecycle, checkpoints, its own vehicles and interactions                                                                                                                                                                                                                              | `index.ts` (`LNController`)                            | `LevelController`                                                                                                                                                                                                             |
 | Story shots: mission cinematics as data (`MissionDef.cinematics`, pause the sim) and the live scripted beat (input lock, hidden HUD, optional camera, closing score) as a function of level state                                                                                                  | `mission.ts`, `index.ts` (`LNController.story`)        | `StoryShot` / `storyShot(world)` (`src/sim/missions/story.ts`), the only read for input lock, HUD, story camera, caption and closing music; the input lock is applied by `deriveStoryLock`                                    |
@@ -42,59 +42,125 @@ both counted by the lint ratchet). A package reaches its own state through typed
 `lNOf(world.missions)` (`LN/access.ts`, the story object its controller wraps) and the world services of L7/L10
 (`l7EncountersOf(world)`, `l7DepartureOf(world)`, `l10EncountersOf(world)` in `LN/services.ts`).
 
-## Rules vs hooks vs strategies
+## Shared behavior and level data
 
-`LevelRules` owns a shared mechanism's tunable number or flag and supplies its neutral default; `LevelSimHooks` is for a level decision that calls into shared behavior. When several related decisions form one coherent level behavior, expose one named strategy object and let the shared system call that strategy. Do not model tuning as a callback that returns a constant. Shot response limits (`perception.shotHearingM`, `perception.shotRushM`), follower gait flags, and outbreak/ally policy flags now live in `LevelRules` with neutral defaults.
+1. Shared systems implement **one behavior**. A difference between levels is allowed only as data (numbers, tables,
+   authored points, or rosters) with a neutral default.
+2. A boolean that switches shared code for one level is forbidden. Adopt the behavior for all levels when it is a fix
+   or harmless (measure it); express a numeric difference as data, where 0 or Infinity can mean off; or move the behavior
+   into the level package and have it act through the shared system's public API or events. The shared system does not
+   ask the level which behavior to run.
+3. Strategy interfaces are only for concepts implemented by at least two levels. Each interface asks one question.
+   Grouping unrelated callbacks inside an interface does not satisfy this rule.
 
-A historical fix that is correct for every level becomes the shared behavior and loses its switch. Measure any affected cases before changing behavior. A shared tuning number or flag goes in `rules.ts` even when only one level overrides it. A strategy contains related behavior (for example target ranking and retreat movement), is named for what it does, and is supplied by the level package. Moving a collection of flags behind a new object does not replace those flags with a strategy.
+`LevelRules` supplies neutral data defaults for worlds without a level. `rules.ts` overrides numbers and tables;
+`hooks.ts` contains shared multi-level questions and the explicitly allowlisted extension points. Do not model a constant
+as a callback or rename a boolean as an enum to preserve a one-level behavior branch.
 
-The constant policy callbacks below use the rule option, preserving their previous values and neutral defaults. `authoredApproach` remains an infected rule.
+Examples of numeric and table data:
 
-| Rule group   | Migrated tuning and policy                                                                                                                                                                                                                                                                              | Neutral default                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `perception` | `shotHearingM`, `shotRushM`, `courierPriorityM`, `concealedSightM`                                                                                                                                                                                                                                      | `null` (shared mechanism's own value)                                    |
-| `perception` | `closeAwarenessAll`, `hearingFloor`                                                                                                                                                                                                                                                                     | `false`                                                                  |
-| `followers`  | `squadCatchUpCapMs`                                                                                                                                                                                                                                                                                     | `null` (no extra combat catch-up headroom)                               |
-| `followers`  | `sameTemperament`, `briskSkipsSway`, `escortCombat`, `squadAimsWhileFollowing`, `brakesUntracked`, `hurried`                                                                                                                                                                                            | `false`                                                                  |
-| `companion`  | `leadMovingS`, `leadUnderThreatS`, `farRouteBudget`, `contactYieldTicks`                                                                                                                                                                                                                                | `null` (ordinary follow values; no contact yield)                        |
-| `companion`  | `rejoinNeedsSight`                                                                                                                                                                                                                                                                                      | `false`                                                                  |
-| `civilians`  | `armsSurvivors`, `contagiousPanic`, `clearsStaleCower`, `nativeInfectedModels`, `refugeDoors`, `knockedFollowersWait`                                                                                                                                                                                   | `false`                                                                  |
-| `allies`     | `civiliansGuardHaven`, `releasesRunAtPost`, `runsWithLeader`, `closeThreatFirst`, `escortSquad`, `tracksCourierStep`, `columnRetreat`                                                                                                                                                                   | `false`                                                                  |
-| `infected`   | `wideClearanceM`, `concealedPathCost`, `sprinterEvery`                                                                                                                                                                                                                                                  | `null` (no separate wide grid, no cover cost, requested spawn archetype) |
-| `infected`   | `alphaKeepsTargetOnHearing`, `assaultCharges`, `contactBiteOnMove`, `courierRingSlots`, `keepsDownedHorde`, `outliveClearedInfection`, `pressMarksArmyApproach`, `releasesOutrunChasers`, `retiresFarInfected`, `rocketZoomFrame`, `strictDirector`, `retreatLunge`, `gatePress`, `answersCourierShots` | `false`                                                                  |
-| `weather`    | `fogZones`                                                                                                                                                                                                                                                                                              | `[]`                                                                     |
-| `props`      | `keepsUnknownPushables`, `serviceGate`                                                                                                                                                                                                                                                                  | `false`, `null`                                                          |
-| `respawn`    | `keepsFocus`                                                                                                                                                                                                                                                                                            | `false`                                                                  |
+| Data                                          | Meaning                                                                 | Neutral default                    |
+| --------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
+| `perception.hearingFloorM`                    | Fixed hearing radius instead of per-target motion radii                 | `null`                             |
+| `perception.closeAwarenessM`                  | Close-awareness query radius for ordinary infected                      | `0` (Alpha awareness only)         |
+| `followers.briskSwayM`                        | Lateral sway amplitude during brisk travel                              | `null` (use ordinary `swayM`)      |
+| `companion.rejoinPathBudget`                  | A\* expansion budget for catch-up destinations outside direct sight     | `16000`; `0` requires direct sight |
+| `director.frameRadiusM`, `fallbackFrameScale` | Protected camera radius and frame scale before camera position is known | `0`, `1`                           |
+| `Civilians.fireExclusions`                    | Actor IDs and rectangles in which their targets cannot be acquired      | Empty map                          |
+| `Civilians.coveredRuns`                       | Leader/actor X bounds and arrival distance for a covered run order      | Empty list                         |
+| `Outbreak.selfRescueWindows`                  | Actor IDs, earliest recovery tick and minimum hold duration             | Empty map                          |
+| `vehicles.surfaceCaps`                        | Speed caps and exempt surfaces by district                              | `[]`                               |
+| `respawn.mercy`                               | Retry clear radius, pursuit radius and delay by checkpoint              | `{}`                               |
+| `mega.trailGaps`                              | Pursuit fairness distances by mission state                             | `[]`                               |
 
-## Behavior strategies
+The same data rule applies inside imported profiles. `mega.profile` carries armour phase/multiplier/cone values,
+a raw-damage stagger threshold, cruise speed multipliers and limits, an entry distance, and support move rosters by
+combat phase. Numeric off values are `Infinity` for an unreachable damage threshold or retirement distance, `1` for an
+unchanged speed scale, and `0` for an entry/pickup/panic radius. Civilian weapon pickup and panic spread use
+`civilians.survivorPickupM` and `panicSpreadM`; guard engagement, run-post release and close-threat priority use
+`allies.civilianGuardM`, `runReleaseM` and `closeThreatM`. Infected retirement and pursuit release use
+`infected.retirementDistanceM` and `outrunGapM`.
 
-A strategy is supplied as a small object in the level's `hooks.ts`; substantial allied combat implementations live in that level's `allyTactics.ts`. Its contract lives beside the shared system that consumes it. Strategy contracts contain at most six methods and carry `@levelStrategy`; ordinary interfaces cannot hide callback growth from the ratchet.
+Finale assault entrance staging lives in `L10/encounters/assault.ts`. It issues ordinary `pursueTarget`/`press` commands
+through the infected API and owns the immediate charging pose; the shared infected system has no level assault switch.
 
-| Former hook members                                                                    | Decision and new home                                                                                                                                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `allies.compound`, `perimeter`, `rescueFirst`, `holdsFireAt`, `coversRetreat`          | `allies.tactics`: `AllyCombatStrategy` (`sim/outbreak/allyCombatStrategy.ts`), implemented in L3/L4/L7/L8/L9 `allyTactics.ts`. Ranking, perimeter finishing, compound scoring, arena fire exclusion and retreat movement live in the level. Shared weapon timing, perception and escort scoring remain in `Allies.ts`. |
-| `allies.restingDeck`                                                                   | Rule `allies.restingDeck`, default `null`.                                                                                                                                                                                                                                                                             |
-| `followers.plan`, `defence`, `ingress`, `navigation`, `crossesNavOnly`                 | `FollowerMotionStrategy` (`sim/followers/motionStrategy.ts`): one formation's motion and defence contract.                                                                                                                                                                                                             |
-| `companion.step`, `goal`, `lookoutNav`, `phase`, `flowCatchup`                         | `CompanionGuide` (`sim/npc/companionGuide.ts`): one authored escort guide.                                                                                                                                                                                                                                             |
-| `infected.scriptedLeg`, `scriptArrivalM`, `armyRetreating`, `pressAtChasePace`         | `infected.approach`: `AuthoredApproachStrategy` (`sim/ai/infected/authoredApproachStrategy.ts`).                                                                                                                                                                                                                       |
-| `infected.squadMember`, `woundsFollower`                                               | `infected.bites`: `FollowerBiteStrategy` (`sim/ai/infected/followerBiteStrategy.ts`).                                                                                                                                                                                                                                  |
-| `infected.swingsHeld`, `stagedStunt`, `authoredSpecial`                                | `infected.staging`: `CombatStaging` (`sim/ai/infected/combatStaging.ts`).                                                                                                                                                                                                                                              |
-| `layout.prepare`, `district`, `replacedPlacements`, `contains`, `decor`, `barricades`  | `layout.geometry`: `LayoutGeometryStrategy` (`sim/district/layoutGeometryStrategy.ts`).                                                                                                                                                                                                                                |
-| `layout.fireSurfaces`, `fireBreak`                                                     | `layout.fire`: `FireSpreadStrategy` (`sim/district/fireSpreadStrategy.ts`).                                                                                                                                                                                                                                            |
-| `layout.pickupBlocked`, `displacedBlocked`                                             | `layout.placement`: `PlacementStrategy` (`sim/district/placementStrategy.ts`).                                                                                                                                                                                                                                         |
-| `layout.keepsAftermath`, `rejectsDisplacedOnRoads`, `clearExitAnchor`, `anchorPowered` | Rules `world.keepsAftermath`/`rejectsDisplacedOnRoads` (default `false`), `clearExitAnchor` (`null`), `anchorPowerGroups` (`[]`).                                                                                                                                                                                      |
-| `civilians.enclosuresOpen`, `turnsInPlace`                                             | `civilians.enclosures`: `EnclosureLifecycle` (`sim/outbreak/enclosureLifecycle.ts`).                                                                                                                                                                                                                                   |
-| `civilians.infectedCrowdModels`, `noiseEvents`, `enclosureActivity`                    | Rules of the same names, defaults `[]`, `[]`, `null`.                                                                                                                                                                                                                                                                  |
-| `props.alarmsArmOn`, `wire`, `raisedSlotY`                                             | Rules `props.alarmsArmOn`/`wire` (default `null`) and `raisedSlots` (`{}`).                                                                                                                                                                                                                                            |
-| `infected.nativeContactArchetypes`, `damage.courierMelee`, `mega.arena`                | Rules of the same names, defaults `[]`, `null`, `null`.                                                                                                                                                                                                                                                                |
-| `contact.passengerHull`, `clearOfMovingVehicles`                                       | `contact.convoy`: `VehicleClearanceStrategy` (`sim/world/vehicleClearanceStrategy.ts`).                                                                                                                                                                                                                                |
-| `sight.concealedAt`, `blocked`                                                         | `ConcealmentStrategy` (`sim/ai/concealmentStrategy.ts`).                                                                                                                                                                                                                                                               |
-| `residency.support`, `holds`, `pinned`                                                 | `ResidencyStrategy` (`sim/world/residencyStrategy.ts`).                                                                                                                                                                                                                                                                |
-| `respawn.mercy`, `push`, `afterClear`, `rescueSquad`                                   | `RetryStrategy` (`sim/missions/retryStrategy.ts`).                                                                                                                                                                                                                                                                     |
-| `damage.immune`, `megaVulnerable`                                                      | `DamageStrategy` (`sim/combat/damageStrategy.ts`).                                                                                                                                                                                                                                                                     |
-| `mega.trailGapM`, `keptOnRestore`                                                      | `PursuitStrategy` (`sim/ai/pursuitStrategy.ts`).                                                                                                                                                                                                                                                                       |
+Checkpoint owners supply the complete restore command through a `SnapshotSeam`, including retry/resume context. L10
+owns its pursuit restore policy in `installWorld`; the shared checkpoint engine restores the supplied seam after mission
+state, with no level-specific retention query. `respawnRing` publishes the shared respawn's current protected radius and
+deadline for admission owners to read. A trap-rescue owner supplies its carried actor roster through
+`trapRescue.carriedActorIds` and rebinds it after restore. A level's follower plan includes its authored ingress point;
+the shared follower controller walks the same plan data for every level.
 
-The architecture ratchet counts ordinary callable members individually and supplied strategy instances as concepts, including strategies with one implementing level. It enforces a maximum of 20 single-implementer concepts, verifies that every member has a discovered implementation, checks strategy size and method-only shape, and requires a `@singleLevel` justification at every remaining single-implementer declaration in `sim/level/level.ts`. This includes the remaining direct callbacks (`admitSpawn`, officer idle steps, shelter/evacuation decisions, contact decisions, infected tick preparation/wave dispatch/crowd cadence, and surface-dependent vehicle speed). A wrapper interface without the explicit bounded strategy contract does not reduce the count.
+Allied targeting asks for one pure `TargetOrder` (priority rank, then distance score). Authored finishing areas are numeric
+bounds and reach in `allies.finishAreas`; shared combat applies the same recovering-Alpha checks everywhere.
+Campaign carry-in supplies aftermath as actual data; composition assembly consumes that input directly. Prop rebuilds
+use the existing `preserveDisplaced` command argument to distinguish saved gameplay poses from fresh assembly, without
+a per-level road-placement switch.
+
+Off-screen brain work uses `InfectedSystem.farBrainEveryTicks`: 1 means full rate. L3 applies six slots on installation
+and restores that cadence from its state; its finale command switches back to full rate directly. The shared brain
+never queries a level callback to decide its scheduling period.
+
+Authored walkable rectangles and replaced static IDs are data in `world.walkableAreas` and `replacedPlacements`.
+Concealing placement models and their world-space strips live in `perception.concealingAreas`; point, segment,
+movement and navigation queries share that data.
+
+Owners observe `InfectedSystem.events` (`brains.ready`, `alpha.roar`) and issue their own preparation or wave commands.
+`ChunkResidency.events` announces `preparing` before selection, saving and restoration; owners publish moving `supportPoints`,
+`heldActors` and `pinnedActors` rosters there. The shared systems never query the level for these decisions.
+
+Regional spawn admission reads `director.spawnQuotas`: archetype/model rosters and separate total-stock and
+living/recovering caps per region. `Infinity` removes the respective cap. Carried-displacement exclusions use
+`props.displacedExclusions`, authored boxes and polyline margins shared with aftermath capture.
+
+`Hazards.installFieldFire` accepts field and vegetation barrier geometry (layout surfaces and line points).
+L10 builds its evacuation paving and crossing-road data in `L10/fire.ts`; shared fire propagation asks no level callback.
+L4's population policy already excludes downed bodies from admission, so it needs no separate horde-retention flag.
+
+L3 and L7 publish actor IDs and numeric contact-damage profiles through `InfectedSystem.configureContactDamage`
+before brains run. Bite wounds share one HP/stagger implementation; a positive melee scale also permits ordinary
+contact hits. L3 removes a lost member from that data at its loss command.
+
+L8 releases enclosure climbing by setting the outbreak's physical `climbHeightM` to zero, and completes active-fight
+animal transformations through `Outbreak.completeInfection` after infection observers. Its controller restores these
+commands from mission state. L6 publishes resident coverage IDs and numeric companion lead/pace through the NPC APIs.
+
+Travelling aim uses `followers.followAimTicks` (120 normally, Infinity for continuous aim). Leader-oriented running
+uses `allies.leaderRunFromMs` (Infinity disables it). Retry focus retention uses `respawn.retainFocusWithinM` (0 clears
+all focus). Directed approaches use a numeric interruption radius and retained focus-bias value. Far companion lookouts
+use the shared body grid, while `Companion.flowFromM` supplies the route-distance threshold for a scripted interval.
+
+`SolidRegistry.clearance` holds moving hull dimensions, passenger IDs and numeric body envelopes. L4 publishes these
+at boarding and restore, and releases passenger support at disembarkation; ordinary clearance and convoy movement
+share one expanded-hull query. Companion braking uses numeric `companion.brakeResponse` limits, retaining its tracking
+response when no override is authored.
+
+Crowd separation reads per-actor ordinary/crowded pass budgets from `SolidRegistry.separationPasses` (three by default).
+L9 publishes its evacuation limits after movement and restores them from its boarding state. Physical radius and
+courier-group queries live in `sim/world/actorContact.ts`, with the existing solid-registry exports preserved.
+
+Refuges use `Outbreak.refugeApproaches` (stop distance, arrival radius and optional entry wait), `exitRefuges` IDs and
+`shelterWaitTicks` (Infinity leaves no timer). L4 authors door approaches, outdoor camp shelters and retained edge
+refuges explicitly; shared flight and entry never ask the level which behavior to run.
+
+`Civilians.officerStepMs` sets the speed for completing unopposed firing-position steps. Zero hands movement back to
+formation regrouping; L3 publishes the station speed or zero from its phase before actors run.
+
+Historical correctness fixes apply everywhere: cleanup clears stale cower poses, knocked-down followers keep their
+movement still, known streamed pushables retain their saved identities, squads track the courier's resolved step,
+and escorts share one combat-state check. A following guard uses an available formation plan; without one, its
+ordinary run order remains active. Resolved motion is published from the accepted movement without a second
+post-contact reset of the movement filter.
+
+Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes, then run high-tier acceptance for
+all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
+identical full fingerprints.
+
+`tests/shared/architecture.test.ts` counts boolean rule fields enabled or disabled by exactly one level and every hook or strategy
+method by its implementing levels. Both counts must be zero except for a combined allowlist of at most five entries,
+each with a one-line justification. The scanner resolves imported constants, aliases, object spreads and wrappers;
+every callable contract member must have a discovered implementation. Strategy contracts live beside their consumer,
+carry `@levelStrategy`, and contain exactly one method. The same per-method rule applies inside a strategy.
 
 # Level 1 v2: Special Delivery
 
@@ -119,3 +185,37 @@ Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/
 Tests: `tests/levels/L1.test.ts` (graph, bots `complete`/`newbie`/`idle`/`evade-only` and the duel harness from
 `tools/qa/acceptance/levels/L1/runner.ts`, accident order, checkpoints), `tests/e2e/levels/L1.spec.ts` (real-input playthrough, photo spots),
 `tests/perf/l1-transitions.spec.ts` (frame budget at each transition). Run a bot: `npm run sim -- --scenario l1-complete --seed 3`.
+
+Independent strategy interfaces each declare one method: layout preparation, decoration, barricade slots, follower
+formation, follower defence, target ordering, damage exemptions, pickup placement and companion goals. The architecture
+test resolves imported implementations and counts individual methods, checks both boolean polarities, requires at
+least two implementing levels per strategy, and caps the combined justified exception list at five.
+
+The current four exceptions (one boolean and three methods) are explicit in `tests/shared/architecture.test.ts`:
+
+- `infected.authoredApproach`: L4 breach wire/vault legs retain their handshake. Global adoption caused a new L8-06
+  path-census failure and a 1,200-second native escape stall; restoring the policy completes in 374.033 seconds, matching
+  main. The measured exception prevents that regression.
+- `layout.finalizeDistrict`: L10 farm landscape and solid marking must run after decor joins and before decay/baking.
+- `followers.navigation`: L6's nav-only crowd lanes overlay a wider courier floor; displaced followers need the live
+  return grid, including during checkpoint restoration.
+- `followers.crossesNavOnly`: L6's following roster may cross its artificial crowd-lane walls when returning from the
+  walkable side floor.
+
+`SolidRegistry.contactGeometry` carries contact radii, spine lengths, waiting-companion nudge/turn rates, courier yield
+limits and detour radius. Owners publish this data before contact consumers run. L8 boards its companion from
+`Companion.events` through the public controller and hold command. L10 similarly advances its stunt's normal special
+resolver and holds its default brain from `InfectedSystem.events`; reveal deadlines and committed attack IDs are data.
+
+Scripted actor orders use arrival distances, travel speeds and waypoint transition tables. The perimeter owns its
+pursuit assignment metadata. Held-fighter gun time and unassisted recovery use tick budgets; ambient infection
+clearance has a delay, with Infinity leaving conversion to the finale's spatial cure front. Squad pace, slot lead and
+regroup distance are numeric, while L3 owns its leader-threat target ordering.
+
+Following fighters count only threats within their engagement range that their normal combat rules permit them to
+engage. This adoption and the shared correctness fixes are measured in the R5 per-case fingerprint and acceptance
+report. The rejected universal authored-route policy is recorded there with its controlled L8 outcome.
+
+`InfectedSystem.scriptGoalRadiusM` publishes actual goal-cell clearance by actor ID. L4 uses each assigned body's
+radius, while an empty map retains the grid's normal goal clearance. This numeric tuning is independent of the shared
+allowlisted route interruption and staging policy.
