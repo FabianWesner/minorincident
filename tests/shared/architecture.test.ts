@@ -406,6 +406,12 @@ test('one-caller LevelViewHost commands are declared view seams', () => {
           checker.isTypeAssignableTo(checker.getTypeAtLocation(node.expression.expression), hostType)) {
         record(node.expression.name.text);
       }
+      if (ts.isCallExpression(node) && ts.isElementAccessExpression(node.expression) &&
+          checker.isTypeAssignableTo(checker.getTypeAtLocation(node.expression.expression), hostType)) {
+        const key = checker.getTypeAtLocation(node.expression.argumentExpression);
+        expect(key.isStringLiteral(), `computed host command must resolve to a literal in ${file}`).toBe(true);
+        if (key.isStringLiteral()) record(key.value);
+      }
       if ((ts.isVariableDeclaration(node) || ts.isParameter(node)) && ts.isObjectBindingPattern(node.name)) {
         const source = node.initializer ? checker.getTypeAtLocation(node.initializer) : checker.getTypeAtLocation(node);
         if (!(source.flags & ts.TypeFlags.Any) && checker.isTypeAssignableTo(source, hostType))
