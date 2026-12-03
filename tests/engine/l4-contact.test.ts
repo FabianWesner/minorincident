@@ -887,7 +887,10 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       'Alpha always keeps its mandatory bar',
     ).toBe(true);
     distantAlpha.infected!.pursuit = true;
-    expect(barEligible(distantAlpha, courier.transform, true, new Set([distantAlpha.id])), 'pursuing Mega is hidden before L10 cure installation').toBe(false);
+    expect(
+      barEligible(distantAlpha, courier.transform, true, new Set([distantAlpha.id])),
+      'pursuing Mega is hidden before L10 cure installation',
+    ).toBe(false);
     expect(barEligible(distantAlpha, courier.transform, true), 'pursuing Mega bar appears after L10 cure installation').toBe(true);
     delete distantAlpha.infected!.pursuit;
     distantAlpha.health.current--;
@@ -1372,8 +1375,7 @@ async function checkOutsideWireRouting(): Promise<void> {
       god: true,
       maxSeconds: 520,
       stopWhen: () => {
-        const player = replay.entities.get(1)!,
-          goal = nav.nearestCell(player.transform.x, player.transform.z, 0.35);
+        let goal: number | undefined;
         const breaches = JSON.stringify(campaign.state.l4!.breaches);
         if (breaches !== breachState) {
           windows.clear();
@@ -1386,9 +1388,9 @@ async function checkOutsideWireRouting(): Promise<void> {
             p = l4.perimeter;
           if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) continue;
           if (
-            Math.min(
-              ...l4PerimeterWalls.map(w => Math.hypot(Math.max(0, Math.abs(x - w.x) - w.halfX), Math.max(0, Math.abs(z - w.z) - w.halfZ))),
-            ) > 2
+            !l4PerimeterWalls.some(
+              w => !(Math.hypot(Math.max(0, Math.abs(x - w.x) - w.halfX), Math.max(0, Math.abs(z - w.z) - w.halfZ)) > 2),
+            )
           )
             continue;
           seen.add(e.id);
@@ -1399,6 +1401,10 @@ async function checkOutsideWireRouting(): Promise<void> {
           while (rows.length && rows[0].tick < replay.tick - 301) rows.shift();
           windows.set(e.id, rows);
           if (rows.length > 301 && travel - rows[0].travel < 0.1) {
+            if (goal === undefined) {
+              const player = replay.entities.get(1)!;
+              goal = nav.nearestCell(player.transform.x, player.transform.z, 0.35);
+            }
             const from = nav.nearestCell(x, z, e.combat?.radius ?? 0.35);
             if (from < 0 || goal < 0 || !nav.path(from, goal, [], 1000000)) continue;
             const damageTicks = (hits.get(e.id) ?? []).filter(t => t >= rows[0].tick && t <= replay.tick);

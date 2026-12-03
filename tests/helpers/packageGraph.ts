@@ -4,8 +4,24 @@
 // Type-only imports (`import type`, `export type`, or every specifier marked `type`) are erased by the compiler and
 // do not count. Used by tests/shared/architecture.test.ts and for manual inspection (`npx tsx tests/helpers/packageGraph.ts`).
 import ts from 'typescript';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+
+import { existsSync, readdirSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
+import { architectureProgram } from './architectureProgram';
+
+// Resolve TypeScript's predicates once for the hot tree walks.
+const {
+  SyntaxKind,
+  forEachChild,
+  isCallExpression,
+  isExportDeclaration,
+  isImportDeclaration,
+  isImportTypeNode,
+  isLiteralTypeNode,
+  isNamedExports,
+  isNamedImports,
+  isStringLiteral,
+} = ts;
 
 export interface ImportEdge {
   from: string;
@@ -35,17 +51,17 @@ export function packageOf(path: string): string {
 }
 
 function typeOnly(node: ts.ImportDeclaration | ts.ExportDeclaration): boolean {
-  if (ts.isExportDeclaration(node)) {
+  if (isExportDeclaration(node)) {
     if (node.isTypeOnly) return true;
     const clause = node.exportClause;
-    return !!clause && ts.isNamedExports(clause) && clause.elements.length > 0 && clause.elements.every(e => e.isTypeOnly);
+    return !!clause && isNamedExports(clause) && clause.elements.length > 0 && clause.elements.every(e => e.isTypeOnly);
   }
   const clause = node.importClause;
   if (!clause) return false; // side-effect import
   if (clause.isTypeOnly) return true;
   if (clause.name) return false;
   const named = clause.namedBindings;
-  return !!named && ts.isNamedImports(named) && named.elements.length > 0 && named.elements.every(e => e.isTypeOnly);
+  return !!named && isNamedImports(named) && named.elements.length > 0 && named.elements.every(e => e.isTypeOnly);
 }
 
 function resolveTarget(file: string, spec: string): string | undefined {
@@ -55,29 +71,26 @@ function resolveTarget(file: string, spec: string): string | undefined {
   return undefined;
 }
 
-function fileImports(root: string, file: string): ImportEdge[] {
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+function fileImports(root: string, file: string, program: ts.Program): ImportEdge[] {
+  const source = program.getSourceFile(resolve(file));
+  if (!source) throw new Error(`Architecture program does not contain ${file}`);
   const edges: ImportEdge[] = [];
   const add = (node: ts.Node, spec: string, typeOnly = false): void => {
     if (!spec.startsWith('.')) return;
     const target = resolveTarget(file, spec);
     if (!target) return;
-    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
     edges.push({ from: relative(root, file), to: relative(root, target), line, typeOnly });
   };
   const walk = (node: ts.Node): void => {
-    if (
-      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-      node.moduleSpecifier &&
-      ts.isStringLiteral(node.moduleSpecifier)
-    ) {
+    if ((isImportDeclaration(node) || isExportDeclaration(node)) && node.moduleSpecifier && isStringLiteral(node.moduleSpecifier)) {
       add(node, node.moduleSpecifier.text, typeOnly(node));
-    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && ts.isStringLiteral(node.arguments[0])) {
+    } else if (isCallExpression(node) && node.expression.kind === SyntaxKind.ImportKeyword && isStringLiteral(node.arguments[0])) {
       add(node, node.arguments[0].text);
-    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
+    } else if (isImportTypeNode(node) && isLiteralTypeNode(node.argument) && isStringLiteral(node.argument.literal)) {
       add(node, node.argument.literal.text, true);
     }
-    ts.forEachChild(node, walk);
+    forEachChild(node, walk);
   };
   walk(source);
   return edges;
@@ -85,9 +98,23 @@ function fileImports(root: string, file: string): ImportEdge[] {
 
 /** Every import edge from a file under src/ (targets may lie outside src, e.g. tests/); type-only edges on request. */
 export function srcImportEdges(root = process.cwd(), types = false): ImportEdge[] {
-  return sourceFiles(resolve(root, 'src'))
-    .flatMap(file => fileImports(root, file))
-    .filter(edge => types || !edge.typeOnly);
+  const files = sourceFiles(resolve(root, 'src'));
+  const program = architectureProgram(root, files);
+  return files.flatMap(file => fileImports(root, file, program)).filter(edge => types || !edge.typeOnly);
+}
+
+/** Forbidden package dependencies, including type-only sim-to-view edges. */
+export function forbiddenImportEdges(edges: ImportEdge[]): ImportEdge[] {
+  const forbidden: [RegExp, RegExp, 'all' | 'value'][] = [
+    [/^sim\//, /^(render|ui|audio)$/, 'all'],
+    [/^data$/, /^sim\//, 'value'],
+    [/./, /^tests$/, 'value'],
+  ];
+  return edges.filter(edge => {
+    const from = packageOf(edge.from),
+      to = packageOf(edge.to);
+    return forbidden.some(([a, b, kind]) => a.test(from) && b.test(to) && (kind === 'all' || !edge.typeOnly));
+  });
 }
 
 /** Package graph: `from → to → edges`, self-edges dropped. */
