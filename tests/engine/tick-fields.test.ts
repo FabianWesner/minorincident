@@ -195,6 +195,99 @@ describe('checkpoint restore round trip', () => {
   );
 });
 
+/** Compare a captured level actor subtree with its restored form: tick-named leaves keep their age; every other leaf is identical. */
+function levelActorDiffs(before: unknown, after: unknown, delta: number, path: string, out: string[]): void {
+  if (typeof before === 'number' && typeof after === 'number') {
+    const key = path.slice(path.lastIndexOf('.') + 1);
+    const expected = tickName.test(key) && before > 0 && before < Number.MAX_SAFE_INTEGER ? before + delta : before;
+    if (after !== expected) out.push(`${path}: ${before} -> ${after} (expected ${expected})`);
+    return;
+  }
+  if (before && typeof before === 'object') {
+    if (!after || typeof after !== 'object') {
+      out.push(`${path}: ${JSON.stringify(before)} -> ${String(after)}`);
+      return;
+    }
+    for (const key of Object.keys(before)) if (!(key in after)) out.push(`${path}.${key}: dropped`);
+    for (const key of Object.keys(after)) if (!(key in before)) out.push(`${path}.${key}: unexpected`);
+    for (const key of Object.keys(before))
+      if (key in after)
+        levelActorDiffs(
+          (before as Record<string, unknown>)[key],
+          (after as Record<string, unknown>)[key],
+          delta,
+          `${path}.${key}`,
+          out,
+        );
+    return;
+  }
+  if (before !== after) out.push(`${path}: ${String(before)} -> ${String(after)}`);
+}
+
+describe('level actor state round trip', () => {
+  it('L8: a checkpoint restore preserves every level actor field and its tick age', { timeout: 120_000 }, async () => {
+    const world = await loadLevel('L8', 1);
+    try {
+      play(world, 600);
+      const mission = world.systems.missions!,
+        internals = testInternals(mission);
+      const subject = world.entities.values().find(e => e.id !== 1);
+      expect(subject, 'a non-player actor exists').toBeDefined();
+      const actor = subject! as unknown as { levelActor?: unknown };
+      const now = world.tick;
+      // Every level actor field, with each deadline set so its age is observable across the restore.
+      const planted = {
+        l8Arena: {
+          carrierTarget: subject!.id + 7,
+          boss: {
+            scattered: true,
+            enraged: false,
+            displayHp: 120,
+            ledgeThrow: true,
+            leaderEntered: false,
+            followUpThrow: true,
+            smashId: 'smash-probe',
+            scavengeId: subject!.id + 3,
+            scavengeProgress: { x: 1, z: 2, at: now - 10 },
+            motionProgress: { x: 3, z: 4, at: now - 20 },
+            approachProgress: { x: 5, z: 6, at: now - 30 },
+            approach: 'gorilla.roar',
+            pace: { x: 0.5, z: -0.5 },
+            cover: { x: 7, z: 8, until: now + 40, hold: 12 },
+            coverAt: now - 50,
+            hpMark: { hp: 55, at: now - 60 },
+            retaliateAt: now + 70,
+            mateLunge: true,
+            throwAt: { id: subject!.id + 9, x: 9, z: 10 },
+            shakeHits: 4,
+          },
+          encounter: {
+            arena: 'lion',
+            slot: 2,
+            engaged: true,
+            exposedUntil: now + 80,
+            readyAt: now + 90,
+            roof: true,
+            barrage: 3,
+            hunt: { x: 11, z: 12, until: now + 100, flank: true, mate: false },
+            traversal: { start: now - 110, from: { x: 13, y: 1, z: 14 }, to: { x: 15, y: 0, z: 16 }, roof: false },
+          },
+        },
+      };
+      actor.levelActor = structuredClone(planted);
+      internals.checkpoints.set('r8-level-actor', internals.capture());
+      play(world, 301);
+      mission.restore('r8-level-actor');
+      const restored = (world.entities.get(subject!.id) as unknown as { levelActor?: unknown }).levelActor;
+      const diffs: string[] = [];
+      levelActorDiffs(planted, restored, world.tick - now, 'levelActor', diffs);
+      expect(diffs).toEqual([]);
+    } finally {
+      world.dispose();
+    }
+  });
+});
+
 /** Set tick fields of the entities (not the player), mission state and seams, as ages from `now`. */
 function allAges(entities: Iterable<{ id: number }>, state: unknown, seams: Iterable<[string, unknown]>, now: number): Map<string, number> {
   const out = new Map<string, number>();
