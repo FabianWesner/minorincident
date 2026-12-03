@@ -18,7 +18,8 @@ export const levelSixPresentation: LevelPresentation = {
   config: {
     loading: {
       fullShaderWarmUp: true,
-      routeLodPrepare: true,
+      initialRouteRadiusM: { webgl: Infinity, webgpu: Infinity },
+      initialLodPrefetchRadiusM: Infinity,
       soloPreRender: true,
     },
     district: {

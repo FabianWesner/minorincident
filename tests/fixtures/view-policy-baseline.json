@@ -1,8 +1,6 @@
 {
   "booleans": [
     "courier.headlamp",
-    "courier.variantFromSurvivor",
-    "crowd.bakedDelivery",
     "crowd.humanCorpseDetail",
     "crowd.nightFillKey",
     "district.concreteBoundaries",
@@ -11,7 +9,6 @@
     "loading.cooperativeLoad",
     "loading.missionShaderWarmUp",
     "loading.revealPrewarm",
-    "loading.routeLodPrepare",
     "loading.sharedCrowdRegistry"
   ],
   "methods": [

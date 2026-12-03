@@ -901,7 +901,7 @@ export class GameView implements Lifecycle {
     });
   }
   async prepareCharacterVariant(): Promise<void> {
-    if (this.config().courier.variantFromSurvivor && this.missionHidden) return;
+    if (this.missionHidden && this.actors.character && this.actors.character.loadedVariantCount >= this.config().courier.characterVariantBudget.background) return;
     const variant = this.world.entities.get(1)?.survivor?.variant;
     if (variant && this.actors.character && (await this.actors.character.readyVariant(variant)))
       await this.sceneWarmup.hidden(this.actors.character);

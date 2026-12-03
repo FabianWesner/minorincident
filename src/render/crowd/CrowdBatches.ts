@@ -30,6 +30,7 @@ import { loadMeasure } from '../../assets/loadTiming';
 import { alphaLooks, alphaLookAssets } from '../../data/alphaLooks';
 import { mergeCrowdVertices } from '../characters/mergeCrowdVertices';
 import { loadSkinnedCrowdBake } from '../assets/civilianBake';
+import { awaitBakeDelivery } from './bakeDelivery';
 import {
   CrowdLod,
   BakedBatch,
@@ -70,7 +71,7 @@ export class CrowdBatches {
     const prebuilt = !prepared ? loadSkinnedCrowdBake(asset, lod) : undefined;
     const [loaded, delivered] = await Promise.all([
       this.state.registry.loadAsset(asset, lod, def.decay) as Promise<Group>,
-      crowd.bakedDelivery ? prebuilt : undefined,
+      awaitBakeDelivery(prebuilt, crowd.bakeDeliveryWaitMs),
     ]);
     await loadGate.foreground();
     // Delivered skin batches are already baked. They need foreground admission,

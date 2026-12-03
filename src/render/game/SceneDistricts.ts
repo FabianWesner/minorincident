@@ -97,6 +97,10 @@ export class SceneDistricts {
       .map(prepared => new DistrictView(prepared, this.materials!, shared.registry, shared.phase, shared.grassMaterial,
         this.host.quality === 'low', instanceCapacity));
     // E19: the first level is played as the courier (white cap, orange tee, teal bag); same rig/animations.
+    const budget = this.host.config().courier.characterVariantBudget[this.host.missionHidden ? 'background' : 'foreground'];
+    const preferred = player?.survivor?.variant;
+    const characterVariants: ('female' | 'male')[] = preferred && budget < 2
+      ? [preferred, preferred === 'female' ? 'male' : 'female'] : ['female', 'male'];
     const character = this.host.actors.character.init(
       this.materials!,
       Boolean(this.host.world.systems.combat),
@@ -106,7 +110,7 @@ export class SceneDistricts {
         : 'survivor',
       this.host.qa?.skinnedCourier ?? true,
       viewConfigOf(this.host.world).courier.storyProp,
-      this.host.config().courier.variantFromSurvivor ? (this.host.missionHidden ? null : player?.survivor?.variant) : undefined,
+      characterVariants.slice(0, budget),
       this.host.config().courier.headlamp,
     );
     // Actor models download and bake while the district loads (they do not depend on it).
@@ -192,28 +196,15 @@ export class SceneDistricts {
       this.preparedDistrictViews.set(variant.world, variant);
       this.host.scene.add(variant);
     }
-    // WebGL warms the spawn's close-view LOD0 before play (ANGLE specializes first draws).
-    // The rest of the route and its unused LOD1 tier stream after the mission begins.
-    if (this.host.config().loading.routeLodPrepare || this.host.quality === 'low') {
-      // Phone node builds exceed the frame budget even when compiled asynchronously.
-      // Keep its smaller LODs resident and warm them while loading, like the route.
-      const route = performance.now();
-      await Promise.all(
-        [this.districts!, ...variants].map(view =>
-          view.prepare(this.host.view.cameraTarget, () => false, this.host.config().loading.routeLodCap),
-        ),
-      );
-      loadMeasure('view:route-lods', route);
-    } else {
-      if (this.host.quality === 'high' && this.host.renderer.selectedBackend === 'webgl') {
-        const p = performance.now();
-        await Promise.all(
-          [this.districts!, ...variants].map(view => view.prepare(this.host.view.cameraTarget, () => false, lodPolicy.lod1From)),
-        );
-        loadMeasure('view:hero-lod0', p);
-      }
-      this.pendingPreparation = { shared, instanceCapacity };
+    const loading = this.host.config().loading, low = this.host.quality === 'low';
+    const radius = low ? loading.routeLodCap : this.host.renderer.selectedBackend === 'webgl'
+      ? loading.initialRouteRadiusM.webgl : loading.initialRouteRadiusM.webgpu;
+    if (radius > 0) {
+      const start = performance.now();
+      await Promise.all([this.districts!, ...variants].map(view => view.prepare(this.host.view.cameraTarget, () => false, radius)));
+      loadMeasure(low || radius > lodPolicy.lod1From ? 'view:route-lods' : 'view:hero-lod0', start);
     }
+    if (!low && radius < loading.streamingPrepareRadiusM) this.pendingPreparation = { shared, instanceCapacity };
   }
   startPreparation(): void {
     const pending = this.pendingPreparation,
@@ -351,7 +342,7 @@ export class SceneDistricts {
         'survivor',
         false,
         undefined,
-        this.host.world.scenario === 'survivor' ? player?.survivor?.variant : undefined,
+        this.host.world.scenario === 'survivor' && player?.survivor?.variant ? [player.survivor.variant] : undefined,
       );
       this.host.scene.add(this.host.actors.character);
     } else if (this.host.qa?.labScene(this.host.world.scenario) === 'full') {

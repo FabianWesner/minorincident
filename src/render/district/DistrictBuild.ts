@@ -445,7 +445,7 @@ function prefetchDistrictAssets(
       // Start their decode beside the layout GLB, rather than after it finishes.
       if (deps.low() && worldAssets[p.assetId]?.category !== 'prop' && distance <= viewConfigOf(deps.world).loading.routeLodCap)
         deps.registry.prefetch(p.assetId, 'lod1', p.decay);
-      if (viewConfigOf(deps.world).loading.routeLodPrepare && !deps.low()) {
+      if (!deps.low() && distance < viewConfigOf(deps.world).loading.initialLodPrefetchRadiusM) {
         deps.registry.prefetch(p.assetId, 'lod0', p.decay);
         deps.registry.prefetch(p.assetId, 'lod1', p.decay);
       }

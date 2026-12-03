@@ -44,7 +44,7 @@ export const levelFourPresentation: LevelPresentation = {
       // Sprinters always wear a shared soldier/civilian/suit skin: their unused default batch need not delay loading.
       castRoles: () => l4InfectedArchetypes.filter(id => id !== 'infected.sprinter'),
       castLooks: [...l4InfectedLooks, ...l4FirefighterLooks],
-      bakedDelivery: true,
+      bakeDeliveryWaitMs: Infinity,
       sharedHumanSurface: true,
       // The low far mesh reads as triangular camouflage at the close zoom: bodies keep their close surface.
       humanCorpseDetail: true,

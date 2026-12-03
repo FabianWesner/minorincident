@@ -244,7 +244,7 @@ test('one-level boolean LevelRules fields are eliminated (short justified allowl
 
 test('one-level LevelViewConfig booleans are ratcheted (short justified allowlist only)', () => {
   const singleLevel = singleLevelViewFlags();
-  expect(viewPolicyBaseline.booleans.length, 'view boolean baseline may only decrease').toBeLessThanOrEqual(13);
+  expect(viewPolicyBaseline.booleans.length, 'view boolean baseline may only decrease').toBeLessThanOrEqual(10);
   expect(singleLevel.filter(path => !viewPolicyBaseline.booleans.includes(path)), 'new single-level view booleans').toEqual([]);
   expect(viewPolicyBaseline.booleans.filter(path => !singleLevel.includes(path)), 'remove resolved view booleans from baseline').toEqual([]);
 });

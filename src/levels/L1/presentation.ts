@@ -24,7 +24,7 @@ export const levelOnePresentation: LevelPresentation = {
       townInstancing: true,
     },
     courier: {
-      variantFromSurvivor: true,
+      characterVariantBudget: { foreground: 1, background: 0 },
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */

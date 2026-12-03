@@ -44,8 +44,8 @@ export interface CrowdViewConfig {
   readonly warmCorpsePages: boolean;
   /** CPU time in milliseconds available to each crowd bake slice. */
   readonly bakeSliceMs: number;
-  /** Pre-baked skinned crowd deliveries are used for the level's batches. */
-  readonly bakedDelivery: boolean;
+  /** Maximum milliseconds to wait for a shipped crowd bake before falling back to the normal loading gate. */
+  readonly bakeDeliveryWaitMs: number;
   /** Species whose healthy and infected forms share the animated animal surface and loading plan. */
   readonly pairedAnimalSpecies: readonly string[];
   /** Textured human infected share one surface graph per layout. */
@@ -143,8 +143,10 @@ export interface LoadingViewConfig {
   readonly routeLodCap: number;
   /** Maximum distance in metres prepared by the background district stream. */
   readonly streamingPrepareRadiusM: number;
-  /** Prepare the route LODs while loading on every tier (else only on LOW). */
-  readonly routeLodPrepare: boolean;
+  /** Route radius prepared on HIGH during load, by rendering backend. */
+  readonly initialRouteRadiusM: { readonly webgl: number; readonly webgpu: number };
+  /** Radius whose LOD0 and LOD1 assets are prefetched on HIGH during load. */
+  readonly initialLodPrefetchRadiusM: number;
   /** The pre-render warms its own district only. */
   readonly soloPreRender: boolean;
   /** Maximum corpse pages per shared layout drawn alone during WebGL warm-up. */
@@ -204,8 +206,8 @@ export interface CameraViewConfig {
 
 /** The courier model: variant, headlamp, story prop. */
 export interface CourierViewConfig {
-  /** The courier variant comes from the campaign survivor (hidden while the mission UI is hidden). */
-  readonly variantFromSurvivor: boolean;
+  /** Maximum character variants prepared during foreground and background loading. */
+  readonly characterVariantBudget: { readonly foreground: number; readonly background: number };
   /** The courier wears a headlamp. */
   readonly headlamp: boolean;
   /** Asset id of a story prop the courier model can carry on her backpack. */
@@ -281,7 +283,7 @@ export const defaultCrowdConfig: CrowdViewConfig = {
   preStreamWarmBudget: 0,
   warmCorpsePages: false,
   bakeSliceMs: Infinity,
-  bakedDelivery: false,
+  bakeDeliveryWaitMs: 0,
   pairedAnimalSpecies: [],
   sharedHumanSurface: false,
   nightFillKey: false,
@@ -315,7 +317,8 @@ export const defaultViewConfig: LevelViewConfig = {
     pacedLoadHigh: false,
     routeLodCap: Infinity,
     streamingPrepareRadiusM: Infinity,
-    routeLodPrepare: false,
+    initialRouteRadiusM: { webgl: 8, webgpu: 0 },
+    initialLodPrefetchRadiusM: 0,
     soloPreRender: false,
     soloCorpsePagesPerLayout: Infinity,
     prewarmMedkits: false,
@@ -342,7 +345,7 @@ export const defaultViewConfig: LevelViewConfig = {
     revealRadiusM: 3.2,
   },
   courier: {
-    variantFromSurvivor: false,
+    characterVariantBudget: { foreground: 2, background: 2 },
     headlamp: false,
   },
   hud: {

@@ -140,6 +140,7 @@ export class CharacterView extends Group {
   get skinActive(): boolean {
     return this.riders.has(this.variant);
   }
+  get loadedVariantCount(): number { return this.characters.size; }
   /** Rest-pose ankle height above the sole (rig units) of the drawn skinned courier: the ground contacts' own sole. */
   get restSole(): number | undefined {
     return this.riders.get(this.variant)?.soleHeight;
@@ -168,14 +169,13 @@ export class CharacterView extends Group {
     outfit: 'survivor' | 'courier' = 'survivor',
     skin = false,
     storyProp: string | undefined = undefined,
-    selected?: SurvivorVariant | null,
+    variants: readonly SurvivorVariant[] = ['female', 'male'],
     lamp = false,
   ): Promise<void> {
-    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, variant, lamp);
+    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], lamp);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, lamp, loader };
-    // null arms later preparation while a speculative awaits the menu choice.
-    for (const variant of selected === null ? [] : selected ? [selected] : (['female', 'male'] as const)) {
+    for (const variant of variants) {
       if (this.characters.has(variant)) continue;
       await this.initVariant(variant, options);
     }
