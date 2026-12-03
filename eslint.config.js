@@ -69,7 +69,7 @@ const noLevelCodeInContent = noLevelLogic.filter(r => !r.selector.startsWith('Li
 
 // Level-prefixed ids ('l6.service-gate', 'L10-night', `l4.klaxon`) in shared code are level identity the selectors above
 // cannot see. Its own rule id gives it its own ratchet count (tools/qa/lint-baseline.json).
-const LEVEL_ID = /^l(?:[1-9]|10)(?:[.-]|\/)/i;
+const LEVEL_ID = /^l(?:(?:[1-9]|10)[.-]|\d+\/)/i;
 const DISTRICT_ID = /^D-[A-Z]+$/;
 const LEVEL_KEY = /^L\d+$/;
 const LEVEL_MEMBER = /^l\d+[A-Z_]?/;
