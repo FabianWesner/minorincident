@@ -10,9 +10,9 @@ export const exercisePolicy: ExercisePolicy = {
       ...exercisePolicy,
       async act(event) {
         if (event.phase === 'death') return !!(await death(event.eyes, event.services));
-        if (event.phase === 'pull-away') return !!(await movement.pullAway(event.eyes, event.services));
-        if (event.phase === 'console-walk') return !!(await movement.consoleWalk(event.eyes, event.services));
-        return false;
+        if (event.phase !== 'exercise') return false;
+        if (await movement.pullAway(event.eyes, event.services)) return true;
+        return !!(await movement.consoleWalk(event.eyes, event.services));
       },
     };
   },

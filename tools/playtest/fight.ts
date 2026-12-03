@@ -27,7 +27,7 @@ export interface SessionCombatContext {
   wasdToward(e: Eyes, x: number, y: number): string[];
   awayKeys(e: Eyes, b: Body): string[];
   travelEscapeKeys(e: Eyes, threat: Body, destination?: (Point & { y: number }) | null): Promise<string[]>;
-  cureConsole: Point | null;
+  interactTarget: Point | null;
   navUntil: number;
   goalScreen(e: Eyes): Promise<{ x: number; y: number } | null>;
   escort: (Point & { id: number }) | null;
@@ -50,7 +50,7 @@ export function createSessionCombat(ctx: SessionCombatContext) {
       await page.mouse.up();
     }
   };
-  const aimArmyGun = async (e: Eyes, target: Body, keys: string[]) => {
+  const aimMounted = async (e: Eyes, target: Body, keys: string[]) => {
     await releaseAim();
     await press(keys);
     const blocked = await page.evaluate(
@@ -85,7 +85,7 @@ export function createSessionCombat(ctx: SessionCombatContext) {
       wasdToward,
       awayKeys,
       travelEscapeKeys,
-      cureConsole,
+      interactTarget,
       navUntil,
       goalScreen,
       escort,
@@ -100,14 +100,14 @@ export function createSessionCombat(ctx: SessionCombatContext) {
       press,
       keysDown,
       wasdToward,
-      aimArmyGun,
+      aimMounted,
       ring,
       navUntil,
       goalScreen,
       escort,
       log,
       hold,
-      cureConsole,
+      interactTarget,
       travelEscapeKeys,
       awayKeys,
     };
