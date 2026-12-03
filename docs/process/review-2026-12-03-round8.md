@@ -21,7 +21,7 @@ R8-1/R8-2/R8-3). Minors: 7 FIXED, 2 PARTLY.
 
 | # | Status | Evidence on 91ddc92b |
 |---|---|---|
-| R7-1 veto events / one-caller commands; three copies | PARTLY | Catalogue exists (src/sim/level/seams.ts: 18 events, 24 commands, 3 fields); README:45-55 calls veto events, boolean `prepare*`/`begin*`, one-caller commands and sentinels seams; the three copies are gone: L5/alphaAcquisition.ts:13 → `applyAlphaAcquisition` (reactions.ts:355), L3/retreatContact.ts:13 → `tryCourierStrike` (humanBrain.ts:44), L4/movingContact.ts:13 → `tryCivilianContact` (humanBrain.ts:60); nine `standardSenses` re-supplies deleted. But the scanner only sees a root named `world` and a verb regex, and six undeclared one-caller commands plus three single-writer fields already hide behind `w.` → **R8-2**; a new copy cluster sits on the declared `human.perceiving` seam → **R8-3**; the `standardSenses` padding moved into the guard (architecture.test.ts:983-993) → **R8-1** |
+| R7-1 veto events / one-caller commands; three copies | PARTLY | Catalogue exists (src/sim/level/seams.ts: 18 events, 24 commands, 3 fields); README:45-55 calls veto events, boolean `prepare*`/`begin*`, one-caller commands and sentinels seams; the three copies are gone: L5/alphaAcquisition.ts:13 → `applyAlphaAcquisition` (reactions.ts:355), L3/retreatContact.ts:13 → `tryCourierStrike` (humanBrain.ts:44), L4/movingContact.ts:13 → `tryCivilianContact` (humanBrain.ts:60); nine `standardSenses` re-supplies deleted. But the scanner only sees a root named `world` and a verb regex, and six undeclared one-caller commands plus three single-writer fields already hide behind `w.` → **R8-2**; the R8-3 `human.perceiving` seam and copies are removed (r8-focus-report); the `standardSenses` padding moved into the guard (architecture.test.ts:983-993) → **R8-1** |
 | R7-2 sentinel scanner gaps; six one-level switches | PARTLY | Scanner now treats `undefined` as a sentinel, follows `??`, conditionals, arrow/return wrappers and call returns, and tests one-level nullable objects (ruleSentinels.ts:47-73, 86-93, 103-130). The six switches were not triaged into data or level code: they are declared as "L5/L10/L3/L7/L1 seam" in `levelSeams.exceptions` (seams.ts:109-120) while the branch stays in shared sim → **R8-1**. Loose `!= null`, truthiness on `number \| null` and `isFinite` still pass → **R8-2** |
 | R7-3 level identity by registry search | FIXED | Shared `levelPackages().find(` 5 → 0, guarded (architecture.test.ts:179-186); routine tags neutral `civ/*` with save migration (Save.ts:235-240); `resumeCodec(id)` uses `levelPackage(id)` (Save.ts:14-15); D-GROVE landmarks in content/districts/D-GROVE.ts; GrovePopulation in sim/district (README:3). Fingerprint deltas attributed to the label rename only (r7-registry-report). Other first-wins loop shapes slip the guard → part of R8-2 |
 | R7-m1 view slots/host commands unguarded | FIXED | src/render/levelViewSeams.ts + four type-checker tests (architecture.test.ts:538-829). Gap: `LevelHudHost` → R8-2 |
@@ -127,11 +127,13 @@ focus rules now needs edits in reactions.ts, humanSearch.ts and four level packa
 levels retain authored approach targets") hides that it is one shared rule with four copies — the "copies of shared
 logic are forbidden" clause.
 
-**Fix:** one shared focus-retention step in reactions/humanSearch: hold sight while the actor's focus lasts when its data
-says so. Per-actor difference = `AuthoredOrder.holdsFocus` (already per actor) or one numeric/neutral rule leaf; the L6
-variant (no focus clause) and L7's "always" become data values, not code. Delete the `human.perceiving` event, the four
-listeners, `sightingFocus` and L6's restore listener if the data covers it. Measure L3/L4/L6/L7/L8 per-case fingerprints
-(neutral expected for L3/L4/L8) and qa:threat for those levels. **Lane:** Sol medium.
+**Fixed (lane r8-focus):** shared `InfectedSystem.retainsFocus` now owns authored-order, same-target, L6 complete-approach,
+and L7 unconditional retention. Level data selects the behavior; L3/L4 retain the same-target policy, L8 also requires
+its authored order, L6 retains completed approaches and restores the released focus during shared respawn, and L7 retains
+any prior focus. Removed the
+`human.perceiving` event and all four listeners, the `sightingFocus` strategy, and L6's `focus.released` listener. The
+catalogue and architecture guard describe and constrain the rule values. Both strict fingerprint halves match 30/30
+against the unchanged base (60/60 total). See `docs/process/r8-focus-report.md` for checks and limitations.
 
 ### R8-4 One-level state and switches on shared entity components (incl. L8 arena ids in shared render)
 

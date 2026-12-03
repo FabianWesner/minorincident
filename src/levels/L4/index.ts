@@ -70,12 +70,6 @@ export const levelFour: LevelPackage = {
   rules: level4Rules,
   hooks: level4Hooks,
   installWorld(world) {
-    world.systems.infected!.events.on('human.perceiving', event => {
-      if (event.type !== 'human.perceiving') return;
-      const brain = world.entities.get(event.actorId)?.infected?.human;
-      if (brain?.mode === 'attracted' && brain.search.completeApproach && brain.focusId === 1 && world.tick < (brain.focusUntil ?? 0))
-        world.systems.infected!.holdHumanSight(event.actorId);
-    });
     world.systems.infected!.buildWideGrid(0.7);
     world.systems.npcs!.events.on('ally.travel.ready', event => {
       if (event.type !== 'ally.travel.ready') return;

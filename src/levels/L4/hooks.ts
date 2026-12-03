@@ -1,4 +1,3 @@
-import { sameTargetFocus } from '../../sim/ai/infected/focusPolicy';
 import { perimeterDefence } from './allyTactics';
 /** Level 4 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
@@ -25,7 +24,6 @@ const convoyLane: Hull[] = Array.from({ length: Math.ceil(route.length / 2) + 1 
 }));
 
 export const level4Hooks: LevelSimHooks = {
-  infected: { sightingFocus: sameTargetFocus },
   layout: {
     geometry: {
       /** The neighbourhood stock is destructible; the war's own combat dressing ('l4-*') stays intact. */

@@ -1,4 +1,3 @@
-import { sameTargetFocus } from '../../sim/ai/infected/focusPolicy';
 /** Level 8 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -68,7 +67,6 @@ export const level8Hooks: LevelSimHooks = {
       }
     },
     reservesActor: (_world, entity) => !!arenaBoss(entity) || !!carrierTarget(entity),
-    sightingFocus: sameTargetFocus,
     /** The boss arenas drive their bosses and carriers. */
     driveActor(world, e) {
       const zoo = l8Of(world.systems.missions);

@@ -878,6 +878,21 @@ test('one-implementer LevelViews registry slots are declared view seams', () => 
   }
 });
 function assertLiteralRules(): void {
+  expect(
+    registeredRules.map(rule => rule.infected.focusRetention),
+    'focus retention is one shared rule with only the declared per-level data variants',
+  ).toEqual([
+    'never',
+    'never',
+    'authored-or-same-target',
+    'authored-or-same-target',
+    'never',
+    'complete-approach',
+    'always',
+    'authored-order-or-same-target',
+    'never',
+    'never',
+  ]);
   const singletonValues = singleLevelLiterals(literalRulePaths(), registeredRules, singleLevelAllowlist);
   expect.soft(singletonValues, 'one-level enum values count as switches; defaults count for every level').toEqual([]);
 }

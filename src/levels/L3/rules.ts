@@ -35,5 +35,6 @@ export const level3Rules = levelRules({
     ignoresDistantShots: true,
     arrivalsKeepDestination: true,
     pressHoldsTarget: true,
+    focusRetention: 'authored-or-same-target',
   },
 });
