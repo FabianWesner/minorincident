@@ -391,7 +391,7 @@ test('one-caller LevelViewHost commands are declared view seams', () => {
   const owners = new Map<string, Set<string>>();
   for (const file of files('src/levels')) {
     const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
-    if (!level || !file.includes('/views/')) continue;
+    if (!level) continue;
     const ownerLevel = level;
     const sourceFile = program.getSourceFile(file);
     expect(sourceFile, `${file} belongs to the TypeScript program`).toBeDefined();
@@ -441,7 +441,7 @@ test('one-caller commands exposed by LevelViewHost services are declared view se
   const owners = new Map<string, Set<string>>();
   for (const file of files('src/levels')) {
     const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
-    if (!level || !file.includes('/views/')) continue;
+    if (!level) continue;
     function visit(node: ts.Node): void {
       if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
         const signature = checker.getResolvedSignature(node);
@@ -489,7 +489,7 @@ test('one-implementer LevelView class slots are declared view seams', () => {
   const owners = new Map<string, Set<string>>();
   for (const file of files('src/levels')) {
     const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
-    if (!level || !file.includes('/views/')) continue;
+    if (!level) continue;
     const ownerLevel = level;
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     function walk(node: ts.Node): void {
@@ -548,7 +548,7 @@ test('one-implementer LevelViews registry slots are declared view seams', () => 
   const owners = new Map<string, Set<string>>();
   for (const file of files('src/levels')) {
     const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
-    if (!level || !file.includes('/views/')) continue;
+    if (!level) continue;
     const ownerLevel = level;
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     for (const statement of source.statements) {
