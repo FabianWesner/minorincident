@@ -335,20 +335,7 @@ function alphaAcquire(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState
   const seen = authoredSight ? sys.hearing.closest(e, b.heardTargetId ?? 0) : sys.hearing.closestHeard(e);
   if (seen) {
     if (sys.world.systems.infected!.prepareAlphaAcquisition(e.id, seen)) return false;
-    const newHeard = (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id && !sys.hearing.sees(e, seen.position);
-    delete b.investigate;
-    b.heardTargetId = seen.id;
-    if (b.state === 'attracted') b.state = 'idle';
-    if (b.state === 'idle' || b.state === 'wander' || (newHeard && b.state === 'chase')) {
-      const heard = !sys.hearing.sees(e, seen.position);
-      alert(sys, e);
-      if (newHeard) b.state = 'alerted';
-      if (heard) {
-        b.until = sys.world.tick + 36;
-        roarTelegraph(sys, e);
-      }
-      alerted(sys, e, seen.id, heard ? 'hearing' : 'sight');
-    }
+    applyAlphaAcquisition(sys, e, b, seen);
   } else if (authoredSight) {
     b.heardTargetId = 0;
     e.combat!.attacking = false;
@@ -362,6 +349,30 @@ function alphaAcquire(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState
     b.state = 'idle';
   }
   return false;
+}
+
+/** Shared Alpha acquisition step used by ordinary perception and the one authored retargeting seam. */
+export function applyAlphaAcquisition(
+  sys: ReactionsContext,
+  e: EntitySnapshot,
+  b: InfectedState,
+  seen: NonNullable<ReturnType<ReactionsContext['hearing']['closestHeard']>>,
+  options: { retargetInChase?: boolean } = {},
+): void {
+  const newHeard = (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id && !sys.hearing.sees(e, seen.position);
+  delete b.investigate;
+  b.heardTargetId = seen.id;
+  if (b.state === 'attracted') b.state = 'idle';
+  if (b.state === 'idle' || b.state === 'wander' || (options.retargetInChase !== false && newHeard && b.state === 'chase')) {
+    const heard = !sys.hearing.sees(e, seen.position);
+    alert(sys, e);
+    if (newHeard) b.state = 'alerted';
+    if (heard) {
+      b.until = sys.world.tick + 36;
+      roarTelegraph(sys, e);
+    }
+    alerted(sys, e, seen.id, heard ? 'hearing' : 'sight');
+  }
 }
 /** A target outside the territory cancels the pursuit and walks the body home. True when it owns this tick. */
 function leashToTerritory(

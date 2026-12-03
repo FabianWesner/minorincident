@@ -1,4 +1,3 @@
-import { standardSenses } from '../../sim/ai/infected/senses';
 /** Level 2 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { vehicleDef } from '../../data/vehicles';
@@ -38,7 +37,6 @@ export const level2Hooks: LevelSimHooks = {
     return how === 'stays-human' && playing && !!l2 && !l2.doorsOpenAt && (l2.crewIds.includes(e.id) || l2.trappedIds.includes(e.id));
   },
   infected: {
-    senses: standardSenses,
     /** Two of the authored rescue arrivals stay reserved for firefighter conversions during the rescue window (other
      *  pedestrians cannot take that headroom first); the firefighters themselves may use every slot. */
     turnReserve(world, victim, reserved) {

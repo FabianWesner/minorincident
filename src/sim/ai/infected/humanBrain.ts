@@ -40,6 +40,38 @@ export type HumanBrainContext = Pick<
   MeleeContext &
   RoutingContext;
 
+/** Apply the shared courier strike rule to a move observation; returns whether it started an attack. */
+export function tryCourierStrike(
+  sys: HumanBrainContext,
+  e: EntitySnapshot,
+  b: InfectedState,
+  target: HumanTarget,
+  reachM: number,
+): boolean {
+  if (target.kind !== 'player' || sys.world.tick < b.cooldown) return false;
+  const distance = dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z);
+  if (distance > reachM || !(sys.humanPerception!.lineOfSight(e.transform, target.position) || distance <= 1.6)) return false;
+  b.combo = 0;
+  windup(sys, e);
+  return true;
+}
+
+/** Apply the shared civilian contact test and bite when a human infected reaches a civilian during movement. */
+export function tryCivilianContact(
+  sys: HumanBrainContext,
+  e: EntitySnapshot,
+  b: InfectedState,
+  target: HumanTarget,
+  reachM: number,
+): boolean {
+  if (target.kind === 'player' || !b.human) return false;
+  const victim = sys.world.entities.get(target.id);
+  if (!victim || dHypot(target.position.x - e.transform.x, target.position.z - e.transform.z) > reachM) return false;
+  if (!combatHeightReachable(e, victim) || !sys.humanPerception!.lineOfSight(e.transform, target.position)) return false;
+  startBite(sys, e, b, b.human, target);
+  return true;
+}
+
 /** Per-tier golden-ratio sequences (seeded start, stepped by the agent's spawn ordinal) that spread the human brain's speed jitter. */
 export class SpeedTiers {
   readonly start = { frail: 0, average: 0, athletic: 0 };

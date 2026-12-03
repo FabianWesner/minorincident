@@ -30,3 +30,13 @@ export interface FollowerCatchUpStrategy {
 export interface FollowerTravelStrategy {
   plan(world: SimWorld, e: EntitySnapshot, goal: { x: number; z: number }, speed: number, stop: number): { routed: boolean; speed: number };
 }
+
+/** Travel routed followers that are companions; levels share the implementation by function identity. */
+export const companionTravel: FollowerTravelStrategy = {
+  plan: (_world, e, _goal, speed) => ({ speed, routed: !!e.companion }),
+};
+
+/** Travel routed companions and ordinary survivors assigned to follow their leader. */
+export const followingTravel: FollowerTravelStrategy = {
+  plan: (_world, e, _goal, speed) => ({ speed, routed: !!e.companion || e.civilian?.survivor?.mode === 'follow' }),
+};

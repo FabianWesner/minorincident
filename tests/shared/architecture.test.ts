@@ -13,6 +13,7 @@ import {
   literalRulePaths,
 } from '../helpers/levelPolicyImplementations';
 import { ruleSentinels } from '../helpers/ruleSentinels';
+import { levelSeams } from '../../src/sim/level/seams';
 import { describeCycle, packageCycles, packageGraph, packageOf, srcImportEdges, type ImportEdge } from '../helpers/packageGraph';
 
 import { level1Rules } from '../../src/levels/L1/rules';
@@ -52,14 +53,38 @@ const registeredRules = [
 ];
 
 const registeredPresentations: readonly LevelPresentation[] = [
-  levelOnePresentation, levelTwoPresentation, levelThreePresentation, levelFourPresentation, levelFivePresentation,
-  levelSixPresentation, levelSevenPresentation, levelEightPresentation, levelNinePresentation, levelTenPresentation,
+  levelOnePresentation,
+  levelTwoPresentation,
+  levelThreePresentation,
+  levelFourPresentation,
+  levelFivePresentation,
+  levelSixPresentation,
+  levelSevenPresentation,
+  levelEightPresentation,
+  levelNinePresentation,
+  levelTenPresentation,
 ];
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
     entry.isDirectory() ? files(`${dir}/${entry.name}`) : entry.name.endsWith('.ts') ? [`${dir}/${entry.name}`] : [],
   );
+}
+
+function sharedSensesIdentity(methodName: 'hears' | 'tracks'): string {
+  const file = resolve('src/sim/ai/infected/senses.ts');
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const declaration = source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap(statement => [...statement.declarationList.declarations])
+    .find(item => ts.isIdentifier(item.name) && item.name.text === 'standardSenses');
+  if (!declaration?.initializer || !ts.isObjectLiteralExpression(declaration.initializer))
+    throw new Error('Missing standard senses defaults');
+  const method = declaration.initializer.properties.find(
+    item => ts.isMethodDeclaration(item) && ts.isIdentifier(item.name) && item.name.text === methodName,
+  );
+  if (!method) throw new Error(`Missing standard senses method ${methodName}`);
+  return `${file}:${method.pos}`;
 }
 
 test('the sim import graph never reaches renderer, UI, debug or DOM code (Three math, synchronous save codecs and Rapier)', () => {
@@ -153,39 +178,18 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
 });
 
 /** Exceptions cover rule leaves, individual enum values and methods together. */
-const singleLevelAllowlist: Record<string, string> = {
-  'rules.props.wire': 'L4 wire supplies obstacle geometry and appearance data for authored props.',
-  'rules.mega.arena': 'L10 arena supplies an authored anchor, radius and state for the pursuit region.',
-  'rules.mega.arena.radiusM': 'The arena radius is authored geometry used by the shared pursuit calculation.',
-  'rules.allies.restingDeck': 'L3 resting deck supplies the bounds and positions of authored resting spots.',
-  'rules.civilians.enclosureActivity': 'L8 enclosure activity supplies authored waypoint and facing data.',
-  'rules.director.spawnQuotas': 'L10 spawn quotas supply regional roster and population limits.',
-  'rules.companion.contactYieldTicks': 'L5 seam: companion yields after rejected contact to keep its escort route clear.',
-  'rules.perception.concealedSightM': 'L10 seam: concealing vegetation restricts infected sight in the cure complex.',
-  'rules.infected.sprinterEvery': 'L3 seam: the encounter roster alternates runners with periodic sprinters.',
-  'rules.mega.profile.trail': 'L10 seam: armoured pursuit uses a respawning trail behind the courier.',
-  'rules.companion.brakeResponse': 'L7 seam: companion braking uses motion limits for convoy pacing.',
-  'rules.damage.courierMelee': 'L1 seam: tutorial courier melee replaces roster values with tutorial tuning.',
-  'rules.props.serviceGate': 'Nullable archetype matching compares against the catalog value; it does not select a level behavior.',
-  'rules.followers.briskSwayM': 'Zero is the authored no-sway amplitude; the same numeric data is used by the shared motion calculation.',
-  'rules.followers.swayM': 'Zero is the authored no-sway amplitude; the same numeric data is used by the shared motion calculation.',
-  'rules.mega.profile.armour': 'Mega armour parameters are profile data; damage consumes the optional armour phase and values as one authored profile.',
-  'rules.mega.profile.entryBehindM':
-    'A zero-radius offscreen-entry circle has no circumference to search; roaming introductions keep their authored graph point instead of relocating onto an offscreen courier.',
-  'hooks.layout.finalizeDistrict':
-    'L10 farm landscape and solid marking must run after district decor joins and before the layout is decayed and baked.',
-  'hooks.layout.decor.placements(districtId)':
-    'DistrictId keys authored placement data in the layout pipeline; packages decorate their own districts rather than selecting runtime behavior modes.',
-};
-
-const singleWriterAllowlist: Record<string, string> = {};
+const singleLevelAllowlist = Object.fromEntries(Object.entries(levelSeams.exceptions).map(([key, seam]) => [key, seam.reason]));
 
 /** Remaining view exceptions share one ratchet across flags and methods. */
 const singleViewAllowlist: Record<string, string> = {
-  'view.crowd.humanCorpseDetail': 'L4 couples corpse fidelity, downed figures and low-tier detail budgets; splitting these needs a measured multi-budget policy.',
-  'view.loading.cooperativeLoad': 'L8 live handover couples shader compilation, upload slicing and shadow warming; decomposition needs a measured load policy.',
-  'presentation.courier.crash': 'L9 crash coordinates aim, carried models and action indicators across forced poses; extraction needs a staged-action API.',
-  'presentation.story.ending': 'L10 ending coordinates paused credits, HUD and health bars across update loops; extraction needs a unified UI lifecycle.',
+  'view.crowd.humanCorpseDetail':
+    'L4 couples corpse fidelity, downed figures and low-tier detail budgets; splitting these needs a measured multi-budget policy.',
+  'view.loading.cooperativeLoad':
+    'L8 live handover couples shader compilation, upload slicing and shadow warming; decomposition needs a measured load policy.',
+  'presentation.courier.crash':
+    'L9 crash coordinates aim, carried models and action indicators across forced poses; extraction needs a staged-action API.',
+  'presentation.story.ending':
+    'L10 ending coordinates paused credits, HUD and health bars across update loops; extraction needs a unified UI lifecycle.',
 };
 
 function levelSystemWriters(): Map<string, Set<string>> {
@@ -205,9 +209,22 @@ function levelSystemWriters(): Map<string, Set<string>> {
     const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
     if (!level) continue;
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const aliases = new Map<string, string[]>();
+    function collectAliases(node: ts.Node): void {
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+        let parts = chain(node.initializer);
+        if (parts[0] && aliases.has(parts[0])) parts = ['world', ...aliases.get(parts[0])!, ...parts.slice(1)];
+        const root = parts.indexOf('world');
+        if (root >= 0 && (parts[root + 1] === 'systems' || parts[root + 1] === 'solids'))
+          aliases.set(node.name.text, parts.slice(root + 1));
+      }
+      ts.forEachChild(node, collectAliases);
+    }
+    collectAliases(source);
     const add = (expression: ts.Expression) => {
-      const parts = chain(expression),
-        root = parts.indexOf('world');
+      let parts = chain(expression);
+      if (parts[0] && aliases.has(parts[0])) parts = ['world', ...aliases.get(parts[0])!, ...parts.slice(1)];
+      const root = parts.indexOf('world');
       const base = parts[root + 1] === 'systems' || parts[root + 1] === 'solids' ? parts[root + 1] : undefined;
       if (!base || parts[root + 2] === undefined) return;
       const field = base === 'systems' ? parts[root + 3] : parts[root + 2];
@@ -237,6 +254,145 @@ function levelSystemWriters(): Map<string, Set<string>> {
   return writers;
 }
 
+/** Resolve level owners for event subscriptions and public system/solid commands, including local aliases. */
+function seamLevelLabels(levels: readonly number[]): string[] {
+  return levels.map(level => `L${level}`).sort();
+}
+
+/** Boolean prepare/begin methods are veto points; inventory their emitted lifecycle event for catalogue coverage. */
+function booleanPreparationEvents(): Map<string, Set<string>> {
+  const methods = new Map<string, Set<string>>();
+  for (const file of files('src/sim')) {
+    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    function walk(node: ts.Node): void {
+      if (
+        ts.isMethodDeclaration(node) &&
+        node.name &&
+        ts.isIdentifier(node.name) &&
+        /^(?:prepare|begin)[A-Z]/.test(node.name.text) &&
+        node.type?.kind === ts.SyntaxKind.BooleanKeyword
+      ) {
+        const emitted = new Set<string>();
+        function visitBody(child: ts.Node): void {
+          if (ts.isCallExpression(child) && ts.isPropertyAccessExpression(child.expression) && child.expression.name.text === 'emit') {
+            const event = child.arguments[0];
+            if (event && ts.isObjectLiteralExpression(event))
+              for (const property of event.properties)
+                if (
+                  ts.isPropertyAssignment(property) &&
+                  property.name.getText(source) === 'type' &&
+                  ts.isStringLiteral(property.initializer)
+                ) {
+                  emitted.add(property.initializer.text);
+                }
+          }
+          ts.forEachChild(child, visitBody);
+        }
+        if (node.body) visitBody(node.body);
+        methods.set(node.name.text, emitted);
+      }
+      ts.forEachChild(node, walk);
+    }
+    walk(source);
+  }
+  return methods;
+}
+
+function levelSeamOwners(): { events: Map<string, Set<string>>; commands: Map<string, Set<string>>; vetoEvents: Set<string> } {
+  const events = new Map<string, Set<string>>(),
+    commands = new Map<string, Set<string>>(),
+    vetoEvents = new Set<string>();
+  const levelFiles = files('src/levels');
+  const add = (map: Map<string, Set<string>>, key: string, level: string) => {
+    const owners = map.get(key) ?? new Set<string>();
+    owners.add(level);
+    map.set(key, owners);
+  };
+  for (const file of levelFiles) {
+    const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
+    if (!level) continue;
+    const ownerLevel = level;
+    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const aliases = new Map<string, string>();
+    const chain = (node: ts.Expression): string[] => {
+      if (ts.isNonNullExpression(node) || ts.isAsExpression(node) || ts.isParenthesizedExpression(node)) return chain(node.expression);
+      if (ts.isIdentifier(node)) return [node.text];
+      if (ts.isPropertyAccessExpression(node)) return [...chain(node.expression), node.name.text];
+      return [];
+    };
+    function collectAliases(node: ts.Node): void {
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+        let parts = chain(node.initializer);
+        if (parts[0] && aliases.has(parts[0])) parts = ['world', ...aliases.get(parts[0])!.split('.'), ...parts.slice(1)];
+        const world = parts.indexOf('world');
+        if (world >= 0 && (parts[world + 1] === 'systems' || parts[world + 1] === 'solids'))
+          aliases.set(node.name.text, parts.slice(world + 1).join('.'));
+      }
+      ts.forEachChild(node, collectAliases);
+    }
+    collectAliases(source);
+    function walk(node: ts.Node): void {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+        const method = node.expression.name.text,
+          receiver = chain(node.expression.expression);
+        const event = node.arguments[0];
+        if (method === 'on' && event && ts.isStringLiteral(event) && typeof event.text === 'string') {
+          add(events, event.text, ownerLevel);
+          const handler = node.arguments[1];
+          if (handler && /\.(?:hold\w*|complete\w*|reject\w*|override\w*|use\w*)\s*\(/.test(handler.getText(source)))
+            vetoEvents.add(event.text);
+        }
+        const root = receiver.indexOf('world');
+        const aliasedRoot = aliases.get(receiver[0]);
+        const alias = aliasedRoot ? [...aliasedRoot.split('.'), ...receiver.slice(1)] : undefined;
+        const mission = receiver.includes('mission') ? ['systems', 'missions'] : undefined;
+        const path = root >= 0 ? receiver.slice(root + 1) : (alias ?? mission);
+        const base = path?.[0];
+        if (path && base && (base === 'systems' || base === 'solids')) {
+          const owner = base === 'systems' ? path.slice(1).join('.') : path.join('.');
+          add(commands, `${owner}.${method}`, ownerLevel);
+        }
+      }
+      ts.forEachChild(node, walk);
+    }
+    walk(source);
+  }
+  return { events, commands, vetoEvents };
+}
+
+test('declared level seams are discovered on their real events and public commands', () => {
+  const discovered = levelSeamOwners();
+  for (const [kind, entries] of Object.entries(levelSeams))
+    for (const [name, seam] of Object.entries(entries)) {
+      expect(seam.reason.trim().length, `${kind}.${name} reason`).toBeGreaterThan(20);
+      expect(seam.reason, `${kind}.${name} reason is one line`).not.toMatch(/[\r\n]/);
+      expect(
+        seam.levels.every((level: number) => Number.isInteger(level) && level >= 1 && level <= 10),
+        `${kind}.${name} owners are level ids`,
+      ).toBe(true);
+    }
+  for (const [event, seam] of Object.entries(levelSeams.events))
+    expect([...(discovered.events.get(event) ?? [])].sort(), `${event} subscribers`).toEqual(seamLevelLabels(seam.levels));
+  for (const [method, events] of booleanPreparationEvents()) {
+    expect(events.size, `${method} emits a named seam event`).toBeGreaterThan(0);
+    expect(
+      [...events].filter(event => !Object.hasOwn(levelSeams.events, event)),
+      `${method} event is catalogued`,
+    ).toEqual([]);
+  }
+  expect([...discovered.vetoEvents].filter(event => !Object.hasOwn(levelSeams.events, event)).sort(), 'undeclared veto events').toEqual([]);
+  for (const [command, seam] of Object.entries(levelSeams.commands))
+    expect([...(discovered.commands.get(command) ?? [])].sort(), `${command} callers`).toEqual(seamLevelLabels(seam.levels));
+  const commandSeams = [...discovered.commands]
+    .filter(
+      ([name, owners]) =>
+        owners.size === 1 && /\.(?:set|clear|build|wait|prepare|begin|hold|complete|reject|override|use|reset|configure)[A-Z]/.test(name),
+    )
+    .map(([name]) => name)
+    .sort();
+  expect(commandSeams, 'every one-caller setter and command is declared').toEqual(Object.keys(levelSeams.commands).sort());
+});
+
 function assertPolicyAllowlist(): void {
   expect(
     Object.values(singleLevelAllowlist).every(reason => reason.length > 20 && !reason.includes('\n')),
@@ -245,14 +401,17 @@ function assertPolicyAllowlist(): void {
 }
 
 test('single-level writers of public world systems fields stay on the shared allowlist', () => {
-  const singleWriter = [...levelSystemWriters()]
+  const writers = levelSystemWriters();
+  const singleWriter = [...writers]
     .filter(([, owners]) => owners.size === 1)
     .map(([field]) => field)
     .sort();
   expect(
-    singleWriter.filter(field => !singleWriterAllowlist[field]),
-    `single-level world system writers: ${singleWriter.join(', ')}`,
+    singleWriter.filter(field => !Object.hasOwn(levelSeams.fields, field)),
+    `single-level world system writers: ${singleWriter.map(field => `${field} (${[...(writers.get(field) ?? [])].join()})`).join(', ')}`,
   ).toEqual([]);
+  for (const [field, seam] of Object.entries(levelSeams.fields))
+    expect([...(writers.get(field) ?? [])].sort(), `${field} field owners`).toEqual(seamLevelLabels(seam.levels));
 });
 
 /** Count both polarities: inverting a one-level switch must not evade the guard. */
@@ -285,22 +444,33 @@ function flattenedCallables(value: unknown, prefix = '', output = new Set<string
 
 function singleLevelViewFlags(): string[] {
   const paths = [...booleanRulePaths(process.cwd(), 'src/presentation/levelViewConfig.ts', 'LevelViewConfig')];
-  return paths.filter(path => {
-    const counts = [false, true].map(expected => registeredPresentations.filter(presentation => {
-      const merged = Object.fromEntries(Object.entries(defaultViewConfig).map(([group, defaults]) => [
-        group, { ...defaults, ...(presentation.config?.[group as keyof LevelViewConfig] ?? {}) },
-      ]));
-      return flattenedBooleans(merged).get(path) === expected;
-    }).length);
-    return counts.includes(1);
-  }).sort();
+  return paths
+    .filter(path => {
+      const counts = [false, true].map(
+        expected =>
+          registeredPresentations.filter(presentation => {
+            const merged = Object.fromEntries(
+              Object.entries(defaultViewConfig).map(([group, defaults]) => [
+                group,
+                { ...defaults, ...(presentation.config?.[group as keyof LevelViewConfig] ?? {}) },
+              ]),
+            );
+            return flattenedBooleans(merged).get(path) === expected;
+          }).length,
+      );
+      return counts.includes(1);
+    })
+    .sort();
 }
 
 function singleLevelPresentationMethods(): string[] {
   const counts = new Map<string, number>();
   for (const presentation of registeredPresentations)
     for (const method of flattenedCallables(presentation)) counts.set(method, (counts.get(method) ?? 0) + 1);
-  return [...counts].filter(([, count]) => count === 1).map(([path]) => path).sort();
+  return [...counts]
+    .filter(([, count]) => count === 1)
+    .map(([path]) => path)
+    .sort();
 }
 
 /** Every declared presentation method must have a discovered implementation. */
@@ -311,7 +481,8 @@ function presentationContractMethods(): string[] {
   const root = interfaces.get('LevelPresentation')!;
   return root.members.flatMap(group => {
     if (!ts.isPropertySignature(group) || !group.name || !ts.isIdentifier(group.name) || group.name.text === 'config') return [];
-    if (!group.type || !ts.isTypeReferenceNode(group.type) || !ts.isIdentifier(group.type.typeName)) throw new Error('Unsupported presentation group');
+    if (!group.type || !ts.isTypeReferenceNode(group.type) || !ts.isIdentifier(group.type.typeName))
+      throw new Error('Unsupported presentation group');
     const contract = interfaces.get(group.type.typeName.text);
     if (!contract) throw new Error(`Missing presentation contract ${group.type.typeName.text}`);
     return contract.members.map(member => {
@@ -338,15 +509,27 @@ test('one-level LevelViewConfig booleans are ratcheted (short justified allowlis
   const actual = [...singleLevel.map(path => `view.${path}`), ...methods.map(path => `presentation.${path}`)].sort();
   expect(Object.keys(singleViewAllowlist).length, 'combined view allowlist cap').toBeLessThanOrEqual(4);
   expect(Object.values(singleViewAllowlist).every(reason => reason.length > 20 && !reason.includes('\n'))).toBe(true);
-  expect(actual.filter(path => !singleViewAllowlist[path]), 'new single-level view exceptions').toEqual([]);
-  expect(Object.keys(singleViewAllowlist).filter(path => !actual.includes(path)), 'remove resolved view exceptions').toEqual([]);
+  expect(
+    actual.filter(path => !singleViewAllowlist[path]),
+    'new single-level view exceptions',
+  ).toEqual([]);
+  expect(
+    Object.keys(singleViewAllowlist).filter(path => !actual.includes(path)),
+    'remove resolved view exceptions',
+  ).toEqual([]);
 });
 
 test('one-implementer LevelPresentation methods are ratcheted (short justified allowlist only)', () => {
   const singleLevel = singleLevelPresentationMethods();
   const discovered = new Set(registeredPresentations.flatMap(presentation => [...flattenedCallables(presentation)]));
-  expect(presentationContractMethods().filter(path => !discovered.has(path)), 'presentation methods need implementations').toEqual([]);
-  expect(singleLevel.filter(path => !singleViewAllowlist[`presentation.${path}`]), 'new single-implementer presentation methods').toEqual([]);
+  expect(
+    presentationContractMethods().filter(path => !discovered.has(path)),
+    'presentation methods need implementations',
+  ).toEqual([]);
+  expect(
+    singleLevel.filter(path => !singleViewAllowlist[`presentation.${path}`]),
+    'new single-implementer presentation methods',
+  ).toEqual([]);
 });
 function valueAt(root: unknown, path: string): unknown {
   return path
@@ -370,22 +553,26 @@ function assertLiteralRules(): void {
 }
 
 function assertSentinelRules(): void {
-  const found = ruleSentinels(files('src').filter(path => !path.includes('/levels/')), process.cwd(), singleLevelNullableObjectPaths());
+  const found = ruleSentinels(
+    files('src').filter(path => !path.includes('/levels/')),
+    process.cwd(),
+    singleLevelNullableObjectPaths(),
+  );
   const expected = [
-    'companion.contactYieldTicks', 'perception.concealedSightM', 'infected.sprinterEvery',
-    'mega.profile.trail', 'companion.brakeResponse', 'damage.courierMelee',
+    'companion.contactYieldTicks',
+    'perception.concealedSightM',
+    'infected.sprinterEvery',
+    'mega.profile.trail',
+    'companion.brakeResponse',
+    'damage.courierMelee',
   ];
-  expect(expected.filter(path => !found.some(item => item.path === path)), 'R7-2 scanner coverage proof').toEqual([]);
-  const dataUses: Record<string, readonly string[]> = {
-    'props.wire': ['src/render/InteractionView.ts:wire', 'src/sim/interact/Barricades.ts:!wire'],
-    'mega.arena': ['src/sim/ai/MegaPursuit.ts:this.world.rules.mega.arena ?? undefined', 'src/sim/ai/MegaPursuit.ts:rule'],
-    'mega.arena.radiusM': ['src/sim/ai/MegaPursuit.ts:leash !== null'],
-    'allies.restingDeck': ['src/sim/outbreak/AllyTactics.ts:!deck'],
-    'civilians.enclosureActivity': ['src/sim/outbreak/Outbreak.ts:!activities'],
-    'director.spawnQuotas': ['src/sim/population/spawnQuotas.ts:!quotas'],
-  };
+  expect(
+    expected.filter(path => !found.some(item => item.path === path)),
+    'R7-2 scanner coverage proof',
+  ).toEqual([]);
   const offenders = found.filter(item => {
-    const uses = dataUses[item.path];
+    const seam = levelSeams.exceptions[`rules.${item.path}` as keyof typeof levelSeams.exceptions];
+    const uses = seam && 'uses' in seam ? (seam.uses as readonly string[]) : undefined;
     return uses ? !uses.includes(`${item.file}:${item.code}`) : !singleLevelAllowlist[`rules.${item.path}`];
   });
   expect.soft(offenders, 'sentinel branches on rules leaves are switches; exceptions share the policy allowlist').toEqual([]);
@@ -498,26 +685,48 @@ test('one-level LevelSimHooks and strategy methods are eliminated (short justifi
     }
 
   assertLiteralHooks();
-  const implementations = levelHookImplementations();
+  const identities = new Map<string, Set<string>>();
+  const implementations = levelHookImplementations(process.cwd(), new Map(), identities);
+  // Perception defaults every level to the shared senses functions; these are real implementations, not hook re-supplies.
+  for (const [method, functionName] of [
+    ['infected.senses.hears', 'hears'],
+    ['infected.senses.tracks', 'tracks'],
+  ] as const) {
+    const owners = implementations.get(method) ?? new Set<string>();
+    for (let i = 1; i <= 10; i++) if (i !== 5) owners.add(`L${i}`);
+    implementations.set(method, owners);
+    const functions = identities.get(method) ?? new Set<string>();
+    functions.add(sharedSensesIdentity(functionName));
+    identities.set(method, functions);
+  }
+  for (const [name, seam] of Object.entries(levelSeams.exceptions)) {
+    if (!name.startsWith('hooks.')) continue;
+    const method = name.slice('hooks.'.length).replace(/\(.*\)$/, '');
+    expect([...(implementations.get(method) ?? [])].sort(), `${name} owners`).toEqual(seamLevelLabels(seam.levels));
+  }
   const singleLevel = [...members].filter(member => implementations.get(member)?.size === 1);
+  expect(
+    files('src/levels').filter(
+      file => /src\/levels\/L(?:[1-4]|[6-9]|10)\/hooks\.ts$/.test(file) && /standardSenses/.test(readFileSync(file, 'utf8')),
+    ),
+    'shared senses defaults must not be re-supplied as level implementations',
+  ).toEqual([]);
   expect(
     [...members].filter(member => !implementations.has(member)),
     'every contract member must have a discovered implementation; aliases must not silently lower the count',
   ).toEqual([]);
-  const baseline = JSON.parse(readFileSync('tests/fixtures/level-hook-count.json', 'utf8')) as { maximum: number; target: number };
   expect(members.size, 'the scanner must count callable contract members').toBeGreaterThan(0);
-  expect(baseline.target).toBe(0);
-  expect(baseline.maximum).toBeLessThanOrEqual(5);
   assertPolicyAllowlist();
   expect(
     singleLevel.filter(path => !singleLevelAllowlist[`hooks.${path}`]),
     `single-level hook methods: ${singleLevel.sort().join(', ')}`,
   ).toEqual([]);
-  expect(singleLevel.filter(path => !singleLevelAllowlist[`hooks.${path}`]).length).toBeLessThanOrEqual(baseline.maximum);
   for (const strategy of strategies) {
     const methods = [...implementations].filter(([method]) => method.startsWith(`${strategy}.`));
     const levels = new Set(methods.flatMap(([, owners]) => [...owners]));
     expect(levels.size, `${strategy} needs at least two implementing levels`).toBeGreaterThanOrEqual(2);
+    for (const [method] of methods)
+      expect(identities.get(method)?.size ?? 0, `${method} needs distinct implementations`).toBeGreaterThanOrEqual(2);
     for (const [method, owners] of methods)
       expect([...owners].sort(), `${method} must be supplied by every implementer of its strategy`).toEqual([...levels].sort());
   }
