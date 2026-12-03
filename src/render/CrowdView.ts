@@ -213,8 +213,10 @@ export class CrowdView extends CrowdState {
         const warmHero = !this.low && !grove && residents.has(this.modelAliases.get(def.id)!);
         // A zoo turn can put the infected body in the close band immediately.
         // Prepare both forms behind the loading card, including their LOD0 material.
-        const parts = def.id.split('.'), [kind, species] = parts;
-        const pairedAnimalHero = !this.low && parts.length === 2 && (kind === 'infected' || kind === 'healthy') && crowd.pairedAnimalSpecies.includes(species);
+        const parts = def.id.split('.'),
+          [kind, species] = parts;
+        const pairedAnimalHero =
+          !this.low && parts.length === 2 && (kind === 'infected' || kind === 'healthy') && crowd.pairedAnimalSpecies.includes(species);
         // perf-w6: Alpha bodies draw LOD0 (heroes, and their corpses on both tiers). The Alphas arrive during play
         // (the waves); the first death baked that batch synchronously (~200 ms at low/4x CPU). Bake it while loading there too.
         const alpha =
@@ -473,7 +475,7 @@ export class CrowdView extends CrowdState {
   }
   /** Frame end: static corpse detail and culling, instance counts and buffer update ranges. */
   private finishFrame(view: View | undefined, player: EntitySnapshot): void {
-    this.staticCorpses.updateDetail(player.transform, !this.low || this.crowd.humanCorpseDetail);
+    this.staticCorpses.updateDetail(player.transform, this.low ? this.crowd.humanCorpseDetailBudget : Infinity);
     if (view) this.staticCorpses.cull(this.frustum);
     for (const batch of this.batches.values()) {
       batch.mesh.count = batch.count;

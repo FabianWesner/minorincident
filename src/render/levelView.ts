@@ -43,11 +43,17 @@ export interface LevelMarkerPresentation {
 export interface StagedCourier {
   readonly pose: import('../data/survivor').SurvivorState;
   readonly seat?: { x: number; z: number; y: number; yaw: number };
+  readonly stowed?: boolean;
+  readonly downed?: boolean;
 }
 /** A level-authored position, gait and head contact for a rendered hero. */
 export interface StagedHero {
-  readonly x: number; readonly y: number; readonly z: number; readonly yaw: number;
-  readonly speed: number; readonly distance: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly speed: number;
+  readonly distance: number;
   readonly headTarget?: { x: number; z: number; pitch: number };
 }
 
@@ -75,11 +81,11 @@ export interface LevelViewHost {
   crowd(): CrowdView | null;
   vehicles(): VehicleView | null;
   /** Select the presented vehicle containing the courier, for reveal and visibility probes. */
-  presentCourierVehicle(id: number | undefined): void;
+  presentCourierOccupantVehicle(id: number | undefined): void;
   /** Supply the courier's timed approach points to a vehicle door. */
   presentBoardingRoute(route: import('./characters/carTransition').BoardingRoute): void;
   /** Passenger IDs who turn towards the driver while speaking. */
-  presentPassengerAttention(ids: ReadonlySet<number>): void;
+  presentSpeakingPassengers(ids: ReadonlySet<number>): void;
   /** Present authored character poses for the current frame. */
   presentCourierStage(stage: StagedCourier | undefined): void;
   presentHeroStages(stages: ReadonlyMap<number, StagedHero>): void;
@@ -92,7 +98,7 @@ export interface LevelViewHost {
   /** Configure the scene post effect. */
   postEffect(configure: (effect: PostFx) => void): void;
   /** Set the worn lamp state for the courier's light rig. */
-  setWornLamp(on: boolean | undefined): void;
+  setCourierLampState(on: boolean | undefined): void;
   /** Prepare the wreck appearance of a vehicle before its story event. */
   prewarmVehicleWreck(id: number): Promise<void>;
   /** Prepare vehicles that a level will introduce after loading. */
@@ -172,7 +178,9 @@ export interface DistrictOverview extends Object3D {
 
 /** A world-anchored cue submitted by a level widget. */
 export interface LevelWorldCue {
-  readonly cue: { readonly key: string; readonly x: number; readonly y?: number; readonly z: number; readonly text: string; readonly until: number } | undefined;
+  readonly cue:
+    | { readonly key: string; readonly x: number; readonly y?: number; readonly z: number; readonly text: string; readonly until: number }
+    | undefined;
   readonly rangeM: number;
   readonly durationS: number;
   readonly priority?: number;

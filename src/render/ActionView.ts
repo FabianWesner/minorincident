@@ -1,6 +1,6 @@
 import { ActionPickups } from './actions/ActionPickups';
 import { restTilt, holsters, torchGlowTexture } from './actionAppearance';
-import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
+import { viewConfigOf } from '../presentation/levelPresentation';
 import { useCourierDepth } from './characters/courierDepth';
 import { gunCarryElevation, gunHoldOffset, longGunHolds, mountedGunHold } from './characters/GunAim';
 import { meleeChains } from '../data/meleeCombos';
@@ -44,8 +44,7 @@ interface LoadedActionAsset {
 const sides = ['LEFT', 'RIGHT'] as const;
 type Combat = NonNullable<SimWorld['systems']['combat']>;
 /** Selected-side telegraph; fixed geometry buffers and reusable projectile meshes.
- * The ribbon update is adapted from Bruno Trails.js (MIT): reuse positions, update in place.
- * Gameplay sockets/VFX/SFX hooks come from ActionDef and combat events, never render state. */
+ * Ribbon buffer reuse is adapted from Bruno Trails.js (MIT); gameplay sockets/VFX/SFX come from ActionDef and combat events. */
 export class ActionView extends Group {
   private readonly registry: AssetRegistry;
   private readonly placeholders: PlaceholderLog[] = [];
@@ -136,6 +135,7 @@ export class ActionView extends Group {
     private readonly character: CharacterView,
     private readonly materials: Materials,
     renderer: WebGPURenderer,
+    private readonly stagedCourier: () => import('./levelView').StagedCourier | undefined,
   ) {
     super();
     this.pickupView = new ActionPickups(
@@ -189,7 +189,11 @@ export class ActionView extends Group {
   }
   /** Prepare action models which a level will introduce after loading. */
   async prewarmActions(ids: readonly string[]): Promise<void> {
-    await Promise.all(Object.values(catalog).filter(def => ids.includes(def.id)).map(def => this.load(def)));
+    await Promise.all(
+      Object.values(catalog)
+        .filter(def => ids.includes(def.id))
+        .map(def => this.load(def)),
+    );
   }
   /** Loading warm-up: a held-material clone of every loaded weapon not drawn now (rack weapons not in hand, issued guns)
    * at `at`, so their courier-fill materials compile behind the loading card instead of on the first equip. */
@@ -419,7 +423,7 @@ export class ActionView extends Group {
     const loadout = combat.runner.loadout;
     // Weapons stay stowed for the entire forced-crash ending.
     const animation = player.survivor?.animation;
-    const crash = presentationOf(this.world).courier?.crash?.(this.world);
+    const crash = this.stagedCourier();
     const scriptedEnding = !!crash?.stowed;
     const downed =
       player.health.current <= 0 ||

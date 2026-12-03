@@ -136,7 +136,13 @@ export class SceneActors {
     }
     if (this.character) this.entityAssets = new EntityAssets(this.host.world, this.host.quality === 'low', this.host.materials!);
     if (this.host.world.systems.combat && this.character) {
-      this.actions = new ActionView(this.host.world, this.character, this.host.materials!, this.host.renderer);
+      this.actions = new ActionView(
+        this.host.world,
+        this.character,
+        this.host.materials!,
+        this.host.renderer,
+        () => this.host.courier.presentedStage,
+      );
       this.actions.ground = this.host.ground;
       this.actions.showCone = this.host.aimCone;
     }
@@ -353,7 +359,13 @@ export class SceneActors {
     this.markerPresentation = undefined;
     for (const view of this.host.levelScene.list) if (view.stage !== 'early') view.update?.(alpha);
     if (this.actions) this.actions.visible = !this.host.world.entities.get(1)?.hidden;
-    const { hidden: markerShot = this.host.view.storyShot, scale: markerScale = 1, hideMarker = false, throughWalls = false, ring = undefined } = this.markerPresentation ?? {};
+    const {
+      hidden: markerShot = this.host.view.storyShot,
+      scale: markerScale = 1,
+      hideMarker = false,
+      throughWalls = false,
+      ring = undefined,
+    } = this.markerPresentation ?? {};
     this.marker?.update(markerShot, markerScale, { hidden: hideMarker, throughWalls, ring });
     if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot);
     pickBodies.begin();

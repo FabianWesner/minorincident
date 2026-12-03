@@ -291,7 +291,8 @@ function soloLeaves(renderer: Renderer, saved: Staged[], pagesPerLayout: number)
     ? saved.filter(({ object }) => {
         if (!(object instanceof InstancedMesh) || !object.userData.preRenderSolo) return false;
         if (!object.name.startsWith('corpses:')) return true;
-        const key = layoutKey(object), count = soloLayouts.get(key) ?? 0;
+        const key = layoutKey(object),
+          count = soloLayouts.get(key) ?? 0;
         if (count >= pagesPerLayout) return false;
         soloLayouts.set(key, count + 1);
         return true;
@@ -302,9 +303,15 @@ function soloLeaves(renderer: Renderer, saved: Staged[], pagesPerLayout: number)
 export const testInternals = { soloLeaves };
 /** Leaves per warm-up draw: WebGPU draws at most 64 leaves per frame behind the card, so cold atlases
  * do not accumulate in a single draw. WebGL retains its measured batching. */
-function warmUpChunk(renderer: Renderer, cooperative: boolean, background: boolean, budgetedWarmUp: boolean): number {
+function warmUpChunk(
+  renderer: Renderer,
+  cooperative: boolean,
+  background: boolean,
+  budgetedWarmUp: boolean,
+  cooperativeChunkBudget: number,
+): number {
   return cooperative
-    ? 16
+    ? Math.max(1, cooperativeChunkBudget)
     : background
       ? renderer.selectedBackend === 'webgl'
         ? 64
@@ -332,6 +339,7 @@ export async function preRender(
   cooperative = false,
   foregroundLanes = compileLanes,
   soloCorpsePagesPerLayout = Infinity,
+  cooperativeChunkBudget = 16,
 ): Promise<void> {
   const prepareDraw = async (): Promise<void> => {
     if (!background && !cooperative) await renderer.prepareWarmRender(render);
@@ -382,7 +390,7 @@ export async function preRender(
     const solo = soloLeaves(renderer, saved, soloCorpsePagesPerLayout);
     // WebGPU draws at most 64 leaves per frame behind the card, so cold atlases
     // do not accumulate in a single draw. WebGL retains its measured batching.
-    const chunk = warmUpChunk(renderer, cooperative, background, budgetedWarmUp),
+    const chunk = warmUpChunk(renderer, cooperative, background, budgetedWarmUp, cooperativeChunkBudget),
       soloChunk = cooperative ? 8 : 64,
       chunks = pause ? Math.ceil(leaves.length / chunk) : 0,
       total = chunks + Math.ceil(solo.length / soloChunk) * 2 + 3;

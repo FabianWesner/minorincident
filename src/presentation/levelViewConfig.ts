@@ -58,7 +58,8 @@ export interface CrowdViewConfig {
   readonly nightFillVariantBudget: number;
   /** Human bodies keep their close detail: near corpse pages, LOD1 for recoverable downed bodies, full-pixel LOD
    * bands for the dead and settled-body detail on LOW too. */
-  readonly humanCorpseDetail: boolean;
+  /** Maximum near fallen human figures retained at enhanced corpse detail on LOW. */
+  readonly humanCorpseDetailBudget: number;
   /** Distance beyond which LOW may hold a distant moving body's pose. */
   readonly lowPoseHoldDistanceM: number;
   /** Maximum off-screen muzzle solves between LOW render updates. */
@@ -154,8 +155,8 @@ export interface LoadingViewConfig {
   readonly prewarmMedkits: boolean;
   /** Maximum number of district destruction objects prepared during loading. */
   readonly destructionPrewarmBudget: number;
-  /** Cooperative loading while the frame is frozen (live handover). */
-  readonly cooperativeLoad: boolean;
+  /** Maximum scene leaves drawn in each load-warm-up slice while the live frame is frozen. */
+  readonly cooperativeLoadChunkBudget: number;
   /** Seconds of play before background tier swaps are admitted. */
   readonly tierSwapDelayS: number;
   /** Foreground compile lanes by backend; undefined = the default. */
@@ -209,10 +210,15 @@ export interface HeadAccessory {
   readonly id: string;
   readonly name: string;
   readonly materialKey: string;
-  readonly fits: Readonly<Record<'female' | 'male' | 'texturedFemale', {
-    readonly position: readonly [number, number, number];
-    readonly scale: readonly [number, number, number];
-  }>>;
+  readonly fits: Readonly<
+    Record<
+      'female' | 'male' | 'texturedFemale',
+      {
+        readonly position: readonly [number, number, number];
+        readonly scale: readonly [number, number, number];
+      }
+    >
+  >;
 }
 
 /** The courier model: variant, headlamp, story prop. */
@@ -298,7 +304,7 @@ export const defaultCrowdConfig: CrowdViewConfig = {
   pairedAnimalSpecies: [],
   sharedHumanSurface: false,
   nightFillVariantBudget: 1,
-  humanCorpseDetail: false,
+  humanCorpseDetailBudget: 16,
   lowPoseHoldDistanceM: Infinity,
   lowOffscreenMuzzleBudget: Infinity,
   castRefreshFrames: 1,
@@ -333,7 +339,7 @@ export const defaultViewConfig: LevelViewConfig = {
     soloCorpsePagesPerLayout: Infinity,
     prewarmMedkits: false,
     destructionPrewarmBudget: 0,
-    cooperativeLoad: false,
+    cooperativeLoadChunkBudget: 16,
     tierSwapDelayS: 4,
   },
   district: {

@@ -135,10 +135,11 @@ class LevelSixPower implements LevelView {
   }
   private prepareProps(): void {
     this.preferredProps.clear();
-    if (this.host.world.level?.id === 'L6') for (const entity of this.host.world.entities.iterate()) {
-      const ally = entity.civilian?.ally;
-      if (ally?.gun && ally.weapon) this.preferredProps.set(entity.id, ally.weapon === 'hmg' ? 'rifle' : ally.weapon);
-    }
+    if (this.host.world.level?.id === 'L6')
+      for (const entity of this.host.world.entities.iterate()) {
+        const ally = entity.civilian?.ally;
+        if (ally?.gun && ally.weapon) this.preferredProps.set(entity.id, ally.weapon === 'hmg' ? 'rifle' : ally.weapon);
+      }
     if (this.host.world.level?.id === 'L6') this.host.npcs()?.setPreferredProps(this.preferredProps);
   }
   story(): void {
@@ -147,13 +148,14 @@ class LevelSixPower implements LevelView {
       lighting.reservedWeatherFeatures = weatherMaterialFlags.clouds | weatherMaterialFlags.fog;
   }
   scenery(): void {
-    const world = this.host.world, metro = world.systems.missions?.state.l6;
+    const world = this.host.world,
+      metro = world.systems.missions?.state.l6;
     if (world.level?.id === 'L6' && metro) this.host.districts()?.northgate(metro.gateAt > 0);
   }
   lightRig(): void {
     const metro = this.host.world.systems.missions?.state.l6;
     const lamp = metro ? !!metro.flashlight : undefined;
-    this.host.setWornLamp(lamp);
+    this.host.setCourierLampState(lamp);
     this.host.character()?.showHeadAccessory('acc.headlamp', !!lamp, lamp !== undefined);
   }
   warm(): () => void {
@@ -166,8 +168,17 @@ class LevelSixPower implements LevelView {
     if (!lighting?.field.active || lighting.preset !== 'subway' || !this.host.world.systems.missions?.state.l6) return;
     for (const entry of l6Entries) {
       const door = l6Doors[entry.door];
-      lighting.field.push(footprint({ type: 'point', color: entry.door % 2 ? 'light_neon_blue' : 'light_siren_red',
-        intensity: 2, range: 2.3, flicker: 'damaged', position: [door.x, 2.4, door.z], direction: [0, -1, 0] }));
+      lighting.field.push(
+        footprint({
+          type: 'point',
+          color: entry.door % 2 ? 'light_neon_blue' : 'light_siren_red',
+          intensity: 2,
+          range: 2.3,
+          flicker: 'damaged',
+          position: [door.x, 2.4, door.z],
+          direction: [0, -1, 0],
+        }),
+      );
     }
   }
   power(): boolean {
@@ -189,7 +200,7 @@ class LevelSixPower implements LevelView {
   }
   dispose(): void {
     this.preferredProps.clear();
-    this.host.setWornLamp(undefined);
+    this.host.setCourierLampState(undefined);
     const lighting = this.host.lighting();
     if (lighting) lighting.reservedWeatherFeatures = 0;
   }
