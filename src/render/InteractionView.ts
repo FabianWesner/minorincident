@@ -487,8 +487,8 @@ export class InteractionView extends Group {
   }
   /** The level's service-gate leaf (`LevelRules.props.serviceGate`). */
   private serviceGateArchetype(e: EntitySnapshot): boolean {
-    const gate = this.world.rules.props.serviceGate ?? undefined;
-    return gate !== undefined && e.archetype === gate;
+    const gate = this.world.rules.props.serviceGate;
+    return gate !== null && e.archetype === gate;
   }
   private async create(e: EntitySnapshot, lod: AssetQuality): Promise<Object3D> {
     if (this.serviceGateArchetype(e)) {
