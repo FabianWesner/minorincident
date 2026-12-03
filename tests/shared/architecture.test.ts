@@ -556,9 +556,10 @@ test('one-implementer LevelView class slots are declared view seams', () => {
         })))
       ) {
         for (const member of node.members) {
-          if (!ts.isMethodDeclaration(member) || !member.name || !ts.isIdentifier(member.name) || !slotNames.has(member.name.text))
-            continue;
-          record(member.name.text, member);
+          if (!member.name || !ts.isIdentifier(member.name) || !slotNames.has(member.name.text)) continue;
+          if (ts.isMethodDeclaration(member)) record(member.name.text, member);
+          else if (ts.isPropertyDeclaration(member) && member.initializer &&
+            checker.getTypeAtLocation(member.initializer).getCallSignatures().length) record(member.name.text, member.initializer);
         }
       }
       ts.forEachChild(node, walk);
