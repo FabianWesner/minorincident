@@ -119,6 +119,8 @@ export interface LevelPackage extends LevelPackageViews {
   readonly populationClearAnchors?: readonly string[];
   /** Physical landmarks used to plan the district's ambient pedestrian routes. */
   readonly populationLandmarks?: { readonly garage: string; readonly lab: string; readonly fireStation: string };
+  /** Stable serialized labels for ambient pedestrian routines. */
+  readonly populationRoutineAnchors?: { readonly walk: string; readonly look: string };
   /** Mission-bound controller, constructed in the Mission constructor before MissionState exists; null when the def does not ask for it. */
   createController(mission: Mission): LevelController | null;
   /** Campaign/composition-root policy (Game.ts, tools/sim-runner/levels.ts). */

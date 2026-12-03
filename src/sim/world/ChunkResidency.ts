@@ -223,7 +223,7 @@ export class ChunkResidency {
     for (const e of w.entities.iterate()) {
       const brain = e.infected ?? e.civilian ?? e.escort ?? e.companion;
       if (brain) {
-        dropPath(brain);
+        dropPath(brain, 'path');
         brain.goal = -1;
       }
     }
@@ -276,7 +276,7 @@ export class ChunkResidency {
         }
         const entity = structuredClone(e);
         if (entity.infected) {
-          dropPath(entity.infected);
+          dropPath(entity.infected, 'path');
           entity.infected.goal = -1;
         }
         const prop = e.kind === 'physics-prop' ? this.world.systems.props?.chunkState(e.id) : undefined;

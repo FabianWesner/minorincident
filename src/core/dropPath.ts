@@ -7,8 +7,10 @@ export interface DropablePath {
   direct?: unknown;
 }
 
-export function dropPath(route: DropablePath): void {
+/** Use path scope when replacing the path without invalidating the cached search or visibility result. */
+export function dropPath(route: DropablePath, scope: 'all' | 'path' = 'all'): void {
   route.path.length = 0;
+  if (scope === 'path') return;
   route.goal = -1;
   route.pathIndex = 0;
   delete route.pending;

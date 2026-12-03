@@ -106,9 +106,10 @@ function groveContext(outbreak: Outbreak): GroveContext {
   const pick = <T>(items: readonly T[]) => items[Math.floor(rng.next() * items.length)];
   const t = (min: number, max: number) => Math.round((min + rng.next() * (max - min)) * 60);
   const prop = (p: string | null | undefined) => (p ?? undefined) as CivilianProp | undefined;
+  const routineAnchors = levelPackages().find(level => level.populationRoutineAnchors)?.populationRoutineAnchors;
   const look = (target: Point, facing: Point, p?: string | null, s: [number, number] = [3, 8]): CivilianActivity => ({
     activity: 'look',
-    anchor: 'look',
+    anchor: routineAnchors?.look ?? 'look',
     target,
     facing,
     ticks: t(...s),
@@ -116,7 +117,7 @@ function groveContext(outbreak: Outbreak): GroveContext {
   });
   const walk = (target: Point, p?: string | null): CivilianActivity => ({
     activity: 'walk',
-    anchor: 'walk',
+    anchor: routineAnchors?.walk ?? 'walk',
     target,
     ticks: 1,
     prop: prop(p),

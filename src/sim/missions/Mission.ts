@@ -825,7 +825,7 @@ export class Mission {
     ai.director.queue.length = 0;
     for (const entity of this.world.entities.iterate())
       if (entity.infected) {
-        dropPath(entity.infected);
+        dropPath(entity.infected, 'path');
         if (!entity.corpse) ai.active.push(entity);
       }
     this.world.systems.player!.locomotion.crowd = [];

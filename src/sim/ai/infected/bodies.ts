@@ -119,7 +119,7 @@ export function recover(sys: BodiesContext, e: EntitySnapshot): void {
     brain.search.until = 0;
     b.state = 'wander';
   } else b.state = 'idle';
-  dropPath(b);
+  dropPath(b, 'path');
   b.goal = -1;
   sys.world.events.emit({ type: 'infected.recovered', tick, sourceId: e.id, targetId: e.id });
 }

@@ -91,7 +91,7 @@ export class FarRoutes {
     if (best < 0 || !grid.path(from, best, path, Infinity)) return;
     path.unshift(from);
     this.pockets.set(e.id, { revision: nav.revision, points: path.map(cell => ({ x: grid.x(cell), z: grid.z(cell) })) });
-    dropPath(e.civilian!);
+    dropPath(e.civilian!, 'path');
     e.civilian!.goal = -1;
     e.civilian!.panic!.target = null;
     this.walkPocket(e, speed);

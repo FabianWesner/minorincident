@@ -65,7 +65,7 @@ export class VehiclePassengers {
     actor.passengerOf = carId;
     if (c) {
       c.pauseUntil = Number.MAX_SAFE_INTEGER;
-      dropPath(c);
+      dropPath(c, 'path');
     }
     return true;
   }

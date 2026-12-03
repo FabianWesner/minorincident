@@ -470,7 +470,7 @@ export class Barricades {
         vault.landingHeld = (vault.landingHeld ?? 0) + 1;
         if (vault.landingHeld > 60) {
           delete brain.vault;
-          dropPath(brain);
+          dropPath(brain, 'path');
           brain.goal = -1;
           return false;
         }
@@ -489,7 +489,7 @@ export class Barricades {
     this.world.spatial.set(attacker.id, attacker.transform.x, attacker.transform.z);
     if (t === 1) {
       delete brain.vault;
-      dropPath(brain);
+      dropPath(brain, 'path');
       brain.goal = -1;
     }
     return true;

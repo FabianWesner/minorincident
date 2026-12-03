@@ -173,7 +173,7 @@ export function rebuildNpcNavigation(world: SimWorld): void {
   for (const e of world.entities.iterate()) {
     const brain = e.civilian ?? e.escort ?? e.companion ?? e.infected;
     if (brain) {
-      dropPath(brain);
+      dropPath(brain, 'path');
       brain.goal = -1;
     }
     if (e.traffic) {

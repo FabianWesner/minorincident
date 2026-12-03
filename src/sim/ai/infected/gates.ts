@@ -168,7 +168,7 @@ export function roarOrPinHold(sys: GatesContext, e: EntitySnapshot, b: InfectedS
         until: roar.until,
       });
       delete b.roar;
-      dropPath(b);
+      dropPath(b, 'path');
       b.goal = -1;
     } else if (!Status.stunned(e, sys.world.tick)) {
       e.combat!.attacking = false;

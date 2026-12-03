@@ -73,6 +73,7 @@ export const levelOne: LevelPackage = {
   prefetch: () => ({ assets: [], actions: ['weapon.bat', 'weapon.crowbar', 'weapon.machete'] }),
   rules: level1Rules,
   populationLandmarks: { garage: 'garage-door', lab: 'lab-door', fireStation: 'fire-bay-door' },
+  populationRoutineAnchors: { walk: 'l1/walk', look: 'l1/look' },
   populationClearAnchors: [
     'bike-start',
     'parcel-counter',

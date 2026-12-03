@@ -26,7 +26,7 @@ export function alarmVictim(world: SimWorld, e: EntitySnapshot, source: EntitySn
   leaveSeat(e);
   if (!c.ally || !c.ally.engaged) {
     c.story = null;
-    dropPath(c);
+    dropPath(c, 'path');
     c.goal = -1;
   }
   if (c.ally) {

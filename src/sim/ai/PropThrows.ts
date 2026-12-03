@@ -487,7 +487,7 @@ export class PropThrows {
           e.infected.state = 'chase';
           e.infected.heardTargetId = a.target.id;
           e.infected.targetId = 0;
-          dropPath(e.infected);
+          dropPath(e.infected, 'path');
           delete e.infected.scripted;
           delete e.noiseTarget;
           delete e.infected.roar;

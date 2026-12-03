@@ -221,7 +221,7 @@ export class Damage {
     b.targetId = 0;
     b.hidden = false;
     b.perched = false;
-    dropPath(b);
+    dropPath(b, 'path');
     delete b.specialAttack;
     delete target.infectionRise;
     delete target.infection;

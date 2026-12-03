@@ -66,7 +66,7 @@ export class MegaPursuit {
     );
   }
   invalidateNavigation(): void {
-    dropPath(this.path);
+    dropPath(this.path, 'path');
     this.path.goal = -1;
     if (!this.world.systems.chunks) return;
     const nav = this.world.systems.infected!.nav;
@@ -839,7 +839,7 @@ export class MegaPursuit {
     this.state.x = spot.x;
     this.state.z = spot.z;
     this.state.routeAt = -Infinity;
-    dropPath(this.path);
+    dropPath(this.path, 'path');
     this.path.goal = -1;
   }
 
