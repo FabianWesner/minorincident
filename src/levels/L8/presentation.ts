@@ -1,3 +1,4 @@
+import { arenaBoss } from './actorState';
 /** Level 8 presentation: the zoo escape shot, the exit gate opening and the canopy thinning over the boss arenas. */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l8Of } from './access';
@@ -16,6 +17,21 @@ const keeperLines = [
 ];
 
 export const levelEightPresentation: LevelPresentation = {
+  actor: {
+    traits(entity) {
+      const boss = arenaBoss(entity);
+      if (!boss) return undefined;
+      return {
+        healthBarHidden: boss.arena === 'elephant' && !boss.engaged,
+        scale: boss.arena === 'monkey' && boss.slot === 6 ? 1.4 : 1,
+        boss: true,
+        healthBarMandatory: boss.engaged,
+        exposedUntil: boss.exposedUntil,
+        stalkWeight: boss.hunt ? 1 : 0.6,
+        landingIndex: boss.slot,
+      };
+    },
+  },
   config: {
     loading: {
       soloPreRender: true,

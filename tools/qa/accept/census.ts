@@ -1,3 +1,4 @@
+import { arenaBoss } from '../../../src/levels/L8/actorState';
 /**
  * Threat census building blocks shared by the sim observer (tools/qa/accept/observer.ts), the threat verdicts and their
  * self-test: spawn identities, phase rows and receipts, follower wait/pace receipts, blocked windows, flags, the
@@ -334,7 +335,7 @@ export function physicalPathEntry(world: SimWorld, entity: EntitySnapshot, grid:
   if (
     entity.pendingAdmission ||
     entity.infected?.perched ||
-    entity.infected?.arenaBoss?.traversal ||
+    arenaBoss(entity)?.traversal ||
     grid.clear(p.x, p.z, radius) ||
     Math.abs(p.y - 0.7 - (world.systems.districts?.groundHeight(p.x, p.z) ?? 0)) > 0.2 ||
     !world.solids.clear(p, radius, entity.id, false, 0.02)

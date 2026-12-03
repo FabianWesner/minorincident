@@ -132,6 +132,19 @@ export interface VehiclePresentation {
   coachRoster?(world: SimWorld, coachId: number, prewarm: boolean): readonly number[] | undefined;
 }
 
+/** Per-actor presentation supplied by the owning level. */
+export interface ActorPresentation {
+  traits(entity: EntitySnapshot): {
+    readonly healthBarHidden?: boolean;
+    readonly scale?: number;
+    readonly boss?: boolean;
+    readonly healthBarMandatory?: boolean;
+    readonly exposedUntil?: number;
+    readonly stalkWeight?: number;
+    readonly landingIndex?: number;
+  } | undefined;
+}
+
 /** What shared views may ask about the loaded level, by concept. Every member is optional and takes the world (or the
  * mission); a level supplies only what it presents. */
 export interface LevelPresentation {
@@ -143,6 +156,7 @@ export interface LevelPresentation {
   readonly objective?: ObjectivePresentation;
   readonly hud?: HudPresentation;
   readonly vehicle?: VehiclePresentation;
+  readonly actor?: ActorPresentation;
 }
 
 declare module '../sim/level/level' {

@@ -21,7 +21,7 @@ import {
   physicalPropVisible,
   type PhysicalContext,
 } from './physical';
-import { cancelSpecial, releasePin, type SpecialLifecycleContext } from './specialLifecycle';
+import { cancelSpecial, type SpecialLifecycleContext } from './specialLifecycle';
 import { hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
@@ -434,19 +434,6 @@ export function playerPinned(sys: SpecialsContext): boolean {
       return true;
   }
   return false;
-}
-/** Lion pins accept discrete struggle presses even while knockdown blocks attacks. */
-export function struggleLion(sys: SpecialsContext, pressed: boolean): boolean {
-  const lion = sys.active.find(
-    e =>
-      e.health.current > 0 &&
-      e.infected?.arenaBoss?.arena === 'lion' &&
-      e.infected.grabUntil > sys.world.tick &&
-      (e.infected.heardTargetId ?? 0) <= 1,
-  );
-  if (!lion) return false;
-  if (pressed && ++lion.infected!.grabHits >= 2) releasePin(sys, lion);
-  return true;
 }
 export function playerSpeedScale(sys: SpecialsContext): number {
   for (const e of sys.active) {

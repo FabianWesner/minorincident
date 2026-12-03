@@ -6,6 +6,7 @@ import type { EntitySnapshot } from '../../../../../src/sim/world/types';
 import { Walker } from '../../../../../src/sim/bot/Walker';
 import { strikeAt } from '../../../../../src/sim/bot/helpers';
 import { l8Of } from '../../../../../src/levels/L8/access';
+import { arenaBoss, carrierTarget } from '../../../../../src/levels/L8/actorState';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 /** Uses visible windups and ordinary movement/weapon input; there is no damage or mission-state assistance. */
 export class L8ArenaBot {
@@ -26,9 +27,9 @@ export class L8ArenaBot {
     const targets = enemies.filter(e => w.systems.combat!.query.visible(p.transform, e!.transform));
     targets.sort((a, b) => {
       if (id === 'monkey' && arena.phase === 2)
-        return (b!.infected!.arenaBoss!.slot === 6 ? 1 : 0) - (a!.infected!.arenaBoss!.slot === 6 ? 1 : 0);
+        return (arenaBoss(b)!.slot === 6 ? 1 : 0) - (arenaBoss(a)!.slot === 6 ? 1 : 0);
       return (
-        (w.tick < b!.infected!.arenaBoss!.exposedUntil ? 1 : 0) - (w.tick < a!.infected!.arenaBoss!.exposedUntil ? 1 : 0) ||
+        (w.tick < arenaBoss(b)!.exposedUntil ? 1 : 0) - (w.tick < arenaBoss(a)!.exposedUntil ? 1 : 0) ||
         dHypot(a!.transform.x - p.transform.x, a!.transform.z - p.transform.z) -
           dHypot(b!.transform.x - p.transform.x, b!.transform.z - p.transform.z)
       );
@@ -115,8 +116,8 @@ export class L8ArenaBot {
           .infected!.active.filter(
             e =>
               e.health.current > 0 &&
-              !e.infected!.arenaBoss &&
-              !e.infected!.arenaCarrier &&
+              !arenaBoss(e) &&
+              !carrierTarget(e) &&
               !e.hidden &&
               !e.emerging &&
               !e.infectionRise &&
@@ -174,7 +175,7 @@ export class L8ArenaBot {
           !e.infectionRise &&
           !(
             arena.phase === 1 &&
-            ((id === 'lion' && e.infected.arenaBoss?.slot === 1) || (id === 'monkey' && e.infected.arenaBoss?.slot === 6))
+            ((id === 'lion' && arenaBoss(e)?.slot === 1) || (id === 'monkey' && arenaBoss(e)?.slot === 6))
           ),
       );
   }

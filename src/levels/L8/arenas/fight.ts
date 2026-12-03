@@ -1,3 +1,4 @@
+import { arenaBoss, carrierTarget, clearCarrierTarget, setBossScattered, setCarrierTarget, editBossDetails } from '../actorState';
 /**
  * L8 arena fight flow: one arena's tick (cast, engage, fight) and its clear. Functions of the L8BossArenas controller
  * (src/levels/L8/L8BossArenas.ts).
@@ -65,7 +66,7 @@ export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8Boss
       arena.housed = true;
       bull.infected.path.length = 0;
       bull.infected.goal = -1;
-      if (bull.infected.arenaBoss) delete bull.infected.arenaBoss.pace;
+      if (arenaBoss(bull)) delete editBossDetails(bull).pace;
     }
   }
   if (arena.id === 'elephant' && !routeOpen) return;
@@ -111,9 +112,9 @@ export function arenaCast(
   const carrier = w.entities.get(arena.carrier),
     victim = healthy[0];
   if (carrier?.infected && carrier.health.current > 0 && !carrier.emerging && victim) {
-    if (carrier.infected.arenaCarrier !== victim.id) {
+    if (carrierTarget(carrier) !== victim.id) {
       w.systems.infected!.pursueTarget(carrier.id, victim.id);
-      carrier.infected.arenaCarrier = victim.id;
+      setCarrierTarget(carrier, victim.id);
     }
     if (dist(carrier.transform, victim.transform) < 1.8 && victim.civilian!.state !== 'grabbed')
       w.systems.npcs!.civilians.outbreak!.grab(victim, carrier);
@@ -210,7 +211,7 @@ export function engageArena(
         w.systems.pickups!.spawn('medkit', { x: player.transform.x, z: player.transform.z });
     }
   }
-  for (const e of live) e.infected!.arenaBoss!.engaged = !(arena.id === 'monkey' && e.infected!.arenaBoss!.slot === 6);
+  for (const e of live) arenaBoss(e)!.engaged = !(arena.id === 'monkey' && arenaBoss(e)!.slot === 6);
   // Capture the committed encounter so restore does not recapture a dirty rack.
   arenas.mission.checkpoint(`arena-${arena.id}`, def.entry);
   arenas.announce(`${def.name}: ${def.counter}`);
@@ -298,13 +299,13 @@ export function arenaFight(
     arena.phase = 3;
     arena.endedAt = w.tick;
     const carrier = w.entities.get(arena.carrier);
-    if (carrier?.infected) delete carrier.infected.arenaCarrier;
+    if (carrier?.infected) clearCarrierTarget(carrier);
     arena.carrier = 0;
     for (const e of live) {
       w.systems.infected!.cancelSpecial(e.id);
-      e.infected!.arenaBoss!.engaged = false;
+      arenaBoss(e)!.engaged = false;
       e.infected!.state = 'scatter';
-      e.infected!.arenaBoss!.scattered = true;
+      setBossScattered(e, true);
     }
     arenas.signal(arena, 'cleared');
     cleared(arenas, arena);

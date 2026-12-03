@@ -4,6 +4,7 @@ import { loadLevel } from '../qa/invariants/world';
 import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { objectiveText } from '../../src/presentation/objectiveText';
 import { l8Of } from '../../src/levels/L8/access';
+import { arenaBoss, carrierTarget } from '../../src/levels/L8/actorState';
 
 /** The courier enters each cage alone; the corgi and survivor group wait outside until it clears. */
 export async function checkL8Route(): Promise<void> {
@@ -81,7 +82,7 @@ export async function checkL8Route(): Promise<void> {
         ).toBe(false);
       }
       // The opening tunnel cohort would make the group flee; this probe is about the gates, so the opening wave is gone.
-      for (const e of w.systems.infected!.active) if (!e.infected!.arenaBoss && !e.infected!.arenaCarrier) e.health.current = 0;
+      for (const e of w.systems.infected!.active) if (!arenaBoss(e) && !carrierTarget(e)) e.health.current = 0;
       zoo.bosses.updateGates();
       // The group waits 8 m outside the entry gate, the courier steps in: the gate must not shut on them.
       const gate = stage.entry,
@@ -116,7 +117,7 @@ export async function checkL8Route(): Promise<void> {
         // the preceding enclosures were being checked.
         if (firstZebra.civilian && !firstZebra.infection) w.systems.npcs!.civilians.outbreak!.infect(firstZebra, player.id);
         for (let tick = 0; tick < 600; tick++) w.update();
-        const herd = arena.ids.map(id => w.entities.get(id)!).filter(e => e.infected?.arenaBoss?.arena === 'zebra' && e.health.current > 0);
+        const herd = arena.ids.map(id => w.entities.get(id)!).filter(e => arenaBoss(e)?.arena === 'zebra' && e.health.current > 0);
         expect(arena.phase, 'zebra encounter stays dormant while the courier is beyond the entry fence').toBe(0);
         expect(herd.length, 'a zebra has turned before the courier enters').toBeGreaterThan(0);
         expect(

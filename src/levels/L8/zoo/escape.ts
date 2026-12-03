@@ -1,3 +1,4 @@
+import { carrierTarget, clearCarrierTarget, setCarrierTarget } from '../actorState';
 /**
  * L8 zoo escape: departure, the due breach, the objective and escape markers, tunnel pressure, picking up residents,
  * the escort guards, Reyes' fallback and the roster. Functions of the LevelEightZoo controller.
@@ -87,7 +88,7 @@ export function breachWhenDue(controller: LevelEightZoo): void {
       s.perimeterGateReleased[i] = arrivals.length > 0;
       if (i === 0 && arrivals.length && s.animals[5]) {
         s.animalInterceptionId = arrivals[0];
-        w.entities.get(arrivals[0])!.infected!.arenaCarrier = s.animals[5];
+        setCarrierTarget(w.entities.get(arrivals[0])!, s.animals[5]);
         ai.pursueTarget(arrivals[0], s.animals[5]);
       }
     }
@@ -261,10 +262,10 @@ export function tunnelPressure(controller: LevelEightZoo): void {
     } else if (arrival.id === s.animalInterceptionId && s.animals[5]) {
       if (infected.pressureTarget?.id !== s.animals[5] && infected.human?.focusId !== s.animals[5])
         ai.pursueTarget(arrival.id, s.animals[5]);
-    } else if (infected.arenaCarrier) {
-      const target = w.entities.get(infected.arenaCarrier);
+    } else if (carrierTarget(w.entities.get(arrival.id))) {
+      const target = w.entities.get(carrierTarget(w.entities.get(arrival.id))!);
       if (!target || target.health.current <= 0 || distance(w.entities.get(arrival.id)!.transform, w.entities.get(1)!.transform) <= 9) {
-        delete infected.arenaCarrier;
+        clearCarrierTarget(w.entities.get(arrival.id)!);
         ai.pursueTarget(arrival.id, 1);
       }
     }

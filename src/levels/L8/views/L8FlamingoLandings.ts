@@ -1,3 +1,4 @@
+import { arenaBoss } from '../actorState';
 import { Color, DoubleSide, Group, InstancedMesh, Matrix4, MeshBasicNodeMaterial, RingGeometry, Vector3 } from 'three/webgpu';
 import { l8FlamingoLanding, l8FlamingoLandingCount } from '../data/bosses';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -37,7 +38,7 @@ export class L8FlamingoLandings extends Group {
     const scaleBySlot = new Map<number, number>();
     for (const id of arena.ids) {
       const entity = world.entities.get(id),
-        boss = entity?.infected?.arenaBoss,
+        boss = arenaBoss(entity),
         attack = entity?.infected?.specialAttack;
       if (!boss || attack?.move !== 'flamingo.dive' || attack.stage !== 'telegraph') continue;
       const span = Math.max(1, attack.activeTick - attack.startTick);

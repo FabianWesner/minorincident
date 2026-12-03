@@ -80,7 +80,7 @@ export class PropThrows {
   }
   /** Nearest available retained corpse or movable E26 medium prop, with stable id ties. */
   nearestObject(source: EntitySnapshot, radius: number, lightOnly = false): { id: number; corpse: boolean; living: boolean } | undefined {
-    if (source.infected?.arenaBoss) return this.nearestArenaObject(source, radius, lightOnly);
+    if (this.world.hooks.infected?.projectileSelection?.(this.world, source)) return this.nearestArenaObject(source, radius, lightOnly);
     this.object.id = 0;
     this.objectDistanceSquared = (radius + 1e-9) ** 2;
     for (const e of this.world.entities.iterate())
@@ -97,7 +97,7 @@ export class PropThrows {
     radius: number,
     lightOnly = false,
   ): { id: number; corpse: boolean; living: boolean } | undefined {
-    const gorilla = source.infected?.arenaBoss?.arena === 'gorilla';
+    const heavyObjects = this.world.hooks.infected?.projectileSelection?.(this.world, source)?.heavyObjects ?? false;
     this.object.id = 0;
     this.objectDistanceSquared = (radius + 1e-9) ** 2;
     for (const e of this.world.entities.iterate())
@@ -105,21 +105,21 @@ export class PropThrows {
         this.considerObject(source, e.id, true, e.transform);
     for (const p of this.world.systems.props?.items ?? [])
       if (
-        (lightOnly ? p.metadata.class === 'light' : gorilla ? p.metadata.mass <= 1500 : p.metadata.class === 'medium') &&
+        (lightOnly ? p.metadata.class === 'light' : heavyObjects ? p.metadata.mass <= 1500 : p.metadata.class === 'medium') &&
         !p.fixed &&
         !p.braced &&
         p.body.isEnabled()
       )
         this.considerObject(source, p.entityId, false, p.body.translation());
     for (const p of this.props)
-      if ((lightOnly ? p.class === 'light' : gorilla ? p.mass <= 1500 : p.class === 'medium') && p.body.isEnabled())
+      if ((lightOnly ? p.class === 'light' : heavyObjects ? p.mass <= 1500 : p.class === 'medium') && p.body.isEnabled())
         this.considerObject(source, p.id, false, p.body.translation());
-    if (gorilla && !lightOnly)
+    if (heavyObjects && !lightOnly)
       for (const e of this.world.systems.infected!.active)
         if (
           e.id !== source.id &&
           e.health.current > 0 &&
-          !e.infected!.arenaBoss &&
+          !this.world.hooks.infected?.projectileSelection?.(this.world, e) &&
           !e.infected!.pursuit &&
           !e.infected!.thrownBy &&
           !e.emerging &&
@@ -154,8 +154,7 @@ export class PropThrows {
       if (
         e.id === source.id ||
         !!infectedTraits(e.archetype)?.alpha ||
-        e.infected?.arenaBoss ||
-        e.infected?.arenaCarrier ||
+        this.world.hooks.infected?.reservesActor?.(this.world, e) ||
         e.attachedTo !== undefined ||
         this.reserved(e.id) ||
         !e.infected ||
@@ -222,7 +221,7 @@ export class PropThrows {
     return true;
   }
   holdSpecial(source: EntitySnapshot, a: InfectedSpecialAttack): void {
-    if (source.infected?.arenaBoss && a.projectile) {
+    if (this.world.hooks.infected?.projectileSelection?.(this.world, source) && a.projectile) {
       this.positionSpecial(a, false);
       return;
     }
@@ -258,7 +257,7 @@ export class PropThrows {
     for (const flight of this.flights) if (flight.prop.id === id) return;
     if (
       this.reserved(id) ||
-      (source.infected?.arenaBoss?.roof
+      (this.world.hooks.infected?.projectileSelection?.(this.world, source)?.elevatedSight
         ? !this.world.systems.combat!.query.visible(source.transform, { x: p.x, y: (p.y ?? 0) + 0.5, z: p.z })
         : !this.world.systems.infected!.hearing.lineOfSight(source.transform, p))
     )
@@ -269,7 +268,7 @@ export class PropThrows {
     this.objectDistanceSquared = squared;
   }
   launchSpecial(source: EntitySnapshot, a: InfectedSpecialAttack, radius: number, arenaRange = 15, speed = 12, lift = false): boolean {
-    if (source.infected?.arenaBoss) return this.launchArenaSpecial(source, a, radius, arenaRange, speed, lift);
+    if (this.world.hooks.infected?.projectileSelection?.(this.world, source)) return this.launchArenaSpecial(source, a, radius, arenaRange, speed, lift);
     if (!a.pickup && !this.pickupSpecial(source, a, radius)) return false;
     const object = a.pickup!;
     const entity = this.world.entities.get(object.objectId);
@@ -539,7 +538,7 @@ export class PropThrows {
     speed = 12,
     lift = false,
   ): boolean {
-    const object = this.nearestObject(source, radius, (source.infected?.arenaBoss?.barrage ?? 0) > 0);
+    const object = this.nearestObject(source, radius, this.world.hooks.infected?.projectileSelection?.(this.world, source)?.lightOnly ?? false);
     if (!object) return false;
     const dx = a.target.x - source.transform.x,
       dz = a.target.z - source.transform.z,
@@ -557,9 +556,8 @@ export class PropThrows {
       distance: 0,
       range: Math.max(0.1, Math.min(range, distance - (object.living ? 2 : 0))),
       speed,
-      ...(source.infected?.arenaBoss
-        ? { fromY: source.transform.y + 0.6, toY: this.world.systems.districts?.groundHeight(a.target.x, a.target.z) ?? 0 }
-        : {}),
+      fromY: source.transform.y + 0.6,
+      toY: this.world.systems.districts?.groundHeight(a.target.x, a.target.z) ?? 0,
       ...(infectedSpecialMoves[a.move].lob && a.target.id !== 1 ? { lob: true } : {}),
     };
     const body = this.world.entities.get(object.id);
@@ -644,14 +642,7 @@ export class PropThrows {
         actionId: `infected.${a.move}`,
         origin: old,
         direction: { x: f.dx, z: f.dz },
-        base:
-          source.infected?.arenaBoss?.arena === 'gorilla'
-            ? source.infected.arenaBoss.barrage
-              ? 18
-              : 65
-            : f.lob && victim.id !== 1
-              ? 8
-              : 30,
+        base: this.world.hooks.infected?.projectileBase?.(this.world, source) ?? (f.lob && victim.id !== 1 ? 8 : 30),
         multiplier: 1,
         type: 'projectile',
         knockback: 0,

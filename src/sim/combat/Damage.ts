@@ -63,12 +63,13 @@ export function damageAmount(
   shieldFaceDot = 0.5,
   megaVulnerable = false,
   hardFullExplosive = false,
+  levelDirectScale = false,
 ): number {
   let amount = hit.base * hit.multiplier;
   const act = actionTraits(hit.actionId),
     traits = infectedTraits(target.archetype);
   // Preserve the old 4.5 direct tick against the campaign Mega and arena bosses.
-  if (act?.bossDirectScale !== undefined && hit.type === 'bullet' && (target.infected?.pursuit || target.infected?.arenaBoss))
+  if (act?.bossDirectScale !== undefined && hit.type === 'bullet' && (target.infected?.pursuit || levelDirectScale))
     amount *= act.bossDirectScale;
   const fireScale = traits?.fireScale;
   if (fireScale && (hit.fire || !!act?.fire || (!!fireScale.environmental && environmentalFireIds.has(hit.actionId))))
@@ -148,13 +149,14 @@ export class Damage {
         dHypot(origin.x - target.transform.x, origin.z - target.transform.z) <= target.combat.radius + 0.8);
     const faceDot = infectedTraits(target.archetype)?.riotShield ? dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) : 0.5;
     const directionalHit = target.combat?.shield && hit.shotOrigin ? { ...hit, origin } : hit;
-    let amount = damageAmount(directionalHit, target, open, faceDot, worldFlag(this.world, 'bossVulnerable'), hardFullExplosive);
+    let amount = damageAmount(directionalHit, target, open, faceDot, worldFlag(this.world, 'bossVulnerable'), hardFullExplosive,
+      this.world.hooks.actorCombat?.(this.world, target)?.directScale);
     const armour = this.world.rules.mega.profile.armour;
     if (
       armour &&
       target.infected?.pursuit &&
       target.infected.megaPhase === armour.phase &&
-      !target.infected.megaArmourBroken &&
+      !this.world.hooks.armourBroken?.(this.world, target) &&
       !hit.actionId.includes('flamethrower') &&
       !hit.actionId.startsWith('environment.')
     ) {
@@ -164,15 +166,8 @@ export class Damage {
       const back = (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / d < armour.rearDot;
       if (!(back && (target.infected.megaWeakTicks ?? 0) > 0)) amount *= armour.multiplier;
     }
-    const arena = target.infected?.arenaBoss;
-    // Allies (soldiers, group) only scratch the animals, so the courier owns the boss fight and the flock is not gone before its title shows.
-    if (arena && !hit.arenaScenery) {
-      const exposed = this.world.tick < arena.exposedUntil;
-      // The gorilla keeps its authored 1,200 HP. Its thick hide and shorter
-      // openings make sustained fire a duel instead of a single magazine.
-      const multiplier = arena.arena === 'gorilla' ? (exposed ? 0.28 : 0.08) : exposed ? 1.8 : 0.6;
-      amount *= multiplier * (hit.sourceId === 1 ? 1 : 0.2);
-    }
+    const levelScale = this.world.hooks.damageScale?.(this.world, target, hit);
+    if (levelScale !== undefined) amount *= levelScale;
     return glance ? amount * riotShieldResponse.chipFraction : amount;
   }
   /** True only for an actual frontal riot shield firearm hit outside contact and break windows. */
@@ -351,7 +346,7 @@ export class Damage {
     act: ReturnType<typeof actionTraits>,
   ): DamageEvent | null {
     if (target.environmentObject) return null; // placement parts own this prop's durability
-    if (target.infected?.arenaBoss)
+    if (this.world.hooks.actorCombat?.(this.world, target)?.protectHit)
       hit = { ...hit, permanent: true, knockback: 0, stagger: 0, knockdown: false, knockdownTicks: 0, part: undefined };
     else if (act?.infectedKnockdownTicks !== undefined && target.faction === 'infected')
       hit = { ...hit, knockdownTicks: Math.max(hit.knockdownTicks ?? 0, act.infectedKnockdownTicks) };
@@ -453,7 +448,7 @@ export class Damage {
     const brain = target.infected;
     const lightFirearmHit = (hit.type === 'bullet' || hit.type === 'projectile') && !act?.heavyFirearm;
     if (brain && lightFirearmHit && hit.stagger > 0 && !brain.pursuit) {
-      const heavy = !!brain.arenaBoss || !!traits?.heavyPoise;
+      const heavy = !!this.world.hooks.actorCombat?.(this.world, target)?.heavyPoise || !!traits?.heavyPoise;
       const attack = brain.state === 'attack' || (!!brain.specialAttack && brain.specialAttack.stage === 'telegraph');
       const committed =
         brain.state === 'attack' && brain.until - this.world.tick <= Math.ceil(infectedDef(target.archetype ?? '').windup * 30);
@@ -664,7 +659,7 @@ export class Damage {
     const combat = target.combat!;
     const heavy =
       target.health.current === 0 ||
-      (!target.infected?.arenaBoss &&
+      (!this.world.hooks.actorCombat?.(this.world, target)?.avoidHeavyReaction &&
         !mega &&
         ((!!special && !traits?.alpha) || (!normal && ((hit.type === 'explosive' && !act?.lightBlast) || hit.type === 'vehicle'))));
     const downed = combat.reaction?.heavy && combat.reaction.until > this.world.tick;
@@ -674,7 +669,7 @@ export class Damage {
       combat.reaction = {
         index: (previous + 1) % 6,
         started: this.world.tick,
-        until: this.world.tick + (heavy ? 80 : Math.max(target.infected?.arenaBoss ? 8 : 1, ticksCeil(stagger))),
+        until: this.world.tick + (heavy ? 80 : Math.max(this.world.hooks.actorCombat?.(this.world, target)?.minimumReactionTicks ?? 1, ticksCeil(stagger))),
         direction: { ...hit.direction },
         from,
         to: { x: target.transform.x, z: target.transform.z },

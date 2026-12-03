@@ -1,5 +1,5 @@
 /** Attack telegraphs, special-state tells, animal cues and their retirement. */
-import { viewConfigOf } from '../../../presentation/levelPresentation';
+import { presentationOf, viewConfigOf } from '../../../presentation/levelPresentation';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { readableTelegraphs } from '../telegraphPriority';
 import { megaAlpha } from '../../../data/megaAlpha';
@@ -15,6 +15,10 @@ export class VfxTelegraphs {
     private readonly state: VfxState,
     private readonly services: VfxServices,
   ) {}
+
+  private isBoss(entity: EntitySnapshot | undefined): boolean {
+    return !!entity && !!presentationOf(this.state.world).actor?.traits(entity)?.boss;
+  }
 
   telegraphColor(kind: TelegraphKind): number {
     return this.state.colorblind ? (kind === 'bloated' ? 0xffb347 : 0xffffff) : kind === 'bloated' ? 0xff682d : 0xff4824;
@@ -72,7 +76,7 @@ export class VfxTelegraphs {
     const { shape, width } = this.tellShape(kind, lane, source, animalShape);
     const ground = this.state.world.systems.districts?.groundHeight(position.x, position.z) ?? 0;
     if (move === 'zebra.stampede' && source) this.stampedeDust(source);
-    const tellLift = source?.infected?.arenaBoss ? 0.2 : 0.065;
+    const tellLift = this.isBoss(source) ? 0.2 : 0.065;
     const slot = this.state.telegraphs.spawn(
       this.state.time,
       1e9,
@@ -137,7 +141,7 @@ export class VfxTelegraphs {
       : move === 'elephant.charge'
         ? 3.5
         : move === 'zebra.stampede'
-          ? source?.infected?.arenaBoss
+          ? this.isBoss(source)
             ? (area?.radius ?? 0.75) * 2
             : 1.5
           : (area?.radius ?? 1) * 2;
@@ -153,10 +157,10 @@ export class VfxTelegraphs {
     const move = 'move' in event ? event.move : undefined;
     const area = 'area' in event ? event.area : undefined;
     const target = 'target' in event ? event.target : undefined;
-    const arenaThrow = !!source?.infected?.arenaBoss && (move === 'gorilla.grab-throw' || move === 'monkey.debris');
+    const arenaThrow = this.isBoss(source) && (move === 'gorilla.grab-throw' || move === 'monkey.debris');
     const directional =
       !arenaThrow &&
-      ((!!source?.infected?.arenaBoss && (move === 'flamingo.dive' || move === 'monkey.grab')) ||
+      ((this.isBoss(source) && (move === 'flamingo.dive' || move === 'monkey.grab')) ||
         move === 'alpha.pounce' ||
         move === 'alpha.charge' ||
         move === 'elephant.charge' ||
@@ -217,7 +221,7 @@ export class VfxTelegraphs {
       duration = 'duration' in event ? event.duration : 0.6;
     // Visual habitat slabs sit above the physics ground. The ring must
     // clear those slabs as well as the collision surface.
-    const tellLift = source?.infected?.arenaBoss ? 0.2 : 0.065;
+    const tellLift = this.isBoss(source) ? 0.2 : 0.065;
     const ringSlot = this.state.telegraphs.spawn(
       this.state.time,
       1e9,

@@ -136,7 +136,10 @@ describe('tick descriptors', () => {
           for (let i = 0; i <= 900; i++) {
             if (i % 150 === 0) {
               const state = world.getState();
-              for (const e of state.entities) uncovered(e, entityTicks as AnyTickFields, 'entity', missing);
+              for (const e of state.entities) uncovered(e, {
+                ...(entityTicks as AnyTickFields),
+                ...(world.level?.actorTicks ? { levelActor: { obj: world.level.actorTicks as AnyTickFields } } : {}),
+              }, 'entity', missing);
               if (world.systems.missions) uncovered(world.systems.missions.state, stateFields(world), 'mission', missing);
               for (const [name, seam] of checkpointSeams(world))
                 uncovered(structuredClone(seam.snapshot()), seam.ticks as AnyTickFields | undefined, `seam:${name}`, missing);

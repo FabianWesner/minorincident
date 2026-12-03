@@ -64,3 +64,10 @@ export function setClearingStreet(actor: EntitySnapshot, active: boolean): void 
     if (!Object.keys(actor.levelActor).length) delete actor.levelActor;
   }
 }
+
+/** Upgrade actor state before a checkpoint or chunk restore is rebased. */
+export function prepareActorRestore(actor: EntitySnapshot): void {
+  armyApproach(actor);
+  clearingStreet(actor);
+  breachLeg(actor);
+}

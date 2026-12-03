@@ -5,6 +5,7 @@ import { labTools, labLayout } from './labApi';
  * around the L4 controller (LevelFourWar).
  */
 import { installApproachOrders } from './approachOrders';
+import { prepareActorRestore } from './actorState';
 import { installMovingContact } from './movingContact';
 import { dist } from '../../core/maths';
 import { warmL4Alarm } from './l4AlarmWarmup';
@@ -60,6 +61,7 @@ export class L4Controller implements LevelController {
 }
 
 export const levelFour: LevelPackage = {
+  prepareActorRestore,
   tools: levelToolingEnabled ? labTools : undefined,
   lab: levelToolingEnabled ? { layout: labLayout } : undefined,
   dialogue: levelFourDialogue,

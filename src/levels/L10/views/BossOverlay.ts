@@ -24,7 +24,7 @@ export class BossOverlay implements LevelView {
     const mega = world.scenario === 'L10' ? world.systems.megaPursuit?.entity() : undefined;
     this.weakSpot.visible = !!mega && mega.health.current > 0 && !mega.hidden && !mega.infected?.hidden &&
       worldFlag(world, 'bossVulnerable') &&
-      (!!mega.infected?.megaArmourBroken || (mega.infected?.megaWeakTicks ?? 0) > 0 || mega.infected?.megaPhase === 3);
+      (!!mega.levelActor?.l10Finale?.armourBroken || (mega.infected?.megaWeakTicks ?? 0) > 0 || mega.infected?.megaPhase === 3);
     if (mega && this.weakSpot.visible) {
       const p = mega.transform;
       this.weakSpot.position.set(p.x - Math.cos(p.yaw) * 0.55, p.y + 1.05, p.z + Math.sin(p.yaw) * 0.55);

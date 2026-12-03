@@ -17,6 +17,7 @@ import {
   type PerspectiveCamera,
 } from 'three/webgpu';
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
+import { presentationOf } from '../presentation/levelPresentation';
 import { attribute, vec4, renderOutput, texture, viewportUV, Fn, Discard } from 'three/tsl';
 import { Ray, ShapeType, type Collider } from '@dimforge/rapier3d-compat';
 import { infectedDefinitions, infectedTraits } from '../data/infected';
@@ -33,11 +34,11 @@ export const followerBarsAlwaysMax = 5;
 export const followerBarCap = Infinity;
 /** Shielded riot infected and Alphas always keep their bar; the Mega does after cure installation. */
 const noExclusions: ReadonlySet<number> = new Set();
-const mandatoryBar = (e: EntitySnapshot, excluded: ReadonlySet<number> = noExclusions) =>
+const mandatoryBar = (e: EntitySnapshot, excluded: ReadonlySet<number> = noExclusions, levelMandatory = false) =>
   !!e.combat?.shield ||
   (!!infectedTraits(e.archetype)?.alpha && !e.infected?.pursuit) ||
   (!!e.infected?.pursuit && !excluded.has(e.id)) ||
-  !!e.infected?.arenaBoss?.engaged;
+  levelMandatory;
 export const isFollower = (e: EntitySnapshot) =>
   (e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1 || e.escort?.order === 'follow') &&
   !e.hidden &&
@@ -46,11 +47,10 @@ export const isFollower = (e: EntitySnapshot) =>
   e.health.current > 0 &&
   !e.corpse;
 /** Player interactions persist; proximity or damage from another actor alone reveals nothing. */
-export function barEligible(e: EntitySnapshot, player: { x: number; z: number }, bar: boolean, excluded: ReadonlySet<number> = noExclusions): boolean {
+export function barEligible(e: EntitySnapshot, player: { x: number; z: number }, bar: boolean, excluded: ReadonlySet<number> = noExclusions, hidden = false, levelMandatory = false): boolean {
   if (e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1 || e.escort?.order === 'follow')
     return isFollower(e);
-  // The old elephant's bar appears when his finale fight engages, never while he waits in his enclosure.
-  if (e.infected?.arenaBoss?.arena === 'elephant' && !e.infected.arenaBoss.engaged) return false;
+  if (hidden) return false;
   return (
     bar &&
     e.faction === 'infected' &&
@@ -59,7 +59,7 @@ export function barEligible(e: EntitySnapshot, player: { x: number; z: number },
     !e.hidden &&
     !e.infected.hidden &&
     !e.corpse &&
-    (mandatoryBar(e, excluded) ||
+    (mandatoryBar(e, excluded, levelMandatory) ||
       !!e.infected.hitByPlayer ||
       ((e.infected.targetId === 1 ||
         e.infected.heardTargetId === 1 ||
@@ -91,6 +91,7 @@ export function nearestHealthyAttackers(
   entities: Iterable<EntitySnapshot>,
   player: { x: number; z: number },
   excluded: ReadonlySet<number> = noExclusions,
+  levelMandatory: (entity: EntitySnapshot) => boolean = () => false,
 ): Set<number> {
   const nearest: { id: number; distance: number }[] = [];
   for (const e of entities) {
@@ -100,7 +101,7 @@ export function nearestHealthyAttackers(
       e.hidden ||
       e.infected?.hidden ||
       e.corpse ||
-      mandatoryBar(e, excluded) ||
+      mandatoryBar(e, excluded, levelMandatory(e)) ||
       e.infected?.hitByPlayer ||
       !(
         e.infected?.targetId === 1 ||
@@ -192,7 +193,7 @@ export class HealthBars extends Group {
     this.stopHit = world.events.on('combat.hit', event => {
       if (event.type !== 'combat.hit' || event.amount <= 0) return;
       const e = world.entities.get(event.targetId);
-      if (!e?.infected || !(e.infected.arenaBoss || e.infected.special === 'armor' || e.combat?.shield) || e.health.max <= 0) return;
+      if (!e?.infected || !(presentationOf(world).actor?.traits(e)?.boss || e.infected.special === 'armor' || e.combat?.shield) || e.health.max <= 0) return;
       const current = healthFraction(e.health.current, e.health.max),
         previous = healthFraction(e.health.current + event.amount, e.health.max);
       const chip = this.chips.get(e.id, e.archetype);
@@ -267,7 +268,7 @@ export class HealthBars extends Group {
     // Keep the six closest healthy attackers; damaged and mandatory bars are
     // still useful information and remain visible at any distance.
     const excluded = this.mandatoryExclusions;
-    const nearbyAttackerIds = nearestHealthyAttackers(this.world.entities.iterate(), player.transform, excluded);
+    const nearbyAttackerIds = nearestHealthyAttackers(this.world.entities.iterate(), player.transform, excluded, e => !!presentationOf(this.world).actor?.traits(e)?.healthBarMandatory);
     const c: BarContext = { camera, width, height, occluded, player, squad, ally, compactFollowers, excluded, nearbyAttackerIds };
     for (const e of this.world.entities.iterate()) {
       const slot = this.barSlot(e, c);
@@ -322,9 +323,10 @@ export class HealthBars extends Group {
     e: EntitySnapshot,
     { camera, width, height, player, squad, ally, compactFollowers, excluded, nearbyAttackerIds }: BarContext,
   ): BarSlot | undefined {
-    if (!(squad.has(e.id) ? ally(e) : barEligible(e, player.transform, this.definitions.get(e.archetype)?.bar === true, excluded)))
+    const traits = presentationOf(this.world).actor?.traits(e);
+    if (!(squad.has(e.id) ? ally(e) : barEligible(e, player.transform, this.definitions.get(e.archetype)?.bar === true, excluded, traits?.healthBarHidden, traits?.healthBarMandatory)))
       return undefined;
-    if (e.faction === 'infected' && !mandatoryBar(e, excluded) && !e.infected?.hitByPlayer && !nearbyAttackerIds.has(e.id))
+    if (e.faction === 'infected' && !mandatoryBar(e, excluded, traits?.healthBarMandatory) && !e.infected?.hitByPlayer && !nearbyAttackerIds.has(e.id))
       return undefined;
     // Riot/Alpha/Mega bars remain mandatory, including healthy threats.
     if (!pickBodies.bounds(e.id, this.bounds)) return undefined;
@@ -364,7 +366,7 @@ export class HealthBars extends Group {
       y + displaySize.height / 2 >= this.heroScreen.top - 2 &&
       y - displaySize.height / 2 <= this.heroScreen.bottom + 2
     ) {
-      if (!follower && !mandatoryBar(e) && !(e.infected?.special === 'armor' && e.infected.hitByPlayer)) return undefined;
+      if (!follower && !mandatoryBar(e, noExclusions, traits?.healthBarMandatory) && !(e.infected?.special === 'armor' && e.infected.hitByPlayer)) return undefined;
       y = this.heroScreen.top - 4 - displaySize.height / 2;
     }
     if (
@@ -418,7 +420,7 @@ export class HealthBars extends Group {
     let chipPx = 0;
     // Small hits on armored and shielded infected can move the red fill by
     // less than a pixel. Show the same damage chip used for arena bosses.
-    if ((e.infected?.arenaBoss || e.infected?.special === 'armor' || e.combat?.shield) && !follower) {
+    if ((presentationOf(this.world).actor?.traits(e)?.boss || e.infected?.special === 'armor' || e.combat?.shield) && !follower) {
       const held = this.chips.get(e.id, e.archetype),
         chip = held && held.at <= this.world.tick ? held : { last: fraction, from: fraction, at: -Infinity };
       if (fraction < chip.last - 1e-6) {

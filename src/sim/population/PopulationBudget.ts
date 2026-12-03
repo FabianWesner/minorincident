@@ -197,7 +197,7 @@ export class PopulationBudget {
         !b ||
         a.health.current > 0 ||
         b.recoverAt < 0 ||
-        b.arenaBoss ||
+        this.host.world.hooks.infected?.retainPopulationActor?.(this.host.world, a) ||
         b.pursuit ||
         b.scripted ||
         a.emerging ||
@@ -228,7 +228,7 @@ export class PopulationBudget {
         a.corpse ||
         a.pendingAdmission ||
         b.scripted ||
-        b.arenaBoss ||
+        world.hooks.infected?.retainPopulationActor?.(world, a) ||
         b.pursuit ||
         b.specialAttack ||
         a.combat?.attacking ||

@@ -33,39 +33,6 @@ export interface InfectedState extends RouteState {
   thrownBy?: number;
   /** A wide body (brute, butcher, riot) whose steering stalled near the courier (`seek`) walks the admission grid until this tick instead of its wide grid (shop-shelf pocket). */
   wideFallbackUntil?: number;
-  arenaBoss?: {
-    /** The arena (level data id) this boss belongs to. */
-    arena: string;
-    slot: number;
-    engaged: boolean;
-    exposedUntil: number;
-    readyAt: number;
-    enraged?: boolean;
-    displayHp?: number;
-    scattered?: boolean;
-    ledgeThrow?: boolean;
-    shakeHits?: number;
-    scavengeId?: number;
-    scavengeProgress?: { x: number; z: number; at: number };
-    motionProgress?: { x: number; z: number; at: number };
-    smashId?: string;
-    roof?: boolean;
-    leaderEntered?: boolean;
-    followUpThrow?: boolean;
-    approach?: 'gorilla.roar' | 'gorilla.pound';
-    approachProgress?: { x: number; z: number; at: number };
-    barrage?: number;
-    hunt?: { x: number; z: number; until: number; flank: boolean; mate?: boolean };
-    /** PO 11-30: the current flank leap is a mate's retaliation (lighter, no pin). */ mateLunge?: boolean;
-    traversal?: { start: number; from: { x: number; y: number; z: number }; to: { x: number; y: number; z: number }; roof: boolean };
-    pace?: { x: number; z: number };
-    cover?: { x: number; z: number; until: number; hold?: number };
-    coverAt?: number;
-    hpMark?: { hp: number; at: number };
-    /** PO 11-30: a monkey's next debris lob goes at this waiting survivor. */ throwAt?: { id: number; x: number; z: number };
-    /** PO 11-30: lion mate's retaliation cooldown. */ retaliateAt?: number;
-  };
-  arenaCarrier?: number;
   /** Data-driven E07 Alpha identity; absent on legacy saves, where Brute is the default. */
   alphaType?: import('../../data/alphaTypes').AlphaType;
   /** Entity-owned start time keeps the shared one-second admission limit checkpoint-safe. */
@@ -128,8 +95,6 @@ export interface InfectedState extends RouteState {
   /** Finale state travels with the one stalker through phase checkpoints. */
   megaPhase?: 1 | 2 | 3;
   megaWeakTicks?: number;
-  megaBurnTicks?: number;
-  megaArmourBroken?: boolean;
   /** Courier/companion hit memory, refreshed on damage. Archetype brains pursue the source; vision brains receive one hit-time move. */
   provoked?: { id: number; until: number };
   /** Finite authored pressure for archetypes that do not use the pedestrian brain. */
