@@ -64,6 +64,19 @@ export const levelSix: LevelPackage = {
   rules: level6Rules,
   hooks: level6Hooks,
   installWorld(world) {
+    world.systems.infected!.events.on('human.perceiving', event => {
+      if (event.type !== 'human.perceiving') return;
+      const brain = world.entities.get(event.actorId)?.infected?.human;
+      if (brain?.mode === 'attracted' && brain.search.completeApproach) world.systems.infected!.holdHumanSight(event.actorId);
+    });
+    world.systems.infected!.events.on('focus.released', event => {
+      if (event.type !== 'focus.released') return;
+      const brain = world.entities.get(event.actorId)?.infected?.human;
+      if (!brain) return;
+      brain.focusId = event.focus.id;
+      if (Object.hasOwn(event.focus, 'until')) brain.focusUntil = event.focus.until;
+      else delete brain.focusUntil;
+    });
     world.systems.infected!.events.on('brains.ready', () => {
       const state = l6Of(world.systems.missions) ? world.systems.missions!.state.l6 : undefined;
       const npcs = world.systems.npcs!;

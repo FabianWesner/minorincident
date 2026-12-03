@@ -1,8 +1,15 @@
 import type { LayoutGeometryStrategy, LayoutDecorationStrategy, LayoutBarricadeStrategy } from '../district/layoutGeometryStrategy';
 import type { PlacementStrategy } from '../district/placementStrategy';
-import type { FollowerPlanStrategy, FollowerDefenceStrategy } from '../followers/motionStrategy';
-import type { CompanionGuide } from '../npc/companionGuide';
+import type {
+  FollowerPlanStrategy,
+  FollowerDefenceStrategy,
+  FollowerTrackingStrategy,
+  FollowerCatchUpStrategy,
+  FollowerTravelStrategy,
+} from '../followers/motionStrategy';
 import type { DamageStrategy } from '../combat/damageStrategy';
+import type { InfectedSenses } from '../ai/infected/senses';
+import type { SightingFocusStrategy } from '../ai/infected/focusPolicy';
 /**
  * The contract between the mission engine / shared systems and a level package (src/levels/LN). Shared code knows a
  * level only through these types and the registry (levelRegistry.ts); it never imports level code. One level is active
@@ -24,7 +31,6 @@ import type {
   Trigger,
 } from '../missions/types';
 import type { TickFields } from '../../core/ticks';
-import type { NavGrid } from '../nav/NavGrid';
 import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { TownAftermath } from '../district/continuity';
@@ -103,6 +109,8 @@ export interface LevelPackage extends LevelPackageViews {
    *  `world.levelServices` before constructing them (they find each other there) and registers its own sim.tick listeners in
    *  their fixed order. */
   installWorld?(world: SimWorld, carry: LevelCarryIn): void;
+  /** Authored population installation after shared NPC setup and before destruction/world services. */
+  installPopulation?(world: SimWorld, carry: LevelCarryIn): void;
   /** Install the shared district toy devices authored by this level's layouts. */
   readonly installToys?: { readonly bicycleAnchor: string; readonly bicycleParkingAnchor: string };
   /** Anchors around which the level keeps its ambient population clear. */
@@ -151,25 +159,17 @@ export interface FollowerDefence {
 export interface LevelSimHooks {
   /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */
   readonly layout?: LevelLayoutHooks;
-  /** The level drives this actor at a fixed point of its shared tick (boss arenas, a sealed boundary, a scripted column, the
-   *  courier's respawn placement); true = consumed. */
-  drivesActor?(world: SimWorld, e: EntitySnapshot, point: ActorPoint): boolean;
   /** Story protection: 'untargeted' = the infected ignore the actor entirely (waiting story actors, dormant animals, a
    *  protected crew); 'stays-human' = it stays human and standing (`playing` = the mission is not in its result phase). */
   protects?(world: SimWorld, e: EntitySnapshot, how: 'untargeted' | 'stays-human', playing: boolean): boolean;
   /** Infected brains, bites and the spawn director's reservations (src/sim/ai). */
   readonly infected?: LevelInfectedHooks;
-  /** The companion (Companion, Npcs). */
-  readonly companion?: CompanionGuide;
   /** Followers and other scripted NPC movement (Survivors, defence, Npcs). */
   readonly followers?: LevelFollowerHooks;
   /** Civilians in the outbreak (Outbreak, zoo animals). */
   readonly civilians?: LevelCivilianHooks;
   /** Allied fighters (Allies). */
   readonly allies?: LevelAllyHooks;
-  /** The courier's mode in a scripted phase: 'hatch' = she fights from the vehicle's hatch; 'held' = no locomotion and no
-   *  carried weapons; 'swap-locked' = weapon swaps are blocked. */
-  courierMode?(world: SimWorld, mode: 'hatch' | 'held' | 'swap-locked'): boolean;
   /** Damage (Damage, the Mega). */
   readonly damage?: DamageStrategy;
 }
@@ -202,17 +202,21 @@ export interface LevelLayoutHooks {
   finalizeDistrict?(districtId: string, layout: DistrictLayout): void;
 }
 
-/** Follower movement and defence are independent strategies. The two navigation extension methods are explicit
- * exceptions for nav-only lane recovery, counted individually by the architecture guard. */
+/** Follower movement and defence are independent strategies; navigation follows the authored geometry. */
 export interface LevelFollowerHooks {
+  readonly tracking?: FollowerTrackingStrategy;
+  readonly catchUp?: FollowerCatchUpStrategy;
+  readonly travel?: FollowerTravelStrategy;
   readonly formation?: FollowerPlanStrategy;
   readonly defence?: FollowerDefenceStrategy;
-  navigation?(world: SimWorld, e: EntitySnapshot): NavGrid | undefined;
-  crossesNavOnly?(world: SimWorld, e: EntitySnapshot): boolean;
 }
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */
 export interface LevelInfectedHooks {
+  readonly senses?: InfectedSenses;
+  /** Advance an actor through a level-owned controller before its ordinary infected brain. */
+  driveActor?(world: SimWorld, e: EntitySnapshot): boolean;
+  readonly sightingFocus?: SightingFocusStrategy;
   /** Turn slots kept free for authored arrivals, given the director's reservation. */
   turnReserve?(world: SimWorld, victim: EntitySnapshot, reserved: number): number;
 }
@@ -230,19 +234,6 @@ export interface LevelAllyHooks {
   /** Allied rifle stagger on this infected; undefined = the ordinary 0.25. */
   stagger?(world: SimWorld, victim: EntitySnapshot): number | undefined;
 }
-
-/** Fixed points of the shared actor ticks where a level may take an actor over (`drivesActor`). */
-export type ActorPoint =
-  /** Every infected, after the held/dead gate and before pursuit, scripts and brains. */
-  | 'infected'
-  /** A human-brain infected, at the top of its brain step. */
-  | 'human-brain'
-  /** The companion at the top of its tick (boarding a level vehicle). */
-  | 'companion-boarding'
-  /** The actor's pose this tick (no ground snap). */
-  | 'pose'
-  /** The courier's respawn placement (after the threat clear). */
-  | 'respawn';
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
@@ -442,18 +433,12 @@ export interface LevelVehiclePolicy {
 
 /** Fixed points of the civilian outbreak tick where the mission may take a civilian over (`civilianStep`). */
 export type CivilianPoint =
-  /** A hidden civilian (inside a vehicle or building). */
-  | 'hidden'
-  /** After the stun check and the shelter cower. */
-  | 'calm'
   /** After the vehicle yield. */
   | 'free'
   /** Before self-defence: a following column (ally or survivor). */
-  | 'column'
-  /** After the ally/survivor updates. */
-  | 'sheltered';
+  | 'column';
 /** What the mission does with the civilian: hold its grab clock, run its routine, skip the tick, or run the ally/survivor update. */
-export type CivilianTakeover = 'held' | 'routine' | 'skip' | 'ally' | 'survivor';
+export type CivilianTakeover = 'skip' | 'ally' | 'survivor';
 
 /** World services created by installWorld. */
 export interface LevelWorldServices {

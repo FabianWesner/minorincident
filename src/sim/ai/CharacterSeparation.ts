@@ -38,7 +38,7 @@ function spacingRadius(e: EntitySnapshot, world: SimWorld): number {
     e.civilian?.state === 'rising'
   )
     return 0;
-  if (e.companion) return Math.max(actorRadius(e), world.solids.contactGeometry.companionRadiusM);
+  if (e.companion) return Math.max(actorRadius(e), world.solids.contactGeometry.companionQueue?.radiusM ?? 0.9);
   if (e.civilian?.pet) return 0.5;
   if (e.survivor) return actorRadius(e);
   return e.survivor ||
@@ -134,12 +134,12 @@ function separationState(world: SimWorld): SeparationState {
     epoch: 0,
     radius: id => {
       const body = radii[id];
-      return body ? body.radius + (body.entity.companion ? world.solids.contactGeometry.companionSpineHalfM : 0) : 0;
+      return body ? body.radius + (body.entity.companion ? (world.solids.contactGeometry.companionQueue?.spineHalfM ?? 0) : 0) : 0;
     },
     intersects: (maximum, x, z) => {
       if (!s.active || !maximum) return false;
       const p = s.active,
-        r = s.active.radius + (s.active.entity.companion ? world.solids.contactGeometry.companionSpineHalfM : 0);
+        r = s.active.radius + (s.active.entity.companion ? (world.solids.contactGeometry.companionQueue?.spineHalfM ?? 0) : 0);
       const dx = Math.max(x - p.x, 0, p.x - x - 4),
         dz = Math.max(z - p.z, 0, p.z - z - 4);
       const reach = Math.max(r + maximum + (s.active.hullContact ? 0.45 : 0.3), meleeRing) + Math.max(0, r - 0.35, maximum - 0.35);
@@ -171,11 +171,12 @@ function separationTick(s: SeparationState): void {
   // A blocked click route still supplies movement intent. Use the resolved
   // physical step so that command cannot pin the courier across the queue.
   const contact = world.solids.contactGeometry;
+  const courierYield = contact.courierYield ?? contact.companionQueue?.courierYield;
   const yieldCourier =
-    contact.courierYieldBelowMs > 0 &&
+    !!courierYield &&
     !!previous &&
-    dHypot(courier.transform.x - previous.x, courier.transform.z - previous.z) <= contact.courierYieldBelowMs * FIXED_DT &&
-    Math.max(Math.abs(world.inputFrame.move.x), Math.abs(world.inputFrame.move.z)) <= contact.courierYieldInputMax &&
+    dHypot(courier.transform.x - previous.x, courier.transform.z - previous.z) <= courierYield.belowMs * FIXED_DT &&
+    Math.max(Math.abs(world.inputFrame.move.x), Math.abs(world.inputFrame.move.z)) <= courierYield.inputMax &&
     !world.inputFrame.attackTarget;
   const drivenHull =
     world.systems.vehicles?.active == null ? undefined : world.systems.vehicles.cars.get(world.systems.vehicles.active)?.physics;
@@ -247,10 +248,7 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     body.crowd = !!e.infected && (!!e.combat?.attacking || e.infected.state === 'chase');
     body.hullContact = !!drivenHull && drivenHull.speed < 0.2 && body.infected && drivenHull.hullDistance(e.transform.x, e.transform.z) < 3;
     body.passiveCompanion =
-      !!e.companion &&
-      !e.companion.following &&
-      e.companion.state === 'follow' &&
-      world.solids.contactGeometry.companionWaitingShiftMs === 0;
+      !!e.companion && !e.companion.following && e.companion.state === 'follow' && !world.solids.contactGeometry.companionQueue;
     body.fixed =
       !!e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) ||
       !!e.emerging ||
@@ -349,7 +347,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
   if (body.courier && courierFollower(other)) return;
   // A wedged dog lets the held follower walk past (Npcs.move letPass).
   if (e.companion?.letPass?.id === other.id || other.companion?.letPass?.id === e.id) return;
-  if (body.courier && !other.civilian?.survivor && !world.solids.contactGeometry.courierContacts.has(other.id)) return;
+  if (body.courier && !other.civilian?.survivor && !world.solids.contactGeometry.companionQueue?.contacts.has(other.id)) return;
   let dx = body.x - neighbor.x,
     dz = body.z - neighbor.z;
   // r32 (P1-D): a big animal is a long body, not a circle round its belly. Measure from the closest point
@@ -365,7 +363,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
     dx += sign * nx * along;
     dz += sign * nz * along;
   } else if (
-    world.solids.contactGeometry.companionSpineHalfM > 0 &&
+    (world.solids.contactGeometry.companionQueue?.spineHalfM ?? 0) > 0 &&
     !body.infected &&
     !neighbor.infected &&
     (e.companion || other.companion)
@@ -375,7 +373,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
     const dog = e.companion ? e : other,
       nx = dCos(dog.transform.yaw),
       nz = -dSin(dog.transform.yaw);
-    const half = world.solids.contactGeometry.companionSpineHalfM;
+    const half = world.solids.contactGeometry.companionQueue!.spineHalfM;
     const along = Math.max(-half, Math.min(half, (dx * nx + dz * nz) * (e.companion ? -1 : 1)));
     const sign = e.companion ? 1 : -1;
     dx += sign * nx * along;
@@ -393,7 +391,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
     scale = neighbor.fixed ? 1 : 0.5;
   let shift = overlap * scale;
   if (e.companion && !e.companion.following && e.companion.state === 'follow' && !neighbor.courier)
-    shift = Math.min(shift, world.solids.contactGeometry.companionWaitingShiftMs * FIXED_DT);
+    shift = Math.min(shift, (world.solids.contactGeometry.companionQueue?.waitingShiftMs ?? 0) * FIXED_DT);
   if (e.infected?.pursuit) {
     // A dense horde can otherwise sum several full spacing corrections
     // into a visible metre-long jump. Resolve the overlap over more ticks.
@@ -442,7 +440,11 @@ function separationPasses(s: SeparationState): void {
       s.activeReach = reaches[body.category];
       query.x = p.x;
       query.z = p.z;
-      query.r = r + s.maximumRadius + Math.max(0.45, 0.22 + s.maximumRadius - 0.35) + world.solids.contactGeometry.companionSpineHalfM; // covers the largest gap below
+      query.r =
+        r +
+        s.maximumRadius +
+        Math.max(0.45, 0.22 + s.maximumRadius - 0.35) +
+        (world.solids.contactGeometry.companionQueue?.spineHalfM ?? 0); // covers the largest gap below
       // Consume the same unsorted bucket order directly; nav.move does not mutate the spatial index.
       world.spatial.query(query, neighbors, false, visit, contacts);
       if (p.x !== query.x || p.z !== query.z) {

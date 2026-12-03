@@ -308,12 +308,7 @@ export class SimWorld implements Lifecycle {
       () => {
         const input = this.effectiveInput;
         if (this.systems.infected?.struggleLion(input.interact || input.left.down || input.right.down)) return;
-        if (
-          this.systems.combat &&
-          (this.systems.vehicles?.active == null || this.hooks.courierMode?.(this, 'hatch')) &&
-          !this.systems.mountedGun?.mounted
-        )
-          this.systems.combat.intent(input);
+        if (this.systems.combat && !this.systems.mountedGun?.mounted) this.systems.combat.prepareIntent(input);
       },
       SimPhase.input,
     );
@@ -327,7 +322,8 @@ export class SimWorld implements Lifecycle {
           body.setTranslation(player.transform, true);
           return;
         }
-        if (this.systems.vehicles?.active != null || this.systems.mountedGun?.mounted || this.hooks.courierMode?.(this, 'held')) return;
+        if (this.systems.vehicles?.active != null || this.systems.mountedGun?.mounted || this.systems.player?.prepareMotor(this.tick))
+          return;
         if (this.systems.player) {
           Object.assign(this.previousPlayer!, player.transform);
           this.systems.player.locomotion.speedScale =
@@ -379,9 +375,7 @@ export class SimWorld implements Lifecycle {
           }
           this.systems.infected?.props.update();
           this.systems.combat.update(
-            (this.systems.vehicles?.active != null && !this.hooks.courierMode?.(this, 'hatch')) || this.systems.mountedGun?.mounted
-              ? this.drivingCombatInput
-              : this.effectiveInput,
+            this.systems.vehicles?.active != null || this.systems.mountedGun?.mounted ? this.drivingCombatInput : this.effectiveInput,
           );
           this.systems.mountedGun?.update();
         }
@@ -407,7 +401,7 @@ export class SimWorld implements Lifecycle {
           this.entities.get(1)!.pendingAdmission ||
           this.systems.vehicles?.active != null ||
           this.systems.mountedGun?.mounted ||
-          this.hooks.courierMode?.(this, 'held')
+          this.systems.player?.prepareMotor(this.tick)
         )
           return;
         if (this.systems.player) {
@@ -505,7 +499,7 @@ export class SimWorld implements Lifecycle {
           a: { x: slot.a.x + d.origin[0], z: slot.a.z + d.origin[1] },
           b: { x: slot.b.x + d.origin[0], z: slot.b.z + d.origin[1] },
         });
-    installCampaignNpcs(this, carriedCompanion);
+    installCampaignNpcs(this, { aftermath, carriedSurvivors, carriedCompanion });
     if (districts.districts.some(d => d.decay.placements.some(p => p.destruction))) {
       this.systems.destruction = new Destruction(this);
       this.events.on('sim.tick', () => this.systems.destruction?.update(), TickSlot.destruction);

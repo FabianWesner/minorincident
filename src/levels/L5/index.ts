@@ -1,3 +1,4 @@
+import { installAlphaAcquisition } from './alphaAcquisition';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools, labLayout } from './labApi';
 /**
@@ -65,16 +66,27 @@ export const levelFive: LevelPackage = {
   rules: level5Rules,
   hooks: level5Hooks,
   installWorld(world) {
+    installAlphaAcquisition(world);
+    world.systems.npcs!.events.on('civilian.sheltered', event => {
+      if (event.type !== 'civilian.sheltered') return;
+      if (l5Of(world.systems.missions) && world.systems.missions?.state.l5?.stationIds.includes(event.actorId))
+        world.systems.npcs!.civilians.outbreak!.steps.followRoutine(event.actorId);
+    });
     const contact = world.solids.contactGeometry;
+    const contacts = new Set<number>();
+    const queueMode = {
+      radiusM: 0,
+      spineHalfM: 0.4,
+      waitingShiftMs: Infinity,
+      waitingTurnRadS: 0,
+      courierYield: { belowMs: 0.1, inputMax: Infinity },
+      contacts,
+    };
     contact.events.on('preparing', () => {
       const queue = !!world.systems.missions?.state.l5?.metroAt;
-      contact.companionRadiusM = queue ? 0 : 0.9;
-      contact.companionSpineHalfM = queue ? 0.4 : 0;
-      contact.companionWaitingShiftMs = queue ? Infinity : 0;
-      contact.companionWaitingTurnRadS = queue ? 0 : Infinity;
-      contact.courierYieldBelowMs = queue ? 0.1 : 0;
-      contact.courierContacts.clear();
-      if (queue) for (const actor of world.entities.iterate()) if (actor.companion) contact.courierContacts.add(actor.id);
+      contacts.clear();
+      if (queue) for (const actor of world.entities.iterate()) if (actor.companion) contacts.add(actor.id);
+      contact.setCompanionQueue(queue ? queueMode : null);
     });
   },
   mission: resolve => levelFiveMission(resolve),

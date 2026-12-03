@@ -831,7 +831,7 @@ export class Game {
   }
   private wasDead = false;
   private simTick(): void {
-    this.input.setDriving(this.world.systems.vehicles?.active != null && !this.world.hooks.courierMode?.(this.world, 'hatch'));
+    this.input.setDriving(this.world.systems.vehicles?.active != null && !!this.world.entities.get(1)?.hidden);
     this.input.setMountedGun(this.world.systems.mountedGun?.mounted === true);
     this.input.touch.setInteractable(touchInteractionAvailable(this.world, this.input.scheme === 'touch'));
     const player = this.world.entities.get(1)?.transform;

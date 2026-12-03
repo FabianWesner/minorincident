@@ -25,6 +25,7 @@ export interface FollowerGoal {
   z: number;
   stop: number;
   speed: number;
+  routed?: boolean;
 }
 
 /** This tick's goal, stop distance and pace for follower `e` asked to walk to `target`, or null (no way round a field fire). */
@@ -50,22 +51,12 @@ export function followerGoal(
       stop = 0.1;
     }
   }
-  const follow = e.civilian?.ally?.follow;
-  const leader = follow && world.rules.followers.routeFollowers === 'companion-and-squad' ? world.entities.get(follow.targetId) : null;
-  if (follow && leader) {
-    // Match nearby formation travel to the courier; a calm officer behind his slot gets headroom over her pace in
-    // proportion to the slot error (capped at exactly her pace he could never close a gap once it opened).
-    const capMs = world.rules.followers.squadCatchUpCapMs;
-    const leaderSpeed = dHypot(leader.survivor?.velocity.x ?? 0, leader.survivor?.velocity.z ?? 0);
-    const slotError = Math.max(0, dHypot(target.x - e.transform.x, target.z - e.transform.z) - stop);
-    const catchUp = e.civilian!.ally!.targetId ? (capMs !== null ? Math.min(capMs, slotError) : 0) : slotError * 2;
-    if (leaderSpeed > 0.5 && dHypot(e.transform.x - leader.transform.x, e.transform.z - leader.transform.z) <= follow.maxM + 2)
-      speed = Math.min(speed, leaderSpeed + catchUp);
-  }
+  const travel = world.hooks.followers?.travel?.plan(world, e, target, speed, stop);
+  speed = travel?.speed ?? speed;
   const survivor = e.civilian?.survivor;
   if (survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
     // A resting follower sets off a personal beat after it is asked to (it holds where it stands meanwhile).
-    if (reacting(world, e, target, stop)) return { x: e.transform.x, z: e.transform.z, stop: Infinity, speed: 0 };
+    if (reacting(world, e, target, stop)) return { x: e.transform.x, z: e.transform.z, stop: Infinity, speed: 0, routed: travel?.routed };
     target = sway(world, e, target, nav);
   }
   const field = world.systems.hazards?.fieldFire;
@@ -83,7 +74,7 @@ export function followerGoal(
       stop = 0.1;
     }
   }
-  return { x: target.x, z: target.z, stop, speed };
+  return { x: target.x, z: target.z, stop, speed, routed: travel?.routed };
 }
 
 /** A large corpse is a physical body outside the route grid: a following survivor whose way to its goal a corpse
@@ -108,13 +99,9 @@ function corpseApproach(world: SimWorld, e: EntitySnapshot, target: Point): Poin
 
 /** How follower `e` routes to `goal`: corner routing for the bodies the level routes, the courier's reverse flow field
  * for far routed followers (and a separated companion in a breach catch-up), the full body clearance round posts. */
-export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Point, nav: NavGrid): WalkPolicy {
+export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: FollowerGoal, nav: NavGrid): WalkPolicy {
   const footprint = actorRadius(e),
-    routes = world.rules.followers.routeFollowers;
-  const routed =
-    (!!(e.civilian?.ally?.follow || e.companion) && routes === 'companion-and-squad') ||
-    (routes !== 'none' && !!e.companion) ||
-    (routes === 'companion-and-followers' && e.civilian?.survivor?.mode === 'follow');
+    routed = goal.routed ?? false;
   // Far routed followers share the courier's reverse flow field rather than starving long per-officer searches; cage
   // lookouts route on their own.
   const distance = dHypot(goal.x - e.transform.x, goal.z - e.transform.z);

@@ -1,7 +1,7 @@
+import { standardSenses } from '../../sim/ai/infected/senses';
 /** Level 1 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
-import { forecourtHumanBrain } from './forecourt';
 import { levelOneLayouts } from './layout';
 
 export const level1Hooks: LevelSimHooks = {
@@ -12,10 +12,10 @@ export const level1Hooks: LevelSimHooks = {
   },
   /** The blast arms the parked car alarms. */
   infected: {
+    senses: standardSenses,
     /** The garage-house reservation binds only once the house is picked. */
     turnReserve: (world, _victim, reserved) => (world.systems.missions?.state.l1?.house?.house ? reserved : 0),
   },
-  drivesActor: (world, e, point) => point === 'human-brain' && forecourtHumanBrain(world, e),
   /** The depot clerk, the lab technician until the delivery, the firefighter while the fire station is the objective. */
   protects(world, e, how, playing) {
     const s = world.systems.missions?.state;

@@ -287,7 +287,7 @@ export class EntityAssets extends Group {
       }
       const load = this.actorModel(id, lod)
         .then(model => {
-          if (entity.archetype === 'kit.rail-crossing' && viewConfigOf(this.world).district.wideRailCrossings) {
+          if (assetView(entity.archetype)?.wideCrossing && viewConfigOf(this.world).district.wideRailCrossings) {
             for (const geometry of widenRailCrossing(model, entity.transform.z < -100 ? 12 : 9)) this.geometries.add(geometry);
           }
           const current = this.world.entities.get(entity.id);
@@ -329,7 +329,7 @@ export class EntityAssets extends Group {
             }
             model.position.set(
               entity.transform.x,
-              entity.archetype === 'kit.rail-crossing'
+              assetView(entity.archetype)?.wideCrossing
                 ? entity.transform.y
                 : entity.kind === 'obstacle'
                   ? 0
@@ -520,7 +520,7 @@ export class EntityAssets extends Group {
       const y = pose.py + (pose.y - pose.py) * a;
       model.position.set(
         pose.px + (pose.x - pose.px) * a,
-        entity.archetype === 'kit.rail-crossing' ? y : flat ? Math.max(0, y - 0.5) : Math.max(0, y - 0.7),
+        assetView(entity.archetype)?.wideCrossing ? y : flat ? Math.max(0, y - 0.5) : Math.max(0, y - 0.7),
         pose.pz + (pose.z - pose.pz) * a,
       );
       model.rotation.y = pose.pyaw + Math.atan2(Math.sin(pose.yaw - pose.pyaw), Math.cos(pose.yaw - pose.pyaw)) * a;

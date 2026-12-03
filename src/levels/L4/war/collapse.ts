@@ -11,6 +11,7 @@ import { dHypot } from '../../../core/deterministicMath';
 import type { LevelFourWar } from '../LevelFourWar';
 import { reserveSlots } from './waves';
 import { inGap } from './line';
+import { setShelterEntry } from '../../../sim/progression/levelCommands';
 
 /** Cars along the streets catch fire from the shockwave and the burning wreckage (E09 car explosions: fires persist). */
 /** One car per call (staggered after the break, l4-collapse perf: the fuel-truck chain and three car blasts used to land in one frame). */
@@ -258,8 +259,7 @@ export function descend(war: LevelFourWar): void {
     player = world.entities.get(1)!;
   if (s.phase === 'cellar' || s.phase === 'done') return;
   const entry = war.anchor('l4-cellar-door');
-  if (world.systems.progression?.campaign)
-    world.systems.progression.campaign.shelterEntry = { x: entry.x, z: entry.z, yaw: entry.yaw ?? l4.cellar.outwardYaw };
+  if (world.systems.progression) setShelterEntry(world.systems.progression, { x: entry.x, z: entry.z, yaw: entry.yaw ?? l4.cellar.outwardYaw });
   s.phase = 'cellar';
   s.descendAt = tick;
   s.soldiersAtCellar = war.liveSoldiers().length;

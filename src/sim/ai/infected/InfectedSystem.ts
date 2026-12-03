@@ -1,3 +1,4 @@
+import type { HumanTarget } from '../../outbreak/types';
 /**
  * Infected crowd facade. Owns the shared state (pool, active list, nav grids, budgets, RNG streams), wires event
  * subscriptions in the constructor and runs the per-tick pipeline in `update()`. The behaviour lives in the modules of
@@ -42,50 +43,117 @@ import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialL
 import { seek } from './routing';
 import { PathQueue } from '../../nav/PathQueue';
 import { rearmRestored } from './restore';
-import { worldFlag } from '../../level/worldFlags';
 import { dropPath } from '../../steering/route';
 export { type InfectedSpawn } from './pool';
 export { heightRouteWaypoint } from './routing';
+export interface AuthoredOrder {
+  point: { x: number; z: number };
+  nextLeg?: { key: NonNullable<InfectedState['breachApproach']>; point: { x: number; z: number } };
+  leg?: NonNullable<InfectedState['breachApproach']>;
+  targetId?: number;
+  paceMs?: number;
+  paceScale?: number;
+  arrivalM?: number;
+  goalRadiusM?: number;
+  detourRadiusM?: number;
+  hitPolicy: 'interrupt' | 'keep-until-breach';
+  holdsFocus?: boolean;
+}
 /** Fixed-step infected brain. Entities and path storage are prewarmed and reused, without Rapier bodies. */
 export class InfectedSystem {
+  private readonly combatHolds = new Map<
+    number,
+    { revealUntil?: number; attackIds?: readonly number[]; holdBrain?: boolean; advanceSpecial?: boolean }
+  >();
+  setCombatHold(
+    actorId: number,
+    hold: { revealUntil?: number; attackIds?: readonly number[]; holdBrain?: boolean; advanceSpecial?: boolean } | null,
+  ): void {
+    if (!hold) {
+      this.combatHolds.delete(actorId);
+      return;
+    }
+    this.combatHolds.set(actorId, hold);
+    const actor = hold.advanceSpecial ? this.world.entities.get(actorId) : undefined;
+    if (actor?.infected) {
+      updateSpecial(this, actor);
+      if (hold.holdBrain) this.steppedActors.add(actorId);
+    }
+  }
+  clearCombatHolds(): void {
+    this.combatHolds.clear();
+  }
+  revealHeld(): boolean {
+    for (const hold of this.combatHolds.values()) if (hold.revealUntil !== undefined && hold.revealUntil > this.world.tick) return true;
+    return false;
+  }
+  protectsAttack(attackId: number): boolean {
+    return [...this.combatHolds.values()].some(hold => hold.attackIds?.includes(attackId));
+  }
   /** Synchronous observations: owners issue commands before brains move or when an Alpha roars. */
   readonly events = new EventBus<
     | { type: 'brains.ready'; tick: number }
-    | { type: 'alpha.roar' | 'actor.ready'; tick: number; actorId: number }
+    | { type: 'focus.released'; tick: number; actorId: number; focus: { id: number; until?: number } }
+    | { type: 'alpha.acquiring'; tick: number; actorId: number; target: HumanTarget }
+    | { type: 'human.moved'; tick: number; actorId: number; target: HumanTarget; reachM: number }
+    | { type: 'alpha.roar' | 'actor.ready' | 'human.ready' | 'actor.perceiving' | 'human.perceiving'; tick: number; actorId: number }
     | { type: 'pursuit.ordered'; tick: number; actorId: number; targetId: number }
   >(event => ({
     ...event,
   }));
   private readonly steppedActors = new Set<number>();
-  /** Owners use actor.ready to move an actor through a public controller before suppressing its default brain tick. */
+  /** Per-actor orders supplied by level owners; missing values use ordinary infected behavior. */
+  private readonly authoredOrders = new Map<number, AuthoredOrder>();
+  authoredOrder(actorId: number): AuthoredOrder | undefined {
+    const order = this.authoredOrders.get(actorId),
+      point = this.world.entities.get(actorId)?.infected?.scripted;
+    if (order && point) order.point = point;
+    return order;
+  }
+  clearAuthoredOrders(): void {
+    this.authoredOrders.clear();
+  }
+  setFarBrainCadence(ticks: number): void {
+    this.farBrainEveryTicks = ticks;
+  }
+  setPlayerHearingBias(meters: number): void {
+    this.hearing.playerBiasM = meters;
+  }
+  setAuthoredOrder(actorId: number, order: AuthoredOrder | null): void {
+    if (order) this.authoredOrders.set(actorId, order);
+    else this.authoredOrders.delete(actorId);
+  }
+  /** During human.ready, an owner that completed the actor's brain work holds this tick. */
   holdBrain(actorId: number): void {
     this.steppedActors.add(actorId);
   }
-  /** Advance the existing special-move resolver when an external controller owns the actor's movement. */
-  stepSpecial(actorId: number): boolean {
-    const actor = this.world.entities.get(actorId);
-    return !!actor?.infected && updateSpecial(this, actor);
+  /** Observe a human brain after its stun gate; owners may advance it through public controllers and hold this tick. */
+  beginHumanTick(actorId: number): boolean {
+    this.steppedActors.delete(actorId);
+    this.events.emit({ type: 'human.ready', tick: this.world.tick, actorId });
+    return this.steppedActors.delete(actorId);
   }
-  /** Arrival/goal clearance distances and travel speeds for authored actor orders; absent entries use ordinary movement. */
-  readonly scriptArrivalM = new Map<number, number>();
-  readonly scriptGoalRadiusM = new Map<number, number>();
-  readonly scriptPaceMs = new Map<number, number>();
-  directedSearchScale = 0.85;
-  /** Authored waypoint transitions. Their keys match each actor's current route leg. */
-  readonly scriptLegs = new Map<
-    number,
-    {
-      key: NonNullable<InfectedState['breachApproach']>;
-      next?: { key: NonNullable<InfectedState['breachApproach']>; point: { x: number; z: number } };
-      targetId: number;
-      focusBiasM: number;
-    }
-  >();
-  private infectionClearedAt: number | null = null;
-  /** No ordinary melee windup starts before this world tick. */
-  swingsHeldUntil = 0;
-  /** Attack IDs explicitly committed by their owner; hits/stuns cannot interrupt their existing resolver. */
-  readonly protectedSpecials = new Set<number>();
+  private readonly heldHumanSight = new Set<number>();
+  /** During human.perceiving, retain an authored approach rather than selecting a bystander this tick. */
+  holdHumanSight(actorId: number): void {
+    this.heldHumanSight.add(actorId);
+  }
+  beginHumanSight(actorId: number): boolean {
+    this.heldHumanSight.delete(actorId);
+    this.events.emit({ type: 'human.perceiving', tick: this.world.tick, actorId });
+    return this.heldHumanSight.delete(actorId);
+  }
+  private readonly acquiredAlphas = new Set<number>();
+  /** A level-owned acquisition response has already updated this Alpha's target and alert state. */
+  completeAlphaAcquisition(actorId: number): void {
+    this.acquiredAlphas.add(actorId);
+  }
+  /** Observe the selected human before applying the ordinary hearing-retarget response. */
+  prepareAlphaAcquisition(actorId: number, target: HumanTarget): boolean {
+    this.acquiredAlphas.delete(actorId);
+    this.events.emit({ type: 'alpha.acquiring', tick: this.world.tick, actorId, target });
+    return this.acquiredAlphas.delete(actorId);
+  }
   // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
   /** Gore setting the Damage system passes to `loseLeg`. */
   gore: 'Full' | 'Reduced' | 'Off' = 'Full';
@@ -155,8 +223,7 @@ export class InfectedSystem {
     const rules = this.rules;
     this.routeBudget(rules.routeBudget);
     if (rules.infectedOnlyWalls) this.excludeInfected(rules.infectedOnlyWalls);
-    const concealedCost = world.rules.infected.concealedPathCost;
-    if (concealedCost !== null) this.concealedPathCost(concealedCost);
+    this.concealedPathCost(world.rules.infected.concealedPathCost);
     this.population = new PopulationBudget(this);
     this.director = new SpawnDirector(this);
     this.props = new PropThrows(world);
@@ -294,11 +361,6 @@ export class InfectedSystem {
       rules = this.rules;
     const admission = (this.grids.admission = n.withClearance(rules.admissionClearanceM ?? n.clearance));
     for (const [i, wall] of walls.entries()) admission.setBlocker(910_300 + i, wall, true);
-    const wideClearanceM = this.world.rules.infected.wideClearanceM;
-    if (wideClearanceM !== null) {
-      const wide = (this.grids.wide = n.withClearance(wideClearanceM));
-      for (const [i, wall] of walls.entries()) wide.setBlocker(910_300 + i, wall, true);
-    }
     this.navigation = new DistrictNavigation(
       {
         name: 'infected-admission',
@@ -311,17 +373,18 @@ export class InfectedSystem {
     );
   }
 
+  /** Add a body-clearance grid for an encounter whose large actors need their own passages. */
+  buildWideGrid(clearanceM: number): void {
+    this.grids.wide = this.nav.withClearance(clearanceM);
+    for (const [i, wall] of (this.rules.infectedOnlyWalls ?? []).entries()) this.grids.wide.setBlocker(910_300 + i, wall, true);
+    this.grids.applyWorldBlockers(this.world);
+  }
+
   // ---- Tick
   /** One brain tick per active infected, in `active` order: pre-brain gates, pursuit/vault, far-crowd slot, script, perception,
    * special moves, roar/pin holds, then the human or archetype brain. Every phase returns true when it consumed the actor's tick. */
   update(): void {
     this.world.solids.contactGeometry.prepare(this.world.tick);
-    if (!worldFlag(this.world, 'infectionCleared')) this.infectionClearedAt = null;
-    else {
-      this.infectionClearedAt ??= this.world.tick;
-      if (Math.max(0, this.world.tick - this.infectionClearedAt) >= this.rules.infectionClearDelayTicks)
-        for (const e of this.active) this.world.systems.combat?.damage.cure(e);
-    }
     const courier = this.world.entities.get(1)!;
     this.routeBudget(this.rules.routeBudget);
     this.paths.serve(this.world.tick);
@@ -361,7 +424,7 @@ export class InfectedSystem {
     this.world.solids.wrote(e, 'infected.update');
     const b = e.infected!;
     if (heldOrDead(this, e, b, courier)) return;
-    if (this.hooks.drivesActor?.(this.world, e, 'infected')) return;
+    if (this.hooks.infected?.driveActor?.(this.world, e)) return;
     this.steppedActors.delete(e.id);
     this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id });
     if (this.steppedActors.delete(e.id)) return;

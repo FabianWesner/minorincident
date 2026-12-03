@@ -6,22 +6,19 @@ import { l7Departure } from './data';
 
 export const level7Rules = levelRules({
   weather: { timeline: [{ tick: 0, kind: 'ash' }] },
-  allies: { leaderRunFromMs: 0.5, closeThreatM: { self: 2.5, leader: 4 } },
+  allies: { leaderRunFromMs: 0.5 },
   perception: { shotHearingM: 35 },
   world: { walkableAreas: l7Areas, reservesCarriedIds: true, districtWallThicknessM: 0.35 },
   followers: {
     startDelayScale: 0,
     swayM: 0,
     idleTurnRadS: 0,
-    tracking: { companion: 'shared', brisk: 'own', calm: 'own' },
-    speedClamp: { ms: l7Departure.followMs, catchUp: 'courier-pace' },
-    routeFollowers: 'companion-and-followers',
+    speedClamp: { ms: l7Departure.followMs },
     trail: { stepM: 0.4, resetM: 6, cap: 800 },
   },
   companion: { clearRestingSpot: true, brakeResponse: motionLimits },
   infected: {
     alphaMix: ['brute', 'thrower', 'screamer'],
-    sightingKeepsFocus: 'always',
     alphaHpScale: 1.5,
   },
 });

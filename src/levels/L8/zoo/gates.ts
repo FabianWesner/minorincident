@@ -125,6 +125,15 @@ export function releaseGate(controller: LevelEightZoo, index: number, count = 1,
       entity.infected!.scripted = controller.state.sealedAt ? { x: 107, z: 73 } : { x: 115, z: 80 };
       entity.infected!.breachApproach = 'gate';
     }
+    if (pursuedTarget === 1)
+      ai.setAuthoredOrder(id, {
+        point: entity.infected!.scripted ?? entity.transform,
+        ...(entity.infected!.breachApproach ? { leg: entity.infected!.breachApproach } : {}),
+        targetId: pursuedTarget,
+        arrivalM: 0.6,
+        hitPolicy: entity.infected!.breachApproach ? 'keep-until-breach' : 'interrupt',
+        holdsFocus: true,
+      });
     controller.state.arrivals.push({ id, outlet: index, tick: w.tick, alpha: archetype === 'infected.alpha' });
     spawned.push(id);
   }

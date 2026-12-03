@@ -1,3 +1,4 @@
+import { standardSenses } from '../../sim/ai/infected/senses';
 import { evacuationRescue } from './allyTactics';
 /** Level 7 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
@@ -6,14 +7,33 @@ import { northgateDecor } from './decor';
 import { formationBack } from '../../sim/followers/formations';
 import { l7EncountersOf } from './services';
 import { dHypot } from '../../core/deterministicMath';
+import { followerTracking } from '../../core/MotionResponse';
+import { isLiveInfected } from '../../core/liveInfected';
 
 export const level7Hooks: LevelSimHooks = {
+  infected: { senses: standardSenses, sightingFocus: { retain: () => true } },
   layout: { geometry: { prepare: layouts => levelSevenLayouts(layouts) }, decor: { placements: northgateDecor } },
   /** The evacuation detail rescues a grabbed following evacuee before its Alpha target. */
   allies: {
     tactics: evacuationRescue,
   },
   followers: {
+    travel: { plan: (_world, e, _goal, speed) => ({ speed, routed: !!e.companion || e.civilian?.survivor?.mode === 'follow' }) },
+    catchUp: {
+      speed(world, e, _previous, base, perceived) {
+        const player = world.entities.get(1)!.transform;
+        const inCombat = world.systems.infected!.active.some(
+          other =>
+            isLiveInfected(other) &&
+            ((dHypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) <= 14 &&
+              world.systems.infected!.nav.visible(e.transform, other.transform, 0)) ||
+              (dHypot(other.transform.x - player.x, other.transform.z - player.z) <= 18 &&
+                world.systems.infected!.nav.visible(player, other.transform, 0))),
+        );
+        return !inCombat && perceived > 0.8 ? Math.max(base, perceived * 1.05) : base;
+      },
+    },
+    tracking: { response: (_world, e) => (e.companion ? followerTracking : undefined) },
     formation: {
       plan: (world, e) => l7EncountersOf(world)?.plan(e),
     },

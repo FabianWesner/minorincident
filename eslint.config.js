@@ -586,7 +586,7 @@ const HOST_MATH = new Set(['sin', 'cos', 'tan', 'atan', 'atan2', 'asin', 'acos',
 // Behaviour lives in data (ActionDef, InfectedDef, vehicle and item defs), not in branches on a catalog id: `=== 'weapon.x'`
 // in src/sim is a missing data field. Event discriminants (`event.type === 'infected.attack'`) are not ids.
 const CATALOG_KINDS =
-  'infected|weapon|ability|vehicle|veh|npc|char|inf|escort|device|obstacle|bld|veg|prop|arena|environment|hazard|upgrade|explosion|decal';
+  'infected|weapon|ability|vehicle|veh|npc|char|inf|escort|device|obstacle|bld|veg|prop|arena|environment|hazard|upgrade|explosion|decal|kit|int|pickup|wpn';
 const CATALOG_ID = new RegExp(`^(${CATALOG_KINDS})\\.`);
 /** A literal naming catalog entries, not just a kind: `'bld.gym:'`, `'weapon.fire-axe'` (a kind or namespace test such as
  * `'veh.'` or `'upgrade.perk.'` is fine). */

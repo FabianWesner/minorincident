@@ -1,3 +1,4 @@
+import { neighbourhoodSenses } from './senses';
 /** Level 5 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { markDestructible, neighbourhoodStock } from '../../sim/district/destruction';
@@ -5,11 +6,27 @@ import { l5 } from './data';
 import { survivorFollow } from '../../data/survivorRoster';
 import { levelFiveLayouts } from './aftermathLayout';
 import { l5Of } from './access';
+import { followerTracking } from '../../core/MotionResponse';
+import { escortCatchUp, followerInCombat } from '../../sim/followers/pace';
+import { dHypot } from '../../core/deterministicMath';
 
 export const level5Hooks: LevelSimHooks = {
+  infected: { senses: neighbourhoodSenses },
   /** The neighbourhood stock is destructible; the aftermath's own dressing ('l5-*') stays intact. */
   layout: { geometry: { prepare: layouts => markDestructible(levelFiveLayouts(layouts), neighbourhoodStock('l5-')) } },
   followers: {
+    travel: { plan: (_world, e, _goal, speed) => ({ speed, routed: !!e.companion }) },
+    catchUp: {
+      speed(world, e, previous, base, perceived) {
+        if (followerInCombat(world, e) || perceived <= 0.8) return base;
+        const player = world.entities.get(1)!.transform;
+        return perceived * escortCatchUp(dHypot(previous.x - player.x, previous.z - player.z));
+      },
+    },
+    tracking: {
+      response: (world, e) =>
+        e.companion || e.civilian?.survivor?.briskAt === world.tick ? { ...followerTracking, acceleration: 24, omega: 22 } : undefined,
+    },
     formation: {
       plan(world, e, shared) {
         if (!shared || e.civilian?.survivor?.mode !== 'follow') return undefined;
@@ -19,11 +36,11 @@ export const level5Hooks: LevelSimHooks = {
   },
   civilians: {
     /** The metro ingress owns the following survivors; the sheltered station residents keep their indoor routines. */
-    step(world, e, point) {
+    step(world, _e, point) {
       if (!l5Of(world.systems.missions)) return undefined;
       const l5s = world.systems.missions!.state.l5;
       if (point === 'column') return l5s?.metroAt ? 'survivor' : undefined;
-      return point === 'sheltered' && l5s?.stationIds.includes(e.id) ? 'routine' : undefined;
+      return undefined;
     },
   },
   /**

@@ -2,6 +2,7 @@
  * resolve hook symbols through TypeScript so imports, aliases, spreads and wrappers cannot hide a supplied method. */
 import ts from 'typescript';
 import { resolve } from 'node:path';
+import { suppliesBehavior } from './hookBranches';
 
 /** Resolve nested rule interfaces and aliases as well as inline groups. */
 export function booleanRulePaths(root = process.cwd(), source = 'src/sim/level/levelRules.ts', contract = 'LevelRules'): Set<string> {
@@ -10,6 +11,7 @@ export function booleanRulePaths(root = process.cwd(), source = 'src/sim/level/l
     target: ts.ScriptTarget.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     module: ts.ModuleKind.ESNext,
+    strictNullChecks: true,
   });
   const checker = program.getTypeChecker();
   const declaration = program
@@ -37,6 +39,48 @@ export function booleanRulePaths(root = process.cwd(), source = 'src/sim/level/l
   return paths;
 }
 
+/** Rules leaves whose declared values are a finite union of literals (including null). */
+export function literalRulePaths(root = process.cwd()): Map<string, Set<string>> {
+  const file = resolve(root, 'src/sim/level/levelRules.ts');
+  const program = ts.createProgram([file], {
+    target: ts.ScriptTarget.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    module: ts.ModuleKind.ESNext,
+    strictNullChecks: true,
+  });
+  const checker = program.getTypeChecker();
+  const declaration = program
+    .getSourceFile(file)!
+    .statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelRules')!;
+  const leaves = new Map<string, Set<string>>();
+  function collect(type: ts.Type, prefix: string, seen = new Set<ts.Type>()): void {
+    type = checker.getNonNullableType(type);
+    if (seen.has(type) || checker.isArrayType(type) || !(type.flags & ts.TypeFlags.Object)) return;
+    for (const property of type.getProperties()) {
+      const node = property.valueDeclaration ?? property.declarations?.[0];
+      if (!node) continue;
+      const child = checker.getTypeOfSymbolAtLocation(property, node);
+      const variants = child.isUnion() ? child.types : [child];
+      const literals = new Set<string>();
+      const finite =
+        variants.length > 1 &&
+        variants.every(item => {
+          if (item.flags & ts.TypeFlags.StringLiteral) literals.add(`string:${(item as ts.StringLiteralType).value}`);
+          else if (item.flags & ts.TypeFlags.NumberLiteral) literals.add(`number:${(item as ts.NumberLiteralType).value}`);
+          else if (item.flags & ts.TypeFlags.Null) literals.add('null');
+          else if (item.flags & ts.TypeFlags.Undefined) literals.add('undefined');
+          else return false;
+          return true;
+        });
+      const path = prefix ? `${prefix}.${property.name}` : property.name;
+      if (finite) leaves.set(path, literals);
+      else collect(child, path, new Set(seen).add(type));
+    }
+  }
+  collect(checker.getTypeAtLocation(declaration), '');
+  return leaves;
+}
+
 /** Count actual rule values, including defaults and values computed by data factories. */
 export function booleanImplementations(paths: ReadonlySet<string>, rules: readonly unknown[], enabled = true): Map<string, Set<string>> {
   const implementations = new Map<string, Set<string>>();
@@ -52,15 +96,31 @@ export function booleanImplementations(paths: ReadonlySet<string>, rules: readon
   return implementations;
 }
 
-export function levelHookImplementations(root = process.cwd()): Map<string, Set<string>> {
+export function levelHookImplementations(root = process.cwd(), literalValues = new Map<string, Set<string>>()): Map<string, Set<string>> {
   const roots = Array.from({ length: 10 }, (_, i) => resolve(root, `src/levels/L${i + 1}/hooks.ts`));
   const program = ts.createProgram(roots, {
     target: ts.ScriptTarget.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     module: ts.ModuleKind.ESNext,
+    strictNullChecks: true,
   });
   const checker = program.getTypeChecker();
   const implementations = new Map<string, Set<string>>();
+  const contracts = hookContracts(checker, program.getSourceFile(resolve(root, 'src/sim/level/level.ts')));
+
+  function functionNode(
+    expression: ts.Expression | ts.MethodDeclaration,
+    seen = new Set<ts.Node>(),
+  ): ts.FunctionLikeDeclaration | undefined {
+    if (seen.has(expression)) return undefined;
+    seen.add(expression);
+    if (ts.isMethodDeclaration(expression) || ts.isArrowFunction(expression) || ts.isFunctionExpression(expression)) return expression;
+    const symbol = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(expression) ? expression.name : expression);
+    const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    if (target?.valueDeclaration && ts.isFunctionDeclaration(target.valueDeclaration)) return target.valueDeclaration;
+    const next = declaration(expression);
+    return next ? functionNode(next, seen) : undefined;
+  }
 
   function declaration(expression: ts.Expression): ts.Expression | undefined {
     if (ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression) || ts.isParenthesizedExpression(expression))
@@ -111,6 +171,9 @@ export function levelHookImplementations(root = process.cwd()): Map<string, Set<
       const callable =
         ts.isMethodDeclaration(value) || checker.getNonNullableType(checker.getTypeAtLocation(value)).getCallSignatures().length > 0;
       if (callable) {
+        const fn = functionNode(value);
+        if (!fn) throw new Error(`Unresolved callable hook: ${path} in ${level}`);
+        recordHookLiterals(checker, contracts.get(path), path, level, fn, literalValues);
         const levels = implementations.get(path) ?? new Set<string>();
         levels.add(level);
         implementations.set(path, levels);
@@ -129,4 +192,66 @@ export function levelHookImplementations(root = process.cwd()): Map<string, Set<
     collect(node.initializer, '', `L${i + 1}`);
   }
   return implementations;
+}
+
+function hookContracts(checker: ts.TypeChecker, source: ts.SourceFile | undefined): Map<string, ts.Signature> {
+  const contracts = new Map<string, ts.Signature>();
+  const contractFile = source;
+  const contract = contractFile?.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelSimHooks');
+  function collectContracts(type: ts.Type, path: string, seen = new Set<ts.Type>()): void {
+    type = checker.getNonNullableType(type);
+    if (seen.has(type)) return;
+    for (const property of type.getProperties()) {
+      const declaration = property.valueDeclaration ?? property.declarations?.[0];
+      if (!declaration) continue;
+      const next = path ? `${path}.${property.name}` : property.name;
+      const child = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(property, declaration));
+      const signature = child.getCallSignatures()[0];
+      if (signature) contracts.set(next, signature);
+      else collectContracts(child, next, new Set(seen).add(type));
+    }
+  }
+  if (contract) collectContracts(checker.getTypeAtLocation(contract), '');
+
+  return contracts;
+}
+
+function recordHookLiterals(
+  checker: ts.TypeChecker,
+  signature: ts.Signature | undefined,
+  path: string,
+  level: string,
+  fn: ts.FunctionLikeDeclaration,
+  literalValues: Map<string, Set<string>>,
+): void {
+  for (const [index, parameter] of (signature?.parameters ?? []).entries()) {
+    const type = checker.getTypeOfSymbolAtLocation(parameter, parameter.valueDeclaration!);
+    if (!type.isUnion()) continue;
+    const variants = type.types.filter(
+      item =>
+        item.flags &
+        (ts.TypeFlags.StringLiteral |
+          ts.TypeFlags.NumberLiteral |
+          ts.TypeFlags.BooleanLiteral |
+          ts.TypeFlags.Null |
+          ts.TypeFlags.Undefined),
+    );
+    if (variants.length < 2) continue;
+    for (const variant of variants) {
+      const value =
+        variant.flags & ts.TypeFlags.Undefined
+          ? undefined
+          : variant.flags & ts.TypeFlags.Null
+            ? null
+            : variant.flags & ts.TypeFlags.BooleanLiteral
+              ? checker.typeToString(variant) === 'true'
+              : (variant as ts.StringLiteralType | ts.NumberLiteralType).value;
+      const key = `${path}(${parameter.name})=${JSON.stringify(value)}`;
+      const owners = literalValues.get(key) ?? new Set<string>();
+      const supplied = fn.parameters[index];
+      const name = supplied && ts.isIdentifier(supplied.name) ? supplied.name.text : undefined;
+      if (suppliesBehavior(fn, name, value, checker)) owners.add(level);
+      literalValues.set(key, owners);
+    }
+  }
 }

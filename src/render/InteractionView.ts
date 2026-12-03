@@ -58,7 +58,7 @@ const assetIds: Record<string, string> = {
 export function isMissionInteraction(world: SimWorld, entity: EntitySnapshot): boolean {
   const mission = world.systems.missions;
   if (!mission || mission.state.phase !== 'playing') return false;
-  if (entity.archetype === 'pickup.headlamp') return !!entity.pickup && 'collected' in entity.pickup && !entity.pickup.collected;
+  if (assetView(entity.archetype)?.pickupGlow) return !!entity.pickup && 'collected' in entity.pickup && !entity.pickup.collected;
   return isRingedInteraction(mission, entity.transform);
 }
 /** The entity an interaction object was built for: ids are reused across an in-place checkpoint restore. */
@@ -325,7 +325,7 @@ export class InteractionView extends Group {
     if (presented) return presented;
     const pickupAsset = pickup?.kind === 'throwable' && pickup.item ? actionTraits(pickup.item)?.view?.pickupAsset : undefined;
     if (pickupAsset) return pickupAsset;
-    return e.archetype === 'pickup.headlamp'
+    return assetView(e.archetype)?.pickupGlow
       ? 'acc.headlamp'
       : e.barricade?.slot.sandbag
         ? 'prop.sandbag-pallet'
@@ -674,7 +674,7 @@ export class InteractionView extends Group {
       Math.hypot(stand.x - player.transform.x, stand.z - player.transform.z) <= (prompt?.range ?? selected.interactable!.radius);
     // The shelter's headlamp already has a pickup marker. Its large, always-on-top
     // interaction ring crossed the courier's head and read as a white cutaway rim.
-    this.ring.visible = !!ringTarget && ringTarget.archetype !== 'pickup.headlamp';
+    this.ring.visible = !!ringTarget && !assetView(ringTarget.archetype)?.pickupGlow;
     this.panel.hidden = !inRange;
     if (ringTarget) {
       const c = ringTarget.interactable!;

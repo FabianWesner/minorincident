@@ -82,6 +82,10 @@ export class Followers {
   unjam(e: EntitySnapshot, target: Point): void {
     unjam(this.world, e, target, this.parts);
   }
+  /** The geometry-owned return grid; crowd-only lane edges never trap a following body. */
+  navigationFor(e: EntitySnapshot): NavGrid {
+    return this.parts.navs.returning(e);
+  }
   /** The follower route grid with solid large corpses closed (FollowNav 'corpses'). */
   corpseNav(): NavGrid {
     return this.parts.navs.corpses();

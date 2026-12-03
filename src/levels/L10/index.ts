@@ -7,6 +7,8 @@ import { labTools } from './labApi';
  * controller (LevelTenFinale), including what a death retry keeps.
  */
 import { installCombatStaging } from './combatStaging';
+import { installCompanionGuide } from './companion';
+import { installNpcSystems } from '../../sim/root/npcSystems';
 import { installCureFire } from './fire';
 import { publishEncounterResidency } from './encounters/residency';
 import { cureRackCapacity, cureRackPickups } from './data/story';
@@ -50,6 +52,7 @@ function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undef
 
 /** One reusable ride for the evac road trial, the Mega pursuit, the finale minigun, then the encounters with their tick. */
 function installWorld(world: SimWorld): void {
+  installCompanionGuide(world);
   installCureFire(world);
   installCombatStaging(world);
   const services = l10Services(world);
@@ -244,6 +247,12 @@ export const levelTen: LevelPackage = {
   title: 'The Cure',
   rules: level10Rules,
   hooks: level10Hooks,
+  installPopulation(world) {
+    installNpcSystems(world);
+    world.systems.combat!.setLoadout(['weapon.fists'], ['weapon.fists']);
+    world.systems.npcs!.companion.forceSafe = true;
+    world.systems.npcs!.companion.spawn();
+  },
   mission: (resolve, districts) =>
     levelTenMission(
       districts ? districtAnchors(districts) : name => (name === 'cure-crash' ? resolve('D-CROSSING', 'crawl-end') : undefined),

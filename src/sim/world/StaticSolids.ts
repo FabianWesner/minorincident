@@ -242,7 +242,11 @@ export class StaticSolids {
         // Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column.
         if (
           (box as { navOnly?: boolean }).navOnly &&
-          (e?.id === 1 || e?.companion || (!!e && this.world.hooks.followers?.crossesNavOnly?.(this.world, e)))
+          (e?.id === 1 ||
+            e?.companion ||
+            e?.escort?.state === 'follow' ||
+            e?.civilian?.survivor?.mode === 'follow' ||
+            e?.civilian?.ally?.follow?.targetId === 1)
         )
           return;
         // Navigation uses an AABB for the route bake; exact contact uses its canonical OBB below.

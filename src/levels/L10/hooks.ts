@@ -1,7 +1,7 @@
+import { standardSenses } from '../../sim/ai/infected/senses';
 /** Level 10 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
-import { actorRadius } from '../../sim/world/SolidRegistry';
-import { cureHangar, insideCureHangar } from './data/story';
+import { insideCureHangar } from './data/story';
 import { levelTenLayouts, markL10Solids } from './layout';
 import { civilianCar, markDestructible } from '../../sim/district/destruction';
 import type { Placement } from '../../content/districts/types';
@@ -49,17 +49,9 @@ export const level10Hooks: LevelSimHooks = {
       Object.entries(s.actors).some(([key, actor]) => key.startsWith('hangar-') && actor === e.id)
     );
   },
-  drivesActor: (world, e, point) => point === 'infected' && hangarBoundary(world, e, world.entities.get(1)!),
+  infected: { senses: standardSenses, driveActor: (world, e) => hangarBoundary(world, e, world.entities.get(1)!) },
   damage: {
     /** Nothing hurts the courier inside the cure hangar. */
     immune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),
-  },
-  companion: {
-    /** The follow band could stop the corgi across the hangar threshold when the courier pauses just inside: it continues
-     *  until its full elongated footprint clears the boundary. */
-    goal: (_world, kind, player, dog) =>
-      kind === 'threshold' && insideCureHangar(player.transform) && !insideCureHangar(dog.transform, actorRadius(dog) + 0.4)
-        ? { x: cureHangar.entrance.x, z: Math.max(player.transform.z, cureHangar.entrance.z + 6) }
-        : null,
   },
 };

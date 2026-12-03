@@ -18,8 +18,34 @@ const doorSides = [0, 0.5, -0.5, 0.25, -0.25, ...Array.from({ length: 56 }, (_, 
 const approaching = new Set(['chase', 'attack', 'alerted', 'migration']);
 /** Immune hero: courage replaces HP, path seeking is shared with E07, with no player collider. */
 export class Companion {
-  readonly events = new EventBus<{ type: 'actor.ready'; tick: number; actorId: number }>(event => ({ ...event }));
+  readonly events = new EventBus<
+    | { type: 'actor.preparing' | 'actor.ready' | 'companion.lookout' | 'companion.follow'; tick: number; actorId: number }
+    | { type: 'companion.rejoining'; tick: number; actorId: number; visibleRoute: boolean }
+  >(event => ({ ...event }));
   private readonly steppedActors = new Set<number>();
+  private readonly followGoals = new Map<number, Partial<Pick<CompanionFollow, 'threshold' | 'shoulder'>>>();
+  private rejectedRejoin = false;
+  /** During companion.rejoining, reject a proposed unseen relocation across an authored scene boundary. */
+  rejectRejoinCandidate(): void {
+    this.rejectedRejoin = true;
+  }
+  private acceptsRejoin(actorId: number, visibleRoute: boolean): boolean {
+    this.rejectedRejoin = false;
+    this.events.emit({ type: 'companion.rejoining', tick: this.world.tick, actorId, visibleRoute });
+    return !this.rejectedRejoin;
+  }
+  /** Supply authored route points during companion.follow; the ordinary follower controller walks them. */
+  directFollow(actorId: number, goals: Partial<Pick<CompanionFollow, 'threshold' | 'shoulder'>>): void {
+    this.followGoals.set(actorId, goals);
+  }
+  /** Hold an authored lookout during companion.lookout using the ordinary lookout controller. */
+  waitAt(actorId: number, at: { x: number; z: number }): void {
+    const actor = this.world.entities.get(actorId),
+      player = this.world.entities.get(1);
+    if (!actor?.companion || !player) return;
+    this.holdLookout(actor, actor.companion, player, at);
+    this.hold(actorId);
+  }
   /** During actor.ready, an external controller that moved this actor suppresses its default companion tick. */
   hold(actorId: number): void {
     this.steppedActors.add(actorId);
@@ -65,6 +91,9 @@ export class Companion {
   /** In a district with `companionSafe` the corgi cannot be hurt, has no courage bar, and warns instead of fighting
    * (spec 5.8). Tests and scenarios without such a district can force the behaviour. */
   forceSafe: boolean | null = null;
+  setForceSafe(forceSafe: boolean | null): void {
+    this.forceSafe = forceSafe;
+  }
   get safe(): boolean {
     return this.forceSafe ?? this.world.systems.districts?.districts.some(d => d.gameplay.companionSafe) === true;
   }
@@ -219,7 +248,9 @@ export class Companion {
   /** One companion tick: boarding/transition guards, the lookout hold, contact hurt, hiding, yielding, fetch or follow, barks and facing. */
   private updateCompanion(e: EntitySnapshot, c: CompanionState, player: EntitySnapshot): void {
     const ai = this.world.systems.infected!;
-    if (this.world.hooks.drivesActor?.(this.world, e, 'companion-boarding')) return;
+    this.steppedActors.delete(e.id);
+    this.events.emit({ type: 'actor.preparing', tick: this.world.tick, actorId: e.id });
+    if (this.steppedActors.delete(e.id)) return;
     if (e.passengerOf !== undefined) return;
     if (c.transitionUntil !== undefined) {
       if (this.world.tick < c.transitionUntil) return;
@@ -230,12 +261,9 @@ export class Companion {
     this.steppedActors.delete(e.id);
     this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id });
     if (this.steppedActors.delete(e.id)) return;
-    const arenaWait = this.world.systems.vehicles?.bicycle.riding
-      ? null
-      : (this.world.hooks.companion?.goal?.(this.world, 'lookout', player, e) ?? null);
-    if (arenaWait) {
-      this.holdLookout(e, c, player, arenaWait);
-      return;
+    if (!this.world.systems.vehicles?.bicycle.riding) {
+      this.events.emit({ type: 'companion.lookout', tick: this.world.tick, actorId: e.id });
+      if (this.steppedActors.delete(e.id)) return;
     }
     delete c.arenaWait;
     this.rejoin(e, player);
@@ -400,7 +428,6 @@ export class Companion {
   private follow(e: EntitySnapshot, c: CompanionState, player: EntitySnapshot): void {
     const world = this.world,
       rules = world.rules.companion,
-      goal = world.hooks.companion?.goal,
       bicycle = world.systems.vehicles?.bicycle;
     // Park beside an escort, including at stops. Following the courier's centre leaves the dog in the survivors' lane at the next start.
     const escort =
@@ -408,12 +435,15 @@ export class Companion {
       world.entities.values().some(f => f.civilian?.survivor?.mode === 'follow' && !f.hidden && f.health.current > 0);
     // The normal follow band can stop the corgi across a threshold when the courier pauses just inside: it continues
     // until the dog's full elongated footprint clears the boundary.
-    const threshold = goal?.(world, 'threshold', player, e) ?? null;
+    this.followGoals.delete(e.id);
+    this.events.emit({ type: 'companion.follow', tick: world.tick, actorId: e.id });
+    const goals = this.followGoals.get(e.id);
+    this.followGoals.delete(e.id);
     const plan: CompanionFollow = {
       band: { startM: 3.2, stopM: 2.05 },
       besideM: escort ? 1.6 : undefined,
-      threshold,
-      shoulder: goal?.(world, 'shoulder', player, e) ?? null,
+      threshold: goals?.threshold ?? null,
+      shoulder: goals?.shoulder ?? null,
       rider: bicycle?.riding === true ? bicycle.entity!.bicycle!.heading : null,
       riderCapMs: campaignTuning.corgi.riderSpeedCapMs,
       lead: {
@@ -490,13 +520,8 @@ export class Companion {
         if (!ai.nav.clear(at.x, at.z, radius) || !ai.director.offscreen(at, at.y - 0.3)) continue;
         const path: number[] = [],
           from = ai.nav.nearestCell(at.x, at.z, radius);
-        // the visible railings are also hard scene boundaries. Catch-up may walk a route around one,
-        // but an unseen relocation must not place the corgi on the other side of the barrier.
-        if (
-          !ai.nav.visible(at, player.transform, radius) &&
-          (w.rules.companion.rejoinPathBudget === 0 || !ai.nav.path(from, goal, path, w.rules.companion.rejoinPathBudget))
-        )
-          continue;
+        const visibleRoute = ai.nav.visible(at, player.transform, radius);
+        if (!this.acceptsRejoin(e.id, visibleRoute) || (!visibleRoute && !ai.nav.path(from, goal, path, 16000))) continue;
         const yaw = e.transform.yaw;
         e.transform.yaw = -dAtan2(player.transform.z - at.z, player.transform.x - at.x);
         if (!w.solids.clear(at, radius, e.id) || !w.solids.relocate(e, at, 'companion.rejoin', 0)) {

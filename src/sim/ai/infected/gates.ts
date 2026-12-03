@@ -123,11 +123,12 @@ export function farCrowdSlot(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
 export function followScript(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
   const provoker = provokerOf(sys, b);
   const ai = sys.world.systems.infected!;
-  const leg = ai.scriptLegs.get(e.id);
-  const levelLeg = leg && leg.key === b.breachApproach ? leg : undefined;
+  const order = ai.authoredOrder(e.id);
+  const levelLeg = order?.leg === b.breachApproach ? order : undefined;
+  const keepsAuthoredLeg = levelLeg?.hitPolicy === 'keep-until-breach' && !!b.scripted;
   // A hit interrupts authored travel, except for actors still crossing an
   // authored breach mouth before they resume ordinary pursuit.
-  if (provoker && !levelLeg && !(sys.rules.authoredApproach && b.breachApproach && b.scripted)) {
+  if (provoker && !keepsAuthoredLeg) {
     delete b.scripted;
     delete b.breachApproach;
     return false;
@@ -135,20 +136,32 @@ export function followScript(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
   // A windup already in progress must resolve before scripted travel resumes.
   if (!b.scripted || b.specialAttack || b.state === 'attack') return false;
   const retreatRun = b.clearingStreet;
-  const orderedPace = ai.scriptPaceMs.get(e.id);
+  const point = order?.point ?? b.scripted!;
+  const orderedPace = order?.paceMs;
   const scriptedSpeed = retreatRun
     ? (b.human?.runSpeed ?? Math.max(b.speed, b.clearingStreet ? 4.8 : 3.4))
     : (orderedPace ?? (b.breachApproach ? b.human?.runSpeed : undefined));
-  const arrival = ai.scriptArrivalM.get(e.id) ?? 0.6;
-  const remaining = dHypot(e.transform.x - b.scripted.x, e.transform.z - b.scripted.z);
+  const arrival = order?.arrivalM ?? 0.6;
+  const remaining = dHypot(e.transform.x - point.x, e.transform.z - point.z);
   if (remaining > arrival) {
     if (!Status.stunned(e, sys.world.tick)) {
-      seek(sys, e, b.scripted, scriptedSpeed);
+      seek(sys, e, point, scriptedSpeed);
     }
-  } else if (levelLeg?.next) {
-    b.scripted = { ...levelLeg.next.point };
-    b.breachApproach = levelLeg.next.key;
-  } else if (levelLeg) ai.pursueTarget(e.id, b.pressureTarget?.id ?? levelLeg.targetId, levelLeg.focusBiasM);
+  } else if (levelLeg?.nextLeg) {
+    b.scripted = { ...levelLeg.nextLeg.point };
+    b.breachApproach = levelLeg.nextLeg.key;
+    ai.setAuthoredOrder(e.id, { ...levelLeg, leg: levelLeg.nextLeg.key, point: { ...levelLeg.nextLeg.point }, nextLeg: undefined });
+  } else if (levelLeg?.targetId !== undefined) {
+    ai.setAuthoredOrder(e.id, {
+      ...levelLeg,
+      point: e.transform,
+      leg: undefined,
+      nextLeg: undefined,
+      hitPolicy: 'interrupt',
+      holdsFocus: true,
+    });
+    ai.pursueTarget(e.id, b.pressureTarget?.id ?? levelLeg.targetId, 30);
+  }
   e.combat!.attacking = false;
   place(sys, e);
   return true;

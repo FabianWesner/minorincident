@@ -26,7 +26,7 @@ export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: Enti
     return false;
   const at = { x: cureHangar.outside.x + (phaseOf(keyed(e), 5) - 2) * 2, z: cureHangar.outside.z };
   b.hidden = false;
-  if (b.pursuit && world.systems.megaPursuit) world.systems.megaPursuit.state.mode = 'detailed';
+  if (b.pursuit && world.systems.megaPursuit) world.systems.megaPursuit.setMode('detailed');
   if (b.specialAttack) cancelSpecial(sys, e.id);
   b.state = 'wander';
   b.grabUntil = 0;

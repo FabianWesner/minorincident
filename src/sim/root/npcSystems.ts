@@ -6,7 +6,6 @@ import { dropPath } from '../steering/route';
 import { SimPhase } from '../../core/EventBus';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Combat } from '../combat/Combat';
-import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from './SimWorld';
 import type { ScenarioDefinition } from '../district/loader';
 import { Npcs } from '../npc/Npcs';
@@ -14,8 +13,15 @@ import type { DistrictWorld } from '../world/DistrictWorld';
 import { inside } from '../../content/districts/validate';
 import { isOutbreakDistrict } from '../../content/districts/types';
 import { rulesOf } from '../level/levelRules';
+import type { LevelCarryIn } from '../level/level';
 /** Minimal campaign integration: assemble navigation from the loaded, decayed district colliders. */
-export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySnapshot): void {
+export function installCampaignNpcs(world: SimWorld, carry: LevelCarryIn): void {
+  installSharedPopulation(world);
+  world.level?.installPopulation?.(world, carry);
+}
+
+/** Ordinary ambient population; packages add their authored carried/restored actors in the following pipeline stage. */
+function installSharedPopulation(world: SimWorld): void {
   const districts = world.systems.districts!;
   // Outbreak districts: systems + corgi only; the level's controller adds the people (its table row still sets the turn chain).
   const rules = rulesOf(districts.level).world;
@@ -23,30 +29,6 @@ export function installCampaignNpcs(world: SimWorld, carriedCompanion?: EntitySn
     installNpcSystems(world);
     if (rules.npcTable !== null) world.systems.npcs!.civilians.table = rules.npcTable;
     world.systems.npcs!.companion.spawn();
-    return;
-  }
-  if (rules.safeCompanionCast === 'unarmed') {
-    installNpcSystems(world);
-    world.systems.combat!.setLoadout(['weapon.fists'], ['weapon.fists']);
-    world.systems.npcs!.companion.forceSafe = true;
-    world.systems.npcs!.companion.spawn();
-    return;
-  }
-  if (rules.safeCompanionCast) {
-    installNpcSystems(world);
-    world.systems.npcs!.companion.forceSafe = true;
-    // 'restored': the level restores its vehicle occupants first, then supplies a corgi for standalone starts.
-    if (rules.safeCompanionCast === 'carried') {
-      if (carriedCompanion?.companion) {
-        const corgi = structuredClone(carriedCompanion);
-        delete corgi.passengerOf;
-        corgi.hidden = false;
-        corgi.health.current = corgi.health.max;
-        Object.assign(corgi.companion!, { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0 });
-        world.entities.replace(corgi);
-        world.systems.npcs!.companion.respawnNear();
-      } else world.systems.npcs!.companion.spawn();
-    }
     return;
   }
   if (rules.npcTable === null) return;
