@@ -1,3 +1,4 @@
+import type { HumanTarget } from '../../outbreak/types';
 /**
  * Infected crowd facade. Owns the shared state (pool, active list, nav grids, budgets, RNG streams), wires event
  * subscriptions in the constructor and runs the per-tick pipeline in `update()`. The behaviour lives in the modules of
@@ -42,7 +43,6 @@ import { specialHit, finishSpecial, cancelSpecial, releasePin } from './specialL
 import { seek } from './routing';
 import { PathQueue } from '../../nav/PathQueue';
 import { rearmRestored } from './restore';
-import { worldFlag } from '../../level/worldFlags';
 import { dropPath } from '../../steering/route';
 export { type InfectedSpawn } from './pool';
 export { heightRouteWaypoint } from './routing';
@@ -51,7 +51,10 @@ export class InfectedSystem {
   /** Synchronous observations: owners issue commands before brains move or when an Alpha roars. */
   readonly events = new EventBus<
     | { type: 'brains.ready'; tick: number }
-    | { type: 'alpha.roar' | 'actor.ready'; tick: number; actorId: number }
+    | { type: 'focus.released'; tick: number; actorId: number; focus: { id: number; until?: number } }
+    | { type: 'alpha.acquiring'; tick: number; actorId: number; target: HumanTarget }
+    | { type: 'human.moved'; tick: number; actorId: number; target: HumanTarget; reachM: number }
+    | { type: 'alpha.roar' | 'actor.ready' | 'human.ready' | 'actor.perceiving' | 'human.perceiving'; tick: number; actorId: number }
     | { type: 'pursuit.ordered'; tick: number; actorId: number; targetId: number }
   >(event => ({
     ...event,
@@ -60,6 +63,33 @@ export class InfectedSystem {
   /** Owners use actor.ready to move an actor through a public controller before suppressing its default brain tick. */
   holdBrain(actorId: number): void {
     this.steppedActors.add(actorId);
+  }
+  /** Observe a human brain after its stun gate; owners may advance it through public controllers and hold this tick. */
+  beginHumanTick(actorId: number): boolean {
+    this.steppedActors.delete(actorId);
+    this.events.emit({ type: 'human.ready', tick: this.world.tick, actorId });
+    return this.steppedActors.delete(actorId);
+  }
+  private readonly heldHumanSight = new Set<number>();
+  /** During human.perceiving, retain an authored approach rather than selecting a bystander this tick. */
+  holdHumanSight(actorId: number): void {
+    this.heldHumanSight.add(actorId);
+  }
+  beginHumanSight(actorId: number): boolean {
+    this.heldHumanSight.delete(actorId);
+    this.events.emit({ type: 'human.perceiving', tick: this.world.tick, actorId });
+    return this.heldHumanSight.delete(actorId);
+  }
+  private readonly acquiredAlphas = new Set<number>();
+  /** A level-owned acquisition response has already updated this Alpha's target and alert state. */
+  completeAlphaAcquisition(actorId: number): void {
+    this.acquiredAlphas.add(actorId);
+  }
+  /** Observe the selected human before applying the ordinary hearing-retarget response. */
+  prepareAlphaAcquisition(actorId: number, target: HumanTarget): boolean {
+    this.acquiredAlphas.delete(actorId);
+    this.events.emit({ type: 'alpha.acquiring', tick: this.world.tick, actorId, target });
+    return this.acquiredAlphas.delete(actorId);
   }
   /** Advance the existing special-move resolver when an external controller owns the actor's movement. */
   stepSpecial(actorId: number): boolean {
@@ -81,7 +111,6 @@ export class InfectedSystem {
       focusBiasM: number;
     }
   >();
-  private infectionClearedAt: number | null = null;
   /** No ordinary melee windup starts before this world tick. */
   swingsHeldUntil = 0;
   /** Attack IDs explicitly committed by their owner; hits/stuns cannot interrupt their existing resolver. */
@@ -155,8 +184,7 @@ export class InfectedSystem {
     const rules = this.rules;
     this.routeBudget(rules.routeBudget);
     if (rules.infectedOnlyWalls) this.excludeInfected(rules.infectedOnlyWalls);
-    const concealedCost = world.rules.infected.concealedPathCost;
-    if (concealedCost !== null) this.concealedPathCost(concealedCost);
+    this.concealedPathCost(world.rules.infected.concealedPathCost);
     this.population = new PopulationBudget(this);
     this.director = new SpawnDirector(this);
     this.props = new PropThrows(world);
@@ -294,11 +322,6 @@ export class InfectedSystem {
       rules = this.rules;
     const admission = (this.grids.admission = n.withClearance(rules.admissionClearanceM ?? n.clearance));
     for (const [i, wall] of walls.entries()) admission.setBlocker(910_300 + i, wall, true);
-    const wideClearanceM = this.world.rules.infected.wideClearanceM;
-    if (wideClearanceM !== null) {
-      const wide = (this.grids.wide = n.withClearance(wideClearanceM));
-      for (const [i, wall] of walls.entries()) wide.setBlocker(910_300 + i, wall, true);
-    }
     this.navigation = new DistrictNavigation(
       {
         name: 'infected-admission',
@@ -311,17 +334,18 @@ export class InfectedSystem {
     );
   }
 
+  /** Add a body-clearance grid for an encounter whose large actors need their own passages. */
+  buildWideGrid(clearanceM: number): void {
+    this.grids.wide = this.nav.withClearance(clearanceM);
+    for (const [i, wall] of (this.rules.infectedOnlyWalls ?? []).entries()) this.grids.wide.setBlocker(910_300 + i, wall, true);
+    this.grids.applyWorldBlockers(this.world);
+  }
+
   // ---- Tick
   /** One brain tick per active infected, in `active` order: pre-brain gates, pursuit/vault, far-crowd slot, script, perception,
    * special moves, roar/pin holds, then the human or archetype brain. Every phase returns true when it consumed the actor's tick. */
   update(): void {
     this.world.solids.contactGeometry.prepare(this.world.tick);
-    if (!worldFlag(this.world, 'infectionCleared')) this.infectionClearedAt = null;
-    else {
-      this.infectionClearedAt ??= this.world.tick;
-      if (Math.max(0, this.world.tick - this.infectionClearedAt) >= this.rules.infectionClearDelayTicks)
-        for (const e of this.active) this.world.systems.combat?.damage.cure(e);
-    }
     const courier = this.world.entities.get(1)!;
     this.routeBudget(this.rules.routeBudget);
     this.paths.serve(this.world.tick);
@@ -361,7 +385,7 @@ export class InfectedSystem {
     this.world.solids.wrote(e, 'infected.update');
     const b = e.infected!;
     if (heldOrDead(this, e, b, courier)) return;
-    if (this.hooks.drivesActor?.(this.world, e, 'infected')) return;
+    if (this.hooks.infected?.driveActor?.(this.world, e)) return;
     this.steppedActors.delete(e.id);
     this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id });
     if (this.steppedActors.delete(e.id)) return;

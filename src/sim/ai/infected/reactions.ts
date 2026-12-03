@@ -129,7 +129,7 @@ export function hearNoise(
   if (sys.humanPerception && !campaignTuning.infected.hearsPlayer && rules.ignoresDistantShots) return;
   // A level may cap the answering range (packs that otherwise hold their authored road lanes).
   const hearingM = sys.world.rules.perception.shotHearingM,
-    heard = hearingM === null ? radius : Math.min(radius, hearingM);
+    heard = Math.min(radius, hearingM);
   for (const e of sys.active)
     if (e.health.current > 0 && dHypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
       if (sourceId !== undefined && sys.world.systems.combat?.effects.inSmoke(e.transform)) continue;
@@ -139,8 +139,7 @@ export function hearNoise(
         e.infected!.scatterUntil = sys.world.tick + 300;
       } else if (e.infected!.human && source && partyMember(source)) {
         const rushM = sys.world.rules.perception.shotRushM;
-        if (rushM === null || dHypot(e.transform.x - position.x, e.transform.z - position.z) <= rushM)
-          rush(sys, e.id, position, sys.world.tick + 360);
+        if (dHypot(e.transform.x - position.x, e.transform.z - position.z) <= rushM) rush(sys, e.id, position, sys.world.tick + 360);
       } else alert(sys, e);
     }
 }
@@ -277,10 +276,8 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
   brain.hasGoal = false;
   brain.search.completeApproach = false;
   // An old pressure assignment must not steal this sighting; a level may keep every press, or a gate-side press, on its focus.
-  const rules = sys.rules,
-    keeps = rules.sightingKeepsFocus;
-  const retainsCourierFocus = keeps === 'always' || brain.focusBiasM === sys.rules.retainedFocusBiasM;
-  if (keeps === 'none' || (!retainsCourierFocus && brain.focusId !== target.id)) {
+  const retainsCourierFocus = brain.focusBiasM === sys.rules.retainedFocusBiasM;
+  if (!sys.world.hooks.infected?.sightingFocus?.retain(sys.world, e, target, retainsCourierFocus)) {
     delete brain.focusId;
     delete brain.focusUntil;
     delete brain.focusBiasM;
@@ -288,15 +285,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
 }
 /** Phase 5: provocation by hits, the Alpha's sight/hearing acquisition and its territory leash. */
 export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): boolean {
-  if (
-    sys.world.rules.infected.shotRetargetTicks !== null &&
-    sys.world.tick >= (b.shotRefreshAt ?? 0) &&
-    sys.hearing.courierShotNearby(e) &&
-    !b.pursuit &&
-    !b.specialAttack &&
-    !e.emerging
-  )
-    answerCourierShot(sys, e, b);
+  sys.world.systems.infected!.events.emit({ type: 'actor.perceiving', tick: sys.world.tick, actorId: e.id });
   const provoker = provokerOf(sys, b);
   if (provoker && !b.human && !b.pursuit && !b.specialAttack && !e.emerging && !Status.stunned(e, sys.world.tick)) {
     b.heardTargetId = provoker.id;
@@ -313,8 +302,8 @@ export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: Inf
   return !!territory && leashToTerritory(sys, e, b, territory);
 }
 /** A courier shot nearby retargets the body and starts its configured cooldown. */
-function answerCourierShot(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): void {
-  b.shotRefreshAt = sys.world.tick + sys.world.rules.infected.shotRetargetTicks!;
+export function answerCourierShot(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState, refreshTicks: number): void {
+  b.shotRefreshAt = sys.world.tick + refreshTicks;
   delete b.pressureTarget;
   if (b.human) {
     const gateApproach = b.human.focusId === 1 && b.human.focusBiasM === 30 && sys.world.tick < (b.human.focusUntil ?? 0);
@@ -329,11 +318,8 @@ function alphaAcquire(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState
   const authoredSight = sys.rules.alphaAuthoredSight;
   const seen = authoredSight ? sys.hearing.closest(e, b.heardTargetId ?? 0) : sys.hearing.closestHeard(e);
   if (seen) {
-    const newHeard =
-      sys.world.rules.infected.alphaHearingRetargetM > 0 &&
-      dHypot(seen.position.x - e.transform.x, seen.position.z - e.transform.z) <= sys.world.rules.infected.alphaHearingRetargetM &&
-      (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id &&
-      !sys.hearing.sees(e, seen.position);
+    if (sys.world.systems.infected!.prepareAlphaAcquisition(e.id, seen)) return false;
+    const newHeard = (b.heardTargetId || (b.state === 'chase' ? 1 : 0)) !== seen.id && !sys.hearing.sees(e, seen.position);
     delete b.investigate;
     b.heardTargetId = seen.id;
     if (b.state === 'attracted') b.state = 'idle';

@@ -17,7 +17,6 @@ const mercy = Object.fromEntries(
 export const l10MegaArena = { anchor: 'cure-console', radiusM: finale.leashRadius, enteredState: 'mega-in-arena' };
 
 export const level10Rules = levelRules({
-  companion: { rejoinPathBudget: 0 },
   perception: { concealedSightM: 3, concealingAreas: [{ district: 'D-CURE', models: ['veg.corn-block'], minX: 500, maxX: 1240 }] },
   director: {
     frameRadiusM: cameraFraming.radiusM * rocketZoomLimit,
@@ -33,7 +32,6 @@ export const level10Rules = levelRules({
       ),
     },
   },
-  world: { safeCompanionCast: 'unarmed' },
   mega: {
     arena: l10MegaArena,
     profile: megaProfiles.armouredTrail,
@@ -42,7 +40,6 @@ export const level10Rules = levelRules({
   respawn: { mercy },
   infected: {
     concealedPathCost: 1 / 0.85,
-    infectionClearDelayTicks: Infinity,
     outrunGapM: campaignTuning.infected.visionRangeM,
     alphaMix: ['brute', 'thrower', 'screamer', 'leaper', 'armoured'],
     // The pounce telegraph starts earlier; the bite keeps its strike reach, windup and cooldown.

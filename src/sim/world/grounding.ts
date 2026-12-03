@@ -31,7 +31,7 @@ function stepSupport(world: SimWorld, e: EntitySnapshot): number {
 }
 /** Feet support is resolved before the final collision commit, and again after a contact correction. */
 export function groundAgent(world: SimWorld, e: EntitySnapshot): void {
-  if (world.hooks.drivesActor?.(world, e, 'pose')) return;
+  if (world.systems.npcs?.prepareGrounding(e.id, world.tick)) return;
   if (world.systems.districts && !e.infected && !e.survivor)
     e.transform.y =
       (e.companion ? 0.3 : 0.7) +

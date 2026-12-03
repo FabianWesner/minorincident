@@ -6,7 +6,7 @@ import { labTools, labLayout } from './labApi';
  * around the L1 story controller (LevelOneOutbreak).
  */
 import type { LevelController, LevelPackage } from '../../sim/level/level';
-import { prepareForecourt } from './forecourt';
+import { prepareForecourt, forecourtHumanBrain } from './forecourt';
 import { l1Ticks } from './state';
 import type { Mission } from '../../sim/missions/Mission';
 import { level1Rules } from './rules';
@@ -93,6 +93,11 @@ export const levelOne: LevelPackage = {
   installWorld(world) {
     const ai = world.systems.infected!;
     ai.events.on('brains.ready', () => prepareForecourt(ai, world.entities.get(1)!.transform));
+    ai.events.on('human.ready', event => {
+      if (event.type !== 'human.ready') return;
+      const actor = world.entities.get(event.actorId);
+      if (actor && forecourtHumanBrain(world, actor)) ai.holdBrain(actor.id);
+    });
   },
   mission: resolve => levelOneMission(resolve),
   createController: (mission: Mission) => new L1Controller(new LevelOneOutbreak(mission)),

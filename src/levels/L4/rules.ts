@@ -9,7 +9,7 @@ export const level4Rules = levelRules({
   props: { wire: { group: 'l4-wall', climbers: l4InfectedArchetypes } },
   weather: { timeline: [{ tick: 0, kind: 'clear' }] },
   civilians: { nativeInfectedModels: regularInfectedModels },
-  allies: { civilianGuardM: 8, runReleaseM: 0.35, finishAreas: [{ ...l4.perimeter, reachM: 6 }] },
+  allies: { civilianGuardM: 8, finishAreas: [{ ...l4.perimeter, reachM: 6 }] },
   director: { characterCaps: l4.war.caps.characters, frameMarginM: 6 },
   world: { npcTable: npcTable(4), replacedPlacements: { 'D-FAIR': l4BreakableLine.map(line => line.placementId) } },
   infected: {
@@ -19,12 +19,8 @@ export const level4Rules = levelRules({
     // Posed convoy: body-clear passages that the civilian/player bake closes.
     infectedOnlyWalls: [],
     admissionClearanceM: 0.35,
-    wideClearanceM: 0.7,
-    movingBiteLimitM: Infinity,
     courierRingMaxM: 7,
-    sightingKeepsFocus: 'same-target',
     alphaAuthoredSight: true,
-    arrivalHold: 'courier-focus',
     arrivalsKeepDestination: true,
     pressHoldsTarget: true,
   },

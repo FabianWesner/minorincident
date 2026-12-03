@@ -1,3 +1,4 @@
+import { installCompanionGuide as installCureCompanion } from '../../src/levels/L10/companion';
 // NPC core: civilians (panic, grab, turning), escorts and the corgi use one NPC system in every level.
 import { rebaseEntity } from '../../src/sim/world/rebase';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -207,6 +208,7 @@ test('corgi: L10 hidden catch-up never routes across a railing', async () => {
     player = w.entities.get(1)!;
   try {
     w.scenario = 'L10';
+    installCureCompanion(w);
     Object.assign(player.transform, { x: 0, z: 0 });
     Object.assign(dog.transform, { x: 20, z: 0 });
     w.spatial.set(dog.id, dog.transform.x, dog.transform.z);

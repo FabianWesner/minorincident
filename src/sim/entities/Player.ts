@@ -1,7 +1,7 @@
 // Adapted from folio-2025 Player.js by Bruno Simon (MIT), commit 41046b5: pre/post physics intent split.
 import { FIXED_DT } from '../../core/Clock';
 import { actionTicks, survivor, type ActionState, type AnimationState, type GearTier, type SurvivorVariant } from '../../data/survivor';
-import type { EventBus } from '../../core/EventBus';
+import { EventBus } from '../../core/EventBus';
 import type { InputFrame } from '../../core/InputFrame';
 import type { Physics } from '../../physics/Physics';
 import type { EntitySnapshot, GameEvent } from '../world/types';
@@ -10,6 +10,26 @@ import { dHypot } from '../../core/deterministicMath';
 
 /** Owns survivor timers and animation intent; combat calls damage()/act(), missions setCheckpoint(). */
 export class Player {
+  readonly observations = new EventBus<{ type: 'respawn.preparing' | 'motor.preparing'; tick: number }>(event => ({ ...event }));
+  private motorHeld = false;
+  holdMotor(): void {
+    this.motorHeld = true;
+  }
+  prepareMotor(tick: number): boolean {
+    this.motorHeld = false;
+    this.observations.emit({ type: 'motor.preparing', tick });
+    return this.motorHeld;
+  }
+  private respawnPlaced = false;
+  /** Called after an owner supplied the respawn pose and collider placement. */
+  completeRespawnPlacement(): void {
+    this.respawnPlaced = true;
+  }
+  prepareRespawn(tick: number): boolean {
+    this.respawnPlaced = false;
+    this.observations.emit({ type: 'respawn.preparing', tick });
+    return this.respawnPlaced;
+  }
   readonly locomotion: KinematicController;
   progressionSpeed = 1;
   private lastDamage = -Infinity;

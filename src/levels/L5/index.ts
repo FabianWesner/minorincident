@@ -1,3 +1,4 @@
+import { installAlphaAcquisition } from './alphaAcquisition';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools, labLayout } from './labApi';
 /**
@@ -65,6 +66,12 @@ export const levelFive: LevelPackage = {
   rules: level5Rules,
   hooks: level5Hooks,
   installWorld(world) {
+    installAlphaAcquisition(world);
+    world.systems.npcs!.events.on('civilian.sheltered', event => {
+      if (event.type !== 'civilian.sheltered') return;
+      if (l5Of(world.systems.missions) && world.systems.missions?.state.l5?.stationIds.includes(event.actorId))
+        world.systems.npcs!.civilians.outbreak!.steps.followRoutine(event.actorId);
+    });
     const contact = world.solids.contactGeometry;
     contact.events.on('preparing', () => {
       const queue = !!world.systems.missions?.state.l5?.metroAt;

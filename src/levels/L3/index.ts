@@ -62,6 +62,24 @@ export const levelThree: LevelPackage = {
   rules: level3Rules,
   hooks: level3Hooks,
   installWorld: world => {
+    world.systems.infected!.events.on('human.perceiving', event => {
+      if (event.type !== 'human.perceiving') return;
+      const brain = world.entities.get(event.actorId)?.infected?.human;
+      if (brain?.mode === 'attracted' && brain.search.completeApproach && brain.focusId === 1 && world.tick < (brain.focusUntil ?? 0))
+        world.systems.infected!.holdHumanSight(event.actorId);
+    });
+    const npcs = world.systems.npcs!;
+    const aimWhileFollowing = (actorId: number) => {
+      if (world.entities.get(actorId)?.civilian?.ally?.follow) npcs.holdFacing(actorId);
+    };
+    npcs.events.on('ally.preparing', event => aimWhileFollowing(event.actorId));
+    npcs.events.on('ally.aiming', event => aimWhileFollowing(event.actorId));
+    world.systems.npcs!.events.on('civilian.ready', event => {
+      if (event.type !== 'civilian.ready') return;
+      if (l3Of(world.systems.missions)?.s.waitingIds?.includes(event.actorId))
+        world.systems.npcs!.civilians.outbreak!.steps.followRoutine(event.actorId);
+    });
+    installRetreatContact(world);
     const ai = world.systems.infected!;
     ai.farBrainEveryTicks = 6;
     world.systems.npcs!.civilians.heldFightTicks.officer = 0;
@@ -85,3 +103,4 @@ export const levelThree: LevelPackage = {
     preset: level3Preset,
   },
 };
+import { installRetreatContact } from './retreatContact';

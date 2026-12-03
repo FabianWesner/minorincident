@@ -6,6 +6,9 @@ import { labTools } from './labApi';
  * controller (LevelEightZoo: sanctuary, boss arenas, internal outbreak, armored escape).
  */
 import { publishGateRoutes } from './approachOrders';
+import { installCompanionGuide } from './companion';
+import { installShotResponse } from './shotResponse';
+import { installNpcSystems } from '../../sim/root/npcSystems';
 import { l8Route } from './data/bosses';
 import { level8Preset } from './preset';
 import type { LevelController, LevelPackage, LevelVehiclePolicy, SnapshotSeam } from '../../sim/level/level';
@@ -106,7 +109,37 @@ export const levelEight: LevelPackage = {
   title: 'The Zoo',
   rules: level8Rules,
   hooks: level8Hooks,
+  installPopulation(world, carry) {
+    installNpcSystems(world);
+    const companion = world.systems.npcs!.companion;
+    companion.forceSafe = true;
+    if (carry.carriedCompanion?.companion) {
+      const corgi = structuredClone(carry.carriedCompanion);
+      delete corgi.passengerOf;
+      corgi.hidden = false;
+      corgi.health.current = corgi.health.max;
+      Object.assign(corgi.companion!, { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0 });
+      world.entities.replace(corgi);
+      companion.respawnNear();
+    } else companion.spawn();
+  },
   installWorld(world) {
+    installCompanionGuide(world);
+    installShotResponse(world);
+    const combat = world.systems.combat!;
+    combat.observations.on('loadout.preparing', event => {
+      if (event.type !== 'loadout.preparing' || !l8Of(world.systems.missions)?.bosses.swapBlocked()) return;
+      combat.overrideLoadoutInput({
+        ...event.frame,
+        selector: 0,
+        selectedSlot: undefined,
+        selectedActiveSlot: undefined,
+        selectedWeaponKey: undefined,
+        selectedLegacyWeaponKey: undefined,
+        selectedPositionWeaponKey: undefined,
+        swapLast: undefined,
+      });
+    });
     const companion = world.systems.npcs!.companion;
     companion.events.on('actor.ready', event => {
       const actor = world.entities.get(event.actorId);

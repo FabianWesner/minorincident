@@ -100,7 +100,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
     // A calm officer walking to a moving slot settles where the arrival ramp ((distance - stop) * 4) matches
     // her pace, i.e. stop + pace / 4 behind it (1.2 m at the street pace). Aim that far ahead of the slot so the officer
     // stands on it; Npcs.move grants the matching catch-up headroom. Fights keep the old movement.
-    if (calm && moving && pace.leadMaxM > 0 && velocity && goal !== p) {
+    if (calm && moving && velocity && goal !== p) {
       // A large lead shortens the actual courier-to-officer distance to about
       // 2.8 m at walking pace, crossing the squad's 3 m minimum while the
       // follower closes the old slot. Preserve room for the moving formation.

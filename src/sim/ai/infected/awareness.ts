@@ -17,7 +17,7 @@ import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
 
-export type AwarenessContext = Pick<InfectedSystem, 'hooks' | 'humanPerception' | 'infectedNav' | 'rules' | 'world'>;
+export type AwarenessContext = Pick<InfectedSystem, 'hooks' | 'humanPerception' | 'infectedNav' | 'rules' | 'world' | 'beginHumanSight'>;
 
 // Herd-cue scratch (written before each read; no allocation in the hot path).
 const cueQuery = { x: 0, z: 0, r: 2 };
@@ -72,6 +72,7 @@ export function seesPlayer(sys: AwarenessContext, e: EntitySnapshot, player: Ent
 }
 /** Re-evaluates the closest visible human (0.25 s cadence); losing every human while chasing starts a search. */
 export function perceive(sys: AwarenessContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
+  if (sys.beginHumanSight(e.id)) return;
   // Metro arrivals must enter the defence before selecting seated bystanders.
   // The courier and following party can still interrupt via noticeDuringApproach.
   const hold = sys.rules.arrivalHold;

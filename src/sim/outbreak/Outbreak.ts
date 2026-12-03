@@ -1,3 +1,5 @@
+import { CivilianSteps } from './CivilianSteps';
+import { ThreatScan } from './ThreatScan';
 export type { Refuge, RefugeApproach } from './types';
 import { activeCivilianStates } from '../../core/civilianStates';
 import { dropPath } from '../steering/route';
@@ -61,6 +63,13 @@ export interface PedestrianOptions {
  * detects the contact, owns the grab/bite, and emits `outbreak.bite` / `outbreak.infection` / `outbreak.civilian-escaped`.
  */
 export class Outbreak {
+  private threatScan?: { actorId: number; query: ThreatScan };
+  /** Offer an additional visible source during civilian.noticing; the ordinary sight query admits and ranks it. */
+  offerThreat(observerId: number, sourceId: number): void {
+    const source = this.world.entities.get(sourceId);
+    if (source && this.threatScan?.actorId === observerId) this.threatScan.query.consider(source);
+  }
+  readonly steps: CivilianSteps;
   /** Infection lifecycle observations after ordinary world-event observers have run. */
   readonly events = new EventBus<{ type: 'infection.started'; tick: number; entityId: number }>(event => ({ ...event }));
   /** Height of enclosure climbing activity (m); zero brings animals back to the ground. */
@@ -91,6 +100,11 @@ export class Outbreak {
     readonly world: SimWorld,
     readonly options: OutbreakOptions,
   ) {
+    this.steps = new CivilianSteps(
+      world,
+      actor => this.routine(actor),
+      actor => this.held(actor),
+    );
     this.humans = new HumanTargets(world);
     this.pedestrians = new PedestrianPopulation(world);
     this.infections = new InfectionLifecycle(this, {
@@ -214,10 +228,7 @@ export class Outbreak {
       // Other hidden civilians keep their routine clock running inside shops/houses.
       // Vehicle exit animation may temporarily hide a grabbed passenger;
       // its evacuation struggle clock must keep running during that handoff.
-      if (e.hidden && civilians?.step?.(world, e, 'hidden') === 'held') {
-        this.held(e);
-        continue;
-      }
+      if (e.hidden && this.steps.observe('civilian.hidden', e.id)) continue;
       if (e.hidden) {
         if (e.passengerOf === undefined && c.state === 'calm' && !e.infection) this.routine(e);
         continue;
@@ -236,10 +247,7 @@ export class Outbreak {
       // across the street while its displayed body is still on the ground.
       if (c.survivor?.mode === 'follow' && tick < c.knockedUntil) continue;
       if (c.state === 'calm') this.shelterCower(e);
-      if (civilians?.step?.(world, e, 'calm') === 'routine') {
-        this.routine(e);
-        continue;
-      }
+      if (this.steps.observe('civilian.ready', e.id)) continue;
       if (c.enclosureAnimal) {
         this.animalRoutine(e);
         continue;
@@ -265,10 +273,7 @@ export class Outbreak {
       if (c.survivor && world.followers.step('survivor', e)) continue;
       if (c.ally && world.followers.step('ally', e, { sees: (a, b, id) => this.sees(a, b, id) })) continue;
       // Sheltered residents keep their indoor routines (protected story actors; outside panic must not send them out).
-      if (civilians?.step?.(world, e, 'sheltered') === 'routine') {
-        this.routine(e);
-        continue;
-      }
+      if (this.steps.observe('civilian.sheltered', e.id)) continue;
       if (c.schedule && (c.state === 'calm' || c.state === 'alarmed')) followSeat(this.world, e);
       if (onBeat(keyed(e), tick, 6) || this.heard.length) this.perceive(e);
       if (c.state === 'calm' && this.gunfire.length && onBeat(keyed(e), tick, 6, 3)) this.hearGunfire(e);
@@ -450,35 +455,16 @@ export class Outbreak {
       ai = this.world.systems.infected!,
       range = civ.noticeRangeM,
       half = dCos(((civ.noticeConeDeg / 2) * Math.PI) / 180);
-    const fx = dCos(e.transform.yaw),
-      fz = -dSin(e.transform.yaw);
-    let threat: Vec2 | null = null,
-      best = Infinity;
+    const query = new ThreatScan(e, range, half, source => this.sees(e.transform, source.transform, source.id));
     for (let i = 0, n = ai.active.length + this.turning.length; i < n; i++) {
       const a = i < ai.active.length ? ai.active[i] : this.turning[i - ai.active.length];
       if (!isLiveInfected(a) || a === e) continue;
-      const dx = a.transform.x - e.transform.x,
-        dz = a.transform.z - e.transform.z,
-        d = dHypot(dx, dz);
-      if (d > range || d >= best) continue;
-      if (d > 0.8 && (dx * fx + dz * fz) / d < half) continue;
-      if (!this.sees(e.transform, a.transform, a.id)) continue;
-      threat = a.transform;
-      best = d;
+      query.consider(a);
     }
-    const panicSpreadM = this.world.rules.civilians.panicSpreadM;
-    if (panicSpreadM > 0)
-      for (const a of this.world.entities.iterate()) {
-        if (a === e || a.health.current <= 0 || a.hidden || a.civilian?.state !== 'flee' || (a.motion?.speed ?? 0) < 2) continue;
-        const dx = a.transform.x - e.transform.x,
-          dz = a.transform.z - e.transform.z,
-          d = dHypot(dx, dz);
-        if (d > Math.min(range, panicSpreadM) || d >= best) continue;
-        if (d > 0.8 && (dx * fx + dz * fz) / d < half) continue;
-        if (!this.sees(e.transform, a.transform, a.id)) continue;
-        threat = a.transform;
-        best = d;
-      }
+    this.threatScan = { actorId: e.id, query };
+    this.world.systems.npcs!.events.emit({ type: 'civilian.noticing', tick: this.world.tick, actorId: e.id });
+    this.threatScan = undefined;
+    let { threat, best } = query;
     if (!threat)
       for (const h of this.heard) {
         const d = dHypot(h.x - e.transform.x, h.z - e.transform.z);
