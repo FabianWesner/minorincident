@@ -575,6 +575,9 @@ test('one-implementer LevelViews registry slots are declared view seams', () => 
   const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, '.');
   const program = ts.createProgram(parsed.fileNames, parsed.options);
   const checker = program.getTypeChecker();
+  const contractFile = program.getSourceFile('src/render/levelView.ts')!;
+  const contract = contractFile.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelViews')!;
+  const contractSymbol = checker.getSymbolAtLocation((contract as ts.InterfaceDeclaration).name);
   const owners = new Map<string, Set<string>>();
   const implementations = new Map<string, Set<string>>();
   for (const file of files('src/levels')) {
@@ -587,7 +590,10 @@ test('one-implementer LevelViews registry slots are declared view seams', () => 
       for (const declaration of statement.declarationList.declarations) {
         const initializer = declaration.initializer;
         const type = declaration.type ?? (initializer && ts.isSatisfiesExpression(initializer) ? initializer.type : undefined);
-        if (!type || !ts.isTypeReferenceNode(type) || type.typeName.getText(source) !== 'LevelViews' || !initializer) continue;
+        if (!type || !ts.isTypeReferenceNode(type) || !initializer) continue;
+        let typeSymbol = checker.getSymbolAtLocation(type.typeName);
+        if (typeSymbol?.flags && typeSymbol.flags & ts.SymbolFlags.Alias) typeSymbol = checker.getAliasedSymbol(typeSymbol);
+        if (typeSymbol !== contractSymbol) continue;
         for (const property of checker.getPropertiesOfType(checker.getTypeAtLocation(initializer))) {
           const users = owners.get(property.name) ?? new Set<string>();
           users.add(ownerLevel);
