@@ -1,6 +1,6 @@
 import { edgeFixtures } from './edgeFixtures';
 /** Owns controlled fixture cases and their stable receipt clauses. */
-import { pickupApproachFixture, pickupApproachPass } from '../../../accept/pickup-approach-fixture';
+import { pickupApproachFixture, pickupApproachPass } from './pickup-approach-fixture';
 import { l6Trajectories, firstBreachPass } from './trajectories';
 import { type FixtureContext, type FixtureTasks } from '../fixtureContext';
 export function fixtureTasks(context: FixtureContext): FixtureTasks {

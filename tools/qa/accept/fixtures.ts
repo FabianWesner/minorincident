@@ -16,7 +16,7 @@ export const fixtureHash = () =>
     .update(readFileSync(new URL('../acceptance/levels/L5/alphas.ts', import.meta.url)))
     .update(readFileSync(new URL('../acceptance/levels/L6/fists-route.ts', import.meta.url)))
     .update(readFileSync(new URL('../acceptance/levels/L5/shotgun.ts', import.meta.url)))
-    .update(readFileSync(new URL('./pickup-approach-fixture.ts', import.meta.url)))
+    .update(readFileSync(new URL('../acceptance/levels/L6/pickup-approach-fixture.ts', import.meta.url)))
     .update(readFileSync(new URL('./fixtures.ts', import.meta.url)))
     .update(readFileSync(new URL('../acceptance/levels/L1/spread.ts', import.meta.url)))
     .update(readFileSync(new URL('../acceptance/levels/L3/fallback.ts', import.meta.url)))
