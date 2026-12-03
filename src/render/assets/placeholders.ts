@@ -1,5 +1,6 @@
 import { BoxGeometry, CapsuleGeometry, Group, Mesh, MeshBasicNodeMaterial, SphereGeometry } from 'three/webgpu';
 import { color, positionLocal, mix } from 'three/tsl';
+import { assetView } from '../../assets/viewTraits';
 import type { AssetDef } from '../../assets/types';
 
 /** Contract-complete placeholders keep gameplay independent of art status. */
@@ -58,8 +59,9 @@ export function actionPlaceholder(category: string, id = ''): Group {
   root.add(grip);
   const material = new MeshBasicNodeMaterial({ color: category === 'throwable' ? '#e28b43' : '#ffd166' });
   material.name = 'pal_woodWarm';
+  const small = !!assetView(id)?.smallActionPlaceholder;
   const body = new Mesh(
-    id === 'wpn.fists' || id === 'wpn.kick'
+    small
       ? new SphereGeometry(0.045, 8, 6)
       : category === 'throwable' || category === 'ability'
         ? new SphereGeometry(0.12, 10, 6)
@@ -67,7 +69,7 @@ export function actionPlaceholder(category: string, id = ''): Group {
     material,
   );
   body.name = 'body';
-  body.position.x = id === 'wpn.fists' || id === 'wpn.kick' ? 0 : category === 'melee' ? 0.35 : category === 'ranged' ? 0.2 : 0;
+  body.position.x = small ? 0 : category === 'melee' ? 0.35 : category === 'ranged' ? 0.2 : 0;
   root.add(body);
   const socket = new Group();
   socket.name = category === 'ranged' ? 'muzzle' : 'tip';

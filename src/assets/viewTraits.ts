@@ -71,6 +71,35 @@ export interface AssetViewTraits {
   readonly clearPanes?: true;
   /** Its authored bay leaves are raised open. */
   readonly openBays?: readonly string[];
+  /** Raised walkable deck: preserve the near courier reveal cut on its surface. */
+  readonly deckSurface?: true;
+  readonly highwaySurface?: true;
+  /** Lens cut threshold for an enclosing placement; defaults to two thirds. */
+  readonly occluderLensFraction?: number;
+  /** Keep an enclosing deck from being treated as a foreground vessel. */
+  readonly notTucked?: true;
+  /** Authored mechanism family used by the shared district mechanism renderer. */
+  readonly mechanism?: 'army-checkpoint' | 'market-doors' | 'metro-exit';
+  /** Interior grade bounds use this placement's visual bounds. */
+  readonly interiorGrade?: true;
+  /** Crossing placement draws at its authored vertical transform and receives the wide survey geometry. */
+  readonly wideCrossing?: true;
+  readonly railJoints?: true;
+  /** Pickup highlight is a world glow rather than the generic interaction ring. */
+  readonly pickupGlow?: true;
+  /** Gun pose and carry data, in asset metres. */
+  readonly gunHoldOffset?: number;
+  readonly longGunHold?: {
+    scale: number;
+    support: [number, number, number];
+    stance: number;
+    reach: number;
+    drop: number;
+    lateral: number;
+    protract?: number;
+  };
+  /** Innate hand actions use the small placeholder shape. */
+  readonly smallActionPlaceholder?: true;
   /** Placeholder silhouette until the model is integrated (default: flat roof). */
   readonly placeholder?: 'gable';
 }
@@ -90,9 +119,25 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.fire-hydrant': { hydrantPalette: true },
   'prop.street-lamp': { singleLight: true },
   'prop.checkpoint-gate': { splitDoors: ['gateArm'] },
-  'kit.army-checkpoint': { splitDoors: ['gateArm'] },
-  'kit.market-doors': { splitDoors: ['marketLeafL', 'marketLeafR'] },
-  'int.metro-exit': { splitDoors: ['exitGate'] },
+  'kit.army-checkpoint': { splitDoors: ['gateArm'], mechanism: 'army-checkpoint' },
+  'kit.market-doors': { splitDoors: ['marketLeafL', 'marketLeafR'], mechanism: 'market-doors' },
+  'int.metro-exit': { splitDoors: ['exitGate'], mechanism: 'metro-exit' },
+  'kit.dispersal-platform': { deckSurface: true, notTucked: true },
+  'kit.dispersal-console': { occluderLensFraction: 0.25 },
+  'kit.highway-onramp': { deckSurface: true, highwaySurface: true, railJoints: true },
+  'kit.rail-crossing': { wideCrossing: true },
+  'int.basement-cellar': { interiorGrade: true },
+  'pickup.headlamp': { pickupGlow: true },
+  'wpn.rocket-launcher': { gunHoldOffset: 0.32, longGunHold: { scale: 0.8, support: [0.31, -0.02, -0.045], stance: 0.8, protract: 1.2, reach: 0.5, drop: 0.05, lateral: 0.18 } },
+  'wpn.machine-gun': { gunHoldOffset: 0.14, longGunHold: { scale: 0.55, support: [0.485, 0.09, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.05 } },
+  'wpn.assault-rifle': { gunHoldOffset: 0.1, longGunHold: { scale: 0.65, support: [0.3, 0.085, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0.06, lateral: 0.05 } },
+  'wpn.pistol': { gunHoldOffset: 0 },
+  'wpn.hunting-rifle': { longGunHold: { scale: 0.65, support: [0.34, 0.015, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0, lateral: 0.05 } },
+  'wpn.shotgun': { longGunHold: { scale: 0.65, support: [0.38, 0.05, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0.03, lateral: 0.05 } },
+  'wpn.flamethrower': { longGunHold: { scale: 0.65, support: [0.42, 0, 0], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.05 } },
+  'wpn.smg': { longGunHold: { scale: 0.65, support: [0.34, 0.13, -0.04], stance: 0.4, protract: 1.2, reach: 0.65, drop: 0.09, lateral: 0.05 } },
+  'wpn.fists': { smallActionPlaceholder: true },
+  'wpn.kick': { smallActionPlaceholder: true },
   'bld.metro-entrance': { splitDoors: ['shutter'], solidLeaf: 'shutter' },
   'prop.l10-warning-effigy': { splitDoors: ['swing'] },
   'prop.l10-field-tent': { splitDoors: ['flapL', 'flapR'] },

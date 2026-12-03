@@ -380,7 +380,7 @@ export class DistrictAssets {
       });
     }
     this.share(root);
-    if (id === 'kit.highway-onramp') {
+    if (assetView(id)?.highwaySurface) {
       // The joining layout slab uses Materials.world's asphalt detail. The
       // merged ramp previously sampled only the swatch, leaving a dark wedge
       // exactly along its tilted boundary even with all shadows disabled.
@@ -415,7 +415,7 @@ export class DistrictAssets {
     // fix68-a (L3-13): the raised ramp is a deck the courier walks ON: the full courier hole dissolved the near jersey rail into a sawtooth
     // fan, cut the inner edge away and left a lighter slab beside her. Its materials keep everything within 1.6 m of her feet; only the
     // gantry sign above her head still dissolves (it did hide her at x 150).
-    const deck = id === 'kit.highway-onramp' || id === 'kit.dispersal-platform';
+    const deck = !!assetView(id)?.deckSurface;
     root.traverse(node => {
       if (node instanceof Mesh) {
         // A shut metro leaf must read as a solid barrier even with the courier behind it.
@@ -429,7 +429,7 @@ export class DistrictAssets {
         this.batchMaterials.add(node.material as Material);
       }
     });
-    if (id === 'kit.highway-onramp') {
+    if (assetView(id)?.railJoints) {
       const material = this.uncut(this.materials.fromColor('highway-rail-joint', new Color('#999996'), 0, true));
       for (const geometry of addHighwayRailJoints(root, material)) this.geometries.add(geometry);
     }
