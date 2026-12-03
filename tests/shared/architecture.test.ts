@@ -443,8 +443,13 @@ test('one-caller commands exposed by LevelViewHost services are declared view se
     const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
     if (!level || !file.includes('/views/')) continue;
     function visit(node: ts.Node): void {
-      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
-          /^(set|present|show|prewarm)/.test(node.expression.name.text)) {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+        const signature = checker.getResolvedSignature(node);
+        const result = signature && checker.typeToString(checker.getReturnTypeOfSignature(signature));
+        if (!/^(set|present|show|prewarm)/.test(node.expression.name.text) && result !== 'void' && result !== 'Promise<void>') {
+          ts.forEachChild(node, visit);
+          return;
+        }
         const receiver = checker.getNonNullableType(checker.getTypeAtLocation(node.expression.expression));
         for (const service of services) {
           if (receiver.flags & ts.TypeFlags.Any || !checker.getPropertyOfType(service.type, node.expression.name.text) ||
@@ -463,7 +468,7 @@ test('one-caller commands exposed by LevelViewHost services are declared view se
   const declared = Object.keys(levelViewSeams)
     .filter(name => services.some(service => name.startsWith(`${service.name}.`)))
     .sort();
-  expect(declared, 'one-caller NpcView commands match the view catalogue').toEqual(actual);
+  expect(declared, 'one-caller view service commands match the catalogue').toEqual(actual);
   for (const name of declared)
     expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual(
       [...owners.get(name)!].map(owner => Number(owner.slice(1))),
