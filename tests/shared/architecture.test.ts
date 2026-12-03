@@ -3,18 +3,21 @@
 // inside the sim) form a layered graph without value-import cycles (tests/helpers/packageGraph.ts).
 import { expect, test } from 'vitest';
 import ts from 'typescript';
+
 import { ESLint } from 'eslint';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import {
-  booleanImplementations,
   booleanRulePaths,
   levelHookImplementations,
   literalRulePaths,
+  singleLevelBooleans,
+  singleLevelLiterals,
 } from '../helpers/levelPolicyImplementations';
 import { ruleSentinels } from '../helpers/ruleSentinels';
+import { architectureProgram, architectureSourceFile } from '../helpers/architectureProgram';
 import { levelSeams } from '../../src/sim/level/seams';
-import { describeCycle, packageCycles, packageGraph, packageOf, srcImportEdges, type ImportEdge } from '../helpers/packageGraph';
+import { describeCycle, forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges, type ImportEdge } from '../helpers/packageGraph';
 
 import { level1Rules } from '../../src/levels/L1/rules';
 import { level2Rules } from '../../src/levels/L2/rules';
@@ -38,6 +41,35 @@ import { levelNinePresentation } from '../../src/levels/L9/presentation';
 import { levelTenPresentation } from '../../src/levels/L10/presentation';
 import { defaultViewConfig, type LevelViewConfig } from '../../src/presentation/levelViewConfig';
 import type { LevelPresentation } from '../../src/presentation/levelPresentation';
+
+// Resolve TypeScript's predicates once for the hot tree walks.
+const {
+  SyntaxKind,
+  forEachChild,
+  isAsExpression,
+  isBinaryExpression,
+  isCallExpression,
+  isExportDeclaration,
+  isFunctionTypeNode,
+  isIdentifier,
+  isImportDeclaration,
+  isInterfaceDeclaration,
+  isMethodDeclaration,
+  isMethodSignature,
+  isNamedImports,
+  isNonNullExpression,
+  isObjectLiteralExpression,
+  isParenthesizedExpression,
+  isPropertyAccessExpression,
+  isPropertyAssignment,
+  isPropertySignature,
+  isStringLiteral,
+  isTypeAssertionExpression,
+  isTypeLiteralNode,
+  isTypeReferenceNode,
+  isVariableDeclaration,
+  isVariableStatement,
+} = ts;
 
 const registeredRules = [
   level1Rules,
@@ -65,23 +97,34 @@ const registeredPresentations: readonly LevelPresentation[] = [
   levelTenPresentation,
 ];
 
+const fileLists = new Map<string, string[]>();
 function files(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+  const cached = fileLists.get(dir);
+  if (cached) return cached;
+  const found = readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
     entry.isDirectory() ? files(`${dir}/${entry.name}`) : entry.name.endsWith('.ts') ? [`${dir}/${entry.name}`] : [],
   );
+  fileLists.set(dir, found);
+  return found;
 }
+
+test('architecture guards share one memoized TypeScript program and parsed source files', () => {
+  const program = architectureProgram();
+  const source = architectureSourceFile('src/sim/level/levelRules.ts');
+  expect(architectureProgram()).toBe(program);
+  expect(source).toBe(program.getSourceFile(resolve('src/sim/level/levelRules.ts')));
+});
 
 function sharedSensesIdentity(methodName: 'hears' | 'tracks'): string {
   const file = resolve('src/sim/ai/infected/senses.ts');
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const source = architectureSourceFile(file);
   const declaration = source.statements
-    .filter(ts.isVariableStatement)
+    .filter(isVariableStatement)
     .flatMap(statement => [...statement.declarationList.declarations])
-    .find(item => ts.isIdentifier(item.name) && item.name.text === 'standardSenses');
-  if (!declaration?.initializer || !ts.isObjectLiteralExpression(declaration.initializer))
-    throw new Error('Missing standard senses defaults');
+    .find(item => isIdentifier(item.name) && item.name.text === 'standardSenses');
+  if (!declaration?.initializer || !isObjectLiteralExpression(declaration.initializer)) throw new Error('Missing standard senses defaults');
   const method = declaration.initializer.properties.find(
-    item => ts.isMethodDeclaration(item) && ts.isIdentifier(item.name) && item.name.text === methodName,
+    item => isMethodDeclaration(item) && isIdentifier(item.name) && item.name.text === methodName,
   );
   if (!method) throw new Error(`Missing standard senses method ${methodName}`);
   return `${file}:${method.pos}`;
@@ -96,16 +139,12 @@ test('the sim import graph never reaches renderer, UI, debug or DOM code (Three 
     if (seen.has(file)) return;
     seen.add(file);
     expect(file).not.toMatch(/\/src\/(render|ui|debug)\//);
-    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const source = architectureSourceFile(file);
     function walk(node: ts.Node): void {
       let path: string | undefined;
-      if (
-        (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-        node.moduleSpecifier &&
-        ts.isStringLiteral(node.moduleSpecifier)
-      )
+      if ((isImportDeclaration(node) || isExportDeclaration(node)) && node.moduleSpecifier && isStringLiteral(node.moduleSpecifier))
         path = node.moduleSpecifier.text;
-      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && ts.isStringLiteral(node.arguments[0]))
+      if (isCallExpression(node) && node.expression.kind === SyntaxKind.ImportKeyword && isStringLiteral(node.arguments[0]))
         path = node.arguments[0].text;
       if (path) {
         if (path.startsWith('.')) {
@@ -119,9 +158,9 @@ test('the sim import graph never reaches renderer, UI, debug or DOM code (Three 
           const allowed = path === 'three' ? mathClasses : saveCodecs;
           if (path !== 'three') expect(file).toBe(resolve('src/sim/progression/Save.ts'));
           expect(
-            ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings),
+            isImportDeclaration(node) && node.importClause?.namedBindings && isNamedImports(node.importClause.namedBindings),
           ).toBeTruthy();
-          if (ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings)) {
+          if (isImportDeclaration(node) && node.importClause?.namedBindings && isNamedImports(node.importClause.namedBindings)) {
             for (const item of node.importClause.namedBindings.elements)
               expect(allowed.has((item.propertyName ?? item.name).text)).toBe(true);
           }
@@ -129,16 +168,16 @@ test('the sim import graph never reaches renderer, UI, debug or DOM code (Three 
           // The accepted save codec uses deterministic synchronous compression;
           // worker, stream and browser adapters remain outside the sim graph.
           expect(
-            ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings),
+            isImportDeclaration(node) && node.importClause?.namedBindings && isNamedImports(node.importClause.namedBindings),
           ).toBeTruthy();
-          if (ts.isImportDeclaration(node) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings)) {
+          if (isImportDeclaration(node) && node.importClause?.namedBindings && isNamedImports(node.importClause.namedBindings)) {
             const synchronous = new Set(['gzipSync', 'gunzipSync', 'strFromU8', 'strToU8']);
             for (const item of node.importClause.namedBindings.elements)
               expect(synchronous.has((item.propertyName ?? item.name).text)).toBe(true);
           }
         } else expect(path).toBe('@dimforge/rapier3d-compat');
       }
-      ts.forEachChild(node, walk);
+      forEachChild(node, walk);
     }
     walk(source);
   }
@@ -154,26 +193,19 @@ test('lint rejects unseeded randomness, DOM and renderer imports in the sim', as
   }
 });
 
+let importEdges: ImportEdge[] | undefined;
+function architectureImportEdges(): ImportEdge[] {
+  return (importEdges ??= srcImportEdges(process.cwd(), true));
+}
+
 test('no value-import cycle between packages', () => {
-  const graph = packageGraph(srcImportEdges());
+  const graph = packageGraph(architectureImportEdges().filter(edge => !edge.typeOnly));
   const cycles = packageCycles(graph).map(cycle => [`cycle: ${cycle.join(', ')}`, ...describeCycle(graph, cycle)].join('\n'));
   expect(cycles, 'move the shared piece to the lower package (or a new one below both), never a re-export shim').toEqual([]);
 });
 
-/** Edges no package may have: [from package, to package, which imports count, why]. */
-const forbiddenEdges: [RegExp, RegExp, 'all' | 'value', string][] = [
-  [/^sim\//, /^(render|ui|audio)$/, 'all', 'the sim is headless: views read it, never the reverse'],
-  [/^data$/, /^sim\//, 'value', 'data tables sit below the sim (type references only)'],
-  [/./, /^tests$/, 'value', 'shipped code never imports test code'],
-];
 test('no forbidden package edge (sim to views, data to sim, src to tests)', () => {
-  const offenders = (edges: ImportEdge[]) =>
-    edges.filter(edge => {
-      const from = packageOf(edge.from),
-        to = packageOf(edge.to);
-      return forbiddenEdges.some(([a, b, kind]) => a.test(from) && b.test(to) && (kind === 'all' || !edge.typeOnly));
-    });
-  const found = offenders(srcImportEdges(process.cwd(), true));
+  const found = forbiddenImportEdges(architectureImportEdges());
   expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
 });
 
@@ -195,30 +227,30 @@ const singleViewAllowlist: Record<string, string> = {
 function levelSystemWriters(): Map<string, Set<string>> {
   const writers = new Map<string, Set<string>>();
   const unwrap = (node: ts.Expression): ts.Expression =>
-    ts.isNonNullExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isParenthesizedExpression(node)
+    isNonNullExpression(node) || isAsExpression(node) || isTypeAssertionExpression(node) || isParenthesizedExpression(node)
       ? unwrap(node.expression)
       : node;
   const chain = (node: ts.Expression): string[] => {
     node = unwrap(node);
-    if (ts.isIdentifier(node)) return [node.text];
-    if (ts.isPropertyAccessExpression(node)) return [...chain(node.expression), node.name.text];
+    if (isIdentifier(node)) return [node.text];
+    if (isPropertyAccessExpression(node)) return [...chain(node.expression), node.name.text];
     return [];
   };
   const levelFiles = files('src/levels');
   for (const file of levelFiles) {
     const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
     if (!level) continue;
-    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const source = architectureSourceFile(file);
     const aliases = new Map<string, string[]>();
     function collectAliases(node: ts.Node): void {
-      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      if (isVariableDeclaration(node) && isIdentifier(node.name) && node.initializer) {
         let parts = chain(node.initializer);
         if (parts[0] && aliases.has(parts[0])) parts = ['world', ...aliases.get(parts[0])!, ...parts.slice(1)];
         const root = parts.indexOf('world');
         if (root >= 0 && (parts[root + 1] === 'systems' || parts[root + 1] === 'solids'))
           aliases.set(node.name.text, parts.slice(root + 1));
       }
-      ts.forEachChild(node, collectAliases);
+      forEachChild(node, collectAliases);
     }
     collectAliases(source);
     const add = (expression: ts.Expression) => {
@@ -236,18 +268,18 @@ function levelSystemWriters(): Map<string, Set<string>> {
     };
     function walk(node: ts.Node): void {
       if (
-        ts.isBinaryExpression(node) &&
-        node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
-        node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+        isBinaryExpression(node) &&
+        node.operatorToken.kind >= SyntaxKind.FirstAssignment &&
+        node.operatorToken.kind <= SyntaxKind.LastAssignment
       )
         add(node.left as ts.Expression);
       if (
-        ts.isCallExpression(node) &&
-        ts.isPropertyAccessExpression(unwrap(node.expression)) &&
+        isCallExpression(node) &&
+        isPropertyAccessExpression(unwrap(node.expression)) &&
         ['set', 'add'].includes((unwrap(node.expression) as ts.PropertyAccessExpression).name.text)
       )
         add((unwrap(node.expression) as ts.PropertyAccessExpression).expression);
-      ts.forEachChild(node, walk);
+      forEachChild(node, walk);
     }
     walk(source);
   }
@@ -263,35 +295,31 @@ function seamLevelLabels(levels: readonly number[]): string[] {
 function booleanPreparationEvents(): Map<string, Set<string>> {
   const methods = new Map<string, Set<string>>();
   for (const file of files('src/sim')) {
-    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const source = architectureSourceFile(file);
     function walk(node: ts.Node): void {
       if (
-        ts.isMethodDeclaration(node) &&
+        isMethodDeclaration(node) &&
         node.name &&
-        ts.isIdentifier(node.name) &&
+        isIdentifier(node.name) &&
         /^(?:prepare|begin)[A-Z]/.test(node.name.text) &&
-        node.type?.kind === ts.SyntaxKind.BooleanKeyword
+        node.type?.kind === SyntaxKind.BooleanKeyword
       ) {
         const emitted = new Set<string>();
         function visitBody(child: ts.Node): void {
-          if (ts.isCallExpression(child) && ts.isPropertyAccessExpression(child.expression) && child.expression.name.text === 'emit') {
+          if (isCallExpression(child) && isPropertyAccessExpression(child.expression) && child.expression.name.text === 'emit') {
             const event = child.arguments[0];
-            if (event && ts.isObjectLiteralExpression(event))
+            if (event && isObjectLiteralExpression(event))
               for (const property of event.properties)
-                if (
-                  ts.isPropertyAssignment(property) &&
-                  property.name.getText(source) === 'type' &&
-                  ts.isStringLiteral(property.initializer)
-                ) {
+                if (isPropertyAssignment(property) && property.name.getText(source) === 'type' && isStringLiteral(property.initializer)) {
                   emitted.add(property.initializer.text);
                 }
           }
-          ts.forEachChild(child, visitBody);
+          forEachChild(child, visitBody);
         }
         if (node.body) visitBody(node.body);
         methods.set(node.name.text, emitted);
       }
-      ts.forEachChild(node, walk);
+      forEachChild(node, walk);
     }
     walk(source);
   }
@@ -312,31 +340,31 @@ function levelSeamOwners(): { events: Map<string, Set<string>>; commands: Map<st
     const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
     if (!level) continue;
     const ownerLevel = level;
-    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const source = architectureSourceFile(file);
     const aliases = new Map<string, string>();
     const chain = (node: ts.Expression): string[] => {
-      if (ts.isNonNullExpression(node) || ts.isAsExpression(node) || ts.isParenthesizedExpression(node)) return chain(node.expression);
-      if (ts.isIdentifier(node)) return [node.text];
-      if (ts.isPropertyAccessExpression(node)) return [...chain(node.expression), node.name.text];
+      if (isNonNullExpression(node) || isAsExpression(node) || isParenthesizedExpression(node)) return chain(node.expression);
+      if (isIdentifier(node)) return [node.text];
+      if (isPropertyAccessExpression(node)) return [...chain(node.expression), node.name.text];
       return [];
     };
     function collectAliases(node: ts.Node): void {
-      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      if (isVariableDeclaration(node) && isIdentifier(node.name) && node.initializer) {
         let parts = chain(node.initializer);
         if (parts[0] && aliases.has(parts[0])) parts = ['world', ...aliases.get(parts[0])!.split('.'), ...parts.slice(1)];
         const world = parts.indexOf('world');
         if (world >= 0 && (parts[world + 1] === 'systems' || parts[world + 1] === 'solids'))
           aliases.set(node.name.text, parts.slice(world + 1).join('.'));
       }
-      ts.forEachChild(node, collectAliases);
+      forEachChild(node, collectAliases);
     }
     collectAliases(source);
     function walk(node: ts.Node): void {
-      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+      if (isCallExpression(node) && isPropertyAccessExpression(node.expression)) {
         const method = node.expression.name.text,
           receiver = chain(node.expression.expression);
         const event = node.arguments[0];
-        if (method === 'on' && event && ts.isStringLiteral(event) && typeof event.text === 'string') {
+        if (method === 'on' && event && isStringLiteral(event) && typeof event.text === 'string') {
           add(events, event.text, ownerLevel);
           const handler = node.arguments[1];
           if (handler && /\.(?:hold\w*|complete\w*|reject\w*|override\w*|use\w*)\s*\(/.test(handler.getText(source)))
@@ -353,7 +381,7 @@ function levelSeamOwners(): { events: Map<string, Set<string>>; commands: Map<st
           add(commands, `${owner}.${method}`, ownerLevel);
         }
       }
-      ts.forEachChild(node, walk);
+      forEachChild(node, walk);
     }
     walk(source);
   }
@@ -414,12 +442,8 @@ test('single-level writers of public world systems fields stay on the shared all
     expect([...(writers.get(field) ?? [])].sort(), `${field} field owners`).toEqual(seamLevelLabels(seam.levels));
 });
 
-/** Count both polarities: inverting a one-level switch must not evade the guard. */
 function singleLevelBooleanRules(): string[] {
-  const booleanPaths = booleanRulePaths();
-  const enabled = booleanImplementations(booleanPaths, registeredRules);
-  const disabled = booleanImplementations(booleanPaths, registeredRules, false);
-  return [...booleanPaths].filter(path => enabled.get(path)?.size === 1 || disabled.get(path)?.size === 1).sort();
+  return singleLevelBooleans(booleanRulePaths(), registeredRules);
 }
 
 function flattenedBooleans(value: unknown, prefix = '', output = new Map<string, boolean>()): Map<string, boolean> {
@@ -444,20 +468,18 @@ function flattenedCallables(value: unknown, prefix = '', output = new Set<string
 
 function singleLevelViewFlags(): string[] {
   const paths = [...booleanRulePaths(process.cwd(), 'src/presentation/levelViewConfig.ts', 'LevelViewConfig')];
+  const views = registeredPresentations.map(presentation => {
+    const merged = Object.fromEntries(
+      Object.entries(defaultViewConfig).map(([group, defaults]) => [
+        group,
+        { ...defaults, ...(presentation.config?.[group as keyof LevelViewConfig] ?? {}) },
+      ]),
+    );
+    return flattenedBooleans(merged);
+  });
   return paths
     .filter(path => {
-      const counts = [false, true].map(
-        expected =>
-          registeredPresentations.filter(presentation => {
-            const merged = Object.fromEntries(
-              Object.entries(defaultViewConfig).map(([group, defaults]) => [
-                group,
-                { ...defaults, ...(presentation.config?.[group as keyof LevelViewConfig] ?? {}) },
-              ]),
-            );
-            return flattenedBooleans(merged).get(path) === expected;
-          }).length,
-      );
+      const counts = [false, true].map(expected => views.filter(view => view.get(path) === expected).length);
       return counts.includes(1);
     })
     .sort();
@@ -476,17 +498,17 @@ function singleLevelPresentationMethods(): string[] {
 /** Every declared presentation method must have a discovered implementation. */
 function presentationContractMethods(): string[] {
   const file = 'src/presentation/levelPresentation.ts';
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-  const interfaces = new Map(source.statements.filter(ts.isInterfaceDeclaration).map(node => [node.name.text, node]));
+  const source = architectureSourceFile(file);
+  const interfaces = new Map(source.statements.filter(isInterfaceDeclaration).map(node => [node.name.text, node]));
   const root = interfaces.get('LevelPresentation')!;
   return root.members.flatMap(group => {
-    if (!ts.isPropertySignature(group) || !group.name || !ts.isIdentifier(group.name) || group.name.text === 'config') return [];
-    if (!group.type || !ts.isTypeReferenceNode(group.type) || !ts.isIdentifier(group.type.typeName))
+    if (!isPropertySignature(group) || !group.name || !isIdentifier(group.name) || group.name.text === 'config') return [];
+    if (!group.type || !isTypeReferenceNode(group.type) || !isIdentifier(group.type.typeName))
       throw new Error('Unsupported presentation group');
     const contract = interfaces.get(group.type.typeName.text);
     if (!contract) throw new Error(`Missing presentation contract ${group.type.typeName.text}`);
     return contract.members.map(member => {
-      if (!ts.isMethodSignature(member) || !ts.isIdentifier(member.name)) throw new Error('Unsupported presentation member');
+      if (!isMethodSignature(member) || !isIdentifier(member.name)) throw new Error('Unsupported presentation member');
       return `${group.name!.getText(source)}.${member.name.text}`;
     });
   });
@@ -531,24 +553,8 @@ test('one-implementer LevelPresentation methods are ratcheted (short justified a
     'new single-implementer presentation methods',
   ).toEqual([]);
 });
-function valueAt(root: unknown, path: string): unknown {
-  return path
-    .split('.')
-    .reduce<unknown>((value, key) => (value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined), root);
-}
-
 function assertLiteralRules(): void {
-  const singletonValues: string[] = [];
-  for (const [path, values] of literalRulePaths()) {
-    for (const literal of values) {
-      const [, raw] = literal.split(':', 2);
-      const expected: unknown =
-        literal === 'null' ? null : literal === 'undefined' ? undefined : literal.startsWith('string:') ? raw : Number(raw);
-      const owners = registeredRules.flatMap((rule, index) => (Object.is(valueAt(rule, path), expected) ? [`L${index + 1}`] : []));
-      if (owners.length === 1 && !singleLevelAllowlist[`rules.${path}=${String(expected)}`])
-        singletonValues.push(`${path}=${String(expected)} (${owners[0]})`);
-    }
-  }
+  const singletonValues = singleLevelLiterals(literalRulePaths(), registeredRules, singleLevelAllowlist);
   expect.soft(singletonValues, 'one-level enum values count as switches; defaults count for every level').toEqual([]);
 }
 
@@ -609,54 +615,54 @@ function assertLiteralHooks(): void {
 /** Strategies are explicit, bounded behavior contracts; arbitrary imported interfaces must still be inspected. */
 function assertStrategyContract(name: string, contract: ts.SourceFile, contractFile: string): ts.InterfaceDeclaration {
   const binding = contract.statements
-    .filter(ts.isImportDeclaration)
+    .filter(isImportDeclaration)
     .find(
       statement =>
         statement.importClause?.namedBindings &&
-        ts.isNamedImports(statement.importClause.namedBindings) &&
+        isNamedImports(statement.importClause.namedBindings) &&
         statement.importClause.namedBindings.elements.some(item => item.name.text === name),
     );
   expect(binding, `explicit strategy import for ${name}`).toBeDefined();
   const module = (binding!.moduleSpecifier as ts.StringLiteral).text;
   const file = resolve(dirname(contractFile), module + '.ts');
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-  const strategy = source.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === name) as ts.InterfaceDeclaration;
+  const source = architectureSourceFile(file);
+  const strategy = source.statements.find(node => isInterfaceDeclaration(node) && node.name.text === name) as ts.InterfaceDeclaration;
   expect(strategy && ts.getJSDocTags(strategy).some(tag => tag.tagName.text === 'levelStrategy'), name).toBe(true);
   expect(strategy.members.length, `${name} declares behavior`).toBeGreaterThan(0);
-  expect(strategy.members.every(ts.isMethodSignature), `${name} supplies behavior rather than flags`).toBe(true);
+  expect(strategy.members.every(isMethodSignature), `${name} supplies behavior rather than flags`).toBe(true);
   expect(strategy.heritageClauses ?? [], `${name} declares its methods explicitly`).toEqual([]);
   return strategy;
 }
 
 test('one-level LevelSimHooks and strategy methods are eliminated (short justified allowlist only)', () => {
   const contractFile = 'src/sim/level/level.ts';
-  const contract = ts.createSourceFile(contractFile, readFileSync(contractFile, 'utf8'), ts.ScriptTarget.Latest, true);
+  const contract = architectureSourceFile(contractFile);
   const interfaces = new Map<string, ts.InterfaceDeclaration>();
-  for (const statement of contract.statements) if (ts.isInterfaceDeclaration(statement)) interfaces.set(statement.name.text, statement);
+  for (const statement of contract.statements) if (isInterfaceDeclaration(statement)) interfaces.set(statement.name.text, statement);
 
   const members = new Set<string>();
   const strategies = new Set<string>();
   function collect(type: ts.TypeNode | undefined, path: string, seen = new Set<string>()): void {
     if (!type) return;
-    if (ts.isTypeLiteralNode(type)) {
+    if (isTypeLiteralNode(type)) {
       for (const member of type.members) {
-        if (!('name' in member) || !member.name || !ts.isIdentifier(member.name)) continue;
+        if (!('name' in member) || !member.name || !isIdentifier(member.name)) continue;
         const memberPath = `${path}.${member.name.text}`;
-        if (ts.isPropertySignature(member)) collect(member.type, memberPath, seen);
+        if (isPropertySignature(member)) collect(member.type, memberPath, seen);
         else {
           members.add(memberPath);
         }
       }
-    } else if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)) {
+    } else if (isTypeReferenceNode(type) && isIdentifier(type.typeName)) {
       const name = type.typeName.text;
       if (seen.has(name)) return;
       const declaration = interfaces.get(name);
       if (declaration) {
         const next = new Set(seen).add(name);
         for (const member of declaration.members)
-          if ('name' in member && member.name && ts.isIdentifier(member.name)) {
+          if ('name' in member && member.name && isIdentifier(member.name)) {
             const memberPath = `${path}.${member.name.text}`;
-            if (ts.isPropertySignature(member)) collect(member.type, memberPath, next);
+            if (isPropertySignature(member)) collect(member.type, memberPath, next);
             else {
               members.add(memberPath);
             }
@@ -665,22 +671,22 @@ test('one-level LevelSimHooks and strategy methods are eliminated (short justifi
         const declaration = assertStrategyContract(name, contract, contractFile);
         strategies.add(path);
         for (const member of declaration.members) {
-          if (!ts.isMethodSignature(member) || !ts.isIdentifier(member.name)) continue;
+          if (!isMethodSignature(member) || !isIdentifier(member.name)) continue;
           const method = `${path}.${member.name.text}`;
           members.add(method);
         }
       }
     } else {
-      expect(ts.isFunctionTypeNode(type), `inspect every callable in ${path}; unsupported contract shapes cannot hide methods`).toBe(true);
+      expect(isFunctionTypeNode(type), `inspect every callable in ${path}; unsupported contract shapes cannot hide methods`).toBe(true);
       members.add(path);
     }
   }
   const root = interfaces.get('LevelSimHooks');
   expect(root, 'LevelSimHooks interface exists').toBeDefined();
   for (const member of root!.members)
-    if (ts.isPropertySignature(member) && member.name && ts.isIdentifier(member.name))
+    if (isPropertySignature(member) && member.name && isIdentifier(member.name))
       collect(member.type, member.name.text, new Set(['LevelSimHooks']));
-    else if (ts.isMethodSignature(member) && ts.isIdentifier(member.name)) {
+    else if (isMethodSignature(member) && isIdentifier(member.name)) {
       members.add(member.name.text);
     }
 
