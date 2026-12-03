@@ -159,6 +159,14 @@ export interface LevelSimHooks {
     directScale: boolean; protectHit: boolean; heavyPoise: boolean; avoidHeavyReaction: boolean;
     minimumReactionTicks: number; immunePin: boolean;
   } | undefined;
+  readonly mega?: {
+    respawnPolicy?(world: SimWorld, player: { x: number }): { gapM: number; maxX: number; direction: { x: number; z: number } };
+    introduction?(
+      player: { x: number; z: number },
+      nodes: readonly import('../ai/PursuitGraph').PursuitNode[],
+      distance: number,
+    ): { x: number; z: number } | undefined;
+  };
   /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */
   readonly layout?: LevelLayoutHooks;
   /** Story protection: 'untargeted' = the infected ignore the actor entirely (waiting story actors, dormant animals, a
@@ -178,14 +186,6 @@ export interface LevelSimHooks {
   damageScale?(world: SimWorld, target: EntitySnapshot, hit: import('../combat/Damage').DamageEvent): number | undefined;
   /** Level-owned changes to an actor's authored armour. */
   armourBroken?(world: SimWorld, entity: EntitySnapshot): boolean;
-}
-
-/** Courier melee base damage: fists, bat and bat finisher (a bat hit with base >= `finisherFromBase`). */
-export interface CourierMelee {
-  readonly fists: number;
-  readonly bat: number;
-  readonly batFinisher: number;
-  readonly finisherFromBase: number;
 }
 
 /** A Mega arena disc (`LevelRules.mega.arena`). */
@@ -210,6 +210,18 @@ export interface LevelLayoutHooks {
 
 /** Follower movement and defence are independent strategies; navigation follows the authored geometry. */
 export interface LevelFollowerHooks {
+  shouldYieldContact?(e: EntitySnapshot): boolean;
+  escortBesideM?(world: SimWorld): number | undefined;
+  contactGoal?(world: SimWorld, e: EntitySnapshot, nav: import('../nav/NavGrid').NavGrid): { x: number; z: number } | undefined;
+  /** Observe resolved movement for a level-owned companion contact policy. */
+  finishContacts?(world: SimWorld, rejected: Map<EntitySnapshot, EntitySnapshot>): void;
+  observeContact?(
+    world: SimWorld,
+    e: EntitySnapshot,
+    distance: number,
+    isForced: boolean,
+    rejected: Map<EntitySnapshot, EntitySnapshot>,
+  ): void;
   readonly tracking?: FollowerTrackingStrategy;
   readonly catchUp?: FollowerCatchUpStrategy;
   readonly travel?: FollowerTravelStrategy;
@@ -239,7 +251,17 @@ export interface LevelInfectedHooks {
   pinReleased?(world: SimWorld, entity: EntitySnapshot, until: number): void;
   /** Keep an actor reserved for its level-owned encounter while choosing thrown bodies. */
   reservesActor?(world: SimWorld, entity: EntitySnapshot): boolean;
+  focusDecision?(
+    world: SimWorld,
+    actor: EntitySnapshot,
+    targetId: number,
+    phase: 'notice' | 'sight',
+    holdsOrder: boolean,
+  ): boolean | undefined;
+  restoreFocus?(actor: EntitySnapshot, focus: { id: number; until?: number }): void;
   readonly senses?: InfectedSenses;
+  /** Select an authored spawn archetype and count the admitted spawn when a value is returned. */
+  spawnArchetype?(id: string, admitted: number): string | undefined;
   /** Advance an actor through a level-owned controller before its ordinary infected brain. */
   driveActor?(world: SimWorld, e: EntitySnapshot): boolean;
   /** Turn slots kept free for authored arrivals, given the director's reservation. */

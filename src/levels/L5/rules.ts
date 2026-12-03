@@ -10,9 +10,9 @@ export const level5Rules = levelRules({
       { tick: 60 * 60, kind: 'fog', blend: 60, preset: { flakes: 0.35, wind: 0.04, clouds: 0.2 } },
     ],
   },
-  perception: { hearingM: 12, shotRushM: 12 },
+  perception: { concealedSightM: Infinity, openSightM: Infinity, hearingM: 12, shotRushM: 12 },
   civilians: { survivorPickupM: 2 },
-  companion: { contactYieldTicks: 30 },
+  companion: { brakeResponse: { acceleration: 24, jerk: 300, omega: 22 } },
   followers: {
     speedClamp: { ms: l5.follow.runMs },
     startDelayScale: 0.3,
@@ -20,7 +20,7 @@ export const level5Rules = levelRules({
     briskSwayM: 0,
   },
   world: { npcTable: npcTable(5) },
-  infected: {
+  infected: { focusRetention: 'never',
     alphaMix: ['brute', 'thrower', 'leaper'],
     ignoresDistantShots: true,
     alphaAuthoredSight: true,

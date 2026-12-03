@@ -7,7 +7,7 @@ import { l7Departure } from './data';
 export const level7Rules = levelRules({
   weather: { timeline: [{ tick: 0, kind: 'ash' }] },
   allies: { leaderRunFromMs: 0.5 },
-  perception: { shotHearingM: 35 },
+  perception: { concealedSightM: Infinity, openSightM: Infinity, shotHearingM: 35 },
   world: { walkableAreas: l7Areas, reservesCarriedIds: true, districtWallThicknessM: 0.35 },
   followers: {
     startDelayScale: 0,
@@ -20,6 +20,6 @@ export const level7Rules = levelRules({
   infected: {
     alphaMix: ['brute', 'thrower', 'screamer'],
     alphaHpScale: 1.5,
-    focusRetention: 'always',
+    focusRetention: 'never',
   },
 });

@@ -17,7 +17,8 @@ const mercy = Object.fromEntries(
 export const l10MegaArena = { anchor: 'cure-console', radiusM: finale.leashRadius, enteredState: 'mega-in-arena' };
 
 export const level10Rules = levelRules({
-  perception: { concealedSightM: 3, concealingAreas: [{ district: 'D-CURE', models: ['veg.corn-block'], minX: 500, maxX: 1240 }] },
+  companion: { brakeResponse: { acceleration: 6, jerk: 48 } },
+  perception: { concealedSightM: 3, openSightM: 14, concealingAreas: [{ district: 'D-CURE', models: ['veg.corn-block'], minX: 500, maxX: 1240 }] },
   director: {
     frameRadiusM: cameraFraming.radiusM * rocketZoomLimit,
     fallbackFrameScale: 3,
@@ -38,7 +39,7 @@ export const level10Rules = levelRules({
     trailGaps: [{ state: 'cure-installed', gapM: 300 }],
   },
   respawn: { mercy },
-  infected: {
+  infected: { focusRetention: 'never',
     concealedPathCost: 1 / 0.85,
     outrunGapM: campaignTuning.infected.visionRangeM,
     alphaMix: ['brute', 'thrower', 'screamer', 'leaper', 'armoured'],

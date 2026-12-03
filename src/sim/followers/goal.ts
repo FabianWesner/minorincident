@@ -1,6 +1,5 @@
 import { dHypot } from '../../core/deterministicMath';
 import type { NavGrid } from '../nav/NavGrid';
-import { contactYieldTicks, yieldsTo } from '../locomotion/AgentMotion';
 import { avoidFieldFire } from '../steering/avoidFieldFire';
 import { corpseDetour } from '../steering/corpseDetour';
 import type { Point } from '../npc/types';
@@ -42,14 +41,10 @@ export function followerGoal(
     target = leg;
     stop = 0;
   }
-  const c = e.companion;
-  if (contactYieldTicks(world) !== undefined && c && c.state !== 'hide') {
-    contactYield(world, e, nav);
-    // Keep the leg through its first successful step: the 2 m follow stop would swallow this local 1.5 m yielding goal.
-    if (c.contactYield) {
-      target = c.contactYield;
-      stop = 0.1;
-    }
+  const yieldGoal = world.hooks.followers?.contactGoal?.(world, e, nav);
+  if (yieldGoal) {
+    target = yieldGoal;
+    stop = 0.1;
   }
   const travel = world.hooks.followers?.travel?.plan(world, e, target, speed, stop);
   speed = travel?.speed ?? speed;
@@ -118,43 +113,6 @@ export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Follower
     routeRadius,
     trail: companion ? () => world.followers.trail.ahead(companion.transform, 3, aheadPoints) : undefined,
   };
-}
-
-/** The companion's body has held a follower or the courier (AgentMotion counts it): pick a clear spot off that body's
- * route, or let it pass. */
-function contactYield(world: SimWorld, e: EntitySnapshot, nav: NavGrid): void {
-  const c = e.companion;
-  if (!c || c.state === 'hide') return;
-  if (
-    c.contactYield &&
-    (world.tick >= c.contactYield.until || dHypot(c.contactYield.x - e.transform.x, c.contactYield.z - e.transform.z) < 0.2)
-  )
-    delete c.contactYield;
-  if (c.contactYield || (c.contactRejected ?? 0) < contactYieldTicks(world)!) return;
-  const blocker = world.entities.get(c.contactFrom?.blocker ?? -1);
-  if (!blocker || !yieldsTo(blocker)) return;
-  // Step off the held body's route: perpendicular to where it is trying to go (its route, not just the line between the
-  // two), at least 1 m.
-  const v = blocker.id === 1 ? blocker.survivor?.velocity : blocker.locomotion && { x: blocker.locomotion.vx, z: blocker.locomotion.vz };
-  const along =
-    v && dHypot(v.x, v.z) > 0.2 ? { x: v.x, z: v.z } : { x: e.transform.x - blocker.transform.x, z: e.transform.z - blocker.transform.z };
-  const length = dHypot(along.x, along.z) || 1,
-    radius = actorRadius(e);
-  search: for (const reach of [1.5, 1, 2])
-    for (const sign of [-1, 1]) {
-      const direction = { x: (-along.z / length) * sign, z: (along.x / length) * sign };
-      const side = { x: e.transform.x + direction.x * reach, z: e.transform.z + direction.z * reach };
-      if (
-        !nav.visible(e.transform, side, radius) ||
-        !world.solids.clear({ ...side, y: e.transform.y }, radius, e.id) ||
-        world.solids.sweep(e, direction, reach) < reach - 0.01
-      )
-        continue;
-      c.contactYield = { ...side, until: world.tick + 90 };
-      break search;
-    }
-  // Wedged in a pocket with no clear spot: let the held body walk past the dog rather than lock both for good.
-  if (!c.contactYield) c.letPass = { id: blocker.id, until: world.tick + 120 };
 }
 
 /** True while a follower that rested for half a second still waits out its personal reaction delay. */

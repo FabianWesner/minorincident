@@ -159,35 +159,29 @@ export class InfectedSystem {
   }
   /** One shared retention rule controls sighting focus and completed-approach sight holds. */
   retainsFocus(actorId: number, targetId: number, phase: 'approach' | 'notice' | 'sight' = 'notice'): boolean {
-    const actor = this.world.entities.get(actorId), brain = actor?.infected?.human, order = this.authoredOrder(actorId), policy = this.rules.focusRetention;
+    const actor = this.world.entities.get(actorId),
+      brain = actor?.infected?.human,
+      order = this.authoredOrder(actorId),
+      policy = this.rules.focusRetention;
     const holdsAuthoredOrder = !!order?.holdsFocus && (!actor?.infected?.scripted || brain?.focusId === order.targetId);
-    if (phase === 'approach') return !!order?.holdsFocus && (!actor?.infected?.scripted || brain?.focusId === order.targetId);
-    if (phase === 'sight') {
-      const completedApproach = brain?.mode === 'attracted' && brain.search.completeApproach;
-      return policy === 'complete-approach'
-        ? !!completedApproach
-        : (policy === 'authored-or-same-target' || policy === 'authored-order-or-same-target') &&
-            !!completedApproach &&
-            (policy !== 'authored-order-or-same-target' || holdsAuthoredOrder) &&
-            brain?.focusId === targetId &&
-            this.world.tick < (brain.focusUntil ?? 0);
-    }
-    return (
-      policy === 'always' ||
-      holdsAuthoredOrder ||
-      ((policy === 'authored-or-same-target' || policy === 'authored-order-or-same-target' || policy === 'complete-approach') &&
-        brain?.focusId === targetId)
-    );
+    if (phase === 'approach') return holdsAuthoredOrder;
+    const authored = actor && this.world.hooks.infected?.focusDecision?.(this.world, actor, targetId, phase, holdsAuthoredOrder);
+    if (authored !== undefined) return authored;
+    if (phase === 'sight')
+      return (
+        policy === 'authored-or-same-target' &&
+        !!(brain?.mode === 'attracted' && brain.search.completeApproach) &&
+        brain?.focusId === targetId &&
+        this.world.tick < (brain.focusUntil ?? 0)
+      );
+    return holdsAuthoredOrder || (policy === 'authored-or-same-target' && brain?.focusId === targetId);
   }
-  /** L6's completed-approach policy carries its courier focus through the shared respawn release step. */
+  /** Restore focus when the current level owns the release response. */
   restoreReleasedFocus(actorId: number, focus: { id: number; until?: number }): void {
-    if (this.rules.focusRetention !== 'complete-approach') return;
-    const brain = this.world.entities.get(actorId)?.infected?.human;
-    if (!brain) return;
-    brain.focusId = focus.id;
-    if (Object.hasOwn(focus, 'until')) brain.focusUntil = focus.until;
-    else delete brain.focusUntil;
+    const actor = this.world.entities.get(actorId);
+    if (actor) this.world.hooks.infected?.restoreFocus?.(actor, focus);
   }
+
   private readonly acquiredAlphas = new Set<number>();
   /** A level-owned acquisition response has already updated this Alpha's target and alert state. */
   completeAlphaAcquisition(actorId: number): void {
@@ -232,7 +226,7 @@ export class InfectedSystem {
   sequence = 0;
   /** Human brain: shared campaign vision, LOS blockers and human query (null in isolated arenas), and its random stream. */
   humanPerception: Perception | null = null;
-  /** Runner/sprinter spawns so far (the level's sprinter cadence, the `sprinterEvery` hook). */
+  /** Count of admitted spawns selected by the level's spawn-archetype hook. */
   humanSpawns = 0;
   // ---- Module-owned state (each object is declared, read and written by the named module)
   /** steering/route.ts: the fair A* request queue (crowd lane from `rules.routeBudget`, see `routeBudget`; wide bodies
