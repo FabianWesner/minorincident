@@ -860,3 +860,5 @@ Open (next lane):
   placement; not checked on main). Smoke 6 + 1 passed (pre-merge tree).
 - Legacy-key proof (merged tree e9e3c9be): 60/60 cases identical (L1–L5 30/30, L6–L10 30/30), core and full digest, with the
   two keys named back: the renames and every V2b sim change are neutral. base.json still needs the re-record.
+
+- 2026-12-03 (orchestrator, cleanup design): level-specific behaviour is allowed only as an explicitly declared SEAM (one seams catalogue in src/sim/level and one on the view side; code in src/levels/LN; guard detects every shape and fails on undeclared seams; no numeric cap). Reason: rounds 5–7 showed lanes re-encoding real level differences (sentinels, enum values, hook arguments, veto events, one-caller setters) to meet a "≤5 exceptions" cap; the disguise is the defect, not the difference. Copies of shared logic in level packages stay forbidden.
