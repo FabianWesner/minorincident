@@ -121,7 +121,7 @@ test('browser pool admission backs off under WindowServer pressure, keeps a one-
       '10 0 00:20 0.0 npm exec vitest run',
       '11 0 1-05:00:00 0.0 node /tmp/fixture/npx vitest list',
       '12 0 10:00 0.0 node /tmp/fixture/npx vitest list',
-      '13 0 00:20 99.0 node --import tsx tools/sim-runner/l8-contact.ts',
+      '13 0 00:20 99.0 node --import tsx tools/qa/acceptance/levels/L8/contact-runner.ts',
       '14 5 00:20 99.0 node --import tsx tools/qa/owned-probe.ts',
       '15 0 00:20 0.0 node --import tsx tools/qa/queued-browser.ts',
     ].join('\n'),

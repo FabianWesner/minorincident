@@ -3,7 +3,7 @@ import type { DistrictLayout, LevelComposition } from '../../content/districts/t
 import { Combat } from '../combat/Combat';
 import { resolveCampaignMission } from '../missions/campaignMission';
 import { applyCampaign, campaignLoadout } from '../progression/apply';
-import { preset, reservedCampaignIds, type CampaignSave } from '../progression/Campaign';
+import { reservedCampaignIds, type CampaignSave } from '../progression/Campaign';
 import type { LevelId } from '../level/level';
 import { levelPackage } from '../level/levelRegistry';
 import type { SimWorld } from './SimWorld';
@@ -46,8 +46,8 @@ export function assembleLevel(world: SimWorld, worldOptions: AssembleLevelOption
     player: { ...world.entities.get(1)!.transform },
   });
   if (campaign) (worldOptions.applyCampaign ?? applyCampaign)(world, campaign);
-  else if (pkg && !pkg.campaign.startsUnarmed) {
-    const { size, LEFT, RIGHT } = campaignLoadout(preset(`${id}-default`), id);
+  else if (pkg?.campaign.preset && !pkg.campaign.startsUnarmed) {
+    const { size, LEFT, RIGHT } = campaignLoadout(pkg.campaign.preset(), id);
     world.systems.combat.rackCapacity = size;
     world.systems.combat.setLoadout(LEFT, RIGHT);
   }
