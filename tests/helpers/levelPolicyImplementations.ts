@@ -3,17 +3,20 @@
 import ts from 'typescript';
 import { resolve } from 'node:path';
 import { suppliesBehavior } from './hookBranches';
+import { architectureProgram } from './architectureProgram';
+import { importClosure, scopedIndexedLiterals } from './scopedLiteralTypes';
 
 /** Resolve nested rule interfaces and aliases as well as inline groups. */
-export function booleanRulePaths(root = process.cwd(), source = 'src/sim/level/levelRules.ts', contract = 'LevelRules'): Set<string> {
+export function booleanRulePaths(
+  root = process.cwd(),
+  source = 'src/sim/level/levelRules.ts',
+  contract = 'LevelRules',
+  sharedProgram?: ts.Program,
+): Set<string> {
   const file = resolve(root, source);
-  const program = ts.createProgram([file], {
-    target: ts.ScriptTarget.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    module: ts.ModuleKind.ESNext,
-    strictNullChecks: true,
-  });
+  const program = sharedProgram ?? architectureProgram(root, [source]);
   const checker = program.getTypeChecker();
+  let scope: Set<string> | undefined;
   const declaration = program.getSourceFile(file)!.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === contract)!;
   const paths = new Set<string>();
   function collect(type: ts.Type, prefix: string, seen = new Set<ts.Type>()): void {
@@ -25,12 +28,15 @@ export function booleanRulePaths(root = process.cwd(), source = 'src/sim/level/l
     if (seen.has(type) || checker.isArrayType(type) || !(type.flags & ts.TypeFlags.Object)) return;
     for (const property of type.getProperties()) {
       const node = property.valueDeclaration ?? property.declarations?.[0];
-      if (node)
-        collect(
-          checker.getTypeOfSymbolAtLocation(property, node),
-          prefix ? `${prefix}.${property.name}` : property.name,
-          new Set(seen).add(type),
-        );
+      if (!node) continue;
+      const path = prefix ? `${prefix}.${property.name}` : property.name;
+      const objects = new Set<ts.Type>();
+      const scoped = scopedIndexedLiterals(checker, node, () => (scope ??= importClosure(program, file)), true, objects);
+      if (scoped) {
+        const values = [...scoped].filter(value => value !== 'null' && value !== 'undefined');
+        if (!objects.size && values.length && values.every(value => value.startsWith('boolean:'))) paths.add(path);
+        else if (objects.size === 1 && !values.length) collect([...objects][0], path, new Set(seen).add(type));
+      } else collect(checker.getTypeOfSymbolAtLocation(property, node), path, new Set(seen).add(type));
     }
   }
   collect(checker.getTypeAtLocation(declaration), '');
@@ -38,15 +44,11 @@ export function booleanRulePaths(root = process.cwd(), source = 'src/sim/level/l
 }
 
 /** Rules leaves whose declared values are a finite union of literals (including null). */
-export function literalRulePaths(root = process.cwd()): Map<string, Set<string>> {
+export function literalRulePaths(root = process.cwd(), sharedProgram?: ts.Program): Map<string, Set<string>> {
   const file = resolve(root, 'src/sim/level/levelRules.ts');
-  const program = ts.createProgram([file], {
-    target: ts.ScriptTarget.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    module: ts.ModuleKind.ESNext,
-    strictNullChecks: true,
-  });
+  const program = sharedProgram ?? architectureProgram(root, [file]);
   const checker = program.getTypeChecker();
+  let scope: Set<string> | undefined;
   const declaration = program
     .getSourceFile(file)!
     .statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelRules')!;
@@ -58,6 +60,15 @@ export function literalRulePaths(root = process.cwd()): Map<string, Set<string>>
       const node = property.valueDeclaration ?? property.declarations?.[0];
       if (!node) continue;
       const child = checker.getTypeOfSymbolAtLocation(property, node);
+      const path = prefix ? `${prefix}.${property.name}` : property.name;
+      const objects = new Set<ts.Type>();
+      const scoped = scopedIndexedLiterals(checker, node, () => (scope ??= importClosure(program, file)), false, objects);
+      if (scoped) {
+        if (!objects.size && scoped.size > 1) leaves.set(path, scoped);
+        else if (objects.size === 1 && [...scoped].every(value => value === 'null' || value === 'undefined'))
+          collect([...objects][0], path, new Set(seen).add(type));
+        continue;
+      }
       const variants = child.isUnion() ? child.types : [child];
       const literals = new Set<string>();
       const finite =
@@ -70,7 +81,6 @@ export function literalRulePaths(root = process.cwd()): Map<string, Set<string>>
           else return false;
           return true;
         });
-      const path = prefix ? `${prefix}.${property.name}` : property.name;
       if (finite) leaves.set(path, literals);
       else collect(child, path, new Set(seen).add(type));
     }
@@ -94,18 +104,48 @@ export function booleanImplementations(paths: ReadonlySet<string>, rules: readon
   return implementations;
 }
 
+/** Count both polarities so an inverted one-level switch is still detected. */
+export function singleLevelBooleans(paths: ReadonlySet<string>, rules: readonly unknown[]): string[] {
+  const enabled = booleanImplementations(paths, rules);
+  const disabled = booleanImplementations(paths, rules, false);
+  return [...paths].filter(path => enabled.get(path)?.size === 1 || disabled.get(path)?.size === 1).sort();
+}
+
+/** Count literal values supplied by exactly one level, including default values. */
+export function singleLevelLiterals(
+  paths: ReadonlyMap<string, ReadonlySet<string>>,
+  rules: readonly unknown[],
+  allowlist: Readonly<Record<string, string>> = {},
+): string[] {
+  const findings: string[] = [];
+  for (const [path, values] of paths) {
+    for (const literal of values) {
+      const [, raw] = literal.split(':', 2);
+      const expected: unknown =
+        literal === 'null' ? null : literal === 'undefined' ? undefined : literal.startsWith('string:') ? raw : Number(raw);
+      const owners = rules.flatMap((rule, index) => {
+        const value = path
+          .split('.')
+          .reduce<unknown>(
+            (current, key) => (current && typeof current === 'object' ? (current as Record<string, unknown>)[key] : undefined),
+            rule,
+          );
+        return Object.is(value, expected) ? [`L${index + 1}`] : [];
+      });
+      if (owners.length === 1 && !allowlist[`rules.${path}=${String(expected)}`])
+        findings.push(`${path}=${String(expected)} (${owners[0]})`);
+    }
+  }
+  return findings;
+}
+
 export function levelHookImplementations(
   root = process.cwd(),
   literalValues = new Map<string, Set<string>>(),
   identities = new Map<string, Set<string>>(),
 ): Map<string, Set<string>> {
   const roots = Array.from({ length: 10 }, (_, i) => resolve(root, `src/levels/L${i + 1}/hooks.ts`));
-  const program = ts.createProgram(roots, {
-    target: ts.ScriptTarget.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    module: ts.ModuleKind.ESNext,
-    strictNullChecks: true,
-  });
+  const program = architectureProgram(root, [...roots, 'src/sim/level/level.ts']);
   const checker = program.getTypeChecker();
   const implementations = new Map<string, Set<string>>();
   const contracts = hookContracts(checker, program.getSourceFile(resolve(root, 'src/sim/level/level.ts')));
