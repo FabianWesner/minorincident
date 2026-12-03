@@ -1,5 +1,13 @@
 import { assetUrl } from '../render/assets/assetUrl';
-import type { RadioTuning } from '../presentation/levelPresentation';
+/** A filtered vehicle recording and how it trims the score. */
+export interface RadioTuning {
+  readonly gain: number;
+  readonly cabHz: number;
+  readonly openHz: number;
+  readonly rangeM: number;
+  readonly fadeS: number;
+  readonly scoreTrim: number;
+}
 
 /**
  * An evacuation-bus radio (PO 2026-10-12: "maybe even music"). Diegetic: a licensed recording that is already part of the score set

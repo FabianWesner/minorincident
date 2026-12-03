@@ -212,7 +212,7 @@ export class CampaignUI {
     }
     const back = this.button(ending ? 'Skip credits' : 'Main menu', () => {
       if (ending) {
-        presentationOf(this.game.world).objective?.skipCredits?.(this.game.world);
+        this.game.world.events.emit({ type: 'mission.signal', tick: this.game.world.tick, name: 'credits.skip' });
         this.game.clock.resume();
       } else this.showMenu({ status: 'ok', save });
     });

@@ -2,13 +2,11 @@ import { K9Vest } from './characters/K9Vest';
 import { shareDogCoatPalette } from './characters/shareDogCoatPalette';
 import { dogCoat } from '../data/dogAppearance';
 import { regularInfectedModels } from '../data/crowdAppearance';
-import { viewConfigOf } from '../presentation/levelPresentation';
 import { crowdVertexLayout } from './characters/CrowdAppearance';
 import type { CrowdAccessories } from './characters/CrowdAccessories';
 import { ashPosition, corpseLayout } from './characters/CorpseLayout';
 import { crowdModelKey, registerCrowdModel } from './crowdModels';
 import { crowdLod, crowdStandingLodHeight } from './lodPolicy';
-
 import { contactShadowMaterial } from './ContactShadows';
 import { qualityBudgets, type QualityTier } from '../core/Quality';
 import { BufferGeometry, PlaneGeometry, InstancedMesh, Mesh, MeshLambertNodeMaterial, MeshBasicNodeMaterial } from 'three/webgpu';
@@ -62,10 +60,8 @@ export class CrowdView extends CrowdState {
     this.add(this.staticCorpses);
     // Figures carry world-space instance matrices. These identity roots
     // must not force every permanent corpse page's world matrix each frame.
-    if (viewConfigOf(world).actors.staticNpcMatrices) {
-      this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
-      this.staticCorpses.matrixAutoUpdate = this.staticCorpses.matrixWorldAutoUpdate = false;
-    }
+    this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
+    this.staticCorpses.matrixAutoUpdate = this.staticCorpses.matrixWorldAutoUpdate = false;
     this.caps.frustumCulled = false;
     this.caps.count = 0;
     this.add(this.caps);
@@ -116,11 +112,12 @@ export class CrowdView extends CrowdState {
     const definitions =
       crowd.castOnly || regularCrowd ? allDefinitions.filter(def => roles.has(def.id) || roles.has(def.asset)) : allDefinitions;
     this.registerDefinitions(definitions);
-    if (crowd.dogVests) {
-      this.modelAliases.set('inf.dog-k9', this.modelAliases.get('infected.dog')!);
+    const equippedDog = [...roles].find(id => assetView(id)?.k9Vest);
+    if (equippedDog) {
+      this.modelAliases.set(equippedDog, this.modelAliases.get('infected.dog')!);
       this.k9Vest = new K9Vest();
       this.add(this.k9Vest);
-      await this.k9Vest.init(this.registry, this.shading);
+      await this.k9Vest.init(this.registry, equippedDog, this.shading);
     }
     await this.planBatches(definitions);
     if (crowd.loadingBatches.length) {
@@ -216,14 +213,14 @@ export class CrowdView extends CrowdState {
         const warmHero = !this.low && !grove && residents.has(this.modelAliases.get(def.id)!);
         // A zoo turn can put the infected body in the close band immediately.
         // Prepare both forms behind the loading card, including their LOD0 material.
-        const zooHero =
-          !this.low && crowd.animalCast && /^(infected|healthy)\.(lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
+        const parts = def.id.split('.'), [kind, species] = parts;
+        const pairedAnimalHero = !this.low && parts.length === 2 && (kind === 'infected' || kind === 'healthy') && crowd.pairedAnimalSpecies.includes(species);
         // perf-w6: Alpha bodies draw LOD0 (heroes, and their corpses on both tiers). The Alphas arrive during play
         // (the waves); the first death baked that batch synchronously (~200 ms at low/4x CPU). Bake it while loading there too.
         const alpha =
           (alphaLooks['inf.alpha'].includes(def.asset) || alphaLooks['inf.mega-alpha'].includes(def.asset)) &&
           (residents.has(this.modelAliases.get(def.id)!) || alphaLevel);
-        const planned = [...new Set(warmHero || zooHero || alpha ? ['lod0' as const, ...lods] : lods)];
+        const planned = [...new Set(warmHero || pairedAnimalHero || alpha ? ['lod0' as const, ...lods] : lods)];
         const key = crowdModelKey(def);
         this.plannedLods.set(key, planned);
         return this.staged ? [] : planned.map(lod => this.requestBatch(def, lod));
@@ -261,13 +258,13 @@ export class CrowdView extends CrowdState {
   startStreaming(): void {
     if (this.streaming || !this.staged) return;
     this.streaming = true;
-    // update() already requests every tier as actors approach. Do not bake
-    // the whole city's future Alpha wardrobe during the opening combat.
-    if (this.crowd.streamOnApproach) return;
+    // On-demand tier requests remain available even when the background budget is exhausted.
     this.streamingReady = (async () => {
+      let remaining = this.crowd.backgroundBatchBudget;
       for (const [key, lods] of this.plannedLods) {
-        if (this.disposed) return;
-        await Promise.all(lods.map(lod => this.requestBatch(this.definitions.get(key)!, lod)));
+        if (this.disposed || remaining <= 0) return;
+        await Promise.all(lods.slice(0, remaining).map(lod => this.requestBatch(this.definitions.get(key)!, lod)));
+        remaining -= lods.length;
       }
     })().catch(error => {
       if (!this.disposed) console.error(error);

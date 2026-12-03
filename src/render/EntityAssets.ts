@@ -7,7 +7,6 @@ import { AssetRegistry } from './assets/registry';
 import { staticBatch } from './assets/staticBatch';
 import { VehicleOccupant } from './characters/VehicleOccupant';
 import { OccupantStore } from './characters/OccupantStore';
-import { speakingNpc } from './npc/talkingNpc';
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import type { Materials } from './Materials';
 import type { View } from './View';
@@ -185,9 +184,10 @@ export class EntityAssets extends Group {
         record.model.visible = true;
         this.records.set(id, record);
       }
-    // A level introduces these set pieces during the war. Retain their source
-    // geometry and exact reveal materials before their simulation actors exist.
-    for (const asset of presentationOf(this.world).vehicle?.futureAssets?.(this.world) ?? []) {
+  }
+  /** Prepare the models and reveal materials of vehicles that will enter later. */
+  async prewarmFutureVehicles(assets: readonly string[]): Promise<void> {
+    for (const asset of assets) {
       const copies = new Map<PaletteMaterial, PaletteMaterial>();
       this.preparedVehicleCopies.set(asset, copies);
       for (const lod of this.low ? (['lod1', 'lod2'] as const) : (['lod0', 'lod1', 'lod2'] as const)) {
@@ -395,9 +395,7 @@ export class EntityAssets extends Group {
         seat.position.set(x, 1.64, z);
         if (seat.parent !== record.model) record.model.add(seat);
         if (copy.parent !== record.model) record.model.add(copy);
-        const talking = viewConfigOf(this.world).actors.talkingPassengers;
-        if (changed || talking) copy.pose(seat, undefined, 0.85);
-        if (talking) copy.speak(speakingNpc(this.world, actorId) ? this.world.tick / 60 : undefined);
+        if (changed) copy.pose(seat, undefined, 0.85);
         copy.visible = true;
       }
     }
@@ -556,11 +554,13 @@ export class EntityAssets extends Group {
       this.companion.visible = !player.hidden;
     }
   }
-  /** Use the mission's passenger bus ID even when another convoy vehicle is closer to the rider. */
+  /** The level may present a passenger vehicle independently of the simulated passenger relation. */
+  presentedCourierVehicle: number | undefined;
+  /** Use the passenger vehicle even when another convoy vehicle is closer to the rider. */
   private playerVehicle(): number | undefined {
     const passengerOf = this.world.entities.get(1)?.passengerOf;
     if (passengerOf !== undefined && this.records.has(passengerOf)) return passengerOf;
-    return presentationOf(this.world).vehicle?.seatVehicle?.(this.world);
+    return this.presentedCourierVehicle;
   }
   probeVisibility(courier: boolean, environment: boolean): void {
     const ridden = this.playerVehicle();

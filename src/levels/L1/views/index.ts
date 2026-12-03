@@ -2,16 +2,39 @@
  * Level 1 views: the fire station bay shutter that rolls down behind the courier at the end of the level, the lab
  * accident (LabAccidentView) and the L1 music arc director (L1Arc) that the audio service builds for this level.
  */
-import { BoxGeometry, Color, Group, Mesh } from 'three/webgpu';
+import { BoxGeometry, Color, Group, Mesh, Vector3 } from 'three/webgpu';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { L1ArcDirector } from './L1Arc';
 import { LabAccidentView } from './LabAccidentView';
+import { onboardingWidget } from './onboardingWidget';
+import { completedObjective } from './completedObjective';
 
 /** Close the bay only after the player enters. No ending camera, fade or scripted movement. */
 class FireShutter implements LevelView {
   private shutter: Group | null = null;
   private closedAt: number | null = null;
-  constructor(private readonly host: LevelViewHost) {}
+  private framing = false;
+  private readonly focus = new Vector3();
+  private readonly offset = new Vector3();
+  private readonly stop: (() => void) | undefined;
+  constructor(private readonly host: LevelViewHost) {
+    const ui = host.missionUI();
+    this.stop = ui?.onUpdated(({ mission }) => {
+      const completed = host.world.level?.id === 'L1' && mission.state.phase === 'playing' ? completedObjective(mission) : undefined;
+      if (completed) ui.showCompletedObjective(completed.text);
+    });
+  }
+  camera(): void {
+    const { world, view } = this.host;
+    const beat = world.level?.id === 'L1' ? world.systems.missions?.state.l1?.beat : undefined;
+    if (beat && world.storyLock && !view.spot) {
+      this.focus.set(beat.fx, 0.8, beat.fz);
+      this.offset.setFromSphericalCoords(13, view.polar, view.azimuth);
+      view.cinematic({ position: this.focus.clone().add(this.offset).toArray() as [number, number, number],
+        target: this.focus.toArray() as [number, number, number] });
+      this.framing = true;
+    } else if (this.framing) { this.framing = false; view.follow(); }
+  }
   story(): void {
     const { world, materials, scene } = this.host;
     const mission = world.systems.missions,
@@ -55,6 +78,7 @@ class FireShutter implements LevelView {
     }
   }
   dispose(): void {
+    this.stop?.();
     if (!this.shutter) return;
     this.shutter.removeFromParent();
     this.shutter.traverse(o => {
@@ -65,6 +89,16 @@ class FireShutter implements LevelView {
 }
 
 export const levelOneViews: LevelViews = {
-  create: (host, stage) => (stage === 'actors' ? [new FireShutter(host), new LabAccidentView(host)] : []),
+  hudWidget: onboardingWidget,
+  create: (host, stage) => {
+    if (stage === 'early') {
+      host.postEffect(effect => effect.setDof(true));
+      return [{ stage: 'early', update: () => host.setCourierOverlaysVisible(!(host.world.level?.id === 'L1' &&
+        host.world.scenario === 'L1' && host.world.systems.missions?.state.gates['fire-shutter'] === false)),
+      dispose: () => host.setCourierOverlaysVisible(true) }];
+    }
+    if (stage !== 'actors') return [];
+    return [new FireShutter(host), new LabAccidentView(host)];
+  },
   soundArc: (seed, epoch) => new L1ArcDirector(seed, epoch),
 };

@@ -1,8 +1,8 @@
 import { Group, Mesh, MeshBasicNodeMaterial, TorusGeometry, ConeGeometry } from 'three/webgpu';
 import { objectiveRingRadius } from '../presentation/markerAnchor';
 import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
-import { presentationOf } from '../presentation/levelPresentation';
 import type { SimWorld } from '../sim/root/SimWorld';
+import type { LevelMarkerPresentation } from './levelView';
 /** Resolve the marker on its walkable layer, including paving/roof edges, rather than an obsolete authored street height. */
 export function markerSurfaceY(world: SimWorld, anchor: { x: number; z: number; y?: number }): number {
   if (anchor.y !== undefined && anchor.y < 0) return anchor.y;
@@ -41,17 +41,15 @@ export class ObjectiveMarker extends Group {
   }
   // G-08: no ring or ground cue moves with the player and nothing steers the route; only fixed destination markers.
   // This marker draws the single current objective at the ring anchor of the objective view.
-  update(_storyShot?: boolean, zoomScale = 1): void {
+  update(_storyShot?: boolean, zoomScale = 1, options?: { hidden?: boolean; throughWalls?: boolean; ring?: LevelMarkerPresentation['ring'] }): void {
     const mission = this.world.systems.missions,
-      presentation = presentationOf(mission?.world).objective,
-      { anchor, reached } = objectiveView(mission, undefined).ring;
-    this.ringMaterial.depthTest = !(mission && anchor && presentation?.ringThroughWalls?.(mission, anchor));
-    const metroDone = !!(mission && presentation?.markerDone?.(mission));
+      { anchor, reached } = options?.ring ?? objectiveView(mission, undefined).ring;
+    this.ringMaterial.depthTest = !options?.throughWalls;
     this.material.color.set(reached ? '#71e8a3' : '#ffcf77');
     this.ringMaterial.color.copy(this.material.color);
     this.arrow.visible = !reached;
     // Camera pull-backs retain the active waypoint, so guidance survives the reveal.
-    this.visible = !storyHidesHud(this.world) && mission?.state.phase === 'playing' && !metroDone && !!anchor;
+    this.visible = !storyHidesHud(this.world) && mission?.state.phase === 'playing' && !options?.hidden && !!anchor;
     this.scale.setScalar(Math.max(1, zoomScale));
     // The trigger uses the anchor radius (2 m by default, with authored
     // exceptions such as the 1.4 m cellar). Keep the visible outer edge

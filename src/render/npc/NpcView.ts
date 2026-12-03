@@ -3,12 +3,11 @@ import { livingStencil } from '../characters/figureStencil';
 import { useCourierDepth } from '../characters/courierDepth';
 import { PaletteMaterial } from '../PaletteMaterial';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { dogCoat, dogCoats } from '../../data/dogAppearance';
+import { dogCoat } from '../../data/dogAppearance';
 import type { CrowdAccessories } from '../characters/CrowdAccessories';
 // World-anchored badges and transient bark messages adapt Bruno InteractivePoints.js/Bubble.js (MIT).
 import {
   BoxGeometry,
-  SphereGeometry,
   Color,
   Group,
   InstancedMesh,
@@ -33,7 +32,7 @@ import { QuadrupedAnimator } from '../characters/QuadrupedAnimator';
 import { CorgiTongue, markCorgiTongue } from '../characters/CorgiTongue';
 import { MotionPresentation } from '../characters/MotionPresentation';
 import { MotionPhase } from '../characters/MotionPhase';
-import { presentationOf, viewConfigOf } from '../../presentation/levelPresentation';
+import { viewConfigOf } from '../../presentation/levelPresentation';
 import { NpcAnimator } from '../characters/NpcAnimator';
 import { civilianHeight, fitCivilianHeight } from './figureHeight';
 import { attribute, style, text } from '../../ui/dom';
@@ -56,6 +55,11 @@ interface Hero {
 }
 /** NPC presentation owns its resources and HUD; sim state is consumed but never modified. */
 export class NpcView extends Group {
+  heroStages: ReadonlyMap<number, import('../levelView').StagedHero> = new Map();
+  private stagedPoses: ReadonlyMap<number, import('../../sim/world/types').Transform> = new Map();
+  /** Seconds of inactivity before the companion settles. */
+  private companionSitDelayS = 4;
+  setCompanionSitDelay(seconds: number): void { this.companionSitDelayS = seconds; }
   sidecarSeat?: (out: Vector3) => boolean;
   private readonly civilians: CivilianCrowd;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
@@ -72,8 +76,6 @@ export class NpcView extends Group {
   private dogSource = 'placeholder';
   private readonly placeholders: Group[] = [];
   private readonly cars: InstancedMesh;
-  private readonly toyGeometry = new SphereGeometry(0.11, 10, 6);
-  private toyBall: Mesh | null = null;
   private readonly transform = new Matrix4();
   private readonly presentation = new MotionPresentation(Infinity, this.epoch);
   private readonly motion = new MotionPhase(this.epoch);
@@ -95,7 +97,7 @@ export class NpcView extends Group {
     this.name = 'npcs';
     this.civilians = new CivilianCrowd(world, materials, accessories, warmCrowd, crowdRegistry, quality);
     this.add(this.civilians);
-    if (viewConfigOf(world).actors.staticNpcMatrices) this.matrixAutoUpdate = false;
+    this.matrixAutoUpdate = false;
     this.cars = new InstancedMesh(new BoxGeometry(4, 1.2, 1.6), materials.unique('survivorRed'), 32);
     this.cars.count = 0;
     this.cars.castShadow = this.cars.receiveShadow = true;
@@ -117,6 +119,25 @@ export class NpcView extends Group {
   setQuality(tier: 'high' | 'low'): void {
     this.civilians.setQuality(tier);
   }
+  /** Supply held props for actors whose story staging overrides their ordinary routine. */
+  setPreferredProps(props: ReadonlyMap<number, import('../../sim/npc/types').CivilianProp>): void { this.civilians.setPreferredProps(props); }
+  /** Supply nearby obstacles to avoid while an actor joins a conversation. */
+  setConversationObstacles(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void { this.civilians.setConversationObstacles(points); }
+  /** Supply temporary conversation gestures for particular actors. */
+  setTalkGestures(gestures: ReadonlyMap<number, import('./RoutineProps').TalkGesture>): void { this.civilians.setTalkGestures(gestures); }
+  /** Supply drawn actor motion while keeping the simulation's body untouched. */
+  setStagedMotions(motions: ReadonlyMap<number, import('./RoutineProps').StagedActorMotion>): void { this.civilians.setStagedMotions(motions); }
+  setStagedPoses(poses: ReadonlyMap<number, import('../../sim/world/types').Transform>): void {
+    this.stagedPoses = poses; this.civilians.setStagedPoses(poses);
+  }
+  /** Supply idle animation choices for specific actors. */
+  setIdleClips(clips: ReadonlyMap<number, import('./civilian/shared').Clip>): void { this.civilians.setIdleClips(clips); }
+  /** Stage actors who are joining an in-person exchange. */
+  setConversationParticipants(ids: ReadonlySet<number>): void { this.civilians.setConversationParticipants(ids); }
+  /** Supply possible start positions for an off-screen conversation participant. */
+  setConversationStarts(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void { this.civilians.setConversationStarts(points); }
+  /** Supply authored clips that should continue while an actor speaks. */
+  setSpokenStoryClips(clips: ReadonlyMap<number, import('./RoutineProps').SpokenStoryClip>): void { this.civilians.setSpokenStoryClips(clips); }
   startStreaming(): void {
     this.civilians.startStreaming();
   }
@@ -130,7 +151,10 @@ export class NpcView extends Group {
     // The attached companion owns its courier-depth graphs; the raw asset
     // prototype retains ordinary world depth for ambient pets.
     const companion = [...this.heroes].find(([id]) => this.world.entities.get(id)?.companion)?.[1].root ?? this.dog;
-    const models = viewConfigOf(this.world).actors.ambientDogsAnyCoat ? [companion, ...this.pets.values()] : [companion];
+    const models = [companion, ...viewConfigOf(this.world).actors.futurePetModels.flatMap(id => {
+      const pet = this.pets.get(id);
+      return pet ? [pet] : [];
+    })];
     const copies = models.map((model, i) => {
       const root = model.getObjectByName('skin_body') ? cloneSkeleton(model) : model.clone(true);
       root.position.copy(at);
@@ -151,11 +175,11 @@ export class NpcView extends Group {
     const pets = new Set(
       [...this.world.entities.iterate()].flatMap(e => (e.civilian?.pet === 'dog' ? [e.civilian.model ?? 'amb.dog'] : [])),
     );
-    // A level replenishes its ambient walkers after loading; their pets can use any coat.
-    if (viewConfigOf(this.world).actors.ambientDogsAnyCoat) for (const coat of dogCoats) pets.add(`amb.dog${coat ? `.${coat}` : ''}`);
+    for (const model of viewConfigOf(this.world).actors.futurePetModels) pets.add(model);
     await Promise.all([...pets].map(model => this.loadPet(model)));
-    if (!viewConfigOf(this.world).actors.adultEscortOnDemand || [...this.world.entities.iterate()].some(e => e.escort && !e.escort.child))
-      await this.loadHuman('npc.civilian-man-a');
+    const humanModels = new Set(viewConfigOf(this.world).actors.initialEscortModels);
+    if ([...this.world.entities.iterate()].some(e => e.escort && !e.escort.child)) humanModels.add('npc.civilian-man-a');
+    await Promise.all([...humanModels].map(model => this.loadHuman(model)));
     this.child = (await this.registry.loadAsset('npc.brother', 'lod1')) as Group;
     fitCivilianHeight(this.child, 'npc.brother');
     this.child.traverse(node => {
@@ -396,28 +420,15 @@ export class NpcView extends Group {
     hero.root.position.set(presented.x, presented.y - (e.escort || e.civilian?.pet === 'dog' ? 0.7 : 0.3), presented.z);
     hero.root.rotation.set(0, presented.yaw, 0);
     if (e.companion?.riding && this.sidecarSeat?.(this.point)) hero.root.position.copy(this.point);
-    const presentation = presentationOf(this.world),
-      ending = presentation.story?.ending?.(this.world);
-    const closingCast = presentation.camera?.closingPose?.(this.world, e);
-    if (closingCast) {
-      hero.root.position.set(closingCast.x, closingCast.y - 0.7, closingCast.z);
-      hero.root.rotation.y = closingCast.yaw;
+    const stagedPose = this.stagedPoses.get(e.id);
+    if (stagedPose) {
+      hero.root.position.set(stagedPose.x, stagedPose.y - 0.7, stagedPose.z);
+      hero.root.rotation.y = stagedPose.yaw;
     }
-    if (e.companion && hero.head && presentationOf(this.world).hud?.hasMissionItem?.(this.world, 'companion-toy')) {
-      this.toyBall ??= new Mesh(this.toyGeometry, this.materials.get('backpackTeal'));
-      if (this.toyBall.parent !== hero.head) {
-        hero.head.add(this.toyBall);
-        this.toyBall.position.set(0.28, -0.08, 0);
-      }
-      this.toyBall.visible = !ending || ending.phase === 'thanks';
-    }
-    const closing = e.companion && ending && presentation.story?.closing?.(this.world);
-    if (closing) {
-      const seat = closingSeat(this.world);
-      const returnTime = ending.phase === 'thanks' ? ending.phaseTicks / 60 : 6;
-      // Settle beside the seated courier, facing her; the head is aligned to her near knee below.
-      hero.root.position.set(seat.x + 0.48 + Math.max(0, 4.5 - returnTime * 1.5), 0.08, seat.z + 0.48);
-      hero.root.rotation.y = Math.PI / 2;
+    const stagedHero = this.heroStages.get(e.id);
+    if (stagedHero) {
+      hero.root.position.set(stagedHero.x, stagedHero.y, stagedHero.z);
+      hero.root.rotation.y = stagedHero.yaw;
     }
     const down =
       e.escort?.state === 'downed' ||
@@ -435,25 +446,24 @@ export class NpcView extends Group {
     const warn = e.companion?.warn;
     // The corgi sits down next to her as the cure is released (story-script epilogue beat 1).
     if (hero.animator && e.companion)
-      hero.animator.sitAfter = e.companion.riding ? 0 : presentation.effects?.tideSpreading?.(this.world) ? 0.8 : 4;
+      hero.animator.sitAfter = e.companion.riding ? 0 : this.companionSitDelayS;
     if (hero.animator)
       hero.animator.update(
         time,
-        closing ? (ending.phase === 'thanks' && ending.phaseTicks < 180 ? 1.5 : 0) : motion.speed,
-        closing ? ending.phaseTicks / 40 : distance,
+        stagedHero?.speed ?? motion.speed,
+        stagedHero?.distance ?? distance,
         warn && { stage: warn.stage, toward: this.world.entities.get(warn.threat)?.transform ?? null },
       );
-    else hero.humanAnimator!.update(time, closingCast ? 0 : motion.speed, distance, down);
-    if (closing && hero.head) {
-      // Presentation-only contact: place the corgi's animated head on the courier's near knee.
-      const seat = closingSeat(this.world);
-      hero.head.userData.closingRestY ??= hero.head.position.y;
-      hero.head.position.y = hero.head.userData.closingRestY as number;
-      hero.head.userData.closingRestPitch ??= hero.head.rotation.z;
-      hero.head.rotation.z = (hero.head.userData.closingRestPitch as number) - 0.2;
+    else hero.humanAnimator!.update(time, stagedPose ? 0 : motion.speed, distance, down);
+    if (stagedHero?.headTarget && hero.head) {
+      const target = stagedHero.headTarget;
+      hero.head.userData.stagedRestY ??= hero.head.position.y;
+      hero.head.position.y = hero.head.userData.stagedRestY as number;
+      hero.head.userData.stagedRestPitch ??= hero.head.rotation.z;
+      hero.head.rotation.z = (hero.head.userData.stagedRestPitch as number) + target.pitch;
       hero.root.updateMatrixWorld(true);
       hero.head.getWorldPosition(this.point);
-      hero.root.position.add(new Vector3(seat.x + 0.26 - this.point.x, 0, seat.z + 0.52 - this.point.z));
+      hero.root.position.add(new Vector3(target.x - this.point.x, 0, target.z - this.point.z));
     }
     hero.tongue?.update(time, motion.speed);
     if (hero.badge && e.escort) this.escortBadge(e, hero, hero.badge, e.escort, camera);
@@ -493,6 +503,9 @@ export class NpcView extends Group {
   heroRoot(id: number): Group | undefined {
     return this.heroes.get(id)?.root;
   }
+  /** Head attachment point for a presented actor, once its model has loaded. */
+  headOf(id: number): Object3D | undefined { return this.heroes.get(id)?.head; }
+
   /** Scene Lab probe: the corgi animator's current clip. */
   heroClip(id: number): string | undefined {
     return this.heroes.get(id)?.animator?.clip;
@@ -554,8 +567,6 @@ export class NpcView extends Group {
     return -Math.atan2(head.z - tail.z, head.x - tail.x);
   }
   dispose(): void {
-    this.toyGeometry.dispose();
-    this.toyBall = null;
     this.off();
     this.bark.remove();
     for (const h of this.heroes.values()) {
@@ -573,11 +584,4 @@ export class NpcView extends Group {
     void this.registry.dispose();
     this.clear();
   }
-}
-
-/** The courier's seat in the closing shot (asked only while the level's closing scene runs). */
-function closingSeat(world: SimWorld): { x: number; z: number; y: number; yaw: number } {
-  const seat = presentationOf(world).camera?.closingSeat?.(world);
-  if (!seat) throw new Error('closing scene without a closing seat');
-  return seat;
 }

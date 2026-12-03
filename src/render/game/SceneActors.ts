@@ -15,7 +15,6 @@ import type { LevelSceneViews } from './LevelSceneViews';
 import type { Occlusion } from '../Occlusion';
 import type { MissionUI } from '../../ui/MissionUI';
 import { ObjectiveMarker } from '../ObjectiveMarker';
-import { objectiveMarkerShot } from './levelFrame';
 import { pickBodies } from '../characters/PickBodies';
 /** Per-level actor view resources, shared actor loading and character resource disposal. */
 import {
@@ -85,9 +84,13 @@ interface ActorHost {
   warmHidden(batch: Object3D): Promise<void>;
 }
 export class SceneActors {
+  boardingRoute: import('../characters/carTransition').BoardingRoute = [];
+  passengerAttention: ReadonlySet<number> = new Set();
+  heroStages: ReadonlyMap<number, import('../levelView').StagedHero> = new Map();
   wireframe: PhysicsWireframe | null = null;
   private readonly flameOrigin = new Vector3();
   marker: ObjectiveMarker | null = null;
+  markerPresentation: import('../levelView').LevelMarkerPresentation | undefined;
   constructor(private readonly host: ActorHost) {}
   vehicles: VehicleView | null = null;
   bicycle: BicycleView | null = null;
@@ -131,6 +134,7 @@ export class SceneActors {
         registry,
         this.host.quality,
       );
+      this.npcs.heroStages = this.heroStages;
     }
     if (this.character) this.entityAssets = new EntityAssets(this.host.world, this.host.quality === 'low', this.host.materials!);
     if (this.host.world.systems.combat && this.character) {
@@ -345,15 +349,14 @@ export class SceneActors {
       this.vehicles.ground = this.host.ground;
       this.host.scene.add(this.vehicles);
     }
+    if (this.vehicles) this.vehicles.passengerAttention = this.passengerAttention;
     this.vehicles?.update(alpha);
+    this.interactions?.beginPresentations();
+    this.markerPresentation = undefined;
     for (const view of this.host.levelScene.list) if (view.stage !== 'early') view.update?.(alpha);
     if (this.actions) this.actions.visible = !this.host.world.entities.get(1)?.hidden;
-    const { hidden: markerShot, scale: markerScale } = objectiveMarkerShot(
-      this.host.world,
-      this.host.view.storyShot,
-      this.host.view.encounterScale,
-    );
-    this.marker?.update(markerShot, markerScale);
+    const { hidden: markerShot = this.host.view.storyShot, scale: markerScale = 1, hideMarker = false, throughWalls = false, ring = undefined } = this.markerPresentation ?? {};
+    this.marker?.update(markerShot, markerScale, { hidden: hideMarker, throughWalls, ring });
     if (!this.host.missionHidden) this.host.missionUI?.update(this.host.camera, innerWidth, innerHeight, markerShot);
     pickBodies.begin();
     this.accessories?.begin();
@@ -447,14 +450,6 @@ export class SceneActors {
     // the first update can also request an escort model.
     this.npcs?.update(this.host.camera);
     await Promise.all([this.crowd?.ready(), this.npcs?.ready(), this.host.districtScene.districts?.ready()]);
-    // Staged crowd plan otherwise starts five seconds into play. Each
-    // newly streamed corpse page builds a WebGPU material graph on the main
-    // thread during the opening fight. Prepare the same plan before the full
-    // loading draw, which warms its living and corpse pages together.
-    if (this.host.config().loading.crowdStreamAtLoad) {
-      this.crowd?.startStreaming();
-      await this.crowd?.ready();
-    }
     this.npcs?.update(this.host.camera);
     // The resident mounted gun used to load only in update()/screenshotReady(),
     // after the full warm-up. Its white vertex-colour mesh then linked on first

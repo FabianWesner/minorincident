@@ -92,22 +92,10 @@ export class SceneDistricts {
     this.host.actors.character = new CharacterView();
     // Objective transitions swap to prepared decay variants without a hitch (M1-22): they load
     // with the level (sharing its prototypes) and are warmed below; their LOD0 streams later.
-    const variants = this.host.config().district.decayVariants
-      ? [...this.host.world.preparedDistricts.values()]
-          .filter(prepared => prepared !== this.host.world.systems.districts!)
-          .map(
-            prepared =>
-              new DistrictView(
-                prepared,
-                this.materials!,
-                shared.registry,
-                shared.phase,
-                shared.grassMaterial,
-                this.host.quality === 'low',
-                instanceCapacity,
-              ),
-          )
-      : [];
+    const variants = [...this.host.world.preparedDistricts.values()]
+      .filter(prepared => prepared !== this.host.world.systems.districts!)
+      .map(prepared => new DistrictView(prepared, this.materials!, shared.registry, shared.phase, shared.grassMaterial,
+        this.host.quality === 'low', instanceCapacity));
     // E19: the first level is played as the courier (white cap, orange tee, teal bag); same rig/animations.
     const character = this.host.actors.character.init(
       this.materials!,
@@ -151,10 +139,14 @@ export class SceneDistricts {
       this.host.look,
       this.host.config().lighting.indoorGrade,
     );
-    this.dofEnabled = viewConfigOf(this.host.world).lighting.dof;
     this.postFx.setDof(this.dofEnabled);
     this.host.scene.add(this.host.actors.character);
     return { actors };
+  }
+  configurePostEffect(configure: (effect: PostFx) => void): void {
+    if (!this.postFx) return;
+    configure(this.postFx);
+    this.dofEnabled = this.postFx.snapshot().dof;
   }
   /** The shared district lighting/materials/assets (created once per resource key) installed into the scene. */
   private installDistrictLighting(): NonNullable<SceneDistricts['districtResources']> {
@@ -250,7 +242,7 @@ export class SceneDistricts {
       const start = performance.now();
       // The decay variants follow: their swap at an objective transition then finds LOD0 batches ready.
       for (const view of [current, ...[...this.preparedDistrictViews.values()].filter(view => view !== current)]) {
-        await view.prepare(this.host.view.cameraTarget, stale, this.host.config().loading.streamingLod2Cap ? lodPolicy.lod2From : Infinity);
+        await view.prepare(this.host.view.cameraTarget, stale, this.host.config().loading.streamingPrepareRadiusM);
         if (stale()) break;
       }
       if (!stale()) loadMeasure('view:background-preparation', start);

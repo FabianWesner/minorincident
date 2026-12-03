@@ -8,8 +8,6 @@ import {
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
-  Mesh,
-  SphereGeometry,
   Matrix4,
   MeshBasicNodeMaterial,
   PlaneGeometry,
@@ -18,7 +16,6 @@ import {
   SRGBColorSpace,
   type PerspectiveCamera,
 } from 'three/webgpu';
-import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
 import { attribute, vec4, renderOutput, texture, viewportUV, Fn, Discard } from 'three/tsl';
 import { Ray, ShapeType, type Collider } from '@dimforge/rapier3d-compat';
@@ -30,16 +27,16 @@ import { pickBodies } from './characters/PickBodies';
 import { staticInstanceAttributes } from './StaticInstanceAttributes';
 import { EntityCache } from './EntityCache';
 import { viewProbes } from '../presentation/ViewQa';
-import { worldFlag } from '../sim/level/worldFlags';
 
 /** All five followers keep a full bar; larger groups keep a compact health pip for every follower. */
 export const followerBarsAlwaysMax = 5;
 export const followerBarCap = Infinity;
 /** Shielded riot infected and Alphas always keep their bar; the Mega does after cure installation. */
-const mandatoryBar = (e: EntitySnapshot, megaEnabled = true) =>
+const noExclusions: ReadonlySet<number> = new Set();
+const mandatoryBar = (e: EntitySnapshot, excluded: ReadonlySet<number> = noExclusions) =>
   !!e.combat?.shield ||
   (!!infectedTraits(e.archetype)?.alpha && !e.infected?.pursuit) ||
-  (!!e.infected?.pursuit && megaEnabled) ||
+  (!!e.infected?.pursuit && !excluded.has(e.id)) ||
   !!e.infected?.arenaBoss?.engaged;
 export const isFollower = (e: EntitySnapshot) =>
   (e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1 || e.escort?.order === 'follow') &&
@@ -49,7 +46,7 @@ export const isFollower = (e: EntitySnapshot) =>
   e.health.current > 0 &&
   !e.corpse;
 /** Player interactions persist; proximity or damage from another actor alone reveals nothing. */
-export function barEligible(e: EntitySnapshot, player: { x: number; z: number }, bar: boolean, megaEnabled = true): boolean {
+export function barEligible(e: EntitySnapshot, player: { x: number; z: number }, bar: boolean, excluded: ReadonlySet<number> = noExclusions): boolean {
   if (e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1 || e.escort?.order === 'follow')
     return isFollower(e);
   // The old elephant's bar appears when his finale fight engages, never while he waits in his enclosure.
@@ -62,7 +59,7 @@ export function barEligible(e: EntitySnapshot, player: { x: number; z: number },
     !e.hidden &&
     !e.infected.hidden &&
     !e.corpse &&
-    (mandatoryBar(e, megaEnabled) ||
+    (mandatoryBar(e, excluded) ||
       !!e.infected.hitByPlayer ||
       ((e.infected.targetId === 1 ||
         e.infected.heardTargetId === 1 ||
@@ -93,7 +90,7 @@ export const nearbyAttackerBarLimit = 6;
 export function nearestHealthyAttackers(
   entities: Iterable<EntitySnapshot>,
   player: { x: number; z: number },
-  megaEnabled = true,
+  excluded: ReadonlySet<number> = noExclusions,
 ): Set<number> {
   const nearest: { id: number; distance: number }[] = [];
   for (const e of entities) {
@@ -103,7 +100,7 @@ export function nearestHealthyAttackers(
       e.hidden ||
       e.infected?.hidden ||
       e.corpse ||
-      mandatoryBar(e, megaEnabled) ||
+      mandatoryBar(e, excluded) ||
       e.infected?.hitByPlayer ||
       !(
         e.infected?.targetId === 1 ||
@@ -134,12 +131,12 @@ interface BarContext {
   squad: Set<number>;
   ally: (e: EntitySnapshot) => boolean;
   compactFollowers: boolean;
-  megaBarEnabled: boolean;
+  excluded: ReadonlySet<number>;
   nearbyAttackerIds: Set<number>;
 }
 interface BarSlot {
   follower: boolean;
-  evacuee: boolean;
+  unoccluded: boolean;
   displaySize: { width: number; height: number };
   pip: boolean;
   x: number;
@@ -182,10 +179,9 @@ export class HealthBars extends Group {
   /** Owner key: archetype, so a reused id with another infected starts a fresh chip. */
   private readonly chips = new EntityCache<{ last: number; from: number; at: number }>(() => this.world.entities.restoreEpoch);
   private readonly stopHit: () => void;
-  private readonly megaWeakSpot = new Mesh(
-    new SphereGeometry(0.42, 12, 8),
-    new MeshBasicNodeMaterial({ color: 0xff5a2a, toneMapped: false, fog: false, depthTest: false, transparent: true, opacity: 0.9 }),
-  );
+  private readonly alliedIds = new Set<number>();
+  private readonly unoccludedIds = new Set<number>();
+  private readonly mandatoryExclusions = new Set<number>();
   constructor(
     private readonly world: SimWorld,
     private readonly courierBounds?: (out: Box3) => boolean,
@@ -210,9 +206,6 @@ export class HealthBars extends Group {
         e.archetype,
       );
     });
-    this.megaWeakSpot.visible = false;
-    this.megaWeakSpot.renderOrder = 95;
-    this.add(this.megaWeakSpot);
     // One material for every layer: the layer colour (with its night gain) is a per-instance
     // attribute, so all seven bar batches share one node build per pass (StaticInstanceAttributes).
     const material = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, toneMapped: false, fog: false });
@@ -253,7 +246,6 @@ export class HealthBars extends Group {
     }
   }
   update(camera: PerspectiveCamera, width: number, height: number, occluded?: (target: Vector3) => boolean, cityNight = false): void {
-    this.updateMegaWeakSpot();
     this.tint(cityNight ? nightHealthBarGains.outline : 1, cityNight ? nightHealthBarGains.fill : 1);
     this.probes.length = 0;
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.count = 0;
@@ -261,7 +253,7 @@ export class HealthBars extends Group {
     const player = this.world.entities.get(1);
     if (!player) return;
     // "show a health bar for 'my' police officers" — the squad uses the follower bars.
-    const squad = new Set(presentationOf(this.world).hud?.allyBarIds?.(this.world) ?? []);
+    const squad = this.alliedIds;
     const ally = (e: EntitySnapshot) =>
       isFollower(e) || (squad.has(e.id) && e.health.current > 0 && !e.hidden && !e.corpse && !e.infection);
     let followerCount = 0;
@@ -274,9 +266,9 @@ export class HealthBars extends Group {
     // every healthy nearby attacker makes a red bar thicket around the player.
     // Keep the six closest healthy attackers; damaged and mandatory bars are
     // still useful information and remain visible at any distance.
-    const megaBarEnabled = !!!presentationOf(this.world).hud?.bossBarsLocked?.(this.world);
-    const nearbyAttackerIds = nearestHealthyAttackers(this.world.entities.iterate(), player.transform, megaBarEnabled);
-    const c: BarContext = { camera, width, height, occluded, player, squad, ally, compactFollowers, megaBarEnabled, nearbyAttackerIds };
+    const excluded = this.mandatoryExclusions;
+    const nearbyAttackerIds = nearestHealthyAttackers(this.world.entities.iterate(), player.transform, excluded);
+    const c: BarContext = { camera, width, height, occluded, player, squad, ally, compactFollowers, excluded, nearbyAttackerIds };
     for (const e of this.world.entities.iterate()) {
       const slot = this.barSlot(e, c);
       if (slot && this.barVisible(e, c, slot)) this.emitBar(e, c, slot);
@@ -290,20 +282,20 @@ export class HealthBars extends Group {
       }
     }
   }
-  private updateMegaWeakSpot(): void {
-    const mega = presentationOf(this.world).hud?.pursuitBoss?.(this.world) ?? undefined;
-    this.megaWeakSpot.visible =
-      !!mega &&
-      mega.health.current > 0 &&
-      !mega.hidden &&
-      !mega.infected?.hidden &&
-      worldFlag(this.world, 'bossVulnerable') &&
-      (!!mega.infected?.megaArmourBroken || (mega.infected?.megaWeakTicks ?? 0) > 0 || mega.infected?.megaPhase === 3);
-    if (mega && this.megaWeakSpot.visible) {
-      const p = mega.transform;
-      this.megaWeakSpot.position.set(p.x - Math.cos(p.yaw) * 0.55, p.y + 1.05, p.z + Math.sin(p.yaw) * 0.55);
-      this.megaWeakSpot.scale.setScalar(0.9 + 0.15 * Math.sin(this.world.tick / 6));
-    }
+  /** Replace the current level's explicit allied health-bar roster. */
+  setAlliedEntities(ids: Iterable<number>): void {
+    this.alliedIds.clear();
+    for (const id of ids) this.alliedIds.add(id);
+  }
+  /** Keep selected actors' bars visible through scene occluders and at the edge of the frame. */
+  setUnoccludedEntities(ids: Iterable<number>): void {
+    this.unoccludedIds.clear();
+    for (const id of ids) this.unoccludedIds.add(id);
+  }
+  /** Exclude entities from automatic mandatory bars while retaining ordinary hit feedback. */
+  setMandatoryExclusions(ids: Iterable<number>): void {
+    this.mandatoryExclusions.clear();
+    for (const id of ids) this.mandatoryExclusions.add(id);
   }
   /** The courier's screen rectangle: ordinary bars crossing it hide; followers and special threats move above it. */
   private measureHeroScreen(camera: PerspectiveCamera, player: EntitySnapshot, width: number, height: number): void {
@@ -328,16 +320,16 @@ export class HealthBars extends Group {
   /** Whether an entity gets a bar this frame, and where it sits on screen (undefined: no bar). */
   private barSlot(
     e: EntitySnapshot,
-    { camera, width, height, player, squad, ally, compactFollowers, megaBarEnabled, nearbyAttackerIds }: BarContext,
+    { camera, width, height, player, squad, ally, compactFollowers, excluded, nearbyAttackerIds }: BarContext,
   ): BarSlot | undefined {
-    if (!(squad.has(e.id) ? ally(e) : barEligible(e, player.transform, this.definitions.get(e.archetype)?.bar === true, megaBarEnabled)))
+    if (!(squad.has(e.id) ? ally(e) : barEligible(e, player.transform, this.definitions.get(e.archetype)?.bar === true, excluded)))
       return undefined;
-    if (e.faction === 'infected' && !mandatoryBar(e, megaBarEnabled) && !e.infected?.hitByPlayer && !nearbyAttackerIds.has(e.id))
+    if (e.faction === 'infected' && !mandatoryBar(e, excluded) && !e.infected?.hitByPlayer && !nearbyAttackerIds.has(e.id))
       return undefined;
     // Riot/Alpha/Mega bars remain mandatory, including healthy threats.
     if (!pickBodies.bounds(e.id, this.bounds)) return undefined;
     const follower = ally(e),
-      evacuee = follower && viewConfigOf(this.world).hud.followersAreEvacuees;
+      unoccluded = follower && this.unoccludedIds.has(e.id);
     // E32-AC09: the Mega's bar is larger; regular Alphas retain their E07 size and shared pool.
     const size = barSize(width, height, !!e.infected?.pursuit);
     // Use the actual displayed bounds, including pose blending and interpolated movement.
@@ -345,7 +337,7 @@ export class HealthBars extends Group {
     this.point.copy(this.center).project(camera);
     if (
       (this.point.z < -1 || this.point.z > 1 || Math.abs(this.point.x) > 1 || Math.abs(this.point.y) > 1) &&
-      !(evacuee && this.frustum.intersectsBox(this.bounds))
+      !(unoccluded && this.frustum.intersectsBox(this.bounds))
     )
       return undefined;
     const projectedTop = pickBodies.top(e.id, this.projection);
@@ -382,10 +374,10 @@ export class HealthBars extends Group {
       y + displaySize.height / 2 > height
     )
       return undefined;
-    return { follower, evacuee, displaySize, pip, x, y };
+    return { follower, unoccluded, displaySize, pip, x, y };
   }
   /** A lamp, café table or hydrant can cover the torso while the head is plainly visible: occlude only when the top is hidden. */
-  private barVisible(e: EntitySnapshot, { camera, occluded, player }: BarContext, { evacuee }: BarSlot): boolean {
+  private barVisible(e: EntitySnapshot, { camera, occluded, player }: BarContext, { unoccluded }: BarSlot): boolean {
     // A lamp, café table or hydrant can cover the torso while the head is
     // plainly visible. Occlude the head-anchored UI only when its top is hidden.
     this.center.y = Math.max(this.center.y, this.bounds.max.y - 0.05);
@@ -399,7 +391,7 @@ export class HealthBars extends Group {
     // The known escort keeps its individual health UI through fence/wall
     // reveals. A static head ray otherwise erases bars above visible bodies.
     if (
-      !evacuee &&
+      !unoccluded &&
       physics?.castRay(this.ray, Math.max(0, distance - 0.01), true, undefined, undefined, undefined, undefined, this.solidCollider)
     )
       return false;
@@ -410,7 +402,7 @@ export class HealthBars extends Group {
       !!e.infected?.hitByPlayer &&
       (e.infected.special === 'armor' || !!e.combat?.shield) &&
       Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 2.5;
-    if (!evacuee && !closeHitHeavy && occluded?.(this.center)) return false;
+    if (!unoccluded && !closeHitHeavy && occluded?.(this.center)) return false;
     return true;
   }
   private emitBar(e: EntitySnapshot, { camera, width, height }: BarContext, { follower, displaySize, pip, x, y }: BarSlot): void {
@@ -496,8 +488,6 @@ export class HealthBars extends Group {
     this.stopHit();
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.geometry.dispose();
     this.material.dispose();
-    this.megaWeakSpot.geometry.dispose();
-    this.megaWeakSpot.material.dispose();
     this.unoccluded.dispose();
     this.clear();
   }

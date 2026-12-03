@@ -26,11 +26,8 @@ interface CameraActors {
 }
 export class SceneCameraFrame {
   storyCamera = false;
-  storyFraming = false;
   snap = false;
-  private readonly storyFocus = new Vector3();
   private readonly rideFocus = new Vector3();
-  private readonly storyOffset = new Vector3();
   constructor(
     private readonly world: SimWorld,
     private readonly view: View,
@@ -58,19 +55,6 @@ export class SceneCameraFrame {
         this.storyCamera = true;
       } else if (this.storyCamera) {
         this.storyCamera = false;
-        this.view.follow();
-      }
-      const beat = presentationOf(this.world).camera?.storyBeat?.(this.world) ?? undefined;
-      if (beat && this.world.storyLock && !this.view.spot) {
-        this.storyFocus.set(beat.fx, 0.8, beat.fz);
-        this.storyOffset.setFromSphericalCoords(13, this.view.polar, this.view.azimuth);
-        this.view.cinematic({
-          position: this.storyFocus.clone().add(this.storyOffset).toArray() as [number, number, number],
-          target: this.storyFocus.toArray() as [number, number, number],
-        });
-        this.storyFraming = true;
-      } else if (this.storyFraming) {
-        this.storyFraming = false;
         this.view.follow();
       }
       this.view.epilogueScale = 1;

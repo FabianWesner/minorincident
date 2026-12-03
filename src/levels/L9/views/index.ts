@@ -2,10 +2,40 @@
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { L9Props } from './L9Props';
 import { l9Of } from '../access';
+import { vehicleWidget } from './vehicleWidget';
+import { speakingNpc } from '../../../render/npc/talkingNpc';
+
+/** Present the live speakers who turn toward the driver in the vehicle. */
+function passengerAttention(host: LevelViewHost): LevelView {
+  const speakers = new Set<number>();
+  const sync = (): void => {
+    speakers.clear();
+    const driving = host.world.level?.id === 'L9' ? l9Of(host.world.systems.missions)?.driving.state : undefined;
+    if (driving)
+      for (const id of [driving.samId, ...driving.roster])
+        if (speakingNpc(host.world, id)) speakers.add(id);
+    host.presentPassengerAttention(speakers);
+  };
+  return { stage: 'early', update: sync, prewarm: sync, dispose: () => { speakers.clear(); host.presentPassengerAttention(speakers); } };
+}
 
 class LevelNineCamera implements LevelView {
   private landings = 0;
-  constructor(private readonly host: LevelViewHost) {}
+  private readonly stop: (() => void) | undefined;
+  constructor(private readonly host: LevelViewHost) {
+    const ui = host.missionUI();
+    this.stop = ui?.onUpdated(frame => { if (frame.mission.state.phase === 'progression') ui.hidePanel(); });
+  }
+  update(): void {
+    const world = this.host.world, bus = l9Of(world.systems.missions)?.driving.state;
+    if (world.level?.id === 'L9' && bus?.busId && (bus.busRamAt ?? 0) <= world.tick)
+      this.host.vfx()?.cancelTelegraphsFrom(bus.busId);
+  }
+  async prewarm(): Promise<void> {
+    const { world } = this.host;
+    const id = world.level?.id === 'L9' ? l9Of(world.systems.missions)?.state.carId : undefined;
+    if (id !== undefined) await this.host.prewarmVehicleWreck(id);
+  }
   camera({ steering }: LevelCameraFrame): void {
     const { world, view } = this.host;
     const drive = l9Of(world.systems.missions)?.state.driving;
@@ -15,11 +45,13 @@ class LevelNineCamera implements LevelView {
       this.landings = drive.jumped.length;
     }
   }
-  dispose(): void {}
+  dispose(): void { this.stop?.(); }
 }
 
 export const levelNineViews: LevelViews = {
+  hudWidget: vehicleWidget,
   create: (host, stage) => {
+    if (stage === 'early' && host.world.level?.id === 'L9') return [passengerAttention(host)];
     if (stage !== 'actors') return [];
     const views: LevelView[] = [new LevelNineCamera(host)];
     if (host.world.scenario === 'L9' && host.materials) {

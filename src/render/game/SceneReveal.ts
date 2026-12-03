@@ -12,17 +12,12 @@ import type { LevelView } from '../levelView';
 import type { carTransitionPose } from '../characters/carTransition';
 import { RevealSubject } from './RevealSubject';
 import { projectHullReveal, projectReveal, seeThrough } from '../SeeThrough';
-import { updateCorn } from '../Corn';
 import { courierForegroundWanted, courierPinWanted, bodiesOccludeCourier, megaOccludesCourier } from '../courierForeground';
 import { courierXray } from '../characters/courierDepth';
 import {
   applySolidReveal,
-  fireShutterClosed,
   levelOcclusion,
   revealRadius,
-  scriptedDismount,
-  scriptedSeat,
-  syncCanopyThinning,
 } from './levelFrame';
 interface RevealHost {
   districts(): DistrictView | null;
@@ -32,6 +27,7 @@ interface RevealHost {
 export class SceneReveal {
   readonly subject = new RevealSubject();
   courierForeground = false;
+  courierOverlaysVisible = true;
   constructor(
     private readonly world: SimWorld,
     private readonly view: View,
@@ -73,7 +69,7 @@ export class SceneReveal {
       bodiesOccludeCourier(this.view.camera.position, current, this.world.entities.iterate()) || this.nearLargeCorpse(current);
     const bodyBoss = megaOccludesCourier(this.view.camera.position, current, this.world.entities.iterate());
     this.actors.courierMark.visible =
-      !fireShutterClosed(this.world) &&
+      this.courierOverlaysVisible &&
       courierPinWanted(
         walking,
         !this.world.entities.get(1)?.hidden,
@@ -99,7 +95,7 @@ export class SceneReveal {
         bicycle: this.actors.bicycle,
         vehicles: this.actors.vehicles,
         entityAssets: this.actors.entityAssets,
-        seated: scriptedSeat(this.world),
+        seated: !!this.actors.vehicles?.presentedCrew?.seated,
         objective,
         infectedRadius: revealRadius(this.world),
       });
@@ -109,8 +105,6 @@ export class SceneReveal {
     projectHullReveal(this.view.camera, subject && this.subject.courier);
     this.actors.vehicles?.updateReveal(subject, subject && this.subject.courier);
     this.actors.entityAssets?.updateReveal(subject, subject && this.subject.courier);
-    updateCorn(this.world);
-    syncCanopyThinning(this.world, this.districts, current);
     this.districts?.updateFoliage(this.view, current, undefined, subject, !this.world.entities.get(1)?.hidden, revealCompanion);
     // Scenes without a DistrictView (Scene Lab asphalt scenes with asset occluders) open the same bounded, immediate reveal.
     if (!this.districts) {
@@ -135,21 +129,16 @@ export class SceneReveal {
     // Bulky riot/firefighter bodies overlap her well before five centres enter the usual 3 m band.
     // Tall static props already clear their foreground through the placement lens; proximity to that cut is not x-ray cover.
     const courier = this.world.entities.get(1);
-    const storyDismount = scriptedDismount(this.world, courier);
     const behindHull =
       !!current &&
       !!(
-        storyDismount ||
         this.actors.vehicles?.courierOccluded ||
         this.actors.entityAssets?.courierOccluded ||
-        (courier &&
-          !courier.hidden &&
-          this.host.levels().some(view => view.courierOccluded?.(this.view.camera.position, courier.transform)))
+        (courier && this.host.levels().some(view => view.courierOccluded?.(this.view.camera.position, courier.transform)))
       );
     courierXray.value = behindHull ? 1 : 0;
-    const behindFireShutter = fireShutterClosed(this.world);
     this.courierForeground =
-      !behindFireShutter &&
+      this.courierOverlaysVisible &&
       !!current &&
       courierForegroundWanted(
         bodiesOccludeCourier(this.view.camera.position, current, this.world.entities.iterate()) || this.nearLargeCorpse(current),
@@ -158,6 +147,6 @@ export class SceneReveal {
       );
     // The seated copy shares the courier's prewarmed depth slice: retain her
     // silhouette among the crew as the scripted truck turns under the camera.
-    this.actors.character?.setForeground(this.courierForeground || scriptedSeat(this.world));
+    this.actors.character?.setForeground(this.courierForeground || !!this.actors.vehicles?.presentedCrew?.seated);
   }
 }

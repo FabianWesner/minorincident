@@ -58,12 +58,12 @@ export function bakeInfected(...args: Parameters<typeof bakeInfectedSteps>): Bak
 }
 /** Same bake, paced behind a loading card. Keep each CPU slice short without
  * changing any sampled frame, vertex, material or retained clip. */
-export async function bakeInfectedAsync(pause: () => Promise<void>, ...args: Parameters<typeof bakeInfectedSteps>): Promise<BakedCrowd> {
+export async function bakeInfectedAsync(pause: () => Promise<void>, budgetMs: number, ...args: Parameters<typeof bakeInfectedSteps>): Promise<BakedCrowd> {
   const steps = bakeInfectedSteps(...args);
   let start = performance.now(),
     step = steps.next();
   while (!step.done) {
-    if (performance.now() - start >= 8) {
+    if (performance.now() - start >= budgetMs) {
       await pause();
       start = performance.now();
     }

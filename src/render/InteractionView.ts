@@ -1,7 +1,7 @@
 import { groundDepth, groundLayers } from './GroundLayers';
 import { interactionPromptPosition, type PromptRect } from '../ui/promptPosition';
 export { interactionPromptPosition } from '../ui/promptPosition';
-import { isRingedInteraction, gateIsCurrent } from '../sim/missions/interaction';
+import { isRingedInteraction } from '../sim/missions/interaction';
 import { devicePrompt } from '../ui/devicePrompt';
 // Adapted from Bruno Simon InteractivePoints.js / RayCursor.js (MIT):
 // highlighted active point above geometry, range-based reveal, separate presentation state.
@@ -33,9 +33,8 @@ import { isDoor } from '../sim/interact/Interactables';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
 import './interaction.css';
-import { presentationOf, viewConfigOf } from '../presentation/levelPresentation';
+import { viewConfigOf } from '../presentation/levelPresentation';
 import { EntityCache } from './EntityCache';
-import { worldFlag } from '../sim/level/worldFlags';
 import { assetView } from '../assets/viewTraits';
 import { actionTraits } from '../data/actions/catalog';
 const assetIds: Record<string, string> = {
@@ -60,16 +59,6 @@ export function isMissionInteraction(world: SimWorld, entity: EntitySnapshot): b
   const mission = world.systems.missions;
   if (!mission || mission.state.phase !== 'playing') return false;
   if (entity.archetype === 'pickup.headlamp') return !!entity.pickup && 'collected' in entity.pickup && !entity.pickup.collected;
-  // The arena gate switch wears the same ground ring as the console while the fight is on and she is within 16 m.
-  if (entity.id !== undefined && presentationOf(world).hud?.missionActor?.(world, 'trap-switch') === entity.id) {
-    const p = world.entities.get(1)?.transform;
-    return (
-      !!p &&
-      !entity.interactable?.completed &&
-      worldFlag(world, 'finaleActive') &&
-      Math.hypot(p.x - entity.transform.x, p.z - entity.transform.z) <= 16
-    );
-  }
   return isRingedInteraction(mission, entity.transform);
 }
 /** The entity an interaction object was built for: ids are reused across an in-place checkpoint restore. */
@@ -77,9 +66,30 @@ export function interactionOwner(e: Pick<EntitySnapshot, 'archetype' | 'barricad
   const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
   return `${e.archetype}|${e.barricade?.slot.groupId ?? ''}|${pickup ? pickup.kind + ':' + (pickup.item ?? '') : ''}`;
 }
+/** Level-supplied content and placement for one interaction prompt. */
+export interface InteractionPrompt {
+  readonly selectable: boolean;
+  readonly stand: { x: number; z: number };
+  readonly range: number;
+  readonly label: string;
+  readonly caption: string;
+  readonly progress: number;
+}
+interface InteractionPresentation { ring?: boolean; caption?: string; assetId?: string; prompt?: InteractionPrompt }
+
 /** Registry objects and a constant-contrast ring/DOM prompt. The sim never reads this view. */
 export class InteractionView extends Group {
   private readonly registry: AssetRegistry;
+  private readonly presentations = new Map<number, InteractionPresentation>();
+  /** Clear per-frame interaction presentations before level views publish their state. */
+  beginPresentations(): void { this.presentations.clear(); }
+  /** Publish per-entity presentation data for this frame. */
+  presentInteraction(id: number, presentation: InteractionPresentation): void {
+    this.presentations.set(id, { ...this.presentations.get(id), ...presentation });
+  }
+  private objectOwner(entity: EntitySnapshot): string {
+    return `${interactionOwner(entity)}|${this.presentations.get(entity.id)?.assetId ?? ''}`;
+  }
   /** Owner key: `interactionOwner(e)`, so an id that now belongs to another entity rebuilds its object. Each object
    * carries its LOD (`userData.lod`) and its occluder material copies (`userData.occluders`, released with it). */
   private readonly objects = new EntityCache<Object3D>(
@@ -95,7 +105,6 @@ export class InteractionView extends Group {
   private readonly geometries = new Set<BufferGeometry>();
   private readonly batchMaterials = new Set<Material>();
   private readonly pending = new EntityCache<Promise<void>>(() => this.world.entities.restoreEpoch);
-  private readonly corgiToy = new SphereGeometry(0.14, 12, 8);
   private readonly box = new BoxGeometry(1, 1, 1);
   private readonly led = new SphereGeometry(0.06, 8, 6);
   private readonly brush = new CylinderGeometry(0.18, 0.18, 2.2, 8);
@@ -120,9 +129,6 @@ export class InteractionView extends Group {
   private readonly projection = new Vector3();
   private readonly debrisMeshes: Mesh[] = [];
   private disposed = false;
-  private readonly lampRed = new MeshBasicNodeMaterial({ color: '#ff3322', toneMapped: false });
-  private readonly lampArmed = new MeshBasicNodeMaterial({ color: '#7dfff0', toneMapped: false });
-  private readonly lampDark = new MeshBasicNodeMaterial({ color: '#2a2f3a' });
   constructor(
     private readonly world: SimWorld,
     private readonly materials: Materials,
@@ -228,6 +234,10 @@ export class InteractionView extends Group {
     }
     await Promise.all(this.pending.values());
   }
+  /** The current model for an entity, respecting its owner across checkpoint restores. */
+  entityObject(entity: EntitySnapshot): Object3D | undefined {
+    return this.objects.get(entity.id, this.objectOwner(entity));
+  }
   /** Frees the occluder material copies of an object that leaves `objects`. */
   private release(object: Object3D): void {
     for (const material of (object.userData.occluders as PaletteMaterial[] | undefined) ?? []) {
@@ -237,7 +247,7 @@ export class InteractionView extends Group {
     object.userData.occluders = undefined;
   }
   private ensure(e: EntitySnapshot): void {
-    const owner = interactionOwner(e);
+    const owner = this.objectOwner(e);
     const held = this.objects.get(e.id, owner);
     if (!(e.interactable || e.hazard || e.destructible || (e.pickup && 'kind' in e.pickup)) || this.pending.has(e.id)) return;
     // Military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
@@ -247,8 +257,8 @@ export class InteractionView extends Group {
     const heldLod = held?.userData.lod as AssetQuality | undefined;
     const lod = !this.assetId(e) ? 'lod0' : modelLod(distance, heldLod, this.low);
     if (held && heldLod === lod) return;
-    const load = this.create(e, lod).then(object => {
-      if (!this.disposed) {
+    const load: Promise<void> = this.create(e, lod).then(object => {
+      if (!this.disposed && this.world.entities.get(e.id) === e && this.objectOwner(e) === owner) {
         // Moving gate leaves are loaded outside DistrictAssets' static occluder batches.
         // Give their palette materials the same bounded cut, without changing shared pickup/ground materials.
         // The service gate keeps its own undissolved steel-mesh copies (prepareGate, #30).
@@ -305,13 +315,14 @@ export class InteractionView extends Group {
         }
         this.add(object);
       }
-      this.pending.delete(e.id);
+      if (this.pending.get(e.id) === load) this.pending.delete(e.id);
     });
     this.pending.set(e.id, load);
   }
   private assetId(e: EntitySnapshot): string | undefined {
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
-    if (!!presentationOf(this.world).hud?.drawsAsCrates?.(this.world, e.id)) return 'prop.crates';
+    const presented = this.presentations.get(e.id)?.assetId;
+    if (presented) return presented;
     const pickupAsset = pickup?.kind === 'throwable' && pickup.item ? actionTraits(pickup.item)?.view?.pickupAsset : undefined;
     if (pickupAsset) return pickupAsset;
     return e.archetype === 'pickup.headlamp'
@@ -485,8 +496,6 @@ export class InteractionView extends Group {
       this.prepareGate(model);
       return model;
     }
-    if (e.interactable?.kind === 'switch' && presentationOf(this.world).hud?.missionActor?.(this.world, 'trap-switch') === e.id)
-      return this.arenaSwitchObject();
     if (e.archetype && viewConfigOf(this.world).actors.bodilessArchetypes.includes(e.archetype)) return new Group();
     if (e.barricade) {
       const object = this.barricadeObject(e);
@@ -515,13 +524,6 @@ export class InteractionView extends Group {
     }
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined,
       id = this.assetId(e);
-    if (pickup?.item && pickup.item === presentationOf(this.world).hud?.missionItemId?.(this.world, 'companion-toy')) {
-      const group = new Group(),
-        ball = new Mesh(this.corgiToy, this.materials.get('backpackTeal'));
-      ball.position.y = 0.14;
-      group.add(ball);
-      return group;
-    }
     if (id) return this.asset(id, lod);
     // E27 draws fire hazards (flame cards, light pools, smoke): no placeholder slab.
     if (e.hazard?.kind === 'fire' || e.hazard?.kind === 'tear-gas') return new Group();
@@ -634,46 +636,7 @@ export class InteractionView extends Group {
     }
     return copy;
   }
-  /** A control pedestal: dark housing, yellow hazard cap, a big status lamp (red = off, cyan = armed) and a yellow warning plate. */
-  private arenaSwitchObject(): Group {
-    const g = new Group(),
-      body = new Mesh(this.box, this.materials.get('uiDark'));
-    body.scale.set(0.7, 1.15, 0.6);
-    body.position.y = 0.575;
-    body.castShadow = true;
-    g.add(body);
-    const cap = new Mesh(this.box, this.materials.get('schoolBusYellow'));
-    cap.scale.set(0.8, 0.16, 0.7);
-    cap.position.y = 1.23;
-    g.add(cap);
-    const plate = new Mesh(this.box, this.materials.get('schoolBusYellow'));
-    plate.scale.set(0.5, 0.32, 0.04);
-    plate.position.set(0, 0.7, -0.32);
-    g.add(plate);
-    const lamp = new Mesh(this.led, this.lampRed);
-    lamp.name = 'switch-lamp';
-    lamp.scale.setScalar(2.6);
-    lamp.position.y = 1.5;
-    g.add(lamp);
-    return g;
-  }
-  /** The arena gate switch lamp follows the sim state while the arena is equipped: red = off, cyan = armed, dark = spent
-   * (the arena set pieces themselves are a level view). */
-  private updateSwitchLamp(): void {
-    const mission = this.world.systems.missions;
-    if (!mission || !worldFlag(this.world, 'trapArmed')) return;
-    const switchId = presentationOf(this.world).hud?.missionActor?.(this.world, 'trap-switch');
-    if (switchId === undefined) return;
-    const on = !!this.world.entities.get(switchId)?.interactable?.completed,
-      spent = worldFlag(this.world, 'trapSpent');
-    const sw = this.objects.get(switchId)?.getObjectByName('switch-lamp') as Mesh | undefined;
-    if (sw) sw.material = spent ? this.lampDark : on ? this.lampArmed : this.lampRed;
-  }
-  private serviceGate(id: number) {
-    return presentationOf(this.world).hud?.serviceGate?.(this.world, id);
-  }
   update(camera: Camera): void {
-    this.updateSwitchLamp();
     let selected: EntitySnapshot | null = null,
       nearest = 64,
       ringTarget: EntitySnapshot | null = null,
@@ -683,13 +646,12 @@ export class InteractionView extends Group {
       this.ensure(e);
       const object = this.objects.get(e.id);
       if (object) this.placeObject(e, object, player);
-      const gateState = this.serviceGateArchetype(e) ? this.serviceGate(e.id) : undefined;
+      const prompt = this.presentations.get(e.id)?.prompt;
       if (
         player &&
         e.interactable &&
-        (!this.serviceGateArchetype(e) || !!gateState?.closed || gateIsCurrent(this.world.systems.missions, e.id)) &&
         (!e.barricade || this.world.systems.barricades!.playerBuildable(e)) &&
-        (e.interactable.enabled || this.serviceGateArchetype(e) || (e.barricade && !e.barricade.intact)) &&
+        (prompt?.selectable ?? (e.interactable.enabled || !!(e.barricade && !e.barricade.intact))) &&
         (!e.interactable.completed || (e.interactable.instant && isDoor(e.interactable.kind)))
       ) {
         const d = (e.transform.x - player.transform.x) ** 2 + (e.transform.z - player.transform.z) ** 2;
@@ -697,19 +659,19 @@ export class InteractionView extends Group {
           nearest = d;
           selected = e;
         }
-        if (d < ringDistance && isMissionInteraction(this.world, e)) {
+        if (d < ringDistance && (this.presentations.get(e.id)?.ring ?? isMissionInteraction(this.world, e))) {
           ringDistance = d;
           ringTarget = e;
         }
       }
     }
-    const serviceGate = !!selected && this.serviceGateArchetype(selected) && this.serviceGate(selected.id);
-    const stand = serviceGate && !serviceGate.closed ? serviceGate.stand : selected?.transform;
+    const prompt = selected && this.presentations.get(selected.id)?.prompt;
+    const stand = prompt?.stand ?? selected?.transform;
     const inRange =
       !!selected &&
       !!player &&
       !!stand &&
-      Math.hypot(stand.x - player.transform.x, stand.z - player.transform.z) <= (serviceGate ? 1.7 : selected.interactable!.radius);
+      Math.hypot(stand.x - player.transform.x, stand.z - player.transform.z) <= (prompt?.range ?? selected.interactable!.radius);
     // The shelter's headlamp already has a pickup marker. Its large, always-on-top
     // interaction ring crossed the courier's head and read as a white cutaway rim.
     this.ring.visible = !!ringTarget && ringTarget.archetype !== 'pickup.headlamp';
@@ -765,35 +727,20 @@ export class InteractionView extends Group {
     // Leave the survivor's head/torso clear when they stand just behind the device.
     this.projection.set(selected.transform.x, 2.8, selected.transform.z).project(camera);
     const b = selected.barricade;
-    const service = this.serviceGateArchetype(selected);
-    const label = service ? 'Block the tunnel' : b && !b.intact ? `${c.label} · ${Math.round(b.coverage * 100)}% coverage` : c.label;
-    const gate = this.serviceGate(selected.id);
-    const currentGate = !!gate && gateIsCurrent(this.world.systems.missions, selected.id);
-    const purpose = service
-      ? gate?.closed
-        ? (b?.props.length ?? 0) >= 2
-          ? 'Tunnel blocked · keep moving'
-          : 'Push glowing crates onto the line · E to brace'
-        : currentGate
-          ? gate.status()
-          : null
-      : !b
-        ? null
-        : b.intact
-          ? 'Repair the barricade: stand here to reinforce it'
-          : b.slot.boardUp
-            ? 'Seal this opening: stand here to board it up'
-            : c.enabled
-              ? 'Barricade the gap: press E / middle-click to brace the crates'
-              : 'Barricade the gap: push crates onto the yellow line · 80% needed';
+    const prompt = this.presentations.get(selected.id)?.prompt;
+    const label = prompt?.label ?? (b && !b.intact ? `${c.label} · ${Math.round(b.coverage * 100)}% coverage` : c.label);
+    const purpose = !b ? null : b.intact
+      ? 'Repair the barricade: stand here to reinforce it'
+      : b.slot.boardUp
+        ? 'Seal this opening: stand here to board it up'
+        : c.enabled
+          ? 'Barricade the gap: press E / middle-click to brace the crates'
+          : 'Barricade the gap: push crates onto the yellow line · 80% needed';
 
-    const arenaSwitch =
-      presentationOf(this.world).hud?.missionActor?.(this.world, 'trap-switch') === selected.id
-        ? 'Press E: electrify the gate, then lure the Mega through it (one use)'
-        : null;
     const caption = devicePrompt(
-      (service ? purpose : c.hint) ||
-        arenaSwitch ||
+      prompt?.caption ||
+        c.hint ||
+        this.presentations.get(selected.id)?.caption ||
         purpose ||
         (c.completed && isDoor(c.kind)
           ? `E / middle-click to ${c.open ? 'close' : 'open'}`
@@ -808,14 +755,14 @@ export class InteractionView extends Group {
     if (this.caption.textContent !== caption) this.caption.textContent = caption;
     this.panel.dataset.entityId = String(selected.id);
     this.panel.dataset.hint = c.hint;
-    this.coverage.hidden = service || !selected.barricade || selected.barricade.intact;
+    this.coverage.hidden = !!prompt || !selected.barricade || selected.barricade.intact;
     this.meter.hidden = false;
     if (!this.coverage.hidden) {
       const coverage = selected.barricade!.coverage;
       this.coverage.setAttribute('aria-valuenow', String(Math.round(coverage * 100)));
       this.coverageFill.style.transform = `scaleX(${coverage})`;
     }
-    const progress = service ? (gate?.closed ? Math.min(1, (b?.props.length ?? 0) / 2) : (gate?.progress ?? 0)) : c.progress;
+    const progress = prompt?.progress ?? c.progress;
     this.meter.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
     this.meterFill.style.transform = `scaleX(${progress})`;
     this.placePrompt(camera);
@@ -918,7 +865,6 @@ export class InteractionView extends Group {
     this.batchMaterials.clear();
     this.materialGraphs.clear();
     this.prototypes.clear();
-    this.corgiToy.dispose();
     this.box.dispose();
     this.led.dispose();
     this.brush.dispose();
@@ -931,7 +877,6 @@ export class InteractionView extends Group {
     this.teal.dispose();
     this.gasGeometry.dispose();
     this.gasMaterial.dispose();
-    for (const m of [this.lampRed, this.lampArmed, this.lampDark]) m.dispose();
     void this.registry.dispose();
   }
 }

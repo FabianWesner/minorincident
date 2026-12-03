@@ -2,6 +2,7 @@
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l9Course } from './data';
 import { l9Of } from './access';
+import { dogCoats } from '../../data/dogAppearance';
 
 export const levelNinePresentation: LevelPresentation = {
   config: {
@@ -14,11 +15,9 @@ export const levelNinePresentation: LevelPresentation = {
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
       checkpointNames: { start: 'the crossing', 'crossing-start': 'the crossing', 'outskirts-approach': 'the outskirts' },
-      hidesProgressionPanel: true,
     },
     actors: {
-      ambientDogsAnyCoat: true,
-      talkingPassengers: true,
+      futurePetModels: dogCoats.map(coat => `amb.dog${coat ? `.${coat}` : ''}`),
     },
     // Crossing set pieces spawn dog packs after the render cast is assembled: register their rig and coats now.
     crowd: {
@@ -88,24 +87,5 @@ export const levelNinePresentation: LevelPresentation = {
       if (crash && (crash.phase === 'approach' || crash.phase === 'fall')) return 'Stay in the armored vehicle';
       return undefined;
     },
-  },
-  hud: {
-    // E only climbs out of the open hatch during a hold.
-    drivingHold: (world, carId) => {
-      const mission = world.systems.missions;
-      return !!(
-        l9Of(mission) &&
-        l9Of(mission)!.state.carId === carId &&
-        l9Of(mission)!.state.phase === 'driving' &&
-        l9Of(mission)!.driving
-      );
-    },
-    vehicleRamWarning: (world, vehicleId) => {
-      const bus = l9Of(world.systems.missions)?.driving.state;
-      return bus?.busId === vehicleId && (bus.busRamAt ?? 0) > world.tick;
-    },
-  },
-  vehicle: {
-    crashId: world => l9Of(world.systems.missions)?.state.carId,
   },
 };

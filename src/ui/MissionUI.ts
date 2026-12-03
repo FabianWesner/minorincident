@@ -1,7 +1,7 @@
 import { nextLevel } from '../sim/level/level';
 import { devicePrompt } from './devicePrompt';
 import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
-import { checkpointName, presentationOf, viewConfigOf } from '../presentation/levelPresentation';
+import { checkpointName, presentationOf } from '../presentation/levelPresentation';
 // Notification identity/text presentation adapted from Bruno Simon folio-2025
 // Notifications.js (MIT, 41046b5); sim tick deadlines replace wall-clock timers.
 import { Vector3 } from 'three';
@@ -9,7 +9,7 @@ import type { PerspectiveCamera } from 'three';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
-import type { MissionResult } from '../sim/missions/types';
+import type { MissionResult, ObjectiveDef } from '../sim/missions/types';
 import './mission.css';
 import { attribute, setHidden, style } from './dom';
 import { storyShot as currentStoryShot } from '../sim/missions/story';
@@ -17,6 +17,15 @@ import { storyShot as currentStoryShot } from '../sim/missions/story';
 /** Identify in-person speakers when the authored line omits their name. */
 function captionText(world: SimWorld, id: string, text: string): string {
   return presentationOf(world).story?.caption?.(world, id, text) ?? text;
+}
+
+/** The current mission UI state supplied to level-owned views after each update. */
+export interface MissionUIFrame {
+  readonly mission: Mission;
+  readonly objective: ObjectiveDef | undefined;
+  readonly objectiveChanged: boolean;
+  readonly boundary: boolean;
+  readonly cinematic: boolean;
 }
 
 /** Mission-only UI; progression choices and the full combat HUD remain E13/E14 consumers. */
@@ -32,6 +41,7 @@ export class MissionUI {
   private readonly detail = document.createElement('p');
   private readonly button = document.createElement('button');
   private readonly result = document.createElement('dl');
+  private readonly observers = new Set<(frame: MissionUIFrame) => void>();
   private readonly rows = new Map<Exclude<keyof MissionResult, 'companion'>, HTMLElement>();
   private readonly pins = new Map<string, HTMLSpanElement>();
   private readonly routePin = document.createElement('span');
@@ -164,14 +174,11 @@ export class MissionUI {
       cinematic = shot?.pausesSim ? shot : null;
     this.root.classList.toggle('is-cinematic', !!cinematic);
     // Short tactical cuts keep the full battlefield visible.
-    this.root.classList.toggle('is-full-frame', !!cinematic && viewConfigOf(mission.world).camera.fullFrameCinematics);
+    this.root.classList.remove('is-full-frame');
     setHidden(this.subtitle, !cinematic && (!state.subtitle || !playing));
     this.text(this.subtitle, cinematic?.caption ?? (state.subtitle ? captionText(this.world, state.subtitle.id, state.subtitle.text) : ''));
     attribute(this.subtitle, 'data-line-id', state.subtitle?.id ?? '');
-    setHidden(
-      this.panel,
-      playing || !!cinematic || (viewConfigOf(mission.world).hud.hidesProgressionPanel && state.phase === 'progression'),
-    );
+    setHidden(this.panel, playing || !!cinematic);
     if (this.panel.hidden && this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
     setHidden(this.tracker, !playing);
     setHidden(this.map, !playing);
@@ -182,7 +189,6 @@ export class MissionUI {
     const view = objectiveView(mission, player?.transform),
       objective = view.active,
       anchor = view.anchor;
-    if (viewConfigOf(mission.world).hud.hidesTrackerWithoutObjective && playing && !objective) this.tracker.hidden = this.map.hidden = true;
     // No turn-by-turn street route.
     const cellarDistance: number | null = null;
     setHidden(
@@ -190,6 +196,7 @@ export class MissionUI {
       cellarDistance === null || (!!anchor && Math.hypot(this.cellarTurn.x - anchor.x, this.cellarTurn.z - anchor.z) < 2),
     );
     setHidden(this.marker, storyShot || storyHidesHud(this.world) || !playing || !anchor || !player);
+    let objectiveChanged = false, boundary = false;
     if (player && objective && playing) {
       // The route marker may follow a walkable waypoint while the distance stays measured to the objective.
       const distance = cellarDistance ?? view.distance;
@@ -198,31 +205,51 @@ export class MissionUI {
       attribute(this.tracker, 'data-distance', distance === null ? '' : String(distance));
       if (this.active !== objective.id) {
         this.active = objective.id;
-        const announcement = viewConfigOf(mission.world).hud.announcesStepText ? objective.text : view.text;
-        this.text(this.toast, `New objective: ${announcement}`);
+        objectiveChanged = true;
+        this.text(this.toast, `New objective: ${view.text}`);
       }
-      const boundary = this.world.controls.blockedMove && this.world.controls.blockedMove.until > this.world.tick;
+      boundary = !!this.world.controls.blockedMove && this.world.controls.blockedMove.until > this.world.tick;
       if (boundary) this.text(this.toast, 'MILITARY ZONE · Stay inside the perimeter');
       setHidden(this.toast, !boundary && this.world.tick - state.steps[objective.id].started >= 180);
       if (anchor) this.placeMarker(camera, width, height, anchor, state.marker!);
       this.placeMapPins(mission, player, anchor);
     } else {
       setHidden(this.toast, true);
-      const done = playing ? view.done : undefined;
-      if (done) this.text(this.tracker, `✓ ${done.text}`);
     }
+    const frame = { mission, objective, objectiveChanged, boundary, cinematic: !!cinematic };
+    for (const observer of this.observers) observer(frame);
+  }
+  /** Subscribe a level view to mission UI updates. */
+  onUpdated(observer: (frame: MissionUIFrame) => void): () => void {
+    this.observers.add(observer);
+    return () => this.observers.delete(observer);
+  }
+  hideObjective(): void { this.tracker.hidden = this.map.hidden = true; }
+  hidePanel(): void {
+    this.panel.hidden = true;
+    if (this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
+  }
+  announce(text: string): void { this.text(this.toast, `New objective: ${text}`); }
+  showCompletedObjective(text: string): void { this.text(this.tracker, `✓ ${text}`); }
+  showObjectiveDistance(text: string, distance: number | null): void {
+    this.text(this.tracker, `${text}${distance === null ? '' : ` · ${Math.round(distance)}\u00a0m`}`);
+    attribute(this.tracker, 'data-distance', distance === null ? '' : String(distance));
+  }
+  setFullFrame(enabled: boolean): void { this.root.classList.toggle('is-full-frame', enabled); }
+  /** Present a level-owned explanation on the shared retry card. */
+  setRetryFailure(mission: Mission, failure: string): void {
+    this.text(this.detail, `${failure}. Retry from ${checkpointName(mission.world.level, mission.state.checkpoint)}.`);
   }
   /** Briefing / retry / result / progression panel texts for a new phase. */
   private showPhase(mission: Mission): void {
     const state = mission.state;
     this.phase = state.phase;
     const presentation = presentationOf(mission.world).objective;
-    const failure = (state.failure && presentation?.failureText?.(mission, state.failure)) || state.failure;
     const card = presentation?.resultCard?.(mission);
     const last = !!card?.campaignEnd && !nextLevel(mission.def.id);
     const labels = {
       briefing: ['Mission briefing', mission.def.briefing, 'Begin mission'],
-      retry: ['Mission failed', `${failure}. Retry from ${checkpointName(mission.world.level, state.checkpoint)}.`, 'Retry'],
+      retry: ['Mission failed', `${state.failure}. Retry from ${checkpointName(mission.world.level, state.checkpoint)}.`, 'Retry'],
       result: card
         ? [card.title, last ? this.campaignSummary() : card.detail, last ? 'Credits' : card.button]
         : ['Level complete', 'Mission results', 'Continue'],
@@ -367,6 +394,7 @@ export class MissionUI {
     return `Campaign summary · ${all.length} levels · Time ${all.reduce((n, r) => n + r.time, 0).toFixed(1)} s · Deaths ${all.reduce((n, r) => n + r.deaths, 0)} · ${rescueText}`;
   }
   dispose(): void {
+    this.observers.clear();
     this.subtitleLayout.disconnect();
     window.removeEventListener('resize', this.positionCaptions);
     style(document.documentElement, '--mission-caption-bottom', '0px');

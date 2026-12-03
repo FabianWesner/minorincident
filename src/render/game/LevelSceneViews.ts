@@ -19,7 +19,7 @@ export class LevelSceneViews {
     return ids.flatMap(id => (isLevelId(id) && this.registry[id] ? [this.registry[id]!] : []));
   }
   /** Create the level views of one stage and add them to the scene, in registry order. */
-  async add(stage: 'early' | 'actors'): Promise<void> {
+  async add(stage: 'setup' | 'early' | 'actors'): Promise<void> {
     const host = this.host;
     const created = this.levelViewsFor().flatMap(views => views.create?.(host, stage) ?? []);
     for (const view of created) {
@@ -49,6 +49,11 @@ export class LevelSceneViews {
     const lighting = this.host.lighting();
     if (lighting) lighting.panorama = false;
     for (const view of this.list) view.story?.();
+  }
+  fieldLights(): ReturnType<typeof import('../LightField').footprint> | undefined {
+    let fallback: ReturnType<typeof import('../LightField').footprint> | undefined;
+    for (const view of this.list) fallback = view.fieldLights?.() || fallback;
+    return fallback;
   }
   dispose(): void {
     for (const view of this.list) {

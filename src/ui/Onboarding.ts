@@ -1,7 +1,7 @@
 // Pattern from folio-2025 InputFlag.js / World/Intro.js (Bruno Simon, MIT, 41046b5):
 // persistent prompt identity and active input-mode glyphs. Completion uses sim events.
 import { actionTraits } from '../data/actions/catalog';
-import { presentationOf, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
+import { levelConfig } from '../presentation/levelPresentation';
 import type { Bindings } from '../input/Bindings';
 import type { InputFrame, Scheme } from '../core/InputFrame';
 import type { SimWorld } from '../sim/root/SimWorld';
@@ -33,6 +33,9 @@ export class Onboarding {
   private readonly seen = new Set<Lesson>();
   private readonly completed = new Set<Lesson>();
   private current: Lesson | null = null;
+  private notice: { text: string; action: string } | undefined;
+  private readonly deferred = new Set<Lesson>();
+  private readonly suppressed = new Set<Lesson>();
   private storage: Storage | undefined;
   private x = 0;
   private z = 0;
@@ -57,6 +60,9 @@ export class Onboarding {
     for (const stop of this.stops) stop();
     this.stops.length = 0;
     this.current = null;
+    this.notice = undefined;
+    this.deferred.clear();
+    this.suppressed.clear();
     this.element.hidden = true;
   }
   reset(): void {
@@ -90,6 +96,28 @@ export class Onboarding {
     if (Math.hypot(player.transform.x - this.x, player.transform.z - this.z) > 1) this.completed.add('move');
     if (this.current === 'evade' && this.world.tick - this.startTick > 60 && Math.hypot(frame.move.x, frame.move.z) > 0.1)
       this.completed.add('evade');
+  }
+  /** Clear presentation commands before the active level supplies its frame. */
+  beginFrame(): void {
+    this.deferred.clear();
+    this.suppressed.clear();
+  }
+  defer(lesson: Lesson): void {
+    this.deferred.add(lesson);
+  }
+  get activeLessonAge(): number | undefined {
+    return this.current ? this.world.tick - this.startTick : undefined;
+  }
+  suppressCurrent(): void {
+    if (this.current) this.suppressed.add(this.current);
+  }
+  /** Allow level views to complete a lesson when their own story advances. */
+  complete(lesson: Lesson, onlyIfActive = false): void {
+    if (!onlyIfActive || this.current === lesson) this.completed.add(lesson);
+  }
+  /** Show a level-owned message in the onboarding panel. */
+  setNotice(message: { text: string; action: string } | undefined): void {
+    this.notice = message;
   }
   private glyph(lesson: Lesson, scheme: Scheme): string {
     if (scheme === 'touch')
@@ -139,19 +167,11 @@ export class Onboarding {
       setHidden(this.element, true);
       return;
     }
-    // The guided first level completes lessons from its own steps and times each prompt out.
-    const guided = viewConfigOf(this.world).hud.guidedOnboarding;
-    const respawn = presentationOf(this.world).objective?.respawnPlace?.(this.world);
-    if (respawn !== undefined) {
-      const player = this.world.entities.get(1)!;
-      if (player.health.current <= 0) {
-        setHidden(this.element, false);
-        attribute(this.element, 'data-action', 'respawn');
-        text(this.element, `You died · Returning to ${respawn}…`);
-        return;
-      }
-      for (const lesson of presentationOf(this.world).objective?.completedLessons?.(this.world) ?? [])
-        if (lesson !== 'evade' || this.current === 'evade') this.completed.add(lesson as (typeof lessons)[number]);
+    if (this.notice) {
+      setHidden(this.element, false);
+      attribute(this.element, 'data-action', this.notice.action);
+      text(this.element, this.notice.text);
+      return;
     }
     if (this.current === 'vehicle' && this.world.tick - this.startTick >= 180) this.completed.add('vehicle');
     if (this.current && this.completed.has(this.current)) {
@@ -193,11 +213,7 @@ export class Onboarding {
             }
           if (!nearby) break;
         }
-        if (guided && lesson === 'selector') {
-          this.completed.add('selector');
-          continue;
-        }
-        if (guided && ['attack', 'second-side'].includes(lesson) && !player.weapons) break;
+        if (this.deferred.has(lesson)) break;
         // Never show 'switch to your next weapon' with a single carried weapon. Wait until there is a second one.
         if ((lesson === 'selector' || lesson === 'second-side') && carriedWeapons(player.weapons) < 2) break;
         if (lesson === 'vehicle' && !this.world.systems.vehicles?.canInteract()) break;
@@ -215,7 +231,7 @@ export class Onboarding {
     setHidden(
       this.element,
       !this.current ||
-        (!!guided && this.world.tick - this.startTick >= 180) ||
+        (!!this.current && this.suppressed.has(this.current)) ||
         (this.current === 'vehicle' && !this.world.systems.vehicles?.canInteract()),
     );
     if (!this.current) return;

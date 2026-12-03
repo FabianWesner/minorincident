@@ -284,20 +284,22 @@ async function compileInLanes(
   }
   performance.measure('L1 shader compilation', { start: compilationStart, end: performance.now() });
 }
-/** WebGL batches drawn alone (preRenderSolo); one corpse page per shared layout when sharedCorpseSolo. */
-function soloLeaves(renderer: Renderer, saved: Staged[], sharedCorpseSolo: boolean): Staged[] {
-  const soloLayouts = new Set<string>();
+/** WebGL batches drawn alone, capped per corpse layout. */
+function soloLeaves(renderer: Renderer, saved: Staged[], pagesPerLayout: number): Staged[] {
+  const soloLayouts = new Map<string, number>();
   return renderer.selectedBackend === 'webgl'
-    ? saved.filter(
-        ({ object }) =>
-          object instanceof InstancedMesh &&
-          object.userData.preRenderSolo &&
-          (!sharedCorpseSolo ||
-            !object.name.startsWith('corpses:') ||
-            (!soloLayouts.has(layoutKey(object)) && !!soloLayouts.add(layoutKey(object)))),
-      )
+    ? saved.filter(({ object }) => {
+        if (!(object instanceof InstancedMesh) || !object.userData.preRenderSolo) return false;
+        if (!object.name.startsWith('corpses:')) return true;
+        const key = layoutKey(object), count = soloLayouts.get(key) ?? 0;
+        if (count >= pagesPerLayout) return false;
+        soloLayouts.set(key, count + 1);
+        return true;
+      })
     : [];
 }
+/** Test-only access to the warm-up selection; production code uses preRender. */
+export const testInternals = { soloLeaves };
 /** Leaves per warm-up draw: WebGPU draws at most 64 leaves per frame behind the card, so cold atlases
  * do not accumulate in a single draw. WebGL retains its measured batching. */
 function warmUpChunk(renderer: Renderer, cooperative: boolean, background: boolean, budgetedWarmUp: boolean): number {
@@ -329,7 +331,7 @@ export async function preRender(
   budgetedWarmUp = false,
   cooperative = false,
   foregroundLanes = compileLanes,
-  sharedCorpseSolo = false,
+  soloCorpsePagesPerLayout = Infinity,
 ): Promise<void> {
   const prepareDraw = async (): Promise<void> => {
     if (!background && !cooperative) await renderer.prepareWarmRender(render);
@@ -376,8 +378,8 @@ export async function preRender(
     // Background (menu-time) warm-up: draw the leaves in small groups, one group per gate slot, so
     // node builds and pipeline creation never form one long task; the full draw below is then cheap.
     // Corpse pages of one palette share their frozen material and exact vertex layout, so the first solo page already
-    // specialised the driver program for the rest (sharedCorpseSolo). Their normal draw still covers every page.
-    const solo = soloLeaves(renderer, saved, sharedCorpseSolo);
+    // specialised the driver program for the rest. Their normal draw still covers every page.
+    const solo = soloLeaves(renderer, saved, soloCorpsePagesPerLayout);
     // WebGPU draws at most 64 leaves per frame behind the card, so cold atlases
     // do not accumulate in a single draw. WebGL retains its measured batching.
     const chunk = warmUpChunk(renderer, cooperative, background, budgetedWarmUp),

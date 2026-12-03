@@ -8,9 +8,12 @@
 import { registerCues, registerEventCues, stemCues, type CueSpec } from '../data/audioCues';
 import type { MissionState } from '../sim/missions/types';
 import type { GameEvent } from '../sim/world/types';
-import type { SimWorld } from '../sim/root/SimWorld';
 import type { AudioEventHost } from './AudioEventMapper';
+import type { GraphVoice, PlayOptions } from './AudioGraph';
+import type { SimWorld } from '../sim/root/SimWorld';
+import type { EntitySnapshot } from '../sim/world/types';
 import type { MusicState } from './MusicDirector';
+import type { RadioTuning } from './BusRadio';
 
 /** The story beat of a level's score: its name and intensity floor (0 = ambient, 0.25 = tension, 0.5 = dramatic rock). */
 export interface MusicBeat {
@@ -43,20 +46,29 @@ export interface LevelMusic {
   /** The pursuit score: the finale recordings, the looping heartbeat cue under danger, the hunt's own floors, and a
    * sanctuary where the score drops to calm. */
   readonly pursuit?: { readonly heartbeat?: string; sanctuary?(world: SimWorld): boolean };
-  /** A procedural layer that plays over the level's spreading tide (presentation `effects.tide`), on the music bus. */
-  readonly tideLayer?: (context: AudioContext, bus: AudioNode) => TideLayer;
   /** Layered stems at this tempo (the `music-<level>` bank, `stemCues`); a level without them plays only its streamed score. */
   readonly stems?: { readonly bpm: number; readonly transpose?: number; readonly flatEvery?: number };
 }
 
-/** A procedural music layer driven by the tide's age. */
-export interface TideLayer {
-  /** Seconds since the tide was released. */
-  update(seconds: number): void;
+/** Services for a level-owned audio layer. */
+export interface LevelAudioLayerHost {
+  readonly world: SimWorld;
+  readonly context: AudioContext;
+  readonly musicBus: AudioNode;
+  play(id: string, options: PlayOptions): GraphVoice | null;
+  loop(key: string, id: string, options: PlayOptions): GraphVoice | null;
+  stopLoop(key: string): void;
+  updateRadio(wanted: boolean, cab: boolean, distance: number, tuning: RadioTuning): void;
+  muteAmbientOneShots(): void;
+}
+export interface LevelAudioLayer {
+  update(player: EntitySnapshot): void;
+  ambient?(player: EntitySnapshot): void;
   dispose(): void;
 }
 
 export interface LevelAudio {
+  createLayer?(host: LevelAudioLayerHost): LevelAudioLayer;
   /** Cues of the level's own sprite banks. */
   readonly cues?: readonly CueSpec[];
   /** Cue of each of the level's story events (the generic one-shot the event plays when no reaction handles it). */
@@ -84,6 +96,11 @@ export function installLevelAudio(byLevel: Readonly<Record<string, LevelAudio>>)
 /** Every installed package's audio part (empty before installation, e.g. in a headless test without views). */
 export function levelAudios(): readonly LevelAudio[] {
   return Object.values(installed);
+}
+
+/** The installed audio behavior for a level. */
+export function levelAudio(level: string | null | undefined): LevelAudio | undefined {
+  return level && Object.hasOwn(installed, level) ? installed[level] : undefined;
 }
 
 /** The score of a level (undefined: the level has none of its own, or no package audio is installed). */

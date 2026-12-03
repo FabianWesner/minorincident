@@ -21,6 +21,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { level10Rules } from './rules';
 import { level10Hooks } from './hooks';
 import { LevelTenFinale } from './LevelTenFinale';
+import { l10Of } from './access';
 import { LevelTenEncounters } from './LevelTenEncounters';
 import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
 import { finaleGunPlacement } from './data/finale';
@@ -75,6 +76,9 @@ function installWorld(world: SimWorld): void {
     if (actor?.infected?.pursuit && actor.infected.megaPhase === 2) services.encounters?.callWave();
   });
   world.events.on('sim.tick', () => services.encounters?.update(), TickSlot.encounterDirector);
+  world.events.on('mission.signal', event => {
+    if (event.type === 'mission.signal' && event.name === 'credits.skip') l10Of(world.systems.missions)?.epilogue.skip();
+  });
 }
 
 /** What a death retry keeps from the failed attempt (never on a save resume). */

@@ -45,7 +45,7 @@ export const l10Closing = {
   },
 };
 /** The closing shot gathers the cured near her, clear of the battle's bodies. */
-export function l10ClosingPose(world: SimWorld, e: EntitySnapshot): EntitySnapshot['transform'] | undefined {
+export function l10ClosingPose(world: SimWorld, e: EntitySnapshot, nearbyIds?: readonly number[]): EntitySnapshot['transform'] | undefined {
   const mission = world.systems.missions,
     state = mission?.state;
   if (world.scenario !== 'L10' || !state?.epilogue || state.counters['epilogue-ticks'] < 45 * 60 || e.health.current <= 0 || e.infected)
@@ -62,15 +62,7 @@ export function l10ClosingPose(world: SimWorld, e: EntitySnapshot): EntitySnapsh
     state.cureFront?.affectedIds.includes(e.id) &&
     dHypot(e.transform.x - console.x, e.transform.z - console.z) < 22
   ) {
-    const nearby = state.cureFront.affectedIds.filter(id => {
-      const person = world.entities.get(id);
-      return (
-        person?.civilian &&
-        !person.civilian.pet &&
-        person.health.current > 0 &&
-        dHypot(person.transform.x - console.x, person.transform.z - console.z) < 22
-      );
-    });
+    const nearby = nearbyIds ?? closingNearby(world, state.cureFront.affectedIds, console);
     const index = nearby.indexOf(e.id);
     if (index < 0 || index >= 12) return;
     // A loose arc on the apron, facing her; no grid.
@@ -94,4 +86,31 @@ export function l10ClosingPose(world: SimWorld, e: EntitySnapshot): EntitySnapsh
     }
   }
   return { ...e.transform, x, y: 0.7, z, yaw: -dAtan2(seat.z - z, seat.x - x) };
+}
+
+function closingNearby(world: SimWorld, ids: readonly number[], console: Point): number[] {
+  return ids.filter(id => {
+    const person = world.entities.get(id);
+    return !!person?.civilian && !person.civilian.pet && person.health.current > 0 &&
+      dHypot(person.transform.x - console.x, person.transform.z - console.z) < 22;
+  });
+}
+
+/** Prepare only actors who can occupy a closing slot, sharing the nearby-cast search across the frame. */
+export function l10ClosingPoses(world: SimWorld): Map<number, EntitySnapshot['transform']> {
+  const poses = new Map<number, EntitySnapshot['transform']>();
+  const mission = world.systems.missions, state = mission?.state, console = mission?.def.anchors['cure-console'];
+  if (world.scenario !== 'L10' || !state?.epilogue || state.counters['epilogue-ticks'] < 45 * 60 || !console) return poses;
+  const nearby = closingNearby(world, state.cureFront?.affectedIds ?? [], console);
+  const candidates = new Set(nearby.slice(0, 12));
+  for (const entity of world.entities.iterate()) {
+    const key = entity.civilian?.survivor?.key;
+    if ((key && key in slots) || entity.id === state.actors['hangar-sam'] || entity.civilian?.model?.startsWith('npc.sam'))
+      candidates.add(entity.id);
+  }
+  for (const id of candidates) {
+    const entity = world.entities.get(id), pose = entity && l10ClosingPose(world, entity, nearby);
+    if (pose) poses.set(id, pose);
+  }
+  return poses;
 }

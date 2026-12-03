@@ -2,11 +2,18 @@
  * Level views: the render pieces one level adds to the shared scene (set-piece props, perimeters, the ending).
  * They live in src/levels/LN/views and reach GameView only through this contract: the composition root (Game.ts)
  * passes the `levelViews` registry (src/levels/views.ts) to GameView, which asks the factories of the active level ids
- * at two insertion points and drives every view with one create/update/dispose loop.
+ * during setup and at the early and actor insertion points, then drives their views through one lifecycle.
  */
 import type { QualityTier } from '../core/Quality';
 import type { Object3D, PerspectiveCamera, Scene, Vector3 } from 'three/webgpu';
 import type { Vfx } from './vfx/Vfx';
+import type { ActionView } from './ActionView';
+import type { PostFx } from './PostFx';
+import type { CharacterView } from './characters/CharacterView';
+import type { NpcView } from './npc/NpcView';
+import type { CrowdView } from './CrowdView';
+import type { VehicleView } from './VehicleView';
+import type { InteractionView } from './InteractionView';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Materials } from './Materials';
@@ -16,6 +23,33 @@ import type { Lighting } from './Lighting';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
 import type { LevelId } from '../sim/level/level';
 import type { SoundArc } from '../presentation/soundArc';
+import type { ObjectiveDef } from '../sim/missions/types';
+import type { Onboarding } from '../ui/Onboarding';
+import type { HealthBars } from './HealthBars';
+import type { MissionUI } from '../ui/MissionUI';
+import type { MarkerPoint } from '../presentation/levelPresentation';
+import type { GameEvent } from '../sim/world/types';
+
+/** Per-frame placement and display of the shared objective marker. */
+export interface LevelMarkerPresentation {
+  readonly hidden?: boolean;
+  readonly scale?: number;
+  readonly hideMarker?: boolean;
+  readonly throughWalls?: boolean;
+  readonly ring?: { readonly anchor: MarkerPoint | undefined; readonly reached: boolean };
+}
+
+/** A level-authored courier pose and optional physical seat. */
+export interface StagedCourier {
+  readonly pose: import('../data/survivor').SurvivorState;
+  readonly seat?: { x: number; z: number; y: number; yaw: number };
+}
+/** A level-authored position, gait and head contact for a rendered hero. */
+export interface StagedHero {
+  readonly x: number; readonly y: number; readonly z: number; readonly yaw: number;
+  readonly speed: number; readonly distance: number;
+  readonly headTarget?: { x: number; z: number; pitch: number };
+}
 
 /** What GameView lends a level view. */
 export interface LevelViewHost {
@@ -25,6 +59,8 @@ export interface LevelViewHost {
   readonly view: View;
   /** The game camera. */
   readonly camera: PerspectiveCamera;
+  /** Optional QA framing override, as scale and field of view. */
+  wideFraming(): readonly number[] | undefined;
   /** The render quality tier (GameView's quality). */
   quality(): QualityTier;
   /** The shared effects (particle pool), once the loaded look has created them; null in worlds without combat. */
@@ -33,6 +69,36 @@ export interface LevelViewHost {
   flashReduction(): boolean;
   districts(): DistrictView | null;
   lighting(): Lighting | null;
+  actions(): ActionView | null;
+  character(): CharacterView | null;
+  npcs(): NpcView | null;
+  crowd(): CrowdView | null;
+  vehicles(): VehicleView | null;
+  /** Select the presented vehicle containing the courier, for reveal and visibility probes. */
+  presentCourierVehicle(id: number | undefined): void;
+  /** Supply the courier's timed approach points to a vehicle door. */
+  presentBoardingRoute(route: import('./characters/carTransition').BoardingRoute): void;
+  /** Passenger IDs who turn towards the driver while speaking. */
+  presentPassengerAttention(ids: ReadonlySet<number>): void;
+  /** Present authored character poses for the current frame. */
+  presentCourierStage(stage: StagedCourier | undefined): void;
+  presentHeroStages(stages: ReadonlyMap<number, StagedHero>): void;
+  interactions(): InteractionView | null;
+  healthBars(): HealthBars | null;
+  missionUI(): MissionUI | null;
+  presentMarker(marker: LevelMarkerPresentation): void;
+  /** Control the courier's foreground silhouette and locator pin. */
+  setCourierOverlaysVisible(visible: boolean): void;
+  /** Configure the scene post effect. */
+  postEffect(configure: (effect: PostFx) => void): void;
+  /** Set the worn lamp state for the courier's light rig. */
+  setWornLamp(on: boolean | undefined): void;
+  /** Show the courier lamp while compiling its materials. */
+  warmWornLamp(): () => void;
+  /** Prepare the wreck appearance of a vehicle before its story event. */
+  prewarmVehicleWreck(id: number): Promise<void>;
+  /** Prepare vehicles that a level will introduce after loading. */
+  prewarmFutureVehicles(assets: readonly string[]): Promise<void>;
   /** Compile a detached batch's render objects off-screen. */
   warmHidden(batch: Object3D): Promise<void>;
   /** Stage an incremental pre-render of a hidden root (stepped per frame and while loading settles). */
@@ -64,12 +130,18 @@ export interface LevelView {
   /** District set pieces (posed placements, hidden story props, machinery) each frame, before the district LODs
    *  partition. */
   scenery?(): void;
+  /** Synchronize world overlays and animated district parts after shared door updates. */
+  overlay?(): void;
+  /** Update level-owned light rig state after the mission lighting preset is synchronized. */
+  lightRig?(): void;
+  /** Add this view's practical lights to the current light field. */
+  fieldLights?(): ReturnType<typeof import('./LightField').footprint> | void;
   /** The final lighting write of the frame, after the weather restored the authored key (`weatherDrawn`). */
   lighting?(courier: { x: number; z: number } | undefined, weatherDrawn: boolean): void;
   /** After a weather power change: true = the level runs its own circuits (otherwise the district blacks out). */
   power?(): boolean;
-  /** Once while loading, after the district LODs are ready (prewarm the level's own district states). */
-  prewarm?(): void;
+  /** Prepare level-owned resources for the loading draw; optionally release them after warm-up. */
+  prewarm?(): void | (() => void) | Promise<void | (() => void)>;
   /** During the loading warm-up render: show hidden variants so they compile; returns their restore. */
   warm?(): (() => void) | undefined;
   /** Real render seconds each frame, right after the shared effects advanced (effects on their own clock). */
@@ -91,7 +163,7 @@ export interface LevelView {
 }
 
 /** Builds a level's views for the world GameView presents; returns [] when its guard does not hold. */
-export type LevelViewFactory = (host: LevelViewHost, stage: 'early' | 'actors') => LevelView[];
+export type LevelViewFactory = (host: LevelViewHost, stage: 'setup' | 'early' | 'actors') => LevelView[];
 
 /** A whole-district panorama model the district view builds with its district art (hidden until the epilogue pulls out). */
 export interface DistrictOverview extends Object3D {
@@ -100,8 +172,56 @@ export interface DistrictOverview extends Object3D {
   dispose(): void;
 }
 
+/** A world-anchored cue submitted by a level widget. */
+export interface LevelWorldCue {
+  readonly cue: { readonly key: string; readonly x: number; readonly y?: number; readonly z: number; readonly text: string; readonly until: number } | undefined;
+  readonly rangeM: number;
+  readonly durationS: number;
+  readonly priority?: number;
+  readonly opacity?: number;
+  readonly layoutRevision?: number;
+}
+
+/** An optional map boundary and the exact threat entities the map may display. */
+export interface LevelMapRegion {
+  readonly bounds: { x0: number; z0: number; x1: number; z1: number } | undefined;
+  readonly threatIds: ReadonlySet<number>;
+}
+
+/** Shared HUD services available to level-owned widgets. */
+export interface LevelHudHost {
+  readonly homePin: HTMLElement;
+  readonly weaponPanel: HTMLElement;
+  readonly onboarding: Onboarding;
+  interact(): void;
+  showToast(message: string, untilTick: number): void;
+  /** Suppress a bark event already represented by a level-owned story bubble. */
+  suppressBark(event: GameEvent): void;
+  presentWorldCue(cue: LevelWorldCue): void;
+  presentInteractionHint(hint: string): void;
+  presentVehicle(entity: EntitySnapshot): void;
+  presentVehicleHint(action: string): void;
+  presentMapRegion(region: LevelMapRegion): void;
+  presentMapMarkers(markers: ReadonlyMap<number, string>): void;
+  presentCompletedObjective(text: string): void;
+  /** Override the displayed distance with a level-owned measurement. */
+  presentObjectiveDistance(distance: number | null): void;
+  /** Override the displayed objective line. */
+  presentObjectiveText(text: string): void;
+  tracker(): { element: HTMLElement; base: string; ring: ObjectiveDef | null; progress: number };
+}
+
+/** A level-owned HUD element, updated with the current world. */
+export interface LevelHudWidget {
+  readonly root: HTMLElement;
+  prepare?(): void;
+  update(): void;
+  dispose(): void;
+}
+
 /** Everything a level adds to the shared presentation. */
 export interface LevelViews {
+  hudWidget?(world: SimWorld, host: LevelHudHost): LevelHudWidget;
   create?: LevelViewFactory;
   /** Built by the district view for the level's composition. */
   overview?(world: DistrictWorld, materials: Materials): DistrictOverview;

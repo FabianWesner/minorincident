@@ -189,6 +189,8 @@ export class Lighting {
   readonly paletteMaterials = new Set<PaletteMaterial>();
   weatherMode = 0;
   private weatherFeatures = 0;
+  /** Shader features reserved by the active level for weather that may arrive later. */
+  reservedWeatherFeatures = 0;
   /** Compile only the surface effects currently needed, including residual wetness/snow. */
   setWeatherMode(features: number): void {
     this.weatherFeatures = features;

@@ -22,10 +22,6 @@ export const levelOnePresentation: LevelPresentation = {
     district: {
       runtimeFrontageEdits: 'l1-',
       townInstancing: true,
-      decayVariants: true,
-    },
-    lighting: {
-      dof: true,
     },
     courier: {
       variantFromSurvivor: true,
@@ -33,23 +29,18 @@ export const levelOnePresentation: LevelPresentation = {
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
       checkpointNames: { start: 'the neighborhood', accident: 'the crash site', bat: 'the baseball bat' },
-      guidedOnboarding: true,
       onboardingLessons: [0, 7],
-      showsEmptyWeaponPanel: true,
-      showsLastCompletedStep: true,
     },
     actors: {
-      meleePrototypes: true,
-      adultEscortOnDemand: true,
+      initialEscortModels: [],
     },
     effects: {
-      closeMeleeVfx: true,
+      meleeTellMinRadius: 1,
     },
     crowd: { castOnly: true, heroTiers: true, stagedModels },
     audio: { extractionStinger: 'l1.outro.sting' },
   },
   camera: {
-    storyBeat: world => world.systems.missions?.state.l1?.beat ?? null,
     // The fire station facade and roof stay whole near the bays (entry and shutter beat).
     occlusion: (world, at) => {
       if (world.scenario !== 'L1') return undefined;
@@ -59,29 +50,15 @@ export const levelOnePresentation: LevelPresentation = {
     },
   },
   courier: {
-    enclosed: world => world.scenario === 'L1' && world.systems.missions?.state.gates['fire-shutter'] === false,
   },
   story: {
     bubble: world => world.systems.missions?.state.l1?.say,
-    captionsBark: (world, id) => world.systems.missions?.state.l1?.say?.id === id,
   },
   objective: {
     resultCard: mission =>
       mission.def.id === 'L1'
         ? { title: 'Delivery complete. Outbreak: not contained.', detail: 'The fire station shutter holds, for now.', button: 'Continue' }
         : undefined,
-    respawnPlace: world => {
-      const mission = world.systems.missions;
-      if (mission?.def.id !== 'L1') return undefined;
-      return mission.state.checkpoint === 'bat' ? 'the garage' : mission.state.checkpoint === 'accident' ? 'the facility' : 'the morning';
-    },
-    completedLessons: world => {
-      const mission = world.systems.missions;
-      if (mission?.def.id !== 'L1') return [];
-      return [
-        ...(mission.state.steps.weapon?.status === 'completed' ? ['pickup', 'interact'] : []),
-        ...(mission.state.steps.escape?.status === 'completed' ? ['evade'] : []),
-      ];
-    },
+
   },
 };

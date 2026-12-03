@@ -119,8 +119,8 @@ function megaBarCells(specimen: EntitySnapshot) {
   mega.archetype = 'infected.alpha';
   mega.transform.x = 40;
   mega.infected!.pursuit = true;
-  const megaBefore = barEligible(mega, { x: 0, z: 0 }, true, false);
-  const megaAfter = barEligible(mega, { x: 0, z: 0 }, true, true);
+  const megaBefore = barEligible(mega, { x: 0, z: 0 }, true, new Set([mega.id]));
+  const megaAfter = barEligible(mega, { x: 0, z: 0 }, true);
   cells.push({
     label: 'pursuing Mega before cure installation',
     archetype: mega.archetype,

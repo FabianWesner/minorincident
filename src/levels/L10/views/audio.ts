@@ -1,7 +1,7 @@
 /**
  * Level 10's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the farm-scare and pursuit-heartbeat bank and the research recording.
  */
-import type { LevelAudio } from '../../../audio/levelAudio';
+import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
 import type { AudioEventHost } from '../../../audio/AudioEventMapper';
 import { cureRecordingText } from '../dialogue';
 import type { CueSpec } from '../../../data/audioCues';
@@ -42,7 +42,31 @@ function playCureRecording(host: AudioEventHost, t: number, text: string): void 
   host.caption(text || cureRecordingText, undefined, 14);
 }
 
+/** Cure vent, release music and the distant road siren. */
+class CureAudioLayer implements LevelAudioLayer {
+  private hymn: CureHymn | undefined;
+  private sirenAt = -2700;
+  constructor(private readonly host: LevelAudioLayerHost) {}
+  update(): void {
+    const { world } = this.host, front = world.systems.missions?.state.cureFront;
+    if (front) {
+      this.hymn ??= new CureHymn(this.host.context, this.host.musicBus);
+      this.hymn.update(front.elapsed / 60);
+      this.host.loop('tide:vent', 'generator.idle', { position: { ...front.fronts[0], y: 2 }, gain: 0.55, lowpass: 1800 });
+    } else this.host.stopLoop('tide:vent');
+  }
+  ambient(player: import('../../../sim/world/types').EntitySnapshot): void {
+    const world = this.host.world, front = world.systems.missions?.state.cureFront;
+    const x = player.transform.x;
+    if (!front && x >= 2960 && x <= 3565 && (x < 3340 || x > 3425) && world.tick - this.sirenAt >= 2700 &&
+      this.host.play('ambient.siren', { position: { x: x + 28, z: player.transform.z - 18 }, gain: 0.55, lowpass: 1200 }))
+      this.sirenAt = world.tick;
+  }
+  dispose(): void { this.hymn?.dispose(); }
+}
+
 export const levelTenAudio: LevelAudio = {
+  createLayer: host => new CureAudioLayer(host),
   cues,
   // The licensed Zombie Hoodoo recording is the sparse ambient bed; the finale plays the tension recording through combat
   // and aftermath.
@@ -70,7 +94,6 @@ export const levelTenAudio: LevelAudio = {
     },
     released,
     pursuit: { heartbeat: 'l10.heartbeat', sanctuary: world => insideCureHangar(world.entities.get(1)!.transform) },
-    tideLayer: (context, bus) => new CureHymn(context, bus),
   },
   event: (event, host, t) => {
     if (event.type !== 'dialogue.line' || event.id !== 'L10.research') return false;
