@@ -1,3 +1,4 @@
+import { setBreachLeg } from '../actorState';
 /**
  * L4 retreat: the breach horde that follows the player, and natives and Alphas joining the retreat after the line
  * breaks. Functions of the LevelFourWar controller.
@@ -10,6 +11,7 @@ import { dist, ticks } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import type { LevelFourWar } from '../LevelFourWar';
 import { insideRing } from './line';
+import { setArmyApproach } from '../actorState';
 
 /** Keep breached groups moving with the nearest live defender or courier. Targets can move while the flood crosses the plaza. */
 export function followBreachHorde(war: LevelFourWar): void {
@@ -102,9 +104,9 @@ export function nativeJoinsRetreat(war: LevelFourWar, e: EntitySnapshot, soldier
     if (current) assigned.set(current.id, (assigned.get(current.id) ?? 0) - 1);
     assigned.set(target.id, (assigned.get(target.id) ?? 0) + 1);
   }
-  b.armyApproach = true;
+  setArmyApproach(e, true);
   b.flankTarget = b.heardTargetId = target.id;
-  delete b.breachApproach;
+  setBreachLeg(e, undefined);
   if (dist(e.transform, target.transform) > 3.5 || !war.combat.query.visible(e.transform, target.transform))
     b.scripted = war.snap(target.transform, 0.45);
   else {

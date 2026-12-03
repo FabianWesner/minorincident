@@ -1,6 +1,10 @@
 /** Declared level-owned behavior seams that shared simulation code invokes through events or public commands. */
 export const levelSeams = {
   events: {
+    'order.interruption.considering': { levels: [4], reason: 'L4 preserves routed breach cohorts against their authored interruptions.' },
+    'route.flow.considering': { levels: [4], reason: 'L4 permits its inside courier approach to use the courier flow field.' },
+    'order.interrupted': { levels: [4, 8], reason: 'The level releases its route leg when shared AI redirects the actor.' },
+    'order.advanced': { levels: [8], reason: 'The zoo records a route leg advanced by the shared order walker.' },
     'human.ready': { levels: [1], reason: 'Tutorial forecourt holds the opening human brain until its authored lesson is ready.' },
     'actor.ready': {
       levels: [8, 10],
@@ -23,6 +27,8 @@ export const levelSeams = {
     'human.moved': { levels: [3, 4], reason: 'Each level applies its authored contact action after ordinary human movement.' },
   },
   commands: {
+    'infected.setOrderInterruptionHeld': { levels: [4], reason: 'L4 keeps a routed cohort on its authored leg.' },
+    'infected.setScriptedFlowAllowed': { levels: [4], reason: 'L4 permits its inside courier approach to use the courier flow field.' },
     'combat.clearLoadout': { levels: [1], reason: 'The tutorial clears the courier loadout before its opening lesson.' },
     'combat.overrideLoadoutInput': { levels: [8], reason: 'The arena controls loadout input during its fight transition.' },
     'combat.useCarriedInput': { levels: [9], reason: 'The hatch combat beat owns carried input while its weapon is braced.' },

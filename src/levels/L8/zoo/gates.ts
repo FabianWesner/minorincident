@@ -1,3 +1,4 @@
+import { gateLeg, setGateLeg } from '../gateActorState';
 import { ringPoints } from '../../../core/findClear';
 /**
  * L8 zoo gates: reachability, moved anchors, the boarding ring, the perimeter gates (sync, release, sealed entries,
@@ -103,18 +104,18 @@ export function releaseGate(controller: LevelEightZoo, index: number, count = 1,
     if (index === 0) {
       // The south cohort crosses the opened perimeter mouth before reacquiring its target.
       entity.infected!.scripted = { x: spread, z: -82 };
-      entity.infected!.breachApproach = 'south-gate';
+      setGateLeg(entity, 'south-gate');
     }
     if (index === 2) {
       // The west opening is narrow in X; keep the cohort lined up within its Z span.
       entity.infected!.scripted = { x: -112, z: spread };
-      entity.infected!.breachApproach = 'west-gate';
+      setGateLeg(entity, 'west-gate');
     }
     if (index === 1) {
       // The ticket pavilion blocks the direct sight line from the north
       // opening; route the outside cohort through the gate and around it.
       entity.infected!.scripted = { x: spread, z: 82 };
-      entity.infected!.breachApproach = 'north-gate';
+      setGateLeg(entity, 'north-gate');
     }
     if (index === 3) {
       // The east perimeter opening is a narrow mouth off the ring road;
@@ -123,15 +124,16 @@ export function releaseGate(controller: LevelEightZoo, index: number, count = 1,
       // between that fence and the perimeter wall and paced against the yard wall (high, tick 18960: 0 % bounded reach).
       // Only the post-seal leg cohort uses it; the opening breach cohort keeps its tuned mouth point.
       entity.infected!.scripted = controller.state.sealedAt ? { x: 107, z: 73 } : { x: 115, z: 80 };
-      entity.infected!.breachApproach = 'gate';
+      setGateLeg(entity, 'gate');
     }
     if (pursuedTarget === 1)
       ai.setAuthoredOrder(id, {
         point: entity.infected!.scripted ?? entity.transform,
-        ...(entity.infected!.breachApproach ? { leg: entity.infected!.breachApproach } : {}),
+        ...(gateLeg(entity) ? { leg: gateLeg(entity) } : {}),
         targetId: pursuedTarget,
+        paceMs: gateLeg(entity) ? entity.infected!.human?.runSpeed : undefined,
         arrivalM: 0.6,
-        hitPolicy: entity.infected!.breachApproach ? 'keep-until-breach' : 'interrupt',
+        hitPolicy: gateLeg(entity) ? 'keep-until-breach' : 'interrupt',
         holdsFocus: true,
       });
     controller.state.arrivals.push({ id, outlet: index, tick: w.tick, alpha: archetype === 'infected.alpha' });

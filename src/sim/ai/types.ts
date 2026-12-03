@@ -111,15 +111,10 @@ export interface InfectedState extends RouteState {
   investigate?: { x: number; z: number };
   /** Story-director walk (collapse Alphas): path to this point (grid A*, not the courier flow field) and ignore targets until cleared. */
   scripted?: { x: number; z: number };
-  /** Authored breach crossing (a street group over wire/vault, or a level's gate legs that its `scriptedLeg` hook advances):
-   *  finish it before acquiring a defender. */
-  breachApproach?: string;
   /** First cohort through a newly opened breach. Allies leave it to the courier until its first windup or this tick, except in close self-defence. */
   spearheadUntil?: number;
   /** Finish a defender flank when the courier's corpse field is saturated. */
   flankTarget?: number;
-  /** Bounded walk off the escape street; released after crossing its edge or the window ends. */
-  clearingStreet?: true;
   /** E32 Mega Alpha: movement owned by MegaPursuit (no sight, hearing or lure); survives checkpoints with the entity. */
   pursuit?: true;
   /** Mega local notice cue; global pursuit still owns the courier target. */
@@ -179,8 +174,6 @@ export interface InfectedState extends RouteState {
     tick: number;
     blocked: number;
   };
-  /** An authored pursuit assigned to a defender rather than the courier; its owner releases the assignment. */
-  armyApproach?: boolean;
   dx: number;
   dz: number;
   grabHits: number;

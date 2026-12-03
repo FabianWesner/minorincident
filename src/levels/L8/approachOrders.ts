@@ -3,6 +3,7 @@
 import { sideOf } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
 import type { SimWorld } from '../../sim/root/SimWorld';
+import { gateLeg } from './gateActorState';
 
 const gateLegs = new Set(['gate', 'south-gate', 'west-gate', 'north-gate', 'north-side', 'north-attack']);
 export function publishGateRoutes(world: SimWorld): void {
@@ -16,7 +17,7 @@ export function publishGateRoutes(world: SimWorld): void {
   ai.clearAuthoredOrders();
   for (const actor of ai.active) {
     const b = actor.infected!,
-      key = b.breachApproach;
+      key = gateLeg(actor);
     if (!key || !gateLegs.has(key)) {
       const focus = previous.get(actor.id);
       if (focus?.holdsFocus && (b.human?.focusUntil ?? 0) > world.tick)
@@ -34,6 +35,7 @@ export function publishGateRoutes(world: SimWorld): void {
       leg: key,
       nextLeg: next,
       targetId: 1,
+      paceMs: b.human?.runSpeed,
       arrivalM: 0.6,
       hitPolicy: 'keep-until-breach',
       holdsFocus: previous.get(actor.id)?.holdsFocus ?? b.human?.focusId === 1,

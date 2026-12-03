@@ -124,23 +124,19 @@ export function followScript(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
   const provoker = provokerOf(sys, b);
   const ai = sys.world.systems.infected!;
   const order = ai.authoredOrder(e.id);
-  const levelLeg = order?.leg === b.breachApproach ? order : undefined;
+  const levelLeg = order;
   const keepsAuthoredLeg = levelLeg?.hitPolicy === 'keep-until-breach' && !!b.scripted;
   // A hit interrupts authored travel, except for actors still crossing an
   // authored breach mouth before they resume ordinary pursuit.
   if (provoker && !keepsAuthoredLeg) {
     delete b.scripted;
-    delete b.breachApproach;
+    ai.events.emit({ type: 'order.interrupted', tick: sys.world.tick, actorId: e.id });
     return false;
   }
   // A windup already in progress must resolve before scripted travel resumes.
   if (!b.scripted || b.specialAttack || b.state === 'attack') return false;
-  const retreatRun = b.clearingStreet;
   const point = order?.point ?? b.scripted!;
-  const orderedPace = order?.paceMs;
-  const scriptedSpeed = retreatRun
-    ? (b.human?.runSpeed ?? Math.max(b.speed, b.clearingStreet ? 4.8 : 3.4))
-    : (orderedPace ?? (b.breachApproach ? b.human?.runSpeed : undefined));
+  const scriptedSpeed = order?.paceMs;
   const arrival = order?.arrivalM ?? 0.6;
   const remaining = dHypot(e.transform.x - point.x, e.transform.z - point.z);
   if (remaining > arrival) {
@@ -149,7 +145,7 @@ export function followScript(sys: GatesContext, e: EntitySnapshot, b: InfectedSt
     }
   } else if (levelLeg?.nextLeg) {
     b.scripted = { ...levelLeg.nextLeg.point };
-    b.breachApproach = levelLeg.nextLeg.key;
+    ai.events.emit({ type: 'order.advanced', tick: sys.world.tick, actorId: e.id, leg: levelLeg.nextLeg.key });
     ai.setAuthoredOrder(e.id, { ...levelLeg, leg: levelLeg.nextLeg.key, point: { ...levelLeg.nextLeg.point }, nextLeg: undefined });
   } else if (levelLeg?.targetId !== undefined) {
     ai.setAuthoredOrder(e.id, {

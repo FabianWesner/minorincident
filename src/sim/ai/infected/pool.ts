@@ -253,7 +253,6 @@ function initRecord(
     scatterUntil: 0,
     variant: opts.variant ?? id,
     pathIndex: 0,
-    armyApproach: false,
     goal: -1,
     dx: 0,
     dz: 0,

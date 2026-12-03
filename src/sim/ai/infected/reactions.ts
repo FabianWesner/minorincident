@@ -41,16 +41,9 @@ export function provoke(sys: ReactionsContext, target: EntitySnapshot, sourceId:
   // A hit from the courier outranks a director assignment and whoever the infected was chasing. Bites already break off through grabHits.
   if (sourceId === 1) delete b.pressureTarget;
   if (b.pressureTarget && sys.world.tick < b.pressureTarget.until && sourceId !== b.pressureTarget.id) return;
-  // A marching breach cohort keeps its courier assignment when a defender shoots it.
-  if (
-    sourceId !== 1 &&
-    sys.world.systems.infected!.authoredOrder(target.id)?.goalRadiusM !== undefined &&
-    b.breachApproach &&
-    !b.flankTarget
-  )
-    return;
+  if (sys.world.systems.infected!.orderInterruptionHeld(target.id, sourceId, 'hit')) return;
   delete b.scripted;
-  delete b.breachApproach;
+  sys.world.systems.infected!.events.emit({ type: 'order.interrupted', tick: sys.world.tick, actorId: target.id });
   b.provoked = { id: source.id, until: sys.world.tick + provokeTicks };
   if (sourceId === 1 && b.human && engageCourier(sys, target, b.human, source)) return;
   // Active director pressure already owns this actor's attack move and target.
@@ -113,17 +106,9 @@ export function hearNoise(
         sys.world.systems.combat?.effects.inSmoke(e.transform)
       )
         continue;
-      // A breach cohort routed to the courier keeps its wire, vault or inside leg when she fires
-      // (an exterior leg may take the heard shortcut).
-      if (
-        sys.world.systems.infected!.authoredOrder(e.id)?.goalRadiusM !== undefined &&
-        b.breachApproach &&
-        b.breachApproach !== 'outside' &&
-        (b.pressureTarget?.id ?? b.human?.focusId ?? b.flankTarget ?? 1) === source.id
-      )
-        continue;
+      if (sys.world.systems.infected!.orderInterruptionHeld(e.id, source.id, 'noise')) continue;
       delete b.scripted;
-      delete b.breachApproach;
+      sys.world.systems.infected!.events.emit({ type: 'order.interrupted', tick: sys.world.tick, actorId: e.id });
       if (b.human) rush(sys, e.id, position, sys.world.tick + 360);
       else {
         b.investigate = { ...position };
@@ -169,7 +154,7 @@ export function pursueTarget(sys: ReactionsContext, id: number, targetId: number
     brain.hasGoal = false;
   }
   delete b.scripted;
-  delete b.breachApproach;
+  sys.world.systems.infected!.events.emit({ type: 'order.interrupted', tick: sys.world.tick, actorId: e.id });
   delete b.investigate;
   delete e.noiseTarget;
   b.state = 'wander';
@@ -200,23 +185,7 @@ export function noticeDuringApproach(sys: ReactionsContext, e: EntitySnapshot, c
   )
     return;
   const courierDistance = dHypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z);
-  if (
-    sys.world.systems.infected!.authoredOrder(e.id)?.goalRadiusM !== undefined &&
-    b.breachApproach &&
-    b.scripted &&
-    (courierDistance > 3 || !sys.world.systems.combat!.query.visible(e.transform, courier.transform))
-  )
-    return;
-  if (sys.world.systems.infected!.authoredOrder(e.id)?.goalRadiusM !== undefined && b.breachApproach && b.scripted) {
-    const assigned = sys.world.entities.get(b.pressureTarget?.id ?? brain?.focusId ?? b.flankTarget ?? 1) ?? courier;
-    // Hearing the courtyard through a reception shed must not cancel the
-    // routed breach leg and strand this body in the shared direct chase flow.
-    if (
-      dHypot(e.transform.x - assigned.transform.x, e.transform.z - assigned.transform.z) > 3 ||
-      !sys.world.systems.combat!.query.visible(e.transform, assigned.transform)
-    )
-      return;
-  }
+  if (sys.world.systems.infected!.orderInterruptionHeld(e.id, courier.id, 'notice')) return;
   const target = approachNoticeTarget(sys, e, courier, courierDistance);
   if (!target) return;
   chaseNoticed(sys, e, target);
@@ -271,7 +240,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
   e.combat!.attacking = false;
   if (b.pressureTarget && b.pressureTarget.id !== target.id) delete b.pressureTarget;
   delete b.scripted;
-  delete b.breachApproach;
+  sys.world.systems.infected!.events.emit({ type: 'order.interrupted', tick: sys.world.tick, actorId: e.id });
   delete b.investigate;
   delete e.noiseTarget;
   if (!brain) return;

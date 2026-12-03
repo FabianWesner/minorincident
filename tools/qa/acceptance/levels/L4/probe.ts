@@ -183,10 +183,11 @@ export class L4Probe implements LevelProbe {
           cache.grids.set(barrier.id, grid);
         }
         if (!grid.visible(near, far, radius)) continue;
-        const approach = ctx.paths.distance(source, entity, near);
+        const destinationRadiusM = entity.levelActor?.l4Retreat?.armyApproach ? radius : undefined;
+        const approach = ctx.paths.distance(source, entity, near, destinationRadiusM);
         if (approach + crossing > limit) continue;
         const landed = { ...entity, transform: { ...entity.transform, ...far } };
-        const distance = approach + crossing + ctx.paths.distance(source, landed, goal);
+        const distance = approach + crossing + ctx.paths.distance(source, landed, goal, destinationRadiusM);
         if (distance <= limit) return distance;
       }
     }

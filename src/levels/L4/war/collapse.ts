@@ -1,3 +1,4 @@
+import { breachLeg } from '../actorState';
 /**
  * L4 collapse: burning cars, the collapse population, idle retirement, door stragglers, collapse emergence and the
  * descent into the cellar (bar, cellar update). Functions of the LevelFourWar controller.
@@ -85,7 +86,7 @@ export function retireIdleFor(war: LevelFourWar): boolean {
       e.infectionRise ||
       b.recoverAt >= 0 ||
       b.scripted ||
-      b.breachApproach ||
+      breachLeg(e) ||
       b.specialAttack ||
       e.combat?.attacking ||
       e.archetype === 'infected.alpha' ||

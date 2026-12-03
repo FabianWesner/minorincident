@@ -1,3 +1,4 @@
+import { breachLeg } from '../../../../../src/levels/L4/actorState';
 import { l4, l4BreachApproaches, l4Emergence } from '../../../../../src/levels/L4/data';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 
@@ -90,7 +91,7 @@ export class L4HoldCensus {
               samples: 30,
               state: e.infected?.state,
               scripted: e.infected?.scripted,
-              approach: e.infected?.breachApproach,
+              approach: breachLeg(e),
             });
           }
         }
@@ -110,7 +111,7 @@ export class L4HoldCensus {
             z: e.transform.z,
             state: e.infected?.state,
             scripted: e.infected?.scripted,
-            approach: e.infected?.breachApproach,
+            approach: breachLeg(e),
           }));
         this.minimumPlaza = plaza;
         this.minimumRing = ring;

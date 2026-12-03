@@ -1,3 +1,4 @@
+import { breachLeg, setBreachLeg } from './actorState';
 import { onBeat } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
 import { alphaTypeFor } from '../../data/alphaTypes';
@@ -410,10 +411,10 @@ export class LevelFourWar {
     }
     if (approach) {
       b.scripted = approach;
-      b.breachApproach = 'vault';
+      setBreachLeg(e, 'vault');
     } else if (stuck) {
       delete b.scripted;
-      delete b.breachApproach;
+      setBreachLeg(e, undefined);
     }
   }
   /** An Alpha is on its way to a breach site: HUD line, minimap pin and ring at the wall, and its roar (heard off screen). */
@@ -492,7 +493,7 @@ export class LevelFourWar {
       e.health.current <= 0 ||
       e.hidden ||
       e.emerging ||
-      (e.infected?.scripted && !e.infected.breachApproach) ||
+      (e.infected?.scripted && !breachLeg(e)) ||
       (dist(e.transform, player.transform) <= l4.director.escape.nearM && (!brain.focusId || brain.focusId === 1)) ||
       !onBeat(keyed(e), tick, 60) ||
       brain.mode === 'bite' ||
@@ -501,9 +502,9 @@ export class LevelFourWar {
       return;
     // Keep following a retreating defender after crossing the perimeter.
     // Completing an earlier approach must not freeze the target outside.
-    if (e.infected?.breachApproach) {
-      delete e.infected.scripted;
-      delete e.infected.breachApproach;
+    if (breachLeg(e)) {
+      if (e.infected) delete e.infected.scripted;
+      setBreachLeg(e, undefined);
     }
     const targets = soldiers.slice().sort((a, b) => dist(a.transform, e.transform) - dist(b.transform, e.transform));
     // Retain a cohort's assigned soldier while it moves. Re-ranking the

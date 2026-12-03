@@ -415,6 +415,7 @@ class ThreatLedger {
         native = w.systems.infected!.navigation;
       const { authored, entrance } = this.probe.authoredRoute?.(w, e) ?? { authored: [] };
       const routed = entrance ? { ...e, transform: { ...e.transform, x: entrance.ox, z: entrance.oz } } : e;
+      const destinationRadiusM = w.systems.infected!.authoredOrder(e.id)?.navigationRadiusM;
       const at = authored.at(-1) ?? routed.transform;
       const goal = e.infected?.pursuit ? player.transform : native.target(at, player.transform, { x: 0, z: 0 });
       const source = e.infected?.pursuit && w.systems.megaPursuit ? w.systems.megaPursuit.grid : native.grid(at);
@@ -439,7 +440,7 @@ class ThreatLedger {
         !excluded.has(token)
       ) {
         bounded.nearby++;
-        boundedPath = !!((routable && this.paths.query(source, routed, player.transform, 2.5, authored)) || legalBarrierPath(2.5));
+        boundedPath = !!((routable && this.paths.query(source, routed, player.transform, 2.5, authored, destinationRadiusM)) || legalBarrierPath(2.5));
         if (boundedPath) bounded.reachable++;
         else {
           bounded.blockedIds.push(e.id);
@@ -462,7 +463,7 @@ class ThreatLedger {
           (strict || (e.combat?.radius ?? 0.35) <= source.clearance) &&
           goal.x === player.transform.x &&
           goal.z === player.transform.z) ||
-        (routable && this.paths.query(source, routed, goal, strict ? 1e9 : Infinity, authored)) ||
+        (routable && this.paths.query(source, routed, goal, strict ? 1e9 : Infinity, authored, destinationRadiusM)) ||
         legalBarrierPath(Infinity)
       )
         reachable.add(token);
