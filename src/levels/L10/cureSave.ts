@@ -255,6 +255,6 @@ export function restoreHandoverCorgi(world: SimWorld, save: CampaignSave): void 
   Object.assign(corgi.companion!, { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0 });
   world.entities.reserveIds([corgi.id]);
   world.entities.replace(corgi);
-  world.systems.npcs.companion.forceSafe = true;
+  world.systems.npcs.companion.setForceSafe(true);
   world.systems.npcs.companion.respawnNear();
 }

@@ -35,12 +35,12 @@ interface CombatActionServices
     | 'goalScreen'
     | 'escort'
     | 'log'
-    | 'cureConsole'
+    | 'interactTarget'
     | 'travelEscapeKeys'
     | 'awayKeys'
   > {
   releaseAim(): Promise<void>;
-  aimArmyGun(eyes: Eyes, target: Body, keys: string[]): Promise<void>;
+  aimMounted(eyes: Eyes, target: Body, keys: string[]): Promise<void>;
   hold(ms: number): Promise<unknown>;
 }
 export type CombatAction =

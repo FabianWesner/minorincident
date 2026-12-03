@@ -10,6 +10,7 @@ import type { Point } from '../../../sim/npc/types';
 import { deriveStoryLock } from '../../../sim/level/worldFlags';
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { findClear } from '../../../core/findClear';
+import { setTransition } from '../../../sim/vehicles/levelCommands';
 import type { LevelTwoRescue } from '../LevelTwoRescue';
 
 /** Engine 3's boarding (the one boarding service): the crew and then the corgi run to authored spots along the
@@ -77,7 +78,7 @@ export function board(controller: LevelTwoRescue): void {
   if (controller.s.seated || controller.s.phase !== 'alarm') return;
   if (!controller.s.axe) controller.mission.state.steps.axe.status = 'cancelled';
   if (world.systems.vehicles)
-    world.systems.vehicles.transition = { carId: controller.s.truckId, kind: 'enter', tick, side: 1, from: { ...player.transform } };
+    setTransition(world.systems.vehicles, { carId: controller.s.truckId, kind: 'enter', tick, side: 1, from: { ...player.transform } });
   controller.s.seated = true;
   controller.s.boardingAt = tick;
   player.hidden = false;

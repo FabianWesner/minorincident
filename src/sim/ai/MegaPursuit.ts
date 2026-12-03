@@ -40,6 +40,9 @@ const megaStall = { mode: 'moved', ticks: Math.round(megaAlpha.stuck.windowS * 6
 
 export class MegaPursuit {
   state: MegaPursuitState;
+  setMode(mode: MegaPursuitState['mode']): void {
+    this.state.mode = mode;
+  }
   private readonly nodes = new Map<string, PursuitNode>();
   private readonly adjacency = new Map<string, string[]>();
   private readonly graph = new PursuitGraph(this, this.nodes, this.adjacency);

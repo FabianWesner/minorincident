@@ -42,7 +42,13 @@ export function provoke(sys: ReactionsContext, target: EntitySnapshot, sourceId:
   if (sourceId === 1) delete b.pressureTarget;
   if (b.pressureTarget && sys.world.tick < b.pressureTarget.until && sourceId !== b.pressureTarget.id) return;
   // A marching breach cohort keeps its courier assignment when a defender shoots it.
-  if (sourceId !== 1 && sys.rules.authoredApproach && b.breachApproach && !b.flankTarget) return;
+  if (
+    sourceId !== 1 &&
+    sys.world.systems.infected!.authoredOrder(target.id)?.goalRadiusM !== undefined &&
+    b.breachApproach &&
+    !b.flankTarget
+  )
+    return;
   delete b.scripted;
   delete b.breachApproach;
   b.provoked = { id: source.id, until: sys.world.tick + provokeTicks };
@@ -61,6 +67,8 @@ export function engageCourier(sys: ReactionsContext, target: EntitySnapshot, bra
   brain.focusId = 1;
   brain.focusUntil = until;
   brain.focusBiasM = provokeFocusBiasM;
+  const order = sys.world.systems.infected!.authoredOrder(target.id);
+  if (order?.holdsFocus) sys.world.systems.infected!.setAuthoredOrder(target.id, { ...order, holdsFocus: false });
   if (brain.mode === 'bite' || b.state === 'attack' || b.specialAttack || (brain.mode === 'chase' && brain.targetId === 1)) return true;
   brain.mode = 'chase';
   b.state = 'chase';
@@ -108,7 +116,7 @@ export function hearNoise(
       // A breach cohort routed to the courier keeps its wire, vault or inside leg when she fires
       // (an exterior leg may take the heard shortcut).
       if (
-        sys.rules.authoredApproach &&
+        sys.world.systems.infected!.authoredOrder(e.id)?.goalRadiusM !== undefined &&
         b.breachApproach &&
         b.breachApproach !== 'outside' &&
         (b.pressureTarget?.id ?? b.human?.focusId ?? b.flankTarget ?? 1) === source.id
@@ -193,13 +201,13 @@ export function noticeDuringApproach(sys: ReactionsContext, e: EntitySnapshot, c
     return;
   const courierDistance = dHypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z);
   if (
-    sys.rules.authoredApproach &&
+    sys.world.systems.infected!.authoredOrder(e.id)?.goalRadiusM !== undefined &&
     b.breachApproach &&
     b.scripted &&
     (courierDistance > 3 || !sys.world.systems.combat!.query.visible(e.transform, courier.transform))
   )
     return;
-  if (sys.rules.authoredApproach && b.breachApproach && b.scripted) {
+  if (sys.world.systems.infected!.authoredOrder(e.id)?.goalRadiusM !== undefined && b.breachApproach && b.scripted) {
     const assigned = sys.world.entities.get(b.pressureTarget?.id ?? brain?.focusId ?? b.flankTarget ?? 1) ?? courier;
     // Hearing the courtyard through a reception shed must not cancel the
     // routed breach leg and strand this body in the shared direct chase flow.
@@ -222,13 +230,16 @@ function approachNoticeTarget(
   courierDistance: number,
 ): EntitySnapshot | undefined {
   const b = e.infected!,
-    brain = b.human;
+    brain = b.human,
+    order = sys.world.systems.infected!.authoredOrder(e.id),
+    holdsFocus = !!order?.holdsFocus && (!b.scripted || brain?.focusId === order.targetId);
   const courierNotice =
     !!b.scripted &&
     !courier.hidden &&
     courier.health.current > 0 &&
     courierDistance <= SCRIPTED_WALKER_NOTICE_M &&
-    (!sys.rules.authoredApproach || sys.world.systems.combat!.query.visible(e.transform, courier.transform));
+    (sys.world.systems.infected!.authoredOrder(e.id)?.goalRadiusM === undefined ||
+      sys.world.systems.combat!.query.visible(e.transform, courier.transform));
   if (courierNotice) return courier;
   let target: EntitySnapshot | undefined,
     nearest = Infinity;
@@ -238,8 +249,8 @@ function approachNoticeTarget(
     const pressFocus =
       b.pressureTarget && sys.world.tick < b.pressureTarget.until
         ? b.pressureTarget.id
-        : brain?.focusBiasM === sys.rules.retainedFocusBiasM && sys.world.tick < (brain.focusUntil ?? 0)
-          ? brain.focusId
+        : holdsFocus && sys.world.tick < (brain?.focusUntil ?? 0)
+          ? brain?.focusId
           : 0;
     if (pressFocus && candidate.id !== pressFocus && distance > sys.rules.pressInterruptM) continue;
     if (distance >= nearest || !sys.hearing.notices(e, candidate.transform, candidate.id)) continue;
@@ -253,7 +264,9 @@ function approachNoticeTarget(
 /** Drops the authored approach and chases the noticed target (the vision brain also clears its search and focus). */
 function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySnapshot): void {
   const b = e.infected!,
-    brain = b.human;
+    brain = b.human,
+    order = sys.world.systems.infected!.authoredOrder(e.id),
+    holdsFocus = !!order?.holdsFocus && (!b.scripted || brain?.focusId === order.targetId);
   b.heardTargetId = target.id;
   b.state = 'chase';
   e.combat!.attacking = false;
@@ -276,8 +289,8 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
   brain.hasGoal = false;
   brain.search.completeApproach = false;
   // An old pressure assignment must not steal this sighting; a level may keep every press, or a gate-side press, on its focus.
-  const retainsCourierFocus = brain.focusBiasM === sys.rules.retainedFocusBiasM;
-  if (!sys.world.hooks.infected?.sightingFocus?.retain(sys.world, e, target, retainsCourierFocus)) {
+  if (!sys.world.hooks.infected?.sightingFocus?.retain(sys.world, e, target, holdsFocus)) {
+    if (order?.holdsFocus) sys.world.systems.infected!.setAuthoredOrder(e.id, { ...order, holdsFocus: false });
     delete brain.focusId;
     delete brain.focusUntil;
     delete brain.focusBiasM;
@@ -306,7 +319,10 @@ export function answerCourierShot(sys: ReactionsContext, e: EntitySnapshot, b: I
   b.shotRefreshAt = sys.world.tick + refreshTicks;
   delete b.pressureTarget;
   if (b.human) {
-    const gateApproach = b.human.focusId === 1 && b.human.focusBiasM === 30 && sys.world.tick < (b.human.focusUntil ?? 0);
+    const gateApproach =
+      b.human.focusId === 1 &&
+      sys.world.systems.infected!.authoredOrder(e.id)?.holdsFocus === true &&
+      sys.world.tick < (b.human.focusUntil ?? 0);
     rush(sys, e.id, sys.world.entities.get(1)!.transform, sys.world.tick + provokeTicks, gateApproach);
   } else {
     b.heardTargetId = 1;

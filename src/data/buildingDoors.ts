@@ -28,6 +28,8 @@ export interface BuildingDoor {
    * beyond the last; empty for a door at street level.
    */
   emerge?: { floor: [number, number][] };
+  /** Pending residents wait inside until the door/solid admission can be granted. */
+  queuePendingResidents?: true;
 }
 
 export const buildingDoors: Record<string, BuildingDoor> = {
@@ -85,6 +87,7 @@ export const buildingDoors: Record<string, BuildingDoor> = {
   // behind them), so the first sight of them is the door opening, never a pop-in on the apron. The layout paves the
   // 2.95 m apron out to the path edge (door plane 3.05 + 2.95 = 6.0).
   'kit.zoo-tunnel-mouth': {
+    queuePendingResidents: true,
     x: 3.05,
     z: 0,
     width: 1.8,

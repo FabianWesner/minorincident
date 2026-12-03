@@ -151,7 +151,7 @@ export async function pullAway(
   ctx: {
     page: Page;
     state: { pullAway: boolean };
-    cureConsole: { x: number; z: number } | null;
+    target: { x: number; z: number } | null;
     releaseAim: () => Promise<void>;
     press: (keys: string[]) => Promise<void>;
     hold: (ms: number) => Promise<unknown>;
@@ -159,9 +159,9 @@ export async function pullAway(
     log: (entry: object) => void;
   },
 ): Promise<boolean> {
-  const { page, state, cureConsole, releaseAim, press, hold, nextPhase, log } = ctx;
-  if (state.pullAway && e.step === 'mega' && e.player && cureConsole) {
-    const goal = { x: cureConsole.x - 110, z: cureConsole.z, y: e.player.y };
+  const { page, state, target, releaseAim, press, hold, nextPhase, log } = ctx;
+  if (state.pullAway && e.step === 'mega' && e.player && target) {
+    const goal = { x: target.x - 110, z: target.z, y: e.player.y };
     await releaseAim();
     if (Math.hypot(e.player.x - goal.x, e.player.z - goal.z) < 3) {
       state.pullAway = false;
@@ -222,7 +222,7 @@ export async function consoleWalk(
   ctx: {
     page: Page;
     state: { index: number };
-    cureConsole: { x: number; z: number } | null;
+    target: { x: number; z: number } | null;
     releaseAim: () => Promise<void>;
     press: (keys: string[]) => Promise<void>;
     hold: (ms: number) => Promise<unknown>;
@@ -230,11 +230,11 @@ export async function consoleWalk(
     log: (entry: object) => void;
   },
 ): Promise<boolean> {
-  const { page, state, cureConsole, releaseAim, press, hold, capture, log } = ctx;
+  const { page, state, target, releaseAim, press, hold, capture, log } = ctx;
   if (state.index >= 0 && e.step === 'release' && e.player) {
     // Placement diagnostic: walk up the visible gun stair, across its deck,
     // and off the corner toward the console. All movement remains WASD.
-    const console = cureConsole;
+    const console = target;
     if (console) {
       const points = [
         [1.5, -6],
@@ -521,7 +521,7 @@ export async function dodgeFinale(
   now: number,
   ctx: {
     page: Page;
-    cureConsole: { x: number; z: number } | null;
+    interactTarget: { x: number; z: number } | null;
     state: {
       dodgePosition: { x: number; z: number; at: number };
       dodgeDetourUntil: number;
@@ -534,9 +534,9 @@ export async function dodgeFinale(
     log: (entry: object) => void;
   },
 ): Promise<boolean> {
-  const { page, cureConsole, state, press, log } = ctx;
+  const { page, interactTarget, state, press, log } = ctx;
   const defending = e.step === 'mega' || (e.step === 'hold' && /Charge \d+\/60/.test(e.objective));
-  const dodge = e.player && finaleDodgeGoal(defending ? e.step : null, e.player, cureConsole, threat);
+  const dodge = e.player && finaleDodgeGoal(defending ? e.step : null, e.player, interactTarget, threat);
   if (dodge && e.player) {
     const points = await page.evaluate(
       ({ p, goal, enemy }) => {

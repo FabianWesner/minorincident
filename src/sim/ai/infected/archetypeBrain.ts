@@ -282,7 +282,7 @@ export function chase(
     distance <= strikeRange(sys, e, player) ||
     (-dx * dCos(packAngle) - dz * dSin(packAngle)) / Math.max(0.01, distance) >= 0.85;
   // During the short scripted Mega reveal nobody starts a new swing at the courier; they keep closing in, so pressure resumes right after.
-  const revealHold = sys.world.tick < sys.world.systems.infected!.swingsHeldUntil;
+  const revealHold = sys.world.systems.infected!.revealHeld();
   if (
     !revealHold &&
     packReady &&

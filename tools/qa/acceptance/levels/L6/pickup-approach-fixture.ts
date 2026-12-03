@@ -1,7 +1,7 @@
-import { SimWorld } from '../../../src/sim/root/SimWorld';
-import { emptyInput } from '../../../src/core/InputFrame';
-import { loadLevel } from '../../sim-runner/load';
-import type { Tier } from './probe';
+import { SimWorld } from '../../../../../src/sim/root/SimWorld';
+import { emptyInput } from '../../../../../src/core/InputFrame';
+import { loadLevel } from '../../../../sim-runner/load';
+import type { Tier } from '../../../accept/probe';
 
 async function approach(world: SimWorld, id: number) {
   const item = world.entities.get(id)!;

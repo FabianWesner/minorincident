@@ -91,6 +91,9 @@ export class Companion {
   /** In a district with `companionSafe` the corgi cannot be hurt, has no courage bar, and warns instead of fighting
    * (spec 5.8). Tests and scenarios without such a district can force the behaviour. */
   forceSafe: boolean | null = null;
+  setForceSafe(forceSafe: boolean | null): void {
+    this.forceSafe = forceSafe;
+  }
   get safe(): boolean {
     return this.forceSafe ?? this.world.systems.districts?.districts.some(d => d.gameplay.companionSafe) === true;
   }

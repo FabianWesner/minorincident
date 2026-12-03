@@ -28,6 +28,8 @@ interface HouseDoor {
   /** Outward unit normal of the door. */
   nx: number;
   nz: number;
+  /** Pending emergence waits inside until the solid admission is available. */
+  queuePendingResidents?: true;
   /** Clear authored door aperture (older saved emergence state may omit it). */
   width?: number;
   /** Porch floor along the walk out: [until metres past the threshold, floor height], ground (0) beyond the last. */
@@ -107,6 +109,7 @@ export function layoutHouseDoors(
     out.push({
       door: gate?.n ?? 0,
       house: p.id,
+      queuePendingResidents: def.queuePendingResidents,
       x: r6(way.centre.x),
       z: r6(way.centre.z),
       nx: r6(n.x),
@@ -303,7 +306,7 @@ export function walkResidents(world: SimWorld, house: HouseEmergence, tick: numb
       continue;
     }
     if (
-      house.house.startsWith('kit.zoo-tunnel-mouth:') &&
+      house.queuePendingResidents &&
       e.pendingAdmission &&
       !world.solids.admit(e, 'house.emergence.queue', 0, false)
     ) {

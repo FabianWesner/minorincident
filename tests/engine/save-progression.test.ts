@@ -23,6 +23,7 @@ import {
   preset,
   resetCampaignStoryForReplay,
   revealCards,
+  startCampaign,
   type CampaignSave,
 } from '../../src/sim/progression/Campaign';
 import { levelAt } from '../../src/sim/level/level';
@@ -230,9 +231,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     ];
     progressed.selectedAction = handgun;
     expect(validateSave(progressed), `L${level} finished-L10 fixture`).toBe(true);
-    const checkpoint = structuredClone(
-      level === 1 ? newCampaign() : preset(`L${level}-default` as `L${2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}-default`),
-    );
+    const checkpoint = structuredClone(startCampaign(levelAt(level)!));
     checkpoint.racks = { LEFT: [axe, bat, 'weapon.knife'], RIGHT: [rocket, rifle, shotgun, mg, handgun, 'weapon.smg'] };
     checkpoint.ownedActions = [...new Set([...checkpoint.ownedActions, ...checkpoint.racks.LEFT, ...checkpoint.racks.RIGHT])];
     checkpoint.selectedAction = handgun;
@@ -318,7 +317,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   const { Game } = await import('../../src/game/Game');
   // Native checkpoint sweep shares this campaign progression regression's case budget.
   for (let level = 1; level <= 10; level++) {
-    const save = level === 1 ? newCampaign() : preset(`L${level}-default` as `L${2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}-default`);
+    const save = startCampaign(levelAt(level)!);
     const world = await loadLevel(`L${level}` as `L${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`, 1, save, 0, { quality: 'low' });
     try {
       const checkpointWeapons = world.systems.combat!.runner.loadout.state;

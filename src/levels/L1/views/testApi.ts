@@ -1,7 +1,7 @@
 /** Owns the level's browser test fixtures while preserving the public test API names and production paths. */
 import type { Game } from '../../../game/Game';
 import type { SSTestApi } from '../../../debug/testApi';
-import { installGroveOutbreak } from '../../../sim/grove/outbreak';
+import { installGroveOutbreak } from '../../../sim/root/groveOutbreak';
 export function testApi(game: Game): Pick<SSTestApi['npcs'], 'l1Outbreak' | 'l1Stats'> {
   return {
     l1Outbreak: setup => {

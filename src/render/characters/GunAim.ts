@@ -1,17 +1,9 @@
 import { Euler, Group, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import { LimbIK } from './LimbIK';
+import { assetView, assetViewTraits } from '../../assets/viewTraits';
 
 /** Stock/tube clearance at the courier's dominant shoulder (world metres). */
-export const gunHoldOffset = (assetId: string): number =>
-  assetId === 'wpn.rocket-launcher'
-    ? 0.32
-    : assetId === 'wpn.machine-gun'
-      ? 0.14
-      : assetId === 'wpn.assault-rifle'
-        ? 0.1
-        : assetId === 'wpn.pistol'
-          ? 0
-          : 0.06;
+export const gunHoldOffset = (assetId: string): number => assetView(assetId)?.gunHoldOffset ?? 0.06;
 /** Fitted to the chibi arm span: fore-end contact relative to the trigger grip,
  * +X barrel, +Y up. Crowd weapons rotate this contact into their +Z barrel frame below. */
 export interface LongGunHold {
@@ -23,15 +15,9 @@ export interface LongGunHold {
   lateral: number;
   protract?: number;
 }
-export const longGunHolds: Record<string, LongGunHold> = {
-  'wpn.assault-rifle': { scale: 0.65, support: [0.3, 0.085, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0.06, lateral: 0.05 },
-  'wpn.hunting-rifle': { scale: 0.65, support: [0.34, 0.015, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0, lateral: 0.05 },
-  'wpn.shotgun': { scale: 0.65, support: [0.38, 0.05, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0.03, lateral: 0.05 },
-  'wpn.machine-gun': { scale: 0.55, support: [0.485, 0.09, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.05 },
-  'wpn.flamethrower': { scale: 0.65, support: [0.42, 0, 0], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.05 },
-  'wpn.rocket-launcher': { scale: 0.8, support: [0.31, -0.02, -0.045], stance: 0.8, protract: 1.2, reach: 0.5, drop: 0.05, lateral: 0.18 },
-  'wpn.smg': { scale: 0.65, support: [0.34, 0.13, -0.04], stance: 0.4, protract: 1.2, reach: 0.65, drop: 0.09, lateral: 0.05 },
-};
+export const longGunHolds: Record<string, LongGunHold> = Object.fromEntries(
+  Object.entries(assetViewTraits).flatMap(([id, traits]) => (traits.longGunHold ? [[id, traits.longGunHold]] : [])),
+);
 /** The gunner on the mounted minigun: right hand on the right spade grip, the support hand on the left one (axes of the support offset
  * are the right-hand socket's), body square to the aim. Tuned in the Scene Lab close-ups of `l10-minigun-gunner`. */
 export const mountedGunHold: LongGunHold = { scale: 1, support: [0, 0, -0.34], stance: 0, reach: 0.5, drop: 0.12, lateral: 0.17 };

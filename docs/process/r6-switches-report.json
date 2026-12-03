@@ -1,7 +1,7 @@
 {
   "lane": "r6-switches",
   "startingRevision": "a36132719e5601230b8b8f1fe75c39f4f9b3e3df",
-  "status": "Verified with the full gate green and exactly one orchestrator-authorized temporary arrivalHold exception.",
+  "status": "Merged origin/main, removed arrivalHold and its temporary exception, and verified the full merged-tree gate.",
   "guard": {
     "before": {
       "singletonEnumValues": 16,
@@ -13,17 +13,19 @@
       "allowlist": 4
     },
     "current": {
-      "singletonEnumValues": 1,
+      "singletonEnumValues": 0,
       "singletonHookLiteralValues": 3,
       "runtimeSingletonHookLiteralValues": 0,
       "singletonHookMethods": 1,
       "sentinelSites": 1,
       "sentinelLeaves": 1,
-      "allowlist": 5,
+      "allowlist": 3,
       "unallowlistedSingletonEnumValues": 0,
-      "temporaryAllowlistEntries": 1,
+      "temporaryAllowlistEntries": 0,
       "unallowlistedRuntimeHookLiteralValues": 0,
-      "unallowlistedSentinelLeaves": 0
+      "unallowlistedSentinelLeaves": 0,
+      "singleLevelBooleanRules": 0,
+      "unallowlistedPublicSystemWriters": 0
     },
     "beforeInventory": {
       "literalRuleSingletons": [
@@ -324,13 +326,7 @@
       ]
     },
     "currentInventory": {
-      "literalRuleSingletons": [
-        {
-          "path": "infected.arrivalHold",
-          "value": "string:gate-press",
-          "owners": ["L8"]
-        }
-      ],
+      "literalRuleSingletons": [],
       "hookValueSingletons": [
         {
           "key": "layout.decor.placements(districtId)=\"D-FAIR\"",
@@ -354,7 +350,7 @@
       "sentinels": [
         {
           "file": "src/sim/ai/MegaPursuit.ts",
-          "line": 173,
+          "line": 176,
           "path": "mega.profile.entryBehindM",
           "code": "this.world.rules.mega.profile.entryBehindM > 0"
         }
@@ -470,8 +466,8 @@
     {
       "item": "infected.arrivalHold",
       "from": "src/sim/ai/infected/awareness.ts",
-      "to": "L3/L4/L6 index.ts human.perceiving listeners; L8 gate-press value retained under the orchestrator-authorized temporary exception",
-      "status": "one deferred value; orchestrator applies r6-switches-after-orders.patch after r6-orders merges"
+      "to": "L3/L4/L6/L8 index.ts human.perceiving listeners; L8 reads the authored-order focus hold",
+      "status": "removed from shared rules; no temporary exception remains"
     }
   ],
   "neutralNumericModels": [
@@ -593,7 +589,7 @@
     "modified": false,
     "adoptedBehaviorChanges": [],
     "matchesOriginMainFixture": true,
-    "originMainRevision": "3bc2a212ffd5057d85b26f7eddf795d423d0f36b",
+    "originMainRevision": "1d8a7a1f9e76b86cfd308e468f7e459339c2aa99",
     "normalRetryOutcomes240Seconds": [
       {
         "level": "L1",
@@ -958,11 +954,6 @@
     ]
   },
   "checks": {
-    "sensoryAndWideGridStrictFingerprint": "12/12 identical (L4,L5)",
-    "drivingUiReadOnlyAudit": {
-      "ticks": 532962,
-      "mismatches": 0
-    },
     "fullGate": "green",
     "typescript": {
       "npx tsc --noEmit -p tsconfig.json": "pass",
@@ -977,12 +968,20 @@
       "max-lines-per-function": 117,
       "increased": false
     },
-    "scanner": "3/3 pass",
     "architecture": {
-      "architectureTests": 6,
+      "architectureTests": 7,
       "scannerTests": 3,
-      "passed": 9,
+      "passed": 10,
       "failed": 0
+    },
+    "remoteEngineShared": {
+      "command": "sh tools/remote/run.sh \"$PWD\" -- npx vitest run tests/engine tests/shared --maxWorkers=2",
+      "filesPassed": 54,
+      "filesFailed": 0,
+      "testsPassed": 268,
+      "testsFailed": 0,
+      "durationSeconds": 583.42,
+      "exitCode": 0
     },
     "strictFingerprint": {
       "L1,L2,L3,L4,L5": "30/30 identical",
@@ -991,38 +990,54 @@
       "normalRetryOutcomesKept": 40,
       "baselineReRecorded": false
     },
-    "L10RailingFixture": "Updated to install the L10 companion listener; original assertions pass.",
-    "remoteEngineShared": {
-      "command": "sh tools/remote/run.sh \"$PWD\" -- npx vitest run tests/engine tests/shared --maxWorkers=2",
-      "filesPassed": 53,
-      "filesFailed": 0,
-      "testsPassed": 266,
-      "testsFailed": 0,
-      "durationSeconds": 578.44,
-      "exitCode": 0
-    },
-    "navigationFinalRecheck": "12/12 strict cases identical (L3,L6), including the final universal follower crossing predicate",
-    "formatting": "All changed TypeScript, Markdown and JSON files pass Prettier; git diff --check passes.",
-    "preparedPatch": "The saved after-orders patch targets the combined tree and removes the temporary allowlist entry and README bullet; both cleanup hunks pass git apply --check."
+    "formatting": "Locally changed TypeScript, Markdown and JSON files relative to origin/main pass Prettier; git diff --check passes."
   },
   "openItems": [],
-  "temporaryException": {
-    "key": "rules.infected.arrivalHold=gate-press",
-    "reason": "removed after r6-orders merges: apply r6-switches-after-orders.patch",
-    "decision": "Keep the existing L8 value and excluded focus comparison in this lane; the owning session applies the saved patch after r6-orders lands.",
-    "patch": "/private/tmp/claude-501/-Users-wesner-Workspace-minorincident/80ad2360-311d-4d06-a844-c0ced149d4ee/scratchpad/r6-switches-after-orders.patch",
-    "patchAlsoRemovesTemporaryAllowlistEntryAndReadmeBullet": true
-  },
-  "followUp": {
-    "owner": "orchestrator",
-    "after": "r6-orders merges",
-    "patch": "/private/tmp/claude-501/-Users-wesner-Workspace-minorincident/80ad2360-311d-4d06-a844-c0ced149d4ee/scratchpad/r6-switches-after-orders.patch",
-    "action": "Remove the remaining L8 arrivalHold value through the authored-order focus predicate, along with the temporary allowlist entry and README bullet."
-  },
   "deletedFiles": [
     {
       "path": "src/sim/npc/companionGuide.ts",
       "lines": 11
     }
-  ]
+  ],
+  "integration": {
+    "mainRevision": "1d8a7a1f9e76b86cfd308e468f7e459339c2aa99",
+    "previousLaneRevision": "bdaf0a94e56b89aeea2daf988bd7ae6c1c1f124b",
+    "ordersRevision": "843283f8",
+    "conflictFiles": [
+      "src/levels/L4/index.ts",
+      "src/levels/L8/rules.ts",
+      "src/levels/README.md",
+      "src/sim/ai/infected/InfectedSystem.ts",
+      "src/sim/ai/infected/reactions.ts",
+      "src/sim/level/levelRules.ts",
+      "tests/shared/architecture.test.ts"
+    ],
+    "resolutions": [
+      "Keep level observation events and commands alongside authored orders, combat holds and named contact data.",
+      "Retain the switches sighting-focus strategy and feed it the authored-order focus state; clear that state when the strategy releases focus.",
+      "Remove the obsolete shared script maps, retainedFocusBiasM, authoredApproach allowlist entry and unused special-step wrapper.",
+      "Keep the main documentation split and mutable-system-writer guard alongside the switches literal and sentinel guards."
+    ],
+    "afterOrdersPatchIntentApplied": true,
+    "arrivalPredicateOwner": "src/levels/L8/index.ts: human.perceiving reads authoredOrder(actorId).holdsFocus",
+    "temporaryArrivalAllowlistEntryRemoved": true,
+    "allowlistBefore": 5,
+    "allowlistAfter": 3,
+    "validationCheckoutRepair": {
+      "path": "assets/inf.flamingo/model.skin.glb",
+      "cause": "Git merge reapplied sparse-checkout rules; the required tracked source asset was absent from the runner input.",
+      "blob": "de519f6f868d8a3ed6afc5c4f6288595e118b8e3",
+      "bytes": 660560,
+      "repair": "Materialized the exact origin/main blob, identical to HEAD.",
+      "trackedContentChanged": false,
+      "firstRemoteRun": {
+        "testsPassed": 267,
+        "testsFailed": 1,
+        "failure": "render-contracts: ENOENT for the absent source asset"
+      },
+      "fullRemoteRerun": "268/268 tests passed across 54 files"
+    },
+    "uneditedMainFilesPreserved": true,
+    "fullGate": "green"
+  }
 }

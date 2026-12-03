@@ -11,8 +11,6 @@ export const level8Rules = levelRules({
   companion: { minPaceMs: 4.8, clearRestingSpot: true, leadMovingS: 0.8, farRouteBudget: 16000 },
   infected: {
     pressInterruptM: 1.5,
-    retainedFocusBiasM: 30,
-    arrivalHold: 'gate-press',
     pressHoldsTarget: true,
   },
 });

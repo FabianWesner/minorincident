@@ -1,10 +1,10 @@
-import { levelPackages } from '../level/levelRegistry';
-import { routineAssets } from '../../content/assets/worldDefinitions';
 /**
  * The D-GROVE morning town (L1's opening, and the town L4 repopulates): pedestrian groups, walkers, gardeners and seated
  * civilians placed on the district's named anchors (`cafe-patio`, `lab-door`, `parcel-counter`, ...), plus the refuge
- * doors they flee to. District content code shared by the L1 and L4 packages, kept out of the shared sim.
+ * doors they flee to. District gameplay shared by the L1 and L4 packages; it imports no level package.
  */
+import { levelPackages } from '../level/levelRegistry';
+import { routineAssets } from '../../content/assets/worldDefinitions';
 import type { Vec2 } from '../../core/maths';
 import { Rng } from '../../core/Rng';
 import { pedestrianLooks, frailLook } from '../../data/npcs';
@@ -12,7 +12,7 @@ import { soilDecorations } from '../../content/districts/decorationSurface';
 import { flowerClusterBoxes, standNear } from '../npc/gardening';
 import { seatAnchor } from '../npc/seats';
 import type { CivilianActivity, CivilianProp, Point } from '../npc/types';
-import type { Outbreak, PedestrianOptions } from '../outbreak/Outbreak';
+import type { Outbreak, PedestrianOptions } from './Outbreak';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 type Plan = PedestrianOptions & { at: Point; jog?: boolean; dog?: boolean };

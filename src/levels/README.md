@@ -1,8 +1,6 @@
 # Level packages
 
-`src/levels` holds the level packages (`L1` … `L10`), their registries and `grove/` (the D-GROVE morning town that L1 and L4 both
-populate: `population.ts` places the morning pedestrians on the district's anchors, `outbreak.ts` installs the outbreak
-layer with them; packages import it, it imports no package). The registries: `registry.ts` (every package by id),
+`src/levels` holds the level packages (`L1` … `L10`), their registries. The D-GROVE morning town that L1 and L4 both populate lives with the outbreak population gameplay in `src/sim/outbreak/GrovePopulation.ts`; the outbreak layer is installed with it by `src/sim/root/groveOutbreak.ts`. The registries: `registry.ts` (every package by id),
 `install.ts` (registers them with the mission engine; imported by the composition roots) and `views.ts` (every package's
 views and district art; imported by Game.ts) and `audio.ts` (every package's audio part; imported by views.ts and the audio
 build). A package never imports another package (ESLint `level/no-cross-package-import`, ratcheted); what two levels share
@@ -173,77 +171,49 @@ Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
 identical full fingerprints.
 
-`tests/shared/architecture.test.ts` counts boolean rule fields enabled or disabled by exactly one level and every hook or strategy
-method by its implementing levels. Both counts must be zero except for a combined allowlist of at most five entries,
-each with a one-line justification. The scanner resolves imported constants, aliases, object spreads and wrappers;
-every callable contract member must have a discovered implementation. Strategy contracts live beside their consumer,
-carry `@levelStrategy`, and contain exactly one method. The same per-method rule applies inside a strategy.
-
-# Level 1 v2: Special Delivery
-
-`resolveCampaignMission('L1', world.districts)` (`L1/mission.ts`, through the L1 package) builds the L1 v2 graph on the D-GROVE anchors:
-`pickup` (depot counter, 1.0 s) → `deliver` (Medical Annex door) → _4 to 6 s calm and the accident, no objective_ →
-`escape` (get 30 m from the facility) → `weapon` (bat in the Henderson garage) → `firestation` (bay trigger; the
-shutter gate closes, caption "Delivery complete. Outbreak: not contained.", result). `compositions.L1` is D-GROVE alone;
-the retired M1 map (diner, hardware store) stays reachable as `compositions['L1-M1']` for its geometry regression suites.
-
-`src/levels/L1/LevelOneOutbreak.ts` is the story controller, scripted only up to the infected exit:
-
-- the lab technician is a civilian-component entity driven by the script: he walks out, takes the box, walks back in
-  (`delivered`, toast "Delivered ✓"); the calm length (4 to 6 s) and the exit delay (8 to 10 s) come from the seeded `l1-story` stream;
-- accident events `l1.flicker`, `l1.blast`, `l1.ringing`, `l1.smoke`, `l1.screams`, `l1.infectedExit` are emitted at the
-  `l1v2.accident.eventAtS` offsets (lane H renders and voices them); `mission.signal l1.corgi-warn` precedes the flicker;
-- at the exit five infected leave through the front door (the technician turned in place by `outbreak.turnNow`, same id and look), the side door and the window on headings 125/55/350/180/235 degrees, sent out with `ai.rush`; the `accident` checkpoint is captured at that moment, `bat` at the pickup;
-- from there the outbreak is systemic (lanes C and D); the controller only counts pedestrians turned and escaped for the result.
-
-Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/`load()`) and the other checkpoint seams (`src/sim/missions/checkpointSeams.ts`) for `loadCheckpoint` (tests/debug); a death in L1 restores nothing (PO rule 2026-10-07): `LevelOneOutbreak.respawn` only places the courier at a safe point near the last checkpoint. After the lab exits the only unbitten infected are the ten residents of one house near the garage, who come out one by one when the courier leaves the garage with the bat; the bicycle is never moved by scripts.
-Checkpoints snapshot `state.l1`, all entities, the outbreak layer (`snapshot()`/`load()`) and the world/level seams (`src/sim/missions/checkpointSeams.ts`) for `loadCheckpoint` (tests/debug); a death in L1 restores nothing (PO rule 2026-10-07): `LevelOneOutbreak.respawn` only places the courier at a safe point near the last checkpoint. After the lab exits the only unbitten infected are the ten residents of one house near the garage, who come out one by one when the courier leaves the garage with the bat; the bicycle is never moved by scripts.
-
-Tests: `tests/levels/L1.test.ts` (graph, bots `complete`/`newbie`/`idle`/`evade-only` and the duel harness from
-`tools/qa/acceptance/levels/L1/runner.ts`, accident order, checkpoints), `tests/e2e/levels/L1.spec.ts` (real-input playthrough, photo spots),
-`tests/perf/l1-transitions.spec.ts` (frame budget at each transition). Run a bot: `npm run sim -- --scenario l1-complete --seed 3`.
+`tests/shared/architecture.test.ts` counts effective boolean and finite literal-union rule values, including defaults,
+and each hook or strategy method by its implementing levels. Literal-union hook arguments are counted per value.
+Sentinel comparisons on rule leaves are rejected, including aliases and values passed into helpers. Single-level
+behaviors must be zero except for a combined allowlist of at most five entries, each with a one-line justification.
+The scanner resolves imported constants, aliases, object spreads and wrappers; every callable contract member must
+have a discovered implementation. Strategy contracts live beside their consumer, carry `@levelStrategy`, and declare
+one or more methods supplied by every implementing level, with at least two implementing levels per strategy.
 
 Independent strategy interfaces cover cohesive concepts: layout preparation, decoration, barricade slots, follower
 formation, follower defence, target ordering, damage exemptions, pickup placement, follower tracking, catch-up, travel and
-infected sensing. A sensory strategy supplies both hearing and ongoing tracking; every implementing level supplies both methods. The architecture
-test resolves imported implementations and counts individual methods, checks both boolean polarities, requires at
-least two implementing levels per strategy with the same method set, and caps the combined justified exception list at five.
+infected sensing. A sensory strategy supplies both hearing and ongoing tracking; every implementing level supplies both methods.
 
 Exceptions are explicit in `tests/shared/architecture.test.ts`:
 
-- `infected.authoredApproach`: L4 breach wire/vault legs retain their handshake. Global adoption caused a new L8-06
-  path-census failure and a 1,200-second native escape stall; restoring the policy completes in 374.033 seconds, matching
-  main. The measured exception prevents that regression.
 - `mega.profile.entryBehindM`: a zero-radius search circle has no circumference. Roaming introductions keep their
   graph point instead of relocating onto a courier who happens to stand outside the camera.
 - `layout.finalizeDistrict`: L10 farm landscape and solid marking must run after decor joins and before decay/baking.
 - `layout.decor.placements(districtId)`: district keys select authored placement data rather than runtime behavior.
-- `infected.arrivalHold=gate-press` is temporary: removed after r6-orders merges: apply r6-switches-after-orders.patch.
 
 Followers cross nav-only edges as a shared rule. Their controller derives a return grid from authored nav-only geometry,
 using the courier floor when an artificial edge separates a follower from its leader and that floor contains the follower.
 Ordinary formation routing retains its body-clearance grid; no level navigation hook is needed.
 
-`SolidRegistry.contactGeometry` carries contact radii, spine lengths, waiting-companion nudge/turn rates, courier yield
-limits and detour radius. Owners publish this data before contact consumers run. L8 boards its companion from
-`Companion.events` through the public controller and hold command. L10 similarly advances its stunt's normal special
-resolver and holds its default brain from `InfectedSystem.events`; reveal deadlines and committed attack IDs are data.
+`SolidRegistry.contactGeometry` exposes named contact modes with their complete data. Owners publish these modes before
+contact consumers run. L8 boards its companion from `Companion.events` through the public controller. L10 publishes
+generic combat holds for reveal deadlines and committed attacks; the same command can hold a boss attack and advance its
+normal special resolver.
 
-Scripted actor orders use arrival distances, travel speeds and waypoint transition tables. The perimeter owns its
-pursuit assignment metadata. Held-fighter gun time and unassisted recovery use tick budgets; ambient infection
-clearance belongs to the finale's spatial cure front. Squad pace, slot lead and
-regroup distance are numeric, while L3 owns its leader-threat target ordering.
+L4 and L8 publish per-actor authored orders through `InfectedSystem`; the order owns its point, waypoint transition,
+pace, arrival and goal distances, hit policy and focus hold. The perimeter owns its pursuit assignment metadata.
+Held-fighter gun time and unassisted recovery use tick budgets; ambient infection clearance belongs to the finale's spatial
+cure front. Squad pace, slot lead and regroup distance are numeric, while L3 owns its leader-threat target ordering.
 
 Following fighters count only threats within their engagement range that their normal combat rules permit them to
 engage. This adoption and the shared correctness fixes are measured in the R5 per-case fingerprint and acceptance
-report. The rejected universal authored-route policy is recorded there with its controlled L8 outcome.
-
-`InfectedSystem.scriptGoalRadiusM` publishes actual goal-cell clearance by actor ID. L4 uses each assigned body's
-radius, while an empty map retains the grid's normal goal clearance. This numeric tuning is independent of the shared
-allowlisted route interruption and staging policy.
+report.
 
 Shared observations expose phases that an owner may complete through public commands. L3 owns continuous squad aim,
-L5 owns its six-metre hearing floor and Alpha acquisition, L8 owns shot retargeting, and L10 rejects unseen corgi relocation
-across scene boundaries. These transient commands acknowledge work at the observed phase rather than storing a level mode
-in shared rules. Neutral numeric values used directly in arithmetic remain data: a zero lead cap yields zero lead,
-a unit path cost yields ordinary traversal cost, and an infinite distance cap leaves a finite distance unchanged.
+L5 owns its six-metre hearing floor and Alpha acquisition, L8 owns shot retargeting and gate-press arrival focus, and L10
+rejects unseen corgi relocation across scene boundaries. These transient commands acknowledge work at the observed phase
+rather than storing a level mode in shared rules. Neutral numeric values used directly in arithmetic remain data: a zero
+lead cap yields zero lead, a unit path cost yields ordinary traversal cost, and an infinite distance cap leaves a finite
+distance unchanged.
+
+The architecture test also scans direct public mutable fields of `world.systems.*` and `world.solids.*` written by a
+single level package; these share the same five-entry exception cap as the rule and hook allowlist.

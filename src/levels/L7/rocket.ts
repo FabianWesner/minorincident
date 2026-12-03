@@ -2,6 +2,7 @@ import type { Vec2 } from '../../core/maths';
 import { l7DefaultArsenal, l7Rocket } from './data';
 import { action } from '../../data/actions/catalog';
 import type { SimWorld } from '../../sim/root/SimWorld';
+import { ensureRackCapacity } from '../../sim/combat/rackCapacity';
 
 /** Integration hook until D-FAIR L7 exists. Preserve every campaign-owned weapon as selectable. */
 export function equipL7Arsenal(world: SimWorld, owned?: readonly string[]): void {
@@ -10,7 +11,7 @@ export function equipL7Arsenal(world: SimWorld, owned?: readonly string[]): void
     .filter(id => action(id).category === 'melee' || action(id).category === 'ranged');
   const left = weapons?.filter(id => action(id).category === 'melee') ?? l7DefaultArsenal.LEFT;
   const right = weapons?.filter(id => action(id).category === 'ranged') ?? l7DefaultArsenal.RIGHT;
-  world.systems.combat!.rackCapacity = Math.max(world.systems.combat!.rackCapacity, left.length, right.length + 1);
+  ensureRackCapacity(world.systems.combat!, Math.max(left.length, right.length + 1));
   world.systems.combat!.setLoadout(left.length ? left : ['weapon.fists'], right.length ? right : ['weapon.kick']);
 }
 /** Place the wreck using vehicleExitOffset in the district; no hardcoded replacement for the shared exit. */

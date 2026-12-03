@@ -179,16 +179,12 @@ export interface LevelRules {
   };
   /** Infected navigation and brains (InfectedSystem and src/sim/ai/infected). */
   readonly infected: {
-    /** L4 breach wire/vault handshake; measured global adoption breaks the L8 native escape and path census. */
-    readonly authoredApproach: boolean;
     /** Native archetypes sharing outbreak contact holds, rescue and conversion rules; empty means none. */
     readonly nativeContactArchetypes: readonly string[];
     /** Every nth regular spawn is a sprinter; null = preserve the requested archetype. */
     readonly sprinterEvery: number | null;
     /** Other noticed people interrupt a directed approach only inside this distance (m); Infinity allows every notice. */
     readonly pressInterruptM: number;
-    /** Authored focus-bias value (m) retained through sightings; Infinity matches no finite press. */
-    readonly retainedFocusBiasM: number;
     /** Walls only the infected respect: builds the admission grid (and the wide grid) with them; null = no admission grid. */
     readonly infectedOnlyWalls: readonly CoverWall[] | null;
     /** Clearance (m) of the admission grid; null = the infected grid's own clearance. */
@@ -213,9 +209,6 @@ export interface LevelRules {
     readonly ignoresDistantShots: boolean;
     /** Alphas use authored sight (they see or lose a target, and investigate gunfire distractions) instead of hearing. */
     readonly alphaAuthoredSight: boolean;
-    /** Arrivals on a complete approach ignore bystanders: 'always', only while pressing the courier ('courier-focus'), only
-     *  on a gate-side press at the courier ('gate-press'), or never ('none'). */
-    readonly arrivalHold: 'none' | 'always' | 'courier-focus' | 'gate-press';
     /** Arrivals on a complete approach keep their destination through distant gunfire. */
     readonly arrivalsKeepDestination: boolean;
     /** A press also sets the native archetypes' pressure target. */
@@ -303,11 +296,9 @@ export const defaultLevelRules: LevelRules = {
   },
   mega: { arena: null, profile: megaProfiles.roaming, trailGaps: [] },
   infected: {
-    authoredApproach: false,
     nativeContactArchetypes: [],
     sprinterEvery: null,
     pressInterruptM: Infinity,
-    retainedFocusBiasM: Infinity,
     infectedOnlyWalls: null,
     admissionClearanceM: null,
     concealedPathCost: 1,
@@ -319,7 +310,6 @@ export const defaultLevelRules: LevelRules = {
     alphaMix: null,
     ignoresDistantShots: false,
     alphaAuthoredSight: false,
-    arrivalHold: 'none',
     arrivalsKeepDestination: false,
     pressHoldsTarget: false,
     pounceRangeM: 4,

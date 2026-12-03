@@ -42,8 +42,7 @@ function installWorld(world: SimWorld, carried?: readonly EntitySnapshot[]): voi
   services.departure = new LevelSevenDeparture(world);
   services.departure.install();
   world.solids.contactGeometry.events.on('preparing', () => {
-    world.solids.contactGeometry.courierYieldBelowMs = services.departure?.state.phase === 'boarding' ? 0.1 : 0;
-    world.solids.contactGeometry.courierYieldInputMax = 0;
+    world.solids.contactGeometry.setCourierYield(services.departure?.state.phase === 'boarding' ? { belowMs: 0.1, inputMax: 0 } : null);
   });
   world.events.on('sim.tick', () => services.departure?.update(), SimPhase.missions);
 }

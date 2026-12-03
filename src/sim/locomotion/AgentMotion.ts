@@ -165,7 +165,10 @@ function faceTravel(world: SimWorld, previous: Previous): void {
       }
     }
     // A waiting Metro pet sidesteps for the queue while retaining the shaft-facing pose.
-    const turnLimit = e.companion && !e.companion.following ? world.solids.contactGeometry.companionWaitingTurnRadS * FIXED_DT : Infinity;
+    const turnLimit =
+      e.companion && !e.companion.following
+        ? (world.solids.contactGeometry.companionQueue?.waitingTurnRadS ?? Infinity) * FIXED_DT
+        : Infinity;
     if (turnLimit === 0) continue;
     const p = previous.get(e.id);
     if (!p) continue;

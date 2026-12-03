@@ -489,7 +489,7 @@ export class DistrictOcclusion {
           // The open gun platform is a deck, not an enclosing vessel.
           // Clearing its whole foreground leaves the mounted gun floating.
           tucked =
-            entry.id !== 'kit.dispersal-platform' &&
+            !assetView(entry.id)?.notTucked &&
             entry.height * ref.scale.y >= 4 &&
             ux < entry.foot.hx + tuckMargin &&
             uz < entry.foot.hz + tuckMargin;
@@ -542,8 +542,8 @@ export class DistrictOcclusion {
             if (
               'hero' in entry &&
               (tucked ||
-                ((entry.id.startsWith('bld.') || entry.id.startsWith('veh.') || entry.id === 'kit.dispersal-console') &&
-                  this.coversLens(view, entry, ref, entry.id === 'kit.dispersal-console' ? 0.25 : 2 / 3)))
+                ((entry.id.startsWith('bld.') || entry.id.startsWith('veh.') || assetView(entry.id)?.occluderLensFraction !== undefined) &&
+                  this.coversLens(view, entry, ref, assetView(entry.id)?.occluderLensFraction ?? 2 / 3)))
             )
               this.lensPlacements.add(ref);
             this.occluderId = `${entry.id}@${x.toFixed(1)},${z.toFixed(1)}`;

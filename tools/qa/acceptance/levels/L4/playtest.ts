@@ -12,10 +12,10 @@ export async function fightHold(
     press: (keys: string[]) => Promise<void>;
     keysDown: Set<string>;
     wasdToward: (eyes: Eyes, x: number, y: number) => string[];
-    aimArmyGun: (eyes: Eyes, target: Body, keys: string[]) => Promise<void>;
+    aimMounted: (eyes: Eyes, target: Body, keys: string[]) => Promise<void>;
   },
 ): Promise<boolean | undefined> {
-  const { page, releaseAim, press, keysDown, wasdToward, aimArmyGun } = ctx;
+  const { page, releaseAim, press, keysDown, wasdToward, aimMounted } = ctx;
   // The collapse objective is escape. Keep movement aimed down the street
   // route instead of repeatedly stopping to duel the pursuing horde.
   if (e.step === 'hide') {
@@ -45,7 +45,7 @@ export async function fightHold(
           })
         : null;
       const move = points ? wasdToward(e, e.view.w / 2 + points[1].x - points[0].x, e.view.h / 2 + points[1].y - points[0].y) : [];
-      await aimArmyGun(e, target, move);
+      await aimMounted(e, target, move);
       return true;
     }
     if (keysDown.has('KeyJ') || keysDown.has('KeyK')) await press([]);

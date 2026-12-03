@@ -81,7 +81,7 @@ export const levelThree: LevelPackage = {
     });
     installRetreatContact(world);
     const ai = world.systems.infected!;
-    ai.farBrainEveryTicks = 6;
+    ai.setFarBrainCadence(6);
     world.systems.npcs!.civilians.heldFightTicks.officer = 0;
     const coveredRuns = [{ leaderAfterX: l3.finale.passX, actorBeforeX: l3.map.zoneX, stopM: 0.5 }];
     const profile = { biteDamage: infectedHumanBite.damage, shoveTicks: infectedHumanBite.shoveTicks, meleeScale: 1 };
