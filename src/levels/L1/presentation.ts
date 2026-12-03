@@ -49,8 +49,6 @@ export const levelOnePresentation: LevelPresentation = {
       return { keepWhole: near, keepRoof: near };
     },
   },
-  courier: {
-  },
   story: {
     bubble: world => world.systems.missions?.state.l1?.say,
   },
@@ -59,6 +57,5 @@ export const levelOnePresentation: LevelPresentation = {
       mission.def.id === 'L1'
         ? { title: 'Delivery complete. Outbreak: not contained.', detail: 'The fire station shutter holds, for now.', button: 'Continue' }
         : undefined,
-
   },
 };

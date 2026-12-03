@@ -82,7 +82,6 @@ export class CrowdFigures {
     // Recoverable downed bodies are still animated, rather than frozen pages.
     // Keep their close surface as detailed as the living figure beside them.
     if (
-      this.state.crowd.humanCorpseDetail &&
       e.health.current <= 0 &&
       !e.corpse &&
       crowdLod(
@@ -498,7 +497,7 @@ export class CrowdFigures {
       : source;
     const nearBatch =
       regularInfectedModels.some(id => id === def.asset) ||
-      (this.state.crowd.humanCorpseDetail && !batch.animal && !alphaLookAssets.includes(def.asset))
+      (!batch.animal && !alphaLookAssets.includes(def.asset))
         ? this.state.batches.get(`${key}:lod1`)
         : undefined;
     const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;

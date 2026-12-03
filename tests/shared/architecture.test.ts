@@ -37,6 +37,7 @@ import { levelNinePresentation } from '../../src/levels/L9/presentation';
 import { levelTenPresentation } from '../../src/levels/L10/presentation';
 import { defaultViewConfig, type LevelViewConfig } from '../../src/presentation/levelViewConfig';
 import type { LevelPresentation } from '../../src/presentation/levelPresentation';
+import { levelViewSeams } from '../../src/render/levelViewSeams';
 
 const registeredRules = [
   level1Rules,
@@ -52,8 +53,16 @@ const registeredRules = [
 ];
 
 const registeredPresentations: readonly LevelPresentation[] = [
-  levelOnePresentation, levelTwoPresentation, levelThreePresentation, levelFourPresentation, levelFivePresentation,
-  levelSixPresentation, levelSevenPresentation, levelEightPresentation, levelNinePresentation, levelTenPresentation,
+  levelOnePresentation,
+  levelTwoPresentation,
+  levelThreePresentation,
+  levelFourPresentation,
+  levelFivePresentation,
+  levelSixPresentation,
+  levelSevenPresentation,
+  levelEightPresentation,
+  levelNinePresentation,
+  levelTenPresentation,
 ];
 
 function files(dir: string): string[] {
@@ -166,10 +175,8 @@ const singleWriterAllowlist: Record<string, string> = {};
 
 /** Remaining view exceptions share one ratchet across flags and methods. */
 const singleViewAllowlist: Record<string, string> = {
-  'view.crowd.humanCorpseDetail': 'L4 couples corpse fidelity, downed figures and low-tier detail budgets; splitting these needs a measured multi-budget policy.',
-  'view.loading.cooperativeLoad': 'L8 live handover couples shader compilation, upload slicing and shadow warming; decomposition needs a measured load policy.',
-  'presentation.courier.crash': 'L9 crash coordinates aim, carried models and action indicators across forced poses; extraction needs a staged-action API.',
-  'presentation.story.ending': 'L10 ending coordinates paused credits, HUD and health bars across update loops; extraction needs a unified UI lifecycle.',
+  'presentation.story.ending':
+    'L10 ending coordinates paused credits, HUD and health bars across update loops; extraction needs a unified UI lifecycle.',
 };
 
 function levelSystemWriters(): Map<string, Set<string>> {
@@ -272,22 +279,33 @@ function flattenedCallables(value: unknown, prefix = '', output = new Set<string
 
 function singleLevelViewFlags(): string[] {
   const paths = [...booleanRulePaths(process.cwd(), 'src/presentation/levelViewConfig.ts', 'LevelViewConfig')];
-  return paths.filter(path => {
-    const counts = [false, true].map(expected => registeredPresentations.filter(presentation => {
-      const merged = Object.fromEntries(Object.entries(defaultViewConfig).map(([group, defaults]) => [
-        group, { ...defaults, ...(presentation.config?.[group as keyof LevelViewConfig] ?? {}) },
-      ]));
-      return flattenedBooleans(merged).get(path) === expected;
-    }).length);
-    return counts.includes(1);
-  }).sort();
+  return paths
+    .filter(path => {
+      const counts = [false, true].map(
+        expected =>
+          registeredPresentations.filter(presentation => {
+            const merged = Object.fromEntries(
+              Object.entries(defaultViewConfig).map(([group, defaults]) => [
+                group,
+                { ...defaults, ...(presentation.config?.[group as keyof LevelViewConfig] ?? {}) },
+              ]),
+            );
+            return flattenedBooleans(merged).get(path) === expected;
+          }).length,
+      );
+      return counts.includes(1);
+    })
+    .sort();
 }
 
 function singleLevelPresentationMethods(): string[] {
   const counts = new Map<string, number>();
   for (const presentation of registeredPresentations)
     for (const method of flattenedCallables(presentation)) counts.set(method, (counts.get(method) ?? 0) + 1);
-  return [...counts].filter(([, count]) => count === 1).map(([path]) => path).sort();
+  return [...counts]
+    .filter(([, count]) => count === 1)
+    .map(([path]) => path)
+    .sort();
 }
 
 /** Every declared presentation method must have a discovered implementation. */
@@ -298,7 +316,8 @@ function presentationContractMethods(): string[] {
   const root = interfaces.get('LevelPresentation')!;
   return root.members.flatMap(group => {
     if (!ts.isPropertySignature(group) || !group.name || !ts.isIdentifier(group.name) || group.name.text === 'config') return [];
-    if (!group.type || !ts.isTypeReferenceNode(group.type) || !ts.isIdentifier(group.type.typeName)) throw new Error('Unsupported presentation group');
+    if (!group.type || !ts.isTypeReferenceNode(group.type) || !ts.isIdentifier(group.type.typeName))
+      throw new Error('Unsupported presentation group');
     const contract = interfaces.get(group.type.typeName.text);
     if (!contract) throw new Error(`Missing presentation contract ${group.type.typeName.text}`);
     return contract.members.map(member => {
@@ -325,15 +344,246 @@ test('one-level LevelViewConfig booleans are ratcheted (short justified allowlis
   const actual = [...singleLevel.map(path => `view.${path}`), ...methods.map(path => `presentation.${path}`)].sort();
   expect(Object.keys(singleViewAllowlist).length, 'combined view allowlist cap').toBeLessThanOrEqual(4);
   expect(Object.values(singleViewAllowlist).every(reason => reason.length > 20 && !reason.includes('\n'))).toBe(true);
-  expect(actual.filter(path => !singleViewAllowlist[path]), 'new single-level view exceptions').toEqual([]);
-  expect(Object.keys(singleViewAllowlist).filter(path => !actual.includes(path)), 'remove resolved view exceptions').toEqual([]);
+  expect(
+    actual.filter(path => !singleViewAllowlist[path]),
+    'new single-level view exceptions',
+  ).toEqual([]);
+  expect(
+    Object.keys(singleViewAllowlist).filter(path => !actual.includes(path)),
+    'remove resolved view exceptions',
+  ).toEqual([]);
 });
 
 test('one-implementer LevelPresentation methods are ratcheted (short justified allowlist only)', () => {
   const singleLevel = singleLevelPresentationMethods();
   const discovered = new Set(registeredPresentations.flatMap(presentation => [...flattenedCallables(presentation)]));
-  expect(presentationContractMethods().filter(path => !discovered.has(path)), 'presentation methods need implementations').toEqual([]);
-  expect(singleLevel.filter(path => !singleViewAllowlist[`presentation.${path}`]), 'new single-implementer presentation methods').toEqual([]);
+  expect(
+    presentationContractMethods().filter(path => !discovered.has(path)),
+    'presentation methods need implementations',
+  ).toEqual([]);
+  expect(
+    singleLevel.filter(path => !singleViewAllowlist[`presentation.${path}`]),
+    'new single-implementer presentation methods',
+  ).toEqual([]);
+});
+
+test('one-caller LevelViewHost commands are declared view seams', () => {
+  expect(
+    Object.values(levelViewSeams).every(seam => seam.reason.length > 20 && !seam.reason.includes('\n')),
+    'view seam entries need a one-line reason',
+  ).toBe(true);
+  const contractFile = 'src/render/levelView.ts';
+  const source = ts.createSourceFile(contractFile, readFileSync(contractFile, 'utf8'), ts.ScriptTarget.Latest, true);
+  const contract = source.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelViewHost');
+  expect(contract, 'LevelViewHost interface exists').toBeDefined();
+  const commands = (contract as ts.InterfaceDeclaration).members.flatMap(member =>
+    'name' in member && member.name && ts.isIdentifier(member.name) ? [member.name.text] : [],
+  );
+  const config = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
+  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, '.');
+  const program = ts.createProgram(parsed.fileNames, parsed.options);
+  const checker = program.getTypeChecker();
+  const hostDeclaration = program.getSourceFile(contractFile)?.statements.find(
+    node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelViewHost',
+  );
+  expect(hostDeclaration).toBeDefined();
+  const hostType = checker.getTypeAtLocation(hostDeclaration!);
+  const owners = new Map<string, Set<string>>();
+  for (const file of files('src/levels')) {
+    const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
+    if (!level || !file.includes('/views/')) continue;
+    const ownerLevel = level;
+    const sourceFile = program.getSourceFile(file);
+    expect(sourceFile, `${file} belongs to the TypeScript program`).toBeDefined();
+    function findCalls(node: ts.Node): void {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+          checker.isTypeAssignableTo(checker.getTypeAtLocation(node.expression.expression), hostType)) {
+        const command = node.expression.name.text;
+        if (commands.includes(command)) {
+          const users = owners.get(command) ?? new Set<string>();
+          users.add(ownerLevel);
+          owners.set(command, users);
+        }
+      }
+      ts.forEachChild(node, findCalls);
+    }
+    findCalls(sourceFile!);
+  }
+  const singleCallers = [...owners]
+    .filter(([, levels]) => levels.size === 1)
+    .map(([name]) => `LevelViewHost.${name}`)
+    .sort();
+  const declared = Object.keys(levelViewSeams)
+    .filter(name => name.startsWith('LevelViewHost.'))
+    .sort();
+  expect(declared, 'view command catalogue matches every one-caller command').toEqual(singleCallers);
+  for (const name of declared) {
+    const owner = [...owners.get(name.slice('LevelViewHost.'.length))!][0];
+    expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual([Number(owner.slice(1))]);
+  }
+});
+
+test('one-caller commands exposed by LevelViewHost services are declared view seams', () => {
+  const config = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
+  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, '.');
+  const program = ts.createProgram(parsed.fileNames, parsed.options);
+  const checker = program.getTypeChecker();
+  const hostFile = program.getSourceFile('src/render/levelView.ts')!;
+  const host = hostFile.statements.find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelViewHost')!;
+  const hostType = checker.getTypeAtLocation(host);
+  const services = checker.getPropertiesOfType(hostType).flatMap(property => {
+    const signature = checker.getTypeOfSymbolAtLocation(property, host).getCallSignatures()[0];
+    if (!signature) return [];
+    const type = checker.getNonNullableType(checker.getReturnTypeOfSignature(signature));
+    const name = type.symbol?.getName();
+    return name && type.symbol?.declarations?.some(decl => ts.isClassDeclaration(decl)) ? [{ name, type }] : [];
+  });
+  const owners = new Map<string, Set<string>>();
+  for (const file of files('src/levels')) {
+    const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
+    if (!level || !file.includes('/views/')) continue;
+    function visit(node: ts.Node): void {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+          /^(set|present|show|prewarm)/.test(node.expression.name.text)) {
+        const receiver = checker.getNonNullableType(checker.getTypeAtLocation(node.expression.expression));
+        for (const service of services) {
+          if (receiver.flags & ts.TypeFlags.Any || !checker.getPropertyOfType(service.type, node.expression.name.text) ||
+              !checker.isTypeAssignableTo(receiver, service.type)) continue;
+          const name = `${service.name}.${node.expression.name.text}`;
+          const levels = owners.get(name) ?? new Set<string>();
+          levels.add(level!);
+          owners.set(name, levels);
+        }
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(program.getSourceFile(file)!);
+  }
+  const actual = [...owners].filter(([, levels]) => levels.size === 1).map(([name]) => name).sort();
+  const declared = Object.keys(levelViewSeams)
+    .filter(name => services.some(service => name.startsWith(`${service.name}.`)))
+    .sort();
+  expect(declared, 'one-caller NpcView commands match the view catalogue').toEqual(actual);
+  for (const name of declared)
+    expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual(
+      [...owners.get(name)!].map(owner => Number(owner.slice(1))),
+    );
+});
+
+test('one-implementer LevelView class slots are declared view seams', () => {
+  const contractFile = 'src/render/levelView.ts';
+  const contractSource = ts.createSourceFile(contractFile, readFileSync(contractFile, 'utf8'), ts.ScriptTarget.Latest, true);
+  const contract = contractSource.statements.find(
+    node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelView',
+  ) as ts.InterfaceDeclaration;
+  const slotNames = new Set(
+    contract.members.flatMap(member =>
+      ts.isMethodSignature(member) && member.name && ts.isIdentifier(member.name) ? [member.name.text] : [],
+    ),
+  );
+  const owners = new Map<string, Set<string>>();
+  for (const file of files('src/levels')) {
+    const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
+    if (!level || !file.includes('/views/')) continue;
+    const ownerLevel = level;
+    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    function walk(node: ts.Node): void {
+      if (
+        ts.isMethodDeclaration(node) &&
+        ts.isObjectLiteralExpression(node.parent) &&
+        node.name &&
+        ts.isIdentifier(node.name) &&
+        slotNames.has(node.name.text)
+      ) {
+        const users = owners.get(node.name.text) ?? new Set<string>();
+        users.add(ownerLevel);
+        owners.set(node.name.text, users);
+      }
+      if (
+        ts.isPropertyAssignment(node) &&
+        ts.isIdentifier(node.name) &&
+        slotNames.has(node.name.text) &&
+        (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
+      ) {
+        const users = owners.get(node.name.text) ?? new Set<string>();
+        users.add(ownerLevel);
+        owners.set(node.name.text, users);
+      }
+      if (
+        ts.isClassDeclaration(node) &&
+        node.heritageClauses?.some(clause => clause.types.some(type => type.expression.getText(source) === 'LevelView'))
+      ) {
+        for (const member of node.members) {
+          if (!ts.isMethodDeclaration(member) || !member.name || !ts.isIdentifier(member.name) || !slotNames.has(member.name.text))
+            continue;
+          const users = owners.get(member.name.text) ?? new Set<string>();
+          users.add(ownerLevel);
+          owners.set(member.name.text, users);
+        }
+      }
+      ts.forEachChild(node, walk);
+    }
+    walk(source);
+  }
+  const singleImplementers = [...owners]
+    .filter(([, levels]) => levels.size === 1)
+    .map(([name]) => `LevelView.${name}`)
+    .sort();
+  const declared = Object.keys(levelViewSeams)
+    .filter(name => name.startsWith('LevelView.'))
+    .sort();
+  expect(declared, 'view slot catalogue matches every one-implementer class slot').toEqual(singleImplementers);
+  for (const name of declared) {
+    const owner = [...owners.get(name.slice('LevelView.'.length))!][0];
+    expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual([Number(owner.slice(1))]);
+  }
+});
+
+test('one-implementer LevelViews registry slots are declared view seams', () => {
+  const owners = new Map<string, Set<string>>();
+  for (const file of files('src/levels')) {
+    const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
+    if (!level || !file.includes('/views/')) continue;
+    const ownerLevel = level;
+    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    for (const statement of source.statements) {
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        if (
+          !declaration.type ||
+          !ts.isTypeReferenceNode(declaration.type) ||
+          declaration.type.typeName.getText(source) !== 'LevelViews' ||
+          !declaration.initializer ||
+          !ts.isObjectLiteralExpression(declaration.initializer)
+        )
+          continue;
+        for (const property of declaration.initializer.properties) {
+          if (
+            (!ts.isPropertyAssignment(property) && !ts.isMethodDeclaration(property)) ||
+            !('name' in property) ||
+            !property.name ||
+            !ts.isIdentifier(property.name)
+          )
+            continue;
+          const users = owners.get(property.name.text) ?? new Set<string>();
+          users.add(ownerLevel);
+          owners.set(property.name.text, users);
+        }
+      }
+    }
+  }
+  const singleImplementers = [...owners]
+    .filter(([, levels]) => levels.size === 1)
+    .map(([name]) => `LevelViews.${name}`)
+    .sort();
+  const declared = Object.keys(levelViewSeams)
+    .filter(name => name.startsWith('LevelViews.'))
+    .sort();
+  expect(declared, 'LevelViews catalogue matches every one-implementer registry slot').toEqual(singleImplementers);
+  for (const name of declared) {
+    const owner = [...owners.get(name.slice('LevelViews.'.length))!][0];
+    expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual([Number(owner.slice(1))]);
+  }
 });
 function valueAt(root: unknown, path: string): unknown {
   return path

@@ -11,12 +11,18 @@ function passengerAttention(host: LevelViewHost): LevelView {
   const sync = (): void => {
     speakers.clear();
     const driving = host.world.level?.id === 'L9' ? l9Of(host.world.systems.missions)?.driving.state : undefined;
-    if (driving)
-      for (const id of [driving.samId, ...driving.roster])
-        if (speakingNpc(host.world, id)) speakers.add(id);
-    host.presentPassengerAttention(speakers);
+    if (driving) for (const id of [driving.samId, ...driving.roster]) if (speakingNpc(host.world, id)) speakers.add(id);
+    host.presentSpeakingPassengers(speakers);
   };
-  return { stage: 'early', update: sync, prewarm: sync, dispose: () => { speakers.clear(); host.presentPassengerAttention(speakers); } };
+  return {
+    stage: 'early',
+    update: sync,
+    prewarm: sync,
+    dispose: () => {
+      speakers.clear();
+      host.presentSpeakingPassengers(speakers);
+    },
+  };
 }
 
 class LevelNineCamera implements LevelView {
@@ -24,12 +30,19 @@ class LevelNineCamera implements LevelView {
   private readonly stop: (() => void) | undefined;
   constructor(private readonly host: LevelViewHost) {
     const ui = host.missionUI();
-    this.stop = ui?.onUpdated(frame => { if (frame.mission.state.phase === 'progression') ui.hidePanel(); });
+    this.stop = ui?.onUpdated(frame => {
+      if (frame.mission.state.phase === 'progression') ui.hidePanel();
+    });
   }
   update(): void {
-    const world = this.host.world, bus = l9Of(world.systems.missions)?.driving.state;
-    if (world.level?.id === 'L9' && bus?.busId && (bus.busRamAt ?? 0) <= world.tick)
-      this.host.vfx()?.cancelTelegraphsFrom(bus.busId);
+    const world = this.host.world,
+      bus = l9Of(world.systems.missions)?.driving.state;
+    const phase = String(l9Of(world.systems.missions)?.state.phase),
+      pose = world.entities.get(1)?.survivor;
+    const stowed = ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(phase);
+    const downed = ['fall', 'impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(phase);
+    this.host.presentCourierStage(pose && (stowed || downed) ? { pose, stowed, downed } : undefined);
+    if (world.level?.id === 'L9' && bus?.busId && (bus.busRamAt ?? 0) <= world.tick) this.host.vfx()?.cancelTelegraphsFrom(bus.busId);
   }
   async prewarm(): Promise<void> {
     const { world } = this.host;
@@ -45,7 +58,10 @@ class LevelNineCamera implements LevelView {
       this.landings = drive.jumped.length;
     }
   }
-  dispose(): void { this.stop?.(); }
+  dispose(): void {
+    this.host.presentCourierStage(undefined);
+    this.stop?.();
+  }
 }
 
 export const levelNineViews: LevelViews = {
@@ -56,7 +72,13 @@ export const levelNineViews: LevelViews = {
     const views: LevelView[] = [new LevelNineCamera(host)];
     if (host.world.scenario === 'L9' && host.materials) {
       const props = new L9Props(host.world, host.materials);
-      views.push({ object: props, load: () => props.load(), warm: () => props.warm(), update: alpha => props.update(alpha), dispose: () => props.dispose() });
+      views.push({
+        object: props,
+        load: () => props.load(),
+        warm: () => props.warm(),
+        update: alpha => props.update(alpha),
+        dispose: () => props.dispose(),
+      });
     }
     return views;
   },

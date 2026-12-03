@@ -349,7 +349,7 @@ export class CivilianBatch extends CivilianState {
         ? 'lod1'
         : this.visibility.band(
             e.id,
-            !viewConfigOf(this.world).crowd.humanCorpseDetail && (e.health?.current ?? 1) <= 0 ? pixels * 0.55 : pixels,
+            pixels,
             this.model,
           )) !== this.lod
     )

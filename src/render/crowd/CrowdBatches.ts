@@ -504,7 +504,7 @@ export class CrowdBatches {
         corpsePages.add(this.state.staticCorpses.prepare(`${key}:${death}:0`, source, material, corpseClip, frame));
       }
     }
-    if (lod === 'lod1' && (regularInfectedModels.some(id => id === asset) || (crowd.humanCorpseDetail && human && !alpha)))
+    if (lod === 'lod1' && (regularInfectedModels.some(id => id === asset) || (human && !alpha)))
       for (const death of corpsePoses) {
         const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;
         corpsePages.add(this.state.staticCorpses.prepare(`${key}:${death}:0:near`, mesh.geometry, material, baked.clip, frame, true));
