@@ -125,6 +125,22 @@ Refactor commit: `ac949c2c`. Separate path-only baseline commit: `eab99200`. Ups
 - Local architecture and entity-field negative fixture: 17/17 tests pass.
 - Unmodified strict fingerprint halves, run sequentially against the new baseline: **30/30 + 30/30 identical**, including full digests.
 - The first post-merge remote attempt lacked the slimmed flamingo GLB; restoring that tracked file made its focused contract pass, and the next full run passed all 45 render contracts.
-- That two-worker full run had three timeouts (L4 perimeter routing, navigation maze, entity-field scan), with 321/324 tests passing. No timeout was changed. A complete one-worker rerun is in progress.
+- That two-worker full run had three timeouts (L4 perimeter routing, navigation maze, entity-field scan), with 321/324 tests passing. No timeout was changed. The pre-focus one-worker rerun was superseded by the full combined-tree gate below.
 
 The completion audit strengthened the entity-field guard to include fields with no shared reader. A negative fixture verifies this case. Existing `appearance.origin` (L4) and `civilian.gore` (L10) were added to the catalogue, now 79 entries; no runtime behavior changed. Both TypeScript checks, lint/ratchet, and all 17 focused architecture/guard tests pass afterward.
+
+## Completion receipts (architecture + focus merged)
+
+Merged `origin/main` through focus merge `f9b00eed` in `fec7ec8a`. The resolution retained arena hooks and the focus lane's rule-data policy, removing the obsolete sighting hook. The guard uses the cached architecture program and includes fields with no shared reader.
+
+Final combined-tree validation:
+
+- Both TypeScript projects pass.
+- Lint: zero errors, 118 warnings; lint ratchet passes.
+- Architecture plus entity-field negative fixture: **17/17 passed**.
+- Unmodified strict fingerprint halves, sequentially: **30/30 + 30/30 identical**, including full digests, against the separately committed new baseline.
+- Remote engine/shared, one worker on 91.98.42.75: **64 files / 324 tests passed**, 1176.50 s. This run includes the strengthened guard, both upstream lanes, and the restored tracked flamingo asset. No timeout increases.
+- The earlier headless elephant and monkey captures remain applicable: merge changes affect focus policy and guard implementation, and preserve the view traits and measured render behavior.
+- The comparison tool has no legacy-layout knowledge; the diagnostic remains outside the repository. No diagnostic source was committed.
+
+The schema move is complete. The historical mismatch investigation above refers to the original baseline before the authorized separate re-record. The existing lion `retaliateAt` omission is deliberately preserved, not introduced by this change.
