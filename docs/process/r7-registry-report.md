@@ -113,3 +113,7 @@ Both TypeScript projects pass. Lint: 0 errors, 118 warnings; ratchet unchanged a
 - Save decode migrates the six legacy serialized schedule labels in both current/retry snapshots and dispatches resume decoding by the saved level, with the save round-trip assertions retained.
 
 Only label text is intentionally re-recorded. No gameplay timing, placement, RNG, bot outcome, or sampled state other than those strings is accepted as changed.
+
+## Final ordinary fingerprint gate
+
+After the dedicated re-record commit `a584970e` (`fingerprint: re-record after R7-3 fix`), the unmodified fingerprint tool passed **30/30 cases identical** for L1–L5, then **30/30 cases identical** for L6–L10, sequentially, with `--strict-full --compare tests/fixtures/sim-fingerprint/base.json`. Evidence: `/private/tmp/r7-green-first.log` and `/private/tmp/r7-green-second.log`. All required gate steps are green. No timeout increases, diagnostic scripts, acceptance artifacts, or temporary delta JSON remain in the worktree. No open items.
