@@ -33,6 +33,35 @@ const {
   isWhileStatement,
 } = ts;
 
+/** These expressions cannot contribute paths or parameter dependencies to the existing tracer. */
+function untraceable(node: ts.Expression): boolean {
+  if (
+    node.kind === SyntaxKind.StringLiteral &&
+    !isElementAccessExpression(node.parent) &&
+    !(isCallExpression(node.parent) && node.parent.arguments[1] === node)
+  )
+    return true;
+  // Keep property-name strings above because TypeScript can bind them as declarations.
+  return (
+    node.kind === SyntaxKind.NumericLiteral ||
+    node.kind === SyntaxKind.TrueKeyword ||
+    node.kind === SyntaxKind.FalseKeyword ||
+    node.kind === SyntaxKind.NullKeyword ||
+    node.kind === SyntaxKind.ObjectLiteralExpression ||
+    node.kind === SyntaxKind.ArrayLiteralExpression ||
+    node.kind === SyntaxKind.NewExpression ||
+    node.kind === SyntaxKind.TemplateExpression ||
+    node.kind === SyntaxKind.RegularExpressionLiteral ||
+    node.kind === SyntaxKind.SpreadElement ||
+    node.kind === SyntaxKind.NonNullExpression ||
+    node.kind === SyntaxKind.AsExpression ||
+    node.kind === SyntaxKind.AwaitExpression ||
+    node.kind === SyntaxKind.SatisfiesExpression ||
+    node.kind === SyntaxKind.FunctionExpression ||
+    (isBinaryExpression(node) && node.operatorToken.kind !== SyntaxKind.QuestionQuestionToken)
+  );
+}
+
 // Keep symbol resolution, wrapper tracing, and sentinel reporting together so they share the same TypeScript program.
 // eslint-disable-next-line max-lines-per-function
 export function ruleSentinels(
@@ -79,34 +108,7 @@ export function ruleSentinels(
       }
       return candidates(node.body, seen, dependencies);
     }
-    if (
-      node.kind === SyntaxKind.StringLiteral &&
-      !isElementAccessExpression(node.parent) &&
-      !(isCallExpression(node.parent) && node.parent.arguments[1] === node)
-    )
-      return [];
-    // These expressions have no symbol at their own location and the tracer
-    // never follows their children. Keep property-name strings above because
-    // TypeScript can bind them as declarations.
-    if (
-      node.kind === SyntaxKind.NumericLiteral ||
-      node.kind === SyntaxKind.TrueKeyword ||
-      node.kind === SyntaxKind.FalseKeyword ||
-      node.kind === SyntaxKind.NullKeyword ||
-      node.kind === SyntaxKind.ObjectLiteralExpression ||
-      node.kind === SyntaxKind.ArrayLiteralExpression ||
-      node.kind === SyntaxKind.NewExpression ||
-      node.kind === SyntaxKind.TemplateExpression ||
-      node.kind === SyntaxKind.RegularExpressionLiteral ||
-      node.kind === SyntaxKind.SpreadElement ||
-      node.kind === SyntaxKind.NonNullExpression ||
-      node.kind === SyntaxKind.AsExpression ||
-      node.kind === SyntaxKind.AwaitExpression ||
-      node.kind === SyntaxKind.SatisfiesExpression ||
-      node.kind === SyntaxKind.FunctionExpression ||
-      (isBinaryExpression(node) && node.operatorToken.kind !== SyntaxKind.QuestionQuestionToken)
-    )
-      return [];
+    if (untraceable(node)) return [];
     const direct = rulePath(node);
     if (direct) return [direct];
     if (isBinaryExpression(node) && node.operatorToken.kind === SyntaxKind.QuestionQuestionToken)
@@ -260,7 +262,8 @@ function traceParameters(
   const tasks: { call: ts.CallExpression; argument: ts.Expression; index: number; dependencies: Set<ts.Symbol> }[] = [];
   function collect(node: ts.Node): void {
     if (isCallExpression(node))
-      for (const [index, argument] of node.arguments.entries()) tasks.push({ call: node, argument, index, dependencies: new Set() });
+      for (const [index, argument] of node.arguments.entries())
+        if (!untraceable(argument)) tasks.push({ call: node, argument, index, dependencies: new Set() });
     forEachChild(node, collect);
   }
   for (const source of sources) collect(source);
