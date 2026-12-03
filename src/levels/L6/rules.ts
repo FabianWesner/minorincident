@@ -11,5 +11,6 @@ export const level6Rules = levelRules({
     alphaMix: ['screamer', 'leaper'],
     arrivalsKeepDestination: true,
     pressHoldsTarget: true,
+    focusRetention: 'complete-approach',
   },
 });

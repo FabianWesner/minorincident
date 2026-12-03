@@ -1,4 +1,3 @@
-import { sameTargetFocus } from '../../sim/ai/infected/focusPolicy';
 /** Level 8 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -21,7 +20,6 @@ function elephantDormant(world: SimWorld, entity: EntitySnapshot): boolean {
 
 export const level8Hooks: LevelSimHooks = {
   infected: {
-    sightingFocus: sameTargetFocus,
     /** The boss arenas drive their bosses and carriers. */
     driveActor(world, e) {
       const zoo = l8Of(world.systems.missions);

@@ -98,12 +98,12 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
       }
       brain.ignoreId = 1;
       brain.ignoreUntil = tick + delay;
-      // Alarm pressure ends with the death; owners may restore a directed arrival from the release observation.
+      // Alarm pressure ends with the death; the shared focus policy decides whether the directed arrival survives.
       if (brain.focusId === 1) {
         const focus = { id: brain.focusId, ...(Object.hasOwn(brain, 'focusUntil') ? { until: brain.focusUntil } : {}) };
         brain.focusId = 0;
         brain.focusUntil = 0;
-        world.systems.infected?.events.emit({ type: 'focus.released', tick, actorId: e.id, focus });
+        world.systems.infected?.restoreReleasedFocus(e.id, focus);
       }
       // A pushed body (or one whose goal is the respawn spot) forgets its walk goal: it kept walking to the old goal straight back across
       // the anchor (gate 10-13: four infected within 2-7 m of the bat pickup 3 s after the respawn). Free wanderers take the anchor as

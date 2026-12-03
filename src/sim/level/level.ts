@@ -9,7 +9,6 @@ import type {
 } from '../followers/motionStrategy';
 import type { DamageStrategy } from '../combat/damageStrategy';
 import type { InfectedSenses } from '../ai/infected/senses';
-import type { SightingFocusStrategy } from '../ai/infected/focusPolicy';
 /**
  * The contract between the mission engine / shared systems and a level package (src/levels/LN). Shared code knows a
  * level only through these types and the registry (levelRegistry.ts); it never imports level code. One level is active
@@ -210,7 +209,6 @@ export interface LevelInfectedHooks {
   readonly senses?: InfectedSenses;
   /** Advance an actor through a level-owned controller before its ordinary infected brain. */
   driveActor?(world: SimWorld, e: EntitySnapshot): boolean;
-  readonly sightingFocus?: SightingFocusStrategy;
   /** Turn slots kept free for authored arrivals, given the director's reservation. */
   turnReserve?(world: SimWorld, victim: EntitySnapshot, reserved: number): number;
 }

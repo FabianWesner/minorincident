@@ -132,7 +132,7 @@ export function singleLevelLiterals(
           );
         return Object.is(value, expected) ? [`L${index + 1}`] : [];
       });
-      if (owners.length === 1 && !allowlist[`rules.${path}=${String(expected)}`])
+      if (owners.length === 1 && !allowlist[`rules.${path}=${String(expected)}`] && !allowlist[`rules.${path}`])
         findings.push(`${path}=${String(expected)} (${owners[0]})`);
     }
   }

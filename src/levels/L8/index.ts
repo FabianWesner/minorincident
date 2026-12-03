@@ -124,23 +124,6 @@ export const levelEight: LevelPackage = {
     } else companion.spawn();
   },
   installWorld(world) {
-    const ai = world.systems.infected!;
-    ai.events.on('human.perceiving', event => {
-      if (event.type !== 'human.perceiving') return;
-      const actor = world.entities.get(event.actorId),
-        b = actor?.infected,
-        brain = b?.human,
-        order = ai.authoredOrder(event.actorId),
-        holdsFocus = !!order?.holdsFocus && (!b?.scripted || brain?.focusId === order.targetId);
-      if (
-        brain?.mode === 'attracted' &&
-        brain.search.completeApproach &&
-        holdsFocus &&
-        brain.focusId === 1 &&
-        world.tick < (brain.focusUntil ?? 0)
-      )
-        ai.holdHumanSight(event.actorId);
-    });
     installCompanionGuide(world);
     installShotResponse(world);
     const combat = world.systems.combat!;

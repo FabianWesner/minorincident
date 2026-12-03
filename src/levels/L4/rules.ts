@@ -22,5 +22,6 @@ export const level4Rules = levelRules({
     alphaAuthoredSight: true,
     arrivalsKeepDestination: true,
     pressHoldsTarget: true,
+    focusRetention: 'authored-or-same-target',
   },
 });
