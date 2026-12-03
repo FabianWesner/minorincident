@@ -1,4 +1,3 @@
-import { sameTargetFocus } from '../../sim/ai/infected/focusPolicy';
 /** Level 6 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { l6Of } from './access';
@@ -7,7 +6,6 @@ import { followerTracking } from '../../core/MotionResponse';
 import { dHypot } from '../../core/deterministicMath';
 
 export const level6Hooks: LevelSimHooks = {
-  infected: { sightingFocus: sameTargetFocus },
   layout: {
     decor: {
       placements: district => subwayDistrictDecor(district),

@@ -1,4 +1,3 @@
-import { sameTargetFocus } from '../../sim/ai/infected/focusPolicy';
 import { compoundDefence } from './allyTactics';
 import { squadTravel } from './travel';
 /** Level 3 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
@@ -12,7 +11,6 @@ import { l3Of } from './access';
 const story = (world: SimWorld) => (l3Of(world.systems.missions) ? world.systems.missions!.state.l3 : undefined);
 
 export const level3Hooks: LevelSimHooks = {
-  infected: { sightingFocus: sameTargetFocus },
   followers: { travel: squadTravel },
   /** No district stock is destructible; the copy keeps the shared source layouts untouched. */
   layout: {

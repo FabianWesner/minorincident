@@ -151,8 +151,8 @@ animal transformations through `Outbreak.completeInfection` after infection obse
 commands from mission state. L6 publishes resident coverage IDs and numeric companion lead/pace through the NPC APIs.
 
 L3 owns continuous follow aim through the NPC facing observations; ordinary moving aim holds for 120 ticks before a travel-facing rest. Leader-oriented running
-uses `allies.leaderRunFromMs` (Infinity disables it). L6 restores its directed arrival focus from the infected system's
-`focus.released` observation during respawn. Directed approaches use a numeric interruption radius and retained focus-bias value. Far companion lookouts
+uses `allies.leaderRunFromMs` (Infinity disables it). The shared infected focus-retention rule carries L6's directed arrival
+focus through respawn. Directed approaches use a numeric interruption radius and retained focus-bias value. Far companion lookouts
 use the shared body grid, while `Companion.flowFromM` supplies the route-distance threshold for a scripted interval.
 
 `SolidRegistry.clearance` holds moving hull dimensions, passenger IDs and numeric body envelopes. L4 publishes these

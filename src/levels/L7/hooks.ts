@@ -11,7 +11,6 @@ import { isLiveInfected } from '../../core/liveInfected';
 import { followingTravel } from '../../sim/followers/motionStrategy';
 
 export const level7Hooks: LevelSimHooks = {
-  infected: { sightingFocus: { retain: () => true } },
   layout: { geometry: { prepare: layouts => levelSevenLayouts(layouts) }, decor: { placements: northgateDecor } },
   /** The evacuation detail rescues a grabbed following evacuee before its Alpha target. */
   allies: {

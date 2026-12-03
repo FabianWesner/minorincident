@@ -2,10 +2,6 @@
 export const levelSeams = {
   events: {
     'human.ready': { levels: [1], reason: 'Tutorial forecourt holds the opening human brain until its authored lesson is ready.' },
-    'human.perceiving': {
-      levels: [3, 4, 6, 8],
-      reason: 'Four levels retain authored approach targets before the shared human perception step.',
-    },
     'actor.ready': {
       levels: [8, 10],
       reason: 'The arena holds its companion and the finale holds its staged Mega during actor preparation.',
@@ -76,6 +72,10 @@ export const levelSeams = {
     'solids.clearance': { levels: [4], reason: 'L4 publishes and releases its bus passenger clearance data.' },
   },
   exceptions: {
+    'rules.infected.focusRetention': {
+      levels: [6, 7, 8],
+      reason: 'Shared infected focus retention reads L6 completed-approach, L7 unconditional, and L8 authored-order policies as rule data.',
+    },
     'rules.props.wire': {
       levels: [4],
       reason: 'L4 wire supplies obstacle geometry and appearance data for authored props.',

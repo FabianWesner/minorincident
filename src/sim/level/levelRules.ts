@@ -211,6 +211,8 @@ export interface LevelRules {
     readonly alphaAuthoredSight: boolean;
     /** Arrivals on a complete approach keep their destination through distant gunfire. */
     readonly arrivalsKeepDestination: boolean;
+    /** Focus retention after a sighting: authored assignments, any previous focus, or completed approaches. */
+    readonly focusRetention: 'never' | 'authored-or-same-target' | 'authored-order-or-same-target' | 'always' | 'complete-approach';
     /** A press also sets the native archetypes' pressure target. */
     readonly pressHoldsTarget: boolean;
     /** Pounce telegraph range (m). */
@@ -311,6 +313,7 @@ export const defaultLevelRules: LevelRules = {
     ignoresDistantShots: false,
     alphaAuthoredSight: false,
     arrivalsKeepDestination: false,
+    focusRetention: 'never',
     pressHoldsTarget: false,
     pounceRangeM: 4,
   },

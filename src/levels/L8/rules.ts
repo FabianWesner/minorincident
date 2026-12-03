@@ -12,5 +12,6 @@ export const level8Rules = levelRules({
   infected: {
     pressInterruptM: 1.5,
     pressHoldsTarget: true,
+    focusRetention: 'authored-order-or-same-target',
   },
 });

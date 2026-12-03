@@ -93,10 +93,9 @@ export class InfectedSystem {
   /** Synchronous observations: owners issue commands before brains move or when an Alpha roars. */
   readonly events = new EventBus<
     | { type: 'brains.ready'; tick: number }
-    | { type: 'focus.released'; tick: number; actorId: number; focus: { id: number; until?: number } }
     | { type: 'alpha.acquiring'; tick: number; actorId: number; target: HumanTarget }
     | { type: 'human.moved'; tick: number; actorId: number; target: HumanTarget; reachM: number }
-    | { type: 'alpha.roar' | 'actor.ready' | 'human.ready' | 'actor.perceiving' | 'human.perceiving'; tick: number; actorId: number }
+    | { type: 'alpha.roar' | 'actor.ready' | 'human.ready' | 'actor.perceiving'; tick: number; actorId: number }
     | { type: 'pursuit.ordered'; tick: number; actorId: number; targetId: number }
   >(event => ({
     ...event,
@@ -133,15 +132,36 @@ export class InfectedSystem {
     this.events.emit({ type: 'human.ready', tick: this.world.tick, actorId });
     return this.steppedActors.delete(actorId);
   }
-  private readonly heldHumanSight = new Set<number>();
-  /** During human.perceiving, retain an authored approach rather than selecting a bystander this tick. */
-  holdHumanSight(actorId: number): void {
-    this.heldHumanSight.add(actorId);
+  /** One shared retention rule controls sighting focus and completed-approach sight holds. */
+  retainsFocus(actorId: number, targetId: number, phase: 'approach' | 'notice' | 'sight' = 'notice'): boolean {
+    const actor = this.world.entities.get(actorId), brain = actor?.infected?.human, order = this.authoredOrder(actorId), policy = this.rules.focusRetention;
+    const holdsAuthoredOrder = !!order?.holdsFocus && (!actor?.infected?.scripted || brain?.focusId === order.targetId);
+    if (phase === 'approach') return !!order?.holdsFocus && (!actor?.infected?.scripted || brain?.focusId === order.targetId);
+    if (phase === 'sight') {
+      const completedApproach = brain?.mode === 'attracted' && brain.search.completeApproach;
+      return policy === 'complete-approach'
+        ? !!completedApproach
+        : (policy === 'authored-or-same-target' || policy === 'authored-order-or-same-target') &&
+            !!completedApproach &&
+            (policy !== 'authored-order-or-same-target' || holdsAuthoredOrder) &&
+            brain?.focusId === targetId &&
+            this.world.tick < (brain.focusUntil ?? 0);
+    }
+    return (
+      policy === 'always' ||
+      holdsAuthoredOrder ||
+      ((policy === 'authored-or-same-target' || policy === 'authored-order-or-same-target' || policy === 'complete-approach') &&
+        brain?.focusId === targetId)
+    );
   }
-  beginHumanSight(actorId: number): boolean {
-    this.heldHumanSight.delete(actorId);
-    this.events.emit({ type: 'human.perceiving', tick: this.world.tick, actorId });
-    return this.heldHumanSight.delete(actorId);
+  /** L6's completed-approach policy carries its courier focus through the shared respawn release step. */
+  restoreReleasedFocus(actorId: number, focus: { id: number; until?: number }): void {
+    if (this.rules.focusRetention !== 'complete-approach') return;
+    const brain = this.world.entities.get(actorId)?.infected?.human;
+    if (!brain) return;
+    brain.focusId = focus.id;
+    if (Object.hasOwn(focus, 'until')) brain.focusUntil = focus.until;
+    else delete brain.focusUntil;
   }
   private readonly acquiredAlphas = new Set<number>();
   /** A level-owned acquisition response has already updated this Alpha's target and alert state. */

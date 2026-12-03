@@ -232,7 +232,7 @@ function approachNoticeTarget(
   const b = e.infected!,
     brain = b.human,
     order = sys.world.systems.infected!.authoredOrder(e.id),
-    holdsFocus = !!order?.holdsFocus && (!b.scripted || brain?.focusId === order.targetId);
+    holdsFocus = sys.world.systems.infected!.retainsFocus(e.id, order?.targetId ?? 0, 'approach');
   const courierNotice =
     !!b.scripted &&
     !courier.hidden &&
@@ -265,8 +265,7 @@ function approachNoticeTarget(
 function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySnapshot): void {
   const b = e.infected!,
     brain = b.human,
-    order = sys.world.systems.infected!.authoredOrder(e.id),
-    holdsFocus = !!order?.holdsFocus && (!b.scripted || brain?.focusId === order.targetId);
+    order = sys.world.systems.infected!.authoredOrder(e.id);
   b.heardTargetId = target.id;
   b.state = 'chase';
   e.combat!.attacking = false;
@@ -289,7 +288,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
   brain.hasGoal = false;
   brain.search.completeApproach = false;
   // An old pressure assignment must not steal this sighting; a level may keep every press, or a gate-side press, on its focus.
-  if (!sys.world.hooks.infected?.sightingFocus?.retain(sys.world, e, target, holdsFocus)) {
+  if (!sys.world.systems.infected!.retainsFocus(e.id, target.id)) {
     if (order?.holdsFocus) sys.world.systems.infected!.setAuthoredOrder(e.id, { ...order, holdsFocus: false });
     delete brain.focusId;
     delete brain.focusUntil;

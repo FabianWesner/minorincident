@@ -831,6 +831,21 @@ function valueAt(root: unknown, path: string): unknown {
 }
 
 function assertLiteralRules(): void {
+  expect(
+    registeredRules.map(rule => rule.infected.focusRetention),
+    'focus retention is one shared rule with only the declared per-level data variants',
+  ).toEqual([
+    'never',
+    'never',
+    'authored-or-same-target',
+    'authored-or-same-target',
+    'never',
+    'complete-approach',
+    'always',
+    'authored-order-or-same-target',
+    'never',
+    'never',
+  ]);
   const singletonValues: string[] = [];
   for (const [path, values] of literalRulePaths()) {
     for (const literal of values) {
@@ -838,7 +853,7 @@ function assertLiteralRules(): void {
       const expected: unknown =
         literal === 'null' ? null : literal === 'undefined' ? undefined : literal.startsWith('string:') ? raw : Number(raw);
       const owners = registeredRules.flatMap((rule, index) => (Object.is(valueAt(rule, path), expected) ? [`L${index + 1}`] : []));
-      if (owners.length === 1 && !singleLevelAllowlist[`rules.${path}=${String(expected)}`])
+      if (owners.length === 1 && !singleLevelAllowlist[`rules.${path}=${String(expected)}`] && !singleLevelAllowlist[`rules.${path}`])
         singletonValues.push(`${path}=${String(expected)} (${owners[0]})`);
     }
   }

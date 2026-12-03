@@ -20,5 +20,6 @@ export const level7Rules = levelRules({
   infected: {
     alphaMix: ['brute', 'thrower', 'screamer'],
     alphaHpScale: 1.5,
+    focusRetention: 'always',
   },
 });
