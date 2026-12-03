@@ -5,6 +5,8 @@ import { action } from '../../src/data/actions/catalog';
 import { combatArchetypes, ttkBands } from '../../src/data/balance';
 import { BoxGeometry, Box3, Group, Mesh, PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { HealthBars } from '../../src/render/HealthBars';
+import type { LevelViewHost } from '../../src/render/levelView';
+import { levelSevenViews } from '../../src/levels/L7/views';
 import { pickBodies } from '../../src/render/characters/PickBodies';
 import { removeLakeWall } from '../../src/levels/L7/views/lakeWall';
 import fair from '../../public/assets/layouts/D-FAIR.layout.json';
@@ -240,7 +242,9 @@ function checkL7FollowerBars(w: SimWorld) {
   const top = vi.spyOn(pickBodies, 'top').mockImplementation(id => (boxes.has(id) ? boxes.get(id)!.max.clone().project(camera).y : null));
   const ray = vi.spyOn(w.physics.world!, 'castRay').mockReturnValue(null);
   const bars = new HealthBars(w);
+  const views = levelSevenViews.create({ world: w, districts: () => null, healthBars: () => bars } as unknown as LevelViewHost, 'actors');
   try {
+    for (const view of views) view.update?.(1);
     bars.update(camera, 1280, 720, () => true);
     expect(bars.count, 'every known evacuee retains a bar through occluders').toBe(boxes.size);
     expect(ray).not.toHaveBeenCalled();
@@ -260,6 +264,7 @@ function checkL7FollowerBars(w: SimWorld) {
     expect(bars.count, 'the HUD-free bus cinematic clears world health bars').toBe(0);
     l7DepartureOf(w)!.state.phase = 'waiting';
   } finally {
+    for (const view of views) view.dispose();
     bars.dispose();
     bounds.mockRestore();
     top.mockRestore();
