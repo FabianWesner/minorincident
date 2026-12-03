@@ -1,6 +1,8 @@
 /** The L9 → L10 crossing hand-over (the L9 package's `campaign.completed`): the crash takes the arsenal, the passengers shelter. */
 import { catalog } from '../../data/actions/catalog';
 import type { SimWorld } from '../../sim/root/SimWorld';
+import { updateProgression } from '../../sim/progression/levelCommands';
+import { clearProjectiles } from '../../sim/combat/levelCommands';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import { logSelectionFallback } from '../../sim/progression/selection';
@@ -71,7 +73,7 @@ export function commitCrossingHandover(save: CampaignSave, world: SimWorld): voi
   delete save.transport;
   delete save.l9Crash;
   if (world.systems.combat) {
-    world.systems.combat.projectiles.length = 0;
+    clearProjectiles(world.systems.combat);
     world.systems.combat.setLoadout(save.racks.LEFT, save.racks.RIGHT);
   }
   for (const e of [...world.entities.iterate()])
@@ -80,8 +82,7 @@ export function commitCrossingHandover(save: CampaignSave, world: SimWorld): voi
       world.spatial.delete(e.id);
     }
   if (world.systems.progression) {
-    world.systems.progression.pickups = [];
-    world.systems.progression.campaign = structuredClone(save);
+    updateProgression(world.systems.progression, { pickups: [], campaign: structuredClone(save) });
   }
   // The L9 crawl clip is render-only state. Clear it with the other transient
   // player pose layers before L10 starts on foot.

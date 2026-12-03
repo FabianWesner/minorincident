@@ -66,15 +66,20 @@ export const levelFive: LevelPackage = {
   hooks: level5Hooks,
   installWorld(world) {
     const contact = world.solids.contactGeometry;
+    const contacts = new Set<number>();
+    const queueMode = {
+      radiusM: 0,
+      spineHalfM: 0.4,
+      waitingShiftMs: Infinity,
+      waitingTurnRadS: 0,
+      courierYield: { belowMs: 0.1, inputMax: Infinity },
+      contacts,
+    };
     contact.events.on('preparing', () => {
       const queue = !!world.systems.missions?.state.l5?.metroAt;
-      contact.companionRadiusM = queue ? 0 : 0.9;
-      contact.companionSpineHalfM = queue ? 0.4 : 0;
-      contact.companionWaitingShiftMs = queue ? Infinity : 0;
-      contact.companionWaitingTurnRadS = queue ? 0 : Infinity;
-      contact.courierYieldBelowMs = queue ? 0.1 : 0;
-      contact.courierContacts.clear();
-      if (queue) for (const actor of world.entities.iterate()) if (actor.companion) contact.courierContacts.add(actor.id);
+      contacts.clear();
+      if (queue) for (const actor of world.entities.iterate()) if (actor.companion) contacts.add(actor.id);
+      contact.setCompanionQueue(queue ? queueMode : null);
     });
   },
   mission: resolve => levelFiveMission(resolve),

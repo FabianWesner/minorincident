@@ -88,7 +88,7 @@ export function attractedHuman(sys: HumanSearchContext, e: EntitySnapshot, b: In
     e,
     brain,
     { x: brain.goalX, z: brain.goalZ },
-    brain.runSpeed * (retreat ? sys.world.systems.infected!.directedSearchScale : 0.85),
+    brain.runSpeed * (retreat ? (sys.world.systems.infected!.authoredOrder(e.id)?.paceScale ?? 0.85) : 0.85),
   );
 }
 export function searchHuman(sys: HumanSearchContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
@@ -281,7 +281,13 @@ export function rush(
   return sent;
 }
 /** Director pressure: direct an arrival at a human, retaining its archetype's movement and attacks. */
-export function press(sys: HumanSearchContext, id: number, targetId: number, untilTick: number, focusBiasM?: number): boolean {
+export function press(
+  sys: HumanSearchContext,
+  id: number,
+  targetId: number,
+  untilTick: number,
+  focusBiasM?: number,
+): boolean {
   const target = sys.world.entities.get(targetId),
     entity = sys.world.entities.get(id),
     state = entity?.infected,
@@ -305,6 +311,9 @@ export function press(sys: HumanSearchContext, id: number, targetId: number, unt
   // Keep the pressure preference even when its live chase owns movement.
   brain.focusId = targetId;
   brain.focusUntil = untilTick;
+  const order = sys.world.systems.infected!.authoredOrder(id);
+  if (order?.holdsFocus && (focusBiasM === undefined || order.targetId !== targetId))
+    sys.world.systems.infected!.setAuthoredOrder(id, { ...order, holdsFocus: false });
   if (focusBiasM !== undefined) brain.focusBiasM = focusBiasM;
   else delete brain.focusBiasM;
   const sent = rush(sys, id, target.transform, untilTick);

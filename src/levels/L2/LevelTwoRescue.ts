@@ -11,6 +11,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import { ticks } from '../../core/maths';
+import { setTransition } from '../../sim/vehicles/levelCommands';
 import { emitGunfire } from '../../sim/missions/kit/props';
 import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
@@ -308,7 +309,7 @@ export class LevelTwoRescue {
     const side = (lx: number, lz: number) =>
       this.snap({ x: t.x + dCos(t.yaw) * lx + dSin(t.yaw) * lz, z: t.z - dSin(t.yaw) * lx + dCos(t.yaw) * lz }, 0.45);
     const out = side(0.6, -1.9);
-    if (world.systems.vehicles) world.systems.vehicles.transition = { carId: s.truckId, kind: 'exit', tick, side: -1, from: { ...t } };
+    if (world.systems.vehicles) setTransition(world.systems.vehicles, { carId: s.truckId, kind: 'exit', tick, side: -1, from: { ...t } });
     Object.assign(player.transform, { x: out.x, z: out.z });
     player.hidden = false;
     player.survivor!.scriptedClip = 'dismount';

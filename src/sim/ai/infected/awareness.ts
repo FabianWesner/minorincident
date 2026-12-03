@@ -74,12 +74,14 @@ export function seesPlayer(sys: AwarenessContext, e: EntitySnapshot, player: Ent
 export function perceive(sys: AwarenessContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): void {
   // Metro arrivals must enter the defence before selecting seated bystanders.
   // The courier and following party can still interrupt via noticeDuringApproach.
-  const hold = sys.rules.arrivalHold;
+  const hold = sys.rules.arrivalHold,
+    order = sys.world.systems.infected!.authoredOrder(e.id),
+    holdsFocus = !!order?.holdsFocus && (!b.scripted || brain.focusId === order.targetId);
   if (
     brain.mode === 'attracted' &&
     brain.search.completeApproach &&
     (hold === 'always' ||
-      ((hold === 'courier-focus' || (hold === 'gate-press' && brain.focusBiasM === 30)) &&
+      ((hold === 'courier-focus' || (hold === 'gate-press' && holdsFocus)) &&
         brain.focusId === 1 &&
         sys.world.tick < (brain.focusUntil ?? 0)))
   )

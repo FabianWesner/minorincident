@@ -43,7 +43,7 @@ export class L4ConvoyClearance {
     const data = this.world.solids.clearance,
       state = this.state();
     data.hulls.clear();
-    data.passengers.clear();
+    data.clearPassengers();
     data.footprint = convoyBodies;
     data.actorRadii.set(1, survivor.radius);
     for (const [i, id] of state.convoyIds.entries()) {
@@ -53,7 +53,7 @@ export class L4ConvoyClearance {
     if (!state.seated) return;
     const bus = state.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)];
     for (const e of this.world.entities.iterate())
-      if (e.id === 1 || e.companion || state.evacueeIds.includes(e.id)) data.passengers.set(e.id, bus);
+      if (e.id === 1 || e.companion || state.evacueeIds.includes(e.id)) data.setPassenger(e.id, bus);
   }
   install(): void {
     // Population is authored before the first frame. Resolve unsafe spawn points before they can be seen.

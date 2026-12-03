@@ -7,6 +7,7 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CoverWall } from '../../sim/combat/HitQuery';
 import { dCos, dSin, dHypot, dHypot3, dAtan2, dAtan } from '../../core/deterministicMath';
+import { setAutopilot } from '../../sim/vehicles/levelCommands';
 
 export type TruckRideState = { truckId: number; rideS: number; rideV: number };
 type TruckPose = { x: number; z: number; yaw: number };
@@ -300,7 +301,7 @@ export class L2TruckDrive {
     const car = this.world.systems.vehicles!.cars.get(this.state.truckId)!;
     car.physics.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
     car.noEnterUntil = Number.MAX_SAFE_INTEGER;
-    this.world.systems.vehicles!.autopilot.set(this.state.truckId, intent => {
+    setAutopilot(this.world.systems.vehicles!, this.state.truckId, intent => {
       intent.steer = car.physics.steeringAngle / car.physics.def.steering;
       intent.brake = car.entity.vehicle!.braking;
     });

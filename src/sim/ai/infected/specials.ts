@@ -378,7 +378,7 @@ export function updateSpecial(sys: SpecialsContext, e: EntitySnapshot): boolean 
     a = b.specialAttack,
     tick = sys.world.tick;
   if (!a) return tick < (b.specialRecoveryUntil ?? 0);
-  const protectedAttack = !!b.pursuit && a.stage !== 'recovery' && sys.world.systems.infected!.protectedSpecials.has(a.attackId);
+  const protectedAttack = !!b.pursuit && a.stage !== 'recovery' && sys.world.systems.infected!.protectsAttack(a.attackId);
   const spec = infectedSpecialMoves[a.move];
   if (a.stage === 'telegraph' && spec.lockFacing === 'turn') {
     const yaw = -dAtan2(a.area.dz, a.area.dx),
