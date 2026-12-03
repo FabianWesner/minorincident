@@ -2043,6 +2043,7 @@ test('materials: palette program keys match Three through weather and node chang
     featherVeil: null,
     obstruction: { remainingTicks: 0, opacity: 0 },
     telegraphs: { remove: vi.fn() },
+    specialStateListeners: [],
     effect: vi.fn(),
   }) as unknown as Vfx;
   Object.assign(fx, {
