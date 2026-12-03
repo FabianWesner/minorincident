@@ -1,3 +1,4 @@
+import { gateLeg } from '../../../../../src/levels/L8/gateActorState';
 // PO 11-26: "Protect the group!" shows but nothing happens. Time from breach until infected reach the group.
 import { loadLevel } from '../../../../sim-runner/load';
 import { emptyInput } from '../../../../../src/core/InputFrame';
@@ -34,7 +35,7 @@ for (let i = 0; i < 150 * 60; i++) {
     const states: Record<string, number> = {};
     for (const e of w.systems.infected!.active)
       if (e.health.current > 0) {
-        const k = `${e.infected!.state}/target=${e.infected!.targetId ? (w.entities.get(e.infected!.targetId)?.civilian ? 'civ' : e.infected!.targetId === 1 ? 'player' : 'other') : 0}/approach=${e.infected!.breachApproach ?? '-'}/pack=${e.infected!.pack}`;
+        const k = `${e.infected!.state}/target=${e.infected!.targetId ? (w.entities.get(e.infected!.targetId)?.civilian ? 'civ' : e.infected!.targetId === 1 ? 'player' : 'other') : 0}/approach=${gateLeg(e) ?? '-'}/pack=${e.infected!.pack}`;
         states[k] = (states[k] ?? 0) + 1;
       }
     console.log(JSON.stringify(states));

@@ -6,6 +6,7 @@ import { labTools } from './labApi';
  * controller (LevelEightZoo: sanctuary, boss arenas, internal outbreak, armored escape).
  */
 import { publishGateRoutes } from './approachOrders';
+import { setGateLeg } from './gateActorState';
 import { installCompanionGuide } from './companion';
 import { installShotResponse } from './shotResponse';
 import { installNpcSystems } from '../../sim/root/npcSystems';
@@ -127,6 +128,16 @@ export const levelEight: LevelPackage = {
     } else companion.spawn();
   },
   installWorld(world) {
+    world.systems.infected!.events.on('order.interrupted', event => {
+      if (event.type !== 'order.interrupted') return;
+      const actor = world.entities.get(event.actorId);
+      if (actor?.infected) setGateLeg(actor, undefined);
+    });
+    world.systems.infected!.events.on('order.advanced', event => {
+      if (event.type !== 'order.advanced') return;
+      const actor = world.entities.get(event.actorId);
+      if (actor?.infected) setGateLeg(actor, event.leg);
+    });
     installCompanionGuide(world);
     installShotResponse(world);
     const combat = world.systems.combat!;

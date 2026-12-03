@@ -1,0 +1,73 @@
+import type { EntitySnapshot } from '../../sim/world/types';
+
+declare module '../../sim/world/types' {
+  interface LevelActorState {
+    l4Retreat?: { clearingStreet?: true; armyApproach?: boolean; breachLeg?: string };
+  }
+}
+
+/** Read and upgrade a breach leg from an older infected record. */
+export function breachLeg(actor: EntitySnapshot): string | undefined {
+  const old = actor.infected as (NonNullable<EntitySnapshot['infected']> & { breachApproach?: string }) | undefined;
+  if (old?.breachApproach !== undefined) {
+    ((actor.levelActor ??= {}).l4Retreat ??= {}).breachLeg ??= old.breachApproach;
+    delete old.breachApproach;
+  }
+  return actor.levelActor?.l4Retreat?.breachLeg;
+}
+
+export function setBreachLeg(actor: EntitySnapshot, leg: string | undefined): void {
+  breachLeg(actor);
+  if (leg !== undefined) ((actor.levelActor ??= {}).l4Retreat ??= {}).breachLeg = leg;
+  else if (actor.levelActor?.l4Retreat) {
+    delete actor.levelActor.l4Retreat.breachLeg;
+    if (!Object.keys(actor.levelActor.l4Retreat).length) delete actor.levelActor.l4Retreat;
+    if (!Object.keys(actor.levelActor).length) delete actor.levelActor;
+  }
+}
+
+/** Restore an assignment stored on the infected component by older saves. */
+export function armyApproach(actor: EntitySnapshot): boolean {
+  const old = actor.infected as (NonNullable<EntitySnapshot['infected']> & { armyApproach?: boolean }) | undefined;
+  if (old?.armyApproach !== undefined) {
+    if (old.armyApproach) ((actor.levelActor ??= {}).l4Retreat ??= {}).armyApproach = true;
+    delete old.armyApproach;
+  }
+  return actor.levelActor?.l4Retreat?.armyApproach === true;
+}
+
+export function setArmyApproach(actor: EntitySnapshot, active: boolean): void {
+  armyApproach(actor);
+  if (active) ((actor.levelActor ??= {}).l4Retreat ??= {}).armyApproach = true;
+  else if (actor.levelActor?.l4Retreat) {
+    delete actor.levelActor.l4Retreat.armyApproach;
+    if (!Object.keys(actor.levelActor.l4Retreat).length) delete actor.levelActor.l4Retreat;
+    if (!Object.keys(actor.levelActor).length) delete actor.levelActor;
+  }
+}
+
+/** Read the street walk, migrating actors saved before the state belonged to L4. */
+export function clearingStreet(actor: EntitySnapshot): boolean {
+  const old = actor.infected as (NonNullable<EntitySnapshot['infected']> & { clearingStreet?: true }) | undefined;
+  if (old?.clearingStreet) {
+    ((actor.levelActor ??= {}).l4Retreat ??= {}).clearingStreet = true;
+    delete old.clearingStreet;
+  }
+  return actor.levelActor?.l4Retreat?.clearingStreet === true;
+}
+
+export function setClearingStreet(actor: EntitySnapshot, active: boolean): void {
+  if (active) ((actor.levelActor ??= {}).l4Retreat ??= {}).clearingStreet = true;
+  else if (actor.levelActor?.l4Retreat) {
+    delete actor.levelActor.l4Retreat.clearingStreet;
+    if (!Object.keys(actor.levelActor.l4Retreat).length) delete actor.levelActor.l4Retreat;
+    if (!Object.keys(actor.levelActor).length) delete actor.levelActor;
+  }
+}
+
+/** Upgrade actor state before a checkpoint or chunk restore is rebased. */
+export function prepareActorRestore(actor: EntitySnapshot): void {
+  armyApproach(actor);
+  clearingStreet(actor);
+  breachLeg(actor);
+}

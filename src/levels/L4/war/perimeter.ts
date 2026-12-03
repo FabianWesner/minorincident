@@ -1,3 +1,4 @@
+import { breachLeg, setBreachLeg } from '../actorState';
 /**
  * L4 perimeter: the plaza wall segments and their breaches, the funnel of infected through open breaches, the gate
  * (walls, nav, open/close) and the perimeter barks. Functions of the LevelFourWar controller.
@@ -116,11 +117,11 @@ export function funnelThroughBreaches(
   for (const e of war.infected.active) {
     const b = e.infected!;
     if (released.has(e.id) || e.health.current <= 0 || e.hidden || e.archetype === 'infected.alpha' || b.specialAttack || b.vault) continue;
-    if (b.breachApproach === 'wire') {
+    if (breachLeg(e) === 'wire') {
       b.scripted = sites.slice().sort((p, q) => dist(p.outer, e.transform) - dist(q.outer, e.transform))[0].outer;
-      b.breachApproach = 'outside';
+      setBreachLeg(e, 'outside');
     }
-    if (b.breachApproach === 'outside' && b.scripted && !inside(e.transform)) {
+    if (breachLeg(e) === 'outside' && b.scripted && !inside(e.transform)) {
       // Later breaches can shorten an exterior detour substantially. Keeping
       // the first west waypoint sends north/south arrivals around the camp
       // even after the adjacent rail opens. Keep a margin to avoid oscillation.
@@ -131,14 +132,14 @@ export function funnelThroughBreaches(
         b.goal = -1;
       }
     }
-    if (b.breachApproach && b.scripted) {
+    if (breachLeg(e) && b.scripted) {
       const target = war.world.entities.get(b.flankTarget ?? b.human?.focusId ?? 1)?.transform ?? player;
       const followsHold =
         war.s.phase === 'war' && war.s.origin[e.id] >= l4Emergence.length && !b.flankTarget && (!b.human?.focusId || b.human.focusId === 1);
-      const flip = b.breachApproach === 'outside' && (inside(e.transform) || dist(e.transform, b.scripted) < 1.4);
+      const flip = breachLeg(e) === 'outside' && (inside(e.transform) || dist(e.transform, b.scripted) < 1.4);
       // Follow a moving hold position while crossing the plaza. A cached
       // inside waypoint otherwise strands a slow cohort at the previous post.
-      if (flip || (followsHold && b.breachApproach === 'inside' && inside(e.transform) && dist(b.scripted, target) > 10)) {
+      if (flip || (followsHold && breachLeg(e) === 'inside' && inside(e.transform) && dist(b.scripted, target) > 10)) {
         // LOW stages the crossing through the walkable mouth: the flip happens
         // at the gap itself, so the inside leg steers straight in without a
         // per-body route the full horde can starve. HIGH keeps the direct hold
@@ -148,13 +149,13 @@ export function funnelThroughBreaches(
             ? sites.reduce((best, site) => (dist(site.outer, e.transform) < dist(best.outer, e.transform) ? site : best)).mouth
             : undefined;
         b.scripted = mouth ? { x: mouth.inner.x, z: mouth.inner.z } : { x: target.x, z: target.z };
-        b.breachApproach = 'inside';
+        setBreachLeg(e, 'inside');
       } else if (
-        b.breachApproach === 'inside' &&
+        breachLeg(e) === 'inside' &&
         (dist(e.transform, b.scripted) < 1.4 || (dist(e.transform, target) < 3 && war.infected.hearing.notices(e, target)))
       ) {
         delete b.scripted;
-        delete b.breachApproach;
+        setBreachLeg(e, undefined);
       }
       continue;
     }
@@ -167,7 +168,7 @@ export function funnelThroughBreaches(
     const streetArrival = !b.human && war.s.origin[e.id] !== undefined;
     if (!streetArrival && (wire > 4 || t.x < r.x0 - 4 || t.x > r.x1 + 4 || t.z < r.z0 - 4 || t.z > r.z1 + 4)) continue;
     b.scripted = sites.sort((p, q) => dist(p.outer, t) - dist(q.outer, t))[0].outer;
-    b.breachApproach = 'outside';
+    setBreachLeg(e, 'outside');
   }
 }
 
@@ -186,9 +187,9 @@ export function funnel(war: LevelFourWar): void {
     const assigned = war.world.entities.get(b.flankTarget ?? b.pressureTarget?.id ?? l1?.focusId ?? 1);
     if (war.s.phase === 'collapse' && assigned && !inside(assigned.transform)) {
       released.add(e.id);
-      if (b.breachApproach) {
+      if (breachLeg(e)) {
         delete b.scripted;
-        delete b.breachApproach;
+        setBreachLeg(e, undefined);
         if (e.health.current > 0) war.infected.press(e.id, assigned.id, war.world.tick + ticks(30));
       }
       continue;
@@ -198,9 +199,9 @@ export function funnel(war: LevelFourWar): void {
       const target = war.world.entities.get(targetId)?.transform ?? war.world.entities.get(1)!.transform;
       // Crossing the wire completes the exterior leg even before an Alpha
       // breaks it. Keeping its outside goal sends a climber back into the rail.
-      if (b.breachApproach === 'wire' || b.breachApproach === 'vault') {
+      if (breachLeg(e) === 'wire' || breachLeg(e) === 'vault') {
         b.scripted = { x: target.x, z: target.z };
-        b.breachApproach = 'inside';
+        setBreachLeg(e, 'inside');
       }
       if (l1?.mode === 'attracted' && l1.hasGoal && !inside({ x: l1.goalX, z: l1.goalZ })) {
         l1.goalX = target.x;
@@ -218,7 +219,7 @@ export function funnel(war: LevelFourWar): void {
       e.health.current > 0 &&
       !e.hidden &&
       !inside(e.transform) &&
-      !(open.length && b.breachApproach === 'inside') &&
+      !(open.length && breachLeg(e) === 'inside') &&
       e.archetype !== 'infected.crawler' &&
       (l4InfectedArchetypes as readonly string[]).includes(e.archetype)
     ) {
@@ -235,8 +236,8 @@ export function funnel(war: LevelFourWar): void {
       // l4-contact LOW perimeter clause (from the parked l4-door-killzone lane): a body that reached its vault approach but cannot
       // vault there (the landing is clear for the slot sampler's clearance but not for its own radius) picks another one, else drops it;
       // before, it stood at the rail for good.
-      const stuck = b.breachApproach === 'vault' && !!b.scripted && dist(e.transform, b.scripted) < 0.8;
-      if (wall && (b.breachApproach !== 'vault' || stuck)) war.vaultApproach(e, wall, intactWalls, stuck);
+      const stuck = breachLeg(e) === 'vault' && !!b.scripted && dist(e.transform, b.scripted) < 0.8;
+      if (wall && (breachLeg(e) !== 'vault' || stuck)) war.vaultApproach(e, wall, intactWalls, stuck);
     }
     if (
       (!nativeArrival && (!l1 || l1.mode !== 'attracted' || !l1.hasGoal || !inside({ x: l1.goalX, z: l1.goalZ }))) ||
@@ -254,7 +255,7 @@ export function funnel(war: LevelFourWar): void {
     const wire = x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 ? { x: t.x < r.x0 ? r.x0 - margin : r.x1 + margin, z } : { x, z };
     if (nativeArrival) {
       b.scripted = wire;
-      b.breachApproach = 'wire';
+      setBreachLeg(e, 'wire');
     } else {
       l1!.goalX = wire.x;
       l1!.goalZ = wire.z;

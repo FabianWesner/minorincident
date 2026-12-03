@@ -1,5 +1,6 @@
 import type { EntitySnapshot } from '../../sim/world/types';
 import { tickFields } from '../../core/ticks';
+import { gateLeg } from './gateActorState';
 
 interface BossDetails {
   scattered?: boolean; enraged?: boolean; displayHp?: number; ledgeThrow?: boolean; leaderEntered?: boolean;
@@ -37,6 +38,7 @@ export const l8ActorTicks = tickFields<import('../../sim/world/types').LevelActo
 });
 
 export function prepareActorRestore(entity: EntitySnapshot): void {
+  gateLeg(entity);
   carrierTarget(entity);
   bossDetails(entity);
   arenaBoss(entity);

@@ -48,13 +48,15 @@ export { type InfectedSpawn } from './pool';
 export { heightRouteWaypoint } from './routing';
 export interface AuthoredOrder {
   point: { x: number; z: number };
-  nextLeg?: { key: NonNullable<InfectedState['breachApproach']>; point: { x: number; z: number } };
-  leg?: NonNullable<InfectedState['breachApproach']>;
+  nextLeg?: { key: string; point: { x: number; z: number } };
+  leg?: string;
   targetId?: number;
   paceMs?: number;
   paceScale?: number;
   arrivalM?: number;
   goalRadiusM?: number;
+  /** Optional collision radius for the route's destination cell. */
+  navigationRadiusM?: number;
   detourRadiusM?: number;
   hitPolicy: 'interrupt' | 'keep-until-breach';
   holdsFocus?: boolean;
@@ -93,6 +95,10 @@ export class InfectedSystem {
   /** Synchronous observations: owners issue commands before brains move or when an Alpha roars. */
   readonly events = new EventBus<
     | { type: 'brains.ready'; tick: number }
+    | { type: 'order.interrupted'; tick: number; actorId: number }
+    | { type: 'order.advanced'; tick: number; actorId: number; leg: string }
+    | { type: 'route.flow.considering'; tick: number; actorId: number }
+    | { type: 'order.interruption.considering'; tick: number; actorId: number; sourceId: number; reason: 'hit' | 'noise' | 'notice' }
     | { type: 'alpha.acquiring'; tick: number; actorId: number; target: HumanTarget }
     | { type: 'human.moved'; tick: number; actorId: number; target: HumanTarget; reachM: number }
     | { type: 'alpha.roar' | 'actor.ready' | 'human.ready' | 'actor.perceiving'; tick: number; actorId: number }
@@ -101,6 +107,25 @@ export class InfectedSystem {
     ...event,
   }));
   private readonly steppedActors = new Set<number>();
+  private flowCandidate = 0;
+  private heldOrderActor = 0;
+  setOrderInterruptionHeld(actorId: number): void {
+    this.heldOrderActor = actorId;
+  }
+  orderInterruptionHeld(actorId: number, sourceId: number, reason: 'hit' | 'noise' | 'notice'): boolean {
+    this.heldOrderActor = 0;
+    this.events.emit({ type: 'order.interruption.considering', tick: this.world.tick, actorId, sourceId, reason });
+    return this.heldOrderActor === actorId;
+  }
+  /** Level owners may allow a scripted actor to use the courier flow field. */
+  setScriptedFlowAllowed(actorId: number): void {
+    this.flowCandidate = actorId;
+  }
+  scriptedFlowAllowed(actorId: number): boolean {
+    this.flowCandidate = 0;
+    this.events.emit({ type: 'route.flow.considering', tick: this.world.tick, actorId });
+    return this.flowCandidate === actorId;
+  }
   /** Per-actor orders supplied by level owners; missing values use ordinary infected behavior. */
   private readonly authoredOrders = new Map<number, AuthoredOrder>();
   authoredOrder(actorId: number): AuthoredOrder | undefined {

@@ -257,8 +257,8 @@ export class PathProbe {
     }
     return saved.grid;
   }
-  distance(source: NavGrid, entity: EntitySnapshot, goal: { x: number; z: number }): number {
-    return this.query(source, entity, goal, 1e9) ? this.lastLength : Infinity;
+  distance(source: NavGrid, entity: EntitySnapshot, goal: { x: number; z: number }, destinationRadiusM?: number): number {
+    return this.query(source, entity, goal, 1e9, [], destinationRadiusM) ? this.lastLength : Infinity;
   }
   query(
     source: NavGrid,
@@ -266,6 +266,7 @@ export class PathProbe {
     goal: { x: number; z: number },
     maxStretch = Infinity,
     authoredPath: readonly { x: number; z: number }[] = [],
+    destinationRadiusM?: number,
   ): boolean {
     this.lastLength = Infinity;
     const radius = entity.combat?.radius ?? 0.35;
@@ -289,7 +290,7 @@ export class PathProbe {
     }
     // L1's pursuit uses startCell, other archetypes use nearestCell with body visibility.
     const from = entity.infected?.human ? nav.startCell(start, radius * 0.6) : nav.nearestCell(start.x, start.z, radius);
-    const to = nav.nearestCell(goal.x, goal.z, entity.infected?.armyApproach ? radius : undefined);
+    const to = nav.nearestCell(goal.x, goal.z, destinationRadiusM);
     if (from < 0 || to < 0) return false;
     // Exhaustive on the independent grid: an exhausted per-tick AI work budget is not proof of no path.
     if (!nav.path(from, to, this.route, Infinity)) return false;

@@ -164,7 +164,7 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
     tick = world.tick,
     courier = world.entities.get(1)!.transform;
   const order = world.systems.infected!.authoredOrder(e.id);
-  const goalRadius = b.armyApproach ? radius : b.breachApproach ? order?.goalRadiusM : undefined;
+  const goalRadius = order?.navigationRadiusM;
   const authoredRoute = order?.goalRadiusM !== undefined && !!b.scripted;
   const nav = navFor(world, e, 'brain'),
     heightGoal = world.systems.districts ? heightRouteWaypoint(world.systems.districts, e, goal) : undefined;
@@ -200,7 +200,7 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
 function seekUsesFlow(sys: RoutingContext, e: EntitySnapshot, at: { x: number; z: number }, goal: { x: number; z: number }): boolean {
   const b = e.infected!;
   // A scripted waypoint away from the courier routes on its own.
-  const courierApproach = b.breachApproach === 'inside' && b.pressureTarget?.id === 1 && b.pressureTarget.until > sys.world.tick;
+  const courierApproach = sys.world.systems.infected!.scriptedFlowAllowed(e.id);
   const courier = sys.world.entities.get(1)!.transform;
   const sharedGoal = !b.scripted || (courierApproach && dHypot(at.x - courier.x, at.z - courier.z) < 2);
   // The field leads to the courier: only a goal at her side (her body or a pack slot) may follow it.

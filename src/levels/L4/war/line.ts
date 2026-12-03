@@ -7,6 +7,7 @@ import type { Point } from '../../../sim/npc/types';
 import { dist, ticks } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import type { LevelFourWar } from '../LevelFourWar';
+import { clearingStreet, setClearingStreet } from '../actorState';
 
 export function insideRing(p: Point): boolean {
   const r = l4.map.ring;
@@ -73,8 +74,8 @@ export function clearGap(war: LevelFourWar, p: Point = war.world.entities.get(1)
       open = gapOpen(war),
       outside = escapeDistance(a.transform) >= e.gapM,
       near = dist(a.transform, p) <= e.nearM;
-    if (brain.clearingStreet && (!open || outside || near || a.health.current <= 0)) {
-      delete brain.clearingStreet;
+    if (clearingStreet(a) && (!open || outside || near || a.health.current <= 0)) {
+      setClearingStreet(a, false);
       delete brain.scripted;
     }
     if (!open || a.health.current <= 0 || a.hidden || a.archetype === 'infected.alpha' || near || outside) continue;
@@ -95,7 +96,7 @@ export function clearGap(war: LevelFourWar, p: Point = war.world.entities.get(1)
     // body to ordinary perception beyond the street; close pursuers, bites and Alpha jobs keep their combat.
     if (side) {
       brain.scripted = { ...side };
-      brain.clearingStreet = true;
+      setClearingStreet(a, true);
     } else {
       if (brain.human?.mode === 'chase') {
         brain.human.mode = 'wander';

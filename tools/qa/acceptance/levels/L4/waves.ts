@@ -1,3 +1,4 @@
+import { breachLeg } from '../../../../../src/levels/L4/actorState';
 import { l4BreachApproaches, l4Emergence } from '../../../../../src/levels/L4/data';
 import { l4BreachSite } from '../../../../../src/levels/L4/perimeter';
 import type { L4State } from '../../../../../src/levels/L4/state';
@@ -19,7 +20,7 @@ export function observeWaves(
       .map(s => ({ side: s, centre: l4BreachSite(s).centre }));
     for (const e of world.systems.infected!.active) {
       const body = e.infected!;
-      if (e.health.current <= 0 || e.hidden || body.breachApproach !== 'outside' || !body.scripted) continue;
+      if (e.health.current <= 0 || e.hidden || breachLeg(e) !== 'outside' || !body.scripted) continue;
       const routed = sites
         .slice()
         .sort(

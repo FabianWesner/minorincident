@@ -1,3 +1,4 @@
+import { breachLeg, setBreachLeg } from '../actorState';
 /**
  * L4 waves: street reserve and slot reservations, spearhead retirement, the alarm street, emergence rooms, Alphas,
  * the authored waves, group and edge flushes and the perimeter pressure. Functions of the LevelFourWar controller.
@@ -86,7 +87,7 @@ export function retireIdleForSpearhead(war: LevelFourWar, fresh: readonly ('west
       e.infectionRise ||
       b.recoverAt >= 0 ||
       b.scripted ||
-      b.breachApproach ||
+      breachLeg(e) ||
       (b.state !== 'idle' && b.state !== 'wander') ||
       ['chase', 'bite'].includes(b.human?.mode ?? '') ||
       e.combat?.attacking ||
@@ -129,7 +130,7 @@ export function retireIdleForCollapse(war: LevelFourWar): void {
       e.infectionRise ||
       b.recoverAt >= 0 ||
       b.scripted ||
-      b.breachApproach ||
+      breachLeg(e) ||
       (b.state !== 'idle' && b.state !== 'wander') ||
       ['chase', 'bite'].includes(b.human?.mode ?? '') ||
       e.combat?.attacking ||
@@ -416,7 +417,7 @@ export function flushGroups(war: LevelFourWar): void {
         const body = world.entities.get(id)!,
           state = body.infected!;
         if (s.wave === 0 && target?.id === 1) {
-          state.breachApproach = 'inside';
+          setBreachLeg(body, 'inside');
           state.scripted = war.snap(target.transform, 0.45);
         }
         // An authored wave must finish its street approach; the ordinary
@@ -568,7 +569,7 @@ export function emergePerimeterPressure(war: LevelFourWar): void {
     // straight crossing), not a per-body route across the wall that the full
     // horde can starve on the shared budget; the authored courier press is unchanged.
     const mouth = breach ? breach.mouth : undefined;
-    state.breachApproach = mouth ? 'outside' : 'inside';
+    setBreachLeg(body, mouth ? 'outside' : 'inside');
     state.scripted = mouth ? { x: mouth.outer.x, z: mouth.outer.z } : war.snap(target.transform, 0.45);
     if (spearhead) state.spearheadUntil = tick + ticks(l4.war.spearhead.untilS);
     const brain = world.entities.get(id)?.infected?.human;

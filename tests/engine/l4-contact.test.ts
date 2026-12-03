@@ -1,3 +1,4 @@
+import { breachLeg, setBreachLeg } from '../../src/levels/L4/actorState';
 import { rebaseTicks } from '../../src/core/ticks';
 import { infectedTicks } from '../../src/sim/world/entityTicks';
 import { expect, test, vi } from 'vitest';
@@ -439,7 +440,7 @@ async function scriptedPartyEngagement() {
           const routed = w.entities.get(ai.spawn('infected.firefighter', { x: start.x + 8, z: start.z }))!;
           ai.press(routed.id, 1, w.tick + 600);
           routed.infected!.scripted = { ...start };
-          routed.infected!.breachApproach = 'inside';
+          setBreachLeg(routed, 'inside');
           const until = routed.infected!.pressureTarget!.until;
           rebaseTicks(routed.infected!, infectedTicks, 60);
           expect(routed.infected!.pressureTarget!.until).toBe(until + 60);
@@ -1316,12 +1317,12 @@ async function checkOutsideWireRouting(): Promise<void> {
     const crawlerId = ai.spawn('infected.crawler', { x: -20, z: l4.perimeter.z1 + 1.4 });
     const crawler = world.entities.get(crawlerId)!;
     crawler.infected!.scripted = { x: crawler.transform.x, z: crawler.transform.z };
-    crawler.infected!.breachApproach = 'outside';
+    setBreachLeg(crawler, 'outside');
     state.phase = 'collapse';
     // The real phase transition can retire the visual/physics fence registry.
     l4Internals(l4Of(mission)!).fence.length = 0;
     for (let tick = 0; tick < 30; tick++) world.update();
-    expect(crawler.infected!.breachApproach, 'collapse still advances an arrived exterior breach leg').not.toBe('outside');
+    expect(breachLeg(crawler), 'collapse still advances an arrived exterior breach leg').not.toBe('outside');
     ai.release(crawler);
     state.phase = 'war';
     const perimeter = l4.perimeter;

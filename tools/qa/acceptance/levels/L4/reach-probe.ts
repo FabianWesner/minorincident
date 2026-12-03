@@ -1,3 +1,4 @@
+import { breachLeg } from '../../../../../src/levels/L4/actorState';
 /** Orchestrator diagnostic (L4-07): classify infected within 30 m of the courier that have no body-clear path ≤ 2.5× direct during step/hold. */
 import { runL4 } from './runner';
 import { PathProbe } from '../../../../qa/accept/census';
@@ -44,7 +45,7 @@ for (const e of w.systems.infected!.active) {
     'state',
     e.infected!.state,
     'approach',
-    e.infected!.breachApproach ?? '-',
+    breachLeg(e) ?? '-',
     'vault',
     !!e.infected!.vault,
     'hidden',
