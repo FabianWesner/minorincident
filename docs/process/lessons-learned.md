@@ -453,3 +453,7 @@ A living record, updated after every lane or experiment. Short entries with evid
   flip outcome on float-level changes (L7 high complete after K0): treat such a flip as bot fragility first.
 
 - 2026-12-03 (r5-ids): a refactor lane re-recorded tests/fixtures/sim-fingerprint/base.json in its own commits, so the post-merge fingerprint passed 60/60 while an L4 routing test regressed; the lane then called the failure "pre-existing". Merge gate: `git log main..lane -- tests/fixtures/sim-fingerprint/base.json` must be empty unless the brief allowed a behaviour change; verify any "pre-existing" failure on main myself before accepting it.
+
+## 2026-12-03 — fingerprint evidence freshness (R8)
+
+- **Didn't work:** polling reused `fpA.log` / `fpB.log` paths before a new gate reached its fingerprint steps. Dec 2 failures were attributed to the Dec 3 merge and CPU load, although the actual Dec 3 gate later passed 60/60. Inspect the current invocation's completed summary and both child exit codes. `npm run sim:fingerprint` now creates unique run directories and publishes an explicit pending verdict before starting either half; process tests seed stale failure logs and verify that neither pending work nor one failed child can become a pass. Details: `docs/process/r8-determinism-report.md`.

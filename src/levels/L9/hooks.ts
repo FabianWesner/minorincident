@@ -1,13 +1,12 @@
-import { standardSenses } from '../../sim/ai/infected/senses';
 import { evacuationRescue } from './allyTactics';
 /** Level 9 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { civilianCar, markDestructible } from '../../sim/district/destruction';
 import { l9Of } from './access';
+import { companionTravel } from '../../sim/followers/motionStrategy';
 
 export const level9Hooks: LevelSimHooks = {
-  infected: { senses: standardSenses },
-  followers: { travel: { plan: (_world, e, _goal, speed) => ({ speed, routed: !!e.companion }) } },
+  followers: { travel: companionTravel },
   layout: {
     geometry: {
       /** The crossing's parked stock, sheds and roadblock props are destructible. */

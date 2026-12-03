@@ -1,4 +1,3 @@
-import { standardSenses } from '../../sim/ai/infected/senses';
 import { evacuationRescue } from './allyTactics';
 /** Level 7 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
@@ -9,16 +8,17 @@ import { l7EncountersOf } from './services';
 import { dHypot } from '../../core/deterministicMath';
 import { followerTracking } from '../../core/MotionResponse';
 import { isLiveInfected } from '../../core/liveInfected';
+import { followingTravel } from '../../sim/followers/motionStrategy';
 
 export const level7Hooks: LevelSimHooks = {
-  infected: { senses: standardSenses, sightingFocus: { retain: () => true } },
+  infected: { sightingFocus: { retain: () => true } },
   layout: { geometry: { prepare: layouts => levelSevenLayouts(layouts) }, decor: { placements: northgateDecor } },
   /** The evacuation detail rescues a grabbed following evacuee before its Alpha target. */
   allies: {
     tactics: evacuationRescue,
   },
   followers: {
-    travel: { plan: (_world, e, _goal, speed) => ({ speed, routed: !!e.companion || e.civilian?.survivor?.mode === 'follow' }) },
+    travel: followingTravel,
     catchUp: {
       speed(world, e, _previous, base, perceived) {
         const player = world.entities.get(1)!.transform;

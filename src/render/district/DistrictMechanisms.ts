@@ -99,7 +99,7 @@ export class DistrictMechanisms {
   /** The checkpoint can stream in after the mission first raises its arm; cache on each placement. */
   updateArmyBoom(open: number): void {
     for (const entry of this.parts.lodBatches)
-      if (assetView(entry.id)?.mechanism === 'army-checkpoint')
+      if (assetView(entry.id)?.mechanism === 'boom-gate')
         for (const ref of entry.refs) {
           if (ref.userData.armyBoomPose === open) continue;
           ref.userData.armyBoomPose = open;
@@ -201,7 +201,7 @@ export class DistrictMechanisms {
     this.marketDoorK = k;
     const eased = 1 - (1 - k) * (1 - k);
     for (const entry of this.parts.lodBatches)
-      if (assetView(entry.id)?.mechanism === 'market-doors')
+      if (assetView(entry.id)?.mechanism === 'swing-doors')
         for (const ref of entry.refs) {
           if (ref.userData.marketDoorPose === eased) continue;
           ref.userData.marketDoorPose = eased;
@@ -218,13 +218,13 @@ export class DistrictMechanisms {
   /** Scene Lab door gate: every market door placement with its pose and leaf batches. */
   marketDoorPlacements(): { pose: number | null; leaves: string[] }[] {
     return this.parts.lodBatches
-      .filter(e => assetView(e.id)?.mechanism === 'market-doors')
+      .filter(e => assetView(e.id)?.mechanism === 'swing-doors')
       .flatMap(e => e.refs.map(ref => ({ pose: ref.userData.marketDoorPose ?? null, leaves: e.hero.doors })));
   }
   /** The exit streams in late; every new placement must receive its current pose. */
   northgate(closed: boolean): void {
     for (const e of this.parts.lodBatches)
-      if (assetView(e.id)?.mechanism === 'metro-exit')
+      if (assetView(e.id)?.mechanism === 'gate-leaf')
         for (const ref of e.refs) {
           if (ref.userData.northgateClosed === closed) continue;
           ref.userData.northgateClosed = closed;

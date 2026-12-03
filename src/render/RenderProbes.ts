@@ -1,3 +1,10 @@
+/**
+ * Render-side implementation of the view QA seam. `src/presentation/ViewQa.ts` owns the switches, factories and the
+ * `probes` contract the views read; this class is the render half because every pass below swaps materials and scene
+ * visibility through render internals (PaletteMaterial, SeeThrough, DistrictView, the renderer). Render modules import
+ * ViewQa values (`viewProbes`), so folding this class into presentation would close a value-import cycle; the split is
+ * the seam's one direction: presentation declares the QA contract, render implements the pixel passes.
+ */
 import { Color, Mesh, MeshBasicNodeMaterial, Raycaster, Vector2, type Material, type PerspectiveCamera, type Scene } from 'three/webgpu';
 import { attribute, color, Discard, Fn, vec4 } from 'three/tsl';
 import type { Object3D } from 'three';

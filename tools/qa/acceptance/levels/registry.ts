@@ -64,9 +64,6 @@ export function followerCoverageFlags(
   return flags;
 }
 
-/** Inputs of the level-owned controlled-fixture cache. */
-export const fixtureSources = () => packages.flatMap(qa => qa.fixtureSources);
-
 /** All installed QA packages in campaign order. */
 export const levelQaPackages = () => packages;
 

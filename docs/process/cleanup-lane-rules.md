@@ -6,7 +6,10 @@
 2. No gameplay, tuning, content or visual changes. A neutral lane must keep the simulation byte-identical:
    `sh tools/remote/run.sh $PWD -- npx tsx tools/sim-runner/fingerprint.ts --compare tests/fixtures/sim-fingerprint/base.json`
    must print "N/N cases identical" (committed baseline).
-   It takes ~20 min for all levels; run two halves in parallel (`--levels L1,L2,L3,L4,L5` and `--levels L6,L7,L8,L9,L10`).
+   It takes ~20 min for all levels. Locally run `npm run sim:fingerprint` to compare both strict halves in parallel.
+   Each invocation prints a unique evidence directory with a `summary.json` that starts as `running`/`ok: false`
+   and becomes `complete` only after both children exit. Inspect that invocation's final summary and both exit codes;
+   never read a previous run's shared log paths as the current result. The command fails when either half fails and never retries.
    The baseline was recorded on the Linux runners; since wave 3 K0 (src/core/deterministicMath.ts, lint rule
    `determinism/no-host-math`) the Mac gives the same hashes, so the compare may also run locally. The runner queue is
    shared: never kill other jobs.
