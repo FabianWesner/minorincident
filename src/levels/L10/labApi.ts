@@ -1,13 +1,12 @@
-const cureScene = { console: 'cure-console', crash: 'cure-crash' } as const;
-/** Exposes the authored geometry and controllers needed by Scene Lab through the level package. */
-import { cure } from './district';
-import { curePursuitRoute } from './district';
+/** Exposes the level's simulation and Scene Lab tools through its package capabilities. */
+import { cure, curePursuitRoute } from './district';
 import { levelTenMission } from './mission';
 import { l10Of } from './access';
 import { cureReached } from './CureFront';
 import { cureEncounters } from './encounters';
 import { cureEncounterSlots } from './encounters';
 import { cureEncounterSpot } from './encounters';
+import { cureScene, setupFixture } from './labFixtures';
 export const labTools = {
   'cure-scene-ids': cureScene,
   'cure-district': cure,
@@ -18,6 +17,7 @@ export const labTools = {
   'cure-encounters': cureEncounters,
   'cure-encounter-slots': cureEncounterSlots,
   'cure-encounter-spot': cureEncounterSpot,
+  'fixture-finale': setupFixture,
 };
 declare module '../../sim/level/levelTools' {
   interface LevelTools {
@@ -30,5 +30,6 @@ declare module '../../sim/level/levelTools' {
     'cure-encounters': typeof cureEncounters;
     'cure-encounter-slots': typeof cureEncounterSlots;
     'cure-encounter-spot': typeof cureEncounterSpot;
+    'fixture-finale': typeof setupFixture;
   }
 }

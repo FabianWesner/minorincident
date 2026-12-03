@@ -1,6 +1,5 @@
 import { Box3, Mesh, Raycaster, Vector3, type Object3D, type PerspectiveCamera } from 'three/webgpu';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
-import { ROOFED } from '../assets/DistrictAssets';
 import { isStructuralOccluder, worldAssets } from '../../content/assets/worldDefinitions';
 import { staticCollision } from '../../content/assets/staticCollision';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
@@ -26,7 +25,9 @@ export class DistrictOcclusion {
     private readonly repartitionDressing: (entry: DressingEntry) => void,
   ) {}
   /** Set the highest terrain column that can occlude a health bar. */
-  setTerrainHeight(height: number): void { this.parts.maxBarTerrainHeight = height; }
+  setTerrainHeight(height: number): void {
+    this.parts.maxBarTerrainHeight = height;
+  }
   /** Interior culling counters for getState(). */
   interiorState() {
     return {
@@ -638,7 +639,7 @@ export class DistrictOcclusion {
   /** Only the courier's own placement lifts its roof. Test in asset space so yaw, scale and rectangular footprints agree. */
   private updateRoofs(player: { x: number; y?: number; z: number }): void {
     for (const entry of this.parts.lodBatches) {
-      if (!ROOFED.has(entry.id)) continue;
+      if (!assetView(entry.id)?.splitRoof) continue;
       const { x, y, z } = worldAssets[entry.id].dimensions;
       for (const ref of entry.refs) {
         // Reject distant roofs before updating/inverting their placement matrices.

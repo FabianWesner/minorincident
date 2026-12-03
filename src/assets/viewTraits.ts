@@ -78,8 +78,14 @@ export interface AssetViewTraits {
   readonly occluderLensFraction?: number;
   /** Keep an enclosing deck from being treated as a foreground vessel. */
   readonly notTucked?: true;
-  /** Authored mechanism family used by the shared district mechanism renderer. */
-  readonly mechanism?: 'army-checkpoint' | 'market-doors' | 'metro-exit';
+  /** Authored mechanism behaviour used by the shared district mechanism renderer. */
+  readonly mechanism?: 'boom-gate' | 'swing-doors' | 'gate-leaf';
+  /** Enterable building: its roof is batched separately and lifted while the player is inside. */
+  readonly splitRoof?: true;
+  /** Flat roof deck authored in the near-black UI token; drawn as asphalt instead. */
+  readonly darkRoofDeck?: true;
+  /** Bay floor authored in asphalt; drawn as the concrete apron instead. */
+  readonly concreteInteriorFloor?: true;
   /** Interior grade bounds use this placement's visual bounds. */
   readonly interiorGrade?: true;
   /** Crossing placement draws at its authored vertical transform and receives the wide survey geometry. */
@@ -119,30 +125,51 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.fire-hydrant': { hydrantPalette: true },
   'prop.street-lamp': { singleLight: true },
   'prop.checkpoint-gate': { splitDoors: ['gateArm'] },
-  'kit.army-checkpoint': { splitDoors: ['gateArm'], mechanism: 'army-checkpoint' },
-  'kit.market-doors': { splitDoors: ['marketLeafL', 'marketLeafR'], mechanism: 'market-doors' },
-  'int.metro-exit': { splitDoors: ['exitGate'], mechanism: 'metro-exit' },
+  'kit.army-checkpoint': { splitDoors: ['gateArm'], mechanism: 'boom-gate' },
+  'kit.market-doors': { splitDoors: ['marketLeafL', 'marketLeafR'], mechanism: 'swing-doors' },
+  'int.metro-exit': { splitDoors: ['exitGate'], mechanism: 'gate-leaf' },
   'kit.dispersal-platform': { deckSurface: true, notTucked: true },
   'kit.dispersal-console': { occluderLensFraction: 0.25 },
   'kit.highway-onramp': { deckSurface: true, highwaySurface: true, railJoints: true },
   'kit.rail-crossing': { wideCrossing: true },
-  'int.basement-cellar': { interiorGrade: true },
+  'int.basement-cellar': { interiorGrade: true, splitRoof: true },
   'pickup.headlamp': { pickupGlow: true },
-  'wpn.rocket-launcher': { gunHoldOffset: 0.32, longGunHold: { scale: 0.8, support: [0.31, -0.02, -0.045], stance: 0.8, protract: 1.2, reach: 0.5, drop: 0.05, lateral: 0.18 } },
-  'wpn.machine-gun': { gunHoldOffset: 0.14, longGunHold: { scale: 0.55, support: [0.485, 0.09, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.05 } },
-  'wpn.assault-rifle': { gunHoldOffset: 0.1, longGunHold: { scale: 0.65, support: [0.3, 0.085, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0.06, lateral: 0.05 } },
+  'wpn.rocket-launcher': {
+    gunHoldOffset: 0.32,
+    longGunHold: { scale: 0.8, support: [0.31, -0.02, -0.045], stance: 0.8, protract: 1.2, reach: 0.5, drop: 0.05, lateral: 0.18 },
+  },
+  'wpn.machine-gun': {
+    gunHoldOffset: 0.14,
+    longGunHold: { scale: 0.55, support: [0.485, 0.09, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.05 },
+  },
+  'wpn.assault-rifle': {
+    gunHoldOffset: 0.1,
+    longGunHold: { scale: 0.65, support: [0.3, 0.085, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0.06, lateral: 0.05 },
+  },
   'wpn.pistol': { gunHoldOffset: 0 },
-  'wpn.hunting-rifle': { longGunHold: { scale: 0.65, support: [0.34, 0.015, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0, lateral: 0.05 } },
-  'wpn.shotgun': { longGunHold: { scale: 0.65, support: [0.38, 0.05, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0.03, lateral: 0.05 } },
-  'wpn.flamethrower': { longGunHold: { scale: 0.65, support: [0.42, 0, 0], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.05 } },
-  'wpn.smg': { longGunHold: { scale: 0.65, support: [0.34, 0.13, -0.04], stance: 0.4, protract: 1.2, reach: 0.65, drop: 0.09, lateral: 0.05 } },
+  'wpn.hunting-rifle': {
+    longGunHold: { scale: 0.65, support: [0.34, 0.015, -0.04], stance: 0.3, protract: 1.2, reach: 0.55, drop: 0, lateral: 0.05 },
+  },
+  'wpn.shotgun': {
+    longGunHold: { scale: 0.65, support: [0.38, 0.05, -0.04], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0.03, lateral: 0.05 },
+  },
+  'wpn.flamethrower': {
+    longGunHold: { scale: 0.65, support: [0.42, 0, 0], stance: 0.3, protract: 1.2, reach: 0.45, drop: 0, lateral: 0.05 },
+  },
+  'wpn.smg': {
+    longGunHold: { scale: 0.65, support: [0.34, 0.13, -0.04], stance: 0.4, protract: 1.2, reach: 0.65, drop: 0.09, lateral: 0.05 },
+  },
   'wpn.fists': { smallActionPlaceholder: true },
   'wpn.kick': { smallActionPlaceholder: true },
   'bld.metro-entrance': { splitDoors: ['shutter'], solidLeaf: 'shutter' },
   'prop.l10-warning-effigy': { splitDoors: ['swing'] },
   'prop.l10-field-tent': { splitDoors: ['flapL', 'flapR'] },
   'bld.joes-diner': { neonSign: true },
-  'bld.fire-station': { openBays: ['door_bay_L', 'door_bay_R'] },
+  'bld.garage-detached': { splitRoof: true },
+  'bld.courier-depot': { splitRoof: true },
+  'bld.clinic-annex': { splitRoof: true },
+  'bld.cafe-corner': { splitRoof: true },
+  'bld.fire-station': { openBays: ['door_bay_L', 'door_bay_R'], splitRoof: true, concreteInteriorFloor: true },
   'bld.house-a': gable,
   'bld.house-b': gable,
   'bld.house-c': gable,
@@ -159,7 +186,10 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'veh.evac-bus': { hingedWheels: true, coachRoster: true, clearPanes: true },
   'veh.school-bus': { hingedWheels: true },
   'veh.wreck': { wreck: true },
-  'bld.supermarket': { rescueCutaway: true },
+  'bld.supermarket': { rescueCutaway: true, splitRoof: true, darkRoofDeck: true },
+  'bld.pharmacy': { splitRoof: true, darkRoofDeck: true },
+  'bld.gym': { splitRoof: true },
+  'bld.cure-motor-shelter': { splitRoof: true },
   'npc.civilian-kid': { heightRatio: 1.4744 / 1.8 },
   'npc.brother': { heightRatio: 1.4265 / 1.8 },
   'npc.civilian-elderly': { authoredCane: 'remove', soleClearanceM: 0.001 },
