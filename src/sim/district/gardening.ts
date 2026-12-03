@@ -1,5 +1,5 @@
-import type { Point } from './types';
 import { dHypot } from '../../core/deterministicMath';
+type Point = { x: number; z: number };
 
 /** World-space footprint of a flower prop: a single flower is a zero-size box, a flower bed its visual AABB. */
 interface FlowerBox {

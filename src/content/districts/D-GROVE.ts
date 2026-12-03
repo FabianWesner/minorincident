@@ -1,12 +1,29 @@
-import { anchor, type DistrictGameplay } from '../../content/districts/types';
+import { anchor, type DistrictGameplay } from './types';
+import { civilianRoutineLabels } from '../../data/npcs';
+/* eslint-disable level/no-mission-id-literal -- these anchors belong to the shared D-GROVE district, populated by L1 and L4. */
 /**
  * D-GROVE: gameplay-only data on the skeleton layout. Lane A refines the layout; lane E wires objectives and
- * interactions through the mission (src/levels/missions.ts), so this table only carries the static markers.
+ * interactions through the mission, with the morning population's stable routine and landmark anchors.
  */
 export const gameplay: DistrictGameplay = {
   id: 'D-GROVE',
   companionSafe: true,
   morningTown: true,
+  populationRoutines: civilianRoutineLabels,
+  populationLandmarks: { garage: 'garage-door', lab: 'lab-door', fireStation: 'fire-bay-door' },
+  populationClearAnchors: [
+    'bike-start',
+    'parcel-counter',
+    'parcel-door',
+    'lab-bike-rack',
+    'lab-gate',
+    'lab-door',
+    'garage-door',
+    'garage-bat',
+    'fire-bay-door',
+    'fire-bay-trigger',
+    'carwash-start',
+  ],
   playerStart: anchor('player-start'),
   spawns: [anchor('player-start')],
   spawnVolumes: [{ center: anchor('player-start'), radius: 1 }],

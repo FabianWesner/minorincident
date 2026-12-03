@@ -8,8 +8,8 @@ import type { CivilianActivity, CivilianProp } from '../../sim/npc/types';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { doorExit, emergeResident, layoutHouseDoors, walkResidents } from '../../sim/outbreak/HouseEmergence';
-import { standNear } from '../../sim/npc/gardening';
-import { seatAnchor } from '../../sim/npc/seats';
+import { standNear } from '../../sim/district/gardening';
+import { seatAnchor } from '../../sim/district/seats';
 import { allyState } from '../../sim/npc/types';
 import { doorwayOf } from '../../data/buildingDoors';
 import { alphaLooks } from '../../data/alphaLooks';
@@ -743,7 +743,7 @@ export class LabActors {
         .filter(p => p.assetId === target)
         .sort((a, b) => Math.hypot(a.position[0], a.position[2]) - Math.hypot(b.position[0], b.position[2]))[0];
     if (!bench) throw new Error(`sit: no placement ${target}`);
-    // Authored seat anchor (src/sim/npc/seats.ts) where one exists: hip over the seat, root lifted by `seatLift`.
+    // Authored seat anchor (src/sim/district/seats.ts) where one exists: hip over the seat, root lifted by `seatLift`.
     const anchored = seatAnchor(bench.assetId, bench.position, bench.yaw, bench.scale);
     const seat = anchored ?? { x: bench.position[0], z: bench.position[2] },
       front = { x: Math.cos(bench.yaw), z: -Math.sin(bench.yaw) };

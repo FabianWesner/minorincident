@@ -127,7 +127,7 @@ def planter(l,x,z):
     for dx in [-.48,.48]:l.box('planter-post','picketWhite',[.06,.4,.065],[x+dx,.23,z+.3])
 
 
-# Seated civilians (the npc-sit pose, src/sim/npc/seats.ts) have short legs: benches and chairs they sit on are squashed
+# Seated civilians (the npc-sit pose, src/sim/district/seats.ts) have short legs: benches and chairs they sit on are squashed
 # vertically so the feet reach the ground while the thighs rest on the seat.
 SEAT_SY={'bench':.58,'lawn-chair':.68}
 

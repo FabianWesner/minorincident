@@ -34,7 +34,7 @@ import type { SimWorld } from '../../../sim/root/SimWorld';
 import { framesPerClip, civilianClips } from '../../characters/bakeInfected';
 import { loadGate } from '../../assets/loadGate';
 import { RoutineProps } from '../RoutineProps';
-import { sitHipHeight } from '../../../sim/npc/seats';
+import { sitHipHeight } from '../../../sim/district/seats';
 import { CrowdPosePalette } from '../../characters/CrowdPosePalette';
 import { MotionPresentation, crowdTurnRate } from '../../characters/MotionPresentation';
 import { CrowdGunAim } from '../../characters/GunAim';

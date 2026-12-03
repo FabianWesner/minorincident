@@ -6,7 +6,7 @@ import { dropPath } from '../../../sim/steering/route';
 import { readyCarriedAlly } from '../../../sim/outbreak/Allies';
 import { allyState } from '../../../sim/npc/types';
 import { Outbreak } from '../../../sim/outbreak/Outbreak';
-import { seatAnchor } from '../../../sim/npc/seats';
+import { seatAnchor } from '../../../sim/district/seats';
 import { l6, l6Entries, l6Doors } from '../data';
 import { survivorRoster } from '../../../data/survivorRoster';
 import type { EntitySnapshot } from '../../../sim/world/types';

@@ -97,3 +97,12 @@ export const coreCivilianModels = [
   'npc.police-officer',
   'npc.national-guard',
 ];
+/** Neutral serialized tags for shared civilian schedules; districts may supply their own authored label set. */
+export const civilianRoutineLabels = {
+  walk: 'civ/walk',
+  look: 'civ/look',
+  chat: 'civ/chat',
+  seat: 'civ/seat',
+  flowers: 'civ/flowers',
+  haven: 'civ/haven',
+} as const;

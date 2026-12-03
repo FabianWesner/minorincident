@@ -288,7 +288,7 @@ export const levelTen: LevelPackage = {
           adoptLiveArsenal(save, progress);
           save.world = structuredClone(progress.world);
         }
-        save.levelResume = { ...world.systems.missions.saveResume(live.atCheckpoint), cameraZoom: live.cameraZoom() };
+        save.levelResume = { ...world.systems.missions.saveResume(live.atCheckpoint), level: 'L10', cameraZoom: live.cameraZoom() };
       }
     },
   },

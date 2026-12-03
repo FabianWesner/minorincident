@@ -144,8 +144,20 @@ export interface DistrictGameplay {
   id: DistrictId;
   /** The corgi is safe here: it cannot be hurt, has no courage bar and warns instead of fighting (spec 5.8). */
   companionSafe?: boolean;
-  /** The town of the living morning population and its refuge doors (src/sim/outbreak/GrovePopulation.ts). */
+  /** The town of the living morning population and its refuge doors (src/sim/district/GrovePopulation.ts). */
   morningTown?: boolean;
+  /** Stable neutral labels stored on civilian schedules for this district's routines. */
+  populationRoutines?: {
+    readonly walk: string;
+    readonly look: string;
+    readonly chat: string;
+    readonly seat: string;
+    readonly flowers: string;
+    readonly haven: string;
+  };
+  /** Landmark anchors and interaction-clearance anchors for morning population placement. */
+  populationLandmarks?: { readonly garage: string; readonly lab: string; readonly fireStation: string };
+  populationClearAnchors?: readonly string[];
   playerStart: PositionRef;
   spawns: PositionRef[];
   spawnVolumes: { center: PositionRef; radius: number }[];

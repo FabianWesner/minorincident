@@ -5,14 +5,14 @@ import { isLevelId, levelPackage, levelPackages } from '../level/levelRegistry';
 import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
-import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, validRacks, type CampaignSave } from './Campaign';
+import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel, validRacks, type CampaignSave } from './Campaign';
 import { lastLevelNumber, levelAt } from '../level/level';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 export const SAVE_KEY = 'minor-incident.campaign';
-/** The level whose mid-level resume the save carries (`levelResume`) validates and migrates it. */
-function resumeCodec(): NonNullable<import('../level/level').LevelCampaign['resume']> {
-  const codec = levelPackages().find(p => p.campaign.resume)?.campaign.resume;
+/** The saved level owns the codec for its mid-level checkpoint. */
+function resumeCodec(id: string): NonNullable<import('../level/level').LevelCampaign['resume']> {
+  const codec = levelPackage(id)?.campaign.resume;
   if (!codec) throw new Error('No level package owns the campaign resume');
   return codec;
 }
@@ -227,6 +227,36 @@ export function migrateResumeSeams(resume: unknown): unknown {
   }
   return out;
 }
+/** Routine labels are serialized with civilians; migrate the former level-prefixed labels on loaded checkpoints. */
+function migrateRoutineAnchors(resume: Record<string, unknown>): Record<string, unknown> {
+  let out: Record<string, unknown> | undefined;
+  /* eslint-disable level/no-level-id-literal -- these legacy labels must remain recognizable while migrating saved schedules. */
+  const renamed: Record<string, string> = {
+    'l1/walk': 'civ/walk',
+    'l1/look': 'civ/look',
+    'l1/chat': 'civ/chat',
+    'l1/seat': 'civ/seat',
+    'l1/flowers': 'civ/flowers',
+    'l2/haven': 'civ/haven',
+  };
+  /* eslint-enable level/no-level-id-literal */
+  for (const key of ['current', 'checkpoint']) {
+    const checkpoint = resume[key];
+    if (!record(checkpoint) || !Array.isArray(checkpoint.entities)) continue;
+    let changed = false;
+    const entities = checkpoint.entities.map(entity => {
+      if (!record(entity) || !record(entity.civilian) || !Array.isArray(entity.civilian.schedule)) return entity;
+      const schedule = entity.civilian.schedule.map(item => {
+        if (!record(item) || typeof item.anchor !== 'string' || !renamed[item.anchor]) return item;
+        changed = true;
+        return { ...item, anchor: renamed[item.anchor] };
+      });
+      return changed ? { ...entity, civilian: { ...entity.civilian, schedule } } : entity;
+    });
+    if (changed) (out ??= { ...resume })[key] = { ...checkpoint, entities };
+  }
+  return out ?? resume;
+}
 /** A resume record whose saved mission states carry a lighting preset under its former name, renamed (same object otherwise). */
 function migrateResumeLighting(resume: Record<string, unknown>): Record<string, unknown> {
   let out: Record<string, unknown> | undefined;
@@ -267,7 +297,7 @@ export function migrate(raw: unknown): unknown {
   if (record(raw) && raw.levelResume !== undefined) {
     let resume = raw.levelResume;
     if (record(resume)) {
-      resume = { ...migrateResumeLighting(resume) };
+      resume = { ...migrateRoutineAnchors(migrateResumeLighting(resume)) };
       for (const key of ['current', 'checkpoint']) {
         const checkpoint = (resume as Record<string, unknown>)[key];
         if (record(checkpoint) && record(checkpoint.arsenal)) {
@@ -306,7 +336,12 @@ export function migrate(raw: unknown): unknown {
         }
       }
     }
-    raw = { ...raw, levelResume: resumeCodec().migrate(resume) };
+    const level = isLevelId((resume as Record<string, unknown>).level as string)
+      ? ((resume as Record<string, unknown>).level as string)
+      : (resumableLevel(raw as unknown as CampaignSave) ?? levelAt(Number((raw as Record<string, unknown>).unlockedLevel)));
+    if (!level) throw new Error('Resume record has no owning level');
+    resume = { ...(resume as Record<string, unknown>), level };
+    raw = { ...raw, levelResume: resumeCodec(level).migrate(resume) };
   }
   for (const level of levelPackages()) {
     const own = level.campaign.saveRecord;
@@ -423,9 +458,10 @@ function validProgressRecords(save: CampaignSave): boolean {
     )
       return false;
     if (
-      !levelPackage(levelAt(save.unlockedLevel))?.campaign.resume ||
-      !resumeCodec().valid(resume.current) ||
-      !resumeCodec().valid(resume.checkpoint) ||
+      !isLevelId(resume.level) ||
+      !levelPackage(resume.level)?.campaign.resume ||
+      !resumeCodec(resume.level).valid(resume.current) ||
+      !resumeCodec(resume.level).valid(resume.checkpoint) ||
       resume.current.state.checkpoint !== resume.checkpoint.state.checkpoint ||
       JSON.stringify(resume.current.arsenal) !== JSON.stringify({ ownedActions: save.ownedActions, racks: save.racks })
     )

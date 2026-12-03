@@ -1,5 +1,5 @@
-import type { Point } from './types';
 import { dCos, dSin } from '../../core/deterministicMath';
+type Point = { x: number; z: number };
 
 /**
  * Authored seat anchors of the props civilians sit on. The `npc-sit` clip is a fixed pose (thighs level, shins vertical):
