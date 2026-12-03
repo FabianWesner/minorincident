@@ -492,6 +492,27 @@ test('one-caller commands exposed by LevelViewHost services are declared view se
     );
 });
 
+function viewImplementation(checker: ts.TypeChecker, value: ts.Node): ts.Node {
+  let implementation = value;
+  const visited = new Set<ts.Node>();
+  while (!visited.has(implementation)) {
+    visited.add(implementation);
+    if (ts.isParenthesizedExpression(implementation) || ts.isAsExpression(implementation) || ts.isNonNullExpression(implementation)) {
+      implementation = implementation.expression;
+      continue;
+    }
+    if (!ts.isIdentifier(implementation)) break;
+    let symbol = ts.isShorthandPropertyAssignment(implementation.parent)
+      ? checker.getShorthandAssignmentValueSymbol(implementation.parent)
+      : checker.getSymbolAtLocation(implementation);
+    if (symbol?.flags && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+    const declaration = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+    if (!declaration) break;
+    implementation = ts.isVariableDeclaration(declaration) && declaration.initializer ? declaration.initializer : declaration;
+  }
+  return implementation;
+}
+
 test('one-implementer LevelView class slots are declared view seams', () => {
   const contractFile = 'src/render/levelView.ts';
   const contractSource = ts.createSourceFile(contractFile, readFileSync(contractFile, 'utf8'), ts.ScriptTarget.Latest, true);
@@ -523,23 +544,7 @@ test('one-implementer LevelView class slots are declared view seams', () => {
       const users = owners.get(name) ?? new Set<string>();
       users.add(ownerLevel);
       owners.set(name, users);
-      let implementation = value;
-      const visited = new Set<ts.Node>();
-      while (!visited.has(implementation)) {
-        visited.add(implementation);
-        if (ts.isParenthesizedExpression(implementation) || ts.isAsExpression(implementation) || ts.isNonNullExpression(implementation)) {
-          implementation = implementation.expression;
-          continue;
-        }
-        if (!ts.isIdentifier(implementation)) break;
-        let symbol = ts.isShorthandPropertyAssignment(implementation.parent)
-          ? checker.getShorthandAssignmentValueSymbol(implementation.parent)
-          : checker.getSymbolAtLocation(implementation);
-        if (symbol?.flags && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-        const declaration = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
-        if (!declaration) break;
-        implementation = ts.isVariableDeclaration(declaration) && declaration.initializer ? declaration.initializer : declaration;
-      }
+      const implementation = viewImplementation(checker, value);
       const ids = implementations.get(name) ?? new Set<string>();
       ids.add(`${implementation.getSourceFile().fileName}:${implementation.pos}`);
       implementations.set(name, ids);
@@ -627,25 +632,10 @@ test('one-implementer LevelViews registry slots are declared view seams', () => 
           owners.set(property.name, users);
           const declaration = property.valueDeclaration ?? property.declarations?.[0];
           if (!declaration) throw new Error(`Cannot resolve LevelViews.${property.name} in ${file}`);
-          let implementation: ts.Node = ts.isPropertyAssignment(declaration)
+          const value: ts.Node = ts.isPropertyAssignment(declaration)
             ? declaration.initializer
             : ts.isShorthandPropertyAssignment(declaration) ? declaration.name : declaration;
-          const visited = new Set<ts.Node>();
-          while (!visited.has(implementation)) {
-            visited.add(implementation);
-            if (ts.isParenthesizedExpression(implementation) || ts.isAsExpression(implementation) || ts.isNonNullExpression(implementation)) {
-              implementation = implementation.expression;
-              continue;
-            }
-            if (!ts.isIdentifier(implementation)) break;
-            let symbol = ts.isShorthandPropertyAssignment(implementation.parent)
-              ? checker.getShorthandAssignmentValueSymbol(implementation.parent)
-              : checker.getSymbolAtLocation(implementation);
-            if (symbol?.flags && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-            const target = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
-            if (!target) break;
-            implementation = ts.isVariableDeclaration(target) && target.initializer ? target.initializer : target;
-          }
+          const implementation = viewImplementation(checker, value);
           const ids = implementations.get(property.name) ?? new Set<string>();
           ids.add(`${implementation.getSourceFile().fileName}:${implementation.pos}`);
           implementations.set(property.name, ids);
