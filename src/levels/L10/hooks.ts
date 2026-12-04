@@ -1,3 +1,4 @@
+import { l10Services } from './services';
 import { pursuitProfile } from './mega/profile';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 /** Level 10 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
@@ -27,6 +28,14 @@ function cureStock(p: Placement): void {
 }
 
 export const level10Hooks: LevelSimHooks = {
+  hitResponse: (world, event) => l10Services(world).concernHooks.hitResponse.value?.(event),
+  hitAdmission: (world, event) => l10Services(world).concernHooks.hitAdmission.value?.(event),
+  crowdImpact: (world, event) => l10Services(world).concernHooks.crowdImpact.value?.(event),
+  lifecycle: (world, event) => l10Services(world).concernHooks.lifecycle.value?.(event),
+  separation: (world, event) => l10Services(world).concernHooks.separation.value?.(event),
+  projectilePolicy: (world, event) => l10Services(world).concernHooks.projectilePolicy.value?.(event),
+  specialPolicy: (world, event) => l10Services(world).concernHooks.specialPolicy.value?.(event),
+
   damageScale(world, target, hit) {
     const origin = hit.shotOrigin ?? hit.origin;
     const armour = pursuitProfile(world).armour;

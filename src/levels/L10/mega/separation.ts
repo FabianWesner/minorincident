@@ -1,10 +1,10 @@
+import { l10Services } from '../services';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 /** The pursuer keeps committed attack poses and resolves crowd overlap by at most 20 cm per tick. */
 export function installPursuitSeparation(world: SimWorld): () => void {
-  const ai = world.systems.infected!,
-    shifts = new Map<number, number>();
+  const shifts = new Map<number, number>();
   let tick = -1;
-  const concern = ai.installSeparation(event => {
+  const concern = l10Services(world).concernHooks.separation.install(event => {
     if (event.type === 'separation.pose.considering') {
       const actor = world.entities.get(event.actorId);
       if (actor?.infected?.pursuit && actor.infected.specialAttack) return { claim: true };

@@ -2,8 +2,8 @@ import { expect, test, vi } from 'vitest';
 import { emptyInput } from '../../src/core/InputFrame';
 import { sampleMega, megaReport, megaReference } from '../../src/levels/L10/labProbes';
 import type { LabMegaProbe } from '../../src/sim/level/labFixture';
-import { setupFixture } from '../../src/levels/L10/labFixtures';
-import { l10PursuitOf } from '../../src/levels/L10/services';
+import { bindL10LabFixture, setupFixture } from '../../src/levels/L10/labFixtures';
+import { l10PursuitOf, l10Services } from '../../src/levels/L10/services';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 
 test('bare lab pursuit advances through coarse residency into detailed movement', async () => {
@@ -76,7 +76,8 @@ test('Alpha special admission keeps its claim when support admission nests on th
   try {
     world.loadScenario('horde-arena', 10);
     const ai = world.systems.infected!;
-    const stop = ai.installSpecialPolicy(event => {
+    bindL10LabFixture(world);
+    const stop = l10Services(world).concernHooks.specialPolicy.install(event => {
       if (event.type === 'alpha.special.considering') {
         expect(ai.prepareSupport(event.actorId, event.targetId)).toBe(false);
         return { result: true };

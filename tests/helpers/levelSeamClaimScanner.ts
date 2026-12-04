@@ -374,7 +374,7 @@ export function typedPreparationHooks(root = process.cwd(), program = architectu
             if (!argument || !isIdentifier(parameter.name)) continue;
             const target = isPropertyAccessExpression(argument) && argument.name.text === 'value'
               ? memberSymbol(checker, argument.expression)
-              : memberSymbol(checker, argument), registration = target && registered.get(target);
+              : memberSymbol(checker, argument), registration = target && (registered.get(target) ?? (target.declarations?.some(declaration => ts.isMethodSignature(declaration) && ts.isInterfaceDeclaration(declaration.parent) && declaration.parent.name.text === 'LevelSimHooks') ? `hooks.${target.name}` : undefined));
             if (!registration) continue;
             const symbol = checker.getSymbolAtLocation(parameter.name);
             function claimed(child: ts.Node): void {

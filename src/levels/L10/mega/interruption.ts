@@ -1,3 +1,4 @@
+import { l10Services } from '../services';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { DamageEvent } from '../../../sim/combat/Damage';
 import { interruptActor } from '../../../sim/combat/interruptActor';
@@ -6,9 +7,8 @@ import { ticksCeil } from '../../../core/maths';
 import { pursuitProfile } from './profile';
 /** The pursuer owns its interruption cooldown and per-hit reaction decisions; this bookkeeping never enters shared state. */
 export function installPursuitInterruption(world: SimWorld): () => void {
-  const damage = world.systems.combat!.damage,
-    reactions = new WeakMap<DamageEvent, boolean>();
-  return damage.installHitResponse(event => {
+  const reactions = new WeakMap<DamageEvent, boolean>();
+  return l10Services(world).concernHooks.hitResponse.install(event => {
     if (event.type === 'damage.interrupting') {
       const target = world.entities.get(event.targetId),
         b = target?.infected;

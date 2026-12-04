@@ -1,3 +1,4 @@
+import { PursuitConcernHooks } from './mega/concernHooks';
 /** The L10 world services that exist before the Mission (the encounter director). */
 import type { LevelWorldServices, SnapshotSeam } from '../../sim/level/level';
 import type { LevelTenEncounters } from './LevelTenEncounters';
@@ -5,6 +6,7 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 import type { MegaPursuit } from './mega/MegaPursuit';
 
 export class L10Services implements LevelWorldServices {
+  readonly concernHooks = new PursuitConcernHooks();
   encounters: LevelTenEncounters | null = null;
   profile: import('./mega/profile').MegaProfile | null = null;
   pursuit: SnapshotSeam | null = null;

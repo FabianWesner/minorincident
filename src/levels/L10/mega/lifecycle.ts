@@ -1,3 +1,4 @@
+import { l10Services } from '../services';
 import { installPursuitInterruption } from './interruption';
 import { installPursuitHitResponses } from './hitResponses';
 import { installPursuitHitAdmission } from './hitAdmission';
@@ -6,11 +7,10 @@ import { dHypot } from '../../../core/deterministicMath';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 /** The persistent pursuer stays resident and converts a stun application into its authored hit interruption. */
 export function installPursuitLifecycle(world: SimWorld): () => void {
-  const ai = world.systems.infected!;
   const stopInterruption = installPursuitInterruption(world);
   const stopResponses = installPursuitHitResponses(world);
   const stopAdmission = installPursuitHitAdmission(world);
-  const concern = ai.installLifecycle(event => {
+  const concern = l10Services(world).concernHooks.lifecycle.install(event => {
     if (event.type === 'status.applying') {
       if ((event.def.kind !== 'stunned' && event.def.kind !== 'pinned')) return;
       const target = world.entities.get(event.actorId);

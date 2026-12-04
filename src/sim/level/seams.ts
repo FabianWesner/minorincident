@@ -170,14 +170,7 @@ export const levelSeams = {
     'human.moved': { levels: [3, 4], reason: 'Each level applies its authored contact action after ordinary human movement.' },
   },
   commands: {
-    'infected.installLifecycle': { levels: [10], reason: 'L10 owns pursuit residency, status response and corpse/solid restoration across actor lifecycle changes.' },
-    'infected.installSeparation': { levels: [10], reason: 'L10 retains committed attack poses and bounds cumulative crowd displacement per actor and tick.' },
-    'infected.installProjectilePolicy': { levels: [10], reason: 'L10 owns living-missile and rubble pickup, launch range, impact cues and settling damage.' },
-    'infected.installSpecialPolicy': { levels: [10], reason: 'L10 starts, updates and recovers pursuit moves while retaining its authored target.' },
     'infected.grids.attach': { levels: [10], reason: 'L10 attaches its owned pursuit admission grid to the shared infected grid registry.' },
-    'combat.damage.installHitResponse': { levels: [10], reason: 'L10 supplies pursuit interruption, stagger and flinch decisions through one hit-response hook.' },
-    'combat.damage.installHitAdmission': { levels: [10], reason: 'L10 supplies pursuit mortality and rocket deduplication through one admission hook.' },
-    'combat.damage.installCrowdImpact': { levels: [10], reason: 'L10 supplies poise, knockdown recovery and capped crowd-impact handling through one concern hook.' },
 
 
     'combat.overrideDamageAmount': { levels: [10], reason: 'L10 supplies the resolved pursuit hit amount.' },
@@ -392,6 +385,14 @@ export const levelSeams = {
     },
   },
   hooks: {
+    'hooks.hitResponse': { levels: [10], reason: 'L10 supplies pursuit interruption, stagger and flinch decisions through one hit-response hook.' },
+    'hooks.hitAdmission': { levels: [10], reason: 'L10 supplies pursuit mortality and rocket deduplication through one admission hook.' },
+    'hooks.crowdImpact': { levels: [10], reason: 'L10 supplies poise, knockdown recovery and capped crowd-impact handling through one concern hook.' },
+    'hooks.lifecycle': { levels: [10], reason: 'L10 owns pursuit residency, status response and corpse/solid restoration across actor lifecycle changes.' },
+    'hooks.separation': { levels: [10], reason: 'L10 retains committed attack poses and bounds cumulative crowd displacement per actor and tick.' },
+    'hooks.projectilePolicy': { levels: [10], reason: 'L10 owns living-missile and rubble pickup, launch range, impact cues and settling damage.' },
+    'hooks.specialPolicy': { levels: [10], reason: 'L10 starts, updates and recovers pursuit moves while retaining its authored target.' },
+
     'hooks.actorPursuit': { levels: [10], reason: 'L10 owns global Mega pursuit movement at the infected pursuit step.' },
     'hooks.infected.excludeSupportActor': {
       levels: [8],

@@ -158,6 +158,21 @@ export interface FollowerDefence {
  * lifecycle in LevelController.
  */
 export interface LevelSimHooks {
+  /** Declared encounter hitResponse decision. */
+  hitResponse?(world: SimWorld, event: import('../combat/damagePolicy').DamagePolicyEvent): import('../combat/damagePolicy').DamagePolicyReply | undefined;
+  /** Declared encounter hitAdmission decision. */
+  hitAdmission?(world: SimWorld, event: import('../combat/damagePolicy').DamagePolicyEvent): import('../combat/damagePolicy').DamagePolicyReply | undefined;
+  /** Declared encounter crowdImpact decision. */
+  crowdImpact?(world: SimWorld, event: import('../combat/damagePolicy').DamagePolicyEvent): import('../combat/damagePolicy').DamagePolicyReply | undefined;
+  /** Declared encounter lifecycle decision. */
+  lifecycle?(world: SimWorld, event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
+  /** Declared encounter separation decision. */
+  separation?(world: SimWorld, event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
+  /** Declared encounter projectilePolicy decision. */
+  projectilePolicy?(world: SimWorld, event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
+  /** Declared encounter specialPolicy decision. */
+  specialPolicy?(world: SimWorld, event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
+
   /** Authored pursuit movement after ordinary close-range support acquisition. */
   actorPursuit?(world: SimWorld, entity: EntitySnapshot): boolean | undefined;
   /** Combat response data for an authored actor. */

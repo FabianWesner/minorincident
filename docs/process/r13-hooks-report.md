@@ -25,3 +25,13 @@
 - Code and report committed as `245cbf77` (`fix(sim): unify level hook slots and transport save validation`).
 - Follow-up audit: the helper removes duplicated restoration code, but the explicit brief requires ONE extension mechanism on these systems. Package hooks and scoped concern installers still coexist, so R13-m4 remains incomplete pending consolidation.
 - Remote engine/shared gate completed on runner 91.98.42.75: 356/358 passed; two architecture tests exceeded the unchanged 30 s timeout. Isolated remote rerun of level-owned-reads passed 5/5 (first scan 28.1 s). Isolated runtime-field-owners still timed out (35.6 s). This gate remains red; local architecture remains 27/27 green. No timeout was increased.
+
+## Consolidation follow-up
+
+Shared Damage and InfectedSystem now use only LevelSimHooks for all seven concerns. The old public install methods
+are removed, and their command catalogue entries have become named hook entries. L10 owns encounter callback state
+and teardown in its own service. Bare lab fixtures bind the same package hooks. The scanner follows the typed
+LevelSimHooks declaration into ClaimPoint calls. This is a declared seam conversion, not neutral data.
+
+After consolidation, TypeScript app checking and architecture plus L10 lab regression pass (30/30 tests).
+Full final gates, sequential fingerprints and remote suite must be rerun before completion.

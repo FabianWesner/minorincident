@@ -1,10 +1,10 @@
+import { l10Services } from '../services';
 import { megaAlpha } from './constants';
 import { pursuitMovePolicy } from './movePolicy';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 /** The pursuer emits its impact cue and hurts a living missile when it lands. */
 export function installPursuitProjectiles(world: SimWorld): () => void {
-  const ai = world.systems.infected!;
-  const concern = ai.installProjectilePolicy(event => {
+  const concern = l10Services(world).concernHooks.projectilePolicy.install(event => {
     if (event.type === 'projectile.impacted') {
       if (!world.entities.get(event.actorId)?.infected?.pursuit) return;
       world.events.emit({ type: 'mega.move-impact', tick: world.tick, sourceId: event.actorId, position: event.position });

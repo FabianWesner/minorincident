@@ -1,3 +1,4 @@
+import { l10Services } from '../services';
 import { pursuitMovePolicy } from './movePolicy';
 import { installPursuitLifecycle } from './lifecycle';
 import { installPursuitProjectiles } from './projectiles';
@@ -74,11 +75,10 @@ export function startPursuitSpecial(
 
 /** Register the same L10 start seam in campaign worlds and bare pursuit fixtures. */
 export function installPursuitSpecials(world: SimWorld): () => void {
-  const ai = world.systems.infected!;
   const stopLifecycle = installPursuitLifecycle(world);
   const stopProjectiles = installPursuitProjectiles(world);
   const stopSeparation = installPursuitSeparation(world);
-  const concern = ai.installSpecialPolicy(event => {
+  const concern = l10Services(world).concernHooks.specialPolicy.install(event => {
     if (event.type === 'special.starting') {
       const actor = world.entities.get(event.actorId);
       if (!actor?.infected?.pursuit) return;

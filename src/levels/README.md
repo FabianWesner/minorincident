@@ -76,9 +76,9 @@ through its registered tool capability.
 `hooks.ts` contains shared multi-level strategies and the level-owned implementations of explicitly catalogued seams. Do
 not model a constant as a callback or rename a boolean as an enum to preserve a one-level behavior branch.
 
-Use `world.hooks` for decisions available for the full lifetime of the loaded level. Use a system concern hook slot only
-when its owner is installed and removed with a narrower runtime lifecycle (for example, L10's active Mega encounter);
-the slot's `HookSlot<T>` supplies the shared replacement and safe-disposal behavior.
+Use `world.hooks` for level decisions in shared systems, including encounter concerns. L10 owns the narrower
+encounter lifetime and callback state in its service; shared Damage and InfectedSystem expose no hook installers.
+Every concern remains independently declared in `src/sim/level/seams.ts`.
 
 Examples of numeric and table data:
 
