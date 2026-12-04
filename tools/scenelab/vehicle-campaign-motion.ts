@@ -73,7 +73,7 @@ try {
     await api.screenshotReady();
     if (!fixture) api.bot.start('complete');
     const game = (window.__SCENE__ as unknown as { game: Game }).game;
-    const registry = game.world.solids as unknown as { hulls: Map<number, { entity: EntitySnapshot; boxes: SolidBox[] }> };
+    const registry = (game.world.solids as unknown as { scenery: { hulls: Map<number, { entity: EntitySnapshot; boxes: SolidBox[] }> } }).scenery;
     const stagedActors: number[] = [];
     if (fixture) {
       const w = game.world;
@@ -128,9 +128,9 @@ try {
           actor = candidates[0].id;
           const crowd = (
             game.view as unknown as {
-              crowd: { footwork: CrowdFootwork; batches: Map<string, { locomotion: { reset(id: number): void } }> } | null;
+              actors: { crowd: { footwork: CrowdFootwork; batches: Map<string, { locomotion: { reset(id: number): void } }> } | null };
             }
-          ).crowd;
+          ).actors.crowd;
           crowd?.footwork.states.delete(actor);
           crowd?.footwork.far.delete(actor);
           for (const batch of crowd?.batches.values() ?? []) batch.locomotion.reset(actor);
@@ -316,7 +316,7 @@ try {
         if (hulls.some(h => gap(h.boxes, e.transform.x, floor + 0.7, e.transform.z) <= 3)) hullActors.add(e.id);
         const { context, contexts } = policy.contexts(w, level);
         const footwork = contactIds.includes(e.id)
-          ? (game.view as unknown as { crowd: { footwork: CrowdFootwork } | null }).crowd?.footwork
+          ? (game.view as unknown as { actors: { crowd: { footwork: CrowdFootwork } | null } }).actors.crowd?.footwork
           : undefined;
         const detailed = footwork?.states.get(e.id),
           far = footwork?.far.get(e.id);

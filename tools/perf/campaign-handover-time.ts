@@ -128,7 +128,7 @@ try {
             ),
             bundle: document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src,
             passengers: g.campaign?.transport?.occupants.length ?? 0,
-            infectedBatches: [...((g.view as unknown as { crowd?: { batches: Map<string, unknown> } }).crowd?.batches.keys() ?? [])],
+            infectedBatches: [...((g.view as unknown as { actors: { crowd?: { batches: Map<string, unknown> } | null } }).actors.crowd?.batches.keys() ?? [])],
             measures: performance
               .getEntriesByType('measure')
               .filter(e => e.startTime >= start)
