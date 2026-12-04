@@ -89,3 +89,9 @@
 - `SnapshotSeam.ticks` now correctly resolves L7, L8, L9 and L10; previously only the L10 object-literal supplier was visible. A negative fixture uses a class instance returned through a typed snapshot record and requires its `ticks` owner to be discovered.
 - Corrected `TrailFormation.natural` owners from L7 to L7/L8 after discovery of L8's explicitly unloosened trail configuration. The reason records the two supplied configurations.
 - Broader discovery leaves 186 unresolved ownership findings (the earlier count of 168 was incomplete). Typecheck, changed-file lint and field-writer fixture pass; focused tests are 33/34, with the remaining architecture failure listing unclassified fields. The goal remains active.
+
+### Campaign continuity, combat state and spatial records
+
+- Added eighteen exact-owner seams for campaign continuity records, standalone benchmark service installation, arena destruction/protection, courier pinning, cinematic/ending/load decisions, the shielded emplacement and strict emergence completion.
+- Added sixty-eight explicit neutral-data entries for common brain clocks and identities, combat stats/reaction state, special-attack target geometry, scenario and doorway geometry, refuge timing/positions, device dimensions/hold durations, navigation bounds, weapon capacities, weather intensity and fade durations.
+- Ownership diagnostics decreased from 186 to 92. Both TypeScript projects and changed-file lint pass. Architecture remains 18/19; field-writer fixtures pass. No simulation behavior changed in this classification step. Final green validation and the merged-state fingerprint comparison remain outstanding.
