@@ -1122,11 +1122,16 @@ test('crossing handover: needs the finished ending, commits once, drops weapons 
   expect(decodeSave(JSON.stringify(save)).status).toBe('ok');
   const preCrashReplay = preset('L9-default');
   const floorTransport = structuredClone(transport) as { vehicle: { health: { current: number }; vehicle: { floor?: boolean } }; occupants: unknown[] };
-  floorTransport.vehicle.health.current = 0;
+  floorTransport.vehicle.health = { ...floorTransport.vehicle.health, current: 0 };
   (floorTransport.occupants[0] as { health: { current: number } }).health.current = 100;
   floorTransport.vehicle.vehicle.floor = true;
   expect(validTransport(floorTransport), 'typed L9 floor rule admits the carried vehicle').toBe(true);
   expect(validateSave({ ...preCrashReplay, transport: floorTransport } as CampaignSave), 'L9 admits its zero-health armoured floor vehicle').toBe(true);
+  floorTransport.vehicle.vehicle.floor = false;
+  expect(validTransport(floorTransport), 'zero-health APC without the L9 floor is rejected').toBe(false);
+  floorTransport.vehicle.vehicle.floor = true;
+  floorTransport.vehicle.health.current = -1;
+  expect(validTransport(floorTransport), 'negative health is never admitted').toBe(false);
   expect(recordL8Transport(preCrashReplay, transport)).toBe(true);
   completeCampaignLevel(preCrashReplay, 'L8', result, fakeWorld(preCrashReplay.racks, 'weapon.fire-axe'));
   expect(decodeSave(JSON.stringify(preCrashReplay)).status).toBe('ok');
