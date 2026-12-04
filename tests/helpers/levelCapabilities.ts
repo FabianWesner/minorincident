@@ -112,3 +112,9 @@ export const sharedLevelData: Readonly<Record<string, string>> = {
   'systems.vehicles.autopilot': 'Supplied drive intents for ordinary unoccupied vehicles; the intent author remains in the level.',
   'systems.weather.powerRevision': 'Cache invalidation revision for the ordinary lighting and electrical state.',
 };
+
+/** Required coordinate components carry positions; all values are meaningful inputs to shared arithmetic. */
+export const sharedRuntimeData: Readonly<Record<string, string>> = {
+  'src/sim/level/level.ts:Vec2.x': 'Every regroup position supplies its horizontal coordinate for distance and route calculations.',
+  'src/sim/level/level.ts:Vec2.z': 'Every regroup position supplies its depth coordinate for distance and route calculations.',
+};

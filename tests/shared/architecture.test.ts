@@ -1,6 +1,6 @@
 import { sharedRuntimeOwners, sharedRecordFields, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
 import { controllerSurfaces } from '../helpers/controllerSurfaces';
-import { sharedLevelCapabilities, hudCapabilities, sharedLevelData } from '../helpers/levelCapabilities';
+import { sharedLevelCapabilities, hudCapabilities, sharedLevelData, sharedRuntimeData } from '../helpers/levelCapabilities';
 // Architecture contract: the deterministic sim (src/sim) is shared by the browser, bots, replays and every test.
 // It must stay free of renderer/DOM code and unseeded randomness. The packages of src (src/<pkg>, and src/sim/<pkg>
 // inside the sim) form a layered graph without value-import cycles (tests/helpers/packageGraph.ts).
@@ -482,7 +482,7 @@ test('single-level writers of public world systems fields stay on the shared all
       if (seam) declarations[field] = seam;
     }
   }
-  expect(undeclaredSharedRuntimeFields(runtimeOwners, declarations), 'shared typed field owners require explicit declarations').toEqual([]);
+  expect(undeclaredSharedRuntimeFields(new Map([...runtimeOwners].filter(([field]) => !Object.hasOwn(sharedRuntimeData, field))), declarations), 'shared typed field owners require explicit declarations').toEqual([]);
   const writers = typedLevelFieldWriters();
   for (const field of ['vehicle.stagedTiltCapRadians', 'vehicle.engineSoundCadence', 'vehicle.passengerExitSearchDepth'])
     expect([...(writers.get(field) ?? [])], `${field} written through the vehicle collection`).toEqual(['L9']);

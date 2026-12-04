@@ -1,6 +1,17 @@
 /** Declared level-owned behavior seams that shared simulation code invokes through events or public commands. */
 export const levelSeams = {
-  runtimeFields: {},
+  runtimeFields: {
+    'src/sim/level/level.ts:LevelInfectedHooks.senses': { levels: [5], reason: 'L5 supplies neighbourhood hearing and tracking through its declared infected-senses hooks.' },
+    'src/sim/level/level.ts:FollowerDefence.group': { levels: [6], reason: 'L6 directs uncollected followers to the moving subway leader while they regroup.' },
+    'src/sim/level/level.ts:FollowerDefence.straggler': { levels: [6], reason: 'L6 marks its injured straggler so follower defence keeps that actor with its protector.' },
+    'src/sim/level/level.ts:LevelPackage.barricadeArchetypes.serviceGate': { levels: [6], reason: 'L6 supplies the service-gate behavior trait pending the R10-gates archetype conversion.' },
+    'src/sim/level/level.ts:LevelCarryIn.carriedCompanion': { levels: [8], reason: 'L8 restores the companion handed over in the evacuation campaign result.' },
+    'src/sim/level/level.ts:LevelSimHooks.mega': { levels: [10], reason: 'L10 supplies the declared pursuit introduction and respawn policies through its Mega hooks.' },
+    'src/sim/level/level.ts:LevelInteraction.step': { levels: [10], reason: 'L10 identifies the mission step for its authored console-hold interaction.' },
+    'src/sim/level/level.ts:LevelInteraction.trigger': { levels: [10], reason: 'L10 supplies the trigger for its authored console-hold interaction.' },
+    'src/sim/level/level.ts:LevelInteraction.ring': { levels: [10], reason: 'L10 supplies the ring presentation for its authored console-hold interaction.' },
+    'src/sim/level/level.ts:LevelCampaign.autosave.checkpointSet': { levels: [10], reason: 'L10 saves its live campaign when an authored finale checkpoint is set.' },
+  },
   entityFields: {
     'entity.droppedProp': {
       levels: [4],

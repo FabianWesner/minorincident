@@ -43,3 +43,9 @@
 - Existing entity declarations are reused by canonical checker symbol. Existing Car-field, package-member and campaign declarations are also checked against the new census. This avoids copying known seams into a second catalogue.
 - Negative fixtures prove a missing singleton fails, a false `[1..10]` list fails, and the exact owner succeeds. Both TypeScript projects and lint on changed files pass.
 - Current architecture result is intentionally incomplete: 447 shared fields remain undeclared or have owner differences under the broader census. The architecture suite has 18/19 passing; field-writer fixtures pass. The diagnostic is `/private/tmp/r10-guard-ownership-enforcement.log`. These findings require classification and exact declarations or neutral-data justification; no blanket exemptions were added. The goal and final green gate remain outstanding.
+
+### Contract-member classification
+
+- Classified ten specific contract fields with exact discovered owners: L5 infected senses; L6 follower regroup/straggler and pending service-gate trait; L8 carried companion; L10 pursuit-hook group, interaction step/trigger/ring, and checkpoint-set autosave. Each entry states the authored use rather than declaring a whole type owned by every level.
+- Classified the required `Vec2.x` and `Vec2.z` regroup coordinates as neutral geometry consumed by shared route/distance arithmetic, in `sharedRuntimeData`.
+- Typecheck and changed-file lint pass. The architecture ownership diagnostic decreased from 447 to 435 remaining fields; the architecture suite is still 18/19, and field-writer fixtures pass. The general guard is enforced but classification is incomplete, so the goal is not achieved.
