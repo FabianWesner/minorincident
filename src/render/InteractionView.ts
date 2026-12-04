@@ -252,7 +252,7 @@ export class InteractionView extends Group {
     const held = this.objects.get(e.id, owner);
     if (!(e.interactable || e.hazard || e.destructible || (e.pickup && 'kind' in e.pickup)) || this.pending.has(e.id)) return;
     // Military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
-    const barricade = barricadeTraitsOf(e.archetype, e.barricade?.slot.groupId);
+    const barricade = barricadeTraitsOf(e.archetype);
     if (e.barricade && barricade.render.skip) return;
     const distance = Math.hypot(e.transform.x - this.view.cameraTarget.x, e.transform.z - this.view.cameraTarget.z);
     const heldLod = held?.userData.lod as AssetQuality | undefined;
@@ -331,7 +331,7 @@ export class InteractionView extends Group {
       : e.barricade?.slot.sandbag
         ? 'prop.sandbag-pallet'
         : e.barricade
-          ? barricadeTraitsOf(e.archetype, e.barricade.slot.groupId).render.asset
+          ? barricadeTraitsOf(e.archetype).render.asset
           : pickup?.kind === 'item' && pickup.item?.startsWith('key.')
             ? 'util.keys'
             : pickup?.item === 'batteries'
@@ -487,11 +487,11 @@ export class InteractionView extends Group {
     return (await this.prototypes.get(key)!).clone(true);
   }
   private serviceGateArchetype(e: EntitySnapshot): boolean {
-    return !!e.barricade && barricadeTraitsOf(e.archetype, e.barricade.slot.groupId).render.hinge !== null;
+    return !!e.barricade && barricadeTraitsOf(e.archetype).render.hinge !== null;
   }
   private async create(e: EntitySnapshot, lod: AssetQuality): Promise<Object3D> {
     if (this.serviceGateArchetype(e)) {
-      const model = await this.registry.loadAsset(barricadeTraitsOf(e.archetype, e.barricade?.slot.groupId).render.asset, lod);
+      const model = await this.registry.loadAsset(barricadeTraitsOf(e.archetype).render.asset, lod);
       this.prepareGate(model);
       return model;
     }
@@ -691,10 +691,10 @@ export class InteractionView extends Group {
   /** Pose a device/pickup/barricade object from its entity (gate leaf, open doors, barricade slot dressing and hit shake). */
   private placeObject(e: EntitySnapshot, object: Object3D, player: EntitySnapshot | undefined): void {
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
-    object.position.set(e.transform.x, e.barricade ? e.transform.y * barricadeTraitsOf(e.archetype, e.barricade.slot.groupId).render.yScale : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
+    object.position.set(e.transform.x, e.barricade ? e.transform.y * barricadeTraitsOf(e.archetype).render.yScale : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
     object.rotation.y = e.transform.yaw;
     if (this.serviceGateArchetype(e)) {
-      const leaf = object.getObjectByName(barricadeTraitsOf(e.archetype, e.barricade?.slot.groupId).render.hinge!);
+      const leaf = object.getObjectByName(barricadeTraitsOf(e.archetype).render.hinge!);
       if (leaf) leaf.rotation.y = e.barricade?.intact ? 0 : -Math.PI / 2;
     }
     object.visible = !pickup?.collected && !e.destructible?.broken && !e.hazard?.exploded;

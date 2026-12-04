@@ -193,7 +193,7 @@ export class Barricades {
       const center = x * nx + z * nz,
         a = Math.max(0, center - half),
         b = Math.min(width, center + half);
-      if (a < b && p.half[1] * 2 >= s.height * barricadeTraitsOf(e.archetype, s.groupId).braceHeightFactor) {
+      if (a < b && p.half[1] * 2 >= s.height * barricadeTraitsOf(e.archetype).braceHeightFactor) {
         intervals.push([a, b]);
         items.push(p);
       }
@@ -259,7 +259,7 @@ export class Barricades {
   braceGate(id: number): void {
     const e = this.world.entities.get(id),
       b = e?.barricade;
-    if (!e || !b?.intact || !barricadeTraitsOf(e.archetype, b.slot.groupId).hunterTarget) return;
+    if (!e || !b?.intact || !barricadeTraitsOf(e.archetype).hunterTarget) return;
     const items = this.candidates(e).items;
     for (const p of items) {
       b.props.push(p.id);
@@ -440,8 +440,8 @@ export class Barricades {
       delete brain.vault.pausedAt;
     }
     const slot = target?.barricade?.slot,
-      vaultRule = barricadeTraitsOf(target?.archetype, slot?.groupId).vault,
-      militaryWire = !!vaultRule && slot?.groupId === vaultRule.group && slot.height <= vaultRule.maxHeight;
+      vaultRule = barricadeTraitsOf(target?.archetype).vault,
+      militaryWire = !!vaultRule && !!slot && slot.height <= vaultRule.maxHeight;
     const traits = infectedTraits(attacker.archetype);
     const leaperClimb = !!traits?.alpha && brain.alphaType === 'leaper' && !!slot && slot.height <= 1.2;
     if (

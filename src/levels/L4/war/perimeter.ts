@@ -47,6 +47,7 @@ export function perimeter(war: LevelFourWar, on: boolean): void {
     let e = wallSegment(war, i);
     if (!e && !war.s.lineBreakAt) {
       e = war.world.entities.get(barricades.spawn(slot))!;
+      e.archetype = 'l4.wire-wall';
       e.faction = 'military-wall';
       if (e.interactable) e.interactable.enabled = false;
     }

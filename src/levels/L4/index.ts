@@ -21,21 +21,20 @@ import { LevelFourWar } from './LevelFourWar';
 import { levelFourMission } from './mission';
 import { levelFourPresentation } from './presentation';
 import { levelFourDialogue } from './dialogue';
-import { registerBarricadeGroup } from '../../data/barricades';
+import { registerBarricadeTraits } from '../../data/barricades';
 import { l4InfectedArchetypes } from './data';
 
-registerBarricadeGroup('l4-wall', {
+registerBarricadeTraits({ 'l4.wire-wall': {
     braceHeightFactor: 0.8,
     lungeRecoveryTicks: 30,
     attackCooldownTicks: 0,
     hunterTarget: false,
     vault: {
-      group: 'l4-wall',
       maxHeight: 1.12,
       climbers: l4InfectedArchetypes,
     },
     render: { asset: 'prop.barricade', yScale: 0, hinge: null, skip: true },
-});
+} });
 
 export class L4Controller implements LevelController {
   readonly stateTicks = { l4: { obj: l4Ticks } } as const;

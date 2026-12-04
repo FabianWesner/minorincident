@@ -43,3 +43,7 @@ Removed the redundant L6 group registration: real L6 gate entities already carry
 ## Production L6 gate capture
 
 The existing `tests/scenes/catalog/qa-l6-po-gate.json` fixture ran headlessly on WebGL2 after the redundant L6 group registration was removed. It loads the production L6 mission and `l6.service-gate` archetype. The scene passed its console and frame checks; `/private/tmp/r10-l6-production/shot-0029.png` was inspected and shows the lit gate in the tunnel with its interaction prompt. The scene also reported 129 static pairs, 2 actor hits and 1 piercing in its clipping metrics; those counts are not gated by this fixture and were not compared with main.
+
+## Explicit L4 barricade archetype
+
+L4 now assigns `l4.wire-wall` to spawned perimeter barricades and migrates older `device.barricade` wall records in its restore hook. The shared trait lookup no longer reads group IDs. A strict L4 comparison diverged only in the four high/low complete and retry cases, first at tick 2040; both empty cases were identical, with unchanged sample counts and outcomes. A diagnostic translated only an `archetype` property equal to `l4.wire-wall` back to `device.barricade` in the captured state before hashing. It passed 6/6 L4 cases including core and full hashes (`/private/tmp/r10-l4-projection.log`); entity snapshots are cloned by `SimWorld.query`. No baseline was changed. Full cross-level projection, regression gate, and the remaining one-archetype behavior audit are still required.

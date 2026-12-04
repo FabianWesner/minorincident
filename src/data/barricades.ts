@@ -4,7 +4,7 @@ export interface BarricadeTraits {
   lungeRecoveryTicks: number;
   attackCooldownTicks: number;
   hunterTarget: boolean;
-  vault: { group: string; maxHeight: number; climbers: readonly string[] } | null;
+  vault: { maxHeight: number; climbers: readonly string[] } | null;
   render: { asset: string; yScale: number; hinge: string | null; skip: boolean };
 }
 
@@ -18,7 +18,6 @@ const ordinary: BarricadeTraits = {
 };
 
 const registered: Record<string, BarricadeTraits> = { 'device.barricade': ordinary };
-const registeredGroups: Record<string, BarricadeTraits> = {};
 
 export function registerBarricadeTraits(entries: Readonly<Record<string, BarricadeTraits>>): void {
   for (const [archetype, traits] of Object.entries(entries)) {
@@ -27,11 +26,6 @@ export function registerBarricadeTraits(entries: Readonly<Record<string, Barrica
   }
 }
 
-export function registerBarricadeGroup(groupId: string, traits: BarricadeTraits): void {
-  if (registeredGroups[groupId]) throw new Error(`Barricade group traits already registered: ${groupId}`);
-  registeredGroups[groupId] = traits;
-}
-
-export function barricadeTraitsOf(archetype: string | undefined, groupId?: string): BarricadeTraits {
-  return (groupId && registeredGroups[groupId]) || (archetype && registered[archetype]) || ordinary;
+export function barricadeTraitsOf(archetype: string | undefined): BarricadeTraits {
+  return (archetype && registered[archetype]) || ordinary;
 }

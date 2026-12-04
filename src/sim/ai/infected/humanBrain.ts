@@ -246,9 +246,9 @@ function attackServiceGate(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   const obstacle = sys.world.systems.barricades!.attackTarget(
     e,
     assignedApproach ? { x: brain.search.originX, z: brain.search.originZ } : { x: brain.seenX, z: brain.seenZ },
-    target => barricadeTraitsOf(target.archetype, target.barricade?.slot.groupId).hunterTarget,
+    target => barricadeTraitsOf(target.archetype).hunterTarget,
   );
-  if (!obstacle || !barricadeTraitsOf(obstacle.archetype, obstacle.barricade?.slot.groupId).hunterTarget) return false;
+  if (!obstacle || !barricadeTraitsOf(obstacle.archetype).hunterTarget) return false;
   if (!sys.world.systems.barricades!.withinReach(e, obstacle))
     steerHuman(sys, e, brain, sys.world.systems.barricades!.approach(e, obstacle), brain.runSpeed, false, false);
   else if (sys.world.tick >= b.cooldown) {
