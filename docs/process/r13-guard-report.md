@@ -30,4 +30,6 @@ The sandbox has no browser listener, so these browser checks were not run.
 
 ## Remaining
 
-The remote `tests/engine tests/shared` gate is not green or verified because no healthy runner is available; the local substitute has the missing-asset failure above. Git metadata is read-only in this environment, so the report and changes could not be committed. The worktree is therefore not clean.
+The remote suite was retried after a runner became available: 68/79 files and 346/358 tests passed. Eleven tests timed out under load, including L4 outside-wire, and the Flamingo test failed because `assets/inf.flamingo/model.skin.glb` is absent. Timed-out files still require isolated reruns. The report and initial changes were committed in `04c14a91` and `183ef545`.
+
+Further audit found that direct spread/rest copies are not themselves checked: the fixture reads a property after copying it. The support module also remains a 684-line monolith despite its relocation. R13-1 and R13-m5 therefore remain incomplete and need implementation and negative fixtures before the final gate.
