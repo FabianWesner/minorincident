@@ -36,6 +36,21 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
   const defaults = new Map<ts.Symbol, Set<string>>();
   const unattributable = new Set<string>();
   const inventory = { checker, fields, writers, values };
+  const defaultObjects = new Set<ts.Symbol>();
+  for (const source of program.getSourceFiles()) {
+    if (!source.fileName.includes('/src/') || source.fileName.includes('/src/levels/')) continue;
+    function findDefaults(node: ts.Node): void {
+      const candidate = ts.isSpreadAssignment(node) ? node.expression :
+        ts.isBinaryExpression(node) && (node.operatorToken.kind === ts.SyntaxKind.BarBarToken || node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) ? node.right :
+        ts.isPropertyDeclaration(node) ? node.initializer : undefined;
+      if (candidate && ts.isIdentifier(candidate)) {
+        const symbol = architectureSymbol(checker, candidate);
+        if (symbol) defaultObjects.add(symbol);
+      }
+      ts.forEachChild(node, findDefaults);
+    }
+    findDefaults(source);
+  }
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/')) continue;
     const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
@@ -59,7 +74,7 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
       }
       if (ts.isObjectLiteralExpression(node)) {
         if (level) recordLiteral(inventory, node, level);
-        else if (ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name) && /^(ordinary|default|defaults)$/i.test(node.parent.name.text))
+        else if (ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name) && defaultObjects.has(architectureSymbol(checker, node.parent.name)!))
           recordDefaultLiteral(inventory, node, defaults);
       }
       if (!level && ts.isPropertyDeclaration(node) && node.initializer) {

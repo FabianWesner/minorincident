@@ -323,10 +323,10 @@ function assertRuntimeValueAndWriteShapeFixture(): void {
     mkdirSync(resolve(root, 'src/levels/L2'), { recursive: true });
     writeFileSync(resolve(root, 'src/shared/types.ts'), `
 export interface Item { paddedNull: string | null; multiplier: 0 | 1 | 2; mode: 'plain' | 'gate' }
-export const ordinary: Item = { paddedNull: null, multiplier: 0, mode: 'plain' };
-export class Registry { item: Item = ordinary; items: Item[] = []; read() { return [this.item.paddedNull, this.item.multiplier, this.item.mode]; } }
+export const baselineTraits: Item = { paddedNull: null, multiplier: 0, mode: 'plain' };
+export class Registry { item: Item = baselineTraits; items: Item[] = []; read() { return [this.item.paddedNull, this.item.multiplier, this.item.mode]; } }
 export function register(_value: Partial<Item>): void {}
-export function makeItem(multiplier: number, mode: 'plain' | 'gate'): Item { return { ...ordinary, multiplier, mode }; }
+export function makeItem(multiplier: number, mode: 'plain' | 'gate'): Item { return { ...baselineTraits, multiplier, mode }; }
 `);
     writeFileSync(resolve(root, 'src/levels/L1/write.ts'), `
 import { register, type Item } from '../../shared/types';

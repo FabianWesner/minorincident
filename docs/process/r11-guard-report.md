@@ -23,3 +23,9 @@
 
 The temporary gate-view list is intentionally present until r11-gate-view lands. Remove it when that lane's conversion is merged, then rerun the architecture test and final gates.
 
+## Follow-up audit
+
+Registry default discovery now follows objects used by shared fallback expressions, spreads and class initializers, independently of their names. A renamed fixture exercises this path. This wider scan found motion response limits, follower timing/sway/trail spacing and boarding timing/speed. They are arithmetic tuning used by shared calculations; their individual reasons are recorded in the neutral-data inventory. The architecture suite passes 20/20 after this change.
+
+The subsequent remote suite ran but six tests in five files timed out under load (infected AI, L4 outside-wire, navigation, save progression and architecture). Rerun those files alone and rerun the final gate before treating the remote result as green. The 60/60 fingerprint result above predates this follow-up, which changes test helpers and documentation only.
+
