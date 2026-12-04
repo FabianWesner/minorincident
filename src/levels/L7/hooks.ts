@@ -18,6 +18,8 @@ export const level7Hooks: LevelSimHooks = {
     tactics: evacuationRescue,
   },
   followers: {
+    /** The departure keeps its resting evacuees facing where they stopped instead of glancing around. */
+    idleGlances: () => false,
     travel: followingTravel,
     catchUp: {
       speed(world, e, _previous, base, perceived) {

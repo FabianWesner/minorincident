@@ -120,10 +120,11 @@ export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Follower
 
 /** True while a follower that rested for half a second still waits out its personal reaction delay. */
 function reacting(world: SimWorld, e: EntitySnapshot, target: Point, stop: number): boolean {
-  if (world.rules.followers.startDelayScale <= 0) return false;
   const s = e.civilian!.survivor!,
     tick = world.tick,
     delay = startDelayTicks(e, world.rules.followers.startDelayScale);
+  // A zero scale rounds to a zero delay: the level's followers set off at once, before any rest state is recorded.
+  if (delay <= 0) return false;
   if (s.restAt === undefined || tick - s.restAt < 30 || dHypot(target.x - e.transform.x, target.z - e.transform.z) <= stop) return false;
   if (s.stirAt === undefined || tick - s.stirAt > delay + 30) s.stirAt = tick;
   if (tick - s.stirAt >= delay) return false;
@@ -140,8 +141,10 @@ function sway(world: SimWorld, e: EntitySnapshot, target: Point, nav: NavGrid): 
   // Calm already includes slot wander in its bounded tracking velocity.
   const followers = world.rules.followers;
   const amplitude = e.civilian?.survivor?.briskAt === world.tick ? (followers.briskSwayM ?? followers.swayM) : followers.swayM;
-  if (!v || speed <= 0.8 || amplitude === 0) return target;
+  if (!v || speed <= 0.8) return target;
   const offset = swayOffset(e.id, world.tick, amplitude);
+  // A level that wants no sway sets the amplitude to 0, which makes the offset zero and leaves the goal where it is.
+  if (offset === 0) return target;
   const swayed = { x: target.x - (v.z / speed) * offset, z: target.z + (v.x / speed) * offset };
   return nav.clear(swayed.x, swayed.z, 0.4) && nav.visible(e.transform, swayed, 0.35) ? swayed : target;
 }

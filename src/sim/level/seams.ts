@@ -266,6 +266,10 @@ export const levelSeams = {
     'hooks.infected.restoreFocus': { levels: [6], reason: 'L6 retains its directed arrival focus through a courier respawn.' },
     'hooks.mega.respawnPolicy': { levels: [10], reason: 'L10 places a restored Mega behind the courier on its authored route.' },
     'hooks.mega.introduction': { levels: [10], reason: 'L10 selects its introduction on the ordered authored pursuit trail.' },
+    'hooks.followers.idleGlances': {
+      levels: [7],
+      reason: 'L7 keeps its resting evacuees facing where they stopped instead of glancing around.',
+    },
     'hooks.followers.shouldYieldContact': { levels: [5], reason: 'L5 decides when the companion yields to its escort column.' },
     'hooks.followers.escortBesideM': { levels: [5], reason: 'L5 positions the companion beside its active escort column.' },
     'hooks.followers.contactGoal': { levels: [5], reason: 'L5 chooses a companion route off the held escort body.' },

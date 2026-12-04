@@ -550,6 +550,70 @@ test('planted policy violations still fail the empty-guard contract for every sc
   });
 });
 
+test('every relational, neutral-literal and negated comparison on a rule leaf is a sentinel', () => {
+  fixture((root, write) => {
+    write('src/sim/level/levelRules.ts', `export interface LevelRules { amount: number; nested: { limit: number } }`);
+    write(
+      'src/sim/probe.ts',
+      `declare const rules: import('./level/levelRules').LevelRules;
+       if (rules.amount > 0) void rules;
+       if (rules.amount >= 0) void rules;
+       if (rules.amount < 0) void rules;
+       if (rules.amount <= 0) void rules;
+       if (rules.amount === 0) void rules;
+       if (rules.amount !== 0) void rules;
+       if (0 < rules.amount) void rules;
+       if (0 >= rules.amount) void rules;
+       if (rules.amount === 1) void rules;
+       if (rules.amount !== 1) void rules;
+       if (rules.amount < 1) void rules;
+       if (1 >= rules.amount) void rules;
+       if (Number.isFinite(rules.amount)) void rules;
+       if (rules.amount === Infinity) void rules;
+       if (Infinity === rules.amount) void rules;
+       if (rules.amount < Infinity) void rules;
+       if (Infinity > rules.amount) void rules;
+       if (!rules.amount) void rules;
+       if (!(rules.amount > 0)) void rules;
+       const alias = rules.amount;
+       if (alias <= 0) void rules;
+       const { amount: renamed } = rules;
+       if (renamed >= 0) void rules;
+       if (rules.nested.limit > 1) void rules;
+       if (!rules.nested.limit) void rules;
+       if (rules.amount > 12) void rules;
+       if (rules.amount === 12) void rules;`,
+    );
+    const sentinels = ruleSentinels(['src/sim/probe.ts'], root);
+    expect(sentinels.map(item => [item.path, item.code])).toEqual([
+      ['amount', 'rules.amount > 0'],
+      ['amount', 'rules.amount >= 0'],
+      ['amount', 'rules.amount < 0'],
+      ['amount', 'rules.amount <= 0'],
+      ['amount', 'rules.amount === 0'],
+      ['amount', 'rules.amount !== 0'],
+      ['amount', '0 < rules.amount'],
+      ['amount', '0 >= rules.amount'],
+      ['amount', 'rules.amount === 1'],
+      ['amount', 'rules.amount !== 1'],
+      ['amount', 'rules.amount < 1'],
+      ['amount', '1 >= rules.amount'],
+      ['amount', 'Number.isFinite(rules.amount)'],
+      ['amount', 'rules.amount === Infinity'],
+      ['amount', 'Infinity === rules.amount'],
+      ['amount', 'rules.amount < Infinity'],
+      ['amount', 'Infinity > rules.amount'],
+      ['amount', '!rules.amount'],
+      ['amount', 'rules.amount > 0'],
+      ['amount', 'alias <= 0'],
+      ['amount', 'renamed >= 0'],
+      ['nested.limit', 'rules.nested.limit > 1'],
+      ['nested.limit', '!rules.nested.limit'],
+    ]);
+    expect(() => expect(sentinels).toEqual([])).toThrow();
+  });
+});
+
 test('hook counts follow imported aliases, local constants, spreads, and wrappers; undefined is not an implementation', () => {
   fixture((root, write) => {
     write('src/levels/parts.ts', `export const strategy = { advance() {} };`);

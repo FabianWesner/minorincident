@@ -228,8 +228,6 @@ const scannerExemptions = new Set([
   'src/sim/ai/infected/humanBrain.ts:props.serviceGate',
   'src/sim/interact/Barricades.ts:props.serviceGate',
   'src/render/InteractionView.ts:props.serviceGate',
-  'src/sim/followers/goal.ts:followers.briskSwayM',
-  'src/sim/followers/goal.ts:followers.swayM',
   'src/sim/combat/Damage.ts:mega.profile.armour',
   'src/sim/ai/MegaPursuit.ts:mega.profile.entryBehindM',
 ]);

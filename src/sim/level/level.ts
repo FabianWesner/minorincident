@@ -222,6 +222,8 @@ export interface LevelFollowerHooks {
     isForced: boolean,
     rejected: Map<EntitySnapshot, EntitySnapshot>,
   ): void;
+  /** Whether a resting follower glances around (default); a level may keep its followers facing where they stopped. */
+  idleGlances?(world: SimWorld, e: EntitySnapshot): boolean;
   readonly tracking?: FollowerTrackingStrategy;
   readonly catchUp?: FollowerCatchUpStrategy;
   readonly travel?: FollowerTravelStrategy;

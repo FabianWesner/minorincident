@@ -44,8 +44,10 @@ export class SpawnDirector {
     // Dilate the follow frustum about its focus to the widest legal radius.
     // Scaling clip X/Y alone misses bodies behind a zoomed-in camera eye.
     const frameScale = this.widestScale(),
-      p = this.ai.world.entities.get(1)?.transform;
-    if (p && frameScale > 1) {
+      p = this.ai.world.entities.get(1)?.transform,
+      // A unit frame needs no dilation: only a camera zoom (or a level's wider fallback) adds extra scale.
+      dilation = frameScale - 1;
+    if (p && dilation > 0) {
       x = p.x + (x - p.x) / frameScale;
       y = p.y - 0.72 + (y - p.y + 0.72) / frameScale;
       z = p.z + (z - p.z) / frameScale;
@@ -104,10 +106,11 @@ export class SpawnDirector {
     if (!this.hasFrustum) return false;
     const m = this.frustum,
       scale = widest ? this.widestScale() : 1,
-      p = this.ai.world.entities.get(1)?.transform;
-    const x = p && scale > 1 ? p.x + (position.x - p.x) / scale : position.x;
-    const y = p && scale > 1 ? p.y - 0.72 + ((position.y ?? 0.7) + 0.35 - p.y + 0.72) / scale : (position.y ?? 0.7) + 0.35;
-    const z = p && scale > 1 ? p.z + (position.z - p.z) / scale : position.z;
+      p = this.ai.world.entities.get(1)?.transform,
+      dilation = scale - 1;
+    const x = p && dilation > 0 ? p.x + (position.x - p.x) / scale : position.x;
+    const y = p && dilation > 0 ? p.y - 0.72 + ((position.y ?? 0.7) + 0.35 - p.y + 0.72) / scale : (position.y ?? 0.7) + 0.35;
+    const z = p && dilation > 0 ? p.z + (position.z - p.z) / scale : position.z;
     const cx = m[0] * x + m[4] * y + m[8] * z + m[12],
       cy = m[1] * x + m[5] * y + m[9] * z + m[13],
       w = m[3] * x + m[7] * y + m[11] * z + m[15];

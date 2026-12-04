@@ -36,8 +36,8 @@ export class Pickups {
   /** One ground firearm per living follower. Mission/courier pickups and discarded courier weapons remain reserved. */
   armSurvivor(e: EntitySnapshot): boolean {
     const c = e.civilian;
+    // The reach is plain distance: a level that does not arm survivors leaves it at 0, which reaches only an item underfoot.
     const reachM = this.world.rules.civilians.survivorPickupM;
-    if (reachM <= 0) return false;
     if (
       !c?.survivor ||
       c.survivor.mode !== 'follow' ||

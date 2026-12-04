@@ -55,7 +55,7 @@ export interface LevelRules {
     readonly alphaCloseAwarenessM: number;
     /** Extra target weight (m) for the courier; null = the perception system's pressure bias. */
     readonly courierPriorityM: number | null;
-    /** Archetype sight (m) inside concealing cover; null = no cover-specific limit. */
+    /** Archetype sight (m) inside concealing cover; Infinity = no cover-specific limit. */
     readonly concealedSightM: number;
     /** Sight cap outside cover (m). */
     readonly openSightM: number;
@@ -88,7 +88,7 @@ export interface LevelRules {
     readonly trail: { readonly stepM: number; readonly resetM: number; readonly cap: number };
     /** Sway amplitude (m) while tracking briskly; null uses swayM. */
     readonly briskSwayM: number | null;
-    /** Maximum resting follower glance speed (rad/s); 0 disables idle glances and their rest tracking. */
+    /** Resting follower glance speed (rad/s). */
     readonly idleTurnRadS: number;
   };
   /** The companion (Companion, AgentMotion, Npcs). */
@@ -99,7 +99,7 @@ export interface LevelRules {
     readonly minPaceMs: number;
     /** The companion picks a clear resting spot away from loot. */
     readonly clearRestingSpot: boolean;
-    /** Moving lead time (s), far route budget, and contact yield delay for the companion. */
+    /** Moving lead time (s) for the companion. */
     readonly leadMovingS: number | null;
     /** Route budget for a dog more than 6 m away; undefined = the ordinary budget. */
     readonly farRouteBudget: number | null;
@@ -114,7 +114,7 @@ export interface LevelRules {
     readonly noiseEvents: readonly GameEvent['type'][];
     /** Primate climb waypoint and facing; null disables authored enclosure activities. */
     readonly enclosureActivity: { readonly climbWaypoint: number; readonly climbFacing: { x: number; z: number } } | null;
-    /** Maximum ground-weapon pickup distance for following survivors (m); 0 disables scavenging. */
+    /** Maximum ground-weapon pickup distance for following survivors (m); 0 reaches only an item underfoot. */
     readonly survivorPickupM: number;
     /** Native model roster whose arriving infected keep their original renderer instead of a civilian appearance. */
     readonly nativeInfectedModels: readonly string[];
@@ -180,7 +180,6 @@ export interface LevelRules {
   readonly infected: {
     /** Native archetypes sharing outbreak contact holds, rescue and conversion rules; empty means none. */
     readonly nativeContactArchetypes: readonly string[];
-    /** Every nth regular spawn is a sprinter; null = preserve the requested archetype. */
     /** Other noticed people interrupt a directed approach only inside this distance (m); Infinity allows every notice. */
     readonly pressInterruptM: number;
     /** Walls only the infected respect: builds the admission grid (and the wide grid) with them; null = no admission grid. */
@@ -209,7 +208,8 @@ export interface LevelRules {
     readonly alphaAuthoredSight: boolean;
     /** Arrivals on a complete approach keep their destination through distant gunfire. */
     readonly arrivalsKeepDestination: boolean;
-    /** Focus retention after a sighting: authored assignments, any previous focus, or completed approaches. */
+    /** Focus retention after a sighting: 'never' drops it; 'authored-or-same-target' keeps authored assignments, the
+     *  same target, or completed approaches. */
     readonly focusRetention: 'never' | 'authored-or-same-target';
     /** A press also sets the native archetypes' pressure target. */
     readonly pressHoldsTarget: boolean;

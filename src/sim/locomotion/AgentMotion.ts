@@ -233,8 +233,9 @@ function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: 
 /** A resting follower records when it came to rest and, once settled, looks around
  * (toward threats, the courier, a neighbour or a personal glance) instead of freezing in its last walking yaw. */
 function idleSurvivor(world: SimWorld, e: EntitySnapshot): void {
+  // L7 keeps its resting evacuees facing where they stopped, so it skips the glance and its rest bookkeeping.
+  if (world.hooks.followers?.idleGlances?.(world, e) === false) return;
   const turnRadS = world.rules.followers.idleTurnRadS;
-  if (turnRadS <= 0) return;
   const s = e.civilian!.survivor!,
     motion = e.locomotion,
     tick = world.tick;

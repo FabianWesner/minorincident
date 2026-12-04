@@ -194,16 +194,14 @@ export function ruleSentinels(
   const nullableObject = (path: string): boolean => {
     return oneLevelNullableObjects.has(path);
   };
+  /** A literal that switches a leaf off instead of measuring it: 0, 1, null, undefined or Infinity. */
   function sentinel(node: ts.Expression): boolean {
     if (isParenthesizedExpression(node)) return sentinel(node.expression);
     return (
-      (isNumericLiteral(node) && node.text === '0') ||
+      (isNumericLiteral(node) && (node.text === '0' || node.text === '1')) ||
       node.kind === SyntaxKind.NullKeyword ||
       (isIdentifier(node) && (node.text === 'Infinity' || node.text === 'undefined'))
     );
-  }
-  function zero(node: ts.Expression): boolean {
-    return isParenthesizedExpression(node) ? zero(node.expression) : isNumericLiteral(node) && Number(node.text) === 0;
   }
   function finiteSentinel(node: ts.CallExpression, file: string, source: ts.SourceFile): void {
     if (node.arguments.length === 1 && !untraceable(node.arguments[0])) {
@@ -238,22 +236,27 @@ export function ruleSentinels(
           for (const leaf of candidates(node.left))
             if (nullableObject(leaf))
               found.push({ file, line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1, path: leaf, code: node.getText() });
-        const equality =
+        const comparison =
           op === SyntaxKind.EqualsEqualsEqualsToken ||
           op === SyntaxKind.ExclamationEqualsEqualsToken ||
           op === SyntaxKind.EqualsEqualsToken ||
-          op === SyntaxKind.ExclamationEqualsToken;
-        const positive = op === SyntaxKind.GreaterThanToken && zero(node.right);
-        const reversedPositive = op === SyntaxKind.LessThanToken && zero(node.left);
-        const path =
-          sentinel(node.right) && (equality || positive)
+          op === SyntaxKind.ExclamationEqualsToken ||
+          op === SyntaxKind.GreaterThanToken ||
+          op === SyntaxKind.GreaterThanEqualsToken ||
+          op === SyntaxKind.LessThanToken ||
+          op === SyntaxKind.LessThanEqualsToken;
+        // Both operand orders matter: a leaf may be tested positively (`radius > 0`) or negatively (`radius <= 0`).
+        const neutralRight = sentinel(node.right);
+        const path = comparison
+          ? neutralRight
             ? candidates(node.left)
-            : (equality && sentinel(node.left)) || reversedPositive
+            : sentinel(node.left)
               ? candidates(node.right)
-              : [];
+              : []
+          : [];
         const relevantPath = path;
         if (relevantPath.length) {
-          const operand = sentinel(node.right) ? node.left : node.right;
+          const operand = neutralRight ? node.left : node.right;
           const type = checker.getNonNullableType(checker.getTypeAtLocation(operand));
           // Nullable object leaves are switches when their presence is tested; data tables remain data.
           if (!(type.flags & TypeFlags.Object) || relevantPath.some(nullableObject))
@@ -269,7 +272,8 @@ export function ruleSentinels(
             raw.isUnion() &&
             raw.types.some(part => part.flags & TypeFlags.Null) &&
             raw.types.some(part => part.flags & TypeFlags.NumberLike);
-          if ((type.flags & TypeFlags.Object && nullableObject(leaf)) || nullable)
+          // `!leaf` on a number is a zero test, exactly like `leaf === 0`.
+          if ((type.flags & TypeFlags.Object && nullableObject(leaf)) || nullable || type.flags & TypeFlags.NumberLike)
             found.push({ file, line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1, path: leaf, code: node.getText() });
         }
       }

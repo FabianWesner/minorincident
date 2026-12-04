@@ -12,7 +12,6 @@ export const level7Rules = levelRules({
   followers: {
     startDelayScale: 0,
     swayM: 0,
-    idleTurnRadS: 0,
     speedClamp: { ms: l7Departure.followMs },
     trail: { stepM: 0.4, resetM: 6, cap: 800 },
   },
