@@ -106,7 +106,7 @@ export class L10Controller implements LevelController {
   }
   /** The finale's states as level-neutral world flags: the released cure calms every hostile, the installed cure makes the
    *  Mega mortal, the console charge is the held position, the arena gate switch is the trap. */
-  flag(flag: LevelFlag): boolean {
+  worldFlag(flag: LevelFlag): boolean {
     const { def, state } = this.mission,
       s = state.states;
     switch (flag) {
