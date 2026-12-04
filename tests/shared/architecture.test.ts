@@ -967,6 +967,7 @@ test('one-implementer LevelView class slots are declared view seams', () => {
         isPropertyAssignment(node) &&
         isIdentifier(node.name) &&
         slotNames.has(node.name.text) &&
+        checker.getTypeAtLocation(node.initializer).getCallSignatures().length > 0 &&
         (isArrowFunction(node.initializer) ||
           isFunctionExpression(node.initializer) ||
           isIdentifier(node.initializer) ||
@@ -976,7 +977,8 @@ test('one-implementer LevelView class slots are declared view seams', () => {
       ) {
         record(node.name.text, node.initializer);
       }
-      if (isShorthandPropertyAssignment(node) && slotNames.has(node.name.text)) record(node.name.text, node.name);
+      if (isShorthandPropertyAssignment(node) && slotNames.has(node.name.text) &&
+        checker.getTypeAtLocation(node.name).getCallSignatures().length > 0) record(node.name.text, node.name);
       if (
         isClassDeclaration(node) &&
         (checker.isTypeAssignableTo(checker.getTypeAtLocation(node), contractType) ||

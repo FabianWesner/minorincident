@@ -32,6 +32,15 @@ The lane is incomplete; this report records current evidence, not acceptance.
 - The more complete event type exposed `props.alarmsArmOn` as a single-level event switch. Removed that shared rule and moved the blast binding into L1, calling the existing shared `armAlarms()` API (also used by L2). This is level-owned policy through an existing shared command, not a replacement flag.
 - After these changes: app/sim TypeScript pass, architecture 20/20 passes, lint zero errors and ratchet passes (118 warnings). Final fingerprints must be rerun after implementation completion; earlier fingerprint evidence predates this L1 binding move.
 
+## L10 probe ownership follow-up
+
+- Moved Mega sample collection, report formatting, and temporary reference-model mutation from shared Scene Lab into `src/levels/L10/labProbes.ts`. Shared clients invoke three declared tool capabilities; the payload/state inspection lives in L10. No simulation algorithm was copied.
+- The moved sampler uses the existing deterministic distance helper, as required for level code. This affects diagnostic measurement only.
+- Strict declaration-read violations reduced from 66 to 55. Current output: `/private/tmp/r12-level-read-labprobes.log`.
+- `infected.model` now has two authored writers: L4 appearance preservation and L10 temporary reference captures. Its runtime declaration records both owners, replacing the obsolete single-writer entity declaration.
+- Fixed a view-slot scanner false positive exposed by sample data: a property named `frame` must have a callable type to count as a `LevelView.frame` implementation. Numeric diagnostic data does not implement that callback.
+- App/sim TypeScript, architecture 20/20, lint zero errors and ratchet pass. The L10 lab test (2/2) now also verifies sampling plus idempotent reference capture/restoration without pursuit-state mutation.
+
 ## Outstanding
 
 Resolve strict guard live violations; wire the single-owner shared-read invocation metadata into the live scan; finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.

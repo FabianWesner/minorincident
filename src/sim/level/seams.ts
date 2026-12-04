@@ -86,7 +86,6 @@ export const levelSeams = {
     'doorLane.oz': { levels: [1], reason: 'The opening story supplies geometry for its authored door lane.' },
     'doorLane.x': { levels: [1], reason: 'The opening story supplies geometry for its authored door lane.' },
     'doorLane.z': { levels: [1], reason: 'The opening story supplies geometry for its authored door lane.' },
-    'infected.model': { levels: [4], reason: 'The war writes its scripted approach and actor appearance data.' },
     'infected.attackId': { levels: [8], reason: 'The zoo controls attack and traversal state for its authored animal encounters.' },
     'infected.grabHits': { levels: [8], reason: 'The zoo controls attack and traversal state for its authored animal encounters.' },
     'infected.grabNextTick': { levels: [8], reason: 'The zoo controls attack and traversal state for its authored animal encounters.' },

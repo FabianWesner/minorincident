@@ -544,16 +544,7 @@ export class SceneLab extends LabState {
   /** Render a regular Alpha at each Mega's exact transform/pose, without advancing simulation.
    * Preserve pursuit/pose; each asset keeps its normal material (Mega alone has the courier cutout). */
   alphaReferenceProbe(enabled: boolean): void {
-    for (const e of this.world.entities.iterate())
-      if (e.infected?.pursuit) {
-        if (enabled) {
-          if (!this.megaProbeModels.has(e.id)) this.megaProbeModels.set(e.id, e.infected.model);
-          e.infected.model = 'inf.alpha';
-        } else if (this.megaProbeModels.has(e.id)) {
-          e.infected.model = this.megaProbeModels.get(e.id);
-          this.megaProbeModels.delete(e.id);
-        }
-      }
+    levelTool('scene-mega-reference')(this.world, this.megaProbeModels, enabled);
     this.game.view.probeVisibility({ courier: false, crowd: false });
   }
   /** Point-in-scene to client pixels (for cropping close-ups from a screenshot). */

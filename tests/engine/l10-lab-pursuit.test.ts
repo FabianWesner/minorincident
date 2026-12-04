@@ -1,5 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { emptyInput } from '../../src/core/InputFrame';
+import { sampleMega, megaReport, megaReference } from '../../src/levels/L10/labProbes';
+import type { LabMegaProbe } from '../../src/sim/level/labFixture';
 import { setupFixture } from '../../src/levels/L10/labFixtures';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 import { SimWorld } from '../../src/sim/root/SimWorld';
@@ -15,6 +17,7 @@ test('bare lab pursuit advances through coarse residency into detailed movement'
     const courier = world.entities.get(1)!;
     Object.assign(courier.transform, { x: 18, z: 0 });
     world.physics.playerBody!.setTranslation(courier.transform, true);
+    let probe: LabMegaProbe | null = null;
     setupFixture(
       world,
       {
@@ -32,7 +35,7 @@ test('bare lab pursuit advances through coarse residency into detailed movement'
         registerActor: () => {},
         frame: () => world.tick,
         setCampaign: () => {},
-        setMegaProbe: () => {},
+        setMegaProbe: value => { probe = value; },
         setGunProbe: () => {},
         setCureProbe: () => {},
       },
@@ -51,6 +54,17 @@ test('bare lab pursuit advances through coarse residency into detailed movement'
     expect(detailed, 'the bare fixture must run its level-owned pursuit movement hook').toBe(true);
     expect(actor.transform.x).toBeGreaterThan(-35);
     expect(arrived, 'the pursuer must reach its ordinary close-range brain').toBe(true);
+    sampleMega(world, probe, 1500);
+    expect(megaReport(world, probe)?.samples).toHaveLength(1);
+    const model = actor.infected!.model, before = structuredClone(pursuit.state);
+    const models = new Map<number, string | undefined>();
+    megaReference(world, models, true);
+    megaReference(world, models, true);
+    expect(actor.infected!.model).toBe('inf.alpha');
+    megaReference(world, models, false);
+    expect(actor.infected!.model).toBe(model);
+    expect(models.size).toBe(0);
+    expect(pursuit.state).toEqual(before);
   } finally {
     world.dispose();
   }
