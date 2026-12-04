@@ -126,8 +126,20 @@ export interface HudPresentation {
   survivorPanel?(world: SimWorld, at: Point): SurvivorPanel | undefined;
 }
 
+/** Text and accessibility attributes consumed uniformly by the durability panel. */
+export interface VehicleDurabilityReadout {
+  label: string;
+  valueText: string;
+  attributes: Readonly<Record<string, string>>;
+}
 /** Story vehicles (VehicleView, EntityAssets). */
 export interface VehiclePresentation {
+  /** Authored durability wording; undefined keeps the ordinary health readout. */
+  durabilityReadout?(entity: EntitySnapshot): VehicleDurabilityReadout | undefined;
+  /** Authored exit prompt; undefined keeps the ordinary get-out prompt. */
+  exitHint?(entity: EntitySnapshot): string | undefined;
+  /** Authored visibility overrides applied to ordinary door markers and chassis smoke. */
+  damageVisibility?(entity: EntitySnapshot): { door: boolean; smoke: boolean } | undefined;
   /** Story actors seated in a scripted coach (`prewarm`: everyone who may board); undefined: not a story coach. */
   coachRoster?(world: SimWorld, coachId: number, prewarm: boolean): readonly number[] | undefined;
 }

@@ -1,5 +1,8 @@
 /** Declared one-level presentation seams. Keep the owner and reason beside the view contract they justify. */
-export const levelViewSeams = {
+export const levelViewSeams = {  'presentation.vehicle.durabilityReadout': { levels: [9], reason: 'L9 formats the barely-functional armour-floor readout and accessibility metadata.' },
+  'presentation.vehicle.exitHint': { levels: [9], reason: 'L9 hides the exit prompt while the authored escape floor prevents disembarking.' },
+  'presentation.vehicle.damageVisibility': { levels: [9], reason: 'L9 suppresses door markers and ordinary smoke for its staged escape hull.' },
+
   'presentation.actor.attackCue': { levels: [10], reason: 'L10 submits the pursuit roar shake and smoke through common effect capabilities.' },
   'src/presentation/levelPresentation.ts:ActorPresentation.attackCue': { levels: [10], reason: 'L10 submits the pursuit roar shake and smoke through common effect capabilities.' },
   'presentation.actor.telegraphLength': { levels: [10], reason: 'L10 supplies the physical range of pursuit throw and charge tells.' },
@@ -587,6 +590,7 @@ export const levelViewSeams = {
   'DistrictView.marketDoors': { levels: [2], reason: 'The market view presents the authored doors opening.' },
   'HealthBars.setMandatoryExclusions': { levels: [10], reason: 'The finale hides excluded encounter health bars.' },
   'HealthBars.setUnoccludedEntities': { levels: [7], reason: 'The escort keeps follower health bars visible.' },
+  'LevelViews.vehicleDamageModel': { levels: [9], reason: 'L9 selects staged armour deformation for its authored escape hull through the shared damage geometry helper.' },
   'LevelViews.interactionObjectFactory': { levels: [6], reason: 'The subway supplies its service-gate model, material treatment, pose and warm-up through the level view registry.' },
   'src/render/levelView.ts:InteractionObjectFactory.forArchetype': { levels: [6], reason: 'L6 selects its gate leaf by the authored barricade archetype.' },
   'src/render/levelView.ts:InteractionObjectFactory.prewarm': { levels: [6], reason: 'L6 warms every supported gate leaf detail tier before level entry.' },

@@ -72,6 +72,15 @@ The lane is incomplete; this report records current evidence, not acceptance.
 - Strict declaration-read violations reduced from 20 to 8, all shared readers of L9's vehicle floor. Current output: `/private/tmp/r12-level-read-credits.log`.
 - App/sim TypeScript, architecture 20/20, lint zero errors and ratchet pass. Final full gates remain outstanding.
 
+## L9 vehicle presentation follow-up
+
+- Moved armour-floor HUD wording/accessibility metadata, exit hints and door/chassis-smoke visibility decisions into three declared L9 presentation callbacks. Shared code consumes panel text/attributes and visibility outputs uniformly; it no longer reads the floor tag for those decisions. Callback declarations carry explicit L9 ownership and reasons.
+- Added the declared `LevelViews.vehicleDamageModel` factory. L9 selects its floor-marked armoured hull and invokes the existing shared `ApcDamage` geometry helper. The registry asks all guarded factories, so bare APC fixtures work without an L9 mission. No GameView construction order changed; actor loading resolves the existing levelScene host only when a model is loaded.
+- Bare durability fixtures bind L9 vehicle presentation while retaining their simulation rules/hooks and other presentation fields. The existing L9 APC ram test passes with this binding. The world-binding ownership declaration now records both fixture owners, L9 and L10.
+- Moved ordinary chassis effect posing into existing `VehicleChassis` to stay within VehicleView's size limit.
+- Strict declaration-read violations reduced from 8 to 3: exhaust columns, VFX feedback and engine audio still read the floor tag. Current output: `/private/tmp/r12-level-read-floor-model.log`.
+- App/sim TypeScript, architecture 20/20, lint zero errors and ratchet pass. Final full gates remain outstanding.
+
 ## Outstanding
 
 Resolve strict guard live violations; wire the single-owner shared-read invocation metadata into the live scan; finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.
@@ -92,3 +101,12 @@ E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/scenelab/cli.ts specs/scenes/cata
 ```
 
  This lane has not opened a browser listener.
+
+
+Additional L9 presentation handoff (high and low, plus the required scene gate before merge):
+
+```sh
+E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/scenelab/cli.ts specs/scenes/catalog/veh-apc-damage-250.json --backend webgl2 --tier high --out <apc-high-dir>
+E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/scenelab/cli.ts specs/scenes/catalog/veh-apc-damage-250.json --backend webgl2 --tier low --out <apc-low-dir>
+npm run scene:gate
+```

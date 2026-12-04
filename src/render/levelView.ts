@@ -1,3 +1,4 @@
+import type { ApcDamage } from './apcDamage';
 /**
  * Level views: the render pieces one level adds to the shared scene (set-piece props, perimeters, the ending).
  * They live in src/levels/LN/views and reach GameView only through this contract: the composition root (Game.ts)
@@ -246,6 +247,8 @@ export interface LevelHudWidget {
 
 /** Everything a level adds to the shared presentation. */
 export interface LevelViews {
+  /** Level-owned staged vehicle damage geometry, selected when the chassis model is loaded. */
+  vehicleDamageModel?(entity: EntitySnapshot, model: Object3D): ApcDamage | undefined;
   /** Level-owned interaction models selected by archetype through the shared InteractionView. */
   interactionObjectFactory?: InteractionObjectFactory;
   hudWidget?(world: SimWorld, host: LevelHudHost): LevelHudWidget;

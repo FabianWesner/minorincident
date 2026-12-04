@@ -9,7 +9,7 @@ export const runtimeFieldSeams = {
   'src/data/infected.ts:AlphaMoveBand.above': { levels: [10], reason: 'L10 supplies the exclusive lower distance for its charge band to common Alpha range arithmetic.' },
   'src/data/infected.ts:AlphaMoveBand.min': { levels: [10], reason: 'L10 supplies the minimum distance for its pounce band to common Alpha range arithmetic.' },
   'src/data/infected.ts:AlphaMoveBand.max': { levels: [10], reason: 'L10 supplies maximum charge, grab and pounce distances to common Alpha range arithmetic.' },
-  'src/sim/root/SimWorld.ts:SimWorld.level': { levels: [10], reason: 'L10 binds its actor presentation for a synthetic pursuit fixture while preserving the fixture simulation rules and hooks.' },
+  'src/sim/root/SimWorld.ts:SimWorld.level': { levels: [9, 10], reason: 'L9 and L10 bind owned vehicle or actor presentation in synthetic fixtures while preserving simulation rules and hooks.' },
   'src/sim/ai/types.ts:InfectedState.cooldown': { levels: [9, 10], reason: 'L9 supplies boarding grace and L10 resets its scripted pursuit phase attack deadline.' },
   'src/data/survivor.ts:SurvivorState.knockdown': { levels: [9, 10], reason: 'L9 resets crash knockdown and L10 applies its authored grab hold.' },
   'src/data/survivor.ts:SurvivorState.knockdown.started': { levels: [10], reason: 'L10 records the beginning of its grab hold.' },

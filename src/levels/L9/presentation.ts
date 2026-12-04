@@ -5,6 +5,14 @@ import { l9Of } from './access';
 import { dogCoats } from '../../data/dogAppearance';
 
 export const levelNinePresentation: LevelPresentation = {
+  vehicle: {
+    durabilityReadout: entity => entity.vehicle?.floor && entity.health.current <= 0 ? {
+      label: 'APC barely functional', valueText: 'Barely functional',
+      attributes: { 'data-stage': String(entity.vehicle.stage ?? 0), 'data-floor': 'true', 'data-warning': 'false' },
+    } : undefined,
+    exitHint: entity => entity.vehicle?.floor ? '' : undefined,
+    damageVisibility: entity => entity.vehicle?.floor ? { door: false, smoke: false } : undefined,
+  },
   config: {
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */

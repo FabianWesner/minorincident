@@ -1,3 +1,5 @@
+import type { Object3D } from 'three';
+import type { EntitySnapshot } from '../../sim/world/types';
 /** Level view creation, staged loading, district preparation and story state lifecycle. */
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { isLevelId } from '../../sim/level/levelRegistry';
@@ -21,6 +23,13 @@ export class LevelSceneViews {
   /** The active level's interaction models, if it supplies the declared view seam. */
   interactionObjectFactory() {
     return this.levelViewsFor().find(views => views.interactionObjectFactory)?.interactionObjectFactory;
+  }
+  vehicleDamageModel(entity: EntitySnapshot, model: Object3D) {
+    for (const views of Object.values(this.registry)) {
+      const damage = views?.vehicleDamageModel?.(entity, model);
+      if (damage) return damage;
+    }
+    return undefined;
   }
   /** Create the level views of one stage and add them to the scene, in registry order. */
   async add(stage: 'setup' | 'early' | 'actors'): Promise<void> {

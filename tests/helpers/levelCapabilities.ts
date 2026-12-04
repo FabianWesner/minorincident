@@ -117,6 +117,9 @@ export const sharedLevelData: Readonly<Record<string, string>> = {
 
 /** Reviewed neutral geometry, numeric tuning, serialized state and measurements. Each field is named explicitly; new fields gain no exemption from their type alone. */
 export const sharedRuntimeData: Readonly<Record<string, string>> = {
+  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.label': 'Durability panel text consumed uniformly for ordinary and authored vehicle readouts.',
+  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.valueText': 'Accessible health description rendered as ordinary text for every vehicle readout.',
+  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.attributes': 'Panel metadata emitted uniformly as DOM attributes without selecting gameplay behavior.',
   'src/data/audioCues.ts:TimedAudioCue.cue': 'Ordinary cue identity supplied by offline schedules and interpreted uniformly by the audio graph.',
   'src/data/audioCues.ts:TimedAudioCue.time': 'Absolute offline playback time used arithmetically to schedule each ordinary audio cue.',
   'src/sim/ai/types.ts:InfectedSpecialAttack.projectile.radius': 'Physical collision radius carried by every common and arena projectile and used arithmetically for swept contact.',

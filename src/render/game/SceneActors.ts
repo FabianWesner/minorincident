@@ -166,7 +166,8 @@ export class SceneActors {
       this.host.scene.add(this.interactions);
     }
     if (this.host.world.systems.vehicles?.cars.size && this.host.materials) {
-      this.vehicles = new VehicleView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low');
+      this.vehicles = new VehicleView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low',
+        (entity, model) => this.host.levelScene.vehicleDamageModel(entity, model));
       this.vehicles.ground = this.host.ground;
     }
     if (this.host.world.systems.vehicles?.bicycle.entity && this.host.materials) {
@@ -355,7 +356,8 @@ export class SceneActors {
   updateEntityViews(alpha: number): void {
     if (this.crowd) this.crowd.visible = !this.host.hideCrowd;
     if (!this.vehicles && this.host.world.systems.vehicles?.cars.size && this.host.materials) {
-      this.vehicles = new VehicleView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low');
+      this.vehicles = new VehicleView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low',
+        (entity, model) => this.host.levelScene.vehicleDamageModel(entity, model));
       this.vehicles.ground = this.host.ground;
       this.host.scene.add(this.vehicles);
     }

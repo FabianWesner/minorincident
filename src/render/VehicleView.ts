@@ -2,7 +2,7 @@ import { pushVehicleLights } from './vehicles/vehicleLights';
 import { assetView } from '../assets/viewTraits';
 import { VehicleChassis } from './vehicles/VehicleChassis';
 import type { Car, CarState, Occupancy, VehicleRecord as Record } from './vehicles/types';
-import { ApcDamage } from './apcDamage';
+import type { LevelViews } from './levelView';
 import { carDoorWeight, carTransitionTicks } from './characters/carTransition';
 import { VehicleOccupant } from './characters/VehicleOccupant';
 import { OccupantStore } from './characters/OccupantStore';
@@ -85,6 +85,7 @@ export class VehicleView extends Group {
     private readonly materials: Materials,
     private readonly view: View,
     private readonly low = false,
+    private readonly createDamageModel?: LevelViews['vehicleDamageModel'],
   ) {
     super();
     this.chassis = new VehicleChassis(world);
@@ -316,7 +317,7 @@ export class VehicleView extends Group {
     door.position.x = def.doorX;
     model.add(door);
     const { smoke, fire } = this.chassis.carEffects(parent, def, this.puffGeometry, this.smokeMaterial, this.fireMaterial);
-    const apc = car.entity.vehicle!.floor && def.armoured ? new ApcDamage(model) : undefined;
+    const apc = this.createDamageModel?.(car.entity, model);
     const record = {
       bounds,
       apc,
@@ -504,7 +505,6 @@ export class VehicleView extends Group {
     record.door.position.y = 0.025 + body.def.suspension + body.def.wheelRadius + 0.15 - p.y;
     record.door.visible =
       !this.hiddenDoorMarkers.has(id) &&
-      !state.floor &&
       this.world.systems.vehicles!.active === null &&
       car.entity.health.current > 0 &&
       this.world.tick >= car.noEnterUntil;
@@ -513,9 +513,7 @@ export class VehicleView extends Group {
       record.charred = state.damage === 'exploded';
       for (const m of record.paint) if ('char' in m) (m as unknown as { char: { value: number } }).char.value = record.charred ? 0.88 : 0;
     }
-    record.smoke.visible = !state.floor && state.damage !== 'normal';
-    record.fire.visible = state.damage === 'burning' || state.damage === 'exploded';
-    record.smoke.position.y = (this.world.tick % 60) / 120;
+    this.chassis.poseDamage(car.entity, record);
   }
   /** Placeholder obstacle props and pooled obstacle debris. */
   private updateObstacles(): void {
