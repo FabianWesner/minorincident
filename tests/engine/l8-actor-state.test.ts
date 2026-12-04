@@ -48,10 +48,11 @@ test('arena presentation supplies the same waiting and engaged bar and leader sc
 });
 
 test('upgrades and rebases legacy boss timers on entity restore', () => {
-  const entity = { infected: { arenaBoss: { motionProgress: { x: 1, z: 2, at: 20 } } } } as unknown as EntitySnapshot;
+  const entity = { infected: { arenaBoss: { motionProgress: { x: 1, z: 2, at: 20 }, retaliateAt: 100 } } } as unknown as EntitySnapshot;
   const world = { level: { prepareActorRestore, actorTicks: l8ActorTicks }, systems: { infected: null } } as unknown as SimWorld;
   rebaseEntity(world, entity, 30);
   expect(bossDetails(entity).motionProgress?.at).toBe(50);
+  expect(bossDetails(entity).retaliateAt).toBe(130);
   expect(entity.infected).toEqual({});
 });
 

@@ -33,8 +33,7 @@ export const l8ActorTicks = tickFields<import('../../sim/world/types').LevelActo
     motionProgress: { obj: { at: 'tick' } },
     approachProgress: { obj: { at: 'tick' } },
     cover: { obj: { until: 'tick' } }, coverAt: 'tick', hpMark: { obj: { at: 'tick' } },
-    // The old infected descriptor omitted this deadline; preserve its restore behavior in this refactor.
-    retaliateAt: 'notTick',
+    retaliateAt: 'tick',
   } }, encounter: { obj: { hunt: { obj: { until: 'tick' } }, traversal: { obj: { start: 'tick' } }, exposedUntil: 'tick', readyAt: 'tick' } } } },
 });
 
