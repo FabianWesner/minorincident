@@ -60,7 +60,7 @@ export const tourPolicy = {
       if (new URL(location.href).searchParams.get('test') !== '1') throw new Error('Presentation normalization requires test mode');
       // A long batched walk samples the corgi animator at render cadence. Recreate only its view from the
       // unchanged simulation actor so cross-fades and gait history do not depend on load/RAF timing.
-      const npcs = g.view.labProbes().npcs as unknown as {
+      const npcs = g.view.labControls().staging.npcs as unknown as {
         heroes: Map<number, { root: Object3D }>;
         motion: { delete(id: number): void };
         presentation: { states: Map<number, unknown> };

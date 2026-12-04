@@ -1,8 +1,7 @@
-import type { Game } from '../../src/game/Game';
 
 /** Diagnostic observer only. Its records never feed the input driver's decisions. */
 export function installFinalAudit(): void {
-  const target = window as unknown as { __finalE2eAudit: unknown[]; __SCENE__?: { game: Game } };
+  const target = window as unknown as { __finalE2eAudit: unknown[] };
   target.__finalE2eAudit = [];
   let previous = '',
     loadStarted = 0,
@@ -18,7 +17,7 @@ export function installFinalAudit(): void {
   };
   const sample = () => {
     const loading = watchLoading();
-    const g = target.__SCENE__?.game,
+    const g = window.__SCENE__?.game,
       m = g?.world.systems.missions;
     if (!g || !m) return;
     const now = performance.now();

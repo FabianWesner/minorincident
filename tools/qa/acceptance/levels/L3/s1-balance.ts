@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import type { Game } from '../../../../../src/game/Game';
 import { SceneSession, stopServer, writeJson, type Backend } from '../../../../scenelab/session';
 
 /** Capture the production L3 opening with ordinary complete-bot inputs at the game camera. */
@@ -36,7 +35,7 @@ try {
       });
       for (const zoom of [1, 0.5]) {
         const proof = await session.page.evaluate(async zoom => {
-          const game = (window.__SCENE__ as unknown as { game: Game }).game;
+          const game = window.__SCENE__!.game;
           const rig = game.view.view;
           rig.reset(game.world.entities.get(1)!.transform);
           rig.zoom(Math.log(zoom));

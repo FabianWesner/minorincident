@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { SceneSession, stopServer } from '../../../../scenelab/session';
 import { provenance } from '../../../accept/probe';
-import type { Game } from '../../../../../src/game/Game';
 
 const out = 'test-results/fix55-a/L2-06-visibility';
 mkdirSync(`${out}/captures`, { recursive: true });
@@ -42,7 +41,7 @@ try {
         const opening = await capture('open');
         const state = await session.page.evaluate(async () => {
           const a = window.__SS__!,
-            g = (window.__SCENE__ as unknown as { game: Game }).game;
+            g = window.__SCENE__!.game;
           const measure = () => {
             const s = g.world.systems.missions!.state.l2!;
             return {
@@ -100,7 +99,7 @@ try {
         // Presentation-only positive control, after the measured follow-camera
         // sample: no simulation tick, actor, health or input state changes.
         await session.page.evaluate(() => {
-          const g = (window.__SCENE__ as unknown as { game: Game }).game;
+          const g = window.__SCENE__!.game;
           const id = g.world.systems.missions!.state.l2!.ambushIds[0],
             p = g.world.entities.get(id)!.transform;
           g.view.view.inspectionPose = { position: [p.x + 5, p.y + 12, p.z + 5], target: [p.x, p.y, p.z] };

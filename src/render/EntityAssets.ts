@@ -127,8 +127,11 @@ export class EntityAssets extends Group {
       },
       seat: actorId => store.seat(actorId),
       updatePassengers: () => this.updatePassengers(),
-      setPassengerPlacement: placement => (this.passengerPlacement = placement),
     };
+  }
+  /** QA negative captures: replace the passenger placement pass; null restores production (GameView.labControls). */
+  setPassengerPlacement(placement: (() => void) | null): void {
+    this.passengerPlacement = placement;
   }
   private companion?: Object3D;
   private disposed = false;

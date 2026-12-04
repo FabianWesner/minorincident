@@ -1,6 +1,5 @@
 /** Installs a run's input, damage and companion observations after the level begins. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/game/Game';
 import type { browserLevelConfig } from './level-scripts';
 type InstrumentationOptions = { audit: boolean; companionTrace: boolean; config: typeof browserLevelConfig };
 export async function installRunInstrumentation(page: Page, options: InstrumentationOptions): Promise<void> {
@@ -14,7 +13,7 @@ function installBrowserInstrumentation({ audit, companionTrace, config }: Instru
   };
   observation.__playtestAttacks = {};
   observation.__playtestCompleted ??= [];
-  const game = (window.__SCENE__ as unknown as { game: Game }).game,
+  const game = window.__SCENE__!.game,
     world = game.world;
   const mission = world.systems.missions!;
   if (config[world.scenario ?? '']?.traceCompanion && companionTrace) {
@@ -31,7 +30,7 @@ function installBrowserInstrumentation({ audit, companionTrace, config }: Instru
       if (event.type !== 'sim.tick' || world.tick % 30 !== 0) return;
       const player = world.entities.get(1),
         dog = [...world.entities.iterate()].find(actor => actor.companion);
-      const root = dog && game.view.labProbes().npcs?.heroRoot(dog.id);
+      const root = dog && game.view.labControls().staging.npcs?.heroRoot(dog.id);
       if (player && dog)
         trace.__playtestCompanionTrace!.push({
           tick: world.tick,

@@ -10,7 +10,7 @@ export async function meshBisect(page: Page, out: string, stem: string): Promise
   // RoutineProps call census over ~1 s of live frames: placements per begin(), and how many came from a shot muzzle solve.
   const census = await page.evaluate(async () => {
     let props: { begin(): void; place(...a: unknown[]): void } | undefined, crowd: { shotMuzzle(...a: unknown[]): unknown } | undefined;
-    (window.__SCENE__ as unknown as { game: { view: { scene: import('three').Object3D } } }).game.view.scene.traverse(o => {
+    window.__SCENE__!.game.view.scene.traverse(o => {
       if (o.name === 'morning-props') props = o as unknown as typeof props;
       if (typeof (o as unknown as { shotMuzzle?: unknown }).shotMuzzle === 'function') crowd = o as unknown as typeof crowd;
     });
@@ -50,21 +50,7 @@ export async function meshBisect(page: Page, out: string, stem: string): Promise
   // Barricade entities whose InteractionView object lacks the barricade parts (an id reused from another entity throws every frame).
   const barricades = await page.evaluate(() => {
     const g = (
-      window.__SCENE__ as unknown as {
-        game: {
-          world: {
-            entities: {
-              iterate(): Iterable<{
-                id: number;
-                archetype: string;
-                barricade?: { slot: { groupId?: string } };
-                transform: { x: number; z: number };
-              }>;
-            };
-          };
-          view: { scene: import('three').Object3D };
-        };
-      }
+      window.__SCENE__!
     ).game;
     let view: { objects: Map<number, import('three').Object3D> } | undefined;
     g.view.scene.traverse(o => {
@@ -92,7 +78,7 @@ export async function meshBisect(page: Page, out: string, stem: string): Promise
   writeFileSync(join(out, `${stem}.census.json`), JSON.stringify({ census, barricades }));
   if (process.env.PLAYTEST_MESH_BISECT_WALK === '0') return;
   const paused = await page.evaluate(() => {
-    const g = (window.__SCENE__ as unknown as { game: { clock: { paused: boolean; pause(): void } } }).game;
+    const g = window.__SCENE__!.game;
     const was = g.clock.paused;
     g.clock.pause();
     return was;
@@ -100,7 +86,7 @@ export async function meshBisect(page: Page, out: string, stem: string): Promise
   // A paused game does not render: drive view.update like Game.capture does.
   const frame = () =>
     page.evaluate(async () => {
-      const g = (window.__SCENE__ as unknown as { game: { view: { update(alpha: number): void } } }).game;
+      const g = window.__SCENE__!.game;
       for (let i = 0; i < 2; i++) {
         await new Promise(r => requestAnimationFrame(r));
         g.view.update(1);
@@ -119,12 +105,9 @@ export async function meshBisect(page: Page, out: string, stem: string): Promise
   type Node = { path: string; type: string; name: string; children: number; draw?: Record<string, unknown> };
   const list = (path: string) =>
     page.evaluate(path => {
-      const w = window as unknown as {
-        __SCENE__: { game: { view: { scene: import('three').Object3D } } };
-        __bisect?: Map<string, import('three').Object3D>;
-      };
+      const w = window as unknown as { __bisect?: Map<string, import('three').Object3D> };
       const map = (w.__bisect ??= new Map<string, import('three').Object3D>());
-      const root: import('three').Object3D = path ? map.get(path)! : w.__SCENE__.game.view.scene;
+      const root: import('three').Object3D = path ? map.get(path)! : window.__SCENE__!.game.view.scene;
       return root.children
         .filter(c => c.visible)
         .map((c, i) => {
@@ -161,17 +144,7 @@ export async function meshBisect(page: Page, out: string, stem: string): Promise
   // CPU instance positions of the weapon batches, projected to the screen (overlay them on the frame).
   const weapons = await page.evaluate(() => {
     const g = (
-      window.__SCENE__ as unknown as {
-        game: {
-          world: {
-            tick: number;
-            entities: Map<number, { transform: { x: number; y: number; z: number } }> & {
-              get(id: number): { transform: { x: number; y: number; z: number } } | undefined;
-            };
-          };
-          view: { scene: import('three').Object3D; camera: import('three').Camera };
-        };
-      }
+      window.__SCENE__!
     ).game;
     const out: Record<string, unknown> = { tick: g.world.tick, courier: g.world.entities.get(1)?.transform };
     const v = { x: 0, y: 0, z: 0 } as import('three').Vector3;
@@ -237,7 +210,7 @@ export async function meshBisect(page: Page, out: string, stem: string): Promise
   try {
     await walk('', 0);
   } finally {
-    if (!paused) await page.evaluate(() => (window.__SCENE__ as unknown as { game: { clock: { resume(): void } } }).game.clock.resume());
+    if (!paused) await page.evaluate(() => window.__SCENE__!.game.clock.resume());
   }
   writeFileSync(join(out, `${stem}.bisect.json`), JSON.stringify(found, null, 1));
 }

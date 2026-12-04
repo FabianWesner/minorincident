@@ -49,8 +49,8 @@ export class LabReports {
       collision: this.world.solids.snapshot(),
       marketDoors: this.state.spec?.marketDoors
         ? {
-            openness: this.game.view.labProbes().districts?.marketDoorOpenness() ?? null,
-            posed: this.game.view.labProbes().districts?.marketDoorPlacements() ?? [],
+            openness: this.game.view.labControls().staging.districts?.marketDoorOpenness() ?? null,
+            posed: this.game.view.labControls().staging.districts?.marketDoorPlacements() ?? [],
           }
         : null,
       armyBoom: this.fixtures.boom
@@ -78,10 +78,10 @@ export class LabReports {
         pairs: [...this.state.propPenetration.values()],
       },
       props: {
-        wrecks: this.game.view.labProbes().districts?.wreckGroundGaps() ?? [],
+        wrecks: this.game.view.labControls().staging.districts?.wreckGroundGaps() ?? [],
         sinkMaxCm: this.state.propSinkMaxCm,
         samples: this.state.propGroundSamples,
-        gaps: this.game.view.labProbes().districts?.propGroundGaps() ?? [],
+        gaps: this.game.view.labControls().staging.districts?.propGroundGaps() ?? [],
       },
       bodies,
       attackOverlap: { ...this.state.attackOverlap },
@@ -178,7 +178,7 @@ export class LabReports {
       }))
       .filter(a => a.looks.length);
     const visibleLooks = this.game.view
-      .crowdFigures()
+      .diagnostics().figures()
       .filter(
         f => f.drawn && f.appearance && !this.world.entities.get(f.id)?.corpse && (this.world.entities.get(f.id)?.health.current ?? 0) > 0,
       )
@@ -340,7 +340,7 @@ export class LabReports {
   }
   grounding() {
     const d = this.world.systems.districts,
-      probes = this.game.view.labProbes();
+      probes = this.game.view.labControls().staging;
     if (!d) return null;
     const off = (b: { x: number; y: number; z: number }) => Math.abs(b.y - d.pavingHeight(b.x, b.z)) * 100;
     const corpses = probes.drawnCorpses(),

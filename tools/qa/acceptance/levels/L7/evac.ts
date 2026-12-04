@@ -93,7 +93,7 @@ export const evac = {
       await session.page.evaluate(() => {
         const game = window.__EVAC_GAME__!;
         const assets = game.view.diagnostics().entityAssets!;
-        assets.setPassengerPlacement(() => {
+        window.__EVAC_GAME__!.view.labControls().setPassengerPlacement(() => {
           assets.updatePassengers();
           for (const [id, copy] of assets.passengers)
             if (copy.visible) {

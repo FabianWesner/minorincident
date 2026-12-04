@@ -5,7 +5,6 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { markerWalkKeys } from '../../../../playtest/input';
 import { fistsRetreatAttack } from '../../../../playtest/combat';
-import type { Game } from '../../../../../src/game/Game';
 import type { Page } from 'playwright';
 import { visibleGroupCentre, type Body, type Eyes } from '../../../../playtest/eyes';
 
@@ -136,7 +135,7 @@ export async function captureRail(
   const { page, quality, zoom, l6RailCaptures, press, releaseAim, capture, log } = ctx;
   if (process.env.PLAYTEST_L6_RAIL_CAPTURES === '1' && !eyes.loading) {
     const escape = await page.evaluate(() => {
-      const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
+      const w = window.__SCENE__!.game.world,
         m = w.systems.missions!.state,
         s = m.l6!;
       return {
@@ -252,7 +251,7 @@ function railAudit(): void {
     deaths = 0,
     frameTick = -1;
   const observe = () => {
-    const g = (window.__SCENE__ as unknown as { game?: Game })?.game,
+    const g = window.__SCENE__?.game,
       w = g?.world,
       m = w?.systems.missions?.state,
       s = m?.l6;

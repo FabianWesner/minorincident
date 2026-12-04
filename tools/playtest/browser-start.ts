@@ -35,7 +35,7 @@ export async function initializeBrowser(page: Page, o: SessionOptions, visibleOn
       let bound: Game['world']['systems']['missions'];
       const bind = () => {
         requestAnimationFrame(bind);
-        const w = (window.__SCENE__ as unknown as { game?: Game })?.game?.world,
+        const w = window.__SCENE__?.game?.world,
           m = w?.systems.missions;
         if (!w || !m || m === bound) return;
         bound = m;
@@ -158,7 +158,7 @@ export async function enterSession(
   // Shader acceptance can record builds without the CPU profiler's timing overhead.
   if (cpu || shaderGuard) {
     cpuStartedAt = await page.evaluate(config => {
-      const g = (window.__SCENE__ as unknown as { game: Game }).game,
+      const g = window.__SCENE__!.game,
         previous = g.input.tap;
       const clicks: unknown[] = [],
         builds: unknown[] = [],
@@ -201,7 +201,7 @@ export async function enterSession(
           tick: g.world.tick,
           level: g.world.scenario,
           phase: g.world.systems.missions?.state.phase,
-          loading: (g as unknown as { loading: boolean }).loading || !!(card && !card.hidden),
+          loading: g.loading || !!(card && !card.hidden),
           asset,
           path,
           material: draw.material.name,
@@ -251,7 +251,7 @@ export async function enterSession(
     if (process.env.PLAYTEST_RAM_AUDIT === '1') {
       await page.exposeFunction('ramContactReceipt', (receipt: unknown) => log({ ramContact: receipt }));
       await page.evaluate(() => {
-        const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+        const w = window.__SCENE__!.game.world;
         let sample: { carId: number; started: number; last: number; entry: number; min: number; contacts: number } | null = null;
         const receipt = (r: unknown) =>
           void (window as unknown as { ramContactReceipt: (r: unknown) => Promise<void> }).ramContactReceipt(r);
@@ -309,7 +309,7 @@ export async function enterSession(
     if (process.env.PLAYTEST_RAM_PACK === '1') {
       log({
         ramPack: await page.evaluate(() => {
-          const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+          const w = window.__SCENE__!.game.world;
           const id = w.systems.vehicles!.active!,
             car = w.systems.vehicles!.cars.get(id)!,
             p = car.entity.transform;

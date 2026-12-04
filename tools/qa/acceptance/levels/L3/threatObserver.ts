@@ -4,7 +4,6 @@ import type { ThreatObserverFactory } from '../../../../playtest/threat-observer
 export const createThreatObserver: ThreatObserverFactory = (frameTiming, windows, options) => {
   if (!options.threat) return null;
   const root = window as unknown as {
-    __SCENE__?: { game: Game };
     __threatAudit: {
       capturePaused: boolean;
       levels: Record<
@@ -18,11 +17,11 @@ export const createThreatObserver: ThreatObserverFactory = (frameTiming, windows
     previous = 0,
     previousFight = false;
   const frame = (now: number) => {
-    const g = root.__SCENE__?.game,
+    const g = window.__SCENE__?.game,
       w = g?.world,
       m = w?.systems.missions,
       level = w?.scenario;
-    const loading = (g as unknown as { loading: boolean } | undefined)?.loading;
+    const loading = g?.loading;
     const activeWindow = windows[level ?? ''];
     const step = m?.def.steps.find(s => m.state.steps[s.id].status === 'active')?.id;
     const controllerPhase = (m?.state as unknown as Record<string, { phase?: string }> | undefined)?.[(level ?? '').toLowerCase()]?.phase;

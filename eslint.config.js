@@ -759,10 +759,118 @@ const testSeams = {
     'no-test-internals': {
       meta: { type: 'problem', schema: [] },
       create: context => ({
-        ImportSpecifier: node =>
-          node.imported.name === 'testInternals' &&
-          context.report({ node, message: '`testInternals` is a test-only seam: only tests/ may import it.' }),
+        ImportSpecifier: node => {
+          if (node.imported.name !== 'testInternals') return;
+          // A per-level acceptance tool may use its own level's seam (R13-m9: one exposure for tests and the tool).
+          const file = context.filename.split(path.sep).join('/');
+          const level = /tools\/qa\/acceptance\/levels\/L([0-9]+)\//.exec(file)?.[1];
+          let declaration = node.parent;
+          while (declaration && declaration.type !== 'ImportDeclaration') declaration = declaration.parent;
+          const source = declaration?.source?.value;
+          if (level && typeof source === 'string' && new RegExp(`/levels/L${level}/`).test(source)) return;
+          context.report({ node, message: '`testInternals` is a test-only seam: only tests/ and the same level\'s acceptance tools may import it.' });
+        },
       }),
+    },
+  },
+};
+
+// QA tools reach game internals through `as unknown as` casts; tsc stays green because the cast is unchecked. This
+// rule uses the type checker on tools/debug only: no structural re-typing of a repository class (private or missing
+// members), no cast of the typed page globals, no `as any` over a class instance, no bracket access to a private name.
+const privateCasts = {
+  rules: {
+    'no-private-cast': {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        const services = context.sourceCode.parserServices;
+        if (!services?.program) return {};
+        const checker = services.program.getTypeChecker();
+        const repoClass = type => {
+          const symbol = type.symbol ?? type.aliasSymbol;
+          if (!symbol || !(symbol.flags & ts.SymbolFlags.Class)) return false;
+          return (symbol.declarations ?? []).some(decl => !decl.getSourceFile().fileName.includes('/node_modules/'));
+        };
+        const privateNames = type =>
+          new Set(
+            type
+              .getProperties()
+              .filter(symbol => {
+                const decl = symbol.valueDeclaration ?? symbol.declarations?.[0];
+                return !!decl && (ts.getCombinedModifierFlags(decl) & ts.ModifierFlags.Private) !== 0;
+              })
+              .map(symbol => symbol.getName()),
+          );
+        const typeLiteralNames = typeNode => {
+          const names = new Set();
+          const visit = node => {
+            if (!node) return;
+            if (node.type === 'TSTypeLiteral')
+              for (const member of node.members) {
+                const key = member.key ?? member.name;
+                if (key && (key.type === 'Identifier' || key.type === 'Literal')) names.add(key.name ?? key.value);
+              }
+            if (node.type === 'TSUnionType' || node.type === 'TSIntersectionType') node.types.forEach(visit);
+            if (node.type === 'TSParenthesizedType') visit(node.typeAnnotation);
+          };
+          visit(typeNode);
+          return names;
+        };
+        const unwrap = expression => {
+          while (
+            expression.type === 'ParenthesizedExpression' ||
+            expression.type === 'TSNonNullExpression' ||
+            expression.type === 'TSAsExpression'
+          )
+            expression = expression.expression;
+          return expression;
+        };
+        const report = (node, message) => context.report({ node, message });
+        return {
+          TSAsExpression(node) {
+            const inner = node.expression;
+            const isUnknownChain = inner.type === 'TSAsExpression' && inner.typeAnnotation.type === 'TSUnknownKeyword';
+            const operand = unwrap(isUnknownChain ? inner.expression : node.expression);
+            const tsOperand = services.esTreeNodeToTSNodeMap.get(operand) ?? operand;
+            const type = checker.getTypeAtLocation(tsOperand);
+            if (node.typeAnnotation.type === 'TSAnyKeyword') {
+              if (repoClass(type) && privateNames(type).size)
+                report(node, 'Do not erase a class to `any`: use its diagnostics/lab seam.');
+              return;
+            }
+            if (!isUnknownChain) return;
+            const text = context.sourceCode.getText(operand);
+            if (/^(window\.)?__(?:SCENE|GAME|EVAC_GAME)__$/.test(text)) {
+              report(node, 'The page globals are typed: read `window.__SCENE__!.game` / `__SS__` directly, never through a cast.');
+              return;
+            }
+            const names = typeLiteralNames(node.typeAnnotation);
+            if (!names.size) return;
+            for (const banned of ['game', 'view', 'world', 'controller', 'systems', 'solids', '__SCENE__', '__GAME__', '__EVAC_GAME__'])
+              if (names.has(banned)) {
+                report(node, `Do not cast to a shape with \`${banned}\`: use GameView.diagnostics()/labControls() or SolidRegistry.diagnostics().`);
+                return;
+              }
+            if (!repoClass(type)) return;
+            const privates = privateNames(type);
+            const reached = [...names].filter(name => privates.has(name) || !type.getProperty(name));
+            if (reached.length)
+              report(node, `Cast reaches private/removed \`${reached.join('`, `')}\`: use a typed seam (level testInternals or a lab control).`);
+          },
+          MemberExpression(node) {
+            if (!node.computed) return;
+            const key = node.property;
+            const name = key.type === 'Literal' ? key.value : key.type === 'TemplateLiteral' ? key.quasis[0]?.value?.cooked : undefined;
+            if (typeof name !== 'string') return;
+            const mapped = services.esTreeNodeToTSNodeMap.get(node)?.expression;
+            const type = checker.getTypeAtLocation(mapped ?? node.expression);
+            const symbol = type.getProperty(name);
+            const decl = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+            if (decl && (ts.getCombinedModifierFlags(decl) & ts.ModifierFlags.Private) !== 0)
+              report(node, `Bracket access to private \`${name}\`: use a typed diagnostics/lab seam.`);
+          },
+        };
+      },
     },
   },
 };
@@ -900,6 +1008,14 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // Type-aware cast guard for the QA tools (R13-2): see privateCasts above. Tools only: src/debug has its own
+    // non-project lint fixtures.
+    files: ['tools/**/*.ts'],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    plugins: { privateCasts },
+    rules: { 'privateCasts/no-private-cast': 'error' },
   },
   {
     // Shared data never imports a level package or level data (levels provide their values or own the data).

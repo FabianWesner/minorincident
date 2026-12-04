@@ -43,7 +43,8 @@ export class SceneLab extends LabState {
   private readonly fixtures: LabFixtures;
   private readonly services: LabServices;
 
-  constructor(private readonly game: Game) {
+  /** The running game the lab drives; public so QA tools read it through the typed page global, not a cast. */
+  constructor(readonly game: Game) {
     super();
     this.fixtures = new LabFixtures();
 
@@ -79,7 +80,7 @@ export class SceneLab extends LabState {
     const source = await layoutSource(spec);
     this.resetSamples(spec);
     const built = (this.built = buildScene(spec, assets, source));
-    this.game.view.labProbes().districts?.setMachineryActive(!!spec.dispersal?.active);
+    this.game.view.labControls().staging.districts?.setMachineryActive(!!spec.dispersal?.active);
     if (spec.armyBoom && !spec.armyBoom.closed)
       for (const p of built.layout.placements) if (p.assetId === 'kit.army-checkpoint') p.boomOpen = true;
     for (const p of built.placements) {
@@ -107,9 +108,9 @@ export class SceneLab extends LabState {
     this.game.view.settings({ cameraShake: false, cheapDof: spec.dof ?? true, timeOfDay: spec.time ?? 'morning' });
     this.camera = spec.camera ?? { mode: 'game', target: built.center };
     this.services.controls.applyCamera();
-    if (this.fixtures.boom) this.game.view.labProbes().districts?.updateBoomGates(spec.armyBoom?.closed ? 0 : 1);
+    if (this.fixtures.boom) this.game.view.labControls().staging.districts?.updateBoomGates(spec.armyBoom?.closed ? 0 : 1);
     if (spec.marketDoors)
-      this.game.view.labProbes().districts?.marketDoors(!!spec.marketDoors.open && spec.marketDoors.openAtFrame === undefined, true);
+      this.game.view.labControls().staging.districts?.marketDoors(!!spec.marketDoors.open && spec.marketDoors.openAtFrame === undefined, true);
     // Prop triangles for the per-frame bone checks (LOD0 GLBs, cached by the registry across loads).
     await Promise.all([this.game.screenshotReady(), this.services.clipping.prepareClipping()]);
     if (spec.hud || spec.megaHud) {
@@ -404,7 +405,7 @@ export class SceneLab extends LabState {
       // Let the previous frame's LOD requests finish before advancing again, as they
       // can at game speed. This never repairs or discards a frame already drawn:
       // missing prefetch still fails the zero-stand-in gate on its first visible tick.
-      await this.game.view.labProbes().districts?.ready();
+      await this.game.view.labControls().staging.districts?.ready();
       for (const s of this.spec?.script ?? [])
         if (s.frame === this.frame) {
           if ('actor' in s) this.services.actors.command(s.actor, s.do);
@@ -427,7 +428,7 @@ export class SceneLab extends LabState {
       this.nextRenderFrame();
       if (this.fixtures.boom)
         this.game.view
-          .labProbes()
+          .labControls().staging
           .districts?.updateBoomGates(
             this.spec?.armyBoom?.closed
               ? 0
@@ -437,7 +438,7 @@ export class SceneLab extends LabState {
           );
       if (this.spec?.marketDoors)
         this.game.view
-          .labProbes()
+          .labControls().staging
           .districts?.marketDoors(
             !!this.spec.marketDoors.open ||
               (this.spec.marketDoors.openAtFrame !== undefined && this.frame >= this.spec.marketDoors.openAtFrame),
@@ -466,13 +467,13 @@ export class SceneLab extends LabState {
       levelTool('scene-fixture-campaign')(this.spec, () => this.game.campaignUI.update());
       this.frame++;
       this.services.sampling.sample();
-      const standIns = this.game.view.labProbes().districts?.placeholderDraws() ?? [];
+      const standIns = this.game.view.labControls().staging.districts?.placeholderDraws() ?? [];
       if (standIns.length) {
         this.placeholders.frames++;
         if (this.placeholders.firstFrame < 0) this.placeholders.firstFrame = this.frame - 1;
         for (const d of standIns) this.placeholders.assets.add(`${d.assetId} ${d.lod}->${d.shown}`);
       }
-      const gaps = this.game.view.labProbes().districts?.propGroundGaps() ?? [];
+      const gaps = this.game.view.labControls().staging.districts?.propGroundGaps() ?? [];
       this.propGroundSamples += gaps.length;
       this.propSinkMaxCm = Math.max(this.propSinkMaxCm, 0, ...gaps.map(g => -g.gapCm));
     }
@@ -503,7 +504,7 @@ export class SceneLab extends LabState {
   }
   /** Lightweight state to sample beside pixels during same-browser reload batches. */
   renderDiagnostics() {
-    return { scene: this.spec?.name ?? null, frame: this.frame, tick: this.world.tick, ...this.game.view.renderDiagnostics() };
+    return { scene: this.spec?.name ?? null, frame: this.frame, tick: this.world.tick, ...this.game.view.diagnostics().render };
   }
   /** Screenshot readiness: streamed LOD0 and pending assets resolved, two presented frames. */
   ready(): Promise<void> {
@@ -511,7 +512,7 @@ export class SceneLab extends LabState {
   }
   /** Cut-pixel gate: force the solid-occluder cut off (or back on) and report the hole as last drawn (centre in screen UV, top-left origin). */
   cutProbe(off: boolean, lensPlacements: string[] | null = null, raw = false) {
-    const audit = this.game.view.labProbes().districts?.seeThroughAudit() ?? null;
+    const audit = this.game.view.labControls().staging.districts?.seeThroughAudit() ?? null;
     this.game.view.probeSolidCut(off, lensPlacements, raw);
     return (
       audit && {
@@ -527,7 +528,7 @@ export class SceneLab extends LabState {
   /** Isolate a named vehicle's body coverage without advancing simulation. */
   vehicleSilhouetteProbe(name: string, mode: 'normal' | 'full' | 'hidden' | 'restore'): boolean {
     const id = this.vehicles.get(name);
-    const vehicles = this.game.view.labProbes().vehicles;
+    const vehicles = this.game.view.labControls().staging.vehicles;
     if (id === undefined || !vehicles) throw new Error(`Vehicle silhouette probe: unknown vehicle ${name}`);
     return vehicles.silhouetteProbe(id, mode);
   }
@@ -592,11 +593,6 @@ export class SceneLab extends LabState {
   }
 }
 
-declare global {
-  interface Window {
-    __SCENE__?: SceneLab;
-  }
-}
 /** The district layout the scene crops, with the level's dressing applied like the campaign does. */
 async function layoutSource(spec: SceneSpec): Promise<DistrictLayout | undefined> {
   if (!spec.layout) return undefined;

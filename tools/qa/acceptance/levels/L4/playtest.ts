@@ -1,5 +1,4 @@
 /** Owns the L4 decisions and observations used by real-input playtest sessions. */
-import type { Game } from '../../../../../src/game/Game';
 import type { Page } from 'playwright';
 import type { Body, Eyes } from '../../../../playtest/eyes';
 
@@ -96,7 +95,7 @@ export async function captureCorpses(
   const { page, zoom, corpseCaptured, press, releaseAim, capture, log, photoPresentation } = ctx;
   if (process.env.PLAYTEST_L4_CORPSE_CAPTURES === '1' && eyes.phase === 'playing' && !eyes.loading && !eyes.menu) {
     const sample = await page.evaluate(() => {
-      const g = (window.__SCENE__ as unknown as { game: Game }).game,
+      const g = window.__SCENE__!.game,
         state = g.world.systems.missions!.state.l4!;
       const records = (
         window as unknown as {
@@ -126,7 +125,7 @@ export async function captureCorpses(
         for (const zoom of [0.5, 1.5]) {
           await page.evaluate(async zoom => {
             const a = window.__SS__!,
-              g = (window.__SCENE__ as unknown as { game: Game }).game;
+              g = window.__SCENE__!.game;
             a.camera.follow();
             a.camera.zoom(zoom);
             g.view.view.update(g.world.entities.get(1)!.transform, 1);
@@ -152,7 +151,7 @@ export async function captureCorpses(
       } finally {
         await page.evaluate(async zoom => {
           const a = window.__SS__!,
-            g = (window.__SCENE__ as unknown as { game: Game }).game;
+            g = window.__SCENE__!.game;
           a.camera.follow();
           a.camera.zoom(zoom);
           g.view.view.update(g.world.entities.get(1)!.transform, 1);

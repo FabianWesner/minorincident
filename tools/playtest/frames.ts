@@ -28,30 +28,18 @@ export function installFrameProbe(interval: typeof frameInterval, minimumMs = 20
   const root = window as unknown as {
     __name: (f: unknown) => unknown;
     __playtestFrames: LongFrame[];
-    __SCENE__?: {
-      game: {
-        loading: boolean;
-        clock: { paused: boolean };
-        world: {
-          scenario: string | null;
-          tick: number;
-          missions?: { state: { phase: string } };
-          entities: { get(id: number): { transform: { x: number; z: number } } | undefined };
-        };
-      };
-    };
   };
   root.__name = f => f;
   root.__playtestFrames = [];
   const state = (at: number): FrameState => {
-    const g = root.__SCENE__?.game,
+    const g = window.__SCENE__?.game,
       p = g?.world.entities.get(1)?.transform;
     const card = document.querySelector<HTMLElement>('[data-testid=level-transition]');
     return {
       at,
       level: g?.world.scenario ?? null,
       tick: g?.world.tick ?? -1,
-      phase: g?.world.missions?.state.phase ?? null,
+      phase: g?.world.systems.missions?.state.phase ?? null,
       loading: !g || g.loading || !!(card && !card.hidden),
       paused: !g || g.clock.paused,
       x: p?.x ?? 0,

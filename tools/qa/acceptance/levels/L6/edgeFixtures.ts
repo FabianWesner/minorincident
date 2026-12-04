@@ -2,7 +2,7 @@
 import { runLevel } from '../../../../sim-runner/levels';
 import { loadLevel } from '../../../../sim-runner/load';
 import { preset } from '../../../../../src/sim/progression/Campaign';
-import { LevelSixSubway } from '../../../../../src/levels/L6/LevelSixSubway';
+import { LevelSixSubway, testInternals as l6Internals } from '../../../../../src/levels/L6/LevelSixSubway';
 import type { Tier } from '../../../accept/probe';
 import { runL6 } from './runner';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
@@ -27,7 +27,7 @@ async function guideBranchChecks(tier: Tier, campaign: ReturnType<typeof preset>
       entity.transform.x = 260;
       entity.transform.z = 15;
     }
-    const controller = l6Of(mission) as unknown as { guide(p: { x: number; z: number }): void };
+    const controller = l6Internals(l6Of(mission)!);
     for (const gate of state.gates)
       for (const offset of [-1, 0, 1, 2]) {
         const p = { x: gate.x + offset, z: 15 };

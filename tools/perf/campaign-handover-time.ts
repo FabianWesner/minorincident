@@ -9,7 +9,6 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { newCampaign, type CampaignSave } from '../../src/sim/progression/Campaign';
 import { levelAt } from '../../src/sim/level/level';
-import type { Game } from '../../src/game/Game';
 
 const [origin, destination, targets = '2,3,4,5,6,7,8,9,10', quality = 'low', backend = 'webgl2'] = process.argv.slice(2);
 if (!origin || !destination) throw new Error('Usage: campaign-handover-time.ts <origin> <out> [targets] [quality] [backend]');
@@ -58,7 +57,7 @@ try {
       await page.evaluate(
         async ({ save, level }) => {
           await window.__SS__!.ready;
-          const g = (window.__SCENE__ as unknown as { game: Game }).game;
+          const g = window.__SCENE__!.game;
           await g.continueCampaign(save, level);
         },
         { save: before, level: levelAt(target - 1)! },
@@ -74,7 +73,7 @@ try {
       }
       const result = await page.evaluate(
         async ({ save, level }) => {
-          const g = (window.__SCENE__ as unknown as { game: Game }).game;
+          const g = window.__SCENE__!.game;
           const frames: number[] = [];
           let last = performance.now(),
             stopped = false;
@@ -128,7 +127,7 @@ try {
             ),
             bundle: document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src,
             passengers: g.campaign?.transport?.occupants.length ?? 0,
-            infectedBatches: [...(g.view.diagnostics().crowd?.batches.keys() ?? [])],
+            infectedBatches: [...(g.view.diagnostics().crowd?.batchKeys ?? [])],
             measures: performance
               .getEntriesByType('measure')
               .filter(e => e.startTime >= start)

@@ -1,6 +1,5 @@
 /** Owns the L2 decisions and observations used by real-input playtest sessions. */
 import type { Page } from 'playwright';
-import type { Game } from '../../../../../src/game/Game';
 import { l2Routes } from './bot';
 import type { Eyes } from '../../../../playtest/eyes';
 
@@ -58,7 +57,7 @@ export async function walkBridge(
     const points = await page.evaluate(
       ({ p, goal }) => {
         const a = window.__SS__!,
-          w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+          w = window.__SCENE__!.game.world;
         const out = { x: goal.x, z: goal.z };
         // The same player navigation used by routed movement locates the street around parked cars.
         if (w.systems.infected)

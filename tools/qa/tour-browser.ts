@@ -26,7 +26,7 @@ export async function prepareStop(
 ) {
   const policy = policies.find(p => p.level === stop.level)!;
   const a = window.__SS__!,
-    g = (window.__SCENE__ as unknown as { game: Game }).game;
+    g = window.__SCENE__!.game;
   await a.ready;
   a.pause();
   if (save) a.campaign.restore(save);
@@ -101,7 +101,7 @@ export async function readyFrame(
   policies: readonly TourBrowserPolicy[],
 ) {
   const a = window.__SS__!,
-    g = (window.__SCENE__ as unknown as { game: Game }).game;
+    g = window.__SCENE__!.game;
   if (ticks) await a.step(ticks);
   // Opt-in fault fixtures run only on the local candidate. Fresh level loads isolate each stop.
   const mutations: unknown[] = [];
@@ -163,9 +163,9 @@ export async function readyFrame(
       at: e.transform,
       motion: e.motion,
       state: e.companion!.state,
-      clip: g.view.labProbes().npcs?.heroClip(e.id),
+      clip: g.view.labControls().staging.npcs?.heroClip(e.id),
       pose: ['body', 'head', 'legFL', 'legFR', 'legBL', 'legBR'].map(name => {
-        const node = g.view.labProbes().npcs?.heroRoot(e.id)?.getObjectByName(name);
+        const node = g.view.labControls().staging.npcs?.heroRoot(e.id)?.getObjectByName(name);
         return { name, p: node?.position.toArray(), q: node?.quaternion.toArray() };
       }),
     }));

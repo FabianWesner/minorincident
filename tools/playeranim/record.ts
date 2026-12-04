@@ -1,6 +1,6 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { Group, MeshLambertMaterial, Vector3, type Object3D } from 'three';
+import { MeshLambertMaterial, Vector3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CharacterView } from '../../src/render/characters/CharacterView';
@@ -8,8 +8,6 @@ import { RiderContacts } from '../../src/render/characters/RiderContacts';
 import { characterNodes, type SurvivorState, type SurvivorVariant } from '../../src/data/survivor';
 import { meleeMoves } from '../../src/data/meleeCombos';
 import type { Materials } from '../../src/render/Materials';
-import type { CharacterRig } from '../../src/render/characters/rig';
-import type { KeyframeAnimator } from '../../src/render/characters/KeyframeAnimator';
 
 /** Record every 60 Hz pose, including transitions. Playback renders these exact
  * poses, allowing an honest before/after comparison after the implementation changes. */
@@ -79,9 +77,7 @@ try {
       if (only && only !== scenario) continue;
       const character = new CharacterView();
       await character.init(materials, false, false, 'courier', !label.includes('rigid'));
-      const c = (
-        character as unknown as { characters: Map<string, { model: Group; rig: CharacterRig; animator: KeyframeAnimator }> }
-      ).characters.get(variant)!;
+      const c = character.characterFor(variant)!;
       const r = c.rig;
       character.updateMatrixWorld(true);
       const sole = (point(r.footL).y - character.position.y) / character.scale.y;
@@ -198,7 +194,7 @@ try {
           ankles.push(foot.toArray());
           knees.push((knee.clone().sub(hip).angleTo(foot.clone().sub(knee)) * 180) / Math.PI);
         }
-        const phase = (c.animator as unknown as { phase: number }).phase;
+        const phase = c.animator.phaseValue;
         const forward = new Vector3(1, 0, 0).applyQuaternion(character.quaternion);
         const pelvis = point(r.hip),
           chest = point(r.armL).add(point(r.armR)).multiplyScalar(0.5);

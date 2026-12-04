@@ -24,7 +24,7 @@ export class LabGrounding {
   renderedGround(x: number, z: number, from = 1): number | null {
     if (!this.state.groundMeshes) {
       const list: Mesh[] = [];
-      this.game.view.labProbes().districts?.traverse(o => {
+      this.game.view.labControls().staging.districts?.traverse(o => {
         if ((o as Mesh).isMesh && !(o as InstancedMesh).isInstancedMesh && o.userData.assetId === undefined) list.push(o as Mesh);
       });
       this.state.groundMeshes = list;
@@ -41,7 +41,7 @@ export class LabGrounding {
    * its lowest point, so it is taken per vertex. `rayCheckCm` is the worst disagreement between that field and a ray
    * against the drawn meshes at the lowest tyre point (the field must be what is rendered). */
   sampleWheels(): void {
-    const probes = this.game.view.labProbes(),
+    const probes = this.game.view.labControls().staging,
       sets: [string, Object3D[]][] = [],
       field = probes.districts;
     if (!field) return;
@@ -186,7 +186,7 @@ export class LabGrounding {
   }
   sampleBike(): void {
     const bike = [...this.state.vehicles].map(([, e]) => this.world.entities.get(e)).find(e => e?.bicycle),
-      root = this.game.view.labProbes().bicycle?.drawnRoot();
+      root = this.game.view.labControls().staging.bicycle?.drawnRoot();
     if (!bike) return;
     const q = this.game.view.project(bike.transform.x, bike.transform.y + 0.4, bike.transform.z);
     if (!(Math.abs(q[0]) < 0.95 && Math.abs(q[1]) < 0.95 && q[2] < 1)) return;

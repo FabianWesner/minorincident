@@ -232,7 +232,7 @@ export async function measureFlatSilhouette(session: SceneSession, ids: string[]
       pickPath = '/src/render/characters/PickBodies.ts';
     const { Box3, Matrix4, Vector3 } = await import(/* @vite-ignore */ threePath);
     const { pickBodies } = await import(/* @vite-ignore */ pickPath);
-    const game = (window.__SCENE__ as unknown as { game: import('../../src/game/Game').Game }).game;
+    const game = window.__SCENE__!.game;
     const api = window.__SCENE__!;
     const actors = await api.metrics();
     const camera = game.view.camera,

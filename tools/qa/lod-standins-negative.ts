@@ -1,5 +1,4 @@
 /** The Scene Lab load barrier must still reject missing walking prefetch on the first drawn tick. */
-import type { Game } from '../../src/game/Game';
 import { SceneSession, readSpec, stopServer, writeJson, type Backend } from '../scenelab/session';
 
 const backend = (process.argv[2] ?? 'webgpu') as Backend;
@@ -12,7 +11,7 @@ try {
       if (spec.expect?.lodPlaceholderFramesMax !== 0) throw new Error('Negative control requires the unchanged zero gate');
       await session.load(spec);
       await session.page.evaluate(() => {
-        const district = (window.__SCENE__ as unknown as { game: Game }).game.view.labProbes().districts!;
+        const district = window.__SCENE__!.game.view.labControls().staging.districts!;
         const update = district.updateLods.bind(district);
         district.updateLods = view => update(view, { x: 0, z: 0 });
       });

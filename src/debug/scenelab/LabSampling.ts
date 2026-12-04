@@ -32,7 +32,7 @@ export class LabSampling {
    * longer-legged body's feet before the contacts blend in (heroine 10-24: +1.3 cm), which read every plant as sunk. */
   calibrateSole(): void {
     const courier = [...this.state.actors.values()].find(a => a.kind === 'courier'),
-      c = this.game.view.labProbes().character,
+      c = this.game.view.labControls().staging.character,
       foot = c?.node('footL');
     if (!courier || !c || !foot) return;
     c.updateMatrixWorld(true);
@@ -179,7 +179,7 @@ export class LabSampling {
         campaignRoot: this.game.campaignUI.root,
         tier: this.game.quality.tier,
         puffs: () => this.game.view.effectPerf()?.blasts.puffs ?? 0,
-        machinery: () => this.game.view.labProbes().districts?.machineryProbe(),
+        machinery: () => this.game.view.labControls().staging.districts?.machineryProbe(),
         epilogueScale: () => this.game.view.view.epilogueScale,
       });
     }
@@ -236,8 +236,8 @@ export class LabSampling {
     this.sampleGun();
     this.sampleFinale();
     this.recordPropPenetration();
-    const probes = this.game.view.labProbes(),
-      submittedFigures = this.game.view.crowdFigures(),
+    const probes = this.game.view.labControls().staging,
+      submittedFigures = this.game.view.diagnostics().figures(),
       figures = new Map(submittedFigures.map(f => [f.id, f]));
     this.sampleCourierAttachments(probes);
     this.sampleSeeThrough(probes);
@@ -588,7 +588,7 @@ export class LabSampling {
     motion.x = e.transform.x;
     motion.z = e.transform.z;
     // A driven, intact vehicle shines its lamps (L9 dry night: the hull and road must read at the game camera).
-    const lamps = this.game.view.labProbes().vehicles;
+    const lamps = this.game.view.labControls().staging.vehicles;
     if (
       lamps &&
       this.world.systems.vehicles!.active === entity &&
@@ -618,7 +618,7 @@ export class LabSampling {
   }
   /** Door leaves: how far they open and frames an actor stands in a closed doorway. */
   sampleDoors(): void {
-    const state = this.game.view.labProbes().districts?.doorState() ?? [];
+    const state = this.game.view.labControls().staging.districts?.doorState() ?? [];
     for (const [pid, d] of this.state.doors) {
       const p = this.state.built!.placements.find(q => q.id === pid)!,
         open =
@@ -646,7 +646,7 @@ export class LabSampling {
         const k = e.infected ? 'infected' : e.civilian ? 'pedestrian' : e.companion ? 'corgi' : 'vehicle';
         all[k] = (all[k] ?? 0) + 1;
       }
-    const drawnAll: Record<string, number> = { vehicle: this.game.view.getState().vehicles.length };
+    const drawnAll: Record<string, number> = { vehicle: this.game.view.diagnostics().snapshot().vehicles.length };
     for (const f of figures.values())
       if (f.drawn) {
         const e = this.world.entities.get(f.id);

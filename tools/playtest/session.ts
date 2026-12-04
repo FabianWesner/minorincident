@@ -24,7 +24,6 @@ import { needsZoomInput, shouldResumePause } from './startup';
 import { rangedWeaponPattern as ranged } from './combat';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { PlaytestProgress } from './progress';
-import type { Game } from '../../src/game/Game';
 import { createIssueReporter } from './report';
 
 /**
@@ -515,7 +514,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             // L9 starts inside the APC, where the UI locks weapon shortcuts. This
             // explicit diagnostic option selects a carried slot without changing the arsenal.
             await page.evaluate(key => {
-              const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+              const w = window.__SCENE__!.game.world;
               w.systems.combat!.runner.loadout.input(
                 {
                   move: { x: 0, z: 0 },
