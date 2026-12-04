@@ -222,6 +222,8 @@ export interface LevelFollowerHooks {
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */
 export interface LevelInfectedHooks {
+  /** Authored encounter return after ordinary target acquisition; true consumes this brain decision. */
+  territoryReturn?(world: SimWorld, entity: EntitySnapshot, provoker: EntitySnapshot | undefined): boolean;
 
   /** Select an authored obstacle for a human infected's pursuit. */
   pursuitObstacle?(world: SimWorld, target: EntitySnapshot): boolean;

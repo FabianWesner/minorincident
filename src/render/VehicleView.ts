@@ -493,7 +493,7 @@ export class VehicleView extends Group {
     const body = car.physics,
       p = body.transform,
       state = car.entity.vehicle!;
-    record.apc?.update(state.stage ?? 0, this.world.tick + alpha, state.braking);
+    record.apc?.pose(state, this.world.tick + alpha);
     // Night readability (specs/06 §6): the survivor's rim moves to the hull she drives; she is hidden inside it.
     const rim = this.world.systems.vehicles!.active === id ? 1 : 0;
     for (const material of record.paint) if (material instanceof PaletteMaterial) material.figureRim.value = rim;

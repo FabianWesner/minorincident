@@ -3,6 +3,7 @@ export const levelViewSeams = {
   'src/audio/levelAudio.ts:LevelAudio.vehicleEngine': { levels: [9], reason: 'L9 owns staged engine roughness and suppresses fire audio while the escape hull remains driveable.' },
   'presentation.vehicle.smokeColumn': { levels: [9], reason: 'L9 supplies stage-three and stage-four persistent exhaust parameters for its driveable escape hull.' },
   'presentation.vehicle.damageEffects': { levels: [9], reason: 'L9 replaces ordinary smoke and fire bursts with its staged exhaust while keeping the hull driveable.' },
+  'presentation.vehicle.headlightsExpected': { levels: [9], reason: 'L9 excludes its deliberately failed damage-stage lamps from ordinary headlight acceptance.' },
   'presentation.vehicle.durabilityReadout': { levels: [9], reason: 'L9 formats the barely-functional armour-floor readout and accessibility metadata.' },
   'presentation.vehicle.exitHint': { levels: [9], reason: 'L9 hides the exit prompt while the authored escape floor prevents disembarking.' },
   'presentation.vehicle.damageVisibility': { levels: [9], reason: 'L9 suppresses door markers and ordinary smoke for its staged escape hull.' },

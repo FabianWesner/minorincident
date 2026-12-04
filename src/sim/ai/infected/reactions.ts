@@ -280,8 +280,7 @@ export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: Inf
   }
   if (!!infectedTraits(e.archetype)?.alpha && !b.specialAttack && !heldTarget && !(provoker && !b.human) && alphaAcquire(sys, e, b))
     return true;
-  const territory = provoker ? undefined : b.territory;
-  return !!territory && leashToTerritory(sys, e, b, territory);
+  return sys.world.hooks.infected?.territoryReturn?.(sys.world, e, provoker) ?? false;
 }
 /** A courier shot nearby retargets the body and starts its configured cooldown. */
 export function answerCourierShot(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState, refreshTicks: number): void {
@@ -344,7 +343,7 @@ export function applyAlphaAcquisition(
   }
 }
 /** A target outside the territory cancels the pursuit and walks the body home. True when it owns this tick. */
-function leashToTerritory(
+export function leashToTerritory(
   sys: ReactionsContext,
   e: EntitySnapshot,
   b: InfectedState,

@@ -1,3 +1,4 @@
+import { presentationOf } from '../../presentation/levelPresentation';
 import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 
 import { propFootprint } from '../../sim/interact/PropSystem';
@@ -592,7 +593,7 @@ export class LabSampling {
       lamps &&
       this.world.systems.vehicles!.active === entity &&
       e.health.current > 0 &&
-      (e.vehicle?.stage ?? 0) < 3 &&
+      (presentationOf(this.world).vehicle?.headlightsExpected?.(e) ?? true) &&
       !lamps.lit(entity)
     ) {
       motion.darkFrames = (motion.darkFrames ?? 0) + 1;

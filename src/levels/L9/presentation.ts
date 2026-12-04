@@ -1,5 +1,5 @@
 /** Level 9 presentation: the crash shot and the crossing view switches. */
-import type { LevelPresentation } from '../../presentation/levelPresentation';
+import { ordinaryVehicleReadout, type LevelPresentation, type VehicleDurabilityReadout } from '../../presentation/levelPresentation';
 import { l9Course } from './data';
 import { l9Of } from './access';
 import { dogCoats } from '../../data/dogAppearance';
@@ -15,10 +15,16 @@ export const levelNinePresentation: LevelPresentation = {
     damageEffects: (entity, feedback, ordinary) => {
       if (!entity?.vehicle?.floor && !feedback.floor) ordinary();
     },
-    durabilityReadout: entity => entity.vehicle?.floor && entity.health.current <= 0 ? {
-      label: 'APC barely functional', valueText: 'Barely functional',
-      attributes: { 'data-stage': String(entity.vehicle.stage ?? 0), 'data-floor': 'true', 'data-warning': 'false' },
-    } : undefined,
+    headlightsExpected: entity => (entity.vehicle?.stage ?? 0) < 3,
+    durabilityReadout: (entity): VehicleDurabilityReadout | undefined => {
+      if (!entity.vehicle?.floor && entity.vehicle?.stage === undefined) return undefined;
+      const ordinary = ordinaryVehicleReadout(entity);
+      if (entity.vehicle.floor && entity.health.current <= 0) return {
+        label: 'APC barely functional', valueText: 'Barely functional',
+        attributes: { 'data-stage': String(entity.vehicle.stage ?? 0), 'data-floor': 'true', 'data-warning': 'false' },
+      };
+      return { ...ordinary, attributes: { ...ordinary.attributes, 'data-stage': String(entity.vehicle.stage ?? 0) } };
+    },
     exitHint: entity => entity.vehicle?.floor ? '' : undefined,
     damageVisibility: entity => entity.vehicle?.floor ? { door: false, smoke: false } : undefined,
   },

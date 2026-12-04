@@ -89,9 +89,18 @@ The lane is incomplete; this report records current evidence, not acceptance.
 - Strict level-declaration read guard now passes with zero live violations, without an allowlist. Together with architecture and audio tests, 31/31 focused tests pass. New regressions cover exact stage-three engine tuning, fire suppression, stage-four exhaust parameters and ordinary fallback.
 - App/sim TypeScript and lint ratchet pass with zero errors/118 warnings. This proves declaration-location enforcement; live invocation-file enforcement for shared-declared single-owner fields and the grouped Mega hit-response concern are still incomplete.
 
+## Live shared-field invocation enforcement
+
+- Wired the shared-declaration extension into the live scan. The checker discovers field symbols and writer owners, counts shared runtime writes and collection mutations, and does not inflate ownership from neutral shared object initializers. A sole level writer requires the catalogue's `invocationFile`; an undeclared invocation fails closed.
+- Added invocation files for exit availability, boarding spacing, territory movement constraints, APC model stages, traffic yielding and civilian route-progress sampling. Existing general entity state with shared runtime writers remains shared-owned.
+- Added an actual ownership-discovery fixture using all seven original Mega names: neutral shared initializers do not exempt them; two undeclared reader files produce 14 failures, and supplying one declared invocation leaves precisely seven forbidden-reader failures. A field also written by shared runtime code is recognized as shared-owned.
+- L5 owns its territory-return decision through a declared callback and calls the existing shared leash step. The raw territory field's shared movement consumer stays in AgentMotion. No shared algorithm was copied into the level.
+- Consolidated stage consumption in the installed APC damage model. L9 supplies stage-aware readout metadata and headlight acceptance through declared presentation callbacks; ordinary wording remains in one shared formatter.
+- App/sim TypeScript, architecture plus both live read guards/fixtures (25/25), and lint ratchet pass with zero errors/118 warnings.
+
 ## Outstanding
 
-Wire the single-owner shared-read invocation metadata into the live scan; finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.
+finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.
 
 ## Browser handoff
 

@@ -1,3 +1,4 @@
+import { leashToTerritory } from '../../sim/ai/infected/reactions';
 import { contactGoal, escortBesideM, finishContacts, observeContact, shouldYieldContact } from './contactObservation';
 import { neighbourhoodSenses } from './senses';
 /** Level 5 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
@@ -13,7 +14,14 @@ import { dHypot } from '../../core/deterministicMath';
 import { companionTravel } from '../../sim/followers/motionStrategy';
 
 export const level5Hooks: LevelSimHooks = {
-  infected: { senses: neighbourhoodSenses },
+  infected: {
+    senses: neighbourhoodSenses,
+    territoryReturn: (world, entity, provoker) => {
+      const brain = entity.infected;
+      if (provoker || !brain?.territory) return false;
+      return leashToTerritory(world.systems.infected!, entity, brain, brain.territory);
+    },
+  },
   /** The neighbourhood stock is destructible; the aftermath's own dressing ('l5-*') stays intact. */
   layout: { geometry: { prepare: layouts => markDestructible(levelFiveLayouts(layouts), neighbourhoodStock('l5-')) } },
   followers: {

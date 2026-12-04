@@ -1,4 +1,4 @@
-import { presentationOf } from '../../presentation/levelPresentation';
+import { presentationOf, ordinaryVehicleReadout } from '../../presentation/levelPresentation';
 import { vehicleTraits } from '../../data/vehicles';
 /** Vehicle durability, minigun heat and the current vehicle exit hint. */
 import type { Game } from '../../game/Game';
@@ -27,12 +27,7 @@ export class HudVehicleIndicators {
     if (apc) {
       const fraction = clamp(apc.health.current / apc.health.max);
       style(this.panels.durability.fill, 'width', `${fraction * 100}%`);
-      const warning = fraction <= 0.25;
-      const readout = presentationOf(world).vehicle?.durabilityReadout?.(apc) ?? {
-        label: `APC armor ${Math.ceil(apc.health.current)} / ${apc.health.max}${warning ? ' · CRITICAL' : ''}`,
-        valueText: `${Math.ceil(apc.health.current)} of ${apc.health.max}`,
-        attributes: { 'data-stage': String(apc.vehicle?.stage ?? 0), 'data-floor': 'false', 'data-warning': String(warning) },
-      };
+      const readout = presentationOf(world).vehicle?.durabilityReadout?.(apc) ?? ordinaryVehicleReadout(apc);
       text(this.panels.durability.label, readout.label);
       attribute(this.panels.durability.root, 'aria-valuenow', String(fraction * 100));
       attribute(this.panels.durability.root, 'aria-valuetext', readout.valueText);
