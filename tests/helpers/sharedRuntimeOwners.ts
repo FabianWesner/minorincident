@@ -394,7 +394,12 @@ function recordMemberWrite(
   const actual =
     value === 'undefined' ? undefined : value && 'kind' in value ? inventory.checker.getTypeAtLocation(value) : value;
   const variants = actual?.isUnion() ? actual.types : actual ? [actual] : [];
-  const literals = value === 'undefined' ? ['undefined'] : variants.flatMap(type => literalValues(inventory.checker, type));
+  const expected = inventory.checker.getTypeOfSymbolAtLocation(symbol, declaration);
+  const nullable = expected.isUnion() && expected.types.some(type => !!(type.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)));
+  const literals = value === 'undefined' ? ['undefined'] : variants.flatMap(type => {
+    const literal = literalValues(inventory.checker, type);
+    return literal.length || !nullable ? literal : ['non-null'];
+  });
   for (const literal of literals) {
     const levels = choices.get(literal) ?? new Set<string>();
     levels.add(level);

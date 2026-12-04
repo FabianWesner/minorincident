@@ -114,6 +114,8 @@ export const sharedLevelData: Readonly<Record<string, string>> = {
 
 /** Reviewed neutral geometry, numeric tuning, serialized state and measurements. Each field is named explicitly; new fields gain no exemption from their type alone. */
 export const sharedRuntimeData: Readonly<Record<string, string>> = {
+  'src/data/barricades.ts:BarricadeTraits.vault':
+    'Physical vault geometry and eligible climbers describe whether a barricade can be traversed by the common vault calculation.',
   'src/core/MotionResponse.ts:respond.limits.acceleration':
     'Acceleration magnitude bounds the common motion response vector; authored motion profiles supply physical rates.',
   'src/core/MotionResponse.ts:respond.limits.jerk':

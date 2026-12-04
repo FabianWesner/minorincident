@@ -29,3 +29,5 @@ Registry default discovery now follows objects used by shared fallback expressio
 
 The subsequent remote suite ran but six tests in five files timed out under load (infected AI, L4 outside-wire, navigation, save progression and architecture). Rerun those files alone and rerun the final gate before treating the remote result as green. The 60/60 fingerprint result above predates this follow-up, which changes test helpers and documentation only.
 
+After merging main at 39861743, the sequential fingerprint halves again matched 30/30 each. A subsequent remote run passed 335/336 tests, including the L4 outside-wire test; the remaining render-contract test could not open the tracked flamingo model, which was absent from the sparse checkout and hence omitted from the remote sync. The exact HEAD blob was restored locally for the next run. The guard now also detects nonliteral non-null values in nullable fields; its fixture uses a function returning string. The scan found the vault record, whose geometry and climber list feed the shared traversal calculation, and records its rationale in the neutral-data inventory.
+

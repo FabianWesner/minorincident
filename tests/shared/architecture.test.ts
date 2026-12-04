@@ -336,7 +336,8 @@ register(padded);
     writeFileSync(resolve(root, 'src/levels/L2/write.ts'), `
 import { Registry, makeItem, register, type Item } from '../../shared/types';
 const registry = new Registry();
-register({ paddedNull: 'gate', multiplier: 1, mode: 'gate' });
+const suppliedName = (): string => 'gate';
+register({ paddedNull: suppliedName(), multiplier: 1, mode: 'gate' });
 const alias = { paddedNull: null, multiplier: 2, mode: 'plain' };
 registry.items.push(alias);
 registry.items.push(makeItem(1, 'gate'));
