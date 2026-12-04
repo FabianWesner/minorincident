@@ -51,7 +51,6 @@ try {
     bossText: document.querySelector('.hud-boss-bar')?.textContent ?? null,
     phase: window.__SS__!.missions.state()?.phase ?? null,
     checkpoint: window.__SS__!.missions.state()?.checkpoint ?? null,
-    consoleErrors: window.__SCENE__?.metrics().consoleErrors ?? [],
   }));
   await session.page.screenshot({ path: `${out}/l10-boss.png`, type: 'png' });
   writeFileSync(`${out}/proof.json`, JSON.stringify(shots, null, 2));
