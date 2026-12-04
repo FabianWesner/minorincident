@@ -1,7 +1,7 @@
 /** Owns the level's read-only threat timing, combat and population observations in the browser. */
 import type { Game } from '../../../../../src/game/Game';
 import type { ThreatObserverFactory } from '../../../../playtest/threat-observer-policy';
-import type { HealthBars } from '../../../../../src/render/HealthBars';
+import type { L6Controller } from '../../../../../src/levels/L6';
 export const createThreatObserver: ThreatObserverFactory = (_frameTiming, _windows, options) => {
   if (!options.hold) return null;
   const root = window as unknown as { __SCENE__?: { game: Game }; __l6HoldAudit: Record<string, unknown> };
@@ -40,11 +40,7 @@ export const createThreatObserver: ThreatObserverFactory = (_frameTiming, _windo
     previous = now;
     previousHold = hold;
     if (s && m!.state.phase === 'playing' && !loading && !g!.clock.paused && (w!.entities.get(1)?.health.current ?? 0) > 0) {
-      const bars = (
-        g!.view as unknown as {
-          healthBars?: { snapshot: HealthBars['snapshot']; heroScreen: { left: number; top: number; right: number; bottom: number } };
-        }
-      ).healthBars;
+      const bars = g!.view.diagnostics().healthBars;
       const hero = bars?.heroScreen;
       const missingHero = !hero || !Object.values(hero).every(Number.isFinite);
       const overlap = hero
@@ -70,9 +66,9 @@ export const createThreatObserver: ThreatObserverFactory = (_frameTiming, _windo
     if (w?.scenario === 'L6' && m && s && bound !== w) {
       bound = w;
       loadedAt = now;
-      const c = (m.controller as unknown as { level: { spawn(n: number, doors: number[], wave: number): number } }).level;
-      const spawn = c.spawn.bind(c);
-      c.spawn = (n, doors, wave) => {
+      const c = m.controller as L6Controller;
+      const spawn = c.level.spawn.bind(c.level);
+      c.level.spawn = (n, doors, wave) => {
         const state = w.systems.missions!.state.l6!,
           start = state.spawnLog.length;
         const cap = w.systems.infected!.population.living >= w.systems.infected!.population.cap;

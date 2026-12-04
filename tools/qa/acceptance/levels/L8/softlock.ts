@@ -3,7 +3,7 @@ import type { SoftlockFactory } from '../../../../playtest/softlock-policy';
 export const createSoftlock: SoftlockFactory = () => {
   const l8Of = (m: Parameters<ReturnType<SoftlockFactory>['invariant']>[0]['m']) =>
     m.controller?.id === 'L8'
-      ? (m.controller as unknown as { level: import('../../../../../src/levels/L8/LevelEightZoo').LevelEightZoo }).level
+      ? (m.controller as import('../../../../../src/levels/L8').L8Controller).level
       : null;
   return {
     level: 'L8',

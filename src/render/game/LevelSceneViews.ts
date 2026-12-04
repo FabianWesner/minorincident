@@ -1,7 +1,7 @@
 /** Level view creation, staged loading, district preparation and story state lifecycle. */
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { isLevelId } from '../../sim/level/levelRegistry';
-import type { LevelView, LevelViewHost, LevelViewRegistry, LevelViews } from '../levelView';
+import type { LevelView, LevelViewHost, LevelViewRegistry, LevelViews, LevelViewDiagnostics } from '../levelView';
 import { groundTide } from '../GroundTide';
 export class LevelSceneViews {
   list: LevelView[] = [];
@@ -43,6 +43,10 @@ export class LevelSceneViews {
     this.preparation.catch(error => {
       if (generation === this.generation()) console.error(error);
     });
+  }
+  /** Every active level view's own QA observations, in view order. */
+  diagnostics(): LevelViewDiagnostics[] {
+    return this.list.flatMap(view => (view.diagnostics ? [view.diagnostics()] : []));
   }
   /** Story-beat sync of the level views (bay shutter, ending); the frame resets the ground tide, panorama and overview first. */
   story(): void {

@@ -30,6 +30,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { CrowdPosePalette } from './CrowdPosePalette';
 import { characterNodes } from '../../data/survivor';
 import type { Materials } from '../Materials';
+import type { AccessoryDiagnostics } from '../game/viewDiagnostics';
 type Fit = { scale: number[]; offset: number[]; hasHeadwear?: boolean };
 type Accessory = { slot: string; tint?: string; fits?: Record<string, Fit> };
 const definitions = new Map((manifest as unknown as { id: string; accessory?: Accessory }[]).map(a => [a.id, a.accessory]));
@@ -335,6 +336,10 @@ export class CrowdAccessories extends Group {
     );
     mesh.visible = true;
     if (e.faction === 'infected') this.infectedBatches.add(mesh);
+  }
+  /** The QA view of the accessory fits (Scene Lab hat/eye gate). */
+  diagnostics(): AccessoryDiagnostics {
+    return { fit: (id, model) => this.fit(id, model), fitTransform: this.fitTransform, children: this.children };
   }
   infectedDrawCalls(): number {
     return this.infectedBatches.size;

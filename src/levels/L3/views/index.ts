@@ -88,7 +88,13 @@ export const levelThreeViews: LevelViews = {
     views.push(new LevelThreeCamera(host));
     if (host.materials) {
       const props = new L3Props(host.world, host.materials);
-      views.push({ object: props, load: () => props.load(), update: () => props.update(), dispose: () => props.dispose() });
+      views.push({
+        object: props,
+        load: () => props.load(),
+        update: () => props.update(),
+        diagnostics: () => props.diagnostics(),
+        dispose: () => props.dispose(),
+      });
     }
     return views;
   },

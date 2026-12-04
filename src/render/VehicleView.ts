@@ -42,6 +42,7 @@ import type { Materials } from './Materials';
 import { lerp } from '../core/maths';
 import type { LightField } from './LightField';
 import { EntityCache } from './EntityCache';
+import type { VehicleDiagnostics } from './game/viewDiagnostics';
 /** The hull reveal mask: hidden inside the screen-space disc around the courier, never in the shadow pass. */
 function carReveal(): NonNullable<CarState['reveal']> {
   const on = uniform(0);
@@ -736,11 +737,7 @@ export class VehicleView extends Group {
   /** Drawn ground height (GameView: the district's baked roads and paving); null where it draws none. */
   ground: ((x: number, z: number) => number | null) | null = null;
   private readonly spot = new Vector3();
-  /** Wheel nodes per vehicle entity (Scene Lab tyre-vs-ground probe). */
-  private playerVehicle(): number | undefined {
-    const rescue = this.presentedCrew;
-    return this.world.systems.vehicles?.active ?? (rescue?.seated ? rescue.id : undefined);
-  }
+  private playerVehicle(): number | undefined { const rescue = this.presentedCrew; return this.world.systems.vehicles?.active ?? (rescue?.seated ? rescue.id : undefined); }
   /** The scripted ride carries the hidden sim actor at chassis centre. Frame
    * the delivered crew seat instead, so close zoom keeps the courier in view. */
   rideFocus(out: Vector3): boolean {
@@ -833,9 +830,9 @@ export class VehicleView extends Group {
     } else out.copy(record.bounds).applyMatrix4(record.parent.matrixWorld);
     return !out.isEmpty();
   }
-  wheelNodes(): Map<number, Object3D[]> {
-    return new Map([...this.records].map(([id, r]) => [id, r.wheels.map(w => w.node)]));
-  }
+  wheelNodes(): Map<number, Object3D[]> { return new Map([...this.records].map(([id, r]) => [id, r.wheels.map(w => w.node)])); }
+  /** The QA view of the seated occupants (GameView.diagnostics().vehicles). */
+  diagnostics(): VehicleDiagnostics { return { occupants: new Map([...this.occupants.values()].map(copy => [copy.actorId, copy])) }; }
   snapshot() {
     return [...this.records].map(([id, r]) => ({
       id,

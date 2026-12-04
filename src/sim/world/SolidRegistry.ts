@@ -16,6 +16,17 @@ import type { EntitySnapshot, Transform } from './types';
 import { type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin } from '../../core/deterministicMath';
 
+/** QA view of one dynamic hull (GameView-level tools read the solid registry through this). */
+export interface SolidHullDiagnostics {
+  readonly entity: EntitySnapshot;
+  readonly boxes: readonly SolidBox[];
+}
+/** The read-only QA view of the contact owner: `registry.diagnostics().hulls`. */
+export interface SolidDiagnostics {
+  /** Registered dynamic hulls by entity id. */
+  readonly hulls: ReadonlyMap<number, SolidHullDiagnostics>;
+}
+
 /** Simulation contact/admission owner. Static queries extend NavGrid's existing compound bake;
  * dynamic hulls use the existing SpatialHash and the APC's exact circle/OBB projection. */
 export class SolidRegistry {
@@ -157,6 +168,10 @@ export class SolidRegistry {
   private startClearance: { x: number; z: number } | undefined;
   private hasSolids(): boolean {
     return this.scenery.barriers.size > 0 || this.scenery.hulls.size > 0 || this.world.systems.infected?.infectedNav.hasSolids === true;
+  }
+  /** The read-only QA view of the dynamic hulls (Scene Lab vehicle gates read the contact boxes). */
+  diagnostics(): SolidDiagnostics {
+    return { hulls: this.scenery.hulls };
   }
   private navRevision = -1;
   private nav: import('../nav/NavGrid').NavGrid | undefined;

@@ -1,4 +1,3 @@
-import type { VehicleOccupant } from '../../src/render/characters/VehicleOccupant';
 import { levelQaPackages } from '../qa/acceptance/levels/registry';
 import type { EvacPolicy, EvacFields } from '../qa/acceptance/levels/evacPolicy';
 /** Production-level EVAC passenger audit and capture matrix (headless). */
@@ -45,30 +44,23 @@ async function passengerPixelCount(name: string, zoom: number): Promise<number> 
   // passenger pixels. Restore normal presentation before the next shot.
   const point = await session.page.evaluate(() => {
     const game = window.__EVAC_GAME__!;
-    const assets = (game.view as unknown as { entityAssets: { passengers: Map<number, VehicleOccupant> } }).entityAssets;
+    const assets = game.view.diagnostics().entityAssets!;
     const copy = [...assets.passengers.values()].find(copy => copy.visible)!;
     const centre = copy.localToWorld(copy.position.clone().set(0, 0.25, 0));
     return game.view.project(centre.x, centre.y, centre.z);
   });
   const shown = PNG.sync.read(await session.page.locator('canvas').first().screenshot());
   await session.page.evaluate(() => {
-    const assets = (
-      window.__EVAC_GAME__!.view as unknown as {
-        entityAssets: { updatePassengers(): void; restorePassengers?: () => void; passengers: Map<number, { visible: boolean }> };
-      }
-    ).entityAssets;
-    assets.restorePassengers = assets.updatePassengers;
-    assets.updatePassengers = () => {
+    // Negative fixture: present the coach with every passenger copy hidden.
+    const assets = window.__EVAC_GAME__!.view.diagnostics().entityAssets!;
+    assets.setPassengerPlacement(() => {
       for (const copy of assets.passengers.values()) copy.visible = false;
-    };
+    });
   });
   await session.ready();
   const hidden = PNG.sync.read(await session.page.locator('canvas').first().screenshot());
   await session.page.evaluate(() => {
-    const assets = (window.__EVAC_GAME__!.view as unknown as { entityAssets: { updatePassengers(): void; restorePassengers?: () => void } })
-      .entityAssets;
-    assets.updatePassengers = assets.restorePassengers!;
-    delete assets.restorePassengers;
+    window.__EVAC_GAME__!.view.diagnostics().entityAssets!.setPassengerPlacement(null);
   });
   await session.ready();
   let passengerPixels = 0;
@@ -119,10 +111,8 @@ async function capture(name: string, at: number[], expected?: number, busId?: nu
       const api = window.__SS__!,
         render = api.getState().render;
       const actor = render.entityAssets?.actors.find(a => a.id === busId);
-      const assets = (
-        window.__EVAC_GAME__!.view as unknown as { entityAssets?: { passengers: Map<number, { position: { x: number; z: number } }> } }
-      ).entityAssets;
-      const passengerPositions = actor?.passengers.map(id => assets!.passengers.get(id)!.position);
+      const assets = window.__EVAC_GAME__!.view.diagnostics().entityAssets!;
+      const passengerPositions = actor?.passengers.map(id => assets.passengers.get(id)!.position);
       return {
         backend: api.perf().backend,
         quality: render.quality,

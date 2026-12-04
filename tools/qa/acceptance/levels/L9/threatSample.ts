@@ -45,8 +45,7 @@ export const threatSample: ThreatSample = ({ g, w, m, p, api }) => {
       heapMB: perf.heapBytes === null ? null : perf.heapBytes / 1048576,
       liveCount: perf.infected?.liveCount ?? 0,
       patrols: Object.keys(
-        (m.controller as unknown as { level?: { state?: { encounters?: { ids?: Record<string, unknown> } } } }).level?.state?.encounters
-          ?.ids ?? {},
+        (m.controller as import('../../../../../src/levels/L9').L9Controller | null)?.level?.state?.encounters?.ids ?? {},
       ).filter(key => key.startsWith('crossing-patrol-')).length,
     };
   }

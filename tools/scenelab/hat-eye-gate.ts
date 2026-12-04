@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { SceneSession, stopServer, writeJson } from './session';
 import type { Game } from '../../src/game/Game';
-import type { Group, InstancedMesh, BufferGeometry, Matrix4 } from 'three';
+import type { Group, InstancedMesh, BufferGeometry } from 'three';
 const out = resolve(process.env.HAT_OUT ?? 'test-results/l1-hats-faces');
 const models = (
   process.env.HAT_MODELS ??
@@ -125,12 +125,10 @@ try {
             const { skinnedBrow, bakedSkull } = await import(path),
               { Box3, Matrix4, Vector3 } = await import(three);
             const game = (window.__SCENE__ as unknown as { game: Game }).game;
-            const view = game.view as unknown as {
-              scene: Group;
-              accessories: Group & { fit(id: string, model: string): void; fitTransform: Matrix4 };
-            };
+            const scene = game.view.scene;
+            const accessories = game.view.diagnostics().accessories!;
             let geometry: BufferGeometry | undefined;
-            view.scene.traverse(node => {
+            scene.traverse(node => {
               const mesh = node as InstancedMesh;
               if (mesh.count && mesh.geometry?.userData.crowdBinds && (mesh.parent as Group & { model?: string })?.model === model)
                 geometry = mesh.geometry;
@@ -138,11 +136,11 @@ try {
             if (!geometry) throw Error(`No production geometry for ${model}`);
             const brow = skinnedBrow(geometry),
               skull = bakedSkull(geometry),
-              accessory = view.accessories.children.find(n => n.name === `${hat}:lod0`) as InstancedMesh;
-            view.accessories.fit(hat, model);
+              accessory = accessories.children.find(n => n.name === `${hat}:lod0`) as InstancedMesh;
+            accessories.fit(hat, model);
             const box = new Box3()
                 .setFromBufferAttribute(accessory.geometry.getAttribute('position'))
-                .applyMatrix4(view.accessories.fitTransform),
+                .applyMatrix4(accessories.fitTransform),
               matrix = new Matrix4();
             accessory.getMatrixAt(0, matrix);
             const parts = geometry.getAttribute('_parts'),
