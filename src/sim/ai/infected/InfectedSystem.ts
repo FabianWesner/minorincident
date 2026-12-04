@@ -131,72 +131,72 @@ export class InfectedSystem {
   private readonly corpseSolidity = new ClaimPoint<number, boolean>();
   overrideCorpseSolidity(actorId: number, solid: boolean): void { this.corpseSolidity.claim(actorId, solid); }
   prepareCorpseSolidity(actor: EntitySnapshot): boolean | undefined {
-    return this.corpseSolidity.ask(actor.id, () => this.events.emit({ type: 'corpse.solidity.considering', tick: this.world.tick, actor }));
+    return this.corpseSolidity.ask(actor.id, () => this.events.observe({ type: 'corpse.solidity.considering', tick: this.world.tick, actor }), () => this.events.hasListener('corpse.solidity.considering'));
   }
   private readonly solidRepair = new ClaimPoint<number>();
   completeSolidRepair(actorId: number): void { this.solidRepair.claim(actorId); }
   prepareSolidRepair(actor: EntitySnapshot, proposed: EntitySnapshot['transform']): boolean {
-    return this.solidRepair.ask(actor.id, () => this.events.emit({ type: 'solid.repairing', tick: this.world.tick, actor, proposed })) === true;
+    return this.solidRepair.ask(actor.id, () => this.events.observe({ type: 'solid.repairing', tick: this.world.tick, actor, proposed }), () => this.events.hasListener('solid.repairing')) === true;
   }
   private readonly respawnThreat = new ClaimPoint<number>();
   holdRespawnThreat(actorId: number): void { this.respawnThreat.claim(actorId); }
   respawnThreatHeld(actorId: number): boolean {
-    return this.respawnThreat.ask(actorId, () => this.events.emit({ type: 'respawn.threat.considering', tick: this.world.tick, actorId })) === true;
+    return this.respawnThreat.ask(actorId, () => this.events.observe({ type: 'respawn.threat.considering', tick: this.world.tick, actorId }), () => this.events.hasListener('respawn.threat.considering')) === true;
   }
   private readonly statusApplication = new ClaimPoint<number>();
   private readonly residencyOwnership = new ClaimPoint<number>();
   completeStatusApplication(actorId: number): void { this.statusApplication.claim(actorId); }
   holdResidency(actorId: number): void { this.residencyOwnership.claim(actorId); }
   holdsResidency(actor: EntitySnapshot): boolean {
-    return this.residencyOwnership.ask(actor.id, () => this.events.emit({ type: 'residency.considering', tick: this.world.tick, actor })) === true;
+    return this.residencyOwnership.ask(actor.id, () => this.events.observe({ type: 'residency.considering', tick: this.world.tick, actor }), () => this.events.hasListener('residency.considering')) === true;
   }
   prepareStatusApplication(actorId: number, def: import('../../../data/actions/schema').StatusDef,
     sourceId: number, actionId: string, attackId: number): boolean {
-    return this.statusApplication.ask(actorId, () => this.events.emit({ type: 'status.applying', tick: this.world.tick, actorId, def, sourceId, actionId, attackId })) === true;
+    return this.statusApplication.ask(actorId, () => this.events.observe({ type: 'status.applying', tick: this.world.tick, actorId, def, sourceId, actionId, attackId }), () => this.events.hasListener('status.applying')) === true;
   }
   private readonly projectileContact = new ClaimPoint<number, boolean>();
   rejectProjectileContact(actorId: number): void { this.projectileContact.claim(actorId, false); }
   prepareProjectileContact(actorId: number, targetId: number, height: number): boolean {
-    return this.projectileContact.ask(actorId, () => this.events.emit({ type: 'projectile.contact.considering', tick: this.world.tick, actorId, targetId, height })) !== false;
+    return this.projectileContact.ask(actorId, () => this.events.observe({ type: 'projectile.contact.considering', tick: this.world.tick, actorId, targetId, height }), () => this.events.hasListener('projectile.contact.considering')) !== false;
   }
   private readonly projectilePickup = new ClaimPoint<number, { id: number; corpse: boolean; living: boolean }>();
   completeProjectilePickup(actorId: number, object: { id: number; corpse: boolean; living: boolean }): void { this.projectilePickup.claim(actorId, object); }
   prepareProjectilePickup(actorId: number, move: InfectedSpecialMove): { id: number; corpse: boolean; living: boolean } | undefined {
-    return this.projectilePickup.ask(actorId, () => this.events.emit({ type: 'projectile.pickup.considering', tick: this.world.tick, actorId, move }));
+    return this.projectilePickup.ask(actorId, () => this.events.observe({ type: 'projectile.pickup.considering', tick: this.world.tick, actorId, move }), () => this.events.hasListener('projectile.pickup.considering'));
   }
   private readonly targetOwnership = new ClaimPoint<number>();
   holdTargeting(actorId: number): void { this.targetOwnership.claim(actorId); }
   holdsTargeting(actorId: number, reason: 'hit' | 'notice' | 'outrun' | 'smoke' | 'throwable'): boolean {
-    return this.targetOwnership.ask(actorId, () => this.events.emit({ type: 'targeting.considering', tick: this.world.tick, actorId, reason })) === true;
+    return this.targetOwnership.ask(actorId, () => this.events.observe({ type: 'targeting.considering', tick: this.world.tick, actorId, reason }), () => this.events.hasListener('targeting.considering')) === true;
   }
   private readonly separationPose = new ClaimPoint<number>();
   private readonly separationShift = new ClaimPoint<number, number>();
   completeSeparationPose(actorId: number): void { this.separationPose.claim(actorId); }
   completeSeparationShift(actorId: number, shift: number): void { this.separationShift.claim(actorId, shift); }
   prepareSeparationPose(actorId: number): boolean | undefined {
-    return this.separationPose.ask(actorId, () => this.events.emit({ type: 'separation.pose.considering', tick: this.world.tick, actorId }));
+    return this.separationPose.ask(actorId, () => this.events.observe({ type: 'separation.pose.considering', tick: this.world.tick, actorId }), () => this.events.hasListener('separation.pose.considering'));
   }
   prepareSeparationShift(actorId: number, shift: number): number | undefined {
-    return this.separationShift.ask(actorId, () => this.events.emit({ type: 'separation.shift.considering', tick: this.world.tick, actorId, shift }));
+    return this.separationShift.ask(actorId, () => this.events.observe({ type: 'separation.shift.considering', tick: this.world.tick, actorId, shift }), () => this.events.hasListener('separation.shift.considering'));
   }
   private readonly supportStart = new ClaimPoint<number, boolean>();
   prepareAlphaSpecial(actorId: number, targetId: number): boolean | undefined {
-    return this.supportStart.ask(actorId, () => this.events.emit({ type: 'alpha.special.considering', tick: this.world.tick, actorId, targetId }));
+    return this.supportStart.ask(actorId, () => this.events.observe({ type: 'alpha.special.considering', tick: this.world.tick, actorId, targetId }), () => this.events.hasListener('alpha.special.considering'));
   }
   completeSupport(actorId: number, result: boolean): void { this.supportStart.claim(actorId, result); }
   prepareSupport(actorId: number, targetId: number): boolean | undefined {
-    return this.supportStart.ask(actorId, () => this.events.emit({ type: 'support.considering', tick: this.world.tick, actorId, targetId }));
+    return this.supportStart.ask(actorId, () => this.events.observe({ type: 'support.considering', tick: this.world.tick, actorId, targetId }), () => this.events.hasListener('support.considering'));
   }
   private readonly specialUpdate = new ClaimPoint<number, boolean>();
   completeSpecialUpdate(actorId: number, result: boolean): void { this.specialUpdate.claim(actorId, result); }
   prepareSpecialUpdate(actorId: number): boolean | undefined {
-    return this.specialUpdate.ask(actorId, () => this.events.emit({ type: 'special.updating', tick: this.world.tick, actorId }));
+    return this.specialUpdate.ask(actorId, () => this.events.observe({ type: 'special.updating', tick: this.world.tick, actorId }), () => this.events.hasListener('special.updating'));
   }
   private readonly specialStart = new ClaimPoint<number, boolean>();
   completeSpecialStart(actorId: number, result: boolean): void { this.specialStart.claim(actorId, result); }
   prepareSpecialStart(actorId: number, move: InfectedSpecialMove, target: import('./specials').SpecialTarget,
     area: import('./specials').SpecialArea, follower: boolean): boolean | undefined {
-    return this.specialStart.ask(actorId, () => this.events.emit({ type: 'special.starting', tick: this.world.tick, actorId, move, target, area, follower }));
+    return this.specialStart.ask(actorId, () => this.events.observe({ type: 'special.starting', tick: this.world.tick, actorId, move, target, area, follower }), () => this.events.hasListener('special.starting'));
   }
   private readonly humanStep = new ClaimPoint<number>();
   private readonly orderInterruption = new ClaimPoint<number>();
@@ -207,7 +207,8 @@ export class InfectedSystem {
   orderInterruptionHeld(actorId: number, sourceId: number, reason: 'hit' | 'noise' | 'notice'): boolean {
     return (
       this.orderInterruption.ask(actorId, () =>
-        this.events.emit({ type: 'order.interruption.considering', tick: this.world.tick, actorId, sourceId, reason }),
+        this.events.observe({ type: 'order.interruption.considering', tick: this.world.tick, actorId, sourceId, reason }),
+        () => this.events.hasListener('order.interruption.considering'),
       ) === true
     );
   }
@@ -216,7 +217,7 @@ export class InfectedSystem {
     this.scriptedFlow.claim(actorId);
   }
   scriptedFlowAllowed(actorId: number): boolean {
-    return this.scriptedFlow.ask(actorId, () => this.events.emit({ type: 'route.flow.considering', tick: this.world.tick, actorId })) === true;
+    return this.scriptedFlow.ask(actorId, () => this.events.observe({ type: 'route.flow.considering', tick: this.world.tick, actorId }), () => this.events.hasListener('route.flow.considering')) === true;
   }
   /** Per-actor orders supplied by level owners; missing values use ordinary infected behavior. */
   private readonly authoredOrders = new Map<number, AuthoredOrder>();
@@ -245,7 +246,7 @@ export class InfectedSystem {
   }
   /** Observe a human brain after its stun gate; owners may advance it through public controllers and hold this tick. */
   beginHumanTick(actorId: number): boolean {
-    return this.humanStep.ask(actorId, () => this.events.emit({ type: 'human.ready', tick: this.world.tick, actorId })) === true;
+    return this.humanStep.ask(actorId, () => this.events.observe({ type: 'human.ready', tick: this.world.tick, actorId }), () => this.events.hasListener('human.ready')) === true;
   }
   /** One shared retention rule controls sighting focus and completed-approach sight holds. */
   retainsFocus(actorId: number, targetId: number, phase: 'approach' | 'notice' | 'sight' = 'notice'): boolean {
@@ -279,7 +280,7 @@ export class InfectedSystem {
   }
   /** Observe the selected human before applying the ordinary hearing-retarget response. */
   prepareAlphaAcquisition(actorId: number, target: HumanTarget): boolean {
-    return this.acquiredAlphas.ask(actorId, () => this.events.emit({ type: 'alpha.acquiring', tick: this.world.tick, actorId, target })) === true;
+    return this.acquiredAlphas.ask(actorId, () => this.events.observe({ type: 'alpha.acquiring', tick: this.world.tick, actorId, target }), () => this.events.hasListener('alpha.acquiring')) === true;
   }
   // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
   /** Gore setting the Damage system passes to `loseLeg`. */
@@ -551,7 +552,7 @@ export class InfectedSystem {
     const b = e.infected!;
     if (heldOrDead(this, e, b, courier)) return;
     if (this.hooks.infected?.driveActor?.(this.world, e)) return;
-    if (this.humanStep.ask(e.id, () => this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id })) === true) return;
+    if (this.humanStep.ask(e.id, () => this.events.observe({ type: 'actor.ready', tick: this.world.tick, actorId: e.id }), () => this.events.hasListener('actor.ready')) === true) return;
     if (authoredOrVault(this, e)) return;
     if (farCrowdSlot(this, e, b, courier)) return;
     if (

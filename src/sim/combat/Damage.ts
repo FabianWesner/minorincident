@@ -142,24 +142,24 @@ export class Damage {
   suppressFlinch(targetId: number): void { this.flinchRequest.claim(targetId); }
   suppressHeavy(targetId: number): void { this.heavyRequest.claim(targetId); }
   private interruptHit(hit: DamageEvent, targetId: number, protectedWindup: boolean): DamageEvent {
-    return this.interruption.ask(targetId, () => this.observations.emit({ type: 'damage.interrupting', tick: this.world.tick, hit, targetId, protectedWindup })) ?? hit;
+    return this.interruption.ask(targetId, () => this.observations.observe({ type: 'damage.interrupting', tick: this.world.tick, hit, targetId, protectedWindup }), () => this.observations.hasListener('damage.interrupting')) ?? hit;
   }
   private adjustedStagger(hit: DamageEvent, targetId: number, stagger: number): number {
-    return this.staggerRequest.ask(targetId, () => this.observations.emit({ type: 'damage.stagger.preparing', tick: this.world.tick, hit, targetId, stagger })) ?? stagger;
+    return this.staggerRequest.ask(targetId, () => this.observations.observe({ type: 'damage.stagger.preparing', tick: this.world.tick, hit, targetId, stagger }), () => this.observations.hasListener('damage.stagger.preparing')) ?? stagger;
   }
   private reactionForced(hit: DamageEvent, targetId: number): boolean {
-    return this.forcedReaction.ask(targetId, () => this.observations.emit({ type: 'damage.reaction.considering', tick: this.world.tick, hit, targetId })) === true;
+    return this.forcedReaction.ask(targetId, () => this.observations.observe({ type: 'damage.reaction.considering', tick: this.world.tick, hit, targetId }), () => this.observations.hasListener('damage.reaction.considering')) === true;
   }
   private flinchSuppressed(hit: DamageEvent, targetId: number): boolean {
-    return this.flinchRequest.ask(targetId, () => this.observations.emit({ type: 'damage.flinch.considering', tick: this.world.tick, hit, targetId })) === true;
+    return this.flinchRequest.ask(targetId, () => this.observations.observe({ type: 'damage.flinch.considering', tick: this.world.tick, hit, targetId }), () => this.observations.hasListener('damage.flinch.considering')) === true;
   }
   private heavySuppressed(hit: DamageEvent, targetId: number): boolean {
-    return this.heavyRequest.ask(targetId, () => this.observations.emit({ type: 'damage.heavy.considering', tick: this.world.tick, hit, targetId })) === true;
+    return this.heavyRequest.ask(targetId, () => this.observations.observe({ type: 'damage.heavy.considering', tick: this.world.tick, hit, targetId }), () => this.observations.hasListener('damage.heavy.considering')) === true;
   }
   private readonly floorRequest = new ClaimPoint<number>();
   holdFlooring(targetId: number): void { this.floorRequest.claim(targetId); }
   private flooringHeld(hit: DamageEvent, targetId: number): boolean {
-    return this.floorRequest.ask(targetId, () => this.observations.emit({ type: 'damage.floor.considering', tick: this.world.tick, hit, targetId })) === true;
+    return this.floorRequest.ask(targetId, () => this.observations.observe({ type: 'damage.floor.considering', tick: this.world.tick, hit, targetId }), () => this.observations.hasListener('damage.floor.considering')) === true;
   }
   private readonly factionHit = new ClaimPoint<number>();
   private readonly poise = new ClaimPoint<number>();
@@ -170,26 +170,26 @@ export class Damage {
   holdKnockdown(targetId: number): void { this.knockdown.claim(targetId); }
   completeKickSweep(targetId: number): void { this.kickSweep.claim(targetId); }
   private factionAllowed(hit: DamageEvent, targetId: number, sourceId: number): boolean {
-    return this.factionHit.ask(targetId, () => this.observations.emit({ type: 'damage.faction.considering', tick: this.world.tick, hit, targetId, sourceId })) === true;
+    return this.factionHit.ask(targetId, () => this.observations.observe({ type: 'damage.faction.considering', tick: this.world.tick, hit, targetId, sourceId }), () => this.observations.hasListener('damage.faction.considering')) === true;
   }
   private poiseHeld(hit: DamageEvent, targetId: number, sourceId: number): boolean {
-    return this.poise.ask(targetId, () => this.observations.emit({ type: 'damage.poise.preparing', tick: this.world.tick, hit, targetId, sourceId })) === true;
+    return this.poise.ask(targetId, () => this.observations.observe({ type: 'damage.poise.preparing', tick: this.world.tick, hit, targetId, sourceId }), () => this.observations.hasListener('damage.poise.preparing')) === true;
   }
   private knockdownHeld(hit: DamageEvent, targetId: number, sourceId: number): boolean {
-    return this.knockdown.ask(targetId, () => this.observations.emit({ type: 'damage.knockdown.preparing', tick: this.world.tick, hit, targetId, sourceId })) === true;
+    return this.knockdown.ask(targetId, () => this.observations.observe({ type: 'damage.knockdown.preparing', tick: this.world.tick, hit, targetId, sourceId }), () => this.observations.hasListener('damage.knockdown.preparing')) === true;
   }
   private completeAuthoredKick(hit: DamageEvent, targetId: number, bodyId: number, from: Vec2): boolean {
-    return this.kickSweep.ask(targetId, () => this.observations.emit({ type: 'damage.kick.sweeping', tick: this.world.tick, hit, targetId, bodyId, from })) === true;
+    return this.kickSweep.ask(targetId, () => this.observations.observe({ type: 'damage.kick.sweeping', tick: this.world.tick, hit, targetId, bodyId, from }), () => this.observations.hasListener('damage.kick.sweeping')) === true;
   }
   private readonly screenedHit = new ClaimPoint<number, DamageEvent>();
   private readonly admission = new ClaimPoint<number>();
   replaceScreenHit(targetId: number, hit: DamageEvent): void { this.screenedHit.claim(targetId, hit); }
   rejectHit(targetId: number): void { this.admission.claim(targetId); }
   private screenAuthoredHit(hit: DamageEvent, targetId: number): DamageEvent {
-    return this.screenedHit.ask(targetId, () => this.observations.emit({ type: 'damage.screening', tick: this.world.tick, hit, targetId })) ?? hit;
+    return this.screenedHit.ask(targetId, () => this.observations.observe({ type: 'damage.screening', tick: this.world.tick, hit, targetId }), () => this.observations.hasListener('damage.screening')) ?? hit;
   }
   private admitsHit(hit: DamageEvent, targetId: number): boolean {
-    return this.admission.ask(targetId, () => this.observations.emit({ type: 'damage.admitting', tick: this.world.tick, hit, targetId })) !== true;
+    return this.admission.ask(targetId, () => this.observations.observe({ type: 'damage.admitting', tick: this.world.tick, hit, targetId }), () => this.observations.hasListener('damage.admitting')) !== true;
   }
 
   get god(): boolean {

@@ -167,7 +167,7 @@ export function possibleMember(program: ts.Program, expression: ts.Expression, n
 }
 
 /** Resolve EventBus operations through their declaration, including destructured and referenced methods. */
-export function eventBusCall(program: ts.Program, node: ts.CallExpression, operation: 'on' | 'emit'): boolean {
+export function eventBusCall(program: ts.Program, node: ts.CallExpression, operation: 'on' | 'emit' | 'observe'): boolean {
   const expression = node.expression;
   if (
     isPropertyAccessExpression(expression) &&
@@ -202,3 +202,7 @@ export function commandSignature(checker: ts.TypeChecker, signature: ts.Signatur
   return parts.length > 0 && parts.every(part => Boolean(part.flags & (TypeFlags.Void | TypeFlags.Undefined)));
 }
 export { controllerSurfaces, architectureProgram, architectureSymbol, architectureAliasNames, architectureRootSymbol };
+
+export function eventBusEmission(program: ts.Program, node: ts.CallExpression): boolean {
+  return eventBusCall(program, node, 'emit') || eventBusCall(program, node, 'observe');
+}

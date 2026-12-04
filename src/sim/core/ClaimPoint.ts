@@ -13,8 +13,9 @@ export class ClaimPoint<K, V = true> {
     this.claims.set(key, value);
   }
   /** Drop a stale claim, run the observation, and consume `key`'s claim (undefined = the owner did not claim it). */
-  ask(key: K, observe: () => void): V | undefined {
+  ask(key: K, observe: () => void, hasListener: () => boolean = () => true): V | undefined {
     this.claims.delete(key);
+    if (!hasListener()) return undefined;
     observe();
     const value = this.claims.get(key);
     this.claims.delete(key);

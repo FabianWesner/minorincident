@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import * as core from './levelSeamScannerCore';
-const { SyntaxKind, TypeFlags, architectureProgram, architectureSymbol, eventBusCall, forEachChild, isBinaryExpression, isCallExpression, isClassDeclaration, isFunctionLike, isIdentifier, isObjectLiteralExpression, isPropertyAccessExpression, isPropertyAssignment, isPropertyDeclaration, isStringLiteral, isVariableDeclaration, memberSymbol, preparationInventories, serviceMembers } = core;
+const { SyntaxKind, TypeFlags, architectureProgram, architectureSymbol, eventBusCall, eventBusEmission, forEachChild, isBinaryExpression, isCallExpression, isClassDeclaration, isFunctionLike, isIdentifier, isObjectLiteralExpression, isPropertyAccessExpression, isPropertyAssignment, isPropertyDeclaration, isStringLiteral, isVariableDeclaration, memberSymbol, preparationInventories, serviceMembers } = core;
 
 /** Callable signatures retain bodies through arrow variables, tuple bindings and function references. Symbols
  * also retain implementations behind explicit function annotations and overload signatures. */
@@ -229,7 +229,7 @@ export function handRolledClaimSlots(root = process.cwd(), program = architectur
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/sim/')) continue;
     function visit(node: ts.Node): void {
-      if (isCallExpression(node) && eventBusCall(program, node, 'emit') && !insideClaimAsk(checker, node)) {
+      if (isCallExpression(node) && eventBusEmission(program, node) && !insideClaimAsk(checker, node)) {
         const names = emittedNames(checker, node);
         let owner: ts.Node | undefined = node.parent;
         while (owner && !isFunctionLike(owner)) owner = owner.parent;
@@ -275,7 +275,7 @@ export function typedPreparationEventClaims(root = process.cwd(), program = arch
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/sim/')) continue;
     function visit(node: ts.Node): void {
-      if (isCallExpression(node) && eventBusCall(program, node, 'emit')) {
+      if (isCallExpression(node) && eventBusEmission(program, node)) {
         const names = emittedNames(checker, node);
         if (insideClaimAsk(checker, node)) for (const name of names) if (claimedEvents.has(name)) preparationEvents.add(name);
         let owner: ts.Node = node.parent;
@@ -309,7 +309,7 @@ export function typedPreparationEvents(root = process.cwd(), program = architect
       if (!(checker.getReturnTypeOfSignature(signature).flags & TypeFlags.BooleanLike)) continue;
       const events = result.get(name) ?? new Set<string>();
       function visit(node: ts.Node): void {
-        if (isCallExpression(node) && eventBusCall(program, node, 'emit')) {
+        if (isCallExpression(node) && eventBusEmission(program, node)) {
           const event = node.arguments[0];
           const tag =
             event && isObjectLiteralExpression(event)
