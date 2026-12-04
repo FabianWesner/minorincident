@@ -1,6 +1,6 @@
 # R10-m10 — Mega pursuit ownership
 
-Status: implementation committed through `e3cc7ded`; final strict fingerprints and remote suite are running.
+Status: implementation committed through `b74815c0`; final strict fingerprint receipt pending.
 
 ## Ownership and moves
 
@@ -12,7 +12,7 @@ Status: implementation committed through `e3cc7ded`; final strict fingerprints a
 
 ## Per-item data versus seam decisions
 
-All behavior seams below have owner `[10]` and individual reasons in `src/sim/level/seams.ts`. Actor timer/history writes are separately inventoried in `entityFields` / `runtimeFieldSeams.ts`.
+New pursuit-specific behavior seams are individually declared with owner `[10]` in `src/sim/level/seams.ts`; L10 also implements the existing multi-level controller contract. Actor timer/history writes are separately inventoried in `entityFields` / `runtimeFieldSeams.ts`.
 
 | Conversion | Decision and implementation |
 | --- | --- |
@@ -65,7 +65,7 @@ The synthetic fixture binding is separately declared as `SimWorld.level` in `run
 
 Only the five Mega exemption entries were changed in `tests/shared/architecture.test.ts`: scanner entries 13 → 8, exempted occurrences 37 → 14 (23 removed: 17 pursuit + 6 armour occurrences). No other architecture assertions were edited. Both values were counted against merged main `39861743`.
 
-- WIP saved at `054915c2`; merged `origin/main` at `39861743` with merge commit `260e78ab` before the final gates. Implementation committed in `11081c16`, with local tick-order and fixture-profile follow-ups `7ccfb00c` and `1a63a9bf`, then audio ownership `673e25c1` / `e3cc7ded`.
+- WIP saved at `054915c2`; merged `origin/main` at `39861743` with merge commit `260e78ab` before the final gates. Final implementation: `b74815c0` (including fidelity fixes `8b4c564c` and the bound health-bar fixture `9883dac5`).
 - `npx tsc --noEmit -p tsconfig.json` and `-p tsconfig.sim.json`: pass; receipts `/tmp/r10-mega-final-tsc14.log` and `/tmp/r10-mega-final-tsc-sim14.log`.
 - `npm run -s lint`: 0 errors / 118 existing warnings, `/tmp/r10-mega-final-lint14.log`.
 - `npx tsx tools/qa/lint-ratchet.ts`: pass, 1910 files; max-lines 1, max-lines-per-function 117, unchanged. `/tmp/r10-mega-final-ratchet14.log`. The pursuit stays within the existing 800-line source ceiling.
@@ -75,6 +75,7 @@ Only the five Mega exemption entries were changed in `tests/shared/architecture.
 - Full remote engine/shared batch: 66 files / 335 tests, initially 331 passed and 4 failed (`/tmp/r10-mega-final-remote5.log`). The failures were two wall-clock timeouts, an unbound Mega health-bar fixture, and the checkpoint ordering fixture. The bar fixture now explicitly supplies L10 presentation; assertions are unchanged. The snapshot adapter now uses the existing controller seam hook for its historical restore order.
 - Required isolated remote reruns: L4 contact 11/11, exit 0 (`/tmp/r10-mega-final-contact-remote.log`); navigation + checkpoint ownership 5/5, exit 0 (`/tmp/r10-mega-final-navigation-remote2.log`). Thus all 335 tests are covered by passing runs; the aggregate batch was not rerun. No timeout increases.
 - Final controller-hook implementation: architecture, checkpoint ownership and save/progression 33/33, `/tmp/r10-mega-final-controller-tests.log`; L10 strict fingerprints 6/6 identical, `/tmp/r10-mega-final-controller-fingerprint.log`. The pursuit checkpoint adapter is published by the existing `LevelController.seams` hook; no new shared ordering flag remains.
+- Final remote controller validation: architecture + checkpoint ownership passed; its save test exceeded the existing 30 s limit while grouped with the guard. The required save-file-only rerun passed 13/13, exit 0 (`/tmp/r10-mega-final-save-remote.log`); grouped receipt `/tmp/r10-mega-final-controller-remote.log`.
 - Initial second-half fingerprint found L7 empty and all L9 cases diverging. Exact-state comparison against a clean main `39861743` checkout identified generic grab release and the staged L9 actor subtype. The fixes restore exact L7 tick-480 and L9 tick-1 states; the temporary main checkout was removed. No baseline re-record.
 - Pending: final L6–L10 strict fingerprint comparison, `/tmp/r10-mega-final-fingerprint-second12.log`.
 
