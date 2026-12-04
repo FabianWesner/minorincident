@@ -912,9 +912,9 @@ export function typedLevelPackageMemberOwners(root = process.cwd(), program = ar
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {
-      if (isVariableDeclaration(node) && node.type && isTypeReferenceNode(node.type) && node.initializer && isObjectLiteralExpression(node.initializer)) {
-        const symbol = architectureSymbol(checker, node.type.typeName);
-        if (symbol?.name === 'LevelPackage') for (const property of node.initializer.properties) {
+      if (isObjectLiteralExpression(node)) {
+        const contextual = checker.getContextualType(node);
+        if (contextual?.getSymbol()?.name === 'LevelPackage') for (const property of node.properties) {
           if (!(isPropertyAssignment(property) || isShorthandPropertyAssignment(property) || isMethodDeclaration(property)) || !(isIdentifier(property.name) || isStringLiteral(property.name))) continue;
           const memberName = property.name.text;
           const owners = result.get(memberName) ?? new Set<string>();

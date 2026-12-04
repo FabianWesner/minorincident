@@ -95,3 +95,10 @@
 - Added eighteen exact-owner seams for campaign continuity records, standalone benchmark service installation, arena destruction/protection, courier pinning, cinematic/ending/load decisions, the shielded emplacement and strict emergence completion.
 - Added sixty-eight explicit neutral-data entries for common brain clocks and identities, combat stats/reaction state, special-attack target geometry, scenario and doorway geometry, refuge timing/positions, device dimensions/hold durations, navigation bounds, weapon capacities, weather intensity and fade durations.
 - Ownership diagnostics decreased from 186 to 92. Both TypeScript projects and changed-file lint pass. Architecture remains 18/19; field-writer fixtures pass. No simulation behavior changed in this classification step. Final green validation and the merged-state fingerprint comparison remain outstanding.
+
+### Completed runtime classification and package-shape fixtures
+
+- Completed the remaining explicit classification: nullable event/policy choices are exact-owner seams; geometry, report metadata, transform settings, solver values and common mission/state records are neutral data. No whole-type all-level ownership exemption was added.
+- Canonical inferred-record names now use the defining function (`respond.omega`, `resolveDecay.lights`). Excluded third-party node_modules declarations from the repository-owned record census; removed the resulting obsolete Object3D data entries.
+- Package member discovery now uses the contextual contract type, covering typed factory returns and `satisfies` as well as annotated package literals. A fixture proves a new L9 package member is discovered and rejected while undeclared, alongside an L8 typed-return supplier.
+- Focused architecture/scanner/field fixtures pass 34/34. Both TypeScript projects pass. Full lint has 0 errors and 118 warnings; the lint ratchet passes at its unchanged baseline. `git merge main` is up to date with the requested R10-minors merge. Final remote suite and sequential fingerprint halves are the remaining verification steps.

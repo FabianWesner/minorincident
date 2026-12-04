@@ -5,7 +5,7 @@ function fieldName(declaration: ts.Declaration, name: string, fallback: string):
   const parts = [name];
   let owner: ts.Node | undefined = declaration.parent;
   while (owner) {
-    if ((ts.isInterfaceDeclaration(owner) || ts.isTypeAliasDeclaration(owner) || ts.isClassDeclaration(owner)) && owner.name) {
+    if ((ts.isInterfaceDeclaration(owner) || ts.isTypeAliasDeclaration(owner) || ts.isClassDeclaration(owner) || ts.isFunctionDeclaration(owner)) && owner.name) {
       parts.unshift(owner.name.text);
       break;
     }
@@ -119,7 +119,7 @@ export function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker)
     if (!(type.flags & ts.TypeFlags.Object)) return;
     for (const member of checker.getPropertiesOfType(type)) {
       const declaration = member.valueDeclaration ?? member.declarations?.[0];
-      if (!declaration || !/\/src\/(?:sim|data|core|content|physics)\//.test(declaration.getSourceFile().fileName)) continue;
+      if (!declaration || declaration.getSourceFile().fileName.includes('/node_modules/') || !/\/src\/(?:sim|data|core|content|physics)\//.test(declaration.getSourceFile().fileName)) continue;
       const child = checker.getTypeOfSymbolAtLocation(member, declaration);
       if (checker.getNonNullableType(child).getCallSignatures().length) continue;
       const symbol = architectureRootSymbol(checker, member);
@@ -134,7 +134,7 @@ export function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker)
     }
   }
   for (const source of program.getSourceFiles()) {
-    if (!/\/src\/(?:sim|data|core|content|physics)\//.test(source.fileName)) continue;
+    if (source.fileName.includes('/node_modules/') || !/\/src\/(?:sim|data|core|content|physics)\//.test(source.fileName)) continue;
     function declarations(node: ts.Node): void {
       if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name) {
         const path = source.fileName.replaceAll('\\', '/').split('/src/')[1];

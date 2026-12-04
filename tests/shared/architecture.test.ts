@@ -350,6 +350,44 @@ function assertPolicyAllowlist(): void {
   ).toBe(true);
 }
 
+function assertPolicyFactoriesFixture(): void {
+  const fixtureRoot = mkdtempSync(resolve(tmpdir(), 'r10-policy-'));
+  try {
+    mkdirSync(resolve(fixtureRoot, 'src/levels/L9'), { recursive: true });
+    mkdirSync(resolve(fixtureRoot, 'src/levels/L8'), { recursive: true });
+    writeFileSync(resolve(fixtureRoot, 'src/types.ts'), `export interface LevelVehiclePolicy { install?: () => void; speedCap?: (id: string) => number; rogue?: () => void }
+export interface LevelController { vehicles: LevelVehiclePolicy }
+export interface LevelPackage { feature?: boolean; stable?: number; }
+`);
+    writeFileSync(resolve(fixtureRoot, 'src/levels/L9/factory.ts'), `import type { LevelVehiclePolicy } from '../../types';
+export function crossingVehiclePolicy(): LevelVehiclePolicy { return { install() {}, speedCap: () => 1 }; }
+`);
+    writeFileSync(resolve(fixtureRoot, 'src/levels/L9/controller.ts'), `import type { LevelController } from '../../types';
+import { crossingVehiclePolicy } from './factory';
+export class L9Controller implements LevelController { vehicles = crossingVehiclePolicy(); }
+export const packageNine = { feature: true } satisfies import('../../types').LevelPackage;
+`);
+    writeFileSync(resolve(fixtureRoot, 'src/levels/L8/controller.ts'), `import type { LevelController } from '../../types';
+export class L8Controller implements LevelController { vehicles = { install() {} }; }
+type PackageAlias = import('../../types').LevelPackage;
+export function packageEight(): PackageAlias { return { stable: 3 }; }
+`);
+    const fixtureProgram = architectureProgram(fixtureRoot, ['src/types.ts', 'src/levels/L9/factory.ts', 'src/levels/L9/controller.ts', 'src/levels/L8/controller.ts']);
+    const factoryOwners = typedNestedPolicyMemberOwners('LevelController', 'vehicles', fixtureRoot, fixtureProgram);
+    const packageOwners = typedLevelPackageMemberOwners(fixtureRoot, fixtureProgram);
+    expect([...(packageOwners.get('feature') ?? [])]).toEqual(['L9']);
+    expect([...(packageOwners.get('stable') ?? [])]).toEqual(['L8']);
+    expect(undeclaredSharedRuntimeFields(new Map([['feature', packageOwners.get('feature')!]]), {})).toEqual(['feature']);
+
+    expect([...(factoryOwners.get('install') ?? [])].sort(), 'concrete and factory members share type-based discovery').toEqual(['L8', 'L9']);
+    expect([...(factoryOwners.get('speedCap') ?? [])].sort(), 'factory return members belong to the calling level').toEqual(['L9']);
+    expect(factoryOwners.has('rogue'), 'members absent from factory output stay undiscovered').toBe(false);
+    expect(() => assertOwnerSet([...(factoryOwners.get('speedCap') ?? [])], [1,2,3,4,5,6,7,8,9,10], 'blanket factory owner fixture')).toThrow();
+  } finally {
+    rmSync(fixtureRoot, { recursive: true, force: true });
+  }
+}
+
 test('LevelController vehicle surfaces are discovered by type and completely declared', () => {
   const program = architectureProgram();
   const checker = program.getTypeChecker();
@@ -411,32 +449,7 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
     assertOwnerSet([...(owners.get(member) ?? [])], seam.levels, `LevelController.vehicles.${member} owners`);
   assertCarCollectionWriterFixture();
   expect(() => assertOwnerSet(['L10'], [1,2,3,4,5,6,7,8,9,10], 'false owner fixture')).toThrow();
-  const fixtureRoot = mkdtempSync(resolve(tmpdir(), 'r10-policy-'));
-  try {
-    mkdirSync(resolve(fixtureRoot, 'src/levels/L9'), { recursive: true });
-    mkdirSync(resolve(fixtureRoot, 'src/levels/L8'), { recursive: true });
-    writeFileSync(resolve(fixtureRoot, 'src/types.ts'), `export interface LevelVehiclePolicy { install?: () => void; speedCap?: (id: string) => number; rogue?: () => void }
-export interface LevelController { vehicles: LevelVehiclePolicy }
-`);
-    writeFileSync(resolve(fixtureRoot, 'src/levels/L9/factory.ts'), `import type { LevelVehiclePolicy } from '../../types';
-export function crossingVehiclePolicy(): LevelVehiclePolicy { return { install() {}, speedCap: () => 1 }; }
-`);
-    writeFileSync(resolve(fixtureRoot, 'src/levels/L9/controller.ts'), `import type { LevelController } from '../../types';
-import { crossingVehiclePolicy } from './factory';
-export class L9Controller implements LevelController { vehicles = crossingVehiclePolicy(); }
-`);
-    writeFileSync(resolve(fixtureRoot, 'src/levels/L8/controller.ts'), `import type { LevelController } from '../../types';
-export class L8Controller implements LevelController { vehicles = { install() {} }; }
-`);
-    const fixtureProgram = architectureProgram(fixtureRoot, ['src/types.ts', 'src/levels/L9/factory.ts', 'src/levels/L9/controller.ts', 'src/levels/L8/controller.ts']);
-    const factoryOwners = typedNestedPolicyMemberOwners('LevelController', 'vehicles', fixtureRoot, fixtureProgram);
-    expect([...(factoryOwners.get('install') ?? [])].sort(), 'concrete and factory members share type-based discovery').toEqual(['L8', 'L9']);
-    expect([...(factoryOwners.get('speedCap') ?? [])].sort(), 'factory return members belong to the calling level').toEqual(['L9']);
-    expect(factoryOwners.has('rogue'), 'members absent from factory output stay undiscovered').toBe(false);
-    expect(() => assertOwnerSet([...(factoryOwners.get('speedCap') ?? [])], [1,2,3,4,5,6,7,8,9,10], 'blanket factory owner fixture')).toThrow();
-  } finally {
-    rmSync(fixtureRoot, { recursive: true, force: true });
-  }
+  assertPolicyFactoriesFixture();
   const flagOwners = levelSeams.controllerContracts.LevelController.flagOwners;
   expect(Object.keys(flagOwners).sort(), 'every LevelFlag has an explicit owner').toEqual([
     'bossReveal', 'bossVulnerable', 'finaleActive', 'holdingPosition', 'hostilesCalmed', 'objectiveCarried', 'trapArmed', 'trapSpent',
