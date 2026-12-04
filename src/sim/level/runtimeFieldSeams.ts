@@ -371,14 +371,6 @@ export const runtimeFieldSeams = {
     levels: [4],
     reason: 'L4 partially overrides render traits while retaining the ordinary asset and visibility defaults.',
   },
-  'src/data/barricades.ts:BarricadeTraits.attackCooldownTicks': {
-    levels: [6],
-    reason: 'The L6 gate has an authored post-strike cooldown used by the shared attack timing arithmetic.',
-  },
-  'src/data/barricades.ts:BarricadeTraits.braceHeightFactor': {
-    levels: [6],
-    reason: 'The L6 gate supplies its authored brace height factor to the shared barricade calculation.',
-  },
   'src/data/barricades.ts:BarricadeTraits.vault.climbers': {
     levels: [4],
     reason: 'The L4 wire-wall archetype names the infected archetypes that can vault it.',
