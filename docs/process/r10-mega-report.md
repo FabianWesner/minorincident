@@ -41,7 +41,8 @@ All behavior seams below have owner `[10]` and individual reasons in `src/sim/le
 | `megaPhase`, `megaWeakTicks` | Declared actor-field seams: L10 owns finale phases and its timed vulnerability window. |
 | `megaRocketIds` | Declared actor-field seam: L10 owns bounded deduplication history and restore sequencing. |
 | `megaStaggerReady`, `pipeBombReady` | Declared actor-field seams: L10 owns the interruption and pipe-bomb cooldowns. Shared tick descriptors only rebase saved deadlines. |
-| `megaCloseGrab`, `grabbedId`, `grabReleaseTick`, `obstructionUntil` | Declared attack-field seams: L10 owns its close-grab identity, held actor, release and wall-impact recovery. Existing snapshot names are retained; all policy readers/writers are in L10. |
+| `megaCloseGrab` | L10-owned attack module augmentation in `mega/movePolicy.ts`; its saved name is retained. The shared reader moved to the declared `telegraphSound` seam, so the shared field declaration and obsolete shared-reader ownership entry are removed. |
+| `grabbedId`, `grabReleaseTick`, `obstructionUntil` | Declared attack-field seams: L10 owns its close-grab identity, held actor, release and wall-impact recovery. Existing snapshot names are retained; all policy readers/writers are in L10. |
 
 `src/data/megaAlpha.ts` → `src/levels/L10/mega/constants.ts`; the Mega-only move rosters also moved there from `src/data/alphaTypes.ts`. QA and Scene Lab import the owning package's constants. Profiles, Mega-only attack metadata (`megaGrabM`, rage/throw/extended/rubble selection, custom bands/radius) and the pipe-bomb rearm interval moved to L10. Their shared definition members were removed; common Alpha definitions contain only common behavior. `src/data/megaPresentation.ts` remains shared because the L9 staged model, L10, HUD/model/audio code and debug specimens consume its model recognition and proximity presentation table. Its model predicate no longer reads the pursuit component.
 

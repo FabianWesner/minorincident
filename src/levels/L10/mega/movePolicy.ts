@@ -20,3 +20,10 @@ const policies: Partial<Record<InfectedSpecialMove, PursuitMovePolicy>> = {
 const ordinary: PursuitMovePolicy = {};
 export const pursuitMovePolicy = (move: InfectedSpecialMove): PursuitMovePolicy => policies[move] ?? ordinary;
 export const pursuitThrowMoves = (Object.keys(policies) as InfectedSpecialMove[]).filter(move => policies[move]?.megaThrow);
+
+/** L10's saved close-grab identity; shared attack code never reads this component member. */
+declare module '../../../sim/ai/types' {
+  interface InfectedSpecialAttack {
+    megaCloseGrab?: true;
+  }
+}

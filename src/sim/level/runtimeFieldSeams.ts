@@ -17,7 +17,6 @@ export const runtimeFieldSeams = {
   'src/sim/ai/types.ts:InfectedSpecialAttack.grabbedId': { levels: [10], reason: 'L10 owns the actor held by its pursuit grab.' },
   'src/sim/ai/types.ts:InfectedSpecialAttack.obstructionUntil': { levels: [10], reason: 'L10 owns its pursuit charge wall-impact recovery deadline.' },
 
-  'src/sim/ai/types.ts:InfectedSpecialAttack.megaCloseGrab': { levels: [10], reason: 'L10 marks its owned close-grab attack; the existing serialized attack retains this state.' },
   'src/core/MotionResponse.ts:MotionResponse.ax': { levels: [5, 10], reason: 'Authored recovery and coarse-to-detailed pursuit reset ordinary movement acceleration.' },
   'src/core/MotionResponse.ts:MotionResponse.az': { levels: [5, 10], reason: 'Authored recovery and coarse-to-detailed pursuit reset ordinary movement acceleration.' },
   'src/levels/L10/mega/pursuitTypes.ts:MegaPursuitState.mode': { levels: [10], reason: 'L10 owns pursuit phase transitions.' },
