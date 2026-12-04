@@ -86,11 +86,11 @@ export const levelEightPresentation: LevelPresentation = {
   },
   objective: {
     text: (mission, fallback) => {
-      if (mission.def.id !== 'L8') return undefined;
+      const zoo = l8Of(mission);
+      if (!zoo) return undefined;
       const w = mission.world,
         s = mission.state;
-      const zoo = l8Of(mission)!,
-        seated = w.systems.vehicles!.active === zoo.state.carId;
+      const seated = w.systems.vehicles!.active === zoo.state.carId;
       // One stable message for the whole hold (it used to flip with the nearest-infected distance every 5-7 s).
       if (zoo.protecting()) return 'Protect the group!';
       if (zoo.state.departureFrom) return 'Something is following you.';
@@ -119,8 +119,8 @@ export const levelEightPresentation: LevelPresentation = {
     // The objective line already shows the exact aboard count. The remaining passengers are escorted by the boarding AI,
     // so a nearest-person "Find" cue would send the player away from the APC while they queue there.
     survivorPanel: world => {
-      const mission = world.systems.missions;
-      return mission?.def.id === 'L8' && (mission.state.steps.depart?.status === 'active' || l8Of(mission)!.boarding())
+      const mission = world.systems.missions, zoo = l8Of(mission);
+      return mission && zoo && (mission.state.steps.depart?.status === 'active' || zoo.boarding())
         ? { kind: 'none', clear: true }
         : undefined;
     },

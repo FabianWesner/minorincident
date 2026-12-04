@@ -11,7 +11,7 @@ export function vehicleWidget(world: SimWorld, host: LevelHudHost): LevelHudWidg
     root,
     prepare() {
       const mission = world.systems.missions;
-      if (mission?.def.id !== 'L8') return;
+      if (!mission || !l8Of(mission)) return;
       if (sanctuaryResting(mission)) { host.presentObjectiveDistance(null); host.presentObjectiveText(sanctuaryText(mission)); }
       const active = l8Of(mission)?.state.arenas.find(arena => arena.phase > 0 && arena.phase < 3);
       const arena = active && l8BossArenas.find(row => row.id === active.id);
@@ -29,7 +29,7 @@ export function vehicleWidget(world: SimWorld, host: LevelHudHost): LevelHudWidg
       const mission = world.systems.missions;
       const level = l8Of(mission);
       const yardOpen = (level?.state.arenas ?? []).every(arena => arena.id === 'elephant' || arena.phase === 3);
-      const escape = mission?.def.id === 'L8' &&
+      const escape = mission &&
         ((mission.state.steps.escape?.status === 'active' && yardOpen) || mission.state.steps.depart?.status === 'active');
       const id = escape ? level?.state.carId : undefined;
       const entity = id ? world.entities.get(id) : undefined;

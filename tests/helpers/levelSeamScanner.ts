@@ -979,6 +979,16 @@ export function typedLevelCampaignMemberOwners(root = process.cwd(), program = a
   const type = checker.getTypeAtLocation(contract);
   const callablePaths = new Set(controllerSurfaces(checker, type));
   const direct = new Set(type.getProperties().map(property => property.name));
+  // Nested records expose boolean decisions beside their callable members (a campaign autosave switch).
+  const booleanPath = (path: string): boolean => {
+    let current = type;
+    for (const part of path.split('.')) {
+      const property = checker.getNonNullableType(current).getProperty(part);
+      if (!property) return false;
+      current = checker.getTypeOfSymbolAtLocation(property, property.valueDeclaration ?? contract!);
+    }
+    return Boolean(checker.getNonNullableType(current).flags & TypeFlags.BooleanLike);
+  };
   for (const source of program.getSourceFiles()) {
     const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
     if (!level) continue;
@@ -986,7 +996,7 @@ export function typedLevelCampaignMemberOwners(root = process.cwd(), program = a
     function visit(node: ts.Node): void {
       if (isObjectLiteralExpression(node) && checker.getContextualType(node)?.getSymbol()?.name === 'LevelCampaign') {
         for (const path of suppliedObjectPaths(checker, node)) {
-          if (path.includes('.') ? !callablePaths.has(path) : !direct.has(path)) continue;
+          if (path.includes('.') ? !callablePaths.has(path) && !booleanPath(path) : !direct.has(path)) continue;
           const owners = result.get(path) ?? new Set<string>(); owners.add(owner); result.set(path, owners);
         }
       }

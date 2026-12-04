@@ -115,21 +115,21 @@ export const sharedLevelData: Readonly<Record<string, string>> = {
 /** Reviewed neutral geometry, numeric tuning, serialized state and measurements. Each field is named explicitly; new fields gain no exemption from their type alone. */
 export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.speed':
-    'Numeric FollowerTravelStrategy.plan.speed value used for common timing, geometry or measurement arithmetic.',
+    'Travel speed the follower strategy supplies to the shared steering and arrival calculation.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.flowFromM':
-    'Numeric FollowerTravelStrategy.plan.flowFromM value used for common timing, geometry or measurement arithmetic.',
+    'Route distance beyond which the shared follower controller uses the strategy\'s flow field.',
   'src/presentation/levelPresentation.ts:SurvivorPanel.cue.z':
-    'Numeric SurvivorPanel.cue.z value used for common timing, geometry or measurement arithmetic.',
+    'World Z of the survivor panel\'s authored cue, consumed by the shared HUD placement.',
   'src/presentation/levelPresentation.ts:SurvivorPanel.cue.x':
-    'Numeric SurvivorPanel.cue.x value used for common timing, geometry or measurement arithmetic.',
+    'World X of the survivor panel\'s authored cue, consumed by the shared HUD placement.',
   'src/presentation/levelPresentation.ts:SurvivorPanel.cue.until':
-    'Numeric SurvivorPanel.cue.until value used for common timing, geometry or measurement arithmetic.',
+    'Tick until which the panel cue stays visible; the shared HUD compares the world tick.',
   'src/presentation/levelPresentation.ts:LevelEnding.phaseTicks':
-    'Numeric LevelEnding.phaseTicks value used for common timing, geometry or measurement arithmetic.',
-  'src/levels/L1/doorRoute.ts:routeAt.dz': 'Numeric routeAt.dz value used for common timing, geometry or measurement arithmetic.',
-  'src/levels/L1/doorRoute.ts:routeAt.dx': 'Numeric routeAt.dx value used for common timing, geometry or measurement arithmetic.',
-  'src/levels/L1/doorRoute.ts:P.z': 'Numeric P.z value used for common timing, geometry or measurement arithmetic.',
-  'src/levels/L1/doorRoute.ts:P.x': 'Numeric P.x value used for common timing, geometry or measurement arithmetic.',
+    'Ticks per ending phase, consumed by the shared ending timeline and its CSS delay.',
+  'src/levels/L1/doorRoute.ts:routeAt.dz': 'Route tangent Z returned by the level\'s door route and consumed by the shared rush command.',
+  'src/levels/L1/doorRoute.ts:routeAt.dx': 'Route tangent X returned by the level\'s door route and consumed by the shared rush command.',
+  'src/levels/L1/doorRoute.ts:P.z': 'Authored door-route point Z consumed by the shared route interpolation.',
+  'src/levels/L1/doorRoute.ts:P.x': 'Authored door-route point X consumed by the shared route interpolation.',
   'src/audio/AudioGraph.ts:PlayOptions.distanceCutoffM':
     'Shared numeric data for PlayOptions.distanceCutoffM: Stop a positional one-shot once its listener leaves the authored hearing radius.',
   'src/audio/AudioGraph.ts:PlayOptions.time': 'Numeric PlayOptions.time value consumed by the common calculation for this record.',
@@ -636,63 +636,63 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/vehicles/types.ts:VehiclePassenger.started': 'Start tick used by the shared passenger transition clock.',
   'src/sim/vehicles/types.ts:VehiclePassenger.to': 'Destination pose interpolated by the shared passenger transition operation.',
   'src/sim/level/levelRules.ts:LevelRules.allies.civilianGuardM':
-    'Shared rule defaults and overrides supply allies.civilianGuardM: Civilian guard engagement radius around the guard or its haven (m); Infinity is unrestricted.',
+    'Civilian guard engagement radius (m) around the guard or its haven; shared defence compares distances.',
   'src/sim/level/levelRules.ts:LevelRules.allies.finishAreas.reachM':
-    'Shared rule defaults and overrides supply the allies.finishAreas.reachM numeric coefficient for the common calculation.',
+    'Attack reach (m) within an authored finishing area; shared combat compares it with the target distance.',
   'src/sim/level/levelRules.ts:LevelRules.allies.regroupBeyondMaxM':
-    'Shared rule defaults and overrides supply allies.regroupBeyondMaxM: Extra distance beyond the follow band that ends a remote fight while the leader moves; Infinity keeps its fight.',
+    'Extra distance (m) beyond the follow band that ends a remote fight while the leader moves.',
   'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.leadBaseM':
-    'Shared rule defaults and overrides supply the allies.squadPace.leadBaseM numeric coefficient for the common calculation.',
+    'Base lead distance (m) of a moving squad slot, added by the shared formation solver.',
   'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.leadDivisor':
-    'Shared rule defaults and overrides supply the allies.squadPace.leadDivisor numeric coefficient for the common calculation.',
+    'Divisor applied to leader speed to derive the slot lead; shared formation arithmetic.',
   'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.leadMaxM':
-    'Shared rule defaults and overrides supply the allies.squadPace.leadMaxM numeric coefficient for the common calculation.',
+    'Upper clamp (m) on the formation lead, applied with Math.min for every level.',
   'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.regroupScale':
-    'Shared rule defaults and overrides supply the allies.squadPace.regroupScale numeric coefficient for the common calculation.',
+    'Multiplier applied to the regroup distance in the shared formation solver.',
   'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.sidestepScale':
-    'Shared rule defaults and overrides supply the allies.squadPace.sidestepScale numeric coefficient for the common calculation.',
+    'Multiplier applied to the squad sidestep offset in the shared formation solver.',
   'src/sim/level/levelRules.ts:LevelRules.civilians.survivorPickupM':
     'Shared rule defaults and overrides supply civilians.survivorPickupM: Maximum ground-weapon pickup distance for following survivors (m); 0 reaches only an item underfoot.',
   'src/sim/level/levelRules.ts:LevelRules.companion.farRouteBudget':
-    'Shared rule defaults and overrides supply companion.farRouteBudget: Route budget for a dog more than 6 m away; undefined = the ordinary budget.',
+    'Route budget for a dog more than 6 m away; the shared default uses the ordinary budget.',
   'src/sim/level/levelRules.ts:LevelRules.companion.leadMovingS':
     'Shared rule defaults and overrides supply companion.leadMovingS: Moving lead time (s) for the companion.',
   'src/sim/level/levelRules.ts:LevelRules.companion.leadUnderThreatS':
-    'Shared rule defaults and overrides supply companion.leadUnderThreatS: Lead (s) when the courier sprints with infected near the dog; undefined = the base lead.',
+    'Lead (s) when the courier sprints with infected near the dog; the shared default uses the base lead.',
   'src/sim/level/levelRules.ts:LevelRules.companion.minPaceMs':
     'Shared rule defaults and overrides supply companion.minPaceMs: Minimum follow pace (m/s).',
   'src/sim/level/levelRules.ts:LevelRules.director.characterCaps':
-    'Shared rule defaults and overrides supply director.characterCaps: Character cap a rising body must leave room under; null = unbounded.',
+    'Character cap a rising body must leave room under; the shared population budget falls back to no cap.',
   'src/sim/level/levelRules.ts:LevelRules.director.fallbackFrameScale':
-    'Shared rule defaults and overrides supply the director.fallbackFrameScale numeric coefficient for the common calculation.',
+    'Frame scale used before camera position is known, multiplied into the off-screen guard radius.',
   'src/sim/level/levelRules.ts:LevelRules.director.frameMarginM':
     'Shared rule defaults and overrides supply director.frameMarginM: Spawns keep this guard band (m) outside the camera frame.',
   'src/sim/level/levelRules.ts:LevelRules.director.frameRadiusM':
     'Shared rule defaults and overrides supply director.frameRadiusM: Minimum camera radius (m) protected by off-screen tests, plus scale before camera position is known.',
   'src/sim/level/levelRules.ts:LevelRules.followers.briskSwayM':
-    'Shared rule defaults and overrides supply followers.briskSwayM: Sway amplitude (m) while tracking briskly; null uses swayM.',
+    'Sway amplitude (m) while tracking briskly; the shared default uses the ordinary swayM.',
   'src/sim/level/levelRules.ts:LevelRules.infected.alphaHpScale':
     'Shared rule defaults and overrides supply infected.alphaHpScale: Alpha health factor.',
   'src/sim/level/levelRules.ts:LevelRules.infected.concealedPathCost':
     'Shared rule defaults and overrides supply infected.concealedPathCost: Infected navigation cost multiplier inside concealing cover; 1 is ordinary ground cost.',
   'src/sim/level/levelRules.ts:LevelRules.infected.courierRingMaxM':
-    'Shared rule defaults and overrides supply infected.courierRingMaxM: Maximum radius for a ring slot around a standing courier (m); 0 disables the ring.',
+    'Ring-slot radius (m) compared with the chaser distance by the shared human brain; the default admits no slots.',
   'src/sim/level/levelRules.ts:LevelRules.infected.outrunGapM':
-    'Shared rule defaults and overrides supply infected.outrunGapM: Forward gap beyond which an unpressured region chaser releases its target (m); Infinity retains it.',
+    'Forward gap (m) compared with the chaser-to-courier distance before a region chaser releases its target.',
   'src/sim/level/levelRules.ts:LevelRules.infected.pounceRangeM':
     'Shared rule defaults and overrides supply infected.pounceRangeM: Pounce telegraph range (m).',
   'src/sim/level/levelRules.ts:LevelRules.infected.pressInterruptM':
-    'Shared rule defaults and overrides supply infected.pressInterruptM: Other noticed people interrupt a directed approach only inside this distance (m); Infinity allows every notice.',
+    'Distance (m) inside which another noticed person interrupts a directed approach; shared reactions compare it.',
   'src/sim/level/levelRules.ts:LevelRules.infected.retirementDistanceM':
-    'Shared rule defaults and overrides supply infected.retirementDistanceM: Minimum courier distance for retiring an idle off-screen infected to free a slot (m); Infinity retains every body.',
+    'Minimum courier distance (m) compared when retiring an idle off-screen infected to free a slot.',
   'src/sim/level/levelRules.ts:LevelRules.infected.routeBudget':
     'Shared rule defaults and overrides supply infected.routeBudget: A* expansion budget per tick for the infected routes.',
   'src/sim/level/levelRules.ts:LevelRules.perception.concealingAreas.maxX':
-    'Shared rule defaults and overrides supply the perception.concealingAreas.maxX numeric coefficient for the common calculation.',
+    'Maximum X bound of an authored cover strip; the shared point-in-strip test compares against it.',
   'src/sim/level/levelRules.ts:LevelRules.perception.concealingAreas.minX':
-    'Shared rule defaults and overrides supply the perception.concealingAreas.minX numeric coefficient for the common calculation.',
+    'Minimum X bound of an authored cover strip; the shared point-in-strip test compares against it.',
   'src/sim/level/levelRules.ts:LevelRules.perception.courierPriorityM':
-    "Shared rule defaults and overrides supply perception.courierPriorityM: Extra target weight (m) for the courier; null = the perception system's pressure bias.",
+    "Extra target weight (m) added to the courier's perception score; the shared default uses the system's pressure bias.",
   'src/sim/level/levelRules.ts:LevelRules.perception.hearingM':
     'Shared rule defaults and overrides supply perception.hearingM: Radius of the close awareness (m).',
   'src/sim/level/levelRules.ts:LevelRules.perception.shotHearingM':
@@ -700,11 +700,11 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/level/levelRules.ts:LevelRules.perception.shotRushM':
     'Shared rule defaults and overrides supply perception.shotRushM: Maximum distance (m) at which a human infected rushes a heard shot.',
   'src/sim/level/levelRules.ts:LevelRules.respawn.threatDelayS':
-    'Shared rule defaults and overrides supply respawn.threatDelayS: Seconds the infected ignore the respawned courier; null = the retry mercy or the default.',
+    'Seconds the infected ignore the respawned courier; the shared respawn clock falls back to the retry mercy delay.',
   'src/sim/level/levelRules.ts:LevelRules.vehicles.surfaceCaps.capMs':
-    'Shared rule defaults and overrides supply the vehicles.surfaceCaps.capMs numeric coefficient for the common calculation.',
+    'Surface speed limit (m/s) compared against the car speed by the shared movement rule.',
   'src/sim/level/levelRules.ts:LevelRules.weather.fogZones.radiusM':
-    'Shared rule defaults and overrides supply the weather.fogZones.radiusM numeric coefficient for the common calculation.',
+    'Radius (m) of an authored fog region, consumed by shared atmosphere interpolation.',
   'src/sim/level/levelRules.ts:LevelRules.world.districtWallThicknessM':
     "Shared rule defaults and overrides supply world.districtWallThicknessM: Thickness (m) of the walls sealing the district's outer boundary.",
   'src/sim/level/labFixture.ts:LabCureProbe.boundaryFrames': 'Number of observed frames at the cure boundary.',
