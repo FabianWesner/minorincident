@@ -2,6 +2,7 @@
 import { FIXED_DT } from '../../core/Clock';
 import { actionTicks, survivor, type ActionState, type AnimationState, type GearTier, type SurvivorVariant } from '../../data/survivor';
 import { EventBus } from '../../core/EventBus';
+import { ClaimPoint } from '../core/ClaimPoint';
 import type { InputFrame } from '../../core/InputFrame';
 import type { Physics } from '../../physics/Physics';
 import type { EntitySnapshot, GameEvent } from '../world/types';
@@ -11,24 +12,20 @@ import { dHypot } from '../../core/deterministicMath';
 /** Owns survivor timers and animation intent; combat calls damage()/act(), missions setCheckpoint(). */
 export class Player {
   readonly observations = new EventBus<{ type: 'respawn.preparing' | 'motor.preparing'; tick: number }>(event => ({ ...event }));
-  private motorHeld = false;
+  private readonly motorHold = new ClaimPoint<'motor'>();
   holdMotor(): void {
-    this.motorHeld = true;
+    this.motorHold.claim('motor');
   }
   prepareMotor(tick: number): boolean {
-    this.motorHeld = false;
-    this.observations.emit({ type: 'motor.preparing', tick });
-    return this.motorHeld;
+    return this.motorHold.ask('motor', () => this.observations.emit({ type: 'motor.preparing', tick })) === true;
   }
-  private respawnPlaced = false;
+  private readonly respawnPlacement = new ClaimPoint<'respawn'>();
   /** Called after an owner supplied the respawn pose and collider placement. */
   completeRespawnPlacement(): void {
-    this.respawnPlaced = true;
+    this.respawnPlacement.claim('respawn');
   }
   prepareRespawn(tick: number): boolean {
-    this.respawnPlaced = false;
-    this.observations.emit({ type: 'respawn.preparing', tick });
-    return this.respawnPlaced;
+    return this.respawnPlacement.ask('respawn', () => this.observations.emit({ type: 'respawn.preparing', tick })) === true;
   }
   readonly locomotion: KinematicController;
   progressionSpeed = 1;

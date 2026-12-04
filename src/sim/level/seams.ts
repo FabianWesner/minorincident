@@ -161,6 +161,10 @@ export const levelSeams = {
       levels: [8],
       reason: 'The zoo completes its level-owned enclosure work during civilian preparation.',
     },
+    'npcs.completeAllyOrders': {
+      levels: [3],
+      reason: 'The police collapse completes its unopposed officer firing-position step at the shared order point.',
+    },
     'npcs.civilians.outbreak.steps.stepHeld': {
       levels: [9],
       reason: 'The evacuation advances the struggle of its hidden vehicle passengers at the civilian observation point.',

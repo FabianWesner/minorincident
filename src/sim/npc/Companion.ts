@@ -1,4 +1,5 @@
 import { EventBus } from '../../core/EventBus';
+import { ClaimPoint } from '../core/ClaimPoint';
 import { concealedAt } from '../targeting/concealment';
 import { actionTraits } from '../../data/actions/catalog';
 import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
@@ -21,21 +22,23 @@ export class Companion {
     | { type: 'actor.preparing' | 'actor.ready' | 'companion.lookout' | 'companion.follow'; tick: number; actorId: number }
     | { type: 'companion.rejoining'; tick: number; actorId: number; visibleRoute: boolean }
   >(event => ({ ...event }));
-  private readonly steppedActors = new Set<number>();
-  private readonly followGoals = new Map<number, Partial<Pick<CompanionFollow, 'threshold' | 'shoulder'>>>();
-  private rejectedRejoin = false;
+  private readonly stepped = new ClaimPoint<number>();
+  private readonly rejoinVeto = new ClaimPoint<'reject'>();
+  private readonly followRequest = new ClaimPoint<number, Partial<Pick<CompanionFollow, 'threshold' | 'shoulder'>>>();
   /** During companion.rejoining, reject a proposed unseen relocation across an authored scene boundary. */
   rejectRejoinCandidate(): void {
-    this.rejectedRejoin = true;
+    this.rejoinVeto.claim('reject');
   }
   private acceptsRejoin(actorId: number, visibleRoute: boolean): boolean {
-    this.rejectedRejoin = false;
-    this.events.emit({ type: 'companion.rejoining', tick: this.world.tick, actorId, visibleRoute });
-    return !this.rejectedRejoin;
+    return (
+      this.rejoinVeto.ask('reject', () =>
+        this.events.emit({ type: 'companion.rejoining', tick: this.world.tick, actorId, visibleRoute }),
+      ) === undefined
+    );
   }
   /** Supply authored route points during companion.follow; the ordinary follower controller walks them. */
   directFollow(actorId: number, goals: Partial<Pick<CompanionFollow, 'threshold' | 'shoulder'>>): void {
-    this.followGoals.set(actorId, goals);
+    this.followRequest.claim(actorId, goals);
   }
   /** Hold an authored lookout during companion.lookout using the ordinary lookout controller. */
   waitAt(actorId: number, at: { x: number; z: number }): void {
@@ -47,7 +50,7 @@ export class Companion {
   }
   /** During actor.ready, an external controller that moved this actor suppresses its default companion tick. */
   hold(actorId: number): void {
-    this.steppedActors.add(actorId);
+    this.stepped.claim(actorId);
   }
   /** An owner's numeric follow lead/pace for a scripted interval; undefined uses the ordinary companion profile. */
   followPhase?: CompanionFollow['phase'];
@@ -245,9 +248,7 @@ export class Companion {
   /** One companion tick: boarding/transition guards, the lookout hold, contact hurt, hiding, yielding, fetch or follow, barks and facing. */
   private updateCompanion(e: EntitySnapshot, c: CompanionState, player: EntitySnapshot): void {
     const ai = this.world.systems.infected!;
-    this.steppedActors.delete(e.id);
-    this.events.emit({ type: 'actor.preparing', tick: this.world.tick, actorId: e.id });
-    if (this.steppedActors.delete(e.id)) return;
+    if (this.stepped.ask(e.id, () => this.events.emit({ type: 'actor.preparing', tick: this.world.tick, actorId: e.id })) === true) return;
     if (e.passengerOf !== undefined) return;
     if (c.transitionUntil !== undefined) {
       if (this.world.tick < c.transitionUntil) return;
@@ -255,12 +256,12 @@ export class Companion {
       e.hidden = false;
       this.world.solids.admit(e, 'companion.door-arrival', 1, false);
     }
-    this.steppedActors.delete(e.id);
-    this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id });
-    if (this.steppedActors.delete(e.id)) return;
+    if (this.stepped.ask(e.id, () => this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id })) === true) return;
     if (!this.world.systems.vehicles?.bicycle.riding) {
-      this.events.emit({ type: 'companion.lookout', tick: this.world.tick, actorId: e.id });
-      if (this.steppedActors.delete(e.id)) return;
+      if (
+        this.stepped.ask(e.id, () => this.events.emit({ type: 'companion.lookout', tick: this.world.tick, actorId: e.id })) === true
+      )
+        return;
     }
     delete c.arenaWait;
     this.rejoin(e, player);
@@ -427,10 +428,7 @@ export class Companion {
       bicycle = world.systems.vehicles?.bicycle;
     // The normal follow band can stop the corgi across a threshold when the courier pauses just inside: it continues
     // until the dog's full elongated footprint clears the boundary.
-    this.followGoals.delete(e.id);
-    this.events.emit({ type: 'companion.follow', tick: world.tick, actorId: e.id });
-    const goals = this.followGoals.get(e.id);
-    this.followGoals.delete(e.id);
+    const goals = this.followRequest.ask(e.id, () => this.events.emit({ type: 'companion.follow', tick: world.tick, actorId: e.id }));
     const plan: CompanionFollow = {
       band: { startM: 3.2, stopM: 2.05 },
       besideM: world.hooks.followers?.escortBesideM?.(world),

@@ -46,6 +46,7 @@ const {
 type Inventory = { methods: Map<ts.Symbol, string>; fields: Map<ts.Symbol, string> };
 const inventories = new WeakMap<ts.Program, Inventory>();
 const methodCalls = new WeakMap<ts.Program, { all: Map<string, Set<string>>; commands: Map<string, Set<string>> }>();
+const vetoInventories = new WeakMap<ts.Program, { checker: ts.TypeChecker; writers: Map<string, Set<ts.Symbol>>; claimedEvents: Set<string> }>();
 
 function serviceMembers(program: ts.Program): Inventory {
   const cached = inventories.get(program);
@@ -496,16 +497,124 @@ function mutationEffects(checker: ts.TypeChecker): (root: ts.Node, result: Set<t
   };
 }
 
-/** A listener is a veto when it changes state that the emitter reads back after synchronous dispatch. Follow
- * referenced handlers and helper calls by resolved signature, including methods without a return annotation. */
-export function typedVetoEvents(root = process.cwd(), program = architectureProgram(root)): Set<string> {
-  const checker = program.getTypeChecker();
-  const writers = new Map<string, Set<ts.Symbol>>();
-  function literals(expression: ts.Expression): string[] {
+/** Resolve ClaimPoint's own methods through their declaration, including aliases and method references. */
+function claimPointCall(checker: ts.TypeChecker, call: ts.CallExpression, operation: 'claim' | 'ask'): boolean {
+  const declaration = checker.getResolvedSignature(call)?.declaration;
+  if (!declaration || !isClassDeclaration(declaration.parent) || declaration.parent.name?.text !== 'ClaimPoint') return false;
+  return 'name' in declaration && !!declaration.name && declaration.name.getText() === operation;
+}
+
+/** Follow a handler's calls by resolved signature and report whether it claims through a ClaimPoint. */
+function claimReachability(checker: ts.TypeChecker): (root: ts.Node) => boolean {
+  const summaries = new Map<ts.Node, { claims: boolean; callees: Set<ts.Node> }>();
+  return root => {
+    const known = summaries.get(root);
+    if (known) return known.claims;
+    const added: { claims: boolean; callees: Set<ts.Node> }[] = [];
+    const pending: ts.Node[] = [root];
+    for (let index = 0; index < pending.length; index++) {
+      const node = pending[index];
+      if (summaries.has(node)) continue;
+      const summary = { claims: false, callees: new Set<ts.Node>() };
+      summaries.set(node, summary);
+      added.push(summary);
+      function visit(child: ts.Node): void {
+        if (summary.claims) return;
+        if (isCallExpression(child)) {
+          if (claimPointCall(checker, child, 'claim')) {
+            summary.claims = true;
+            return;
+          }
+          for (const body of callableBodies(checker, child.expression)) {
+            summary.callees.add(body);
+            pending.push(body);
+          }
+        }
+        forEachChild(child, visit);
+      }
+      visit(node);
+    }
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const summary of added)
+        if (!summary.claims)
+          for (const callee of summary.callees)
+            if (summaries.get(callee)?.claims) {
+              summary.claims = true;
+              changed = true;
+              break;
+            }
+    }
+    return summaries.get(root)!.claims;
+  };
+}
+
+/** An emit sits at a claim point when it runs inside the inline observer passed to ClaimPoint.ask. */
+function insideClaimAsk(checker: ts.TypeChecker, node: ts.Node): boolean {
+  for (let parent = node.parent; parent; parent = parent.parent)
+    if (
+      isFunctionLike(parent) &&
+      isCallExpression(parent.parent) &&
+      parent.parent.arguments.includes(parent as ts.Expression) &&
+      claimPointCall(checker, parent.parent, 'ask')
+    )
+      return true;
+  return false;
+}
+
+function thisMember(checker: ts.TypeChecker, node: ts.Node): ts.Symbol | undefined {
+  return isPropertyAccessExpression(node) && node.expression.kind === SyntaxKind.ThisKeyword ? memberSymbol(checker, node) : undefined;
+}
+
+/** The write half of a claim slot: a field assignment or a Set/Map mutation on `this`. */
+function slotWrite(checker: ts.TypeChecker, node: ts.Node): ts.Symbol | undefined {
+  if (
+    isBinaryExpression(node) &&
+    node.operatorToken.kind >= SyntaxKind.FirstAssignment &&
+    node.operatorToken.kind <= SyntaxKind.LastAssignment
+  )
+    return thisMember(checker, node.left);
+  if (isCallExpression(node) && isPropertyAccessExpression(node.expression) && ['add', 'delete', 'set', 'clear'].includes(node.expression.name.text))
+    return thisMember(checker, node.expression.expression);
+  return undefined;
+}
+
+/** The event names of an emit call, resolved from its literal tag or its event type. */
+function emittedNames(checker: ts.TypeChecker, call: ts.CallExpression): string[] {
+  const literals = (expression: ts.Expression): string[] => {
     const type = checker.getTypeAtLocation(expression);
     return (type.isUnion() ? type.types : [type]).flatMap(part => (part.isStringLiteral() ? [part.value] : []));
-  }
+  };
+  const event = call.arguments[0];
+  if (!event) return [];
+  const property = checker.getTypeAtLocation(event).getProperty('type');
+  const type = property && checker.getTypeOfSymbolAtLocation(property, event);
+  const tag = isObjectLiteralExpression(event)
+    ? event.properties.find(property => isPropertyAssignment(property) && property.name.getText() === 'type')
+    : undefined;
+  if (tag && isPropertyAssignment(tag)) return literals(tag.initializer);
+  if (!type) return [];
+  return (type.isUnion() ? type.types : [type]).flatMap(part => (part.isStringLiteral() ? [part.value] : []));
+}
+
+/** Level listeners' mutations per event, plus the events where a listener claims through a ClaimPoint. */
+function vetoInventory(program: ts.Program): {
+  checker: ts.TypeChecker;
+  writers: Map<string, Set<ts.Symbol>>;
+  claimedEvents: Set<string>;
+} {
+  const cached = vetoInventories.get(program);
+  if (cached) return cached;
+  const checker = program.getTypeChecker();
+  const writers = new Map<string, Set<ts.Symbol>>();
+  const claimedEvents = new Set<string>();
   const effects = mutationEffects(checker);
+  const claims = claimReachability(checker);
+  const literals = (expression: ts.Expression): string[] => {
+    const type = checker.getTypeAtLocation(expression);
+    return (type.isUnion() ? type.types : [type]).flatMap(part => (part.isStringLiteral() ? [part.value] : []));
+  };
   for (const source of program.getSourceFiles()) {
     if (!/\/src\/levels\/L\d+\//.test(source.fileName)) continue;
     function visit(node: ts.Node): void {
@@ -517,6 +626,7 @@ export function typedVetoEvents(root = process.cwd(), program = architectureProg
             const mutations = writers.get(name) ?? new Set<ts.Symbol>();
             for (const target of targets.size ? targets : [handler]) effects(target, mutations);
             writers.set(name, mutations);
+            if (claims(handler)) claimedEvents.add(name);
           }
         }
       }
@@ -524,24 +634,70 @@ export function typedVetoEvents(root = process.cwd(), program = architectureProg
     }
     visit(source);
   }
+  const inventory = { checker, writers, claimedEvents };
+  vetoInventories.set(program, inventory);
+  return inventory;
+}
+
+/**
+ * Claim slots owned by shared simulation must use ClaimPoint. A hand-rolled slot is an emit whose level listener mutates
+ * a `this` field that the emitting function writes before the emit and reads back after it, without an `ask`.
+ */
+export function handRolledClaimSlots(root = process.cwd(), program = architectureProgram(root)): string[] {
+  const { checker, writers } = vetoInventory(program);
+  const violations: string[] = [];
+  for (const source of program.getSourceFiles()) {
+    if (!source.fileName.includes('/src/sim/')) continue;
+    function visit(node: ts.Node): void {
+      if (isCallExpression(node) && eventBusCall(program, node, 'emit') && !insideClaimAsk(checker, node)) {
+        const names = emittedNames(checker, node);
+        let owner: ts.Node | undefined = node.parent;
+        while (owner && !isFunctionLike(owner)) owner = owner.parent;
+        if (!owner) return;
+        const writes = new Set<ts.Symbol>();
+        function before(child: ts.Node): void {
+          if (child.getStart() >= node.getStart()) return;
+          const symbol = slotWrite(checker, child);
+          if (symbol) writes.add(symbol);
+          forEachChild(child, before);
+        }
+        forEachChild(owner, before);
+        const reads = new Set<ts.Symbol>();
+        function after(child: ts.Node): void {
+          if (child.getEnd() <= node.getEnd()) return;
+          const symbol = thisMember(checker, child);
+          if (symbol) reads.add(symbol);
+          forEachChild(child, after);
+        }
+        forEachChild(owner, after);
+        const fields = [...writes].filter(
+          symbol => reads.has(symbol) && names.some(name => writers.get(name)?.has(symbol)),
+        );
+        if (fields.length) {
+          const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+          violations.push(`${source.fileName}:${line}: ${fields.map(field => field.name).join(', ')}`);
+        }
+      }
+      forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  return violations;
+}
+
+/** A listener is a veto when it changes state that the emitter reads back after synchronous dispatch. Follow
+ * referenced handlers and helper calls by resolved signature, including methods without a return annotation.
+ * Vetoes emitted at a ClaimPoint.ask are discovered through the primitive; the read-back shape remains covered so a
+ * hand-rolled slot that claims outside ClaimPoint is still visible (and rejected by `handRolledClaimSlots`). */
+export function typedVetoEvents(root = process.cwd(), program = architectureProgram(root)): Set<string> {
+  const { checker, writers, claimedEvents } = vetoInventory(program);
   const vetoes = new Set<string>();
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/sim/')) continue;
     function visit(node: ts.Node): void {
       if (isCallExpression(node) && eventBusCall(program, node, 'emit')) {
-        const event = node.arguments[0];
-        const property = event && checker.getTypeAtLocation(event).getProperty('type');
-        const type = property && checker.getTypeOfSymbolAtLocation(property, event!);
-        const tag =
-          event && isObjectLiteralExpression(event)
-            ? event.properties.find(property => isPropertyAssignment(property) && property.name.getText() === 'type')
-            : undefined;
-        const names =
-          tag && isPropertyAssignment(tag)
-            ? literals(tag.initializer)
-            : type
-              ? (type.isUnion() ? type.types : [type]).flatMap(part => (part.isStringLiteral() ? [part.value] : []))
-              : [];
+        const names = emittedNames(checker, node);
+        if (insideClaimAsk(checker, node)) for (const name of names) if (claimedEvents.has(name)) vetoes.add(name);
         let owner: ts.Node = node.parent;
         while (owner.parent && !isFunctionLike(owner)) owner = owner.parent;
         function reads(child: ts.Node): void {

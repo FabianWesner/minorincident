@@ -22,6 +22,7 @@ import type { SimWorld } from '../root/SimWorld';
 import type { ScenarioDefinition } from '../district/loader';
 import { worldFlag } from '../level/worldFlags';
 import { EventBus } from '../../core/EventBus';
+import { ClaimPoint } from '../core/ClaimPoint';
 interface Projectile {
   attack: Attack;
   x: number;
@@ -40,25 +41,26 @@ export class Combat {
     | { type: 'intent.preparing' | 'loadout.preparing' | 'carried.preparing'; tick: number; frame: InputFrame }
     | { type: 'attack.preparing'; tick: number; attack: Attack }
   >(event => ({ ...event }));
-  private loadoutFrame?: InputFrame;
-  private carriedInput?: { frame: InputFrame; enabled: boolean };
+  private readonly loadoutRequest = new ClaimPoint<'loadout', InputFrame>();
+  private readonly carriedRequest = new ClaimPoint<'carried', { frame: InputFrame; enabled: boolean }>();
   overrideLoadoutInput(frame: InputFrame): void {
-    this.loadoutFrame = frame;
+    this.loadoutRequest.claim('loadout', frame);
   }
   /** Supply carried-weapon input at carried.preparing, including a scripted hold of that input. */
   useCarriedInput(frame: InputFrame, enabled = true): void {
-    this.carriedInput = { frame, enabled };
+    this.carriedRequest.claim('carried', { frame, enabled });
   }
   prepareIntent(frame: InputFrame): void {
     this.observations.emit({ type: 'intent.preparing', tick: this.world.tick, frame });
     if (this.world.systems.vehicles?.active == null) this.intent(frame);
   }
   private prepareCarriedInput(frame: InputFrame): { frame: InputFrame; enabled: boolean } {
-    this.carriedInput = { frame, enabled: this.world.systems.vehicles?.active == null };
-    this.observations.emit({ type: 'carried.preparing', tick: this.world.tick, frame });
-    const resolved = this.carriedInput;
-    this.carriedInput = undefined;
-    return resolved;
+    const fallback = { frame, enabled: this.world.systems.vehicles?.active == null };
+    return (
+      this.carriedRequest.ask('carried', () =>
+        this.observations.emit({ type: 'carried.preparing', tick: this.world.tick, frame }),
+      ) ?? fallback
+    );
   }
   readonly query: HitQuery;
   readonly damage: Damage;
@@ -133,10 +135,11 @@ export class Combat {
   intent(frame: InputFrame): void {
     if (!this.world.entities.get(1)!.weapons) return;
     this.runner.loadout.update(this.world.tick, this.switched);
-    this.loadoutFrame = frame;
-    this.observations.emit({ type: 'loadout.preparing', tick: this.world.tick, frame });
-    this.runner.loadout.input(this.loadoutFrame, this.world.tick);
-    this.loadoutFrame = undefined;
+    const resolved =
+      this.loadoutRequest.ask('loadout', () =>
+        this.observations.emit({ type: 'loadout.preparing', tick: this.world.tick, frame }),
+      ) ?? frame;
+    this.runner.loadout.input(resolved, this.world.tick);
     this.status.update();
   }
   update(frame: InputFrame): void {

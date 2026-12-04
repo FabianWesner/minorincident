@@ -81,8 +81,11 @@ export const levelThree: LevelPackage = {
     let officerStepMs = 0;
     npcs.orderEvents.on('ally.orders.preparing', event => {
       const actor = world.entities.get(event.actorId);
-      if (actor?.civilian?.ally?.role === 'officer')
-        event.completed = continueAllyStep(world, actor, officerStepMs, event.inFormation, event.shooter);
+      if (
+        actor?.civilian?.ally?.role === 'officer' &&
+        continueAllyStep(world, actor, officerStepMs, event.inFormation, event.shooter)
+      )
+        npcs.completeAllyOrders(event.actorId);
     });
     const coveredRuns = [{ leaderAfterX: l3.finale.passX, actorBeforeX: l3.map.zoneX, stopM: 0.5 }];
     const profile = { biteDamage: infectedHumanBite.damage, shoveTicks: infectedHumanBite.shoveTicks, meleeScale: 1 };

@@ -1,10 +1,11 @@
 /** Commands for level-owned work at fixed points of the civilian tick. Each observation consumes only work performed
  * during that observation; ordinary outbreak routines and struggle resolution remain in Outbreak. */
+import { ClaimPoint } from '../core/ClaimPoint';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 
 export class CivilianSteps {
-  private readonly steppedActors = new Set<number>();
+  private readonly stepped = new ClaimPoint<number>();
   constructor(
     private readonly world: SimWorld,
     private readonly routine: (actor: EntitySnapshot) => void,
@@ -12,23 +13,23 @@ export class CivilianSteps {
   ) {}
   /** Mark work completed by the owner during the current civilian observation. */
   complete(actorId: number): void {
-    this.steppedActors.add(actorId);
+    this.stepped.claim(actorId);
   }
   followRoutine(actorId: number): void {
     const actor = this.world.entities.get(actorId);
     if (!actor?.civilian) return;
     this.routine(actor);
-    this.steppedActors.add(actorId);
+    this.stepped.claim(actorId);
   }
   stepHeld(actorId: number): void {
     const actor = this.world.entities.get(actorId);
     if (!actor?.civilian) return;
     this.held(actor);
-    this.steppedActors.add(actorId);
+    this.stepped.claim(actorId);
   }
   observe(type: 'civilian.hidden' | 'civilian.ready' | 'civilian.sheltered', actorId: number): boolean {
-    this.steppedActors.delete(actorId);
-    this.world.systems.npcs!.events.emit({ type, tick: this.world.tick, actorId });
-    return this.steppedActors.delete(actorId);
+    return (
+      this.stepped.ask(actorId, () => this.world.systems.npcs!.events.emit({ type, tick: this.world.tick, actorId })) === true
+    );
   }
 }

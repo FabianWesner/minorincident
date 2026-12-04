@@ -12,6 +12,7 @@ import {
   singleLevelLiterals,
 } from '../helpers/levelPolicyImplementations';
 import {
+  handRolledClaimSlots,
   typedPreparationEvents,
   typedHostServiceCommands,
   typedInterfaceImplementers,
@@ -112,11 +113,24 @@ function writeTypedVetoContract(write: (path: string, text: string) => void): vo
         arrowReference() { this.events.emit({type: 'arrow-reference'}); return this.field; }
         typedReference() { this.events.emit({type: 'typed-reference'}); return this.field; }
         tupleReference() { this.events.emit({type: 'tuple-reference'}); return this.field; } }
-      export class SimWorld { systems = { nested: new Nested() }; solids = {}; }
+      export class SimWorld { systems = { nested: new Nested(), claims: new Claims() }; solids = {}; }
       export class View { emitSignal(): void {} query(): number { return 1 } }
       export interface LevelHudHost { readonly marker: number; suppressBark(): void; muted(): void; captions(): void; notice(): void; review(): void; projected(): void; service(): View; }
       export interface LevelOnlyPolicy { run(): void; }
-      class SharedPolicy implements LevelOnlyPolicy { run(): void {} }`,
+      class SharedPolicy implements LevelOnlyPolicy { run(): void {} }
+      export class ClaimPoint<K> {
+        private readonly claims = new Set<K>();
+        claim(key: K): void { this.claims.add(key); }
+        ask(key: K, observe: () => void): boolean { this.claims.delete(key); observe(); return this.claims.delete(key); }
+      }
+      export class Claims {
+        readonly events = new EventBus();
+        readonly slot = new ClaimPoint<number>();
+        private readonly handSlot = new Set<number>();
+        claimKeyed(): boolean { return this.slot.ask(1, () => this.events.emit({ type: 'claim-keyed' })); }
+        holdHandRolled(): void { this.handSlot.add(1); }
+        handRolled(): boolean { this.handSlot.delete(1); this.events.emit({ type: 'hand-rolled' }); return this.handSlot.delete(1); }
+      }`,
   );
 }
 
@@ -150,6 +164,8 @@ function writeTypedVetoLevel(write: (path: string, text: string) => void): void 
       w.systems.nested.events.on('arrow-reference', arrowHandler);
       w.systems.nested.events.on('typed-reference', typedHandler);
       w.systems.nested.events.on('tuple-reference', tupleHandler);
+      w.systems.claims.events.on('claim-keyed', () => w.systems.claims.slot.claim(1));
+      w.systems.claims.events.on('hand-rolled', () => w.systems.claims.holdHandRolled());
       host.suppressBark(); const {muted: hush} = host; hush(); const marker = host.marker;
       function hudHelper(h: LevelHudHost) { h.captions(); } hudHelper(host); proxy['noticeAlias'](); inspection();
       declare const view: View; view.emitSignal(); view.query();`,
@@ -219,6 +235,8 @@ function checkTypedVetoFixtures(): void {
       'arrow-reference',
       'typed-reference',
       'tuple-reference',
+      'claim-keyed',
+      'hand-rolled',
     ]);
     expect(events.unresolved).toHaveLength(1);
     reject(events.unresolved);
@@ -232,8 +250,14 @@ function checkTypedVetoFixtures(): void {
       'arrow-reference',
       'typed-reference',
       'tuple-reference',
+      'claim-keyed',
+      'hand-rolled',
     ]);
     reject([...typedVetoEvents(root, program)]);
+    const handRolled = handRolledClaimSlots(root, program);
+    expect(handRolled).toHaveLength(1);
+    expect(handRolled[0]).toContain('handSlot');
+    reject(handRolled);
     const policy = typedInterfaceImplementers('LevelOnlyPolicy', root, program);
     expect(policy.outsideLevels).toHaveLength(1);
     expect(policy.outsideLevels[0]).toContain('/src/sim/root/SimWorld.ts');

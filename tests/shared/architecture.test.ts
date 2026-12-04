@@ -17,6 +17,7 @@ import {
   singleLevelLiterals,
 } from '../helpers/levelPolicyImplementations';
 import {
+  handRolledClaimSlots,
   typedVetoEvents,
   typedPreparationEvents,
   typedHostServiceCommands,
@@ -281,14 +282,17 @@ test('declared level seams are discovered on their real events and public comman
       `${method} event is catalogued`,
     ).toEqual([]);
   }
-  expect([...discovered.vetoEvents].filter(event => !Object.hasOwn(levelSeams.events, event)).sort(), 'undeclared veto events').toEqual([]);
-  for (const [command, seam] of Object.entries(levelSeams.commands))
+  expect([...discovered.vetoEvents].filter(event => !Object.hasOwn(levelSeams.events, event)).sort(), 'undeclared veto events').toEqual([]);  for (const [command, seam] of Object.entries(levelSeams.commands))
     expect([...(discovered.commands.get(command) ?? [])].sort(), `${command} callers`).toEqual(seamLevelLabels(seam.levels));
   const commandSeams = [...typedLevelMethodCalls()]
     .filter(([name, owners]) => owners.size === 1 && !sharedLevelCapabilities[name])
     .map(([name]) => name)
     .sort();
   expect(commandSeams, 'every one-caller setter and command is declared').toEqual(Object.keys(levelSeams.commands).sort());
+});
+
+test('shared veto and claim slots go through ClaimPoint', () => {
+  expect(handRolledClaimSlots(process.cwd(), architectureProgram()), 'hand-rolled claim slots').toEqual([]);
 });
 
 function assertPolicyAllowlist(): void {

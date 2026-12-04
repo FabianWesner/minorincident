@@ -7,6 +7,7 @@ import type { HumanTarget } from '../../outbreak/types';
  * Callers outside src/sim/ai/infected use the methods (and the read-only grids, director and perception).
  */
 import { EventBus } from '../../../core/EventBus';
+import { ClaimPoint } from '../../core/ClaimPoint';
 import { concealedAt } from '../../targeting/concealment';
 import { onBeat } from '../../../core/agent';
 import { keyed } from '../../world/AgentKeys';
@@ -79,7 +80,7 @@ export class InfectedSystem {
     const actor = hold.advanceSpecial ? this.world.entities.get(actorId) : undefined;
     if (actor?.infected) {
       updateSpecial(this, actor);
-      if (hold.holdBrain) this.steppedActors.add(actorId);
+      if (hold.holdBrain) this.holdBrain(actorId);
     }
   }
   clearCombatHolds(): void {
@@ -106,25 +107,25 @@ export class InfectedSystem {
   >(event => ({
     ...event,
   }));
-  private readonly steppedActors = new Set<number>();
-  private flowCandidate = 0;
-  private heldOrderActor = 0;
+  private readonly humanStep = new ClaimPoint<number>();
+  private readonly orderInterruption = new ClaimPoint<number>();
+  private readonly scriptedFlow = new ClaimPoint<number>();
   setOrderInterruptionHeld(actorId: number): void {
-    this.heldOrderActor = actorId;
+    this.orderInterruption.claim(actorId);
   }
   orderInterruptionHeld(actorId: number, sourceId: number, reason: 'hit' | 'noise' | 'notice'): boolean {
-    this.heldOrderActor = 0;
-    this.events.emit({ type: 'order.interruption.considering', tick: this.world.tick, actorId, sourceId, reason });
-    return this.heldOrderActor === actorId;
+    return (
+      this.orderInterruption.ask(actorId, () =>
+        this.events.emit({ type: 'order.interruption.considering', tick: this.world.tick, actorId, sourceId, reason }),
+      ) === true
+    );
   }
   /** Level owners may allow a scripted actor to use the courier flow field. */
   setScriptedFlowAllowed(actorId: number): void {
-    this.flowCandidate = actorId;
+    this.scriptedFlow.claim(actorId);
   }
   scriptedFlowAllowed(actorId: number): boolean {
-    this.flowCandidate = 0;
-    this.events.emit({ type: 'route.flow.considering', tick: this.world.tick, actorId });
-    return this.flowCandidate === actorId;
+    return this.scriptedFlow.ask(actorId, () => this.events.emit({ type: 'route.flow.considering', tick: this.world.tick, actorId })) === true;
   }
   /** Per-actor orders supplied by level owners; missing values use ordinary infected behavior. */
   private readonly authoredOrders = new Map<number, AuthoredOrder>();
@@ -149,13 +150,11 @@ export class InfectedSystem {
   }
   /** During human.ready, an owner that completed the actor's brain work holds this tick. */
   holdBrain(actorId: number): void {
-    this.steppedActors.add(actorId);
+    this.humanStep.claim(actorId);
   }
   /** Observe a human brain after its stun gate; owners may advance it through public controllers and hold this tick. */
   beginHumanTick(actorId: number): boolean {
-    this.steppedActors.delete(actorId);
-    this.events.emit({ type: 'human.ready', tick: this.world.tick, actorId });
-    return this.steppedActors.delete(actorId);
+    return this.humanStep.ask(actorId, () => this.events.emit({ type: 'human.ready', tick: this.world.tick, actorId })) === true;
   }
   /** One shared retention rule controls sighting focus and completed-approach sight holds. */
   retainsFocus(actorId: number, targetId: number, phase: 'approach' | 'notice' | 'sight' = 'notice'): boolean {
@@ -182,16 +181,14 @@ export class InfectedSystem {
     if (actor) this.world.hooks.infected?.restoreFocus?.(actor, focus);
   }
 
-  private readonly acquiredAlphas = new Set<number>();
+  private readonly acquiredAlphas = new ClaimPoint<number>();
   /** A level-owned acquisition response has already updated this Alpha's target and alert state. */
   completeAlphaAcquisition(actorId: number): void {
-    this.acquiredAlphas.add(actorId);
+    this.acquiredAlphas.claim(actorId);
   }
   /** Observe the selected human before applying the ordinary hearing-retarget response. */
   prepareAlphaAcquisition(actorId: number, target: HumanTarget): boolean {
-    this.acquiredAlphas.delete(actorId);
-    this.events.emit({ type: 'alpha.acquiring', tick: this.world.tick, actorId, target });
-    return this.acquiredAlphas.delete(actorId);
+    return this.acquiredAlphas.ask(actorId, () => this.events.emit({ type: 'alpha.acquiring', tick: this.world.tick, actorId, target })) === true;
   }
   // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
   /** Gore setting the Damage system passes to `loseLeg`. */
@@ -463,9 +460,7 @@ export class InfectedSystem {
     const b = e.infected!;
     if (heldOrDead(this, e, b, courier)) return;
     if (this.hooks.infected?.driveActor?.(this.world, e)) return;
-    this.steppedActors.delete(e.id);
-    this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id });
-    if (this.steppedActors.delete(e.id)) return;
+    if (this.humanStep.ask(e.id, () => this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id })) === true) return;
     if (pursuitOrVault(this, e, b)) return;
     if (farCrowdSlot(this, e, b, courier)) return;
     if (

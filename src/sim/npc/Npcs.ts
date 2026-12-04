@@ -5,13 +5,13 @@ import { Companion } from './Companion';
 import { Escorts } from './Escorts';
 import { Civilians } from './Civilians';
 import { EventBus } from '../../core/EventBus';
+import { ClaimPoint } from '../core/ClaimPoint';
 export interface AllyOrdersEvent {
   type: 'ally.orders.preparing';
   tick: number;
   actorId: number;
   inFormation: boolean;
   shooter: boolean;
-  completed: boolean;
 }
 /** E08 composition and reused E07 navigation. Public authoring hooks are also headless test hooks. */
 export class Npcs {
@@ -30,43 +30,37 @@ export class Npcs {
     actorId: number;
   }>(event => ({ ...event }));
   readonly orderEvents = new EventBus<AllyOrdersEvent>(event => ({ ...event }));
+  private readonly allyOrders = new ClaimPoint<number>();
   /** Let an owner complete its authored order before ordinary shared orders. */
   observeAllyOrders(actorId: number, inFormation: boolean, shooter: boolean): boolean {
-    const event: AllyOrdersEvent = {
-      type: 'ally.orders.preparing',
-      tick: this.world.tick,
-      actorId,
-      inFormation,
-      shooter,
-      completed: false,
-    };
-    this.orderEvents.emit(event);
-    return event.completed;
+    return (
+      this.allyOrders.ask(actorId, () =>
+        this.orderEvents.emit({ type: 'ally.orders.preparing', tick: this.world.tick, actorId, inFormation, shooter }),
+      ) === true
+    );
   }
-  private readonly heldFacing = new Set<number>();
+  /** The owner completed its authored order for this preparation point. */
+  completeAllyOrders(actorId: number): void {
+    this.allyOrders.claim(actorId);
+  }
+  private readonly allyFacing = new ClaimPoint<number>();
   /** The actor's current aim/formation owner supplied its facing for this preparation point. */
   holdFacing(actorId: number): void {
-    this.heldFacing.add(actorId);
+    this.allyFacing.claim(actorId);
   }
   prepareAllyFacing(actorId: number, tick: number): boolean {
-    this.heldFacing.delete(actorId);
-    this.events.emit({ type: 'ally.preparing', tick, actorId });
-    return this.heldFacing.delete(actorId);
+    return this.allyFacing.ask(actorId, () => this.events.emit({ type: 'ally.preparing', tick, actorId })) === true;
   }
   prepareAimFacing(actorId: number, tick: number): boolean {
-    this.heldFacing.delete(actorId);
-    this.events.emit({ type: 'ally.aiming', tick, actorId });
-    return this.heldFacing.delete(actorId);
+    return this.allyFacing.ask(actorId, () => this.events.emit({ type: 'ally.aiming', tick, actorId })) === true;
   }
-  private readonly heldGrounding = new Set<number>();
+  private readonly grounding = new ClaimPoint<number>();
   /** An actor owner supplied this tick's supported pose before ordinary ground snapping. */
   holdGrounding(actorId: number): void {
-    this.heldGrounding.add(actorId);
+    this.grounding.claim(actorId);
   }
   prepareGrounding(actorId: number, tick: number): boolean {
-    this.heldGrounding.delete(actorId);
-    this.events.emit({ type: 'actor.grounding', tick, actorId });
-    return this.heldGrounding.delete(actorId);
+    return this.grounding.ask(actorId, () => this.events.emit({ type: 'actor.grounding', tick, actorId })) === true;
   }
   readonly civilians: Civilians;
   readonly companion: Companion;
