@@ -1,4 +1,5 @@
 import { megaProfiles } from './mega/profile';
+import { l10Services } from './services';
 import { levelTen } from './index';
 import { levelTenPresentation } from './presentation';
 /** Owns this level's Scene Lab finale fixtures: the mounted minigun, the Mega pursuit and the cure progression. */
@@ -56,7 +57,7 @@ function setupMegaAlpha(world: SimWorld, m: NonNullable<LevelSceneSpec['megaAlph
   };
   const box = m.resident;
   const pursuit = installMegaPursuit(world, {
-    profile: megaProfiles.roaming,
+    profile: l10Services(world).profile ?? megaProfiles.roaming,
     introduceTick: null,
     route: m.route === 'cure' ? curePursuitRoute : m.route,
     ...(box

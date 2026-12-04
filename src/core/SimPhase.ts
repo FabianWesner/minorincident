@@ -1,7 +1,7 @@
 /**
  * The fixed-tick pipeline. Every `sim.tick` subscriber registers with one of these orders; the EventBus runs orders
- * ascending and, within one order, in registration order. Fractional slots are named here so the whole pipeline can
- * be read in one place. Order (slot, value: subscribers and purpose):
+ * ascending and, within one order, in registration order. Shared fractional slots are named here; level packages own their authored listener orders.
+ * The combined pipeline is documented below. Order (slot, value: subscribers and purpose):
  *
  *   weather          -1     WeatherSystem: rain/wind state that the rest of the tick reads
  *   chunks           -0.5   ChunkResidency: stream district chunks around the player
@@ -11,7 +11,7 @@
  *   intent            1     player pre-physics (or the cube fixture); AgentMotion remembers positions and brakes
  *                           forced actors; encounter pressure (default order)
  *   encounterSlots    1.9   a level's encounters reserve director slots before the AI spawns
- *   megaPursuit       1.95  Mega Alpha global pursuit
+ *   L10 pursuit       1.95  L10-owned pursuit before shared AI
  *   ai                2     combat effect listeners; infected AI; NPCs; prop pre-physics; explosion impulses
  *   physics           3     Rapier step; prop post-physics
  *   knockback         3.9   knockback slides
@@ -36,7 +36,6 @@ export const TickSlot = {
   chunks: SimPhase.input - 0.5,
   debugDriver: SimPhase.input - 0.25,
   encounterSlots: SimPhase.ai - 0.1,
-  megaPursuit: SimPhase.ai - 0.05,
   knockback: SimPhase.combat - 0.1,
   encounterDirector: SimPhase.missions - 0.1,
   destruction: SimPhase.missions + 0.1,

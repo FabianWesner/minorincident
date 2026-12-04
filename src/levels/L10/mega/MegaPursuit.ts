@@ -7,7 +7,7 @@ export type { PursuitBand, PursuitRoute, MegaPursuitState } from './pursuitTypes
 import { PursuitGraph, key, type PursuitNode } from './PursuitGraph';
 import { megaCueInterval } from '../../../data/megaPresentation';
 import { driveArena } from './arena';
-import { TickSlot } from '../../../core/SimPhase';
+import { SimPhase } from '../../../core/SimPhase';
 import { megaAlpha, megaStall } from './constants';
 import { Status } from '../../../sim/status/Status';
 import { motionResponse } from '../../../core/MotionResponse';
@@ -102,7 +102,7 @@ export class MegaPursuit {
     // Its slot is held from install, so the one introduction can never fail on a full cap.
     ai.population.reserve('mega-pursuit', 1);
     this.reservation = true;
-    this.stops.push(world.events.on('sim.tick', () => this.tick(), TickSlot.megaPursuit));
+    this.stops.push(world.events.on('sim.tick', () => this.tick(), SimPhase.ai - 0.05));
     this.stops.push(
       world.events.on('combat.hit', ev => {
         if (ev.type === 'combat.hit' && ev.targetId === this.state.id && ev.amount > 0)
