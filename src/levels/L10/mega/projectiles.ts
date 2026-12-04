@@ -19,7 +19,6 @@ export function installPursuitProjectiles(world: SimWorld): () => void {
         targetId: e.id,
         attackId: a.attackId,
         actionId: 'infected.throw-fall',
-        thrownFall: true,
         origin: { x: e.transform.x, z: e.transform.z },
         direction: { x: f.dx, z: f.dz },
         base: 15,

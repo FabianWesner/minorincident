@@ -486,6 +486,15 @@ async function alphaTypeContracts() {
       });
       expect(player.survivor!.knockdown).toEqual(existingDown);
 
+      const bystander = spawn(thrownWorld, 'runner', 40, 0, 'idle');
+      const impact = {
+        sourceId: mega.id, targetId: bystander.id, attackId: 999998, actionId: 'infected.alpha.living-missile',
+        origin: mega.transform, direction: { x: 1, z: 0 }, base: 15, multiplier: 1,
+        type: 'projectile' as const, knockback: 0, stagger: 0,
+      };
+      expect(thrownWorld.systems.combat!.damage.apply(impact)).toBe(0);
+      expect(thrownWorld.systems.combat!.damage.apply({ ...impact, actionId: 'infected.throw-fall' })).toBeGreaterThan(0);
+
       const debrisWorld = await arena(59, false),
         debrisPlayer = debrisWorld.entities.get(1)!;
       debrisPlayer.health.current = debrisPlayer.health.max = 1000;
