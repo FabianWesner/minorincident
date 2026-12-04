@@ -1,6 +1,7 @@
 /** The level-view host reads GameView services through getters, and every registered level builds every stage
  * (and its interaction-object factory) with a stub host, without WebGPU or a real GameView. */
 import { describe, expect, test } from 'vitest';
+import { Object3D } from 'three';
 import type { PerspectiveCamera, Scene } from 'three/webgpu';
 import { createLevelViewHost } from '../../src/render/game/levelViewHost';
 import { LevelSceneViews } from '../../src/render/game/LevelSceneViews';
@@ -13,6 +14,7 @@ import type { View } from '../../src/render/View';
 import type { LevelViewRegistry } from '../../src/render/levelView';
 import { levelViews } from '../../src/levels/views';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
+import type { EntitySnapshot } from '../../src/sim/world/types';
 
 function stubWorld(level: string): SimWorld {
   return {
@@ -81,6 +83,13 @@ describe('level view host', () => {
       expect(() => scene.interactionObjectFactory()).not.toThrow();
       for (const stage of ['early', 'actors', 'setup'] as const) {
         await expect(scene.add(stage), `${level} ${stage}`).resolves.toBeUndefined();
+      }
+      if (level === 'L8' || level === 'L9') {
+        const apc = {
+          archetype: 'vehicle.military-apc',
+          vehicle: { floor: true },
+        } as unknown as EntitySnapshot;
+        expect(!!scene.vehicleDamageModel(apc, new Object3D()), `${level} vehicle damage seam`).toBe(level === 'L9');
       }
       // Setup views that read services through the host still see the current ones.
       expect(host.materials).toBeNull();
