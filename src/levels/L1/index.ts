@@ -74,6 +74,7 @@ export const levelOne: LevelPackage = {
   installToys: { bicycleAnchor: 'bike-start', bicycleParkingAnchor: 'parcel-door' },
   hooks: level1Hooks,
   installWorld(world) {
+    world.events.on('l1.blast', () => world.systems.toys?.armAlarms());
     const ai = world.systems.infected!;
     ai.events.on('brains.ready', () => prepareForecourt(ai, world.entities.get(1)!.transform));
     ai.events.on('human.ready', event => {

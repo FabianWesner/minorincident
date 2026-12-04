@@ -389,10 +389,6 @@ export const runtimeFieldSeams = {
     reason: 'The L4 wire-wall archetype supplies the height its climbers can vault.',
   },
 
-  'src/sim/level/levelRules.ts:LevelRules.props.alarmsArmOn': {
-    levels: [1],
-    reason: 'L1 binds parked-car alarm arming to its authored outbreak event.',
-  },
   'src/sim/missions/types.ts:MissionDef.gates.open': {
     levels: [5],
     reason: 'L5 supplies its authored initial gate state while assembling the mission.',
