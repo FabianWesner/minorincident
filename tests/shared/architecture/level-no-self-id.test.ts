@@ -1,0 +1,28 @@
+import { ESLint } from 'eslint';
+import { expect, test } from 'vitest';
+
+test('level/no-self-id catches switch and includes checks while allowing other ids', async () => {
+  const eslint = new ESLint();
+  for (const code of [
+    "switch (world.level?.id) { case 'L2': break; }",
+    "if (['L2'].includes(world.level.id)) run();",
+    "if (['L2'].includes(mission.def.id)) run();",
+  ]) {
+    const [result] = await eslint.lintText(code, { filePath: 'src/levels/L2/noSelfIdFixture.ts' });
+    expect(
+      result.messages.some(message => message.ruleId === 'level/no-self-id'),
+      code,
+    ).toBe(true);
+  }
+  for (const code of [
+    "switch (world.level?.id) { case 'L3': break; }",
+    "if (['L3'].includes(world.level.id)) run();",
+    "if (['L2'].includes(world.scenario.id)) run();",
+  ]) {
+    const [result] = await eslint.lintText(code, { filePath: 'src/levels/L2/noSelfIdFixture.ts' });
+    expect(
+      result.messages.some(message => message.ruleId === 'level/no-self-id'),
+      code,
+    ).toBe(false);
+  }
+});

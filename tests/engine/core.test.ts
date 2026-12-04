@@ -179,6 +179,32 @@ test('event bus: priority order, idempotent unsubscribe, 10k ring and snapshot i
   expect(bus.listenerCount).toBe(0);
 });
 
+test('event bus skips observation history and ClaimPoint observation without listeners', async () => {
+  const { ClaimPoint } = await import('../../src/sim/core/ClaimPoint');
+  const copy = vi.fn(event => event);
+  const bus = new EventBus<{ tick: number; type: 'observed'; value: number }>(copy);
+  bus.observe({ tick: 1, type: 'observed', value: 1 });
+  expect(bus.events()).toEqual([]);
+  expect(copy).not.toHaveBeenCalled();
+  const claim = new ClaimPoint<string>();
+  let observed = false;
+  expect(
+    claim.ask(
+      'key',
+      () => {
+        observed = true;
+      },
+      () => bus.hasListener('observed'),
+    ),
+  ).toBeUndefined();
+  expect(observed).toBe(false);
+  bus.on('observed', () => {});
+  expect(bus.hasListener('observed')).toBe(true);
+  bus.observe({ tick: 2, type: 'observed', value: 2 });
+  expect(bus.events()).toEqual([{ tick: 2, type: 'observed', value: 2 }]);
+  expect(copy).toHaveBeenCalledTimes(1);
+});
+
 test('rng streams are seeded per name; services respect lifecycle order and audio rejects recurring background noise', async () => {
   {
     // Weapon audio prefers AAC and falls back to Opus when decoding fails (w1, PO weapon picks 2026-11-28).

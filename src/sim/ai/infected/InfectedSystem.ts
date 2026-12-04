@@ -212,7 +212,8 @@ export class InfectedSystem {
   orderInterruptionHeld(actorId: number, sourceId: number, reason: 'hit' | 'noise' | 'notice'): boolean {
     return (
       this.orderInterruption.ask(actorId, () =>
-        this.events.emit({ type: 'order.interruption.considering', tick: this.world.tick, actorId, sourceId, reason }),
+        this.events.observe({ type: 'order.interruption.considering', tick: this.world.tick, actorId, sourceId, reason }),
+        () => this.events.hasListener('order.interruption.considering'),
       ) === true
     );
   }
@@ -221,7 +222,7 @@ export class InfectedSystem {
     this.scriptedFlow.claim(actorId);
   }
   scriptedFlowAllowed(actorId: number): boolean {
-    return this.scriptedFlow.ask(actorId, () => this.events.emit({ type: 'route.flow.considering', tick: this.world.tick, actorId })) === true;
+    return this.scriptedFlow.ask(actorId, () => this.events.observe({ type: 'route.flow.considering', tick: this.world.tick, actorId }), () => this.events.hasListener('route.flow.considering')) === true;
   }
   /** Per-actor orders supplied by level owners; missing values use ordinary infected behavior. */
   private readonly authoredOrders = new Map<number, AuthoredOrder>();
@@ -250,7 +251,7 @@ export class InfectedSystem {
   }
   /** Observe a human brain after its stun gate; owners may advance it through public controllers and hold this tick. */
   beginHumanTick(actorId: number): boolean {
-    return this.humanStep.ask(actorId, () => this.events.emit({ type: 'human.ready', tick: this.world.tick, actorId })) === true;
+    return this.humanStep.ask(actorId, () => this.events.observe({ type: 'human.ready', tick: this.world.tick, actorId }), () => this.events.hasListener('human.ready')) === true;
   }
   /** One shared retention rule controls sighting focus and completed-approach sight holds. */
   retainsFocus(actorId: number, targetId: number, phase: 'approach' | 'notice' | 'sight' = 'notice'): boolean {
@@ -284,7 +285,7 @@ export class InfectedSystem {
   }
   /** Observe the selected human before applying the ordinary hearing-retarget response. */
   prepareAlphaAcquisition(actorId: number, target: HumanTarget): boolean {
-    return this.acquiredAlphas.ask(actorId, () => this.events.emit({ type: 'alpha.acquiring', tick: this.world.tick, actorId, target })) === true;
+    return this.acquiredAlphas.ask(actorId, () => this.events.observe({ type: 'alpha.acquiring', tick: this.world.tick, actorId, target }), () => this.events.hasListener('alpha.acquiring')) === true;
   }
   // ---- Shared state (read and written by the modules in this folder; module scratch lives in the modules)
   /** Gore setting the Damage system passes to `loseLeg`. */
@@ -556,7 +557,7 @@ export class InfectedSystem {
     const b = e.infected!;
     if (heldOrDead(this, e, b, courier)) return;
     if (this.hooks.infected?.driveActor?.(this.world, e)) return;
-    if (this.humanStep.ask(e.id, () => this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id })) === true) return;
+    if (this.humanStep.ask(e.id, () => this.events.observe({ type: 'actor.ready', tick: this.world.tick, actorId: e.id }), () => this.events.hasListener('actor.ready')) === true) return;
     if (authoredOrVault(this, e)) return;
     if (farCrowdSlot(this, e, b, courier)) return;
     if (

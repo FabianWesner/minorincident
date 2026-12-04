@@ -161,7 +161,7 @@ function possibleMember(program: ts.Program, expression: ts.Expression, names: R
 }
 
 /** Resolve EventBus operations through their declaration, including destructured and referenced methods. */
-function eventBusCall(program: ts.Program, node: ts.CallExpression, operation: 'on' | 'emit'): boolean {
+function eventBusCall(program: ts.Program, node: ts.CallExpression, operation: 'on' | 'emit' | 'observe'): boolean {
   const expression = node.expression;
   if (
     isPropertyAccessExpression(expression) &&
@@ -174,6 +174,10 @@ function eventBusCall(program: ts.Program, node: ts.CallExpression, operation: '
   return (
     symbol?.name === operation && !!symbol.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/EventBus.ts'))
   );
+}
+
+function eventBusEmission(program: ts.Program, node: ts.CallExpression): boolean {
+  return eventBusCall(program, node, 'emit') || eventBusCall(program, node, 'observe');
 }
 
 function add(map: Map<string, Set<string>>, name: string, level: string): void {
@@ -655,7 +659,7 @@ export function handRolledClaimSlots(root = process.cwd(), program = architectur
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/sim/')) continue;
     function visit(node: ts.Node): void {
-      if (isCallExpression(node) && eventBusCall(program, node, 'emit') && !insideClaimAsk(checker, node)) {
+      if (isCallExpression(node) && eventBusEmission(program, node) && !insideClaimAsk(checker, node)) {
         const names = emittedNames(checker, node);
         let owner: ts.Node | undefined = node.parent;
         while (owner && !isFunctionLike(owner)) owner = owner.parent;
@@ -701,7 +705,7 @@ export function typedPreparationEventClaims(root = process.cwd(), program = arch
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/sim/')) continue;
     function visit(node: ts.Node): void {
-      if (isCallExpression(node) && eventBusCall(program, node, 'emit')) {
+      if (isCallExpression(node) && eventBusEmission(program, node)) {
         const names = emittedNames(checker, node);
         if (insideClaimAsk(checker, node)) for (const name of names) if (claimedEvents.has(name)) preparationEvents.add(name);
         let owner: ts.Node = node.parent;
@@ -1076,7 +1080,7 @@ export function typedPreparationEvents(root = process.cwd(), program = architect
       if (!(checker.getReturnTypeOfSignature(signature).flags & TypeFlags.BooleanLike)) continue;
       const events = result.get(name) ?? new Set<string>();
       function visit(node: ts.Node): void {
-        if (isCallExpression(node) && eventBusCall(program, node, 'emit')) {
+        if (isCallExpression(node) && eventBusEmission(program, node)) {
           const event = node.arguments[0];
           const tag =
             event && isObjectLiteralExpression(event)
