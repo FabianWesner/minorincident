@@ -721,9 +721,11 @@ test('single-level writers of public world systems fields stay on the shared all
   }
   bindContractSeams(program, recordFields, runtimeOwners, declarations);
   for (const [field, seam] of Object.entries(levelViewSeams)) if (field.startsWith('src/')) declarations[field] = seam;
-  const auditedOwners = new Map([...runtimeOwners].filter(([field]) => !neutralFields.has(field)));
+  // Level-declared records are enforced by the declaration-location read guard.
+  const sharedDeclarations = Object.fromEntries(Object.entries(declarations).filter(([field]) => !field.startsWith('src/levels/')));
+  const auditedOwners = new Map([...runtimeOwners].filter(([field]) => !neutralFields.has(field) && !field.startsWith('src/levels/')));
   expect(
-    undeclaredSharedRuntimeFields(auditedOwners, stateRecordDeclarations(auditedOwners, declarations), runtimeOwners.singleValueFields),
+    undeclaredSharedRuntimeFields(auditedOwners, stateRecordDeclarations(auditedOwners, sharedDeclarations), runtimeOwners.singleValueFields),
     'shared typed field owners require explicit declarations',
   ).toEqual([]);
   const writers = typedLevelFieldWriters();

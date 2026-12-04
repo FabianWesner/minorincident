@@ -48,7 +48,8 @@ function setupMinigun(world: SimWorld, minigun: NonNullable<LevelSceneSpec['mini
   });
 }
 
-function setupMegaAlpha(world: SimWorld, m: NonNullable<LevelSceneSpec['megaAlpha']>, host: LabFixtureHost): void {
+/** Bind pursuit hooks and actor presentation together for bare lab and test worlds. */
+export function bindL10LabFixture(world: SimWorld): void {
   // Keep the lab's other rules/hooks; install the owner's movement and actor presentation.
   world.level = {
     ...levelTen,
@@ -56,6 +57,10 @@ function setupMegaAlpha(world: SimWorld, m: NonNullable<LevelSceneSpec['megaAlph
     hooks: { ...world.hooks, actorPursuit: drivePursuer },
     presentation: { ...world.level?.presentation, actor: levelTenPresentation.actor },
   };
+}
+
+function setupMegaAlpha(world: SimWorld, m: NonNullable<LevelSceneSpec['megaAlpha']>, host: LabFixtureHost): void {
+  bindL10LabFixture(world);
   const box = m.resident;
   const pursuit = installMegaPursuit(world, {
     profile: l10Services(world).profile ?? megaProfiles.roaming,

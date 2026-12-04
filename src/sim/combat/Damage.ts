@@ -121,6 +121,9 @@ export function baseDamageAmount(hit: DamageEvent, target: EntitySnapshot, shiel
   return amount;
 }
 export class Damage {
+  /** Declared level seams (src/sim/level/seams.ts): screening/admission, hit response, flooring and
+   * crowd impacts. These observations and claim commands let L10 implement pursuit policy in its package;
+   * each event has its own ClaimPoint so a nested decision cannot answer a different event. */
   readonly observations = new EventBus<
     | { type: 'damage.interrupting'; tick: number; hit: DamageEvent; targetId: number; protectedWindup: boolean }
     | { type: 'damage.stagger.preparing'; tick: number; hit: DamageEvent; targetId: number; stagger: number }

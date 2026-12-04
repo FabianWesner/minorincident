@@ -55,3 +55,21 @@ test('bare lab pursuit advances through coarse residency into detailed movement'
     world.dispose();
   }
 });
+
+test('Alpha special admission keeps its claim when support admission nests on the same actor', async () => {
+  const world = new SimWorld();
+  await world.init();
+  try {
+    world.loadScenario('horde-arena', 10);
+    const ai = world.systems.infected!;
+    ai.events.on('alpha.special.considering', event => {
+      if (event.type !== 'alpha.special.considering') return;
+      ai.completeAlphaSpecial(event.actorId, true);
+      expect(ai.prepareSupport(event.actorId, event.targetId)).toBe(false);
+    });
+    ai.events.on('support.considering', event => {
+      if (event.type === 'support.considering') ai.completeSupport(event.actorId, false);
+    });
+    expect(ai.prepareAlphaSpecial(999, 1)).toBe(true);
+  } finally { world.dispose(); }
+});

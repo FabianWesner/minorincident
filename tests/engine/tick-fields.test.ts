@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyInput } from '../../src/core/InputFrame';
 import { rebaseTicks, tickFields, type AnyTickFields } from '../../src/core/ticks';
-import { entityTicks } from '../../src/sim/world/entityTicks';
+import { getEntityTicks } from '../../src/sim/world/entityTicks';
 import { missionStateTicks } from '../../src/sim/missions/types';
 import { checkpointSeams } from '../../src/sim/missions/checkpointSeams';
 import { testInternals } from '../../src/sim/missions/Mission';
@@ -137,7 +137,7 @@ describe('tick descriptors', () => {
             if (i % 150 === 0) {
               const state = world.getState();
               for (const e of state.entities) uncovered(e, {
-                ...(entityTicks as AnyTickFields),
+                ...(getEntityTicks() as AnyTickFields),
                 ...(world.level?.actorTicks ? { levelActor: { obj: world.level.actorTicks as AnyTickFields } } : {}),
               }, 'entity', missing);
               if (world.systems.missions) uncovered(world.systems.missions.state, stateFields(world), 'mission', missing);

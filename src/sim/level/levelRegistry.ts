@@ -5,12 +5,15 @@
  */
 import { levelIds, type LevelId, type LevelPackage } from './level';
 import { dialogue } from '../../data/dialogue';
+import type { AnyTickFields } from '../../core/ticks';
+export let entityTickContributions: readonly AnyTickFields[] = [];
 import { registerBarricadeTraits } from '../../data/barricades';
 
 let packages: Readonly<Record<LevelId, LevelPackage>> | null = null;
 
 export function registerLevels(all: Readonly<Record<LevelId, LevelPackage>>): void {
   packages = all;
+  entityTickContributions = levelIds.map(id => all[id].entityTicks ?? {});
   for (const id of levelIds) Object.assign(dialogue, all[id].dialogue);
   registerBarricadeTraits(Object.assign({}, ...levelIds.map(id => all[id].barricadeTraits)));
 }

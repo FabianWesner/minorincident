@@ -39,6 +39,7 @@ import { applyPopulationPolicy, type LevelFlag } from '../../sim/level/worldFlag
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { levelTenDialogue } from './dialogue';
 import { dHypot } from '../../core/deterministicMath';
+import { l10EntityTicks } from './mega/actorState';
 
 /** Anchors from the loaded D-CURE district (the crash start falls back to D-CROSSING's crawl end). */
 function districtAnchors(world: DistrictWorld): (name: string) => Anchor | undefined {
@@ -246,6 +247,7 @@ export class L10Controller implements LevelController {
 }
 
 export const levelTen: LevelPackage = {
+  entityTicks: l10EntityTicks,
   prepareActorRestore: migrateFinaleActor,
   districtGameplay,
   tools: levelToolingEnabled ? labTools : undefined,

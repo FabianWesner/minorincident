@@ -97,6 +97,8 @@ export interface LevelPackage extends LevelPackageViews {
   prepareActorRestore?(entity: EntitySnapshot): void;
   /** Tick fields of the level-owned actor component. */
   readonly actorTicks?: TickFields<import('../world/types').LevelActorState>;
+  /** Level-owned additions to entity snapshot tick rebasing. */
+  readonly entityTicks?: TickFields<import('../world/types').EntitySnapshot>;
   /** Optional district gameplay authored with this level. */
   readonly districtGameplay?: DistrictGameplay;
   /** Reusable damaged-district layout and its shell assets. */

@@ -1,0 +1,39 @@
+# R12 Mega state — work in progress
+
+The lane is incomplete; this report records current evidence, not acceptance.
+
+## Implementation
+
+- Seven serialized pursuit fields moved from `src/sim/ai/types.ts` to L10's `mega/actorState.ts` module augmentation. This is a declared L10 behavior seam, preserving the existing snapshot names.
+- Three absolute deadlines moved out of the shared entity descriptor. L10 supplies `entityTicks`; registration publishes contributions and a cached fold composes them with shared descriptors. Restore and coverage checks consume the same schema.
+- Alpha-special and support admission now use separate ClaimPoints and completion commands.
+- `bindL10LabFixture` installs pursuit hooks and actor presentation together; bare Mega Scene Lab and the health-bar fixture use it.
+- Stale MegaPursuit ownership comment removed.
+
+## Current evidence
+
+- TypeScript app and sim configurations passed.
+- Tick descriptor coverage across all levels passed (1 selected test). L10 real live-save resume round trip passed (1 selected test). Existing L10 legacy-save migration/resume passed (1 selected test). Bare lab pursuit and actor-state tests passed (5 tests).
+- Original seven-field shared-declaration probe passed: seven out-of-invocation reads rejected, declared invocation reads accepted. Live invocation metadata wiring remains outstanding.
+- `git merge origin/main`: already up to date at e24c08b8.
+- Lint: zero errors, 118 warnings; lint ratchet passed.
+- `tests/engine/l10-actor-state.test.ts`: 4/4 passed, including serialized pursuit state with deadline rebasing and unchanged relative weak ticks.
+- Existing architecture suite: 20/20 passed. Level-declared records are handled by the new declaration-location read guard; the existing shared-field audit now consistently excludes both their owners and catalogue entries. No field-name allowlist was introduced.
+- New guard fixtures cover augmented access, optional access, parameter destructuring and `in`. The fixture test passed after fixing its module path and parameter handling. The full strict scan is red on existing shared reads of level-declared event, presentation, fixture and tooling members. No allowlist was introduced.
+
+- Separate support/Alpha ClaimPoint regression test passed: a nested support ask cannot consume the Alpha-special claim.
+- Remote engine/shared suite: 340 passed, 4 failed (strict declaration read guard; missing flamingo GLB; navigation and L4 outside-wire timeouts). Navigation passes in isolated remote rerun. Restoring the missing tracked flamingo GLB from HEAD made the focused test pass both locally and remotely. L4 outside-wire also passes in isolation under its unchanged 300 s timeout (263.41 s test-file duration). Every launched process has finished. Logs: `/private/tmp/r12-mega-remote.log`, `/private/tmp/r12-mega-remote-navigation.log`, `/private/tmp/r12-mega-remote-flamingo.log`, `/private/tmp/r12-mega-remote-l4.log`.
+
+## Outstanding
+
+Resolve strict guard live violations; wire the single-owner shared-read invocation metadata into the live scan; finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.
+
+## Browser handoff
+
+The orchestrator must run:
+
+```sh
+E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/scenelab/cli.ts specs/scenes/catalog/inf-mega-arrival.json --backend webgl2 --tier high --out <dir>
+```
+
+No additional scene specification has been edited. This lane has not opened a browser listener.

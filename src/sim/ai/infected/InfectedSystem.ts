@@ -128,6 +128,8 @@ export class InfectedSystem {
   >(event => ({
     ...event,
   }));
+  /** Declared level seams (src/sim/level/seams.ts): actor lifecycle, status response, projectile handling,
+   * targeting, separation and special admission. L10 owns their pursuit decisions; claims are event-specific. */
   private readonly corpseSolidity = new ClaimPoint<number, boolean>();
   overrideCorpseSolidity(actorId: number, solid: boolean): void { this.corpseSolidity.claim(actorId, solid); }
   prepareCorpseSolidity(actor: EntitySnapshot): boolean | undefined {
@@ -179,9 +181,11 @@ export class InfectedSystem {
   prepareSeparationShift(actorId: number, shift: number): number | undefined {
     return this.separationShift.ask(actorId, () => this.events.emit({ type: 'separation.shift.considering', tick: this.world.tick, actorId, shift }));
   }
+  private readonly alphaSpecialStart = new ClaimPoint<number, boolean>();
+  completeAlphaSpecial(actorId: number, result: boolean): void { this.alphaSpecialStart.claim(actorId, result); }
   private readonly supportStart = new ClaimPoint<number, boolean>();
   prepareAlphaSpecial(actorId: number, targetId: number): boolean | undefined {
-    return this.supportStart.ask(actorId, () => this.events.emit({ type: 'alpha.special.considering', tick: this.world.tick, actorId, targetId }));
+    return this.alphaSpecialStart.ask(actorId, () => this.events.emit({ type: 'alpha.special.considering', tick: this.world.tick, actorId, targetId }));
   }
   completeSupport(actorId: number, result: boolean): void { this.supportStart.claim(actorId, result); }
   prepareSupport(actorId: number, targetId: number): boolean | undefined {

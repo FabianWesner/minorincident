@@ -6,7 +6,7 @@
  */
 import { rebaseTicks } from '../../core/ticks';
 import type { EntitySnapshot } from './types';
-import { entityTicks } from './entityTicks';
+import { getEntityTicks } from './entityTicks';
 import type { SimWorld } from '../root/SimWorld';
 
 /** A live-save resume runs on in the saved timeline: a fresh world whose clock is behind the record jumps to the saved
@@ -18,7 +18,7 @@ export function continueClock(world: Pick<SimWorld, 'tick'>, savedTick: number):
 
 export function rebaseEntity(world: SimWorld, e: EntitySnapshot, delta: number): void {
   world.level?.prepareActorRestore?.(e);
-  rebaseTicks(e, entityTicks, delta);
+  rebaseTicks(e, getEntityTicks(), delta);
   if (e.levelActor && world.level?.actorTicks) rebaseTicks(e.levelActor, world.level.actorTicks, delta);
   if (e.infected) world.systems.infected?.rearmRestored(e.infected);
 }

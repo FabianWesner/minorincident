@@ -114,7 +114,7 @@ export function installPursuitSpecials(world: SimWorld): () => void {
     if (event.type !== 'alpha.special.considering') return;
     const actor = world.entities.get(event.actorId),
       target = world.entities.get(event.targetId);
-    if (actor?.infected?.pursuit && target) ai.completeSupport(actor.id, startPursuitAlpha(world, actor, target));
+    if (actor?.infected?.pursuit && target) ai.completeAlphaSpecial(actor.id, startPursuitAlpha(world, actor, target));
   });
   const stopTargeting = ai.events.on('targeting.considering', event => {
     if (event.type !== 'targeting.considering') return;
