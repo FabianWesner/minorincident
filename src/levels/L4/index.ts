@@ -22,6 +22,7 @@ import { levelFourMission } from './mission';
 import { levelFourPresentation } from './presentation';
 import { levelFourDialogue } from './dialogue';
 import { registerBarricadeGroup } from '../../data/barricades';
+import { l4InfectedArchetypes } from './data';
 
 registerBarricadeGroup('l4-wall', {
     braceHeightFactor: 0.8,
@@ -31,7 +32,7 @@ registerBarricadeGroup('l4-wall', {
     vault: {
       group: 'l4-wall',
       maxHeight: 1.12,
-      climbers: ['infected.runner', 'infected.crawler', 'infected.sprinter', 'infected.riot', 'infected.firefighter', 'infected.hazmat', 'infected.brute', 'infected.armored', 'infected.butcher'],
+      climbers: l4InfectedArchetypes,
     },
     render: { asset: 'prop.barricade', yScale: 0, hinge: null, skip: true },
 });
