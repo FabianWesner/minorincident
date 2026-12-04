@@ -1,14 +1,14 @@
+import { setupLabAlly } from './labAlly';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { LevelSceneSpec, LabLayoutRules } from '../../sim/level/labFixture';
 import { setupFixture } from './labFixtures';
 /** Exposes the authored geometry and controllers needed by Scene Lab through the level package. */
-import { l4 } from './data';
 import { convoyFootprint } from './L4ConvoyClearance';
 import { convoyOverlaps } from './L4ConvoyClearance';
 export const labTools = {
+  'scene-ally': setupLabAlly,
   'convoy-overlap-sample': convoyOverlap,
   'fixture-convoy': setupFixture,
-  'convoy-data': l4,
   'convoy-footprint': convoyFootprint,
   'convoy-overlaps': convoyOverlaps,
 };
@@ -16,7 +16,7 @@ declare module '../../sim/level/levelTools' {
   interface LevelTools {
     'convoy-overlap-sample': typeof convoyOverlap;
     'fixture-convoy': typeof setupFixture;
-    'convoy-data': typeof l4;
+
     'convoy-footprint': typeof convoyFootprint;
     'convoy-overlaps': typeof convoyOverlaps;
   }

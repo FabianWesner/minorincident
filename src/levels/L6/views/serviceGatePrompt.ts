@@ -1,3 +1,4 @@
+import { isServiceGate } from '../../../sim/level/barricadeTraits';
 import type { LevelViewHost } from '../../../render/levelView';
 import { gateIsCurrent } from '../../../sim/missions/interaction';
 import { isDoor } from '../../../sim/interact/Interactables';
@@ -7,11 +8,11 @@ import { l6Of } from '../access';
 /** Publish the shelter's current service-gate prompt to the shared interaction renderer. */
 export function presentServiceGate(host: LevelViewHost): void {
   const world = host.world, mission = world.systems.missions, player = world.entities.get(1);
-  const archetype = world.rules.props.serviceGate, interactions = host.interactions();
-  if (world.level?.id !== 'L6' || !archetype || !interactions) return;
+  const interactions = host.interactions();
+  if (world.level?.id !== 'L6' || !interactions) return;
   for (const entity of world.entities.iterate()) {
     const c = entity.interactable;
-    if (entity.archetype !== archetype || !c) continue;
+    if (!isServiceGate(world, entity) || !c) continue;
     const gate = mission?.state.l6?.gates.find(g => g.id === entity.id), closed = !!gate?.closedAt;
     const current = gateIsCurrent(mission, entity.id), count = entity.barricade?.props.length ?? 0;
     const purpose = closed ? (count >= 2 ? 'Tunnel blocked · keep moving' : 'Push glowing crates onto the line · E to brace')

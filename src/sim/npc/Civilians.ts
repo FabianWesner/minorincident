@@ -11,7 +11,7 @@ import { civilianRoles, npcs, npcTable, type NpcTable } from '../../data/npcs';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { followSeat, leaveSeat, updateRoutine } from './MorningRoutines';
-import type { Civilian, CivilianActivity, CivilianState, Point, ZooSpecies } from './types';
+import type { Civilian, CivilianActivity, CivilianState, Point, EnclosureSpecies } from './types';
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { walkNpc } from '../locomotion/walk';
@@ -136,7 +136,7 @@ export class Civilians {
       activityUntil: 0,
       activityStarted: 0,
       lastTravelProgress: this.world.tick,
-      routine: animal ? 'zoo' : options.pet ? 'pet' : options.child ? 'protected' : def.routine,
+      routine: animal ? 'enclosure' : options.pet ? 'pet' : options.child ? 'protected' : def.routine,
       waypoints: structuredClone(waypoints),
       waypoint: 1 % waypoints.length,
       pauseUntil: 0,
@@ -477,7 +477,7 @@ type CivilianSpawnOptions = {
   ambient?: boolean;
   child?: boolean;
   pet?: 'dog' | 'cat';
-  enclosureAnimal?: ZooSpecies;
+  enclosureAnimal?: EnclosureSpecies;
   owner?: number;
   waypoints?: Point[];
   model?: string;

@@ -1,3 +1,4 @@
+import { isServiceGate } from '../level/barricadeTraits';
 import { dropPath } from '../steering/route';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { infectedDef, infectedTraits } from '../../data/infected';
@@ -192,7 +193,7 @@ export class Barricades {
       const center = x * nx + z * nz,
         a = Math.max(0, center - half),
         b = Math.min(width, center + half);
-      if (a < b && p.half[1] * 2 >= s.height * (e.archetype === this.world.rules.props.serviceGate ? 0.25 : 0.8)) {
+      if (a < b && p.half[1] * 2 >= s.height * (isServiceGate(this.world, e) ? 0.25 : 0.8)) {
         intervals.push([a, b]);
         items.push(p);
       }
@@ -258,7 +259,7 @@ export class Barricades {
   braceServiceGate(id: number): void {
     const e = this.world.entities.get(id),
       b = e?.barricade;
-    if (!e || !b?.intact || e.archetype !== this.world.rules.props.serviceGate) return;
+    if (!e || !b?.intact || !isServiceGate(this.world, e)) return;
     const items = this.candidates(e).items;
     for (const p of items) {
       b.props.push(p.id);

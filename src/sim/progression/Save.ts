@@ -189,7 +189,8 @@ function migrateSavedBodies(raw: unknown): unknown {
   }
   const civilian = (out ?? raw).civilian;
   if (record(civilian)) {
-    const next = renameKeys(civilian, renamedCivilianKeys);
+    let next = renameKeys(civilian, renamedCivilianKeys);
+    if (next.routine === 'zoo') next = { ...next, routine: 'enclosure' };
     if (next !== civilian) (out ??= { ...raw }).civilian = next;
   }
   return out ?? raw;

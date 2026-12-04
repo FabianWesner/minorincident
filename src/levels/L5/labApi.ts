@@ -7,13 +7,13 @@ import { l5Of } from './access';
 export const labTools = {
   'performance-scenes': performanceScenes,
   'fixture-aftermath': setupFixture,
-  'metro-shutter-pose': poseMetroShutter,
+  'scene-shutter-pose': poseMetroShutter,
   'fair-controller': l5Of,
 };
 declare module '../../sim/level/levelTools' {
   interface LevelTools {
     'fixture-aftermath': typeof setupFixture;
-    'metro-shutter-pose': typeof poseMetroShutter;
+    'scene-shutter-pose': typeof poseMetroShutter;
     'fair-controller': typeof l5Of;
   }
 }

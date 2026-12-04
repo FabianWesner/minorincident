@@ -43,7 +43,7 @@ export interface Batch {
   lod: string;
   role: string;
 }
-export type CrowdDef = { id: string; asset: string; windup: number; decay?: string; zoo?: true };
+export type CrowdDef = { id: string; asset: string; windup: number; decay?: string; enclosureAnimal?: true };
 export type CrowdLod = 'lod0' | 'lod1' | 'lod2';
 /** Simulation ticks a hit flash may last at most (Vfx pulses for 0.1 s = 6 ticks at 60 Hz). */
 export const hitFlashTicks = 8;
@@ -116,7 +116,7 @@ export type FigurePhase = ReturnType<CrowdFigures['figurePhase']>;
 export type FigurePlace = ReturnType<CrowdFigures['figurePlace']>;
 export type FigureLayers = ReturnType<CrowdFigures['figureLayers']>;
 export interface BatchLook {
-  readonly def: { id: string; asset: string; windup: number; decay?: string; zoo?: true };
+  readonly def: { id: string; asset: string; windup: number; decay?: string; enclosureAnimal?: true };
   readonly lod: CrowdLod;
   readonly key: string;
   readonly role: string;

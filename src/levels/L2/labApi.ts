@@ -1,8 +1,8 @@
+import { setupLabAlly } from './labAlly';
 import { ridePose, installRide } from './labRide';
 import type { LevelSceneSpec, LabLayoutRules } from '../../sim/level/labFixture';
 import { setupFixture } from './labFixtures';
 /** Exposes the authored geometry and controllers needed by Scene Lab through the level package. */
-import { l2 } from './data';
 import { l2TruckPath } from './data';
 import { truckBodyOverlap } from './L2TruckDrive';
 import { truckWallOverlap } from './L2TruckDrive';
@@ -11,10 +11,10 @@ import { L2TruckDrive } from './L2TruckDrive';
 import { truckPoseAt } from './L2TruckDrive';
 import { l2Of } from './access';
 export const labTools = {
+  'scene-ally': setupLabAlly,
   'truck-ride-pose': ridePose,
   'truck-ride-install': installRide,
   'fixture-rescue': setupFixture,
-  'rescue-data': l2,
   'rescue-truck-path': l2TruckPath,
   'truck-body-overlap': truckBodyOverlap,
   'truck-wall-overlap': truckWallOverlap,
@@ -27,7 +27,7 @@ declare module '../../sim/level/levelTools' {
     'truck-ride-pose': typeof ridePose;
     'truck-ride-install': typeof installRide;
     'fixture-rescue': typeof setupFixture;
-    'rescue-data': typeof l2;
+
     'rescue-truck-path': typeof l2TruckPath;
     'truck-body-overlap': typeof truckBodyOverlap;
     'truck-wall-overlap': typeof truckWallOverlap;

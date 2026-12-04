@@ -4,7 +4,7 @@
  */
 import { dCos, dSin } from '../../../core/deterministicMath';
 import { policeAllies } from '../../../data/allyRoster';
-import type { Point, ZooSpecies } from '../../../sim/npc/types';
+import type { Point, EnclosureSpecies } from '../../../sim/npc/types';
 import { Outbreak } from '../../../sim/outbreak/Outbreak';
 import { zooStaffLook } from '../data/zooStaff';
 import { readyCarriedAlly } from '../../../sim/outbreak/Allies';
@@ -102,8 +102,8 @@ export function prepareAnimals(controller: LevelEightZoo): void {
   const w = controller.w,
     s = controller.state,
     civilians = w.systems.npcs!.civilians;
-  const species: ZooSpecies[] = ['lion', 'gorilla', 'elephant', 'zebra', 'zebra', 'flamingo', 'flamingo', 'flamingo'];
-  const offsets = new Map<ZooSpecies, number>();
+  const species: EnclosureSpecies[] = ['lion', 'gorilla', 'elephant', 'zebra', 'zebra', 'flamingo', 'flamingo', 'flamingo'];
+  const offsets = new Map<EnclosureSpecies, number>();
   for (const speciesId of species) {
     const anchor = controller.mission.def.anchors[`animal-${speciesId}`],
       offset = offsets.get(speciesId) ?? 0;
