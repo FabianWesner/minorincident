@@ -1,3 +1,4 @@
+import { controllerSurfaces } from './controllerSurfaces';
 /** Inventory shared world service members by checker symbol. Level receivers, aliases, helper parameters and
  * destructured method references bind to these declarations; identifier spelling is never an ownership signal. */
 import ts from 'typescript';
@@ -43,7 +44,6 @@ const {
   isReturnStatement,
   isStringLiteral,
   isTypeNode,
-  isTypeReferenceNode,
   isVariableDeclaration,
 } = ts;
 
@@ -929,46 +929,65 @@ export function typedLevelPackageMemberOwners(root = process.cwd(), program = ar
   return result;
 }
 
-/** Count package-supplied LevelCampaign members, including nested policy records. */
+/** Resolve concrete supplied paths through aliases, spreads and called object factories. */
+function suppliedObjectPaths(checker: ts.TypeChecker, expression: ts.Expression, seen = new Set<ts.Node>()): Set<string> {
+  if (seen.has(expression)) return new Set();
+  seen.add(expression);
+  if (isParenthesizedExpression(expression) || isAsExpression(expression) || isNonNullExpression(expression) || ts.isSatisfiesExpression(expression))
+    return suppliedObjectPaths(checker, expression.expression, seen);
+  const paths = new Set<string>();
+  if (isObjectLiteralExpression(expression)) {
+    for (const property of expression.properties) {
+      if (ts.isSpreadAssignment(property)) {
+        for (const path of suppliedObjectPaths(checker, property.expression, new Set(seen))) paths.add(path);
+      } else if (property.name && (isIdentifier(property.name) || isStringLiteral(property.name))) {
+        const name = property.name.text;
+        paths.add(name);
+        const value = isPropertyAssignment(property) ? property.initializer : isShorthandPropertyAssignment(property) ? property.name : undefined;
+        if (value) for (const child of suppliedObjectPaths(checker, value, new Set(seen))) paths.add(`${name}.${child}`);
+      }
+    }
+    return paths;
+  }
+  if (isCallExpression(expression)) {
+    const declaration = checker.getResolvedSignature(expression)?.declaration;
+    if (declaration && (isFunctionDeclaration(declaration) || isArrowFunction(declaration) || isMethodDeclaration(declaration) || ts.isFunctionExpression(declaration))) {
+      const body = declaration.body;
+      if (body && !ts.isBlock(body)) return suppliedObjectPaths(checker, body, seen);
+      function returns(node: ts.Node): void {
+        if (isReturnStatement(node) && node.expression) {
+          for (const path of suppliedObjectPaths(checker, node.expression, new Set(seen))) paths.add(path);
+        } else if (!isFunctionLike(node)) forEachChild(node, returns);
+      }
+      if (body) returns(body);
+    }
+    return paths;
+  }
+  const symbol = architectureSymbol(checker, isPropertyAccessExpression(expression) ? expression.name : expression);
+  const declaration = symbol?.valueDeclaration;
+  if (declaration && (isVariableDeclaration(declaration) || isPropertyAssignment(declaration) || isPropertyDeclaration(declaration)) && declaration.initializer)
+    return suppliedObjectPaths(checker, declaration.initializer, seen);
+  return paths;
+}
+
+/** Count package-supplied campaign members, including aliases, method syntax and factory spreads. */
 export function typedLevelCampaignMemberOwners(root = process.cwd(), program = architectureProgram(root)): Map<string, Set<string>> {
   const checker = program.getTypeChecker();
   const result = new Map<string, Set<string>>();
   const contract = program.getSourceFiles().flatMap(source => source.statements).find(node => isInterfaceDeclaration(node) && node.name.text === 'LevelCampaign');
   if (!contract) throw new Error('Missing LevelCampaign');
-  const callablePaths = new Set<string>();
-  for (const property of checker.getPropertiesOfType(checker.getTypeAtLocation(contract))) {
-    const declaration = property.valueDeclaration ?? property.declarations?.[0];
-    if (!declaration) continue;
-    const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(property, declaration));
-    for (const nested of checker.getPropertiesOfType(type)) {
-      const nestedDeclaration = nested.valueDeclaration ?? nested.declarations?.[0];
-      if (!nestedDeclaration) continue;
-      const nestedType = checker.getTypeOfSymbolAtLocation(nested, nestedDeclaration);
-      const variants = nestedType.isUnion() ? nestedType.types : [nestedType];
-      if (variants.some(variant => variant.getCallSignatures().length > 0)) callablePaths.add(`${property.name}.${nested.name}`);
-    }
-  }
+  const type = checker.getTypeAtLocation(contract);
+  const callablePaths = new Set(controllerSurfaces(checker, type));
+  const direct = new Set(type.getProperties().map(property => property.name));
   for (const source of program.getSourceFiles()) {
     const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {
-      if (isVariableDeclaration(node) && node.type && isTypeReferenceNode(node.type) && node.initializer && isObjectLiteralExpression(node.initializer)) {
-        const declaration = node.type.typeName;
-        const contract = architectureSymbol(checker, declaration);
-        if (contract?.name === 'LevelPackage') for (const property of node.initializer.properties) {
-          if (!isPropertyAssignment(property) || !isIdentifier(property.name) || property.name.text !== 'campaign' || !isObjectLiteralExpression(property.initializer)) continue;
-          for (const member of property.initializer.properties) {
-            if (!isPropertyAssignment(member) || !(isIdentifier(member.name) || isStringLiteral(member.name))) continue;
-            const name = member.name.text;
-            const owners = result.get(name) ?? new Set<string>(); owners.add(owner); result.set(name, owners);
-            if (isObjectLiteralExpression(member.initializer)) for (const nested of member.initializer.properties) {
-              if (!isPropertyAssignment(nested) || !(isIdentifier(nested.name) || isStringLiteral(nested.name))) continue;
-              const path = `${name}.${nested.name.text}`, nestedOwners = result.get(path) ?? new Set<string>();
-              if (!callablePaths.has(path)) continue;
-              nestedOwners.add(owner); result.set(path, nestedOwners);
-            }
-          }
+      if (isObjectLiteralExpression(node) && checker.getContextualType(node)?.getSymbol()?.name === 'LevelCampaign') {
+        for (const path of suppliedObjectPaths(checker, node)) {
+          if (path.includes('.') ? !callablePaths.has(path) : !direct.has(path)) continue;
+          const owners = result.get(path) ?? new Set<string>(); owners.add(owner); result.set(path, owners);
         }
       }
       forEachChild(node, visit);

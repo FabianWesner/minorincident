@@ -358,6 +358,7 @@ function assertPolicyFactoriesFixture(): void {
     writeFileSync(resolve(fixtureRoot, 'src/types.ts'), `export interface LevelVehiclePolicy { install?: () => void; speedCap?: (id: string) => number; rogue?: () => void }
 export interface LevelController { vehicles: LevelVehiclePolicy }
 export interface LevelPackage { feature?: boolean; stable?: number; }
+export interface LevelCampaign { liveSave?(): void; resume?: { migrate(): number; valid(): boolean } }
 `);
     writeFileSync(resolve(fixtureRoot, 'src/levels/L9/factory.ts'), `import type { LevelVehiclePolicy } from '../../types';
 export function crossingVehiclePolicy(): LevelVehiclePolicy { return { install() {}, speedCap: () => 1 }; }
@@ -366,17 +367,28 @@ export function crossingVehiclePolicy(): LevelVehiclePolicy { return { install()
 import { crossingVehiclePolicy } from './factory';
 export class L9Controller implements LevelController { vehicles = crossingVehiclePolicy(); }
 export const packageNine = { feature: true } satisfies import('../../types').LevelPackage;
+function makeCampaign() { return { liveSave() {} }; }
+export const campaignNine: import('../../types').LevelCampaign = { ...makeCampaign() };
 `);
     writeFileSync(resolve(fixtureRoot, 'src/levels/L8/controller.ts'), `import type { LevelController } from '../../types';
 export class L8Controller implements LevelController { vehicles = { install() {} }; }
 type PackageAlias = import('../../types').LevelPackage;
 export function packageEight(): PackageAlias { return { stable: 3 }; }
+const codec = { migrate: () => 1, valid() { return true; } };
+function resumeCodec() { return codec; }
+export const campaignEight: import('../../types').LevelCampaign = { resume: resumeCodec() };
 `);
     const fixtureProgram = architectureProgram(fixtureRoot, ['src/types.ts', 'src/levels/L9/factory.ts', 'src/levels/L9/controller.ts', 'src/levels/L8/controller.ts']);
     const factoryOwners = typedNestedPolicyMemberOwners('LevelController', 'vehicles', fixtureRoot, fixtureProgram);
     const packageOwners = typedLevelPackageMemberOwners(fixtureRoot, fixtureProgram);
     expect([...(packageOwners.get('feature') ?? [])]).toEqual(['L9']);
     expect([...(packageOwners.get('stable') ?? [])]).toEqual(['L8']);
+    const campaignOwners = typedLevelCampaignMemberOwners(fixtureRoot, fixtureProgram);
+    expect([...(campaignOwners.get('liveSave') ?? [])]).toEqual(['L9']);
+    expect([...(campaignOwners.get('resume.migrate') ?? [])]).toEqual(['L8']);
+    expect([...(campaignOwners.get('resume.valid') ?? [])]).toEqual(['L8']);
+    expect(undeclaredSharedRuntimeFields(new Map([['liveSave', campaignOwners.get('liveSave')!]]), {})).toEqual(['liveSave']);
+
     expect(undeclaredSharedRuntimeFields(new Map([['feature', packageOwners.get('feature')!]]), {})).toEqual(['feature']);
 
     expect([...(factoryOwners.get('install') ?? [])].sort(), 'concrete and factory members share type-based discovery').toEqual(['L8', 'L9']);
@@ -407,11 +419,13 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
       const owners = typedInterfaceMemberOwners(name, process.cwd(), program);
       expect([...owners.keys()].filter(member => members.includes(member)).sort(), `${name} owner census is complete`).toEqual([...contract.members].sort());
       for (const [member, seam] of Object.entries(contract.memberOwners)) {
+        expect(seam.levels.length, `${name}.${member} has a real owner`).toBeGreaterThan(0);
         expect(seam.reason.trim().length, `${name}.${member} reason`).toBeGreaterThan(20);
         assertOwnerSet([...(owners.get(member) ?? [])], seam.levels, `${name}.${member} owners`);
       }
     } else {
       const owners = typedLevelCampaignMemberOwners(process.cwd(), program);
+      expect([...owners.keys()].sort(), 'all supplied campaign members are declared').toEqual(Object.keys(contract.memberOwners).sort());
       expect(Object.keys(contract.memberOwners).sort(), `${name} owner declarations are complete`).toEqual([...contract.members].sort());
       for (const [member, seam] of Object.entries(contract.memberOwners))
         assertOwnerSet([...(owners.get(member) ?? [])], seam.levels, `${name}.${member} owners`);
@@ -455,6 +469,7 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
     'bossReveal', 'bossVulnerable', 'finaleActive', 'holdingPosition', 'hostilesCalmed', 'objectiveCarried', 'trapArmed', 'trapSpent',
   ]);
   const computedFlagOwners = typedWorldFlagOwners(program);
+  assertOwnerSet([...new Set([...computedFlagOwners.values()].flatMap(owners => [...owners]))], [...(typedInterfaceMemberOwners('LevelController').get('worldFlag') ?? [])].map(owner => Number(owner.slice(1))), 'every worldFlag implementation supplies discoverable flag answers');
   expect([...computedFlagOwners.keys()].sort()).toEqual(Object.keys(flagOwners).sort());
   for (const [flag, seam] of Object.entries(flagOwners))
     assertOwnerSet([...(computedFlagOwners.get(flag) ?? [])], seam.levels, `LevelController.worldFlag(${flag}) owner`);

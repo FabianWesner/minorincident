@@ -339,7 +339,7 @@ export const levelSeams = {
   },
   controllerContracts: {
     LevelCampaign: {
-      members: ['rackSize', 'startRack', 'rackPickups', 'unlocks', 'startsUnarmed', 'recordCompletion', 'saveRecord', 'preset', 'carryIn', 'exactRacks', 'keepsUnarmed', 'directHandover', 'autoBegin', 'onLoaded', 'autosave', 'handedOver', 'reservedIds', 'completed', 'validSave', 'lostWeapons', 'resumable', 'bottomlessRanged', 'normalizeSave', 'applyCarried', 'rackResetGrant', 'resume', 'autosave.checkpointRestored', 'autosave.signal', 'resume.migrate', 'resume.valid', 'saveRecord.migrate', 'saveRecord.valid'],
+      members: ['rackSize', 'startRack', 'rackPickups', 'unlocks', 'startsUnarmed', 'recordCompletion', 'saveRecord', 'preset', 'carryIn', 'exactRacks', 'keepsUnarmed', 'directHandover', 'autoBegin', 'onLoaded', 'autosave', 'handedOver', 'reservedIds', 'completed', 'validSave', 'lostWeapons', 'resumable', 'liveSave', 'bottomlessRanged', 'normalizeSave', 'applyCarried', 'rackResetGrant', 'resume', 'autosave.checkpointRestored', 'autosave.signal', 'resume.migrate', 'resume.valid', 'saveRecord.migrate', 'saveRecord.valid'],
       memberOwners: {
         rackSize: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: 'L1,2,3,4,5,6,7,8,9,10 supplies its authored rackSize campaign data or decision.' },
         startRack: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: 'L1,2,3,4,5,6,7,8,9,10 supplies its authored startRack campaign data or decision.' },
@@ -362,13 +362,14 @@ export const levelSeams = {
         validSave: { levels: [9, 10], reason: 'L9,10 supplies its authored validSave campaign data or decision.' },
         lostWeapons: { levels: [9], reason: 'L9 supplies its authored lostWeapons campaign data or decision.' },
         resumable: { levels: [9, 10], reason: 'L9,10 supplies its authored resumable campaign data or decision.' },
+        liveSave: { levels: [9, 10], reason: 'L9 and L10 refresh their authored live campaign state before the common save operation.' },
         bottomlessRanged: { levels: [10], reason: 'L10 supplies its authored bottomlessRanged campaign data or decision.' },
         normalizeSave: { levels: [10], reason: 'L10 supplies its authored normalizeSave campaign data or decision.' },
         applyCarried: { levels: [10], reason: 'L10 supplies its authored applyCarried campaign data or decision.' },
         rackResetGrant: { levels: [10], reason: 'L10 supplies its authored rackResetGrant campaign data or decision.' },
         resume: { levels: [10], reason: 'L10 supplies its authored resume campaign data or decision.' },
-        'saveRecord.migrate': { levels: [4, 8], reason: 'L4 and L8 migrate their own authored campaign save records.' },
-        'saveRecord.valid': { levels: [4, 8], reason: 'L4 and L8 validate their own authored campaign save records.' },
+        'saveRecord.migrate': { levels: [4, 8, 9], reason: 'L4, L8 and L9 migrate their own authored campaign save records.' },
+        'saveRecord.valid': { levels: [1, 4, 8, 9], reason: 'L1, L4, L8 and L9 validate their own authored campaign save records.' },
         'autosave.checkpointRestored': { levels: [7, 10], reason: 'L7 and L10 decide when a restored campaign checkpoint is saved.' },
         'autosave.signal': { levels: [9, 10], reason: 'L9 and L10 decide which authored story signals trigger a campaign save.' },
         'resume.migrate': { levels: [10], reason: 'L10 upgrades its authored resume record before validation.' },

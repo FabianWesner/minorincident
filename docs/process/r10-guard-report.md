@@ -102,3 +102,9 @@
 - Canonical inferred-record names now use the defining function (`respond.omega`, `resolveDecay.lights`). Excluded third-party node_modules declarations from the repository-owned record census; removed the resulting obsolete Object3D data entries.
 - Package member discovery now uses the contextual contract type, covering typed factory returns and `satisfies` as well as annotated package literals. A fixture proves a new L9 package member is discovered and rejected while undeclared, alongside an L8 typed-return supplier.
 - Focused architecture/scanner/field fixtures pass 34/34. Both TypeScript projects pass. Full lint has 0 errors and 118 warnings; the lint ratchet passes at its unchanged baseline. `git merge main` is up to date with the requested R10-minors merge. Final remote suite and sequential fingerprint halves are the remaining verification steps.
+
+### Final campaign completeness audit
+
+- Campaign discovery now follows contextual campaign objects, method syntax, shorthand aliases and factory spreads. Corrected discovered codec owners: `saveRecord.valid` L1/L4/L8/L9, `saveRecord.migrate` L4/L8/L9, and newly inventoried `liveSave` L9/L10. Campaign declarations are compared to every supplied path, so additional callback members cannot remain silently unlisted.
+- Added factory-spread/method/alias fixtures for campaign callbacks. Every controller declaration must have a real owner, and every `worldFlag` implementation must contribute discoverable flag answers; an unrecognized implementation cannot silently leave the per-flag census unchanged.
+- Focused tests pass 34/34; both TypeScript projects pass; the full lint ratchet passes with 0 errors and the unchanged 118 warnings. These audit changes affect guards/catalogue metadata; production simulation behavior is unchanged while the final fingerprints and engine/shared suite run.
