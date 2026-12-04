@@ -1,4 +1,4 @@
-import { breachLeg, setBreachLeg } from './actorState';
+import { breachLeg, flankTarget, setBreachLeg } from './actorState';
 import { onBeat } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
 import { alphaTypeFor } from '../../data/alphaTypes';
@@ -270,7 +270,7 @@ export class LevelFourWar {
     if (!world.systems.infected || !world.systems.npcs) return;
     const edges = Object.keys(this.mission.def.anchors)
       .filter(n => n.startsWith('edge-in-'))
-      .map(id => ({ id, ...this.anchor(id) }));
+      .map(id => ({ id, exit: true as const, ...this.anchor(id) }));
     // PO 10-13: at the alarm the people "panik and try to hide": the shop and house doors are refuges as well as the street edges.
     const refuges = [...edges, ...this.doors().map(d => ({ id: d.name, x: d.x, z: d.z }))];
     const outbreak = world.systems.npcs.civilians.outbreak ?? new Outbreak(world, { refuges });
@@ -482,7 +482,7 @@ export class LevelFourWar {
       !b.specialAttack &&
       b.grabUntil <= tick &&
       b.state !== 'attack' &&
-      (dist(e.transform, player.transform) > l4.director.escape.nearM || (b.flankTarget ?? b.heardTargetId ?? 0) > 1) &&
+      (dist(e.transform, player.transform) > l4.director.escape.nearM || ((flankTarget(e) ?? b.heardTargetId ?? 0) > 1)) &&
       onBeat(keyed(e), tick, 60)
     ) {
       nativeJoinsRetreat(this, e, soldiers, assigned);

@@ -2,7 +2,7 @@
  * It publishes real movement/clock quantities; shared AI advances every authored order through the same pipeline. */
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { l4Of } from './access';
-import { armyApproach, breachLeg, clearingStreet, setArmyApproach, setBreachLeg } from './actorState';
+import { armyApproach, breachLeg, clearingStreet, flankTarget, setArmyApproach, setBreachLeg } from './actorState';
 import { dHypot } from '../../core/deterministicMath';
 
 export function installApproachOrders(world: SimWorld): void {
@@ -11,15 +11,16 @@ export function installApproachOrders(world: SimWorld): void {
     if (event.type !== 'order.interruption.considering') return;
     const actor = world.entities.get(event.actorId), b = actor?.infected;
     if (!actor || !b || !breachLeg(actor) || ai.authoredOrder(actor.id)?.goalRadiusM === undefined) return;
-    if (event.reason === 'hit' && event.sourceId !== 1 && !b.flankTarget) ai.setOrderInterruptionHeld(actor.id);
+    const assigned = flankTarget(actor);
+    if (event.reason === 'hit' && event.sourceId !== 1 && !assigned) ai.setOrderInterruptionHeld(actor.id);
     if (event.reason === 'noise' && breachLeg(actor) !== 'outside' &&
-      (b.pressureTarget?.id ?? b.human?.focusId ?? b.flankTarget ?? 1) === event.sourceId) ai.setOrderInterruptionHeld(actor.id);
+      (b.pressureTarget?.id ?? b.human?.focusId ?? assigned ?? 1) === event.sourceId) ai.setOrderInterruptionHeld(actor.id);
     if (event.reason === 'notice' && b.scripted) {
       const courier = world.entities.get(event.sourceId)!;
-      const assigned = world.entities.get(b.pressureTarget?.id ?? b.human?.focusId ?? b.flankTarget ?? 1) ?? courier;
+      const assignedActor = world.entities.get(b.pressureTarget?.id ?? b.human?.focusId ?? assigned ?? 1) ?? courier;
       const visibleNear = (target: typeof actor) => dHypot(actor.transform.x - target.transform.x, actor.transform.z - target.transform.z) <= 3 &&
         world.systems.combat!.query.visible(actor.transform, target.transform);
-      if (!visibleNear(courier) || !visibleNear(assigned)) ai.setOrderInterruptionHeld(actor.id);
+      if (!visibleNear(courier) || !visibleNear(assignedActor)) ai.setOrderInterruptionHeld(actor.id);
     }
   });
   ai.events.on('route.flow.considering', event => {

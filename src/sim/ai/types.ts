@@ -81,7 +81,6 @@ export interface InfectedState extends RouteState {
   /** First cohort through a newly opened breach. Allies leave it to the courier until its first windup or this tick, except in close self-defence. */
   spearheadUntil?: number;
   /** Finish a defender flank when the courier's corpse field is saturated. */
-  flankTarget?: number;
   /** E32 Mega Alpha: movement owned by MegaPursuit (no sight, hearing or lure); survives checkpoints with the entity. */
   pursuit?: true;
   /** Mega local notice cue; global pursuit still owns the courier target. */

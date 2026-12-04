@@ -1267,7 +1267,7 @@ async function l10CarriedRetry(): Promise<void> {
 
 test('save migration: a saved infected human brain (`infected.l1`) loads as `infected.human`, civilian panic state (`civilian.l1`) as `civilian.panic`', () => {
   const brain = { mode: 'chase', targetId: 1 };
-  const legacy = { state: 'chase', l4ArmyApproach: true, l4FlankTarget: 9, l8ShotRefreshAt: 120, breachApproach: 'l8-north-side' };
+  const legacy = { state: 'chase', l8ShotRefreshAt: 120 };
   const raw = {
     version: 2,
     levelResume: {
@@ -1290,13 +1290,10 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
     panic: { walkSpeed: 2 },
     l1: { walkSpeed: 3 },
   });
-  // Level-named infected fields load under their neutral names (gate legs lose their level prefix).
+  // Shared mechanics rename fields that no longer belong to a level package.
   expect(entities[1].infected, 'level-named infected keys').toEqual({
     state: 'chase',
-    armyApproach: true,
-    flankTarget: 9,
     shotRefreshAt: 120,
-    breachApproach: 'north-side',
   });
   // The encounter region and the enclosure animal load under their neutral names.
   expect(entities[3]).toEqual({
@@ -1304,6 +1301,29 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
     infected: { state: 'chase', encounterRegion: 'dispersal-complex' },
     civilian: { enclosureAnimal: 'lion' },
   });
+});
+
+test('old L4 actor state survives save decode and a subsequent save round trip under its level actor key', () => {
+  const old = {
+    ...preset('L4-default'),
+    version: 2,
+    unlockedLevel: 4,
+    stationOccupants: Array.from({ length: 20 }, (_, i) => ({
+      id: i + 2, kind: 'civilian', archetype: 'npc.civilian', transform: { x: 1, y: 0, z: 2, yaw: 0 },
+      health: { current: 100, max: 100 }, appearance: { asset: 'npc.civilian.default' }, civilian: { state: 'calm' },
+      ...(i === 0 ? { infected: { state: 'chase', l4ArmyApproach: true, l4FlankTarget: 9 } } :
+        i === 1 ? { infected: { state: 'chase', l4ArmyApproach: false } } : {}),
+    })),
+  };
+  const migrated = decodeSave(JSON.stringify(old));
+  expect(migrated.status).toBe('ok');
+  if (migrated.status !== 'ok') return;
+  const actor = migrated.save.stationOccupants![0];
+  expect(actor.levelActor?.l4Retreat).toMatchObject({ armyApproach: true, flankTarget: 9 });
+  expect(actor.infected).not.toHaveProperty('l4ArmyApproach');
+  expect(actor.infected).not.toHaveProperty('l4FlankTarget');
+  expect(migrated.save.stationOccupants![1].infected).not.toHaveProperty('l4ArmyApproach');
+  expect(decodeSave(encodeSave(migrated.save))).toEqual(migrated);
 });
 
 test('save migration: a saved mission lighting preset under its former level name loads under its mood name', () => {

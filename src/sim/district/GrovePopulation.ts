@@ -492,7 +492,7 @@ function groveSpawn(g: GroveContext, outbreak: Outbreak, count: number): number[
 
 /** Refuge doors and map edges of the loaded morning town's layout, in world metres. */
 export function groveRefuges(outbreak: { world: Outbreak['world'] }): {
-  refuges: { id: string; x: number; z: number }[];
+  refuges: { id: string; x: number; z: number; exit?: true }[];
   entries: { id: string; x: number; z: number }[];
   anchors: Record<string, Vec2>;
 } {
@@ -501,10 +501,10 @@ export function groveRefuges(outbreak: { world: Outbreak['world'] }): {
   const anchors: Record<string, Vec2> = {};
   for (const [name, a] of Object.entries(district.layout.anchors))
     anchors[name] = { x: a.position[0] + district.origin[0], z: a.position[2] + district.origin[1] };
-  const pick = (prefix: string) =>
+  const pick = (prefix: string, exit = false) =>
     Object.keys(anchors)
       .filter(n => n.startsWith(prefix))
-      .map(id => ({ id, ...anchors[id] }));
-  const entries = pick('edge-in-');
+      .map(id => ({ id, ...(exit ? { exit: true as const } : {}), ...anchors[id] }));
+  const entries = pick('edge-in-', true);
   return { refuges: [...pick('refuge-door-'), ...entries], entries, anchors };
 }

@@ -11,7 +11,7 @@ import { dist, ticks } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import type { LevelFourWar } from '../LevelFourWar';
 import { insideRing } from './line';
-import { setArmyApproach } from '../actorState';
+import { flankTarget, setArmyApproach, setFlankTarget } from '../actorState';
 
 /** Keep breached groups moving with the nearest live defender or courier. Targets can move while the flood crosses the plaza. */
 export function followBreachHorde(war: LevelFourWar): void {
@@ -74,7 +74,7 @@ export function followRetreat(war: LevelFourWar, player: EntitySnapshot): boolea
   const streetArrivals = new Set(war.s.pendingDoor?.filter(q => q.id > 0).map(q => q.id));
   const assigned = new Map<number, number>();
   for (const e of ai.active) {
-    const id = e.infected?.human?.focusId ?? e.infected?.flankTarget ?? e.infected?.heardTargetId;
+    const id = e.infected?.human?.focusId ?? flankTarget(e) ?? e.infected?.heardTargetId;
     if (id && e.health.current > 0 && !e.hidden) assigned.set(id, (assigned.get(id) ?? 0) + 1);
   }
   for (const e of ai.active) war.retreatPursuer(e, soldiers, assigned, streetArrivals, player);
@@ -89,7 +89,7 @@ export function nativeJoinsRetreat(war: LevelFourWar, e: EntitySnapshot, soldier
   // The mixed native archetypes also finish the retreating army. Leaving
   // them on their alarm target made most of the flood ignore its survivors.
   const targets = soldiers.slice().sort((a, q) => dist(a.transform, e.transform) - dist(q.transform, e.transform));
-  const current = soldiers.find(soldier => soldier.id === (b.flankTarget ?? b.heardTargetId));
+  const current = soldiers.find(soldier => soldier.id === (flankTarget(e) ?? b.heardTargetId));
   // A marching cohort fights a defender it actually reaches. Retaining
   // a remote assignment made native bodies pass a soldier at arm's reach.
   const contact = targets.find(
@@ -105,7 +105,8 @@ export function nativeJoinsRetreat(war: LevelFourWar, e: EntitySnapshot, soldier
     assigned.set(target.id, (assigned.get(target.id) ?? 0) + 1);
   }
   setArmyApproach(e, true);
-  b.flankTarget = b.heardTargetId = target.id;
+  setFlankTarget(e, target.id);
+  b.heardTargetId = target.id;
   setBreachLeg(e, undefined);
   if (dist(e.transform, target.transform) > 3.5 || !war.combat.query.visible(e.transform, target.transform))
     b.scripted = war.snap(target.transform, 0.45);

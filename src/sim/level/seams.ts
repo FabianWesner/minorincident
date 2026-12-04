@@ -95,10 +95,6 @@ export const levelSeams = {
     'vehicle.passengers': { levels: [9], reason: 'The crossing coordinates its vehicle boarding and recovery state.' },
     'vehicle.recoveringUntil': { levels: [9], reason: 'The crossing coordinates its vehicle boarding and recovery state.' },
     'vehicle.steer': { levels: [2], reason: 'The rescue controls its traffic steering during the truck sequence.' },
-    'infected.flankTarget': {
-      levels: [4],
-      reason: 'The war retreat records a defender flank target pending the separate authored-order migration.',
-    },
     'infected.territory': { levels: [5], reason: 'The aftermath supplies an encounter boundary for its heavy infected.' },
     'traffic.yieldUntil': { levels: [2], reason: 'The rescue truck holds nearby traffic for its authored crossing.' },
     'vehicle.boardSpacing': { levels: [9], reason: 'The crossing adjusts boarding spacing for its staged vehicle departure.' },

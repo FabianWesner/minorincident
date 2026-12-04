@@ -1,0 +1,31 @@
+/** Upgrade the old L8 route leg in checkpoint actor records. */
+export function migrateL8SaveRecord(raw: Record<string, unknown>): Record<string, unknown> {
+  const leg = (value: unknown): unknown => {
+    if (typeof value !== 'string') return value;
+    const names: Record<string, string> = {
+      'l8-gate': 'gate', 'l8-south-gate': 'south-gate', 'l8-west-gate': 'west-gate',
+      'l8-north-gate': 'north-gate', 'l8-north-side': 'north-side', 'l8-north-attack': 'north-attack',
+    };
+    return names[value] ?? value;
+  };
+  const migrate = (value: unknown): unknown => {
+    if (Array.isArray(value)) {
+      let copy: unknown[] | undefined;
+      value.forEach((item, index) => { const next = migrate(item); if (next !== item) (copy ??= [...value])[index] = next; });
+      return copy ?? value;
+    }
+    if (!value || typeof value !== 'object') return value;
+    const source = value as Record<string, unknown>;
+    let copy: Record<string, unknown> | undefined;
+    for (const [key, item] of Object.entries(source)) { const next = migrate(item); if (next !== item) (copy ??= { ...source })[key] = next; }
+    const actor = copy ?? source, infected = actor.infected;
+    if (!infected || typeof infected !== 'object') return copy ?? value;
+    const old = infected as Record<string, unknown>;
+    if (typeof old.breachApproach !== 'string' || typeof leg(old.breachApproach) !== 'string' || leg(old.breachApproach) === old.breachApproach) return copy ?? value;
+    const levelActor = actor.levelActor && typeof actor.levelActor === 'object' ? actor.levelActor as Record<string, unknown> : {};
+    const l8Gate = levelActor.l8Gate && typeof levelActor.l8Gate === 'object' ? levelActor.l8Gate as Record<string, unknown> : {};
+    const nextInfected = { ...old }; delete nextInfected.breachApproach;
+    return { ...actor, infected: nextInfected, levelActor: { ...levelActor, l8Gate: { leg: leg(old.breachApproach), ...l8Gate } } };
+  };
+  return migrate(raw) as Record<string, unknown>;
+}

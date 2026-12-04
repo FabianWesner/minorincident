@@ -173,7 +173,7 @@ export class LevelTwoRescue {
     state.l2 = fresh();
     if (!world.systems.infected || !world.systems.npcs) return;
     // Refuges are the town edges only: houses near the rescue are locked, so fleeing people run long streets.
-    const edges = l2.rescue.refuges.map(id => ({ id, ...this.anchor(id) }));
+    const edges = l2.rescue.refuges.map(id => ({ id, exit: true as const, ...this.anchor(id) }));
     const outbreak = world.systems.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
     world.systems.npcs.civilians.outbreak = outbreak;
     // The shared director halves its level cap for low quality; use the
