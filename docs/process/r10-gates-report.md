@@ -27,3 +27,11 @@
 ## Continuation
 
 `origin/main` was merged as a fast-forward to b86b4853 after filesystem access was restored. The remote engine/shared suite completed: 64/66 files and 330/332 tests passed. The two failures were the vehicle-policy owner scanner missing the factory spread and a missing `assets/inf.flamingo/model.skin.glb` in the remote checkout. L4 outside-wire, L6 mission and all 22 vehicle tests passed. Scene Lab now starts, but the L6 capture fails loading a district GLB (server returned HTML); no capture was produced. Fixed the gate placement calculation to multiply its existing entity height by the archetype's Y scale, preserving the original gate height and ordinary barricade ground placement. TypeScript passes after that correction. The final gate and commit remain outstanding.
+
+## Merged gate (main 8f718125)
+
+Merged main as 1682bf8a; the requested `braceGate`, `closeGate`, and `prewarmGates` names are present and the former names have no remaining source references. Both TypeScript projects passed, lint had 0 errors (118 warnings), the ratchet passed, and the architecture test passed 19/19. The remote engine/shared suite passed 66 files and 335 tests on runner 94.130.181.173. The initial merged run missed the tracked skip-worktree flamingo asset after the merge (334/335); restoring it from HEAD and rerunning produced the green result. Sequential strict-full fingerprints passed 30/30 in each half, without changing the baseline.
+
+A headless WebGL2 Scene Lab capture of a closed L6 service gate on a synthetic flat scene passed with no console errors: `/private/tmp/r10-l6-gate-flat/shot-0020.png`. The district-backed capture failed because a district GLB request returned HTML; the synthetic capture shows the gate and courier but does not validate placement in the actual tunnel.
+
+Remaining design audit: the current group registration uses `l4-wall` as a lookup key and several trait fields (`hunterTarget`, `vault`, `render.skip`, and zero recovery) select behaviors for one archetype. The brief requires every barricade definition to carry meaningful neutral data consumed arithmetically, or a declared level seam. The present design has not yet established that invariant; green fingerprints and tests do not prove it. Rework this before treating the lane as complete.
