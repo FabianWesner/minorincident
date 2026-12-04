@@ -1,0 +1,70 @@
+import { sharedLevelReads, singleOwnerInvocations } from '../../helpers/levelOwnedReads';
+import { levelSeams } from '../../../src/sim/level/seams';
+import ts from 'typescript';
+import { expect, test } from 'vitest';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { architectureProgram } from '../../helpers/architectureProgram';
+
+test('single-owner shared entity fields are read only at their declared invocation file', () => {
+  const program = architectureProgram();
+  expect(sharedLevelReads(program, singleOwnerInvocations(program, levelSeams.entityFields))).toEqual([]);
+});
+
+test('shared simulation cannot read fields declared by a level package', () => {
+  expect(sharedLevelReads(architectureProgram())).toEqual([]);
+});
+
+test('level-owned read guard catches augmented, optional, destructured, mapped and indexed reads', () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'level-read-'));
+  try {
+    mkdirSync(resolve(root, 'src/levels/L10'), { recursive: true }); mkdirSync(resolve(root, 'src/shared'), { recursive: true });
+    writeFileSync(resolve(root, 'src/types.ts'), 'export interface Actor { ordinary?: boolean }');
+    writeFileSync(resolve(root, 'src/levels/L10/augment.ts'), "import '../../types'; declare module '../../types' { interface Actor { mega?: boolean } }");
+    writeFileSync(resolve(root, 'src/shared/read.ts'), "import '../levels/L10/augment'; import type { Actor } from '../types'; export const a=(x:Actor)=>x.mega; export const b=(x:Actor)=>x?.mega; export const c=({mega}:Actor)=>mega; export const d=(x:Actor)=>'mega' in x; export const e=(x:Readonly<Actor>)=>x.mega; export const f=(x:Actor)=>{const {'mega':renamed}=x; return renamed}; export const g=(x:Actor)=>{const key='mega' as const; return x[key]};");
+    expect(sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']))).toHaveLength(7);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+
+test('seven original shared Mega declarations reject reads outside the declared invocation file', () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'mega-read-probe-'));
+  const names = ['pursuit', 'proximityNotice', 'megaStaggerReady', 'pipeBombReady', 'megaRocketIds', 'megaPhase', 'megaWeakTicks'];
+  try {
+    mkdirSync(resolve(root, 'src/shared'), { recursive: true });
+    writeFileSync(resolve(root, 'src/types.ts'), `export interface Actor { ${names.map(name => `${name}?: number`).join(';')} }`);
+    const reads = "import type { Actor } from '../types'; export function read(x: Actor) { return [" + names.map(name => `x.${name}`).join(',') + ']; }';
+    writeFileSync(resolve(root, 'src/shared/probe.ts'), reads);
+    writeFileSync(resolve(root, 'src/shared/invoke.ts'), reads);
+    const program = architectureProgram(root, ['src/types.ts', 'src/shared/probe.ts', 'src/shared/invoke.ts']);
+    const source = program.getSourceFile(resolve(root, 'src/types.ts'))!;
+    const actor = source.statements.find(ts.isInterfaceDeclaration)!;
+    const fields = program.getTypeChecker().getTypeAtLocation(actor).getProperties();
+    const invocations = new Map(fields.map(field => [field, 'src/shared/invoke.ts']));
+    const violations = sharedLevelReads(program, invocations);
+    expect(violations).toHaveLength(7);
+    expect(violations.every(line => line.includes('/shared/probe.ts:'))).toBe(true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+
+test('live ownership discovery rejects undeclared reads while recognizing ordinary shared writers', () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'entity-read-owner-'));
+  const names = ['pursuit', 'proximityNotice', 'megaStaggerReady', 'pipeBombReady', 'megaRocketIds', 'megaPhase', 'megaWeakTicks'];
+  try {
+    for (const dir of ['src/sim/world', 'src/levels/L10', 'src/shared']) mkdirSync(resolve(root, dir), { recursive: true });
+    writeFileSync(resolve(root, 'src/sim/world/types.ts'), `export interface Brain { ordinary: number; items: number[]; ${names.map(name => `${name}?: number`).join(';')} } export interface EntitySnapshot { infected: Brain }`);
+    writeFileSync(resolve(root, 'src/levels/L10/write.ts'), `import type { EntitySnapshot } from '../../sim/world/types'; export function write(e:EntitySnapshot) { e.infected.ordinary=1; e.infected.items=[]; ${names.map(name => `e.infected.${name}=1;`).join('')} }`);
+    const reads = `import type { EntitySnapshot } from '../sim/world/types'; export function read(e:EntitySnapshot) { e.infected.ordinary=2; const items=e.infected.items; items.push(1); return [e.infected.items.length,e.infected.ordinary,${names.map(name => `e.infected.${name}`).join(',')}]; }`;
+    writeFileSync(resolve(root, 'src/shared/probe.ts'), reads);
+    writeFileSync(resolve(root, 'src/shared/invoke.ts'), reads);
+    writeFileSync(resolve(root, 'src/shared/initialize.ts'), `import type { Brain } from '../sim/world/types'; export const initial: Brain = { ordinary: 0, items: [], ${names.map(name => `${name}:0`).join(',')} }; export const descriptors: { [K in keyof Brain]?: { obj: { until: 'tick' } } } = { ${names.map(name => `${name}:{obj:{until:'tick'}}`).join(',')} };`);
+    const program = architectureProgram(root, ['src/sim/world/types.ts', 'src/levels/L10/write.ts', 'src/shared/probe.ts', 'src/shared/invoke.ts', 'src/shared/initialize.ts']);
+    expect(sharedLevelReads(program, singleOwnerInvocations(program, {}))).toHaveLength(14);
+    const seams = Object.fromEntries(names.map(name => [`infected.${name}`, { invocationFile: 'src/shared/invoke.ts' }]));
+    const failures = sharedLevelReads(program, singleOwnerInvocations(program, seams));
+    expect(failures).toHaveLength(7);
+    expect(failures.every(line => line.includes('/shared/probe.ts:'))).toBe(true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

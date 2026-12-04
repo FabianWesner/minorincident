@@ -32,3 +32,16 @@ test('upgrades a restored actor even without a pursuit checkpoint seam', () => {
   expect(entity.infected).toEqual({});
   expect(entity.levelActor?.l10Finale).toEqual({ megaBurnTicks: 77, armourBroken: false });
 });
+
+test('L10 actor snapshot keeps pursuit fields and rebases only its absolute deadlines', () => {
+  const saved = {
+    infected: { pursuit: true, proximityNotice: { id: 1, until: 150 }, megaStaggerReady: 170,
+      pipeBombReady: 190, megaRocketIds: [4, 9], megaPhase: 2, megaWeakTicks: 30 },
+  } as unknown as EntitySnapshot;
+  const resumed = JSON.parse(JSON.stringify(saved)) as EntitySnapshot;
+  const world = { systems: { infected: null } } as unknown as SimWorld;
+  rebaseEntity(world, resumed, 60);
+  expect(resumed.infected).toEqual({ pursuit: true, proximityNotice: { id: 1, until: 210 },
+    megaStaggerReady: 230, pipeBombReady: 250, megaRocketIds: [4, 9], megaPhase: 2, megaWeakTicks: 30 });
+  expect(saved.infected?.pipeBombReady).toBe(190);
+});

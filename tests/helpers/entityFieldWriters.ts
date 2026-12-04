@@ -17,18 +17,42 @@ const {
   isStringLiteral,
 } = ts;
 
+/** Resolve collection aliases to the actor member whose contents are mutated. */
+function collectionSymbol(checker: ts.TypeChecker, expression: ts.Expression, seen = new Set<ts.Symbol>()): ts.Symbol | undefined {
+  if (ts.isNonNullExpression(expression) || ts.isAsExpression(expression) || ts.isParenthesizedExpression(expression))
+    return collectionSymbol(checker, expression.expression, seen);
+  if (isPropertyAccessExpression(expression)) return architectureSymbol(checker, expression.name);
+  if (!isIdentifier(expression)) return undefined;
+  const symbol = architectureSymbol(checker, expression);
+  if (!symbol || seen.has(symbol)) return undefined;
+  seen.add(symbol);
+  const declaration = symbol.valueDeclaration;
+  if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer)
+    return collectionSymbol(checker, declaration.initializer, seen);
+  return symbol;
+}
+
 /** Find shared entity component fields written by exactly one level. */
-export function entityFieldWriters(program: ts.Program): Map<string, Set<string>> {
+export function entityFieldWriters(program: ts.Program, includeShared = false): Map<string, Set<string>> {
   const checker = program.getTypeChecker();
   const fields = entityFieldSymbols(program);
   const fieldNames = new Set([...fields.keys()].map(symbol => symbol.name));
   const writers = new Map<string, Set<string>>();
   for (const file of program.getSourceFiles()) {
     const path = file.fileName.replaceAll('\\', '/');
-    const level = path.match(/(?:^|\/)src\/levels\/(L\d+)\//)?.[1];
-    if (!level) continue;
-    function recordWrite(key: string): void {
+    const packageLevel = path.match(/(?:^|\/)src\/levels\/(L\d+)\//)?.[1];
+    if (!path.includes('/src/') || (!packageLevel && !includeShared)) continue;
+    const level = packageLevel ?? 'shared';
+    function recordWrite(key: string, value?: ts.Node): void {
       if (!level) return;
+      // A shared neutral initializer does not make a level-only field shared-owned.
+      if (includeShared && level === 'shared' && value && (
+        ts.isLiteralExpression(value) || value.kind === SyntaxKind.TrueKeyword || value.kind === SyntaxKind.FalseKeyword ||
+        value.kind === SyntaxKind.NullKeyword || (isIdentifier(value) && value.text === 'undefined') ||
+        (isPrefixUnaryExpression(value) && ts.isNumericLiteral(value.operand)) ||
+        (ts.isArrayLiteralExpression(value) && !value.elements.length) ||
+        (isObjectLiteralExpression(value) && !value.properties.length)
+      )) return;
       const owners = writers.get(key) ?? new Set<string>();
       owners.add(level);
       writers.set(key, owners);
@@ -55,8 +79,13 @@ export function entityFieldWriters(program: ts.Program): Map<string, Set<string>
           for (const property of node.properties) {
             if (!property.name || !(isIdentifier(property.name) || isStringLiteral(property.name))) continue;
             const symbol = checker.getPropertyOfType(checker.getNonNullableType(type), property.name.text);
-            const key = symbol && fields.get(architectureRootSymbol(checker, symbol));
-            if (key) recordWrite(key);
+            const root = symbol && architectureRootSymbol(checker, symbol);
+            const key = root && fields.get(root);
+            const declaration = root?.valueDeclaration ?? root?.declarations?.[0];
+            // Mapped tick/schema descriptors reuse field symbols but do not write actor state.
+            if (declaration && ts.isPropertyAssignment(property) &&
+              !checker.isTypeAssignableTo(checker.getTypeAtLocation(property.initializer), checker.getTypeOfSymbolAtLocation(root!, declaration))) continue;
+            if (key) recordWrite(key, ts.isPropertyAssignment(property) ? property.initializer : undefined);
           }
       }
       if (isPropertyAccessExpression(node) || isElementAccessExpression(node)) {
@@ -73,8 +102,15 @@ export function entityFieldWriters(program: ts.Program): Map<string, Set<string>
           const name = isPropertyAccessExpression(node) ? node.name : node.argumentExpression;
           const symbol = name && architectureSymbol(checker, name);
           const key = symbol && fields.get(symbol);
-          if (key) recordWrite(key);
+          if (key && !(includeShared && level === 'shared' && isDeleteExpression(parent)))
+            recordWrite(key);
         }
+      }
+      if (includeShared && level === 'shared' && isCallExpression(node) && isPropertyAccessExpression(node.expression) &&
+        ['push', 'pop', 'shift', 'unshift', 'splice', 'set', 'add', 'clear', 'delete'].includes(node.expression.name.text)) {
+        const receiver = node.expression.expression;
+        const symbol = collectionSymbol(checker, receiver), key = symbol && fields.get(symbol);
+        if (key) recordWrite(key);
       }
       forEachChild(node, visit);
     }

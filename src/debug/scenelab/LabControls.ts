@@ -1,3 +1,4 @@
+import { levelTool } from '../../sim/level/levelTools';
 import { levelToolValues } from '../../sim/level/levelTools';
 /** Scene Lab effects, camera framing and deterministic player input plans. */
 import type { Game } from '../../game/Game';
@@ -117,26 +118,12 @@ export class LabControls {
     this.game.view.scene.traverse(n => {
       if (n.name === 'ambient-gpu-life') n.visible = !macro;
     });
-    if (this.state.spec?.cureProgression?.epilogueElapsed !== undefined && c.mode === 'game' && c.target === 'courier') {
-      const view = this.game.view.view;
-      view.follow();
-      view.zoom(Math.log((c.zoom ?? 1) / view.getState().targetZoom), true);
-      return;
-    }
+    if (levelTool('scene-fixture-camera')(this.state.spec, c, this.game.view.view)) return;
     // Courier follow scenes use the production rig and player zoom; the shared
     // see-through pass handles facades without changing the camera framing.
     if (c.mode === 'follow' && this.state.actors.get(c.actor)?.entity === 1) {
       const rig = this.game.view.view;
       rig.follow();
-      const zoom = c.zoom ?? 1,
-        current = rig.getState().targetZoom;
-      if (Math.abs(current - zoom) > 1e-6) rig.zoom(Math.log(zoom / current), true);
-      return;
-    }
-    // E32 close camera: Mega fixtures run the real follow rig (boss pull-back, player zoom), not a fixed preset.
-    if (this.state.spec?.megaAlpha && c.mode === 'game' && c.target === 'courier') {
-      const rig = this.game.view.view;
-      if (rig.getState().spot !== null) rig.follow();
       const zoom = c.zoom ?? 1,
         current = rig.getState().targetZoom;
       if (Math.abs(current - zoom) > 1e-6) rig.zoom(Math.log(zoom / current), true);

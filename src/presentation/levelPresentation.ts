@@ -126,8 +126,37 @@ export interface HudPresentation {
   survivorPanel?(world: SimWorld, at: Point): SurvivorPanel | undefined;
 }
 
+/** Text and accessibility attributes consumed uniformly by the durability panel. */
+export interface VehicleDurabilityReadout {
+  label: string;
+  valueText: string;
+  attributes: Readonly<Record<string, string>>;
+}
+/** Physical smoke column parameters consumed uniformly by the shared emitter. */
+export interface VehicleSmokeColumn { rate: number; size: number; shade: number; trail: number }
 /** Story vehicles (VehicleView, EntityAssets). */
+/** Shared ordinary wording; authored readouts may override presentation without copying this formatter. */
+export function ordinaryVehicleReadout(entity: EntitySnapshot): VehicleDurabilityReadout {
+  const warning = Math.max(0, Math.min(1, entity.health.current / entity.health.max)) <= 0.25;
+  return {
+    label: `APC armor ${Math.ceil(entity.health.current)} / ${entity.health.max}${warning ? ' · CRITICAL' : ''}`,
+    valueText: `${Math.ceil(entity.health.current)} of ${entity.health.max}`,
+    attributes: { 'data-stage': '0', 'data-floor': 'false', 'data-warning': String(warning) },
+  };
+}
 export interface VehiclePresentation {
+  /** Whether ordinary headlight acceptance applies to this authored damage stage. */
+  headlightsExpected?(entity: EntitySnapshot): boolean;
+  /** Authored exhaust column; undefined contributes no persistent column. */
+  smokeColumn?(entity: EntitySnapshot, low: boolean): VehicleSmokeColumn | undefined;
+  /** Run ordinary damage bursts unless the authored vehicle supplies another damage presentation. */
+  damageEffects?(entity: EntitySnapshot | undefined, feedback: { floor?: boolean }, ordinary: () => void): void;
+  /** Authored durability wording; undefined keeps the ordinary health readout. */
+  durabilityReadout?(entity: EntitySnapshot): VehicleDurabilityReadout | undefined;
+  /** Authored exit prompt; undefined keeps the ordinary get-out prompt. */
+  exitHint?(entity: EntitySnapshot): string | undefined;
+  /** Authored visibility overrides applied to ordinary door markers and chassis smoke. */
+  damageVisibility?(entity: EntitySnapshot): { door: boolean; smoke: boolean } | undefined;
   /** Story actors seated in a scripted coach (`prewarm`: everyone who may board); undefined: not a story coach. */
   coachRoster?(world: SimWorld, coachId: number, prewarm: boolean): readonly number[] | undefined;
 }

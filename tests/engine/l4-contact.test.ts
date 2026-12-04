@@ -1,4 +1,4 @@
-import { levelTen } from '../../src/levels/L10';
+import { bindL10LabFixture } from '../../src/levels/L10/labFixtures';
 import { breachLeg, setBreachLeg } from '../../src/levels/L4/actorState';
 import { rebaseTicks } from '../../src/core/ticks';
 import { infectedTicks } from '../../src/sim/world/entityTicks';
@@ -888,13 +888,16 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       barEligible(distantAlpha, courier.transform, infectedDef(distantAlpha.archetype).bar === true),
       'Alpha always keeps its mandatory bar',
     ).toBe(true);
+    const priorLevel = world.level;
+    bindL10LabFixture(world);
     distantAlpha.infected!.pursuit = true;
     expect(
-      barEligible(distantAlpha, courier.transform, true, new Set([distantAlpha.id]), false, false, { level: levelTen }),
+      barEligible(distantAlpha, courier.transform, true, new Set([distantAlpha.id]), false, false, { level: world.level }),
       'pursuing Mega is hidden before L10 cure installation',
     ).toBe(false);
-    expect(barEligible(distantAlpha, courier.transform, true, undefined, false, false, { level: levelTen }), 'pursuing Mega bar appears after L10 cure installation').toBe(true);
+    expect(barEligible(distantAlpha, courier.transform, true, undefined, false, false, { level: world.level }), 'pursuing Mega bar appears after L10 cure installation').toBe(true);
     delete distantAlpha.infected!.pursuit;
+    world.level = priorLevel;
     distantAlpha.health.current--;
     expect(
       barEligible(distantAlpha, courier.transform, infectedDef(distantAlpha.archetype).bar === true),

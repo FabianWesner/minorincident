@@ -4,7 +4,8 @@
  * transport handover) and tests/engine/tick-fields.test.ts checks for coverage. The descriptors live here, beside the
  * entity type, so the world's snapshot schema does not depend on the packages that own the component behaviour.
  */
-import { tickFields } from '../../core/ticks';
+import { entityTickContributions } from '../level/levelRegistry';
+import { tickFields, type AnyTickFields, type AnyTickSpec } from '../../core/ticks';
 import type { SurvivorState } from '../../data/survivor';
 import type { HumanBrain } from '../ai/Search';
 import type { InfectedState } from '../ai/types';
@@ -35,12 +36,9 @@ export const humanBrainTicks = tickFields<HumanBrain>({
 
 /** Special-move timers of an infected brain (part of `infectedTicks`). */
 const infectedSpecialTicks = tickFields<InfectedState>({
-  proximityNotice: { obj: { until: 'tick' } },
   alphaSpecialStarted: 'tick',
   pressureTarget: { obj: { until: 'tick' } },
   shotRefreshAt: 'tick',
-  megaStaggerReady: 'tick',
-  pipeBombReady: 'tick',
   staggerReady: 'tick',
   roar: { obj: { until: 'tick', speedUntil: 'tick' } },
   specialAttack: {
@@ -192,7 +190,7 @@ const survivorTicks = tickFields<SurvivorState>({
 });
 
 /** Every tick field of an entity: the one checkpoint rebase descriptor and the coverage reference of tests/engine/tick-fields.test.ts. */
-export const entityTicks = tickFields<EntitySnapshot>({
+const sharedEntityTicks = tickFields<EntitySnapshot>({
   infected: { obj: infectedTicks },
   civilian: { obj: civilianTicks },
   companion: { obj: companionTicks },
@@ -217,3 +215,29 @@ export const entityTicks = tickFields<EntitySnapshot>({
   interactable: { obj: { interruptedAt: 'tick' } },
   locomotion: { obj: { updatedAt: 'tick' } },
 });
+
+
+/** Combined snapshot schema, populated when the composition root registers all level packages. */
+let entityTicks = sharedEntityTicks;
+let folded: readonly AnyTickFields[] | undefined;
+
+/** Fold package-owned descriptors into the shared schema without losing sibling component fields. */
+export function getEntityTicks(): typeof sharedEntityTicks {
+  if (folded === entityTickContributions) return entityTicks;
+  const contributions = entityTickContributions;
+  const merge = (left: AnyTickFields, right: AnyTickFields): AnyTickFields => {
+    const result: Record<string, AnyTickSpec | undefined> = { ...left };
+    for (const [key, spec] of Object.entries(right)) {
+      const previous = result[key];
+      if (previous && spec && typeof previous === 'object' && typeof spec === 'object' && previous.obj && spec.obj)
+        result[key] = { obj: merge(previous.obj, spec.obj) };
+      else if (previous !== undefined && JSON.stringify(previous) !== JSON.stringify(spec))
+        throw new Error(`Conflicting entity tick descriptor: ${key}`);
+      else result[key] = spec;
+    }
+    return result;
+  };
+  entityTicks = contributions.reduce(merge, sharedEntityTicks as AnyTickFields) as typeof sharedEntityTicks;
+  folded = contributions;
+  return entityTicks;
+}

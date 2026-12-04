@@ -1,3 +1,4 @@
+import { presentationOf } from '../../../presentation/levelPresentation';
 /** Water streams, directional flame jets, burning ash and environmental effect sampling. */
 import { particleShape } from '../FxPool';
 import { ashPosition } from '../../characters/CorpseLayout';
@@ -9,6 +10,21 @@ export class VfxEnvironment {
     private readonly state: VfxState,
     private readonly services: VfxServices,
   ) {}
+
+  /** Health-driven vehicle damage bursts, delegated to authored presentation when supplied. */
+  vehicleDamageBursts(): void {
+      for (const vehicle of this.state.vehicles.values()) {
+        const entity = this.state.world.entities.get(vehicle.id);
+        if (entity?.vehicle?.scripted) continue;
+        const ordinary = () => {
+          if (vehicle.healthFraction < 0.4) this.services.effect('vehicle-smoke', vehicle.position.x, vehicle.position.z, 0.7);
+          if (vehicle.healthFraction < 0.15) this.services.effect('vehicle-fire', vehicle.position.x, vehicle.position.z, 0.6);
+        };
+        const authored = presentationOf(this.state.world).vehicle?.damageEffects;
+        if (authored) authored(entity, vehicle, ordinary);
+        else ordinary();
+      }
+  }
 
   /** A calm civilian performing a 'water' routine pours a small arc of droplets from the can onto the flower it faces (~15 Hz). */
   waterStreams(seconds: number): void {

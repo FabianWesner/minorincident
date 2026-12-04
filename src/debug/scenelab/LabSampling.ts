@@ -1,4 +1,4 @@
-import { l10PursuitOf } from '../../levels/L10/services';
+import { presentationOf } from '../../presentation/levelPresentation';
 import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 
 import { propFootprint } from '../../sim/interact/PropSystem';
@@ -8,7 +8,6 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 
 import { inDoorway } from '../../data/buildingDoors';
-import { megaAlpha } from '../../levels/L10/mega/constants';
 import { bodyOverlap, boneClipping, boxOf, staticClipping, type Bone, type TriangleSet, type Vec3 } from './geometry';
 import { torsoPitch, unplantedClips } from './motion';
 import { Status } from '../../sim/status/Status';
@@ -226,44 +225,10 @@ export class LabSampling {
     };
   }
   sampleMega(): void {
-    const m = this.fixtures.mega,
-      pursuit = l10PursuitOf(this.world),
-      e = pursuit?.entity();
-    if (!m || !pursuit || !e) return;
-    const s = pursuit.state,
-      mode = s.mode,
-      step = m.last ? Math.hypot(e.transform.x - m.last.x, e.transform.z - m.last.z) : 0;
-    m.modes[mode] = (m.modes[mode] ?? 0) + 1;
-    m.stuckLevelMax = Math.max(m.stuckLevelMax, s.stuck.level);
-    if (m.last && mode !== 'coarse' && m.last.mode !== 'coarse' && step > m.stepMaxM) {
-      m.stepMaxM = step;
-      m.stepFrame = this.state.frame;
-    }
-    if (m.last && mode === 'detailed' && m.last.mode === 'detailed' && !Status.stunned(e, this.world.tick) && step > 0.5 / 60)
-      m.speeds.push(step * 60);
-    const d = pursuit.distance();
-    m.distanceMinM = Math.min(m.distanceMinM, d);
-    if (this.state.frame % 30 === 0) m.samples.push({ frame: this.state.frame, d: +d.toFixed(2), mode, band: pursuit.band() });
-    m.last = { x: e.transform.x, z: e.transform.z, mode };
+    levelTool('scene-mega-sample')(this.world, this.fixtures.mega, this.state.frame);
   }
   megaReport() {
-    const m = this.fixtures.mega;
-    if (!m) return null;
-    const sorted = [...m.speeds].sort((a, b) => a - b),
-      median = sorted.length ? sorted[sorted.length >> 1] : 0;
-    return {
-      cruiseMs: +megaAlpha.cruiseMs.toFixed(3),
-      detailedMedianMs: +median.toFixed(3),
-      cruiseError: sorted.length ? +Math.abs(median / megaAlpha.cruiseMs - 1).toFixed(4) : Infinity,
-      detailedFrames: sorted.length,
-      stepMaxM: +m.stepMaxM.toFixed(3),
-      stepFrame: m.stepFrame,
-      modes: m.modes,
-      stuckLevelMax: m.stuckLevelMax,
-      distanceMinM: +m.distanceMinM.toFixed(2),
-      samples: m.samples,
-      state: structuredClone(l10PursuitOf(this.world)?.state ?? null),
-    };
+    return levelTool('scene-mega-report')(this.world, this.fixtures.mega);
   }
   sample(): void {
     this.sampleConvoyOverlap();
@@ -628,7 +593,7 @@ export class LabSampling {
       lamps &&
       this.world.systems.vehicles!.active === entity &&
       e.health.current > 0 &&
-      (e.vehicle?.stage ?? 0) < 3 &&
+      (presentationOf(this.world).vehicle?.headlightsExpected?.(e) ?? true) &&
       !lamps.lit(entity)
     ) {
       motion.darkFrames = (motion.darkFrames ?? 0) + 1;

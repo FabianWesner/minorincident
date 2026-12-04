@@ -80,20 +80,8 @@ export interface InfectedState extends RouteState {
   scripted?: { x: number; z: number };
   /** First cohort through a newly opened breach. Allies leave it to the courier until its first windup or this tick, except in close self-defence. */
   spearheadUntil?: number;
-  /** Finish a defender flank when the courier's corpse field is saturated. */
-  /** E32 Mega Alpha: movement owned by MegaPursuit (no sight, hearing or lure); survives checkpoints with the entity. */
-  pursuit?: true;
-  /** Mega local notice cue; global pursuit still owns the courier target. */
-  proximityNotice?: { id: number; until: number };
-  /** Mega hit bookkeeping is bounded, serializable and shared by every weapon/status. */
-  megaStaggerReady?: number;
-  pipeBombReady?: number;
   /** Shared poise timer for ordinary hit reactions; prevents automatic weapons from pinning a body in stagger. */
   staggerReady?: number;
-  megaRocketIds?: number[];
-  /** Finale state travels with the one stalker through phase checkpoints. */
-  megaPhase?: 1 | 2 | 3;
-  megaWeakTicks?: number;
   /** Courier/companion hit memory, refreshed on damage. Archetype brains pursue the source; vision brains receive one hit-time move. */
   provoked?: { id: number; until: number };
   /** Finite authored pressure for archetypes that do not use the pedestrian brain. */

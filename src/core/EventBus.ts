@@ -1,9 +1,15 @@
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { cloneData } from './clone';
+import type { Vec2 } from './maths';
 
-interface EventRecord {
+/** Common event metadata, interpreted uniformly by logging, audio and presentation consumers. */
+export interface EventIdentity<T extends string | number> { id: T }
+export interface EventSource { sourceId: number }
+export interface EventPosition { position: Vec2 }
+
+export interface EventRecord<T extends string = string> {
   tick: number;
-  type: string;
+  type: T;
 }
 /** The tick pipeline lives in SimPhase.ts; re-exported for existing imports. */
 export { SimPhase } from './SimPhase';

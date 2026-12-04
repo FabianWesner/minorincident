@@ -27,6 +27,7 @@ import {
   handRolledClaimSlots,
   typedPreparationEventClaims,
   typedPreparationEvents,
+  typedPreparationHooks,
   typedHostServiceCommands,
   typedLevelMethodCalls,
   typedLevelFieldWriters,
@@ -391,8 +392,11 @@ test('declared level seams are discovered on their real events and public comman
     }
   for (const [event, seam] of Object.entries(levelSeams.events))
     expect([...(discovered.events.get(event) ?? [])].sort(), `${event} subscribers`).toEqual(seamLevelLabels(seam.levels));
+  const preparationHooks = typedPreparationHooks();
   for (const [method, events] of typedPreparationEvents()) {
-    expect(events.size, `${method} emits a named seam event`).toBeGreaterThan(0);
+    const hooks = preparationHooks.get(method) ?? new Set<string>();
+    expect(events.size + hooks.size, `${method} invokes a named event or concern hook`).toBeGreaterThan(0);
+    expect([...hooks].filter(hook => !Object.hasOwn(levelSeams.commands, hook)), `${method} hook is catalogued`).toEqual([]);
     expect(
       [...events].filter(event => !Object.hasOwn(levelSeams.events, event)),
       `${method} event is catalogued`,
@@ -721,9 +725,11 @@ test('single-level writers of public world systems fields stay on the shared all
   }
   bindContractSeams(program, recordFields, runtimeOwners, declarations);
   for (const [field, seam] of Object.entries(levelViewSeams)) if (field.startsWith('src/')) declarations[field] = seam;
-  const auditedOwners = new Map([...runtimeOwners].filter(([field]) => !neutralFields.has(field)));
+  // Level-declared records are enforced by the declaration-location read guard.
+  const sharedDeclarations = Object.fromEntries(Object.entries(declarations).filter(([field]) => !field.startsWith('src/levels/')));
+  const auditedOwners = new Map([...runtimeOwners].filter(([field]) => !neutralFields.has(field) && !field.startsWith('src/levels/')));
   expect(
-    undeclaredSharedRuntimeFields(auditedOwners, stateRecordDeclarations(auditedOwners, declarations), runtimeOwners.singleValueFields),
+    undeclaredSharedRuntimeFields(auditedOwners, stateRecordDeclarations(auditedOwners, sharedDeclarations), runtimeOwners.singleValueFields),
     'shared typed field owners require explicit declarations',
   ).toEqual([]);
   const writers = typedLevelFieldWriters();
@@ -965,6 +971,7 @@ test('one-implementer LevelView class slots are declared view seams', () => {
         isPropertyAssignment(node) &&
         isIdentifier(node.name) &&
         slotNames.has(node.name.text) &&
+        checker.getTypeAtLocation(node.initializer).getCallSignatures().length > 0 &&
         (isArrowFunction(node.initializer) ||
           isFunctionExpression(node.initializer) ||
           isIdentifier(node.initializer) ||
@@ -974,7 +981,8 @@ test('one-implementer LevelView class slots are declared view seams', () => {
       ) {
         record(node.name.text, node.initializer);
       }
-      if (isShorthandPropertyAssignment(node) && slotNames.has(node.name.text)) record(node.name.text, node.name);
+      if (isShorthandPropertyAssignment(node) && slotNames.has(node.name.text) &&
+        checker.getTypeAtLocation(node.name).getCallSignatures().length > 0) record(node.name.text, node.name);
       if (
         isClassDeclaration(node) &&
         (checker.isTypeAssignableTo(checker.getTypeAtLocation(node), contractType) ||

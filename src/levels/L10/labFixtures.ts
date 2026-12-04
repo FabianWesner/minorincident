@@ -48,7 +48,8 @@ function setupMinigun(world: SimWorld, minigun: NonNullable<LevelSceneSpec['mini
   });
 }
 
-function setupMegaAlpha(world: SimWorld, m: NonNullable<LevelSceneSpec['megaAlpha']>, host: LabFixtureHost): void {
+/** Bind pursuit hooks and actor presentation together for bare lab and test worlds. */
+export function bindL10LabFixture(world: SimWorld): void {
   // Keep the lab's other rules/hooks; install the owner's movement and actor presentation.
   world.level = {
     ...levelTen,
@@ -56,6 +57,10 @@ function setupMegaAlpha(world: SimWorld, m: NonNullable<LevelSceneSpec['megaAlph
     hooks: { ...world.hooks, actorPursuit: drivePursuer },
     presentation: { ...world.level?.presentation, actor: levelTenPresentation.actor },
   };
+}
+
+function setupMegaAlpha(world: SimWorld, m: NonNullable<LevelSceneSpec['megaAlpha']>, host: LabFixtureHost): void {
+  bindL10LabFixture(world);
   const box = m.resident;
   const pursuit = installMegaPursuit(world, {
     profile: l10Services(world).profile ?? megaProfiles.roaming,
@@ -205,7 +210,7 @@ export function encounterSpawned(_world: SimWorld, entity: EntitySnapshot, id: s
   if (id === 'dispersal-assault' && entity.infected) entity.infected.state = 'chase';
 }
 
-export const encounterTool: LabEncounterHost = { actors: encounterActors, place: encounterPlace, spawned: encounterSpawned };
+export const encounterTool: LabEncounterHost = { id: spec => spec.authoredEncounter, actors: encounterActors, place: encounterPlace, spawned: encounterSpawned };
 
 /** The finale's Scene Lab probe: charge hold, cure front, mist, epilogue, title/credits and the Mega pursuit distance. */
 export function sampleCure(world: SimWorld, stats: LabCureProbe, host: LabCureSampleHost): void {

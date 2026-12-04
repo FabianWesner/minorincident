@@ -1,3 +1,4 @@
+import type { VehicleState } from '../sim/vehicles/types';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   BufferGeometry,
@@ -20,6 +21,8 @@ export class ApcDamage extends Group {
   private dentVertices = 0;
   stage = 0;
   lightsOn = true;
+  /** Apply the declared stage consumer to an installed damage model. */
+  pose(state: VehicleState, time: number): void { this.update(state.stage ?? 0, time, state.braking); }
   constructor(model: import('three').Object3D) {
     super();
     this.name = 'apc-damage';

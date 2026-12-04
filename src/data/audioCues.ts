@@ -675,3 +675,6 @@ for (const [id, stock, caption, rate, priority] of [
   // The per-cue playback rate belongs to the presentation recipe, not to sprite duration/offset.
   megaCueRates[id] = rate;
 }
+
+/** An ordinary audio cue scheduled at an absolute time in an offline render. */
+export interface TimedAudioCue { cue: string; time: number }

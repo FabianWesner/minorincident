@@ -1,10 +1,33 @@
 /** Level 9 presentation: the crash shot and the crossing view switches. */
-import type { LevelPresentation } from '../../presentation/levelPresentation';
+import { ordinaryVehicleReadout, type LevelPresentation, type VehicleDurabilityReadout } from '../../presentation/levelPresentation';
 import { l9Course } from './data';
 import { l9Of } from './access';
 import { dogCoats } from '../../data/dogAppearance';
 
 export const levelNinePresentation: LevelPresentation = {
+  vehicle: {
+    smokeColumn: (entity, low) => {
+      if (!entity.vehicle?.floor || (entity.vehicle.stage ?? 0) < 3) return undefined;
+      const heavy = entity.vehicle.stage === 4;
+      return { rate: (heavy ? 5 : 2) * (low ? 0.5 : 1), size: heavy ? 1.8 : 0.65,
+        shade: heavy ? 0.22 : 0.5, trail: (heavy ? 1.4 : 0.7) * (low ? 0.5 : 1) };
+    },
+    damageEffects: (entity, feedback, ordinary) => {
+      if (!entity?.vehicle?.floor && !feedback.floor) ordinary();
+    },
+    headlightsExpected: entity => (entity.vehicle?.stage ?? 0) < 3,
+    durabilityReadout: (entity): VehicleDurabilityReadout | undefined => {
+      if (!entity.vehicle?.floor && entity.vehicle?.stage === undefined) return undefined;
+      const ordinary = ordinaryVehicleReadout(entity);
+      if (entity.vehicle.floor && entity.health.current <= 0) return {
+        label: 'APC barely functional', valueText: 'Barely functional',
+        attributes: { 'data-stage': String(entity.vehicle.stage ?? 0), 'data-floor': 'true', 'data-warning': 'false' },
+      };
+      return { ...ordinary, attributes: { ...ordinary.attributes, 'data-stage': String(entity.vehicle.stage ?? 0) } };
+    },
+    exitHint: entity => entity.vehicle?.floor ? '' : undefined,
+    damageVisibility: entity => entity.vehicle?.floor ? { door: false, smoke: false } : undefined,
+  },
   config: {
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */

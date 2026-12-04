@@ -1,3 +1,5 @@
+import { levelNine } from './index';
+import { levelNinePresentation } from './presentation';
 import { clearHullObstacle, clearHullProps } from '../../sim/vehicles/heavyHull';
 /** L9 owns the mission APC durability floor. Its numeric stage and speed calculations run through the
  * declared vehicle durability seam; ordinary vehicles keep the shared damage and driving behavior. */
@@ -232,6 +234,11 @@ export function installVehicleDurability(world: SimWorld, id: number, on = true)
     install(id, on);
     return;
   }
+  // Bare vehicle fixtures retain their rules/hooks and use the owning package's presentation seams.
+  world.level = {
+    ...(world.level ?? levelNine), rules: world.rules, hooks: world.hooks,
+    presentation: { ...world.level?.presentation, vehicle: { ...world.level?.presentation?.vehicle, ...levelNinePresentation.vehicle } },
+  };
   const owner = new CrossingDurability(world);
   owner.install(id, on);
   world.systems.vehicles!.installToolPolicy(owner.vehiclePolicy());

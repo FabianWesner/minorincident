@@ -1,3 +1,5 @@
+import { ArmyCheckpointBoom } from './ArmyCheckpointBoom';
+import { SimPhase } from '../../core/EventBus';
 /** Owns the level's authored Scene Lab staging through its production mission and ordinary world services. */
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { LabFixtureSpec } from '../../sim/level/labFixture';
@@ -44,4 +46,22 @@ declare module '../../sim/level/labFixture' {
     /** Production L3 rendezvous, rescued group and full authored finale crowd. */
     l3Rendezvous?: boolean;
   }
+}
+
+/** The authored boom admits the courier and followers before closing, including bystander clearance. */
+export function setupArmyBoom(world: SimWorld, config: { x: number; z?: number; closed?: boolean } | undefined, closed: (tick: number) => void): ArmyCheckpointBoom | null {
+  const boom = config ? new ArmyCheckpointBoom(world, config.x, config.z) : null;
+  if (!boom) return null;
+  let closedAt = config?.closed ? world.tick : 0;
+  boom.set(!!config?.closed);
+  world.events.on('sim.tick', () => {
+    if (closedAt || config?.closed) return;
+    const ids = [1, ...[...world.entities.iterate()].filter(e => e.civilian?.ally?.follow && !e.infection).map(e => e.id)];
+    if (boom.ready(ids) || (boom.clearBystanders(ids), boom.ready(ids))) {
+      closedAt = world.tick;
+      closed(closedAt);
+      boom.set(true);
+    }
+  }, SimPhase.missions);
+  return boom;
 }

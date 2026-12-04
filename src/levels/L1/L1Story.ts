@@ -1,8 +1,9 @@
+import { routeAt, routeLength } from '../../core/polyline';
 import type { Mission } from '../../sim/missions/Mission';
 import type { L1State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { CivilianProp } from '../../sim/npc/types';
-import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
+import { doorLaneOf, doorRoute, findDoorway } from './doorRoute';
 import { allyState } from '../../sim/npc/types';
 import { civicAllies } from '../../data/allyRoster';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';

@@ -1,11 +1,12 @@
 import { setupLabAlly } from './labAlly';
 import type { LevelSceneSpec, LabLayoutRules } from '../../sim/level/labFixture';
-import { setupFixture } from './labFixtures';
+import { setupFixture, setupArmyBoom } from './labFixtures';
 /** Exposes the authored geometry and controllers needed by Scene Lab through the level package. */
 import { ArmyCheckpointBoom } from './ArmyCheckpointBoom';
 import { l3Anchors } from './data';
 import { l3BaseCollision } from './collision';
 export const labTools = {
+  'fixture-army-boom': setupArmyBoom,
   'scene-ally': setupLabAlly,
   'fixture-rendezvous': setupFixture,
   'army-boom': ArmyCheckpointBoom,
@@ -14,6 +15,7 @@ export const labTools = {
 };
 declare module '../../sim/level/levelTools' {
   interface LevelTools {
+    'fixture-army-boom': typeof setupArmyBoom;
     'fixture-rendezvous': typeof setupFixture;
 
     'army-boom': typeof ArmyCheckpointBoom;

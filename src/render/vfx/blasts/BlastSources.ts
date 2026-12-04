@@ -1,5 +1,5 @@
 /** Live smoke and fire-source synchronization, source culling and ember emission. */
-import { type SmokePlume, viewConfigOf } from '../../../presentation/levelPresentation';
+import { type SmokePlume, viewConfigOf, presentationOf } from '../../../presentation/levelPresentation';
 import { type Camera } from 'three/webgpu';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { particleShape } from '../FxPool';
@@ -162,7 +162,8 @@ export class BlastSources {
   /** Floor-vehicle engine smoke, toxic/tear-gas clouds and burning hazards, props and cars. */
   syncEntitySources(now: number, low: boolean, vehicles: Set<number>, seen: Set<number>, clouds: Set<number>): void {
     for (const e of this.state.world.entities.iterate()) {
-      if (e.vehicle?.floor && (e.vehicle.stage ?? 0) >= 3) {
+      const exhaust = presentationOf(this.state.world).vehicle?.smokeColumn?.(e, low);
+      if (exhaust) {
         vehicles.add(e.id);
         let c = this.state.vehicleColumns.get(e.id);
         // Engine smoke uses the column silhouette mask. The blast mask clears
@@ -171,11 +172,7 @@ export class BlastSources {
           c = { born: now, x: e.transform.x, z: e.transform.z, until: Infinity, rate: 0, size: 0, heat: 3, acc: 1, shade: 0.3, cloud: 0 };
           this.state.vehicleColumns.set(e.id, c);
         }
-        const heavy = e.vehicle.stage === 4;
-        c.rate = (heavy ? 5 : 2) * (low ? 0.5 : 1);
-        c.size = heavy ? 1.8 : 0.65;
-        c.shade = heavy ? 0.22 : 0.5;
-        c.trail = (heavy ? 1.4 : 0.7) * (low ? 0.5 : 1);
+        Object.assign(c, exhaust);
       }
       const burningFire = e.hazard?.kind === 'fire' && this.state.world.tick < e.hazard.activeUntil;
       const burningProp = !!e.destructible && !e.destructible.broken && e.destructible.burningUntil > this.state.world.tick;

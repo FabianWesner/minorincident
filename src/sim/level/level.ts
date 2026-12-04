@@ -97,6 +97,8 @@ export interface LevelPackage extends LevelPackageViews {
   prepareActorRestore?(entity: EntitySnapshot): void;
   /** Tick fields of the level-owned actor component. */
   readonly actorTicks?: TickFields<import('../world/types').LevelActorState>;
+  /** Level-owned additions to entity snapshot tick rebasing. */
+  readonly entityTicks?: TickFields<import('../world/types').EntitySnapshot>;
   /** Optional district gameplay authored with this level. */
   readonly districtGameplay?: DistrictGameplay;
   /** Reusable damaged-district layout and its shell assets. */
@@ -220,6 +222,8 @@ export interface LevelFollowerHooks {
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */
 export interface LevelInfectedHooks {
+  /** Authored encounter return after ordinary target acquisition; true consumes this brain decision. */
+  territoryReturn?(world: SimWorld, entity: EntitySnapshot, provoker: EntitySnapshot | undefined): boolean;
 
   /** Select an authored obstacle for a human infected's pursuit. */
   pursuitObstacle?(world: SimWorld, target: EntitySnapshot): boolean;
@@ -278,6 +282,8 @@ export interface LevelAllyHooks {
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
+  /** Optional authored survivor roster for campaign credits; undefined retains the ordinary result roster. */
+  creditsSurvivors?(save: CampaignSave): string[] | undefined;
   /** Racks per side at this level's start. */
   readonly rackSize: number;
   /** The authored weapons each rack starts with (empty = the fists / the kick). Carried saves and pickups never expand a

@@ -292,7 +292,7 @@ export class PropThrows {
       distance: 0,
       range: initialRange,
     };
-    this.world.systems.infected!.events.emit({ type: 'projectile.launching', tick: this.world.tick, actorId: source.id, attack: a, distance });
+    this.world.systems.infected!.notifyProjectile({ type: 'projectile.launching', tick: this.world.tick, actorId: source.id, attack: a, distance });
     const range = a.projectile.range;
     if (body) {
       body.setLinearDamping(0);
@@ -396,7 +396,7 @@ export class PropThrows {
         stagger: 0.8,
         knockdownTicks: 48,
       };
-      this.world.systems.infected!.events.emit({ type: 'projectile.hitting', tick: this.world.tick, actorId: source.id, attack: a, hit });
+      this.world.systems.infected!.notifyProjectile({ type: 'projectile.hitting', tick: this.world.tick, actorId: source.id, attack: a, hit });
       const amount = this.world.systems.combat!.damage.apply(hit);
       this.world.events.emit({
         type: 'infected.attack',
@@ -419,7 +419,7 @@ export class PropThrows {
     return false;
   }
   private impact(source: EntitySnapshot, p: { x: number; z: number }): void {
-    this.world.systems.infected!.events.emit({ type: 'projectile.impacted', tick: this.world.tick, actorId: source.id, position: { x: p.x, z: p.z } });
+    this.world.systems.infected!.notifyProjectile({ type: 'projectile.impacted', tick: this.world.tick, actorId: source.id, position: { x: p.x, z: p.z } });
   }
   positionProjectile(a: InfectedSpecialAttack, settled: boolean): void {
     if (a.projectile?.fromY !== undefined) {
@@ -451,7 +451,7 @@ export class PropThrows {
       }
       if (e) Object.assign(e.transform, { x, y: floor + 0.7 + height, z });
       if (f.living && settled && e?.infected) {
-        this.world.systems.infected!.events.emit({ type: 'projectile.settling', tick: this.world.tick, actorId: f.sourceId ?? -1, targetId: e.id, attack: a });
+        this.world.systems.infected!.notifyProjectile({ type: 'projectile.settling', tick: this.world.tick, actorId: f.sourceId ?? -1, targetId: e.id, attack: a });
         delete e.attachedTo;
         e.transform.y = floor + 0.7;
         if (e.health.current > 0) {

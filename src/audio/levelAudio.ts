@@ -1,3 +1,4 @@
+import type { SoundPosition } from '../data/audioEvents';
 /**
  * LevelAudio: what one level package adds to the shared audio (src/levels/LN/views/audio.ts, installed by the composition
  * roots through src/levels/audio.ts): the cues of its own sprite banks, the cue of each of its story events, its reactions
@@ -67,7 +68,14 @@ export interface LevelAudioLayer {
   dispose(): void;
 }
 
+export interface VehicleAudioContext {
+  source: number | undefined;
+  entity: EntitySnapshot | undefined;
+  position: SoundPosition | undefined;
+}
 export interface LevelAudio {
+  /** Authored engine layers and roughness; true retains the package's complete engine response. */
+  vehicleEngine?(event: Extract<GameEvent, { type: 'vehicle.sound' }>, host: AudioEventHost, context: VehicleAudioContext): boolean;
   createLayer?(host: LevelAudioLayerHost): LevelAudioLayer;
   /** Cues of the level's own sprite banks. */
   readonly cues?: readonly CueSpec[];

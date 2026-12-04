@@ -261,9 +261,7 @@ export class LabReports {
                 driven: this.world.systems.vehicles!.active === entity,
                 headlightsDarkFrames: this.state.vehicleMotion.get(id)?.darkFrames ?? 0,
                 firstDarkFrame: this.state.vehicleMotion.get(id)?.firstDarkFrame ?? -1,
-                rideRemainingM: this.state.vehicleMotion.get(id)?.ride
-                  ? levelTool('rescue-truck-path').at(-1)!.s - this.state.vehicleMotion.get(id)!.ride!.rideS
-                  : null,
+                rideRemainingM: levelTool('truck-ride-remaining')(this.state.vehicleMotion.get(id)?.ride),
                 health: Math.round(e.health.current),
                 decay: e.vehicle?.decay ?? null,
                 speed: +(e.vehicle?.speed ?? e.traffic?.speed ?? 0).toFixed(2),

@@ -5,11 +5,19 @@
  * (seams.ts), never split into this file.
  */
 export const runtimeFieldSeams = {
+  'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.claim': { levels: [10], reason: 'L10 claims the current actor lifecycle or separation decision through its concern hook.' },
+  'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.result': { levels: [10], reason: 'L10 supplies special admission and projectile-contact outcomes through its named concern hooks.' },
+  'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.shift': { levels: [10], reason: 'L10 supplies its resolved pursuit displacement through the separation concern hook.' },
+  'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.pickup': { levels: [10], reason: 'L10 supplies a physical projectile pickup through the projectile concern hook.' },
+  'src/sim/combat/Damage.ts:DamageEvent.part': { levels: [10], reason: 'L10 clears ordinary limb targeting in the adjusted pursuit interruption hit.' },
+  'src/sim/combat/damagePolicy.ts:DamagePolicyReply.hit': { levels: [10], reason: 'L10 supplies the adjusted hit through the declared admission or interruption concern.' },
+  'src/sim/combat/damagePolicy.ts:DamagePolicyReply.stagger': { levels: [10], reason: 'L10 supplies actual remaining pursuit stagger through the declared response concern.' },
+  'src/sim/combat/damagePolicy.ts:DamagePolicyReply.claim': { levels: [10], reason: 'L10 claims the current decision through its declared Damage concern hook.' },
   'src/sim/ai/types.ts:InfectedState.alphaType': { levels: [9, 10], reason: 'L9 clears its staged model subtype and L10 clears its pursuit subtype; both own their move scheduling after ordinary spawn.' },
   'src/data/infected.ts:AlphaMoveBand.above': { levels: [10], reason: 'L10 supplies the exclusive lower distance for its charge band to common Alpha range arithmetic.' },
   'src/data/infected.ts:AlphaMoveBand.min': { levels: [10], reason: 'L10 supplies the minimum distance for its pounce band to common Alpha range arithmetic.' },
   'src/data/infected.ts:AlphaMoveBand.max': { levels: [10], reason: 'L10 supplies maximum charge, grab and pounce distances to common Alpha range arithmetic.' },
-  'src/sim/root/SimWorld.ts:SimWorld.level': { levels: [10], reason: 'L10 binds its actor presentation for a synthetic pursuit fixture while preserving the fixture simulation rules and hooks.' },
+  'src/sim/root/SimWorld.ts:SimWorld.level': { levels: [9, 10], reason: 'L9 and L10 bind owned vehicle or actor presentation in synthetic fixtures while preserving simulation rules and hooks.' },
   'src/sim/ai/types.ts:InfectedState.cooldown': { levels: [9, 10], reason: 'L9 supplies boarding grace and L10 resets its scripted pursuit phase attack deadline.' },
   'src/data/survivor.ts:SurvivorState.knockdown': { levels: [9, 10], reason: 'L9 resets crash knockdown and L10 applies its authored grab hold.' },
   'src/data/survivor.ts:SurvivorState.knockdown.started': { levels: [10], reason: 'L10 records the beginning of its grab hold.' },
@@ -116,6 +124,14 @@ export const runtimeFieldSeams = {
     levels: [1],
     reason: 'L1 provides sandbox-radio through the shared development tool registry.',
   },
+  'src/sim/ai/types.ts:InfectedState.model': { levels: [4, 10], reason: 'L4 preserves transformed actor appearance and L10 temporarily substitutes the reference-capture model.' },
+  'src/levels/L3/labApi.ts:LevelTools.fixture-army-boom': { levels: [3], reason: 'L3 stages its scene boom and owns admission and bystander clearance before closing.' },
+  'src/levels/L10/labApi.ts:LevelTools.scene-fixture-camera': { levels: [10], reason: 'L10 applies production follow framing for its finale and pursuer scene fixtures.' },
+  'src/levels/L10/labApi.ts:LevelTools.scene-fixture-campaign': { levels: [10], reason: 'L10 updates the campaign overlay during its finale fixture frames.' },
+  'src/levels/L2/labApi.ts:LevelTools.truck-ride-remaining': { levels: [2], reason: 'L2 reports remaining authored ride distance from its owned truck driver state.' },
+  'src/levels/L10/labApi.ts:LevelTools.scene-mega-sample': { levels: [10], reason: 'L10 samples pursuit movement and residency for the scene probe.' },
+  'src/levels/L10/labApi.ts:LevelTools.scene-mega-report': { levels: [10], reason: 'L10 formats pursuit measurements and snapshots for scene reports.' },
+  'src/levels/L10/labApi.ts:LevelTools.scene-mega-reference': { levels: [10], reason: 'L10 owns temporary pursuit actor models used by reference captures.' },
   'src/levels/L10/labApi.ts:LevelTools.cure-controller': {
     levels: [10],
     reason: 'L10 provides cure-controller through the shared development tool registry.',
@@ -284,6 +300,7 @@ export const runtimeFieldSeams = {
     levels: [9],
     reason: 'L9 provides vehicle-durability through the shared development tool registry.',
   },
+  'src/sim/level/labFixture.ts:LabEncounterHost.id': { levels: [10], reason: 'L10 interprets its authored encounter scene field before shared actor staging invokes the encounter host.' },
   'src/sim/level/labFixture.ts:LabEncounterHost.actors': {
     levels: [10],
     reason: 'L10 supplies LabEncounterHost.actors: The scene actors this encounter appends (empty for an unknown id).',
@@ -389,10 +406,6 @@ export const runtimeFieldSeams = {
     reason: 'The L4 wire-wall archetype supplies the height its climbers can vault.',
   },
 
-  'src/sim/level/levelRules.ts:LevelRules.props.alarmsArmOn': {
-    levels: [1],
-    reason: 'L1 binds parked-car alarm arming to its authored outbreak event.',
-  },
   'src/sim/missions/types.ts:MissionDef.gates.open': {
     levels: [5],
     reason: 'L5 supplies its authored initial gate state while assembling the mission.',

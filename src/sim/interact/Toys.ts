@@ -9,7 +9,7 @@ import { dHypot, dSin } from '../../core/deterministicMath';
 /** Serialized toy component (dumpster, car alarm, car wash). Gates are plain `interactable` devices. */
 export interface ToyState {
   kind: 'dumpster' | 'car-alarm' | 'carwash';
-  /** Car alarms stay dormant (no prompt) until the level's arming event (the level's `props.alarmsArmOn` rule) or `armAlarms()`. */
+  /** Car alarms stay dormant (no prompt) until their owner calls `armAlarms()`. */
   locked?: boolean;
   /** Alarm or wash running until this tick. */
   until: number;
@@ -106,9 +106,6 @@ export class Toys {
     world.events.on('interact.completed', e => {
       if (e.type === 'interact.completed') this.completed(e.id);
     });
-    // Read at construction: a world whose scenario (world.level) is set later keeps its alarms dormant.
-    const arm = world.rules.props.alarmsArmOn;
-    if (arm) world.events.on(arm, () => this.armAlarms());
     // Kicking or attacking a parked alarm car (player attack, car within reach and in front) sets it off like interacting.
     world.events.on('combat.attack', e => {
       if (e.type !== 'combat.attack' || e.sourceId !== 1) return;

@@ -32,7 +32,7 @@ export function finishSpecial(sys: SpecialLifecycleContext, sourceId: number): b
     a.obstructionUntil ?? 0,
   );
   b.specialRecoveryUntil = a.recoveryUntil;
-  sys.world.systems.infected!.events.emit({ type: 'special.recovering', tick: sys.world.tick, actorId: sourceId, cancelled: false });
+  sys.world.systems.infected!.notifySpecialRecovery({ type: 'special.recovering', tick: sys.world.tick, actorId: sourceId, cancelled: false });
   e.combat!.attacking = false;
   sys.world.events.emit({
     type: 'infected.special',
@@ -59,7 +59,7 @@ export function cancelSpecial(sys: SpecialLifecycleContext, sourceId: number): v
     b.specialRecoveryUntil ?? 0,
     sys.world.tick + (b.alphaType ? 48 : infectedSpecialRecoveryTicks),
   );
-  sys.world.systems.infected!.events.emit({ type: 'special.recovering', tick: sys.world.tick, actorId: sourceId, cancelled: true });
+  sys.world.systems.infected!.notifySpecialRecovery({ type: 'special.recovering', tick: sys.world.tick, actorId: sourceId, cancelled: true });
   sys.world.events.emit({
     type: 'infected.special',
     tick: sys.world.tick,

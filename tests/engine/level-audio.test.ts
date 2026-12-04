@@ -171,3 +171,32 @@ test('audio prefetch task budget bounds preparation without changing task order'
   expect(prepare).not.toHaveBeenCalled();
   expect(load).not.toHaveBeenCalled();
 });
+
+test('crossing engine stages retain their shared layers, roughness and no-fire policy', () => {
+  const loop = vi.fn(), stopLoop = vi.fn();
+  const host = { loop, stopLoop } as unknown as AudioEventHost;
+  const entity = { vehicle: { floor: true, stage: 3 } } as unknown as import('../../src/sim/world/types').EntitySnapshot;
+  const event = { type: 'vehicle.sound', phase: 'engine', tick: 1, rpm: 3500, inCar: false } as Extract<GameEvent, { type: 'vehicle.sound' }>;
+  const context = { entity, source: 7, position: { x: 0, z: 0 } };
+  expect(levelAudio('L9')!.vehicleEngine!(event, host, context)).toBe(true);
+  expect(loop).toHaveBeenCalledWith('vehicle:7:low', 'vehicle.engine-low', expect.objectContaining({ gain: 0.5, lowpass: 1900, rate: 1.1 * 0.78 }), 7);
+  expect(loop).toHaveBeenCalledWith('vehicle:7:sputter', 'vehicle.sputter', expect.objectContaining({ gain: 0.5, rate: 0.84, lowpass: 1900 }), 7);
+  expect(stopLoop).toHaveBeenCalledWith('vehicle:7:fire');
+  loop.mockClear();
+  entity.vehicle!.floor = false;
+  expect(levelAudio('L9')!.vehicleEngine!(event, host, context)).toBe(false);
+  expect(loop).not.toHaveBeenCalled();
+});
+
+test('crossing damage effects use staged exhaust while ordinary vehicles retain ordinary bursts', () => {
+  const vehicle = levelPackage('L9')!.presentation!.vehicle!;
+  const entity = { vehicle: { floor: true, stage: 4 } } as unknown as import('../../src/sim/world/types').EntitySnapshot;
+  expect(vehicle.smokeColumn!(entity, true)).toEqual({ rate: 2.5, size: 1.8, shade: 0.22, trail: 0.7 });
+  const ordinary = vi.fn();
+  vehicle.damageEffects!(entity, {}, ordinary);
+  expect(ordinary).not.toHaveBeenCalled();
+  entity.vehicle!.floor = false;
+  expect(vehicle.smokeColumn!(entity, false)).toBeUndefined();
+  vehicle.damageEffects!(entity, {}, ordinary);
+  expect(ordinary).toHaveBeenCalledOnce();
+});

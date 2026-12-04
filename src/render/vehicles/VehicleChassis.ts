@@ -1,3 +1,4 @@
+import { presentationOf } from '../../presentation/levelPresentation';
 /** Wheel sampling, suspension interpolation and chassis settling on the rendered ground. */
 import { Matrix4, Vector3, Group, Mesh, type SphereGeometry, type MeshBasicNodeMaterial, type Object3D } from 'three/webgpu';
 import type { VehicleDef } from '../../data/vehicles';
@@ -9,6 +10,18 @@ export class VehicleChassis {
   private readonly tyreContacts = new Map<string, Vector3[]>();
   private readonly contact = new Vector3();
   constructor(private readonly world: SimWorld) {}
+  /** Ordinary chassis effects with the owning package's explicit visibility overrides. */
+  poseDamage(entity: Car['entity'], record: Pick<Record, 'door' | 'smoke' | 'fire'>): void {
+    const state = entity.vehicle!;
+    record.smoke.visible = state.damage !== 'normal';
+    const visibility = presentationOf(this.world).vehicle?.damageVisibility?.(entity);
+    if (visibility) {
+      record.door.visible = visibility.door;
+      record.smoke.visible = visibility.smoke;
+    }
+    record.fire.visible = state.damage === 'burning' || state.damage === 'exploded';
+    record.smoke.position.y = (this.world.tick % 60) / 120;
+  }
   clear(): void {
     this.tyreContacts.clear();
   }

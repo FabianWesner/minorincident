@@ -1,3 +1,4 @@
+import { presentationOf, ordinaryVehicleReadout } from '../../presentation/levelPresentation';
 import { vehicleTraits } from '../../data/vehicles';
 /** Vehicle durability, minigun heat and the current vehicle exit hint. */
 import type { Game } from '../../game/Game';
@@ -24,23 +25,13 @@ export class HudVehicleIndicators {
         : null;
     setHidden(this.panels.durabilityPanel, !apc);
     if (apc) {
-      const fraction = clamp(apc.health.current / apc.health.max),
-        floor = !!apc.vehicle?.floor && apc.health.current <= 0;
+      const fraction = clamp(apc.health.current / apc.health.max);
       style(this.panels.durability.fill, 'width', `${fraction * 100}%`);
-      const warning = !floor && fraction <= 0.25 ? ' · CRITICAL' : '';
-      text(
-        this.panels.durability.label,
-        floor ? 'APC barely functional' : `APC armor ${Math.ceil(apc.health.current)} / ${apc.health.max}${warning}`,
-      );
+      const readout = presentationOf(world).vehicle?.durabilityReadout?.(apc) ?? ordinaryVehicleReadout(apc);
+      text(this.panels.durability.label, readout.label);
       attribute(this.panels.durability.root, 'aria-valuenow', String(fraction * 100));
-      attribute(
-        this.panels.durability.root,
-        'aria-valuetext',
-        floor ? 'Barely functional' : `${Math.ceil(apc.health.current)} of ${apc.health.max}`,
-      );
-      attribute(this.panels.durabilityPanel, 'data-stage', String(apc.vehicle?.stage ?? 0));
-      attribute(this.panels.durabilityPanel, 'data-floor', String(floor));
-      attribute(this.panels.durabilityPanel, 'data-warning', String(!floor && fraction <= 0.25));
+      attribute(this.panels.durability.root, 'aria-valuetext', readout.valueText);
+      for (const [name, value] of Object.entries(readout.attributes)) attribute(this.panels.durabilityPanel, name, value);
     }
   }
   /** Minigun heat bar and mount hint; returns the gun for the weapon panel. */
@@ -67,7 +58,7 @@ export class HudVehicleIndicators {
       carId = v?.active ?? null,
       car = carId !== null ? v!.cars.get(carId) : undefined;
     let action = '';
-    if (car) action = car.entity.vehicle?.floor ? '' : 'Get out';
+    if (car) action = presentationOf(world).vehicle?.exitHint?.(car.entity) ?? 'Get out';
     else if (v?.bicycle?.riding) action = 'Get off';
     else if (gun?.mounted) action = 'Leave the gun';
     this.presentVehicleHint(action);

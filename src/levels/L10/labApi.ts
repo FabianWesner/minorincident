@@ -1,3 +1,5 @@
+import { applyFixtureCamera } from './labCamera';
+import { sampleMega, megaReport, megaReference, updateFixtureCampaign } from './labProbes';
 /** Exposes the level's simulation and Scene Lab tools through its package capabilities. */
 import { cure, curePursuitRoute } from './district';
 import { levelTenMission } from './mission';
@@ -8,6 +10,11 @@ import { cureEncounterSlots } from './encounters';
 import { cureEncounterSpot } from './encounters';
 import { cureScene, setupFixture, encounterTool, sampleCure } from './labFixtures';
 export const labTools = {
+  'scene-fixture-camera': applyFixtureCamera,
+  'scene-fixture-campaign': updateFixtureCampaign,
+  'scene-mega-sample': sampleMega,
+  'scene-mega-report': megaReport,
+  'scene-mega-reference': megaReference,
   'cure-scene-ids': cureScene,
   'cure-district': cure,
   'cure-pursuit-route': curePursuitRoute,
@@ -23,6 +30,11 @@ export const labTools = {
 };
 declare module '../../sim/level/levelTools' {
   interface LevelTools {
+    'scene-fixture-camera': typeof applyFixtureCamera;
+    'scene-fixture-campaign': typeof updateFixtureCampaign;
+    'scene-mega-sample': typeof sampleMega;
+    'scene-mega-report': typeof megaReport;
+    'scene-mega-reference': typeof megaReference;
     'cure-scene-ids': typeof cureScene;
     'cure-district': typeof cure;
     'cure-pursuit-route': typeof curePursuitRoute;

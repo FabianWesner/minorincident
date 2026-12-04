@@ -117,6 +117,11 @@ export const sharedLevelData: Readonly<Record<string, string>> = {
 
 /** Reviewed neutral geometry, numeric tuning, serialized state and measurements. Each field is named explicitly; new fields gain no exemption from their type alone. */
 export const sharedRuntimeData: Readonly<Record<string, string>> = {
+  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.label': 'Durability panel text consumed uniformly for ordinary and authored vehicle readouts.',
+  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.valueText': 'Accessible health description rendered as ordinary text for every vehicle readout.',
+  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.attributes': 'Panel metadata emitted uniformly as DOM attributes without selecting gameplay behavior.',
+  'src/data/audioCues.ts:TimedAudioCue.cue': 'Ordinary cue identity supplied by offline schedules and interpreted uniformly by the audio graph.',
+  'src/data/audioCues.ts:TimedAudioCue.time': 'Absolute offline playback time used arithmetically to schedule each ordinary audio cue.',
   'src/sim/ai/types.ts:InfectedSpecialAttack.projectile.radius': 'Physical collision radius carried by every common and arena projectile and used arithmetically for swept contact.',
   'src/sim/ai/types.ts:InfectedSpecialAttack.projectile.range': 'Travel distance carried by every common and arena projectile and used arithmetically for motion and expiry.',
 
@@ -166,10 +171,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Tick until which the panel cue stays visible; the shared HUD compares the world tick.',
   'src/presentation/levelPresentation.ts:LevelEnding.phaseTicks':
     'Ticks per ending phase, consumed by the shared ending timeline and its CSS delay.',
-  'src/levels/L1/doorRoute.ts:routeAt.dz': 'Route tangent Z returned by the level\'s door route and consumed by the shared rush command.',
-  'src/levels/L1/doorRoute.ts:routeAt.dx': 'Route tangent X returned by the level\'s door route and consumed by the shared rush command.',
-  'src/levels/L1/doorRoute.ts:P.z': 'Authored door-route point Z consumed by the shared route interpolation.',
-  'src/levels/L1/doorRoute.ts:P.x': 'Authored door-route point X consumed by the shared route interpolation.',
+  'src/core/polyline.ts:routeAt.dz': 'Geometric tangent Z of a sampled planar route, consumed arithmetically by movement.',
+  'src/core/polyline.ts:routeAt.dx': 'Geometric tangent X of a sampled planar route, consumed arithmetically by movement.',
   'src/audio/AudioGraph.ts:PlayOptions.distanceCutoffM':
     'Shared numeric data for PlayOptions.distanceCutoffM: Stop a positional one-shot once its listener leaves the authored hearing radius.',
   'src/audio/AudioGraph.ts:PlayOptions.time': 'Numeric PlayOptions.time value consumed by the common calculation for this record.',

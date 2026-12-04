@@ -151,8 +151,6 @@ export interface LevelRules {
   readonly props: {
     /** Reserved set-piece boxes and route corridors excluded from carried displacement; empty keeps every location. */
     readonly displacedExclusions: readonly PlacementExclusion[];
-    /** Story event that arms parked car alarms; null leaves them dormant until armAlarms(). */
-    readonly alarmsArmOn: GameEvent['type'] | null;
     /** World heights (m) of barricade slots on raised ground, keyed by slot id. */
     readonly raisedSlots: Readonly<Record<string, number>>;
     /** The courier may build barricades (worlds without a level always may). */
@@ -265,7 +263,6 @@ export const defaultLevelRules: LevelRules = {
   weather: { timeline: null, fogZones: [] },
   props: {
     displacedExclusions: [],
-    alarmsArmOn: null,
     raisedSlots: {},
     playerBarricades: false,
   },
