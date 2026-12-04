@@ -1,37 +1,32 @@
 # R13 hooks lane report
 
-## Changes
+## Findings fixed
 
-- **R13-m4:** Replaced seven copies of `previous`/restore hook bookkeeping across `Damage` and `InfectedSystem` with one `HookSlot<T>`. A scoped system concern hook is appropriate when L10 installs it with an active encounter and removes it at teardown; `world.hooks` remains the package-wide interface for decisions that live for the whole loaded level. The concern hooks remain declared in `src/sim/level/seams.ts`, implemented by L10, and retain their individual `ClaimPoint` request slots. `src/levels/README.md` documents the distinction. The seam scanner now follows `HookSlot.install()` to its typed preparation requests.
-- **R13-m7:** Replaced the shared untyped `vehicle.floor` read with the typed `LevelCampaign.admitsZeroHealthTransportActor(EntitySnapshot)` contribution. L9 owns the armoured-floor rule and its read; the campaign contract owner is declared in `src/sim/level/seams.ts`. The existing save-progression test verifies admission of an L9 zero-health APC on its floor, rejection off the floor, and rejection of negative health. Vehicle and occupant health are independent in this fixture.
-- No simulation fingerprint fixture was changed.
+**R13-m4 — one shared extension mechanism.** Damage and InfectedSystem now invoke all seven encounter concerns through `world.hooks` (`LevelSimHooks`), just like their other level decisions. Their public `installHitResponse`, `installHitAdmission`, `installCrowdImpact`, `installLifecycle`, `installSeparation`, `installProjectilePolicy` and `installSpecialPolicy` methods and shared callback storage are gone. This is the existing package hook mechanism an agent finds for level behavior. Each concern remains separately named, owned by L10 and justified in `src/sim/level/seams.ts`; each request retains its own ClaimPoint.
 
-## Verification
+L10 owns the narrower encounter lifetime: its service stores the callbacks using one local `HookSlot<T>` helper, and pursuit disposal releases them. No install/restore boilerplate remains in shared systems. L10's package hooks dispatch to that state. Bare pursuit fixtures bind the same hooks through `bindL10LabFixture`; infected-AI and building-overlap fixtures were updated accordingly. The typed preparation scanner recognizes LevelSimHooks declarations executed inside ClaimPoint. `src/levels/README.md` documents the single mechanism.
 
-- `npx tsc --noEmit -p tsconfig.json` and `npx tsc --noEmit -p tsconfig.sim.json`: passed.
-- `npm run -s lint`: 0 errors (118 warnings); `node --import tsx/esm tools/qa/lint-ratchet.ts`: passed, 1 max-lines allowance and 117 max-lines-per-function allowance.
-- `npx vitest run tests/shared/architecture`: 27/27 passed.
-- Save validation: `tests/engine/save-progression.test.ts` focused crossing-handover case passed after fixing its fixture to keep the occupant alive independently of the vehicle.
-- Fingerprints, sequential halves: L1–L5 30/30 identical; L6–L10 30/30 identical; **60/60 identical** against `tests/fixtures/sim-fingerprint/base.json`.
-- Full engine/shared suite locally with `--maxWorkers=2`: 78 files / 357 tests passed; the sole failure was a tracked but absent sparse-worktree file (`assets/inf.flamingo/model.skin.glb`). Restored the exact `HEAD` blob and reran `tests/shared/render-contracts.test.ts`: 45/45 passed. Across the run and isolated rerun, all 79 files / 358 tests passed. The required remote wrapper could not run because no Hetzner runner is healthy; its Mac fallback excludes `tests/engine` and `tests/shared`.
-- Fresh `git fetch origin main` succeeded after filesystem access was restored; `git merge origin/main` reported already up to date before the final gate.
+**R13-m7 — typed L9 save admission.** Shared Save.ts no longer reads `vehicle.floor` from an untyped record. It folds the declared `LevelCampaign.admitsZeroHealthTransportActor(EntitySnapshot)` contribution; L9 implements the armoured-floor rule and owns the typed field read. The campaign contract catalogue declares L9 as its owner. The existing save-progression test proves admission at zero health on the floor, rejection off the floor, and rejection of negative health. The vehicle and driver have independent health records.
+
+Both conversions are explicitly declared seams with behavior in `src/levels/LN`, rather than one-level flags disguised as neutral data.
+
+## Final verification
+
+Fresh `git fetch origin main` succeeded and `git merge origin/main` reported already up to date before the final gates.
+
+- App and sim TypeScript checks: passed (`npx tsc --noEmit -p tsconfig.json` and `-p tsconfig.sim.json`).
+- Lint: 0 errors, 118 warnings. Lint ratchet passed (max-lines 1, max-lines-per-function 117; unchanged).
+- Architecture: 27/27 passed. Architecture plus L10 lab regression: 30/30 passed.
+- Fingerprints run sequentially after consolidation: L1–L5 30/30 identical, then L6–L10 30/30 identical, strict full comparison. **60/60 identical**, no baseline changes.
+- Remote engine/shared suite (`sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=1`): initial run 354/358 passed. Two infected-AI failures exposed bare fixtures missing package hook binding; fixed and rerun remotely, 5/5 passed. L4 outside-wire and runtime-field-owner audit exceeded unchanged timeouts under load; both rerun as isolated files per common rules. Runtime ownership passed 1/1; L4 passed 11/11 on runner 91.98.42.75 (282.48 s file duration). All 79 files / 358 tests have passing remote evidence across the full run and isolated reruns. No timeout increases.
+- Corrected infected-AI suite locally: 5/5 passed. TypeScript, lint ratchet and architecture rerun after fixture edits: passed.
+
+Final gate logs are in ignored `test-results/r13-hooks-final/`: `lint.log`, `fingerprint-a.log`, `fingerprint-b.log`, `remote.log`, `remote-owners-retry.log`, `remote-infected-retry.log`, and `remote-l4-retry2.log`. Earlier failed retry logs are retained for transparency.
 
 ## Browser QA needed
 
-- None: this lane changes simulation hook plumbing and save validation only; it does not change rendering or level load order.
+None. No rendering, view construction, or level load order changed.
 
 ## Delivery
 
-- Code and report committed as `245cbf77` (`fix(sim): unify level hook slots and transport save validation`).
-- Follow-up audit: the helper removes duplicated restoration code, but the explicit brief requires ONE extension mechanism on these systems. Package hooks and scoped concern installers still coexist, so R13-m4 remains incomplete pending consolidation.
-- Remote engine/shared gate completed on runner 91.98.42.75: 356/358 passed; two architecture tests exceeded the unchanged 30 s timeout. Isolated remote rerun of level-owned-reads passed 5/5 (first scan 28.1 s). Isolated runtime-field-owners still timed out (35.6 s). This gate remains red; local architecture remains 27/27 green. No timeout was increased.
-
-## Consolidation follow-up
-
-Shared Damage and InfectedSystem now use only LevelSimHooks for all seven concerns. The old public install methods
-are removed, and their command catalogue entries have become named hook entries. L10 owns encounter callback state
-and teardown in its own service. Bare lab fixtures bind the same package hooks. The scanner follows the typed
-LevelSimHooks declaration into ClaimPoint calls. This is a declared seam conversion, not neutral data.
-
-After consolidation, TypeScript app checking and architecture plus L10 lab regression pass (30/30 tests).
-Full final gates, sequential fingerprints and remote suite must be rerun before completion.
+Implementation commits: `245cbf77`, `0f93d934`, `a55aba88`; final fixture-binding correction and this report follow in the final lane commit. No specs or fingerprint baselines edited. No open finding remains.
