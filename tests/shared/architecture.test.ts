@@ -322,7 +322,7 @@ function assertRuntimeValueAndWriteShapeFixture(): void {
     mkdirSync(resolve(root, 'src/levels/L1'), { recursive: true });
     mkdirSync(resolve(root, 'src/levels/L2'), { recursive: true });
     writeFileSync(resolve(root, 'src/shared/types.ts'), `
-export interface Item { paddedNull: string | null; multiplier: 0 | 1 | 2; mode: 'plain' | 'gate' }
+export interface Item { paddedNull: string | null | undefined; multiplier: 0 | 1 | 2; mode: 'plain' | 'gate' }
 export const baselineTraits: Item = { paddedNull: null, multiplier: 0, mode: 'plain' };
 export class Registry { item: Item = baselineTraits; items: Item[] = []; read() { return [this.item.paddedNull, this.item.multiplier, this.item.mode]; } }
 export const knobs: Item[] = [];
@@ -331,7 +331,7 @@ export function makeItem(multiplier: number, mode: 'plain' | 'gate'): Item { ret
 `);
     writeFileSync(resolve(root, 'src/levels/L1/write.ts'), `
 import { register, type Item } from '../../shared/types';
-const padded: Partial<Item> = { paddedNull: null, multiplier: 0, mode: 'plain' };
+const padded: Partial<Item> = { paddedNull: undefined, multiplier: 0, mode: 'plain' };
 register(padded);
 `);
     writeFileSync(resolve(root, 'src/levels/L2/write.ts'), `

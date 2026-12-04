@@ -231,7 +231,10 @@ function resolveOwners(
     const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
     const declaredType = declaration ? checker.getTypeOfSymbolAtLocation(symbol, declaration) : undefined;
     const track = !!initial?.size || !!declaredType && !!(declaredType.flags & ts.TypeFlags.BooleanLike);
-    const nonDefault = track && choices?.size && initial?.size === 1 ? [...choices].filter(([value]) => !initial.has(value)) : undefined;
+    const nullDefault = initial?.size === 1 && (initial.has('null') || initial.has('undefined'));
+    const nonDefault = track && choices?.size && initial?.size === 1
+      ? [...choices].filter(([value]) => !initial.has(value) && !(nullDefault && (value === 'null' || value === 'undefined')))
+      : undefined;
     const singletonNonDefault = nonDefault?.some(([, levels]) => levels.size === 1);
     const singletonBoolean = !initial?.size && !!declaredType && !!(declaredType.flags & ts.TypeFlags.BooleanLike) &&
       [...(choices?.values() ?? [])].some(levels => levels.size === 1);

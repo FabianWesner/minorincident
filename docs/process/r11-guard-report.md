@@ -35,3 +35,5 @@ With the asset restored, the remote engine and shared suite passed 66/66 files a
 
 The Reflect write guard also rejects deletion, prototype changes and prevention of extensions on shared records; a negative fixture exercises `Reflect.deleteProperty` alongside `Reflect.set`.
 
+Null and undefined padding are treated as the same absent value when the shared default is absent; the fixture supplies undefined against a null default and verifies that the non-null owner remains L2.
+
