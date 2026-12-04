@@ -430,7 +430,7 @@ export interface LevelController {
    *  A level that has it derives the story input lock from it. */
   story?(): StoryShot | null;
   /** A live world flag from the level's own state, answered on every read (`worldFlag` in src/sim/level/worldFlags.ts). */
-  flag?(flag: LevelFlag): boolean;
+  worldFlag?(flag: LevelFlag): boolean;
   /** Mission.dispose. */
   dispose?(): void;
 

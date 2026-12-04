@@ -20,7 +20,7 @@ import {
   typedLevelFieldWriters,
   typedHostMembers,
   typedLevelEvents,
-  typedVetoEvents,
+  typedPreparationEventClaims,
   registrySearchViolations,
 } from '../helpers/levelSeamScanner';
 import { ruleSentinels } from '../helpers/ruleSentinels';
@@ -240,7 +240,7 @@ function checkTypedVetoFixtures(): void {
     ]);
     expect(events.unresolved).toHaveLength(1);
     reject(events.unresolved);
-    expect([...typedVetoEvents(root, program)]).toEqual([
+    expect([...typedPreparationEventClaims(root, program)]).toEqual([
       'ready',
       'released',
       'cycle-a',
@@ -253,7 +253,7 @@ function checkTypedVetoFixtures(): void {
       'claim-keyed',
       'hand-rolled',
     ]);
-    reject([...typedVetoEvents(root, program)]);
+    reject([...typedPreparationEventClaims(root, program)]);
     const handRolled = handRolledClaimSlots(root, program);
     expect(handRolled).toHaveLength(1);
     expect(handRolled[0]).toContain('handSlot');

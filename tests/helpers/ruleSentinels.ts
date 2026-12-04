@@ -150,6 +150,10 @@ export function ruleSentinels(
     if (seen.has(node)) return [];
     seen.add(node);
     if (isParenthesizedExpression(node)) return candidates(node.expression, seen, dependencies);
+    // Arithmetic aliases still carry the rule value. Visit operands so the leaf is
+    // reported at the eventual comparison, while literals naturally contribute nothing.
+    if (isBinaryExpression(node) && [SyntaxKind.PlusToken, SyntaxKind.MinusToken, SyntaxKind.AsteriskToken, SyntaxKind.SlashToken].includes(node.operatorToken.kind))
+      return [...new Set([...candidates(node.left, new Set(seen), dependencies), ...candidates(node.right, new Set(seen), dependencies)])];
     if (isPrefixUnaryExpression(node) && node.operator === SyntaxKind.ExclamationToken) return candidates(node.operand, seen, dependencies);
     if (isArrowFunction(node)) {
       if (isBlock(node.body)) {
@@ -168,6 +172,8 @@ export function ruleSentinels(
         ...new Set([...candidates(node.whenTrue, new Set(seen), dependencies), ...candidates(node.whenFalse, new Set(seen), dependencies)]),
       ];
     if (isCallExpression(node)) {
+      if (isPropertyAccessExpression(node.expression) && node.expression.expression.getText() === 'Math' && ['round', 'min', 'max'].includes(node.expression.name.text))
+        return [...new Set(node.arguments.flatMap(argument => candidates(argument, new Set(seen), dependencies)))];
       const ret = tracedReturn(node);
       if (ret) return candidates(ret, seen, dependencies);
     }
