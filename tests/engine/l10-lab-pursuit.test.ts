@@ -1,0 +1,57 @@
+import { expect, test, vi } from 'vitest';
+import { emptyInput } from '../../src/core/InputFrame';
+import { setupFixture } from '../../src/levels/L10/labFixtures';
+import { l10PursuitOf } from '../../src/levels/L10/services';
+import { SimWorld } from '../../src/sim/root/SimWorld';
+
+test('bare lab pursuit advances through coarse residency into detailed movement', async () => {
+  const world = new SimWorld();
+  await world.init();
+  try {
+    world.loadScenario('horde-arena', 10);
+    expect(world.level).toBeNull();
+    const ai = world.systems.infected!;
+    vi.spyOn(ai.director, 'update').mockImplementation(() => {});
+    const courier = world.entities.get(1)!;
+    Object.assign(courier.transform, { x: 18, z: 0 });
+    world.physics.playerBody!.setTranslation(courier.transform, true);
+    setupFixture(
+      world,
+      {
+        megaAlpha: {
+          at: [-46, 2],
+          resident: [
+            [-35, -70],
+            [70, 70],
+          ],
+        },
+      },
+      {
+        vehicles: new Map(),
+        teleport: () => {},
+        registerActor: () => {},
+        frame: () => world.tick,
+        setCampaign: () => {},
+        setMegaProbe: () => {},
+        setGunProbe: () => {},
+        setCureProbe: () => {},
+      },
+    );
+    const pursuit = l10PursuitOf(world)!,
+      actor = pursuit.entity()!;
+    expect(pursuit.state.mode).toBe('coarse');
+    let detailed = false,
+      arrived = false;
+    for (let tick = 0; tick < 1500; tick++) {
+      world.applyInput(emptyInput(), 'keyboard');
+      world.update();
+      detailed ||= pursuit.state.mode === 'detailed';
+      arrived ||= pursuit.distance() < 12;
+    }
+    expect(detailed, 'the bare fixture must run its level-owned pursuit movement hook').toBe(true);
+    expect(actor.transform.x).toBeGreaterThan(-35);
+    expect(arrived, 'the pursuer must reach its ordinary close-range brain').toBe(true);
+  } finally {
+    world.dispose();
+  }
+});

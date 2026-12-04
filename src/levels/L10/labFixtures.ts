@@ -1,3 +1,4 @@
+import { drivePursuer } from './mega/driveActor';
 import { megaProfiles } from './mega/profile';
 import { l10Services } from './services';
 import { levelTen } from './index';
@@ -48,11 +49,11 @@ function setupMinigun(world: SimWorld, minigun: NonNullable<LevelSceneSpec['mini
 }
 
 function setupMegaAlpha(world: SimWorld, m: NonNullable<LevelSceneSpec['megaAlpha']>, host: LabFixtureHost): void {
-  // The synthetic lab keeps its simulation defaults while using the fixture owner's actor presentation.
+  // Keep the lab's other rules/hooks; install the owner's movement and actor presentation.
   world.level = {
     ...levelTen,
     rules: world.rules,
-    hooks: world.hooks,
+    hooks: { ...world.hooks, actorPursuit: drivePursuer },
     presentation: { ...world.level?.presentation, actor: levelTenPresentation.actor },
   };
   const box = m.resident;

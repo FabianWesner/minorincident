@@ -57,7 +57,7 @@ New pursuit-specific behavior seams are individually declared with owner `[10]` 
 | Grab telegraph, pounce landing ring, lane shape and length | Declared seams `telegraphKind`, `landingRing`, `telegraphShape`, `telegraphLength`; L10 supplies the pursuit policy. |
 | Close-grab telegraph voice | Declared seam `telegraphSound`; L10 selects its held-courier grab voice, and shared audio only recognizes the common model cue. |
 | Roar effects | Declared seam `attackCue`; L10 evaluates attack stage/timing and calls the generic effect capabilities of `ActorCueHost`. |
-| Scene Lab setup | L10's fixture binds its actor presentation while retaining the world's rules/hooks and installed profile (roaming for a bare fixture); production installation explicitly selects the armoured-trail profile. |
+| Scene Lab setup | L10's fixture binds its actor presentation while retaining the world's rules/other hooks and installed profile (roaming for a bare fixture); production installation explicitly selects the armoured-trail profile. |
 
 The synthetic fixture binding is separately declared as `SimWorld.level` in `runtimeFieldSeams.ts`. Every presentation callback has owner `[10]` and its own reason in `src/render/levelViewSeams.ts`. No shared simulation or render policy reads `infected.pursuit`, `megaPhase` or `rules.mega`. Existing actor serialization fields remain individually declared for backward-compatible saves, rather than being renamed into replacement flags.
 
@@ -82,3 +82,19 @@ Only the five Mega exemption entries were changed in `tests/shared/architecture.
 Baseline SHA-256: `47342ff5cbe23504364bd75d90f024932ac3cc0437debc93496fb7460072f14e`. The fixture file has no lane commits and no working-tree diff.
 
 Open items: none. No check remains running. The full remote batch and its isolated reruns are reported separately above; no aggregate rerun or timeout increase was used to hide a failure.
+
+## Merge-gate follow-up: bare Scene Lab arrival
+
+The bare fixture bound L10 actor presentation but retained the sandbox hooks unchanged. The pursuit's tick listener updated route/state; actual movement runs through the declared `hooks.actorPursuit` seam. Without that hook the actor stayed coarse and barely moved. `setupMegaAlpha` now installs the existing L10 `drivePursuer` hook while retaining the sandbox rules and other hooks. This uses the existing declared owner `[10]` seam; no shared slot, presence test or new policy field was added.
+
+`tests/engine/l10-lab-pursuit.test.ts` exercises the real fixture installer in a bare sandbox with the arrival row's spawn, courier and resident box. It runs 1500 ordinary world ticks and requires coarse → detailed movement, residency entry and close-range arrival. It failed before the fix and passes after it. Focused test + architecture: 21/21, `/tmp/r10-mega-fix-focused.log`.
+
+Merged `origin/main` through `189bd84b`, including ancestor `db44b73b`, in `57a6a3dd`. Both independent sets of neutral-data catalogue entries were retained in the merge conflict.
+
+Browser verification must run through the orchestrator; this lane does not open listeners. Exact command:
+
+```sh
+E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/scenelab/cli.ts specs/scenes/catalog/inf-mega-arrival.json --backend webgl2 --tier high --out <dir>
+```
+
+Follow-up gates: pending. No scene specification, threshold, timeout or fingerprint baseline was changed.
