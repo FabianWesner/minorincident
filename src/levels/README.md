@@ -59,7 +59,8 @@ restore path upgrades the actor before applying both the shared and level tick d
    reject or override a shared step. Boolean `prepare*`/`begin*` methods, one-caller setters/commands on
    `world.systems.*` or `world.solids.*` (including aliases) that select level behavior, sentinel/nullable switches and
    one-level literal-union values are seams too. The architecture guard inventories shared members by TypeChecker
-   symbol. Reviewed generic capabilities and plain data are classified in `tests/helpers/levelCapabilities.ts`, without
+   symbol. Reviewed generic capabilities and plain data are classified in `tests/helpers/levelCapabilityCatalog.ts`,
+   `tests/helpers/levelDataCatalog.ts`, and `tests/helpers/runtimeFieldCatalog.ts`, without
    level owners; that list must never exempt a shared branch selected for one level. Unknown one-caller members fail
    until reviewed. The guard rejects every undeclared behavior seam. There is no
    numeric cap on declared seams; do not disguise a real level difference to lower the count.

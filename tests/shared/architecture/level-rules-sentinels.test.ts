@@ -1,6 +1,8 @@
+import { assertLiteralRules, assertPolicyAllowlist, singleLevelBooleanRules } from '../../helpers/policyArchitecture';
+import { assertSentinelRules } from '../../helpers/sentinelArchitecture';
 import { test } from 'vitest';
 import * as support from '../../helpers/architectureSupport';
-const { assertLiteralRules, assertPolicyAllowlist, assertSentinelRules, expect, singleLevelAllowlist, singleLevelBooleanRules } = support;
+const { expect, singleLevelAllowlist } = support;
 
 test('one-level boolean LevelRules fields are eliminated (short justified allowlist only)', () => {
   const singleLevel = singleLevelBooleanRules();
