@@ -1,5 +1,5 @@
-/** R12-m5: the level-view host reads GameView services through getters, and every registered level builds its
- * setup-stage views (and its interaction-object factory) with a stub host, without WebGPU or a real GameView. */
+/** The level-view host reads GameView services through getters, and every registered level builds every stage
+ * (and its interaction-object factory) with a stub host, without WebGPU or a real GameView. */
 import { describe, expect, test } from 'vitest';
 import type { PerspectiveCamera, Scene } from 'three/webgpu';
 import { createLevelViewHost } from '../../src/render/game/levelViewHost';
@@ -15,14 +15,19 @@ import { levelViews } from '../../src/levels/views';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 
 function stubWorld(level: string): SimWorld {
-  return { scenario: level, tick: 0, systems: { missions: { def: { id: level }, state: {} } } } as unknown as SimWorld;
+  return {
+    scenario: level,
+    tick: 0,
+    entities: { restoreEpoch: 0, values: () => [] },
+    systems: { missions: { def: { id: level }, state: {} } },
+  } as unknown as SimWorld;
 }
 
 /** A host built from mutable holders: the getters must read the current value, not a construction snapshot. */
 function mutableHost(world: SimWorld) {
   const held = {
     actors: { character: { name: 'before' } } as unknown as SceneActors,
-    districts: { materials: null } as unknown as SceneDistricts,
+    districts: { materials: null, configurePostEffect() {} } as unknown as SceneDistricts,
     courier: { presentedStage: undefined } as unknown as CourierPresenter,
   };
   const host = createLevelViewHost({
@@ -67,14 +72,16 @@ describe('level view host', () => {
     expect(nextCourier.presentedStage).toBe(stage);
   });
 
-  test('every registered level builds its setup views and interaction factory with a stub host', async () => {
+  test('every registered level builds its stage views and interaction factory with a stub host', async () => {
     const registry: LevelViewRegistry = levelViews;
     for (const level of Object.keys(registry)) {
       const world = stubWorld(level);
       const { host } = mutableHost(world);
       const scene = new LevelSceneViews(world, registry, host, () => 0);
       expect(() => scene.interactionObjectFactory()).not.toThrow();
-      await expect(scene.add('setup')).resolves.toBeUndefined();
+      for (const stage of ['early', 'actors', 'setup'] as const) {
+        await expect(scene.add(stage), `${level} ${stage}`).resolves.toBeUndefined();
+      }
       // Setup views that read services through the host still see the current ones.
       expect(host.materials).toBeNull();
     }

@@ -25,7 +25,7 @@ export class LevelSceneViews {
     return this.levelViewsFor().find(views => views.interactionObjectFactory)?.interactionObjectFactory;
   }
   vehicleDamageModel(entity: EntitySnapshot, model: Object3D) {
-    for (const views of Object.values(this.registry)) {
+    for (const views of this.levelViewsFor()) {
       const damage = views?.vehicleDamageModel?.(entity, model);
       if (damage) return damage;
     }
