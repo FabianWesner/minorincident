@@ -1,6 +1,6 @@
 # R10-m10 — Mega pursuit ownership
 
-Status: implementation committed at `11081c16`; final strict fingerprints and remote suite are running.
+Status: implementation committed through `e3cc7ded`; final strict fingerprints and remote suite are running.
 
 ## Ownership and moves
 
@@ -16,9 +16,10 @@ All behavior seams below have owner `[10]` and individual reasons in `src/sim/le
 
 | Conversion | Decision and implementation |
 | --- | --- |
+| Snapshot and disposal | L10-owned `LevelWorldServices.seams` / `stateSnapshot` adapters; new generic `LevelWorldServices.dispose` callback and `SnapshotSeam.afterMission` ordering marker are declared seams, owner `[10]`. L10 explicitly requests restoration after controller state, preserving the old order without a shared Mega slot Shared reset invokes it without a pursuit slot or presence check. |
 | Global movement and local notice | Seam: `hooks.actorPursuit`; L10 selects its courier target and coordinates close support with global movement. |
 | Attack start and update | Seams: `special.starting`, `special.updating`; L10 orchestrates pursuit policy using exported common lifecycle steps. |
-| Recovery, cancelled cooldowns and held-courier release | Seams: `special.recovering`, `special.cancelling`; L10 writes existing actor deadlines and releases its held courier before cancellation. |
+| Recovery and cancelled cooldowns | Seam: `special.recovering`; L10 writes existing actor deadlines. Generic held-actor release remains shared because ordinary Alpha grabs also use it. |
 | Support selection and close Alpha roster | Seams: `support.considering`, `alpha.special.considering`; L10 owns its roster, bands and sequence. |
 | Provocation, smoke and outrunning | Seam: `targeting.considering`; L10 retains its global target. |
 | Separation pose and cumulative shift | Seams: `separation.pose.considering`, `separation.shift.considering`; L10 owns the per-tick displacement map. |
@@ -30,8 +31,9 @@ All behavior seams below have owner `[10]` and individual reasons in `src/sim/le
 | Alpha move distance bands | Neutral data: L10 passes the same numeric min/max/above distance shape used by ordinary Alpha definitions to common range arithmetic. Its typed field ownership is declared separately. |
 | Corpse radius | Neutral model geometry: all Alpha looks supply a measured corpse radius, including L9's staged model. Shared code reads the radius without a Mega presence test. |
 | Population retirement and quota exclusions | Removed redundant pursuit filters: the existing Alpha protection and authored variant quota data already cover the production actor. |
-| Spawn subtype and rider unseating | L10 clears the normal Alpha subtype after spawn; the shared rider rule already uses the Alpha archetype's unseating trait. |
+| Spawn subtype and rider unseating | L9 clears its staged model subtype and L10 clears its pursuit subtype after ordinary spawn; the shared rider rule already uses the Alpha archetype's unseating trait. |
 | Checkpoint attack identity | Seam: `loadout.sequence.preparing`; L10 keeps restored attack IDs above its retained rocket history. |
+| Armour and rear vulnerability | Declared `hooks.damageScale` seam; L10 evaluates its armour profile, phase, facing and weakness window. Shared damage multiplies by the returned numerical scale. |
 | Damage amount, mortality and rocket deduplication | Seams: `damage.amount.preparing`, `damage.screening`, `damage.admitting`; L10 owns rocket fractions, health-floor damping, cure mortality and history. |
 | Faction admission, poise, knockdown and crowd impacts | Individually declared damage seams; L10 owns landing provenance and pursuit responses. Landing provenance is declared in L10's `damageEvents.ts`, not read by shared code. |
 | Pipe-bomb cooldown | Seams: `damage.floor.considering`, `damage.flooring`; the ordinary floor reaction stays shared. |
@@ -42,7 +44,8 @@ All behavior seams below have owner `[10]` and individual reasons in `src/sim/le
 | `megaRocketIds` | Declared actor-field seam: L10 owns bounded deduplication history and restore sequencing. |
 | `megaStaggerReady`, `pipeBombReady` | Declared actor-field seams: L10 owns the interruption and pipe-bomb cooldowns. Shared tick descriptors only rebase saved deadlines. |
 | `megaCloseGrab` | L10-owned attack module augmentation in `mega/movePolicy.ts`; its saved name is retained. The shared reader moved to the declared `telegraphSound` seam, so the shared field declaration and obsolete shared-reader ownership entry are removed. |
-| `grabbedId`, `grabReleaseTick`, `obstructionUntil` | Declared attack-field seams: L10 owns its close-grab identity, held actor, release and wall-impact recovery. Existing snapshot names are retained; all policy readers/writers are in L10. |
+| `grabbedId`, `grabReleaseTick` | Neutral identity/deadline data shared by ordinary Alpha and pursuit grabs. Generic `releaseHeldActor` clears the held actor and its matching deadline; it has no pursuit presence test. |
+| `obstructionUntil` | Declared attack-field seam: L10 supplies its wall-impact recovery deadline; common recovery consumes the deadline with `Math.max`. The saved name is retained. |
 
 `src/data/megaAlpha.ts` → `src/levels/L10/mega/constants.ts`; the Mega-only move rosters also moved there from `src/data/alphaTypes.ts`. QA and Scene Lab import the owning package's constants. Profiles, Mega-only attack metadata (`megaGrabM`, rage/throw/extended/rubble selection, custom bands/radius) and the pipe-bomb rearm interval moved to L10. Their shared definition members were removed; common Alpha definitions contain only common behavior. `src/data/megaPresentation.ts` remains shared because the L9 staged model, L10, HUD/model/audio code and debug specimens consume its model recognition and proximity presentation table. Its model predicate no longer reads the pursuit component.
 
@@ -62,11 +65,17 @@ The synthetic fixture binding is separately declared as `SimWorld.level` in `run
 
 Only the five Mega exemption entries were changed in `tests/shared/architecture.test.ts`: scanner entries 13 → 8, exempted occurrences 37 → 14 (23 removed: 17 pursuit + 6 armour occurrences). No other architecture assertions were edited. Both values were counted against merged main `39861743`.
 
-- WIP saved at `054915c2`; merged `origin/main` at `39861743` with merge commit `260e78ab` before the final gates. Implementation committed in `11081c16`, with local tick-order and fixture-profile follow-ups `7ccfb00c` and `1a63a9bf`.
-- `npx tsc --noEmit -p tsconfig.json` and `-p tsconfig.sim.json`: pass; receipts `/tmp/r10-mega-final-tsc9.log` and `/tmp/r10-mega-final-tsc-sim9.log`.
-- `npm run -s lint`: 0 errors / 118 existing warnings, `/tmp/r10-mega-final-lint9.log`.
-- `npx tsx tools/qa/lint-ratchet.ts`: pass, 1910 files; max-lines 1, max-lines-per-function 117, unchanged. `/tmp/r10-mega-final-ratchet9.log`. The pursuit stays within the existing 800-line source ceiling.
+- WIP saved at `054915c2`; merged `origin/main` at `39861743` with merge commit `260e78ab` before the final gates. Implementation committed in `11081c16`, with local tick-order and fixture-profile follow-ups `7ccfb00c` and `1a63a9bf`, then audio ownership `673e25c1` / `e3cc7ded`.
+- `npx tsc --noEmit -p tsconfig.json` and `-p tsconfig.sim.json`: pass; receipts `/tmp/r10-mega-final-tsc12.log` and `/tmp/r10-mega-final-tsc-sim12.log`.
+- `npm run -s lint`: 0 errors / 118 existing warnings, `/tmp/r10-mega-final-lint12.log`.
+- `npx tsx tools/qa/lint-ratchet.ts`: pass, 1910 files; max-lines 1, max-lines-per-function 117, unchanged. `/tmp/r10-mega-final-ratchet12.log`. The pursuit stays within the existing 800-line source ceiling.
 - `npx vitest run tests/shared/architecture.test.ts tests/engine/infected-ai.test.ts --maxWorkers=2`: 24/24 pass (including 19 architecture checks), `/tmp/r10-mega-final-architecture9.log`. Render contracts also pass. Direct Scene Lab smoke checks: bare roaming profile and retained campaign profile both pass, `/tmp/r10-mega-fixture-smoke2.log`.
-- Pending: final sequential L1–L5 then L6–L10 strict fingerprint comparisons and the remote engine/shared suite. No baseline re-record or timeout increase.
+- Final architecture + audio/core: 29/29 pass, `/tmp/r10-mega-final-audio-tests2.log`; this also verifies removal of the obsolete shared-reader declaration for the L10-owned saved grab identity.
+- Strict L1–L5: 30/30 identical, exit 0, `/tmp/r10-mega-final-fingerprint-first7.log` (completed before starting the second half).
+- Full remote engine/shared batch: 66 files / 335 tests, initially 331 passed and 4 failed (`/tmp/r10-mega-final-remote5.log`). The failures were two wall-clock timeouts, an unbound Mega health-bar fixture, and the checkpoint ordering fixture. The bar fixture now explicitly supplies L10 presentation; assertions are unchanged. The snapshot adapter now declares its historical restore order.
+- Required isolated remote reruns: L4 contact 11/11, exit 0 (`/tmp/r10-mega-final-contact-remote.log`); navigation + checkpoint ownership 5/5, exit 0 (`/tmp/r10-mega-final-navigation-remote2.log`). Thus all 335 tests are covered by passing runs; the aggregate batch was not rerun. No timeout increases.
+- Final architecture + checkpoint ownership: 20/20, `/tmp/r10-mega-final-checkpoint-arch2.log`.
+- Initial second-half fingerprint found L7 empty and all L9 cases diverging. Exact-state comparison against a clean main `39861743` checkout identified generic grab release and the staged L9 actor subtype. The fixes restore exact L7 tick-480 and L9 tick-1 states; the temporary main checkout was removed. No baseline re-record.
+- Pending: final L6–L10 strict fingerprint comparison, `/tmp/r10-mega-final-fingerprint-second12.log`.
 
 Baseline SHA-256: `47342ff5cbe23504364bd75d90f024932ac3cc0437debc93496fb7460072f14e`. The fixture file has no lane commits and no working-tree diff.

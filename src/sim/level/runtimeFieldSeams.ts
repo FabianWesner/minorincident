@@ -5,6 +5,8 @@
  * (seams.ts), never split into this file.
  */
 export const runtimeFieldSeams = {
+  'src/sim/ai/types.ts:InfectedState.alphaType': { levels: [9, 10], reason: 'L9 clears its staged model subtype and L10 clears its pursuit subtype; both own their move scheduling after ordinary spawn.' },
+  'src/sim/level/level.ts:SnapshotSeam.afterMission': { levels: [10], reason: 'L10 restores its persistent pursuit after the level controller state, preserving the historical checkpoint ordering.' },
   'src/data/infected.ts:AlphaMoveBand.above': { levels: [10], reason: 'L10 supplies the exclusive lower distance for its charge band to common Alpha range arithmetic.' },
   'src/data/infected.ts:AlphaMoveBand.min': { levels: [10], reason: 'L10 supplies the minimum distance for its pounce band to common Alpha range arithmetic.' },
   'src/data/infected.ts:AlphaMoveBand.max': { levels: [10], reason: 'L10 supplies maximum charge, grab and pounce distances to common Alpha range arithmetic.' },

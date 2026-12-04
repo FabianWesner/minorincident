@@ -15,12 +15,11 @@ test('owned system seams restore once, after mission state, with retry/resume co
   });
   const world = {
     systems: {
-      megaPursuit: seam('default-pursuit'),
       mountedGun: seam('mounted-gun'),
       missions: { controller: { seams: () => ({ mission: seam('mission') }) } },
     },
     levelServices: {
-      L10: { seams: () => ({ megaPursuit: seam('owned-pursuit'), encounters: seam('encounters') }) },
+      L10: { seams: () => ({ megaPursuit: { ...seam('owned-pursuit'), afterMission: true }, encounters: seam('encounters') }) },
     },
   } as unknown as SimWorld;
   expect(checkpointSeams(world).map(([name]) => name)).toEqual(['encounters', 'mission', 'megaPursuit', 'mountedGun']);

@@ -33,6 +33,11 @@ export function checkpointSeams(world: SimWorld): [string, SnapshotSeam][] {
   for (const name of headNames) add(name, resolve(world, name));
   for (const id of levelIds) for (const [name, seam] of Object.entries(world.levelServices[id]?.seams() ?? {})) add(name, seam);
   for (const [name, seam] of Object.entries(world.systems.missions?.controller?.seams?.() ?? {})) add(name, seam);
+  for (const [name, seam] of [...out]) {
+    if (!seam.afterMission) continue;
+    out.delete(name);
+    add(name, seam);
+  }
   for (const name of tailNames) {
     const seam = out.get(name) ?? resolve(world, name);
     // An owning service may override a world seam, retaining its original place after level state restores.

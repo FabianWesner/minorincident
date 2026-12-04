@@ -68,6 +68,8 @@ export function controlledLevel<T>(mission: Mission | null | undefined, id: Leve
 
 /** A checkpoint seam: state that a checkpoint captures and a retry restores (structured-cloneable). */
 export interface SnapshotSeam {
+  /** Declared ordering seam for a service restored after level-controller state. */
+  readonly afterMission?: true;
   /** Serializable state, structured-cloneable; called when a checkpoint is captured. */
   snapshot(): unknown;
   /** Restores an already-rebased snapshot after the entities. `respawn` distinguishes checkpoint retry from live-save resume. */

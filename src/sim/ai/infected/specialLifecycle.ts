@@ -1,3 +1,4 @@
+import type { InfectedSpecialAttack } from '../types';
 /**
  * Special-move lifecycle shared by the dispatcher (specials.ts), the physical resolvers (physical.ts) and body state
  * (bodies.ts): per-target hit bookkeeping, finish into recovery, cancel, and releasing a pin.
@@ -50,7 +51,7 @@ export function cancelSpecial(sys: SpecialLifecycleContext, sourceId: number): v
   if (a && sys.world.systems.infected!.protectsAttack(a.attackId)) return;
   if (!e || !b || !a) return;
   if (a.stage === 'active') (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
-  sys.world.systems.infected!.events.emit({ type: 'special.cancelling', tick: sys.world.tick, actorId: sourceId });
+  releaseHeldActor(sys, a);
   sys.props.settleSpecial(a);
   if (infectedSpecialMoves[a.move].travel?.style === 'leap')
     e.transform.y = (sys.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
@@ -85,4 +86,12 @@ export function releasePin(sys: SpecialLifecycleContext, source: EntitySnapshot)
   if (target.survivor?.knockdown?.until === until) delete target.survivor.knockdown;
   if (target.combat?.staggerUntil === until) target.combat.staggerUntil = sys.world.tick;
   if (target.combat?.reaction?.until === until) delete target.combat.reaction;
+}
+
+export function releaseHeldActor(sys: SpecialLifecycleContext, a: InfectedSpecialAttack): void {
+  if (a.grabbedId === undefined) return;
+  const target = sys.world.entities.get(a.grabbedId);
+  if (target?.survivor && target.survivor.knockdown?.until === a.grabReleaseTick) delete target.survivor.knockdown;
+  if (target?.combat && target.combat.staggerUntil === a.grabReleaseTick) target.combat.staggerUntil = sys.world.tick;
+  delete a.grabbedId;
 }

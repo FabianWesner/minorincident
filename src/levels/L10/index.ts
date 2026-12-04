@@ -63,6 +63,7 @@ function installWorld(world: SimWorld): void {
   const pursuit = installMegaPursuit(world, { route: curePursuitRoute, profile: megaProfiles.armouredTrail });
   services.pursuitSystem = pursuit;
   services.pursuit = {
+    afterMission: true,
     snapshot: () => pursuit.snapshot(),
     ticks: pursuit.ticks,
     restore(snapshot, respawn = true) {

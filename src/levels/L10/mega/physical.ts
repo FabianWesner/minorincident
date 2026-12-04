@@ -1,5 +1,3 @@
-import type { SpecialLifecycleContext } from '../../../sim/ai/infected/specialLifecycle';
-import type { InfectedSpecialAttack } from '../../../sim/ai/types';
 import { infectedSpecialMoves } from '../../../data/infected';
 import { worldFlag } from '../../../sim/level/worldFlags';
 import {
@@ -14,7 +12,7 @@ import {
 import { megaAlpha } from './constants';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { physicalHuman, physicalPropVisible, physicalHit, type PhysicalContext } from '../../../sim/ai/infected/physical';
-import { finishSpecial, specialHit } from '../../../sim/ai/infected/specialLifecycle';
+import { finishSpecial, specialHit, releaseHeldActor } from '../../../sim/ai/infected/specialLifecycle';
 import { dHypot } from '../../../core/deterministicMath';
 const scratchQuery = { x: 0, z: 0, r: 4 };
 const scratchNeighbors: number[] = [];
@@ -51,7 +49,7 @@ export function resolveMegaGrab(sys: PhysicalContext, e: EntitySnapshot): void {
     if (target.combat) target.combat.staggerUntil = a.grabReleaseTick;
   }
   if (tick >= a.grabReleaseTick) {
-    releaseMegaGrab(sys, a);
+    releaseHeldActor(sys, a);
     finishSpecial(sys, e.id);
   }
 }
@@ -109,10 +107,3 @@ export function resolvePursuitPhysical(sys: PhysicalContext, e: EntitySnapshot):
   }
 }
 
-export function releaseMegaGrab(sys: SpecialLifecycleContext, a: InfectedSpecialAttack): void {
-  if (a.grabbedId === undefined) return;
-  const target = sys.world.entities.get(a.grabbedId);
-  if (target?.survivor && target.survivor.knockdown?.until === a.grabReleaseTick) delete target.survivor.knockdown;
-  if (target?.combat && target.combat.staggerUntil === a.grabReleaseTick) target.combat.staggerUntil = sys.world.tick;
-  delete a.grabbedId;
-}

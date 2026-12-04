@@ -114,7 +114,6 @@ export class InfectedSystem {
     | { type: 'separation.pose.considering'; tick: number; actorId: number }
     | { type: 'separation.shift.considering'; tick: number; actorId: number; shift: number }
     | { type: 'support.considering'; tick: number; actorId: number; targetId: number }
-    | { type: 'special.cancelling'; tick: number; actorId: number }
     | { type: 'special.recovering'; tick: number; actorId: number; cancelled: boolean }
     | { type: 'special.updating'; tick: number; actorId: number }
     | { type: 'brains.ready'; tick: number }

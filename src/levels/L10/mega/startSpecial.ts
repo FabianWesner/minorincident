@@ -1,4 +1,3 @@
-import { releaseMegaGrab } from './physical';
 import { pursuitMovePolicy } from './movePolicy';
 import { installPursuitLifecycle } from './lifecycle';
 import { installPursuitProjectiles } from './projectiles';
@@ -91,11 +90,6 @@ export function installPursuitSpecials(world: SimWorld): () => void {
     const actor = world.entities.get(event.actorId);
     if (actor?.infected?.pursuit) ai.completeSpecialUpdate(actor.id, updatePursuitSpecial(world, actor));
   });
-  const stopCancel = ai.events.on('special.cancelling', event => {
-    if (event.type !== 'special.cancelling') return;
-    const actor = world.entities.get(event.actorId);
-    if (actor?.infected?.pursuit && actor.infected.specialAttack) releaseMegaGrab(ai, actor.infected.specialAttack);
-  });
   const stopRecovery = ai.events.on('special.recovering', event => {
     if (event.type !== 'special.recovering') return;
     const actor = world.entities.get(event.actorId),
@@ -134,7 +128,6 @@ export function installPursuitSpecials(world: SimWorld): () => void {
     stopStart();
     stopUpdate();
     stopRecovery();
-    stopCancel();
     stopSupport();
     stopSeparation();
   };

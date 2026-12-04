@@ -11,7 +11,6 @@ export const levelSeams = {
   entityFields: {
     'infected.pipeBombReady': { levels: [10], reason: 'L10 owns the pursuit pipe-bomb rearm deadline preserved in actor snapshots.' },
     'infected.megaRocketIds': { levels: [10], reason: 'L10 owns the persistent rocket hit history used for deduplication and checkpoint sequence restoration.' },
-    'infected.alphaType': { levels: [10], reason: 'L10 clears the ordinary spawned Alpha subtype before taking ownership of its pursuit move roster.' },
     'infected.alphaSpecialStarted': { levels: [10], reason: 'L10 resets its pursuer attack cadence at scripted phase boundaries.' },
     'infected.specialCooldowns': { levels: [10], reason: 'L10 retains the cooldown of a pursuit attack cancelled during its telegraph.' },
     'infected.specialRecoveryUntil': { levels: [10], reason: 'L10 applies its pursuit attack recovery deadline.' },
@@ -155,7 +154,6 @@ export const levelSeams = {
     'separation.pose.considering': { levels: [10], reason: 'L10 preserves the pursuer committed attack pose during spacing and grounding.' },
     'separation.shift.considering': { levels: [10], reason: 'L10 caps cumulative crowd displacement of its pursuer each tick.' },
     'support.considering': { levels: [10], reason: 'L10 selects support actions for its persistent pursuer.' },
-    'special.cancelling': { levels: [10], reason: 'L10 releases its held courier before a pursuit grab is cancelled.' },
     'special.recovering': { levels: [10], reason: 'L10 finalizes pursuit attack recovery and cancelled attack cooldowns.' },
     'special.updating': { levels: [10], reason: 'L10 orchestrates pursuit attack updates through shared lifecycle steps.' },
     'special.starting': { levels: [10], reason: 'L10 orchestrates pursuit attacks through shared attack lifecycle steps.' },
