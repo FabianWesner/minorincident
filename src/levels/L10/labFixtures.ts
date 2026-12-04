@@ -92,6 +92,7 @@ function setupCureProgression(
   host: LabFixtureHost,
 ): void {
   world.scenario = 'L10';
+  l10Services(world).profile = megaProfiles.armouredTrail;
   const stats: LabCureProbe = {
     mistPuffs: 0,
     smokeOverBudget: 0,
