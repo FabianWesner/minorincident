@@ -1,5 +1,5 @@
 /** Owns the level's offline audio fixture using production cue banks and the production audio graph. */
-import type { OfflineRender } from '../../../debug/audioHarness';
+import type { OfflineRender, AudioFixture } from '../../../debug/audioHarness';
 import { l4 } from '../data';
 async function playConvoyMusic({ request, context, graph, stats }: OfflineRender): Promise<void> {
   const sourceName = request.source === 'score' ? 'calm-L4' : 'calm-L1';
@@ -37,7 +37,7 @@ async function playConvoyMusic({ request, context, graph, stats }: OfflineRender
   stats.scoreVoices = 1;
 }
 
-export const audioFixture = { id: 'l4-convoy-music', duration: 10, play: playConvoyMusic };
+export const audioFixture: AudioFixture = { id: 'l4-convoy-music', duration: 10, play: playConvoyMusic };
 declare module '../../../debug/audioHarness' {
   interface LevelAudioScenarios {
     'l4-convoy-music': true;

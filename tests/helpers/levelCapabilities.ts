@@ -166,8 +166,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Tick until which the panel cue stays visible; the shared HUD compares the world tick.',
   'src/presentation/levelPresentation.ts:LevelEnding.phaseTicks':
     'Ticks per ending phase, consumed by the shared ending timeline and its CSS delay.',
-  'src/levels/L1/doorRoute.ts:routeAt.dz': 'Route tangent Z returned by the level\'s door route and consumed by the shared rush command.',
-  'src/levels/L1/doorRoute.ts:routeAt.dx': 'Route tangent X returned by the level\'s door route and consumed by the shared rush command.',
+  'src/core/polyline.ts:routeAt.dz': 'Geometric tangent Z of a sampled planar route, consumed arithmetically by movement.',
+  'src/core/polyline.ts:routeAt.dx': 'Geometric tangent X of a sampled planar route, consumed arithmetically by movement.',
   'src/levels/L1/doorRoute.ts:P.z': 'Authored door-route point Z consumed by the shared route interpolation.',
   'src/levels/L1/doorRoute.ts:P.x': 'Authored door-route point X consumed by the shared route interpolation.',
   'src/audio/AudioGraph.ts:PlayOptions.distanceCutoffM':

@@ -1,4 +1,4 @@
-import type { EventRecord } from '../../core/EventBus';
+import type { EventRecord, EventIdentity, EventSource, EventPosition } from '../../core/EventBus';
 /** Level 3's own story events on the shared bus (`LevelEventMap` in src/sim/missions/events.ts). */
 export {};
 
@@ -9,8 +9,8 @@ declare module '../../sim/missions/events' {
       | EventRecord<'l3.surge'> & { count: number }
       | EventRecord<'l3.wave'> & { wave: number; count: number }
       | EventRecord<'l3.fallback'> & { cause: 'time' | 'turned' | 'inside'; squad: number[] }
-      | EventRecord<'l3.squad-lost'> & { id: number; cause: 'bite' | 'kill' | 'separated' }
+      | EventRecord<'l3.squad-lost'> & { cause: 'bite' | 'kill' | 'separated' } & EventIdentity<number>
       | EventRecord<'l3.segment'> & { segment: number; squad: number }
-      | EventRecord<'l3.gunfire'> & { sourceId: number; position: { x: number; z: number } };
+      | EventRecord<'l3.gunfire'> & EventSource & EventPosition;
   }
 }

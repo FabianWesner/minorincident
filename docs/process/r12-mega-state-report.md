@@ -55,6 +55,14 @@ The lane is incomplete; this report records current evidence, not acceptance.
 - Strict declaration-read violations reduced from 50 to 38. Current output: `/private/tmp/r12-level-read-fixtures.log`.
 - App/sim TypeScript and lint ratchet pass with zero errors/118 warnings. Architecture and L10 lab tests pass 23/23, including production-follow camera selection. Final full gates remain outstanding.
 
+## Neutral geometry and event metadata follow-up
+
+- Extracted existing `routeLength` and `routeAt` implementations unchanged from L1 door routing into `core/polyline.ts`. Both are generic planar geometry with no level state, identity or policy; callers now import the shared implementation directly. Door placement/navigation policy stays in L1. Tangents are neutral geometric data consumed arithmetically.
+- Added the shared offline `AudioFixture` contract implemented by both L4 and L5 (identifier, duration and playback callback), so the harness reads its public contract instead of inferred level-owned properties.
+- Event identity, source entity and world position now reuse shared metadata declarations. These are neutral event provenance/geometry supplied with meaningful values by events across levels; event-specific payload members remain owned by their packages. Serialized payloads and runtime dispatch are unchanged.
+- Strict declaration-read violations reduced from 38 to 20. Current output: `/private/tmp/r12-level-read-metadata.log`.
+- App/sim TypeScript, architecture 20/20, lint zero errors and ratchet pass. Earlier fingerprints predate these changes; the final gate remains outstanding.
+
 ## Outstanding
 
 Resolve strict guard live violations; wire the single-owner shared-read invocation metadata into the live scan; finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.

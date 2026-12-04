@@ -1,3 +1,4 @@
+import { routeAt, routeLength } from '../../core/polyline';
 import { Rng } from '../../core/Rng';
 import { l1v2 } from './data';
 import { campaignTuning } from '../../data/campaignTuning';
@@ -9,13 +10,12 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { L1Story } from './L1Story';
 import { doorExit, doorId, emergeResident, layoutHouseDoors, walkResidents } from '../../sim/outbreak/HouseEmergence';
 import { respawnAtCheckpoint } from '../../sim/missions/Respawn';
-import { doorLaneOf, doorRoute, findDoorway, routeAt, routeLength } from './doorRoute';
+import { doorLaneOf, doorRoute, findDoorway } from './doorRoute';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { dHypot, dAtan2, dCos, dSin } from '../../core/deterministicMath';
 import { findClear } from '../../core/findClear';
-
 /** Story-only numbers; spec section 3 beats 4 to 6. Everything systemic lives in the C/D lanes. */
 const story = {
   techWalkMs: 1.6,

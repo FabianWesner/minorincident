@@ -1,5 +1,5 @@
 /** Owns the level's offline audio fixture using production cue banks and the production audio graph. */
-import type { OfflineRender } from '../../../debug/audioHarness';
+import type { OfflineRender, AudioFixture } from '../../../debug/audioHarness';
 import { ambienceTiers } from '../../../data/audioCues';
 import { dbGain } from '../../../audio/acoustics';
 function playL5Quiet({ play }: OfflineRender): void {
@@ -12,7 +12,7 @@ function playL5Quiet({ play }: OfflineRender): void {
   for (let k = 0; k < 6; k++) play('action.weapon.army-mg', 41 + k * 0.1, { position: { x: 0, z: -2 }, dry: true });
 }
 
-export const audioFixture = { id: 'l5-quiet', duration: 60, play: playL5Quiet };
+export const audioFixture: AudioFixture = { id: 'l5-quiet', duration: 60, play: playL5Quiet };
 declare module '../../../debug/audioHarness' {
   interface LevelAudioScenarios {
     'l5-quiet': true;

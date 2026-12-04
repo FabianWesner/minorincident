@@ -9,6 +9,12 @@ import { levelBrowserTool } from '../render/levelTools';
 // Level packages augment their offline fixture identifiers.
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelAudioScenarios {}
+/** Common offline fixture contract implemented by the level audio scenarios. */
+export interface AudioFixture {
+  id: keyof LevelAudioScenarios;
+  duration: number;
+  play(render: OfflineRender): void | Promise<void>;
+}
 export interface AudioRenderRequest {
   scenario:
     | 'shot'

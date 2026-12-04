@@ -4,8 +4,8 @@ import type { LevelSceneSpec, LabLayoutRules } from '../../sim/level/labFixture'
 import { setupFixture } from './labFixtures';
 /** Exposes the authored geometry and controllers needed by Scene Lab through the level package. */
 import { doorRoute } from './doorRoute';
-import { routeAt } from './doorRoute';
-import { routeLength } from './doorRoute';
+import { routeAt } from '../../core/polyline';
+import { routeLength } from '../../core/polyline';
 export const labTools = {
   'outbreak-fixture': installGroveOutbreak,
   'sandbox-radio': 'L1.briefing',
