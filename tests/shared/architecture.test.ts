@@ -325,6 +325,7 @@ function assertRuntimeValueAndWriteShapeFixture(): void {
 export interface Item { paddedNull: string | null; multiplier: 0 | 1 | 2; mode: 'plain' | 'gate' }
 export const baselineTraits: Item = { paddedNull: null, multiplier: 0, mode: 'plain' };
 export class Registry { item: Item = baselineTraits; items: Item[] = []; read() { return [this.item.paddedNull, this.item.multiplier, this.item.mode]; } }
+export const knobs: Item[] = [];
 export function register(_value: Partial<Item>): void {}
 export function makeItem(multiplier: number, mode: 'plain' | 'gate'): Item { return { ...baselineTraits, multiplier, mode }; }
 `);
@@ -334,12 +335,13 @@ const padded: Partial<Item> = { paddedNull: null, multiplier: 0, mode: 'plain' }
 register(padded);
 `);
     writeFileSync(resolve(root, 'src/levels/L2/write.ts'), `
-import { Registry, makeItem, register, type Item } from '../../shared/types';
+import { Registry, knobs, makeItem, register, type Item } from '../../shared/types';
 const registry = new Registry();
 const suppliedName = (): string => 'gate';
 register({ paddedNull: suppliedName(), multiplier: 1, mode: 'gate' });
 const alias = { paddedNull: null, multiplier: 2, mode: 'plain' };
 registry.items.push(alias);
+knobs.push(alias);
 registry.items.push(makeItem(1, 'gate'));
 Reflect.set(registry.item, 'mode', 'gate');
 `);
@@ -354,6 +356,7 @@ Reflect.set(registry.item, 'mode', 'gate');
     }
     expect([...owners.unattributableWrites].some(write => write.includes('positional arguments to shared factory'))).toBe(true);
     expect([...owners.unattributableWrites].some(write => write.includes('untyped alias pushed into shared array'))).toBe(true);
+    expect([...owners.unattributableWrites].filter(write => write.includes('untyped alias pushed into shared array')).length).toBe(2);
     expect([...owners.unattributableWrites].some(write => write.includes('Reflect.set on shared'))).toBe(true);
   } finally {
     rmSync(root, { recursive: true, force: true });

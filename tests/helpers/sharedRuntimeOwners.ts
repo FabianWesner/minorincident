@@ -201,6 +201,13 @@ function hasSharedRecord(type: ts.Type, checker: ts.TypeChecker, fields: Readonl
 }
 
 function isSharedArrayReceiver(node: ts.Expression, checker: ts.TypeChecker, fields: ReadonlyMap<ts.Symbol, string>): boolean {
+  if (ts.isIdentifier(node)) {
+    const symbol = architectureSymbol(checker, node);
+    return !!symbol?.declarations?.some(declaration => {
+      const file = declaration.getSourceFile().fileName.replaceAll('\\', '/');
+      return file.includes('/src/') && !file.includes('/src/levels/');
+    });
+  }
   if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return false;
   const symbol = architectureSymbol(checker, ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression!);
   return !!symbol && fields.has(symbol);
