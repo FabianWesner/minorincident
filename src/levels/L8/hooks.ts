@@ -1,3 +1,4 @@
+import { FLOW_BEYOND_M } from '../../sim/followers/goal';
 /** Level 8 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -49,14 +50,21 @@ export const level8Hooks: LevelSimHooks = {
     preservesGrab: (_world, entity) => arenaBoss(entity)?.arena === 'monkey',
     struggle(world, pressed) {
       const ai = world.systems.infected;
-      const lion = ai?.active.find(e => e.health.current > 0 && arenaBoss(e)?.arena === 'lion' &&
-        !!e.infected && e.infected.grabUntil > world.tick && (e.infected.heardTargetId ?? 0) <= 1);
+      const lion = ai?.active.find(
+        e =>
+          e.health.current > 0 &&
+          arenaBoss(e)?.arena === 'lion' &&
+          !!e.infected &&
+          e.infected.grabUntil > world.tick &&
+          (e.infected.heardTargetId ?? 0) <= 1,
+      );
       if (!lion) return false;
       if (pressed && ++lion.infected!.grabHits >= 2) ai!.releasePin(lion.id);
       return true;
     },
     pinReleased(world, entity, until) {
-      const brain = entity.infected, boss = arenaBoss(entity);
+      const brain = entity.infected,
+        boss = arenaBoss(entity);
       if (boss?.arena !== 'lion' || until <= world.tick) return;
       const recoveryUntil = world.tick + 90;
       boss.exposedUntil = recoveryUntil;
@@ -90,7 +98,14 @@ export const level8Hooks: LevelSimHooks = {
   layout: { geometry: { prepare: layouts => levelEightLayouts(layouts) } },
   /** The zoo story drives its followers. */
   followers: {
-    travel: followingTravel,
+    travel: {
+      plan(world, e, goal, speed, stop) {
+        return {
+          ...followingTravel.plan(world, e, goal, speed, stop),
+          flowFromM: e.companion ? Math.min(FLOW_BEYOND_M, l8Of(world.systems.missions)?.flowFromM ?? Infinity) : FLOW_BEYOND_M,
+        };
+      },
+    },
     tracking: { response: (_world, e) => (e.companion ? undefined : followerTracking) },
     formation: { plan: (world, e) => l8Of(world.systems.missions)?.plan(e) },
   },

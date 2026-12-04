@@ -2,6 +2,10 @@
 export const levelViewSeams = {
   'presentation.actor.traits': { levels: [8], reason: 'The zoo supplies encounter actor visibility and figure scale to shared views.' },
   'presentation.story.ending': { levels: [10], reason: 'The finale coordinates paused credits, HUD and health bars across view updates.' },
+  'LevelHudHost.suppressBark': {
+    levels: [1],
+    reason: 'The tutorial suppresses a shared bark already represented by its level-owned story caption.',
+  },
   'LevelView.power': { levels: [6], reason: 'The subway view answers the shared lighting pass with its authored metro circuits.' },
   'LevelView.rideFocus': { levels: [2], reason: 'The fire truck story ride supplies its authored passenger camera focus.' },
   'LevelView.courierPose': { levels: [10], reason: 'The finale supplies the courier pose during its authored cure ending.' },

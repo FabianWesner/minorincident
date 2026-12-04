@@ -174,6 +174,10 @@ const l8FollowerPace: PaceRule = {
 const sIsClosed = (breakAt: number | null | undefined, tick: number) => breakAt == null || tick < breakAt;
 /** Zoo story owns timing/entrances; the shared outbreak owns all bites, rescues and same-id transformations. */
 export class LevelEightZoo {
+  /** Height of the tour climbing routine; the breach lowers active climbers. */
+  climbHeightM = 1.15;
+  /** The breach brings separated companions onto the flow field sooner. */
+  flowFromM = Infinity;
   readonly bosses: L8BossArenas;
   state: L8ZooState = {
     arenas: [],
@@ -268,8 +272,8 @@ export class LevelEightZoo {
   dispose(): void {
     this.cacheStops.splice(0).forEach(stop => stop());
     const outbreak = this.w.systems.npcs?.civilians.outbreak;
-    if (outbreak) outbreak.climbHeightM = 1.15;
-    if (this.w.systems.npcs) this.w.systems.npcs.companion.flowFromM = Infinity;
+    if (outbreak) this.climbHeightM = 1.15;
+    if (this.w.systems.npcs) this.flowFromM = Infinity;
   }
   get w() {
     return this.mission.world;
@@ -300,8 +304,8 @@ export class LevelEightZoo {
       civilians = w.systems.npcs!.civilians;
     w.systems.npcs!.setAmbient(0);
     const outbreak = (civilians.outbreak = new Outbreak(w, { refuges: [] }));
-    outbreak.climbHeightM = this.breached ? 0 : 1.15;
-    w.systems.npcs!.companion.flowFromM = this.breached ? 6 : Infinity;
+    this.climbHeightM = this.breached ? 0 : 1.15;
+    this.flowFromM = this.breached ? 6 : Infinity;
     this.cacheStops.push(
       outbreak.events.on('infection.started', event => {
         if (w.systems.missions !== this.mission) return;
@@ -711,8 +715,8 @@ export class LevelEightZoo {
     const data = saved as ReturnType<LevelEightZoo['snapshot']>;
     this.state = structuredClone(data.state);
     const outbreak = this.w.systems.npcs?.civilians.outbreak;
-    if (outbreak) outbreak.climbHeightM = this.breached ? 0 : 1.15;
-    if (this.w.systems.npcs) this.w.systems.npcs.companion.flowFromM = this.breached ? 6 : Infinity;
+    if (outbreak) this.climbHeightM = this.breached ? 0 : 1.15;
+    if (this.w.systems.npcs) this.flowFromM = this.breached ? 6 : Infinity;
     this.state.arenas ??= [];
     this.prepared = data.prepared;
     if (!data.state.arenas) {

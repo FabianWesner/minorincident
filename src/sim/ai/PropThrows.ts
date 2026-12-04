@@ -221,10 +221,6 @@ export class PropThrows {
     return true;
   }
   holdSpecial(source: EntitySnapshot, a: InfectedSpecialAttack): void {
-    if (this.world.hooks.infected?.projectileSelection?.(this.world, source) && a.projectile) {
-      this.positionSpecial(a, false);
-      return;
-    }
     const held = a.pickup;
     if (!held) return;
     const p = { x: source.transform.x, y: source.transform.y + 1.8, z: source.transform.z };
@@ -268,7 +264,8 @@ export class PropThrows {
     this.objectDistanceSquared = squared;
   }
   launchSpecial(source: EntitySnapshot, a: InfectedSpecialAttack, radius: number, arenaRange = 15, speed = 12, lift = false): boolean {
-    if (this.world.hooks.infected?.projectileSelection?.(this.world, source)) return this.launchArenaSpecial(source, a, radius, arenaRange, speed, lift);
+    if (this.world.hooks.infected?.projectileSelection?.(this.world, source))
+      return this.launchArenaSpecial(source, a, radius, arenaRange, speed, lift);
     if (!a.pickup && !this.pickupSpecial(source, a, radius)) return false;
     const object = a.pickup!;
     const entity = this.world.entities.get(object.objectId);
@@ -332,7 +329,7 @@ export class PropThrows {
       propId: object.objectId,
       attackId: a.attackId,
     });
-    this.positionSpecial(a, false);
+    this.positionProjectile(a, false);
     return true;
   }
   /** A 12 m/s swept flight, bounded to 25 m. Its scalar progress survives restore without a WASM handle. */
@@ -367,11 +364,11 @@ export class PropThrows {
     // Full solid cover wins over a human behind it, including thin dynamic LOS blockers.
     if (!this.world.systems.infected!.hearing.lineOfSight(old, p)) {
       this.impact(source, p);
-      this.positionSpecial(a, true);
+      this.positionProjectile(a, true);
       return true;
     }
     f.distance = next;
-    this.positionSpecial(a, false);
+    this.positionProjectile(a, false);
     let victim: EntitySnapshot | undefined,
       along = Infinity;
     const hitRadius = Math.max(1, f.radius ?? 1);
@@ -421,12 +418,12 @@ export class PropThrows {
         amount,
       });
       this.impact(source, p);
-      this.positionSpecial(a, true);
+      this.positionProjectile(a, true);
       return true;
     }
     if (next >= f.range || (f.living && (this.world.entities.get(f.objectId)?.health.current ?? 0) <= 0)) {
       this.impact(source, p);
-      this.positionSpecial(a, true);
+      this.positionProjectile(a, true);
       return true;
     }
     return false;
@@ -435,7 +432,7 @@ export class PropThrows {
     if (source.infected?.pursuit)
       this.world.events.emit({ type: 'mega.move-impact', tick: this.world.tick, sourceId: source.id, position: { x: p.x, z: p.z } });
   }
-  private positionSpecial(a: InfectedSpecialAttack, settled: boolean): void {
+  positionProjectile(a: InfectedSpecialAttack, settled: boolean): void {
     if (a.projectile?.fromY !== undefined) {
       this.positionArenaSpecial(a, settled);
       return;
@@ -538,7 +535,11 @@ export class PropThrows {
     speed = 12,
     lift = false,
   ): boolean {
-    const object = this.nearestObject(source, radius, this.world.hooks.infected?.projectileSelection?.(this.world, source)?.lightOnly ?? false);
+    const object = this.nearestObject(
+      source,
+      radius,
+      this.world.hooks.infected?.projectileSelection?.(this.world, source)?.lightOnly ?? false,
+    );
     if (!object) return false;
     const dx = a.target.x - source.transform.x,
       dz = a.target.z - source.transform.z,
@@ -578,7 +579,7 @@ export class PropThrows {
         propId: object.id,
         attackId: a.attackId,
       });
-    this.positionSpecial(a, false);
+    this.positionProjectile(a, false);
     return true;
   }
   /** A 12 m/s swept flight, bounded to 15 m. Its scalar progress survives restore without a WASM handle. */
@@ -595,11 +596,11 @@ export class PropThrows {
         ? !this.world.systems.combat!.query.visible(old, p)
         : !this.world.systems.infected!.hearing.lineOfSight(old, p))
     ) {
-      this.positionSpecial(a, true);
+      this.positionProjectile(a, true);
       return true;
     }
     f.distance = next;
-    this.positionSpecial(a, false);
+    this.positionProjectile(a, false);
     let victim: EntitySnapshot | undefined,
       along = Infinity;
     for (const human of this.world.systems.infected!.hearing.humans.within(p, 1.2)) {
@@ -658,11 +659,11 @@ export class PropThrows {
         special: a.move,
         amount,
       });
-      this.positionSpecial(a, true);
+      this.positionProjectile(a, true);
       return true;
     }
     if (next >= f.range) {
-      this.positionSpecial(a, true);
+      this.positionProjectile(a, true);
       return true;
     }
     return false;
@@ -739,10 +740,10 @@ export class PropThrows {
       }
       delete a.pickup;
     }
-    if (a.projectile) this.positionSpecial(a, true);
+    if (a.projectile) this.positionProjectile(a, true);
     for (const projectile of a.barrageProjectiles ?? []) {
       a.projectile = projectile;
-      this.positionSpecial(a, true);
+      this.positionProjectile(a, true);
     }
     delete a.projectile;
     delete a.barrageProjectiles;

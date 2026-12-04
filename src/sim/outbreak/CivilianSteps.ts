@@ -10,6 +10,10 @@ export class CivilianSteps {
     private readonly routine: (actor: EntitySnapshot) => void,
     private readonly held: (actor: EntitySnapshot) => void,
   ) {}
+  /** Mark work completed by the owner during the current civilian observation. */
+  complete(actorId: number): void {
+    this.steppedActors.add(actorId);
+  }
   followRoutine(actorId: number): void {
     const actor = this.world.entities.get(actorId);
     if (!actor?.civilian) return;

@@ -724,7 +724,7 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
 
 /** Without a fight: finish a firing-position step, run orders, follow the squad, or keep the post. */
 function allyOrders(t: AllyTick, f: AllyFollow): boolean {
-  const { world, e, c, a, tick, shooter, retreatRun } = t;
+  const { world, e, c, a, shooter, retreatRun } = t;
   const { follower, leader, breakout, leaderMoving, closeThreat } = f;
   // Losing a target must not cancel a move to cover halfway through the step.
   // A walking leader takes priority over the old firing position, including inside
@@ -735,14 +735,9 @@ function allyOrders(t: AllyTick, f: AllyFollow): boolean {
       !leaderMoving &&
       dist(e.transform, leader!.transform) >= a.follow!.minM &&
       dist(e.transform, leader!.transform) <= a.follow!.maxM);
-  const stepMs = a.role === 'officer' && world.systems.missions ? (world.systems.npcs?.civilians.officerStepMs ?? 0) : tacticFor(a).stepMs;
-  if (shooter && stepMs > 0 && a.step && !a.run && inFormation && c.state !== 'grabbed') {
-    if (tick >= a.step.until || dist(e.transform, a.step) <= 0.15) a.step = undefined;
-    else {
-      world.followers.move(e, a.step, stepMs, c, 0.1);
-      return true;
-    }
-  }
+  if (world.systems.npcs?.observeAllyOrders(e.id, inFormation, shooter)) return true;
+  const stepMs = a.role === 'officer' && world.systems.missions ? 0 : tacticFor(a).stepMs;
+  if (continueAllyStep(world, e, stepMs, inFormation, shooter)) return true;
   if (a.run) {
     if (dHypot(a.run.x - e.transform.x, a.run.z - e.transform.z) <= 0.35) {
       a.run = null;
@@ -759,4 +754,16 @@ function allyOrders(t: AllyTick, f: AllyFollow): boolean {
     world.followers.move(e, post, a.hold ? 2 : a.runSpeed * 0.8, c, a.hold ? 0.3 : civicAllies.regroupM * 0.5);
   return true;
 }
-/** Ticks until the next shot: bursts, then a reload pause after a magazine; the burst pause pays for the reload (average rate = `shotS`). */
+/** Complete an unopposed firing-position step using the supplied pace and formation eligibility. */
+export function continueAllyStep(world: SimWorld, e: EntitySnapshot, speedMs: number, inFormation: boolean, shooter: boolean): boolean {
+  const c = e.civilian!,
+    a = c.ally!;
+  if (shooter && speedMs > 0 && a.step && !a.run && inFormation && c.state !== 'grabbed') {
+    if (world.tick >= a.step.until || dist(e.transform, a.step) <= 0.15) a.step = undefined;
+    else {
+      world.followers.move(e, a.step, speedMs, c, 0.1);
+      return true;
+    }
+  }
+  return false;
+}

@@ -1,3 +1,4 @@
+import { continueAllyStep } from '../../sim/outbreak/Allies';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools, labLayout } from './labApi';
 /**
@@ -77,12 +78,18 @@ export const levelThree: LevelPackage = {
     const ai = world.systems.infected!;
     ai.setFarBrainCadence(6);
     world.systems.npcs!.civilians.heldFightTicks.officer = 0;
+    let officerStepMs = 0;
+    npcs.orderEvents.on('ally.orders.preparing', event => {
+      const actor = world.entities.get(event.actorId);
+      if (actor?.civilian?.ally?.role === 'officer')
+        event.completed = continueAllyStep(world, actor, officerStepMs, event.inFormation, event.shooter);
+    });
     const coveredRuns = [{ leaderAfterX: l3.finale.passX, actorBeforeX: l3.map.zoneX, stopM: 0.5 }];
     const profile = { biteDamage: infectedHumanBite.damage, shoveTicks: infectedHumanBite.shoveTicks, meleeScale: 1 };
     ai.events.on('brains.ready', () => {
       ai.configureContactDamage(world.systems.missions?.state.l3?.squad.map(member => member.id) ?? [], profile);
       const state = l3Of(world.systems.missions)?.s;
-      world.systems.npcs!.civilians.officerStepMs = state && state.phase !== 'corridor' ? allyTactics.officer.stepMs : 0;
+      officerStepMs = state && state.phase !== 'corridor' ? allyTactics.officer.stepMs : 0;
       world.systems.npcs!.civilians.coveredRuns = state ? coveredRuns : [];
     });
   },

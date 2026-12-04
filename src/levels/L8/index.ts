@@ -1,3 +1,4 @@
+import { installEnclosureRoutine } from './enclosureRoutine';
 import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools } from './labApi';
@@ -138,6 +139,7 @@ export const levelEight: LevelPackage = {
       const actor = world.entities.get(event.actorId);
       if (actor?.infected) setGateLeg(actor, event.leg);
     });
+    installEnclosureRoutine(world);
     installCompanionGuide(world);
     installShotResponse(world);
     const combat = world.systems.combat!;

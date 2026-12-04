@@ -1,3 +1,4 @@
+import { CrossingDurability } from './durability';
 import type { EntitySnapshot } from '../../sim/world/types';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { stopEngine } from '../../sim/vehicles/ConvoySound';
@@ -59,8 +60,10 @@ export class LevelNineCrash {
     encounters: emptyEncounters(),
   };
   readonly driving: LevelNineDriving;
+  readonly durability: CrossingDurability;
   constructor(private readonly mission: Mission) {
     this.driving = new LevelNineDriving(mission);
+    this.durability = new CrossingDurability(mission.world);
   }
   private get w() {
     return this.mission.world;
@@ -100,7 +103,7 @@ export class LevelNineCrash {
         w.spatial.delete(corgi);
       }
     }
-    w.systems.vehicles!.setFloorPolicy(this.state.carId);
+    this.durability.install(this.state.carId);
     for (const actor of payload?.occupants ?? []) {
       const live = w.entities.get(actor.id);
       if (live && (live.civilian || live.companion) && live.health.current > 0 && !live.infection && !live.infected)
@@ -629,7 +632,7 @@ export class LevelNineCrash {
       car = this.w.entities.get(s.carId)!;
     if (s.driving) this.driving.rebuild();
     if (s.phase === 'driving') {
-      this.w.systems.vehicles!.setFloorPolicy(s.carId);
+      this.durability.install(s.carId);
       this.driving.poseHatch();
       return;
     }

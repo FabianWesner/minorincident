@@ -1,10 +1,28 @@
 /** Declared level-owned behavior seams that shared simulation code invokes through events or public commands. */
 export const levelSeams = {
   entityFields: {
+    'entity.droppedProp': {
+      levels: [4],
+      reason: 'The war district authors scattered coffee props as part of its civilian placement data.',
+    },
     'companion.contactFrom': { levels: [5], reason: 'L5 records the actor held by its companion during escort contact.' },
     'companion.contactRejected': { levels: [5], reason: 'L5 counts rejected escort contacts before its companion yields.' },
     'companion.contactYield': { levels: [5], reason: 'L5 records the companion route that clears its escort column.' },
     'companion.letPass': { levels: [5], reason: 'L5 lets a held escort pass when the companion cannot step aside.' },
+    'infected.cooldown': { levels: [9], reason: 'The crossing gives released live boarders their authored reattachment grace.' },
+    'vehicle.apcContacts': {
+      levels: [9],
+      reason: 'The crossing owns its mission APC obstacle-contact ledger while shared contacts retain their ordinary ledger.',
+    },
+    'vehicle.damage': {
+      levels: [9],
+      reason: 'The crossing durability owner publishes its ordinary smoke presentation state after its authored damage stages.',
+    },
+    'vehicle.explodeAt': {
+      levels: [9],
+      reason: 'The crossing durability owner clears the explosion deadline while its mission APC remains at the floor.',
+    },
+    'vehicle.stage': { levels: [9], reason: 'The crossing owns the cumulative mission APC damage-stage progression and its stage cues.' },
     'appearance.origin': { levels: [4], reason: 'The war convoy marks the inherited bus appearance provenance.' },
     'civilian.gore': { levels: [10], reason: 'The cure reconstructs civilian visual state from the infected actor.' },
     'locomotion.ax': { levels: [5], reason: 'The aftermath clears actor acceleration during its staged recovery.' },
@@ -77,17 +95,47 @@ export const levelSeams = {
     'vehicle.passengers': { levels: [9], reason: 'The crossing coordinates its vehicle boarding and recovery state.' },
     'vehicle.recoveringUntil': { levels: [9], reason: 'The crossing coordinates its vehicle boarding and recovery state.' },
     'vehicle.steer': { levels: [2], reason: 'The rescue controls its traffic steering during the truck sequence.' },
-    'infected.flankTarget': { levels: [4], reason: 'The war retreat records a defender flank target pending the separate authored-order migration.' },
+    'infected.flankTarget': {
+      levels: [4],
+      reason: 'The war retreat records a defender flank target pending the separate authored-order migration.',
+    },
     'infected.territory': { levels: [5], reason: 'The aftermath supplies an encounter boundary for its heavy infected.' },
     'traffic.yieldUntil': { levels: [2], reason: 'The rescue truck holds nearby traffic for its authored crossing.' },
     'vehicle.boardSpacing': { levels: [9], reason: 'The crossing adjusts boarding spacing for its staged vehicle departure.' },
     'vehicle.exitOpen': { levels: [9], reason: 'The crossing publishes whether its vehicle exit is available.' },
   },
   events: {
+    preparing: {
+      levels: [5, 7, 9, 10],
+      reason: 'Level-owned contact geometry and residency publishers supply their data at the corresponding system preparation points.',
+    },
     'order.interruption.considering': { levels: [4], reason: 'L4 preserves routed breach cohorts against their authored interruptions.' },
     'route.flow.considering': { levels: [4], reason: 'L4 permits its inside courier approach to use the courier flow field.' },
     'order.interrupted': { levels: [4, 8], reason: 'The level releases its route leg when shared AI redirects the actor.' },
     'order.advanced': { levels: [8], reason: 'The zoo records a route leg advanced by the shared order walker.' },
+    'ally.orders.preparing': { levels: [3], reason: 'The police collapse owns completion of its unopposed officer firing-position steps.' },
+    'outbreak.bite': { levels: [3, 8], reason: 'Authored squad and zoo actors resolve their bite response in their owning level.' },
+    'civilian.hidden': { levels: [9], reason: 'The evacuation owns the struggle clock for its hidden vehicle passengers.' },
+    'civilian.ready': {
+      levels: [3, 8],
+      reason: 'The retreat contact and zoo enclosure routines complete civilian work at its ordinary tick point.',
+    },
+    'civilian.sheltered': { levels: [5], reason: 'The aftermath owns civilian routine work while its authored shelter is occupied.' },
+    'brains.ready': {
+      levels: [1, 3, 4, 6, 7, 8, 9, 10],
+      reason: 'Level-owned encounter services publish their actor and routing state before shared brains advance.',
+    },
+    'companion.lookout': { levels: [8], reason: 'The zoo places its companion lookout at its authored arena boundary.' },
+    'companion.follow': {
+      levels: [8, 10],
+      reason: 'The zoo and finale provide authored companion goals before ordinary follower movement.',
+    },
+    'ally.travel.ready': { levels: [4], reason: 'The convoy publishes authored allied travel orders before ordinary travel work.' },
+    'survivor.wait': { levels: [5], reason: 'The aftermath supplies its authored waiting behavior at the survivor wait point.' },
+    'sim.tick': {
+      levels: [1, 2, 4, 7, 9, 10],
+      reason: 'Level-owned world services update their authored state on the shared fixed-tick schedule.',
+    },
     'human.ready': { levels: [1], reason: 'Tutorial forecourt holds the opening human brain until its authored lesson is ready.' },
     'actor.ready': {
       levels: [8, 10],
@@ -113,7 +161,14 @@ export const levelSeams = {
     'infected.setOrderInterruptionHeld': { levels: [4], reason: 'L4 keeps a routed cohort on its authored leg.' },
     'infected.setScriptedFlowAllowed': { levels: [4], reason: 'L4 permits its inside courier approach to use the courier flow field.' },
     'infected.releasePin': { levels: [8], reason: 'The zoo releases its authored pin after the courier struggles free.' },
-    'combat.clearLoadout': { levels: [1], reason: 'The tutorial clears the courier loadout before its opening lesson.' },
+    'npcs.civilians.outbreak.steps.complete': {
+      levels: [8],
+      reason: 'The zoo completes its level-owned enclosure work during civilian preparation.',
+    },
+    'npcs.civilians.outbreak.steps.stepHeld': {
+      levels: [9],
+      reason: 'The evacuation advances the struggle of its hidden vehicle passengers at the civilian observation point.',
+    },
     'combat.overrideLoadoutInput': { levels: [8], reason: 'The arena controls loadout input during its fight transition.' },
     'combat.useCarriedInput': { levels: [9], reason: 'The hatch combat beat owns carried input while its weapon is braced.' },
     'infected.setFarBrainCadence': { levels: [3], reason: 'L3 sets its authored cadence for distant infected brains.' },
@@ -137,11 +192,9 @@ export const levelSeams = {
     },
     'infected.buildWideGrid': { levels: [4], reason: 'L4 prepares its wide fallback routing grid for the district crossing.' },
     'npcs.companion.waitAt': { levels: [8], reason: 'The arena directs its companion to wait at an authored battle boundary.' },
-    'npcs.holdFacing': { levels: [3], reason: 'L3 holds squad facing during its authored retreat formation.' },
     'npcs.holdGrounding': { levels: [9], reason: 'L9 holds crew grounding during the authored vehicle beat.' },
     'player.completeRespawnPlacement': { levels: [9], reason: 'The evacuation checkpoint supplies its authored respawn placement.' },
     'player.holdMotor': { levels: [9], reason: 'The evacuation hatch sequence owns the courier motor during its committed beat.' },
-    'player.resetPose': { levels: [9], reason: 'L9 resets the courier pose at its authored vehicle handover.' },
     'solids.clearance.clearPassengers': { levels: [4], reason: 'L4 releases convoy passenger clearance after the bus handover.' },
     'solids.clearance.setPassenger': { levels: [4], reason: 'L4 publishes its convoy passenger hull clearance.' },
     'solids.contactGeometry.setCompanionQueue': {
@@ -151,15 +204,10 @@ export const levelSeams = {
     'solids.contactGeometry.setCourierYield': { levels: [7], reason: 'L7 publishes courier yield geometry for evacuation boarding.' },
   },
   fields: {
-    'systems.missions.state': {
-      levels: [10],
-      reason: 'The finale publishes its authored mission and ending progress as plain state data.',
+    'systems.vehicles.durability': {
+      levels: [9],
+      reason: 'The crossing owns its mission APC durability policy, including stage cues and speed calculation.',
     },
-    'systems.progression.campaign': {
-      levels: [10],
-      reason: 'The finale records its completed campaign transport in progression state.',
-    },
-    'solids.clearance': { levels: [4], reason: 'L4 publishes and releases its bus passenger clearance data.' },
   },
   hooks: {
     'hooks.infected.excludeSupportActor': {

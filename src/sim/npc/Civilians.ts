@@ -21,8 +21,6 @@ export class Civilians {
   turns = 0;
   /** Residents whom armed members cover when grabbed; empty keeps ordinary civilian guard coverage. */
   residentCoverage: readonly number[] = [];
-  /** Speed of an officer completing an unopposed firing-position step; zero lets formation regrouping take over. */
-  officerStepMs = 0;
   /** Authored firing exclusions by fighter ID; an empty roster leaves ordinary shot visibility unchanged. */
   readonly heldFightTicks: Partial<Record<'officer' | 'soldier', number>> = {};
   readonly fireExclusions = new Map<number, readonly { x0: number; x1: number; z0: number; z1: number }[]>();

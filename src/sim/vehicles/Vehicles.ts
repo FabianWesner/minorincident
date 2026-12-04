@@ -1,4 +1,4 @@
-import { vehicleSurfaceCap } from './vehicleSurface';
+import type { VehicleDurability } from './vehicleDurability';
 import { vehicleNoise } from './vehicleNoise';
 import type { Car, CarTransition, VehicleState, VehicleTransfer, WreckBox } from './types';
 import { VehiclePassengers } from './VehiclePassengers';
@@ -23,6 +23,8 @@ import { infectedTraits } from '../../data/infected';
 const hullEntryM = 2;
 /** E09 fixed-phase owner; player movement/combat are suspended only while driving. */
 export class Vehicles {
+  /** The installed level-owned durability policy; null keeps ordinary vehicle damage and speed. */
+  durability: VehicleDurability | null = null;
   readonly cars = new Map<number, Car>();
   /** Short presentation history; input ownership and the hidden simulation driver remain immediate. */
   transition: CarTransition | null = null;
@@ -36,7 +38,7 @@ export class Vehicles {
   readonly wrecks = new Map<number, readonly WreckBox[]>();
   /** Courier bicycle (lane F); inert until `bicycle.spawn`. */
   readonly bicycle: Bicycle;
-  private readonly apc: ApcContacts;
+  readonly apc: ApcContacts;
   private readonly passengers: VehiclePassengers;
   private readonly exitShape = new RAPIER.Capsule(survivor.height / 2 - survivor.radius, survivor.radius);
   private readonly identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -84,25 +86,12 @@ export class Vehicles {
   }
   /** A car can be driven while it has durability, or at the floor. */
   private operable(car: Car): boolean {
-    return car.entity.vehicle!.damage !== 'exploded' && (car.entity.health.current > 0 || !!car.entity.vehicle!.floor);
+    return car.entity.vehicle!.damage !== 'exploded' && (car.entity.health.current > 0 || !!this.durability?.canDriveAtZero(car));
   }
   /** A short presentation-only chassis bump when the wheels pass over an infected. */
   private squashBump(car: Car): void {
     if (this.world.tick - (car.bumpAt ?? -Infinity) < 12) return;
     car.bumpAt = this.world.tick;
-  }
-  /** Mission vehicle: 0 HP is a capped-speed floor, not a breakdown. Re-applying after a checkpoint restore replays no cue. */
-  setFloorPolicy(id: number, on = true): void {
-    const car = this.cars.get(id);
-    if (!car) throw new Error(`Unknown vehicle ${id}`);
-    const state = car.entity.vehicle!;
-    state.floor = on || undefined;
-    if (on) {
-      state.stage = this.stageOf(car);
-      this.floorAppearance(car);
-    }
-    car.physics.speedCap = this.speedShare(car);
-    car.physics.overspeedDamp = apcFloor.overspeedDamp;
   }
   /** The mission's policy for its own vehicles. */
   private get policy() {
@@ -112,32 +101,10 @@ export class Vehicles {
   private speedShare(car: Car): number {
     const cap = this.policy?.speedCap?.(car.entity.id);
     if (cap !== undefined) return cap;
-    let share = car.entity.vehicle!.floor
-      ? apcFloor.speedShare + ((1 - apcFloor.speedShare) * car.entity.health.current) / car.entity.health.max
-      : 1;
-    const capMs = car.entity.vehicle!.floor ? vehicleSurfaceCap(this.world, car.entity) : undefined;
-    if (capMs !== undefined) share *= capMs / car.physics.def.topSpeed;
-    return share;
-  }
-  /** Stage boundaries are inclusive, in percent of max durability. */
-  private stageOf(car: Car): number {
-    const ratio = car.entity.health.current / car.entity.health.max;
-    let stage = 0;
-    for (const limit of apcFloor.stages) if (ratio <= limit + 1e-9) stage++;
-    return stage;
-  }
-  private floorAppearance(car: Car): void {
-    const state = car.entity.vehicle!;
-    // Existing smoke puffs stand in for the heavy-smoke stage; fire and explosions never run in the floor policy.
-    state.damage = (state.stage ?? 0) >= 3 ? 'smoking' : 'normal';
-    state.explodeAt = null;
+    return this.durability?.speedShare(car) ?? 1;
   }
   canInteract(): boolean {
-    if (this.active != null)
-      return (
-        (!this.cars.get(this.active)?.entity.vehicle?.floor || !!this.cars.get(this.active)?.entity.vehicle?.exitOpen) &&
-        !this.policy?.locked?.(this.active)
-      );
+    if (this.active != null) return !this.durability?.exitBlocked(this.cars.get(this.active)) && !this.policy?.locked?.(this.active);
     if (this.bicycle.canInteract()) return true;
     const player = this.world.entities.get(1);
     if (!player || player.health.current <= 0) return false;
@@ -171,8 +138,8 @@ export class Vehicles {
       // A completed mission owns its departing transport through the result delay.
       // A held E must not eject the driver before the campaign copies the APC.
       const departingZoo = !!policy?.locked?.(car.entity.id);
-      // The floor vehicle has no voluntary exit until the scripted crash.
-      if (this.active === car.entity.id && frame.interact && (!state.floor || state.exitOpen) && !departingZoo) this.exit(car);
+      // The durability owner decides whether the driver can leave.
+      if (this.active === car.entity.id && frame.interact && !this.durability?.exitBlocked(car) && !departingZoo) this.exit(car);
       const parked = policy?.parked?.(car.entity.id),
         waitingForBoarding = !!parked;
       // A parked mission vehicle's destination is fixed. Blasts must not slide/rotate its doorway away
@@ -241,7 +208,7 @@ export class Vehicles {
         drive.brake = true;
       }
       car.physics.speedCap = this.speedShare(car);
-      if (state.floor) this.apc.floorContacts(car);
+      this.durability?.beforePhysics(car);
       this.impacts(car);
       car.physics.prePhysics();
       this.keepRamMomentum(car);
@@ -300,7 +267,7 @@ export class Vehicles {
     Object.assign(this.position, safe);
     this.transition = null;
     if (this.active === id) this.leave(car);
-    state.floor = false;
+    this.durability?.destroyed(car);
     state.damage = 'exploded';
     state.decay = 'wrecked';
     state.explodeAt = null;
@@ -381,11 +348,7 @@ export class Vehicles {
   }
   /** Checks a full survivor capsule against current Rapier geometry, trying both sides. */
   exit(car = this.cars.get(this.active!)!): boolean {
-    if (
-      !car ||
-      this.active !== car.entity.id ||
-      (car.entity.vehicle!.floor && !car.entity.vehicle!.exitOpen && this.world.entities.get(1)!.health.current > 0)
-    )
+    if (!car || this.active !== car.entity.id || (this.durability?.exitBlocked(car) && this.world.entities.get(1)!.health.current > 0))
       return false;
     const out = car.physics.def.width / 2 + 0.55,
       along = Math.sqrt(2.5 ** 2 - out ** 2) - 0.01;
@@ -465,7 +428,7 @@ export class Vehicles {
       )
         continue;
       const obstacle = this.obstacles.ramDestructible(entity, wall.halfX, wall.halfZ, velocity, this.world.tick);
-      this.clearArmoredObstacle(car, obstacle);
+      this.durability?.clearObstacle(car, obstacle);
       this.crash(car, speed);
       car.physics.body.setLinvel({ x: velocity.x * 0.9, y: velocity.y, z: velocity.z * 0.9 }, true);
     }
@@ -480,7 +443,7 @@ export class Vehicles {
       if (Math.abs(localX) > extent + halfX || Math.abs(localZ) > car.physics.def.width / 2 + halfZ) continue;
       if ((obstacle.light || obstacle.rammable) && speed >= 5) {
         this.obstacles.ram(obstacle, velocity, this.world.tick);
-        this.clearArmoredObstacle(car, obstacle);
+        this.durability?.clearObstacle(car, obstacle);
         this.crash(car, speed);
         car.physics.body.setLinvel({ x: velocity.x * 0.9, y: velocity.y, z: velocity.z * 0.9 }, true);
       } else if (!obstacle.light && speed >= 2 && this.world.tick >= (car.hits.get(obstacle.entity.id) ?? 0)) {
@@ -491,33 +454,11 @@ export class Vehicles {
       }
     }
   }
-  /** Clear a rammed obstacle's full footprint from the armored cab. */
-  private clearArmoredObstacle(car: Car, obstacle: (typeof this.obstacles.items)[number]): void {
-    if (!car.entity.vehicle!.floor || !obstacle.body) return;
-    const p = car.entity.transform,
-      c = dCos(p.yaw),
-      s = dSin(p.yaw),
-      t = obstacle.body.translation();
-    const dx = t.x - p.x,
-      dz = t.z - p.z,
-      x = dx * c - dz * s,
-      localZ = dx * s + dz * c;
-    const halfZ = Math.abs(s) * obstacle.halfX + Math.abs(c) * obstacle.halfZ;
-    const side = Math.sign(localZ || 1),
-      z = side * (car.physics.def.width / 2 + halfZ + 0.1);
-    obstacle.body.setTranslation({ x: p.x + x * c + z * s, y: t.y, z: p.z - x * s + z * c }, true);
-    const v = obstacle.body.linvel(),
-      lateral = v.x * s + v.z * c;
-    if (lateral * side < 2) obstacle.body.setLinvel({ x: v.x + s * (side * 2 - lateral), y: v.y, z: v.z + c * (side * 2 - lateral) }, true);
-  }
   /** Hard contacts dent the body even while HP remains above the smoke threshold. */
   private crash(car: Car, speed: number): void {
     if (speed < 2 || this.world.tick - car.crashAt < 60) return;
-    // Floor policy: contacts are billed once per logical obstacle (floorContacts), never by speed, and never swap the hull for the wreck shell.
-    if (car.entity.vehicle!.floor) {
-      car.crashAt = this.world.tick;
-      return;
-    }
+    // A durability owner may already have billed this contact through its own ledger.
+    if (this.durability?.absorbCrash(car)) return;
     if (speed >= 3) car.entity.vehicle!.decay ??= 'wrecked';
     this.damage(car.entity.id, (speed * 3) / car.physics.def.ramStrength);
     car.crashAt = this.world.tick;
@@ -537,16 +478,7 @@ export class Vehicles {
   private damageState(car: Car): void {
     const state = car.entity.vehicle!,
       ratio = car.entity.health.current / car.entity.health.max;
-    if (state.floor) {
-      // Mission floor: cumulative stages only, each announced once; no smoking/burning/explosion path.
-      const stage = this.stageOf(car);
-      for (let next = (state.stage ?? 0) + 1; next <= stage; next++)
-        this.world.events.emit({ type: 'vehicle.damage-stage', tick: this.world.tick, sourceId: car.entity.id, stage: next });
-      state.stage = Math.max(state.stage ?? 0, stage);
-      this.floorAppearance(car);
-      car.physics.speedCap = this.speedShare(car);
-      return;
-    }
+    if (this.durability?.damageState(car)) return;
     if (state.damage === 'exploded') return;
     if (ratio < 0.15) state.decay = 'burned';
     else if (ratio < 0.4) state.decay ??= 'wrecked';
@@ -567,7 +499,7 @@ export class Vehicles {
       this.world.systems.explosions?.blast(vehicleExplosion, car.entity.transform, { sourceId: car.entity.id });
     }
   }
-  private release(car: Car): void {
+  release(car: Car): void {
     const state = car.entity.vehicle!,
       p = car.entity.transform;
     for (const id of state.attached) {
@@ -578,27 +510,7 @@ export class Vehicles {
           side = boarder?.side ?? sideOf(keyedId(this.world.entities, id));
         target.transform.x = boarder ? target.transform.x + dSin(p.yaw) * side * 0.9 : p.x + dSin(p.yaw) * side * 2;
         target.transform.z = boarder ? target.transform.z + dCos(p.yaw) * side * 0.9 : p.z + dCos(p.yaw) * side * 2;
-        if (state.floor && boarder && target.health.current > 0) {
-          target.transform.y = (this.world.systems.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
-          target.infected!.state = 'chase';
-          target.infected!.cooldown = Math.max(target.infected!.cooldown, this.world.tick + 120);
-          // A real fall has a recovery window. Immediate reattachment while
-          // the handbrake slowed the APC made a successful shake-off useless.
-          this.world.systems.combat?.damage.apply({
-            attackId: this.world.tick,
-            actionId: car.entity.archetype,
-            sourceId: car.entity.id,
-            targetId: id,
-            origin: p,
-            direction: { x: dSin(p.yaw) * side, z: dCos(p.yaw) * side },
-            base: 1,
-            multiplier: 1,
-            type: 'vehicle',
-            knockback: 0.5,
-            stagger: 2,
-            knockdownTicks: 120,
-          });
-        }
+        this.durability?.releasedBoarder(car, target, side, !!boarder);
         this.world.spatial.set(id, target.transform.x, target.transform.z);
       }
       this.world.events.emit({ type: 'vehicle.shaken', tick: this.world.tick, sourceId: car.entity.id, targetId: id });
@@ -718,7 +630,7 @@ export class Vehicles {
             if (Math.abs(manifold.normal().y) > 0.7) return;
             for (let i = 0; i < manifold.numContacts(); i++) impulse += manifold.contactImpulse(i);
           });
-          if (car.entity.vehicle!.floor && car.entity.vehicle!.attached.length && impulse / car.physics.def.mass > 0.05) this.release(car);
+          this.durability?.contactImpulse(car, impulse);
           if (impulse / car.physics.def.mass < 2) return;
           this.crash(car, beforeSpeed);
           // The struck parked car also takes the impact, despite having no incoming speed.

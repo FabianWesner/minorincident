@@ -12,10 +12,9 @@ declare module './level' {
   }
 }
 export function levelTool<Key extends keyof LevelTools>(key: Key): LevelTools[Key] {
-  for (const pkg of levelPackages()) {
-    const tool = pkg.tools?.[key];
-    if (tool !== undefined) return tool;
-  }
+  const tools = levelToolValues(key);
+  if (tools.length > 1) throw new Error('Duplicate level tool capability: ' + String(key));
+  if (tools.length === 1) return tools[0]!;
   throw new Error('Level tool capability is not installed: ' + String(key));
 }
 

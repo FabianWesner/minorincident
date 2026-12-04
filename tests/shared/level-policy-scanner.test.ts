@@ -11,6 +11,17 @@ import {
   singleLevelBooleans,
   singleLevelLiterals,
 } from '../helpers/levelPolicyImplementations';
+import {
+  typedPreparationEvents,
+  typedHostServiceCommands,
+  typedInterfaceImplementers,
+  typedLevelMethodCalls,
+  typedLevelFieldWriters,
+  typedHostMembers,
+  typedLevelEvents,
+  typedVetoEvents,
+  registrySearchViolations,
+} from '../helpers/levelSeamScanner';
 import { ruleSentinels } from '../helpers/ruleSentinels';
 import { architectureProgram } from '../helpers/architectureProgram';
 import { forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges } from '../helpers/packageGraph';
@@ -30,7 +41,210 @@ function fixture(run: (root: string, write: (path: string, text: string) => void
   }
 }
 
-test('planted package cycles and forbidden value and type edges are rejected', () => {
+function checkTypedSeamFixtures(): void {
+  fixture((root, write) => {
+    write(
+      'src/sim/root/SimWorld.ts',
+      `class Combat { fromAlias(): void {} fromDestructure(): void {} fromParameter(): void {} fromProperty(): void {} fromProjection(): void {} fromNestedDestructure(): void {} fromOptional(): void {} fromMethodParameter(): void {} async fromAsync(): Promise<void> {} genericFinish<T extends void>(value: T): T { return value; } query(): number { return 1 } }\nexport class SimWorld { systems = { combat: new Combat() as Combat | null }; solids = {}; }`,
+    );
+    write(
+      'src/levels/L1/probe.ts',
+      `import { SimWorld } from '../../sim/root/SimWorld';
+       const helper = (x: SimWorld) => x.systems.combat!.fromParameter();
+       class Owner { constructor(private w: SimWorld) {} run() { this.w.systems.combat!.fromProperty(); } }
+       function useNested({holder:{fromNestedDestructure}}: {holder: NonNullable<SimWorld['systems']['combat']>}) { fromNestedDestructure(); }
+       function useMethod({fromMethodParameter}: NonNullable<SimWorld['systems']['combat']>) { fromMethodParameter(); }
+       export function run(world: SimWorld) {
+         const w = world;
+         const projected: Readonly<NonNullable<SimWorld['systems']['combat']>> = w.systems.combat!;
+         projected.fromProjection();
+         const { systems } = w;
+         systems.combat!.fromDestructure();
+         w.systems.combat!.fromAlias();
+         helper(w); useNested({holder:w.systems.combat!});
+         w.systems.combat!.fromAsync(); w.systems.combat!.genericFinish(undefined);
+         useMethod(w.systems.combat!);
+         w.systems.combat!.query();
+         w.systems.combat?.fromOptional();
+       }`,
+    );
+    const program = architectureProgram(root, ['src/sim/root/SimWorld.ts', 'src/levels/L1/probe.ts']);
+    expect(program.getSemanticDiagnostics()).toEqual([]);
+    const calls = typedLevelMethodCalls(root, program);
+    expect([...calls.keys()].sort()).toEqual([
+      'combat.fromAlias',
+      'combat.fromAsync',
+      'combat.fromDestructure',
+      'combat.fromMethodParameter',
+      'combat.fromNestedDestructure',
+      'combat.fromOptional',
+      'combat.fromParameter',
+      'combat.fromProjection',
+      'combat.fromProperty',
+      'combat.genericFinish',
+    ]);
+    for (const [command, owners] of calls) {
+      expect([...owners]).toEqual(['L1']);
+      expect(() => expect([command]).toEqual([])).toThrow();
+    }
+  });
+}
+
+function writeTypedVetoContract(write: (path: string, text: string) => void): void {
+  write(
+    'src/core/EventBus.ts',
+    `export class EventBus { on(name: string, handler: () => void): void {} emit(event: { type: string }): void {} }`,
+  );
+  write(
+    'src/sim/root/SimWorld.ts',
+    `import { EventBus } from '../../core/EventBus';
+      export interface Actor { focusId: number }
+      export function beginExternal(events: EventBus) { const name = 'function-ready' as const; const dispatch = events.emit; dispatch({type: name}); return true; }
+      class Nested { field = 1; projectedField = 1; localOnly = 1; events = new EventBus();
+        beginReferenced = beginExternal;
+        prepareArrow = () => { this.events.emit({type: 'arrow-ready'}); return true; }; directFollow(): void {} suppress(): void { this.field = 0; }
+        beginInferred() { this.events.emit({type: 'ready'}); return this.field > 0; }
+        release(actor: Actor) { actor.focusId = 0; this.events.emit({type: 'released'}); return actor.focusId; }
+        cycleA() { this.events.emit({type: 'cycle-a'}); return this.field; }
+        cycleB() { this.events.emit({type: 'cycle-b'}); return this.field; }
+        aliasEmit() { const dispatch = this.events.emit; dispatch({type: 'aliased'}); return this.field; }
+        namespaceEmit() { this.events.emit({type: 'namespace'}); return this.field; }
+        arrowReference() { this.events.emit({type: 'arrow-reference'}); return this.field; }
+        typedReference() { this.events.emit({type: 'typed-reference'}); return this.field; }
+        tupleReference() { this.events.emit({type: 'tuple-reference'}); return this.field; } }
+      export class SimWorld { systems = { nested: new Nested() }; solids = {}; }
+      export class View { emitSignal(): void {} query(): number { return 1 } }
+      export interface LevelHudHost { readonly marker: number; suppressBark(): void; muted(): void; captions(): void; notice(): void; review(): void; projected(): void; service(): View; }
+      export interface LevelOnlyPolicy { run(): void; }
+      class SharedPolicy implements LevelOnlyPolicy { run(): void {} }`,
+  );
+}
+
+function writeTypedVetoLevel(write: (path: string, text: string) => void): void {
+  write(
+    'src/levels/L1/probe.ts',
+    `import { SimWorld, LevelHudHost, Actor, View } from '../../sim/root/SimWorld';
+      import * as proxy from '../../sim/proxy'; import {reviewAlias as inspection} from '../../sim/proxy';
+      enum Names { Ready = 'ready' }
+      declare const w: SimWorld; declare const host: LevelHudHost; declare const unknownName: string;
+      const { directFollow } = w.systems.nested;
+      directFollow(); w.systems.nested.field = 2; let local = w.systems.nested.localOnly; local = 3;
+      function loopA(depth: number): void { if (depth) loopB(depth - 1); else w.systems.nested.suppress(); }
+      function loopB(depth: number): void { loopA(depth); }
+      function helper(): void;
+      function helper(depth: number): void;
+      function helper(depth = 1): void { loopB(depth); }
+      function handler() { helper(); }
+      const projected: Partial<typeof w.systems.nested> = w.systems.nested; projected.projectedField = 4;
+      const projectedHud: Readonly<LevelHudHost> = host; projectedHud.projected();
+      const event = Names.Ready;
+      w.systems.nested.events.on(event, handler);
+      w.systems.nested.events.on(unknownName, handler);
+      declare const actor: Pick<Actor, 'focusId'>;
+      w.systems.nested.events.on('released', () => { actor.focusId = 1; });
+      w.systems.nested.events.on('cycle-a', () => loopA(1));
+      w.systems.nested.events.on('cycle-b', () => loopB(1));
+      const {on: listen} = w.systems.nested.events; listen('aliased', handler); proxy['subscriptionAlias']('namespace', handler);
+      const arrowHandler = () => helper(); const typedHandler: () => void = () => helper();
+      const [tupleHandler] = [() => helper()] as const;
+      w.systems.nested.events.on('arrow-reference', arrowHandler);
+      w.systems.nested.events.on('typed-reference', typedHandler);
+      w.systems.nested.events.on('tuple-reference', tupleHandler);
+      host.suppressBark(); const {muted: hush} = host; hush(); const marker = host.marker;
+      function hudHelper(h: LevelHudHost) { h.captions(); } hudHelper(host); proxy['noticeAlias'](); inspection();
+      declare const view: View; view.emitSignal(); view.query();`,
+  );
+}
+
+function checkTypedVetoFixtures(): void {
+  fixture((root, write) => {
+    writeTypedVetoContract(write);
+    write('src/sim/level/levelRegistry.ts', `export function levelPackages() { return [{ tool: 1 }] }`);
+    write(
+      'src/sim/proxy.ts',
+      `import { levelPackages } from './level/levelRegistry'; export const alternate = levelPackages;
+      import { SimWorld, LevelHudHost } from './root/SimWorld'; declare const w: SimWorld; export const subscriptionAlias = w.systems.nested.events.on;
+      declare const hud: LevelHudHost; export const noticeAlias = hud.notice; export const reviewAlias = hud.review;`,
+    );
+    write(
+      'src/sim/search.ts',
+      `import {levelPackages as packages} from './level/levelRegistry'; import { alternate } from './proxy'; import * as proxy from './proxy';
+      export function first() { for (const p of packages()) { if(p.tool) return p.tool; } }
+      export function find() { return packages().find(p => p.tool); }
+      export function aliasFind() { return alternate().find(p => p.tool); }
+      export function computedAliasFind() { return proxy['alternate']().find(p => p.tool); }
+      export function all() { return packages().flatMap(p => [p.tool]); }`,
+    );
+    writeTypedVetoLevel(write);
+    const program = architectureProgram(root, ['src/sim/root/SimWorld.ts', 'src/sim/search.ts', 'src/levels/L1/probe.ts']);
+    expect(program.getSemanticDiagnostics()).toEqual([]);
+    const reject = (findings: unknown) => expect(() => expect(findings).toEqual([])).toThrow();
+    const calls = [...typedLevelMethodCalls(root, program).keys()];
+    expect(calls).toContain('nested.directFollow');
+    reject(calls);
+    const fields = [...typedLevelFieldWriters(root, program).keys()];
+    expect(fields).toContain('systems.nested.field');
+    expect(fields).toContain('systems.nested.projectedField');
+    expect(fields).not.toContain('systems.nested.localOnly');
+    reject(fields);
+    const hosts = [...typedHostMembers('LevelHudHost', root, program).keys()];
+    expect(hosts.sort()).toEqual([
+      'LevelHudHost.captions',
+      'LevelHudHost.marker',
+      'LevelHudHost.muted',
+      'LevelHudHost.notice',
+      'LevelHudHost.projected',
+      'LevelHudHost.review',
+      'LevelHudHost.suppressBark',
+    ]);
+    expect([...typedHostMembers('LevelHudHost', root, program, true).keys()].sort()).toEqual(
+      hosts.filter(name => !name.endsWith('.marker')),
+    );
+    reject(hosts);
+    const serviceCommands = typedHostServiceCommands('LevelHudHost', root, program);
+    expect([...serviceCommands.commands.keys()]).toEqual(['View.emitSignal']);
+    reject([...serviceCommands.commands.keys()]);
+    const preparations = typedPreparationEvents(root, program);
+    expect([...preparations.get('nested.prepareArrow')!]).toEqual(['arrow-ready']);
+    expect([...preparations.get('nested.beginReferenced')!]).toEqual(['function-ready']);
+    reject([...preparations]);
+    const events = typedLevelEvents(root, program);
+    expect([...events.events.keys()]).toEqual([
+      'ready',
+      'released',
+      'cycle-a',
+      'cycle-b',
+      'aliased',
+      'namespace',
+      'arrow-reference',
+      'typed-reference',
+      'tuple-reference',
+    ]);
+    expect(events.unresolved).toHaveLength(1);
+    reject(events.unresolved);
+    expect([...typedVetoEvents(root, program)]).toEqual([
+      'ready',
+      'released',
+      'cycle-a',
+      'cycle-b',
+      'aliased',
+      'namespace',
+      'arrow-reference',
+      'typed-reference',
+      'tuple-reference',
+    ]);
+    reject([...typedVetoEvents(root, program)]);
+    const policy = typedInterfaceImplementers('LevelOnlyPolicy', root, program);
+    expect(policy.outsideLevels).toHaveLength(1);
+    expect(policy.outsideLevels[0]).toContain('/src/sim/root/SimWorld.ts');
+    reject(policy.outsideLevels);
+    const searches = registrySearchViolations(root, program);
+    expect(searches).toHaveLength(4);
+    reject(searches);
+  });
+}
+
+test('planted package edges, cycles and type-based seam violations are rejected', () => {
   fixture((root, write) => {
     write(
       'src/sim/ai/a.ts',
@@ -53,6 +267,9 @@ test('planted package cycles and forbidden value and type edges are rejected', (
     expect(() => expect(cycles).toEqual([])).toThrow();
     expect(() => expect(forbidden).toEqual([])).toThrow();
   });
+
+  checkTypedSeamFixtures();
+  checkTypedVetoFixtures();
 });
 
 test('boolean counts use effective defaults and computed values', () => {
@@ -231,12 +448,20 @@ test('sentinel tracing revisits earlier callers when paths arrive through later 
       `import type { LevelRules } from './level/levelRules';
        declare const rules: LevelRules;
        function leaf(value: number) { if (value === 0) return true; return false; }
-       function middle(value: number) { return leaf(value); }
+       function middle<T extends number>(value: T) { return leaf(value); }
        function first(value: number) { return middle(value); }
        first(rules.amount);`,
     );
     const findings = ruleSentinels(['src/sim/probe.ts'], root);
     expect(findings.map(item => [item.path, item.code])).toEqual([['amount', 'value === 0']]);
+  });
+  fixture((root, write) => {
+    write('src/sim/level/levelRules.ts', `export interface LevelRules { amount: number | null }`);
+    write('src/sim/alias.ts', `declare const rules: import('./level/levelRules').LevelRules; export const renamed = rules.amount;`);
+    write('src/sim/probe.ts', `import * as imported from './alias'; const ns = imported; if (ns.renamed != null) void ns;`);
+    const found = ruleSentinels(['src/sim/probe.ts', 'src/sim/alias.ts'], root);
+    expect(found.map(item => [item.path, item.code])).toEqual([['amount', 'ns.renamed != null']]);
+    expect(() => expect(found).toEqual([])).toThrow();
   });
 });
 
@@ -269,13 +494,19 @@ test('sentinel tracing retains every path across many reversed call chains', () 
 
 test('planted policy violations still fail the empty-guard contract for every scanned shape', () => {
   fixture((root, write) => {
-    write('src/sim/level/levelRules.ts', `export interface LevelRules { enabled: boolean; mode: 'idle' | 'armed'; amount: number }`);
+    write(
+      'src/sim/level/levelRules.ts',
+      `export interface LevelRules { enabled: boolean; mode: 'idle' | 'armed'; amount: number; optionalAmount: number | null }`,
+    );
     write('src/sim/level/level.ts', `export interface LevelSimHooks { drive?(world: object, point: 'pose' | 'respawn'): boolean }`);
     write(
       'src/levels/L1/hooks.ts',
       `export const level1Hooks = { drive(_world: object, point: 'pose' | 'respawn') { return point === 'respawn'; } };`,
     );
-    write('src/sim/probe.ts', `declare const rules: import('./level/levelRules').LevelRules; if (rules.amount === 0) void rules;`);
+    write(
+      'src/sim/probe.ts',
+      `declare const rules: import('./level/levelRules').LevelRules; if (rules.amount === 0) void rules; if (rules.optionalAmount != null) void rules; if (rules.optionalAmount) void rules; if (Number.isFinite(rules.optionalAmount)) void rules; const finite = Number.isFinite; if (finite(rules.optionalAmount)) void rules; const projected: Readonly<typeof rules> = rules; if(projected.optionalAmount) void rules; const {optionalAmount: projectedAmount}=projected; if(projectedAmount) void rules; function destructured({optionalAmount: parameterAmount}:Readonly<Pick<typeof rules,'optionalAmount'>>) { if(parameterAmount) void rules; }`,
+    );
 
     const rejectEmptyGuard = (finding: unknown): void => expect(() => expect(finding).toEqual([])).toThrow();
     const booleanPath = [...booleanRulePaths(root)][0]!;
@@ -298,7 +529,16 @@ test('planted policy violations still fail the empty-guard contract for every sc
     rejectEmptyGuard(singleLiteralOwners);
 
     const sentinels = ruleSentinels(['src/sim/probe.ts'], root);
-    expect(sentinels.map(item => [item.path, item.code])).toEqual([['amount', 'rules.amount === 0']]);
+    expect(sentinels.map(item => [item.path, item.code])).toEqual([
+      ['amount', 'rules.amount === 0'],
+      ['optionalAmount', 'rules.optionalAmount != null'],
+      ['optionalAmount', 'rules.optionalAmount'],
+      ['optionalAmount', 'Number.isFinite(rules.optionalAmount)'],
+      ['optionalAmount', 'finite(rules.optionalAmount)'],
+      ['optionalAmount', 'projected.optionalAmount'],
+      ['optionalAmount', 'projectedAmount'],
+      ['optionalAmount', 'parameterAmount'],
+    ]);
     rejectEmptyGuard(sentinels);
 
     const literalHooks = new Map<string, Set<string>>();

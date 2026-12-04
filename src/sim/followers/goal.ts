@@ -17,7 +17,7 @@ import type { EntitySnapshot } from '../world/types';
  */
 
 /** A routed follower whose goal is farther than this (m) takes the courier's reverse flow field first. */
-const FLOW_BEYOND_M = 30;
+export const FLOW_BEYOND_M = 30;
 
 export interface FollowerGoal {
   x: number;
@@ -25,6 +25,8 @@ export interface FollowerGoal {
   stop: number;
   speed: number;
   routed?: boolean;
+  /** Distance at which a routed goal uses the shared flow field; ordinary goals use the far-route distance. */
+  flowFromM?: number;
 }
 
 /** This tick's goal, stop distance and pace for follower `e` asked to walk to `target`, or null (no way round a field fire). */
@@ -51,7 +53,8 @@ export function followerGoal(
   const survivor = e.civilian?.survivor;
   if (survivor?.mode === 'follow' && !e.civilian!.vehicleYield && stop <= 0.5) {
     // A resting follower sets off a personal beat after it is asked to (it holds where it stands meanwhile).
-    if (reacting(world, e, target, stop)) return { x: e.transform.x, z: e.transform.z, stop: Infinity, speed: 0, routed: travel?.routed };
+    if (reacting(world, e, target, stop))
+      return { x: e.transform.x, z: e.transform.z, stop: Infinity, speed: 0, routed: travel?.routed, flowFromM: travel?.flowFromM };
     target = sway(world, e, target, nav);
   }
   const field = world.systems.hazards?.fieldFire;
@@ -69,7 +72,7 @@ export function followerGoal(
       stop = 0.1;
     }
   }
-  return { x: target.x, z: target.z, stop, speed, routed: travel?.routed };
+  return { x: target.x, z: target.z, stop, speed, routed: travel?.routed, flowFromM: travel?.flowFromM };
 }
 
 /** A large corpse is a physical body outside the route grid: a following survivor whose way to its goal a corpse
@@ -100,7 +103,7 @@ export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Follower
   // Far routed followers share the courier's reverse flow field rather than starving long per-officer searches; cage
   // lookouts route on their own.
   const distance = dHypot(goal.x - e.transform.x, goal.z - e.transform.z);
-  const flowFromM = e.companion ? Math.min(FLOW_BEYOND_M, world.systems.npcs?.companion.flowFromM ?? Infinity) : FLOW_BEYOND_M;
+  const flowFromM = goal.flowFromM ?? FLOW_BEYOND_M;
   const flow = routed && !e.companion?.arenaWait && distance > flowFromM;
   // Reserve the full body around posts when the actual goal has that room (a goal beside a bench needs the narrow approach).
   const wide = footprint + 0.4;

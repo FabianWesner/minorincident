@@ -243,7 +243,7 @@ export class PropSystem {
     const activeId = this.world.systems.vehicles?.active;
     const car = activeId === null || activeId === undefined ? undefined : this.world.systems.vehicles?.cars.get(activeId);
     let navChanged = false;
-    const pushing = !!car?.entity.vehicle?.floor && car.physics.intent.throttle > 0.5 && !car.physics.intent.brake;
+    const pushing = this.world.systems.vehicles?.durability?.pushingProps(car) ?? false;
     if (car && (car.physics.speed > 0.35 || pushing))
       for (const item of this.items) {
         if (item.fixed || item.braced || !item.body.isEnabled() || this.world.entities.get(item.entityId)?.health.current === 0) continue;
@@ -332,41 +332,7 @@ export class PropSystem {
   }
   /** Resolve any post-step overlap with the tall armored hull before rendering. */
   clearArmoredHull(): void {
-    const id = this.world.systems.vehicles?.active,
-      car = id == null ? undefined : this.world.systems.vehicles?.cars.get(id);
-    if (!car?.entity.vehicle?.floor || car.entity.vehicle.scripted) return;
-    const body = car.physics.body,
-      at = body.translation(),
-      q = body.rotation();
-    const shell = new RAPIER.Cuboid(car.physics.def.length / 2, 1.5, car.physics.def.width / 2);
-    const center = {
-      x: at.x + 0.3 * 2 * (q.x * q.y - q.w * q.z),
-      y: at.y + 0.3 * (1 - 2 * (q.x * q.x + q.z * q.z)),
-      z: at.z + 0.3 * 2 * (q.y * q.z + q.w * q.x),
-    };
-    const yaw = car.physics.transform.yaw,
-      c = dCos(yaw),
-      s = dSin(yaw);
-    for (const item of this.items) {
-      if (
-        item.fixed ||
-        item.braced ||
-        !item.body.isEnabled() ||
-        car.physics.hullDistance(item.pose.p[0], item.pose.p[2]) > item.radius + 0.5
-      )
-        continue;
-      const contact = item.collider.contactShape(shell, center, q, 0);
-      if (!contact || contact.distance >= -0.001) continue;
-      const t = item.body.translation(),
-        dx = t.x - at.x,
-        dz = t.z - at.z,
-        x = dx * c - dz * s,
-        z = dx * s + dz * c;
-      const side = Math.sign(z || 1),
-        edge = side * (car.physics.def.width / 2 + dHypot3(item.half[0], item.half[1], item.half[2]) + 0.04);
-      item.body.setTranslation({ x: at.x + x * c + edge * s, y: t.y, z: at.z - x * s + edge * c }, true);
-      this.mirror(item);
-    }
+    this.world.systems.vehicles?.durability?.afterProps();
   }
   /** Mirror awake poses, recover props that fall through ground, and settle the farthest beyond the awake cap. */
   postPhysics(): void {
@@ -534,7 +500,7 @@ export class PropSystem {
     // The slot owns collision while braced; breaking must reopen navigation in this tick.
     this.updateNavigation();
   }
-  private mirror(item: PushProp): void {
+  mirror(item: PushProp): void {
     const t = item.body.translation(),
       r = item.body.rotation();
     item.pose.p[0] = t.x;

@@ -43,11 +43,7 @@ export function districtDecor(district: DistrictId, placements: readonly Placeme
   const key = `${district}:${placements.length}`,
     hit = cache.get(key);
   if (hit) return hit;
-  for (const pkg of levelPackages()) {
-    const list = pkg.hooks?.layout?.decor?.placements?.(district, placements);
-    if (!list) continue;
-    cache.set(key, list);
-    return list;
-  }
-  return [];
+  const list = levelPackages().flatMap(pkg => pkg.hooks?.layout?.decor?.placements?.(district, placements) ?? []);
+  cache.set(key, list);
+  return list;
 }

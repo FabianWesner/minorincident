@@ -1,5 +1,5 @@
 /** APC boarders and hull contact ledgers, including durability costs for infected and obstacles. */
-import { apcDurability, apcFloor } from '../../data/vehicles';
+import { apcDurability } from '../../data/vehicles';
 import { infectedTraits } from '../../data/infected';
 import { sideOf } from '../../core/agent';
 import { keyedId } from '../world/AgentKeys';
@@ -122,7 +122,7 @@ export class ApcContacts {
     const alongside =
       Math.abs(dx * s + dz * c) >= car.physics.def.width / 2 - 0.2 && Math.abs(dx * c - dz * s) < car.physics.def.length / 2 - 0.4;
     if (
-      state.floor &&
+      this.vehicles.durability?.permitsBoarding(car) &&
       occupied &&
       alongside &&
       !target.attachedTo &&
@@ -290,82 +290,8 @@ export class ApcContacts {
       }
     }
   }
-  /** Obstacle and wreck contact onsets cost 10 durability each, with the infected separation rule; aliases of one wreck bill once. */
-  floorContacts(car: Car): void {
-    const p = car.entity.transform,
-      def = car.physics.def,
-      c = dCos(p.yaw),
-      s = dSin(p.yaw);
-    const ledger = (car.entity.vehicle!.apcContacts ??= { sequence: 0, infected: {} });
-    const book = (ledger.obstacles ??= {});
-    const seen = new Set<number>();
-    const note = (id: number, gap: number): void => {
-      seen.add(id);
-      let entry = book[id];
-      if (gap <= apcFloor.obstacleContactGap) {
-        entry ??= book[id] = { contactId: null, separatedAt: null };
-        entry.separatedAt = null;
-        if (entry.contactId === null) {
-          entry.contactId = ++ledger.sequence;
-          this.apcHit(car, { id }, 'obstacle', entry.contactId, null);
-          if (car.physics.speed > 3 && car.entity.vehicle!.attached.length) this.controls.release(car);
-        }
-      } else if (entry && gap >= apcDurability.separation) {
-        entry.separatedAt ??= this.world.tick;
-        if (this.world.tick - entry.separatedAt >= apcDurability.separationTicks) delete book[id];
-      } else if (entry) entry.separatedAt = null;
-    };
-    // Axis-aligned prop/wreck box against the oriented hull, as in impacts(); the gap is the larger per-axis clearance.
-    const boxGap = (x: number, z: number, halfX: number, halfZ: number): number => {
-      const dx = x - p.x,
-        dz = z - p.z,
-        lx = dx * c - dz * s,
-        lz = dx * s + dz * c;
-      const hx = Math.abs(c) * halfX + Math.abs(s) * halfZ,
-        hz = Math.abs(s) * halfX + Math.abs(c) * halfZ;
-      return Math.max(Math.abs(lx) - (def.length / 2 + hx), Math.abs(lz) - (def.width / 2 + hz));
-    };
-    for (const item of this.vehicles.obstacles.items) {
-      if ((item.broken && !book[item.entity.id]) || item.airborne) continue;
-      note(item.entity.id, item.broken ? Infinity : boxGap(item.entity.transform.x, item.entity.transform.z, item.halfX, item.halfZ));
-    }
-    for (const wall of this.world.systems.interactables?.walls ?? []) {
-      const entity = wall.entityId === undefined ? undefined : this.world.entities.get(wall.entityId);
-      if (
-        entity?.destructible &&
-        entity.health.current > 0 &&
-        ['fence', 'crate', 'cone', 'barricade', 'trash-can', 'mailbox'].includes(entity.destructible.kind)
-      )
-        note(entity.id, boxGap(entity.transform.x, entity.transform.z, wall.halfX, wall.halfZ));
-    }
-    for (const [id, boxes] of this.vehicles.wrecks) {
-      let gap = Infinity;
-      for (const b of boxes) gap = Math.min(gap, boxGap(b.x, b.z, b.halfX, b.halfZ));
-      note(id, gap);
-    }
-    // Parked or abandoned cars are wrecks too: sample the hull outline against their chassis.
-    for (const other of this.vehicles.cars.values()) {
-      if (other === car) continue;
-      if (this.world.systems.missions?.controller?.vehicles?.scriptedRam?.(other.entity.id)) continue; // The chase owns its 40-point ram, once.
-      let gap = Infinity;
-      for (const [lx, lz] of [
-        [0, 0],
-        [1, 0],
-        [-1, 0],
-        [1, 1],
-        [1, -1],
-        [-1, 1],
-        [-1, -1],
-      ]) {
-        const wx = p.x + (c * lx * def.length) / 2 + (s * lz * def.width) / 2,
-          wz = p.z - (s * lx * def.length) / 2 + (c * lz * def.width) / 2;
-        gap = Math.min(gap, other.physics.hullDistance(wx, wz));
-      }
-      note(other.entity.id, gap);
-    }
-    for (const key of Object.keys(book)) if (!seen.has(Number(key))) delete book[Number(key)];
-  }
-  private apcHit(
+  /** Bill a contact through the common armored-vehicle damage ledger. */
+  apcHit(
     car: Car,
     target: Pick<EntitySnapshot, 'id'>,
     source: 'contact' | 'attack' | 'obstacle',

@@ -73,8 +73,6 @@ export class Outbreak {
   readonly steps: CivilianSteps;
   /** Infection lifecycle observations after ordinary world-event observers have run. */
   readonly events = new EventBus<{ type: 'infection.started'; tick: number; entityId: number }>(event => ({ ...event }));
-  /** Height of enclosure climbing activity (m); zero brings animals back to the ground. */
-  climbHeightM = 1.15;
   readonly humans: HumanTargets;
   readonly stats = { bites: 0, turned: 0, killed: 0, escaped: 0, rescued: 0 };
   /** Tick of the first living infected in the level; -1 before the accident. */
@@ -163,7 +161,11 @@ export class Outbreak {
       }),
     );
   }
-  /** True when lane C's infected brain is active (D-GROVE): it grabs, holds, rescues and emits `outbreak.bite`. */
+  /** Whether a recent noise is within the listener's hearing radius. */
+  heardNear(position: Vec2, radius: number): boolean {
+    return this.heard.some(noise => dHypot(noise.x - position.x, noise.z - position.z) < radius);
+  }
+  /** Whether the shared infected brain owns grabbing, holding and rescue. */
   aiBites(): boolean {
     return !!this.world.systems.infected?.humanPerception;
   }
@@ -249,10 +251,6 @@ export class Outbreak {
       if (c.survivor?.mode === 'follow' && tick < c.knockedUntil) continue;
       if (c.state === 'calm') this.shelterCower(e);
       if (this.steps.observe('civilian.ready', e.id)) continue;
-      if (c.enclosureAnimal) {
-        this.animalRoutine(e);
-        continue;
-      }
       if (c.vehicleYield && c.vehicleYield.until > tick && ['calm', 'hide', 'alarmed', 'flee'].includes(c.state)) {
         this.world.followers.move(e, c.vehicleYield.target, c.panic.walkSpeed * 1.5, c, 0.15);
         continue;
@@ -379,7 +377,7 @@ export class Outbreak {
     c.until = this.world.tick + duration;
     this.world.events.emit({ type: 'civilian.state', tick: this.world.tick, id: e.id, state, until: c.until });
   }
-  private face(e: EntitySnapshot, p: Vec2, rate: number): void {
+  face(e: EntitySnapshot, p: Vec2, rate: number): void {
     const yaw = -dAtan2(p.z - e.transform.z, p.x - e.transform.x),
       delta = angleDelta(e.transform.yaw, yaw);
     e.transform.yaw += Math.max(-rate, Math.min(rate, delta));
@@ -727,7 +725,7 @@ export class Outbreak {
   }
 
   /** An infected that reaches a pedestrian grabs it for 1.0 s; any hit on the grabber in that window rescues. */
-  private contact(e: EntitySnapshot): void {
+  contact(e: EntitySnapshot): void {
     const ai = this.world.systems.infected!,
       civilians = this.world.systems.npcs!.civilians;
     if (this.world.tick < (e.civilian!.panic!.graceUntil ?? 0)) return;
@@ -839,58 +837,6 @@ export class Outbreak {
     c.panic!.graceUntil = tick + ticks(1);
     this.world.events.emit({ type: 'civilian.saved', tick, id: e.id });
     this.world.systems.missions?.civilianSaved(e.id);
-  }
-  /** Healthy animals stay in their authored enclosure loop; no hostile brain or human refuge removal. */
-  private animalRoutine(e: EntitySnapshot): void {
-    const c = e.civilian!,
-      tick = this.world.tick,
-      activities = c.enclosureAnimal === 'monkey' ? this.world.rules.civilians.enclosureActivity : null,
-      monkey = !!activities;
-    if (monkey) {
-      const activity = c.animalActivity;
-      if (activity?.kind === 'climb') {
-        const ground = this.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0;
-        const height = Math.max(0, Math.min(1, (tick - activity.started) / 80, (activity.until - tick) / 80)) * this.climbHeightM;
-        const support = c.floorY ?? ground;
-        c.floorY = support + Math.max(-0.025, Math.min(0.025, ground + height - support));
-        if ((tick < activity.until && this.climbHeightM > 0) || c.floorY > ground + 0.01) {
-          this.face(e, activities!.climbFacing, 0.1);
-          c.story = { clip: 'windup', start: activity.started };
-          return;
-        }
-        delete c.floorY;
-        delete c.animalActivity;
-        c.story = null;
-      } else if (activity && tick >= activity.until) {
-        delete c.animalActivity;
-        c.story = null;
-      }
-      if (!c.animalActivity && this.heard.some(noise => dHypot(noise.x - e.transform.x, noise.z - e.transform.z) < 12)) {
-        c.animalActivity = { kind: 'scatter', started: tick, until: tick + 100 + phaseOf(keyed(e), 60) };
-        c.pauseUntil = tick;
-        c.waypoint = (c.waypoint + 1) % c.waypoints.length;
-      }
-    }
-    const target = c.waypoints[c.waypoint];
-    if (this.world.tick >= c.pauseUntil && target) {
-      const arrived = dHypot(target.x - e.transform.x, target.z - e.transform.z) <= 0.2;
-      const speed = c.panic!.walkSpeed * (c.animalActivity?.kind === 'scatter' ? 2.3 : 1);
-      if (arrived || walkNpc(this.world, e, target, speed, c, 0.08) === 'no-route') {
-        if (monkey && c.animalActivity?.kind !== 'scatter') {
-          const climbing = arrived && c.waypoint === activities!.climbWaypoint && this.climbHeightM > 0;
-          const grooming = !climbing && (phaseOf(keyed(e), 3) + c.waypoint) % 3 !== 0;
-          const duration = 120 + ((phaseOf(keyed(e), 240) * 29 + c.waypoint * 53) % 240);
-          if (climbing || grooming) {
-            c.animalActivity = { kind: climbing ? 'climb' : 'groom', started: tick, until: tick + duration };
-            c.story = { clip: climbing ? 'windup' : 'swing', start: tick };
-          }
-          c.pauseUntil = tick + duration;
-        } else c.pauseUntil = tick + 90;
-        c.waypoint = (c.waypoint + 1) % c.waypoints.length;
-        this.face(e, c.waypoints[c.waypoint], 0.2);
-      }
-    } else if (target) this.face(e, target, 0.2);
-    if (!this.aiBites() && onBeat(keyed(e), this.world.tick, 2)) this.contact(e);
   }
   fatalByInfected(e: EntitySnapshot, sourceId: number): boolean {
     return this.infections.fatalByInfected(e, sourceId);

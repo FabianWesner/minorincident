@@ -242,7 +242,7 @@ export function activateMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8A
     b = e.infected!,
     a = b.specialAttack!,
     boss = arenaBoss(e)!;
-  if (a.projectile) w.systems.infected!.props.holdSpecial(e, a);
+  if (a.projectile) w.systems.infected!.props.positionProjectile(a, false);
   if (a.move === 'gorilla.roar') {
     if (bossDetails(e).displayHp !== undefined && e.health.current < bossDetails(e).displayHp!) {
       arena.counters++;

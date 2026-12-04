@@ -337,7 +337,7 @@ export class SceneLab extends LabState {
         v.panic,
       );
       if (v.decay) world.entities.get(entity)!.vehicle!.decay = v.decay;
-      if (v.floor) world.systems.vehicles!.setFloorPolicy(entity, true);
+      if (v.floor) levelTool('vehicle-durability')(world, entity, true);
       if (v.health !== undefined) {
         const car = world.entities.get(entity)!;
         world.systems.vehicles!.damage(entity, Math.max(0, car.health.current - v.health));

@@ -56,8 +56,6 @@ export interface Civilian extends RouteState {
   /** Stair entry: support the body on the higher tread under either walking foot. */
   supportFeet?: boolean;
   enclosureAnimal?: ZooSpecies;
-  /** Healthy primate activity, with a checkpoint-safe clock. Climbing uses floorY as its physical support. */
-  animalActivity?: { kind: 'groom' | 'climb' | 'scatter'; started: number; until: number };
   state: CivilianState;
   ambient: boolean;
   adult: boolean;

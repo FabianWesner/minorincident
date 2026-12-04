@@ -51,8 +51,6 @@ export class Companion {
   }
   /** An owner's numeric follow lead/pace for a scripted interval; undefined uses the ordinary companion profile. */
   followPhase?: CompanionFollow['phase'];
-  /** Flow routing begins beyond this distance (m), bounded by the ordinary far-route distance. */
-  flowFromM = Infinity;
   private readonly rejoinProgress = new WeakMap<EntitySnapshot, { distance: number; tick: number; attempt: number; farAt?: number }>();
   constructor(readonly world: SimWorld) {
     world.events.on('cinematic.completed', () => {

@@ -5,14 +5,19 @@ import { entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFie
 test('detects a field written by one level including one with no shared reader', () => {
   const files: Record<string, string> = {
     '/virtual/src/data/state.ts': 'export interface Survivor { resolve?: number }',
-    '/virtual/src/sim/world/types.ts': "import type { Survivor } from '../../data/state'; export interface Brain { flag?: boolean; count: number; common: number; created?: number; assigned?: number; privateFlag?: boolean }; export interface EntitySnapshot { infected?: Brain; survivor?: Survivor; marker?: number }",
-    '/virtual/src/levels/L8/writer.ts': "import type { EntitySnapshot, Brain } from '../../sim/world/types'; export function write(e: EntitySnapshot) { e.marker = 1; e.survivor!.resolve = 2; const b = e.infected!; b['flag'] = true; b.count++; b.privateFlag = true; b.common = 1; const other: Brain = { count: 0, common: 0, created: 1 }; Object.assign(b, { assigned: 1 }); return other; }",
-    '/virtual/src/levels/L9/writer.ts': "import type { EntitySnapshot } from '../../sim/world/types'; export function write(e: EntitySnapshot) { e.infected!.common = 2; }",
-    '/virtual/src/sim/reader.ts': "import type { EntitySnapshot } from './world/types'; export function read(e: EntitySnapshot) { const { created } = e.infected!; e.infected!.count += 1; return e.marker || e.survivor?.resolve || e.infected?.flag || e.infected?.common || created || e.infected?.assigned; }",
+    '/virtual/src/sim/world/types.ts':
+      "import type { Survivor } from '../../data/state'; export interface Brain { flag?: boolean; count: number; common: number; created?: number; assigned?: number; privateFlag?: boolean; projected?: boolean }; export interface EntitySnapshot { infected?: Brain; survivor?: Survivor; marker?: number }",
+    '/virtual/src/levels/L8/writer.ts':
+      "import type { EntitySnapshot, Brain } from '../../sim/world/types'; export function write(e: EntitySnapshot) { e.marker = 1; e.survivor!.resolve = 2; const b = e.infected!; b['flag'] = true; b.count++; b.privateFlag = true; b.common = 1; const projected: { [K in keyof Brain]?: Brain[K] } = b; projected.projected = true; const other: Brain = { count: 0, common: 0, created: 1 }; Object.assign(b, { assigned: 1 }); return other; }",
+    '/virtual/src/levels/L9/writer.ts':
+      "import type { EntitySnapshot } from '../../sim/world/types'; export function write(e: EntitySnapshot) { e.infected!.common = 2; }",
+    '/virtual/src/sim/reader.ts':
+      "import type { EntitySnapshot } from './world/types'; export function read(e: EntitySnapshot) { const { created } = e.infected!; e.infected!.count += 1; return e.marker || e.survivor?.resolve || e.infected?.flag || e.infected?.common || created || e.infected?.assigned; }",
   };
   const options: ts.CompilerOptions = { strict: true, noLib: true, moduleResolution: ts.ModuleResolutionKind.Node10 };
   const host = ts.createCompilerHost(options);
-  const originalRead = host.readFile.bind(host), originalExists = host.fileExists.bind(host);
+  const originalRead = host.readFile.bind(host),
+    originalExists = host.fileExists.bind(host);
   host.readFile = path => files[path] ?? originalRead(path);
   host.fileExists = path => path in files || originalExists(path);
   const originalDirectoryExists = host.directoryExists?.bind(host);
@@ -26,11 +31,28 @@ test('detects a field written by one level including one with no shared reader',
     ['infected.created', ['L8']],
     ['infected.flag', ['L8']],
     ['infected.privateFlag', ['L8']],
+    ['infected.projected', ['L8']],
     ['survivor.resolve', ['L8']],
   ]);
-  const declared = { 'infected.privateFlag': { levels: [8] }, 'entity.marker': { levels: [8] }, 'infected.assigned': { levels: [8] }, 'infected.count': { levels: [8] }, 'infected.created': { levels: [8] }, 'survivor.resolve': { levels: [8] } };
-  expect(undeclaredEntityFields(writers, { ...declared, 'infected.flag': { levels: [9] } }))
-    .toEqual(['infected.flag']);
-  expect(undeclaredEntityFields(writers, {})).toEqual(['entity.marker', 'infected.assigned', 'infected.count', 'infected.created', 'infected.flag', 'infected.privateFlag', 'survivor.resolve']);
+  const declared = {
+    'infected.privateFlag': { levels: [8] },
+    'infected.projected': { levels: [8] },
+    'entity.marker': { levels: [8] },
+    'infected.assigned': { levels: [8] },
+    'infected.count': { levels: [8] },
+    'infected.created': { levels: [8] },
+    'survivor.resolve': { levels: [8] },
+  };
+  expect(undeclaredEntityFields(writers, { ...declared, 'infected.flag': { levels: [9] } })).toEqual(['infected.flag']);
+  expect(undeclaredEntityFields(writers, {})).toEqual([
+    'entity.marker',
+    'infected.assigned',
+    'infected.count',
+    'infected.created',
+    'infected.flag',
+    'infected.privateFlag',
+    'infected.projected',
+    'survivor.resolve',
+  ]);
   expect(undeclaredEntityFields(writers, { ...declared, 'infected.flag': { levels: [8] } })).toEqual([]);
 });

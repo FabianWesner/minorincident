@@ -5,6 +5,14 @@ import { Companion } from './Companion';
 import { Escorts } from './Escorts';
 import { Civilians } from './Civilians';
 import { EventBus } from '../../core/EventBus';
+export interface AllyOrdersEvent {
+  type: 'ally.orders.preparing';
+  tick: number;
+  actorId: number;
+  inFormation: boolean;
+  shooter: boolean;
+  completed: boolean;
+}
 /** E08 composition and reused E07 navigation. Public authoring hooks are also headless test hooks. */
 export class Npcs {
   /** Observations inside the shared NPC tick, before its movement decisions resolve. */
@@ -21,6 +29,20 @@ export class Npcs {
     tick: number;
     actorId: number;
   }>(event => ({ ...event }));
+  readonly orderEvents = new EventBus<AllyOrdersEvent>(event => ({ ...event }));
+  /** Let an owner complete its authored order before ordinary shared orders. */
+  observeAllyOrders(actorId: number, inFormation: boolean, shooter: boolean): boolean {
+    const event: AllyOrdersEvent = {
+      type: 'ally.orders.preparing',
+      tick: this.world.tick,
+      actorId,
+      inFormation,
+      shooter,
+      completed: false,
+    };
+    this.orderEvents.emit(event);
+    return event.completed;
+  }
   private readonly heldFacing = new Set<number>();
   /** The actor's current aim/formation owner supplied its facing for this preparation point. */
   holdFacing(actorId: number): void {

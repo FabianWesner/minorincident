@@ -54,8 +54,6 @@ export interface VehicleState {
   impactStallUntil?: number;
   /** Short momentum protection after a vehicle rams infected, while forward throttle stays held. */
   ramImpactUntil?: number;
-  /** Mission policy: durability clamps to 0 but the vehicle stays driveable at a capped speed, cannot be exited and is never destroyed by E09. Persisted with the entity. */
-  floor?: boolean;
   /** PO 2026-11-25 (hatch holds: "I cannot move. I can just stay there and shoot"): while set, a floor vehicle can be left with E. */
   exitOpen?: boolean;
   scripted?: boolean;

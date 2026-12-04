@@ -1,3 +1,4 @@
+import { installVehicleDurability } from '../../src/levels/L9/durability';
 // Vehicle core: one Rapier vehicle body and one enter/drive/exit flow serve the bike, cars, bus, APC and tank in five levels.
 import { rebaseTicks } from '../../src/core/ticks';
 import { setPieceTicks } from '../../src/levels/L9/LevelNineSetPieces';
@@ -1230,7 +1231,7 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
     world.systems.vehicles!.active = id;
     world.systems.props!.prePhysics();
     expect(prop.body.linvel().x, 'released throttle does not move a resting prop').toBe(0);
-    car.entity.vehicle!.floor = true;
+    installVehicleDurability(world, car.entity.id);
     Object.assign(car.physics.intent, { throttle: 1, brake: false });
     world.systems.props!.prePhysics();
     expect(prop.body.linvel().x, 'held APC throttle pushes an authored prop from rest').toBeGreaterThan(0);
@@ -1375,7 +1376,7 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
         const id = world.systems.vehicles!.spawn('vehicle.military-apc', { x, z }, yaw),
           car = world.systems.vehicles!.cars.get(id)!;
         const hullShape = new RAPIER.Cuboid(car.physics.def.length / 2, 1.05, car.physics.def.width / 2);
-        car.entity.vehicle!.floor = true;
+        installVehicleDurability(world, car.entity.id);
         world.systems.vehicles!.active = id;
         car.physics.body.setLinvel({ x: c * direction * 18, y: 0, z: -s * direction * 18 }, true);
         car.physics.postPhysics();
@@ -1430,7 +1431,7 @@ async function vehicleShovesProps(): Promise<PropSnapshot> {
     const fixtureId = world.systems.vehicles!.spawn('vehicle.military-apc', { x: -20, z: -30 });
     const fixture = world.systems.vehicles!.cars.get(fixtureId)!;
     world.systems.vehicles!.active = fixtureId;
-    fixture.entity.vehicle!.floor = true;
+    installVehicleDurability(world, fixture.entity.id);
     const barricadeId = world.systems.vehicles!.obstacles.spawn('barricade', { x: -13, z: -30 });
     const barricade = world.systems.vehicles!.obstacles.items.find(item => item.entity.id === barricadeId)!;
     const authoredId = world.systems.hazards!.spawn('barricade', { x: -9, z: -30 });

@@ -32,7 +32,9 @@ L7's scripted bus keeps the corgi entity hidden aboard and carries its snapshot 
 `MissionResult.companion`; L8 reserves that ID before population setup and resumes follow.
 L9's durability and breakdown policy are added by L9-S1.
 
-L9 floor policy (L9-S5, PO 10-13): `Vehicles.setFloorPolicy(id)` marks the mission APC. Durability still clamps to 0, but the
+L9 floor policy (L9-S5, PO 10-13): `src/levels/L9/durability.ts` marks the mission APC and owns its policy through the
+declared `Vehicles.durability` seam. Scene Lab installs the same policy with the registered `vehicle-durability` tool.
+Durability still clamps to 0, but the
 car stays driveable at 60% of the healthy top speed (`apcFloor.speedShare`, `VehicleBody.speedCap`), the interact/exit input is
 ignored, and E09 smoking/burning/explosion never run (`state.floor`, `state.stage`). Cumulative stages at <=75/50/25/0% emit one
 `vehicle.damage-stage` each; `state.stage` persists with the checkpoint snapshot, so a retry restores the stage without

@@ -49,8 +49,8 @@ export function breachWhenDue(controller: LevelEightZoo): void {
     // point once; minor physics impulses must not steer the objective ring.
     moveAnchor(controller, 'exit', boardingRing(controller));
     controller.mission.setState('breached', true);
-    w.systems.npcs!.companion.flowFromM = 6;
-    if (w.systems.npcs?.civilians.outbreak) w.systems.npcs.civilians.outbreak.climbHeightM = 0;
+    controller.flowFromM = 6;
+    if (w.systems.npcs?.civilians.outbreak) controller.climbHeightM = 0;
     if (!s.heavyWeaponsSurrendered) {
       s.heavyWeaponsSurrendered = true;
       if (surrenderHeavyWeapons(w, controller.mission).length) s.gateToastAt = t + gateToastDelay;
