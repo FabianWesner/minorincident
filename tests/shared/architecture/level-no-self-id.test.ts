@@ -25,8 +25,10 @@ test('level/no-self-id catches switch and includes checks while allowing other i
       code,
     ).toBe(false);
   }
-  for (const code of ['save.results?.L8', "save.results?.['L8']", 'x.levelServices.L7', "x.levelServices['l10']"]) {
+  for (const code of ['save.results?.L8', "save.results?.['L8']", 'x.levelServices.L7', "x.levelServices['l10']", 'interface Results { L8: number }', "interface Results { 'l8': number }", "interface Results { ['L8']: number }", "const x = { ['L8']: 1 }"]) {
     const [result] = await eslint.lintText(code, { filePath: 'src/sim/sharedFixture.ts' });
     expect(result.messages.some(message => message.ruleId === 'level/no-level-identity'), code).toBe(true);
   }
+  const [dynamic] = await eslint.lintText('const x = { [L8]: 1 };', { filePath: 'src/sim/sharedFixture.ts' });
+  expect(dynamic.messages.some(message => message.ruleId === 'level/no-level-identity')).toBe(false);
 });

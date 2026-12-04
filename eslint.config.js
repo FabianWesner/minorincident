@@ -226,9 +226,9 @@ const levelIds = {
       create: context => {
         const report = (node, what) =>
           context.report({ node, message: `${what} in shared code: move it into the level package (data, rules or a hook).` });
-        const memberName = node => node && !node.computed && node.key?.type === 'Identifier' && (LEVEL_MEMBER.test(node.key.name) || LEVEL_KEY.test(node.key.name));
         const levelKey = key =>
           (key.type === 'Identifier' && LEVEL_KEY.test(key.name)) || (key.type === 'Literal' && LEVEL_KEY.test(String(key.value)));
+        const memberName = node => node?.key && ((!node.computed || node.key.type === 'Literal') && levelKey(node.key) || (!node.computed && node.key.type === 'Identifier' && LEVEL_MEMBER.test(node.key.name)));
         return {
           Literal: node => {
             if (typeof node.value !== 'string') return;
@@ -241,8 +241,8 @@ const levelIds = {
             if (compared || membership) report(node, `Level identity branch '${node.value}'`);
           },
           Property: node => {
-            if (node.parent.type !== 'ObjectExpression' || node.computed) return;
-            if (levelKey(node.key)) report(node, `Object keyed by level '${node.key.name ?? node.key.value}'`);
+            if (node.parent.type !== 'ObjectExpression') return;
+            if ((!node.computed || node.key.type === 'Literal') && levelKey(node.key)) report(node, `Object keyed by level '${node.key.name ?? node.key.value}'`);
             else if (memberName(node)) report(node, `Member named after a level '${node.key.name}'`);
           },
           MemberExpression: node =>
@@ -250,9 +250,9 @@ const levelIds = {
               ((node.computed && node.property.type === 'Literal' && LEVEL_KEY.test(String(node.property.value))) ||
                 (!node.computed && node.property.type === 'Identifier' && LEVEL_KEY.test(node.property.name)))) &&
             report(node, `Member named after a level '${node.property.name ?? node.property.value}'`),
-          TSPropertySignature: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
-          PropertyDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
-          MethodDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
+          TSPropertySignature: node => memberName(node) && report(node, `Member named after a level '${node.key.name ?? node.key.value}'`),
+          PropertyDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name ?? node.key.value}'`),
+          MethodDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name ?? node.key.value}'`),
         };
       },
     },
