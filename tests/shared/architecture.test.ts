@@ -354,6 +354,9 @@ Reflect.deleteProperty(registry.item, 'mode');
       const path = `src/shared/types.ts:Item.${field}`;
       expect([... (owners.get(path) ?? [])], `${field} excludes the shared default supplier`).toEqual(['L2']);
       expect(owners.singleValueFields.has(path), `${field} detects a one-level non-default value`).toBe(true);
+      expect(undeclaredSharedRuntimeFields(new Map([[path, owners.get(path)!]]), {}, owners.singleValueFields),
+        `${field} requires an owner declaration`).toEqual([path]);
+      expect(undeclaredSharedRuntimeFields(new Map([[path, owners.get(path)!]]), { [path]: { levels: [2] } }, owners.singleValueFields)).toEqual([]);
     }
     expect([...owners.unattributableWrites].some(write => write.includes('positional arguments to shared factory'))).toBe(true);
     expect([...owners.unattributableWrites].some(write => write.includes('untyped alias pushed into shared array'))).toBe(true);

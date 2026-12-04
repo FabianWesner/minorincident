@@ -151,12 +151,12 @@ function recordPositionalFactory(
   fields: ReadonlyMap<ts.Symbol, string>,
   output: Set<string>,
 ): void {
-  const signature = checker.getResolvedSignature(node),
-    factory = signature?.declaration,
-    parent = node.parent;
-  if (!signature || !factory || !ts.isCallExpression(parent) || !parent.arguments.includes(node) ||
+  const parent = node.parent;
+  if (!ts.isCallExpression(parent) || !parent.arguments.includes(node) ||
     !ts.isPropertyAccessExpression(parent.expression) || !['push', 'set'].includes(parent.expression.name.text) || !node.arguments.length)
     return;
+  const signature = checker.getResolvedSignature(node), factory = signature?.declaration;
+  if (!signature || !factory) return;
   const file = factory.getSourceFile().fileName;
   if (!file.includes('/src/') || file.includes('/src/levels/')) return;
   const collection = checker.getNonNullableType(checker.getTypeAtLocation(parent.expression.expression));
@@ -404,10 +404,14 @@ function recordMemberWrite(
   const actual =
     value === 'undefined' ? undefined : value && 'kind' in value ? inventory.checker.getTypeAtLocation(value) : value;
   const variants = actual?.isUnion() ? actual.types : actual ? [actual] : [];
-  const expected = inventory.checker.getTypeOfSymbolAtLocation(symbol, declaration);
-  const nullable = expected.isUnion() && expected.types.some(type => !!(type.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)));
+  let nullable: boolean | undefined;
   const literals = value === 'undefined' ? ['undefined'] : variants.flatMap(type => {
     const literal = literalValues(inventory.checker, type);
+    if (literal.length) return literal;
+    if (nullable === undefined) {
+      const expected = inventory.checker.getTypeOfSymbolAtLocation(symbol, declaration);
+      nullable = expected.isUnion() && expected.types.some(part => !!(part.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)));
+    }
     return literal.length || !nullable ? literal : ['non-null'];
   });
   for (const literal of literals) {

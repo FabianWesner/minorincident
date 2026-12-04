@@ -39,3 +39,5 @@ Null and undefined padding are treated as the same absent value when the shared 
 
 Final remote gate at `fee1ad49`: 66/66 files and 336/336 tests passed with one worker, including L4 outside-wire. Both TypeScript configurations, the lint ratchet (0 errors, 118 warnings), and the architecture suite (20/20) passed on this revision. The simulation inputs remain those of the merged revision whose sequential fingerprints matched 60/60.
 
+Performance audit remains open: five warmed scans in the same process on this Mac took 436–447 ms for the 6b81d8da helper and 575–580 ms for the extended helper, approximately 31% slower, exceeding the 20% limit. The benchmark invoked both helpers against the same cached TypeScript program. Further optimization and a repeat measurement are required.
+
