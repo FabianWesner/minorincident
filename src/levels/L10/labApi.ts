@@ -6,7 +6,7 @@ import { cureReached } from './CureFront';
 import { cureEncounters } from './encounters';
 import { cureEncounterSlots } from './encounters';
 import { cureEncounterSpot } from './encounters';
-import { cureScene, setupFixture } from './labFixtures';
+import { cureScene, setupFixture, encounterTool, sampleCure } from './labFixtures';
 export const labTools = {
   'cure-scene-ids': cureScene,
   'cure-district': cure,
@@ -18,6 +18,8 @@ export const labTools = {
   'cure-encounter-slots': cureEncounterSlots,
   'cure-encounter-spot': cureEncounterSpot,
   'fixture-finale': setupFixture,
+  'scene-cure-sample': sampleCure,
+  'scene-encounter': encounterTool,
 };
 declare module '../../sim/level/levelTools' {
   interface LevelTools {
@@ -31,5 +33,7 @@ declare module '../../sim/level/levelTools' {
     'cure-encounter-slots': typeof cureEncounterSlots;
     'cure-encounter-spot': typeof cureEncounterSpot;
     'fixture-finale': typeof setupFixture;
+    'scene-cure-sample': typeof sampleCure;
+    'scene-encounter': typeof encounterTool;
   }
 }

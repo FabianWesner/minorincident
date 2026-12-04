@@ -189,7 +189,7 @@ class LevelSixPower implements LevelView {
   }
   async prewarm(): Promise<(() => void) | undefined> {
     this.prepareProps();
-    const restore = this.host.world.level?.id === 'L6' ? await this.host.interactions()?.prewarmServiceGates() : undefined;
+    const restore = this.host.world.level?.id === 'L6' ? await this.host.interactions()?.prewarmGates() : undefined;
     try {
       if (this.host.world.scenario === 'L6') this.apply(true, false);
       return restore;

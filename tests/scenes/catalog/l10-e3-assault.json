@@ -47,7 +47,7 @@
     "checkpoint": "cure-disperse-ready",
     "authored": true
   },
-  "cureEncounter": "dispersal-assault",
+  "authoredEncounter": "dispersal-assault",
   "infectedCap": 200,
   "megaAlpha": {
     "at": [

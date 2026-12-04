@@ -7,7 +7,7 @@ export function l3RouteDirection(
 ): boolean {
   const mission = world.systems.missions,
     player = world.entities.get(1);
-  if (mission?.def.id !== 'L3' || !player || !world.systems.infected) return false;
+  if (!mission || !player || !world.systems.infected) return false;
   // Keep the HUD marker on the next nearby section of the walkable route. The
   // old 20 m look-ahead could place its bearing beyond a road closure, making
   // the marker appear to point through an armored vehicle or fence.

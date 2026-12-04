@@ -68,7 +68,7 @@ export const levelFourPresentation: LevelPresentation = {
     // The street routing may steer around closed streets, but the visible destination stays the cellar door for the
     // whole escape objective.
     marker: mission => {
-      if (mission.def.id === 'L4' && mission.world && mission.state.steps.hide?.status === 'active') {
+      if (mission.world && mission.state.steps.hide?.status === 'active') {
         const door = mission.def.anchors['l4-cellar-door'];
         if (door) return door;
       }

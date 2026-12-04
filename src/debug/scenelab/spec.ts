@@ -20,8 +20,6 @@ export interface SceneSpec extends LevelSceneSpec {
   vehicleSilhouettes?: string[];
   /** Native campaign menu over the game camera; run with --query ui=1. */
   menuScreen?: 'title' | 'levels' | 'credits';
-  /** One R1–R6 production encounter, with the quality tier's authored crowd. */
-  cureEncounter?: string;
   /** Fixture-only eligibility overrides, restored after view initialization. */
   barArchetypes?: string[];
   /** High-tier fixture cap (low uses half), for E18 stress scenes; defaults to L1 caps. */

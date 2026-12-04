@@ -150,8 +150,8 @@ export class DistrictView extends Group {
   updateDoors(bodies: Iterable<{ x: number; z: number }>, held: Iterable<{ x: number; z: number }> = []): void {
     this.mechanisms.updateDoors(bodies, held);
   }
-  updateArmyBoom(open: number): void {
-    this.mechanisms.updateArmyBoom(open);
+  updateBoomGates(open: number): void {
+    this.mechanisms.updateBoomGates(open);
   }
   doorState() {
     return this.mechanisms.doorState();

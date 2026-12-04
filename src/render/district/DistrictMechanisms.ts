@@ -97,12 +97,12 @@ export class DistrictMechanisms {
     }
   }
   /** The checkpoint can stream in after the mission first raises its arm; cache on each placement. */
-  updateArmyBoom(open: number): void {
+  updateBoomGates(open: number): void {
     for (const entry of this.parts.lodBatches)
       if (assetView(entry.id)?.mechanism === 'boom-gate')
         for (const ref of entry.refs) {
-          if (ref.userData.armyBoomPose === open) continue;
-          ref.userData.armyBoomPose = open;
+          if (ref.userData.boomGatePose === open) continue;
+          ref.userData.boomGatePose = open;
           for (const group of [entry.hero, entry.near, entry.far]) group.pose('gateArm', (Math.PI / 2) * open, ref, 'x');
         }
   }

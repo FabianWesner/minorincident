@@ -87,7 +87,7 @@ export class CrowdBatches {
       regularAlpha = alphaLooks['inf.alpha'].includes(asset) || alphaLooks['inf.mega-alpha'].includes(asset),
       capacity = role === 'crow' ? 800 : 350;
     // Animal bosses are dark coats too: the full night figure fill turned the gorilla into a flat pale-blue blob; same Alpha value as the Mega.
-    const zooBoss = !healthy && !!def.enclosureAnimal;
+    const enclosureBoss = !healthy && !!def.enclosureAnimal;
     // The retained Alpha corpse is LOD0. Establish its own atlas binding before
     // a far batch prepares pages from that source, regardless of arrival order.
     if (crowd.sharedAlphaSurface === 'every-lod' && alpha && lod === 'lod2') {
@@ -116,7 +116,7 @@ export class CrowdBatches {
       alpha,
       regularAlpha,
       capacity,
-      zooBoss,
+      enclosureBoss,
       textured,
       infectedAtlas,
       corpseLod,

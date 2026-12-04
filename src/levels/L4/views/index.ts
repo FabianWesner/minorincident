@@ -19,20 +19,20 @@ class FullFrameCinematics implements LevelView {
   private readonly corpses: ReturnType<typeof corpseLayout> | undefined;
   constructor(private readonly host: LevelViewHost) {
     this.world = host.world;
-    this.corpses = this.world.level?.id === 'L4' ? corpseLayout(this.world) : undefined;
+    this.corpses = corpseLayout(this.world);
     this.corpses?.configureGroundSearch(corpseSearch);
     const ui = host.missionUI();
     this.stop = ui?.onUpdated(frame => ui.setFullFrame(frame.cinematic));
   }
   private readonly world: LevelViewHost['world'];
   async prewarm(): Promise<void> {
-    if (this.world.level?.id === 'L4') await this.host.prewarmFutureVehicles([l4.tank.asset, l4.heli.asset]);
+    await this.host.prewarmFutureVehicles([l4.tank.asset, l4.heli.asset]);
   }
   update(): void {
     const mission = this.world.systems.missions,
       door = mission?.def.anchors['l4-cellar-door'];
     const anchor = objectiveView(mission, undefined).ring.anchor;
-    if (this.world.level?.id === 'L4' && mission?.def.id === 'L4')
+    if (mission)
       this.host.presentMarker({
         throughWalls: !!(
           mission.state.steps.hide?.status === 'active' &&

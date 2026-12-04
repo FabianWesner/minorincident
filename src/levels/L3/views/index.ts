@@ -21,7 +21,7 @@ class ObjectiveDistance implements LevelView {
   }
   update(): void {
     const mission = this.host.world.systems.missions;
-    if (!mission || this.host.world.level?.id !== 'L3') return;
+    if (!mission) return;
     const reached = !!mission.state.l3?.crossedAt;
     if (reached || mission.state.marker === 'l3-route')
       this.host.presentMarker({ ring: { anchor: mission.def.anchors['l3-zone'], reached } });
@@ -41,18 +41,18 @@ class LevelThreeCamera implements LevelView {
   private prepareConversation(): void {
     const { world } = this.host, state = world.systems.missions?.state;
     this.participants.clear();
-    if (world.level?.id === 'L3' && world.scenario === 'L3' && state?.l3?.phase === 'yard' && state.subtitle?.id === 'L3.briefing') {
+    if (world.scenario === 'L3' && state?.l3?.phase === 'yard' && state.subtitle?.id === 'L3.briefing') {
       const id = state.l3.squadIds[0];
       if (id !== undefined) this.participants.add(id);
     }
-    if (world.level?.id === 'L3') this.host.npcs()?.setConversationParticipants(this.participants);
+    this.host.npcs()?.setConversationParticipants(this.participants);
   }
   prewarm(): void { this.prepareConversation(); }
   overlay(): void {
     const world = this.host.world, state = world.systems.missions?.state.l3;
-    if (world.level?.id !== 'L3' || !state) return;
+    if (!state) return;
     const at = state.barrierClosedAt;
-    this.host.districts()?.updateArmyBoom(at ? Math.max(0, 1 - (world.tick - at) / 42) : 1);
+    this.host.districts()?.updateBoomGates(at ? Math.max(0, 1 - (world.tick - at) / 42) : 1);
   }
   camera({ player, seconds }: LevelCameraFrame): void {
     const { world, view } = this.host;
@@ -83,7 +83,7 @@ export const levelThreeViews: LevelViews = {
   },
   create: (host, stage) => {
     if (stage !== 'actors') return [];
-    const views: LevelView[] = host.world.level?.id === 'L3' ? [new ObjectiveDistance(host), new ThrownBodyTrail(host)] : [];
+    const views: LevelView[] = [new ObjectiveDistance(host), new ThrownBodyTrail(host)];
     if (host.world.scenario !== 'L3') return views;
     views.push(new LevelThreeCamera(host));
     if (host.materials) {
