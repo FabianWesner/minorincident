@@ -309,6 +309,23 @@ const levelIds = {
             check(node.left, node.right);
             check(node.right, node.left);
           },
+          SwitchCase: node => {
+            if (node.test) check(node.parent.discriminant, node.test);
+          },
+          CallExpression: node => {
+            if (node.callee?.type !== 'MemberExpression' || node.callee.computed || node.callee.property.name !== 'includes') return;
+            const values = node.callee.object;
+            if (values?.type !== 'ArrayExpression' || !values.elements.some(isOwnId)) return;
+            const id = unwrap(node.arguments[0]);
+            if (id?.type !== 'MemberExpression' || id.computed || id.property.name !== 'id') return;
+            const parts = chain(id.object);
+            if (
+              parts.some(part => part === 'world' || part === 'mission' || part === 'missions') &&
+              parts.some(part => part === 'level' || part === 'def')
+            ) {
+              context.report({ node: id, message: `The package already owns level '${own}'; drop the self level-id test.` });
+            }
+          },
         };
       },
     },

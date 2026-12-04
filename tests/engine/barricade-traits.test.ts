@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { barricadeTraitsOf } from '../../src/data/barricades';
+import { barricadeTraitsOf, registerBarricadeTraits } from '../../src/data/barricades';
 
 test('barricade package overrides retain ordinary trait defaults', () => {
   expect(barricadeTraitsOf('l4.wire-wall')).toMatchObject({
@@ -16,4 +16,10 @@ test('barricade package overrides retain ordinary trait defaults', () => {
 
 test('unknown barricade archetypes fail loudly', () => {
   expect(() => barricadeTraitsOf('l6.unknown-barrier')).toThrow('Unknown barricade archetype: l6.unknown-barrier');
+});
+
+test('barricade registration rejects an archetype duplicated across packages', () => {
+  expect(() => registerBarricadeTraits([{ 'test.duplicate': {} }, { 'test.duplicate': {} }])).toThrow(
+    'Barricade traits already registered: test.duplicate',
+  );
 });
