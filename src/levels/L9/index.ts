@@ -28,12 +28,12 @@ export class L9Controller implements LevelController {
   readonly vehicles: LevelVehiclePolicy = {
     ...crossingVehiclePolicy(
       () => this.level.durability,
-      car => car.entity.id === this.level.driving.state.busId ? 3 : car.entity.id === this.level.state.carId ? this.level.durability.speedShare(car) : undefined,
+      car => car.entity.id === this.level.driving.state.busId ? 3 : car.entity.id === this.level.state.carId ? this.level.durability.speedScale(car) : undefined,
     ),
     owns: id => id === this.level.state.carId,
     stagedTiltCapRadians: id => id === this.level.state.carId ? (20 * Math.PI) / 180 : undefined,
     engineSoundCadence: id => id === this.level.state.carId ? 6 : undefined,
-    passengerExitSearchDepth: id => id === this.level.state.carId && this.level.driving.state.evacuationAt !== null && this.level.driving.state.evacuationAt !== undefined && !this.level.driving.state.evacuationDone ? 8 : 4,
+    passengerExitSearchDepth: id => id === this.level.state.carId && this.level.driving.state.evacuationAt !== null && this.level.driving.state.evacuationAt !== undefined && !this.level.driving.state.evacuationDone ? 8 : undefined,
     boost: id => this.level.driving.boosting(id),
     held: id => this.level.driving.holding(id),
     scriptedRam: id => id === this.level.driving.state.busId,

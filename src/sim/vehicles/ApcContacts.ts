@@ -171,7 +171,7 @@ export class ApcContacts {
     // the ordinary drivetrain still controls acceleration, braking and steering outside contact.
     if (car.physics.intent.throttle > 0 && !car.physics.intent.brake) {
       const velocity = car.physics.body.linvel(),
-        rollingFloor = Math.min(car.physics.def.topSpeed * 0.9, car.physics.def.topSpeed * car.physics.speedCap);
+        rollingFloor = Math.min(car.physics.def.topSpeed * 0.9, car.physics.def.topSpeed * car.physics.speedScale);
       if (speed < rollingFloor) car.physics.body.setLinvel({ x: c * rollingFloor, y: velocity.y, z: -s * rollingFloor }, true);
     }
     // E09 mass damage is independent of contact billing, so accelerating through an overlap still rams.

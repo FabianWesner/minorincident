@@ -15,9 +15,8 @@ import { arenaBoss, carrierTarget } from './actorState';
  */
 function elephantDormant(world: SimWorld, entity: EntitySnapshot): boolean {
   if (entity.civilian?.enclosureAnimal !== 'elephant' || entity.infection) return false;
-  const s = world.systems.missions?.state;
-  if (s?.id !== 'L8') return false;
-  return !s.states.breached;
+  const s = l8Of(world.systems.missions)?.mission.state;
+  return !!s && !s.states.breached;
 }
 
 export const level8Hooks: LevelSimHooks = {
@@ -113,8 +112,8 @@ export const level8Hooks: LevelSimHooks = {
   protects(world, e, how, playing) {
     if (elephantDormant(world, e)) return true;
     if (how !== 'stays-human') return false;
-    const s = world.systems.missions?.state;
-    if (!playing || s?.id !== 'L8') return false;
+    const s = l8Of(world.systems.missions)?.mission.state;
+    if (!playing || !s) return false;
     return e.id === s.actors.privateReyes || (e.id === s.actors.majorHale && !s.states['hale-fallen']);
   },
   civilians: {

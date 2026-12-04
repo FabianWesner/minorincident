@@ -51,9 +51,9 @@ export interface LevelRules {
     readonly shotHearingM: number;
     /** Maximum distance (m) at which a human infected rushes a heard shot. */
     readonly shotRushM: number;
-    /** Extra target weight (m) for the courier; null = the perception system's pressure bias. */
+    /** Extra target weight (m) added to the courier's perception score; the shared default uses the system's pressure bias. */
     readonly courierPriorityM: number | null;
-    /** Archetype sight (m) inside concealing cover; Infinity = no cover-specific limit. */
+    /** Archetype sight (m) inside concealing cover, compared against the shot's audible range. */
     readonly concealedSightM: number;
     /** Sight cap outside cover (m). */
     readonly openSightM: number;
@@ -66,7 +66,7 @@ export interface LevelRules {
       readonly exemptVariants: readonly string[];
       readonly regions: Readonly<Record<string, { readonly total: number; readonly recovering: number }>>;
     } | null;
-    /** Character cap a rising body must leave room under; null = unbounded. */
+    /** Character cap a rising body must leave room under; the shared population budget falls back to no cap. */
     readonly characterCaps: number | null;
     /** Spawns keep this guard band (m) outside the camera frame. */
     readonly frameMarginM: number;
@@ -126,11 +126,11 @@ export interface LevelRules {
       readonly leadDivisor: number;
       readonly leadMaxM: number;
     };
-    /** Extra distance beyond the follow band that ends a remote fight while the leader moves; Infinity keeps its fight. */
+    /** Extra distance (m) beyond the follow band that ends a remote fight while the leader moves. */
     readonly regroupBeyondMaxM: number;
-    /** Civilian guard engagement radius around the guard or its haven (m); Infinity is unrestricted. */
+    /** Civilian guard engagement radius (m) around the guard or its haven; shared defence compares distances. */
     readonly civilianGuardM: number;
-    /** Leader speed (m/s) above which followers run and orient behind its travel direction; Infinity keeps ordinary formation. */
+    /** Leader speed (m/s) above which followers run and orient behind its travel direction. */
     readonly leaderRunFromMs: number;
     /** Areas where armed soldiers may finish a recovering Alpha; an empty roster leaves them to recover. */
     readonly finishAreas: readonly {
@@ -172,7 +172,7 @@ export interface LevelRules {
   readonly infected: {
     /** Native archetypes sharing outbreak contact holds, rescue and conversion rules; empty means none. */
     readonly nativeContactArchetypes: readonly string[];
-    /** Other noticed people interrupt a directed approach only inside this distance (m); Infinity allows every notice. */
+    /** Distance (m) inside which another noticed person interrupts a directed approach; shared reactions compare it. */
     readonly pressInterruptM: number;
     /** Walls only the infected respect: builds the admission grid (and the wide grid) with them; null = no admission grid. */
     readonly infectedOnlyWalls: readonly CoverWall[] | null;
@@ -180,11 +180,11 @@ export interface LevelRules {
     readonly admissionClearanceM: number | null;
     /** Infected navigation cost multiplier inside concealing cover; 1 is ordinary ground cost. */
     readonly concealedPathCost: number;
-    /** Maximum radius for a ring slot around a standing courier (m); 0 disables the ring. */
+    /** Ring-slot radius (m) compared with the chaser distance by the shared human brain; the default admits no slots. */
     readonly courierRingMaxM: number;
-    /** Forward gap beyond which an unpressured region chaser releases its target (m); Infinity retains it. */
+    /** Forward gap (m) compared with the chaser-to-courier distance before a region chaser releases its target. */
     readonly outrunGapM: number;
-    /** Minimum courier distance for retiring an idle off-screen infected to free a slot (m); Infinity retains every body. */
+    /** Minimum courier distance (m) compared when retiring an idle off-screen infected to free a slot. */
     readonly retirementDistanceM: number;
 
     /** A* expansion budget per tick for the infected routes. */
@@ -214,7 +214,7 @@ export interface LevelRules {
   };
   /** Death and respawn (Respawn, checkpointSeams). */
   readonly respawn: {
-    /** Seconds the infected ignore the respawned courier; null = the retry mercy or the default. */
+    /** Seconds the infected ignore the respawned courier; the shared respawn clock falls back to the retry mercy delay. */
     readonly threatDelayS: number | null;
     /** Checkpoint-specific retry clear radius, pursuit radius and delay. Missing entries use the ordinary retry values. */
     readonly mercy: Readonly<Record<string, { readonly clearM: number; readonly pursueM: number; readonly delayS: number }>>;

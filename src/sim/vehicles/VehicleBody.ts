@@ -30,7 +30,7 @@ export class VehicleBody {
   readonly intent: DriveIntent = { throttle: 0, steer: 0, brake: true, boost: false };
   boostScale = 1;
   /** Share of the healthy top speed (floor policy sets 0.6 at zero durability). */
-  speedCap = 1;
+  speedScale = 1;
   /** Per-tick horizontal speed damping applied while above the capped top speed. */
   overspeedDamp = 0;
   gripScale = 1;
@@ -115,7 +115,7 @@ export class VehicleBody {
     const { throttle, brake, steer, boost, handbrake } = this.intent,
       h = this.def.handling;
     const reversing = throttle * this.forwardSpeed < -0.5;
-    const limit = throttle < 0 ? h.reverseSpeed : this.def.topSpeed * this.speedCap * (boost ? 1.25 * this.boostScale : 1);
+    const limit = throttle < 0 ? h.reverseSpeed : this.def.topSpeed * this.speedScale * (boost ? 1.25 * this.boostScale : 1);
     const taper = Math.max(0, Math.min(1, (1 - Math.abs(this.forwardSpeed) / limit) / (1 - h.engineTaperStart)));
     const force = brake || reversing ? 0 : throttle * this.def.engineForce * (boost ? 1.5 * this.boostScale : 1) * taper;
     const lock = this.def.steering + (h.highSpeedSteering - this.def.steering) * Math.min(1, this.speed / this.def.topSpeed);
@@ -132,11 +132,11 @@ export class VehicleBody {
       this.controller.setWheelFrictionSlip(i, (rearDrift ? h.driftGrip : h.grip) * this.gripScale);
       this.controller.setWheelSideFrictionStiffness(i, sideFrictionStiffness * (rearDrift ? h.driftGrip / h.grip : 1));
     }
-    if (this.speedCap < 1) {
+    if (this.speedScale < 1) {
       // Momentum carried in from above the cap bleeds off smoothly; no second damage-speed penalty stacks on top.
       const v = this.body.linvel(),
         horizontal = dHypot(v.x, v.z),
-        cap = this.def.topSpeed * this.speedCap;
+        cap = this.def.topSpeed * this.speedScale;
       if (horizontal > cap * 1.02) {
         const k = Math.max(cap / horizontal, 1 - this.overspeedDamp);
         this.body.setLinvel({ x: v.x * k, y: v.y, z: v.z * k }, true);

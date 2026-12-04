@@ -316,7 +316,7 @@ export class LevelSevenDeparture {
     const w = this.world;
     this.state.phase = 'done';
     stopEngine(w, this.state.busId);
-    if (w.systems.missions?.def.id === 'L7') w.systems.missions.signal('l7.departed');
+    if (w.systems.missions) w.systems.missions.signal('l7.departed');
     else w.events.emit({ type: 'level.completed', tick: w.tick, id: 'L7', result: this.result() });
   }
   /** Exact identities and loadout are consumed by the ordinary mission/campaign completion path. */
