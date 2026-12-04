@@ -1,4 +1,5 @@
 import type { InfectedPolicyEvent, InfectedPolicyHook, InfectedPolicyReply } from './infectedPolicy';
+import { HookSlot } from '../../level/HookSlot';
 import type { HumanTarget } from '../../outbreak/types';
 /**
  * Infected crowd facade. Owns the shared state (pool, active list, nav grids, budgets, RNG streams), wires event
@@ -111,30 +112,18 @@ export class InfectedSystem {
     ...event,
   }));
   /** Declared L10 concern hooks; every request retains its own ClaimPoint. */
-  private lifecycleHook: InfectedPolicyHook | undefined;
-  installLifecycle(hook: InfectedPolicyHook): () => void {
-    const previous = this.lifecycleHook;
-    this.lifecycleHook = hook;
-    return () => { if (this.lifecycleHook === hook) this.lifecycleHook = previous; };
-  }
-  private separationHook: InfectedPolicyHook | undefined;
-  installSeparation(hook: InfectedPolicyHook): () => void {
-    const previous = this.separationHook;
-    this.separationHook = hook;
-    return () => { if (this.separationHook === hook) this.separationHook = previous; };
-  }
-  private projectilePolicyHook: InfectedPolicyHook | undefined;
-  installProjectilePolicy(hook: InfectedPolicyHook): () => void {
-    const previous = this.projectilePolicyHook;
-    this.projectilePolicyHook = hook;
-    return () => { if (this.projectilePolicyHook === hook) this.projectilePolicyHook = previous; };
-  }
-  private specialPolicyHook: InfectedPolicyHook | undefined;
-  installSpecialPolicy(hook: InfectedPolicyHook): () => void {
-    const previous = this.specialPolicyHook;
-    this.specialPolicyHook = hook;
-    return () => { if (this.specialPolicyHook === hook) this.specialPolicyHook = previous; };
-  }
+  private readonly lifecycleHookSlot = new HookSlot<InfectedPolicyHook>();
+  private get lifecycleHook(): InfectedPolicyHook | undefined { return this.lifecycleHookSlot.value; }
+  installLifecycle(hook: InfectedPolicyHook): () => void { return this.lifecycleHookSlot.install(hook); }
+  private readonly separationHookSlot = new HookSlot<InfectedPolicyHook>();
+  private get separationHook(): InfectedPolicyHook | undefined { return this.separationHookSlot.value; }
+  installSeparation(hook: InfectedPolicyHook): () => void { return this.separationHookSlot.install(hook); }
+  private readonly projectilePolicyHookSlot = new HookSlot<InfectedPolicyHook>();
+  private get projectilePolicyHook(): InfectedPolicyHook | undefined { return this.projectilePolicyHookSlot.value; }
+  installProjectilePolicy(hook: InfectedPolicyHook): () => void { return this.projectilePolicyHookSlot.install(hook); }
+  private readonly specialPolicyHookSlot = new HookSlot<InfectedPolicyHook>();
+  private get specialPolicyHook(): InfectedPolicyHook | undefined { return this.specialPolicyHookSlot.value; }
+  installSpecialPolicy(hook: InfectedPolicyHook): () => void { return this.specialPolicyHookSlot.install(hook); }
   notifyProjectile(event: Extract<InfectedPolicyEvent, { type: `projectile.${string}` }>): void { this.projectilePolicyHook?.(event); }
   notifySpecialRecovery(event: Extract<InfectedPolicyEvent, { type: 'special.recovering' }>): void { this.specialPolicyHook?.(event); }
   private decide<V>(slot: ClaimPoint<number, V>, hook: InfectedPolicyHook | undefined,
@@ -147,61 +136,61 @@ export class InfectedSystem {
   }
   private readonly corpseSolidity = new ClaimPoint<number, boolean>();
   prepareCorpseSolidity(actor: EntitySnapshot): boolean | undefined {
-    return this.decide(this.corpseSolidity, this.lifecycleHook, { type: 'corpse.solidity.considering', tick: this.world.tick, actor }, reply => reply.result);
+    return this.decide(this.corpseSolidity, this.lifecycleHookSlot.value, { type: 'corpse.solidity.considering', tick: this.world.tick, actor }, reply => reply.result);
   }
   private readonly solidRepair = new ClaimPoint<number>();
   prepareSolidRepair(actor: EntitySnapshot, proposed: EntitySnapshot['transform']): boolean {
-    return this.decide(this.solidRepair, this.lifecycleHook, { type: 'solid.repairing', tick: this.world.tick, actor, proposed }, reply => reply.claim) === true;
+    return this.decide(this.solidRepair, this.lifecycleHookSlot.value, { type: 'solid.repairing', tick: this.world.tick, actor, proposed }, reply => reply.claim) === true;
   }
   private readonly respawnThreat = new ClaimPoint<number>();
   respawnThreatHeld(actorId: number): boolean {
-    return this.decide(this.respawnThreat, this.lifecycleHook, { type: 'respawn.threat.considering', tick: this.world.tick, actorId }, reply => reply.claim) === true;
+    return this.decide(this.respawnThreat, this.lifecycleHookSlot.value, { type: 'respawn.threat.considering', tick: this.world.tick, actorId }, reply => reply.claim) === true;
   }
   private readonly statusApplication = new ClaimPoint<number>();
   private readonly residencyOwnership = new ClaimPoint<number>();
   holdsResidency(actor: EntitySnapshot): boolean {
-    return this.decide(this.residencyOwnership, this.lifecycleHook, { type: 'residency.considering', tick: this.world.tick, actor }, reply => reply.claim) === true;
+    return this.decide(this.residencyOwnership, this.lifecycleHookSlot.value, { type: 'residency.considering', tick: this.world.tick, actor }, reply => reply.claim) === true;
   }
   prepareStatusApplication(actorId: number, def: import('../../../data/actions/schema').StatusDef,
     sourceId: number, actionId: string, attackId: number): boolean {
-    return this.decide(this.statusApplication, this.lifecycleHook, { type: 'status.applying', tick: this.world.tick, actorId, def, sourceId, actionId, attackId }, reply => reply.claim) === true;
+    return this.decide(this.statusApplication, this.lifecycleHookSlot.value, { type: 'status.applying', tick: this.world.tick, actorId, def, sourceId, actionId, attackId }, reply => reply.claim) === true;
   }
   private readonly projectileContact = new ClaimPoint<number, boolean>();
   prepareProjectileContact(actorId: number, targetId: number, height: number): boolean {
-    return this.decide(this.projectileContact, this.projectilePolicyHook, { type: 'projectile.contact.considering', tick: this.world.tick, actorId, targetId, height }, reply => reply.result) !== false;
+    return this.decide(this.projectileContact, this.projectilePolicyHookSlot.value, { type: 'projectile.contact.considering', tick: this.world.tick, actorId, targetId, height }, reply => reply.result) !== false;
   }
   private readonly projectilePickup = new ClaimPoint<number, { id: number; corpse: boolean; living: boolean }>();
   prepareProjectilePickup(actorId: number, move: InfectedSpecialMove): { id: number; corpse: boolean; living: boolean } | undefined {
-    return this.decide(this.projectilePickup, this.projectilePolicyHook, { type: 'projectile.pickup.considering', tick: this.world.tick, actorId, move }, reply => reply.pickup);
+    return this.decide(this.projectilePickup, this.projectilePolicyHookSlot.value, { type: 'projectile.pickup.considering', tick: this.world.tick, actorId, move }, reply => reply.pickup);
   }
   private readonly targetOwnership = new ClaimPoint<number>();
   holdsTargeting(actorId: number, reason: 'hit' | 'notice' | 'outrun' | 'smoke' | 'throwable'): boolean {
-    return this.decide(this.targetOwnership, this.specialPolicyHook, { type: 'targeting.considering', tick: this.world.tick, actorId, reason }, reply => reply.claim) === true;
+    return this.decide(this.targetOwnership, this.specialPolicyHookSlot.value, { type: 'targeting.considering', tick: this.world.tick, actorId, reason }, reply => reply.claim) === true;
   }
   private readonly separationPose = new ClaimPoint<number>();
   private readonly separationShift = new ClaimPoint<number, number>();
   prepareSeparationPose(actorId: number): boolean | undefined {
-    return this.decide(this.separationPose, this.separationHook, { type: 'separation.pose.considering', tick: this.world.tick, actorId }, reply => reply.claim);
+    return this.decide(this.separationPose, this.separationHookSlot.value, { type: 'separation.pose.considering', tick: this.world.tick, actorId }, reply => reply.claim);
   }
   prepareSeparationShift(actorId: number, shift: number): number | undefined {
-    return this.decide(this.separationShift, this.separationHook, { type: 'separation.shift.considering', tick: this.world.tick, actorId, shift }, reply => reply.shift);
+    return this.decide(this.separationShift, this.separationHookSlot.value, { type: 'separation.shift.considering', tick: this.world.tick, actorId, shift }, reply => reply.shift);
   }
   private readonly alphaSpecialStart = new ClaimPoint<number, boolean>();
   private readonly supportStart = new ClaimPoint<number, boolean>();
   prepareAlphaSpecial(actorId: number, targetId: number): boolean | undefined {
-    return this.decide(this.alphaSpecialStart, this.specialPolicyHook, { type: 'alpha.special.considering', tick: this.world.tick, actorId, targetId }, reply => reply.result);
+    return this.decide(this.alphaSpecialStart, this.specialPolicyHookSlot.value, { type: 'alpha.special.considering', tick: this.world.tick, actorId, targetId }, reply => reply.result);
   }
   prepareSupport(actorId: number, targetId: number): boolean | undefined {
-    return this.decide(this.supportStart, this.specialPolicyHook, { type: 'support.considering', tick: this.world.tick, actorId, targetId }, reply => reply.result);
+    return this.decide(this.supportStart, this.specialPolicyHookSlot.value, { type: 'support.considering', tick: this.world.tick, actorId, targetId }, reply => reply.result);
   }
   private readonly specialUpdate = new ClaimPoint<number, boolean>();
   prepareSpecialUpdate(actorId: number): boolean | undefined {
-    return this.decide(this.specialUpdate, this.specialPolicyHook, { type: 'special.updating', tick: this.world.tick, actorId }, reply => reply.result);
+    return this.decide(this.specialUpdate, this.specialPolicyHookSlot.value, { type: 'special.updating', tick: this.world.tick, actorId }, reply => reply.result);
   }
   private readonly specialStart = new ClaimPoint<number, boolean>();
   prepareSpecialStart(actorId: number, move: InfectedSpecialMove, target: import('./specials').SpecialTarget,
     area: import('./specials').SpecialArea, follower: boolean): boolean | undefined {
-    return this.decide(this.specialStart, this.specialPolicyHook, { type: 'special.starting', tick: this.world.tick, actorId, move, target, area, follower }, reply => reply.result);
+    return this.decide(this.specialStart, this.specialPolicyHookSlot.value, { type: 'special.starting', tick: this.world.tick, actorId, move, target, area, follower }, reply => reply.result);
   }
   private readonly humanStep = new ClaimPoint<number>();
   private readonly orderInterruption = new ClaimPoint<number>();

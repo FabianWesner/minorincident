@@ -101,10 +101,10 @@ export function validTransport(raw: unknown): boolean {
       Number.isFinite(health.max) &&
       Number(health.max) > 0 &&
       (Number(health.current) > 0 ||
-        (!!vehicleTraits(String(e.archetype))?.armoured &&
-          record(e.vehicle) &&
-          e.vehicle.floor === true &&
-          Number(health.current) === 0)) &&
+        (Number(health.current) === 0 && levelPackages().reduce((allowed, p) => {
+          const admitted = p.campaign.admitsZeroHealthTransportActor?.(e as unknown as EntitySnapshot) ?? false;
+          return allowed || admitted;
+        }, false))) &&
       Number(health.current) <= Number(health.max)
     );
   };

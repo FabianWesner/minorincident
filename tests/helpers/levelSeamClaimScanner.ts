@@ -350,6 +350,11 @@ export function typedPreparationHooks(root = process.cwd(), program = architectu
         if (target && source?.declarations?.some(ts.isParameter) && checker.getTypeAtLocation(node.right).getCallSignatures().length)
           registered.set(target, name);
       }
+      if (isCallExpression(node) && isPropertyAccessExpression(node.expression) && node.expression.name.text === 'install') {
+        const argument = node.arguments[0], target = memberSymbol(checker, node.expression.expression);
+        if (target && argument && isIdentifier(argument) && checker.getSymbolAtLocation(argument)?.declarations?.some(ts.isParameter))
+          registered.set(target, name);
+      }
       forEachChild(node, registrations);
     }
     registrations(declaration);
@@ -367,7 +372,9 @@ export function typedPreparationHooks(root = process.cwd(), program = architectu
           for (let index = 0; index < helper.parameters.length; index++) {
             const argument = node.arguments[index], parameter = helper.parameters[index];
             if (!argument || !isIdentifier(parameter.name)) continue;
-            const target = memberSymbol(checker, argument), registration = target && registered.get(target);
+            const target = isPropertyAccessExpression(argument) && argument.name.text === 'value'
+              ? memberSymbol(checker, argument.expression)
+              : memberSymbol(checker, argument), registration = target && registered.get(target);
             if (!registration) continue;
             const symbol = checker.getSymbolAtLocation(parameter.name);
             function claimed(child: ts.Node): void {

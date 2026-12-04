@@ -76,6 +76,10 @@ through its registered tool capability.
 `hooks.ts` contains shared multi-level strategies and the level-owned implementations of explicitly catalogued seams. Do
 not model a constant as a callback or rename a boolean as an enum to preserve a one-level behavior branch.
 
+Use `world.hooks` for decisions available for the full lifetime of the loaded level. Use a system concern hook slot only
+when its owner is installed and removed with a narrower runtime lifecycle (for example, L10's active Mega encounter);
+the slot's `HookSlot<T>` supplies the shared replacement and safe-disposal behavior.
+
 Examples of numeric and table data:
 
 | Data                                          | Meaning                                                                 | Neutral default               |

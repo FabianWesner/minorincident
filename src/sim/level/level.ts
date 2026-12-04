@@ -309,6 +309,8 @@ export interface LevelCampaign {
   liveSave?(save: CampaignSave, world: SimWorld, live: { readonly atCheckpoint: boolean; cameraZoom(): number }): void;
   /** Whole-save validation this level owns beyond its own record (a committed hand-over); false rejects the save. */
   validSave?(save: CampaignSave): boolean;
+  /** Whether this level's typed save codec admits a zero-health actor in its carried transport. */
+  admitsZeroHealthTransportActor?(actor: EntitySnapshot): boolean;
   /** loadComposition arguments from the campaign save (aftermath, carried survivors, companion). */
   carryIn?(campaign: CampaignSave | null | undefined): LevelCarryIn;
   /** Called after the campaign is applied and before the mission graph loads (prepares its encounters; begin() prepares again). */

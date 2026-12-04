@@ -1,4 +1,5 @@
 import type { DamagePolicyEvent, DamagePolicyHook, DamagePolicyReply } from './damagePolicy';
+import { HookSlot } from '../level/HookSlot';
 import { ClaimPoint } from '../core/ClaimPoint';
 import { vehicleTraits } from '../../data/vehicles';
 import { phaseOf } from '../../core/agent';
@@ -122,24 +123,15 @@ export function baseDamageAmount(hit: DamageEvent, target: EntitySnapshot, shiel
 }
 export class Damage {
   /** Declared L10 concern hooks; each request below retains its own ClaimPoint. */
-  private hitResponseHook: DamagePolicyHook | undefined;
-  installHitResponse(hook: DamagePolicyHook): () => void {
-    const previous = this.hitResponseHook;
-    this.hitResponseHook = hook;
-    return () => { if (this.hitResponseHook === hook) this.hitResponseHook = previous; };
-  }
-  private hitAdmissionHook: DamagePolicyHook | undefined;
-  installHitAdmission(hook: DamagePolicyHook): () => void {
-    const previous = this.hitAdmissionHook;
-    this.hitAdmissionHook = hook;
-    return () => { if (this.hitAdmissionHook === hook) this.hitAdmissionHook = previous; };
-  }
-  private crowdImpactHook: DamagePolicyHook | undefined;
-  installCrowdImpact(hook: DamagePolicyHook): () => void {
-    const previous = this.crowdImpactHook;
-    this.crowdImpactHook = hook;
-    return () => { if (this.crowdImpactHook === hook) this.crowdImpactHook = previous; };
-  }
+  private readonly hitResponseHookSlot = new HookSlot<DamagePolicyHook>();
+  private get hitResponseHook(): DamagePolicyHook | undefined { return this.hitResponseHookSlot.value; }
+  installHitResponse(hook: DamagePolicyHook): () => void { return this.hitResponseHookSlot.install(hook); }
+  private readonly hitAdmissionHookSlot = new HookSlot<DamagePolicyHook>();
+  private get hitAdmissionHook(): DamagePolicyHook | undefined { return this.hitAdmissionHookSlot.value; }
+  installHitAdmission(hook: DamagePolicyHook): () => void { return this.hitAdmissionHookSlot.install(hook); }
+  private readonly crowdImpactHookSlot = new HookSlot<DamagePolicyHook>();
+  private get crowdImpactHook(): DamagePolicyHook | undefined { return this.crowdImpactHookSlot.value; }
+  installCrowdImpact(hook: DamagePolicyHook): () => void { return this.crowdImpactHookSlot.install(hook); }
   private decide<V>(slot: ClaimPoint<number, V>, hook: DamagePolicyHook | undefined,
     event: DamagePolicyEvent, select: (reply: DamagePolicyReply) => V | undefined): V | undefined {
     return slot.ask(event.targetId, () => {

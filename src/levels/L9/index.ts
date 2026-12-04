@@ -22,6 +22,7 @@ import { l9Of } from './access';
 import { levelNinePresentation } from './presentation';
 import { levelNineDialogue } from './dialogue';
 import { crossingVehiclePolicy } from './durability';
+import { vehicleTraits } from '../../data/vehicles';
 
 export class L9Controller implements LevelController {
   readonly id = 'L9';
@@ -129,6 +130,8 @@ export const levelNine: LevelPackage = {
   /** The APC repair is an interact action outside the shared interactables. */
   shell: { touchInteract: world => l9Of(world.systems.missions)?.driving.canRepair() === true },
   campaign: {
+    admitsZeroHealthTransportActor: actor => !!vehicleTraits(actor.archetype)?.armoured &&
+      actor.vehicle?.floor === true && actor.health.current === 0,
     creditsSurvivors: crossingCreditSurvivors,
     rackSize: 4,
     startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] },
